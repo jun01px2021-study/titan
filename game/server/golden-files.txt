@@ -8,9 +8,11 @@
 # models/titan/goldbots: six MvM robots in the gold, for Australium robots (#1711), 2 MB to download.
 # models/titan/gold2 and goldbots2 (#1659): the same bodies and robots in a gold of our own, 6.7 and 1.4 MB to download. The old folders,
 # golden and goldbots, stay until every server runs a plugin that uses the new ones.
+# models/titan/silver: the gold2 bodies for the Silver skin (#1677), 6.7 MB to download.
 4300c297f3a36ec428ff9b3441774bbf674037a1	365	materials/models/titan/gold2/gold2.vmt
 8f310896bda179dbe333f3e81e12c83879938bb2	72	materials/models/titan/golden/gold.vmt
 5d262b6d6982863d7b9127ed7471224d30838b0d	506	materials/models/titan/ice2/ice2.vmt
+0c514f0055a102ae48080245fe9dbc767e91e29d	371	materials/models/titan/silver/silver.vmt
 94f62cf4de75cbe2b89afe34f83cfd31b536ffba	155813	models/player/civilian/civilian_demo.dx90.vtx
 a0bd76d6365b2a5ee0eb3c605668738533c31fc9	1246800	models/player/civilian/civilian_demo.mdl
 fde1681da6ffe137d2d16d396a7ffd6250b8b0b9	17969	models/player/civilian/civilian_demo.phy
@@ -203,6 +205,42 @@ f249593d2cd49a52f76769469578ed9ed1f67544	616528	models/titan/ice2/soldier.vvd
 5d6e4ed442d4ded78fe3cc3eeb56f29389993bce	977544	models/titan/ice2/spy.mdl
 15c46de14d4db2d5b49e5f9d12093f4ee328db12	28927	models/titan/ice2/spy.phy
 4953baaabde5d46337d0ac1e0e44e2bd47c89be5	332016	models/titan/ice2/spy.vvd
+93f740c04f8e8e26696551344d8273cc7b5caee8	295550	models/titan/silver/demo.dx90.vtx
+c2b3a9654694c5ec9c7e3992bc3a0c0c9dd3a8af	1244416	models/titan/silver/demo.mdl
+fb2b43f3c1be8d6b7763acad954c7ce8cbb3bd78	17969	models/titan/silver/demo.phy
+0c5a471bea8014f47c16389faf6c0d41faf05af3	634960	models/titan/silver/demo.vvd
+6944782a7554aa7cdc3ca8f13306506034f30aee	581809	models/titan/silver/engineer.dx90.vtx
+02f312cd2ee06367ba85c4c45463bc56ef4f8a59	922708	models/titan/silver/engineer.mdl
+5ea4a189c227f70d82c09965ad8e843000aaa220	22160	models/titan/silver/engineer.phy
+5531cb13a36e81c9c8933dfe46e7b4bd62a430e8	1077408	models/titan/silver/engineer.vvd
+e80192def4d022d5acd334e6c06b6747fb893d08	487706	models/titan/silver/heavy.dx90.vtx
+47597142a3ee5c0f8a74fb423bbc600ecb98840f	901292	models/titan/silver/heavy.mdl
+ade241f6c5acb6006ad70b6900cb2f1388bba1d9	28264	models/titan/silver/heavy.phy
+8baef7ca08db5fa16a4ca34e79fbaeae988a1282	886656	models/titan/silver/heavy.vvd
+5b27787dc89eea0f68a25bcfff93cdff55ad143d	364606	models/titan/silver/medic.dx90.vtx
+13e15d8cf85255fdb100406b06f5e660a0c7ed56	964880	models/titan/silver/medic.mdl
+313affcc6c47a23eee8cab7959d4bf787141f407	26088	models/titan/silver/medic.phy
+eb6c6a8f931b41f8fff6a130ef0355b4b5ca18aa	661632	models/titan/silver/medic.vvd
+37ed73b978246a452eb037977c053ccca0de8782	222116	models/titan/silver/pyro.dx90.vtx
+d1f74299c765568b7c11f28c7643d3e53a0f6a3b	102448	models/titan/silver/pyro.mdl
+3c2d958a14993a0f35d6a4573a2f80b219c7e99c	18238	models/titan/silver/pyro.phy
+ede28cbe2e5f9148c534cfcc8efdb8206e1034a8	406016	models/titan/silver/pyro.vvd
+b06696343dd7dbfe7be58275e207b1b93fb07146	311924	models/titan/silver/scout.dx90.vtx
+5c352a7f450817ebd2588d1e7a70d99fa2e57298	611696	models/titan/silver/scout.mdl
+a75e86049e90630a573b7d6033e7863339d488b3	19162	models/titan/silver/scout.phy
+ed4a5fbfa6e48aae9295dbf00838ef2333eaa623	529152	models/titan/silver/scout.vvd
+de53cab9c10865f1160e0d0a076d4ebb476ee5f6	388417	models/titan/silver/sniper.dx90.vtx
+12981097ad0c9d7e471ae5ca8b08187082a7e4a2	1194708	models/titan/silver/sniper.mdl
+f7a5f597b042c099d8392d82dc14c86c5bea5eb8	21589	models/titan/silver/sniper.phy
+eb509739ace46216f09a1e368224b463d77c7673	631120	models/titan/silver/sniper.vvd
+3924a1f64562d692f155f7ab69aefae41211cb76	329557	models/titan/silver/soldier.dx90.vtx
+7843fa3afe7f1ded2f68e0829e7f0f84a19e203b	1054012	models/titan/silver/soldier.mdl
+57b9706ae4a60585a8b313996553aa0d1fe6e139	21113	models/titan/silver/soldier.phy
+2ff11f3d926d425305a4b90d8448153b83be0fb1	616528	models/titan/silver/soldier.vvd
+75ab67a08aa108d81654310a2c1f29dfc3bd23c9	216938	models/titan/silver/spy.dx90.vtx
+a944f30eeb1551c2396b6dc4e250593f9b487b77	977548	models/titan/silver/spy.mdl
+15c46de14d4db2d5b49e5f9d12093f4ee328db12	28927	models/titan/silver/spy.phy
+6643cc3d8588a84b8dbd8cf66ba82861d8931e56	332016	models/titan/silver/spy.vvd
 facd5a03c6f09830374d6c0b5a4011810b812c0d	79785	models/titan/yeti/yeti_demo.dx90.vtx
 39068f9bc63666f17e78a5a170df2b6c01e22981	1246816	models/titan/yeti/yeti_demo.mdl
 ed2c38723ecb155c6572cf026c34e3e1e72f3d7d	17969	models/titan/yeti/yeti_demo.phy

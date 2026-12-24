@@ -17,7 +17,12 @@
 // The game does not tint the first person view, and without the tint no paint of TF2
 // is gold. There the copy keeps the wrench's metal (SkinWeapons_Look).
 //
-// Off with `titan_gold_stock 0` and without tf2attributes (HK Idle): the metal then.
+// Silver (#1677) uses two paints that are silver by themselves, so it needs no tint
+// and has the same look in first person: brushed steel (411) on every model that has
+// a paint of its own, the Australium ones too, and a plain light grey (303) on any
+// other weapon and on the hats, made as the Knife. Both are drawn in full.
+//
+// Gold is off with `titan_gold_stock 0` and without tf2attributes (HK Idle): the metal then.
 
 /** The war paint, its two attributes, and the wear without a scratch ("Factory New"). */
 #define SKIN_PAINT_KIT 211
@@ -27,6 +32,11 @@
 /** The Knife, for a model without a paint of its own, and how much of the weapon it hides (of 255). */
 #define SKIN_PAINT_KNIFE 194
 #define SKIN_PAINT_THIN 153
+/** Silver's paints: for a model with a paint of its own, and for any other. */
+#define SKIN_PAINT_KIT_STEEL 411
+#define SKIN_PAINT_KIT_GREY 303
+/** How solid the grey is drawn: in full to the eye, and one less than the steel, so a copy tells which of the two it has. */
+#define SKIN_PAINT_GREY 254
 
 /** Every weapon model that has the paint and no Australium look, and the item that brings it. */
 static const char s_sPaintModel[][] = {
@@ -44,14 +54,25 @@ static const int s_iPaintItem[sizeof(s_sPaintModel)] = {
 	220, 199, 448, 997, 1153, 37, 449,
 };
 
-/** Weapons without TF2's own gold are painted; else they get the wrench's metal. */
+/** For Silver: the models with an Australium look, which Golden shows instead of a paint. */
+static const char s_sSilverModel[][] = {
+	"c_flamethrower", "c_grenadelauncher", "c_knife", "c_medigun", "c_minigun", "c_rocketlauncher",
+	"c_scattergun", "c_smg", "c_sniperrifle", "c_stickybomb_launcher", "c_wrench", "c_blackbox",
+	"c_tomislav",
+};
+static const int s_iSilverItem[sizeof(s_sSilverModel)] = {
+	208, 206, 194, 211, 202, 205, 200,
+	203, 201, 207, 197, 228, 424,
+};
+
+/** Golden: weapons without TF2's own gold are painted; else they get the wrench's metal. */
 bool SkinPaint_On()
 {
 	return g_bAttrib && SkinStock_On();
 }
 
-/** The item a copy of `entity`, which shows the model of index `model`, is made as, and how solid it is drawn (of 255). */
-int SkinPaint_Item(int entity, int model, int &alpha)
+/** The item a copy of `entity`, which shows the model of index `model`, is made as in the look of `kind`, and how solid it is drawn (of 255). */
+int SkinPaint_Item(int entity, int model, int &alpha, int kind = STATUE_GOLD)
 {
 	char path[PLATFORM_MAX_PATH];
 	alpha = 255;
@@ -70,39 +91,63 @@ int SkinPaint_Item(int entity, int model, int &alpha)
 				return s_iPaintItem[i];
 			}
 		}
+		for (int i = 0; i < sizeof(s_sSilverModel) && kind == STATUE_SILVER; i++)
+		{
+			if (StrEqual(path[name], s_sSilverModel[i]))
+			{
+				return s_iSilverItem[i];
+			}
+		}
+	}
+	if (kind == STATUE_SILVER)
+	{
+		alpha = SKIN_PAINT_GREY;
+		return SKIN_PAINT_KNIFE;
 	}
 	alpha = SKIN_PAINT_THIN;
 	return SKIN_PAINT_KNIFE;
 }
 
-/** The paint on a new copy that was made as the item of SkinPaint_Item, before any client has seen it. */
-void SkinPaint_Put(int copy)
+/** The war paint of a copy in the look of `kind` that SkinPaint_Item draws as solid as `alpha`. */
+int SkinPaint_Kit(int kind, int alpha)
 {
-	TF2Attrib_SetByDefIndex(copy, SKIN_ATTRIB_PAINT, view_as<float>(SKIN_PAINT_KIT));
+	if (kind != STATUE_SILVER)
+	{
+		return SKIN_PAINT_KIT;
+	}
+	return alpha == SKIN_PAINT_GREY ? SKIN_PAINT_KIT_GREY : SKIN_PAINT_KIT_STEEL;
+}
+
+/** The paint `kit` on a new copy that was made as the item of SkinPaint_Item, before any client has seen it. */
+void SkinPaint_Put(int copy, int kit)
+{
+	TF2Attrib_SetByDefIndex(copy, SKIN_ATTRIB_PAINT, view_as<float>(kit));
 	TF2Attrib_SetByDefIndex(copy, SKIN_ATTRIB_WEAR, SKIN_PAINT_WEAR);
 }
 
 /** `copy` can show `source` with the model of index `model`: it is the right item, as solid as it should be. An item on the player can not change. */
-bool SkinPaint_Fits(int copy, int source, int model)
+bool SkinPaint_Fits(int copy, int source, int model, int kind = STATUE_GOLD)
 {
 	int alpha, color[4];
-	int item = SkinPaint_Item(source, model, alpha);
+	int item = SkinPaint_Item(source, model, alpha, kind);
 	GetEntityRenderColor(copy, color[0], color[1], color[2], color[3]);
 	return GetEntProp(copy, Prop_Send, "m_iItemDefinitionIndex") == item && color[3] == alpha;
 }
 
 /** `copy` shows the model of index `model` of `source` in the paint: read back from the copy. */
-bool SkinPaint_Draws(int copy, int source, int model)
+bool SkinPaint_Draws(int copy, int source, int model, int kind = STATUE_GOLD)
 {
 	int shown = GetEntProp(copy, Prop_Send, "m_nModelIndexOverrides", _, 0);
 	if (shown == 0)
 	{
 		shown = GetEntProp(copy, Prop_Send, "m_nModelIndex");
 	}
-	if (shown != model || !SkinPaint_Fits(copy, source, model))
+	if (shown != model || !SkinPaint_Fits(copy, source, model, kind))
 	{
 		return false;
 	}
+	int alpha;
+	SkinPaint_Item(source, model, alpha, kind);
 	Address paint = TF2Attrib_GetByDefIndex(copy, SKIN_ATTRIB_PAINT);
-	return paint != Address_Null && view_as<int>(TF2Attrib_GetValue(paint)) == SKIN_PAINT_KIT;
+	return paint != Address_Null && view_as<int>(TF2Attrib_GetValue(paint)) == SkinPaint_Kit(kind, alpha);
 }

@@ -1,5 +1,5 @@
 // titan-cosmetics: the skin a disguised Spy copies of the player in the
-// disguise (#1841), Golden and Ice, with the hats and the weapon under it. The
+// disguise (#1841), Golden, Ice and Silver, with the hats and the weapon under it. The
 // enemies of the Spy see it; the Spy and their team see none of it, as before.
 //
 // Nothing here hides the Spy: that once made disguised Spies invisible (#109,
@@ -42,7 +42,7 @@ void DisguiseSkin_Copy(int spy, int target, bool first)
 	}
 }
 
-/** STATUE_GOLD or STATUE_ICE when `target` has it on this life and the disguise is of their class, else -1. */
+/** The STATUE_* of `target` when they have it on this life and the disguise is of their class, else -1. */
 static int DisguiseSkin_Of(int spy, int target)
 {
 	char model[PLATFORM_MAX_PATH];
@@ -184,11 +184,11 @@ static void DisguiseSkin_Dress(int spy, int kind)
 	}
 }
 
-/** The weapon the disguise holds: the tint, and in gold the same copy that lies over the real player's. */
+/** The weapon the disguise holds: the tint, and in gold or silver the same copy that lies over the real player's. */
 static void DisguiseSkin_Weapon(int spy, int weapon, int kind)
 {
 	int shown, model = SkinWeapons_Model(weapon);
-	int look = kind == STATUE_GOLD && model > 0 ? SkinWeapons_Look(weapon, model, shown) : -1;
+	int look = kind != -1 && kind != STATUE_ICE && model > 0 ? SkinWeapons_Look(weapon, model, shown, kind) : -1;
 	if (kind == -1 || (kind == STATUE_GOLD && SkinWeapons_IsOwnGold(weapon)))
 	{
 		DisguiseSkin_Plain(weapon);

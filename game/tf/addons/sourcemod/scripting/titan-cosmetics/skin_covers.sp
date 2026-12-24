@@ -12,6 +12,9 @@
 // entity, or no TF2Items, and for every golden hat and backpack while
 // skin_stock.sp is switched on: a smooth tint instead of the wrench's metal.
 //
+// Silver (#1677): every hat gets a copy in a grey war paint (skin_paint.sp) and
+// turns invisible; without tf2attributes it gets the tint, which is almost white.
+//
 // On death all of it comes off first: the statue ragdoll puts the real gold or
 // ice material on the hats too. The same when the skin comes off, or a
 // disguise or cloak starts (SkinApply_Remove).
@@ -82,7 +85,7 @@ static void SkinCovers_Dress(int client, int hat, int kind, int ends = SKIN_END_
 		return;
 	}
 	int model = SkinCovers_Model(hat);
-	int cast = SkinCast_Of(hat, model);
+	int cast = kind == STATUE_SILVER ? 0 : SkinCast_Of(hat, model);
 	if (cast != 0 && SkinCopy_Make(client, hat, cast, kind, ends, SKIN_COPY_HIDE | SKIN_COPY_CAST | flags) != -1)
 	{
 		return;
@@ -91,6 +94,10 @@ static void SkinCovers_Dress(int client, int hat, int kind, int ends = SKIN_END_
 	{
 		// Made as the hat itself, so the game gives it the hat's model for this class.
 		SkinCopy_Make(client, hat, model, kind, ends, SKIN_COPY_HIDE | flags, GetEntProp(hat, Prop_Send, "m_iItemDefinitionIndex"));
+	}
+	else if (kind == STATUE_SILVER && g_bAttrib)
+	{
+		SkinCopy_Make(client, hat, model, kind, ends, SKIN_COPY_HIDE | SKIN_COPY_PAINT | flags);
 	}
 }
 
@@ -120,7 +127,7 @@ int SkinCovers_Count(int client, int kind, int &hats)
 		{
 			done += color[3] == 0 && SkinCopy_Draws(cover, entity, SkinCovers_Model(entity), kind) ? 1 : 0;
 		}
-		else if (kind == STATUE_ICE || SkinCovers_TintOnly(kind))
+		else if (kind != STATUE_GOLD || SkinCovers_TintOnly(kind))
 		{
 			done += color[0] == g_iStatueTint[kind][0] && color[1] == g_iStatueTint[kind][1] && color[2] == g_iStatueTint[kind][2] ? 1 : 0;
 		}

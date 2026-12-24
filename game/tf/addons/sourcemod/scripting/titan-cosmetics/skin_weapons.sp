@@ -1,4 +1,4 @@
-// titan-cosmetics: weapons under a statue skin, Golden or Ice
+// titan-cosmetics: weapons under a statue skin, Golden, Ice or Silver
 // (titantf/titan#1549, skin_statue.sp).
 //
 // Golden: every weapon gets the gold tint, and the one in the hands is drawn in
@@ -28,6 +28,9 @@
 //
 // Ice: no stock item carries the ice material, so weapons get the tint of the
 // hats and no entity. The game does not tint the first person view: it stays.
+//
+// Silver (#1677): the copies of Golden, all in a war paint that is silver by itself
+// (skin_paint.sp), so first person has it too. A bow in first person stays plain.
 //
 // "Skin Covers Weapons" in !skins (setting skinWeapons, on for everyone): off,
 // the weapons keep their own look.
@@ -72,7 +75,7 @@ public Action Timer_SkinWeaponsLook(Handle timer)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (g_eSkinMode[client] == SkinMode_Golden && !s_bOff[client] && SkinWeapons_Dressed(client))
+		if (SkinWeapons_HasCopies(client) && !s_bOff[client] && SkinWeapons_Dressed(client))
 		{
 			SkinWeapons_Cover(client);
 			SkinWorn_Cover(client);
@@ -131,8 +134,14 @@ void SkinWeapons_Toggle(int client)
 	{
 		TitanAPI_SetSetting(client, "skinWeapons", s_bOff[client] ? 0 : 1);
 	}
-	Cosmetics_Reply(client, s_bOff[client] ? "Golden and Ice skins leave your weapons as they are." : "Golden and Ice skins cover your weapons too.");
+	Cosmetics_Reply(client, s_bOff[client] ? "Golden, Ice and Silver skins leave your weapons as they are." : "Golden, Ice and Silver skins cover your weapons too.");
 	SkinWeapons_Reapply(client);
+}
+
+/** The skin that is on lays copies over the weapons: Golden and Silver. Ice only tints them. */
+static bool SkinWeapons_HasCopies(int client)
+{
+	return g_eSkinMode[client] == SkinMode_Golden || g_eSkinMode[client] == SkinMode_Silver;
 }
 
 /** A statue skin shows on the living player now. */
@@ -180,6 +189,9 @@ void SkinWeapons_Put(int client, int kind)
 				SetEntityRenderColor(weapon, 255, 255, 255, 255);
 			}
 		}
+	}
+	if (kind != STATUE_ICE)
+	{
 		SkinWeapons_Cover(client);
 		SkinWorn_Cover(client);
 	}
@@ -257,10 +269,15 @@ static bool SkinWeapons_HasHands(int client)
  * Which copy (SKIN_WEAPON_*) shows `weapon` in gold, and the model it shows: TF2's own gold, else a gold model
  * of our own, else the paint, or the metal where there is none (no tf2attributes here: HK Idle). -1 only for one
  * that is gold by itself. In first person the paint is the metal (SkinWeapons_First).
+ * Silver: the paint for every weapon, or -1 without tf2attributes.
  */
-int SkinWeapons_Look(int weapon, int model, int &shown)
+int SkinWeapons_Look(int weapon, int model, int &shown, int kind = STATUE_GOLD)
 {
 	shown = model;
+	if (kind == STATUE_SILVER)
+	{
+		return g_bAttrib ? SKIN_WEAPON_PAINT + SkinWeapons_Slot(weapon) : -1;
+	}
 	if (SkinWeapons_IsOwnGold(weapon))
 	{
 		return -1;
@@ -293,9 +310,13 @@ static int SkinWeapons_Slot(int weapon)
 	return SKIN_WEAPON_PAINTS - 1;
 }
 
-/** The look in first person: the paint needs a tint, which the game does not draw there. */
-int SkinWeapons_First(int look)
+/** The look in first person: Golden's paint needs a tint, which the game does not draw there. Silver's needs none. */
+int SkinWeapons_First(int look, int kind = STATUE_GOLD)
 {
+	if (kind == STATUE_SILVER)
+	{
+		return look;
+	}
 	return look >= SKIN_WEAPON_PAINT ? SKIN_WEAPON_METAL : look;
 }
 
@@ -317,7 +338,7 @@ void SkinWeapons_Bare(int client, int weapon, int model, char[] why, int size)
 	}
 }
 
-/** The weapon in the hands in gold, for others and in first person; no copy shows when it cannot be covered now, or is gold itself. */
+/** The weapon in the hands in gold or silver, for others and in first person; no copy shows when it cannot be covered now, or is gold itself. */
 void SkinWeapons_Cover(int client)
 {
 	int weapon = SkinWeapons_Active(client);
@@ -328,25 +349,27 @@ void SkinWeapons_Cover(int client)
 		SkinWeapons_Bare(client, weapon, model, why, sizeof(why));
 	}
 	int shown = 0;
-	int look = why[0] == '\0' && !SkinRobot_IsReal(client, weapon) ? SkinWeapons_Look(weapon, model, shown) : -1;
-	SkinWeapons_AimAll(client, g_iWeaponWorld[client], weapon, shown, look, SKIN_COPY_OVER);
+	// An Australium robot has no skin on and is gold.
+	int kind = SkinStatue_Kind(client) == STATUE_SILVER ? STATUE_SILVER : STATUE_GOLD;
+	int look = why[0] == '\0' && !SkinRobot_IsReal(client, weapon) ? SkinWeapons_Look(weapon, model, shown, kind) : -1;
+	SkinWeapons_AimAll(client, g_iWeaponWorld[client], weapon, shown, look, SKIN_COPY_OVER, kind);
 	if (!IsFakeClient(client))
 	{
-		SkinWeapons_AimAll(client, g_iWeaponView[client], weapon, shown, look != -1 && SkinWeapons_HasHands(client) && !SkinBow_Is(weapon) ? SkinWeapons_First(look) : -1, SKIN_COPY_VIEW);
+		SkinWeapons_AimAll(client, g_iWeaponView[client], weapon, shown, look != -1 && SkinWeapons_HasHands(client) && !SkinBow_Is(weapon) ? SkinWeapons_First(look, kind) : -1, SKIN_COPY_VIEW, kind);
 	}
 }
 
 /** The copy for `look` (SKIN_WEAPON_*, -1 for none) shows `weapon` with the model of index `model`; the others are not drawn. */
-static void SkinWeapons_AimAll(int client, int refs[SKIN_WEAPON_COPIES], int weapon, int model, int look, int flags)
+static void SkinWeapons_AimAll(int client, int refs[SKIN_WEAPON_COPIES], int weapon, int model, int look, int flags, int kind)
 {
 	for (int i = 0; i < SKIN_WEAPON_COPIES; i++)
 	{
-		refs[i] = SkinWeapons_Aim(client, refs[i], i == look ? weapon : -1, model, flags | s_iLookFlags[i], s_iLookItem[i]);
+		refs[i] = SkinWeapons_Aim(client, refs[i], i == look ? weapon : -1, model, flags | s_iLookFlags[i], s_iLookItem[i], kind);
 	}
 }
 
 /** The copy `ref`, or a new one when it is gone, shows `weapon`; with -1 it is not drawn. Its reference. */
-static int SkinWeapons_Aim(int client, int ref, int weapon, int model, int flags, int item)
+static int SkinWeapons_Aim(int client, int ref, int weapon, int model, int flags, int item, int kind)
 {
 	int copy = EntRefToEntIndex(ref);
 	bool live = SkinCopy_Owns(client, copy);
@@ -358,7 +381,7 @@ static int SkinWeapons_Aim(int client, int ref, int weapon, int model, int flags
 		}
 		return ref;
 	}
-	if (live && (flags & SKIN_COPY_PAINT) != 0 && !SkinPaint_Fits(copy, weapon, model))
+	if (live && (flags & SKIN_COPY_PAINT) != 0 && !SkinPaint_Fits(copy, weapon, model, kind))
 	{
 		// Another weapon in this slot: another item, which only a new copy can be.
 		SkinCopy_Remove(client, copy);
@@ -370,7 +393,7 @@ static int SkinWeapons_Aim(int client, int ref, int weapon, int model, int flags
 	}
 	else
 	{
-		copy = SkinCopy_Make(client, weapon, model, STATUE_GOLD, SKIN_WEAPON_ENDS, flags, item);
+		copy = SkinCopy_Make(client, weapon, model, kind, SKIN_WEAPON_ENDS, flags, item);
 		if (copy == -1)
 		{
 			return INVALID_ENT_REFERENCE;
@@ -404,7 +427,7 @@ public void SkinWeapons_OnSwitch(int client, int weapon)
 	{
 		SkinCopy_Tint(active, kind);
 	}
-	if (kind == STATUE_GOLD)
+	if (kind != STATUE_ICE)
 	{
 		SkinWeapons_Cover(client);
 	}
@@ -413,7 +436,7 @@ public void SkinWeapons_OnSwitch(int client, int weapon)
 /** A taunt starts or ends. Its item is known a frame after the start. */
 void SkinWeapons_OnTaunt(int client)
 {
-	if (!s_bOff[client] && g_eSkinMode[client] == SkinMode_Golden)
+	if (!s_bOff[client] && SkinWeapons_HasCopies(client))
 	{
 		RequestFrame(Frame_SkinWeaponsTaunt, GetClientUserId(client));
 	}
@@ -422,7 +445,7 @@ void SkinWeapons_OnTaunt(int client)
 public void Frame_SkinWeaponsTaunt(int userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client != 0 && !s_bOff[client] && g_eSkinMode[client] == SkinMode_Golden && SkinWeapons_Dressed(client))
+	if (client != 0 && !s_bOff[client] && SkinWeapons_HasCopies(client) && SkinWeapons_Dressed(client))
 	{
 		SkinWeapons_Cover(client);
 	}

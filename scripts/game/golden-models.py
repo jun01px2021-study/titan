@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Class models of ours: the statue skins Golden (titantf/titan#1346) and Ice (#1487), and the
+"""Class models of ours: the statue skins Golden (titantf/titan#1346), Ice (#1487) and Silver (#1677), and the
 Civilian and the Yeti fitted to each class (#1591, fitted_models.py), and the most worn cosmetics and
 most used weapons in the same gold and ice (cast_models.py). And six of TF2's MvM robots in the gold for
 titan-mvm's Australium robots (#1711): "models/titan/goldbots2/bot_<class>.mdl", in the material of
@@ -17,6 +17,10 @@ its gold from $color2 alone, below 1, with a gold $phongtint so the shine is gol
 stock one sets $color2 again. Ice uses the textures of the stock statue material (the Spy-cicle's) with
 its own values: the stock one has very strong white highlights and looks shiny white, not like ice, in
 sunlight; compared on a client with HDR on and off (#1487).
+
+Silver (#1677) is "models/titan/silver/<class>.mdl": the gold2 body with neutral colours and one of
+TF2's own neutral reflections. Its material is the only file that is not a copy of a gold2 one but
+for the names in the .mdl, yet a model names its material, so a player downloads the models again.
 
 A client keeps a file it has, so a changed material or model needs a new folder (the first sets
 were models/titan/golden and models/titan/ice; "gold" is the bright one that is off since #1659, still
@@ -87,6 +91,27 @@ GOLD2_VMT = """"VertexlitGeneric"
 	"$rimlightboost" ".7"
 }
 """
+# GOLD2_VMT without the colour: cubemap_shapes002 is grey and as bright as cubemap_gold001.
+SILVER_VMT = """"VertexlitGeneric"
+{
+	"$basetexture" "vgui/white"
+	"$color2" "[.42 .43 .46]"
+
+	"$phong" "1"
+	"$phongexponent" "10"
+	"$phongboost" "1"
+	"$phongtint" "[.5 .52 .56]"
+	"$phongfresnelranges" "[.25 1 4]"
+	"$basemapalphaphongmask" "1"
+
+	"$envmap" "cubemaps/cubemap_shapes002"
+	"$envmaptint" "[1.15 1.18 1.25]"
+
+	"$rimlight" "1"
+	"$rimlightexponent" "4"
+	"$rimlightboost" ".7"
+}
+"""
 ICE_VMT = """"VertexlitGeneric"
 {
 	"$basetexture" "models/player/shared/ice_player"
@@ -109,7 +134,7 @@ ICE_VMT = """"VertexlitGeneric"
 # A unit vector that is parallel to no normal in these models, so the shader never has to normalize a zero.
 PLAIN_TANGENT = struct.pack("<4f", 0.36, 0.48, 0.8, 1)
 # Folder below models/titan and materials/models/titan, and the material's name -> the material.
-STATUES = {"gold": GOLD_VMT, "gold2": GOLD2_VMT, "ice2": ICE_VMT}
+STATUES = {"gold": GOLD_VMT, "gold2": GOLD2_VMT, "ice2": ICE_VMT, "silver": SILVER_VMT}
 
 
 def vpk_tree(path):
@@ -210,7 +235,7 @@ def repoint(mdl, header, texture, folder, keep_tex="", only_cd=""):
 
 
 def plain_vvd(vvd, keep_uv):
-    """A stock .vvd without what the gold2 material never shows and compresses worst (bodies and robots are
+    """A stock .vvd without what the gold2 and silver materials never show, which compresses worst (bodies and robots are
     8.2 MB to download instead of 10.1). Every tangent is the same: with $basemapalphaphongmask the skin
     shader takes the mesh's own normal and multiplies the tangents by 0. Without `keep_uv` every texture
     position is 0 too: the base texture is one white pixel. A robot keeps those for its UberCharge textures.
@@ -241,7 +266,7 @@ def build(vpk, own, out):
             if part == "mdl":
                 data, nt, ncd = statue_mdl(stock, cls, statue)
                 print(f"{cls}.mdl: {nt} textures, {ncd} $cdmaterials -> {statue}")
-            elif part == "vvd" and statue == "gold2":
+            elif part == "vvd" and statue in ("gold2", "silver"):
                 data = plain_vvd(stock, keep_uv=False)
             write(os.path.join(out, "models/titan", statue, f"{cls}.{part}"), data)
     for path in robot_stock_paths():

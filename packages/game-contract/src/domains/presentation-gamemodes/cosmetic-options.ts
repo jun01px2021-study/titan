@@ -9,10 +9,12 @@ export const COSMETIC_RANDOM = "Random";
 /**
  * Skin values of the statue skins (Titan+, every class; #1346, #1487): not a
  * model path but a gold or ice body and hats on the live player and that
- * statue ragdoll on death (titan-cosmetics skin_statue.sp).
+ * statue ragdoll on death (titan-cosmetics skin_statue.sp). Silver (#1677) is a
+ * third one, whose body falls like any other.
  */
 export const SKIN_GOLDEN = "Golden";
 export const SKIN_ICE = "Ice";
+export const SKIN_SILVER = "Silver";
 
 // Same lists as titan-cosmetics/skin_data.sp. The Civilian's and the Yeti's
 // path stands for one fitted model per class (skin_fitted.sp, #1591): their own

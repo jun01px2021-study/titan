@@ -1,15 +1,15 @@
-// titan-cosmetics: what the weapons of a golden or ice player look like, read back
+// titan-cosmetics: what the weapons of a golden, ice or silver player look like, read back
 // from the entities (titantf/titan#1549, #1659; skin_weapons.sp puts it on). For the
-// server log, sm_golden_check and sm_ice_check, and an Australium robot's weapon.
+// server log, sm_golden_check, sm_ice_check and sm_silver_check, and an Australium robot's weapon.
 
-/** Exactly one of the copies `refs` (first person or not) is drawn, and it draws `weapon` in gold. */
-static bool SkinWeapons_IsCovered(int client, const int refs[SKIN_WEAPON_COPIES], int weapon, bool first = false)
+/** Exactly one of the copies `refs` (first person or not) is drawn, and it draws `weapon` in the look of `kind`. */
+static bool SkinWeapons_IsCovered(int client, const int refs[SKIN_WEAPON_COPIES], int weapon, bool first = false, int kind = STATUE_GOLD)
 {
 	int shown = 0, right = 0, model = SkinWeapons_Model(weapon), copied;
-	int look = SkinWeapons_Look(weapon, model, copied);
+	int look = SkinWeapons_Look(weapon, model, copied, kind);
 	if (first)
 	{
-		look = SkinWeapons_First(look);
+		look = SkinWeapons_First(look, kind);
 	}
 	for (int i = 0; i < SKIN_WEAPON_COPIES; i++)
 	{
@@ -21,7 +21,7 @@ static bool SkinWeapons_IsCovered(int client, const int refs[SKIN_WEAPON_COPIES]
 		shown++;
 		bool draws = s_iLookItem[i] != 0 ? SkinCopy_DrawsStock(client, copy, weapon, model, s_iLookItem[i])
 			: GetEntPropEnt(copy, Prop_Send, "m_hWeaponAssociatedWith") == weapon
-				&& (i >= SKIN_WEAPON_PAINT ? SkinPaint_Draws(copy, weapon, model) : SkinCopy_Draws(copy, weapon, model, STATUE_GOLD));
+				&& (i >= SKIN_WEAPON_PAINT ? SkinPaint_Draws(copy, weapon, model, kind) : SkinCopy_Draws(copy, weapon, model, STATUE_GOLD));
 		right += i == look && draws ? 1 : 0;
 	}
 	return shown == 1 && right == 1;
@@ -64,36 +64,38 @@ bool SkinWeapons_Shows(int client, int kind, char[] text, int size)
 	GetEntityRenderColor(weapon, color[0], color[1], color[2], color[3]);
 	bool own = kind == STATUE_GOLD && SkinWeapons_IsOwnGold(weapon);
 	bool tinted = own ? color[0] + color[1] + color[2] == 3 * 255 : color[0] == g_iStatueTint[kind][0] && color[1] == g_iStatueTint[kind][1] && color[2] == g_iStatueTint[kind][2];
-	bool gold = kind == STATUE_GOLD && SkinWeapons_IsCovered(client, g_iWeaponWorld[client], weapon);
-	bool first = kind == STATUE_GOLD && (SkinWeapons_IsCovered(client, g_iWeaponView[client], weapon, true) || SkinBow_IsGold(client, weapon));
+	bool covered = kind != STATUE_ICE && SkinWeapons_IsCovered(client, g_iWeaponWorld[client], weapon, false, kind);
+	bool first = kind != STATUE_ICE && (SkinWeapons_IsCovered(client, g_iWeaponView[client], weapon, true, kind) || (kind == STATUE_GOLD && SkinBow_IsGold(client, weapon)));
 	int copied, model = SkinWeapons_Model(weapon);
-	int look = kind == STATUE_GOLD ? SkinWeapons_Look(weapon, model, copied) : -1;
+	int look = kind != STATUE_ICE ? SkinWeapons_Look(weapon, model, copied, kind) : -1;
+	char metal[8];
+	strcopy(metal, sizeof(metal), kind == STATUE_SILVER ? "silver" : "gold");
 	char over[128], bare[32];
 	SkinWeapons_Bare(client, weapon, model, bare, sizeof(bare));
 	if (look != -1 && bare[0] != '\0')
 	{
 		look = -1;
-		FormatEx(over, sizeof(over), ", no gold over it now: %s", bare);
+		FormatEx(over, sizeof(over), ", no %s over it now: %s", metal, bare);
 	}
 	else if (look >= SKIN_WEAPON_PAINT)
 	{
-		int alpha, item = SkinPaint_Item(weapon, model, alpha);
-		FormatEx(over, sizeof(over), ", %s as item %d, %d of 255", gold ? "gold paint over it" : "WITHOUT its gold paint", item, alpha);
+		int alpha, item = SkinPaint_Item(weapon, model, alpha, kind);
+		FormatEx(over, sizeof(over), ", %s%s paint%s as item %d, %d of 255", covered ? "" : "WITHOUT its ", metal, covered ? " over it" : "", item, alpha);
 	}
 	else if (look >= SKIN_WEAPON_STOCK_8)
 	{
 		// What the copy was read back to be, for the bots' proof of the route.
 		char path[PLATFORM_MAX_PATH];
 		SkinCast_Path(weapon, model, path, sizeof(path));
-		FormatEx(over, sizeof(over), ", %s as item %d style 1 on %s", gold ? "TF2's own gold over it" : "WITHOUT its gold", s_iLookItem[look],
+		FormatEx(over, sizeof(over), ", %s as item %d style 1 on %s", covered ? "TF2's own gold over it" : "WITHOUT its gold", s_iLookItem[look],
 			path[FindCharInString(path, '/', true) + 1]);
 	}
 	else if (kind == STATUE_GOLD)
 	{
-		strcopy(over, sizeof(over), own ? ", gold of its own" : !gold ? ", WITHOUT its gold" : look == SKIN_WEAPON_CAST ? ", our gold model over it" : ", in gold metal");
+		strcopy(over, sizeof(over), own ? ", gold of its own" : !covered ? ", WITHOUT its gold" : look == SKIN_WEAPON_CAST ? ", our gold model over it" : ", in gold metal");
 	}
 	FormatEx(text, size, "%s %s%s%s", name, tinted ? (own ? "untinted" : "tinted") : "NOT tinted", over, first ? ", in first person too" : "");
-	return tinted && color[3] == 255 && gold == (look != -1);
+	return tinted && color[3] == 255 && covered == (look != -1);
 }
 
 /** No copy is left and every weapon shows in full: nothing of a statue skin is on them. */

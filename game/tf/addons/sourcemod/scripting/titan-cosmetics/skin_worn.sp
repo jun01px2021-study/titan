@@ -1,6 +1,7 @@
 // titan-cosmetics: weapons that are worn, under a statue skin (titantf/titan#1549,
 // skin_weapons.sp): boots, shields, the Razorback and backpacks. They get the
-// skin's tint, and on a golden player a gold copy (skin_paint.sp), one entity each.
+// skin's tint, and on a golden or silver player a copy in that metal (skin_paint.sp),
+// one entity each.
 
 /** Most weapons a player wears at once: a Demoman's boots and shield. */
 #define SKIN_WORN_MAX 2
@@ -34,10 +35,19 @@ static bool SkinWorn_IsWeapon(int entity, int kind)
 	return kind >= SKIN_WORN_SHIELDS || SkinCovers_IsWeapon(GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex"));
 }
 
-/** Boots, shields and backpacks in gold. One the game hides (a broken Razorback) has its copy hidden too. */
+/** Boots, shields and backpacks in gold or silver. One the game hides (a broken Razorback) has its copy hidden too. */
 void SkinWorn_Cover(int client)
 {
-	int worn = 0;
+	int worn = 0, kind = SkinStatue_Kind(client);
+	if (kind == STATUE_SILVER && !g_bAttrib)
+	{
+		return;
+	}
+	int flags = SkinPaint_On() ? SKIN_COPY_OVER | SKIN_COPY_PAINT : SKIN_COPY_OVER;
+	if (kind == STATUE_SILVER)
+	{
+		flags = SKIN_COPY_OVER | SKIN_COPY_PAINT;
+	}
 	for (int i = 0; i < sizeof(s_sWorn) && worn < SKIN_WORN_MAX; i++)
 	{
 		int entity = -1;
@@ -67,7 +77,7 @@ void SkinWorn_Cover(int client)
 			}
 			if (!hidden && model > 0)
 			{
-				SkinCopy_Make(client, entity, model, STATUE_GOLD, SKIN_WEAPON_ENDS, SkinPaint_On() ? SKIN_COPY_OVER | SKIN_COPY_PAINT : SKIN_COPY_OVER);
+				SkinCopy_Make(client, entity, model, kind, SKIN_WEAPON_ENDS, flags);
 			}
 		}
 	}

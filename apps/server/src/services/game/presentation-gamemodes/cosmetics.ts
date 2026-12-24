@@ -16,6 +16,7 @@ import {
 	SKIN_ICE,
 	SKIN_MODELS_FREE,
 	SKIN_MODELS_PLUS,
+	SKIN_SILVER,
 	TF_CLASSES,
 } from "@hype/game-contract";
 
@@ -30,8 +31,13 @@ import {
 } from "./common";
 
 const SKIN_FREE = new Set<string>(SKIN_MODELS_FREE);
-/** Titan+ skins: the models and the statue skins, Golden and Ice (#1346, #1487). */
-const SKIN_PLUS = new Set<string>([...SKIN_MODELS_PLUS, SKIN_GOLDEN, SKIN_ICE]);
+/** Titan+ skins: the models and the statue skins (#1346, #1487, #1677). */
+const SKIN_PLUS = new Set<string>([
+	...SKIN_MODELS_PLUS,
+	SKIN_GOLDEN,
+	SKIN_ICE,
+	SKIN_SILVER,
+]);
 const RESPAWN_FREE = new Set<string>(RESPAWN_EFFECTS_FREE);
 const RESPAWN_PLUS = new Set<string>(RESPAWN_EFFECTS_PLUS);
 

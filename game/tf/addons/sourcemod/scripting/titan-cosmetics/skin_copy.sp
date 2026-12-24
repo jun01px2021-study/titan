@@ -11,7 +11,8 @@
 // would put its metal over our model too.
 // Behind a switch (skin_stock.sp): an Australium item in its gold style, for the
 // weapon models that have a gold skin of TF2's own. For the other weapons: an item
-// in a plain war paint of TF2, tinted gold (skin_paint.sp).
+// in a plain war paint of TF2, tinted gold (skin_paint.sp). Silver (#1677) is a war
+// paint on everything.
 //
 // Use:
 //   SkinCopy_Make      a copy of an entity, or (source -1) of a model alone. The
@@ -45,7 +46,7 @@
 #define SKIN_COPY_STOCK (1 << 4)
 /** Over a part of a disguise: only the enemies of the Spy see it (disguise_skin.sp). */
 #define SKIN_COPY_DISGUISE (1 << 5)
-/** Made as an item in a war paint, in the gold tint (skin_paint.sp). Not in first person: no tint there. */
+/** Made as an item in a war paint (skin_paint.sp): Golden's needs the tint, which first person has not; Silver's shows there too. */
 #define SKIN_COPY_PAINT (1 << 6)
 
 enum struct SkinCopy
@@ -121,9 +122,13 @@ int SkinCopy_Of(int client, int source)
 	return -1;
 }
 
-/** `copy` draws the model of index `model` that `source` shows in gold or ice: with our own model, else in gold metal. */
+/** `copy` draws the model of index `model` that `source` shows in gold or ice: with our own model, else in gold metal. Silver: in its paint. */
 bool SkinCopy_Draws(int copy, int source, int model, int kind)
 {
+	if (kind == STATUE_SILVER)
+	{
+		return SkinPaint_Draws(copy, source, model, kind);
+	}
 	int shown = GetEntProp(copy, Prop_Send, "m_nModelIndexOverrides", _, 0);
 	if (shown == 0)
 	{
@@ -175,7 +180,7 @@ static int SkinCopy_CastTeam(int kind)
 	return view_as<int>(kind == STATUE_ICE ? TFTeam_Blue : TFTeam_Red);
 }
 
-/** Tints an entity gold or ice blue; the paintable part only on a paintable hat. */
+/** Tints an entity gold, ice blue or silver; the paintable part only on a paintable hat. */
 void SkinCopy_Tint(int entity, int kind)
 {
 	SetEntityRenderMode(entity, RENDER_NORMAL);
@@ -213,7 +218,7 @@ static void SkinCopy_Clear(int client, int slot)
  * `item` is the item it is made as: a hat's own, so the game picks that hat's model for the
  * class; 0 when `model` says it all. Ice needs SKIN_COPY_CAST: no stock item has it.
  * SKIN_COPY_STOCK needs SkinStock_On() and an item of SkinStock_Item. SKIN_COPY_PAINT needs
- * SkinPaint_On(), a source, and no item: the model says which.
+ * SkinPaint_On() (for silver only tf2attributes), a source, and no item: the model says which.
  * Returns the copy, or -1.
  */
 int SkinCopy_Make(int client, int source, int model, int kind, int ends, int flags, int item = 0)
@@ -228,7 +233,7 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 	int alpha = 255;
 	if (paint)
 	{
-		item = SkinPaint_Item(source, model, alpha);
+		item = SkinPaint_Item(source, model, alpha, kind);
 	}
 	else if (item == 0)
 	{
@@ -250,7 +255,7 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 	}
 	else if (paint)
 	{
-		SkinPaint_Put(copy);
+		SkinPaint_Put(copy, SkinPaint_Kit(kind, alpha));
 	}
 	else
 	{
@@ -278,7 +283,7 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 	}
 	if (paint)
 	{
-		// The paint is a plain light colour: the tint makes it gold.
+		// The paint is a plain light colour: the tint makes it gold. Silver's is silver already, its tint is almost white.
 		SetEntityRenderColor(copy, g_iStatueTint[kind][0], g_iStatueTint[kind][1], g_iStatueTint[kind][2], alpha);
 	}
 	else

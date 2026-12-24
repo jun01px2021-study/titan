@@ -7,17 +7,20 @@
 // wrongly on it (#716). A pick or a clear shows at once, on the current class,
 // without a respawn (skin_apply.sp). "Golden" (#1346) and "Ice" (#1487), Titan+
 // and every class, are no menu model paths: the class's own statue models, with
-// hats and weapons to match (skin_statue.sp). The menu: skin_menu.sp.
+// hats and weapons to match (skin_statue.sp). "Silver" (#1677) is the third one.
+// The menu: skin_menu.sp.
 
 #define SKIN_GOLDEN "Golden"
 #define SKIN_ICE "Ice"
+#define SKIN_SILVER "Silver"
 /** The statue skins: indexes of the g_*Statue* tables. */
 #define STATUE_GOLD 0
 #define STATUE_ICE 1
+#define STATUE_SILVER 2
 
-char g_sStatueSkin[][] = { SKIN_GOLDEN, SKIN_ICE };
+char g_sStatueSkin[][] = { SKIN_GOLDEN, SKIN_ICE, SKIN_SILVER };
 /** What hats and weapons are tinted (skin_copy.sp). */
-int g_iStatueTint[][] = { { 255, 196, 48 }, { 120, 190, 255 } };
+int g_iStatueTint[][] = { { 255, 196, 48 }, { 120, 190, 255 }, { 225, 232, 245 } };
 
 void Skin_Init()
 {
@@ -60,7 +63,7 @@ bool Skin_IsSpecial(const char[] model)
 	return StrEqual(model, "Random") || Skin_Statue(model) != -1;
 }
 
-/** STATUE_GOLD, STATUE_ICE, or -1 for any other skin. */
+/** STATUE_GOLD, STATUE_ICE, STATUE_SILVER, or -1 for any other skin. */
 int Skin_Statue(const char[] model)
 {
 	for (int i = 0; i < sizeof(g_sStatueSkin); i++)

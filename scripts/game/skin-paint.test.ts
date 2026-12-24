@@ -78,15 +78,15 @@ describe("the gold paint on weapons without an Australium look (#1659)", () => {
 
 	test("the copy gets the paint before its level, and the gold tint", () => {
 		const make = body(COPY, "int SkinCopy_Make(");
-		const put = make.indexOf("SkinPaint_Put(copy);");
+		const put = make.indexOf("SkinPaint_Put(copy, ");
 		expect(put).toBeGreaterThan(make.indexOf("SkinApply_GiveItem("));
 		expect(make.indexOf("SkinApply_HideName(copy);")).toBeGreaterThan(put);
 		expect(make).toContain("g_iStatueTint[kind][2], alpha);");
 		const attributes = body(PAINT, "void SkinPaint_Put(");
 		// The number of the paint is a whole number: its bits, not a float.
-		expect(attributes).toContain(
-			"SKIN_ATTRIB_PAINT, view_as<float>(SKIN_PAINT_KIT)"
-		);
+		expect(attributes).toContain("SKIN_ATTRIB_PAINT, view_as<float>(kit)");
+		const kit = body(PAINT, "int SkinPaint_Kit(");
+		expect(kit).toContain("return SKIN_PAINT_KIT;");
 		expect(attributes).toContain("SKIN_ATTRIB_WEAR, SKIN_PAINT_WEAR");
 	});
 
@@ -95,7 +95,7 @@ describe("the gold paint on weapons without an Australium look (#1659)", () => {
 			"look >= SKIN_WEAPON_PAINT ? SKIN_WEAPON_METAL : look"
 		);
 		expect(body(WEAPONS, "void SkinWeapons_Cover(")).toContain(
-			"SkinWeapons_First(look) : -1, SKIN_COPY_VIEW"
+			"SkinWeapons_First(look, kind) : -1, SKIN_COPY_VIEW"
 		);
 	});
 
@@ -103,7 +103,7 @@ describe("the gold paint on weapons without an Australium look (#1659)", () => {
 		const aim = body(WEAPONS, "static int SkinWeapons_Aim(");
 		const drop = aim.indexOf("SkinCopy_Remove(client, copy);");
 		expect(drop).toBeGreaterThan(
-			aim.indexOf("!SkinPaint_Fits(copy, weapon, model)")
+			aim.indexOf("!SkinPaint_Fits(copy, weapon, model, kind)")
 		);
 		expect(aim.indexOf("SkinCopy_Make(")).toBeGreaterThan(drop);
 	});

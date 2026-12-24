@@ -22,6 +22,7 @@
 //
 // Golden (#1346) and Ice (#1487) are bone merges too, of the class's statue
 // models, with their own hats, weapons, death and log lines: skin_statue.sp.
+// Silver (#1677) is one more, but its body falls like any other skin's.
 //
 // Death: a bone merged skin becomes the custom model for the ragdoll, so the
 // body looks like the skin; a Dead Ringer's fake death does the same, so it
@@ -39,6 +40,7 @@ enum SkinMode
 	SkinMode_CustomModel,   // skin as the custom model (+ wearable)
 	SkinMode_Golden,        // Golden (skin_statue.sp): statue model, gold statue ragdoll on death
 	SkinMode_Ice,           // Ice (skin_statue.sp): the same in ice
+	SkinMode_Silver,        // Silver (skin_statue.sp): the same in silver, no statue ragdoll
 	SkinMode_Prop           // a prop (skin_prop.sp) in place of the hidden class model
 }
 
@@ -56,10 +58,11 @@ void SkinApply_Reset(int client)
 	SkinStatue_Reset(client);
 }
 
-/** Golden or Ice is on: the player looks like a statue and leaves that statue on death. */
+/** Golden, Ice or Silver is on: the player looks like a statue, and the body they leave does too. */
 bool SkinApply_LeavesStatue(int client)
 {
-	return g_eSkinMode[client] == SkinMode_Golden || g_eSkinMode[client] == SkinMode_Ice;
+	SkinMode mode = g_eSkinMode[client];
+	return mode == SkinMode_Golden || mode == SkinMode_Ice || mode == SkinMode_Silver;
 }
 
 /** Skins may show on this player now: alive, on a team, a mode with skins, not a BLU boss. */
@@ -109,7 +112,8 @@ bool SkinApply_ForeignModel(int client)
 	{
 		return !SkinStatue_WearsModel(client);
 	}
-	return !(g_eSkinMode[client] == SkinMode_CustomModel && StrEqual(current, g_sSkinLive[client], false));
+	// The silver model stays on through a Dead Ringer's cloak (SkinStatue_FeignSilver).
+	return !(g_eSkinMode[client] == SkinMode_CustomModel && (StrEqual(current, g_sSkinLive[client], false) || SkinStatue_WearsModel(client)));
 }
 
 /** Puts the skin on, or takes it off, to match the saved choice and the player's state. `reroll` picks "Random" anew. */

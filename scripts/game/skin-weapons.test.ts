@@ -127,7 +127,7 @@ describe("skin covers weapons (#1549)", () => {
 	test("a copy is not drawn while the game hides the weapon", () => {
 		const cover = body(WEAPONS, "void SkinWeapons_Cover(");
 		expect(cover).toContain("SkinWeapons_Bare(client, weapon, model");
-		expect(cover).toContain("SkinWeapons_Look(weapon, model, shown)");
+		expect(cover).toContain("SkinWeapons_Look(weapon, model, shown, kind)");
 		const bare = body(WEAPONS, "\nvoid SkinWeapons_Bare(");
 		expect(bare).toContain("SkinWeapons_Stowed(client)");
 		expect(bare).toContain("SKIN_EF_NODRAW) != 0");

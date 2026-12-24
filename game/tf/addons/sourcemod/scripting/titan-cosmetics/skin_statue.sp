@@ -18,20 +18,26 @@
 // (include/titan/common/ragdoll.inc), which covers the hats too. The next
 // spawn takes it off and puts the skin on again.
 //
+// Silver (#1677): the same with models/titan/silver/. TF2 has no silver statue,
+// so the body falls as a normal ragdoll in the silver model; its hats have their
+// own colours again. Hats and weapons: a war paint of TF2 (skin_paint.sp).
+//
 // Log: what a living statue player really wears, read back from the player 1
 // and 10 seconds after it goes on, once per class and map; an error when that
-// is not the statue model. `sm_golden_check` and `sm_ice_check` (server
-// console) put the skin and a hat on the living bots for 3 seconds, log the
+// is not the statue model. `sm_golden_check`, `sm_ice_check` and
+// `sm_silver_check` (server console) put the skin and a hat on the living bots for 3 seconds, log the
 // same, take it off and look that hats and weapons are normal again.
 
 #define SKIN_STATUE_CHECK_SECONDS 3.0
 /** Ghastly Gibus, a hat of every class: bots wear none. */
 #define SKIN_STATUE_TEST_HAT 116
 
-static const char s_sDir[][] = { "models/titan/gold2/", "models/titan/ice2/" };
-static const char s_sVmt[][] = { "materials/models/titan/gold2/gold2.vmt", "materials/models/titan/ice2/ice2.vmt" };
+static const char s_sDir[][] = { "models/titan/gold2/", "models/titan/ice2/", "models/titan/silver/" };
+static const char s_sVmt[][] = {
+	"materials/models/titan/gold2/gold2.vmt", "materials/models/titan/ice2/ice2.vmt", "materials/models/titan/silver/silver.vmt",
+};
 /** The class's statue model is on this server, precached and in the downloads table (this map). */
-static bool s_bReady[2][10];
+static bool s_bReady[sizeof(s_sDir)][10];
 /** Classes whose living statue body is logged already, one bit per class and kind (this map). */
 static int s_iLogged[MAXPLAYERS + 1];
 static int s_iTestHat[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
@@ -40,6 +46,7 @@ void SkinStatue_Init()
 {
 	RegServerCmd("sm_golden_check", Command_SkinStatueCheck, "Put the Golden skin on the living bots for 3 seconds and log what they wear (#1346)");
 	RegServerCmd("sm_ice_check", Command_SkinStatueCheck, "Put the Ice skin on the living bots for 3 seconds and log what they wear (#1487)");
+	RegServerCmd("sm_silver_check", Command_SkinStatueCheck, "Put the Silver skin on the living bots for 3 seconds and log what they wear (#1677)");
 }
 
 void SkinStatue_Reset(int client)
@@ -50,10 +57,10 @@ void SkinStatue_Reset(int client)
 	SkinWeapons_Reset(client);
 }
 
-/** The statue skin that is on: STATUE_ICE, else STATUE_GOLD (ask SkinApply_LeavesStatue first). */
+/** The statue skin that is on: STATUE_ICE, STATUE_SILVER, else STATUE_GOLD (ask SkinApply_LeavesStatue first). */
 int SkinStatue_Kind(int client)
 {
-	return g_eSkinMode[client] == SkinMode_Ice ? STATUE_ICE : STATUE_GOLD;
+	return g_eSkinMode[client] == SkinMode_Ice ? STATUE_ICE : g_eSkinMode[client] == SkinMode_Silver ? STATUE_SILVER : STATUE_GOLD;
 }
 
 /** Map start: statue models whose files are all on the server go into the downloads table and are precached. */
@@ -160,7 +167,7 @@ void SkinStatue_CopyBody(int client)
 void SkinStatue_Put(int client, int kind)
 {
 	int r = g_iStatueTint[kind][0], g = g_iStatueTint[kind][1], b = g_iStatueTint[kind][2];
-	g_eSkinMode[client] = kind == STATUE_ICE ? SkinMode_Ice : SkinMode_Golden;
+	g_eSkinMode[client] = kind == STATUE_ICE ? SkinMode_Ice : kind == STATUE_SILVER ? SkinMode_Silver : SkinMode_Golden;
 	SetEntityRenderMode(client, RENDER_NORMAL);
 	SetEntityRenderColor(client, r, g, b, 255);
 	SkinWeapons_Put(client, kind);
@@ -218,8 +225,31 @@ void SkinStatue_OnDeath(int client, bool feign)
 			SetEntityRenderColor(client, 255, 255, 255, 255);
 		}
 	}
+	else if (kind == STATUE_SILVER)
+	{
+		SkinStatue_FeignSilver(client);
+	}
 	// The kind goes with the user id: a fake death's cloak takes the skin off in between.
 	RequestFrame(Frame_SkinStatueRagdoll, GetClientUserId(client) * sizeof(g_sStatueSkin) + kind);
+}
+
+/**
+ * A Dead Ringer's fake death in silver: there is no silver statue to swap the body for, so the hidden player
+ * gets the silver model as their own and the body is made from that. From here on it is a skin with a custom
+ * model (skin_apply.sp): that one stays on through the cloak, and comes off when the cloak ends.
+ */
+static void SkinStatue_FeignSilver(int client)
+{
+	char model[PLATFORM_MAX_PATH];
+	if (!SkinStatue_Model(client, STATUE_SILVER, model, sizeof(model)) || SkinApply_ForeignModel(client))
+	{
+		return;
+	}
+	SkinApply_KillWearable(client);
+	SetEntProp(client, Prop_Send, "m_nRenderFX", SKIN_RENDERFX_HIDDEN);
+	SkinStatue_SetModel(client, model);
+	Titan_ColorBody(client, g_Cos[client].bodyR, g_Cos[client].bodyG, g_Cos[client].bodyB, 255);
+	g_eSkinMode[client] = SkinMode_CustomModel;
 }
 
 public void Frame_SkinStatueRagdoll(int data)
@@ -230,7 +260,7 @@ public void Frame_SkinStatueRagdoll(int data)
 	{
 		return;
 	}
-	bool statue = kind == STATUE_ICE ? Titan_IceRagdoll(client) : Titan_GoldRagdoll(client);
+	bool statue = kind == STATUE_SILVER ? SkinStatue_WearsModel(client) : kind == STATUE_ICE ? Titan_IceRagdoll(client) : Titan_GoldRagdoll(client);
 	if (IsFakeClient(client))
 	{
 		LogMessage("%s skin: a bot died as %s, statue ragdoll: %s, hats and weapons normal under it: %s.", g_sStatueSkin[kind],
@@ -308,11 +338,13 @@ public Action Timer_SkinStatueWatch(Handle timer, int data)
 	GetEntityRenderColor(worn ? wearable : client, r, g, b, a);
 	int done = SkinCovers_Count(client, kind, hats);
 	bool armed = SkinWeapons_Shows(client, kind, weapon, sizeof(weapon));
+	char look[24];
+	strcopy(look, sizeof(look), kind == STATUE_SILVER ? "in silver" : kind == STATUE_ICE ? "in ice or tinted" : SkinStock_On() ? "in the gold tint" : "in gold");
 	if (shows)
 	{
 		LogMessage("%s skin: living %s, %s on %s, shows %s (%s, colour %d %d %d), %d of %d hats %s (%d with our own model), weapon %s: %s.", g_sStatueSkin[kind],
 			IsFakeClient(client) ? "bot" : "player", g_sClassNames[cls], map, model, worn ? "merged on the hidden class model" : "custom model",
-			r, g, b, done, hats, kind == STATUE_ICE ? "in ice or tinted" : SkinStock_On() ? "in the gold tint" : "in gold", SkinCovers_CountCast(client),
+			r, g, b, done, hats, look, kind == STATUE_SILVER ? 0 : SkinCovers_CountCast(client),
 			armed ? "as chosen" : "NOT as chosen", weapon);
 	}
 	else
@@ -340,7 +372,7 @@ public Action Command_SkinStatueCheck(int args)
 {
 	char command[32];
 	GetCmdArg(0, command, sizeof(command));
-	int kind = StrEqual(command, "sm_ice_check", false) ? STATUE_ICE : STATUE_GOLD;
+	int kind = StrEqual(command, "sm_ice_check", false) ? STATUE_ICE : StrEqual(command, "sm_silver_check", false) ? STATUE_SILVER : STATUE_GOLD;
 	int put = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{

@@ -272,7 +272,7 @@ export const PLAYER_SETTINGS = [
 		pick("killstreakEffect", "Killstreaker", 0, KILLSTREAK_EFFECTS),
 		flag("skinWeapons", "Skin Covers Weapons", true, {
 			description:
-				"Golden and Ice skins cover your weapons too. In game: !skins.",
+				"Golden, Ice and Silver skins cover your weapons too. In game: !skins.",
 		}),
 		flag("glow", "Glow", false, {
 			description:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Part of step 4 of setup.sh: the Golden and Ice skins' class models (game/server/golden-files.txt and
-# golden-files-cast.txt, titantf/titan#1346, #1487), the stock class models pointed at a gold and an ice statue
-# material, and cosmetics and weapons in the same (#1549). titan-cosmetics (skin_statue.sp) shows a living statue player as one only when the class's model is on disk, else it keeps a tint. Sourced by setup.sh (it
+# Part of step 4 of setup.sh: the Golden, Ice and Silver skins' class models (game/server/golden-files.txt and
+# golden-files-cast.txt, titantf/titan#1346, #1487, #1677), the stock class models pointed at a gold, an ice and a
+# silver material, and cosmetics and weapons in the same (#1549). titan-cosmetics (skin_statue.sp) shows a living statue player as one only when the class's model is on disk, else it keeps a tint. Sourced by setup.sh (it
 # uses the variables and helpers that setup.sh defines), never run alone. Root fetches each file from the FastDL
 # into the vendor cache and checks its git blob hash, then tf2 copies it into tf/custom/titan-golden. A failed
 # download is logged and skipped, it never stops setup.
@@ -29,4 +29,4 @@ chmod -R a+rX "$gold_cache" || true
 while IFS=$'\t' read -r sha p; do
 	if [[ -n $p && -f $gold_cache/$p ]]; then tf2_install -D "$gold_cache/$p" "$gold_dst/$p"; fi
 done <<<"$gold_rows"
-say "Golden, Ice, Civilian and Yeti skin models (#1346, #1487, #1549, #1591): $((gold_n - gold_bad)) of $gold_n files in tf/custom/titan-golden$([[ $gold_bad == 0 ]] || echo ", $gold_bad download or hash FAILED (see $LOG)")"
+say "Golden, Ice, Silver, Civilian and Yeti skin models (#1346, #1487, #1549, #1591, #1677): $((gold_n - gold_bad)) of $gold_n files in tf/custom/titan-golden$([[ $gold_bad == 0 ]] || echo ", $gold_bad download or hash FAILED (see $LOG)")"
