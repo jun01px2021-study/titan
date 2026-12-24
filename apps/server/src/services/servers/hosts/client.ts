@@ -31,6 +31,8 @@ export interface CallOptions {
 	raw?: boolean;
 	/** Abort the call when the browser goes away. */
 	signal?: AbortSignal;
+	/** How long the panel may take; only for changes that need minutes. */
+	timeoutMs?: number;
 }
 
 function urlOf(
@@ -100,7 +102,7 @@ export async function hostCall<T>(
 	path: string,
 	options: CallOptions = {}
 ): Promise<T> {
-	const { json, query, raw, signal } = options;
+	const { json, query, raw, signal, timeoutMs } = options;
 	const headers = new Headers({ authorization: `Bearer ${target.token}` });
 	let { body } = options;
 	if (json !== undefined) {
@@ -109,7 +111,7 @@ export async function hostCall<T>(
 	}
 	const transfer = raw || options.body !== undefined;
 	const timeout = AbortSignal.timeout(
-		transfer ? TRANSFER_TIMEOUT_MS : TIMEOUT_MS
+		timeoutMs ?? (transfer ? TRANSFER_TIMEOUT_MS : TIMEOUT_MS)
 	);
 	let res: Response;
 	try {

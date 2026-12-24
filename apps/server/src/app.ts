@@ -51,6 +51,7 @@ import {
 } from "./lib/ban-gate";
 import { type DeployEnv, productionConfigErrors } from "./lib/deploy-config";
 import { healthRoutes } from "./lib/health";
+import { hostUploadLimit, isHostUpload } from "./lib/host-upload-limit";
 import {
 	type AppEnv,
 	cacheFor,
@@ -161,6 +162,9 @@ const limitedBodies = new Map(
 
 /** Per-path upload limit, else the per-prefix body limit (default 256 KiB). */
 const bodyLimits: MiddlewareHandler<AppEnv> = (c, next) => {
+	if (isHostUpload(c.req.path)) {
+		return hostUploadLimit(c, next);
+	}
 	const prefix =
 		UPLOAD_BODY_LIMITS.find(([path]) => c.req.path === path)?.[0] ??
 		BODY_LIMITS.find(([p]) => c.req.path.startsWith(p))?.[0] ??

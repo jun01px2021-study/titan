@@ -2,6 +2,7 @@
 
 import {
 	formatBytes,
+	HOST_EDIT_MAX_BYTES,
 	type HostFileEntry,
 } from "@hype/contracts/staff-server-hosts";
 import { Button } from "@hype/ui/components/button";
@@ -10,20 +11,27 @@ import {
 	FileIcon,
 	FileTextIcon,
 	FolderIcon,
+	Link2Icon,
 	PencilIcon,
 	Trash2Icon,
 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { withQuery } from "@/lib/api-client";
 import { formatDateTime } from "@/lib/format";
 
+import { hostPartHref } from "./host-links";
 import { hostApi } from "./host-queries";
 
 function entryIcon(entry: HostFileEntry) {
 	if (entry.type === "directory") {
 		return FolderIcon;
+	}
+	if (entry.type === "symlink") {
+		return Link2Icon;
 	}
 	return entry.editable ? FileTextIcon : FileIcon;
 }
@@ -32,11 +40,25 @@ function entryNote(entry: HostFileEntry): string {
 	const parts: string[] = [];
 	if (entry.type === "file") {
 		parts.push(formatBytes(entry.size));
+	} else if (entry.type === "symlink") {
+		parts.push("Link to another file, not opened here");
 	}
 	if (entry.modifiedAt) {
 		parts.push(formatDateTime(entry.modifiedAt));
 	}
 	return parts.join(" · ");
+}
+
+/** The page of a folder or of a text file the editor takes; null for the rest. */
+function pageOf(id: string, entry: HostFileEntry): Route | null {
+	if (entry.type === "directory") {
+		return hostPartHref(id, "files", entry.path);
+	}
+	return entry.type === "file" &&
+		entry.editable &&
+		entry.size <= HOST_EDIT_MAX_BYTES
+		? hostPartHref(id, "edit", entry.path)
+		: null;
 }
 
 /** One file or folder: open it, and download, rename or delete it. */
@@ -46,7 +68,6 @@ export function FileRow({
 	entry,
 	id,
 	onDelete,
-	onOpen,
 	onRename,
 }: {
 	busy: boolean;
@@ -54,12 +75,12 @@ export function FileRow({
 	entry: HostFileEntry;
 	id: string;
 	onDelete: () => void;
-	onOpen: () => void;
 	onRename: () => void;
 }) {
 	const Icon = entryIcon(entry);
 	const folder = entry.type === "directory";
-	const opens = folder || entry.editable;
+	const page = pageOf(id, entry);
+	const downloads = entry.type === "file";
 	// Without the size: the page asks first, because the server may want a
 	// "confirm it's you" (#484), and hands a large file to the browser then.
 	const file = {
@@ -75,14 +96,14 @@ export function FileRow({
 	return (
 		<li className="flex flex-wrap items-center gap-x-3 gap-y-1 border-border/60 border-b py-2 last:border-b-0">
 			<div className="flex min-w-0 flex-1 basis-48 flex-col">
-				{opens ? (
-					<button
-						className="flex items-center gap-2 rounded text-left font-medium text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-						onClick={onOpen}
-						type="button"
+				{page ? (
+					<Link
+						className="flex items-center gap-2 rounded font-medium text-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+						href={page}
+						prefetch={false}
 					>
 						{name}
-					</button>
+					</Link>
 				) : (
 					<span className="flex items-center gap-2 font-medium text-sm">
 						{name}
@@ -93,7 +114,7 @@ export function FileRow({
 				</span>
 			</div>
 			<div className="flex items-center gap-1">
-				{folder ? null : (
+				{downloads ? (
 					<Button
 						aria-label={`Download ${entry.name}`}
 						nativeButton={false}
@@ -104,7 +125,7 @@ export function FileRow({
 					>
 						<DownloadIcon />
 					</Button>
-				)}
+				) : null}
 				{canWrite ? (
 					<>
 						<Button
@@ -136,7 +157,7 @@ export function FileRow({
 					</>
 				) : null}
 			</div>
-			{folder ? null : <DownloadStatus className="pl-6" file={file} />}
+			{downloads ? <DownloadStatus className="pl-6" file={file} /> : null}
 		</li>
 	);
 }

@@ -21,7 +21,8 @@ import { countLabel } from "@/lib/format";
 import { PLACE_SORTS, placeText } from "../server-list-tools";
 import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
-import { hostHref, hostListQuery } from "./host-queries";
+import { hostHref } from "./host-links";
+import { hostListQuery } from "./host-queries";
 
 /** "Connected", "Read only" or "Not connected", with its colour. */
 export function hostState(host: ServerHost): { label: string; tone: Tone } {

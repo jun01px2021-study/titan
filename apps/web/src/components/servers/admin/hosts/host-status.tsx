@@ -35,6 +35,12 @@ const ICONS: Record<PowerAction, typeof PlayIcon> = {
 	stop: SquareIcon,
 };
 
+/** Actions that do nothing in a state. */
+const NO_USE: Partial<Record<PowerState, readonly PowerAction[]>> = {
+	running: ["start"],
+	stopped: ["stop", "kill"],
+};
+
 const percent = (part: number, whole: number) =>
 	whole > 0 ? `${Math.round((part / whole) * 100)}%` : "";
 
@@ -73,6 +79,9 @@ export function HostStatusPanel({
 								const Icon = ICONS[next];
 								return (
 									<Button
+										disabled={
+											state !== null && (NO_USE[state]?.includes(next) ?? false)
+										}
 										key={next}
 										onClick={() => setAction(next)}
 										size="sm"

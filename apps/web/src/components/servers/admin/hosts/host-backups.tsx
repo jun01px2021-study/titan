@@ -5,6 +5,7 @@ import {
 	HOST_BACKUP_NAME_MAX,
 	type HostBackup,
 	type HostBackupStatus,
+	type HostChange,
 } from "@hype/contracts/staff-server-hosts";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -36,23 +37,32 @@ type BackupChange =
 	| { backup: HostBackup; kind: "delete" | "restore" }
 	| { kind: "create"; name: string };
 
-function send(id: string, change: BackupChange) {
+/** Null for a new backup: its row in the list says how far it is. */
+async function send(
+	id: string,
+	change: BackupChange
+): Promise<HostChange | null> {
 	if (change.kind === "create") {
-		return api.post(hostApi(id, "/backups"), { name: change.name });
+		await api.post<HostBackup>(hostApi(id, "/backups"), { name: change.name });
+		return null;
 	}
 	const path = hostApi(id, `/backups/${encodeURIComponent(change.backup.id)}`);
-	return change.kind === "restore"
-		? api.post(`${path}/restore`)
-		: api.delete(path);
+	return await (change.kind === "restore"
+		? api.post<HostChange>(`${path}/restore`)
+		: api.delete<HostChange>(path));
 }
 
-function doneText(change: BackupChange): string {
+function doneText(change: BackupChange, pending: boolean): string {
 	if (change.kind === "create") {
 		return "Backup started";
 	}
-	return change.kind === "restore"
-		? `Restoring ${change.backup.name}`
-		: `Deleted ${change.backup.name}`;
+	const { name } = change.backup;
+	if (change.kind === "restore") {
+		return pending
+			? `Restoring ${name}. This can take some minutes.`
+			: `Restored ${name}`;
+	}
+	return pending ? `Deleting ${name}` : `Deleted ${name}`;
 }
 
 function BackupRow({
@@ -133,12 +143,13 @@ export function HostBackups({
 		mutationFn: (next: BackupChange) => send(id, next),
 		onError: (error) =>
 			toast.error(errorMessage(error, "The server did not make the change")),
-		onSuccess: (_data, next) => {
-			toast.success(doneText(next));
+		onSuccess: (done, next) => {
+			toast.success(doneText(next, done?.pending ?? false));
 			if (next.kind === "create") {
 				setName("");
 			}
 			refresh("backups");
+			refresh("status");
 		},
 	});
 	let body = <SkeletonRows className="h-12 rounded-lg" count={3} />;

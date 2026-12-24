@@ -146,6 +146,24 @@ export interface HostFileContent {
 	content: string;
 	path: string;
 	size: number;
+	/** Stands for this exact text: sent back on save, so a newer one is not overwritten. */
+	version: string;
+}
+
+/** The answer to a change that a machine may take a while to finish. */
+export interface HostChange {
+	ok: true;
+	/** True when the machine is still working on it; the page reads it again. */
+	pending: boolean;
+}
+
+export interface HostFileSaved {
+	ok: true;
+	version: string;
+}
+
+export interface HostUploaded extends HostChange {
+	uploaded: string[];
 }
 
 export type HostBackupStatus =
@@ -170,12 +188,17 @@ export interface HostBackupList {
 
 export const HOST_PATH_MAX = 400;
 /**
- * The editor opens text files up to this size, and an upload is at most this
- * big in all: both stay under the API's 256 KiB request limit (apps/server
- * app.ts). Bigger files need their own limit there first.
+ * The editor opens text files up to this size: a save stays under the API's
+ * 256 KiB request limit (apps/server app.ts).
  */
 export const HOST_EDIT_MAX_BYTES = 192 * 1024;
-export const HOST_UPLOAD_MAX_BYTES = 240 * 1024;
+/** The files of one upload together. */
+export const HOST_UPLOAD_MAX_BYTES = 8 * 1024 * 1024;
+/** The request limit of the upload route: its files and the form around them. */
+export const HOST_UPLOAD_BODY_BYTES = HOST_UPLOAD_MAX_BYTES + 512 * 1024;
+/** Exactly the upload route of one server. */
+export const HOST_UPLOAD_PATH_RE =
+	/^\/api\/servers\/admin\/hosts\/[a-f0-9]{24}\/files\/upload$/i;
 export const HOST_COMMAND_MAX = 240;
 export const HOST_CONSOLE_LINES = 200;
 export const HOST_BACKUP_NAME_MAX = 60;
@@ -208,18 +231,39 @@ export const baseName = (path: string): string =>
 export const parentPath = (path: string): string =>
 	path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
 
-/** Files with keys or passwords: titan's `api.cfg`, SourceMod's database list, the server's own config. */
-const SECRET_FILES = new Set([
-	"api.cfg",
-	"databases.cfg",
-	"server.cfg",
-	"autoexec.cfg",
-	"credentials.json",
-	"id_rsa",
-	"id_ed25519",
-]);
+/**
+ * Config files with keys or passwords: titan's `api.cfg`, SourceMod's database
+ * list, the server's own configs and the ones with Discord webhooks. A copy
+ * next to it (`server_old.cfg`, `server.cfg.bak`, `api (copy).cfg`) holds the
+ * same secrets, so the name may go on after anything but a letter or digit.
+ */
+const SECRET_CONFIG_RE =
+	/^(?:api|autoexec|databases|discord|remotetargets|server|tf2server)(?:[^a-z0-9].*)?\.(?:cfg|bak|old|orig|save|backup|tmp)(?:[^a-z0-9].*)?$/;
+/** The empty example titan ships holds no key. */
+const EXAMPLE_RE = /^[a-z0-9_-]+\.example\.cfg$/;
+/** Settings of one machine (`rtd.local.cfg`), as titan keeps its own keys. */
+const LOCAL_CONFIG_RE = /\.local\.cfg(?:[^a-z0-9].*)?$/;
+const KEY_FILE_RE = /^id_(?:rsa|dsa|ecdsa|ed25519)(?:[^a-z0-9].*)?$/;
 const SECRET_NAME_RE =
-	/token|secret|passw(?:or)?d|credential|private|\.(?:pem|key|p12|pfx|env)$/i;
+	/token|secret|passw(?:or)?d|credential|private|webhook|authkey|api_?key|\.(?:pem|key|p12|pfx|env)$/;
+/** Windows opens `API~1.CFG` as another file: the long name cannot be checked. */
+const SHORT_NAME_RE = /~\d+(?:\.|$)/;
+
+/** True for the name of one file or folder that holds keys, passwords or tokens. */
+function isSecretName(raw: string): boolean {
+	const name = raw.normalize("NFKC").toLowerCase();
+	return (
+		(SECRET_CONFIG_RE.test(name) && !EXAMPLE_RE.test(name)) ||
+		LOCAL_CONFIG_RE.test(name) ||
+		KEY_FILE_RE.test(name) ||
+		SECRET_NAME_RE.test(name) ||
+		SHORT_NAME_RE.test(name)
+	);
+}
+
+/** True when a part of the path is a name that holds secrets (dot files left aside). */
+export const isSecretHostPath = (path: string): boolean =>
+	path.split("/").some(isSecretName);
 
 /**
  * True for a file or folder the panel never shows, opens or changes: names
@@ -228,12 +272,58 @@ const SECRET_NAME_RE =
 export function isHiddenHostPath(path: string): boolean {
 	return path
 		.split("/")
-		.some(
-			(part) =>
-				part.startsWith(".") ||
-				SECRET_FILES.has(part.toLowerCase()) ||
-				SECRET_NAME_RE.test(part)
-		);
+		.some((part) => part.startsWith(".") || isSecretName(part));
+}
+
+/** Longer lines are data, not settings. */
+const SETTING_LINE_MAX = 2000;
+const LINE_END_RE = /[\r\n;]+/;
+/** `key value`, `key = value` and `"key" "value"`, also after `sm_cvar`. */
+const SETTING_RE =
+	/^[\s"{]{0,40}(?:(?:sm_cvar|set|setinfo)\s{1,20})?([\w.-]{1,80})(?![\w.-])"?\s{0,40}[=:]?\s{0,40}"?([^\s"]{1,400})"?\s{0,20}(.{0,3})/i;
+const PASSWORD_CVARS = new Set([
+	"rcon_password",
+	"sv_password",
+	"sv_setsteamaccount",
+	"tv_password",
+	"tv_relaypassword",
+]);
+const SECRET_KEY_RE = /token|secret|passw(?:or)?d|api_?key|webhook/i;
+const SECRET_VALUE_MIN = 8;
+const NOTHING_MORE_RE = /^[\s,}\]]*(?:\/\/|$)/;
+const WEBHOOK_RE = /discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\//i;
+const KEY_BLOCK_RE = /-----BEGIN [A-Z ]{0,40}PRIVATE KEY/;
+
+function isSecretSetting(line: string): boolean {
+	if (line.length > SETTING_LINE_MAX) {
+		return false;
+	}
+	const [, key = "", value = "", rest = ""] = SETTING_RE.exec(line) ?? [];
+	if (!key || value.startsWith("//") || value.startsWith("#")) {
+		return false;
+	}
+	if (PASSWORD_CVARS.has(key.toLowerCase())) {
+		return true;
+	}
+	// More words after the value make it a sentence, not a key.
+	return (
+		SECRET_KEY_RE.test(key) &&
+		value.length >= SECRET_VALUE_MIN &&
+		NOTHING_MORE_RE.test(rest)
+	);
+}
+
+/**
+ * True when a text file holds a password, token or key under a name that does
+ * not say so (`rcon_password` in a mode config). It finds the usual settings of
+ * game servers, not every secret there can be: the names above come first.
+ */
+export function hasSecretText(text: string): boolean {
+	return (
+		KEY_BLOCK_RE.test(text) ||
+		WEBHOOK_RE.test(text) ||
+		text.split(LINE_END_RE).some(isSecretSetting)
+	);
 }
 
 const SECRET_COMMAND_RE =

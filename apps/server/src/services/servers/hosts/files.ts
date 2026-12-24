@@ -1,28 +1,51 @@
 // The files of a game server's machine, through its panel (../hosts.ts).
 // Paths are relative to the server's data root (`""`). Files that hold keys or
-// passwords (`isHiddenHostPath`) are never listed, opened, changed or sent.
+// passwords are never listed, opened, changed or sent: by their name
+// (`isHiddenHostPath`), by what is in them (`hasSecretText`), as the target of
+// a link, or inside a folder that is moved or deleted (./folder-check).
+import { createHash } from "node:crypto";
 import {
 	baseName,
 	cleanHostPath,
 	HOST_EDIT_MAX_BYTES,
 	HOST_UPLOAD_MAX_BYTES,
+	type HostChange,
 	type HostFileContent,
 	type HostFileEntry,
 	type HostFileList,
 	type HostFileType,
+	type HostUploaded,
+	hasSecretText,
 	isHiddenHostPath,
 	parentPath,
 } from "@hype/contracts/staff-server-hosts";
 
 import { badRequest, HttpError } from "../../../lib/errors";
 import { type LogHost, managed } from "../hosts";
+import { runChange, runLogged } from "./change";
 import { hostCall } from "./client";
+import { assertNoSecretsInside } from "./folder-check";
+import type { HostTarget } from "./targets";
 
 export const FILE_TOO_BIG = {
 	code: "FILE_TOO_BIG",
 	description: "The file is too big for this",
 	status: 413,
 };
+export const FILE_CHANGED = {
+	code: "FILE_CHANGED",
+	description: "Somebody else changed the file since it was opened",
+	status: 409,
+};
+export const FILE_EXISTS = {
+	code: "FILE_EXISTS",
+	description: "A file with this name is already there: send `replace`",
+	status: 409,
+};
+
+const DELETE_TIMEOUT_MS = 5 * 60_000;
+/** A zero byte in this first part of a file: data, not text. */
+const TEXT_PROBE_BYTES = 8192;
 
 /** A clean path that is not hidden; `top` allows the data root itself. */
 export function hostPath(raw: string, top = false): string {
@@ -85,12 +108,7 @@ const byFolderThenName = (a: HostFileEntry, b: HostFileEntry) =>
 	Number(b.type === "directory") - Number(a.type === "directory") ||
 	a.name.localeCompare(b.name);
 
-export async function listFiles(
-	id: string,
-	raw: string
-): Promise<HostFileList> {
-	const path = hostPath(raw, true);
-	const { target } = await managed(id);
+async function listOn(target: HostTarget, path: string): Promise<HostFileList> {
 	const answer = await hostCall<{ entries?: PanelEntry[] }>(
 		target,
 		"GET",
@@ -105,23 +123,82 @@ export async function listFiles(
 	return { entries, hidden: all.length - entries.length, path };
 }
 
-/** The file's entry in its folder; 404 when it is not there. */
-async function entryOf(id: string, path: string): Promise<HostFileEntry> {
-	const list = await listFiles(id, parentPath(path));
+/** The files in a folder. */
+export async function listFiles(
+	id: string,
+	raw: string
+): Promise<HostFileList> {
+	const path = hostPath(raw, true);
+	const { target } = await managed(id);
+	return listOn(target, path);
+}
+
+const missing = () =>
+	new HttpError(404, "HOST_NOT_FOUND", "No such file on the server");
+
+/** The file's or folder's entry; 404 when it is not there. */
+async function entryOf(
+	target: HostTarget,
+	path: string
+): Promise<HostFileEntry> {
+	const list = await listOn(target, parentPath(path));
 	const entry = list.entries.find((e) => e.path === path);
 	if (!entry) {
-		throw new HttpError(404, "HOST_NOT_FOUND", "No such file on the server");
+		throw missing();
 	}
 	return entry;
 }
 
-export async function readFile(
-	id: string,
-	raw: string
+/** The entry of a real file. A link may lead to a file that is hidden. */
+async function fileEntry(
+	target: HostTarget,
+	path: string
+): Promise<HostFileEntry> {
+	const entry = await entryOf(target, path);
+	if (entry.type === "directory") {
+		throw badRequest("This is a folder, not a file");
+	}
+	if (entry.type === "symlink") {
+		throw new HttpError(
+			403,
+			"HIDDEN_PATH",
+			"This is a link to another file and cannot be used here"
+		);
+	}
+	return entry;
+}
+
+const secretInside = () =>
+	new HttpError(
+		403,
+		"HIDDEN_PATH",
+		"This file has a password or key in it and cannot be used here"
+	);
+
+/** The text of a small file; null when it is not text. */
+function textOf(bytes: Uint8Array): string | null {
+	return bytes.subarray(0, TEXT_PROBE_BYTES).includes(0)
+		? null
+		: new TextDecoder().decode(bytes);
+}
+
+function assertNoSecrets(bytes: Uint8Array): void {
+	const text = textOf(bytes);
+	if (text !== null && hasSecretText(text)) {
+		throw secretInside();
+	}
+}
+
+const versionOf = (content: string): string =>
+	createHash("sha256").update(content).digest("hex").slice(0, 32);
+
+/** A text file as it is on the machine now, checked for secrets. */
+async function readText(
+	target: HostTarget,
+	path: string
 ): Promise<HostFileContent> {
-	const path = hostPath(raw);
-	const entry = await entryOf(id, path);
-	if (entry.type === "directory" || !entry.editable) {
+	const entry = await fileEntry(target, path);
+	if (!entry.editable) {
 		throw badRequest("This file is not text. Download it instead.");
 	}
 	if (entry.size > HOST_EDIT_MAX_BYTES) {
@@ -131,7 +208,6 @@ export async function readFile(
 			"This file is too big to open here. Download it instead."
 		);
 	}
-	const { target } = await managed(id);
 	const answer = await hostCall<{ content?: unknown; size?: number }>(
 		target,
 		"GET",
@@ -139,16 +215,40 @@ export async function readFile(
 		{ query: { path } }
 	);
 	const content = typeof answer.content === "string" ? answer.content : "";
-	return { content, path, size: answer.size ?? entry.size };
+	if (hasSecretText(content)) {
+		throw secretInside();
+	}
+	return {
+		content,
+		path,
+		size: answer.size ?? entry.size,
+		version: versionOf(content),
+	};
 }
 
-export async function writeFile(
+export async function readFile(
 	id: string,
 	raw: string,
-	content: string,
 	log: LogHost
-): Promise<void> {
+): Promise<HostFileContent> {
 	const path = hostPath(raw);
+	const { host, target } = await managed(id);
+	const file = await readText(target, path);
+	await log(`opened ${path} on ${host.name}`);
+	return file;
+}
+
+/**
+ * Save a text file that is already there. With `version` (from `readFile`)
+ * it is refused when the file changed in the meantime.
+ */
+export async function writeFile(
+	id: string,
+	input: { content: string; path: string; version?: string },
+	log: LogHost
+): Promise<string> {
+	const path = hostPath(input.path);
+	const { content, version } = input;
 	if (Buffer.byteLength(content) > HOST_EDIT_MAX_BYTES) {
 		throw new HttpError(
 			413,
@@ -156,9 +256,26 @@ export async function writeFile(
 			"This file is too big to save here"
 		);
 	}
+	if (hasSecretText(content)) {
+		throw new HttpError(
+			403,
+			"HIDDEN_PATH",
+			"Do not put passwords or keys in a file here. Set them on the machine."
+		);
+	}
 	const { host, target } = await managed(id, true);
-	await hostCall(target, "PUT", "/files/content", { json: { content, path } });
-	await log(`edited ${path} on ${host.name}`);
+	const now = await readText(target, path);
+	if (version !== undefined && version !== now.version) {
+		throw new HttpError(
+			409,
+			FILE_CHANGED.code,
+			"This file was changed since you opened it. Copy your text, then open it again."
+		);
+	}
+	await runLogged(log, `edited ${path} on ${host.name}`, () =>
+		hostCall(target, "PUT", "/files/content", { json: { content, path } })
+	);
+	return versionOf(content);
 }
 
 export async function makeFolder(
@@ -168,8 +285,21 @@ export async function makeFolder(
 ): Promise<void> {
 	const path = hostPath(raw);
 	const { host, target } = await managed(id, true);
-	await hostCall(target, "POST", "/files/mkdir", { json: { path } });
-	await log(`made folder ${path} on ${host.name}`);
+	await runLogged(log, `made folder ${path} on ${host.name}`, () =>
+		hostCall(target, "POST", "/files/mkdir", { json: { path } })
+	);
+}
+
+/** Refuses a folder that holds hidden files: they would go with it. */
+async function assertMovable(
+	target: HostTarget,
+	paths: readonly string[]
+): Promise<void> {
+	const entries = await Promise.all(paths.map((path) => entryOf(target, path)));
+	await assertNoSecretsInside(
+		target,
+		entries.filter((e) => e.type === "directory").map((e) => e.path)
+	);
 }
 
 export async function renamePath(
@@ -180,28 +310,59 @@ export async function renamePath(
 	const from = hostPath(input.from);
 	const to = hostPath(input.to);
 	const { host, target } = await managed(id, true);
-	await hostCall(target, "POST", "/files/rename", { json: { from, to } });
-	await log(`moved ${from} to ${to} on ${host.name}`);
+	await assertMovable(target, [from]);
+	await runLogged(log, `moved ${from} to ${to} on ${host.name}`, () =>
+		hostCall(target, "POST", "/files/rename", { json: { from, to } })
+	);
 }
 
 export async function deletePaths(
 	id: string,
 	raw: string[],
 	log: LogHost
-): Promise<void> {
+): Promise<HostChange> {
 	const paths = [...new Set(raw.map((path) => hostPath(path)))];
 	const { host, target } = await managed(id, true);
-	await hostCall(target, "POST", "/files/delete", { json: { paths } });
-	await log(`deleted ${paths.join(", ")} on ${host.name}`);
+	await assertMovable(target, paths);
+	return runChange(log, `deleted ${paths.join(", ")} on ${host.name}`, () =>
+		hostCall(target, "POST", "/files/delete", {
+			json: { paths },
+			timeoutMs: DELETE_TIMEOUT_MS,
+		})
+	);
+}
+
+/** Refuses names that are taken, unless `replace` names plain files. */
+async function assertFree(
+	target: HostTarget,
+	dir: string,
+	paths: readonly string[],
+	replace: boolean
+): Promise<void> {
+	const { entries } = await listOn(target, dir);
+	// Some machines do not tell `A.txt` from `a.txt`.
+	const wanted = new Set(paths.map((path) => path.toLowerCase()));
+	const taken = entries.filter((e) => wanted.has(e.path.toLowerCase()));
+	const odd = taken.find((e) => e.type !== "file");
+	if (odd) {
+		throw badRequest(`${odd.name} is a folder or a link on the server`);
+	}
+	if (taken.length > 0 && !replace) {
+		throw new HttpError(
+			409,
+			FILE_EXISTS.code,
+			`Already there: ${taken.map((e) => e.name).join(", ")}`
+		);
+	}
 }
 
 export async function uploadFiles(
 	id: string,
-	rawDir: string,
-	files: File[],
+	input: { dir: string; files: File[]; replace: boolean },
 	log: LogHost
-): Promise<string[]> {
-	const dir = hostPath(rawDir, true);
+): Promise<HostUploaded> {
+	const { files, replace } = input;
+	const dir = hostPath(input.dir, true);
 	if (files.length === 0) {
 		throw badRequest("Pick a file to upload");
 	}
@@ -214,33 +375,67 @@ export async function uploadFiles(
 		);
 	}
 	const form = new FormData();
-	const names: string[] = [];
+	const paths: string[] = [];
 	for (const file of files) {
-		const name = hostPath(dir ? `${dir}/${baseName(file.name)}` : file.name);
-		names.push(name);
-		form.append("files", file, baseName(name));
+		const name = baseName(file.name.replaceAll("\\", "/"));
+		if (name === "" || name === ".") {
+			throw badRequest("A file has no name");
+		}
+		const path = hostPath(dir ? `${dir}/${name}` : name);
+		paths.push(path);
+		form.append("files", file, baseName(path));
+	}
+	if (new Set(paths.map((path) => path.toLowerCase())).size < paths.length) {
+		throw badRequest("Two of these files have the same name");
+	}
+	const contents = await Promise.all(files.map((file) => file.arrayBuffer()));
+	for (const content of contents) {
+		assertNoSecrets(new Uint8Array(content));
 	}
 	const { host, target } = await managed(id, true);
-	await hostCall(target, "POST", "/files/upload", {
-		body: form,
-		query: { path: dir },
-	});
-	await log(`uploaded ${names.join(", ")} to ${host.name}`);
-	return names;
+	await assertFree(target, dir, paths, replace);
+	const change = await runChange(
+		log,
+		`uploaded ${paths.join(", ")} to ${host.name}`,
+		() =>
+			hostCall(target, "POST", "/files/upload", {
+				body: form,
+				query: { path: dir },
+			})
+	);
+	return { ...change, uploaded: paths };
 }
 
-/** The panel's answer for a file download, streamed on to the browser. */
+/**
+ * A file download. A small one is read here first and refused when it is text
+ * with a password or key in it; a bigger one is streamed on as it comes.
+ */
 export async function downloadFile(
 	id: string,
 	raw: string,
+	log: LogHost,
 	signal?: AbortSignal
-): Promise<{ name: string; res: Response }> {
+): Promise<{
+	body: ArrayBuffer | Response["body"];
+	name: string;
+	size: string | null;
+}> {
 	const path = hostPath(raw);
-	const { target } = await managed(id);
+	const { host, target } = await managed(id);
+	const entry = await fileEntry(target, path);
 	const res = await hostCall<Response>(target, "GET", "/files/download", {
 		query: { path },
 		raw: true,
 		signal,
 	});
-	return { name: baseName(path), res };
+	const name = baseName(path);
+	const size = res.headers.get("content-length");
+	if (Math.max(entry.size, Number(size)) > HOST_UPLOAD_MAX_BYTES) {
+		await log(`downloaded ${path} from ${host.name}`);
+		return { body: res.body, name, size };
+	}
+	const body = await res.arrayBuffer();
+	assertNoSecrets(new Uint8Array(body));
+	await log(`downloaded ${path} from ${host.name}`);
+	return { body, name, size: String(body.byteLength) };
 }

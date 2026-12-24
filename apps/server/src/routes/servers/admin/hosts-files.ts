@@ -1,7 +1,7 @@
 // The files of a game server's machine (titantf/titan#666, ./hosts): list,
 // open, save, make a folder, move, delete, upload and download. Admins only;
-// every change writes a staff log row. Files that hold keys or passwords are
-// never listed, opened, changed or sent (isHiddenHostPath).
+// every change, opened file and download writes a staff log row. Files that
+// hold keys or passwords are never listed, opened, changed or sent.
 import {
 	HOST_EDIT_MAX_BYTES,
 	HOST_PATH_MAX,
@@ -23,6 +23,8 @@ import { describe } from "../../../lib/route-meta";
 import {
 	deletePaths,
 	downloadFile,
+	FILE_CHANGED,
+	FILE_EXISTS,
 	FILE_TOO_BIG,
 	listFiles,
 	makeFolder,
@@ -31,7 +33,13 @@ import {
 	uploadFiles,
 	writeFile,
 } from "../../../services/servers/hosts/files";
-import { logAs, PANEL_ERRORS, WRITE_ERRORS } from "./hosts";
+import {
+	changeResponse,
+	logAs,
+	PANEL_ERRORS,
+	requireHostScope,
+	WRITE_ERRORS,
+} from "./hosts";
 import { idParam } from "./shared";
 import { okResponse } from "./staff-content";
 
@@ -43,6 +51,8 @@ const HIDDEN_PATH = {
 const path = z.string().max(HOST_PATH_MAX);
 const pathQuery = z.object({ path: path.default("") });
 const FILE_NAME_RE = /[^\w.-]+/g;
+/** An upload waits for the whole request and for the machine. */
+const UPLOAD_LEASE_MS = 3 * 60_000;
 
 const entryResponse = z.object({
 	editable: z.boolean(),
@@ -66,6 +76,7 @@ export const hostFileRoutes = new Hono<AppEnv>()
 			summary: "The files in a folder of a server (`path` from its data root)",
 		}),
 		requireRole(ROLE.files),
+		requireHostScope,
 		validate("param", idParam),
 		validate("query", pathQuery),
 		async (c) =>
@@ -81,34 +92,48 @@ export const hostFileRoutes = new Hono<AppEnv>()
 				content: z.string(),
 				path: z.string(),
 				size: z.number(),
+				version: z.string(),
 			}),
 			summary: "Open a text file of a server",
 		}),
 		requireRole(ROLE.files),
+		requireHostScope,
 		validate("param", idParam),
 		validate("query", z.object({ path })),
 		async (c) =>
-			c.json(await readFile(c.req.valid("param").id, c.req.valid("query").path))
+			c.json(
+				await readFile(
+					c.req.valid("param").id,
+					c.req.valid("query").path,
+					logAs(c)
+				)
+			)
 	)
 	.put(
 		"/hosts/:id/files/content",
 		describe({
-			errors: [...WRITE_ERRORS, HIDDEN_PATH, FILE_TOO_BIG],
-			response: okResponse,
-			summary: "Save a text file of a server",
+			errors: [...WRITE_ERRORS, HIDDEN_PATH, FILE_TOO_BIG, FILE_CHANGED],
+			response: z.object({ ok: z.literal(true), version: z.string() }),
+			summary:
+				"Save a text file of a server. Send the `version` it was opened with to be refused when it changed since.",
 		}),
 		requireRole(ROLE.fileWrite),
+		requireHostScope,
 		rateLimit({ key: "servers.hosts-files", max: 60, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", idParam),
 		validate(
 			"json",
-			z.object({ content: z.string().max(HOST_EDIT_MAX_BYTES), path })
+			z.object({
+				content: z.string().max(HOST_EDIT_MAX_BYTES),
+				path,
+				version: z.string().max(64).optional(),
+			})
 		),
 		async (c) => {
-			const { content, path: file } = c.req.valid("json");
-			await writeFile(c.req.valid("param").id, file, content, logAs(c));
-			return c.json({ ok: true as const });
+			const { id } = c.req.valid("param");
+			const version = await writeFile(id, c.req.valid("json"), logAs(c));
+			return c.json({ ok: true as const, version });
 		}
 	)
 	.post(
@@ -119,6 +144,7 @@ export const hostFileRoutes = new Hono<AppEnv>()
 			summary: "Make a folder on a server",
 		}),
 		requireRole(ROLE.fileWrite),
+		requireHostScope,
 		rateLimit({ key: "servers.hosts-files", max: 60, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", idParam),
@@ -140,6 +166,7 @@ export const hostFileRoutes = new Hono<AppEnv>()
 			summary: "Rename or move a file or folder on a server",
 		}),
 		requireRole(ROLE.fileWrite),
+		requireHostScope,
 		rateLimit({ key: "servers.hosts-files", max: 60, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", idParam),
@@ -153,46 +180,42 @@ export const hostFileRoutes = new Hono<AppEnv>()
 		"/hosts/:id/files/delete",
 		describe({
 			errors: [...WRITE_ERRORS, HIDDEN_PATH],
-			response: okResponse,
+			response: changeResponse,
 			summary: "Delete files or folders on a server",
 		}),
 		requireRole(ROLE.fileWrite),
+		requireHostScope,
 		rateLimit({ key: "servers.hosts-files", max: 60, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", idParam),
 		validate("json", z.object({ paths: z.array(path).min(1).max(50) })),
 		async (c) => {
-			await deletePaths(
-				c.req.valid("param").id,
-				c.req.valid("json").paths,
-				logAs(c)
-			);
-			return c.json({ ok: true as const });
+			const { id } = c.req.valid("param");
+			return c.json(await deletePaths(id, c.req.valid("json").paths, logAs(c)));
 		}
 	)
 	.post(
 		"/hosts/:id/files/upload",
 		describe({
-			errors: [...WRITE_ERRORS, HIDDEN_PATH, FILE_TOO_BIG],
+			errors: [...WRITE_ERRORS, HIDDEN_PATH, FILE_TOO_BIG, FILE_EXISTS],
 			request: z.object({
 				files: z
 					.string()
 					.describe(
-						`One or more files (form field "files"), up to ${HOST_UPLOAD_MAX_BYTES / 1024} KB together`
+						`One or more files (form field "files"), up to ${HOST_UPLOAD_MAX_BYTES / 1024 / 1024} MB together`
 					),
 			}),
-			response: z.object({
-				ok: z.literal(true),
-				uploaded: z.array(z.string()),
-			}),
+			response: changeResponse.extend({ uploaded: z.array(z.string()) }),
 			status: 201,
-			summary: "Upload files to a folder of a server",
+			summary:
+				"Upload files to a folder of a server. Names that are already there need `replace=1`.",
 		}),
 		requireRole(ROLE.fileWrite),
+		requireHostScope,
 		rateLimit({ key: "servers.hosts-files", max: 60, windowMs: 60_000 }),
-		idempotent(),
+		idempotent({ leaseMs: UPLOAD_LEASE_MS }),
 		validate("param", idParam),
-		validate("query", pathQuery),
+		validate("query", pathQuery.extend({ replace: z.literal("1").optional() })),
 		async (c) => {
 			const body = await c.req.parseBody({ all: true });
 			const raw = body.files;
@@ -202,13 +225,13 @@ export const hostFileRoutes = new Hono<AppEnv>()
 			if (files.length === 0) {
 				throw badRequest('Send the files as the form field "files".');
 			}
-			const uploaded = await uploadFiles(
+			const { path: dir, replace } = c.req.valid("query");
+			const done = await uploadFiles(
 				c.req.valid("param").id,
-				c.req.valid("query").path,
-				files,
+				{ dir, files, replace: replace === "1" },
 				logAs(c)
 			);
-			return c.json({ ok: true as const, uploaded }, 201);
+			return c.json(done, 201);
 		}
 	)
 	.get(
@@ -220,13 +243,15 @@ export const hostFileRoutes = new Hono<AppEnv>()
 			summary: "Download a file of a server",
 		}),
 		requireRole(ROLE.files),
+		requireHostScope,
 		rateLimit({ key: "servers.hosts-download", max: 30, windowMs: 60_000 }),
 		validate("param", idParam),
 		validate("query", z.object({ path })),
 		async (c) => {
-			const { name, res } = await downloadFile(
+			const { body, name, size } = await downloadFile(
 				c.req.valid("param").id,
 				c.req.valid("query").path,
+				logAs(c),
 				c.req.raw.signal
 			);
 			const safe = name.replace(FILE_NAME_RE, "_") || "file";
@@ -236,10 +261,9 @@ export const hostFileRoutes = new Hono<AppEnv>()
 				"Content-Type": "application/octet-stream",
 				"X-Content-Type-Options": "nosniff",
 			};
-			const size = res.headers.get("content-length");
 			if (size) {
 				headers["Content-Length"] = size;
 			}
-			return new Response(res.body, { headers, status: 200 });
+			return new Response(body, { headers, status: 200 });
 		}
 	);

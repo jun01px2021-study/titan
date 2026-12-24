@@ -12,129 +12,141 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { FolderOpenIcon, FolderPlusIcon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
+import {
+	ListTools,
+	NoListMatch,
+	useListTools,
+} from "@/components/admin/kit/list-tools";
+import {
+	byNewest,
+	type ListSort,
+} from "@/components/admin/kit/list-tools-rows";
 import { EmptyState, Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { api, errorMessage, withQuery } from "@/lib/api-client";
+import { ConfirmDialog } from "@/components/core/confirm-button";
+import { ApiError, errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { LoadError, SkeletonRows } from "../staff-list-parts";
-import { FileEditor } from "./file-editor";
+import {
+	type FileChange,
+	fileChangeText,
+	joinPath,
+	sendFileChange,
+	takenNames,
+} from "./file-changes";
+import { FileCrumbs } from "./file-crumbs";
 import { FileRow } from "./file-row";
-import { hostApi, hostFilesQuery, useRefreshHost } from "./host-queries";
+import { hostFilesQuery, useRefreshHost } from "./host-queries";
 import { NameDialog } from "./name-dialog";
 
-type Change =
-	| { kind: "delete"; path: string }
-	| { kind: "folder"; path: string }
-	| { from: string; kind: "move"; to: string }
-	| { files: File[]; kind: "upload" };
+const SORTS: readonly ListSort<HostFileEntry>[] = [
+	{ label: "Folders first", value: "name" },
+	{
+		compare: (a, b) => byNewest(a.modifiedAt, b.modifiedAt),
+		label: "Newest first",
+		value: "newest",
+	},
+	{
+		compare: (a, b) => b.size - a.size,
+		label: "Largest first",
+		value: "largest",
+	},
+];
 
-const DONE: Record<Change["kind"], string> = {
-	delete: "Deleted",
-	folder: "Folder made",
-	move: "Renamed",
-	upload: "Uploaded",
-};
-
-const joinPath = (dir: string, name: string) =>
-	dir ? `${dir}/${name.trim()}` : name.trim();
-
-/** Uploads go to the folder on screen; the other changes carry their own paths. */
-function send(id: string, dir: string, change: Change) {
-	if (change.kind === "upload") {
-		const form = new FormData();
-		for (const file of change.files) {
-			form.append("files", file);
-		}
-		return api.post(
-			withQuery(hostApi(id, "/files/upload"), { path: dir }),
-			form
-		);
+function titleOf(naming: HostFileEntry | "folder" | null): string | null {
+	if (naming === null) {
+		return null;
 	}
-	if (change.kind === "delete") {
-		return api.post(hostApi(id, "/files/delete"), { paths: [change.path] });
-	}
-	if (change.kind === "folder") {
-		return api.post(hostApi(id, "/files/folder"), { path: change.path });
-	}
-	return api.post(hostApi(id, "/files/move"), {
-		from: change.from,
-		to: change.to,
-	});
+	return naming === "folder" ? "New folder" : `Rename ${naming.name}`;
 }
 
-/** "Server files / cfg / sourcemod": each part opens that folder. */
-function Crumbs({
-	onGo,
-	path,
+function FolderActions({
+	busy,
+	onFolder,
+	onUpload,
 }: {
-	onGo: (path: string) => void;
-	path: string;
+	busy: boolean;
+	onFolder: () => void;
+	onUpload: (files: File[]) => void;
 }) {
-	const parts = path ? path.split("/") : [];
+	const picker = useRef<HTMLInputElement>(null);
 	return (
-		<nav
-			aria-label="Folder"
-			className="flex flex-wrap items-center gap-1 text-sm"
-		>
-			<button
-				className="rounded font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-				onClick={() => onGo("")}
-				type="button"
+		<>
+			<Button busy={busy} onClick={onFolder} size="sm" variant="outline">
+				<FolderPlusIcon data-icon="inline-start" />
+				New folder
+			</Button>
+			<Button
+				busy={busy}
+				onClick={() => picker.current?.click()}
+				size="sm"
+				variant="outline"
 			>
-				Server files
-			</button>
-			{parts.map((part, index) => {
-				const to = parts.slice(0, index + 1).join("/");
-				return (
-					<span className="flex items-center gap-1" key={to}>
-						<span aria-hidden className="text-muted-foreground">
-							/
-						</span>
-						<button
-							className="break-all rounded outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-							onClick={() => onGo(to)}
-							type="button"
-						>
-							{part}
-						</button>
-					</span>
-				);
-			})}
-		</nav>
+				{busy ? <Spinner /> : <UploadIcon data-icon="inline-start" />}
+				Upload
+			</Button>
+			<input
+				aria-hidden
+				className="hidden"
+				multiple
+				onChange={(e) => {
+					onUpload([...(e.target.files ?? [])]);
+					e.target.value = "";
+				}}
+				ref={picker}
+				tabIndex={-1}
+				type="file"
+			/>
+		</>
 	);
 }
 
-/** The server's files: browse folders, open text files, upload and tidy up. */
-export function HostFiles({ canWrite, id }: { canWrite: boolean; id: string }) {
-	const [dir, setDir] = useState("");
-	const [open, setOpen] = useState<string | null>(null);
+/** One folder of the server: open what is in it, upload and tidy up. */
+export function HostFiles({
+	canWrite,
+	dir,
+	id,
+}: {
+	canWrite: boolean;
+	dir: string;
+	id: string;
+}) {
 	const [naming, setNaming] = useState<HostFileEntry | "folder" | null>(null);
-	const picker = useRef<HTMLInputElement>(null);
+	/** An upload over files that are already there, waiting for a yes. */
+	const [replacing, setReplacing] = useState<{
+		files: File[];
+		what: string;
+	} | null>(null);
 	const refresh = useRefreshHost(id);
 	const files = useQuery(hostFilesQuery(id, dir));
+	const { shown, tools } = useListTools({
+		rows: files.data?.entries,
+		sorts: SORTS,
+		textOf: (entry) => entry.name,
+	});
 	const change = useMutation({
-		mutationFn: (next: Change) => send(id, dir, next),
-		onError: (error) =>
-			toast.error(errorMessage(error, "The server did not make the change")),
-		onSuccess: (_data, next) => {
-			toast.success(DONE[next.kind]);
+		mutationFn: (next: FileChange) => sendFileChange(id, dir, next),
+		onError: (error, next) => {
+			const message = errorMessage(error, "The server did not make the change");
+			if (
+				next.kind === "upload" &&
+				error instanceof ApiError &&
+				error.code === "FILE_EXISTS"
+			) {
+				setReplacing({ files: next.files, what: message });
+				refresh("files");
+				return;
+			}
+			toast.error(message);
+		},
+		onSuccess: (answer, next) => {
+			toast.success(fileChangeText(next, answer));
 			setNaming(null);
 			refresh("files");
 		},
 	});
-	if (open !== null) {
-		return (
-			<FileEditor
-				canSave={canWrite}
-				id={id}
-				onClose={() => setOpen(null)}
-				path={open}
-			/>
-		);
-	}
-	const upload = (list: FileList | null) => {
-		const chosen = list ? [...list] : [];
+	const upload = (chosen: File[]) => {
 		if (chosen.length === 0) {
 			return;
 		}
@@ -145,45 +157,62 @@ export function HostFiles({ canWrite, id }: { canWrite: boolean; id: string }) {
 			);
 			return;
 		}
-		change.mutate({ files: chosen, kind: "upload" });
+		const taken = takenNames(chosen, files.data?.entries ?? []);
+		if (taken.length > 0) {
+			setReplacing({
+				files: chosen,
+				what: `Already there: ${taken.join(", ")}`,
+			});
+			return;
+		}
+		change.mutate({ files: chosen, kind: "upload", replace: false });
 	};
 	let body = <SkeletonRows className="h-11 rounded-lg" count={6} />;
-	if (files.error) {
+	if (files.data && files.data.entries.length === 0) {
+		body = (
+			<EmptyState
+				hint={canWrite ? "Upload files or make a folder." : undefined}
+				icon={FolderOpenIcon}
+				title={
+					files.data.hidden > 0
+						? "Nothing to show in this folder"
+						: "This folder is empty"
+				}
+			/>
+		);
+	} else if (files.data) {
+		body = (
+			<>
+				<ListTools
+					label="Search this folder"
+					placeholder="File or folder name"
+					tools={tools}
+				/>
+				{shown.length === 0 ? <NoListMatch noun="files" tools={tools} /> : null}
+				<ul>
+					{shown.map((entry) => (
+						<FileRow
+							busy={change.isPending}
+							canWrite={canWrite}
+							entry={entry}
+							id={id}
+							key={entry.path}
+							onDelete={() =>
+								change.mutate({ kind: "delete", path: entry.path })
+							}
+							onRename={() => setNaming(entry)}
+						/>
+					))}
+				</ul>
+			</>
+		);
+	} else if (files.error) {
 		body = (
 			<LoadError
 				error={files.error}
 				onRetry={() => files.refetch()}
 				title="Could not open this folder"
 			/>
-		);
-	} else if (files.data && files.data.entries.length === 0) {
-		body = (
-			<EmptyState
-				hint={dir ? "Upload files or make a folder." : undefined}
-				icon={FolderOpenIcon}
-				title="This folder is empty"
-			/>
-		);
-	} else if (files.data) {
-		body = (
-			<ul>
-				{files.data.entries.map((entry) => (
-					<FileRow
-						busy={change.isPending}
-						canWrite={canWrite}
-						entry={entry}
-						id={id}
-						key={entry.path}
-						onDelete={() => change.mutate({ kind: "delete", path: entry.path })}
-						onOpen={() =>
-							entry.type === "directory"
-								? setDir(entry.path)
-								: setOpen(entry.path)
-						}
-						onRename={() => setNaming(entry)}
-					/>
-				))}
-			</ul>
 		);
 	}
 	const hidden = files.data?.hidden ?? 0;
@@ -193,42 +222,11 @@ export function HostFiles({ canWrite, id }: { canWrite: boolean; id: string }) {
 			<PanelTitle
 				actions={
 					canWrite ? (
-						<>
-							<Button
-								busy={change.isPending}
-								onClick={() => setNaming("folder")}
-								size="sm"
-								variant="outline"
-							>
-								<FolderPlusIcon data-icon="inline-start" />
-								New folder
-							</Button>
-							<Button
-								busy={change.isPending}
-								onClick={() => picker.current?.click()}
-								size="sm"
-								variant="outline"
-							>
-								{change.isPending ? (
-									<Spinner />
-								) : (
-									<UploadIcon data-icon="inline-start" />
-								)}
-								Upload
-							</Button>
-							<input
-								aria-hidden
-								className="hidden"
-								multiple
-								onChange={(e) => {
-									upload(e.target.files);
-									e.target.value = "";
-								}}
-								ref={picker}
-								tabIndex={-1}
-								type="file"
-							/>
-						</>
+						<FolderActions
+							busy={change.isPending}
+							onFolder={() => setNaming("folder")}
+							onUpload={upload}
+						/>
 					) : null
 				}
 				hint={
@@ -238,16 +236,7 @@ export function HostFiles({ canWrite, id }: { canWrite: boolean; id: string }) {
 				}
 				title="Files"
 			/>
-			<Crumbs onGo={setDir} path={dir} />
-			{dir ? (
-				<Button
-					onClick={() => setDir(parentPath(dir))}
-					size="xs"
-					variant="ghost"
-				>
-					Up one folder
-				</Button>
-			) : null}
+			<FileCrumbs id={id} path={dir} />
 			{body}
 			<NameDialog
 				action={renaming ? "Rename" : "Make folder"}
@@ -267,13 +256,23 @@ export function HostFiles({ canWrite, id }: { canWrite: boolean; id: string }) {
 				}
 				title={titleOf(naming)}
 			/>
+			<ConfirmDialog
+				confirmLabel="Replace"
+				description={`${replacing?.what ?? ""}. The old files are gone for good, unless a backup has them.`}
+				destructive
+				onConfirm={() => {
+					if (replacing) {
+						change.mutate({
+							files: replacing.files,
+							kind: "upload",
+							replace: true,
+						});
+					}
+				}}
+				onOpenChange={(open) => (open ? undefined : setReplacing(null))}
+				open={replacing !== null}
+				title="Replace files?"
+			/>
 		</Panel>
 	);
-}
-
-function titleOf(naming: HostFileEntry | "folder" | null): string | null {
-	if (naming === null) {
-		return null;
-	}
-	return naming === "folder" ? "New folder" : `Rename ${naming.name}`;
 }

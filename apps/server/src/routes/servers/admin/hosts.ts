@@ -2,10 +2,11 @@
 // the panel of each machine (Alchemy, or titan's host agent): status and
 // resource use, console, power and backups. Files: ./hosts-files. Mods see
 // which servers are connected and how busy they are; the rest needs an admin,
-// a restore needs root (HOST_FEATURE_ROLES). Every change writes a staff log
-// row. Nothing is connected until the titan server's environment names a
-// panel (services/servers/hosts/targets.ts), and a connected server stays read
-// only until its changes are switched on there.
+// a restore needs root (HOST_FEATURE_ROLES). Staff whose grant is for some
+// servers only see and change those. Every change writes a staff log row, and
+// so do an opened and a downloaded file. Nothing is connected until the titan
+// server's environment names a panel (services/servers/hosts/targets.ts), and a
+// connected server stays read only until its changes are switched on there.
 import {
 	HOST_BACKUP_NAME_MAX,
 	HOST_COMMAND_MAX,
@@ -14,7 +15,9 @@ import {
 	POWER_REASON_MAX,
 	HOST_FEATURE_ROLES as ROLE,
 } from "@hype/contracts/staff-server-hosts";
+import { isObjectIdString } from "@hype/db/lib/text";
 import { type Context, Hono } from "hono";
+import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 
 import {
@@ -28,6 +31,10 @@ import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
+import {
+	assertServersWithinScope,
+	staffServerScope,
+} from "../../../services/admin/server-scope";
 import { staffPlaceShape } from "../../../services/servers/format";
 import {
 	changeBackup,
@@ -50,8 +57,14 @@ import {
 import { idParam, text } from "./shared";
 import { okResponse } from "./staff-content";
 
+const OUTSIDE_STAFF_SCOPE = {
+	code: "OUTSIDE_STAFF_SCOPE",
+	description: "Your staff role does not cover this server",
+	status: 403,
+};
 /** What every call to a server's panel may answer besides its own errors. */
 export const PANEL_ERRORS = [
+	OUTSIDE_STAFF_SCOPE,
 	HOST_NOT_CONNECTED,
 	HOST_UNREACHABLE,
 	HOST_REFUSED,
@@ -62,6 +75,22 @@ export const logAs =
 	(c: Context<AppEnv>): LogHost =>
 	(action) =>
 		logStaffAction(staffActorOf(c), action);
+
+/** Refuses staff whose grant does not cover the server in the address. */
+export const requireHostScope = createMiddleware<AppEnv>(async (c, next) => {
+	const id = c.req.param("id") ?? "";
+	// Anything else is refused by the route's own check of the address.
+	if (isObjectIdString(id)) {
+		await assertServersWithinScope(staffActorOf(c), [id]);
+	}
+	await next();
+});
+
+/** The answer to a change; `pending` while the machine still works on it. */
+export const changeResponse = z.object({
+	ok: z.literal(true),
+	pending: z.boolean(),
+});
 
 const hostResponse = z.object({
 	...staffPlaceShape,
@@ -120,7 +149,10 @@ export const hostRoutes = new Hono<AppEnv>()
 			summary: "Game servers and the panel that manages each one's machine",
 		}),
 		requireRole(ROLE.status),
-		async (c) => c.json(await listHosts())
+		async (c) => {
+			const scope = await staffServerScope(staffActorOf(c));
+			return c.json(await listHosts(scope.covers));
+		}
 	)
 	.get(
 		"/hosts/:id",
@@ -130,6 +162,7 @@ export const hostRoutes = new Hono<AppEnv>()
 			summary: "Power state, resource use and players of a server's machine",
 		}),
 		requireRole(ROLE.status),
+		requireHostScope,
 		validate("param", idParam),
 		async (c) => c.json(await hostStatus(c.req.valid("param").id))
 	)
@@ -141,6 +174,7 @@ export const hostRoutes = new Hono<AppEnv>()
 			summary: "The last lines of a server's console",
 		}),
 		requireRole(ROLE.console),
+		requireHostScope,
 		validate("param", idParam),
 		validate(
 			"query",
@@ -166,6 +200,7 @@ export const hostRoutes = new Hono<AppEnv>()
 			summary: "Send one console command (no secrets, no power commands)",
 		}),
 		requireRole(ROLE.command),
+		requireHostScope,
 		rateLimit({ key: "servers.hosts-command", max: 30, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", idParam),
@@ -186,11 +221,12 @@ export const hostRoutes = new Hono<AppEnv>()
 		"/hosts/:id/power",
 		describe({
 			errors: [...WRITE_ERRORS, PLAYERS_ONLINE],
-			response: okResponse,
+			response: changeResponse,
 			summary:
 				"Start, restart, stop or force stop a server. Refused while players are on unless forced with a reason.",
 		}),
 		requireRole(ROLE.power),
+		requireHostScope,
 		rateLimit({ key: "servers.hosts-power", max: 10, windowMs: 60_000 }),
 		idempotent(),
 		validate("param", idParam),
@@ -203,8 +239,8 @@ export const hostRoutes = new Hono<AppEnv>()
 			})
 		),
 		async (c) => {
-			await setPower(c.req.valid("param").id, c.req.valid("json"), logAs(c));
-			return c.json({ ok: true as const });
+			const { id } = c.req.valid("param");
+			return c.json(await setPower(id, c.req.valid("json"), logAs(c)));
 		}
 	)
 	.get(
@@ -215,6 +251,7 @@ export const hostRoutes = new Hono<AppEnv>()
 			summary: "Backups of a server's files",
 		}),
 		requireRole(ROLE.backups),
+		requireHostScope,
 		validate("param", idParam),
 		async (c) => c.json(await listBackups(c.req.valid("param").id))
 	)
@@ -227,6 +264,7 @@ export const hostRoutes = new Hono<AppEnv>()
 			summary: "Start a backup of a server's files",
 		}),
 		requireRole(ROLE.backups),
+		requireHostScope,
 		rateLimit({ key: "servers.hosts-backup", max: 5, windowMs: 10 * 60_000 }),
 		idempotent(),
 		validate("param", idParam),
@@ -252,31 +290,31 @@ export const hostRoutes = new Hono<AppEnv>()
 		"/hosts/:id/backups/:backupId/restore",
 		describe({
 			errors: WRITE_ERRORS,
-			response: okResponse,
+			response: changeResponse,
 			summary: "Put a backup's files back on the server (replaces its files)",
 		}),
 		requireRole(ROLE.backupRestore),
+		requireHostScope,
 		idempotent(),
 		validate("param", backupParam),
 		async (c) => {
 			const { backupId, id } = c.req.valid("param");
-			await changeBackup(id, backupId, "restore", logAs(c));
-			return c.json({ ok: true as const });
+			return c.json(await changeBackup(id, backupId, "restore", logAs(c)));
 		}
 	)
 	.delete(
 		"/hosts/:id/backups/:backupId",
 		describe({
 			errors: WRITE_ERRORS,
-			response: okResponse,
+			response: changeResponse,
 			summary: "Delete a backup",
 		}),
 		requireRole(ROLE.backupRestore),
+		requireHostScope,
 		idempotent(),
 		validate("param", backupParam),
 		async (c) => {
 			const { backupId, id } = c.req.valid("param");
-			await changeBackup(id, backupId, "delete", logAs(c));
-			return c.json({ ok: true as const });
+			return c.json(await changeBackup(id, backupId, "delete", logAs(c)));
 		}
 	);

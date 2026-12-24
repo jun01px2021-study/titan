@@ -2,26 +2,34 @@
 
 import type {
 	HostBackupList,
+	HostBackupStatus,
 	HostConsole,
+	HostFileContent,
 	HostFileList,
 	HostStatus,
+	PowerState,
 	ServerHostList,
 } from "@hype/contracts/staff-server-hosts";
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
-import type { Route } from "next";
 
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 
 export const HOSTS_API = "/api/servers/admin/hosts";
-export const HOSTS_HREF = "/admin/servers/hosts" satisfies Route;
-export const hostHref = (id: string) => `${HOSTS_HREF}/${id}` as Route;
 export const hostApi = (id: string, path = "") => `${HOSTS_API}/${id}${path}`;
 
 const HOSTS_KEY = ["servers", "admin", "hosts"] as const;
 /** Power state and resource use move on their own: read them again often. */
 const STATUS_POLL_MS = 15_000;
 const CONSOLE_POLL_MS = 5000;
+/** While something is under way on the machine. */
+const BUSY_POLL_MS = 5000;
+const MOVING_STATES = new Set<PowerState>([
+	"installing",
+	"starting",
+	"stopping",
+]);
+const SETTLED_BACKUPS = new Set<HostBackupStatus>(["failed", "ready"]);
 
 export const hostListQuery = queryOptions({
 	queryFn: () => api.get<ServerHostList>(HOSTS_API),
@@ -32,7 +40,11 @@ export const hostStatusQuery = (id: string) =>
 	queryOptions({
 		queryFn: () => api.get<HostStatus>(hostApi(id)),
 		queryKey: [...HOSTS_KEY, "status", id],
-		refetchInterval: livePoll(STATUS_POLL_MS),
+		refetchInterval: livePoll<HostStatus>((data) =>
+			data?.state && MOVING_STATES.has(data.state)
+				? BUSY_POLL_MS
+				: STATUS_POLL_MS
+		),
 		retry: false,
 	});
 
@@ -51,10 +63,28 @@ export const hostFilesQuery = (id: string, path: string) =>
 		retry: false,
 	});
 
+/** A file open in the editor: read once, and again only when staff ask. */
+export const hostFileQuery = (id: string, path: string) =>
+	queryOptions({
+		gcTime: 0,
+		queryFn: () =>
+			api.get<HostFileContent>(hostApi(id, "/files/content"), { path }),
+		queryKey: [...HOSTS_KEY, "file", id, path],
+		refetchOnReconnect: false,
+		refetchOnWindowFocus: false,
+		retry: false,
+		staleTime: Number.POSITIVE_INFINITY,
+	});
+
 export const hostBackupsQuery = (id: string) =>
 	queryOptions({
 		queryFn: () => api.get<HostBackupList>(hostApi(id, "/backups")),
 		queryKey: [...HOSTS_KEY, "backups", id],
+		refetchInterval: livePoll<HostBackupList>((data) =>
+			data?.items.some((backup) => !SETTLED_BACKUPS.has(backup.status))
+				? BUSY_POLL_MS
+				: false
+		),
 		retry: false,
 	});
 

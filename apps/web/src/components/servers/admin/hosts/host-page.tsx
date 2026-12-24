@@ -2,27 +2,35 @@
 
 import type { ServerHost } from "@hype/contracts/staff-server-hosts";
 import { Button } from "@hype/ui/components/button";
-import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, PlugZapIcon, ServerOffIcon } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, StaffPage } from "@/components/admin/kit/surface";
 import { Flag } from "@/components/core/flag";
+import { SubNav } from "@/components/site/sub-nav";
 
 import { ConsoleLink } from "../console/console-link";
 import { placeFlag, placeLine } from "../server-place";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
+import { FileEditor } from "./file-editor";
 import { HostBackups } from "./host-backups";
 import { HostConsole } from "./host-console";
 import { HostFiles } from "./host-files";
-import { HOSTS_HREF, hostListQuery, hostStatusQuery } from "./host-queries";
+import { HOSTS_HREF, type HostPart, hostPartHref } from "./host-links";
+import { hostListQuery, hostStatusQuery } from "./host-queries";
 import { HostStatusPanel } from "./host-status";
 import { hostState } from "./hosts-view";
 
-type Part = "backups" | "console" | "files";
+/** What the address of the page says. */
+interface HostView {
+	canAdmin: boolean;
+	canRoot: boolean;
+	part: HostPart;
+	/** The folder or file of the files pages. */
+	path: string;
+}
 
 function BackToHosts() {
 	return (
@@ -57,33 +65,50 @@ function Connected({
 	canAdmin,
 	canRoot,
 	host,
-}: {
-	canAdmin: boolean;
-	canRoot: boolean;
-	host: ServerHost;
-}) {
-	const [part, setPart] = useState<Part>("console");
+	part,
+	path,
+}: HostView & { host: ServerHost }) {
 	const canWrite = canAdmin && host.writes;
+	const { id } = host;
 	return (
 		<>
-			<StatusArea canAdmin={canAdmin} id={host.id} />
+			{/* An open file gets the room; its folder has the power buttons. */}
+			{part === "edit" ? null : <StatusArea canAdmin={canAdmin} id={id} />}
 			{canAdmin ? (
 				<>
-					<Tabs onValueChange={(v) => setPart(v as Part)} value={part}>
-						<TabsList>
-							<TabsTrigger value="console">Console</TabsTrigger>
-							<TabsTrigger value="files">Files</TabsTrigger>
-							<TabsTrigger value="backups">Backups</TabsTrigger>
-						</TabsList>
-					</Tabs>
+					<SubNav
+						className="mb-0"
+						items={[
+							{
+								active: part === "console",
+								href: hostPartHref(id, "console"),
+								title: "Console",
+							},
+							{
+								active: part === "files" || part === "edit",
+								href: hostPartHref(id, "files"),
+								title: "Files",
+							},
+							{
+								active: part === "backups",
+								href: hostPartHref(id, "backups"),
+								title: "Backups",
+							},
+						]}
+						label="Server machine"
+						scroll={false}
+					/>
 					{part === "console" ? (
-						<HostConsole canSend={canWrite} id={host.id} />
+						<HostConsole canSend={canWrite} id={id} />
 					) : null}
 					{part === "files" ? (
-						<HostFiles canWrite={canWrite} id={host.id} />
+						<HostFiles canWrite={canWrite} dir={path} id={id} key={path} />
+					) : null}
+					{part === "edit" ? (
+						<FileEditor canSave={canWrite} id={id} key={path} path={path} />
 					) : null}
 					{part === "backups" ? (
-						<HostBackups canRoot={canRoot} canWrite={canWrite} id={host.id} />
+						<HostBackups canRoot={canRoot} canWrite={canWrite} id={id} />
 					) : null}
 				</>
 			) : (
@@ -96,15 +121,7 @@ function Connected({
 }
 
 /** One game server's machine: status for mods; console, files and backups for admins. */
-export function HostPage({
-	canAdmin,
-	canRoot,
-	id,
-}: {
-	canAdmin: boolean;
-	canRoot: boolean;
-	id: string;
-}) {
+export function HostPage({ id, ...view }: HostView & { id: string }) {
 	const list = useQuery(hostListQuery);
 	const host = list.data?.items.find((item) => item.id === id);
 	if (!host) {
@@ -157,7 +174,7 @@ export function HostPage({
 					title="Not connected"
 				/>
 			) : (
-				<Connected canAdmin={canAdmin} canRoot={canRoot} host={host} />
+				<Connected {...view} host={host} />
 			)}
 		</StaffPage>
 	);

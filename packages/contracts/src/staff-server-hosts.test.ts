@@ -6,8 +6,11 @@ import {
 	cleanHostPath,
 	formatBytes,
 	HOST_PATH_MAX,
+	HOST_UPLOAD_PATH_RE,
+	hasSecretText,
 	hostCommandProblem,
 	isHiddenHostPath,
+	isSecretHostPath,
 	isStoppingAction,
 	parentPath,
 } from "./staff-server-hosts";
@@ -55,6 +58,43 @@ describe("isHiddenHostPath", () => {
 		}
 	});
 
+	test("hides them through odd spellings, copies and short names too", () => {
+		for (const raw of [
+			"cfg//Server.cfg",
+			"/cfg/./server.cfg",
+			"cfg\\SERVER.CFG",
+			"addons\\sourcemod\\configs\\titan\\API.cfg",
+			"cfg/server.cfg.",
+			"cfg/server.cfg.bak",
+			"cfg/server.cfg~",
+			"cfg/server.cfg::$DATA",
+			"cfg/server_old.cfg",
+			"cfg/server (copy).cfg",
+			"configs/databases.bak",
+			"configs/databases-2026.cfg",
+			"configs/discord.cfg",
+			"cfg/sourcemod/discord_calladmin.cfg",
+			"configs/RemoteTargets.cfg",
+			"configs/titan/rtd.local.cfg",
+			"configs/titan/secrets.cfg",
+			"configs/DATABA~1.CFG",
+			"keys/id_ed25519.pub",
+			"configs/steam_apikey.txt",
+			"configs/webhooks.txt",
+			"cfg/\uFF53erver.cfg",
+		]) {
+			const path = cleanHostPath(raw);
+			expect(path === null || isHiddenHostPath(path), raw).toBe(true);
+		}
+	});
+
+	test("a dot folder is hidden but holds no secret by its name", () => {
+		expect(isHiddenHostPath("cfg/.git")).toBe(true);
+		expect(isSecretHostPath("cfg/.git")).toBe(false);
+		expect(isSecretHostPath("cfg/server.cfg")).toBe(true);
+		expect(isSecretHostPath("site/.env")).toBe(true);
+	});
+
 	test("shows ordinary game files", () => {
 		for (const path of [
 			"",
@@ -63,10 +103,56 @@ describe("isHiddenHostPath", () => {
 			"addons/sourcemod/plugins/titan.smx",
 			"addons/sourcemod/configs/admins_simple.ini",
 			"maps/cp_badlands.bsp",
+			"addons/sourcemod/configs/titan/api.example.cfg",
+			"addons/metamod/bin/server.so",
+			"cfg/config_server.cfg",
 		]) {
 			expect(isHiddenHostPath(path), path).toBe(false);
 		}
 	});
+});
+
+describe("hasSecretText", () => {
+	test("finds passwords, tokens, webhooks and private keys", () => {
+		for (const text of [
+			'hostname "Titan"\nrcon_password "abc"\n',
+			"sm_cvar sv_password abc",
+			"exec x.cfg; tv_password abc",
+			'\t"password"\t\t"correct-horse"',
+			'"api_key": "0123456789abcdef",',
+			"bot_token = 0123456789abcdef // from the site",
+			"see https://discord.com/api/webhooks/123/abc",
+			["-----BEGIN", "PRIVATE KEY-----"].join(" "),
+		]) {
+			expect(hasSecretText(text), text).toBe(true);
+		}
+	});
+
+	test("lets ordinary settings through", () => {
+		for (const text of [
+			"cp_badlands\npl_upward\n",
+			'rcon_password ""',
+			"rcon_password // set on the machine",
+			'"PassInfoVar" "_password"',
+			"token is the word a player types",
+			"sm_vote_delay 30",
+			"rcon_passwords",
+			`token ${"x ".repeat(2000)}`,
+		]) {
+			expect(hasSecretText(text), text.slice(0, 60)).toBe(false);
+		}
+	});
+});
+
+test("only the upload route of one server gets the larger body limit", () => {
+	const id = "a".repeat(24);
+	const base = `/api/servers/admin/hosts/${id}/files`;
+	expect(HOST_UPLOAD_PATH_RE.test(`${base}/upload`)).toBe(true);
+	expect(HOST_UPLOAD_PATH_RE.test(`${base}/content`)).toBe(false);
+	expect(HOST_UPLOAD_PATH_RE.test(`${base}/upload/x`)).toBe(false);
+	expect(
+		HOST_UPLOAD_PATH_RE.test("/api/servers/admin/hosts/x/files/upload")
+	).toBe(false);
 });
 
 describe("hostCommandProblem", () => {

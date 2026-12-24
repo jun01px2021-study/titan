@@ -1,19 +1,31 @@
 "use client";
 
-import { HOST_EDIT_MAX_BYTES } from "@hype/contracts/staff-server-hosts";
+import {
+	HOST_EDIT_MAX_BYTES,
+	type HostFileContent,
+	type HostFileSaved,
+	parentPath,
+} from "@hype/contracts/staff-server-hosts";
 import { Button } from "@hype/ui/components/button";
 import { Spinner } from "@hype/ui/components/spinner";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, SaveIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { type ReactNode, useState } from "react";
 
+import { useUnsavedGuard } from "@/components/admin/items/use-unsaved-guard";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
-import { api, errorMessage } from "@/lib/api-client";
+import { ConfirmButton, ConfirmDialog } from "@/components/core/confirm-button";
+import { ApiError, api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
 import { LoadError, SkeletonRows } from "../staff-list-parts";
-import { hostApi, useRefreshHost } from "./host-queries";
+import { hostPartHref } from "./host-links";
+import { hostApi, hostFileQuery, useRefreshHost } from "./host-queries";
+
+/** Windows line ends: a text box only knows `\n`, so a save puts them back. */
+const CRLF = "\r\n";
 
 function editorHint(canSave: boolean, tooBig: boolean): string {
 	if (tooBig) {
@@ -24,62 +36,142 @@ function editorHint(canSave: boolean, tooBig: boolean): string {
 		: "Read only.";
 }
 
-/** One text file of the server: read it, and save it when changes are on. */
-export function FileEditor({
-	canSave,
+function EditorPanel({
+	actions,
+	children,
+	hint,
 	id,
-	onClose,
 	path,
 }: {
-	canSave: boolean;
+	actions?: ReactNode;
+	children: ReactNode;
+	hint?: string;
 	id: string;
-	onClose: () => void;
 	path: string;
 }) {
+	return (
+		<Panel aria-label="File" className="space-y-3">
+			<PanelTitle
+				actions={
+					<>
+						<Button
+							nativeButton={false}
+							render={
+								<Link href={hostPartHref(id, "files", parentPath(path))} />
+							}
+							size="sm"
+							variant="outline"
+						>
+							<ArrowLeftIcon data-icon="inline-start" />
+							Back to folder
+						</Button>
+						{actions}
+					</>
+				}
+				hint={hint}
+				title={<span className="break-all font-mono text-sm">{path}</span>}
+			/>
+			{children}
+		</Panel>
+	);
+}
+
+/** Said when a save was refused because someone else saved first. */
+function ChangedNote({
+	message,
+	onLoad,
+}: {
+	message: string;
+	onLoad: () => void;
+}) {
+	return (
+		<div className="flex flex-wrap items-center gap-3 rounded-lg bg-warning/15 p-3 text-sm">
+			<p className="min-w-0 flex-1 basis-56" role="alert">
+				{message}
+			</p>
+			<ConfirmButton
+				confirmLabel="Open the newer file"
+				description="Your own changes to this file are lost. Copy them first if you still need them."
+				destructive
+				onConfirm={onLoad}
+				title="Open the newer file?"
+			>
+				Open the newer file
+			</ConfirmButton>
+		</div>
+	);
+}
+
+/**
+ * The text as it was opened and as it is now. A later read of the file never
+ * touches what staff typed: only `onReload` starts over.
+ */
+function EditorForm({
+	canSave,
+	file,
+	id,
+	onReload,
+}: {
+	canSave: boolean;
+	file: HostFileContent;
+	id: string;
+	onReload: () => void;
+}) {
+	const { path } = file;
 	const refresh = useRefreshHost(id);
-	const file = useQuery({
-		gcTime: 0,
-		queryFn: () =>
-			api.get<{ content: string }>(hostApi(id, "/files/content"), { path }),
-		queryKey: ["servers", "admin", "hosts", "file", id, path],
-		retry: false,
-	});
-	const [text, setText] = useState<string | null>(null);
-	const loaded = file.data?.content;
-	useEffect(() => {
-		if (loaded !== undefined) {
-			setText(loaded);
-		}
-	}, [loaded]);
-	const changed = text !== null && loaded !== undefined && text !== loaded;
-	const tooBig =
-		text !== null &&
-		new TextEncoder().encode(text).length > HOST_EDIT_MAX_BYTES;
+	const windows = file.content.includes(CRLF);
+	const [base, setBase] = useState(() => ({
+		text: file.content.replaceAll(CRLF, "\n"),
+		version: file.version,
+	}));
+	const [text, setText] = useState(base.text);
+	const content = windows ? text.replaceAll("\n", CRLF) : text;
+	const tooBig = new TextEncoder().encode(content).length > HOST_EDIT_MAX_BYTES;
+	const changed = text !== base.text;
+	const guard = useUnsavedGuard(canSave && changed);
 	const save = useMutation({
-		mutationFn: () =>
-			api.put<{ ok: true }>(hostApi(id, "/files/content"), {
-				content: text ?? "",
+		mutationFn: (_sent: string) =>
+			api.put<HostFileSaved>(hostApi(id, "/files/content"), {
+				content,
 				path,
+				version: base.version,
 			}),
 		onError: (error) =>
 			toast.error(errorMessage(error, "The file was not saved")),
-		onSuccess: async () => {
+		onSuccess: (saved, sent) => {
 			toast.success(`Saved ${path}`);
-			await file.refetch();
+			setBase({ text: sent, version: saved.version });
 			refresh("files");
 		},
 	});
-	let body = <SkeletonRows className="h-80 rounded-lg" count={1} />;
-	if (file.error) {
-		body = (
-			<LoadError
-				error={file.error}
-				onRetry={() => file.refetch()}
-				title="Could not open this file"
-			/>
-		);
-	} else if (text !== null) {
-		body = (
+	const newer =
+		save.error instanceof ApiError && save.error.code === "FILE_CHANGED"
+			? save.error.message
+			: null;
+	return (
+		<EditorPanel
+			actions={
+				canSave ? (
+					<Button
+						busy={save.isPending}
+						disabled={!changed || tooBig}
+						onClick={() => save.mutate(text)}
+						size="sm"
+					>
+						{save.isPending ? (
+							<Spinner />
+						) : (
+							<SaveIcon data-icon="inline-start" />
+						)}
+						Save
+					</Button>
+				) : null
+			}
+			hint={editorHint(canSave, tooBig)}
+			id={id}
+			path={path}
+		>
+			{newer ? <ChangedNote message={newer} onLoad={onReload} /> : null}
 			<Textarea
 				aria-label={path}
 				className="min-h-80 font-mono text-xs leading-relaxed md:min-h-[28rem]"
@@ -89,38 +181,61 @@ export function FileEditor({
 				value={text}
 				wrap="off"
 			/>
+			<ConfirmDialog
+				confirmLabel="Leave without saving"
+				description="Your changes to this file are not saved and are lost."
+				destructive
+				onConfirm={guard.leave}
+				onOpenChange={(open) => (open ? undefined : guard.stay())}
+				open={guard.pending !== null}
+				title="Leave without saving?"
+			/>
+		</EditorPanel>
+	);
+}
+
+/** One text file of the server: read it, and save it when changes are on. */
+export function FileEditor({
+	canSave,
+	id,
+	path,
+}: {
+	canSave: boolean;
+	id: string;
+	path: string;
+}) {
+	const file = useQuery(hostFileQuery(id, path));
+	const [round, setRound] = useState(0);
+	const reload = async () => {
+		const { data, error } = await file.refetch();
+		if (error || !data) {
+			toast.error(errorMessage(error, "Could not open this file"));
+			return;
+		}
+		setRound((n) => n + 1);
+	};
+	if (file.data) {
+		return (
+			<EditorForm
+				canSave={canSave}
+				file={file.data}
+				id={id}
+				key={round}
+				onReload={reload}
+			/>
 		);
 	}
 	return (
-		<Panel aria-label="File" className="space-y-3">
-			<PanelTitle
-				actions={
-					<>
-						<Button onClick={onClose} size="sm" variant="outline">
-							<ArrowLeftIcon data-icon="inline-start" />
-							{changed ? "Close without saving" : "Back to folder"}
-						</Button>
-						{canSave ? (
-							<Button
-								busy={save.isPending}
-								disabled={!changed || tooBig}
-								onClick={() => save.mutate()}
-								size="sm"
-							>
-								{save.isPending ? (
-									<Spinner />
-								) : (
-									<SaveIcon data-icon="inline-start" />
-								)}
-								Save
-							</Button>
-						) : null}
-					</>
-				}
-				hint={editorHint(canSave, tooBig)}
-				title={<span className="break-all font-mono text-sm">{path}</span>}
-			/>
-			{body}
-		</Panel>
+		<EditorPanel id={id} path={path}>
+			{file.error ? (
+				<LoadError
+					error={file.error}
+					onRetry={() => file.refetch()}
+					title="Could not open this file"
+				/>
+			) : (
+				<SkeletonRows className="h-80 rounded-lg" count={1} />
+			)}
+		</EditorPanel>
 	);
 }

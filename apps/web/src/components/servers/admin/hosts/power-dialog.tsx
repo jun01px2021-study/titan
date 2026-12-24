@@ -1,6 +1,7 @@
 "use client";
 
 import {
+	type HostChange,
 	isStoppingAction,
 	POWER_LABELS,
 	POWER_REASON_MAX,
@@ -57,15 +58,19 @@ export function PowerDialog({
 	const short = forced && reason.trim().length < POWER_REASON_MIN;
 	const power = useMutation({
 		mutationFn: (next: PowerAction) =>
-			api.post<{ ok: true }>(hostApi(id, "/power"), {
+			api.post<HostChange>(hostApi(id, "/power"), {
 				action: next,
 				force: forced,
 				reason: reason.trim(),
 			}),
 		onError: (error) =>
 			toast.error(errorMessage(error, "The server did not take it")),
-		onSuccess: (_, next) => {
-			toast.success(`${POWER_LABELS[next]}: sent to ${name}`);
+		onSuccess: ({ pending }, next) => {
+			toast.success(
+				pending
+					? `${POWER_LABELS[next]}: ${name} is still working on it`
+					: `${POWER_LABELS[next]}: sent to ${name}`
+			);
 			setReason("");
 			onClose();
 			refresh("status");

@@ -99,9 +99,11 @@ function answer(path: string, url: URL): Response {
 		return json({ lines: ["line one", 7, "line two"] });
 	}
 	if (path === "/files") {
-		return json({
-			entries: url.searchParams.get("path") === "cfg" ? ENTRIES : [],
-		});
+		const dirs: Record<string, unknown[]> = {
+			"": [{ name: "a.txt", path: "a.txt", size: 1, type: "file" }],
+			cfg: ENTRIES,
+		};
+		return json({ entries: dirs[url.searchParams.get("path") ?? ""] ?? [] });
 	}
 	if (path === "/files/content") {
 		return json({ content: "cp_badlands\n", size: 12 });

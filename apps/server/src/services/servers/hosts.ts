@@ -1,11 +1,12 @@
 // Manage the machines the game servers run on, through the panel that runs
 // each one (./hosts/targets): status and resource use, console, power, and
-// backups. Files: ./hosts/files. Every change writes a staff log row; a server
-// whose changes are not switched on is read only.
+// backups. Files: ./hosts/files. Every change writes a staff log row
+// (./hosts/change); a server whose changes are not switched on is read only.
 import {
 	type HostBackup,
 	type HostBackupList,
 	type HostBackupStatus,
+	type HostChange,
 	type HostConsole,
 	type HostStatus,
 	hostCommandProblem,
@@ -18,9 +19,11 @@ import {
 	type ServerHostList,
 } from "@hype/contracts/staff-server-hosts";
 import { GameServerModel, type mongoose } from "@hype/db";
+import type { ScopedServer } from "@hype/db/lib/server-scope";
 
 import { badRequest, HttpError, notFound } from "../../lib/errors";
 import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "./format";
+import { runChange, runLogged } from "./hosts/change";
 import { hostCall } from "./hosts/client";
 import {
 	agentsByServer,
@@ -60,9 +63,15 @@ interface ServerRow {
 	countryId?: string | null;
 	flagId?: string | null;
 	region?: string | null;
+	tags?: string[] | null;
 }
 
-const FIELDS = `${STAFF_PLACE_FIELDS} alchemyId`;
+const FIELDS = `${STAFF_PLACE_FIELDS} alchemyId tags`;
+/** The player count before a stop: the browser waits for all of it together. */
+const CHECK_TIMEOUT_MS = 6000;
+/** A machine may take this long; the browser does not wait for it. */
+const POWER_TIMEOUT_MS = 150_000;
+const BACKUP_TIMEOUT_MS = 15 * 60_000;
 
 function toHost(
 	server: ServerRow,
@@ -79,7 +88,10 @@ function toHost(
 	};
 }
 
-export async function listHosts(): Promise<ServerHostList> {
+/** Every game server, or only those the staff member's grant covers. */
+export async function listHosts(
+	covers: (server: ScopedServer) => boolean = () => true
+): Promise<ServerHostList> {
 	const [servers, names] = await Promise.all([
 		GameServerModel.find({}).select(FIELDS).lean<ServerRow[]>(),
 		liveHostnames(),
@@ -87,6 +99,7 @@ export async function listHosts(): Promise<ServerHostList> {
 	const agents = agentsByServer(env());
 	return {
 		items: servers
+			.filter(covers)
 			.map((server) => toHost(server, agents, names.get(String(server._id))))
 			.sort(byPlace),
 	};
@@ -200,19 +213,22 @@ export async function sendCommand(
 	}
 	const { host, target } = await managed(id, true);
 	const text = command.trim();
-	await hostCall(target, "POST", "/command", { json: { command: text } });
-	await log(`sent "${text}" to the console of ${host.name}`);
+	await runLogged(log, `sent "${text}" to the console of ${host.name}`, () =>
+		hostCall(target, "POST", "/command", { json: { command: text } })
+	);
 }
 
 export async function setPower(
 	id: string,
 	input: { action: PowerAction; force: boolean; reason: string },
 	log: LogHost
-): Promise<void> {
+): Promise<HostChange> {
 	const { host, serverId, target } = await managed(id, true);
 	const reason = input.reason.trim();
 	if (isStoppingAction(input.action)) {
-		const { stats } = await hostCall<PanelStats>(target, "GET", "/stats");
+		const { stats } = await hostCall<PanelStats>(target, "GET", "/stats", {
+			timeoutMs: CHECK_TIMEOUT_MS,
+		});
 		const players = (await playersOn(serverId, stats)) ?? 0;
 		if (players > 0 && !(input.force && reason.length >= POWER_REASON_MIN)) {
 			throw new HttpError(
@@ -222,9 +238,16 @@ export async function setPower(
 			);
 		}
 	}
-	await hostCall(target, "POST", "/power", { json: { action: input.action } });
 	const why = reason ? ` (reason: ${reason})` : "";
-	await log(`${POWER_LABELS[input.action].toLowerCase()}: ${host.name}${why}`);
+	return runChange(
+		log,
+		`${POWER_LABELS[input.action].toLowerCase()}: ${host.name}${why}`,
+		() =>
+			hostCall(target, "POST", "/power", {
+				json: { action: input.action },
+				timeoutMs: POWER_TIMEOUT_MS,
+			})
+	);
 }
 
 /* --------------------------------- Backups -------------------------------- */
@@ -280,10 +303,11 @@ export async function createBackup(
 	log: LogHost
 ): Promise<HostBackup> {
 	const { host, target } = await managed(id, true);
-	const made = await hostCall<PanelBackup>(target, "POST", "/backups", {
-		json: { name },
-	});
-	await log(`started backup "${name}" of ${host.name}`);
+	const made = await runLogged(
+		log,
+		`started backup "${name}" of ${host.name}`,
+		() => hostCall<PanelBackup>(target, "POST", "/backups", { json: { name } })
+	);
 	return toBackup(made);
 }
 
@@ -294,18 +318,18 @@ export async function changeBackup(
 	backupId: string,
 	action: "delete" | "restore",
 	log: LogHost
-): Promise<void> {
+): Promise<HostChange> {
 	if (!BACKUP_ID_RE.test(backupId)) {
 		throw badRequest("Not a backup id");
 	}
 	const { host, target } = await managed(id, true);
 	const path = `/backups/${encodeURIComponent(backupId)}`;
-	if (action === "restore") {
-		await hostCall(target, "POST", `${path}/restore`);
-	} else {
-		await hostCall(target, "DELETE", path);
-	}
-	await log(
-		`${action === "restore" ? "restored" : "deleted"} backup ${backupId} of ${host.name}`
-	);
+	const timeoutMs = BACKUP_TIMEOUT_MS;
+	return action === "restore"
+		? runChange(log, `restored backup ${backupId} of ${host.name}`, () =>
+				hostCall(target, "POST", `${path}/restore`, { timeoutMs })
+			)
+		: runChange(log, `deleted backup ${backupId} of ${host.name}`, () =>
+				hostCall(target, "DELETE", path, { timeoutMs })
+			);
 }
