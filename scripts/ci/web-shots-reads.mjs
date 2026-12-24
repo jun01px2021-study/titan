@@ -1,0 +1,36 @@
+/**
+ * A live read for the test player. The API does not know them, and one "sign
+ * in first" (401) makes the page sign them out, so that becomes "not found".
+ */
+export async function readAsPlayer(route, name, pathname) {
+	const live = await route.fetch().catch(() => null);
+	if (!live) {
+		await route.abort().catch(() => undefined);
+		return;
+	}
+	if (live.status() !== 401) {
+		await route.fulfill({ response: live });
+		return;
+	}
+	await route.fulfill({
+		json: { error: { code: "NOT_FOUND", message: "Not in the test data." } },
+		status: 404,
+	});
+	console.log(`${name}: GET ${pathname} needs a real player, answered 404`);
+}
+
+/** The JSON a write sent; null for a file. */
+export function sentBy(request) {
+	try {
+		return request.postDataJSON();
+	} catch {
+		return null;
+	}
+}
+
+/** What the live site answers a read with; null when the page closed meanwhile. */
+export const liveJson = (route) =>
+	route
+		.fetch()
+		.then((answer) => answer.json())
+		.catch(() => null);

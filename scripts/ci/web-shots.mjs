@@ -51,6 +51,7 @@ import { chromium } from "playwright-core";
 
 import { fixturesFor } from "./web-shots-fixtures.mjs";
 import { double, drag, picture } from "./web-shots-hands.mjs";
+import { liveJson, readAsPlayer, sentBy } from "./web-shots-reads.mjs";
 import { wearSiteTheme } from "./web-shots-site-theme.mjs";
 import { testTune } from "./web-shots-tune.mjs";
 import { findWide } from "./web-shots-wide.mjs";
@@ -151,36 +152,6 @@ function setUpPage({ asPlayer, cutOff, saveData, theme }) {
 /** Who is signed in; a set that answers it brings its own test player. */
 const VIEWER = "/api/core/viewer";
 
-/**
- * A live read for the test player. The API does not know them, and one "sign
- * in first" (401) makes the page sign them out, so that becomes "not found".
- */
-async function readAsPlayer(route, name, pathname) {
-	const live = await route.fetch().catch(() => null);
-	if (!live) {
-		await route.abort().catch(() => undefined);
-		return;
-	}
-	if (live.status() !== 401) {
-		await route.fulfill({ response: live });
-		return;
-	}
-	await route.fulfill({
-		json: { error: { code: "NOT_FOUND", message: "Not in the test data." } },
-		status: 404,
-	});
-	console.log(`${name}: GET ${pathname} needs a real player, answered 404`);
-}
-
-/** The JSON a write sent; null for a file. */
-function sentBy(request) {
-	try {
-		return request.postDataJSON();
-	} catch {
-		return null;
-	}
-}
-
 /** Answers with test data, blocks every other write, lets reads through. */
 async function answerInBrowser(context, name) {
 	const { reads, writes } = fixturesFor(fixtureNames);
@@ -207,13 +178,15 @@ async function answerInBrowser(context, name) {
 				return;
 			}
 			// The page can close while this read is on its way.
-			const live = await route.fetch().catch(() => null);
+			const live = await liveJson(route);
 			if (!live) {
 				console.log(`${name}: ${method} ${pathname} was not read`);
 				await route.abort().catch(() => undefined);
 				return;
 			}
-			await route.fulfill({ json: read(await live.json(), searchParams) });
+			await route
+				.fulfill({ json: read(live, searchParams) })
+				.catch(() => undefined);
 			console.log(`${name}: ${method} ${pathname} answered with test data`);
 			return;
 		}

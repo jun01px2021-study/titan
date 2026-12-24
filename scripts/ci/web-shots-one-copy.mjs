@@ -351,10 +351,14 @@ export const oneCopy = (viewer, inventory, chestOpen) => () => {
 				items: entries(),
 				partner: PARTNER,
 			}),
-			"/api/social/feed": (live, query) =>
-				query.has("after") || query.has("cursor")
-					? { ...live, items: [] }
-					: { ...live, items: posts(viewer), pinned: [], threads: [] },
+			// One page: with the live cursor the list kept on loading empty ones.
+			"/api/social/feed": (live) => ({
+				...live,
+				items: posts(viewer),
+				nextCursor: null,
+				pinned: [],
+				threads: [],
+			}),
 		},
 		writes: chests.writes,
 	};
