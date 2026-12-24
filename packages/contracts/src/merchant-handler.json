@@ -60,6 +60,14 @@
         "No community goal runnin' right now. Come back soon, there's a new one every week.",
         "The whole crew's off the clock. The next community goal is on its way."
       ],
+      "communityOvertime": [
+        "{name} is done, so we're in Overtime. {points} of {goal} points to the next chest, {time} left.",
+        "Overtime on {name}, mate. {points} of {goal} so far, and everyone who helps gets a chest."
+      ],
+      "communityOvertimeDone": [
+        "{name}, and every Overtime stage with it. Points still count for the places.",
+        "You lot cleared all of Overtime on {name}. Now it's about who finishes on top."
+      ],
       "communityShare": [
         "You've put in {points} this week. I'm keepin' count, mate.",
         "Your share this week: {points}. Not bad. Could be better."

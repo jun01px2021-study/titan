@@ -6,6 +6,10 @@ import type {
 	HubChallenge,
 	HubSet,
 } from "@hype/contracts/challenges";
+import {
+	COMMUNITY_OVERTIME_STAGES,
+	communityOvertimeTargets,
+} from "@hype/contracts/community-overtime";
 import { merchantById } from "@hype/contracts/merchants";
 import type { RunningTeamContract } from "@hype/contracts/team-contracts";
 
@@ -216,6 +220,18 @@ const week = (patch: Partial<CommunityWeek> = {}): CommunityOverview => ({
 	recent: [],
 });
 
+/** The same week with its goal met and Overtime at these points. */
+const overtimeWeek = (points: number): CommunityOverview =>
+	week({
+		overtime: {
+			points,
+			stages: communityOvertimeTargets(3000, COMMUNITY_OVERTIME_STAGES),
+			startedAt: iso(-HOUR),
+		},
+		progress: 3000 + points,
+		status: "completed",
+	});
+
 describe("communityNews", () => {
 	test("the goal with the time left, then the viewer's part", () => {
 		const data = { ...week(), you: { points: 12, rank: 2 } };
@@ -227,6 +243,18 @@ describe("communityNews", () => {
 			],
 			["communityShare", { points: "12 points" }],
 		]);
+	});
+
+	test("in Overtime he names the next stage, not that the week is done", () => {
+		const news = communityNews(communityFact(overtimeWeek(40)), NOW);
+		expect(news.map((n) => [n.event, n.values])).toEqual([
+			[
+				"communityOvertime",
+				{ goal: "1,500", name: "Win Waves", points: "40", time: "3 days" },
+			],
+		]);
+		const all = communityNews(communityFact(overtimeWeek(9000)), NOW);
+		expect(eventsOf(all)).toEqual(["communityOvertimeDone"]);
 	});
 
 	test("a goal reached, and no week at all", () => {
@@ -295,6 +323,8 @@ test("every line he says is filled in", () => {
 		...dailyNews(sampleHub(NOW, "busy")),
 		...contractsNews(sampleHub(NOW, "busy"), new Set(), "market"),
 		...communityNews(communityFact(week()), NOW),
+		...communityNews(communityFact(overtimeWeek(40)), NOW),
+		...communityNews(communityFact(overtimeWeek(9000)), NOW),
 		...campaignNews(campaigns(campaign("Halfway", [true, false]))),
 		...workshopNews({ job: null, total: 3 }),
 	];

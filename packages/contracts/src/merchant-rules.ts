@@ -43,6 +43,8 @@ export const MERCHANT_EVENTS = {
 		communityDone: ["name"],
 		communityGoal: ["name", "progress", "goal", "time"],
 		communityNone: [],
+		communityOvertime: ["name", "points", "goal", "time"],
+		communityOvertimeDone: ["name"],
 		communityShare: ["points"],
 		dailies: ["count"],
 		dailyFull: ["count"],

@@ -254,6 +254,50 @@ export function campaignNews(hub: Hub | null): HandlerNews[] {
 	return news;
 }
 
+type CommunityNow = NonNullable<CommunityFact["current"]>;
+
+/** The week's goal, the next Overtime stage once it is met, or that it is done. */
+function communityGoalNews(current: CommunityNow, nowMs: number): HandlerNews {
+	const { name, overtime, week } = current;
+	const time = until(current.endsAt, nowMs);
+	if (overtime && overtime.goal !== null) {
+		return {
+			event: "communityOvertime",
+			key: `community-overtime:${week}:${overtime.stage}`,
+			values: {
+				goal: formatNumber(overtime.goal),
+				name,
+				points: formatNumber(overtime.points),
+				time,
+			},
+		};
+	}
+	if (overtime) {
+		return {
+			event: "communityOvertimeDone",
+			key: `community-overtime-done:${week}`,
+			values: { name },
+		};
+	}
+	if (current.done) {
+		return {
+			event: "communityDone",
+			key: `community-done:${week}`,
+			values: { name },
+		};
+	}
+	return {
+		event: "communityGoal",
+		key: `community:${week}`,
+		values: {
+			goal: formatNumber(current.goal),
+			name,
+			progress: formatNumber(current.progress),
+			time,
+		},
+	};
+}
+
 /** Community: this week's goal and how far everyone is, then the viewer's part. */
 export function communityNews(
 	{ current, points }: CommunityFact,
@@ -262,25 +306,7 @@ export function communityNews(
 	if (!current) {
 		return [{ event: "communityNone", key: "community-none", values: {} }];
 	}
-	const { name } = current;
-	const news: HandlerNews[] = [
-		current.done
-			? {
-					event: "communityDone",
-					key: `community-done:${current.week}`,
-					values: { name },
-				}
-			: {
-					event: "communityGoal",
-					key: `community:${current.week}`,
-					values: {
-						goal: formatNumber(current.goal),
-						name,
-						progress: formatNumber(current.progress),
-						time: until(current.endsAt, nowMs),
-					},
-				},
-	];
+	const news: HandlerNews[] = [communityGoalNews(current, nowMs)];
 	if (points > 0) {
 		news.push({
 			event: "communityShare",

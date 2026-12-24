@@ -3,6 +3,10 @@
 
 import type { CommunityOverview } from "@hype/contracts/challenges";
 import { plainText } from "@hype/contracts/colour-codes";
+import {
+	type CommunityOvertime,
+	nextOvertimeStage,
+} from "@hype/contracts/community-overtime";
 import type {
 	PlayerContractBoard,
 	PlayerContractMine,
@@ -17,6 +21,8 @@ export interface CommunityFact {
 		endsAt: string;
 		goal: number;
 		name: string;
+		/** Overtime (#1970): its points and the stage to reach; null before it. */
+		overtime: { goal: number | null; points: number; stage: number } | null;
 		progress: number;
 		week: number;
 	} | null;
@@ -44,6 +50,16 @@ export interface HandlerFacts {
 export const handlerFactKey = (topic: keyof HandlerFacts) =>
 	["merchants", "handler", topic] as const;
 
+/** The next stage of Overtime; its goal is null once every stage is done. */
+function overtimeFact(overtime: CommunityOvertime) {
+	const next = nextOvertimeStage(overtime);
+	return {
+		goal: next?.points ?? null,
+		points: overtime.points,
+		stage: next?.stage ?? overtime.stages.length,
+	};
+}
+
 export function communityFact(data: CommunityOverview): CommunityFact {
 	const { current } = data;
 	return {
@@ -54,6 +70,7 @@ export function communityFact(data: CommunityOverview): CommunityFact {
 					endsAt: current.expiresAt,
 					goal: current.goal,
 					name: plainText(current.challengeName),
+					overtime: current.overtime ? overtimeFact(current.overtime) : null,
 					progress: current.progress,
 					week: current.week,
 				}
