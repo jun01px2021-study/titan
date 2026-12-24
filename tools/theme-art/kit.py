@@ -7,8 +7,12 @@ scene may say:
 
   SOFT    names of layers of light and fog: drawn at half size
   STILL   {name: strength} in the still picture (1 when not named)
+  BAKED   names of what only the still pictures show, as the canvas draws it
   CROPS   {"thumb" | "backdrop" | "plate": (view, left, top, width)} in pixels
+  CARDS   {name: layers of light} of the shop tile, to fade over its picture
 """
+
+import functools
 
 import numpy as np
 
@@ -36,13 +40,14 @@ def crop(page, left, top, width, size):
     part = page[top : top + height, left : left + width]
     if part.shape[:2] != (height, width):
         raise ValueError(f"the crop {left}, {top}, {width} leaves the picture {page.shape[1]}x{page.shape[0]}")
-    return mix.resize(part, size)
+    return (mix.fit if page.shape[-1] == 4 else mix.resize)(part, size)
 
 
 def write(art):
     theme = art.drawn
     soft, still = getattr(theme, "SOFT", ()), getattr(theme, "STILL", {})
-    crops = {}
+    baked = getattr(theme, "BAKED", ())
+    crops, cards = {}, getattr(theme, "CARDS", {})
     for what, (view, *_) in theme.CROPS.items():
         crops.setdefault(view, []).append(what)
     for view in dict.fromkeys(("page", "banner", "phone", *crops)):
@@ -50,12 +55,17 @@ def write(art):
             layers = theme.layers(art, art.view(view), mode)
             page = whole(layers, still)
             for name, layer in layers.items() if view in PREFIX else ():
+                if name in baked:
+                    continue
                 half = (layer.shape[1] // 2, layer.shape[0] // 2) if name in soft else None
                 quality = 60 if name in soft else QUALITY.get(name, 78)
                 art.save(layer, f"{PREFIX[view]}{name}-{mode}", quality, half)
             for what in crops.get(view, ()):
                 name = f"{what}-{mode}"
                 art.save(crop(page, *theme.CROPS[what][1:], EVERY[name]), name, 84)
+                for card, lights in cards.items() if what == "thumb" else ():
+                    shining = functools.reduce(mix.put, (layers[light] for light in lights))
+                    art.save(crop(shining, *theme.CROPS[what][1:], EVERY[name]), f"card-{card}-{mode}", 60)
             if view == "phone":
                 art.save(page, f"{mode}-phone", 78)
             elif view in PREFIX:

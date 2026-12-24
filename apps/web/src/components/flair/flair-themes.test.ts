@@ -2,22 +2,34 @@
 // colours are in the stylesheet, Titan Desktop knows where the art is, and its
 // text reads by day and by night.
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
-import { THEME_FLAIR } from "@hype/contracts/flair-catalog";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { DRAWN_THEMES } from "@hype/contracts/flair-catalog";
 
 import { flairSlug } from "@/components/flair/flair-model";
+import { carrierArt } from "@/components/flair/living-carrier";
 import { launchArt } from "@/components/flair/living-launch";
 import { LIVING_VIEWS } from "@/components/flair/living-scene";
+import { skullArt } from "@/components/flair/living-skull";
+import { smissmasArt } from "@/components/flair/living-smissmas";
+import { spaceBaseArt } from "@/components/flair/living-space-base";
 import { layerFiles, THEME_LAYERS } from "@/components/flair/theme-scene";
+import { withSiteArt } from "../../../../desktop/theme-art";
 
 const read = (path: string) =>
 	readFileSync(new URL(path, import.meta.url), "utf8");
-const looks = read("../../flair-theme-looks.css");
-const desktop = read("../../../../desktop/src/flair-theme-art.css");
+const themes = readdirSync(new URL("../../themes/", import.meta.url)).filter(
+	(file) => file !== "index.css"
+);
+const looks = [
+	"../../flair-theme-looks.css",
+	...themes.map((file) => `../../themes/${file}`),
+]
+	.map(read)
+	.join("\n");
 const inPublic = (path: string) =>
 	existsSync(new URL(`../../../public${path}`, import.meta.url));
 
-const SLUGS = THEME_FLAIR.map((theme) => flairSlug(theme.id));
+const SLUGS = DRAWN_THEMES.map((theme) => flairSlug(theme.id));
 const STILLS = [
 	"day",
 	"night",
@@ -46,7 +58,7 @@ const SITE = "https://titan.tf";
 const urls = (css: string) =>
 	[...css.matchAll(ART_URL)].map((match) => match[1] ?? "");
 
-/** The declarations of one rule of flair-theme-looks.css. */
+/** The declarations of one rule of the themes' stylesheets. */
 function rule(selector: string): string {
 	const start = looks.indexOf(`\n${selector} {`);
 	if (start < 0) {
@@ -110,7 +122,7 @@ describe("profile themes", () => {
 	});
 
 	test("a theme that moves has layers for the page and the banner", () => {
-		const moving = THEME_FLAIR.filter((theme) => theme.animated);
+		const moving = DRAWN_THEMES.filter((theme) => theme.animated);
 		expect(Object.keys(THEME_LAYERS).sort()).toEqual(
 			moving.map((theme) => flairSlug(theme.id)).sort()
 		);
@@ -124,15 +136,24 @@ describe("profile themes", () => {
 	});
 
 	test("every Mythic theme is a living scene (#1782)", () => {
-		const mythic = THEME_FLAIR.filter((theme) => theme.quality === "Mythic");
+		const mythic = DRAWN_THEMES.filter((theme) => theme.quality === "Mythic");
 		expect(Object.keys(LIVING_VIEWS).sort()).toEqual(
 			mythic.map((theme) => flairSlug(theme.id)).sort()
 		);
 	});
 
-	test("the rocket launch has its own pictures (#1782)", () => {
-		const files = [true, false].flatMap((banner) =>
-			[true, false].flatMap((night) => Object.values(launchArt(banner, night)))
+	test("every act has its own pictures (#1782, #1836)", () => {
+		const files = [true, false].flatMap((night) =>
+			[
+				launchArt(true, night),
+				launchArt(false, night),
+				skullArt(night),
+				carrierArt(night),
+				smissmasArt("east")(night),
+				smissmasArt("west")(night),
+				spaceBaseArt(true)(night),
+				spaceBaseArt(false)(night),
+			].flatMap((art) => Object.values<string>(art))
 		);
 		expect(files.filter((file) => !inPublic(file))).toEqual([]);
 	});
@@ -141,16 +162,23 @@ describe("profile themes", () => {
 		for (const slug of SLUGS) {
 			for (const piece of PIECES) {
 				expect(looks).toContain(`\n${piece}${slug} {`);
-				expect(desktop).toContain(`\n${piece}${slug} {`);
 			}
 			expect(looks).toContain(`\n.theme-thumb--${slug} {`);
 		}
 		expect(urls(looks).filter((url) => !inPublic(url))).toEqual([]);
-		expect(
-			urls(desktop).filter(
-				(url) => !(url.startsWith(SITE) && inPublic(url.slice(SITE.length)))
-			)
-		).toEqual([]);
+	});
+
+	test("the site loads the stylesheet of every theme", () => {
+		const index = read("../../themes/index.css");
+		expect(themes.filter((file) => !index.includes(`"./${file}"`))).toEqual([]);
+	});
+
+	test("Titan Desktop gets the art from the site", () => {
+		const desktop = urls(withSiteArt(looks));
+		expect(desktop).toHaveLength(urls(looks).length);
+		expect(desktop.filter((url) => !url.startsWith(`${SITE}/themes/`))).toEqual(
+			[]
+		);
 	});
 
 	test.each(SLUGS)("%s: buttons, links and names read", (slug) => {

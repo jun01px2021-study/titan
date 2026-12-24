@@ -17,8 +17,8 @@
 @import "../../web/src/flair-themes.css";
 @import "../../web/src/flair-theme-looks.css";
 @import "../../web/src/flair-theme-living.css";
+@import "../../web/src/themes/index.css";
 @import "../../web/src/flair-theme-own.css";
-@import "./flair-theme-art.css";
 @import "../../web/src/player-card.css";
 @import "../../web/src/backdrops.css";
 @import "../../web/src/level-badges.css";

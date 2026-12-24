@@ -1,0 +1,163 @@
+/* Space Base: its colours, its art and its small pictures. What the numbers are
+ * for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="space-base"] {
+	--pt-h: 250;
+	--pt-c: 0.006;
+	--pt-primary: oklch(0.43 0.13 255);
+	--pt-brand: oklch(0.62 0.19 28);
+}
+.flair-name--theme-space-base {
+	--pt-name-1: oklch(0.31 0.015 255);
+	--pt-name-2: oklch(0.44 0.03 250);
+}
+.flair-plate--theme-space-base {
+	--pt-paper: oklch(0.975 0.004 250);
+	--day: url("/themes/space-base/plate-day.webp");
+	--night: url("/themes/space-base/plate-night.webp");
+}
+.dark [data-profile-theme="space-base"] {
+	--pt-h: 255;
+	--pt-c: 0.018;
+	--pt-primary: oklch(0.86 0.08 235);
+	--pt-brand: oklch(0.7 0.17 28);
+}
+.dark .flair-name--theme-space-base {
+	--pt-name-1: oklch(0.985 0.004 240);
+	--pt-name-2: oklch(0.85 0.085 235);
+}
+.dark .flair-plate--theme-space-base {
+	--pt-paper: oklch(0.15 0.016 255);
+}
+.flair-frame--theme-space-base {
+	--day: url("/themes/space-base/frame.webp");
+	--lights-a: url("/themes/space-base/frame-radar.webp");
+	--lights-b: url("/themes/space-base/frame-lights.webp");
+}
+.flair-backdrop--theme-space-base {
+	--day: url("/themes/space-base/backdrop-day.webp");
+	--night: url("/themes/space-base/backdrop-night.webp");
+}
+.flair-banner--theme-space-base {
+	--day: url("/themes/space-base/banner-day.webp");
+	--night: url("/themes/space-base/banner-night.webp");
+}
+.theme-thumb--space-base {
+	--day: url("/themes/space-base/thumb-day.webp");
+	--night: url("/themes/space-base/thumb-night.webp");
+}
+
+.flair-frame--theme-space-base::before,
+.flair-frame--theme-space-base::after,
+.flair-plate--theme-space-base::after,
+:is(.theme-thumb--space-base, .flair-banner--theme-space-base)::before,
+:is(.theme-thumb--space-base, .flair-banner--theme-space-base)::after {
+	content: "";
+}
+/* The radar on the mast: fifteen turns of the dish in one row. */
+.flair-frame--theme-space-base::before {
+	inset: 2% 3% auto auto;
+	width: 26%;
+	aspect-ratio: 1;
+	background-position: 50% 0;
+	background-size: 1500% 100%;
+}
+.flair-frame--theme-space-base::after {
+	opacity: 1;
+}
+/* The ring of lights around BLU's tower. */
+:is(.theme-thumb--space-base, .flair-banner--theme-space-base)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+}
+.theme-thumb--space-base {
+	--glow: url("/themes/space-base/card-glow-day.webp");
+}
+.dark .theme-thumb--space-base {
+	--glow: url("/themes/space-base/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-space-base {
+	--glow: url("/themes/space-base/banner-hill-b-day.webp");
+}
+.dark .flair-banner--theme-space-base {
+	--glow: url("/themes/space-base/banner-hill-b-night.webp");
+}
+.flair-banner--theme-space-base::before {
+	inset: -4%;
+}
+/* A meteor: its head is the left end, and it comes in at the top right. */
+.flair-plate--theme-space-base::after,
+:is(.theme-thumb--space-base, .flair-banner--theme-space-base)::after {
+	--far: -150%;
+	position: absolute;
+	top: -8%;
+	left: 100%;
+	width: 24%;
+	height: max(1.5px, 2%);
+	background: linear-gradient(90deg, #fff, #cfe4ff 12%, #96beff00);
+	border-radius: 99px;
+	opacity: 0.9;
+	transform: rotate(-30deg) translateX(-110%);
+	transform-origin: 0 50%;
+}
+/* By day a name plate is light: there the meteor is dark. */
+.flair-plate--theme-space-base::after {
+	--far: -190%;
+	background: linear-gradient(90deg, #2b3648, #5d7396 12%, #8ba2c800);
+}
+.dark .flair-plate--theme-space-base::after {
+	background: linear-gradient(90deg, #fff, #cfe4ff 12%, #96beff00);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-space-base::before {
+		animation: space-radar 6.5s steps(15, jump-none) infinite alternate;
+	}
+	.flair-frame--theme-space-base::after {
+		animation: space-beacon 2.6s ease-in-out infinite;
+	}
+	:is(.theme-thumb--space-base, .flair-banner--theme-space-base)::before {
+		animation: living-lights 5s ease-in-out infinite;
+	}
+	.flair-plate--theme-space-base::after,
+	:is(.theme-thumb--space-base, .flair-banner--theme-space-base)::after {
+		animation: space-meteor 7s linear infinite;
+	}
+}
+@keyframes space-radar {
+	from {
+		background-position: 0 0;
+	}
+	to {
+		background-position: 100% 0;
+	}
+}
+@keyframes space-beacon {
+	0%,
+	55%,
+	to {
+		opacity: 0.12;
+	}
+	12%,
+	25% {
+		opacity: 1;
+	}
+}
+/* Across the right end, and gone before it is at the name. */
+@keyframes space-meteor {
+	0% {
+		opacity: 0;
+		transform: rotate(-30deg) translateX(0);
+	}
+	4%,
+	12% {
+		opacity: 1;
+	}
+	20%,
+	to {
+		opacity: 0;
+		transform: rotate(-30deg) translateX(var(--far));
+	}
+}

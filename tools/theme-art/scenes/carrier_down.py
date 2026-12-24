@@ -12,7 +12,7 @@ ROOF = {"eye": [0, 300, 1000], "yaw": 70, "pitch": -2}
 
 VIEWS = {
     # Down the main street; the ship's bridge in the outer right of the page.
-    "page": {"eye": [0, 527, 570], "yaw": 95, "pitch": 1, "fov": 75},
+    "page": {"eye": [0, 527, 570], "yaw": 101, "pitch": 1, "fov": 75},
     "banner": {**ROOF, "yaw": 74, "pitch": -3, "fov": 70},
     "phone": {**ROOF, "fov": 32},
     "tile": {**ROOF, "fov": 42},
@@ -27,14 +27,14 @@ BURNT = Look("#4a4038", dark="#1c1512", rough=0.7, metal=0.5, bump=0.8, grain=9)
 RUST = Look("#8a5a3c", dark="#4a2c1e", rough=0.8, metal=0.3, bump=0.7, grain=7)
 LIGHT = Look("#ffffff", glow=6, group="gap")
 
-NIGHT = {"moon": ("#8fb0e6", 0.4), "sky": ("#3e5688", 0.3), "lamps": ("#ffd29a", 0.6), "glow": ("#ffffff", 1.0)}
+NIGHT = {"moon": ("#a3b8dc", 1.1), "sky": ("#4d6590", 1.0), "lamps": ("#ffd29a", 0.55), "glow": ("#ffffff", 1.0)}
 DAY = {"sun": ("#fff0d2", 1.0), "sky": ("#bcd2ea", 0.9), "glow": ("#ffffff", 0.5)}
 SKIES = {
-    "night": [(0, "#04070f"), (0.6, "#0e1a30"), (0.88, "#22334a"), (1, "#4a4038")],
+    "night": [(0, "#0c1730"), (0.5, "#182c4e"), (0.8, "#33496a"), (0.93, "#6b5450"), (1, "#8d5a42")],
     "day": [(0, "#7fa6cf"), (0.6, "#b4cad9"), (1, "#eadfc6")],
 }
 ORDER = ("land", "ship", "rocks", "town")
-LIT = {"fire": (FIRE, 1), "cyan": (CYAN, 1), "gap": (CYAN, 1)}
+LIT = {"fire": (FIRE, 1), "cyan": (CYAN, 0.5), "gap": (CYAN, 1)}
 LOOK = {"night": (NIGHT | LIT, SKIES["night"]), "day": (DAY | LIT, SKIES["day"])}
 
 
@@ -59,9 +59,21 @@ def build(stage):
     stage.lamp("blast", (1784, 4960, 1100), 8000, 60)
     stage.lamp("blast", (1500, 4300, 900), 5000, 60)
     stage.map_lamps(around=(0, 1500, 500), reach=4000)
+    lantern(stage, world, (-645, 1168, 618))
     frame(Bench(stage, "frame", 0))
     torn(Bench(stage, "plate", 1))
     bill(Bench(stage, "bill", 2))
+
+
+def lantern(stage, world, at):
+    """One of the map's bulbs under the Commissary's roof, for the light that
+    lies on the ground there."""
+    bulbs = world.pick(world.prop("hangingbulb"))
+    bulb = bulbs.pick(bulbs.part == bulbs.part.min())
+    corners = bulb.place.reshape(-1, 3)
+    bulb.place = bulb.place - (corners.min(0) + corners.max(0)) / 2
+    stage.add("town", bulb, at=at, scale=1.7)
+    stage.lamp("lamps", np.add(at, (0, -22, -14)), 220, 8, (1, 0.5, 0.2))
 
 
 def rivets(bench, places, look=STEEL, size=3.4):

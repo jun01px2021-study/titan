@@ -36,7 +36,12 @@ import { AVATAR_FLAIR } from "./flair-items-avatar";
 import { PROFILE_FLAIR } from "./flair-items-profile";
 import { cleanBadgeYear, LEGACY_BADGE_TITAN2 } from "./flair-legacy";
 import type { FlairSourceKind } from "./flair-source";
-import { isThemeCover, THEME_FLAIR, THEME_PIECE_FLAIR } from "./flair-themes";
+import {
+	COMING_FLAIR,
+	isThemeCover,
+	THEME_FLAIR,
+	THEME_PIECE_FLAIR,
+} from "./flair-themes";
 import { TITAN_BIRTHDAY_FLAIR } from "./flair-titan-birthday";
 import { cleanOwnTheme, OWN_THEME_ID, type OwnTheme } from "./theme-look";
 
@@ -80,7 +85,8 @@ export type FlairLoadout = Partial<Record<FlairKind, string>> & {
 	themeOver?: FlairKind[];
 };
 
-const BY_ID = new Map(FLAIR.map((i) => [i.id, i]));
+// A theme that is not out yet can be drawn, but is in no list (./flair-themes).
+const BY_ID = new Map([...FLAIR, ...COMING_FLAIR].map((i) => [i.id, i]));
 
 /** The catalogue entry for `id`, if any. */
 export const findFlairItem = (id: string): FlairItem | undefined =>

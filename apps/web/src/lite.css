@@ -65,14 +65,10 @@
 :root[data-lite] .item-tip-art::after,
 :root[data-lite] .streak-fire::before,
 :root[data-lite] .streak-fire::after,
-:root[data-lite] [class*="--theme-midnight"]::before,
-:root[data-lite] [class*="--theme-midnight"]::after,
-:root[data-lite] .theme-thumb--midnight::before,
-:root[data-lite] .theme-thumb--midnight::after,
-:root[data-lite] [class*="--theme-doomsday"]::before,
-:root[data-lite] [class*="--theme-doomsday"]::after,
-:root[data-lite] .theme-thumb--doomsday::before,
-:root[data-lite] .theme-thumb--doomsday::after {
+:root[data-lite] [class*="--theme-"]::before,
+:root[data-lite] [class*="--theme-"]::after,
+:root[data-lite] .theme-thumb::before,
+:root[data-lite] .theme-thumb::after {
 	animation: none !important;
 	will-change: auto;
 }

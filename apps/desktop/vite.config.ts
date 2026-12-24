@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, normalizePath, type Plugin } from "vite";
 
 import { licenseNotices } from "../../scripts/supply/notices";
+import { themeArt } from "./theme-art";
 
 const host = process.env.TAURI_DEV_HOST;
 const here = (path: string) =>
@@ -67,6 +68,7 @@ export default defineConfig({
 		siteImports(),
 		react(),
 		tailwindcss(),
+		themeArt(),
 		// dist/THIRD_PARTY_NOTICES.txt (Settings → Open-source licenses).
 		licenseNotices({ product: "titan.tf desktop" }),
 	],

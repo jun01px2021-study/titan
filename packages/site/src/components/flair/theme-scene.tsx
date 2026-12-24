@@ -24,38 +24,40 @@ const MadeScene = dynamic(() =>
 	import("./made-scene").then((m) => m.MadeScene)
 );
 
+/** A living scene of which the page and the banner have the same layers. */
+const same = (...layers: readonly string[]) => ({
+	banner: layers,
+	page: layers,
+});
+
 /** The moving layers of each theme, back to front. A still one has none. */
 export const THEME_LAYERS: Readonly<
 	Record<string, { banner: readonly string[]; page: readonly string[] }>
 > = {
+	"carrier-down": same(
+		"sky",
+		"far",
+		"ship",
+		"fire",
+		"windows",
+		"blast",
+		"near"
+	),
 	coldfront: {
 		banner: ["snow-0", "snow-1"],
 		page: ["snow-0", "snow-1", "snow-2"],
 	},
-	doomsday: {
-		banner: [
-			"sky",
-			"far",
-			"hill",
-			"flash-1",
-			"flash-2",
-			"lights-a",
-			"lights-b",
-			"cloud",
-			"cloud-lit",
-		],
-		page: [
-			"sky",
-			"far",
-			"hill",
-			"flash-1",
-			"flash-2",
-			"lights-a",
-			"lights-b",
-			"cloud",
-			"cloud-lit",
-		],
-	},
+	doomsday: same(
+		"sky",
+		"far",
+		"hill",
+		"flash-1",
+		"flash-2",
+		"lights-a",
+		"lights-b",
+		"cloud",
+		"cloud-lit"
+	),
 	halloween: { banner: ["glow", "float"], page: ["glow", "drift", "float"] },
 	midnight: {
 		banner: [
@@ -79,6 +81,19 @@ export const THEME_LAYERS: Readonly<
 		],
 	},
 	mvm: { banner: ["sway", "glow", "rise"], page: ["sway", "glow", "rise"] },
+	"skull-island": same("sky", "far", "hill", "eye-a", "eye-b", "mouth", "near"),
+	"smissmas-eve": same(
+		"sky",
+		"hill",
+		"hill-a",
+		"hill-b",
+		"near",
+		"near-a",
+		"near-b",
+		"snow-0",
+		"snow-1"
+	),
+	"space-base": same("sky", "far", "hill", "hill-a", "hill-b"),
 	titan: { banner: ["float"], page: ["glow", "float"] },
 	vault: {
 		banner: ["twinkle", "twinkle-b"],
@@ -135,7 +150,7 @@ function Layers({ banner = false, slug }: { banner?: boolean; slug: string }) {
 	const draw = (layer: string) => (
 		<Layer banner={banner} key={layer} layer={layer} slug={slug} />
 	);
-	// A Mythic theme (#1782): its layers make one living scene.
+	// A living theme (#1782): its layers make one scene.
 	return slug in LIVING_VIEWS ? (
 		<LivingScene banner={banner} layer={draw} layers={layers} slug={slug} />
 	) : (

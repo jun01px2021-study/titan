@@ -1,0 +1,144 @@
+/* Carrier Down: its colours, its art and its small pictures. What the numbers are
+ * for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="carrier-down"] {
+	--pt-h: 70;
+	--pt-c: 0.012;
+	--pt-primary: oklch(0.43 0.1 45);
+	--pt-brand: oklch(0.72 0.13 50);
+}
+.flair-name--theme-carrier-down {
+	--pt-name-1: oklch(0.42 0.12 38);
+	--pt-name-2: oklch(0.4 0.05 230);
+}
+.flair-plate--theme-carrier-down {
+	--pt-paper: oklch(0.975 0.012 70);
+	--day: url("/themes/carrier-down/plate-day.webp");
+	--night: url("/themes/carrier-down/plate-night.webp");
+}
+.dark [data-profile-theme="carrier-down"] {
+	--pt-h: 240;
+	--pt-c: 0.024;
+	--pt-primary: oklch(0.85 0.11 205);
+	--pt-brand: oklch(0.82 0.12 205);
+}
+.dark .flair-name--theme-carrier-down {
+	--pt-name-1: oklch(0.93 0.02 230);
+	--pt-name-2: oklch(0.85 0.12 205);
+}
+.dark .flair-plate--theme-carrier-down {
+	--pt-paper: oklch(0.17 0.024 240);
+}
+.flair-frame--theme-carrier-down {
+	--day: url("/themes/carrier-down/frame.webp");
+	--lights-a: url("/themes/carrier-down/frame-lights.webp");
+}
+.flair-backdrop--theme-carrier-down {
+	--day: url("/themes/carrier-down/backdrop-day.webp");
+	--night: url("/themes/carrier-down/backdrop-night.webp");
+}
+.flair-banner--theme-carrier-down {
+	--day: url("/themes/carrier-down/banner-day.webp");
+	--night: url("/themes/carrier-down/banner-night.webp");
+}
+.theme-thumb--carrier-down {
+	--day: url("/themes/carrier-down/thumb-day.webp");
+	--night: url("/themes/carrier-down/thumb-night.webp");
+}
+
+/* The last lights fail and come back, and smoke climbs from the hull. */
+.flair-frame--theme-carrier-down::before,
+.flair-plate--theme-carrier-down::before,
+:is(.theme-thumb--carrier-down, .flair-banner--theme-carrier-down)::before,
+:is(.theme-thumb--carrier-down, .flair-banner--theme-carrier-down)::after {
+	content: "";
+}
+:is(.theme-thumb--carrier-down, .flair-banner--theme-carrier-down)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+}
+.theme-thumb--carrier-down {
+	--glow: url("/themes/carrier-down/card-glow-day.webp");
+	--smoke: url("/themes/carrier-down/smoke-day.webp");
+}
+.dark .theme-thumb--carrier-down {
+	--glow: url("/themes/carrier-down/card-glow-night.webp");
+	--smoke: url("/themes/carrier-down/smoke-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-carrier-down {
+	--glow: url("/themes/carrier-down/banner-windows-day.webp");
+	--smoke: url("/themes/carrier-down/smoke-day.webp");
+}
+.dark .flair-banner--theme-carrier-down {
+	--glow: url("/themes/carrier-down/banner-windows-night.webp");
+	--smoke: url("/themes/carrier-down/smoke-night.webp");
+}
+.flair-banner--theme-carrier-down::before {
+	inset: -4%;
+}
+:is(.theme-thumb--carrier-down, .flair-banner--theme-carrier-down)::after {
+	position: absolute;
+	top: -8%;
+	left: 50%;
+	height: 62%;
+	aspect-ratio: 1;
+	background: var(--smoke) 0 0 / 400% 200% no-repeat;
+	opacity: 0.7;
+}
+/* The name stands on the left of a plate: the windows are on the right. */
+.flair-plate--theme-carrier-down::before {
+	position: absolute;
+	top: 38%;
+	right: 5%;
+	width: 30%;
+	height: 24%;
+	background: repeating-linear-gradient(
+		90deg,
+		oklch(0.9 0.12 205) 0 9%,
+		transparent 9% 17%
+	);
+	border-radius: 1px;
+	box-shadow: 0 0 0.5em oklch(0.8 0.14 205 / 0.5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-carrier-down::before,
+	.flair-plate--theme-carrier-down::before,
+	:is(.theme-thumb--carrier-down, .flair-banner--theme-carrier-down)::before {
+		animation: carrier-fail 6.4s linear infinite;
+	}
+	:is(.theme-thumb--carrier-down, .flair-banner--theme-carrier-down)::after {
+		animation: carrier-smoke 5.2s linear infinite;
+	}
+}
+/* A light that fails: two dips and a long rest, never a strobe. */
+@keyframes carrier-fail {
+	0%,
+	58%,
+	70%,
+	82%,
+	to {
+		opacity: 1;
+	}
+	62% {
+		opacity: 0.3;
+	}
+	75% {
+		opacity: 0.45;
+	}
+}
+@keyframes carrier-smoke {
+	0% {
+		opacity: 0;
+		transform: translateY(46%) scale(0.35);
+	}
+	30% {
+		opacity: 0.8;
+	}
+	to {
+		opacity: 0;
+		transform: translate(34%, -34%) scale(1.25) rotate(24deg);
+	}
+}

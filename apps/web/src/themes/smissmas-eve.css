@@ -1,0 +1,128 @@
+/* Smissmas Eve: its colours, its art and its small pictures. What the numbers are
+ * for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="smissmas-eve"] {
+	--pt-h: 20;
+	--pt-c: 0.014;
+	--pt-primary: oklch(0.44 0.16 22);
+	--pt-brand: oklch(0.74 0.13 65);
+}
+.flair-name--theme-smissmas-eve {
+	--pt-name-1: oklch(0.42 0.16 15);
+	--pt-name-2: oklch(0.42 0.15 32);
+}
+.flair-plate--theme-smissmas-eve {
+	--train: url("/themes/smissmas-eve/train-west-day.webp");
+	--pt-paper: oklch(0.975 0.014 20);
+	--day: url("/themes/smissmas-eve/plate-day.webp");
+	--night: url("/themes/smissmas-eve/plate-night.webp");
+}
+.dark [data-profile-theme="smissmas-eve"] {
+	--pt-h: 262;
+	--pt-c: 0.04;
+	--pt-primary: oklch(0.87 0.13 82);
+	--pt-brand: oklch(0.8 0.15 70);
+}
+.dark .flair-name--theme-smissmas-eve {
+	--pt-name-1: oklch(0.95 0.04 85);
+	--pt-name-2: oklch(0.87 0.14 84);
+}
+.dark .flair-plate--theme-smissmas-eve {
+	--train: url("/themes/smissmas-eve/train-west-night.webp");
+	--pt-paper: oklch(0.17 0.04 262);
+}
+.flair-frame--theme-smissmas-eve {
+	--day: url("/themes/smissmas-eve/frame.webp");
+	--lights-a: url("/themes/smissmas-eve/frame-lights-a.webp");
+	--lights-b: url("/themes/smissmas-eve/frame-lights-b.webp");
+}
+.flair-backdrop--theme-smissmas-eve {
+	--day: url("/themes/smissmas-eve/backdrop-day.webp");
+	--night: url("/themes/smissmas-eve/backdrop-night.webp");
+}
+.flair-banner--theme-smissmas-eve {
+	--day: url("/themes/smissmas-eve/banner-day.webp");
+	--night: url("/themes/smissmas-eve/banner-night.webp");
+}
+.theme-thumb--smissmas-eve {
+	--day: url("/themes/smissmas-eve/thumb-day.webp");
+	--night: url("/themes/smissmas-eve/thumb-night.webp");
+}
+.living-stage--smissmas-eve {
+	--near-shift: 2.2;
+}
+
+/* The second string fades in turn, over the snow that falls. */
+.flair-frame--theme-smissmas-eve::before,
+.flair-frame--theme-smissmas-eve::after,
+.flair-plate--theme-smissmas-eve::before,
+:is(.theme-thumb--smissmas-eve, .flair-banner--theme-smissmas-eve)::before,
+:is(.theme-thumb--smissmas-eve, .flair-banner--theme-smissmas-eve)::after {
+	content: "";
+}
+:is(.theme-thumb--smissmas-eve, .flair-banner--theme-smissmas-eve)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+}
+.theme-thumb--smissmas-eve {
+	--glow: url("/themes/smissmas-eve/card-glow-day.webp");
+}
+.dark .theme-thumb--smissmas-eve {
+	--glow: url("/themes/smissmas-eve/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-smissmas-eve {
+	--glow: url("/themes/smissmas-eve/banner-hill-b-day.webp");
+}
+.dark .flair-banner--theme-smissmas-eve {
+	--glow: url("/themes/smissmas-eve/banner-hill-b-night.webp");
+}
+.flair-banner--theme-smissmas-eve::before {
+	inset: -4%;
+}
+/* One tile taller than its box: it falls by a tile and starts again unseen. */
+:is(.theme-thumb--smissmas-eve, .flair-banner--theme-smissmas-eve)::after {
+	--tile: 256px;
+	position: absolute;
+	inset: calc(-1 * var(--tile)) 0 0;
+	background:
+		url("/themes/smissmas-eve/snow-1.webp") 0 0 / var(--tile) var(--tile);
+}
+/* The name stands on the left of a plate: the train comes from the right. */
+.flair-plate--theme-smissmas-eve::before {
+	position: absolute;
+	right: -4%;
+	bottom: -4%;
+	height: 66%;
+	aspect-ratio: 10;
+	background: var(--train) center / contain no-repeat;
+	transform: translateX(62%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	:is(.theme-thumb--smissmas-eve, .flair-banner--theme-smissmas-eve)::before {
+		animation: living-lights 5s ease-in-out infinite;
+	}
+	:is(.theme-thumb--smissmas-eve, .flair-banner--theme-smissmas-eve)::after {
+		animation: theme-fall 14s linear infinite;
+	}
+	.flair-plate--theme-smissmas-eve::before {
+		animation: smissmas-train 9s linear infinite;
+	}
+}
+/* In at the right end, and gone in the snow before it reaches the name. */
+@keyframes smissmas-train {
+	0% {
+		opacity: 1;
+		transform: translateX(104%);
+	}
+	48% {
+		opacity: 1;
+	}
+	60%,
+	to {
+		opacity: 0;
+		transform: translateX(52%);
+	}
+}

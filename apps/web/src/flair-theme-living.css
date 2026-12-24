@@ -1,10 +1,11 @@
 /*
- * Mythic profile themes (#1782): a scene that lives. Its layers shift with the
+ * Living profile themes (#1782): a scene that moves. Its layers shift with the
  * pointer, or with scrolling on a phone; what draws and moves them is in
- * components/flair/living-scene.tsx, living-show.ts and living-launch.ts. The
- * small pictures of a theme (shop tile, profile card, nameplate, frame) move
- * with CSS alone, and rest in lists until the row is hovered, like all flair
- * (flair.css).
+ * components/flair/living-scene.tsx and the living-*.ts next to it. The small
+ * pictures of a theme (shop tile, profile card, nameplate, frame) move with CSS
+ * alone, and rest in lists until the row is hovered, like all flair
+ * (flair.css). What only one theme has is in themes/<slug>.css; the first two
+ * living themes are here and in flair-theme-looks.css.
  */
 
 /* -------------------------------- stage -------------------------------- */
@@ -60,14 +61,18 @@
 .living-land {
 	--shift: 1.7;
 }
-.living-stage > .theme-layer--near {
-	--shift: 3;
+.living-stage > [class*="theme-layer--near"] {
+	--shift: var(--near-shift, 3);
 }
 .living-stage > :is(.theme-layer--cloud, .theme-layer--cloud-lit) {
 	--shift: 2.4;
 }
-.living .theme-layer {
+.living .theme-layer:not(.theme-layer--snow) {
 	background-size: 100% 100%;
+}
+.living-stage > .theme-layer--snow {
+	inset: calc(-1 * var(--tile)) 0 0;
+	height: auto;
 }
 .living
 	:is(.theme-layer--flash-1, .theme-layer--flash-2, .theme-layer--cloud-lit) {
@@ -120,7 +125,18 @@
 	--doomsday-smoke: url("/themes/doomsday/launch-smoke-night.webp");
 	--doomsday-steam: url("/themes/doomsday/card-steam-night.webp");
 }
-.theme-thumb--midnight {
+/* The lamps on a theme's frame, in two sets that take turns. */
+[class*="flair-frame--theme-"]::before,
+[class*="flair-frame--theme-"]::after {
+	position: absolute;
+	inset: 0;
+	background: var(--lights-a) center / contain no-repeat;
+}
+[class*="flair-frame--theme-"]::after {
+	background-image: var(--lights-b);
+	opacity: 0.25;
+}
+.theme-thumb {
 	contain: paint;
 }
 :is(
@@ -166,25 +182,19 @@
 	height: 130%;
 }
 /* The profile's own banner has the living scene over it. */
-.flair-banner--theme-midnight:has(+ .theme-layers)::before,
-.flair-banner--theme-midnight:has(+ .theme-layers)::after {
+[class*="flair-banner--theme-"]:has(+ .theme-layers)::before,
+[class*="flair-banner--theme-"]:has(+ .theme-layers)::after {
 	content: none;
+}
+.flair-frame--theme-midnight {
+	--lights-a: var(--midnight-lights-a);
+	--lights-b: var(--midnight-lights-b);
 }
 .flair-frame--theme-midnight::before,
 .flair-frame--theme-midnight::after {
-	position: absolute;
-	inset: 0;
 	content: "";
-	background: var(--midnight-lights-a) center / contain no-repeat;
-}
-.flair-frame--theme-midnight::after {
-	background-image: var(--midnight-lights-b);
-	opacity: 0.25;
 }
 /* Doomsday Launch. Still, its rocket is on the way up, over its own smoke. */
-.theme-thumb--doomsday {
-	contain: paint;
-}
 .theme-thumb--doomsday::before,
 .theme-thumb--doomsday::after,
 .flair-plate--theme-doomsday::before {
@@ -226,20 +236,14 @@
 	background-image: var(--doomsday-steam);
 	transform-origin: 60% 96%;
 }
-.flair-banner--theme-doomsday:has(+ .theme-layers)::before,
-.flair-banner--theme-doomsday:has(+ .theme-layers)::after {
-	content: none;
+.flair-frame--theme-doomsday {
+	--bulbs: 1.8s;
+	--lights-a: var(--doomsday-lights-a);
+	--lights-b: var(--doomsday-lights-b);
 }
 .flair-frame--theme-doomsday::before,
 .flair-frame--theme-doomsday::after {
-	position: absolute;
-	inset: 0;
 	content: "";
-	background: var(--doomsday-lights-a) center / contain no-repeat;
-}
-.flair-frame--theme-doomsday::after {
-	background-image: var(--doomsday-lights-b);
-	opacity: 0.25;
 }
 
 /* -------------------------------- motion -------------------------------- */
@@ -298,23 +302,16 @@
 	.flair-banner--theme-doomsday::after {
 		animation: living-steam 5.6s ease-in-out infinite;
 	}
-	.flair-frame--theme-doomsday::before {
-		animation: living-bulbs 1.8s steps(1) infinite;
+	[class*="flair-frame--theme-"]::before {
+		animation: living-bulbs var(--bulbs, 2.4s) steps(1) infinite;
 	}
-	.flair-frame--theme-doomsday::after {
-		animation: living-bulbs 1.8s -0.9s steps(1) infinite;
-	}
-	.flair-frame--theme-midnight::before {
-		animation: living-bulbs 2.4s steps(1) infinite;
-	}
-	.flair-frame--theme-midnight::after {
-		animation: living-bulbs 2.4s -1.2s steps(1) infinite;
+	[class*="flair-frame--theme-"]::after {
+		animation: living-bulbs var(--bulbs, 2.4s) calc(var(--bulbs, 2.4s) / -2)
+			steps(1) infinite;
 	}
 	.theme-layers:not([data-on-screen]) .theme-layer,
-	[data-flair-context="list"]
-		:is([class*="--theme-midnight"], [class*="--theme-doomsday"])::before,
-	[data-flair-context="list"]
-		:is([class*="--theme-midnight"], [class*="--theme-doomsday"])::after {
+	[data-flair-context="list"] [class*="--theme-"]::before,
+	[data-flair-context="list"] [class*="--theme-"]::after {
 		animation-play-state: paused;
 	}
 	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
@@ -322,13 +319,13 @@
 			:focus-visible,
 			:focus-within
 		)
-		:is([class*="--theme-midnight"], [class*="--theme-doomsday"])::before,
+		[class*="--theme-"]::before,
 	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
 			:hover,
 			:focus-visible,
 			:focus-within
 		)
-		:is([class*="--theme-midnight"], [class*="--theme-doomsday"])::after {
+		[class*="--theme-"]::after {
 		animation-play-state: running;
 	}
 }

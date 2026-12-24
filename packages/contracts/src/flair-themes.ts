@@ -6,9 +6,8 @@
 // (./shop-bundles).
 //
 // The art is in apps/web/public/themes/<slug>, drawn for titan.tf; the colours
-// and the motion are in apps/web/src/flair-themes.css. A new theme is one
-// entry here, its store ids in ./site-items (the theme and its five pieces),
-// its art and its colours.
+// and the motion are in apps/web/src/flair-themes.css and apps/web/src/themes.
+// A new theme starts in COMING_THEMES below, with its art and its colours.
 import {
 	FLAIR_KIND_LABEL,
 	type FlairItem,
@@ -83,6 +82,51 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 	),
 ];
 
+const COMING = "Not out yet";
+
+/**
+ * Themes on the site and not out yet: no list, shop or item has them. Only
+ * their own address shows one (`/u/<steamId>?try=<id>`), so that its look is
+ * checked on the live site first. A theme comes out by moving to THEME_FLAIR,
+ * without its `event`, and its set getting store ids in ./site-items.
+ */
+export const COMING_THEMES: readonly FlairItem[] = [
+	flairItem(
+		"theme",
+		"theme-skull-island",
+		"Skull Island",
+		"Green light wakes behind the eyes of Merasmus' island. Bats leave its mouth, and now and then a portal opens between the teeth.",
+		{ animated: true, event: COMING, quality: "Mythic" }
+	),
+	flairItem(
+		"theme",
+		"theme-carrier-down",
+		"Carrier Down",
+		"Gray Mann's carrier lies burning behind Coal Town. The last lights stutter in its windows, and something inside still blows up.",
+		{ animated: true, event: COMING, quality: "Mythic" }
+	),
+	flairItem(
+		"theme",
+		"theme-smissmas-eve",
+		"Smissmas Eve",
+		"The lights come on house by house, up to the star on the tower. Snow falls, a present hops and the present train crosses the trestle.",
+		{ animated: true, event: COMING, quality: "Mythic" }
+	),
+	flairItem(
+		"theme",
+		"theme-space-base",
+		"Space Base",
+		"A quiet base on a rock without air, until the meteors come down. One hits close, and the lamps stutter back on.",
+		{ animated: true, event: COMING, quality: "Mythic" }
+	),
+];
+
+/** Every theme the site can draw. */
+export const DRAWN_THEMES: readonly FlairItem[] = [
+	...THEME_FLAIR,
+	...COMING_THEMES,
+];
+
 /**
  * The kinds a whole profile look has. A shop theme brings the effect and its
  * set has a piece for each other kind; a member's own theme (./theme-look)
@@ -144,19 +188,27 @@ export const themePieceId = (
 ): string | undefined =>
 	isPieceKind(kind) ? `${PIECE_PREFIX[kind]}-${themeId}` : undefined;
 
-/** Every piece, theme by theme. The art of a piece never moves by itself. */
-export const THEME_PIECE_FLAIR: readonly FlairItem[] = THEME_FLAIR.flatMap(
-	({ id, name, quality }) =>
+/** Every piece of `themes`, theme by theme. Its art never moves by itself. */
+const piecesOf = (themes: readonly FlairItem[]): FlairItem[] =>
+	themes.flatMap(({ event, id, name, quality }) =>
 		THEME_PIECE_KINDS.map((kind) =>
 			flairItem(
 				kind,
 				`${PIECE_PREFIX[kind]}-${id}`,
 				`${name} ${PIECE_NAME[kind]}`,
 				`The ${FLAIR_KIND_LABEL[kind].toLowerCase()} of the ${name} set. Wear it alone or with pieces of other sets.`,
-				{ quality }
+				{ event, quality }
 			)
 		)
-);
+	);
+
+export const THEME_PIECE_FLAIR: readonly FlairItem[] = piecesOf(THEME_FLAIR);
+
+/** The themes that are not out yet, and their pieces. */
+export const COMING_FLAIR: readonly FlairItem[] = [
+	...COMING_THEMES,
+	...piecesOf(COMING_THEMES),
+];
 
 /** The ids of a theme's whole set: the theme, then its pieces. */
 export const themeSetIds = (themeId: string): string[] => [
@@ -166,4 +218,4 @@ export const themeSetIds = (themeId: string): string[] => [
 
 /** The theme whose set holds `itemId`: the theme itself or one of its pieces. */
 export const themeOfSetItem = (itemId: string): FlairItem | undefined =>
-	THEME_FLAIR.find(({ id }) => themeSetIds(id).includes(itemId));
+	DRAWN_THEMES.find(({ id }) => themeSetIds(id).includes(itemId));

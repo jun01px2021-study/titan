@@ -13,6 +13,7 @@
 @import "./flair-themes.css";
 @import "./flair-theme-looks.css";
 @import "./flair-theme-living.css";
+@import "./themes/index.css";
 @import "./flair-theme-own.css";
 @import "./player-card.css";
 @import "./level-badges.css";

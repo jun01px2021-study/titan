@@ -6,7 +6,7 @@ import numpy as np
 import clouds
 import kit
 import mix
-from scenes.smissmas_eve import DAY, LIGHTS, NIGHT, SKIES
+from scenes.smissmas_eve import DAY, LIGHTS, NIGHT, SKIES, TOWN
 
 FOG = {"night": ("#26406f", 3500, 22000), "day": ("#efc4b4", 4000, 26000)}
 SOFT = ("hill-a", "hill-b", "near-a", "near-b")
@@ -16,6 +16,7 @@ CROPS = {
     "backdrop": ("phone", 60, 500, 780),
     "plate": ("tile", 160, 130, 800),
 }
+CARDS = {"glow": ("hill-b", "near-b")}
 # Which of the two halves stands before the rails, from each side.
 BEFORE = {"page": "east"}
 # What lights up together; the windows stay on, the second string fades.
@@ -27,6 +28,8 @@ def layers(art, view, mode):
     """Sky, all behind the rails, its lights, all before the rails, its lights."""
     night = mode == "night"
     size, lamps, fog = view.size, NIGHT if night else DAY, FOG[mode]
+    if view.name == "page":
+        lamps = TOWN[mode]
     wide = max(size)
     horizon = {"page": 0.14, "banner": 0.62, "phone": 0.46, "tile": 0.6}[view.name]
     sky = mix.ramp(size, SKIES[mode], horizon)

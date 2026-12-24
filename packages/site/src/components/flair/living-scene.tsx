@@ -1,12 +1,12 @@
 "use client";
 
-// The scene of a Mythic profile theme (#1782): pictures in layers that shift
-// with the pointer (with scrolling on a phone), and what happens between them:
-// fireworks behind the hill and a clock that turns to midnight, or a rocket
-// that takes off from its pad. What moves is in living-show.ts and
-// living-launch.ts, loaded only when the scene may move; the look is in
-// flair-theme-living.css. Until then, and with reduced motion or low
-// performance mode, the theme's still picture shows instead.
+// The scene of a living profile theme (#1782, #1836): pictures in layers that
+// shift with the pointer (with scrolling on a phone), and what happens between
+// them: a rocket that takes off, or a train that crosses its trestle. What
+// moves is one act for each theme (living-<name>.ts), loaded only when the
+// scene may move; the look is in flair-theme-living.css. Until then, and with
+// reduced motion or low performance mode, the theme's still picture shows
+// instead.
 import { cn } from "@hype/ui/lib/utils";
 import {
 	type CSSProperties,
@@ -46,14 +46,18 @@ interface LivingTheme {
 	}>;
 }
 
+/** A scene of the usual size whose act is drawn in front of its land. */
+const onLand = (show: LivingTheme["show"]): LivingTheme => ({
+	banner: { size: [1728, 432] },
+	front: true,
+	page: { size: [2073, 1296] },
+	show,
+});
+
 /** The themes with a living scene, by slug. */
 export const LIVING_VIEWS: Readonly<Record<string, LivingTheme>> = {
-	doomsday: {
-		banner: { size: [1728, 432] },
-		front: true,
-		page: { size: [2073, 1296] },
-		show: () => import("./living-launch"),
-	},
+	"carrier-down": onLand(() => import("./living-carrier")),
+	doomsday: onLand(() => import("./living-launch")),
 	midnight: {
 		banner: {
 			clock: [
@@ -73,11 +77,14 @@ export const LIVING_VIEWS: Readonly<Record<string, LivingTheme>> = {
 		},
 		show: () => import("./living-show"),
 	},
+	"skull-island": onLand(() => import("./living-skull")),
+	"smissmas-eve": onLand(() => import("./living-smissmas")),
+	"space-base": onLand(() => import("./living-space-base")),
 };
 
 /** The layers behind the land and the ones in front of it. */
 const AIR = new Set(["sky", "far"]);
-const FRONT = new Set(["near", "cloud", "cloud-lit"]);
+const FRONT = /^(?:cloud|near|snow)(?:-|$)/;
 
 const HOURS = Array.from({ length: 12 }, (_, hour) => hour * 30);
 
@@ -174,7 +181,7 @@ export function LivingScene({
 	const canvas = <canvas className="living-sky" />;
 	const behind = theme.front ? null : canvas;
 	const inFront = theme.front ? canvas : null;
-	const land = layers.filter((name) => !(AIR.has(name) || FRONT.has(name)));
+	const land = layers.filter((name) => !(AIR.has(name) || FRONT.test(name)));
 	return (
 		<span className="living" ref={root}>
 			<span
@@ -189,7 +196,7 @@ export function LivingScene({
 					{clock ? <Clock at={clock} size={size} /> : null}
 					{inFront}
 				</span>
-				{layers.filter((name) => FRONT.has(name)).map(layer)}
+				{layers.filter((name) => FRONT.test(name)).map(layer)}
 			</span>
 		</span>
 	);

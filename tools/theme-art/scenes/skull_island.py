@@ -26,8 +26,8 @@ TOOTH = Look("#e9dfc6", dark="#a8906a", rough=0.45, bump=0.5, grain=12)
 CRACK = Look("#ffffff", glow=6, group="crack")
 GREEN = "#7cff5a"
 
-NIGHT = {"moon": ("#9fbdf0", 0.42), "sky": ("#54709c", 0.26), "lamps": ("#ffd9a0", 0.6), "glow": ("#ffffff", 1.0)}
-DAY = {"sun": ("#ffe2a0", 1.0), "sky": ("#c9d6a4", 0.8), "lamps": ("#ffd9a0", 0.2), "glow": ("#ffffff", 0.8)}
+NIGHT = {"moon": ("#b4c2d8", 0.6), "sky": ("#566c86", 0.5), "lamps": ("#ffd9a0", 0.6), "glow": ("#ffb860", 0.8)}
+DAY = {"sun": ("#ffe2a0", 1.0), "sky": ("#c9d6a4", 0.8), "lamps": ("#ffd9a0", 0.2), "glow": ("#ffc880", 0.6)}
 SKIES = {
     "night": [(0, "#050a14"), (0.55, "#10223a"), (0.85, "#24504e"), (1, "#4f8a5c")],
     "day": [(0, "#79835a"), (0.55, "#a9aa6c"), (0.85, "#d6cb8a"), (1, "#efe2a8")],
@@ -44,10 +44,22 @@ def build(stage):
     skull = world.made_of("skull_island01", "skull_island_skullhat")
     away = world.made_of("vortex_lakeside", "ammo_box", "medkit", "scary_ghost", "sign_gameplay")
     middle = world.middle
-    island = ~world.far & (((middle[:, :2] - [0, 5000]) ** 2).sum(1) < 2300**2)
+    # The map's lake and the far one lie at one height and would shade each
+    # other black: one sheet stands for both.
+    lake = world.made_of("water/")
+    away |= lake
+    island = ~world.far & (((middle[:, :2] - [0, 5000]) ** 2).sum(1) < 2300**2) & ~lake
     stage.add("land", world.pick(~skull & ~away & ~island))
+    top = lake & ~world.far & (world.normal.mean(1)[:, 2] > 0.5)
+    sheet = world.pick(top).wider(12000, drop=0)
+    stage.add("land", sheet)
     stage.add("skull", world.pick(skull))
-    stage.add("rock", world.pick(island & ~skull & ~away))
+    # A layer does not know the water: the cliff ends at it.
+    rock = world.pick(island & ~skull & ~away)
+    water = sheet.place[0, 0, 2]
+    rock = rock.pick(rock.place[:, :, 2].max(1) > water)
+    rock.place[:, :, 2] = np.maximum(rock.place[:, :, 2], water - 2)
+    stage.add("rock", rock)
     stage.sky()
     stage.sun("moon", yaw=150, pitch=38)
     stage.sun("sun", yaw=165, pitch=20, soft=2)

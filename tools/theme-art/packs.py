@@ -51,6 +51,20 @@ class Mesh:
         middle = self.middle
         return np.all((middle >= low) & (middle <= high), 1)
 
+    def wider(self, reach, drop=1):
+        """A flat surface, here a lake, as one square that goes on for `reach`
+        units to all sides, a little lower: for where the map stops."""
+        at = self.place.reshape(-1, 3).astype(float)
+        flat = np.column_stack([at[:, :2], np.ones(len(at))])
+        spread = np.linalg.lstsq(flat[:3], self.uv.reshape(-1, 2)[:3], rcond=None)[0]
+        (left, low), (right, high) = at[:, :2].min(0) - reach, at[:, :2].max(0) + reach
+        square = [(left, low), (right, low), (right, high), (left, low), (right, high), (left, high)]
+        place = [(x, y, at[:, 2].mean() - drop) for x, y in square]
+        one = self.pick(np.array([0, 0]))
+        one.place = np.array(place, np.float32).reshape(2, 3, 3)
+        one.uv = np.array([np.dot((x, y, 1), spread) for x, y in square], np.float32).reshape(2, 3, 2)
+        return one
+
 
 class Pack:
     def __init__(self, path):

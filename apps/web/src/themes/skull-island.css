@@ -1,0 +1,125 @@
+/* Skull Island: its colours, its art and its small pictures. What the numbers are
+ * for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="skull-island"] {
+	--pt-h: 125;
+	--pt-c: 0.02;
+	--pt-primary: oklch(0.43 0.1 140);
+	--pt-brand: oklch(0.8 0.19 140);
+}
+.flair-name--theme-skull-island {
+	--pt-name-1: oklch(0.4 0.08 130);
+	--pt-name-2: oklch(0.42 0.11 145);
+}
+.flair-plate--theme-skull-island {
+	--pt-paper: oklch(0.975 0.02 125);
+	--day: url("/themes/skull-island/plate-day.webp");
+	--night: url("/themes/skull-island/plate-night.webp");
+}
+.dark [data-profile-theme="skull-island"] {
+	--pt-h: 200;
+	--pt-c: 0.026;
+	--pt-primary: oklch(0.86 0.19 140);
+	--pt-brand: oklch(0.84 0.2 140);
+}
+.dark .flair-name--theme-skull-island {
+	--pt-name-1: oklch(0.94 0.04 95);
+	--pt-name-2: oklch(0.86 0.19 140);
+}
+.dark .flair-plate--theme-skull-island {
+	--pt-paper: oklch(0.17 0.026 200);
+}
+.flair-frame--theme-skull-island {
+	--day: url("/themes/skull-island/frame.webp");
+	--lights-a: url("/themes/skull-island/frame-lights.webp");
+}
+.flair-backdrop--theme-skull-island {
+	--day: url("/themes/skull-island/backdrop-day.webp");
+	--night: url("/themes/skull-island/backdrop-night.webp");
+}
+.flair-banner--theme-skull-island {
+	--day: url("/themes/skull-island/banner-day.webp");
+	--night: url("/themes/skull-island/banner-night.webp");
+}
+.theme-thumb--skull-island {
+	--day: url("/themes/skull-island/thumb-day.webp");
+	--night: url("/themes/skull-island/thumb-night.webp");
+}
+
+/* The light behind the bone breathes, and a ghost drifts out of the mouth. */
+.flair-frame--theme-skull-island::before,
+.flair-plate--theme-skull-island::before,
+:is(.theme-thumb--skull-island, .flair-banner--theme-skull-island)::before,
+:is(.theme-thumb--skull-island, .flair-banner--theme-skull-island)::after {
+	content: "";
+}
+:is(.theme-thumb--skull-island, .flair-banner--theme-skull-island)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+}
+.theme-thumb--skull-island {
+	--glow: url("/themes/skull-island/card-glow-day.webp");
+}
+.dark .theme-thumb--skull-island {
+	--glow: url("/themes/skull-island/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-skull-island {
+	--glow: url("/themes/skull-island/banner-mouth-day.webp");
+	--ghost-top: 45%;
+	--ghost-left: 49%;
+}
+.dark .flair-banner--theme-skull-island {
+	--glow: url("/themes/skull-island/banner-mouth-night.webp");
+}
+.flair-banner--theme-skull-island::before {
+	inset: -4%;
+}
+:is(.theme-thumb--skull-island, .flair-banner--theme-skull-island)::after {
+	position: absolute;
+	top: var(--ghost-top, 52%);
+	left: var(--ghost-left, 35%);
+	height: 40%;
+	aspect-ratio: 1;
+	background:
+		url("/themes/skull-island/cast-night.webp") 0 0 / 300% 100% no-repeat;
+	opacity: 0;
+}
+/* The name stands on the left of a plate: the glow stays on the right. */
+.flair-plate--theme-skull-island::before {
+	position: absolute;
+	inset: -30% 0 -30% 62%;
+	background: radial-gradient(
+		closest-side,
+		oklch(0.86 0.22 142 / 0.75),
+		oklch(0.7 0.2 145 / 0.25) 60%,
+		transparent
+	);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-skull-island::before,
+	.flair-plate--theme-skull-island::before,
+	:is(.theme-thumb--skull-island, .flair-banner--theme-skull-island)::before {
+		animation: living-lights 6s ease-in-out infinite;
+	}
+	:is(.theme-thumb--skull-island, .flair-banner--theme-skull-island)::after {
+		animation: skull-ghost 7s ease-in-out infinite;
+	}
+}
+@keyframes skull-ghost {
+	0%,
+	12% {
+		opacity: 0;
+		transform: scale(0.15);
+	}
+	30% {
+		opacity: 0.85;
+	}
+	62%,
+	to {
+		opacity: 0;
+		transform: translate(-70%, -60%) scale(1.1) rotate(-8deg);
+	}
+}

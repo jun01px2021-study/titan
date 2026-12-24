@@ -102,7 +102,7 @@ def look(theme, passes, out):
         if not art.has(name):
             continue
         view = art.view(name)
-        layers = [layer for layer in getattr(theme, "ORDER", view.names) if layer in view.names]
+        layers = [layer for layer in getattr(theme, "ORDER", view.names) if layer in view.names] or view.names
         for mode, (lamps, sky) in theme.LOOK.items():
             page = mix.screen(mix.ramp(view.size, sky, 0.7))
             for layer in layers:

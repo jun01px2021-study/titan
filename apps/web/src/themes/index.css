@@ -1,0 +1,6 @@
+/* The living profile themes (#1836), one file each: colours, art and small
+ * pictures. The older themes are in flair-theme-looks.css. */
+@import "./skull-island.css";
+@import "./carrier-down.css";
+@import "./smissmas-eve.css";
+@import "./space-base.css";

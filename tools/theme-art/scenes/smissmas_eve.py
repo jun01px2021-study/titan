@@ -34,8 +34,13 @@ SATIN = Look("#c81f27", dark="#94141c", rough=0.35, bump=0.2)
 BULBS = ("#ff3b2f", "#ffc13d", "#3dff6e", "#ffc13d")
 
 WARM = "#ffb861"
-NIGHT = {"moon": ("#8fb2f0", 0.42), "sky": ("#46609c", 0.35)}
-DAY = {"sun": ("#ffbf94", 1.0), "sky": ("#b3b4e6", 0.75)}
+NIGHT = {"moon": ("#8fb2f0", 0.7), "sky": ("#5a78b8", 0.65)}
+DAY = {"sun": ("#ffbf94", 1.0), "sky": ("#b3b4e6", 0.8)}
+# The page looks another way than the views of the valley: a sun of its own.
+TOWN = {
+    "night": {"moon-town": NIGHT["moon"], "sky": NIGHT["sky"]},
+    "day": {"sun-town": DAY["sun"], "sky": DAY["sky"]},
+}
 LIGHTS = {"lamps": ("#ffc27a", 1.0), "glow": (WARM, 1.6), "star": ("#ffffff", 1), "bulbs-a": ("#ffffff", 1), "bulbs-b": ("#ffffff", 1)}
 SKIES = {
     "night": [(0, "#060b1c"), (0.6, "#13244a"), (1, "#3a5486")],
@@ -75,6 +80,9 @@ def build(stage):
         if "window" in material["path"]:
             # Somebody is home in every house.
             material.update(glow=True, shader="unlitgeneric")
+        if "snowpine" in material["path"]:
+            # Painted lit in the game: here they stand in the moonlight.
+            material["glow"] = False
     train = np.isin(world.part, TRAIN) & ~world.far
     middle = world.middle
     west = ~world.far & ~train & (middle[:, 0] < 3560) & (middle[:, 1] < 1000)
@@ -96,8 +104,10 @@ def build(stage):
     trims.wreath("east", (3842, -1330, 700), 90, 0)
     trims.wreath("east", (3808, -2180, 560), 80, 180)
     stage.sky()
-    stage.sun("moon", yaw=100, pitch=40)
-    stage.sun("sun", yaw=160, pitch=14, soft=1.5)
+    stage.sun("moon", yaw=75, pitch=38)
+    stage.sun("sun", yaw=95, pitch=16, soft=1.5)
+    stage.sun("moon-town", yaw=150, pitch=42)
+    stage.sun("sun-town", yaw=160, pitch=14, soft=1.5)
     stage.map_lamps(around=(3400, -1800, 200), reach=4500)
     cast = packs.load("cast-smissmas-eve")
     gifts = [centred(cast.mesh(name)) for name in ("gift", "present")]

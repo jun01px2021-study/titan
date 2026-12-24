@@ -4,11 +4,15 @@
 import { describe, expect, test } from "bun:test";
 import { flairLoadoutSchema } from "./flair";
 import {
+	COMING_FLAIR,
+	COMING_THEMES,
 	cleanLoadout,
+	FLAIR,
 	FLAIR_KINDS,
 	type FlairLoadout,
 	findFlairItem,
 	flairOfKind,
+	flairPriceCents,
 	flairTradeable,
 	shownFlair,
 	THEME_FLAIR,
@@ -23,6 +27,7 @@ import {
 	wearFlairSet,
 	wearsFlairSet,
 } from "./flair-catalog";
+import { siteItemLegacyId } from "./site-items";
 
 const OWN: FlairLoadout = {
 	backdrop: "backdrop-dusk",
@@ -44,6 +49,22 @@ describe("profile themes", () => {
 		for (const theme of THEME_FLAIR) {
 			expect(theme.id).toStartWith("theme-");
 			expect(flairTradeable(theme)).toBe(true);
+		}
+	});
+
+	test("a theme that is not out yet can be drawn and nothing else (#1836)", () => {
+		expect(COMING_FLAIR).toHaveLength(COMING_THEMES.length * 6);
+		for (const theme of COMING_THEMES) {
+			const set = themeSetIds(theme.id);
+			expect(wearsFlairSet(wearFlairSet({}, set), set)).toBe(true);
+			expect(themeOfSetItem(set[1] ?? "")).toBe(theme);
+		}
+		for (const item of COMING_FLAIR) {
+			expect(findFlairItem(item.id)).toBe(item);
+			expect(FLAIR).not.toContain(item);
+			expect(flairPriceCents(item)).toBeNull();
+			expect(flairTradeable(item)).toBe(false);
+			expect(siteItemLegacyId({ id: item.id, source: "flair" })).toBeNull();
 		}
 	});
 

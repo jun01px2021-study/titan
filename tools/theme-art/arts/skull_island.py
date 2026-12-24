@@ -2,6 +2,7 @@
 mouth on a sick yellow evening."""
 
 import numpy as np
+from scipy import ndimage
 
 import kit
 import mix
@@ -13,8 +14,11 @@ STILL = {}
 CROPS = {
     "thumb": ("tile", 0, 0, 960),
     "backdrop": ("phone", 100, 500, 700),
-    "plate": ("page", 900, 500, 1170),
+    "plate": ("banner", 290, 130, 1010),
 }
+# How bright the lights are, by night and by day: the teeth stay teeth.
+POWER = {"eye-a": (1.1, 0.35), "eye-b": (1.1, 0.35), "mouth": (0.4, 0.22)}
+CARDS = {"glow": ("eye-a", "eye-b", "mouth")}
 
 
 def layers(art, view, mode):
@@ -34,14 +38,18 @@ def layers(art, view, mode):
         return view.fog(layer, view.light(layer, lamps), *fog)
 
     out["far"] = view.shown("land", lit("land"))
-    out["hill"] = mix.put(view.shown("skull", lit("skull")), view.shown("rock", lit("rock")))
-    power = 2.2 if night else 1.1
-    for light in ("eye-a", "eye-b", "mouth"):
+    # The skull's foot stands before the rock, the hill's rim before the skull.
+    hill = mix.join([(view.shown(name, lit(name)), view.depth(name)) for name in ("skull", "rock")])
+    front = view.depth("skull") <= view.depth("rock")
+    out["hill"] = mix.put(behind(hill, "#0f2a16" if night else "#26401f"), hill)
+    for light, power in POWER.items():
+        power = power[0 if night else 1]
         parts = [view.added(name, lit(name), view.light(name, {light: (GREEN, power)})) for name in ("skull", "rock")]
-        # The rock stands in front of the skull's light.
-        parts[0][..., 3:] *= 1 - view.alpha("rock")
+        # What stands in front covers the light behind it.
+        parts[0][..., 3:] *= np.where(front, 1, 1 - view.alpha("rock"))
+        parts[1][..., 3:] *= np.where(front, 1 - view.alpha("skull"), 1)
         glow = mix.put(parts[0], parts[1])
-        out[light] = mix.put(halo(view, light, night), glow)
+        out[light] = mix.put(halo(view, light, power), glow)
     mist = np.clip(mix.noise(size, wide * 0.4, wide * 0.05, 21) * 0.9 + 0.35, 0, 1)
     down = np.arange(size[1])[:, None] / size[1]
     low = np.clip((down - 0.72) / 0.28, 0, 1) ** 1.3
@@ -50,13 +58,23 @@ def layers(art, view, mode):
     return out
 
 
-def halo(view, light, night):
+def behind(hill, colour):
+    """What is inside the skull where its jaw has gaps: no sky, but dark."""
+    solid = hill[..., 3] > 0.5
+    # A hole may reach the side of the picture, never its top.
+    closed = np.pad(solid, ((0, 1), (1, 1)), constant_values=True)
+    gaps = (ndimage.binary_fill_holes(closed)[:-1, 1:-1] & ~solid).astype(np.float32)
+    cover = np.clip(mix.blur(gaps, 1.5) * 2, 0, 1)[..., None]
+    return np.concatenate([np.broadcast_to(mix.screen(mix.rgb(colour)), (*solid.shape, 3)), cover], -1)
+
+
+def halo(view, light, power):
     """The light in the air around an opening of the skull."""
     source = view.one("skull", light).max(-1)
     source = np.minimum(source, 1.0)
     wide = max(view.size)
     air = sum(mix.blur(source, wide * share) * part for share, part in ((0.008, 0.25), (0.03, 0.5)))
-    return mix.glow(air[..., None] * mix.rgb(GREEN) * (0.9 if night else 0.25))
+    return mix.glow(air[..., None] * mix.rgb(GREEN) * power * 0.7)
 
 
 def art(art):

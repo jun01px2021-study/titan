@@ -72,7 +72,8 @@ export function ThemeTryBar({ id, steamId }: { id: string; steamId: string }) {
 				{!whole && owned.has(id) ? (
 					<WearButton id={id} variant="outline" />
 				) : null}
-				{whole || mine.isPending ? null : <GetTheSet id={id} />}
+				{/* A theme that is not out yet has no bundle to get. */}
+				{whole || mine.isPending || item.event ? null : <GetTheSet id={id} />}
 			</div>
 		</section>
 	);

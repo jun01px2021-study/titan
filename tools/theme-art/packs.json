@@ -2,7 +2,8 @@
   "maps": {
     "koth_lakeside_event": {},
     "mvm_coaltown": {},
-    "pl_barnblitz": {}
+    "pl_barnblitz": {},
+    "rd_asteroid": {}
   },
   "casts": {
     "skull-island": {
@@ -18,6 +19,10 @@
     "smissmas-eve": {
       "gift": { "model": "models/items/gift_festive.mdl" },
       "present": { "model": "models/items/tf_gift.mdl" }
+    },
+    "space-base": {
+      "rock": { "model": "models/props_moonbase/asteroid01.mdl" },
+      "rocks": { "model": "models/props_moonbase/moon_asteroids.mdl" }
     }
   }
 }
