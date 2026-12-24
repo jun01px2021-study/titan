@@ -1,5 +1,6 @@
 // What the Home page picks (issue #570), pure and unit tested: the servers it
 // lists, the one "Join best server" dials and the picture it opens on.
+import { seasonOn } from "./season";
 import { isFavoriteIn } from "./servers";
 import type { FavoriteServer, Server } from "./types";
 
@@ -56,11 +57,15 @@ export function bestServer(
 
 /** The header picture: the hand-picked wide group shot, else the first. */
 export const HERO_SCENE = "veterans";
+/** The header picture while the title bar's season is Halloween (#133). */
+export const HALLOWEEN_SCENE = "halloween";
 
 export function heroScene<T extends { file: string }>(
-	scenes: readonly T[]
+	scenes: readonly T[],
+	now: Date = new Date()
 ): T | null {
-	return scenes.find((s) => s.file === HERO_SCENE) ?? scenes[0] ?? null;
+	const file = seasonOn(now)?.id === "halloween" ? HALLOWEEN_SCENE : HERO_SCENE;
+	return scenes.find((s) => s.file === file) ?? scenes[0] ?? null;
 }
 
 export interface DiskShare {

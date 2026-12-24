@@ -18,3 +18,20 @@ upward      background_upward_widescreen.vtf
 xmas2011    background_xmas2011_widescreen.vtf
 xmas2020    background_xmas2020_widescreen.vtf
 xmas2023    background_xmas2023_widescreen.vtf
+
+October only, from the same game files:
+
+halloween      title_team_halloween_widescreen.vtf
+halloween2011  title_team_halloween2011_widescreen.vtf
+halloween2012  title_team_halloween2012_widescreen.vtf
+halloween2013  title_team_halloween2013_widescreen.vtf
+halloween2014  title_team_halloween2014_widescreen.vtf
+halloween2015  title_team_halloween2015_widescreen.vtf
+halloween2017  title_scream_fortress_2017_widescreen.vtf
+
+October only, a Titan scene:
+
+halloween-titan  "Halloween", SFM by Sarah (23 October 2021), from the We Are
+                 Titan picture wall: media.titan.tf/gallery/weare/orig/
+                 8a18e43f6285.png, 1920x1080. Made in Source Filmmaker with
+                 TF2's own models. No image here is AI generated.

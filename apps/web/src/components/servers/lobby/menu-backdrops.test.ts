@@ -3,7 +3,9 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+	backdropsFor,
 	drawFromBag,
+	HALLOWEEN_BACKDROPS,
 	MENU_BACKDROPS,
 	menuSrc,
 	menuSrcSet,
@@ -37,9 +39,32 @@ describe("drawFromBag", () => {
 	});
 });
 
+describe("backdropsFor", () => {
+	test("Halloween's set runs through October only", () => {
+		expect(backdropsFor(new Date(2027, 8, 30, 23, 59))).toBe(MENU_BACKDROPS);
+		expect(backdropsFor(new Date(2027, 9, 1))).toBe(HALLOWEEN_BACKDROPS);
+		expect(backdropsFor(new Date(2027, 9, 31, 23, 59))).toBe(
+			HALLOWEEN_BACKDROPS
+		);
+		expect(backdropsFor(new Date(2027, 10, 1))).toBe(MENU_BACKDROPS);
+	});
+
+	test("?season=halloween shows it at any time, another season does not", () => {
+		const may = new Date(2027, 4, 1);
+		expect(backdropsFor(may, "?season=halloween")).toBe(HALLOWEEN_BACKDROPS);
+		expect(backdropsFor(may, "?season=christmas")).toBe(MENU_BACKDROPS);
+	});
+
+	test("a bag from September is refilled with Halloween's", () => {
+		const next = drawFromBag(["mvm"], () => 0, HALLOWEEN_BACKDROPS);
+		expect(next.pick.key.startsWith("halloween")).toBe(true);
+		expect(next.bag).toHaveLength(HALLOWEEN_BACKDROPS.length - 1);
+	});
+});
+
 describe("menu pictures", () => {
 	test("every listed size is served in both formats", () => {
-		for (const b of MENU_BACKDROPS) {
+		for (const b of [...MENU_BACKDROPS, ...HALLOWEEN_BACKDROPS]) {
 			for (const w of b.widths) {
 				for (const ext of ["avif", "webp"]) {
 					const file = join(PUBLIC, `servers/menu/${b.key}-${w}.${ext}`);

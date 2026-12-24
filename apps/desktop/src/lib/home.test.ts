@@ -7,6 +7,7 @@ import {
 	bestServer,
 	diskShares,
 	fillOf,
+	HALLOWEEN_SCENE,
 	HERO_SCENE,
 	heroScene,
 	isJoinable,
@@ -101,9 +102,20 @@ describe("header pictures", () => {
 
 	test("the header shows the hand-picked group shot", () => {
 		const scenes = [...TOP, ...BOTTOM];
-		expect(heroScene(scenes)?.file).toBe(HERO_SCENE);
+		const may = new Date(2027, 4, 1);
+		expect(heroScene(scenes, may)?.file).toBe(HERO_SCENE);
 		expect(heroScene([{ file: "other" }])?.file).toBe("other");
 		expect(heroScene([])).toBeNull();
+	});
+
+	test("October opens on Titan's Halloween scene", () => {
+		const scenes = [...TOP, ...BOTTOM];
+		const on = (month: number, day: number) =>
+			heroScene(scenes, new Date(2027, month, day))?.file;
+		expect(on(8, 30)).toBe(HERO_SCENE);
+		expect(on(9, 1)).toBe(HALLOWEEN_SCENE);
+		expect(on(9, 31)).toBe(HALLOWEEN_SCENE);
+		expect(on(10, 1)).toBe(HERO_SCENE);
 	});
 });
 

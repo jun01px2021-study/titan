@@ -3,10 +3,13 @@
  * one each visit. The pictures come from the game files
  * (tf/materials/console/background_*_widescreen.vtf in tf2_textures_dir.vpk),
  * drawn at 16:9 as the game draws them, in public/servers/menu (credits in
- * CREDITS.txt there). A shuffle bag kept for the browser session shows each
- * once before any repeats. Pure but for the session store (bun-tested in
- * menu-backdrops.test.ts).
+ * CREDITS.txt there). In October the Halloween set takes over: Titan's own
+ * scene and the game's Scream Fortress menus. A shuffle bag kept for the
+ * browser session shows each once before any repeats. Pure but for the
+ * session store (bun-tested in menu-backdrops.test.ts).
  */
+
+import { SEASON_QUERY } from "@/lib/seasonal-theme";
 
 export interface MenuBackdrop {
 	key: string;
@@ -17,7 +20,7 @@ export interface MenuBackdrop {
 const SMALL = [1280, 1820] as const;
 const LARGE = [1280, 1920, 2560] as const;
 
-/** Every main menu background the game ships, by its file name. */
+/** Every everyday main menu background the game ships, by its file name. */
 export const MENU_BACKDROPS: readonly MenuBackdrop[] = [
 	{ key: "classic01", widths: SMALL },
 	{ key: "classic02", widths: SMALL },
@@ -30,6 +33,35 @@ export const MENU_BACKDROPS: readonly MenuBackdrop[] = [
 	{ key: "xmas2020", widths: SMALL },
 	{ key: "xmas2023", widths: LARGE },
 ];
+
+/**
+ * October's set (#133): Titan's Halloween scene, made in Source Filmmaker by
+ * Sarah, then the game's Scream Fortress menu scenes, oldest first.
+ */
+export const HALLOWEEN_BACKDROPS: readonly MenuBackdrop[] = [
+	{ key: "halloween-titan", widths: [1280, 1920] },
+	{ key: "halloween", widths: SMALL },
+	{ key: "halloween2011", widths: SMALL },
+	{ key: "halloween2012", widths: SMALL },
+	{ key: "halloween2013", widths: SMALL },
+	{ key: "halloween2014", widths: SMALL },
+	{ key: "halloween2015", widths: SMALL },
+	{ key: "halloween2017", widths: SMALL },
+];
+
+const OCTOBER = 9;
+
+/**
+ * The set to draw from: Halloween's through October (the visitor's own
+ * calendar, as the launcher counts it), else the everyday one. A page opened
+ * with `?season=halloween` shows Halloween's at any time, to look at it.
+ */
+export function backdropsFor(now: Date, search = ""): readonly MenuBackdrop[] {
+	const preview = new URLSearchParams(search).get(SEASON_QUERY);
+	return preview === "halloween" || now.getMonth() === OCTOBER
+		? HALLOWEEN_BACKDROPS
+		: MENU_BACKDROPS;
+}
 
 /** The session store key of the bag (the keys still to show). */
 export const BAG_KEY = "titan.lobby.menu-bag";
@@ -85,7 +117,11 @@ function readBag(): string[] | null {
 
 /** Draws this visit's backdrop and keeps the rest of the bag. */
 export function drawMenuBackdrop(): MenuBackdrop {
-	const { pick, bag } = drawFromBag(readBag());
+	const { pick, bag } = drawFromBag(
+		readBag(),
+		Math.random,
+		backdropsFor(new Date(), window.location.search)
+	);
 	try {
 		sessionStorage.setItem(BAG_KEY, JSON.stringify(bag));
 	} catch {
