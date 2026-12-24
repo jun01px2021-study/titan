@@ -1,57 +1,101 @@
 // Trading Card Series 4: Titan EX (#1053), in its own file next to the other
 // sets in card-series.ts, which releases it with them.
 import type { CardDef } from "./card-series";
-
-const S4_ART = "https://titan.tf/art/cards/series4";
+import { BANNER, exCard, ORIGINAL } from "./card-series-4-card";
+import { SERIES_4_LATE_CARDS } from "./card-series-4-late";
 
 /**
- * Legacy id ranges of Series 4 (#1053), first and last of each: the first
- * five and the In the Park and EX renders, then the This is Titan scenes
- * (3901-3954 are kept for another set).
+ * Legacy id ranges of Series 4 (#1053), first and last of each. 3861-3872
+ * are Series 6 and 3901-3954 are kept for another set.
  */
 export const SERIES_4_RANGES = [
-	[3881, 3900],
-	[3955, 3963],
+	[3873, 3900],
+	[3955, 3989],
 ] as const;
-
-const BY_SARAH = "SFM art by Sarah.";
 
 /** Shipped in Sarah's Main Menu Backgrounds mod, as one map's background. */
 const menuScene = (map: string): string =>
 	`It shipped as the ${map} background of her Main Menu Backgrounds mod, ported into TF2 by myst in 2021.`;
 
-/** One of the banners of the old titan.tf front page, captioned "SFM by Sarah". */
-const BANNER = `It was a banner on the old titan.tf front page, captioned "SFM by Sarah".`;
-
 /** One of the scenes of the "This is Titan" reel on titan.tf's front page. */
 const REEL = `It plays in the "This is Titan" reel on titan.tf's front page.`;
-
-const exCard = (
-	legacyId: number,
-	slug: string,
-	name: string,
-	scene: string,
-	where: string,
-	quality: CardDef["quality"]
-): CardDef => ({
-	description: `${scene} ${where} ${BY_SARAH}`,
-	image: `${S4_ART}/${slug}.png`,
-	legacyId,
-	name: `Trading Card Series 4: ${name}`,
-	quality,
-});
 
 /**
  * Series 4: Titan EX (#1053), Sarah's own Titan scenes made in Source
  * Filmmaker: the four of her Main Menu Backgrounds mod and "Meanwhile at
- * titan HQ" from the front page, then her solo In the Park and EX renders
- * from the old front page's banners and the "This is Titan" reel scenes no
- * other card uses (the reel's Engineer, Scout, Heavy and Sniper are Series 1,
- * its Veterans is Gravel Pit Night). A premium set, so nothing below Rare:
+ * titan HQ" from the front page, her In the Park and EX renders and scenes
+ * from the old front page's banners, her full-size originals that were never
+ * banners, and the "This is Titan" reel scenes no other card uses (the
+ * reel's Engineer, Scout, Heavy and Sniper are Series 1, its Veterans is
+ * Gravel Pit Night). A premium set, so nothing below Rare:
  * one-player and small scenes are Rare, the big crowd scenes Epic and titan
  * HQ, the one scene that is titan's own and not in the mod, Legendary.
  */
 export const SERIES_4_CARDS: CardDef[] = [
+	exCard(
+		3873,
+		"the-start",
+		"The Start",
+		"Sarah's Titan SFM scene of Titan players from both teams lined up in a white light, their darker EX selves looming in black and white above them.",
+		BANNER,
+		"Epic"
+	),
+	exCard(
+		3874,
+		"meet-the-team",
+		"Meet the Team",
+		"Sarah's Titan SFM scene of a mercenary in a pinstripe suit and a Santa hat, legs crossed on a sofa before a bookcase, Titan players on either side.",
+		ORIGINAL,
+		"Epic"
+	),
+	exCard(
+		3875,
+		"celebrations",
+		"Celebrations",
+		"Sarah's Titan SFM scene of a Titan Christmas party: players in Santa hats and a knitted jumper crowd together, mugs in hand.",
+		BANNER,
+		"Epic"
+	),
+	exCard(
+		3876,
+		"ex-traordinaires",
+		"EX-traordinaires",
+		"Sarah's Titan SFM scene of the EX characters massed in pink and blue light behind two big letters, EX.",
+		ORIGINAL,
+		"Epic"
+	),
+	exCard(
+		3877,
+		"vs-titan",
+		"Vs Titan",
+		"Sarah's Titan SFM scene of a Scout in a Santa hat and headset pointing the way above a crowd of Titan players, a BAN hammer up front.",
+		BANNER,
+		"Epic"
+	),
+	exCard(
+		3878,
+		"in-the-park",
+		"In the Park",
+		"Sarah's Titan SFM scene of her In the Park players together under a willow: a RED Spy with a husky on his shoulder, a Demoman and a mercenary in BLU.",
+		BANNER,
+		"Rare"
+	),
+	exCard(
+		3879,
+		"headquarters-cafeteria",
+		"HQ Cafeteria",
+		"Sarah's Titan SFM scene of the Titan HQ cafeteria: a grinning Heavy in a press hat and sunglasses, BLU players behind him.",
+		BANNER,
+		"Rare"
+	),
+	exCard(
+		3880,
+		"ex-trio",
+		"EX Trio",
+		"Sarah's Titan SFM scene of three EX characters side by side on blue: a long red coat, a pinstripe suit and a BLU Sniper's scarf.",
+		BANNER,
+		"Rare"
+	),
 	exCard(
 		3881,
 		"movie-night",
@@ -284,4 +328,5 @@ export const SERIES_4_CARDS: CardDef[] = [
 		REEL,
 		"Rare"
 	),
+	...SERIES_4_LATE_CARDS,
 ];

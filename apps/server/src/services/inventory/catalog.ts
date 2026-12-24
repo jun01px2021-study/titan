@@ -265,8 +265,8 @@ export const CARD_SERIES: CardSeries[] = [
 		id: 4,
 		set: {
 			ranges: [
-				[3881, 3900],
-				[3955, 3963],
+				[3873, 3900],
+				[3955, 3989],
 			],
 		},
 		title: "Series 4: Titan EX",
