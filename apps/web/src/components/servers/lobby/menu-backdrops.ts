@@ -9,8 +9,6 @@
  * session store (bun-tested in menu-backdrops.test.ts).
  */
 
-import { SEASON_QUERY } from "@/lib/seasonal-theme";
-
 export interface MenuBackdrop {
 	key: string;
 	/** Widths the picture is served at (16:9), smallest first. */
@@ -53,12 +51,15 @@ const OCTOBER = 9;
 
 /**
  * The set to draw from: Halloween's through October (the visitor's own
- * calendar, as the launcher counts it), else the everyday one. A page opened
- * with `?season=halloween` shows Halloween's at any time, to look at it.
+ * calendar, as the launcher counts it), else the everyday one. The `season`
+ * of a page opened with `?season=halloween` shows Halloween's at any time, to
+ * look at it.
  */
-export function backdropsFor(now: Date, search = ""): readonly MenuBackdrop[] {
-	const preview = new URLSearchParams(search).get(SEASON_QUERY);
-	return preview === "halloween" || now.getMonth() === OCTOBER
+export function backdropsFor(
+	now: Date,
+	season: string | null = null
+): readonly MenuBackdrop[] {
+	return season === "halloween" || now.getMonth() === OCTOBER
 		? HALLOWEEN_BACKDROPS
 		: MENU_BACKDROPS;
 }
@@ -116,11 +117,11 @@ function readBag(): string[] | null {
 }
 
 /** Draws this visit's backdrop and keeps the rest of the bag. */
-export function drawMenuBackdrop(): MenuBackdrop {
+export function drawMenuBackdrop(season: string | null): MenuBackdrop {
 	const { pick, bag } = drawFromBag(
 		readBag(),
 		Math.random,
-		backdropsFor(new Date(), window.location.search)
+		backdropsFor(new Date(), season)
 	);
 	try {
 		sessionStorage.setItem(BAG_KEY, JSON.stringify(bag));

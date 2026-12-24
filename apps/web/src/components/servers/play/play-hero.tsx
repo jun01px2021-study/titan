@@ -9,6 +9,7 @@ import { type ReactNode, type RefObject, useEffect, useState } from "react";
 import { Settled } from "@/components/site/settled";
 import type { TfClass } from "@/lib/class-avatar";
 import { countLabel } from "@/lib/format";
+import { SEASON_QUERY } from "@/lib/seasonal-theme";
 
 import { announceJoin } from "../announce-join";
 import type { Row } from "../browser-model";
@@ -109,7 +110,10 @@ function MapImage({ src }: { src: string }) {
  */
 function HeroPicture({ map }: { map: MapBackdrop | null }) {
 	const [drawn, setDrawn] = useState<MenuBackdrop | null>(null);
-	useEffect(() => setDrawn(drawMenuBackdrop()), []);
+	useEffect(() => {
+		const query = new URLSearchParams(window.location.search);
+		setDrawn(drawMenuBackdrop(query.get(SEASON_QUERY)));
+	}, []);
 	if (map?.kind === "picture") {
 		return <MapImage key={map.src} src={map.src} />;
 	}

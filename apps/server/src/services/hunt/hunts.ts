@@ -89,7 +89,9 @@ export async function heldCards(
 	userId: Id,
 	session?: Session
 ): Promise<number[]> {
-	const found = cards.filter((row) => typeof row.serial === "number");
+	const found = cards.flatMap(({ card, itemId, serial }) =>
+		typeof serial === "number" ? [{ card, itemId, serial }] : []
+	);
 	if (found.length === 0) {
 		return [];
 	}

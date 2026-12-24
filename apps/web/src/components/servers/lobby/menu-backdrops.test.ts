@@ -49,10 +49,10 @@ describe("backdropsFor", () => {
 		expect(backdropsFor(new Date(2027, 10, 1))).toBe(MENU_BACKDROPS);
 	});
 
-	test("?season=halloween shows it at any time, another season does not", () => {
+	test("the season halloween shows it at any time, another season does not", () => {
 		const may = new Date(2027, 4, 1);
-		expect(backdropsFor(may, "?season=halloween")).toBe(HALLOWEEN_BACKDROPS);
-		expect(backdropsFor(may, "?season=christmas")).toBe(MENU_BACKDROPS);
+		expect(backdropsFor(may, "halloween")).toBe(HALLOWEEN_BACKDROPS);
+		expect(backdropsFor(may, "christmas")).toBe(MENU_BACKDROPS);
 	});
 
 	test("a bag from September is refilled with Halloween's", () => {

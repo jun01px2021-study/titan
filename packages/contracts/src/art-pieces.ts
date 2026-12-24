@@ -103,7 +103,7 @@ export interface ArtItem {
 }
 
 /** The artwork of an item, or null when it is no art. */
-export function artOfItem(legacyId: number | null | undefined): ArtItem | null {
+export function artOfItem(legacyId: unknown): ArtItem | null {
 	if (typeof legacyId !== "number") {
 		return null;
 	}

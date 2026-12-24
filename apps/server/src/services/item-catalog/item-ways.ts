@@ -208,7 +208,7 @@ function chemistryWays(doc: CatalogDoc): CatalogWay[] {
 }
 
 /** Art pieces drop, a finished artwork is made of its pieces (#301). */
-function artWays(id: number | null | undefined): CatalogWay[] {
+function artWays(id: unknown): CatalogWay[] {
 	const art = artOfItem(id);
 	if (!art) {
 		return [];
