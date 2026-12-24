@@ -273,6 +273,33 @@ describe("team contracts, one system (#1251)", () => {
 		expect(await ContractRunModel.countDocuments({})).toBe(0);
 	});
 
+	test("AFK players do not raise the goal a win needs (#1957)", async () => {
+		const sim = await createSimServer(app);
+		const others = Array.from({ length: 8 }, (_, i) => `7656119800000201${i}`);
+		await joined(sim, [...PLAYERS, ...others]);
+		// 14 connected, 6 of them play: without the AFK count the server asks
+		// for the goal of 12 players.
+		const objectives = {
+			goals: [KILLS / 2],
+			mode: "single",
+			objectives: ["kills"],
+			peakHumans: PLAYERS.length,
+		};
+		for (const [afkHumans, code] of [
+			[undefined, "GOAL_TOO_LOW"],
+			[3, "GOAL_TOO_LOW"],
+			[others.length, "applied"],
+		] as const) {
+			// biome-ignore lint/performance/noAwaitInLoops: one try after the other
+			const res = await winGoal(sim, {
+				objectives: { ...objectives, afkHumans },
+				runKey: `tc-afk-${afkHumans ?? "none"}`,
+			});
+			expect(res?.status === "applied" ? "applied" : res?.code).toBe(code);
+		}
+		expect(await ContractRunModel.countDocuments({})).toBe(1);
+	});
+
 	test("a contract ends once; a failed one pays and records nothing", async () => {
 		const sim = await createSimServer(app);
 		await joined(sim, PLAYERS);

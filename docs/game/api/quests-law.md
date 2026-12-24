@@ -676,6 +676,11 @@ Payload:
     "objectives": {
       "type": "object",
       "properties": {
+        "afkHumans": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 101
+        },
         "goals": {
           "minItems": 1,
           "maxItems": 3,

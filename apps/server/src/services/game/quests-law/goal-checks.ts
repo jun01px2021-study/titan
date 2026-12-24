@@ -95,7 +95,9 @@ export async function checkGoalSpacing(ctx: EventCtx): Promise<void> {
 
 /** What a run says about its objectives (old plugins send no goals). */
 export type GoalRun = Pick<TeamContractObjectives, "mode" | "objectives"> &
-	Partial<Pick<TeamContractObjectives, "goals" | "peakHumans">> & {
+	Partial<
+		Pick<TeamContractObjectives, "afkHumans" | "goals" | "peakHumans">
+	> & {
 		startedAt: number;
 	};
 

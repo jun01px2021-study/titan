@@ -228,6 +228,8 @@ export const teamcontractsStart = defineEvent({
 /** The law objectives of a won goal contract; checked like `missions.complete`. */
 export const TeamContractObjectives = z
 	.object({
+		/** Most AFK humans on RED/BLU at one time: they do not raise the minimum goal (#1957). */
+		afkHumans: z.number().int().min(0).max(MAX_HUMANS).optional(),
 		/** Final goals: one per objective (single) or the playing-to score (scoring). */
 		goals: z
 			.array(z.number().int().min(1).max(1_000_000_000))
