@@ -79,6 +79,8 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"PATCH /api/forum/categories/:id",
 	"PATCH /api/forum/staff/threads/:id",
 	"PATCH /api/forum/threads/:id/moderation",
+	"POST /api/chat/emotes/:id/approve",
+	"POST /api/chat/emotes/:id/reject",
 	"POST /api/forum/categories",
 	"POST /api/forum/staff/categories/reorder",
 	"POST /api/forum/staff/replies/:id/remove",
