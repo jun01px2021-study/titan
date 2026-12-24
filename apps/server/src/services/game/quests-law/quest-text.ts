@@ -26,6 +26,22 @@ export const plusWords = (
 	plusOnly: boolean | null | undefined
 ): string => (plusOnly && text.trim() ? `Titan+: ${text}` : text);
 
+/** What stands in front of a sponsored quest: who pays, and how much (#174). */
+export const sponsorPrefix = (sponsor: {
+	cents: number;
+	name: string;
+}): string =>
+	`Sponsored by ${sponsor.name}, $${(sponsor.cents / 100).toFixed(2)}: `;
+
+/**
+ * A sponsored quest names its sponsor and reward in its words: the game's own
+ * menus only know XP, gems and battle pass XP.
+ */
+export const sponsorWords = (
+	text: string,
+	sponsor: { cents: number; name: string } | null | undefined
+): string => (sponsor ? sponsorPrefix(sponsor) + text : text);
+
 /** Can a player do this quest at all? One nobody can is never handed out. */
 export const canBeDone = (code: string, filter: unknown): boolean =>
 	!neverCounts(code, filter);

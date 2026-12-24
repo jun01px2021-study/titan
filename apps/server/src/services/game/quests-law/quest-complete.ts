@@ -3,6 +3,7 @@
 import { GameQuestStateModel, PlayerQuestModel, ProfileModel } from "@hype/db";
 import { QUESTS } from "@hype/game-contract";
 
+import { paySponsored } from "../../sponsored-quests/payout";
 import type { EventCtx } from "../core/registry";
 import type { Reward } from "../core/rewards";
 import { type BattlepassStatus, battlepassStatus } from "./battlepass";
@@ -19,6 +20,25 @@ import {
 } from "./quest-rows";
 
 const MILLI_XP = 1000;
+
+/** A sponsored quest pays its credits (#174). False: it pays nothing. */
+async function sponsorPaid(
+	ctx: EventCtx,
+	owner: QuestOwner,
+	a: ActiveQuest
+): Promise<boolean> {
+	const sponsor = a.quest?.sponsor;
+	if (!sponsor || (await paySponsored(ctx, owner, a.pq._id, sponsor))) {
+		return true;
+	}
+	await PlayerQuestModel.updateOne(
+		{ _id: a.pq._id },
+		{ $set: { status: QUEST_STATUS.retired }, $unset: { completedAt: 1 } },
+		{ session: ctx.session }
+	);
+	ctx.touch(owner.steamId, "quests");
+	return false;
+}
 
 export async function completeQuest(
 	ctx: EventCtx,
@@ -39,7 +59,7 @@ export async function completeQuest(
 		},
 		{ session }
 	);
-	if (done.modifiedCount === 0) {
+	if (done.modifiedCount === 0 || !(await sponsorPaid(ctx, owner, a))) {
 		return;
 	}
 	const profile = await ProfileModel.findOneAndUpdate(

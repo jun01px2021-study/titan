@@ -5,6 +5,7 @@ import type {
 	QuestSummary,
 	ReportedQuest,
 } from "@hype/contracts/progression";
+import type { QuestSponsor } from "@hype/contracts/quest-sponsor";
 import type { mongoose } from "@hype/db";
 
 export type {
@@ -40,6 +41,7 @@ interface QuestLean {
 	rarity?: string | null;
 	reward?: number | null;
 	scope?: string | null;
+	sponsor?: QuestSponsor | null;
 	startsAt?: Date | null;
 }
 
@@ -61,6 +63,13 @@ export const toQuestSummary = (q: QuestLean): QuestSummary => ({
 	...(q.plusOnly && { plusOnly: true }),
 	...rarityField(q),
 	...scopeOf(q),
+	...(q.sponsor && {
+		sponsor: {
+			cents: q.sponsor.cents,
+			href: q.sponsor.href,
+			name: q.sponsor.name,
+		},
+	}),
 	...((q.startsAt || q.endsAt) && {
 		endsAt: isoOrNull(q.endsAt),
 		startsAt: isoOrNull(q.startsAt),

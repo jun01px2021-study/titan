@@ -48,6 +48,23 @@ const questSchema = new Schema(
 			enum: ["player", "server", "team", "party"],
 			type: String,
 		},
+		/** Who pays its reward (#174). Only a sponsored quest has it. */
+		sponsor: {
+			type: new Schema(
+				{
+					/** Paid to each player who finishes it. */
+					cents: { min: 1, required: true, type: Number },
+					href: { required: true, type: String },
+					name: { required: true, type: String },
+					sponsoredId: {
+						ref: "SponsoredQuest",
+						required: true,
+						type: ObjectId,
+					},
+				},
+				{ _id: false }
+			),
+		},
 		/** Drops from this moment. Unset: at once. */
 		startsAt: { type: Date },
 		/** What staff picked in the editor (`dailyTaskSchema`); `filter` is built from it. */

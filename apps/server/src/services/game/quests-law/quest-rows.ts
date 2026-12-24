@@ -15,9 +15,10 @@ import {
 import { QUESTS, type QuestReward } from "@hype/game-contract";
 
 import { isPlusActive } from "../../core/badges";
+import type { QuestSponsorRow } from "../../sponsored-quests/offers";
 import type { ClientSession, ObjectId } from "../core/types";
 import { type BattlepassStatus, battlepassOpen } from "./battlepass";
-import { playerQuest, plusWords } from "./quest-text";
+import { playerQuest, plusWords, sponsorWords } from "./quest-text";
 
 export const QUEST_STATUS = {
 	active: 0,
@@ -86,6 +87,8 @@ export interface QuestLean {
 	points?: number | null;
 	rarity?: string | null;
 	reward?: number | null;
+	/** Who pays its credits (#174). Unset: a normal one. */
+	sponsor?: QuestSponsorRow | null;
 }
 
 interface PlayerQuestLean {
@@ -106,10 +109,16 @@ export interface ActiveQuest {
 	quest: QuestLean | null;
 }
 
-/** The quest with the words players see: a Titan+ one says that it is. */
+/** The quest with the words players see: a Titan+ or sponsored one says so. */
 export const named = (quest: QuestLean): QuestLean =>
-	quest.plusOnly
-		? { ...quest, description: plusWords(quest.description ?? "", true) }
+	quest.plusOnly || quest.sponsor
+		? {
+				...quest,
+				description: sponsorWords(
+					plusWords(quest.description ?? "", quest.plusOnly),
+					quest.sponsor
+				),
+			}
 		: quest;
 
 /**
@@ -147,6 +156,7 @@ export async function loadActive(
 				points: 1,
 				rarity: 1,
 				reward: 1,
+				sponsor: 1,
 			},
 			{ session }
 		).lean<QuestLean[]>(),

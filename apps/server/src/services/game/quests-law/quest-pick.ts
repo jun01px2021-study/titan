@@ -4,12 +4,17 @@
 import { GameQuestDefModel, PlayerQuestModel, QuestModel } from "@hype/db";
 import { GROUP_SCOPES, QUESTS } from "@hype/game-contract";
 
+import {
+	type QuestSponsorRow,
+	takePlace,
+	withoutClosedSponsored,
+} from "../../sponsored-quests/offers";
 import type { EventCtx } from "../core/registry";
 import type { ClientSession, ObjectId } from "../core/types";
 import { expiryOf } from "./quest-expiry";
 import { offerQuest } from "./quest-offers";
 import { QUEST_STATUS, type QuestOwner } from "./quest-rows";
-import { plusWords } from "./quest-text";
+import { plusWords, sponsorWords } from "./quest-text";
 
 /** The quests that are on at `at`, of one player or of a group (#196). */
 export const openAt = (at: Date) => ({
@@ -92,6 +97,7 @@ export async function pickQuest(
 			points: 1,
 			rarity: 1,
 			reward: 1,
+			sponsor: 1,
 			timeLimitHours: 1,
 		},
 		{ session }
@@ -106,18 +112,26 @@ export async function pickQuest(
 				points?: number;
 				rarity?: string | null;
 				reward?: number;
+				sponsor?: QuestSponsorRow | null;
 				timeLimitHours?: number | null;
 			}[]
 		>();
 	const q = await offerQuest(
 		ctx,
-		enabled,
+		await withoutClosedSponsored(ctx, enabled),
 		(row) => codes.get(String(row._id)) ?? ""
 	);
+	// Its place is taken here: whoever picks one gives it to the player.
+	if (q?.sponsor && !(await takePlace(ctx, q.sponsor))) {
+		return null;
+	}
 	return (
 		q && {
 			_id: q._id,
-			description: plusWords(q.description ?? "", plusOnly),
+			description: sponsorWords(
+				plusWords(q.description ?? "", plusOnly),
+				q.sponsor
+			),
 			points: q.points ?? 0,
 			rarity: q.rarity ?? null,
 			reward: q.reward ?? 0,

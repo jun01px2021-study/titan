@@ -4,15 +4,17 @@
 // time ran out is left out, before the game's next drop check closes it.
 
 import type { ContractsHub, HubContract } from "@hype/contracts/contracts-hub";
-import { mongoose, QuestReportModel } from "@hype/db";
+import { mongoose, QuestModel, QuestReportModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { isOver } from "../../game/quests-law/quest-expiry";
 import type { QuestOwner } from "../../game/quests-law/quest-rows";
+import { sponsorPrefix } from "../../game/quests-law/quest-text";
 import {
 	loadQuestsSection,
 	type QuestProfile,
 } from "../../game/quests-law/quests";
+import type { QuestSponsorRow } from "../../sponsored-quests/offers";
 import { moduleDescriptions, questCard } from "./hub-parts";
 
 const fromUnix = (s: number | null) => (s === null ? null : new Date(s * 1000));
@@ -42,6 +44,26 @@ async function reportCounts(questIds: string[], owner: QuestOwner) {
 	};
 }
 
+/** The sponsors of the sponsored ones among these quests (#174). */
+async function sponsorsOf(
+	questIds: string[]
+): Promise<Map<string, QuestSponsorRow>> {
+	if (questIds.length === 0) {
+		return new Map();
+	}
+	const rows = await QuestModel.find(
+		{ _id: { $in: questIds }, sponsor: { $ne: null } },
+		{ sponsor: 1 }
+	).lean<{ _id: unknown; sponsor: QuestSponsorRow }[]>();
+	return new Map(rows.map((row) => [String(row._id), row.sponsor]));
+}
+
+/** The card names the sponsor itself: its words do not have to. */
+const withoutPrefix = (text: string, sponsor: QuestSponsorRow | undefined) => {
+	const prefix = sponsor ? sponsorPrefix(sponsor) : "";
+	return prefix && text.startsWith(prefix) ? text.slice(prefix.length) : text;
+};
+
 /** When the next quest drops (null: every slot is full, or it drops at the next check). */
 function nextDrop(
 	held: number,
@@ -65,21 +87,26 @@ export async function heldQuests(
 	const items = section.items.filter(
 		(q) => !isOver({ expiresAt: fromUnix(q.expiresAt) }, now)
 	);
-	const [descriptions, reports] = await Promise.all([
+	const questIds = items.map((q) => q.questId);
+	const [descriptions, reports, sponsors] = await Promise.all([
 		moduleDescriptions(items.map((q) => q.code)),
-		reportCounts(
-			items.map((q) => q.questId),
-			owner
-		),
+		reportCounts(questIds, owner),
+		sponsorsOf(questIds),
 	]);
-	const cards = items.map((q) =>
-		questCard(q, descriptions, {
+	const cards = items.map((q) => {
+		const sponsor = sponsors.get(q.questId);
+		const description = withoutPrefix(q.description, sponsor);
+		return questCard({ ...q, description }, descriptions, {
 			deadline: isoOrNull(fromUnix(q.expiresAt)),
 			reportedByMe: reports.mine.has(q.questId),
 			reports: reports.total.get(q.questId) ?? 0,
 			startedAt: isoOrNull(fromUnix(q.receivedAt)),
-		})
-	);
+			...(sponsor && {
+				rewards: [{ amount: sponsor.cents, kind: "credits" as const }],
+				sponsor: { href: sponsor.href, name: sponsor.name },
+			}),
+		});
+	});
 	return {
 		cards,
 		quests: {

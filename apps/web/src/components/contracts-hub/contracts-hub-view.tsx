@@ -9,6 +9,7 @@ import {
 import { type ReactNode, useMemo } from "react";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { SponsorLink } from "@/components/sponsored-quests/sponsor-link";
 import { newFirst } from "@/hooks/use-news";
 
 import { BoardView } from "./board-view";
@@ -247,7 +248,10 @@ function ListView(props: Omit<ListProps, "hub"> & { hub: ContractsHub }) {
 				) : null}
 				<List {...props} hub={hub} visible={visible} />
 				{tab === "daily" ? (
-					<GroupContracts groups={hub.groups} nowMs={nowMs} signedIn />
+					<>
+						<GroupContracts groups={hub.groups} nowMs={nowMs} signedIn />
+						<SponsorLink />
+					</>
 				) : null}
 			</div>
 		</div>

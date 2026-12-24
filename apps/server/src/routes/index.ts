@@ -71,6 +71,7 @@ import { secretSantaRoutes } from "./secret-santa";
 import { seoRoutes } from "./seo";
 import { serversRoutes } from "./servers";
 import { socialRoutes } from "./social";
+import { sponsoredQuestRoutes } from "./sponsored-quests";
 import { statsRoutes } from "./stats";
 import { steamChatRoutes } from "./steam-chat";
 import { supportRoutes } from "./support";
@@ -139,6 +140,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/game/v1", gameV1Routes)
 	.route("/play", playRoutes)
 	.route("/player-contracts", playerContractsRoutes)
+	// Daily contracts a sponsor pays for (#174).
+	.route("/sponsored-quests", sponsoredQuestRoutes)
 	.route("/blueprints", blueprintRoutes)
 	.route("/chemistry", chemistryRoutes)
 	.route("/climb", climbRoutes)

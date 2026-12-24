@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { QualityChip } from "@/components/items/history/history-parts";
 import { Highlight } from "@/components/site/highlight";
-import { formatNumber } from "@/lib/format";
+import { formatCreditsFull, formatNumber } from "@/lib/format";
 
 import { DailyContractActions } from "./daily-actions";
 import { formatDateRange } from "./format";
@@ -86,6 +86,12 @@ export function QuestRow({
 	);
 }
 
+/** "Sponsored by My server, $5.00": who pays for it (#174). */
+const sponsorNote = ({ sponsor }: QuestSummary): string =>
+	sponsor
+		? `Sponsored by ${sponsor.name}, ${formatCreditsFull(sponsor.cents)}`
+		: "";
+
 /** "January 05, 2026 to February 05, 2026 (UTC)"; nothing without dates. */
 function dropDates({ endsAt, startsAt }: QuestSummary): string {
 	const dates = formatDateRange(startsAt ?? "", endsAt ?? "");
@@ -108,7 +114,7 @@ export function UnknownProgressList({
 			{quests.map((q) => (
 				<QuestRow
 					key={q.id}
-					note={dropDates(q)}
+					note={[sponsorNote(q), dropDates(q)].filter(Boolean).join(". ")}
 					quest={q}
 					right={
 						<>

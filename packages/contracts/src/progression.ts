@@ -6,6 +6,7 @@ import type { DailyRarity } from "./daily-contract-rules";
 import type { DailyQuote } from "./daily-quotes";
 import type { PageResult } from "./pagination";
 import type { SeasonBoardStat, SeasonStats } from "./progression-season-stats";
+import type { QuestSponsor } from "./quest-sponsor";
 import type { SeasonRankDto } from "./season-rewards";
 import type { PlayerRef } from "./stats";
 
@@ -24,6 +25,8 @@ export interface QuestSummary {
 	reward: number;
 	/** Who fills it together (#196); absent: every player their own. */
 	scope?: "party" | "server" | "team";
+	/** Who pays for it (#174); absent: a normal one. */
+	sponsor?: QuestSponsor;
 	/** ISO time it starts to drop; absent or null: at once. */
 	startsAt?: string | null;
 }

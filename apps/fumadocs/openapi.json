@@ -4316,7 +4316,7 @@
 									"type": "object",
 									"properties": {
 										"balances": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"number"}},
-										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","crash","vote-bets","giveaways","hire-jobs","already-moved","banned","bot-donation","exchange-orders","in-game","ip-banned","key-offers","key-orders","pending-deletion","trade-banned","trade-posts"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"side":{"type":"string","enum":["from","to"]}},"required":["code","count","side"],"additionalProperties":false}},
+										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","crash","vote-bets","giveaways","hire-jobs","sponsored-quests","already-moved","banned","bot-donation","exchange-orders","in-game","ip-banned","key-offers","key-orders","pending-deletion","trade-banned","trade-posts"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"side":{"type":"string","enum":["from","to"]}},"required":["code","count","side"],"additionalProperties":false}},
 										"clashes": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
 										"kept": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
 										"leftBehind": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
@@ -14000,7 +14000,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","crash","vote-bets","giveaways","hire-jobs"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["code","count"],"additionalProperties":false}},
+										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","crash","vote-bets","giveaways","hire-jobs","sponsored-quests"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["code","count"],"additionalProperties":false}},
 										"freshSignIn": {"type":"boolean"},
 										"keepYears": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"pending": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"requestedAt":{"type":"string"},"runAfter":{"type":"string"}},"required":["id","requestedAt","runAfter"],"additionalProperties":false},{"type":"null"}]},
@@ -41190,6 +41190,7 @@
 													"rewards": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"integer","minimum":0,"maximum":9007199254740991},"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},"kind":{"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}},"required":["amount","kind"],"additionalProperties":false}},
 													"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"sponsor": {"type":"object","properties":{"href":{"type":"string"},"name":{"type":"string"}},"required":["href","name"],"additionalProperties":false},
 													"startedAt": {"type":["string","null"]},
 													"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 													"tasks": {"type":"array","items":{"type":"object","properties":{"bonusCents":{"type":"integer","minimum":1,"maximum":9007199254740991},"goal":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string"},"label":{"type":["string","null"]},"progress":{"type":"integer","minimum":0,"maximum":9007199254740991},"rule":{"type":"object","properties":{"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},"required":["filter","module","moduleClass","moduleDescription"],"additionalProperties":false}},"required":["goal","id","label","progress","rule"],"additionalProperties":false}},
@@ -41353,6 +41354,7 @@
 															"rewards": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"integer","minimum":0,"maximum":9007199254740991},"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},"kind":{"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}},"required":["amount","kind"],"additionalProperties":false}},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"sponsor": {"type":"object","properties":{"href":{"type":"string"},"name":{"type":"string"}},"required":["href","name"],"additionalProperties":false},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {"type":"array","items":{"type":"object","properties":{"bonusCents":{"type":"integer","minimum":1,"maximum":9007199254740991},"goal":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string"},"label":{"type":["string","null"]},"progress":{"type":"integer","minimum":0,"maximum":9007199254740991},"rule":{"type":"object","properties":{"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},"required":["filter","module","moduleClass","moduleDescription"],"additionalProperties":false}},"required":["goal","id","label","progress","rule"],"additionalProperties":false}},
@@ -41525,6 +41527,7 @@
 															"rewards": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"integer","minimum":0,"maximum":9007199254740991},"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},"kind":{"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}},"required":["amount","kind"],"additionalProperties":false}},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"sponsor": {"type":"object","properties":{"href":{"type":"string"},"name":{"type":"string"}},"required":["href","name"],"additionalProperties":false},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {"type":"array","items":{"type":"object","properties":{"bonusCents":{"type":"integer","minimum":1,"maximum":9007199254740991},"goal":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string"},"label":{"type":["string","null"]},"progress":{"type":"integer","minimum":0,"maximum":9007199254740991},"rule":{"type":"object","properties":{"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},"required":["filter","module","moduleClass","moduleDescription"],"additionalProperties":false}},"required":["goal","id","label","progress","rule"],"additionalProperties":false}},
@@ -41699,6 +41702,7 @@
 															"rewards": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"integer","minimum":0,"maximum":9007199254740991},"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},"kind":{"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}},"required":["amount","kind"],"additionalProperties":false}},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"sponsor": {"type":"object","properties":{"href":{"type":"string"},"name":{"type":"string"}},"required":["href","name"],"additionalProperties":false},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {"type":"array","items":{"type":"object","properties":{"bonusCents":{"type":"integer","minimum":1,"maximum":9007199254740991},"goal":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string"},"label":{"type":["string","null"]},"progress":{"type":"integer","minimum":0,"maximum":9007199254740991},"rule":{"type":"object","properties":{"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},"required":["filter","module","moduleClass","moduleDescription"],"additionalProperties":false}},"required":["goal","id","label","progress","rule"],"additionalProperties":false}},
@@ -41873,6 +41877,7 @@
 															"rewards": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"integer","minimum":0,"maximum":9007199254740991},"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},"kind":{"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}},"required":["amount","kind"],"additionalProperties":false}},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"sponsor": {"type":"object","properties":{"href":{"type":"string"},"name":{"type":"string"}},"required":["href","name"],"additionalProperties":false},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {"type":"array","items":{"type":"object","properties":{"bonusCents":{"type":"integer","minimum":1,"maximum":9007199254740991},"goal":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string"},"label":{"type":["string","null"]},"progress":{"type":"integer","minimum":0,"maximum":9007199254740991},"rule":{"type":"object","properties":{"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},"required":["filter","module","moduleClass","moduleDescription"],"additionalProperties":false}},"required":["goal","id","label","progress","rule"],"additionalProperties":false}},
@@ -42045,6 +42050,7 @@
 															"rewards": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"integer","minimum":0,"maximum":9007199254740991},"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},"kind":{"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}},"required":["amount","kind"],"additionalProperties":false}},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"sponsor": {"type":"object","properties":{"href":{"type":"string"},"name":{"type":"string"}},"required":["href","name"],"additionalProperties":false},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {"type":"array","items":{"type":"object","properties":{"bonusCents":{"type":"integer","minimum":1,"maximum":9007199254740991},"goal":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string"},"label":{"type":["string","null"]},"progress":{"type":"integer","minimum":0,"maximum":9007199254740991},"rule":{"type":"object","properties":{"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},"required":["filter","module","moduleClass","moduleDescription"],"additionalProperties":false}},"required":["goal","id","label","progress","rule"],"additionalProperties":false}},
@@ -42218,6 +42224,7 @@
 															"rewards": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"integer","minimum":0,"maximum":9007199254740991},"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},"kind":{"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}},"required":["amount","kind"],"additionalProperties":false}},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"sponsor": {"type":"object","properties":{"href":{"type":"string"},"name":{"type":"string"}},"required":["href","name"],"additionalProperties":false},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {"type":"array","items":{"type":"object","properties":{"bonusCents":{"type":"integer","minimum":1,"maximum":9007199254740991},"goal":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string"},"label":{"type":["string","null"]},"progress":{"type":"integer","minimum":0,"maximum":9007199254740991},"rule":{"type":"object","properties":{"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},"required":["filter","module","moduleClass","moduleDescription"],"additionalProperties":false}},"required":["goal","id","label","progress","rule"],"additionalProperties":false}},
@@ -42461,6 +42468,7 @@
 															"rewards": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"integer","minimum":0,"maximum":9007199254740991},"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},"kind":{"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}},"required":["amount","kind"],"additionalProperties":false}},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"sponsor": {"type":"object","properties":{"href":{"type":"string"},"name":{"type":"string"}},"required":["href","name"],"additionalProperties":false},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {"type":"array","items":{"type":"object","properties":{"bonusCents":{"type":"integer","minimum":1,"maximum":9007199254740991},"goal":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string"},"label":{"type":["string","null"]},"progress":{"type":"integer","minimum":0,"maximum":9007199254740991},"rule":{"type":"object","properties":{"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},"required":["filter","module","moduleClass","moduleDescription"],"additionalProperties":false}},"required":["goal","id","label","progress","rule"],"additionalProperties":false}},
@@ -42632,6 +42640,7 @@
 															"rewards": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"integer","minimum":0,"maximum":9007199254740991},"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","name","quality"],"additionalProperties":false},"kind":{"type":"string","enum":["credits","xp","gems","battlepassXp","luckycoins","item","plus"]}},"required":["amount","kind"],"additionalProperties":false}},
 															"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
 															"scoreGoal": {"type":"integer","minimum":0,"maximum":9007199254740991},
+															"sponsor": {"type":"object","properties":{"href":{"type":"string"},"name":{"type":"string"}},"required":["href","name"],"additionalProperties":false},
 															"startedAt": {"type":["string","null"]},
 															"status": {"type":"string","enum":["offered","locked","active","complete","rewarded","abandoned","overdue","expired"]},
 															"tasks": {"type":"array","items":{"type":"object","properties":{"bonusCents":{"type":"integer","minimum":1,"maximum":9007199254740991},"goal":{"type":"integer","minimum":0,"maximum":9007199254740991},"id":{"type":"string"},"label":{"type":["string","null"]},"progress":{"type":"integer","minimum":0,"maximum":9007199254740991},"rule":{"type":"object","properties":{"filter":{"anyOf":[{},{"type":"null"}]},"module":{"type":"string"},"moduleClass":{"type":"string","enum":["amount","count"]},"moduleDescription":{"type":"string"}},"required":["filter","module","moduleClass","moduleDescription"],"additionalProperties":false}},"required":["goal","id","label","progress","rule"],"additionalProperties":false}},
@@ -52053,6 +52062,535 @@
 			}
 		},
 		"/api/social/streaks": {"get":{"operationId":"get_api_social_streaks","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"streaks":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"number"}}},"required":["streaks"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["social"],"summary":"Play streak in days by SteamID64 (a day played adds one, a missed UTC day takes one off), for every public profile on a streak of 2 days or more"}},
+		"/api/sponsored-quests": {
+			"post": {
+				"operationId": "post_api_sponsored_quests",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"balanceCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"quest": {
+											"type": "object",
+											"properties": {
+												"closedAt": {"type":["string","null"]},
+												"completions": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"createdAt": {"type":"string"},
+												"description": {"type":"string"},
+												"durationDays": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"endsAt": {"type":["string","null"]},
+												"escrowCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"held": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"id": {"type":"string"},
+												"kind": {"type":"string","enum":["server","creator"]},
+												"objective": {"type":"string"},
+												"paidCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"player": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},
+												"poolCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"publishedAt": {"type":["string","null"]},
+												"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"review": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string"},"reviewedAt":{"type":"string"},"reviewer":{"type":"string"}},"required":["reason","reviewedAt","reviewer"],"additionalProperties":false},{"type":"null"}]},
+												"rewardCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"slots": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"sponsor": {"type":"object","properties":{"cents":{"type":"integer","minimum":0,"maximum":9007199254740991},"href":{"type":"string"},"name":{"type":"string"}},"required":["cents","href","name"],"additionalProperties":false},
+												"status": {"type":"string","enum":["pending","live","ended","cancelled","rejected","taken_down"]}
+											},
+											"required": ["closedAt","completions","createdAt","description","durationDays","endsAt","escrowCents","goal","held","id","kind","objective","paidCents","player","poolCents","publishedAt","refundedCents","review","rewardCents","slots","sponsor","status"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["balanceCents","quest"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_INVALID`","x-error-codes":["SPONSORED_QUEST_INVALID"]},
+					"402": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INSUFFICIENT_FUNDS`","x-error-codes":["INSUFFICIENT_FUNDS"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_NOT_ELIGIBLE`","x-error-codes":["SPONSORED_QUEST_NOT_ELIGIBLE"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_OPEN_LIMIT`; `SPONSORED_QUEST_DAILY_LIMIT`","x-error-codes":["SPONSORED_QUEST_OPEN_LIMIT","SPONSORED_QUEST_DAILY_LIMIT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sponsored-quests"],
+				"summary": "Send a sponsored quest to staff (its whole reward is held)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {"default":"","type":"string","maxLength":100},
+									"durationDays": {"type":"integer","minimum":1,"maximum":14},
+									"goal": {"type":"integer","minimum":1,"maximum":9007199254740991},
+									"rewardCents": {"type":"integer","minimum":100,"maximum":100000},
+									"slots": {"type":"integer","minimum":1,"maximum":100},
+									"target": {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"server"},"serverId":{"type":"string","pattern":"^[a-f\\d]{24}$"}},"required":["kind","serverId"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"creator"}},"required":["kind"],"additionalProperties":false}]},
+									"task": {
+										"type": "object",
+										"properties": {
+											"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+											"code": {
+												"type": "string",
+												"enum": [
+													"absorb_damage",
+													"assist",
+													"bhop_finish",
+													"boss_damage",
+													"boss_win",
+													"bowl_pin",
+													"capture_block",
+													"capture_flag",
+													"capture_point",
+													"damage",
+													"damage_skeleton",
+													"damage_tank",
+													"db_kill_fast",
+													"deflect",
+													"deploy_ubercharge",
+													"destroy_building",
+													"destroy_tank",
+													"direct_projectile",
+													"dominate",
+													"escort_score",
+													"extinguish",
+													"ff2_boss_backstab",
+													"ff2_boss_damage",
+													"ff2_boss_kill",
+													"headshot_damage",
+													"heal",
+													"heal_building",
+													"ignite",
+													"jump_finish",
+													"kart_lap",
+													"kill",
+													"kill_airborne",
+													"kill_bomb_carrier",
+													"kill_capper",
+													"kill_crit",
+													"kill_deliver_bomb",
+													"kill_minicrit",
+													"kill_rocketjump",
+													"kill_sentry",
+													"kill_skeleton",
+													"push_payload",
+													"reset_bomb",
+													"resist_damage",
+													"revive_player",
+													"rocket_jump",
+													"sap_building",
+													"shield_damage",
+													"slide_finish",
+													"sticky_jump",
+													"stun",
+													"surf_finish",
+													"teleport",
+													"ware_win_boss",
+													"ware_win_game",
+													"ware_win_minigame"
+												]
+											},
+											"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+											"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+											"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+											"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+											"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+											"weaponGroups": {"maxItems":4,"type":"array","items":{"type":"string","enum":["bows","explosives","flamethrowers","flare_guns","grenade_launchers","knives","melee","miniguns","pistols","revolvers","rocket_launchers","scatterguns","shotguns","smgs","sniper_rifles","stickybomb_launchers","swords","syringe_guns"]}},
+											"weapons": {"maxItems":8,"type":"array","items":{"type":"string","enum":["air_strike","ambassador","axtinguisher","baby_faces_blaster","backburner","bazaar_bargain","beggars_bazooka","black_box","brass_beast","classic","cow_mangler","crusaders_crossbow","degreaser","direct_hit","dragons_fury","equalizer","eyelander","force_a_nature","frontier_justice","gunslinger","half_zatoichi","holy_mackerel","huntsman","kunai","liberty_launcher","loch_n_load","loose_cannon","machina","manmelter","market_gardener","natascha","original","phlogistinator","pomson","rescue_ranger","righteous_bison","sandman","scottish_resistance","shortstop","soda_popper","sydney_sleeper","tomislav","ubersaw","ullapool_caber","wrap_assassin","your_eternal_reward"]}}
+										},
+										"required": ["code"]
+									}
+								},
+								"required": ["durationDays","goal","rewardCents","slots","target","task"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/sponsored-quests/{id}/cancel": {
+			"post": {
+				"operationId": "post_api_sponsored_quests_id_cancel",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"quest": {
+											"type": "object",
+											"properties": {
+												"closedAt": {"type":["string","null"]},
+												"completions": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"createdAt": {"type":"string"},
+												"description": {"type":"string"},
+												"durationDays": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"endsAt": {"type":["string","null"]},
+												"escrowCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"held": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"id": {"type":"string"},
+												"kind": {"type":"string","enum":["server","creator"]},
+												"objective": {"type":"string"},
+												"paidCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"player": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},
+												"poolCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"publishedAt": {"type":["string","null"]},
+												"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"review": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string"},"reviewedAt":{"type":"string"},"reviewer":{"type":"string"}},"required":["reason","reviewedAt","reviewer"],"additionalProperties":false},{"type":"null"}]},
+												"rewardCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"slots": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"sponsor": {"type":"object","properties":{"cents":{"type":"integer","minimum":0,"maximum":9007199254740991},"href":{"type":"string"},"name":{"type":"string"}},"required":["cents","href","name"],"additionalProperties":false},
+												"status": {"type":"string","enum":["pending","live","ended","cancelled","rejected","taken_down"]}
+											},
+											"required": ["closedAt","completions","createdAt","description","durationDays","endsAt","escrowCents","goal","held","id","kind","objective","paidCents","player","poolCents","publishedAt","refundedCents","review","rewardCents","slots","sponsor","status"],
+											"additionalProperties": false
+										},
+										"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991}
+									},
+									"required": ["quest","refundedCents"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_NOT_FOUND`","x-error-codes":["SPONSORED_QUEST_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_WRONG_STATE`","x-error-codes":["SPONSORED_QUEST_WRONG_STATE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sponsored-quests"],
+				"summary": "Cancel my sponsored quest (credits nobody can earn come back)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/sponsored-quests/admin/{id}/approve": {
+			"post": {
+				"operationId": "post_api_sponsored_quests_admin_id_approve",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"quest": {
+											"type": "object",
+											"properties": {
+												"closedAt": {"type":["string","null"]},
+												"completions": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"createdAt": {"type":"string"},
+												"description": {"type":"string"},
+												"durationDays": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"endsAt": {"type":["string","null"]},
+												"escrowCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"held": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"id": {"type":"string"},
+												"kind": {"type":"string","enum":["server","creator"]},
+												"objective": {"type":"string"},
+												"paidCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"player": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},
+												"poolCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"publishedAt": {"type":["string","null"]},
+												"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"review": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string"},"reviewedAt":{"type":"string"},"reviewer":{"type":"string"}},"required":["reason","reviewedAt","reviewer"],"additionalProperties":false},{"type":"null"}]},
+												"rewardCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"slots": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"sponsor": {"type":"object","properties":{"cents":{"type":"integer","minimum":0,"maximum":9007199254740991},"href":{"type":"string"},"name":{"type":"string"}},"required":["cents","href","name"],"additionalProperties":false},
+												"status": {"type":"string","enum":["pending","live","ended","cancelled","rejected","taken_down"]}
+											},
+											"required": ["closedAt","completions","createdAt","description","durationDays","endsAt","escrowCents","goal","held","id","kind","objective","paidCents","player","poolCents","publishedAt","refundedCents","review","rewardCents","slots","sponsor","status"],
+											"additionalProperties": false
+										},
+										"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991}
+									},
+									"required": ["quest","refundedCents"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_NOT_ELIGIBLE`; `SPONSORED_QUEST_OWN`","x-error-codes":["SPONSORED_QUEST_NOT_ELIGIBLE","SPONSORED_QUEST_OWN"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_NOT_FOUND`","x-error-codes":["SPONSORED_QUEST_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_WRONG_STATE`","x-error-codes":["SPONSORED_QUEST_WRONG_STATE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sponsored-quests"],
+				"summary": "Approve a sponsored quest (players can get it)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/sponsored-quests/admin/{id}/reject": {
+			"post": {
+				"operationId": "post_api_sponsored_quests_admin_id_reject",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"quest": {
+											"type": "object",
+											"properties": {
+												"closedAt": {"type":["string","null"]},
+												"completions": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"createdAt": {"type":"string"},
+												"description": {"type":"string"},
+												"durationDays": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"endsAt": {"type":["string","null"]},
+												"escrowCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"held": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"id": {"type":"string"},
+												"kind": {"type":"string","enum":["server","creator"]},
+												"objective": {"type":"string"},
+												"paidCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"player": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},
+												"poolCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"publishedAt": {"type":["string","null"]},
+												"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"review": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string"},"reviewedAt":{"type":"string"},"reviewer":{"type":"string"}},"required":["reason","reviewedAt","reviewer"],"additionalProperties":false},{"type":"null"}]},
+												"rewardCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"slots": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"sponsor": {"type":"object","properties":{"cents":{"type":"integer","minimum":0,"maximum":9007199254740991},"href":{"type":"string"},"name":{"type":"string"}},"required":["cents","href","name"],"additionalProperties":false},
+												"status": {"type":"string","enum":["pending","live","ended","cancelled","rejected","taken_down"]}
+											},
+											"required": ["closedAt","completions","createdAt","description","durationDays","endsAt","escrowCents","goal","held","id","kind","objective","paidCents","player","poolCents","publishedAt","refundedCents","review","rewardCents","slots","sponsor","status"],
+											"additionalProperties": false
+										},
+										"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991}
+									},
+									"required": ["quest","refundedCents"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_NOT_FOUND`","x-error-codes":["SPONSORED_QUEST_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_WRONG_STATE`","x-error-codes":["SPONSORED_QUEST_WRONG_STATE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sponsored-quests"],
+				"summary": "Reject a sponsored quest (everything goes back)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/sponsored-quests/admin/{id}/takedown": {
+			"post": {
+				"operationId": "post_api_sponsored_quests_admin_id_takedown",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"quest": {
+											"type": "object",
+											"properties": {
+												"closedAt": {"type":["string","null"]},
+												"completions": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"createdAt": {"type":"string"},
+												"description": {"type":"string"},
+												"durationDays": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"endsAt": {"type":["string","null"]},
+												"escrowCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"held": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"id": {"type":"string"},
+												"kind": {"type":"string","enum":["server","creator"]},
+												"objective": {"type":"string"},
+												"paidCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"player": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},
+												"poolCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"publishedAt": {"type":["string","null"]},
+												"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"review": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string"},"reviewedAt":{"type":"string"},"reviewer":{"type":"string"}},"required":["reason","reviewedAt","reviewer"],"additionalProperties":false},{"type":"null"}]},
+												"rewardCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+												"slots": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"sponsor": {"type":"object","properties":{"cents":{"type":"integer","minimum":0,"maximum":9007199254740991},"href":{"type":"string"},"name":{"type":"string"}},"required":["cents","href","name"],"additionalProperties":false},
+												"status": {"type":"string","enum":["pending","live","ended","cancelled","rejected","taken_down"]}
+											},
+											"required": ["closedAt","completions","createdAt","description","durationDays","endsAt","escrowCents","goal","held","id","kind","objective","paidCents","player","poolCents","publishedAt","refundedCents","review","rewardCents","slots","sponsor","status"],
+											"additionalProperties": false
+										},
+										"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991}
+									},
+									"required": ["quest","refundedCents"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_NOT_FOUND`","x-error-codes":["SPONSORED_QUEST_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_QUEST_WRONG_STATE`","x-error-codes":["SPONSORED_QUEST_WRONG_STATE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sponsored-quests"],
+				"summary": "Take down a sponsored quest (all that is not paid goes back)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/sponsored-quests/admin/queue": {
+			"get": {
+				"operationId": "get_api_sponsored_quests_admin_queue",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"counts": {"type":"object","properties":{"ended":{"type":"integer","minimum":0,"maximum":9007199254740991},"live":{"type":"integer","minimum":0,"maximum":9007199254740991},"pending":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["ended","live","pending"],"additionalProperties":false},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"closedAt": {"type":["string","null"]},
+													"completions": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"createdAt": {"type":"string"},
+													"description": {"type":"string"},
+													"durationDays": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"endsAt": {"type":["string","null"]},
+													"escrowCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"held": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"kind": {"type":"string","enum":["server","creator"]},
+													"objective": {"type":"string"},
+													"paidCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"player": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},
+													"poolCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"publishedAt": {"type":["string","null"]},
+													"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"review": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string"},"reviewedAt":{"type":"string"},"reviewer":{"type":"string"}},"required":["reason","reviewedAt","reviewer"],"additionalProperties":false},{"type":"null"}]},
+													"rewardCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"slots": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"sponsor": {"type":"object","properties":{"cents":{"type":"integer","minimum":0,"maximum":9007199254740991},"href":{"type":"string"},"name":{"type":"string"}},"required":["cents","href","name"],"additionalProperties":false},
+													"status": {"type":"string","enum":["pending","live","ended","cancelled","rejected","taken_down"]}
+												},
+												"required": ["closedAt","completions","createdAt","description","durationDays","endsAt","escrowCents","goal","held","id","kind","objective","paidCents","player","poolCents","publishedAt","refundedCents","review","rewardCents","slots","sponsor","status"],
+												"additionalProperties": false
+											}
+										},
+										"page": {"type":"integer","minimum":1,"maximum":9007199254740991},
+										"pages": {"type":"integer","minimum":1,"maximum":9007199254740991},
+										"total": {"type":"integer","minimum":0,"maximum":9007199254740991}
+									},
+									"required": ["counts","items","page","pages","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sponsored-quests"],
+				"summary": "Staff queue of sponsored quests (pending, live, ended)",
+				"parameters": [{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":100}},{"in":"query","name":"tab","required":false,"schema":{"default":"pending","type":"string","enum":["pending","live","ended"]}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/sponsored-quests/mine": {
+			"get": {
+				"operationId": "get_api_sponsored_quests_mine",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"closedAt": {"type":["string","null"]},
+													"completions": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"createdAt": {"type":"string"},
+													"description": {"type":"string"},
+													"durationDays": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"endsAt": {"type":["string","null"]},
+													"escrowCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"goal": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"held": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"kind": {"type":"string","enum":["server","creator"]},
+													"objective": {"type":"string"},
+													"paidCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"player": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},
+													"poolCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"publishedAt": {"type":["string","null"]},
+													"refundedCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"review": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string"},"reviewedAt":{"type":"string"},"reviewer":{"type":"string"}},"required":["reason","reviewedAt","reviewer"],"additionalProperties":false},{"type":"null"}]},
+													"rewardCents": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"slots": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"sponsor": {"type":"object","properties":{"cents":{"type":"integer","minimum":0,"maximum":9007199254740991},"href":{"type":"string"},"name":{"type":"string"}},"required":["cents","href","name"],"additionalProperties":false},
+													"status": {"type":"string","enum":["pending","live","ended","cancelled","rejected","taken_down"]}
+												},
+												"required": ["closedAt","completions","createdAt","description","durationDays","endsAt","escrowCents","goal","held","id","kind","objective","paidCents","player","poolCents","publishedAt","refundedCents","review","rewardCents","slots","sponsor","status"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sponsored-quests"],
+				"summary": "My sponsored quests and their credits",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/sponsored-quests/options": {
+			"get": {
+				"operationId": "get_api_sponsored_quests_options",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"balanceCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"open":{"type":"integer","minimum":0,"maximum":9007199254740991},"reasons":{"type":"array","items":{"type":"string"}},"targets":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["server","creator"]},"name":{"type":"string"}},"required":["href","id","kind","name"],"additionalProperties":false}}},"required":["balanceCents","open","reasons","targets"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sponsored-quests"],
+				"summary": "What I can sponsor a quest as, and why not",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/stats/items": {
 			"get": {
 				"operationId": "get_api_stats_items",

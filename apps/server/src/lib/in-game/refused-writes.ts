@@ -98,6 +98,8 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	"POST /api/servers/sponsored/:id/power",
 	"PUT /api/servers/sponsored/:id/settings",
 	"PUT /api/servers/sponsored/:id/template",
+	"POST /api/sponsored-quests",
+	"POST /api/sponsored-quests/:id/cancel",
 	"POST /api/support/sponsorships/youtube",
 	"POST /api/support/startups/orders",
 	"POST /api/support/startups/servers/:number/cancel",

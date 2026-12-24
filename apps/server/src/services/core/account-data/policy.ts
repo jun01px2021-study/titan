@@ -146,6 +146,9 @@ export const ANONYMISE_COLLECTIONS = new Set<string>([
 	"patches",
 	"player_contract_payouts",
 	"player_contracts",
+	// What a sponsor paid in, and who was paid from it (#174).
+	"sponsored_quest_payouts",
+	"sponsored_quests",
 	// The score of the players they traded with is made of these (#1695).
 	"trade_ratings",
 	"votes",

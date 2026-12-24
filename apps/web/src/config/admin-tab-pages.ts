@@ -136,6 +136,28 @@ export const BOUNTY_QUEUE_PAGES = {
 	},
 } as const satisfies Record<string, AdminTabPage>;
 
+/** Daily contracts a sponsor pays for (#174). */
+export const SPONSORED_QUEST_PAGES = {
+	pending: {
+		description: "Sponsored quests waiting for review",
+		label: "Pending",
+		path: "/admin/progression/sponsored-quests",
+		title: "Sponsored quests",
+	},
+	live: {
+		description: "Sponsored quests players can get now",
+		label: "Live",
+		path: "/admin/progression/sponsored-quests/live",
+		title: "Live · Sponsored quests",
+	},
+	ended: {
+		description: "Sponsored quests that are over",
+		label: "Ended",
+		path: "/admin/progression/sponsored-quests/ended",
+		title: "Ended · Sponsored quests",
+	},
+} as const satisfies Record<string, AdminTabPage>;
+
 export const TICKET_QUEUE_PAGES = {
 	support: {
 		description: "Tickets of the Support queue",

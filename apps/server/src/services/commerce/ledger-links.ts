@@ -96,6 +96,8 @@ const OWN_REASONS: readonly (readonly [string, string])[] = [
 	["promotion.", "/promotions"],
 	["creator.", "/promotions"],
 	["inventory.art", "/collection/art"],
+	["sponsored_quest.payout", "/contracts/daily"],
+	["sponsored_quest.", "/contracts/sponsor"],
 	["inventory.collection", "/collection"],
 	["redeem.plus", "/inventory/tickets"],
 	["coloured-gems.", "/bank/coloured-gems"],

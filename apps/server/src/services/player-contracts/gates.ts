@@ -103,7 +103,7 @@ export async function standingOf(
 
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
 
-function reasonsFor(
+export function reasonsFor(
 	s: Standing,
 	minLevel: number,
 	minDays: number,

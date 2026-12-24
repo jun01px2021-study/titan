@@ -109,6 +109,9 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/player-contracts/admin/:id/approve",
 	"POST /api/player-contracts/admin/:id/reject",
 	"POST /api/player-contracts/admin/:id/takedown",
+	"POST /api/sponsored-quests/admin/:id/approve",
+	"POST /api/sponsored-quests/admin/:id/reject",
+	"POST /api/sponsored-quests/admin/:id/takedown",
 	// Updates, blog posts and events.
 	"PATCH /api/events/calendar/:id",
 	"PATCH /api/servers/admin/map-requests/:id",

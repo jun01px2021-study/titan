@@ -166,7 +166,8 @@ export function DailyContractActions({
 			finish();
 		},
 	});
-	if (!isAdmin) {
+	// A sponsored one is changed on its own page, so its credits go back.
+	if (!isAdmin || quest.sponsor) {
 		return null;
 	}
 

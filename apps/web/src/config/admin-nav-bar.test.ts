@@ -127,6 +127,7 @@ describe("active section", () => {
 		["/admin/progression", "Contracts and seasons"],
 		["/admin/progression/daily-pool", "Contracts and seasons"],
 		["/admin/progression/player-bounties", "Contracts and seasons"],
+		["/admin/progression/sponsored-quests", "Contracts and seasons"],
 		["/admin/progression/hire", "Contracts and seasons"],
 		["/admin/progression/community-goal", "Contracts and seasons"],
 		["/admin/progression/challenge-cards", "Contracts and seasons"],

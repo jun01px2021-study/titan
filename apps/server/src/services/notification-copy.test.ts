@@ -12,6 +12,10 @@ import {
 	type PlayerContractEvent,
 	playerContractCopy,
 } from "./player-contracts/notify";
+import {
+	type SponsoredQuestEvent,
+	sponsoredQuestCopy,
+} from "./sponsored-quests/notify";
 import { workshopLabel } from "./workshop/submissions";
 
 const OBJECT_ID = /[0-9a-f]{24}/;
@@ -64,6 +68,35 @@ describe("notification copy", () => {
 			}).message
 		).toBe(
 			'Medic Main completed your contract "Rocket Practice" and was paid $20.00 from its escrow.'
+		);
+	});
+
+	test("sponsored quest notifications: the quest and the money, no ids", () => {
+		const events: SponsoredQuestEvent[] = [
+			{ kind: "approved" },
+			{ kind: "rejected", reason: "Not clear", refundCents: 1000 },
+			{ kind: "timedOut", refundCents: 1000 },
+			{ kind: "takenDown", reason: "Abusive text.", refundCents: 500 },
+			{ cents: 500, kind: "paid", sponsor: "My server" },
+			{ kind: "ended", paid: 0, refundCents: 1000 },
+			{ kind: "ended", paid: 2, refundCents: 0 },
+		];
+		for (const event of events) {
+			const copy = sponsoredQuestCopy("Get 10 kills", event);
+			expect(copy.message).not.toMatch(OBJECT_ID);
+			expect(copy.message).not.toContain("—");
+			expect(copy.message).not.toContain("..");
+			expect(copy.message).toContain('"Get 10 kills"');
+			expect(copy.title.length).toBeGreaterThan(0);
+		}
+		expect(
+			sponsoredQuestCopy("Get 10 kills", {
+				kind: "ended",
+				paid: 1,
+				refundCents: 500,
+			}).message
+		).toBe(
+			'Your sponsored quest "Get 10 kills" is over. 1 player finished it. You got $5.00 back.'
 		);
 	});
 

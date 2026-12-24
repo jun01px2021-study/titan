@@ -16,6 +16,7 @@ import {
 } from "../services/progression/contracts";
 import { runSeasonRollover } from "../services/progression/seasons/freeze";
 import { grantSeasonTitles } from "../services/progression/seasons/titles";
+import { sponsoredQuestsLifecycleJob } from "../services/sponsored-quests/jobs";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -251,6 +252,7 @@ export const progressionJobs: Job[] = [
 	seedArcadeContractsJob,
 	seedHalloweenJobsJob,
 	playerContractsLifecycleJob,
+	sponsoredQuestsLifecycleJob,
 	hireSweepJob,
 	seasonRolloverJob,
 ];

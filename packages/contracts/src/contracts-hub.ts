@@ -35,7 +35,6 @@ export type TfClassName =
 	| "medic"
 	| "sniper"
 	| "spy";
-
 export interface Compare {
 	op: "eq" | "gte" | "lte";
 	value: number;
@@ -350,6 +349,7 @@ export const HubContractSchema = z.object({
 	rewards: z.array(HubRewardSchema),
 	score: z.number().int().min(0),
 	scoreGoal: z.number().int().min(0),
+	sponsor: z.object({ href: z.string(), name: z.string() }).optional(),
 	startedAt: iso.nullable(),
 	status: ContractStatusSchema,
 	tasks: z.array(HubTaskSchema),

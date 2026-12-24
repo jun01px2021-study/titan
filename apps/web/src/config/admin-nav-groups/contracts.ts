@@ -4,6 +4,7 @@ import {
 	CalendarClockIcon,
 	FlagIcon,
 	HandshakeIcon,
+	HeartHandshakeIcon,
 	LayersIcon,
 	ScrollIcon,
 	SparklesIcon,
@@ -85,6 +86,14 @@ export const CONTRACTS_NAV: AdminNavGroup = {
 			keywords: "player contracts",
 			minRole: "mod",
 			title: "Player bounties",
+		},
+		{
+			description: "Review daily contracts that sponsors pay for",
+			href: "/admin/progression/sponsored-quests",
+			icon: HeartHandshakeIcon,
+			keywords: "sponsor daily contract credits",
+			minRole: "mod",
+			title: "Sponsored quests",
 		},
 		{
 			description: "Hire jobs on the Idle server, and the fee",

@@ -3,6 +3,8 @@
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { PinIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
@@ -289,6 +291,17 @@ export function ContractCard({
 					{contract.author && !solo ? (
 						<p className="text-muted-foreground text-xs">
 							From {contract.author}
+						</p>
+					) : null}
+					{contract.sponsor ? (
+						<p className="text-muted-foreground text-xs">
+							Sponsored by{" "}
+							<Link
+								className="underline underline-offset-2 hover:text-foreground"
+								href={contract.sponsor.href as Route}
+							>
+								{contract.sponsor.name}
+							</Link>
 						</p>
 					) : null}
 				</div>

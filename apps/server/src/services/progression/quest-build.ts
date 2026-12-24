@@ -36,6 +36,8 @@ export interface StoredQuest extends QuestDoc {
 	plusOnly?: boolean | null;
 	rarity?: string | null;
 	scope?: string | null;
+	/** Set on a sponsored quest (#174). */
+	sponsor?: unknown;
 	startsAt?: Date | null;
 	task?: unknown;
 	timeLimitHours?: number | null;
@@ -64,6 +66,13 @@ export async function questBase(
 	}).lean<StoredQuest>();
 	if (!quest) {
 		throw notFound("Contract");
+	}
+	if (quest.sponsor) {
+		throw new ProgressionAdminError(
+			409,
+			"SPONSORED_QUEST",
+			"This is a sponsored quest. Change it on the Sponsored quests page, so its credits go back."
+		);
 	}
 	const def = await GameQuestDefModel.findOne({ questId: id }, null, {
 		session,
