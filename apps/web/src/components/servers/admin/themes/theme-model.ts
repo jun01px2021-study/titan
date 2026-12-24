@@ -17,7 +17,7 @@ type Slots = Pick<ServerThemeState, "always" | "every" | "from" | "now">;
 
 const WHY: Record<ServerThemeFrom, string> = {
 	admin: "An admin chose it for this map, until it ends",
-	date: "New Year's Eve",
+	date: "New Year is on: every server has Twilight until it ends on 1 January",
 	every: "Saved for every map on this server",
 	item: "A player's Weather Machine, until the map ends",
 	map: "Saved for this map, every time it runs",
@@ -78,13 +78,16 @@ export function savedChoices(
 
 /** What to know before a choice is sent; "" = nothing. */
 export function choiceNote(
-	state: Pick<ServerThemeState, "always" | "map" | "night">,
+	state: Pick<ServerThemeState, "always" | "from" | "map" | "night">,
 	theme: string,
 	where: ThemeWhere,
 	titleOf: TitleOf = themeTitle
 ): string {
 	if (theme === THEME_NONE && where === "every") {
 		return "This removes every theme saved on this server, also the ones for single maps.";
+	}
+	if (state.from === "date") {
+		return "New Year is on, so every server has Twilight. Your choice is kept and shows after it.";
 	}
 	if (theme === "night" && state.night && where !== "every") {
 		return `It is night on ${state.map} already, so little will change.`;

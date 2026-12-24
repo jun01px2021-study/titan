@@ -51,11 +51,16 @@ public Action Command_Themes(int client, int args)
 
 void ThemeMenu_Show(int client)
 {
-	char why[32], here[32];
+	char why[32], here[32], newYear[96];
 	ThemeChoose_Why(why, sizeof(why));
+	ThemeChoose_NewYearText(newYear, sizeof(newYear), "\n");
 	Theme_CurrentTitle(here, sizeof(here));
 	Menu menu = new Menu(Menu_OnTheme);
-	Titan_MenuTitle(menu, "Map themes\nOn now: %s\n(%s)", here, why);
+	if (newYear[0] != '\0')
+	{
+		StrCat(newYear, sizeof(newYear), ".\nYour choice shows after it.");
+	}
+	Titan_MenuTitle(menu, "Map themes\nOn now: %s\n(%s)%s", here, why, newYear);
 	menu.AddItem(THEME_MENU_CUSTOM, "Customize: make your own");
 	for (int i = THEME_PRESET; i < THEME_PRESET + THEME_PRESETS; i++)
 	{

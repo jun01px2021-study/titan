@@ -2742,7 +2742,7 @@
 		},
 		{
 			"default": "1",
-			"description": "Night sky, darker light and night fog on New Year's Eve, from an hour before the first midnight in the world until the last show is over (1 = on)",
+			"description": "The theme Twilight on every map at New Year, before every other choice, from an hour before the first midnight in the world until the last show is over (1 = on)",
 			"max": "1",
 			"min": "0",
 			"name": "titan_newyear_night",

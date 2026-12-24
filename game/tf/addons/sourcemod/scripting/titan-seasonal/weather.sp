@@ -24,11 +24,11 @@
 // own set on players with `snow` on, and the storm's soft lightning is that fog
 // growing a little brighter for a moment (weather_fog.sp, titantf/titan#1299).
 //
-// The weather of the map, first to last: an admin's `sm_weather` (this map), a
+// The weather of the map, first to last: while New Year is on that of its theme, Twilight
+// (themes_choose.sp, titantf/titan#1768: the two below wait), an admin's `sm_weather` (this map), a
 // Weather Machine (TitanSeasonal_StartWeather of titan-consumables,
 // titantf/titan#1064, #1299: snow, ash, fog or a storm until the map ends, any
-// time of year), the fog of the map's theme (themes.sp, titantf/titan#330: the
-// night of New Year's Eve), Christmas (snow and fog).
+// time of year), the fog of the map's theme (themes.sp, titantf/titan#330), Christmas (snow and fog).
 //
 // Snow is off unless titan_weather_snowfall is on, and turns itself off when
 // players drop together (snowwatch.sp). The two kinds before it are gone from
@@ -108,11 +108,18 @@ public void Event_WeatherRoundStart(Event event, const char[] name, bool dontBro
 	Weather_Refresh();
 }
 
+/** The weather that sm_weather or a Weather Machine set counts now; while New Year is on it waits. */
+static bool Weather_ByHand()
+{
+	return Theme_HandWeather(s_bWeatherOverride, ThemeChoose_NewYear());
+}
+
 /** What should be around the players and how much: rain by hand, else what the theme of the map has. True when there is anything. */
 static bool Weather_FallWanted(int amounts[Fall_Count])
 {
-	Fall_OfTheme(s_bWeatherOverride ? Theme_None : Theme_Current(), amounts);
-	if (s_bWeatherOverride && s_eWeatherOverride == Weather_Rain)
+	bool hand = Weather_ByHand();
+	Fall_OfTheme(hand ? Theme_None : Theme_Current(), amounts);
+	if (hand && s_eWeatherOverride == Weather_Rain)
 	{
 		amounts[Fall_Rain] = THEME_AIR_NORMAL;
 	}
@@ -131,7 +138,7 @@ static bool Weather_FallWanted(int amounts[Fall_Count])
 /** How much snow this map should have: by hand, from the theme, or at Christmas when nothing else falls. */
 static int Weather_SnowWanted()
 {
-	if (s_bWeatherOverride)
+	if (Weather_ByHand())
 	{
 		return s_eWeatherOverride == Weather_Snow ? THEME_AIR_NORMAL : 0;
 	}
@@ -176,7 +183,7 @@ void Weather_Preview(int client, ThemeId theme)
 /** The weather this map should have, in one word. Leaves, fireflies, mist and dust are none. */
 static WeatherType Weather_Wanted()
 {
-	if (s_bWeatherOverride)
+	if (Weather_ByHand())
 	{
 		return s_eWeatherOverride;
 	}
@@ -192,8 +199,9 @@ static WeatherType Weather_Wanted()
 /** The look whose fog this map should have: a theme's comes before the Christmas one (or none, for a theme without fog); rain, and snow at another time of year, have none. */
 static WeatherType Weather_FogWanted()
 {
-	bool rain = s_bWeatherOverride && s_eWeatherOverride == Weather_Rain;
-	if (!s_bWeatherOverride || s_bMapWeather || rain || s_eWeatherOverride == Weather_Snow)
+	bool hand = Weather_ByHand();
+	bool rain = hand && s_eWeatherOverride == Weather_Rain;
+	if (!hand || s_bMapWeather || rain || s_eWeatherOverride == Weather_Snow)
 	{
 		if (Theme_Current() != Theme_None)
 		{
@@ -231,7 +239,7 @@ void Weather_Refresh()
 	if (!s_bMapWeather)
 	{
 		bool other = Weather_FallWanted(amounts);
-		if (!s_bWeatherOverride && Weather_ThemeSnow(Theme_Current()) > 0 && Fall_Can(Fall_Flakes)
+		if (!Weather_ByHand() && Weather_ThemeSnow(Theme_Current()) > 0 && Fall_Can(Fall_Flakes)
 			&& (!Snowfall_Possible() || snow == THEME_AIR_MOST || (bigger && other)))
 		{
 			amounts[Fall_Flakes] = snow;
@@ -301,10 +309,10 @@ static WeatherType Weather_ItemLook()
 	return Weather_None;
 }
 
-/** A Weather Machine may set `look` now: an allowed look, not on yet, no weather of the map's own and none set by an admin. */
+/** A Weather Machine may set `look` now: an allowed look, not on yet, no weather of the map's own, none set by an admin and no New Year. */
 static bool Weather_ItemCan(WeatherType look)
 {
-	return look != Weather_None && look != Weather_Current() && !s_bWeatherAdmin && !Weather_MapHasOwn()
+	return look != Weather_None && look != Weather_Current() && !s_bWeatherAdmin && !Weather_MapHasOwn() && !ThemeChoose_NewYear()
 		&& (look != Weather_Snow || Snowfall_Possible() || (Snowfall_Allowed() && Snow_Allowed()));
 }
 
@@ -437,6 +445,13 @@ public Action Command_Weather(int client, int args)
 	if (s_bMapWeather)
 	{
 		Seasonal_Reply(client, "This map has weather of its own, so it keeps it.");
+		return Plugin_Handled;
+	}
+	char newYear[64];
+	ThemeChoose_NewYearText(newYear, sizeof(newYear), "");
+	if (newYear[0] != '\0')
+	{
+		Seasonal_Reply(client, "%s, with Twilight on every server. Your weather shows after it, if this map still runs.", newYear);
 		return Plugin_Handled;
 	}
 	if (Weather_Current() != Weather_Wanted())

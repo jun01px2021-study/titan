@@ -16,6 +16,9 @@ describe("why a theme is on", () => {
 		expect(themeWhy({ ...NOTHING, from: "nobody" })).toBe(
 			"Nobody chose a theme for this map"
 		);
+		expect(themeWhy({ ...NOTHING, from: "date", now: "storm" })).toBe(
+			"New Year is on: every server has Twilight until it ends on 1 January"
+		);
 		expect(themeWhy({ ...NOTHING, from: "map", always: "night" })).toBe(
 			"Saved for this map, every time it runs"
 		);
@@ -50,7 +53,12 @@ describe("the choices of a server", () => {
 	});
 
 	test("warns before a choice that does less or more than it seems", () => {
-		const state = { always: "", map: "koth_harvest", night: false };
+		const state = {
+			always: "",
+			from: "nobody",
+			map: "koth_harvest",
+			night: false,
+		} as const;
 		expect(choiceNote(state, "night", "now")).toBe("");
 		expect(choiceNote({ ...state, night: true }, "night", "now")).toContain(
 			"night on koth_harvest already"
@@ -59,6 +67,9 @@ describe("the choices of a server", () => {
 		expect(
 			choiceNote({ ...state, always: "sunset" }, "storm", "every")
 		).toContain("own saved theme (Sunset)");
+		expect(choiceNote({ ...state, from: "date" }, "storm", "now")).toContain(
+			"shows after it"
+		);
 	});
 
 	test("shows what the command said, not the log lines around it", () => {

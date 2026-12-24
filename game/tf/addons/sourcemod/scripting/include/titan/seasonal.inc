@@ -15,8 +15,8 @@
 
 /**
  * True when a Weather Machine may set this weather now: it is one of the four
- * looks, it is not on already, the map has no weather of its own and no admin
- * set the weather of this map.
+ * looks, it is not on already, the map has no weather of its own, no admin
+ * set the weather of this map and New Year is not on.
  *
  * @param look      "snow", "ash", "fog" or "storm"
  */
@@ -46,7 +46,7 @@ native bool TitanSeasonal_ItemTheme(int index, char[] name, int nameLen, char[] 
 
 /**
  * True when a Weather Machine may give this map that theme now: no admin chose
- * or saved a theme or a weather for it, and New Year's night is not on.
+ * or saved a theme or a weather for it, and New Year is not on.
  *
  * @param name      a name from TitanSeasonal_ItemTheme
  */
@@ -59,6 +59,12 @@ native bool TitanSeasonal_CanStartTheme(const char[] name);
  * @param name      a name from TitanSeasonal_ItemTheme
  */
 native bool TitanSeasonal_StartTheme(const char[] name);
+
+/**
+ * True while New Year is on (#1768): every server has the theme Twilight then, so
+ * a Weather Machine can set nothing. False with `titan_newyear_night` 0.
+ */
+native bool TitanSeasonal_NewYearTheme();
 
 /**
  * The TF2 music for spawn rooms today (#162): a track that ships with the game,
@@ -153,6 +159,7 @@ public void __pl_titan_seasonal_SetNTVOptional()
 	MarkNativeAsOptional("TitanSeasonal_ItemTheme");
 	MarkNativeAsOptional("TitanSeasonal_CanStartTheme");
 	MarkNativeAsOptional("TitanSeasonal_StartTheme");
+	MarkNativeAsOptional("TitanSeasonal_NewYearTheme");
 	MarkNativeAsOptional("TitanSeasonal_SpawnMusic");
 	MarkNativeAsOptional("TitanSeasonal_GetNewYearShow");
 	MarkNativeAsOptional("TitanSeasonal_NewYearPassed");

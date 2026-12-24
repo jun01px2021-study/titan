@@ -21,8 +21,8 @@
 // weather (snow, fog, storm and ash, #1131, #1299; rain and falling leaves in weather_fall, #1857), the themes of a map (themes_pure,
 // themes, themes_color, themes_choose, themes_menu, themes_item, themes_report: another sky, light, fog and colours;
 // themes_look, themes_skies, themes_custom, themes_presets: an admin's own mix and the ones saved for every server, #1857;
-// chosen with !themes, in the admin panel, with a Weather Machine or by the date: the night of
-// New Year's Eve, #330, #1768), fools, rickmay, gamemodes,
+// chosen with !themes, in the admin panel, with a Weather Machine or by the date: Twilight on every
+// server at New Year, #330, #1768), fools, rickmay, gamemodes,
 // the New Year countdown and show (newyear_pure, newyear, newyear_show: #1243,
 // #1540), word of the next one and of a midnight that has passed (newyear_notice:
 // #1684), the fireworks of that show and of an MvM victory (newyear_show_pure,
@@ -33,7 +33,7 @@
 // (include <titan/seasonal>): TitanSeasonal_CanStartWeather /
 // TitanSeasonal_StartWeather, the Weather Machine consumable of
 // titan-consumables (weather.sp, #1064, #1299), with TitanSeasonal_ItemTheme / _CanStartTheme /
-// _StartTheme for its themes (themes_item.sp, #330), TitanSeasonal_SpawnMusic, the
+// _StartTheme / _NewYearTheme for its themes (themes_item.sp, #330), TitanSeasonal_SpawnMusic, the
 // season's TF2 track in spawn rooms (spawntrack_pure, spawntrack: #162), which
 // titan-effects plays, TitanSeasonal_GetNewYearShow with its forward
 // TitanSeasonal_OnNewYearShow (newyear_show.sp), and TitanSeasonal_NewYearPassed
@@ -154,6 +154,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanSeasonal_ItemTheme", Native_ItemTheme); // its themes (themes_item.sp)
 	CreateNative("TitanSeasonal_CanStartTheme", Native_CanStartTheme);
 	CreateNative("TitanSeasonal_StartTheme", Native_StartTheme);
+	CreateNative("TitanSeasonal_NewYearTheme", Native_NewYearTheme);
 	CreateNative("TitanSeasonal_SpawnMusic", Native_SpawnMusic); // spawnmusic.sp of titan-effects
 	CreateNative("TitanSeasonal_GetNewYearShow", Native_GetNewYearShow); // newyear_show.sp
 	CreateNative("TitanSeasonal_NewYearPassed", Native_NewYearPassed); // the contract of titan-law (newyear_notice.sp)

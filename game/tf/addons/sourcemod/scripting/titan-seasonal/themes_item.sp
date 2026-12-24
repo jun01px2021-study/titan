@@ -3,7 +3,7 @@
 //
 // One of these lasts until the map ends, like its weather. An admin comes first:
 // it cannot start on a map with a theme or a weather that an admin chose or saved,
-// nor in the hours of New Year's night, and an admin's choice ends it. The themes
+// nor while New Year is on, and an admin's choice ends it. The themes
 // with thick or near fog and the darkest one are not offered (Theme_ForItem).
 
 /** The theme can start on this map now. */
@@ -46,4 +46,10 @@ public any Native_StartTheme(Handle plugin, int numParams)
 {
 	ThemeId theme = ThemeItem_Param();
 	return ThemeItem_Can(theme) && ThemeChoose_SetItem(theme);
+}
+
+/** Native TitanSeasonal_NewYearTheme(): why the item cannot be used now. */
+public any Native_NewYearTheme(Handle plugin, int numParams)
+{
+	return ThemeChoose_NewYear();
 }

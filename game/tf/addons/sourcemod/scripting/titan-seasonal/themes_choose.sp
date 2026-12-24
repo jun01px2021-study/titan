@@ -1,15 +1,17 @@
 // titan-seasonal: which theme a map gets, and who chose it (titantf/titan#330;
 // the themes are themes.sp, the menu is themes_menu.sp).
 //
-// First to last: an admin's choice for this map, the night of New Year's Eve
-// (titan_newyear_night), the theme saved for this map, the one saved for every map
+// First to last: Twilight while New Year is on (titan_newyear_night), an admin's
+// choice for this map, the theme saved for this map, the one saved for every map
 // of this server, the theme of a Weather Machine (themes_item.sp). The saved ones are in data/titan-themes.txt, which this plugin
 // writes itself, so they stay after a restart or an update.
 //
-// The night comes by itself: on every map that loads from 31 December 09:00 UTC
-// until the last show of the New Year is over, and on a map that is running
-// already 10 minutes before its next show. A map that is night already is left
-// alone. A map with a weak sun gets the sky and the fog and keeps its light.
+// New Year comes and goes by itself (titantf/titan#1768): from 31 December 09:00 UTC
+// until the last show of the New Year is over every map of every server has Twilight,
+// night maps and a map that is running already too. What was chosen or saved before
+// or meanwhile is kept, and shows again when it is over. A weather that was set by
+// hand waits as well (weather.sp). A map with a weak sun gets the sky and the fog
+// and keeps its light.
 //
 // The admin panel uses sm_theme too, with the map it was looking at as the last
 // word: when another map runs by then, "always" is still saved for that map and
@@ -35,7 +37,7 @@ enum ThemeWhere
 
 static const char s_sWhere[][] = { "now", "next", "always", "every" };
 static const char s_sWhereText[][] = { "this map", "the next map", "this map, always", "every map of this server" };
-static const char s_sFromText[][] = { "nothing chosen", "an admin, for this map", "New Year's Eve", "saved for this map", "saved for every map", "a Weather Machine" };
+static const char s_sFromText[][] = { "nothing chosen", "an admin, for this map", "New Year, on every server", "saved for this map", "saved for every map", "a Weather Machine" };
 static const char s_sFromNames[][] = { "nobody", "admin", "date", "map", "every", "item" }; // for the admin panel
 
 static ConVar s_cvNight;
@@ -45,7 +47,7 @@ static int s_iNext = THEME_UNSET;          // ... for the next one
 static int s_iSaved = THEME_UNSET;         // ... for this map, always
 static int s_iEvery = THEME_UNSET;         // ... and for every map
 static int s_iItem = THEME_UNSET;          // a Weather Machine's, for this map
-static bool s_bNightHere;                  // New Year's night has reached this map
+static bool s_bNewYear;                    // New Year is on, and this map has its theme
 static ThemeId s_eRandom = Theme_None;     // what "random" is on this map
 static ThemeFrom s_eFrom = ThemeFrom_Nobody;
 static bool s_bAgain;                      // a command waits for the presets
@@ -56,7 +58,7 @@ static char s_sAgainMap[PLATFORM_MAX_PATH];
 
 void ThemeChoose_Init()
 {
-	s_cvNight = CreateConVar("titan_newyear_night", "1", "Night sky, darker light and night fog on New Year's Eve, from an hour before the first midnight in the world until the last show is over (1 = on)", _, true, 0.0, true, 1.0);
+	s_cvNight = CreateConVar("titan_newyear_night", "1", "The theme Twilight on every map at New Year, before every other choice, from an hour before the first midnight in the world until the last show is over (1 = on)", _, true, 0.0, true, 1.0);
 	s_cvNight.AddChangeHook(ConVar_ThemeNight);
 	RegAdminCmd("sm_theme", Command_Theme, ADMFLAG_CONFIG, "The sky, light and fog of a map: sm_theme <info|a theme|random|off|auto|presets> [now|next|always|every] [map]");
 	CreateTimer(THEME_CHECK, Timer_Theme, _, TIMER_REPEAT);
@@ -82,13 +84,11 @@ void ThemeChoose_OnMapStart(const char[] sky)
 	int sun = Theme_MapLook(own, sizeof(own));
 	Theme_ChoiceTitle(s_iSaved, saved, sizeof(saved));
 	Theme_ChoiceTitle(s_iEvery, every, sizeof(every));
-	LogMessage("Theme: this map has the sky %s and a sun of %d%s; saved for it: %s, for every map: %s; New Year's night is %s, from %s to %s",
+	LogMessage("Theme: this map has the sky %s and a sun of %d%s; saved for it: %s, for every map: %s; New Year's Twilight on every map is %s, from %s to %s",
 		own, sun, Theme_MapIsNight() ? " (night already)" : "", saved, every, s_cvNight.BoolValue ? "on" : "off", first, last);
 
-	// Loaded while the map runs: only a map that had the night before the plugin was replaced goes on with it.
-	bool starting = GetGameTime() < THEME_SETTLED;
-	s_bNightHere = Theme_NightHours(now) && (starting || StrEqual(sky, g_sThemeSky[Theme_Night], false));
-	ThemeChoose_Apply(starting || Theme_IsOurSky(sky));
+	// Loaded while the map runs: one that has a theme already goes on without a fade.
+	ThemeChoose_Apply(GetGameTime() < THEME_SETTLED || Theme_IsOurSky(sky));
 }
 
 public void ConVar_ThemeNight(ConVar convar, const char[] oldValue, const char[] newValue)
@@ -96,12 +96,12 @@ public void ConVar_ThemeNight(ConVar convar, const char[] oldValue, const char[]
 	ThemeChoose_Apply(false);
 }
 
-/** The clock: a map that was running before New Year's Eve began turns to night shortly before its show. */
+/** The clock: New Year begins or ends while a map is running. */
 public Action Timer_Theme(Handle timer)
 {
-	if (!s_bNightHere && s_cvNight.BoolValue && Theme_NightFadeDue(GetTime()))
+	if (s_sMap[0] != '\0' && ThemeChoose_NewYear() != s_bNewYear)
 	{
-		s_bNightHere = true;
+		LogMessage("Theme: New Year's Twilight %s on this map", s_bNewYear ? "is over" : "begins");
 		ThemeChoose_Apply(false);
 	}
 	ThemeReport_Send(); // one that could not be sent before
@@ -109,18 +109,45 @@ public Action Timer_Theme(Handle timer)
 	return Plugin_Continue;
 }
 
+/** New Year is on: every map has Twilight, and all other choices wait. */
+bool ThemeChoose_NewYear()
+{
+	return s_cvNight.BoolValue && Theme_NightHours(GetTime());
+}
+
+/** "New Year is on until <time>" with `before` in front of it; empty when it is not. */
+void ThemeChoose_NewYearText(char[] text, int maxlen, const char[] before)
+{
+	text[0] = '\0';
+	if (ThemeChoose_NewYear())
+	{
+		int from, until;
+		char last[32];
+		Theme_NightWindow(GetTime(), from, until);
+		NY_FormatUtc(until, last, sizeof(last));
+		Format(text, maxlen, "%sNew Year is on until %s", before, last);
+	}
+}
+
 /** Gives the map the theme it should have now. */
 static void ThemeChoose_Apply(bool atOnce)
 {
-	int choice = Theme_Choose(s_iHand, s_bNightHere && s_cvNight.BoolValue && !Theme_MapIsNight(), s_iSaved, s_iEvery, s_iItem, s_eFrom);
+	bool newYear = ThemeChoose_NewYear();
+	bool turned = newYear != s_bNewYear;
+	s_bNewYear = newYear;
+	int choice = Theme_Choose(s_iHand, newYear, s_iSaved, s_iEvery, s_iItem, s_eFrom);
 	Theme_Set(choice == THEME_RANDOM ? s_eRandom : view_as<ThemeId>(choice), atOnce, s_sFromText[s_eFrom]);
+	if (turned && !atOnce)
+	{
+		Weather_Refresh(); // also when the map had Twilight already: a weather set by hand waits, or comes back
+	}
 	ThemeReport_Changed();
 }
 
-/** Nobody chose a theme for this map and New Year's night is not on its way: a Weather Machine may set one. */
+/** Nobody chose a theme for this map and New Year is not on: a Weather Machine may set one. */
 bool ThemeChoose_ItemFree()
 {
-	return s_eFrom == ThemeFrom_Nobody && !(s_cvNight.BoolValue && !Theme_MapIsNight() && Theme_NightHours(GetTime()));
+	return s_eFrom == ThemeFrom_Nobody && !ThemeChoose_NewYear();
 }
 
 /** A Weather Machine's theme until the map ends; false leaves the map as it was. */
@@ -231,7 +258,7 @@ void ThemeChoose_Pick(int client, int choice, ThemeWhere where)
 	}
 	ThemeChoose_Apply(false);
 
-	char title[32], why[32], here[32];
+	char title[32], why[32], here[32], newYear[64];
 	Theme_ChoiceTitle(choice, title, sizeof(title));
 	if (choice == THEME_UNSET)
 	{
@@ -240,6 +267,12 @@ void ThemeChoose_Pick(int client, int choice, ThemeWhere where)
 	ThemeChoose_Why(why, sizeof(why));
 	LogAction(client, -1, "\"%L\" chose the theme \"%s\" for %s", client, title, s_sWhereText[where]);
 	Theme_CurrentTitle(here, sizeof(here));
+	ThemeChoose_NewYearText(newYear, sizeof(newYear), "");
+	if (newYear[0] != '\0')
+	{
+		Seasonal_Reply(client, "%s: %s. %s, with %s on every server. Your choice is kept and shows after it.", title, s_sWhereText[where], newYear, here);
+		return;
+	}
 	Seasonal_Reply(client, "%s: %s. On this map now: %s (%s).%s", title, s_sWhereText[where], here, why,
 		choice == view_as<int>(Theme_Night) && Theme_MapIsNight() ? " It is night on this map already." : "");
 }
@@ -268,7 +301,9 @@ static void ThemeChoose_PickOther(int client, int choice, const char[] map)
 	char title[32];
 	Theme_ChoiceTitle(choice, title, sizeof(title));
 	LogAction(client, -1, "\"%L\" chose the theme \"%s\" for the map %s, always", client, title, map);
-	Seasonal_Reply(client, "%s: saved for %s. It comes when that map starts.", choice == THEME_UNSET ? "The usual look" : title, map);
+	char newYear[80];
+	ThemeChoose_NewYearText(newYear, sizeof(newYear), " after New Year. ");
+	Seasonal_Reply(client, "%s: saved for %s. It comes when that map starts%s.", choice == THEME_UNSET ? "The usual look" : title, map, newYear);
 }
 
 /** Writes the choice for `map` and the one for every map; `forget`: the ones for the other maps go too. */
@@ -378,7 +413,7 @@ static void ThemeChoose_Command(int client, const char[] arg, const char[] when,
 {
 	if (arg[0] == '\0' || StrEqual(arg, "info", false))
 	{
-		char why[32], saved[32], every[32], next[32], here[32], sky[64];
+		char why[32], saved[32], every[32], next[32], here[32], sky[64], newYear[64];
 		int sun = Theme_MapLook(sky, sizeof(sky));
 		ThemeChoose_Why(why, sizeof(why));
 		Theme_ChoiceTitle(s_iSaved, saved, sizeof(saved));
@@ -386,6 +421,11 @@ static void ThemeChoose_Command(int client, const char[] arg, const char[] when,
 		Theme_ChoiceTitle(s_iNext, next, sizeof(next));
 		Theme_CurrentTitle(here, sizeof(here));
 		Seasonal_Reply(client, "Theme: %s (%s). Saved for this map: %s, for every map: %s. Chosen for the next map: %s.", here, why, saved, every, next);
+		ThemeChoose_NewYearText(newYear, sizeof(newYear), "");
+		if (newYear[0] != '\0')
+		{
+			Seasonal_Reply(client, "%s: every server has %s, before every other choice.", newYear, here);
+		}
 		Seasonal_Reply(client, "The map's own sky is %s, its sun %d%s.", sky, sun, Theme_MapIsNight() ? ", so it is night already" : "");
 		Seasonal_Reply(client, "%s", THEME_USAGE);
 		ThemeChoose_Names(client);

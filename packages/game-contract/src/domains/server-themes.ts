@@ -18,8 +18,9 @@ import { MapName } from "./maps";
 
 /**
  * Who chose the theme a map has: nobody (the map's own look), an admin for
- * this map, New Year's Eve, the one saved for this map, the one saved for
- * every map of the server, or a player's Weather Machine.
+ * this map, the date (Twilight at New Year, before all others), the one saved
+ * for this map, the one saved for every map of the server, or a player's
+ * Weather Machine.
  */
 export const THEME_FROM = [
 	"nobody",

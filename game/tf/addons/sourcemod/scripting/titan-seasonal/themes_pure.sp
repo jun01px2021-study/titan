@@ -1,6 +1,6 @@
 // titan-seasonal: the pure part of the map themes (themes.sp, titantf/titan#330,
 // #1768): the table of themes, which one a map gets, which maps are night already
-// and when New Year's Eve is night. The idea and most skies, lights and fog colours
+// and the hours when New Year gives every map Twilight. The idea and most skies, lights and fog colours
 // are those of "[TF2] Themes" by J-Factor (GPL v3,
 // https://forums.alliedmods.net/showthread.php?t=105608). Included by
 // titan-seasonal.sp and by tests/test-titan-seasonal.sp (`bun run
@@ -19,7 +19,6 @@
 #define THEME_FOG_MAX     0.30 // at most this much fog at any distance, so nobody can hide in it
 #define THEME_ITEM_FOG    2500.0 // a Weather Machine offers no theme whose fog is thickest nearer than this ...
 #define THEME_ITEM_LIGHT  'i'  // ... and none darker than this, so players and robots stay easy to see
-#define THEME_NIGHT_FADE  600  // a map that is running turns to night this long before its first show, in seconds
 
 enum ThemeId
 {
@@ -183,16 +182,16 @@ enum ThemeFrom
 {
 	ThemeFrom_Nobody = 0,
 	ThemeFrom_Admin,  // for this map, by hand
-	ThemeFrom_Date,   // the night of New Year's Eve
+	ThemeFrom_Date,   // New Year: Twilight on every server
 	ThemeFrom_Map,    // saved for this map
 	ThemeFrom_Every,  // saved for every map of this server
 	ThemeFrom_Item    // a Weather Machine, until the map ends
 }
 
-/** Which choice a map gets, first to last: an admin's for this map, New Year's Eve, the one saved for the map, the one for every map, a Weather Machine's. */
-int Theme_Choose(int hand, bool night, int saved, int every, int item, ThemeFrom &from)
+/** Which choice a map gets, first to last: Twilight while New Year is on, an admin's for this map, the one saved for the map, the one for every map, a Weather Machine's. */
+int Theme_Choose(int hand, bool newYear, int saved, int every, int item, ThemeFrom &from)
 {
-	from = hand != THEME_UNSET ? ThemeFrom_Admin : night ? ThemeFrom_Date : saved != THEME_UNSET ? ThemeFrom_Map
+	from = newYear ? ThemeFrom_Date : hand != THEME_UNSET ? ThemeFrom_Admin : saved != THEME_UNSET ? ThemeFrom_Map
 		: every != THEME_UNSET ? ThemeFrom_Every : item != THEME_UNSET ? ThemeFrom_Item : ThemeFrom_Nobody;
 	switch (from)
 	{
@@ -202,7 +201,7 @@ int Theme_Choose(int hand, bool night, int saved, int every, int item, ThemeFrom
 		}
 		case ThemeFrom_Date:
 		{
-			return view_as<int>(Theme_Night);
+			return view_as<int>(Theme_Twilight);
 		}
 		case ThemeFrom_Map:
 		{
@@ -312,7 +311,7 @@ int Theme_LightStep(int now, int goal)
 	return now == goal ? now : now < goal ? now + 1 : now - 1;
 }
 
-/** When New Year's Eve is night: from an hour before the first midnight in the world until the last show is over. */
+/** The hours of New Year on every server: from an hour before the first midnight in the world until the last show is over. */
 void Theme_NightWindow(int now, int &from, int &until)
 {
 	int utc = NY_DaysFromCivil(NY_YearNear(now), 1, 1) * 86400;
@@ -320,7 +319,7 @@ void Theme_NightWindow(int now, int &from, int &until)
 	until = utc - NY_LAST_ZONE * 3600 + NY_LINGER_MAX;
 }
 
-/** A map that loads now gets the night. */
+/** New Year is on: every map has Twilight, one that is running already too. */
 bool Theme_NightHours(int now)
 {
 	int from, until;
@@ -328,9 +327,8 @@ bool Theme_NightHours(int now)
 	return now >= from && now < until;
 }
 
-/** A map that is running turns to night now: its next show is close. */
-bool Theme_NightFadeDue(int now)
+/** A weather that was set by hand counts: it waits while New Year is on. */
+bool Theme_HandWeather(bool set, bool newYear)
 {
-	int at, hours, year;
-	return Theme_NightHours(now) && NY_NextMidnight(now, at, hours, year, 0) && at - now <= THEME_NIGHT_FADE;
+	return set && !newYear;
 }

@@ -4,7 +4,8 @@
 // titan-seasonal makes the weather (weather.sp there, TitanSeasonal_StartWeather)
 // and decides what may be set. The menu offers only what can start now, and the
 // pick is checked again when it is made and when it is applied. The players'
-// `snow` opt-out hides all of it. One per map; refused (not spent) when an
+// `snow` opt-out hides all of it. One per map; refused (not spent) while New Year
+// has Twilight on every server (titantf/titan#1768), when an
 // admin set the weather, the map has its own or titan-seasonal is not loaded.
 // A theme (themes_item.sp there) is another sky, light and fog; an admin's choice
 // comes before it and ends it.
@@ -37,6 +38,12 @@ static bool Weather_ThemesOn()
 	return GetFeatureStatus(FeatureType_Native, "TitanSeasonal_ItemTheme") == FeatureStatus_Available
 		&& GetFeatureStatus(FeatureType_Native, "TitanSeasonal_CanStartTheme") == FeatureStatus_Available
 		&& GetFeatureStatus(FeatureType_Native, "TitanSeasonal_StartTheme") == FeatureStatus_Available;
+}
+
+/** New Year is on: the weather and the theme are the same on every server until it ends. */
+static bool Weather_NewYear()
+{
+	return GetFeatureStatus(FeatureType_Native, "TitanSeasonal_NewYearTheme") == FeatureStatus_Available && TitanSeasonal_NewYearTheme();
 }
 
 /** The next theme that can start now, from `index` on; false when there is none left. */
@@ -100,6 +107,11 @@ bool Weather_CheckUsable(int client)
 	if (!Weather_On())
 	{
 		Titan_PrintPlain(client, "\x07FF4040The weather cannot be changed on this server. The item was not consumed.");
+		return false;
+	}
+	if (Weather_NewYear())
+	{
+		Titan_PrintPlain(client, "\x07FF4040New Year is on, so every server has the Twilight theme until it ends. The item was not consumed.");
 		return false;
 	}
 	if (s_bWeatherUsed)
