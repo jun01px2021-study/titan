@@ -10,10 +10,8 @@ import {
 	flairSourceText,
 } from "@hype/contracts/flair-catalog";
 import { listFlair } from "@hype/contracts/flair-listing";
-import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import { cn } from "@hype/ui/lib/utils";
 
-import { ClassAvatarFallback } from "@/components/core/class-avatar";
 import { BannerArt, EffectArt } from "@/components/flair/art";
 import {
 	ownerAttr,
@@ -23,7 +21,7 @@ import {
 import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerName } from "@/components/flair/player-name";
 import { ThemeScope } from "@/components/flair/theme-scope";
-import { smallAvatar } from "@/lib/avatar";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { ProfileBanner } from "./profile-banner";
 import { DesignThumb, ThemeThumb } from "./theme-scene";
 
@@ -63,23 +61,6 @@ export interface FlairSelf {
 	steamId: string;
 }
 
-function SelfAvatar({
-	self,
-	className,
-}: {
-	self: Pick<FlairSelf, "avatar" | "name">;
-	className?: string;
-}) {
-	return (
-		<Avatar className={className}>
-			{self.avatar ? (
-				<AvatarImage alt="" src={smallAvatar(self.avatar)} />
-			) : null}
-			<ClassAvatarFallback seed={self.name} />
-		</Avatar>
-	);
-}
-
 /**
  * The player's own card as others see it: header, then a list row. In a
  * profile theme it lies on the theme's scene, in the theme's colours.
@@ -117,6 +98,12 @@ function PreviewCard({
 	loadout: FlairLoadout;
 	self: FlairSelf;
 }) {
+	const player = {
+		avatar: self.avatar,
+		flair: loadout,
+		name: self.name,
+		steamId: self.steamId,
+	};
 	return (
 		<div
 			aria-label="Preview of your profile card"
@@ -129,9 +116,11 @@ function PreviewCard({
 				steamId={self.steamId}
 			/>
 			<div className="relative -mt-6 flex items-end gap-3 px-4 pb-3">
-				<PlayerAvatar context="profile" flair={loadout} steamId={self.steamId}>
-					<SelfAvatar className="size-16 ring-4 ring-background" self={self} />
-				</PlayerAvatar>
+				<PlayerPicture
+					className="size-16 ring-4 ring-background"
+					context="profile"
+					player={player}
+				/>
 				<p className="min-w-0 truncate pb-1 font-semibold text-lg tracking-tight">
 					<PlayerName
 						context="profile"
@@ -147,9 +136,7 @@ function PreviewCard({
 				<span className="w-5 text-right font-mono text-muted-foreground text-xs tabular-nums">
 					1
 				</span>
-				<PlayerAvatar flair={loadout} steamId={self.steamId}>
-					<SelfAvatar className="size-7" self={self} />
-				</PlayerAvatar>
+				<PlayerPicture className="size-7" player={player} />
 				<PlayerName
 					className="min-w-0 truncate font-medium"
 					flair={loadout}

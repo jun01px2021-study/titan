@@ -48,6 +48,15 @@ export function BackdropArt({ id }: { id: string }) {
 	);
 }
 
+/**
+ * The team's wall behind a Titan 3D avatar (backdrops-look.css): under the
+ * backdrop, and alone where none is worn or shown. It belongs to the picture,
+ * not to the flair, so it stays when others' flair is hidden.
+ */
+export function TeamWall({ team }: { team: "red" | "blu" }) {
+	return <span aria-hidden className="flair-wall" data-team={team} />;
+}
+
 /* -------------------------------- frames --------------------------------- */
 
 /** Laurel leaves: two branches up the sides, open at the top and bottom. */

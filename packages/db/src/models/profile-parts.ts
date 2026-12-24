@@ -181,13 +181,15 @@ export const statsSchema = new Schema(
 export const avatarChoiceSchema = new Schema(
 	{
 		at: { type: Date },
-		/** What stands behind the look ("loadout" only). */
-		backdrop: { type: String },
+		/** Storage keys of the look drawn on each backdrop so far ("loadout" only). */
+		drawn: { default: undefined, type: [String] },
 		kind: { enum: ["steam", "class", "loadout"], required: true, type: String },
 		/** The class portrait's paint id ("class" only). */
 		paint: { type: String },
+		/** The team wall behind the look without a backdrop item ("loadout" only). */
+		team: { enum: ["red", "blu"], type: String },
 		tfClass: { type: String },
-		/** The picture upload of the look ("loadout" only). */
+		/** The see-through picture upload of the look ("loadout" only). */
 		upload: { type: String },
 	},
 	{ _id: false }

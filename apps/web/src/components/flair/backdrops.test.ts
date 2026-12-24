@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { FLAIR_KINDS, flairOfKind } from "@hype/contracts/flair-catalog";
 import {
@@ -8,6 +8,7 @@ import {
 	nameStyleClass,
 } from "@/components/flair/flair-model";
 import { readStylesheet } from "@/lib/read-stylesheet";
+import { allBackdrops } from "../../../scripts/backdrop-art/all-backdrops";
 
 const NETWORK_URL_RE = /url\(["']?https?:/;
 
@@ -25,6 +26,16 @@ describe("avatar backdrops", () => {
 		for (const item of flairOfKind("backdrop")) {
 			expect(css).toContain(`.flair-backdrop--${flairSlug(item.id)}`);
 		}
+	});
+
+	// The server draws a Titan 3D avatar on it (services/core/avatar-look.ts).
+	// Missing: run the "Item art" workflow with `backdrops` and commit the file.
+	test("every backdrop, of the themes too, has a still picture (#1833)", () => {
+		const stills = join(import.meta.dir, "../../../public/avatars/backdrop");
+		const missing = allBackdrops().filter(
+			(id) => !existsSync(join(stills, `${flairSlug(id)}.webp`))
+		);
+		expect(missing).toEqual([]);
 	});
 
 	test("animated backdrops have a rule for their motion", () => {

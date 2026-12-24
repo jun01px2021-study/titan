@@ -1,5 +1,6 @@
 "use client";
 
+import type { TitanLook } from "@hype/contracts/avatar-look";
 import type { ReactNode } from "react";
 
 import type { FlairContext } from "@/components/flair/flair-model";
@@ -15,15 +16,22 @@ import { usePlayerLevel } from "./player-levels";
 export function ReadFlairAvatar({
 	children,
 	context,
+	look,
 	steamId,
 }: {
 	children: ReactNode;
 	context?: FlairContext;
+	look?: TitanLook | null;
 	steamId: string;
 }) {
 	const read = usePlayerLevel(steamId);
 	return (
-		<PlayerAvatar context={context} flair={read?.flair} steamId={steamId}>
+		<PlayerAvatar
+			context={context}
+			flair={read?.flair}
+			look={look}
+			steamId={steamId}
+		>
 			{children}
 		</PlayerAvatar>
 	);

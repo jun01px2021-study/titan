@@ -1,3 +1,4 @@
+import { titanLook } from "@hype/contracts/avatar-look";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import type { ComponentProps, ReactNode } from "react";
@@ -23,7 +24,8 @@ export interface PicturePlayer {
  * A player's picture, the one way to draw it anywhere on the site: the Steam
  * picture (or the class silhouette), the flair around it and the play streak
  * fire. `size` and `className` are those of `Avatar`; the file that fits the
- * drawn size is picked here.
+ * drawn size is picked here. A Titan 3D avatar is drawn see-through, so the
+ * backdrop its player wears shows behind it and moves (#1833).
  *
  * The level goes next to the name, not on the face: `PlayerLevel`
  * (player-level.tsx). A face with no name beside it stands in a `PlayerLink`,
@@ -47,19 +49,23 @@ export function PlayerPicture({
 	player: PicturePlayer;
 }) {
 	const { flair, steamId } = player;
+	const look = titanLook(player.avatar);
 	const picture = (
 		<Avatar className={className} size={size} {...props}>
-			<AvatarImage alt="" src={avatarFor(player.avatar, size, className)} />
+			<AvatarImage
+				alt=""
+				src={look?.cut ?? avatarFor(player.avatar, size, className)}
+			/>
 			{fallback ?? <ClassAvatarFallback seed={player.name} />}
 			<AvatarFire steamId={steamId} />
 		</Avatar>
 	);
 	return flair === undefined && steamId ? (
-		<ReadFlairAvatar context={context} steamId={steamId}>
+		<ReadFlairAvatar context={context} look={look} steamId={steamId}>
 			{picture}
 		</ReadFlairAvatar>
 	) : (
-		<PlayerAvatar context={context} flair={flair} steamId={steamId}>
+		<PlayerAvatar context={context} flair={flair} look={look} steamId={steamId}>
 			{picture}
 		</PlayerAvatar>
 	);

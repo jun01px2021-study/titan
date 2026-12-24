@@ -1,8 +1,9 @@
 /**
  * The player's avatar (`/api/core/avatar`, the Loadout's Avatar slot, #434):
  * their Steam picture (the default) or the titan 3D avatar, a picture of their
- * own in-game look on a backdrop ("loadout", #1335). A TF2 class portrait on a
- * TF2 paint ("class") is no longer offered but still shows. The server keeps
+ * own in-game look ("loadout", #1335) in front of the backdrop item they wear
+ * (#1833, ./avatar-look). A TF2 class portrait on a TF2 paint ("class") is no
+ * longer offered but still shows. The server keeps
  * the choice on the profile and writes the picture it resolves to into the
  * profile's `avatar` (and the account's `image`), so every place that shows a
  * player's picture follows without knowing about the choice.
@@ -12,10 +13,12 @@
  *
  * A class portrait is drawn by the server
  * (`GET /api/core/avatar/class/<class>/<paint>.png`). A "My loadout" picture
- * is drawn in the browser (WebGL), sent as a picture upload
- * (`/api/media/uploads`) and named here by its id.
+ * is drawn in the browser (WebGL) with nothing behind it, sent as a picture
+ * upload (`/api/media/uploads`) and named here by its id.
  */
 import { z } from "zod";
+
+import { AVATAR_TEAMS } from "./avatar-look";
 
 export const AVATAR_KINDS = ["steam", "class", "loadout"] as const;
 export type AvatarKind = (typeof AVATAR_KINDS)[number];
@@ -140,17 +143,6 @@ export type AvatarPaintId = (typeof AVATAR_PAINTS)[number]["id"];
 export const avatarPaint = (id: string | null | undefined) =>
 	AVATAR_PAINTS.find((p) => p.id === id);
 
-/**
- * What can stand behind a titan 3D avatar: the wall of the look's team, the
- * player's accent colour as on the merc posters, or a TF2 paint.
- */
-export const AVATAR_BACKDROP_IDS = [
-	"team",
-	"accent",
-	...AVATAR_PAINT_IDS,
-] as const;
-export type AvatarBackdropId = (typeof AVATAR_BACKDROP_IDS)[number];
-
 /** Site path of a class portrait (the server draws it, see the header). */
 export const classPortraitPath = (
 	tfClass: AvatarClass,
@@ -173,11 +165,11 @@ export const avatarChoiceBodySchema = z.discriminatedUnion("kind", [
 		tfClass: z.enum(AVATAR_CLASSES),
 	}),
 	z.object({
-		/** What the picture was drawn on, kept for the next change. */
-		backdrop: z.enum(AVATAR_BACKDROP_IDS).default("team"),
 		kind: z.literal("loadout"),
+		/** The team wall that shows while no backdrop item is worn. */
+		team: z.enum(AVATAR_TEAMS),
 		tfClass: z.enum(AVATAR_CLASSES),
-		/** The picture of the look, uploaded first. */
+		/** The see-through picture of the look, uploaded first. */
 		upload: uploadId,
 	}),
 ]);
@@ -186,8 +178,6 @@ export type AvatarChoiceBody = z.infer<typeof avatarChoiceBodySchema>;
 export const avatarChoiceSchema = z.object({
 	/** The picture every page shows now ("" for none: the silhouette). */
 	avatar: z.string(),
-	/** The titan 3D avatar's backdrop; null unless `kind` is "loadout". */
-	backdrop: z.enum(AVATAR_BACKDROP_IDS).nullable(),
 	kind: z.enum(AVATAR_KINDS),
 	/** The portrait's paint; null unless `kind` is "class". */
 	paint: z.enum(AVATAR_PAINT_IDS).nullable(),

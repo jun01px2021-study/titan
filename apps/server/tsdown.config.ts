@@ -37,6 +37,8 @@ export default defineConfig({
 	// backfill-kept-trade-flags opens trading, gifts and the market for the robot
 	// heads and custom weapons made before #1718, and backfill-robot-head-pictures
 	// gives those heads their own picture (both rerunnable, dry run by default);
+	// redraw-painted-avatars gives the Titan 3D avatars saved before #1833 a
+	// see-through picture (rerunnable, dry run by default);
 	// two-step switches staff two-step sign-in on or off and resets a lost
 	// device, the owner's too (#484, dry run by default);
 	// pay-missed-levels pays the level-up rewards missed when several levels came
@@ -74,6 +76,7 @@ export default defineConfig({
 		"old-comments-to-pages": "./src/scripts/old-comments-to-pages.ts",
 		"pay-episode-bonus": "./src/scripts/pay-episode-bonus.ts",
 		"pay-missed-levels": "./src/scripts/pay-missed-levels.ts",
+		"redraw-painted-avatars": "./src/scripts/redraw-painted-avatars.ts",
 		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",
 		"settle-full-quests": "./src/scripts/settle-full-quests.ts",

@@ -109,7 +109,7 @@ function build(): SettingsEntry[] {
 			{
 				anchor: "setting-avatar",
 				description:
-					"Your Steam picture, or your own 3D character on a backdrop you pick.",
+					"Your Steam picture, or your own 3D character on the backdrop you wear.",
 				label: "Avatar",
 			},
 			{ anchor: "username", label: "Username" },

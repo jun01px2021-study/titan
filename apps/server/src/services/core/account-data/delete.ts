@@ -19,6 +19,7 @@ import {
 import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
 import { eraseDesigns } from "../../flair/own-theme/pictures";
 import { eraseDrafts } from "../../social/draft-pictures";
+import { eraseAvatarPictures } from "../avatar-choice";
 import {
 	accountPlans,
 	type CollectionPlan,
@@ -199,6 +200,12 @@ export async function eraseAccount(
 		bump(tally.deleted, "social_post_drafts", drafts);
 	} catch {
 		tally.failed.push("social_post_drafts");
+	}
+	try {
+		// Before the profile goes: it names the pictures of their avatar.
+		await eraseAvatarPictures(subject.userId);
+	} catch {
+		tally.failed.push("profiles");
 	}
 	for (const plan of active) {
 		try {

@@ -1,12 +1,10 @@
 "use client";
 
 // The choices inside the avatar picker (avatar-picker.tsx): the two big tiles
-// (Steam and titan 3D) and, for titan 3D, the class and the backdrop.
+// (Steam and titan 3D) and, for titan 3D, the class.
 
 import {
-	AVATAR_BACKDROP_IDS,
 	AVATAR_CLASSES,
-	type AvatarBackdropId,
 	type AvatarClass,
 } from "@hype/contracts/avatar-choice";
 import { Button } from "@hype/ui/components/button";
@@ -15,7 +13,6 @@ import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { classTitle } from "@/components/tf2/classes";
-import { backdropName, backdropStyle } from "./avatar-backdrops";
 
 /** A row that scrolls sideways on a phone and wraps on a computer. */
 const STRIP =
@@ -99,42 +96,6 @@ export function ClassChoices({
 					>
 						{classTitle(tfClass)}
 					</Button>
-				))}
-			</div>
-		</fieldset>
-	);
-}
-
-/** The backdrops of a titan 3D avatar, as swatches; the tile follows live. */
-export function BackdropChoices({
-	onPick,
-	picked,
-	team,
-}: {
-	onPick: (backdrop: AvatarBackdropId) => void;
-	picked: AvatarBackdropId;
-	team: "red" | "blu";
-}) {
-	return (
-		<fieldset className="min-w-0">
-			<legend className="mb-1 font-medium text-sm">
-				Backdrop:{" "}
-				<span className="text-muted-foreground">{backdropName(picked)}</span>
-			</legend>
-			<div className={STRIP}>
-				{AVATAR_BACKDROP_IDS.map((id) => (
-					<button
-						aria-label={backdropName(id)}
-						aria-pressed={picked === id}
-						className="grid size-11 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-						key={id}
-						onClick={() => onPick(id)}
-						style={backdropStyle(id, team)}
-						title={backdropName(id)}
-						type="button"
-					>
-						{picked === id ? <CheckBadge className="size-5" /> : null}
-					</button>
 				))}
 			</div>
 		</fieldset>

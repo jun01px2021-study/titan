@@ -1,17 +1,15 @@
 /*
  * Avatar backdrops, part 1 of 4 (imported in order by backdrops.css): the
- * frame the worn look stands in.
+ * frame the worn look stands in, and the team wall alone, behind a Titan 3D
+ * avatar (packages/site/src/components/flair/player-avatar.tsx). A picture
+ * with this wall is drawn by apps/server/src/services/core/avatar-look.ts.
  */
 @layer components {
-	.worn-avatar {
+	.worn-avatar,
+	.flair-wall {
 		--wall-spot: oklch(0.62 0.13 30);
 		--wall-mid: oklch(0.42 0.11 28);
 		--wall-edge: oklch(0.24 0.06 28);
-		position: relative;
-		display: inline-block;
-		flex-shrink: 0;
-		overflow: hidden;
-		vertical-align: middle;
 		background: radial-gradient(
 			circle at 50% 38%,
 			var(--wall-spot) 0%,
@@ -19,12 +17,25 @@
 			var(--wall-edge) 100%
 		);
 		border-radius: 9999px;
-		isolation: isolate;
 	}
-	.worn-avatar[data-team="blu"] {
+	.worn-avatar[data-team="blu"],
+	.flair-wall[data-team="blu"] {
 		--wall-spot: oklch(0.66 0.08 235);
 		--wall-mid: oklch(0.45 0.07 238);
 		--wall-edge: oklch(0.25 0.04 242);
+	}
+	.worn-avatar {
+		position: relative;
+		display: inline-block;
+		flex-shrink: 0;
+		overflow: hidden;
+		vertical-align: middle;
+		isolation: isolate;
+	}
+	.flair-wall {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
 	}
 	.worn-avatar[data-shape="tile"] {
 		--backdrop-radius: 18%;
@@ -59,8 +70,10 @@
 		pointer-events: none;
 		border-radius: var(--backdrop-radius, 9999px);
 	}
-	.flair-backdrop::before,
-	.flair-backdrop::after {
+	/* No weight of its own (:where), or this would take away the layers of the
+	   war paints, which load first: the flames, the sheen of the carbon. */
+	:where(.flair-backdrop)::before,
+	:where(.flair-backdrop)::after {
 		position: absolute;
 		content: none;
 	}

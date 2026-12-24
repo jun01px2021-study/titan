@@ -22,6 +22,7 @@ import { type mongoose, ProfileModel, ThemeDesignModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { syncAvatarLook } from "../../core/avatar-look";
 import { isPlusActive } from "../../core/badges";
 import { removeUnusedPictures } from "../../social/draft-pictures";
 import { equippedFlair } from "../flair";
@@ -195,7 +196,7 @@ export async function saveDesign(
 	now = new Date()
 ): Promise<ThemeDesignSaved> {
 	assertPlus(owner, now);
-	const { userId } = owner;
+	const { steamId, userId } = owner;
 	const { dropped, fixes, look } = await finishedLook(owner, sent);
 	const saved = {
 		draft: null,
@@ -222,6 +223,7 @@ export async function saveDesign(
 		return row;
 	});
 	await removeUnusedPictures(userId, before.pictures ?? []);
+	await syncAvatarLook(steamId, now);
 	return { design: toDesign({ ...before, ...saved }), dropped, fixes };
 }
 
@@ -259,12 +261,13 @@ export async function wearDesign(
 			{ session }
 		);
 	});
+	await syncAvatarLook(steamId, now);
 	return { equipped: await equippedFlair(steamId, now) };
 }
 
 /** Deletes the design, takes it off, and removes pictures nothing else uses. */
 export async function deleteDesign(
-	{ userId }: DesignOwner,
+	{ steamId, userId }: DesignOwner,
 	id: string
 ): Promise<void> {
 	const row = await withTransaction(async (session) => {
@@ -283,4 +286,5 @@ export async function deleteDesign(
 		return deleted;
 	});
 	await removeUnusedPictures(userId, row.pictures ?? []);
+	await syncAvatarLook(steamId);
 }

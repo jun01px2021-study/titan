@@ -88,6 +88,26 @@ describe("PlayerPicture", () => {
 		expect(src("size-32")).toBe(AVATAR);
 	});
 
+	test("a Titan 3D avatar is its see-through look, on the worn backdrop (#1833)", () => {
+		const media = "https://media.example.test";
+		const upload = "b".repeat(32);
+		const avatar = `${media}/looks/${upload}/blu-stage.webp`;
+		const cut = `${media}/uploads/${upload}.webp`;
+		const { flair: _, ...bare } = PLAYER;
+		for (const [player, wearer] of [
+			[{ ...PLAYER, avatar }, PlayerAvatar],
+			[{ ...bare, avatar }, ReadFlairAvatar],
+		] as const) {
+			const drawn = parts(PlayerPicture({ player }));
+			expect(part(drawn, AvatarImage)?.props.src).toBe(cut);
+			expect(part(drawn, wearer)?.props.look).toEqual({
+				backdrop: "backdrop-stage",
+				cut,
+				team: "blu",
+			});
+		}
+	});
+
 	test("nobody gets a hat for free, in December too (#1506)", () => {
 		const drawn = parts(PlayerPicture({ player: PLAYER }));
 		const inside = parts(part(drawn, Avatar)?.props.children as ReactNode);

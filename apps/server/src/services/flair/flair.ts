@@ -42,6 +42,7 @@ import { OWN_THEME_ID } from "@hype/contracts/theme-look";
 import { type mongoose, ProfileModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { syncAvatarLook } from "../core/avatar-look";
 import {
 	FLAIR_PROFILE_FIELDS,
 	grantEarnedFlair,
@@ -230,6 +231,18 @@ async function assertOwned(
 	}
 }
 
+/** What is worn after a change; a new backdrop shows in the avatar too (#1833). */
+async function changed(
+	steamId: string,
+	kinds: readonly FlairKind[],
+	now: Date
+): Promise<{ equipped: FlairLoadout }> {
+	if (kinds.includes("backdrop") || kinds.includes("theme")) {
+		await syncAvatarLook(steamId, now);
+	}
+	return { equipped: await equippedFlair(steamId, now) };
+}
+
 /**
  * Wear `itemId` in `kind`, or with null take that kind off. Unknown item:
  * 404 FLAIR_NOT_FOUND. Item of another kind: 400 FLAIR_WRONG_KIND. Not owned
@@ -244,7 +257,7 @@ export async function equipFlair(
 ): Promise<{ equipped: FlairLoadout }> {
 	if (itemId === null) {
 		await takeOff(steamId, kind, now);
-		return { equipped: await equippedFlair(steamId, now) };
+		return await changed(steamId, [kind], now);
 	}
 	const item = findFlairItem(itemId);
 	if (!item) {
@@ -255,7 +268,7 @@ export async function equipFlair(
 	}
 	await assertOwned(steamId, item, now);
 	await putOn(steamId, item, now);
-	return { equipped: await equippedFlair(steamId, now) };
+	return await changed(steamId, [kind], now);
 }
 
 /**
@@ -293,5 +306,9 @@ export async function equipFlairSet(
 			}
 		}
 	});
-	return { equipped: await equippedFlair(steamId, now) };
+	return await changed(
+		steamId,
+		items.map(({ kind }) => kind),
+		now
+	);
 }

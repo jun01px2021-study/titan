@@ -7,14 +7,19 @@ import {
 	type FlairKind,
 	type FlairLoadout,
 	findFlairItem,
-	themeHides,
 	wearFlair,
 } from "@hype/contracts/flair-catalog";
-import { isThemeCover } from "@hype/contracts/flair-themes";
-import { OWN_THEME_ID, type OwnTheme } from "@hype/contracts/theme-look";
+import { flairSlug, wornDesign, wornTheme } from "@hype/contracts/flair-worn";
 
 import { safeSteamId } from "./flair-owner";
 
+// What each slot shows is the same rule on the server (flair-worn.ts).
+export {
+	flairSlug,
+	wornDesign,
+	wornId,
+	wornTheme,
+} from "@hype/contracts/flair-worn";
 // The owner attribute and the viewer rule live in flair-owner.ts (no catalog
 // import), so the root layout's <FlairViewerStyle> stays light.
 export { othersOffRule, ownerAttr, safeSteamId } from "./flair-owner";
@@ -32,60 +37,13 @@ export function wornFlair(
 		: null;
 }
 
-/** The id worn in `kind`, if it is a known item of that kind. */
-function knownId(
-	loadout: FlairLoadout | null | undefined,
-	kind: FlairKind
-): string | undefined {
-	const id = loadout?.[kind];
-	return id && findFlairItem(id)?.kind === kind ? id : undefined;
-}
-
-/** The profile theme worn (#1616), if it is a known one. */
-export const wornTheme = (
-	loadout: FlairLoadout | null | undefined
-): string | undefined => knownId(loadout, "theme");
-
-/** The member's own design in the theme slot (#1783), if one is worn. */
-export const wornDesign = (
-	loadout: FlairLoadout | null | undefined
-): OwnTheme | undefined =>
-	loadout?.theme === OWN_THEME_ID ? loadout.own : undefined;
-
 /** True when a theme dresses the profile: one of the shop's or their own. */
 export const isThemed = (loadout: FlairLoadout | null | undefined): boolean =>
 	wornTheme(loadout) !== undefined || wornDesign(loadout) !== undefined;
 
-/**
- * The id drawn for `kind`: the item worn there. A profile theme shows no
- * worn effect, for the moving part of its own scene plays (theme-scene.tsx).
- * A member's own design names a piece for each kind, or shows none.
- */
-export function wornId(
-	loadout: FlairLoadout | null | undefined,
-	kind: FlairKind
-): string | undefined {
-	const design = wornDesign(loadout);
-	if (design && isThemeCover(kind) && themeHides(loadout, kind)) {
-		return design.look.pieces[kind];
-	}
-	return wornTheme(loadout) && themeHides(loadout, kind)
-		? undefined
-		: knownId(loadout, kind);
-}
-
 /** True when the item in that slot animates. */
 export const isAnimated = (id: string | undefined): boolean =>
 	Boolean(id && findFlairItem(id)?.animated);
-
-/**
- * CSS modifier of an item: the id without its kind prefix
- * ("frame-ember" -> "ember", "name-mono" -> "mono").
- */
-export function flairSlug(id: string): string {
-	const dash = id.indexOf("-");
-	return dash === -1 ? id : id.slice(dash + 1);
-}
 
 /** Class of a name style on the name text ("" when none). */
 export function nameStyleClass(id: string | undefined): string {

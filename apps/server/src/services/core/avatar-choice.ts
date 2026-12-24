@@ -8,16 +8,16 @@
 //   class    a class portrait on a TF2 paint, drawn by this server
 //            (./avatar-portrait.ts, GET /api/core/avatar/class/...)
 //   loadout  a picture of the player's in-game look, drawn in their browser
-//            and sent as a picture upload (services/media)
+//            with nothing behind it and sent as a picture upload
+//            (services/media); ./avatar-look.ts puts the backdrop they wear
+//            behind it
 //
 // The Steam sign-in and "Update from Steam" keep `steamAvatar` current and
 // leave `avatar` alone unless the kind is "steam" (steamPictureUpdate).
 
 import {
-	AVATAR_BACKDROP_IDS,
 	AVATAR_CLASSES,
 	AVATAR_PICTURE_MIN,
-	type AvatarBackdropId,
 	type AvatarChoice,
 	type AvatarChoiceBody,
 	type AvatarClass,
@@ -30,16 +30,23 @@ import { DomainError } from "@hype/contracts/errors";
 import { MediaUploadModel, mongoose, ProfileModel, UserModel } from "@hype/db";
 
 import { absoluteSiteUrl } from "../../lib/site";
-import { mediaBucket, UPLOADS_PREFIX } from "../media/storage";
+import type { FlairRow } from "../flair/ref";
+import {
+	type MediaBucket,
+	mediaBucket,
+	UPLOADS_PREFIX,
+} from "../media/storage";
 import { removeMedia } from "../media/uploads";
+import { drawnLook, dropDrawn } from "./avatar-look";
 
 /** What a profile holds about its picture (a lean read or a document). */
 export interface AvatarFields {
 	avatar?: string | null;
 	avatarChoice?: {
-		backdrop?: string | null;
+		drawn?: string[] | null;
 		kind?: string | null;
 		paint?: string | null;
+		team?: string | null;
 		tfClass?: string | null;
 		upload?: string | null;
 	} | null;
@@ -64,10 +71,6 @@ export const classPortraitUrl = (
 const classOf = (name: string | null | undefined): AvatarClass | null =>
 	AVATAR_CLASSES.find((c) => c === name) ?? null;
 
-/** The backdrop of a titan 3D avatar; one saved before there were any: team. */
-const backdropOf = (id: string | null | undefined): AvatarBackdropId =>
-	AVATAR_BACKDROP_IDS.find((b) => b === id) ?? "team";
-
 /** The choice as the API answers it. */
 export function avatarChoiceOf(profile: AvatarFields): AvatarChoice {
 	const choice = profile.avatarChoice;
@@ -77,7 +80,6 @@ export function avatarChoiceOf(profile: AvatarFields): AvatarChoice {
 			: "steam";
 	return {
 		avatar: profile.avatar ?? "",
-		backdrop: kind === "loadout" ? backdropOf(choice?.backdrop) : null,
 		kind,
 		paint: kind === "class" ? (avatarPaint(choice?.paint)?.id ?? null) : null,
 		steamAvatar: steamPictureOf(profile),
@@ -98,8 +100,8 @@ export function steamPictureUpdate(
 		: { steamAvatar: picture };
 }
 
-/** The address of the player's own still picture upload `id`, or a 404/422. */
-async function uploadedPicture(userId: string, id: string): Promise<string> {
+/** The bucket with the player's own still picture upload `id`, or a 404/422. */
+async function bucketWith(userId: string, id: string): Promise<MediaBucket> {
 	const bucket = mediaBucket();
 	const row = bucket
 		? await MediaUploadModel.findOne({
@@ -108,8 +110,8 @@ async function uploadedPicture(userId: string, id: string): Promise<string> {
 				removedAt: { $exists: false },
 				userId: new mongoose.Types.ObjectId(userId),
 			})
-				.select({ height: 1, key: 1, width: 1 })
-				.lean<{ height: number; key: string; width: number }>()
+				.select({ height: 1, width: 1 })
+				.lean<{ height: number; width: number }>()
 		: null;
 	if (!(bucket && row)) {
 		throw new DomainError(
@@ -125,16 +127,20 @@ async function uploadedPicture(userId: string, id: string): Promise<string> {
 			`The picture must be a square of at least ${AVATAR_PICTURE_MIN} pixels.`
 		);
 	}
-	return bucket.publicUrl(row.key);
+	return bucket;
 }
 
-/** Takes the last "My loadout" picture out of storage; a failure is harmless. */
-async function dropUpload(userId: string, id: string | null | undefined) {
-	if (!id) {
+/** Takes a Titan 3D avatar's pictures out of storage; a failure is harmless. */
+async function dropPictures(
+	userId: string,
+	{ drawn, upload }: NonNullable<AvatarFields["avatarChoice"]>
+) {
+	await dropDrawn(drawn);
+	if (!upload) {
 		return;
 	}
 	try {
-		await removeMedia({ id: userId, staff: false }, id);
+		await removeMedia({ id: userId, staff: false }, upload);
 	} catch {
 		// Already removed (by the player or staff) or storage is down: the
 		// row stays and counts as before.
@@ -152,8 +158,14 @@ export async function chooseAvatar(
 	const profile = await ProfileModel.findOne({
 		userId: new mongoose.Types.ObjectId(userId),
 	})
-		.select({ avatar: 1, avatarChoice: 1, steamAvatar: 1 })
-		.lean<AvatarFields & { _id: mongoose.Types.ObjectId }>();
+		.select({
+			avatar: 1,
+			avatarChoice: 1,
+			flair: 1,
+			plusUntil: 1,
+			steamAvatar: 1,
+		})
+		.lean<AvatarFields & FlairRow & { _id: mongoose.Types.ObjectId }>();
 	if (!profile) {
 		throw new DomainError(404, "PROFILE_NOT_FOUND", "Profile not found");
 	}
@@ -164,13 +176,11 @@ export async function chooseAvatar(
 		avatar = classPortraitUrl(body.tfClass, body.paint);
 		choice = { kind: body.kind, paint: body.paint, tfClass: body.tfClass };
 	} else if (body.kind === "loadout") {
-		avatar = await uploadedPicture(userId, body.upload);
-		choice = {
-			backdrop: body.backdrop,
-			kind: body.kind,
-			tfClass: body.tfClass,
-			upload: body.upload,
-		};
+		const { kind, team, tfClass, upload } = body;
+		const bucket = await bucketWith(userId, upload);
+		const key = await drawnLook(bucket, { team, upload }, profile);
+		avatar = bucket.publicUrl(key);
+		choice = { drawn: [key], kind, team, tfClass, upload };
 	}
 	await ProfileModel.updateOne(
 		{ _id: profile._id },
@@ -188,7 +198,7 @@ export async function chooseAvatar(
 	);
 	const old = profile.avatarChoice;
 	if (old?.kind === "loadout" && old.upload !== choice.upload) {
-		await dropUpload(userId, old.upload);
+		await dropPictures(userId, old);
 	}
 	return avatarChoiceOf({ avatar, avatarChoice: choice, steamAvatar });
 }
@@ -207,6 +217,7 @@ export async function forgetRemovedAvatar(uploadId: string): Promise<void> {
 	await Promise.all(
 		profiles.map(async (profile) => {
 			const avatar = steamPictureOf(profile);
+			await dropDrawn(profile.avatarChoice?.drawn);
 			await ProfileModel.updateOne(
 				{ "avatarChoice.upload": uploadId, userId: profile.userId },
 				{ $set: { avatar, avatarChoice: { at: new Date(), kind: "steam" } } }
@@ -219,4 +230,16 @@ export async function forgetRemovedAvatar(uploadId: string): Promise<void> {
 			}
 		})
 	);
+}
+
+/** Account deletion: the pictures of the player's Titan 3D avatar. */
+export async function eraseAvatarPictures(
+	userId: mongoose.Types.ObjectId
+): Promise<void> {
+	const profile = await ProfileModel.findOne({ userId })
+		.select({ avatarChoice: 1 })
+		.lean<AvatarFields>();
+	if (profile?.avatarChoice?.kind === "loadout") {
+		await dropPictures(String(userId), profile.avatarChoice);
+	}
 }

@@ -63,6 +63,9 @@ COPY --from=build --chown=root:root /repo/apps/web/public/email/hat-*.png /repo/
 # The class portraits a player can wear as their avatar (#434,
 # services/core/avatar-portrait.ts) use all nine silhouettes.
 COPY --from=build --chown=root:root /repo/apps/web/public/avatars/class/ /app/apps/web/public/avatars/class/
+# The backdrop a player wears goes behind their Titan 3D avatar (#1833,
+# services/core/avatar-look.ts).
+COPY --from=build --chown=root:root /repo/apps/web/public/avatars/backdrop/ /app/apps/web/public/avatars/backdrop/
 # varlock resolves .env.schema from the working directory: keep this.
 WORKDIR /app/apps/server
 USER hype

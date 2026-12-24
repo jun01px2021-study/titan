@@ -17577,13 +17577,12 @@
 									"type": "object",
 									"properties": {
 										"avatar": {"type":"string"},
-										"backdrop": {"anyOf":[{"type":"string","enum":["team","accent","team-spirit-red","team-spirit-blu","australium-gold","mann-co-orange","indubitably-green","deep-commitment-to-purple","peculiarly-drab-tincture","muskelmannbraun"]},{"type":"null"}]},
 										"kind": {"type":"string","enum":["steam","class","loadout"]},
 										"paint": {"anyOf":[{"type":"string","enum":["team-spirit-red","team-spirit-blu","australium-gold","mann-co-orange","indubitably-green","deep-commitment-to-purple","peculiarly-drab-tincture","muskelmannbraun"]},{"type":"null"}]},
 										"steamAvatar": {"type":"string"},
 										"tfClass": {"anyOf":[{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},{"type":"null"}]}
 									},
-									"required": ["avatar","backdrop","kind","paint","steamAvatar","tfClass"],
+									"required": ["avatar","kind","paint","steamAvatar","tfClass"],
 									"additionalProperties": false
 								}
 							}
@@ -17608,13 +17607,12 @@
 									"type": "object",
 									"properties": {
 										"avatar": {"type":"string"},
-										"backdrop": {"anyOf":[{"type":"string","enum":["team","accent","team-spirit-red","team-spirit-blu","australium-gold","mann-co-orange","indubitably-green","deep-commitment-to-purple","peculiarly-drab-tincture","muskelmannbraun"]},{"type":"null"}]},
 										"kind": {"type":"string","enum":["steam","class","loadout"]},
 										"paint": {"anyOf":[{"type":"string","enum":["team-spirit-red","team-spirit-blu","australium-gold","mann-co-orange","indubitably-green","deep-commitment-to-purple","peculiarly-drab-tincture","muskelmannbraun"]},{"type":"null"}]},
 										"steamAvatar": {"type":"string"},
 										"tfClass": {"anyOf":[{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},{"type":"null"}]}
 									},
-									"required": ["avatar","backdrop","kind","paint","steamAvatar","tfClass"],
+									"required": ["avatar","kind","paint","steamAvatar","tfClass"],
 									"additionalProperties": false
 								}
 							}
@@ -17628,7 +17626,7 @@
 				},
 				"tags": ["core"],
 				"summary": "Choose your avatar",
-				"description": "\"steam\" shows your Steam picture, \"class\" a class portrait on a TF2 paint (drawn by the server), \"loadout\" the Titan 3D avatar: a picture of your in-game look on a backdrop that you uploaded first (POST /api/media/uploads, a square still). The picture becomes your avatar everywhere. A \"loadout\" picture that is replaced is removed.",
+				"description": "\"steam\" shows your Steam picture, \"class\" a class portrait on a TF2 paint (drawn by the server), \"loadout\" the Titan 3D avatar: a see-through picture of your in-game look that you uploaded first (POST /api/media/uploads, a square still). The backdrop item you wear goes behind it, or the wall of the team you name. The picture becomes your avatar everywhere and follows the backdrop you wear. A \"loadout\" picture that is replaced is removed.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
@@ -17641,16 +17639,7 @@
 										"properties": {"kind":{"type":"string","const":"class"},"paint":{"type":"string","enum":["team-spirit-red","team-spirit-blu","australium-gold","mann-co-orange","indubitably-green","deep-commitment-to-purple","peculiarly-drab-tincture","muskelmannbraun"]},"tfClass":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
 										"required": ["kind","paint","tfClass"]
 									},
-									{
-										"type": "object",
-										"properties": {
-											"backdrop": {"default":"team","type":"string","enum":["team","accent","team-spirit-red","team-spirit-blu","australium-gold","mann-co-orange","indubitably-green","deep-commitment-to-purple","peculiarly-drab-tincture","muskelmannbraun"]},
-											"kind": {"type":"string","const":"loadout"},
-											"tfClass": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
-											"upload": {"type":"string","pattern":"^[0-9a-f]{32}$"}
-										},
-										"required": ["kind","tfClass","upload"]
-									}
+									{"type":"object","properties":{"kind":{"type":"string","const":"loadout"},"team":{"type":"string","enum":["red","blu"]},"tfClass":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"upload":{"type":"string","pattern":"^[0-9a-f]{32}$"}},"required":["kind","team","tfClass","upload"]}
 								]
 							}
 						}

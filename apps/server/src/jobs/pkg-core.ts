@@ -12,6 +12,7 @@ import { numberMembers } from "@hype/db/lib/member-numbers-sweep";
 import { ENV } from "../env.server";
 import { fillItemGaps } from "../services/commerce/item-gaps";
 import { runDueDeletions } from "../services/core/account-data/requests";
+import { syncAllAvatarLooks } from "../services/core/avatar-look";
 import { syncRoleGrant } from "../services/core/roles";
 import { syncContributorLevels } from "../services/github/contributor-levels";
 import { syncContributors } from "../services/github/contributors";
@@ -327,6 +328,24 @@ export const catchUpMedalsJob = defineJob({
 	timeoutMs: 30 * 60_000,
 });
 
+/**
+ * Titan 3D avatars (#1833, services/core/avatar-look.ts): a backdrop that went
+ * without its player changing anything (Titan+ ended, the item was sold)
+ * leaves their avatar too, and a picture that could not be drawn is drawn.
+ * One read when nothing changed. Idempotent.
+ */
+export const syncAvatarLooksJob = defineJob({
+	name: "avatar-looks-sync",
+	async run(ctx) {
+		const result = await syncAllAvatarLooks(ctx.startedAt, ctx.signal);
+		if (result.changed > 0 || result.failed > 0) {
+			ctx.log("avatars given their backdrop", { ...result });
+		}
+		return result;
+	},
+	schedule: "*/5 * * * *",
+});
+
 export const coreJobs: Job[] = [
 	expireRoleGrants,
 	pruneDeviceSessions,
@@ -337,4 +356,5 @@ export const coreJobs: Job[] = [
 	syncRoleTitles,
 	fillItemGapsJob,
 	catchUpMedalsJob,
+	syncAvatarLooksJob,
 ];

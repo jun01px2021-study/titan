@@ -3,17 +3,22 @@
 // The avatar picker (#434, #1335; opened from the profile, the settings and
 // the Loadout, ./avatar-change.tsx): two big tiles, the Steam picture
 // and the titan 3D avatar (the player's own head and shoulders as worn in
-// game, on a backdrop they pick). A dialog on a computer, a sheet of half the
-// screen on a phone. The saved picture becomes the profile's avatar
+// game). What is behind it is not chosen here: it is the backdrop item the
+// player wears, or the team wall (#1833). A dialog on a computer, a sheet of
+// half the screen on a phone. The saved picture becomes the profile's avatar
 // everywhere.
 
-import {
-	AVATAR_BACKDROP_IDS,
-	type AvatarBackdropId,
-	type AvatarChoice,
-	type AvatarChoiceBody,
-	type AvatarClass,
+import type {
+	AvatarChoice,
+	AvatarChoiceBody,
+	AvatarClass,
 } from "@hype/contracts/avatar-choice";
+import {
+	type FlairLoadout,
+	findFlairItem,
+	shownFlair,
+} from "@hype/contracts/flair-catalog";
+import { wornId } from "@hype/contracts/flair-worn";
 import {
 	BottomSheet,
 	SheetBody,
@@ -30,6 +35,7 @@ import {
 import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -44,22 +50,19 @@ import {
 	uploadPicture,
 } from "@/lib/media-upload";
 import { toast } from "@/lib/toast";
-import { backdropStyle, backdropTones } from "./avatar-backdrops";
-import { AvatarTile, BackdropChoices, ClassChoices } from "./avatar-options";
-import { composeAvatar } from "./avatar-still";
+import { AvatarTile, ClassChoices } from "./avatar-options";
+import { avatarSquare } from "./avatar-still";
+import { PlayerAvatar } from "./player-avatar";
+import { useMyFlair } from "./use-my-flair";
 import { type TitanAvatar, useTitanAvatar } from "./use-titan-avatar";
 
 export const AVATAR_CHOICE_KEY = ["avatar-choice"] as const;
 
 type Side = "steam" | "titan";
 
-/** Lays the bust on its backdrop, uploads it, then names it as the avatar. */
-async function saveTitan(
-	{ team, tfClass }: TitanAvatar,
-	bust: string,
-	backdrop: AvatarBackdropId
-) {
-	const blob = await composeAvatar(bust, backdropTones(backdrop, team));
+/** Uploads the see-through bust, then names it as the avatar. */
+async function saveTitan({ team, tfClass }: TitanAvatar, bust: string) {
+	const blob = await avatarSquare(bust);
 	if (!blob) {
 		throw new Error("The picture could not be drawn on this device.");
 	}
@@ -70,8 +73,8 @@ async function saveTitan(
 	const upload = await uploadPicture(file);
 	try {
 		return await api.put<AvatarChoice>("/api/core/avatar", {
-			backdrop,
 			kind: "loadout",
+			team,
 			tfClass,
 			upload: upload.id,
 		} satisfies AvatarChoiceBody);
@@ -81,40 +84,72 @@ async function saveTitan(
 	}
 }
 
-/** The titan 3D picture on its backdrop, as it will be saved. */
+/** The titan 3D picture with the flair the player wears, as others see it. */
 function TitanPicture({
-	backdrop,
+	flair,
 	look,
+	steamId,
 }: {
-	backdrop: AvatarBackdropId;
+	flair: FlairLoadout | undefined;
 	look: TitanAvatar;
+	steamId: string;
 }) {
 	return (
-		<span
-			aria-hidden="true"
-			className="relative grid size-28 shrink-0 place-items-center overflow-hidden rounded-full md:size-40"
-			style={backdropStyle(backdrop, look.team)}
+		<PlayerAvatar
+			context="profile"
+			flair={flair}
+			look={{ cut: look.bust ?? "", team: look.team }}
+			steamId={steamId}
 		>
-			{look.bust ? (
-				// biome-ignore lint/performance/noImgElement: drawn in this browser.
-				<img
-					alt=""
-					className="size-full"
-					height={160}
-					src={look.bust}
-					width={160}
-				/>
-			) : (
-				<ClassIcon
-					className={
-						look.failed
-							? "size-3/4 text-white/80"
-							: "size-3/4 animate-pulse text-white/40"
-					}
-					tfClass={look.tfClass}
-				/>
-			)}
-		</span>
+			<span
+				aria-hidden="true"
+				className="relative grid size-28 shrink-0 place-items-center overflow-hidden rounded-full md:size-40"
+			>
+				{look.bust ? (
+					// biome-ignore lint/performance/noImgElement: drawn in this browser.
+					<img
+						alt=""
+						className="size-full"
+						height={160}
+						src={look.bust}
+						width={160}
+					/>
+				) : (
+					<ClassIcon
+						className={
+							look.failed
+								? "size-3/4 text-white/80"
+								: "size-3/4 animate-pulse text-white/40"
+						}
+						tfClass={look.tfClass}
+					/>
+				)}
+			</span>
+		</PlayerAvatar>
+	);
+}
+
+/** What is behind the titan 3D avatar, in words. */
+function backdropWorn(flair: FlairLoadout): string {
+	const own = shownFlair(flair).backdrop;
+	const name = own ? findFlairItem(own)?.name : undefined;
+	return name ?? (wornId(flair, "backdrop") ? "from your theme" : "team wall");
+}
+
+/** Names the backdrop and leads to where it is changed. */
+function BackdropNote({ flair }: { flair: FlairLoadout }) {
+	return (
+		<p className="text-muted-foreground text-sm">
+			Backdrop:{" "}
+			<span className="font-medium text-foreground">{backdropWorn(flair)}</span>
+			.{" "}
+			<Link
+				className="font-medium text-foreground underline underline-offset-4"
+				href="/loadout/site#look"
+			>
+				Change it in your Loadout
+			</Link>
+		</p>
 	);
 }
 
@@ -130,10 +165,6 @@ function titanNote({ bust, failed, tfClass, worn }: TitanAvatar): string {
 		? `Your ${classTitle(tfClass)}, as you last wore it in game.`
 		: `The ${classTitle(tfClass)}. Play one on a Titan server and your look shows here.`;
 }
-
-/** The backdrop saved before: a class portrait's paint counts (#434). */
-const savedBackdrop = (saved: AvatarChoice | undefined): AvatarBackdropId =>
-	saved?.backdrop ?? saved?.paint ?? AVATAR_BACKDROP_IDS[0];
 
 export function AvatarPicker({
 	name,
@@ -155,14 +186,13 @@ export function AvatarPicker({
 		queryKey: AVATAR_CHOICE_KEY,
 	});
 	const saved = current.data;
+	const flair = useMyFlair().mine.data?.equipped;
 	const [side, setSide] = useState<Side | null>(null);
 	const [tfClass, setClass] = useState<AvatarClass | null>(null);
-	const [picked, setBackdrop] = useState<AvatarBackdropId | null>(null);
 
 	const savedSide: Side =
 		(saved?.kind ?? "steam") === "steam" ? "steam" : "titan";
 	const tried = side ?? savedSide;
-	const backdrop = picked ?? savedBackdrop(saved);
 	const titan = useTitanAvatar({
 		open: open && saved !== undefined,
 		steamId,
@@ -183,7 +213,6 @@ export function AvatarPicker({
 		if (!next) {
 			setSide(null);
 			setClass(null);
-			setBackdrop(null);
 		}
 		onOpenChange(next);
 	}
@@ -191,7 +220,7 @@ export function AvatarPicker({
 	const save = useMutation({
 		mutationFn: (): Promise<AvatarChoice> =>
 			tried === "titan" && titan.bust
-				? saveTitan(titan, titan.bust, backdrop)
+				? saveTitan(titan, titan.bust)
 				: api.put<AvatarChoice>("/api/core/avatar", {
 						kind: "steam",
 					} satisfies AvatarChoiceBody),
@@ -241,17 +270,13 @@ export function AvatarPicker({
 					onPick={() => setSide("titan")}
 					picked={tried === "titan"}
 				>
-					<TitanPicture backdrop={backdrop} look={titan} />
+					<TitanPicture flair={flair} look={titan} steamId={steamId} />
 				</AvatarTile>
 			</fieldset>
 			{tried === "titan" ? (
 				<>
-					<BackdropChoices
-						onPick={setBackdrop}
-						picked={backdrop}
-						team={titan.team}
-					/>
 					<ClassChoices onPick={setClass} picked={titan.tfClass} />
+					{flair ? <BackdropNote flair={flair} /> : null}
 				</>
 			) : null}
 		</>

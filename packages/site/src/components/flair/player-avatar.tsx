@@ -1,9 +1,10 @@
+import type { TitanLook } from "@hype/contracts/avatar-look";
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
-import { BackdropArt, FrameArt } from "./art";
+import { BackdropArt, FrameArt, TeamWall } from "./art";
 import { type FlairContext, ownerAttr, wornId } from "./flair-model";
 
 /*
@@ -26,6 +27,11 @@ const HatArt = dynamic(() => import("./hat-art").then((m) => m.HatArt), {
  * paints over it: it shows through a see-through picture (the in-game look)
  * and stays hidden behind a Steam picture.
  *
+ * `look` is that see-through picture (./player-picture.tsx): it always stands
+ * on something, on its team's wall when no backdrop is worn or others' flair
+ * is hidden. Until the flair is read, the backdrop named in the picture's
+ * address is drawn.
+ *
  * `steamId` is the wearer: the "Show other players' flair" rule compares it
  * with the viewer's. `context` "list" keeps animated pieces still until the
  * row is hovered; "profile" plays them.
@@ -35,18 +41,21 @@ export function PlayerAvatar({
 	className,
 	context = "list",
 	flair,
+	look,
 	steamId,
 }: {
 	children: ReactNode;
 	className?: string;
 	context?: FlairContext;
 	flair?: FlairLoadout | null;
+	look?: TitanLook | null;
 	steamId?: string | null;
 }) {
-	const backdrop = wornId(flair, "backdrop");
+	const backdrop =
+		flair === undefined ? look?.backdrop : wornId(flair, "backdrop");
 	const frame = wornId(flair, "frame");
 	const hat = wornId(flair, "hat");
-	if (!(backdrop || frame || hat)) {
+	if (!(look || backdrop || frame || hat)) {
 		return children;
 	}
 	return (
@@ -55,6 +64,7 @@ export function PlayerAvatar({
 			data-flair-context={context}
 			data-flair-owner={ownerAttr(steamId)}
 		>
+			{look ? <TeamWall team={look.team} /> : null}
 			{backdrop ? <BackdropArt id={backdrop} /> : null}
 			{children}
 			{frame ? <FrameArt id={frame} /> : null}
