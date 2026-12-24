@@ -21,14 +21,14 @@ const FILE = /^[a-z0-9_/]+\.(?:mp3|wav)$/;
 const LISTS = [
 	{
 		format: ENTRANCE_THEME_FUNCTION_FORMAT,
-		kind: "entranceTheme",
+		kind: "entranceTheme" as const,
 		most: ENTRANCE_THEME_MAX_SECONDS,
 		sounds: ENTRANCE_THEMES,
 		type: ENTRANCE_THEME_ITEM_TYPE,
 	},
 	{
 		format: SPRAY_SOUND_FUNCTION_FORMAT,
-		kind: "spraySound",
+		kind: "spraySound" as const,
 		most: SPRAY_SOUND_MAX_SECONDS,
 		sounds: SPRAY_SOUNDS,
 		type: SPRAY_SOUND_ITEM_TYPE,
