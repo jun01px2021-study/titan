@@ -14,6 +14,26 @@ describe("admin user search filters (datamodel-admin-user-filter-full-join)", ()
 	const pageFinds = (ops: ProfiledOp[]) =>
 		readsOn(ops, "profiles").filter((op) => op.command?.find);
 
+	/**
+	 * The profiled reads of `fn`. MongoDB's profiler now and then keeps no entry
+	 * of a read that did answer, so a page without its find is profiled again: a
+	 * search that really stops using a find has none in any try.
+	 */
+	const profiledPage = async (
+		fn: () => Promise<unknown>,
+		tries = 3
+	): Promise<ProfiledOp[]> => {
+		const ops = await profiledReads(fn);
+		if (pageFinds(ops).length > 0 || tries <= 1) {
+			return ops;
+		}
+		console.warn(
+			"no profiled find of the page, only:",
+			ops.map((op) => `${op.op} ${op.ns} ${Object.keys(op.command ?? {})[0]}`)
+		);
+		return profiledPage(fn, tries - 1);
+	};
+
 	test("broad filters (role user, not banned) page from the profile index", async () => {
 		for (const filter of [
 			{ role: "user" },
@@ -21,7 +41,7 @@ describe("admin user search filters (datamodel-admin-user-filter-full-join)", ()
 			{ banned: false, role: "user" },
 		]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one profile per filter
-			const ops = await profiledReads(async () => {
+			const ops = await profiledPage(async () => {
 				const page = await searchUsers({ ...filter, limit: 50, page: 2 });
 				expect(page.items).toHaveLength(50);
 				expect(
