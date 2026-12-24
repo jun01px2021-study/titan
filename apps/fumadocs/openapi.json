@@ -75,14 +75,14 @@
 						"additionalProperties": false
 					},
 					"effects": {
+						"maxItems": 2,
 						"type": "array",
 						"items": {
 							"type": "object",
 							"properties": {"amount":{"type":"integer","minimum":10,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"direction":{"type":"integer","minimum":0,"maximum":359},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":200},"speed":{"type":"integer","minimum":25,"maximum":200}},
 							"required": ["amount","direction","id","size","speed"],
 							"additionalProperties": false
-						},
-						"maxItems": 2
+						}
 					},
 					"finish": {
 						"type": "object",
@@ -131,9 +131,9 @@
 								"type": "object",
 								"properties": {
 									"angle": {"type":"number","minimum":0,"maximum":360},
-									"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false},
+									"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false},
 									"kind": {"type":"string","const":"blend"},
-									"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false}
+									"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false}
 								},
 								"required": ["angle","day","kind","night"],
 								"additionalProperties": false
@@ -23879,13 +23879,13 @@
 												"required": ["button","card","page","text"]
 											},
 											"effects": {
+												"maxItems": 2,
 												"type": "array",
 												"items": {
 													"type": "object",
 													"properties": {"amount":{"type":"integer","minimum":10,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"direction":{"type":"integer","minimum":0,"maximum":359},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":200},"speed":{"type":"integer","minimum":25,"maximum":200}},
 													"required": ["amount","direction","id","size","speed"]
-												},
-												"maxItems": 2
+												}
 											},
 											"finish": {
 												"type": "object",
@@ -23927,9 +23927,9 @@
 														"type": "object",
 														"properties": {
 															"angle": {"type":"number","minimum":0,"maximum":360},
-															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
+															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
 															"kind": {"type":"string","const":"blend"},
-															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
+															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
 														},
 														"required": ["angle","day","kind","night"]
 													},
@@ -24054,13 +24054,13 @@
 												"required": ["button","card","page","text"]
 											},
 											"effects": {
+												"maxItems": 2,
 												"type": "array",
 												"items": {
 													"type": "object",
 													"properties": {"amount":{"type":"integer","minimum":10,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"direction":{"type":"integer","minimum":0,"maximum":359},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":200},"speed":{"type":"integer","minimum":25,"maximum":200}},
 													"required": ["amount","direction","id","size","speed"]
-												},
-												"maxItems": 2
+												}
 											},
 											"finish": {
 												"type": "object",
@@ -24102,9 +24102,9 @@
 														"type": "object",
 														"properties": {
 															"angle": {"type":"number","minimum":0,"maximum":360},
-															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
+															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
 															"kind": {"type":"string","const":"blend"},
-															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
+															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
 														},
 														"required": ["angle","day","kind","night"]
 													},
@@ -24198,13 +24198,13 @@
 												"required": ["button","card","page","text"]
 											},
 											"effects": {
+												"maxItems": 2,
 												"type": "array",
 												"items": {
 													"type": "object",
 													"properties": {"amount":{"type":"integer","minimum":10,"maximum":100},"color":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"direction":{"type":"integer","minimum":0,"maximum":359},"id":{"type":"string","minLength":1,"maxLength":24},"size":{"type":"integer","minimum":50,"maximum":200},"speed":{"type":"integer","minimum":25,"maximum":200}},
 													"required": ["amount","direction","id","size","speed"]
-												},
-												"maxItems": 2
+												}
 											},
 											"finish": {
 												"type": "object",
@@ -24246,9 +24246,9 @@
 														"type": "object",
 														"properties": {
 															"angle": {"type":"number","minimum":0,"maximum":360},
-															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
+															"day": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},
 															"kind": {"type":"string","const":"blend"},
-															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"maxItems":3},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
+															"night": {"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}
 														},
 														"required": ["angle","day","kind","night"]
 													},
@@ -28705,14 +28705,29 @@
 									"type": "object",
 									"properties": {
 										"best": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+										"bestMs": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 										"clears": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"holders": {"type":"array","items":{"type":"string"}},
-										"mission": {"type":"object","properties":{"best":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"holder":{"type":"string"}},"required":["best","holder"],"additionalProperties":false},
-										"players": {"type":"array","items":{"type":"object","properties":{"best":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"mission":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["best","mission","steamId"],"additionalProperties":false}},
+										"mission": {"type":"object","properties":{"best":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"bestMs":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"holder":{"type":"string"}},"required":["best","bestMs","holder"],"additionalProperties":false},
+										"players": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"best": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+													"bestMs": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+													"mission": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"missionMs": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"steamId": {"type":"string"}
+												},
+												"required": ["best","bestMs","mission","missionMs","steamId"],
+												"additionalProperties": false
+											}
+										},
 										"times": {"maxItems":4,"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 										"waves": {"type":"array","items":{"maxItems":4,"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}}
 									},
-									"required": ["best","clears","holders","mission","players","times","waves"],
+									"required": ["best","bestMs","clears","holders","mission","players","times","waves"],
 									"additionalProperties": false
 								}
 							}
