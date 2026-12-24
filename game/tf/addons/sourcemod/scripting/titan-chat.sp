@@ -28,6 +28,7 @@
 #include <titan/level>
 #include <titan/settings>
 #include <titan/item-effects>
+#include <titan/passives>
 #include <titan/version>
 #include <titan/nopay>
 #include <titan/common/format>

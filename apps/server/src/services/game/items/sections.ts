@@ -59,13 +59,20 @@ import {
 } from "./common";
 import { safeSteamTradeUrl } from "./trade";
 
-/** Legacy hard-coded perk items (`titan/item/loadout/function.sp:52`). */
+/**
+ * Legacy hard-coded perk items (`titan/item/loadout/function.sp:52`). They are
+ * passive whatever type staff give them.
+ */
 export const PERK_ITEM_IDS = { spoiler: 142 } as const;
 
 const sortedRecord = (entries: Map<string, number>) =>
 	Object.fromEntries(
 		[...entries.entries()].sort(([a], [b]) => (a < b ? -1 : 1))
 	);
+
+/** An item that works while it is owned, without a loadout slot (#308). */
+const isPassive = (def: ItemDefLike): boolean =>
+	def.type === "Passive" || def.legacyId === PERK_ITEM_IDS.spoiler;
 
 const oid = (id: unknown) => new mongoose.Types.ObjectId(String(id));
 
@@ -77,6 +84,7 @@ export async function loadInventorySection(
 			byType: {},
 			consumables: {},
 			maxSlots: 0,
+			passives: {},
 			perks: { spoiler: false },
 			hasSteamTradeUrl: false,
 			used: 0,
@@ -85,9 +93,17 @@ export async function loadInventorySection(
 	const groups = await InventoryItemModel.aggregate<{
 		_id: ObjectId;
 		n: number;
+		wrapped: number;
 	}>([
 		{ $match: { userId: oid(ctx.userId) } },
-		{ $group: { _id: "$itemId", n: { $sum: 1 } } },
+		{
+			$group: {
+				_id: "$itemId",
+				n: { $sum: 1 },
+				// `wrap` is absent or null on a copy that is no present.
+				wrapped: { $sum: { $cond: [{ $gt: ["$wrap", null] }, 1, 0] } },
+			},
+		},
 	]);
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: groups.map((g) => g._id) } },
@@ -96,6 +112,7 @@ export async function loadInventorySection(
 	const defById = new Map(defs.map((d) => [String(d._id), d]));
 	const byType = new Map<string, number>();
 	const consumables = new Map<string, number>();
+	const passives = new Map<string, number>();
 	let used = 0;
 	let spoiler = false;
 	for (const g of groups) {
@@ -111,14 +128,18 @@ export async function loadInventorySection(
 			const ref = itemRefOf(def);
 			consumables.set(ref, (consumables.get(ref) ?? 0) + g.n);
 		}
-		if (def.legacyId === PERK_ITEM_IDS.spoiler) {
-			spoiler = true;
+		// A present does nothing until its owner unwraps it (#1351).
+		const working = g.n - g.wrapped;
+		if (working > 0 && isPassive(def)) {
+			passives.set(itemRefOf(def), working);
+			spoiler ||= def.legacyId === PERK_ITEM_IDS.spoiler;
 		}
 	}
 	return {
 		byType: sortedRecord(byType),
 		consumables: sortedRecord(consumables),
 		maxSlots: Math.max(0, Math.trunc(Number(ctx.profile.maxSlots ?? 0))),
+		passives: sortedRecord(passives),
 		perks: { spoiler },
 		hasSteamTradeUrl: safeSteamTradeUrl(ctx.profile.tradeUrl) !== "",
 		used,

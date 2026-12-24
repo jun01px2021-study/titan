@@ -1102,7 +1102,7 @@ _None declared yet._
 
 ### Section `inventory` (private)
 
-Inventory summary of the player: rows used, backpack size, counts per type and per consumable, perk flags and the Steam trade URL.
+Inventory summary of the player: rows used, backpack size, counts per type, per consumable and per Passive item, perk flags and the Steam trade URL.
 
 Hot paths: none
 
@@ -1137,6 +1137,17 @@ Hot paths: none
         "maximum": 9007199254740991
       }
     },
+    "passives": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 9007199254740991
+      }
+    },
     "perks": {
       "type": "object",
       "properties": {
@@ -1161,6 +1172,7 @@ Hot paths: none
     "consumables",
     "maxSlots",
     "byType",
+    "passives",
     "perks",
     "hasSteamTradeUrl",
     "used"

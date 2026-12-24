@@ -237,7 +237,13 @@ export const InventorySectionSchema = z.object({
 	maxSlots: z.number().int().min(0),
 	/** Item count per item type. */
 	byType: z.record(z.string(), z.number().int().min(0)),
-	/** Owned perk flags (legacy hard-coded item ids, e.g. 142 = Spoiler). */
+	/**
+	 * Copies per Passive item, by `itemRef` (#308): it works while it is owned,
+	 * without a loadout slot. Wrapped presents are left out. Plugins read it with
+	 * `TitanPassive_Owned` (titan/passives.inc); copies never add up.
+	 */
+	passives: z.record(z.string(), z.number().int().min(1)),
+	/** The Spoiler item as a flag, for plugins from before `passives`. */
 	perks: z.object({ spoiler: z.boolean() }),
 	/**
 	 * Whether the player set a Steam trade-offer URL (`Profile.tradeUrl`). The
@@ -271,7 +277,7 @@ export type LoadoutSection = z.infer<typeof LoadoutSectionSchema>;
 
 export const inventorySection = defineSection({
 	description:
-		"Inventory summary of the player: rows used, backpack size, counts per type and per consumable, perk flags and the Steam trade URL.",
+		"Inventory summary of the player: rows used, backpack size, counts per type, per consumable and per Passive item, perk flags and the Steam trade URL.",
 	domain: "items",
 	name: "inventory",
 	schema: InventorySectionSchema,

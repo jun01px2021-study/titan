@@ -265,6 +265,8 @@ Related: [Collection docs](https://titan.tf/docs/economy/collection). Still stuc
 | **List on Marketplace** | Offers it to other players on the [Marketplace](/market) |
 | Bin icon | Deletes it for good. Badges, medals and bounty heads can't be deleted, so they don't have it |
 
+**Passive** items have no **Equip**: they work in game for as long as they are in your inventory.
+
 Some items show **Only usable in-game**. Those work when you play on a Titan server.
 
 ## Useful items

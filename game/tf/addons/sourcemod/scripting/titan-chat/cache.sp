@@ -2,7 +2,7 @@
 // OnPlayerSectionUpdated). Formatting a chat line never calls a titan-api getter.
 //
 // Cross-domain snapshot paths read here (§12): profile.* (profile.adminBadge: adminbadge.sp), social.*, wallet.*,
-// stats.*, dodgeball.*, inventory.perks.spoiler, plus.customTitle(Color), plus.chatPrefixColor,
+// stats.*, dodgeball.*, inventory.passives.* (titan/passives.inc), plus.customTitle(Color), plus.chatPrefixColor,
 // profile.plus.active and the loadout slots `chatdye`, `namedye`, `nametag`,
 // `nametagpost` (nametags.sp) and the text items `prefixdivider`, `deadtag`,
 // `spectatortag`, the messages (item-messages.sp) and the chat bubbles
@@ -162,7 +162,7 @@ void Cache_Load(int client)
 	c.robotDeaths = Cache_Int(client, "stats.robotDeaths");
 	c.dodgeballSr = Cache_Int(client, "dodgeball.sr");
 	c.dodgeballSpeed = Cache_Int(client, "dodgeball.topSpeed");
-	c.spoiler = Cache_Bool(client, "inventory.perks.spoiler") || Cache_Int(client, "inventory.perks.spoiler") > 0;
+	c.spoiler = TitanPassive_Owned(client, TITAN_PASSIVE_SPOILER);
 	c.plus = Cache_Bool(client, "profile.plus.active");
 	c.birthday = Cache_Bool(client, "profile.birthday");
 	// Titles float over the head (titan-hud), never in chat (#1241); the chat shows role icons instead.

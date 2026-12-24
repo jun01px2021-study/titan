@@ -621,11 +621,11 @@ describe("sections and read endpoints", () => {
 		await ProfileModel.updateOne({ steamId: A }, { $set: { maxSlots: 50 } });
 
 		const snap = await sim.snapshot(A, { sections: ["inventory"] });
-		const inv = InventorySectionSchema.parse(sectionOf(snap, "inventory"));
-		expect(inv).toEqual({
+		expect(InventorySectionSchema.parse(sectionOf(snap, "inventory"))).toEqual({
 			byType: { Consumable: 2, Passive: 1 },
 			consumables: { [String(pot.legacyId)]: 2 },
 			maxSlots: 50,
+			passives: { "142": 1 },
 			perks: { spoiler: true },
 			hasSteamTradeUrl: false,
 			used: 3,
