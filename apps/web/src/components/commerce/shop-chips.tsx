@@ -1,7 +1,7 @@
 "use client";
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { SHOP_CATEGORIES } from "@hype/contracts/shop-categories";
+import { SHOWN_SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
 import { isSiteLookType } from "@hype/contracts/site-items";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -14,9 +14,9 @@ import { SITE_LOOK_CATEGORY } from "./shop-filters";
 
 /** "Any", then everything worn on the site under one chip, then the rest. */
 const CHIPS = [
-	SHOP_CATEGORIES[0],
+	"Any",
 	SITE_LOOK_CATEGORY,
-	...SHOP_CATEGORIES.slice(1).filter((c) => !isSiteLookType(c)),
+	...SHOWN_SHOP_ITEM_CATEGORIES.filter((c) => !isSiteLookType(c)),
 ];
 
 /**

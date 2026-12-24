@@ -29,19 +29,26 @@ public Action Command_Name(int client, int args)
 {
 	if (client < 1 || !IsClientInGame(client))
 		return Plugin_Handled;
+	char name[256];
+	GetCmdArgString(name, sizeof name);
+	StripQuotes(name);
 	if (Item_Filled(client)) // the name of an item is saved with it, and checked there
 	{
-		char name[256];
-		GetCmdArgString(name, sizeof name);
-		StripQuotes(name);
 		Food_Rename(client, name);
 		return Plugin_Handled;
 	}
-	GetCmdArgString(g_Name[client], sizeof g_Name[]);
-	StripQuotes(g_Name[client]);
-	TrimString(g_Name[client]);
+	Titan_Utf8Clean(name);
+	TrimString(name);
+	if (strlen(name) < 2) // a shorter one counts as no name; without a name the old one stays
+	{
+		PrintToChat(client, TITAN_TAG ... "Type /petname <name> to give your pet a name of 2 letters or more.");
+		return Plugin_Handled;
+	}
+	strcopy(g_Name[client], sizeof g_Name[], name);
+	Titan_Utf8Clean(g_Name[client]); // a long name may be cut inside a letter
 	if (AreClientCookiesCached(client))
 		g_cName.Set(client, g_Name[client]);
+	PrintToChat(client, TITAN_TAG ... "Your pet is now called %s.", g_Name[client]);
 	return Plugin_Handled;
 }
 
@@ -161,6 +168,12 @@ void ShowAdopt(int client, int group, int first)
 		// A locked pet can be chosen: the answer says how to get Titan+.
 		RoleMenu_Label(text, sizeof text, g_Pet[i].name, GROUP_PLUS, PetAllowed(client, i));
 		menu.AddItem(info, text);
+	}
+	if (menu.ItemCount == 0) // the last pet of the group went away while the menu was open
+	{
+		delete menu;
+		ShowGroups(client);
+		return;
 	}
 	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
@@ -313,6 +326,13 @@ void ShowBreed(int client, int first)
 			continue;
 		IntToString(n - 1, info, sizeof info);
 		menu.AddItem(info, name);
+	}
+	if (menu.ItemCount == 0) // pets.cfg has no names for its skins
+	{
+		delete menu;
+		PrintToChat(client, TITAN_TAG ... "This pet has only one breed.");
+		ShowMain(client);
+		return;
 	}
 	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }

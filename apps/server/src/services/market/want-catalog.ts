@@ -3,6 +3,7 @@
 // in process for a minute and filtered in memory, so typing in the picker
 // never runs a text query on the database.
 import type { MarketItem } from "@hype/contracts/market";
+import { isShownItemType } from "@hype/contracts/shop-categories";
 import { StoreItemModel } from "@hype/db";
 
 import { cached } from "../stats/cache";
@@ -58,6 +59,7 @@ function catalogEntries(): Promise<CatalogEntry[]> {
 		return rows
 			.filter(
 				(row) =>
+					isShownItemType(row.type ?? "") &&
 					!(isCurrencyLike(row) || isFlairLocked(row) || askBlockReason(row))
 			)
 			.map((row) => ({

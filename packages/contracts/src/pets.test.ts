@@ -6,6 +6,8 @@ import {
 	PET_ITEM_TYPES,
 	PET_SLOT_ID,
 	PET_SLOT_KEY,
+	PETS_PUBLIC,
+	petsShownTo,
 } from "./pets";
 import {
 	isPetFoodKey,
@@ -34,6 +36,11 @@ describe("types and slot", () => {
 
 	test("the slot's number and key are what the plugin was built on", () => {
 		expect([PET_SLOT_ID, PET_SLOT_KEY]).toEqual([84, "pet"]);
+	});
+
+	test("staff see pets before players do", () => {
+		expect(petsShownTo(true)).toBe(true);
+		expect(petsShownTo(false)).toBe(PETS_PUBLIC);
 	});
 });
 

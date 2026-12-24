@@ -9,6 +9,7 @@ import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { UserChip } from "@/components/market/user-chip";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { PetBrief } from "@/components/pets/pet-brief";
 import { formatCredits } from "@/lib/format";
 import {
 	ITEM_DESCRIPTION_CLASS,
@@ -80,6 +81,7 @@ export function AuctionHero({
 								{itemDescriptionText(item.description)}
 							</p>
 						) : null}
+						<PetBrief className="max-w-prose" pet={item.pet} />
 						<p className="flex items-center gap-1.5 text-muted-foreground text-sm">
 							Auction by
 							<UserChip className="text-foreground" user={auction.seller} />

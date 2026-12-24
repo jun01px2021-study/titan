@@ -3,6 +3,7 @@
 // is on its copy (`InventoryItem.pet`).
 import { PET_ITEM_TYPE } from "@hype/contracts/pets";
 import type { PetRarity } from "@hype/contracts/pets/genes";
+import { petPicture } from "@hype/contracts/pets/picture";
 import type { PetSpecies } from "@hype/contracts/pets/species";
 import { type mongoose, StoreItemModel } from "@hype/db";
 
@@ -43,6 +44,7 @@ export async function ensurePetDef(
 		[
 			{
 				description: "A pet that follows you in game.",
+				image: petPicture(species),
 				isGiftable: true,
 				isMarketable: true,
 				isTradable: true,

@@ -10,6 +10,7 @@ import {
 	PULSE_SHELF_LIMIT,
 	PULSE_TICKER_LIMIT,
 } from "@hype/contracts/market-browse-limits";
+import { isShownItemType } from "@hype/contracts/shop-categories";
 import {
 	MarketBuyOrderModel,
 	MarketListingModel,
@@ -215,7 +216,8 @@ async function readPulse(): Promise<MarketPulse> {
 	): R[] =>
 		rows.flatMap((row) => {
 			const item = known.get(idOf(row));
-			return item ? [view(row, item)] : [];
+			// Pets stay off the shelves until their release (#1608).
+			return item && isShownItemType(item.type) ? [view(row, item)] : [];
 		});
 	return {
 		facts: { forSale, items: index.length, openOrders, sold24h },

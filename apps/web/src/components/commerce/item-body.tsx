@@ -48,6 +48,7 @@ import { SoundPackNote } from "@/components/items/preview/sound-pack-note";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { PaintShopNote } from "@/components/paint/paint-shop-note";
+import { EggOddsNote } from "@/components/pets/egg-odds-note";
 import { TrySiteThemeButton } from "@/components/site-themes/try-site-theme-button";
 import { StrangeShopNote } from "@/components/strange/strange-shop-note";
 import { TitleSizeShopNote } from "@/components/title-size/title-size-shop-note";
@@ -191,6 +192,7 @@ export function ItemBody({
 			<TitleSizeShopNote type={item.type} />
 			<ItemTagShopNote type={item.type} />
 			<StrangeShopNote type={item.type} />
+			<EggOddsNote type={item.type} />
 			<TypeExplanation text={item.typeExplanation} />
 			{item.levelRange && item.levelRange.max > item.levelRange.min ? (
 				<p className="text-muted-foreground text-xs">

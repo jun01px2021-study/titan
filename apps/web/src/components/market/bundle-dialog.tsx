@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemFullName } from "@/components/inventory/item-full-name";
 import { ItemTile } from "@/components/items/item-tile";
+import { PetBrief } from "@/components/pets/pet-brief";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
@@ -39,6 +40,7 @@ function BundleItems({ contents }: { contents: BoxContent[] }) {
 								{item.type}
 							</p>
 						) : null}
+						<PetBrief pet={item?.pet} />
 					</div>
 				</li>
 			))}

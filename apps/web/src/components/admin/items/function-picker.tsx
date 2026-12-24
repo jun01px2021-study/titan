@@ -358,6 +358,7 @@ function KindInputs({
 			);
 		case "afkSprite":
 		case "backbling":
+		case "petFood":
 		case "ragdoll":
 			return (
 				<ListInput

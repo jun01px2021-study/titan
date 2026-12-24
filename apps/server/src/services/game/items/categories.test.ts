@@ -2,7 +2,7 @@
 // website once, every loadout slot once, in a shape titan-items can hold.
 import { describe, expect, test } from "bun:test";
 
-import { SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
+import { SHOWN_SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
 import { ItemCategoriesResponse, LOADOUT_SLOTS } from "@hype/game-contract";
 
 import { ITEM_CATEGORY_LIST } from "./categories";
@@ -15,7 +15,9 @@ describe("item categories for the game (#234)", () => {
 		expect(ItemCategoriesResponse.parse(ITEM_CATEGORY_LIST)).toEqual(
 			ITEM_CATEGORY_LIST
 		);
-		expect(categories.map((c) => c.type)).toEqual([...SHOP_ITEM_CATEGORIES]);
+		expect(categories.map((c) => c.type)).toEqual([
+			...SHOWN_SHOP_ITEM_CATEGORIES,
+		]);
 	});
 
 	// Medals are earned, never sold, so they are in no category: titan-items

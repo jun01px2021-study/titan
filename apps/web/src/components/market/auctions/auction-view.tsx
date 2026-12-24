@@ -1,11 +1,13 @@
 "use client";
 
 import { auctionPhase } from "@hype/contracts/auction-rules";
+import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
+import { EggOddsNote } from "@/components/pets/egg-odds-note";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { AuctionHero } from "./auction-hero";
@@ -83,6 +85,11 @@ export function AuctionView({
 				pending={pending}
 				viewer={viewer}
 			/>
+			{auction.item.type === PET_EGG_ITEM_TYPE ? (
+				<div className="rounded-2xl bg-card p-4">
+					<EggOddsNote type={auction.item.type} />
+				</div>
+			) : null}
 			<AuctionStats auction={auction} />
 			<div
 				className={cn(

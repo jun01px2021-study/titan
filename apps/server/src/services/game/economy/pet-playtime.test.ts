@@ -121,6 +121,9 @@ describe("a minute with a pet", () => {
 		await sim.flush();
 		expect((await storedPet(first.id)).xp).toBe(0);
 		expect((await storedPet(second.id)).xp).toBe(1);
+		// The note the perks read names this pet.
+		const { petActiveId } = await accrualOf(A);
+		expect(String(petActiveId)).toBe(second.id);
 
 		await LoadoutSlotModel.deleteMany({ slot: PET_SLOT_ID });
 		report(sim, { red: 60 }, { from: now - 480, to: now - 420 });

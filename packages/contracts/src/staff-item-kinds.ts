@@ -25,7 +25,12 @@ import {
 	PAINT_CAN_ITEM_KIND,
 	PAINT_FUNCTION_FORMAT,
 } from "./staff-item-kind-paint";
+import {
+	PET_FOOD_FUNCTION_FORMAT,
+	PET_FOOD_ITEM_KIND,
+} from "./staff-item-kind-pet";
 import { DEATH_RAGDOLL_ITEM_KIND } from "./staff-item-kind-ragdoll";
+import { SOUND_ITEM_KINDS } from "./staff-item-kind-sound";
 import { TAUNT_ITEM_KIND } from "./staff-item-kind-taunt";
 import {
 	BUILDING_TITLE_ITEM_KIND,
@@ -83,6 +88,7 @@ export const ITEM_KIND_IDS = [
 	"chest",
 	"giftCard",
 	"expPack",
+	"petFood",
 	"other",
 ] as const;
 export type ItemKindId = (typeof ITEM_KIND_IDS)[number];
@@ -99,6 +105,7 @@ export type ItemKindInput =
 	| "afkSprite"
 	| "backbling"
 	| "paint"
+	| "petFood"
 	| "consumable"
 	| "chest"
 	| "giftCard"
@@ -171,69 +178,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		label: "Emote or spray",
 		types: ["Emote"],
 	},
-	{
-		group: "sound",
-		hint: "Played when the player calls a battle cry.",
-		id: "battleCall",
-		input: "sound",
-		label: "Battle cry",
-		soundDir: 6,
-		types: ["Battle Call"],
-	},
-	{
-		group: "sound",
-		hint: "Played when the player dies.",
-		id: "deathCry",
-		input: "sound",
-		label: "Death cry",
-		soundDir: 15,
-		types: ["Death Cry"],
-	},
-	{
-		group: "sound",
-		hint: "Played when the player calls for a Medic.",
-		id: "medicCry",
-		input: "sound",
-		label: "Medic call",
-		soundDir: 7,
-		types: ["Medic Cry"],
-	},
-	{
-		group: "sound",
-		hint: "Played when the player taunts.",
-		id: "tauntReaction",
-		input: "sound",
-		label: "Taunt music",
-		soundDir: 8,
-		types: ["Taunt Reaction"],
-	},
-	{
-		group: "sound",
-		hint: "Played when the player's Medic uses an ubercharge.",
-		id: "uberchargeReaction",
-		input: "sound",
-		label: "Ubercharge music",
-		soundDir: 9,
-		types: ["Ubercharge Reaction"],
-	},
-	{
-		group: "sound",
-		hint: "Played when the player charges with a shield as a Demoman.",
-		id: "chargeReaction",
-		input: "sound",
-		label: "Charge music",
-		soundDir: 23,
-		types: ["Charge Reaction"],
-	},
-	{
-		group: "sound",
-		hint: "Music played at the end of a round.",
-		id: "rem",
-		input: "sound",
-		label: "Round-end music",
-		soundDir: 24,
-		types: ["REM"],
-	},
+	...SOUND_ITEM_KINDS,
 	...MUSIC_ITEM_KINDS,
 	{
 		group: "consumable",
@@ -252,6 +197,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 		types: ["Chest"],
 	},
 	...CURRENCY_ITEM_KINDS,
+	PET_FOOD_ITEM_KIND,
 	{
 		group: "other",
 		hint: "No effect of its own, or one of the special site items.",
@@ -291,6 +237,7 @@ export const ITEM_FUNCTION_FORMATS: Record<ItemKindInput, RegExp | null> = {
 	giftCard: /^Item_Gift([1-9]\d{0,3})$/,
 	material: /^(?!.*\.\.)[A-Za-z0-9_\-/.]{1,120}\.vmt$/,
 	paint: PAINT_FUNCTION_FORMAT,
+	petFood: PET_FOOD_FUNCTION_FORMAT,
 	ragdoll: DEATH_RAGDOLL_FUNCTION_FORMAT,
 	sound: new RegExp(`^${SAFE_NAME}$`),
 	soundSeconds: new RegExp(`^(${SAFE_NAME}),(\\d{1,4}(?:\\.\\d{1,3})?)$`),

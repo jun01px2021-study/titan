@@ -14,6 +14,7 @@ import { Credits } from "@/components/core/num";
 import { QualityDot } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { PetBrief } from "@/components/pets/pet-brief";
 import { moveFocus } from "@/lib/a11y";
 import { formatCredits } from "@/lib/format";
 
@@ -247,6 +248,7 @@ export function OfferRows({
 								<QualityDot quality={entry.item.quality} />
 								{entry.item.quality} {itemTypeName(entry.item.type)}
 							</p>
+							<PetBrief pet={entry.item.pet} />
 						</div>
 						<span className="inline-flex shrink-0 items-center gap-1 text-right text-sm tabular-nums">
 							{entry.value === null ? (

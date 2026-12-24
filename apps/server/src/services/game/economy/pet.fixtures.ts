@@ -19,6 +19,7 @@ import {
 	TEST_GENES,
 	type TestPet,
 } from "../../inventory/pets/testing";
+import { activePet } from "../../inventory/pets/worn";
 
 /** What the one perk of `onePerk` is worth on a fed level 10 pet: 10 %. */
 export const ONE_PERK_TENTHS = 100;
@@ -63,13 +64,20 @@ export async function storedPet(id: string) {
 	return { food: row?.pet?.food ?? -1, xp: row?.pet?.xp ?? -1 };
 }
 
-/** Note that `steamId` played with a pet at `at`, as a playtime report does. */
-export const playedAt = (steamId: string, at: Date) =>
-	GamePlayerStateModel.updateOne(
+/** Note that `steamId` played with their pet at `at`, as a playtime report does. */
+export async function playedAt(steamId: string, at: Date): Promise<void> {
+	const petId = await activePet((await playerOf(steamId)).userId);
+	await GamePlayerStateModel.updateOne(
 		{ steamId },
-		{ $set: { "accrual.petActiveAt": at.getTime() } },
+		{
+			$set: {
+				"accrual.petActiveAt": at.getTime(),
+				"accrual.petActiveId": String(petId),
+			},
+		},
 		{ upsert: true }
 	);
+}
 
 /** The accrual of a player, by key. */
 export async function accrualOf(

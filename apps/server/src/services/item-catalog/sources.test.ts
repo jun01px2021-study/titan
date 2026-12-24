@@ -2,6 +2,7 @@
 // pass tiers, chest pools, the Supply Store, and the staff list of items no
 // source gives.
 import { beforeEach, describe, expect, test } from "bun:test";
+import { PETS_PUBLIC } from "@hype/contracts/pets";
 import {
 	BattlepassRewardModel,
 	CampaignModel,
@@ -153,8 +154,9 @@ test("an item without a source is on the staff list, a coming one is not", async
 	expect(await noSourceItemIds()).toEqual([String(lost._id)]);
 });
 
-test("the availability filter of the catalog", async () => {
+test("the availability filter of the catalog, without pets before their release", async () => {
 	const sold = await makeItem({ price: 500 });
+	const egg = await makeItem({ price: 500, type: "Pet Egg" });
 	const gone = await makeItem({ price: 0 });
 	await makePass(gone._id, OLD_PASS);
 	const idsOf = async (status: "gone" | "now") => {
@@ -172,6 +174,8 @@ test("the availability filter of the catalog", async () => {
 		});
 		return page.items.map((item) => item.id);
 	};
-	expect(await idsOf("now")).toEqual([String(sold._id)]);
+	expect(new Set(await idsOf("now"))).toEqual(
+		new Set((PETS_PUBLIC ? [sold, egg] : [sold]).map(({ _id }) => String(_id)))
+	);
 	expect(await idsOf("gone")).toEqual([String(gone._id)]);
 });

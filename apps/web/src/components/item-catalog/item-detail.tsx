@@ -9,6 +9,7 @@ import type {
 } from "@hype/contracts/item-catalog-schemas";
 import type { ItemSales } from "@hype/contracts/item-sales";
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import { Badge } from "@hype/ui/components/badge";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -51,6 +52,11 @@ const ChestContentsPanel = dynamic(() =>
 	import("@/components/inventory/chest-contents").then(
 		(m) => m.ChestContentsPanel
 	)
+);
+
+// Only an egg's page loads the odds of its pets.
+const EggOdds = dynamic(() =>
+	import("@/components/pets/egg-odds").then((m) => m.EggOdds)
 );
 
 const previewOf = (item: CatalogRow): PreviewItem => ({
@@ -332,6 +338,17 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 					</h2>
 					<div className="mt-3">
 						<ChestContentsPanel itemId={item.id} titled={false} />
+					</div>
+				</section>
+			) : null}
+
+			{item.type === PET_EGG_ITEM_TYPE ? (
+				<section aria-labelledby="item-hatch" className={PANEL}>
+					<h2 className={PANEL_TITLE} id="item-hatch">
+						What can hatch
+					</h2>
+					<div className="mt-3">
+						<EggOdds />
 					</div>
 				</section>
 			) : null}

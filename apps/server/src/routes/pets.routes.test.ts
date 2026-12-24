@@ -199,6 +199,59 @@ describe("a player's pets", () => {
 	});
 });
 
+describe("a meal sent twice", () => {
+	const setup = async (name: string) => {
+		const user = await makeUser(name);
+		const pet = await givePet(asPlayer(user), { food: 10 });
+		const bread = (copy: string) =>
+			giveItem(
+				user,
+				PET_FOOD_ITEM_TYPE,
+				`${name} ${copy} Bread`,
+				petFoodFunction("bread")
+			);
+		await bread("First");
+		await bread("Second");
+		const feed = (key?: string) =>
+			send<FeedPetResponse>(
+				"POST",
+				`/api/pets/${pet.id}/feed`,
+				{ food: "bread" },
+				{ key, user }
+			);
+		const now = async () => {
+			const { body } = await get<PetsResponse>("/api/pets", user);
+			return {
+				food: body.pets.find((row) => row.id === pet.id)?.food,
+				left: body.foods.reduce((all, { count }) => all + count, 0),
+			};
+		};
+		return { feed, now };
+	};
+
+	test("with the same key costs one food and gives the same answer", async () => {
+		const { feed, now } = await setup("Retry Eater");
+		const key = randomUUID();
+		const first = await feed(key);
+		const again = await feed(key);
+		expect(first.status).toBe(200);
+		expect(first.body).toMatchObject({ left: 1, pet: { food: 30 } });
+		expect(again.status).toBe(200);
+		expect(again.body).toEqual(first.body);
+		expect(await now()).toEqual({ food: 30, left: 1 });
+		// Another key is another meal.
+		expect((await feed()).body).toMatchObject({ left: 0, pet: { food: 50 } });
+	});
+
+	test("at the same moment with the same key costs one food", async () => {
+		const { feed, now } = await setup("Double Clicker");
+		const key = randomUUID();
+		const answers = await Promise.all([feed(key), feed(key)]);
+		expect(answers.map(({ status }) => status)).toContain(200);
+		expect(await now()).toEqual({ food: 30, left: 1 });
+	});
+});
+
 describe("GET /api/pets/:id", () => {
 	test("shows the pet and its owner, not its hunger or hidden genes", async () => {
 		const { id } = await givePet(asPlayer(owner), { food: 10, name: "Rex" });

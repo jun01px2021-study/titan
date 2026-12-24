@@ -9,6 +9,7 @@
 // in-game shop and the in-game backpack (`GET /api/game/v1/item-categories`,
 // #234) pick it up on their own. Its backpack commands, if any, are in
 // ./item-type-menu.
+import { PET_ITEM_TYPES, PETS_PUBLIC } from "./pets";
 
 export const SHOP_CATEGORIES = [
 	"Any",
@@ -74,6 +75,10 @@ export const SHOP_CATEGORIES = [
 	"AFK Sprite",
 	// Worn on the back in game (./backblings, #332).
 	"Backbling",
+	// What a pet hatches from and what it eats (./pets, #1608). Pets themselves
+	// are never sold.
+	"Pet Egg",
+	"Pet Food",
 	// Looks worn on the website: Flair and Wardrobe items (./site-items, #933).
 	"Site Look",
 	// A whole profile look in one item (./flair-themes, #1616).
@@ -87,3 +92,15 @@ export type ShopCategory = (typeof SHOP_CATEGORIES)[number];
 /** The categories that hold items: every entry but "Any". */
 export const SHOP_ITEM_CATEGORIES: readonly ShopCategory[] =
 	SHOP_CATEGORIES.slice(1);
+
+/** Whether players see this item type: the pet types wait for their release. */
+export const isShownItemType = (type: string): boolean =>
+	PETS_PUBLIC || !(PET_ITEM_TYPES as readonly string[]).includes(type);
+
+/** The categories players can pick, on the site and in the game's menus. */
+export const SHOWN_SHOP_CATEGORIES: readonly ShopCategory[] =
+	SHOP_CATEGORIES.filter(isShownItemType);
+
+/** The same without "Any". */
+export const SHOWN_SHOP_ITEM_CATEGORIES: readonly ShopCategory[] =
+	SHOP_ITEM_CATEGORIES.filter(isShownItemType);

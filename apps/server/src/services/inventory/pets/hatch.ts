@@ -5,7 +5,7 @@ import { PET_EGG_ITEM_TYPE, type PetCopy } from "@hype/contracts/pets";
 import type { HatchPetResponse } from "@hype/contracts/pets/api";
 import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
 import { petRarity, rollPetGenes } from "@hype/contracts/pets/genes";
-import { PET_SPECIES, type PetSpecies } from "@hype/contracts/pets/species";
+import { EGG_SPECIES, type PetSpecies } from "@hype/contracts/pets/species";
 import { pick, randomFloat } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -51,7 +51,7 @@ export function hatchEgg(owner: Owner, eggId: Id): Promise<HatchPetResponse> {
 			event: "used",
 			via: "opened",
 		});
-		const species = pick([...PET_SPECIES.values()]);
+		const species = pick(EGG_SPECIES);
 		const pet = newPet(species);
 		const def = await ensurePetDef(species, petRarity(pet.genes), session);
 		const ids = await grantItems(owner, def._id, 1, session, {

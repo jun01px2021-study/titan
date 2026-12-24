@@ -1,7 +1,8 @@
 "use client";
 
-import { isPetType } from "@hype/contracts/pets";
+import { isPetType, PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import { type ReactNode, type Ref, useState } from "react";
 
 import type { Listing, MarketItem } from "@/components/market/types";
@@ -17,6 +18,7 @@ import {
 	PriceHistoryBlock,
 	type PriceHistoryState,
 } from "./market-item-blocks";
+import { Panel } from "./panel";
 import { RecentSales } from "./recent-sales";
 import { TradeForItDialog } from "./trade-for-it-dialog";
 import type {
@@ -29,6 +31,11 @@ import type {
 	SaleRecord,
 	ViewerState,
 } from "./types";
+
+// Only an egg's page loads the odds of its pets.
+const EggOdds = dynamic(() =>
+	import("@/components/pets/egg-odds").then((m) => m.EggOdds)
+);
 
 export interface ItemMarketProps {
 	book: Block<BuyOrderBook>;
@@ -115,6 +122,13 @@ export function MarketItemView({
 				sellNow={sellNow}
 				viewer={viewer}
 			/>
+			{item.type === PET_EGG_ITEM_TYPE ? (
+				<Panel id="egg-odds" title="What can hatch">
+					<div className="px-4 pb-2">
+						<EggOdds />
+					</div>
+				</Panel>
+			) : null}
 			<MarketStatsBlock summary={summary} />
 			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
 				<div className="min-w-0 space-y-4">

@@ -8,7 +8,8 @@
 // counted, so two sessions at once share the clock.
 //
 // `accrual.petActiveAt` is the note ./pet-perks.ts reads: last seen playing
-// with a pet. One AFK second in a report takes it away.
+// with a pet, and `accrual.petActiveId` which one. One AFK second in a report
+// takes both away.
 import { petFoodAfter, petHunger } from "@hype/contracts/pets/care";
 import { petLevel } from "@hype/contracts/pets/perks";
 import { GamePlayerStateModel, type mongoose } from "@hype/db";
@@ -26,17 +27,21 @@ const MINUTE = 60;
 interface PetAccrual {
 	/** When they last played with a pet, not AFK (ms). */
 	petActiveAt?: number;
+	/** The pet they played with then. */
+	petActiveId?: string;
 	/** Seconds that did not fill a minute yet. */
 	petSec?: number;
 	/** Play time is counted up to here (ms). */
 	petUntil?: number;
 }
 
+const NO_NOTE = { "accrual.petActiveAt": "", "accrual.petActiveId": "" };
+
 /** No pet, no play or AFK: the perks stop now. */
 async function stopPerks(ctx: EventCtx, steamId: string): Promise<void> {
 	await GamePlayerStateModel.updateOne(
 		{ "accrual.petActiveAt": { $exists: true }, steamId },
-		{ $unset: { "accrual.petActiveAt": "" } },
+		{ $unset: NO_NOTE },
 		{ session: ctx.session }
 	);
 }
@@ -44,7 +49,7 @@ async function stopPerks(ctx: EventCtx, steamId: string): Promise<void> {
 /** Count the seconds of one report; returns the whole minutes it filled. */
 async function takeMinutes(
 	ctx: EventCtx,
-	steamId: string,
+	{ petId, steamId }: { petId: mongoose.Types.ObjectId; steamId: string },
 	seconds: { active: number; afk: number },
 	window: { from: Date; to: Date }
 ): Promise<number> {
@@ -67,12 +72,15 @@ async function takeMinutes(
 				"accrual.petSec": total % MINUTE,
 				"accrual.petUntil": Math.max(petUntil, to),
 				...(playing
-					? { "accrual.petActiveAt": Math.max(petActiveAt, now) }
+					? {
+							"accrual.petActiveAt": Math.max(petActiveAt, now),
+							"accrual.petActiveId": String(petId),
+						}
 					: {}),
 				userId: ctx.userId,
 			},
 			$setOnInsert: { steamId },
-			...(playing ? {} : { $unset: { "accrual.petActiveAt": "" } }),
+			...(playing ? {} : { $unset: NO_NOTE }),
 		},
 		{ session: ctx.session, upsert: true }
 	);
@@ -123,7 +131,12 @@ export async function countPetPlay(
 		await stopPerks(ctx, steamId);
 		return;
 	}
-	const minutes = await takeMinutes(ctx, steamId, { active, afk }, window);
+	const minutes = await takeMinutes(
+		ctx,
+		{ petId: row._id, steamId },
+		{ active, afk },
+		window
+	);
 	if (minutes === 0) {
 		return;
 	}

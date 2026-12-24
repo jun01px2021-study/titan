@@ -20,6 +20,8 @@ describe("item types in the backpack (#234)", () => {
 		expect(itemTypeMenuLabel("Emote")).toBe("Emotes");
 		expect(itemTypeMenuLabel("Spawn Music")).toBe("Spawn Music");
 		expect(itemTypeMenuLabel("REM")).toBe("Round End Music");
+		expect(itemTypeMenuLabel("Pet Egg")).toBe("Pet Eggs");
+		expect(itemTypeMenuLabel("Pet Food")).toBe("Pet Food");
 		expect(itemTypeMenuLabel("Player Title")).toBe("Titles");
 	});
 

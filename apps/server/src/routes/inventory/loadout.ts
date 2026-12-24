@@ -8,7 +8,9 @@
 // Weapons (#1349) are picked per class slot from the player's kept MvM
 // weapons (services/inventory/loadout-weapons.ts); clearing a preset takes
 // its weapon picks away too.
+import { hasRole } from "@hype/auth";
 import type { OwnedWearablesResponse } from "@hype/contracts/inventory";
+import { petsShownTo } from "@hype/contracts/pets";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import {
 	setWeaponBodySchema,
@@ -23,6 +25,7 @@ import { z } from "zod";
 import {
 	type AppEnv,
 	currentProfile,
+	currentUser,
 	objectId,
 	requireUser,
 	validate,
@@ -83,7 +86,9 @@ export const loadoutRoutes = new Hono<AppEnv>()
 	/** loadout.php */
 	.get("/loadout", requireUser, async (c) => {
 		const profile = currentProfile(c);
-		const loadout = await getLoadout(profile.userId);
+		const loadout = await getLoadout(profile.userId, {
+			pets: petsShownTo(hasRole(currentUser(c).role, "mod")),
+		});
 		return c.json({
 			activePreset: profile.gameSettings?.loadoutPreset ?? 0,
 			...loadout,

@@ -6,6 +6,7 @@ import { type ReactNode, useRef } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
+import { PetBriefs } from "@/components/pets/pet-brief";
 
 import type { InventoryEntry, MarketUser } from "../types";
 import { UserChip } from "../user-chip";
@@ -119,6 +120,7 @@ export function OfferSidePanel({
 					</span>
 				) : null}
 			</section>
+			<PetBriefs entries={entries} />
 		</div>
 	);
 }

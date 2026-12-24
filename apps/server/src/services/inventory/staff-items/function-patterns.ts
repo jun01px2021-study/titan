@@ -81,6 +81,10 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	nameTag: { example: "E7B53B", source: "titan-chat/cache.sp" },
 	other: { example: "Item_Refund", source: "services/inventory/use.ts" },
 	paintCan: { example: "4FE3D0", source: "services/inventory/paint.ts" },
+	petFood: {
+		example: "PetFood_sandvich",
+		source: "services/inventory/pets/care.ts",
+	},
 	rem: { example: "2101", source: "titan-effects/rem.sp" },
 	roundMusic: { example: "more_gun", source: "titan-effects/stocksounds.sp" },
 	roundStartMusic: {

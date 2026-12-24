@@ -9,6 +9,7 @@ import { WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { CircleSlashIcon, ShuffleIcon } from "lucide-react";
+import Link from "next/link";
 
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import { api } from "@/lib/api-client";
@@ -142,7 +143,20 @@ export function SlotPicker({
 			doneLabel="Close"
 			empty={
 				<p className="text-muted-foreground text-sm">
-					You do not own any {kind} items.
+					{target?.slot.slot === PET_SLOT_ID ? (
+						<>
+							You have no pet yet. Hatch one from a{" "}
+							<Link
+								className="underline underline-offset-2"
+								href="/shop?q=Pet+Egg"
+							>
+								Pet Egg
+							</Link>
+							.
+						</>
+					) : (
+						`You do not own any ${kind} items.`
+					)}
 				</p>
 			}
 			error={options.error}

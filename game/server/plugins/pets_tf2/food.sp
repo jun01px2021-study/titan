@@ -30,17 +30,25 @@ void ShowFeed(int client)
 {
 	if (!Item_Filled(client))
 	{
+		PrintToChat(client, TITAN_TAG ... "The pets in this menu never get hungry. Only a pet you wear in your Pet slot on titan.tf eats.");
 		ShowMain(client);
 		return;
 	}
 	char steamId[32], path[64];
 	if (!g_FoodLive || !g_Api || !TitanAPI_GetSteamId64(client, steamId, sizeof steamId))
 	{
-		Food_TryAgain(client);
+		Food_NoList(client);
 		return;
 	}
 	FormatEx(path, sizeof path, "players/%s/pets", steamId);
 	TitanAPI_Get(path, null, Food_OnList, GetClientUserId(client));
+}
+
+/** The food could not be read (offline, 404, 500): one line and the main menu, never an empty one. */
+static void Food_NoList(int client)
+{
+	PrintToChat(client, TITAN_TAG ... "Your pet food can't be loaded right now. Try again in a moment, or feed your pet on titan.tf.");
+	ShowMain(client);
 }
 
 static void Food_TryAgain(int client)
@@ -56,7 +64,7 @@ public void Food_OnList(int httpStatus, JSON body, const char[] error, any data)
 	JSONObject root = view_as<JSONObject>(body);
 	if (httpStatus != 200 || root == null || !root.HasKey("foods") || root.IsNull("foods"))
 	{
-		Food_TryAgain(client);
+		Food_NoList(client);
 		return;
 	}
 	char name[NAME_LEN], key[40], text[NAME_LEN + 16];
@@ -80,7 +88,12 @@ public void Food_OnList(int httpStatus, JSON body, const char[] error, any data)
 	}
 	delete foods;
 	if (menu.ItemCount == 0)
-		menu.AddItem("", "You have no pet food", ITEMDRAW_DISABLED);
+	{
+		delete menu;
+		PrintToChat(client, TITAN_TAG ... "You have no pet food. You can get some in the shop on titan.tf.");
+		ShowMain(client);
+		return;
+	}
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 

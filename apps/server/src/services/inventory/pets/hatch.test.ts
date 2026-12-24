@@ -8,10 +8,12 @@ import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import { petOddsResponseSchema } from "@hype/contracts/pets/api-schemas";
 import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
 import { petRarity } from "@hype/contracts/pets/genes";
-import { PET_SPECIES } from "@hype/contracts/pets/species";
+import { EGG_SPECIES } from "@hype/contracts/pets/species";
 import { InventoryItemModel, StoreItemModel } from "@hype/db";
 
+import { buyListing, createListing } from "../../market/listings";
 import {
+	actor,
 	entriesOf,
 	eventsOf,
 	giveCopy,
@@ -67,7 +69,7 @@ describe("hatching", () => {
 			species: pet.species,
 			xp: 0,
 		});
-		expect(PET_SPECIES.has(pet.species)).toBe(true);
+		expect(EGG_SPECIES.map(({ id: of }) => of)).toContain(pet.species);
 		expect(pet).toMatchObject({ equipped: false, hunger: "fed", level: 1 });
 
 		// The item is the species in the rarity of its genes.
@@ -107,6 +109,21 @@ describe("hatching", () => {
 		]);
 		expect(await petCount()).toBe(2);
 		expect(await rows()).toHaveLength(2);
+	});
+
+	test("an egg that is hatched and sold at once is one or the other", async () => {
+		const buyer = await makePlayer("buyer", { credits: 100_000 });
+		const { id } = await egg();
+		const listing = await createListing(actor(player), id, 500);
+		await Promise.allSettled([
+			hatchEgg(player, id),
+			buyListing(actor(buyer), listing.id),
+		]);
+		const eggs = await InventoryItemModel.countDocuments({ itemId: eggItem });
+		const pets = await InventoryItemModel.countDocuments({
+			pet: { $ne: null },
+		});
+		expect(eggs + pets).toBe(1);
 	});
 
 	test("the pet keeps the hold of its egg", async () => {
@@ -158,7 +175,7 @@ describe("the published odds", () => {
 			["Legendary", 2.4],
 			["Mythic", 0.6],
 		]);
-		expect(odds.species).toHaveLength(PET_SPECIES.size);
+		expect(odds.species.map((s) => s.id)).toEqual(EGG_SPECIES.map((s) => s.id));
 		expect(new Set(odds.species.map((s) => s.chancePct)).size).toBe(1);
 		// Weapon wear waits for #1599: no egg gives it, and none is promised.
 		expect(odds.perks).not.toContain("wear");

@@ -8,6 +8,7 @@ import {
 	typeFilterOf,
 } from "@hype/contracts/item-type-filter";
 import { itemFilterType } from "@hype/contracts/item-type-names";
+import { isShownItemType } from "@hype/contracts/shop-categories";
 import { SITE_ITEM_TYPE } from "@hype/contracts/site-items";
 
 import { qualityKey } from "@/components/items/picker/model";
@@ -30,7 +31,8 @@ export const CHESTS = "Chest";
  * The category chips: Site Look first, and on your own backpack Chests after
  * it; the presents, whatever is inside, after the types (#1778). `owned` are
  * the types the server counted: one the list does not know yet still gets its
- * chip, so no item is ever without a filter.
+ * chip, so no item is ever without a filter. A type that is not released yet
+ * (pets, #1608) has one only then.
  */
 export function inventoryCategories(
 	isMine: boolean,
@@ -38,9 +40,8 @@ export function inventoryCategories(
 ): string[] {
 	const first = isMine ? [ANY, SITE_LOOK, CHESTS] : [ANY, SITE_LOOK];
 	const types = owned.map((value) => itemFilterType(filterBaseType(value)));
-	return [
-		...new Set([...first, ...INVENTORY_ITEM_TYPES, PRESENT_TYPE, ...types]),
-	];
+	const known = INVENTORY_ITEM_TYPES.filter(isShownItemType);
+	return [...new Set([...first, ...known, PRESENT_TYPE, ...types])];
 }
 
 /** Names old links still use: Cosmetics was the looks' own list (#1781). */

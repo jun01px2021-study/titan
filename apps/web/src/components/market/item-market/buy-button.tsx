@@ -7,6 +7,7 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import type { Listing, MarketItem } from "@/components/market/types";
+import { PetBrief } from "@/components/pets/pet-brief";
 import type { MarketViewer } from "./types";
 
 type Size = ComponentProps<typeof ConfirmButton>["size"];
@@ -58,6 +59,7 @@ export function BuyButton({
 				<>
 					<CurrencyAmount amount={listing.price} currency="credits" /> will be
 					taken from your balance.
+					<PetBrief className="mt-1.5" pet={listing.item?.pet} />
 				</>
 			}
 			disabled={own || viewer.credits < listing.price}

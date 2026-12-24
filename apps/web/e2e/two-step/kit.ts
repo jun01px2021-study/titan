@@ -7,12 +7,16 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { type BrowserContext, expect, type Page } from "@playwright/test";
+import {
+	type BrowserContext,
+	expect,
+	type Locator,
+	type Page,
+} from "@playwright/test";
 
 import { AUTH_DIR, BASE_URL, SCREENSHOT_DIR, WEB_DIR } from "../env";
 
 const SERVER_DIR = join(WEB_DIR, "..", "server");
-const SHOTS = join(SCREENSHOT_DIR, "two-step");
 /** API servers follow a change of the rule within 30 seconds. */
 const POLICY_WAIT_MS = 60_000;
 const STEP_MS = 30_000;
@@ -204,9 +208,17 @@ export async function addPasskeyDevice(page: Page) {
 	});
 }
 
-/** The page as it is now, light and dark, on a desktop and on a phone. */
-export async function shoot(page: Page, name: string) {
-	mkdirSync(SHOTS, { recursive: true });
+/**
+ * The page as it is now, light and dark, on a desktop and on a phone. `show`
+ * is scrolled into view first.
+ */
+export async function shoot(
+	page: Page,
+	name: string,
+	{ folder = "two-step", show }: { folder?: string; show?: Locator } = {}
+) {
+	const shots = join(SCREENSHOT_DIR, folder);
+	mkdirSync(shots, { recursive: true });
 	const before = page.viewportSize() ?? SIZES["1440"];
 	for (const theme of ["dark", "light"] as const) {
 		// As another tab would tell it: the page keeps its state. Told again until
@@ -224,10 +236,11 @@ export async function shoot(page: Page, name: string) {
 		}).toPass({ timeout: 15_000 });
 		for (const [width, size] of Object.entries(SIZES)) {
 			await page.setViewportSize(size);
+			await show?.scrollIntoViewIfNeeded();
 			await page.waitForTimeout(400);
 			await page.screenshot({
 				animations: "disabled",
-				path: join(SHOTS, `${name}-${theme}-${width}.png`),
+				path: join(shots, `${name}-${theme}-${width}.png`),
 			});
 		}
 	}

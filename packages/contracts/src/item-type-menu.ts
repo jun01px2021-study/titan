@@ -40,6 +40,7 @@ export const ITEM_TYPE_COMMANDS: Readonly<
 /** Lines of the type list that are not the plain plural of the type's name. */
 const MENU_LABELS: Readonly<Partial<Record<ShopCategory, string>>> = {
 	"Dead Tag": "*DEAD* Tags",
+	"Pet Food": "Pet Food",
 	REM: "Round End Music",
 	Trash: "Trash",
 };

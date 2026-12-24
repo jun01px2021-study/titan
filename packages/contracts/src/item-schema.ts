@@ -76,6 +76,11 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Paint Can":
 		"Use it on a name tag or title you own to repaint it in its colour. Painting again replaces the colour, and you can remove the paint.",
 	Passive: "Works while it is in your backpack. There is nothing to equip.",
+	Pet: "Equip it to your Pet slot to take it with you in game. Keep it fed: a hungry pet helps you less.",
+	"Pet Egg":
+		"Hatch it on the website to get one random pet. You see the odds before you hatch it, and hatching uses it up.",
+	"Pet Food":
+		"Feed it to a pet you own on the website. A full pet lasts 8 hours of play, and each meal uses up one copy.",
 	"Prefix Divider":
 		"Equip it to put its symbols between your name and your message in game chat.",
 	"Profile Theme":

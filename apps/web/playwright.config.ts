@@ -154,6 +154,18 @@ const designProofProjects = process.env.E2E_DESIGN_PROOF
 		]
 	: [];
 
+// Pets from the egg to a sale (e2e/pets, #1608) switches staff two-step sign-in
+// on for the whole site: only when asked for, alone.
+const petsProjects = process.env.E2E_PETS
+	? [
+			{
+				name: "pets",
+				testMatch: /e2e\/pets\/[^/]+\.spec\.ts$/,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 // Titan+ by card (e2e/polar) talks to Polar's sandbox: only when asked for, in
 // .github/workflows/polar-sandbox.yml.
 const polarProjects = process.env.E2E_POLAR
@@ -182,6 +194,7 @@ export default defineConfig({
 		...socialProofProjects,
 		...newMarksProjects,
 		...designProofProjects,
+		...petsProjects,
 		...polarProjects,
 		{
 			// A player signed in from the game (e2e/in-game, #1561), at the

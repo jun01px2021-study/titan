@@ -50,6 +50,14 @@ export const PET_SPECIES: ReadonlyMap<number, PetSpecies> = new Map(
 	PET_SPECIES_ROWS.map(parseRow).map((species) => [species.id, species])
 );
 
+/** Species that wait for a good picture: no egg gives one until it is there. */
+const WITHOUT_PICTURE: ReadonlySet<number> = new Set<number>();
+
+/** The species an egg can give, all with the same chance. */
+export const EGG_SPECIES: readonly PetSpecies[] = [
+	...PET_SPECIES.values(),
+].filter(({ id }) => !WITHOUT_PICTURE.has(id));
+
 /** The species of a pets.cfg number, or null when there is none. */
 export const petSpecies = (id: number): PetSpecies | null =>
 	PET_SPECIES.get(id) ?? null;

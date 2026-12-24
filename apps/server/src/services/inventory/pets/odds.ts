@@ -7,7 +7,7 @@ import {
 	PET_ROLL_ODDS,
 	PET_ROLLED_PERKS,
 } from "@hype/contracts/pets/genes";
-import { PET_SPECIES } from "@hype/contracts/pets/species";
+import { EGG_SPECIES } from "@hype/contracts/pets/species";
 
 /** Percent with at most two digits after the point. */
 const percent = (part: number, whole: number): number =>
@@ -25,8 +25,8 @@ export function petOdds(): PetOddsResponse {
 			secondPerkPct: PET_ROLL_ODDS.secondPerkPct[at] ?? 0,
 		})),
 		skinPct: PET_ROLL_ODDS.skinPct,
-		species: [...PET_SPECIES.values()].map(({ id, name }) => ({
-			chancePct: percent(1, PET_SPECIES.size),
+		species: EGG_SPECIES.map(({ id, name }) => ({
+			chancePct: percent(1, EGG_SPECIES.length),
 			id,
 			name,
 		})),

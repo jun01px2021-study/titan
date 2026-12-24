@@ -4,6 +4,7 @@
 // Each listing keeps out what its page hides or marks noindex, and builds the
 // id the page's canonical URL is made of.
 import type { SitemapCollection } from "@hype/contracts/seo-sitemap";
+import { isShownItemType } from "@hype/contracts/shop-categories";
 import {
 	CalendarPostModel,
 	CampaignModel,
@@ -97,11 +98,11 @@ async function forumCategories(): Promise<SourceRow[]> {
 async function items(): Promise<SourceRow[]> {
 	const rows = await StoreItemModel.find(
 		{ isMarketable: { $ne: false } },
-		TIMESTAMPS
+		{ ...TIMESTAMPS, type: 1 }
 	)
 		.sort({ _id: 1 })
-		.lean<Dated[]>();
-	return rows.map(byId);
+		.lean<(Dated & { type?: string | null })[]>();
+	return rows.filter((row) => isShownItemType(row.type ?? "")).map(byId);
 }
 
 /** Servers the browser shows (a disabled one is hidden). */

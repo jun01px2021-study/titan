@@ -11,18 +11,16 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { Skeleton } from "@hype/ui/components/skeleton";
 import { EggIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { ItemTile } from "@/components/items/item-tile";
-import { QueryError } from "@/components/site/query-state";
 import { qualityTextColor } from "@/lib/name-color";
 
+import { EggOdds } from "./egg-odds";
 import { useHatchPet, usePetOdds } from "./pet-api";
 import { PetFacts } from "./pet-facts";
-import { PetOdds } from "./pet-odds";
 
 /** The Hatch button is gone when the pet is there: its title is read next. */
 const focusTitle = (title: HTMLHeadingElement | null) => title?.focus();
@@ -76,15 +74,7 @@ function BeforeHatch({
 					The egg is used up. This is what can come out.
 				</DialogDescription>
 			</DialogHeader>
-			{odds.data ? <PetOdds odds={odds.data} /> : null}
-			{odds.isPending ? <Skeleton className="h-72 w-full" /> : null}
-			{odds.error && !odds.data ? (
-				<QueryError
-					error={odds.error}
-					onRetry={() => odds.refetch()}
-					title="Couldn't load the odds"
-				/>
-			) : null}
+			<EggOdds enabled={open} />
 			<DialogFooter>
 				<Button onClick={onCancel} variant="outline">
 					Cancel

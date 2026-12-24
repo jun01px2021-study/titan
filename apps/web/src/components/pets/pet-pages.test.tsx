@@ -19,7 +19,10 @@ import {
 	allSwitches,
 	renderWithSwitches,
 } from "@/lib/testing/render-with-switches";
+import type { Me } from "@/lib/types";
 
+import { EggOddsNote } from "./egg-odds-note";
+import { PetBriefs } from "./pet-brief";
 import { PetFood } from "./pet-care";
 import { PetFacts } from "./pet-facts";
 import { PetOdds } from "./pet-odds";
@@ -86,6 +89,10 @@ const FEED_OFF = 'aria-disabled="true"';
 const nothing = () => undefined;
 const render = (node: React.ReactNode) =>
 	renderWithSwitches(node, allSwitches(true));
+
+/** The same, signed in with `role`. */
+const renderAs = (role: string, node: React.ReactNode) =>
+	renderWithSwitches(node, allSwitches(true), { user: { role } } as Me);
 
 describe("the facts of a pet", () => {
 	test("are a list of labels and values", () => {
@@ -157,7 +164,9 @@ describe("feeding", () => {
 		const full = food(own(100));
 		expect(full).toContain("Your pet is full.");
 		expect(full).toContain(FEED_OFF);
-		expect(food(own(40), [])).toContain("You have no pet food.");
+		const none = food(own(40), []);
+		expect(none).toContain("You have no pet food.");
+		expect(none).toContain('href="/shop?');
 	});
 });
 
@@ -181,6 +190,34 @@ test("the odds name every rarity and what else is rolled", () => {
 	}
 });
 
+describe("before a pet or an egg is bought", () => {
+	test("an egg has its odds where it is sold, and nothing else has them", () => {
+		expect(render(<EggOddsNote type="Pet Egg" />)).toContain("What can hatch");
+		for (const type of ["Pet", "Pet Food", "Miscellaneous", null]) {
+			expect(render(<EggOddsNote type={type} />)).toBe("");
+		}
+	});
+
+	test("an offer names its pets with their genes and hunger", () => {
+		const html = render(
+			<PetBriefs
+				entries={[
+					{ inventoryItemId: "a", item: PET },
+					{ inventoryItemId: "b", item: EGG },
+					{ inventoryItemId: "c", item: null },
+				]}
+			/>
+		);
+		expect(html.split("<li").length - 1).toBe(1);
+		for (const text of ["Seal", "Rex", "Level 4", "Playful", "+2.7% XP"]) {
+			expect(html).toContain(text);
+		}
+		expect(
+			render(<PetBriefs entries={[{ inventoryItemId: "b", item: EGG }]} />)
+		).toBe("");
+	});
+});
+
 describe("the owner's card", () => {
 	const props = { onDone: nothing, owned: true };
 
@@ -190,10 +227,30 @@ describe("the owner's card", () => {
 		);
 	});
 
+	test("of a food says where to feed it", () => {
+		const food = { ...EGG, function: "PetFood_bread", type: "Pet Food" };
+		expect(render(<PetActions {...props} item={food} />)).toContain(
+			'href="/inventory/me?category=Pet"'
+		);
+	});
+
 	test("waits for the release, and is never someone else's", () => {
 		const own = render(<PetPanel {...props} item={EGG} />);
 		expect(own.includes("See odds and hatch")).toBe(PETS_PUBLIC);
-		expect(render(<PetPanel {...props} item={EGG} owned={false} />)).toBe("");
+		const theirs = render(<PetPanel {...props} item={EGG} owned={false} />);
+		expect(theirs).not.toContain("See odds and hatch");
+		expect(theirs.includes("What can hatch")).toBe(PETS_PUBLIC);
+		expect(render(<PetPanel {...props} item={PET} owned={false} />)).toBe("");
+	});
+
+	test("staff have it before the release, a signed-in player does not", () => {
+		const own = <PetPanel {...props} item={EGG} />;
+		expect(renderAs("mod", own)).toContain("See odds and hatch");
+		expect(renderAs("user", own).includes("See odds and hatch")).toBe(
+			PETS_PUBLIC
+		);
+		const theirs = <PetPanel {...props} item={EGG} owned={false} />;
+		expect(renderAs("mod", theirs)).toContain("What can hatch");
 	});
 });
 

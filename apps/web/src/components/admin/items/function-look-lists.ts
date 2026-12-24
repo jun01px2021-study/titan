@@ -1,11 +1,16 @@
 import { AFK_SPRITES } from "@hype/contracts/afk-sprites";
 import { BACKBLING_NAMES } from "@hype/contracts/backblings";
 import { DEATH_RAGDOLL_LOOKS } from "@hype/contracts/death-ragdolls";
+import {
+	PET_FOOD_KEYS,
+	PET_FOODS,
+	petFoodFunction,
+} from "@hype/contracts/pets/care";
 
 const optionsOf = (names: Readonly<Record<string, string>>) =>
 	Object.entries(names).map(([value, label]) => ({ label, value }));
 
-/** The function lists of the kinds whose looks are fixed in the game plugin. */
+/** The function lists of the kinds whose choices are fixed in the code. */
 export const LOOK_LISTS = {
 	afkSprite: {
 		help: "Only pictures the game servers have. A new one needs its files on the servers first.",
@@ -16,6 +21,14 @@ export const LOOK_LISTS = {
 		help: "Only models the game plugin has a place on the back for.",
 		label: "What is on the back",
 		options: optionsOf(BACKBLING_NAMES),
+	},
+	petFood: {
+		help: "Only foods the site knows. How much each one fills is set in the code.",
+		label: "Food",
+		options: PET_FOOD_KEYS.map((key) => ({
+			label: PET_FOODS[key].name,
+			value: petFoodFunction(key),
+		})),
 	},
 	ragdoll: {
 		help: "Only looks the game plugin knows. Random shows another one for every body.",

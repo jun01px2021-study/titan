@@ -259,15 +259,10 @@ export const shopRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("json", shopBuyRequestSchema),
 		async (c) => {
-			const b = c.req.valid("json");
+			const { amount, expectedPrice, itemId } = c.req.valid("json");
+			const { id, role } = currentUser(c);
 			return c.json(
-				await buyItem(
-					currentUser(c).id,
-					b.itemId,
-					requestKey(c),
-					b.expectedPrice,
-					b.amount
-				)
+				await buyItem(id, itemId, requestKey(c), expectedPrice, amount, role)
 			);
 		}
 	)

@@ -23,6 +23,7 @@ import {
 import {
 	equipItem,
 	getLoadout,
+	getLoadoutSlot,
 	pruneLoadout,
 	randomizeSlot,
 	unequipSlot,
@@ -185,4 +186,14 @@ test("the website shows the slot only when pets are out", async () => {
 	for (const { slots } of presets) {
 		expect(slots.some(({ slot }) => slot === PET_SLOT_ID)).toBe(PETS_PUBLIC);
 	}
+});
+
+test("staff see the slot before that, and every change answers with it", async () => {
+	const { id, itemId } = await givePet(player);
+	await wear(id);
+	const { presets } = await getLoadout(player.userId, { pets: true });
+	const shown = presets[0]?.slots.find(({ slot }) => slot === PET_SLOT_ID);
+	expect(shown?.item?.itemId).toBe(String(itemId));
+	const answer = await getLoadoutSlot(player.userId, 0, PET_SLOT_ID);
+	expect(answer.item?.itemId).toBe(String(itemId));
 });

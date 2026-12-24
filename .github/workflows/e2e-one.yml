@@ -18,6 +18,7 @@ run-name: E2E ${{ inputs.suite }} ${{ inputs.commit || 'main' }}
 #   gh workflow run e2e-one.yml --ref main -f suite=design-proof -f commit=<live commit>
 #   gh workflow run e2e-one.yml --ref main -f suite=desktop -f grep="hat"
 #   gh workflow run e2e-one.yml --ref main -f suite=challenge  (with screenshots)
+#   gh workflow run e2e-one.yml --ref main -f suite=pets       (with screenshots)
 on:
   workflow_dispatch:
     inputs:
@@ -25,7 +26,7 @@ on:
         description: Suite to run
         required: true
         type: choice
-        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, queue, challenge, social-proof, new-marks, design-proof, in-game, desktop]
+        options: [native, docs, journeys, two-step, trade-trust, auto-slot, ban, queue, challenge, social-proof, new-marks, design-proof, pets, in-game, desktop]
       grep:
         description: Only tests whose title matches (Playwright --grep)
         required: false
@@ -70,7 +71,7 @@ jobs:
           ref: ${{ inputs.commit || github.sha }}
       # The site is the older commit's, the walk is the newest one.
       - name: Take the walk from main
-        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban", "queue", "challenge", "social-proof", "new-marks", "design-proof"]'), inputs.suite) }}
+        if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban", "queue", "challenge", "social-proof", "new-marks", "design-proof", "pets"]'), inputs.suite) }}
         env:
           SUITE: ${{ inputs.suite }}
         run: |
@@ -154,6 +155,8 @@ jobs:
               export MEDIA_PUBLIC_URL=https://media.titan.tf
               export MEDIA_UPLOADS_CAP_MB=100
               E2E_DESIGN_PROOF=1 bun run test:e2e -- --project design-proof "${args[@]}" ;;
+            pets)
+              E2E_PETS=1 bun run test:e2e -- --project pets "${args[@]}" ;;
             in-game)
               bun run test:e2e -- --project in-game "${args[@]}" ;;
           esac
@@ -179,6 +182,7 @@ jobs:
             apps/web/e2e/__screenshots__/social-proof
             apps/web/e2e/__screenshots__/new-marks
             apps/web/e2e/__screenshots__/design-proof
+            apps/web/e2e/__screenshots__/pets
             apps/web/e2e/__screenshots__/in-game
             apps/web/e2e/.results/crawl-results.json
             apps/desktop/live-shots

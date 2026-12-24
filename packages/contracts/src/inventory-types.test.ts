@@ -10,8 +10,14 @@ import { ITEM_TYPE_EXPLANATIONS } from "./item-schema";
 import { itemFilterType, itemTypeName } from "./item-type-names";
 import { SHOP_ITEM_TYPES } from "./item-types";
 import { MEDAL_ITEM_TYPE } from "./medal-items";
+import { PET_ITEM_TYPES, PETS_PUBLIC } from "./pets";
 import { TITLE_ITEM_TYPE } from "./player-titles";
-import { SHOP_ITEM_CATEGORIES } from "./shop-categories";
+import {
+	SHOP_CATEGORIES,
+	SHOP_ITEM_CATEGORIES,
+	SHOWN_SHOP_CATEGORIES,
+	SHOWN_SHOP_ITEM_CATEGORIES,
+} from "./shop-categories";
 import {
 	SITE_ITEM_TYPE,
 	SITE_THEME_TYPE,
@@ -99,6 +105,7 @@ describe("every item type has an inventory filter (#1547)", () => {
 				BUILDING_TITLE_ITEM_TYPE,
 				DEATH_RAGDOLL_ITEM_TYPE,
 				MEDAL_ITEM_TYPE,
+				...PET_ITEM_TYPES,
 				SITE_ITEM_TYPE,
 				SITE_THEME_TYPE,
 				TITLE_ITEM_TYPE,
@@ -125,5 +132,20 @@ describe("every item type has an inventory filter (#1547)", () => {
 		expect(SHOP_ITEM_CATEGORIES as readonly string[]).not.toContain(
 			MEDAL_ITEM_TYPE
 		);
+	});
+
+	test("eggs and pet food are for sale, pets are not (#1608)", () => {
+		const sold = PET_ITEM_TYPES.filter((type) =>
+			(SHOP_ITEM_CATEGORIES as readonly string[]).includes(type)
+		);
+		expect(sold).toEqual(["Pet Egg", "Pet Food"]);
+	});
+
+	test("players see the pet categories once pets are public (#1608)", () => {
+		const hidden = SHOP_CATEGORIES.filter(
+			(type) => !SHOWN_SHOP_CATEGORIES.includes(type)
+		);
+		expect(hidden).toEqual(PETS_PUBLIC ? [] : ["Pet Egg", "Pet Food"]);
+		expect(SHOWN_SHOP_ITEM_CATEGORIES).toEqual(SHOWN_SHOP_CATEGORIES.slice(1));
 	});
 });

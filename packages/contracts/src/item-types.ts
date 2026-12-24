@@ -94,6 +94,8 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Naming Tag": staff("What it does when used is built into the site."),
 	"Paint Can": made("looks", "paint-can"),
 	Passive: staff("What it does while worn is built into the game."),
+	"Pet Egg": staff("What hatches from it is built into the site."),
+	"Pet Food": staff("How it feeds a pet is built into the site."),
 	"Player Title": made("titles", "title"),
 	"Prefix Divider": made("chat", "prefix-divider"),
 	"Profile Theme": made("looks"),

@@ -4,6 +4,7 @@
 // disabled servers, pending events, unlisted collections, drafts.
 //   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/routes/seo.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { PETS_PUBLIC } from "@hype/contracts/pets";
 
 import {
 	clearTestDatabase,
@@ -143,6 +144,7 @@ async function seedForum() {
 const ids2 = {
 	article: new ObjectId(),
 	collection: new ObjectId(),
+	egg: new ObjectId(),
 	event: new ObjectId(),
 	item: new ObjectId(),
 	server: new ObjectId(),
@@ -153,6 +155,7 @@ async function seedOthers() {
 	await db.StoreItemModel.collection.insertMany([
 		{ _id: ids2.item, isMarketable: true, name: "Hat", ...stamp },
 		{ isMarketable: false, name: "Badge", ...stamp },
+		{ _id: ids2.egg, name: "Pet Egg", type: "Pet Egg", ...stamp },
 	]);
 	await db.GameServerModel.collection.insertMany([
 		{
@@ -298,7 +301,10 @@ describe("GET /api/seo/sitemap/:type", () => {
 	});
 
 	test("items, servers and battle passes keep only what is listed", async () => {
-		expect(await ids("items")).toEqual([String(ids2.item)]);
+		// The pet items wait for their release (#1608).
+		expect(new Set(await ids("items"))).toEqual(
+			new Set((PETS_PUBLIC ? [ids2.item, ids2.egg] : [ids2.item]).map(String))
+		);
 		expect(await ids("servers")).toEqual([String(ids2.server)]);
 		expect(await page("battlepasses")).toEqual([
 			{ id: "season-1", lastModified: "2025-07-01T12:00:00.000Z" },

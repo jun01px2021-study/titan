@@ -9,6 +9,7 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { HistoryTileLink } from "@/components/items/history/history-link";
 import { ItemTile } from "@/components/items/item-tile";
+import { PetBriefs } from "@/components/pets/pet-brief";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 import { TodoMark } from "@/components/site/section-count";
@@ -94,6 +95,7 @@ function SideColumn({
 					</HistoryTileLink>
 				))}
 			</div>
+			<PetBriefs entries={side.items} />
 			<p
 				className={cn(
 					"text-xs",

@@ -9,7 +9,7 @@ import {
 } from "@hype/contracts/item-type-menu";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import {
-	SHOP_ITEM_CATEGORIES,
+	SHOWN_SHOP_ITEM_CATEGORIES,
 	type ShopCategory,
 } from "@hype/contracts/shop-categories";
 import { type ItemCategories, LOADOUT_SLOTS } from "@hype/game-contract";
@@ -25,7 +25,7 @@ const slotsOf = (type: ShopCategory) =>
 
 /** The same for every player and server until the next release. */
 export const ITEM_CATEGORY_LIST: ItemCategories = {
-	categories: SHOP_ITEM_CATEGORIES.map((type) => ({
+	categories: SHOWN_SHOP_ITEM_CATEGORIES.map((type) => ({
 		commands: [...(ITEM_TYPE_COMMANDS[type] ?? [])],
 		label: itemTypeMenuLabel(type),
 		name: itemTypeName(type),

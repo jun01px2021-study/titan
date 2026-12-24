@@ -14,6 +14,7 @@ import type {
 	HowToGet,
 } from "@hype/contracts/item-catalog-schemas";
 import type { ItemNumbers } from "@hype/contracts/item-sales";
+import { isShownItemType } from "@hype/contracts/shop-categories";
 import { InventoryItemModel, mongoose, StoreItemModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 
@@ -87,6 +88,7 @@ async function loadSnapshot(): Promise<Snapshot> {
 	for (const doc of docs) {
 		const shown =
 			isCatalogItem(doc) &&
+			isShownItemType(doc.type ?? "") &&
 			shownInCatalog(String(doc._id), Boolean(doc.retiredAt), heldRetired);
 		if (!shown) {
 			continue;

@@ -38,6 +38,7 @@ describe("the item of a species and rarity", () => {
 		expect(again._id).toEqual(first._id);
 		const item = await StoreItemModel.findById(first._id).lean();
 		expect(item).toMatchObject({
+			image: "art/pets/items/seal.webp",
 			name: "Seal",
 			petKey: petKey(1, "Epic"),
 			price: 0,

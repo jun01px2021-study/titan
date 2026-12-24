@@ -3,6 +3,9 @@
 // codes (gems, like EXP packs). The
 // catalogue lives in ./catalog, the cart in ./cart, the shared purchase
 // transaction + replay handling in ./purchase.
+import { hasRole } from "@hype/auth";
+import { isShownItemType } from "@hype/contracts/shop-categories";
+
 import { assertShownPrice, CommerceError } from "./errors";
 import {
 	cleanItemName,
@@ -12,6 +15,7 @@ import {
 	isGiftCard,
 	isPlusGift,
 	isShopItem,
+	type StoreItemLean,
 	salePrice,
 } from "./items";
 import {
@@ -28,6 +32,15 @@ const copies = <T>(amount: number, one: T): T[] =>
 	Array.from({ length: amount }, () => one);
 
 /**
+ * Staff buy a pet item before its release (#1608), to test the shop. For
+ * everybody else, and for every other item, retired stays retired.
+ */
+const asSoldTo = (item: StoreItemLean, role?: string | null): StoreItemLean =>
+	!isShownItemType(item.type ?? "") && hasRole(role, "mod")
+		? { ...item, retiredAt: null }
+		: item;
+
+/**
  * buy_item.php: buy `amount` copies of a shop item with credits at the sale
  * price, in one transaction: all of them or none (#1823). Refused (409
  * PRICE_CHANGED) when one costs more than `expectedPrice`.
@@ -37,7 +50,9 @@ export function buyItem(
 	itemRef: string,
 	requestId: string,
 	expectedPrice?: number,
-	amount = 1
+	amount = 1,
+	/** The buyer's role, for what only staff can buy yet (`asSoldTo`). */
+	role?: string | null
 ): Promise<PurchaseResult> {
 	const req = {
 		fingerprint: purchaseFingerprint({
@@ -49,7 +64,7 @@ export function buyItem(
 	return purchaseOnce(userId, req, async () => {
 		const buyer = await getProfileByUserId(userId);
 		const item = await getStoreItem(itemRef);
-		if (!isShopItem(item)) {
+		if (!isShopItem(asSoldTo(item, role))) {
 			throw new CommerceError(
 				400,
 				"NOT_PURCHASABLE",

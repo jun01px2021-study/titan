@@ -1,18 +1,23 @@
 "use client";
 
+import { hasRole } from "@hype/auth/role-rank";
 import type { InventoryRow } from "@hype/contracts/inventory";
 import {
 	PET_EGG_ITEM_TYPE,
 	PET_FOOD_ITEM_TYPE,
-	PETS_PUBLIC,
+	petsShownTo,
 } from "@hype/contracts/pets";
 import { petFoodOf } from "@hype/contracts/pets/care";
 import { EggIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { ToolCard } from "@/components/tool-items/tool-cards";
 import { useFlags } from "@/hooks/use-flags";
+import { useMe } from "@/hooks/use-me";
+import { roleOf } from "@/lib/staff-role";
 
+import { EggOddsNote } from "./egg-odds-note";
 import { HatchDialog } from "./hatch-dialog";
 import { PetCare } from "./pet-care";
 
@@ -27,9 +32,12 @@ function EggCard({ item, onDone }: PetPanelProps) {
 	const [open, setOpen] = useState(false);
 	const { minor } = useFlags();
 	return minor ? (
-		<p className="text-muted-foreground text-sm">
-			You must be 18 or older to hatch an egg.
-		</p>
+		<div className="space-y-3">
+			<p className="text-muted-foreground text-sm">
+				You must be 18 or older to hatch an egg.
+			</p>
+			<EggOddsNote type={item.type} />
+		</div>
 	) : (
 		<ToolCard
 			icon={<EggIcon aria-hidden className="size-5 shrink-0" />}
@@ -59,11 +67,30 @@ export function PetActions(props: PetPanelProps) {
 	}
 	return item.type === PET_FOOD_ITEM_TYPE && petFoodOf(item.function) ? (
 		<p className="text-muted-foreground text-sm">
-			Open one of your pets to feed it.
+			Open one of{" "}
+			<Link
+				className="underline underline-offset-2"
+				href="/inventory/me?category=Pet"
+			>
+				your pets
+			</Link>{" "}
+			to feed it. No pet yet? Hatch one from a Pet Egg.
 		</p>
 	) : null;
 }
 
-/** The pet part of the item window (#1608), off until pets are public. */
-export const PetPanel = (props: PetPanelProps) =>
-	PETS_PUBLIC && props.owned ? <PetActions {...props} /> : null;
+/**
+ * The pet part of the item window (#1608), for staff only until pets are
+ * public. Someone else's egg shows its odds only.
+ */
+export function PetPanel(props: PetPanelProps) {
+	const { data: me } = useMe();
+	if (!petsShownTo(hasRole(roleOf(me), "mod"))) {
+		return null;
+	}
+	return props.owned ? (
+		<PetActions {...props} />
+	) : (
+		<EggOddsNote type={props.item.type} />
+	);
+}

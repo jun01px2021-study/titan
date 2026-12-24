@@ -34,6 +34,7 @@ import { setMusicCovers } from "../services/inventory/music-covers";
 import { ensureMusicItems } from "../services/inventory/music-items";
 import { moveStarredTagsOnce } from "../services/inventory/name-tag-release";
 import { ensurePaintCanItems } from "../services/inventory/paint-items";
+import { ensurePetItems } from "../services/inventory/pet-items";
 import { fixPinataText } from "../services/inventory/pinata-text";
 import { ensureRagdollItems } from "../services/inventory/ragdoll-items";
 import { ensureRedPacketItem } from "../services/inventory/red-packet";
@@ -131,9 +132,10 @@ export const ensureCardSeriesJob = defineJob({
  * and the Emotes with art of their own (#1837) are added at once,
  * and so are the website looks (#933), the text items, the shop titles (#932)
  * and the Weapon Repair and Reinforcement Kits (#1658, #1844). So are the
- * Titan+ only and limited items (#1811) and the Buffering emote (#297). Every music item gets its song's cover once (#1736), and the Gift
- * Stuffed Stocking opens like a chest; what nothing uses says so (#1766). The second
- * "Name Tag: Chief" is retired once (#235).
+ * Titan+ only and limited items (#1811) and the Buffering emote (#297). The
+ * Pet Egg and the pet foods (#1608) wait, retired, until staff restore them. Every music item gets
+ * its song's cover once (#1736), and the Gift Stuffed Stocking opens like a chest;
+ * what nothing uses says so (#1766). The second "Name Tag: Chief" is retired once (#235).
  */
 export const ensureReleasedItemsJob = defineJob({
 	name: "ensure-released-items",
@@ -148,6 +150,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureGravestoneItems()) +
 			(await ensureRagdollItems()) +
 			(await ensurePaintCanItems()) +
+			(await ensurePetItems()) +
 			(await ensureSaySoundItems()) +
 			(await ensureEntranceSprayItems()) +
 			(await ensureRoundMusicItems()) +

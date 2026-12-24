@@ -17,6 +17,7 @@ import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { PenLineIcon, ShirtIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 import { loadoutName } from "@/components/inventory/equip-words";
@@ -107,7 +108,15 @@ export function PetFood({
 					))}
 				</ul>
 			) : (
-				<p className="text-muted-foreground text-xs">You have no pet food.</p>
+				<p className="text-muted-foreground text-xs">
+					You have no pet food.{" "}
+					<Link
+						className="underline underline-offset-2"
+						href="/shop?category=Pet+Food"
+					>
+						Get some in the shop
+					</Link>
+				</p>
 			)}
 		</div>
 	);
@@ -136,6 +145,18 @@ function WearButton({ item, worn }: { item: InventoryRow; worn: boolean }) {
 			});
 		}
 	};
+	if (loadout.error && !loadout.data) {
+		return (
+			<Button
+				busy={loadout.isFetching}
+				onClick={() => loadout.refetch()}
+				size="sm"
+				variant="outline"
+			>
+				Load your loadout again
+			</Button>
+		);
+	}
 	return (
 		<Button
 			busy={loadout.isPending || save.isPending}

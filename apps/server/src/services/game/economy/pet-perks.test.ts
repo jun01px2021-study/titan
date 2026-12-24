@@ -124,6 +124,15 @@ describe("what the worn pet adds", () => {
 		expect(await tenthsOf(sim, "xp")).toBe(0);
 	});
 
+	test("is nothing for a pet put on just before, until it was played with", async () => {
+		const { sim } = await playing("xp");
+		await wearPet(A, { food: 80, genes: onePerk("credits") });
+		expect(await tenthsOf(sim, "credits")).toBe(0);
+		expect(await tenthsOf(sim, "xp")).toBe(0);
+		await playedAt(A, new Date());
+		expect(await tenthsOf(sim, "credits")).toBe(ONE_PERK_TENTHS);
+	});
+
 	test("a share of less than one is a chance of one", () => {
 		const draws = (value: number) => () => value;
 		expect(petExtra(1, 50, draws(49))).toBe(1);
@@ -294,6 +303,16 @@ describe("a present", () => {
 		const tomorrow = new Date(Date.now() + DAY);
 		expect(await minute(sim, pet.id, { receivedAt: tomorrow })).toBe(true);
 		expect(await cards()).toBe(2);
+	});
+
+	test("is one a day for the player, also with a second pet", async () => {
+		const { pet, sim } = await playing("present");
+		const itemId = await seedCard();
+		expect(await minute(sim, pet.id)).toBe(true);
+		const second = await wearPet(A, { genes: onePerk("present") });
+		await playedAt(A, new Date());
+		expect(await minute(sim, second.id)).toBe(false);
+		expect(await InventoryItemModel.countDocuments({ itemId })).toBe(1);
 	});
 
 	test("without a card to give, the day is not used up", async () => {

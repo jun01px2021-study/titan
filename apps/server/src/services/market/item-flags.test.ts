@@ -3,6 +3,7 @@
 // what is already in a listing, an offer or a game can be taken back.
 // Requires the local replica set: bun test apps/server/src/services/market
 import { beforeEach, describe, expect, test } from "bun:test";
+import { PETS_PUBLIC } from "@hype/contracts/pets";
 import {
 	InventoryItemModel,
 	mongoose,
@@ -297,6 +298,14 @@ describe("what the clients see", () => {
 		);
 		expect(await searchWantable("Wanted")).toEqual([]);
 		expect(await searchWantable("Wanted", 5, true)).toHaveLength(1);
+	});
+
+	test("nobody can ask for pet food before pets are out", async () => {
+		const { _id } = await makeItem(100, "Snack");
+		await StoreItemModel.updateOne({ _id }, { $set: { type: "Pet Food" } });
+		const found = PETS_PUBLIC ? 1 : 0;
+		expect(await searchWantable("Snack")).toHaveLength(found);
+		expect(await searchWantable("Snack", 5, true)).toHaveLength(found);
 	});
 
 	test("an item page offers no copy to sell when the item cannot be sold", async () => {

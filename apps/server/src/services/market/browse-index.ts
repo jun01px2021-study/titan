@@ -4,6 +4,7 @@
 // serves every filter, sort and page of GET /api/market/browse (./browse.ts)
 // and the shelves of GET /api/market/pulse (./pulse.ts).
 import { BROWSE_MAX_GROUPS } from "@hype/contracts/market-browse-limits";
+import { isShownItemType } from "@hype/contracts/shop-categories";
 import { MarketListingModel } from "@hype/db";
 
 import { cached } from "../stats/cache";
@@ -69,7 +70,8 @@ async function readBrowseIndex(): Promise<BrowseEntry[]> {
 	const items = await loadItemViews(groups.map((g) => g._id));
 	return groups.flatMap((g) => {
 		const item = items.get(String(g._id));
-		if (!item) {
+		// Pets stay off the list until their release (#1608).
+		if (!(item && isShownItemType(item.type))) {
 			return [];
 		}
 		return [

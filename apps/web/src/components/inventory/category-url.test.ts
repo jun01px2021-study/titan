@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
+import { PETS_PUBLIC } from "@hype/contracts/pets";
 
 import {
 	categoryFromParam,
@@ -34,6 +35,13 @@ describe("the inventory's category in the address", () => {
 		);
 		expect(categoryFromParam("sticker", false, ["Sticker"])).toBe("Sticker");
 		expect(categoryFromParam("sticker", false)).toBe("Any");
+	});
+
+	test("pets show once they are public, or once you own one (#1608)", () => {
+		for (const type of ["Pet", "Pet Egg", "Pet Food"]) {
+			expect(inventoryCategories(true).includes(type)).toBe(PETS_PUBLIC);
+			expect(inventoryCategories(true, [type])).toContain(type);
+		}
 	});
 
 	test("presents are a category in every inventory (#1778)", () => {

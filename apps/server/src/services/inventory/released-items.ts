@@ -54,6 +54,8 @@ export type CatalogItemDef = Omit<ReleasedItemDef, "type"> & {
 	locked?: boolean;
 	/** For Titan+ players only (#1811). */
 	plusOnly?: boolean;
+	/** Set: written as retired, so no shop sells it until staff restore it. */
+	retiredAt?: Date;
 	/** Copies the shop sells in all; none means no limit (#1811). */
 	shopLimit?: number;
 	type: string;

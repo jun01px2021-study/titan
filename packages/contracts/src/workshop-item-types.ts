@@ -123,6 +123,8 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	"Naming Tag": closed("What it does when used is built into the site."),
 	"Paint Can": DESIGNER,
 	Passive: closed("What it does while worn is built into the game."),
+	"Pet Egg": closed("What hatches from it is built into the site."),
+	"Pet Food": closed("How it feeds a pet is built into the site."),
 	"Player Title": DESIGNER,
 	"Prefix Divider": DESIGNER,
 	"Profile Theme": {
@@ -213,6 +215,7 @@ const UNSOLD_DECISIONS: Readonly<Record<string, ClosedDecision>> = {
 	Display: closed("It only shows something and cannot be sold."),
 	Medal: closed("It is earned in campaigns and events."),
 	Other: closed("It is an old item without a type of its own."),
+	Pet: closed("It hatches from a Pet Egg."),
 	"Robot Head": closed("It is earned by destroying robots."),
 };
 

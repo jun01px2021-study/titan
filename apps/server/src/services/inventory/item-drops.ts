@@ -8,6 +8,7 @@ import {
 	isNotableDrop,
 	qualityRankOf,
 } from "@hype/contracts/item-history";
+import { isShownItemType } from "@hype/contracts/shop-categories";
 import { ItemDropModel, mongoose, StoreItemModel } from "@hype/db";
 import type { KeptWeapon } from "@hype/game-contract";
 
@@ -48,22 +49,37 @@ export interface GiftDropInput {
 const oid = (id: Id): ObjectId =>
 	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
 
-/** The quality of each item definition ("Common" when unknown). */
-export async function qualitiesOf(
+interface DropDefs {
+	/** Whether players see the item yet: pets wait for their release (#1608). */
+	isShown: (drop: { itemId: Id }) => boolean;
+	qualityOf: (itemId: Id) => string;
+}
+
+/** What the feed asks of the item definitions. */
+async function loadDropDefs(
 	itemIds: readonly Id[],
 	session?: ClientSession
-): Promise<(itemId: Id) => string> {
+): Promise<DropDefs> {
 	const ids = [...new Set(itemIds.map(String))];
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		{ quality: 1 },
+		{ quality: 1, type: 1 },
 		{ session }
-	).lean<{ _id: ObjectId; quality?: string }[]>();
-	const qualityOf = new Map(
-		defs.map((d) => [String(d._id), d.quality ?? "Common"])
-	);
-	return (itemId) => qualityOf.get(String(itemId)) ?? "Common";
+	).lean<{ _id: ObjectId; quality?: string; type?: string }[]>();
+	const byId = new Map(defs.map((d) => [String(d._id), d]));
+	return {
+		isShown: ({ itemId }) =>
+			isShownItemType(byId.get(String(itemId))?.type ?? ""),
+		qualityOf: (itemId) => byId.get(String(itemId))?.quality ?? "Common",
+	};
 }
+
+/** The quality of each item definition ("Common" when unknown). */
+export const qualitiesOf = async (
+	itemIds: readonly Id[],
+	session?: ClientSession
+): Promise<(itemId: Id) => string> =>
+	(await loadDropDefs(itemIds, session)).qualityOf;
 
 /** The serial a feed row links to: only a row of exactly one copy has one. */
 const serialOf = (drop: { quantity: number; serials: readonly number[] }) =>
@@ -91,22 +107,27 @@ const saidOn = ({ activity, origin, server }: ItemCause): ObjectId | null =>
  * One feed row per grant (player, item, quantity) when the cause is a drop,
  * an unbox, a craft or a reward. Purchases, trades, market sales and refunds
  * write nothing; gifts and staff grants are written by `recordGiftDrops`.
+ * A pet writes nothing while players don't see pets yet (#1608).
  * A rare find also gets a line in the finder's guild log and a feed post,
  * unless everyone got one (`cause.news`).
  */
 export async function recordDrops(
-	drops: readonly DropInput[],
+	made: readonly DropInput[],
 	cause: ItemCause,
 	session: ClientSession
 ): Promise<number> {
 	const how = DROP_HOW_BY_ORIGIN[cause.origin];
-	if (!how || cause.feed === false || drops.length === 0) {
+	if (!how || cause.feed === false || made.length === 0) {
 		return 0;
 	}
-	const qualityOf = await qualitiesOf(
-		drops.map((d) => d.itemId),
+	const { isShown, qualityOf } = await loadDropDefs(
+		made.map((d) => d.itemId),
 		session
 	);
+	const drops = made.filter(isShown);
+	if (drops.length === 0) {
+		return 0;
+	}
 	const quality = (drop: DropInput) => qualityOf(drop.itemId);
 	const earned = causeSource(cause);
 	await ItemDropModel.insertMany(
@@ -152,14 +173,18 @@ export async function recordGiftDrops(
 	gifts: readonly GiftDropInput[],
 	session: ClientSession
 ): Promise<number> {
-	const given = gifts.filter((g) => g.quantity > 0);
+	const some = gifts.filter((g) => g.quantity > 0);
+	if (some.length === 0) {
+		return 0;
+	}
+	const { isShown, qualityOf } = await loadDropDefs(
+		some.map((g) => g.itemId),
+		session
+	);
+	const given = some.filter(isShown);
 	if (given.length === 0) {
 		return 0;
 	}
-	const qualityOf = await qualitiesOf(
-		given.map((g) => g.itemId),
-		session
-	);
 	await ItemDropModel.insertMany(
 		given.map((g) => {
 			const quality = qualityOf(g.itemId);

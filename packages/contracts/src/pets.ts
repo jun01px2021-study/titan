@@ -42,6 +42,9 @@ export const PET_SLOT_LABEL = "Pet";
  */
 export const PETS_PUBLIC: boolean = false;
 
+/** Whether this person sees pets: staff do before players, to test them. */
+export const petsShownTo = (staff: boolean): boolean => PETS_PUBLIC || staff;
+
 /** What an inventory copy of type Pet stores (`InventoryItem.pet`). */
 export interface PetCopy {
 	born: Date;

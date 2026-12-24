@@ -11,7 +11,7 @@ import {
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
 import { itemTypeName } from "@hype/contracts/item-type-names";
-import { SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
+import { SHOWN_SHOP_ITEM_CATEGORIES } from "@hype/contracts/shop-categories";
 import { StoreItemModel } from "@hype/db";
 import type {
 	CatalogCategory,
@@ -71,10 +71,12 @@ const PROJECTION = {
 const unix = (d: Date | undefined) => (d ? Math.floor(d.getTime() / 1000) : 0);
 
 /** The website shop's categories; `n` only for a renamed type (#846). */
-const SHOP_CATEGORY_LIST: CatalogCategory[] = SHOP_ITEM_CATEGORIES.map((t) => {
-	const n = itemTypeName(t);
-	return n === t ? { t } : { n, t };
-});
+const SHOP_CATEGORY_LIST: CatalogCategory[] = SHOWN_SHOP_ITEM_CATEGORIES.map(
+	(t) => {
+		const n = itemTypeName(t);
+		return n === t ? { t } : { n, t };
+	}
+);
 
 /** Base item `_id` → its itemRef, for the rarity variants among `docs`. */
 async function parentRefsOf(docs: CatalogDoc[]): Promise<Map<string, string>> {

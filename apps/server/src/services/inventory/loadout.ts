@@ -4,7 +4,7 @@
 
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { otherNameTagSlot } from "@hype/contracts/name-tags";
-import { PET_SLOT_ID } from "@hype/contracts/pets";
+import { PET_SLOT_ID, PETS_PUBLIC } from "@hype/contracts/pets";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import { isWornMedal, WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
 import {
@@ -26,6 +26,7 @@ import {
 	itemFitsSlot,
 	LOADOUT_PRESETS,
 	LOADOUT_SLOT_BY_ID,
+	LOADOUT_SLOTS,
 	type LoadoutSlotDef,
 	SHOWN_LOADOUT_SLOTS,
 	type StoreItemLike,
@@ -396,8 +397,12 @@ const slotKey = (row: { preset: number; slot: number }) =>
  * loadout.php: every preset with every slot. Slots whose item the user no
  * longer owns are shown empty (defence in depth; removal paths prune them).
  * Random slots carry their current roll and the size of their favourite pool.
+ * The Pet slot is left out until players have pets; `pets` adds it for staff.
  */
-export async function getLoadout(userId: Id) {
+export async function getLoadout(
+	userId: Id,
+	{ pets = PETS_PUBLIC }: { pets?: boolean } = {}
+) {
 	const rows = await LoadoutSlotModel.find({ userId }).lean();
 	const itemIds = [
 		...new Set(rows.filter((r) => r.itemId).map((r) => String(r.itemId))),
@@ -447,7 +452,9 @@ export async function getLoadout(userId: Id) {
 	};
 	const presets = Array.from({ length: LOADOUT_PRESETS }, (_, preset) => ({
 		preset,
-		slots: SHOWN_LOADOUT_SLOTS.map((def) => viewOf(def, preset)),
+		slots: (pets ? LOADOUT_SLOTS : SHOWN_LOADOUT_SLOTS).map((def) =>
+			viewOf(def, preset)
+		),
 	}));
 	return { presets };
 }
@@ -459,7 +466,7 @@ export async function getLoadoutSlot(
 	slot: number
 ): Promise<LoadoutSlotView> {
 	const def = assertSlot(preset, slot);
-	const { presets } = await getLoadout(userId);
+	const { presets } = await getLoadout(userId, { pets: true });
 	return (
 		presets[preset]?.slots.find((s) => s.slot === slot) ?? {
 			...def,

@@ -16,6 +16,8 @@ const UNSOLD_TYPES = [
 	"Crafting Material",
 	"Display",
 	"Other",
+	// Hatched from a Pet Egg (./pets, #1608).
+	"Pet",
 	"Robot Head",
 ] as const;
 

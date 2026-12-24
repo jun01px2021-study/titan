@@ -5,7 +5,8 @@
 //
 // Never while AFK: ./pet-playtime.ts notes when a player last played with a
 // pet and takes the note away once they are AFK. No fresh note, no perk. The
-// game sends playtime about every 15 seconds.
+// game sends playtime about every 15 seconds. The note names the pet, so one
+// put on just before a reward gives nothing until it was played with.
 import { petHunger } from "@hype/contracts/pets/care";
 import type { PetPerk } from "@hype/contracts/pets/genes";
 import { petLevel, petPerks } from "@hype/contracts/pets/perks";
@@ -64,21 +65,25 @@ async function steamIdOf(
 	return profile?.steamId ?? null;
 }
 
-/** Did this player play with a pet, not AFK, when the event happened? */
-async function playsWithPet(ctx: EventCtx, userId: ObjectId): Promise<boolean> {
+/** The pet this player played with, not AFK, when the event happened. */
+async function playedWith(
+	ctx: EventCtx,
+	userId: ObjectId
+): Promise<string | null> {
 	const steamId = await steamIdOf(ctx, userId);
 	if (!steamId) {
-		return false;
+		return null;
 	}
 	const state = await GamePlayerStateModel.findOne(
 		{ steamId },
-		{ "accrual.petActiveAt": 1 },
+		{ "accrual.petActiveAt": 1, "accrual.petActiveId": 1 },
 		{ session: ctx.session }
-	).lean<{ accrual?: { petActiveAt?: number } }>();
-	const at = state?.accrual?.petActiveAt;
-	return (
-		at !== undefined && Math.abs(ctx.occurredAt.getTime() - at) <= PET_ACTIVE_MS
-	);
+	).lean<{ accrual?: { petActiveAt?: number; petActiveId?: string } }>();
+	const { petActiveAt: at, petActiveId = null } = state?.accrual ?? {};
+	return at !== undefined &&
+		Math.abs(ctx.occurredAt.getTime() - at) <= PET_ACTIVE_MS
+		? petActiveId
+		: null;
 }
 
 /**
@@ -90,11 +95,12 @@ export async function petTenths(
 	userId: ObjectId | null,
 	perk: PetPerk
 ): Promise<number> {
-	if (!userId || ctx.origin === "site" || !(await playsWithPet(ctx, userId))) {
+	if (!userId || ctx.origin === "site") {
 		return 0;
 	}
-	const row = await wornPet(ctx, userId);
-	return row ? perkOf(row.pet, perk) : 0;
+	const petId = await playedWith(ctx, userId);
+	const row = petId ? await wornPet(ctx, userId) : null;
+	return row && String(row._id) === petId ? perkOf(row.pet, perk) : 0;
 }
 
 /**
