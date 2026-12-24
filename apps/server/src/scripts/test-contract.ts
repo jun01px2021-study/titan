@@ -14,6 +14,7 @@
  * production, https auth origin, no opt-in).
  */
 import { parseArgs } from "node:util";
+import type { mongoose as Mongoose } from "@hype/db";
 
 const { values: args } = parseArgs({
 	options: {
@@ -96,19 +97,23 @@ async function offerContract(name: string, category: "job" | "side") {
 	});
 }
 
-const closeHeld = (userId: unknown) =>
+const closeHeld = (userId: Mongoose.Types.ObjectId) =>
 	ContractRunModel.updateMany(
 		{ status: { $in: ["active", "complete"] }, userId },
 		{ $set: { status: "abandoned" } }
 	);
 
 /** The running contract to finish: the one called --name, or any. */
-async function runningFilter(userId: unknown) {
+async function runningFilter(userId: Mongoose.Types.ObjectId) {
+	const running = { status: "active" as const, userId };
 	if (!args.name) {
-		return { status: "active", userId };
+		return running;
 	}
 	const contract = await ContractModel.findOne({ name: args.name }).lean();
-	return { contractId: contract?._id ?? null, status: "active", userId };
+	if (!contract) {
+		throw new Error(`No contract is called ${args.name}`);
+	}
+	return { ...running, contractId: contract._id };
 }
 
 let exit = 0;
