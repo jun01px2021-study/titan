@@ -512,6 +512,21 @@ Payload:
           "minimum": 0,
           "maximum": 1000
         },
+        "entranceThemes": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "footprints": {
           "type": "integer",
           "minimum": 0,
@@ -1987,6 +2002,9 @@ Hot paths: none
       "minimum": 0,
       "maximum": 1000
     },
+    "entranceThemes": {
+      "type": "boolean"
+    },
     "footprints": {
       "type": "integer",
       "minimum": 0,
@@ -2297,6 +2315,7 @@ Hot paths: none
     "dropGems",
     "dropLucky",
     "dropXp",
+    "entranceThemes",
     "footprints",
     "fov",
     "globalChat",
