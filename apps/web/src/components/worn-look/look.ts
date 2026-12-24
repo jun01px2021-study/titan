@@ -74,6 +74,8 @@ export interface WornModels {
 	/** Class model whose animations a `!skins` model plays (engine.ts). */
 	motion?: string;
 	player: string;
+	/** Turn of a model that does not stand by itself: x, y, z in radians. */
+	pose?: readonly [number, number, number];
 	team: "red" | "blu";
 }
 

@@ -69,6 +69,8 @@ export interface ViewerOptions {
 	onReady?: () => void;
 	/** URL of the class model. */
 	player: string;
+	/** Turn of a model that does not stand by itself: x, y, z in radians. */
+	pose?: readonly [number, number, number];
 	/**
 	 * Draw through the page's one shared WebGL context (engine-shared.ts)
 	 * onto `canvas` as a plain 2D canvas, so one page can show a whole squad.
@@ -133,6 +135,9 @@ async function loadFigure(
 			item ? prepare(item, team, {}, options.items[i]?.paint, owned) : null
 		),
 	]);
+	if (options.pose) {
+		player.scene.rotation.set(...options.pose);
+	}
 	const group = new Group();
 	group.add(player.scene);
 	for (const item of items) {
@@ -309,8 +314,8 @@ function startClip(
 /**
  * The room of a figure that turns on screen; null for any other view. A still
  * render (turn "none", the render route's pictures) keeps its portrait framing.
- * A `!skins` model is no class's size, so it is always measured, and an effect
- * around the feet needs its room.
+ * A `!skins` model or a lone robot head (no pelvis to aim at) is no class's
+ * size, so it is always measured, and an effect around the feet needs its room.
  */
 function sweepFor(
 	options: ViewerOptions,
@@ -319,8 +324,9 @@ function sweepFor(
 	duration: number
 ): Sweep | null {
 	const atFeet = options.effects?.some((e) => e.attachment === FEET) ?? false;
-	const turns = options.turn !== "none" || options.motion || atFeet;
-	if (options.view !== "full" || !turns) {
+	const classSized = !options.motion && findBone(group, "bip_pelvis") !== null;
+	const turns = options.turn !== "none" || atFeet;
+	if (options.view !== "full" || (classSized && !turns)) {
 		return null;
 	}
 	const sweep = measureSweep(group, moveTo, duration, Boolean(options.effect));

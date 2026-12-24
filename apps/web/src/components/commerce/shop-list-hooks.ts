@@ -66,6 +66,8 @@ export function useSettledSearch(
  * The history API, not router.replace: the shop query already fetches the
  * page, and a router navigation would re-run the server page and its
  * catalogue fetch on every filter change (profile-tabs.tsx does the same).
+ * The state is null: with Next's own state Next takes the call for its own,
+ * useSearchParams keeps the old address and the list memory saves nothing.
  */
 export function useShopUrl(view: ShopGridView, look: string | null) {
 	const pathname = usePathname();
@@ -74,11 +76,7 @@ export function useShopUrl(view: ShopGridView, look: string | null) {
 		if (qs === window.location.search.replace(LEADING_QUESTION, "")) {
 			return;
 		}
-		window.history.replaceState(
-			window.history.state,
-			"",
-			`${pathname}${qs ? `?${qs}` : ""}`
-		);
+		window.history.replaceState(null, "", `${pathname}${qs ? `?${qs}` : ""}`);
 	}, [view, look, pathname]);
 }
 

@@ -88,6 +88,8 @@ export function useAddressMemory(
 	const linked = link !== null;
 	const isAway = at !== undefined && pathname !== at;
 	const seen = useRef<string | null>(null);
+	/** The address with the saved choices, until the page goes there. */
+	const saved = useRef<string | null>(null);
 	const [state, setState] = useState<"arriving" | "ready" | "restoring">(
 		linked || isAway ? "ready" : "arriving"
 	);
@@ -106,13 +108,13 @@ export function useAddressMemory(
 		const before = seen.current;
 		seen.current = now;
 		if (before === null) {
-			const saved = withDefaults(list, list.read());
-			if (linked || list.isDefault(saved)) {
+			const choices = withDefaults(list, list.read());
+			if (linked || list.isDefault(choices)) {
 				setState("ready");
 				return;
 			}
+			saved.current = hrefWith(list.toParams(choices));
 			setState("restoring");
-			go(hrefWith(list.toParams(saved)));
 			return;
 		}
 		if (before === now) {
@@ -130,6 +132,17 @@ export function useAddressMemory(
 		}
 		setState("ready");
 	}, [now, isAway]);
+
+	// One render later, still before the first paint: Next follows
+	// history.replaceState only once its own effects ran, which is after the
+	// layout effects of the page's first render.
+	useBeforePaint(() => {
+		const href = saved.current;
+		if (state === "restoring" && href !== null) {
+			saved.current = null;
+			go(href);
+		}
+	}, [state]);
 
 	useEffect(() => {
 		if (state !== "restoring") {

@@ -112,11 +112,14 @@ test("signed out: drag, hide and reset a row; a reload and Back keep it", async 
 	// The server draws it this way: no swap after load.
 	const html = await (await page.request.get("/downloads")).text();
 	expect(html.indexOf(`href="${hrefOf(second)}"`)).toBeGreaterThan(0);
+	// Asked again while the page changes under the question.
+	const isMine = () =>
+		expect(async () => expect(await links(page)).toEqual(mine)).toPass();
 	await page.reload();
-	expect(await links(page)).toEqual(mine);
+	await isMine();
 	await page.goto("/rules");
 	await page.goBack();
-	expect(await links(page)).toEqual(mine);
+	await isMine();
 
 	await customise(page);
 	await page.getByRole("button", { name: "Reset to default" }).click();

@@ -53,6 +53,14 @@ describe("robot heads", () => {
 		expect(robotHeadModelFiles()).toHaveLength(15);
 	});
 
+	test("only the Engineer's model needs a turn to stand up", () => {
+		const posed = ROBOT_HEAD_LOOKS.filter(({ pose }) => pose);
+		expect(posed.map(({ name }) => name)).toEqual([
+			"robot-head-engineer",
+			"robot-head-engineer-giant",
+		]);
+	});
+
 	test("reads a full address too, and no other picture", () => {
 		expect(robotHeadLookOf("/art/items/robot-head-spy.webp")?.name).toBe(
 			"robot-head-spy"

@@ -14,10 +14,18 @@ export interface RobotHeadLook {
 	model: string;
 	/** Name of the picture, without its folder and ending. */
 	name: string;
+	/**
+	 * Turn that stands the model up facing the viewer (radians around x, y and
+	 * z, z first). Most models already stand; the Engineer's lies on its back.
+	 */
+	pose?: readonly [number, number, number];
 }
 
 /** Where the converted models are served. */
 export const ROBOT_HEAD_MODEL_DIR = "/assets/tf2/heads/";
+
+/** The Engineer's model has its top along z and its face along -x. */
+const ENGINEER_POSE = [-Math.PI / 2, 0, Math.PI / 2] as const;
 
 const PICTURE_DIR = "art/items/";
 
@@ -67,6 +75,7 @@ const classLook = (tfClass: string, giant: boolean): RobotHeadLook => ({
 	giant,
 	model: classModel(tfClass, giant),
 	name: `robot-head-${tfClass}${giant ? "-giant" : ""}`,
+	...(tfClass === "engineer" ? { pose: ENGINEER_POSE } : {}),
 });
 
 /** Every look: nine classes, normal and giant, and the Sentry Buster. */

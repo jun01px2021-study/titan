@@ -15,4 +15,8 @@ describe("shop filters in the URL", () => {
 		expect(source).not.toContain("router.replace(");
 		expect(source).not.toContain("useRouter");
 	});
+
+	test("Next hears of the new address, so the choice is remembered (#1623)", () => {
+		expect(source).not.toContain("window.history.state");
+	});
 });

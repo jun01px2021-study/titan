@@ -21,22 +21,9 @@ import { countLabel } from "@/lib/format";
 import type { WorkshopFilters, WorkshopList } from "./types";
 import { WorkshopSidebar, WorkshopToolbar } from "./workshop-filters";
 import { WorkshopGrid } from "./workshop-grid";
+import { workshopPage, workshopQuery } from "./workshop-query";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
-
-const QUERY_KEYS = [
-	"search",
-	"types",
-	"statuses",
-	"scope",
-	"items",
-	"maps",
-	"missionMaps",
-	"tiers",
-	"waves",
-	"rafmod",
-	"sort",
-] as const;
 
 /** The submissions list: everyone's (/workshop) or your own (/workshop/mine). */
 export async function WorkshopBrowser({
@@ -47,18 +34,12 @@ export async function WorkshopBrowser({
 	searchParams: Promise<SearchParams>;
 }) {
 	const params = await searchParams;
-	const query: Record<string, string> = {};
-	for (const key of QUERY_KEYS) {
-		const value = params[key];
-		if (typeof value === "string" && value) {
-			query[key] = value;
-		}
-	}
+	const query = workshopQuery(params);
 	if (mine) {
 		query.scope = "mine";
 	}
 	// The list is endless: an old `?page=N` link starts there, nothing writes it.
-	const page = typeof params.page === "string" ? params.page : undefined;
+	const page = workshopPage(params.page);
 	const [list, filters] = await Promise.all([
 		apiGet<WorkshopList>("/api/workshop/submissions", { ...query, page }),
 		apiGetPublic<WorkshopFilters>(
