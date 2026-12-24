@@ -20,7 +20,6 @@ import {
 import { hasPreview } from "@/lib/setting-previews";
 import { settingAnchor } from "@/lib/settings-index";
 
-import { MvmUpgradeOrder } from "./mvm-upgrade-order";
 import { OptionSelect, SettingRow } from "./setting-controls";
 import { SettingPreview } from "./setting-preview/setting-preview";
 import { useLastSave } from "./use-player-settings";
@@ -444,18 +443,6 @@ export function PlayerSettingRow({
 	const [moving, setMoving] = useState<number | null>(null);
 	const name = label ?? setting.label;
 	const seasonal = setting.type === "boolean" && setting.seasonal;
-	if (setting.key === "mvmUpgradeOrder") {
-		return (
-			<MvmUpgradeOrder
-				description={description ?? setting.description}
-				disabled={locked || disabled}
-				id={settingAnchor(setting.key)}
-				label={name}
-				onChange={onChange}
-				value={String(value)}
-			/>
-		);
-	}
 	return (
 		<SettingRow
 			badge={

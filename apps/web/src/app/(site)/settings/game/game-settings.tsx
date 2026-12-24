@@ -7,10 +7,8 @@ import {
 } from "@hype/contracts/player-settings";
 import { Button } from "@hype/ui/components/button";
 
-import {
-	PlayerSettingRow,
-	SaveNote,
-} from "@/components/core/player-setting-rows";
+import { GameSettingRow } from "@/components/core/game-setting-row";
+import { SaveNote } from "@/components/core/player-setting-rows";
 import {
 	SettingRow,
 	SettingsCard,
@@ -114,7 +112,7 @@ export function GameSettings() {
 					{card.settings
 						.filter((setting) => isOffered(setting, data.values))
 						.map((setting) => (
-							<PlayerSettingRow
+							<GameSettingRow
 								key={setting.key}
 								locked={data.lockedSettings.includes(setting.key)}
 								lockedOptions={data.lockedOptions[setting.key]}

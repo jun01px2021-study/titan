@@ -15,10 +15,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { type SettingValue, settingOf } from "@/lib/player-settings";
 
+import { GameSettingRow } from "./game-setting-row";
 import {
 	isColour,
 	opacityOf,
-	PlayerSettingRow,
 	SaveNote,
 	withOpacity,
 } from "./player-setting-rows";
@@ -35,7 +35,7 @@ const row = (
 	locked = false
 ) =>
 	html(
-		<PlayerSettingRow
+		<GameSettingRow
 			locked={locked}
 			onChange={() => undefined}
 			setting={settingOf(key)}

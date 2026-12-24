@@ -18,8 +18,8 @@ const KEYFRAMES_RE = /@keyframes\s+([\w-]+)/g;
 
 describe("birthday hats", () => {
 	test("keyframe names are their own (a shared name would restyle other flair)", () => {
-		const names = (file: string) =>
-			[...read(file).matchAll(KEYFRAMES_RE)].map((m) => m[1]);
+		const names = (text: string) =>
+			[...text.matchAll(KEYFRAMES_RE)].map((m) => m[1]);
 		const others = new Set(
 			[
 				// index.css's own rules, split into these sheets
@@ -36,9 +36,10 @@ describe("birthday hats", () => {
 				"flair-warpaints.css",
 				"flair-effects.css",
 				"level-badges.css",
-			].flatMap(names)
+				// flair-hats.css brings this sheet in: count it only once
+			].flatMap((file) => names(read(file).replace(css, "")))
 		);
-		const mine = names("flair-birthday.css");
+		const mine = names(css);
 		expect(mine.length).toBeGreaterThan(0);
 		expect(mine.filter((n) => others.has(n))).toEqual([]);
 	});

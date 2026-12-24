@@ -13,7 +13,7 @@ import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ItemCard } from "@/components/commerce/item-card";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemTile } from "@/components/items/item-tile";
-import { ItemSoundPlayer } from "@/components/items/preview/item-sound";
+import { ItemSoundPlayer } from "@/components/items/preview/sound-player";
 import { isSoundItemType } from "@/lib/item-sounds";
 import { itemImageUrl } from "@/lib/items";
 

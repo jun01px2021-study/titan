@@ -3,13 +3,13 @@
 // Play buttons for sound items (Battle Calls, Medic and Death Cries, Taunt
 // and Ubercharge Reactions, round end music, Dispenser Themes) wherever the
 // site shows one. `ItemSoundChip` is the small round button over a tile's
-// picture; `ItemSoundPlayer` is the full player (waveform, length, a voice
-// pack's classes) for an item's own page or window. Both play the file the
-// game plays (lib/item-sounds.ts); a place that does not know the item's
-// file name passes its `itemId`, and the name is read from the catalog
-// (only when needed: a tile asks on the first press).
+// picture; `ItemSoundPlayer` (sound-player.tsx) is the full player, kept apart
+// so a page of tiles does not load it. Both play the file the game plays
+// (lib/item-sounds.ts); a place that does not know the item's file name passes
+// its `itemId`, and the name is read from the catalog (only when needed: a
+// tile asks on the first press).
 import { cn } from "@hype/ui/lib/utils";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { LoaderCircleIcon, PlayIcon, SquareIcon } from "lucide-react";
 import {
 	type MouseEvent,
@@ -27,10 +27,8 @@ import {
 	subscribePlayer,
 } from "@/lib/audio/item-sound-player";
 import { isSoundItemType, itemSound, itemSoundUrls } from "@/lib/item-sounds";
-import { qualityColor } from "@/lib/items";
 
 import { CATALOG_STALE_MS, catalogItemKey, fetchCatalogItem } from "./catalog";
-import { SoundPreview } from "./sound-preview";
 
 /** What a place knows of a sound item. */
 export interface SoundItemRef {
@@ -40,9 +38,6 @@ export interface SoundItemRef {
 	itemId?: string | null;
 	type?: string | null;
 }
-
-const needsLookup = (item: SoundItemRef): boolean =>
-	!item.function && Boolean(item.itemId) && isSoundItemType(item.type);
 
 /** Which line of each pack a tile plays next: presses go round the lines. */
 const nextLine = new Map<string, number>();
@@ -168,47 +163,5 @@ export function ItemSoundChip({
 		>
 			{icon}
 		</button>
-	);
-}
-
-/**
- * The full sound player for an item's page or window. Renders nothing for
- * items that play no sound.
- */
-export function ItemSoundPlayer({
-	item,
-	name,
-	quality,
-	accent,
-	className,
-}: {
-	item: SoundItemRef;
-	name: string;
-	quality?: string | null;
-	/** Colour of the played part; the quality colour by default. */
-	accent?: string;
-	className?: string;
-}) {
-	const itemId = item.itemId ?? "";
-	const { data } = useQuery({
-		enabled: needsLookup(item),
-		queryFn: () => fetchCatalogItem(itemId),
-		queryKey: catalogItemKey(itemId),
-		staleTime: CATALOG_STALE_MS,
-	});
-	const sound = itemSound(
-		item.type ?? data?.type,
-		item.function ?? data?.function
-	);
-	if (!sound) {
-		return null;
-	}
-	return (
-		<SoundPreview
-			accent={accent ?? qualityColor(quality ?? data?.quality ?? null)}
-			className={className}
-			name={name}
-			sound={sound}
-		/>
 	);
 }
