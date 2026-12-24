@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { CARD_DESIGNER_APPLY_HREF } from "../../packages/contracts/src/card-designers";
+import { TAUNTS } from "../../packages/contracts/src/taunts";
 import { ApplicationsSection } from "../../packages/game-contract/src/domains/server-admin";
 import { allCommands } from "./docs-gen";
 
@@ -30,6 +31,9 @@ const COLOR_EXTRA = 6;
 
 /** Player commands that need no tip, by reason. Keep it short: a useful command gets a tip. */
 const NO_TIP: Record<string, string[]> = {
+	"a dance that is not on sale yet (#1696)": TAUNTS.filter(
+		({ waiting }) => waiting
+	).map(({ slug }) => slug),
 	"a joke": [
 		"bonkme",
 		"civilian",

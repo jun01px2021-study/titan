@@ -77,6 +77,8 @@ describe("settings offered in game are read by a plugin", () => {
 	const KNOWN_INERT: Record<string, string> = {
 		helpMenu:
 			"legacy bHelpMenu was stored and toggled but never read either (titan/settings/function.sp only)",
+		loadoutPreset:
+			"the API reads it: a server can have its own preset (services/game/items/common.ts)",
 		logo: "no plugin reads it, and none draws a logo after respawning",
 		reloadConsumable:
 			"the API reads it: store.consume equips the next one (services/game/store/consume.ts)",

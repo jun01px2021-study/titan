@@ -13,7 +13,8 @@ const read = (rel: string) =>
 	readFileSync(join(GAME, rel), "utf8").replaceAll("\r\n", "\n");
 const plugin = (file: string) =>
 	read(`tf/addons/sourcemod/scripting/titan-cosmetics/${file}`);
-const ROWS = /s_sTauntRows\[\]\[\] =\n\{\n([^}]*)\};/;
+// A row can hold "{class}", so the table ends at the first line with "};".
+const ROWS = /s_sTauntRows\[\]\[\] =\n\{\n([\s\S]*?)\n\};/;
 const FILE_ROW =
 	/^[0-9a-f]{40}\t[1-9]\d*\tmodels\/titan\/taunts\/[a-z0-9_]+\.(?:mdl|vvd|dx90\.vtx)$/;
 
