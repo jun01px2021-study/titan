@@ -96,8 +96,9 @@ const CHEAT_CODE = /^Item_CheatCode_/iu;
 const TF2_LOOK = TF2_WARDROBE_FUNCTION;
 
 /** The poses that look the same as another one (#1968): not sold any more. */
-const LOOKALIKES = LOOKALIKE_IDS.map((id) =>
-	siteItemFunction({ id, source: "wardrobe" })
+const LOOKALIKE = new RegExp(
+	`^(?:${LOOKALIKE_IDS.map((id) => siteItemFunction({ id, source: "wardrobe" })).join("|")})$`,
+	"u"
 );
 
 const fn = (item: Pick<StoreItemLean, "function">) => item.function ?? "";
@@ -116,7 +117,7 @@ export const isShopItem = (item: StoreItemLean): boolean =>
 	!EXP_PACK.test(fn(item)) &&
 	!CHEAT_CODE.test(fn(item)) &&
 	!TF2_LOOK.test(fn(item)) &&
-	!LOOKALIKES.includes(fn(item)) &&
+	!LOOKALIKE.test(fn(item)) &&
 	!givesRandomItem(item);
 
 /** Gift card (credits, sale ignored): Gift and not plus, not Titanium. */
@@ -145,7 +146,7 @@ export const shopCatalogFilter = {
 		{ function: EXP_PACK },
 		{ function: CHEAT_CODE },
 		{ function: TF2_LOOK },
-		{ function: { $in: LOOKALIKES } },
+		{ function: LOOKALIKE },
 		{ function: RANDOM_ITEM_FUNCTION },
 	],
 	price: { $gt: 0 },
