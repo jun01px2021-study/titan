@@ -39,6 +39,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { PlayerAvatar } from "@/components/flair/player-avatar";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { ClassIcon } from "@/components/servers/player-faces";
 import { classTitle } from "@/components/tf2/classes";
@@ -52,7 +53,6 @@ import {
 import { toast } from "@/lib/toast";
 import { AvatarTile, ClassChoices } from "./avatar-options";
 import { avatarSquare } from "./avatar-still";
-import { PlayerAvatar } from "./player-avatar";
 import { useMyFlair } from "./use-my-flair";
 import { type TitanAvatar, useTitanAvatar } from "./use-titan-avatar";
 

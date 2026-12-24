@@ -51,8 +51,6 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 		"the spinning strip: square pictures, the winner's burn when it stops",
 	"apps/web/src/components/core/search-result.tsx":
 		"the picture of an item, map or event found; a player found uses PlayerPicture",
-	"apps/web/src/components/flair/flair-preview.tsx":
-		"staff preview of flair on a made-up player",
 	"apps/web/src/components/moderation/moderation-bits.tsx": "staff tool",
 	"apps/web/src/components/staff-profile/staff-actions.tsx":
 		"staff tool: who each action in a staff member's Staff view was on",
@@ -78,6 +76,8 @@ const NO_LEVEL_ALLOWED: Record<string, string> = {
 		"your own Steam picture while you pick your avatar, with no name beside it",
 	"apps/web/src/components/flair/avatar-slot.tsx":
 		"the Loadout's Avatar slot tile: your own picture, with no name beside it",
+	"apps/web/src/components/flair/flair-preview.tsx":
+		"a preview of flair on your own card, or on a made-up player",
 	"apps/web/src/components/guilds-hq/parts.tsx":
 		"only the face; the rows that use it put the level beside the name",
 	"apps/web/src/components/servers/play/live-now.tsx":
