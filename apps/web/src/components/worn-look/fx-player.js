@@ -11,11 +11,12 @@ import { Sys } from "./fx-system.js";
 
 export class Effect {
 	// data: one fx/<id>.json; textures: { materialKey: THREE.Texture }; anchor: the bone the effect follows
-	constructor(data, textures, scene, anchor, { seed = 7, offset = [0, 0, 0] } = {}) {
+	constructor(data, textures, scene, anchor, { seed = 7, offset = [0, 0, 0], scale = 1 } = {}) {
 		this.data = data;
 		this.textures = textures;
 		this.anchor = anchor;
 		this.offset = offset;
+		this.scale = scale; // of the figure it plays on: 1 is the game's own size
 		this.rnd = rng(seed);
 		this.basis = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 		this.group = new THREE.Group();

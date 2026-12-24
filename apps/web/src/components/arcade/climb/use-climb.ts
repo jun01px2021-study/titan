@@ -179,7 +179,7 @@ export function useClimb(opts: {
 						why:
 							error instanceof Error && error.name === "MissingClearance"
 								? "Climb's maps aren't part of this build, so the tower can't be climbed here."
-								: "The map didn't load. Reload the page to try again.",
+								: "The map didn't load. Trying again.",
 					});
 				},
 			});

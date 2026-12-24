@@ -5,7 +5,9 @@
  * long before the climber gets there (its file, placement, shaders and
  * textures), so the checkpoint only flips which map is drawn. While no
  * checked map is right for where the climber is (a new free run's first
- * frames, a slow link), the map is hidden rather than clipped into.
+ * frames, a slow link), the map is hidden rather than clipped into. A map
+ * that did not load is asked for again after a pause (retry.ts); the climb
+ * itself never waits for one.
  */
 
 import {
@@ -15,7 +17,13 @@ import {
 	zoneIndex,
 } from "@hype/contracts/climb-engine";
 import type { PlayPlace, PlayStage } from "@hype/tf-stage";
-import { type Clearance, fetchClearance, type Vec3, wayHit } from "./clearance";
+import {
+	type Clearance,
+	fetchClearance,
+	MissingClearance,
+	type Vec3,
+	wayHit,
+} from "./clearance";
 import {
 	type Placement,
 	type PlacementFrame,
@@ -25,6 +33,7 @@ import {
 	toMap,
 	zoneFoot,
 } from "./placement";
+import { createRetry } from "./retry";
 import type { Game } from "./scene";
 
 /** The map on show and how it stands. */
@@ -101,12 +110,22 @@ function covers(zone: number, floor: number): boolean {
 export function createZones(
 	stage: PlayStage,
 	onLoading: (done: number | null) => void,
-	onFailed: (error: unknown) => void
+	onFailed: (error: unknown) => void,
+	/** Where a map's grid comes from, and the clock the retries go by. */
+	{
+		fetchGrid = fetchClearance,
+		now,
+	}: {
+		fetchGrid?: (map: string) => Promise<Clearance>;
+		now?: () => number;
+	} = {}
 ): Zones {
 	const grids = new Map<string, Promise<Clearance>>();
 	const loaded = new Map<string, Clearance>();
 	const placements = new Map<string, Promise<Placement>>();
 	const suns = new Map<string, Vec3 | null>();
+	const showAgain = createRetry(now);
+	const aheadAgain = createRetry(now);
 	let live: LiveZone | null = null;
 	/** The zone and course on show or being put on show. */
 	let target = "";
@@ -122,7 +141,7 @@ export function createZones(
 	function gridOf(map: string): Promise<Clearance> {
 		let grid = grids.get(map);
 		if (!grid) {
-			grid = fetchClearance(map).then((made) => {
+			grid = fetchGrid(map).then((made) => {
 				loaded.set(map, made);
 				return made;
 			});
@@ -135,11 +154,14 @@ export function createZones(
 	async function sunOf(map: string): Promise<Vec3 | null> {
 		if (!suns.has(map)) {
 			const info = (await stage.maps()).find((entry) => entry.id === map);
-			const way = info?.sun.direction;
-			const length = way ? Math.hypot(...way) : 0;
+			if (!info) {
+				return null;
+			}
+			const way = info.sun.direction;
+			const length = Math.hypot(...way);
 			suns.set(
 				map,
-				way && length > 0
+				length > 0
 					? [-way[0] / length, -way[1] / length, -way[2] / length]
 					: null
 			);
@@ -224,7 +246,7 @@ export function createZones(
 		if (mine !== token || gone) {
 			return;
 		}
-		await stage.showMap(place.where, place.at, (done) => {
+		const problem = await stage.showMap(place.where, place.at, (done) => {
 			if (mine === token && !quiet) {
 				onLoading(done);
 			}
@@ -232,6 +254,10 @@ export function createZones(
 		if (mine !== token || gone) {
 			return;
 		}
+		if (problem) {
+			throw new Error(problem);
+		}
+		showAgain.clear(key);
 		if (ahead === key) {
 			ahead = "";
 		}
@@ -248,7 +274,7 @@ export function createZones(
 	/** Stands the map the climber needs next up behind the one on show: the
 	 * next zone while he climbs, the first zone once the run is over. */
 	function prepareAhead(g: Game) {
-		if (!live || target !== keyOf(g.course, live.index) || ahead) {
+		if (!live || target !== keyOf(g.course, live.index)) {
 			return;
 		}
 		const next = g.run.alive ? live.index + 1 : 0;
@@ -256,13 +282,22 @@ export function createZones(
 			return;
 		}
 		const key = keyOf(g.course, next);
+		if (ahead === key || !aheadAgain.due(key)) {
+			return;
+		}
 		ahead = key;
 		const { course } = g;
 		placeOf(course, next)
 			.then((place) =>
 				ahead === key && !gone ? stage.prepareMap(place.where, place.at) : null
 			)
-			.catch(() => {
+			.then((problem) => {
+				if (problem) {
+					throw new Error(problem);
+				}
+			})
+			.catch((error: unknown) => {
+				aheadAgain.failed(key, error instanceof MissingClearance);
 				if (ahead === key) {
 					ahead = "";
 				}
@@ -277,12 +312,18 @@ export function createZones(
 				? zoneIndex(g.run.floor)
 				: (live?.index ?? 0);
 		const key = keyOf(g.course, want);
-		if (key !== target) {
+		if (key !== target && showAgain.due(key)) {
 			target = key;
 			show(g.course, want, key).catch((error: unknown) => {
-				if (target === key && !gone) {
-					onFailed(error);
+				if (target !== key || gone) {
+					return;
 				}
+				showAgain.failed(key, error instanceof MissingClearance);
+				target = "";
+				if (ahead === key) {
+					ahead = "";
+				}
+				onFailed(error);
 			});
 		}
 		planAhead(g.course);

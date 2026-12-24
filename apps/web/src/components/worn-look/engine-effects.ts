@@ -8,10 +8,10 @@
 // player loads only when an effect is asked for; effects can change while the
 // figure stays on screen.
 
-import { type Material, Matrix4, Object3D, type Scene, Vector3 } from "three";
+import { Matrix4, Object3D, type Scene, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 
-import { isMesh } from "./engine-materials";
+import { dropEffect } from "./drop-effect";
 import { findBone } from "./engine-rig";
 import type { Effect } from "./fx-player";
 import { type AttachedEffect, FEET } from "./look";
@@ -118,20 +118,6 @@ function advance(
 	}
 }
 
-/** Takes an effect off the scene and gives its GPU side back. */
-function drop(effect: Effect): void {
-	effect.group.removeFromParent();
-	effect.group.traverse((o) => {
-		if (isMesh(o)) {
-			o.geometry.dispose();
-			(o.material as Material).dispose();
-		}
-	});
-	for (const texture of Object.values(effect.textures)) {
-		texture.dispose();
-	}
-}
-
 /**
  * Effects on `player`'s attachments, drawn in `scene`. `changed` asks for a
  * frame (a still figure draws only when something changes). `moves` is false
@@ -161,7 +147,7 @@ export function createFigureEffects(
 
 	const clear = () => {
 		for (const { effect } of playing) {
-			drop(effect);
+			dropEffect(effect);
 		}
 		playing = [];
 	};
@@ -200,7 +186,7 @@ export function createFigureEffects(
 						continue;
 					}
 					if (gone || mine !== round) {
-						drop(effect);
+						dropEffect(effect);
 					} else {
 						playing.push({ effect, since: now, want });
 					}

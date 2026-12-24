@@ -5,7 +5,6 @@
 // unseen first and the picture is framed round what it drew.
 import {
 	type InstancedBufferGeometry,
-	type Material,
 	Object3D,
 	OrthographicCamera,
 	Scene,
@@ -15,6 +14,7 @@ import {
 } from "three";
 
 import { LOST_FX_BASE } from "@/components/commerce/plus-lost";
+import { dropEffect } from "@/components/worn-look/drop-effect";
 import { isMesh } from "@/components/worn-look/engine-materials";
 import { type Effect, loadEffect } from "@/components/worn-look/fx-player";
 import { prefersReducedMotion } from "@/lib/a11y";
@@ -87,20 +87,6 @@ function measure(effect: Effect, camera: OrthographicCamera) {
 		: null;
 }
 
-/** Takes an effect off the scene and gives its GPU side back. */
-function drop(effect: Effect): void {
-	effect.group.removeFromParent();
-	effect.group.traverse((node) => {
-		if (isMesh(node)) {
-			node.geometry.dispose();
-			(node.material as Material).dispose();
-		}
-	});
-	for (const texture of Object.values(effect.textures)) {
-		texture.dispose();
-	}
-}
-
 /** The clear canvas an effect is drawn on, or null without WebGL. */
 function createRenderer(): WebGLRenderer | null {
 	try {
@@ -126,7 +112,7 @@ function show(box: HTMLElement, scene: Scene, effect: Effect, moving: boolean) {
 	const size = measure(effect, camera);
 	const renderer = size ? createRenderer() : null;
 	if (!(size && renderer)) {
-		drop(effect);
+		dropEffect(effect);
 		return () => undefined;
 	}
 	const canvas = renderer.domElement;
@@ -181,7 +167,7 @@ function show(box: HTMLElement, scene: Scene, effect: Effect, moving: boolean) {
 	return () => {
 		window.cancelAnimationFrame(frame);
 		resized.disconnect();
-		drop(effect);
+		dropEffect(effect);
 		canvas.remove();
 		renderer.dispose();
 		renderer.forceContextLoss();
@@ -205,7 +191,7 @@ export function playBackdrop(
 	loadEffect(LOST_FX_BASE, id, scene, anchor)
 		.then((effect) => {
 			if (gone) {
-				drop(effect);
+				dropEffect(effect);
 			} else {
 				stop = show(box, scene, effect, moving && !prefersReducedMotion());
 			}

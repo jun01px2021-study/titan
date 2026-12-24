@@ -1,7 +1,23 @@
 import type { Group, Object3D, Scene, Texture } from "three";
 
+export interface EffectOptions {
+	/** Moves it off its anchor, in metres. */
+	offset?: [number, number, number];
+	/** How large the figure it plays on is drawn (1, the game's own size). */
+	scale?: number;
+	seed?: number;
+}
+
 /** One unusual effect playing on a figure (the game's own particle data). */
 export class Effect {
+	/** `data` is one fx/<id>.json. */
+	constructor(
+		data: object,
+		textures: Record<string, Texture>,
+		scene: Scene,
+		anchor: Object3D,
+		options?: EffectOptions
+	);
 	/** Holds the sprite meshes; lives in the scene, not on the figure. */
 	group: Group;
 	readonly particles: number;
@@ -24,5 +40,5 @@ export function loadEffect(
 	id: number,
 	scene: Scene,
 	anchor: Object3D,
-	options?: { offset?: [number, number, number]; seed?: number }
+	options?: EffectOptions
 ): Promise<Effect>;

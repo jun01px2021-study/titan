@@ -1,6 +1,7 @@
 /**
  * The climber in 3D: a real TF2 class model in his team's colours (and,
- * once he stands, the signed-in player's own equipped cosmetics), held
+ * once he stands, the signed-in player's own equipped cosmetics with their
+ * unusual effect), held
  * inside the hull layout.ts gives every class (a model that would reach out
  * of it in any clip the Climb plays is drawn smaller), moved the way the
  * placement and the sweep test check: from crate top to crate top along
@@ -16,6 +17,7 @@ import type {
 
 import { type ClimbClips, climbClips } from "./class-clips";
 import type { Vec3 } from "./clearance";
+import type { HeadEffect, HeadEffectOptions } from "./head-effect";
 import { hullFit } from "./hull-fit";
 import { feetOn, hopFeet } from "./layout";
 import { fallRest } from "./placement";
@@ -49,18 +51,37 @@ export interface Climber {
 const sameLook = (a: Look | null, b: Look) =>
 	a !== null && a.cls === b.cls && a.team === b.team;
 
-/** The signed-in player's own cosmetics for a look, read from this site.
- * The reader is loaded only once he stands, never with the page. */
-async function outfitFor(look: Look): Promise<OwnOutfit | null> {
-	const { fetchOwnOutfit } = await import("./own-outfit");
-	return fetchOwnOutfit(look);
+/** Where the player's own look comes from. */
+export interface OwnLook {
+	/** Plays an unusual effect over his head. */
+	effect: (options: HeadEffectOptions) => Promise<HeadEffect>;
+	/** The signed-in player's own cosmetics for a look; null for stock. */
+	outfit: (look: Look) => Promise<OwnOutfit | null>;
 }
+
+/** Read from this site and played from the game's own particle data. Both
+ * are loaded only once he stands, never with the page. */
+const OWN_LOOK: OwnLook = {
+	async effect(options) {
+		const { playHeadEffect } = await import("./head-effect");
+		return playHeadEffect(options);
+	},
+	async outfit(look) {
+		const { fetchOwnOutfit } = await import("./own-outfit");
+		return fetchOwnOutfit(look);
+	},
+};
 
 export async function createClimber(
 	stage: PlayStage,
-	first: Look
+	first: Look,
+	own: OwnLook = OWN_LOOK
 ): Promise<Climber> {
 	let merc: PlayMerc | null = null;
+	/** The unusual effect over his head, when his own hat has one. */
+	let effect: HeadEffect | null = null;
+	/** Whether he wears the player's own cosmetics (else he is in stock). */
+	let dressed = false;
 	let look: Look | null = null;
 	let wanted: Look | null = null;
 	let clip = "";
@@ -91,32 +112,67 @@ export async function createClimber(
 		return made;
 	}
 
-	function show(made: PlayMerc, next: Look) {
+	function show(made: PlayMerc, next: Look, outfit: OwnOutfit | null) {
 		if (merc) {
 			made.group.position.copy(merc.group.position);
 			made.group.rotation.y = merc.group.rotation.y;
 		}
+		effect?.dispose();
+		effect = null;
 		merc?.dispose();
 		merc = made;
+		dressed = outfit !== null;
 		look = next;
 		clip = "";
 	}
 
+	/** Plays his hat's unusual effect over his head, as large as he is
+	 * drawn. He may be gone again by the time it is here. */
+	async function playEffect(made: PlayMerc, id: number) {
+		if (!made.head) {
+			return;
+		}
+		const playing = await own.effect({
+			head: made.head,
+			id,
+			scale: made.group.scale.x,
+			scene: stage.scene,
+		});
+		if (merc === made) {
+			effect = playing;
+		} else {
+			playing.dispose();
+		}
+	}
+
 	/** Once he stands in stock, the player's own cosmetics for the class go
-	 * on (signed out or with nothing equipped, he stays as he is). */
+	 * on, with their unusual effect (signed out or with nothing equipped, he
+	 * stays as he is). */
 	async function dress(next: Look) {
-		const outfit = await outfitFor(next).catch(() => null);
+		const outfit = await own.outfit(next).catch(() => null);
 		if (!outfit || wanted !== next) {
 			return;
 		}
 		const made = await build(next, outfit);
-		if (made) {
-			show(made, next);
+		if (!made) {
+			return;
+		}
+		show(made, next, outfit);
+		if (outfit.effect) {
+			await playEffect(made, outfit.effect);
 		}
 	}
 
 	async function setLook(next: Look) {
 		if (sameLook(look, next) && merc) {
+			if (!sameLook(wanted, next)) {
+				// Back to the class on show while another was on its way: that
+				// one is let go, and he is dressed if it cut his dressing short.
+				wanted = next;
+				if (!dressed) {
+					dress(next).catch(() => undefined);
+				}
+			}
 			return;
 		}
 		wanted = next;
@@ -124,7 +180,7 @@ export async function createClimber(
 		if (!made) {
 			return;
 		}
-		show(made, next);
+		show(made, next, null);
 		dress(next).catch(() => undefined);
 	}
 
@@ -196,12 +252,15 @@ export async function createClimber(
 		const turn = g.phase === "ready" ? 0.35 : g.run.facing * Math.PI * 0.36;
 		merc.group.rotation.y +=
 			(turn - merc.group.rotation.y) * Math.min(1, dt * 14);
+		effect?.update(dt);
 	}
 
 	await setLook(first);
 	return {
 		dispose() {
 			wanted = null;
+			effect?.dispose();
+			effect = null;
 			merc?.dispose();
 			merc = null;
 		},

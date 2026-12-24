@@ -304,6 +304,7 @@ export function ClimbGame() {
 					loading={loading}
 					look={look}
 					mode={mode}
+					onLook={pick}
 					onStart={begin}
 					save={save.status}
 					starting={starting}

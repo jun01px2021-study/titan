@@ -92,7 +92,9 @@ export interface PlayStage {
 	/** Stands a map so the place is at `at` (stage space), with its sky; the
 	 * game lights it with `relight` once it shows. Null takes the map away. A map made ready by `prepareMap` is
 	 * swapped in at once; any other is made ready first while the map
-	 * before stays up, so the swap is one frame. Answers a problem or null. */
+	 * before stays up, so the swap is one frame. Answers a problem or null:
+	 * with a problem the map before stays up, and the next call for the same
+	 * place loads it again. */
 	showMap: (
 		where: PlayPlace | null,
 		at?: At,
@@ -138,7 +140,11 @@ export async function createPlayStage(
 	const props = promiseCache((model) => core.load(itemModelUrl(base, model)));
 	let mapList: Promise<MapInfo[]> | null = null;
 	const maps = () => {
-		mapList ??= fetchMaps(base).catch(() => []);
+		mapList ??= fetchMaps(base).catch(() => {
+			// Not here now: the next caller asks again.
+			mapList = null;
+			return [];
+		});
 		return mapList;
 	};
 	const mercDeps = {
@@ -312,13 +318,18 @@ export async function createPlayStage(
 		prepToken += 1;
 		const mine = prepToken;
 		ready = null;
-		const work = standHidden(where, at, onProgress).then((problem) => {
-			if (mine === prepToken) {
-				ready = key;
-				pending = null;
-			}
-			return problem;
-		});
+		const work = standHidden(where, at, onProgress)
+			.then((problem) => {
+				if (mine === prepToken && !problem) {
+					ready = key;
+				}
+				return problem;
+			})
+			.finally(() => {
+				if (mine === prepToken) {
+					pending = null;
+				}
+			});
 		pending = { key, work };
 		return work;
 	}
@@ -360,9 +371,10 @@ export async function createPlayStage(
 			return null;
 		}
 		const problem = await prepareMap(where, at, onProgress);
-		if (ready !== key) {
-			// Another map was asked for meanwhile; that call shows it.
-			return null;
+		if (problem || ready !== key) {
+			// It did not load, or another map was asked for meanwhile (that call
+			// shows it): the map before stays up.
+			return problem;
 		}
 		const next = (1 - live) as 0 | 1;
 		// One frame: the new map shows and the old one goes together.
@@ -375,7 +387,7 @@ export async function createPlayStage(
 		ready = null;
 		liveKey = key;
 		skyFrom(mapSets[live]);
-		return problem;
+		return null;
 	}
 
 	function warmMap(id: string) {

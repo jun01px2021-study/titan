@@ -459,15 +459,16 @@ export class Sys {
 		for (const kid of this.kids) kid.upload(origin);
 		if (!this.mesh) return;
 		const d = this.data;
+		const size = SCALE * this.effect.scale;
 		const sheet = this.mat.sheet;
 		const r = this.renderer;
 		const fit = r.animation_fit_lifetime, rate = r["animation rate"] ?? 0, fps = r["use animation rate as FPS"];
 		for (let i = 0; i < this.count; i++) {
 			const o = i * N;
 			// game (x forward, y left, z up) -> viewer (x, y up, z forward)
-			this.aPos.setXYZ(i, origin.x + d[o + PY] * SCALE, origin.y + d[o + PZ] * SCALE, origin.z + d[o + PX] * SCALE);
+			this.aPos.setXYZ(i, origin.x + d[o + PY] * size, origin.y + d[o + PZ] * size, origin.z + d[o + PX] * size);
 			this.aColor.setXYZW(i, d[o + C], d[o + C + 1], d[o + C + 2], clamp01(d[o + A]));
-			this.aMisc.setXYZ(i, d[o + R] * SCALE, d[o + ROT], d[o + FLIP]);
+			this.aMisc.setXYZ(i, d[o + R] * size, d[o + ROT], d[o + FLIP]);
 			const seq = sheet?.[d[o + SEQ]] ?? sheet?.[0];
 			if (seq?.frames.length) {
 				const n = seq.frames.length;

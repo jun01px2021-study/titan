@@ -170,6 +170,7 @@ export function OverPanel({
 	loading,
 	look,
 	mode,
+	onLook,
 	onStart,
 	save,
 	starting,
@@ -181,6 +182,8 @@ export function OverPanel({
 	loading: string | null;
 	look: ClimbLook;
 	mode: Mode;
+	/** Who climbs the next run: the class and team can change between runs. */
+	onLook: (change: Partial<ClimbLook>) => void;
 	onStart: (mode: Mode) => void;
 	save: SaveStatus | null;
 	starting: Mode | null;
@@ -206,35 +209,43 @@ export function OverPanel({
 	};
 	return (
 		<div className={SCRIM}>
-			<div className="max-w-md space-y-5">
-				<div className="space-y-2">
-					<p className="font-semibold text-[11px] text-white/80 uppercase tracking-[0.25em]">
-						{hud.death === "time" ? "Out of time" : "Wrong way"}
-						{record ? ", new best" : ""}
-					</p>
-					<h2 className={TITLE} style={{ textShadow: titleShadow(look.team) }}>
-						Floor {hud.floor}
-					</h2>
+			{/* As on the start panel: on a phone the result stands at the top and
+			    the controls at the bottom, with the climber between them. */}
+			<div className="flex max-w-md flex-1 flex-col gap-3 sm:flex-none sm:gap-5">
+				<div className="-mx-4 -mt-4 mb-auto space-y-3 bg-gradient-to-b from-black/75 via-65% via-black/60 to-transparent p-4 pb-8 sm:m-0 sm:space-y-5 sm:bg-none sm:p-0">
+					<div className="space-y-2">
+						<p className="font-semibold text-[11px] text-white/80 uppercase tracking-[0.25em]">
+							{hud.death === "time" ? "Out of time" : "Wrong way"}
+							{record ? ", new best" : ""}
+						</p>
+						<h2
+							className={TITLE}
+							style={{ textShadow: titleShadow(look.team) }}
+						>
+							Floor {hud.floor}
+						</h2>
+					</div>
+					<dl className="grid max-w-xs grid-cols-3 gap-2 text-center">
+						{[
+							["Coins", hud.coins],
+							[
+								mode === "daily" ? "Best today" : "Best",
+								mode === "daily" ? best.today : best.all,
+							],
+							["All time", best.all],
+						].map(([label, value]) => (
+							<div className="rounded-xl bg-black/35 px-2 py-2.5" key={label}>
+								<dt className="text-[11px] text-white/70">{label}</dt>
+								<dd className="font-display font-extrabold text-xl tabular-nums">
+									{value}
+								</dd>
+							</div>
+						))}
+					</dl>
 				</div>
-				<dl className="grid max-w-xs grid-cols-3 gap-2 text-center">
-					{[
-						["Coins", hud.coins],
-						[
-							mode === "daily" ? "Best today" : "Best",
-							mode === "daily" ? best.today : best.all,
-						],
-						["All time", best.all],
-					].map(([label, value]) => (
-						<div className="rounded-xl bg-black/35 px-2 py-2.5" key={label}>
-							<dt className="text-[11px] text-white/70">{label}</dt>
-							<dd className="font-display font-extrabold text-xl tabular-nums">
-								{value}
-							</dd>
-						</div>
-					))}
-				</dl>
 				<SaveNote floor={hud.floor} status={save} />
-				<div className="flex flex-wrap gap-2">
+				<LookPicker look={look} onPick={onLook} />
+				<div className="flex flex-wrap gap-2 max-sm:[&>button]:grow">
 					<GameButton
 						busy={starting === mode}
 						onClick={() => onStart(mode)}
@@ -249,7 +260,10 @@ export function OverPanel({
 						) : (
 							<Share2Icon className="size-4" />
 						)}
-						{copied ? "Copied" : "Share"}
+						{/* The icon alone on a phone, so the three fit in one row. */}
+						<span className="max-sm:sr-only">
+							{copied ? "Copied" : "Share"}
+						</span>
 					</GameButton>
 					<GameButton
 						busy={starting !== null && starting !== mode}

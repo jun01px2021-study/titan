@@ -37,6 +37,8 @@ export interface PlayMerc {
 	dispose: () => void;
 	/** Move and turn this; the merc stands on its origin. */
 	group: Three.Group;
+	/** His head bone, for an effect that follows it; null without one. */
+	head: Three.Object3D | null;
 	/** How far he reaches across these clips, each looked at `samples`
 	 * times through its length. Clips the class lacks are left out. */
 	measure: (clips: readonly string[], samples?: number) => Promise<MercReach>;
@@ -183,6 +185,7 @@ export async function createPlayMerc(
 			actor.dispose();
 		},
 		group: actor.group,
+		head: actor.built.head,
 		measure,
 		play(name, playOptions = {}) {
 			token += 1;

@@ -13,7 +13,7 @@ import {
 import { type OwnOutfit, ownOutfitOf } from "@hype/tf-stage";
 
 import { loadoutOf } from "@/components/tf2/equipped-loadout";
-import { api } from "@/lib/api-client";
+import { ApiError, api } from "@/lib/api-client";
 
 import type { Look } from "./climber";
 
@@ -21,8 +21,13 @@ type Classes = Record<Look["cls"], EquippedItem[]>;
 
 let answer: Promise<Classes | null> | null = null;
 
+/** True when the server said no (signed out, no Steam account): asking again
+ * on this page gets the same answer. */
+const refused = (error: unknown) =>
+	error instanceof ApiError && error.status >= 400 && error.status < 500;
+
 /** What each class wears, asked once a page; null when there is nothing
- * to show. */
+ * to show. An answer that never came is asked for again with the next look. */
 function ownClasses(): Promise<Classes | null> {
 	answer ??= api
 		.get<unknown>(`${TF2_STEAM_API_PATH}/me/equipped`)
@@ -30,7 +35,12 @@ function ownClasses(): Promise<Classes | null> {
 			const read = playerEquippedSchema.safeParse(body);
 			return read.success && !read.data.private ? read.data.classes : null;
 		})
-		.catch(() => null);
+		.catch((error: unknown) => {
+			if (!refused(error)) {
+				answer = null;
+			}
+			return null;
+		});
 	return answer;
 }
 
