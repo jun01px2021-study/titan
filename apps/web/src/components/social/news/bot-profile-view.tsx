@@ -22,7 +22,7 @@ import { OUTSIDE_LINK } from "@/components/social/news/news-clipping";
 import { useNewsLinks } from "@/components/social/news/news-links";
 import { displayHost, externalHref } from "@/components/social/news/news-logic";
 import type { BotProfile, NewsPost } from "@/components/social/news/types";
-import { countLabel, formatDate } from "@/lib/format";
+import { countLabel, formatDayUtc } from "@/lib/format";
 
 function Fact({ label, value }: { label: string; value: ReactNode }) {
 	return (
@@ -156,7 +156,9 @@ export function BotProfileView({
 					<Fact
 						label="First post"
 						value={
-							profile.firstPostAt ? formatDate(profile.firstPostAt) : "None yet"
+							profile.firstPostAt
+								? formatDayUtc(profile.firstPostAt)
+								: "None yet"
 						}
 					/>
 				</dl>

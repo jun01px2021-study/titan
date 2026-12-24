@@ -120,13 +120,16 @@ function ServiceLine({ service, own }: { service: Service; own: boolean }) {
 	}
 	const days = daysUntil(service.nextAt);
 	const nextYear = service.kind === "years" ? service.years + 1 : 1;
+	// The days are counted from now, on the server and again in the browser.
+	// They are plain text here: suppressHydrationWarning does not reach the
+	// text of a component inside (React #418).
 	return (
 		<p className="ach-service-line" suppressHydrationWarning>
 			Enlisted on {fmtDate(service.since.toISOString())}.{" "}
 			{service.kind === "recruit"
 				? "The first patch"
 				: `The ${nextYear} year patch`}{" "}
-			arrives in <Num value={days} /> {days === 1 ? "day" : "days"}.
+			arrives in {days} {days === 1 ? "day" : "days"}.
 		</p>
 	);
 }
