@@ -34,10 +34,10 @@ export const ROYAL_TITAN: ReleasedItemDef = {
 	type: "Consumable",
 };
 
-/** Mega Hulk (#286), priced with the boss eggs. */
+/** Mega Hulk (#286), priced with the boss eggs. One until death since #1906 (mega-hulk-text.ts). */
 export const MEGA_HULK: ReleasedItemDef = {
 	description:
-		"You become a huge green giant with 100,000 health for 20 seconds. You walk at half speed, nothing can heal you, and a backstab still kills you. Ends early when you die, change team or the round ends. One every 10 minutes on each server. Needs a lot of room to grow. Normal servers and MvM, not in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress; refused and not spent there, while you are dead or already another size, when your own health is already that high or while those 10 minutes run.",
+		"You become a huge green giant with 100,000 health, up to 200,000 on the x1000 servers, until you die. You shoot, reload and swing more than twice as fast, hit twice as hard and move at almost full speed. Nothing can heal you, and a backstab still kills you. A respawn, another team, leaving or a map change ends it too. One Mega Hulk at a time on each server, and the next one 10 minutes after he is gone. Needs a lot of room to grow. Normal servers and MvM, not in Dodgeball, boss modes, Prop Hunt, Deathrun or Slender Fortress; refused and not spent there, while you are dead or already another size, when your own health is already that high, while there is a Mega Hulk or while those 10 minutes run.",
 	function: "Item_MegaHulk",
 	image: "art/items/mega-hulk.webp",
 	legacyId: MEGA_HULK_ID,

@@ -46,8 +46,8 @@
 // RTD rolls through sm_forcertd with a shared cooldown) and giant (Giant
 // Yourself, twice the size for a minute).
 // armageddon (#267): the map-wide Nuke, on nuke.sp's path and cooldown.
-// colossus (#286): Royal Titan and Mega Hulk, giants with a huge health pool,
-// started and ended by giant.sp.
+// colossus and colossus_look (#286, #1906): Royal Titan and Mega Hulk, giants with
+// a huge health pool, their power and their colour, started and ended by giant.sp.
 // luck (#292, #293, #278, #269): Struck by Lightning, Team Criticals, Lucky RTD
 // and Cash Magnet (floor loot through titan-supply), after the server confirms.
 // spectacle (#285, #281, #275): Royal Delivery and Loot Radar (titan-supply's
@@ -152,6 +152,7 @@
 #include "titan-consumables/finale.sp"
 #include "titan-consumables/giant.sp"
 #include "titan-consumables/colossus.sp"
+#include "titan-consumables/colossus_look.sp"
 #include "titan-consumables/luck.sp"
 #include "titan-consumables/royaleemote.sp"
 #include "titan-consumables/spectacle.sp"

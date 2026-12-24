@@ -4,15 +4,19 @@
 //   health  TF2 is told the max health each time it asks (SDKHook_GetMaxHealth),
 //           never a stat on the player, so nothing can stay behind
 //   no heal the health only goes down, whatever heals the player
-//   speed   slower, through tf2attributes (full speed on a server without it)
-//   colour  a tint, never over a colour something else gave the player
+//   power   move speed, fire rate (melee too), reload and damage (#1906): TF2's
+//           own attributes on the player, on top of those of the weapon in hand
+//           (none on a server without tf2attributes)
+//   colour  the body, hats and skin (colossus_look.sp)
 
-#define COLOSSUS_SPEED "move speed penalty"
+#define COLOSSUS_CHECK 0.5 // seconds between two looks at what a resupply or another plugin took away
 
+static char s_sColossusPower[COLOSSUS_POWERS][] = { "move speed penalty", "fire rate bonus", "Reload time decreased", "damage bonus" };
+static float s_flColossusPower[MAXPLAYERS + 1][COLOSSUS_POWERS];
+static float s_flColossusNext[MAXPLAYERS + 1]; // GetGameTime() of the next look
 static int s_iColossusMax[MAXPLAYERS + 1];    // the max health while it is on (0 = off)
 static int s_iColossusOwn[MAXPLAYERS + 1];    // the player's own max health, as TF2 last worked it out
 static int s_iColossusHealth[MAXPLAYERS + 1]; // the lowest health so far
-static int s_iColossusColor[MAXPLAYERS + 1][3];
 
 /** The player's max health now, as TF2 and other plugins made it. */
 int Colossus_OwnMax(int client)
@@ -30,25 +34,35 @@ int Colossus_OwnMax(int client)
 	return own;
 }
 
-void Colossus_On(int client, int health, float speed, const int color[3])
+void Colossus_On(int client, int health, const float power[COLOSSUS_POWERS], const int color[3], bool glow)
 {
 	s_iColossusOwn[client] = Colossus_OwnMax(client);
 	s_iColossusMax[client] = health;
 	s_iColossusHealth[client] = health;
-	s_iColossusColor[client] = color;
+	s_flColossusPower[client] = power;
+	s_flColossusNext[client] = GetGameTime() + COLOSSUS_CHECK;
 	SDKHook(client, SDKHook_GetMaxHealth, Colossus_OnGetMaxHealth);
 	SDKHook(client, SDKHook_PostThinkPost, Colossus_OnPostThink);
 	SetEntityHealth(client, health);
-	if (g_bAttrib)
+	Colossus_Power(client);
+	ColossusLook_On(client, color, glow);
+}
+
+/** Gives the player each attribute of their kind that is not on them. */
+static void Colossus_Power(int client)
+{
+	bool changed = false;
+	for (int i = 0; g_bAttrib && i < COLOSSUS_POWERS; i++)
 	{
-		TF2Attrib_SetByName(client, COLOSSUS_SPEED, speed);
-		Colossus_NewSpeed(client);
+		if (s_flColossusPower[client][i] != 1.0 && TF2Attrib_GetByName(client, s_sColossusPower[i]) == Address_Null)
+		{
+			TF2Attrib_SetByName(client, s_sColossusPower[i], s_flColossusPower[client][i]);
+			changed = true;
+		}
 	}
-	int r, g, b, a;
-	GetEntityRenderColor(client, r, g, b, a);
-	if (r == 255 && g == 255 && b == 255)
+	if (changed)
 	{
-		SetEntityRenderColor(client, color[0], color[1], color[2], a);
+		Colossus_NewSpeed(client);
 	}
 }
 
@@ -67,17 +81,18 @@ void Colossus_Off(int client)
 	{
 		SetEntityHealth(client, own);
 	}
+	for (int i = 0; g_bAttrib && i < COLOSSUS_POWERS; i++)
+	{
+		if (s_flColossusPower[client][i] != 1.0)
+		{
+			TF2Attrib_RemoveByName(client, s_sColossusPower[i]);
+		}
+	}
 	if (g_bAttrib)
 	{
-		TF2Attrib_RemoveByName(client, COLOSSUS_SPEED);
 		Colossus_NewSpeed(client);
 	}
-	int r, g, b, a;
-	GetEntityRenderColor(client, r, g, b, a);
-	if (r == s_iColossusColor[client][0] && g == s_iColossusColor[client][1] && b == s_iColossusColor[client][2])
-	{
-		SetEntityRenderColor(client, 255, 255, 255, a);
-	}
+	ColossusLook_Off(client);
 }
 
 /** Only the state: the player left or the map ended, and the hooks went with them. */
@@ -86,9 +101,10 @@ void Colossus_Forget(int client)
 	s_iColossusMax[client] = 0;
 	s_iColossusOwn[client] = 0;
 	s_iColossusHealth[client] = 0;
+	ColossusLook_Drop(client);
 }
 
-/** TF2 works out the move speed again when a speed condition ends. */
+/** The weapons ask for the attributes again, and TF2 works out the move speed again when a speed condition ends. */
 static void Colossus_NewSpeed(int client)
 {
 	TF2Attrib_ClearCache(client);
@@ -109,13 +125,20 @@ public Action Colossus_OnGetMaxHealth(int client, int &maxhealth)
 	return Plugin_Changed;
 }
 
-/** No healing: health above the lowest so far (a Medic, a health kit, a resupply locker) goes again. */
+/** What was taken away comes back, and no healing: health above the lowest so far (a Medic, a health kit, a resupply locker) goes again. */
 public void Colossus_OnPostThink(int client)
 {
 	if (s_iColossusMax[client] == 0 || !IsPlayerAlive(client))
 	{
 		return;
 	}
+	bool check = GetGameTime() >= s_flColossusNext[client];
+	if (check)
+	{
+		s_flColossusNext[client] = GetGameTime() + COLOSSUS_CHECK;
+		Colossus_Power(client);
+	}
+	ColossusLook_Think(client, check);
 	int health = GetClientHealth(client);
 	if (health > s_iColossusHealth[client])
 	{

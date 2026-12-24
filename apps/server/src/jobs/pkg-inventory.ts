@@ -26,6 +26,7 @@ import {
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { fixItemSearchNames } from "../services/inventory/item-search-names";
 import { ensureItemTagItems } from "../services/inventory/item-tag-items";
+import { fixMegaHulkText } from "../services/inventory/mega-hulk-text";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { setMusicCovers } from "../services/inventory/music-covers";
 import { ensureMusicItems } from "../services/inventory/music-items";
@@ -174,6 +175,10 @@ export const ensureReleasedItemsJob = defineJob({
 		if (pinatas > 0) {
 			ctx.log("set the Piñata text to its fixed total", { pinatas });
 		}
+		const megaHulks = await fixMegaHulkText();
+		if (megaHulks > 0) {
+			ctx.log("set the Mega Hulk text to last until death", { megaHulks });
+		}
 		const weatherMachines = await fixWeatherMachineText();
 		if (weatherMachines > 0) {
 			ctx.log("added the themes to the Weather Machine text", {
@@ -234,6 +239,7 @@ export const ensureReleasedItemsJob = defineJob({
 			dated,
 			durations,
 			kitPictures,
+			megaHulks,
 			pinatas,
 			renamed,
 			spectatorTags,

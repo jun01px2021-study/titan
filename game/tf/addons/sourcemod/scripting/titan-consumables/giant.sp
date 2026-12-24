@@ -7,10 +7,12 @@
 // when the time is up, on death or respawn, on disconnect and on a plugin
 // unload. Normal servers and MvM only (Slots_ModeAllows).
 //
-// Royal Titan and Mega Hulk (#286) are the same with a huge health pool: less
-// speed, no healing and a tint (colossus.sp) for a shorter time. They wait for
-// the server's answer (Giant_Waits), end with the round too, and each has a
-// server wait longer than it lasts, so there is never more than one of a kind.
+// Royal Titan and Mega Hulk (#286) are the same with a huge health pool, no
+// healing, another speed and a colour (colossus.sp). They wait for the server's
+// answer (Giant_Waits), there is one of a kind at a time, and each has a server
+// wait. A Royal Titan has 45 seconds and ends with the round too; the wait
+// starts with him. A Mega Hulk (#1906) has no timer: he is one until he dies,
+// respawns, changes team or leaves, or the map ends; the wait starts then.
 // playerboss.sp (#1229) uses the size helpers too.
 
 #define GIANT_SOUND "items/powerup_pickup_strength.wav"
@@ -19,22 +21,24 @@
 #define GIANT_ROYAL 1
 #define GIANT_HULK 2
 #define GIANT_KINDS 3
+#define COLOSSUS_POWERS 4 // the columns of s_flGiantPower
+#define HULK_BODY_MAX 200000 // under the health limit of the x1000 servers
 
 static const char s_sGiantFunction[GIANT_KINDS][] = { GIANT_FUNCTION, ROYALTITAN_FUNCTION, MEGAHULK_FUNCTION };
 static const char s_sGiantName[GIANT_KINDS][] = { "Giant Yourself", "Royal Titan", "Mega Hulk" };
 static const char s_sGiantHex[GIANT_KINDS][] = { "FF8C00", "FFC83C", "5AD23C" };
-static const char s_sGiantNews[GIANT_KINDS][] = { "is twice the size", "is a giant with 10,000 health", "is a giant with 100,000 health" };
 static const float s_flGiantScale[GIANT_KINDS] = { 2.0, 1.75, 2.25 };
-static const float s_flGiantSeconds[GIANT_KINDS] = { 60.0, 45.0, 20.0 };
+static const float s_flGiantSeconds[GIANT_KINDS] = { 60.0, 45.0, 0.0 }; // 0 = until death
 static const int s_iGiantBody[GIANT_KINDS] = { 0, 10000, 100000 }; // health, 0 = the player's own body
-static const float s_flGiantSpeed[GIANT_KINDS] = { 1.0, 0.75, 0.5 };
+// Move speed, time between shots or swings, reload time and damage, each times what the player has (colossus.sp).
+static const float s_flGiantPower[GIANT_KINDS][COLOSSUS_POWERS] = { { 1.0, 1.0, 1.0, 1.0 }, { 0.75, 1.0, 1.0, 1.0 }, { 0.95, 0.4, 0.3, 2.0 } };
 static const int s_iGiantWait[GIANT_KINDS] = { 0, 120, 600 }; // seconds between two on one server
-static const int s_iGiantColor[GIANT_KINDS][3] = { { 255, 255, 255 }, { 255, 200, 60 }, { 90, 210, 60 } };
+static const int s_iGiantColor[GIANT_KINDS][3] = { { 255, 255, 255 }, { 255, 200, 60 }, { 40, 255, 40 } };
 
 static int s_iGiantUserId[MAXPLAYERS + 1]; // userid while this item made the player giant
 static Handle s_hGiantTimer[MAXPLAYERS + 1];
 static int s_iGiantKind[MAXPLAYERS + 1];
-static int s_iGiantAt[GIANT_KINDS]; // GetTime() of the last one on this server (0 = never)
+static int s_iGiantAt[GIANT_KINDS]; // GetTime() when the wait of the last one started (0 = never)
 
 void Giant_Init()
 {
@@ -69,6 +73,7 @@ bool Giant_Waits(const char[] fn)
 void Giant_Precache()
 {
 	PrecacheSound(GIANT_SOUND);
+	ColossusLook_Precache();
 }
 
 /** TF2's own SetModelScale input: the model, hitboxes and collision box grow together. */
@@ -107,10 +112,36 @@ bool Giant_Resized(int client)
 	return GetEntPropFloat(client, Prop_Send, "m_flModelScale") != 1.0 || TF2_IsPlayerInCondition(client, TFCond_HalloweenGiant);
 }
 
-/** The player's own max health is as high as this kind's (x1000 servers): it would only slow them down. */
+/** The health this kind gives `client`, 0 = their own. A Mega Hulk has at least twice what he had, up to HULK_BODY_MAX (x1000 servers). */
+static int Giant_Body(int client, int kind)
+{
+	int body = s_iGiantBody[kind];
+	if (kind != GIANT_HULK)
+	{
+		return body;
+	}
+	int own = Colossus_OwnMax(client);
+	int twice = own > HULK_BODY_MAX / 2 ? HULK_BODY_MAX : own * 2;
+	return twice > body ? twice : body;
+}
+
+/** The player's own max health is as high as this kind's (x1000 servers). */
 static bool Giant_NoGain(int client, int kind)
 {
-	return s_iGiantBody[kind] > 0 && Colossus_OwnMax(client) >= s_iGiantBody[kind];
+	return s_iGiantBody[kind] > 0 && Colossus_OwnMax(client) >= Giant_Body(client, kind);
+}
+
+/** Someone on this server is one of this kind now; never asked for a Giant Yourself. */
+static bool Giant_Taken(int kind)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (s_iGiantBody[kind] > 0 && s_iGiantUserId[client] != 0 && s_iGiantKind[client] == kind)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** Refusals before the consume: the item is not spent. */
@@ -128,6 +159,10 @@ bool Giant_CheckUsable(int client, int kind)
 	else if (s_iGiantUserId[client] != 0 || Giant_Resized(client))
 	{
 		Titan_PrintPlain(client, "\x07FF4040You are already another size. The item was not consumed.");
+	}
+	else if (Giant_Taken(kind))
+	{
+		Titan_PrintPlain(client, "\x07FF4040Someone is already the %s. The item was not consumed.", s_sGiantName[kind]);
 	}
 	else if (left > 0)
 	{
@@ -148,32 +183,54 @@ bool Giant_CheckUsable(int client, int kind)
 	return false;
 }
 
-/** Applied consume: giant for this kind's time. False = refund. */
+/** Applied consume: giant for this kind's time, or until death. False = refund. */
 bool Giant_Apply(int client, int kind)
 {
 	if (!IsPlayerAlive(client) || GetClientTeam(client) < 2 || s_iGiantUserId[client] != 0 || Giant_Resized(client)
-		|| Spectacle_WaitLeft(s_iGiantAt[kind], s_iGiantWait[kind]) > 0 || Giant_NoGain(client, kind)
+		|| Giant_Taken(kind) || Spectacle_WaitLeft(s_iGiantAt[kind], s_iGiantWait[kind]) > 0 || Giant_NoGain(client, kind)
 		|| !Giant_Fits(client, s_flGiantScale[kind]))
 	{
 		return false;
 	}
+	int body = Giant_Body(client, kind);
 	Giant_SetScale(client, s_flGiantScale[kind]);
 	s_iGiantUserId[client] = GetClientUserId(client);
 	s_iGiantKind[client] = kind;
-	s_iGiantAt[kind] = GetTime();
-	if (s_iGiantBody[kind] > 0)
+	s_iGiantAt[kind] = GetTime(); // one without a timer starts it again at the end
+	if (body > 0)
 	{
-		Colossus_On(client, s_iGiantBody[kind], s_flGiantSpeed[kind], s_iGiantColor[kind]);
+		Colossus_On(client, body, s_flGiantPower[kind], s_iGiantColor[kind], kind == GIANT_HULK);
 	}
 	delete s_hGiantTimer[client];
-	s_hGiantTimer[client] = CreateTimer(s_flGiantSeconds[kind], Timer_GiantEnd, client, TIMER_FLAG_NO_MAPCHANGE);
+	char span[32] = "until they die";
+	if (s_flGiantSeconds[kind] > 0.0)
+	{
+		s_hGiantTimer[client] = CreateTimer(s_flGiantSeconds[kind], Timer_GiantEnd, client, TIMER_FLAG_NO_MAPCHANGE);
+		FormatEx(span, sizeof(span), "for %d seconds", RoundToFloor(s_flGiantSeconds[kind]));
+	}
 	EmitSoundToAll(GIANT_SOUND, client);
+	char news[64] = "is twice the size";
+	if (body > 0)
+	{
+		Titan_FormatNumber(body, news, sizeof(news));
+		Format(news, sizeof(news), "is a giant with %s health", news);
+	}
 	char name[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintPlainAll("%s used \x07%s%s\x01 and %s for %d seconds!", name, s_sGiantHex[kind], s_sGiantName[kind],
-		s_sGiantNews[kind], RoundToFloor(s_flGiantSeconds[kind]));
-	LogMessage("%s: %L grew to %.2fx for %.0f seconds", s_sGiantName[kind], client, s_flGiantScale[kind], s_flGiantSeconds[kind]);
+	Titan_PrintPlainAll("%s used \x07%s%s\x01 and %s %s!", name, s_sGiantHex[kind], s_sGiantName[kind], news, span);
+	LogMessage("%s: %L grew to %.2fx with %d health %s", s_sGiantName[kind], client, s_flGiantScale[kind], GetClientHealth(client), span);
 	return true;
+}
+
+/** This kind is over for `client`, who may be on the way out: the wait of one without a timer starts now. */
+static void Giant_Over(int client, int kind)
+{
+	s_iGiantUserId[client] = 0;
+	if (s_flGiantSeconds[kind] == 0.0)
+	{
+		s_iGiantAt[kind] = GetTime();
+	}
+	LogMessage("%s: slot %d is back to normal", s_sGiantName[kind], client);
 }
 
 /** Back to normal size when this item made the player giant. */
@@ -184,9 +241,9 @@ static void Giant_End(int client, bool tell)
 		return;
 	}
 	bool same = IsClientInGame(client) && GetClientUserId(client) == s_iGiantUserId[client];
-	s_iGiantUserId[client] = 0;
-	delete s_hGiantTimer[client];
 	int kind = s_iGiantKind[client];
+	Giant_Over(client, kind);
+	delete s_hGiantTimer[client];
 	if (same)
 	{
 		Colossus_Off(client); // nothing for a Giant Yourself
@@ -199,7 +256,6 @@ static void Giant_End(int client, bool tell)
 	if (tell && IsPlayerAlive(client))
 	{
 		Titan_PrintPlain(client, "Your \x07%s%s\x01 wore off.", s_sGiantHex[kind], s_sGiantName[kind]);
-		LogMessage("%s: %L is back to normal size", s_sGiantName[kind], client);
 	}
 }
 
@@ -228,12 +284,12 @@ public void Giant_OnTeam(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
-/** The round is over: the ones with a health pool end, a Giant Yourself keeps its minute. */
+/** The round is over: a Royal Titan ends. A Giant Yourself keeps its minute, and a Mega Hulk goes on until he dies or respawns. */
 public void Giant_OnRoundEdge(Event event, const char[] name, bool dontBroadcast)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (s_iGiantUserId[client] != 0 && s_iGiantBody[s_iGiantKind[client]] > 0)
+		if (s_iGiantUserId[client] != 0 && s_iGiantKind[client] == GIANT_ROYAL)
 		{
 			Giant_End(client, true);
 		}
@@ -242,7 +298,10 @@ public void Giant_OnRoundEdge(Event event, const char[] name, bool dontBroadcast
 
 void Giant_ResetClient(int client)
 {
-	s_iGiantUserId[client] = 0;
+	if (s_iGiantUserId[client] != 0)
+	{
+		Giant_Over(client, s_iGiantKind[client]);
+	}
 	Colossus_Forget(client);
 	delete s_hGiantTimer[client];
 }
@@ -252,9 +311,8 @@ void Giant_OnMapEnd()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		s_iGiantUserId[client] = 0;
 		s_hGiantTimer[client] = null;
-		Colossus_Forget(client);
+		Giant_ResetClient(client);
 	}
 }
 

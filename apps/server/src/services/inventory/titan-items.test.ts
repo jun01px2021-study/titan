@@ -9,7 +9,7 @@ import {
 } from "@hype/game-contract";
 import { givesRandomItem } from "../commerce/random-items";
 import { deliverableItems, RELEASED_ITEMS } from "./released-items";
-import { TITAN_ITEMS } from "./titan-items";
+import { MEGA_HULK, TITAN_ITEMS } from "./titan-items";
 
 describe("armageddon, royal titan and mega hulk", () => {
 	test("each item has its own id, function, price and picture", () => {
@@ -28,6 +28,12 @@ describe("armageddon, royal titan and mega hulk", () => {
 		for (const item of TITAN_ITEMS) {
 			expect(item.description).toContain("refused and not spent");
 		}
+	});
+
+	test("a Mega Hulk is one until death, without a timer (#1906)", () => {
+		expect(MEGA_HULK.description).toContain("until you die");
+		expect(MEGA_HULK.description).toContain("10 minutes after he is gone");
+		expect(MEGA_HULK.description).not.toContain("seconds");
 	});
 
 	test("they are released once with the game contract", () => {
