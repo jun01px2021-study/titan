@@ -15,6 +15,7 @@ import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
 import { itemBountyHeadSchema } from "./item-bounty-head";
 import { itemSearchName } from "./item-names";
+import { itemTagFields, OWN_FIELDS } from "./item-tags";
 import { keptWeaponSchema } from "./kept-weapon";
 
 const { ObjectId } = Schema.Types;
@@ -225,6 +226,7 @@ const inventoryItemSchema = new Schema(
 		...legacyField, // id
 		/** The head of a collected bounty (itemBountyHeadSchema, #52); absent otherwise. */
 		bountyHead: { default: undefined, type: itemBountyHeadSchema },
+		...itemTagFields, // customName, customText (#1358)
 		favourite: { default: false, type: Boolean }, // favourite (protected from delete/sell)
 		heldUntil: { type: Date }, // #483: bought with real money or new gems, cannot leave its owner before this
 		itemId: { ref: "StoreItem", required: true, type: ObjectId }, // item_id
@@ -297,6 +299,7 @@ inventoryItemSchema.index(
  */
 /** Kept in a market listing snapshot and given to the buyer or back to the seller. */
 export const ITEM_COPY_FIELDS = [
+	...OWN_FIELDS, // ./item-tags.ts (#1358)
 	"legacyId",
 	"level",
 	// A gift stays a gift wherever the copy goes (#1053).
@@ -321,6 +324,7 @@ export const ITEM_COPY_FIELDS = [
 ] as const;
 /** Carried onto the held row when a game takes a copy, and back onto the inventory row. */
 export const BANK_COPY_FIELDS = [
+	...OWN_FIELDS,
 	"level",
 	"origin",
 	"paidPrice",
@@ -374,6 +378,7 @@ export type InventoryItem = InferSchemaType<typeof inventoryItemSchema>;
 const bankItemSchema = new Schema(
 	{
 		...legacyField, // id (legacy *_item.id_of_item → bank.id)
+		...itemTagFields, // InventoryItem's, carried while the copy is held (#1358)
 		deleted: { default: false, type: Boolean }, // deleted (the copy left this row)
 		depositedAt: { default: () => new Date(), type: Date }, // date (unix ts)
 		itemId: { ref: "StoreItem", required: true, type: ObjectId }, // item_id

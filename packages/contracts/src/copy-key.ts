@@ -4,7 +4,8 @@ import type { ItemCopyView } from "./item-copy";
 
 /**
  * Two copies of an item with the same key look the same and are worth the same
- * to a player: same level, effect, paint, wear, size, styles and head. The
+ * to a player: same level, effect, paint, wear, size, styles, head and own
+ * name and text (#1358). The
  * serial and who gave it are not part of it.
  */
 export const copyKey = (copy: ItemCopyView): string =>
@@ -14,6 +15,8 @@ export const copyKey = (copy: ItemCopyView): string =>
 		copy.paint ? [copy.paint.key, copy.paint.spec] : null,
 		copy.wear ?? null,
 		copy.titleSize?.percent ?? null,
+		copy.customName ?? null,
+		copy.customText ?? null,
 		copy.styles?.picked ?? [],
 		copy.head ?? null,
 	]);

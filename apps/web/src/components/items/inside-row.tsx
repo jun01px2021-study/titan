@@ -28,7 +28,10 @@ const PICTURE = 48;
 export const insideName = (item: SiteItem): string =>
 	unusualName(
 		item.unusual,
-		[item.quality, styledName(plainText(shownName(item)), item.styles)]
+		[
+			item.quality,
+			styledName(plainText(shownName(item)), item.styles, item.customName),
+		]
 			.filter(Boolean)
 			.join(" ")
 	);

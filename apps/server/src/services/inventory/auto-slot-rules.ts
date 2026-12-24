@@ -29,6 +29,9 @@ type Session = mongoose.ClientSession | null;
 /** The fields of a copy the rules read. */
 export interface RuleCopy extends WornCandidate {
 	_id: ObjectId;
+	/** Its owner named it or wrote on it (#1358). */
+	customName?: object | null;
+	customText?: object | null;
 	favourite?: boolean | null;
 	itemId: ObjectId;
 	level?: number | null;
@@ -38,6 +41,8 @@ export interface RuleCopy extends WornCandidate {
 }
 
 const COPY_FIELDS = {
+	customName: 1,
+	customText: 1,
 	favourite: 1,
 	itemId: 1,
 	level: 1,
@@ -170,6 +175,8 @@ const NEVER: Record<
 > = {
 	changed: (copy, { texts }) =>
 		Boolean(copy.titleSize?.percent) ||
+		Boolean(copy.customName) ||
+		Boolean(copy.customText) ||
 		hasAnyStyle(copy) ||
 		texts.has(String(copy._id)),
 	equipped: (copy, { equipped }) =>

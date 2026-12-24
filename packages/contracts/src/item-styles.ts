@@ -18,6 +18,7 @@
 //
 // Pure data and functions: web, native, the server and the game contract
 // import this file.
+import { namedOr } from "./item-tags";
 
 /** The style ids, in the order the picker lists them. */
 export const ITEM_STYLES = ["level", "still", "quiet"] as const;
@@ -143,11 +144,16 @@ export const shownStyleLevel = (
 ): number | null =>
 	styles?.picked.includes("level") ? (styles.level ?? null) : null;
 
-/** An item's name with its level when the copy shows it: "Architect Lv 5". */
+/**
+ * An item's name with its level when the copy shows it: "Architect Lv 5". A
+ * copy its owner named with a Naming Tag (#1358) shows that name, in quotes.
+ */
 export const styledName = (
 	name: string,
-	styles: ItemStylesView | null | undefined
-): string => `${name}${levelSuffix(shownStyleLevel(styles))}`;
+	styles: ItemStylesView | null | undefined,
+	customName?: string | null
+): string =>
+	namedOr(`${name}${levelSuffix(shownStyleLevel(styles))}`, customName);
 
 /** What a style is set to, in words: "Show level" or "Level hidden". */
 export const styleChoice = (style: ItemStyle, on: boolean): string =>

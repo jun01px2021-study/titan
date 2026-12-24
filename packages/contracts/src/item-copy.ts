@@ -39,6 +39,10 @@ const wrapSchema = z.object({
 }) satisfies z.ZodType<ItemWrapView>;
 
 export const itemCopySchema = z.object({
+	/** The name its owner gave it, without the quotes (#1358). */
+	customName: z.string().nullable().optional(),
+	/** The line its owner wrote on it, without the quotes (#1358). */
+	customText: z.string().nullable().optional(),
 	/** How this copy was given (#1053). */
 	gift: itemGiftSchema.nullable().optional(),
 	/** Whose head a Bounty Head is (#52). */

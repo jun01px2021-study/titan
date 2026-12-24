@@ -14,6 +14,7 @@ import type {
 	WeaponTier,
 } from "@hype/contracts/item-details";
 import type { ItemHold } from "@hype/contracts/item-hold";
+import { quoted } from "@hype/contracts/item-tags";
 import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -244,6 +245,8 @@ const factsOf = (
 	];
 	if (place === "page") {
 		facts.unshift(
+			["Name", details.customName ? quoted(details.customName) : null],
+			["Description", details.customText ? quoted(details.customText) : null],
 			["Level", details.level === null ? null : String(details.level)],
 			["Unusual effect", details.unusual],
 			["Paint", details.paint],

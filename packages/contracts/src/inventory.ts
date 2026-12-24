@@ -41,6 +41,12 @@ export interface InventoryRow extends ItemDef {
 	/** When this copy came in, ISO; the newest of a stack. Loadout picker only. */
 	addedAt?: string;
 	count: number;
+	/**
+	 * The name and the line its owner wrote on this copy (#1358), without the
+	 * quotes they are shown in (./item-tags). Single copies only.
+	 */
+	customName?: string | null;
+	customText?: string | null;
 	favourite: boolean;
 	/**
 	 * Set when this copy was a gift, a giveaway prize or a staff grant (#1053).
@@ -428,6 +434,12 @@ export interface PaintItemResult {
  * copy as it is now and a line for the toast.
  */
 export type TitleSizeResult = PaintItemResult;
+
+/**
+ * `POST` and `DELETE /api/inventory/items/:id/custom-name` and
+ * `/custom-description` (#1358): the copy as it is now and a line for the toast.
+ */
+export type ItemTagResult = PaintItemResult;
 
 export interface SellResult {
 	balance: number;

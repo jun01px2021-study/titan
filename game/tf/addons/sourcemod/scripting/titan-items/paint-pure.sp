@@ -7,11 +7,19 @@
 #define PAINT_CUSTOM_KEY  "custom"
 #define PAINT_TITLE_TYPE  "Player Title"
 #define TITLE_RESIZER_TYPE "Title Resizer" // @hype/contracts/title-size (#1676): used like a Paint Can, always on the site
+#define NAMING_TAG_TYPE    "Naming Tag" // @hype/contracts/item-tags (#1358): the text is written on the site
+#define DESCRIPTION_TAG_TYPE "Description Tag"
 
-/** Is an item of this type a tool the player uses on one of their items: a Paint Can or a Title Resizer (#1676)? */
+/** Is this a Naming Tag or a Description Tag (#1358)? Not the "Name Tag", which is worn in chat. */
+stock bool Paint_IsItemTag(const char[] type)
+{
+	return StrEqual(type, NAMING_TAG_TYPE) || StrEqual(type, DESCRIPTION_TAG_TYPE);
+}
+
+/** Is an item of this type a tool the player uses on one of their items: a Paint Can, a Title Resizer (#1676) or a tag (#1358)? */
 stock bool Paint_IsTool(const char[] type)
 {
-	return StrEqual(type, PAINT_CAN_TYPE) || StrEqual(type, TITLE_RESIZER_TYPE);
+	return StrEqual(type, PAINT_CAN_TYPE) || StrEqual(type, TITLE_RESIZER_TYPE) || Paint_IsItemTag(type);
 }
 
 /** Is this the Custom Paint Can's key (its `function`)? */

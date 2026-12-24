@@ -40,6 +40,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Death Cry": "Equip it to play its sound when you die in game.",
 	"Death Ragdoll":
 		"Equip it to your own body for when you die, to the players you kill, or to both. Their own Death Ragdoll goes first on their body.",
+	"Description Tag":
+		"Use it on an item you own to write a line on it that everyone can read. Writing again replaces the line, and you can remove it.",
 	"Dispenser Theme":
 		"Equip it to loop its music from every dispenser you build, until the dispenser is gone.",
 	Emote:
@@ -60,6 +62,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"A general item. Some can be used or opened from your inventory.",
 	"Name Dye": "Equip it to colour your name in chat in game.",
 	"Name Tag": "Equip it to show its tag in front of your name in chat in game.",
+	"Naming Tag":
+		"Use it on an item you own to give it a name of your own. Naming it again replaces the name, and you can remove it.",
 	"Paint Can":
 		"Use it on a name tag or title you own to repaint it in its colour. Painting again replaces the colour, and you can remove the paint.",
 	Passive: "Works while it is in your backpack. There is nothing to equip.",

@@ -7,6 +7,7 @@
 // ItemPreview, the same choice as the dialogs make). Fields the place
 // showing the item did not have are read from the item catalog.
 import { styledName } from "@hype/contracts/item-styles";
+import { quoted } from "@hype/contracts/item-tags";
 import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 import { BookCheckIcon } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -56,7 +57,7 @@ function Render({ item }: { item: PreviewItem }) {
 	}
 	return (
 		<ItemImg
-			alt={styledName(plainText(item.name), item.styles)}
+			alt={styledName(plainText(item.name), item.styles, item.customName)}
 			color={item.paint ? null : (tagColours(item) ?? item.color)}
 			effect={
 				item.type
@@ -190,6 +191,9 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 				</ul>
 			) : null}
 			<ItemDetailsBlock details={details} place="popover" wear={item.wear} />
+			{item.customText ? (
+				<p className="item-tip-desc">{quoted(item.customText)}</p>
+			) : null}
 			{description ? <p className="item-tip-desc">{description}</p> : null}
 			{item.inside ? <InsideRow inCard item={item.inside} /> : null}
 			{item.extra ? <div className="item-tip-extra">{item.extra}</div> : null}

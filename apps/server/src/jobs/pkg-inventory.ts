@@ -22,6 +22,7 @@ import {
 } from "../services/inventory/item-name-prefixes";
 import { backfillItemOrigins } from "../services/inventory/item-origin-backfill";
 import { fixItemSearchNames } from "../services/inventory/item-search-names";
+import { ensureItemTagItems } from "../services/inventory/item-tag-items";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
 import { setMusicCovers } from "../services/inventory/music-covers";
 import { ensureMusicItems } from "../services/inventory/music-items";
@@ -103,8 +104,8 @@ export const ensureCardSeriesJob = defineJob({
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
  * given during the festival. The building titles (#1346), the Gravestone
  * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the Say
- * Sounds (#1697), the custom Taunts (#1696), the Title Resizer (#1676) and the
- * AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
+ * Sounds (#1697), the custom Taunts (#1696), the Title Resizer (#1676), the
+ * Naming and Description Tags (#1358) and the AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
  * and so are the website looks (#933), the text items and the shop titles
  * (#932). Every music item gets its song's cover once (#1736), and the Gift
  * Stuffed Stocking opens like a chest; what nothing uses says so (#1766).
@@ -124,6 +125,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensurePaintCanItems()) +
 			(await ensureSaySoundItems()) +
 			(await ensureTitleResizerItem()) +
+			(await ensureItemTagItems()) +
 			(await ensureTauntItems()) +
 			(await ensureAfkSpriteItems()) +
 			(await ensureSiteItems()) +

@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
+import { namedOr } from "@hype/contracts/item-tags";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, MinusIcon } from "lucide-react";
@@ -79,7 +80,7 @@ function TileName({ blocked, item }: { blocked: boolean; item: PickerItem }) {
 				)}
 			>
 				{shown.unusual ? "Unusual " : null}
-				<ColouredText text={shown.name} />
+				<ColouredText text={namedOr(shown.name, shown.customName)} />
 			</span>
 			{inside ? (
 				<span className="line-clamp-2 text-[11px] text-muted-foreground leading-tight">
@@ -144,7 +145,7 @@ function PickerTile<T extends PickerItem>({
 				<ItemPicture
 					alt={unusualName(
 						shown.unusual,
-						`${shown.quality} ${styledName(plainText(shown.name), shown.styles)}`
+						`${shown.quality} ${styledName(plainText(shown.name), shown.styles, shown.customName)}`
 					)}
 					className="p-1.5"
 					item={{ ...item, itemId: item.itemId ?? null }}

@@ -82,7 +82,7 @@ export function ToolMarkLine({
 		<div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-tint px-3 py-2.5">
 			<p className="flex min-w-0 flex-1 items-center gap-2 text-sm">
 				{icon}
-				<span className="truncate">{line}</span>
+				<span className="min-w-0 break-words">{line}</span>
 			</p>
 			{owned ? (
 				<HoldButton

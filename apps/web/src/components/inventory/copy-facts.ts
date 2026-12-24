@@ -3,6 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { formatSerial } from "@hype/contracts/item-history-limits";
 import { paintLine } from "@hype/contracts/item-paint";
+import { quoted } from "@hype/contracts/item-tags";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { giftLine } from "@/components/items/gift-line";
@@ -12,6 +13,8 @@ import { wearText } from "@/components/items/weapon-wear";
 /** The fields of a copy that tell it apart. */
 type CopyLike = Pick<
 	SiteItem,
+	| "customName"
+	| "customText"
 	| "gift"
 	| "head"
 	| "level"
@@ -26,6 +29,7 @@ type CopyLike = Pick<
 /** "Level 42", "#8,476,412", "Paint Color: Pink as Hell"; its name if none. */
 export function copyFacts(copy: CopyLike): string[] {
 	const facts = [
+		copy.customName ? quoted(copy.customName) : null,
 		copy.head ? headLabel(copy.head) : null,
 		typeof copy.level === "number" ? `Level ${copy.level}` : null,
 		copy.serial ? formatSerial(copy.serial) : null,
@@ -33,6 +37,7 @@ export function copyFacts(copy: CopyLike): string[] {
 		copy.paint ? paintLine(copy.paint) : null,
 		copy.wear ? wearText(copy.wear) : null,
 		copy.gift ? giftLine(copy.gift) : null,
+		copy.customText ? quoted(copy.customText) : null,
 		copy.wrap ? "Wrapped" : null,
 		copy.favourite ? "Favourite" : null,
 	].filter((fact) => fact !== null);

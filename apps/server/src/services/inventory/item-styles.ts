@@ -128,8 +128,8 @@ export async function setItemStyle(
 }
 
 /**
- * Give the copy `userId` holds of the item `to` the paint, styles and title size
- * of their copy of `from`, unless it has a look of its own: the title of a level
+ * Give the copy `userId` holds of the item `to` the paint, styles, title size
+ * and own words (#1358) of their copy of `from`, unless it has a look of its own: the title of a level
  * that takes the place of the one before (../titles/level-swap.ts). False when
  * they hold no copy of `to`.
  */
@@ -141,10 +141,12 @@ export async function carryLook(
 	const lookOf = (itemId: Id) =>
 		InventoryItemModel.findOne(
 			{ itemId, userId },
-			{ paint: 1, styles: 1, titleSize: 1 },
+			{ customName: 1, customText: 1, paint: 1, styles: 1, titleSize: 1 },
 			{ session }
 		).lean<{
 			_id: mongoose.Types.ObjectId;
+			customName?: unknown;
+			customText?: unknown;
 			paint?: unknown;
 			styles?: string[] | null;
 			titleSize?: unknown;
@@ -155,6 +157,12 @@ export async function carryLook(
 		return false;
 	}
 	const look = {
+		...(old?.customName && !next.customName
+			? { customName: old.customName }
+			: {}),
+		...(old?.customText && !next.customText
+			? { customText: old.customText }
+			: {}),
 		...(old?.paint && !next.paint ? { paint: old.paint } : {}),
 		...(old?.styles?.length && !next.styles?.length
 			? { styles: old.styles }

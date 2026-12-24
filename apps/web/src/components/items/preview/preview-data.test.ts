@@ -58,6 +58,18 @@ describe("title and name colour", () => {
 		).toBe(false);
 	});
 
+	test("a name its owner gave a copy is in quotes, and its real name is a line (#1358)", () => {
+		const item = {
+			customName: "Old Faithful",
+			name: "Party Hat",
+			quality: "Rare",
+			type: "Trail",
+		};
+		expect(previewTitle(item)).toBe('"Old Faithful"');
+		expect(previewLines(item)[0]?.text).toBe("Item: Party Hat");
+		expect(previewTitle({ ...item, customName: null })).toBe("Rare Party Hat");
+	});
+
 	test("a name that already starts with its quality is not doubled", () => {
 		expect(previewTitle({ name: "Rare Crate", quality: "Rare" })).toBe(
 			"Rare Crate"

@@ -61,6 +61,9 @@ export type ItemWeapon = z.infer<typeof itemWeaponSchema>;
 export const itemDetailsSchema = z.object({
 	/** The collection book section it belongs to. */
 	collection: z.string().nullable(),
+	/** The name and the line its owner wrote on it (./item-tags, #1358). */
+	customName: z.string().nullish(),
+	customText: z.string().nullish(),
 	/** Why and until when it cannot leave its owner (#483); told to the owner only. */
 	hold: itemHoldSchema.nullable(),
 	level: z.number().nullable(),

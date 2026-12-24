@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
+import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import {
 	type UnusualEffectView,
 	unusualLine,
@@ -61,10 +62,12 @@ const tileLabel = (
 	[
 		[
 			item.wrap ? null : item.quality,
-			styledName(plainText(item.name), item.styles),
+			styledName(plainText(item.name), item.styles, item.customName),
 		]
 			.filter(Boolean)
 			.join(" "),
+		item.customName ? realNameLine(item.name) : null,
+		item.customText ? quoted(item.customText) : null,
 		inside ? `inside: ${insideName(inside)}` : null,
 		count ? `${formatNumber(count)} copies` : null,
 		item.head ? headLabel(item.head) : null,

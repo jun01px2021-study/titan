@@ -5,6 +5,7 @@
 // field travels with it (ITEM_COPY_FIELDS), so a copy comes out as it went in.
 import { Schema } from "mongoose";
 
+import { itemTagFields } from "./item-tags";
 import {
 	itemOriginSchema,
 	itemPaintSchema,
@@ -17,6 +18,8 @@ const { ObjectId } = Schema.Types;
 
 export const parcelItemSchema = new Schema(
 	{
+		/** InventoryItem.customName and customText (#1358), carried through (ITEM_COPY_FIELDS). */
+		...itemTagFields,
 		/** `_id` of the inventory row that was wrapped; the row is re-created with it. */
 		inventoryItemId: { required: true, type: ObjectId },
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },

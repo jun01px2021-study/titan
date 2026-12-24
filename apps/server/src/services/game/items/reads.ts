@@ -14,6 +14,7 @@ import {
 import { giftMarkText } from "@hype/contracts/item-origin";
 import { paintLine } from "@hype/contracts/item-paint";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
+import { namedOr, quoted, realNameLine } from "@hype/contracts/item-tags";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import {
 	unusualEffect,
@@ -384,9 +385,11 @@ export async function inventoryDetail(
 	// TF2's paint, effect and gift attributes (#1357, #1449, #1351) and the
 	// size of a resized title (#1676) under the text: "Paint Color: <name>",
 	// "Title Size: 125%", "Unusual Effect: <name>", "Gifted by
-	// <player> · <date>".
+	// <player> · <date>". A copy its owner named (#1358) says its real name first.
 	const unusual = unusualView(row.unusual);
 	const description = [
+		row.customName ? realNameLine(item.name) : "",
+		row.customText ? quoted(row.customText.text) : "",
 		cleanDescription(item.description),
 		row.paint ? paintLine(row.paint) : "",
 		row.titleSize ? titleSizeLine(row.titleSize.percent) : "",
@@ -396,6 +399,7 @@ export async function inventoryDetail(
 		.filter(Boolean)
 		.join("\n \n");
 	const stack = stackKey(row.itemId, row.unusual);
+	const fields = itemFields(shown ?? item);
 	const keysOf = (ids: number[]) =>
 		ids.map(slotKeyOfId).filter((k): k is string => k !== null);
 	return {
@@ -415,7 +419,10 @@ export async function inventoryDetail(
 		// The styles this copy offers (#1678), for the picker in !inventory.
 		...(rows.length > 0 ? { styles: rows } : {}),
 		typeExplanation: itemTypeExplanation(item.type, item.function) ?? "",
-		...withEffect(itemFields(shown ?? item), row.unusual),
+		...withEffect(
+			{ ...fields, name: namedOr(fields.name, row.customName?.text) },
+			row.unusual
+		),
 	};
 }
 

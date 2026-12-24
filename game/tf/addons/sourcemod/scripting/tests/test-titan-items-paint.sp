@@ -35,6 +35,9 @@ void Test_IsTool()
 {
 	AssertTrue("a paint can", Paint_IsTool("Paint Can"));
 	AssertTrue("a title resizer", Paint_IsTool("Title Resizer"));
+	AssertTrue("a naming tag", Paint_IsTool("Naming Tag"));
+	AssertTrue("a description tag", Paint_IsTool("Description Tag"));
+	AssertFalse("a chat name tag", Paint_IsTool("Name Tag"));
 	AssertFalse("a title", Paint_IsTool("Player Title"));
 }
 

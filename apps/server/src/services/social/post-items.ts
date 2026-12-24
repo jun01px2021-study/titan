@@ -203,6 +203,8 @@ const oneOfAKind = (one: PostItem): boolean =>
 	!one.id ||
 	Boolean(
 		one.head ||
+			one.customName ||
+			one.customText ||
 			one.paint ||
 			one.styles?.picked.length ||
 			one.titleSize ||

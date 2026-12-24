@@ -11,6 +11,7 @@ import { type ItemPaint, paintLine } from "@hype/contracts/item-paint";
 import type { ItemLevelRange } from "@hype/contracts/item-schema";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { type ItemStylesView, styledName } from "@hype/contracts/item-styles";
+import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { normalizeQuality, qualityColor } from "@hype/contracts/items";
 import { type TitleSizeView, titleSizeLine } from "@hype/contracts/title-size";
 import {
@@ -43,6 +44,10 @@ export interface PreviewItem {
 	copyId?: string | null;
 	/** Copies held, when the place showing it knows. */
 	count?: number | null;
+	/** The name its owner gave this copy (#1358): its title, in quotes. */
+	customName?: string | null;
+	/** The line its owner wrote on this copy (#1358). */
+	customText?: string | null;
 	description?: string | null;
 	/** Something the place adds under the item (a price, a count). */
 	extra?: ReactNode;
@@ -160,9 +165,13 @@ export const previewNameColor = (item: PreviewItem): string =>
  * The name as the card shows it: the quality in front, as TF2 writes
  * "Strange Rocket Launcher", except for Common (TF2 leaves out Unique too).
  * "Unusual" goes before it on a title with an effect (#1449). A present has no
- * quality of its own (#1778).
+ * quality of its own (#1778). A copy its owner named shows only that name, in
+ * quotes (#1358); `previewLines` says what it really is.
  */
 export function previewTitle(item: PreviewItem): string {
+	if (item.customName) {
+		return unusualName(item.unusual, quoted(item.customName));
+	}
 	const quality =
 		item.tf2 || item.type === PRESENT_TYPE
 			? null
@@ -208,6 +217,9 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 	}
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
+	if (item.customName) {
+		lines.push({ text: realNameLine(item.name), tone: "neutral" });
+	}
 	lines.push(...bountyHeadLines(item));
 	lines.push(...unusualLines(item));
 	const explanation = previewExplanation(item);

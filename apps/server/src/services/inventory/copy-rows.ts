@@ -67,6 +67,8 @@ export function copyRows(
 			rows.push({
 				bountyHead: copy.bountyHead ?? null,
 				count: 1,
+				customName: copy.customName ?? null,
+				customText: copy.customText ?? null,
 				favourite: Boolean(copy.favourite),
 				id: String(copy._id),
 				item,

@@ -88,6 +88,11 @@ describe("an Unusual copy", () => {
 		// A title's size (#1676) moves with the copy the same way.
 		expect(ITEM_COPY_FIELDS).toContain("titleSize");
 		expect(BANK_COPY_FIELDS).toContain("titleSize");
+		// And the name and line its owner wrote on it (#1358).
+		for (const field of ["customName", "customText"] as const) {
+			expect(ITEM_COPY_FIELDS).toContain(field);
+			expect(BANK_COPY_FIELDS).toContain(field);
+		}
 		const owner = currentOwner();
 		const title = await makeItem({ type: "Player Title" });
 		const [plain, unusual] = await grantItems(owner, title._id, 2);

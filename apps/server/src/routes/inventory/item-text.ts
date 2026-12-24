@@ -14,6 +14,7 @@ import {
 	setItemText,
 } from "../../services/inventory";
 import { giftWrapRoutes } from "./gift-wrap";
+import { itemTagRoutes } from "./item-tags";
 import { paintRoutes } from "./paint";
 import { idParam, itemActionLimit, me } from "./shared";
 import { styleRoutes } from "./style";
@@ -45,6 +46,9 @@ export const itemTextRoutes = new Hono<AppEnv>()
 	.route("/", styleRoutes)
 	// Title Resizer (#1676): POST and DELETE /items/:id/title-size.
 	.route("/", titleSizeRoutes)
+	// Naming and Description Tags (#1358): /items/:id/custom-name and
+	// /items/:id/custom-description, POST and DELETE.
+	.route("/", itemTagRoutes)
 	.get(
 		"/items/:id/text",
 		describe({

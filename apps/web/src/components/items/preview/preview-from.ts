@@ -40,6 +40,8 @@ export interface SiteItem extends Omit<ItemCopyView, "paint"> {
 
 /** What the copy has besides its definition, null where it has none. */
 const copyFields = (item: SiteItem) => ({
+	customName: item.customName ?? null,
+	customText: item.customText ?? null,
 	gift: item.gift ?? null,
 	head: item.head ?? null,
 	level: item.level ?? null,

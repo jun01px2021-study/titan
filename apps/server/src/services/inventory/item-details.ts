@@ -34,9 +34,11 @@ import { isBroken } from "./broken";
 import { isSellable, type StoreItemLike, toItemDefView } from "./catalog";
 import { COLLECTION_SECTIONS, inCollectionBook } from "./collection-sections";
 import {
+	type ItemTagRead,
 	type PaintRead,
 	paintView,
 	type TitleSizeRead,
+	tagText,
 	titleSizeView,
 	type WeaponRead,
 } from "./copy-marks";
@@ -52,6 +54,8 @@ interface StoredWeapon extends HeldWeapon, WeaponRead {
 
 /** The fields of a copy the details are read from, wherever the copy is. */
 export interface DetailsCopy {
+	customName?: ItemTagRead | null;
+	customText?: ItemTagRead | null;
 	favourite?: boolean | null;
 	heldUntil?: Date | null;
 	level?: unknown;
@@ -65,6 +69,8 @@ export interface DetailsCopy {
 }
 
 const COPY_FIELDS = [
+	"customName",
+	"customText",
 	"favourite",
 	"heldUntil",
 	"level",
@@ -195,6 +201,8 @@ export function itemDetails(
 				null)
 			: null,
 		hold: mine ? hold : null,
+		customName: tagText(copy?.customName),
+		customText: tagText(copy?.customText),
 		level: shownLevel(copy?.level, def.type),
 		paint: paint ? paintName(paint) : null,
 		season: seasonOf(def.legacyId),
@@ -226,6 +234,8 @@ async function copyOfSerial(
 	if (location === "bank") {
 		return await BankItemModel.findOne({ deleted: false, serial })
 			.select({
+				customName: 1,
+				customText: 1,
 				level: 1,
 				paint: 1,
 				titleSize: 1,
@@ -240,9 +250,21 @@ async function copyOfSerial(
 			{ "snapshot.serial": serial, status: "active" },
 			{ snapshot: 1 }
 		).lean<{ snapshot?: DetailsCopy | null } | null>();
-		const { level, paint, titleSize, unusual, weapon, wrap } =
-			listing?.snapshot ?? {};
-		return listing ? { level, paint, titleSize, unusual, weapon, wrap } : null;
+		if (!listing) {
+			return null;
+		}
+		const { customName, customText, level, paint } = listing.snapshot ?? {};
+		const { titleSize, unusual, weapon, wrap } = listing.snapshot ?? {};
+		return {
+			customName,
+			customText,
+			level,
+			paint,
+			titleSize,
+			unusual,
+			weapon,
+			wrap,
+		};
 	}
 	return null;
 }

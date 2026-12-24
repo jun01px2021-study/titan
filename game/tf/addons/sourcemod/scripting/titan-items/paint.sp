@@ -51,7 +51,7 @@ static bool Paint_Read(int client, const char[] type, TitanHttpCallback callback
 	return true;
 }
 
-/** "Use" of a tool item (inspect panel): the Title Resizer and the Custom Paint Can open the site, a preset lists what it can paint. */
+/** "Use" of a tool item (inspect panel): the Title Resizer, the tags and the Custom Paint Can open the site, a preset lists what it can paint. */
 void Paint_Use(int client)
 {
 	char canName[ITEM_NAME_LEN];
@@ -61,6 +61,12 @@ void Paint_Use(int client)
 	{
 		PrintToChat(client, "%s Pick the title and its new size on titan.tf (Inventory, use the %s there).", CHAT_TAG, canName);
 		Items_OpenWeb(client, "Title Resizer", "/inventory");
+		return;
+	}
+	if (Paint_IsItemTag(g_Selected[client].type))
+	{
+		PrintToChat(client, "%s Pick the item and write its text on titan.tf (Inventory, use the %s there).", CHAT_TAG, canName);
+		Items_OpenWeb(client, canName, "/inventory");
 		return;
 	}
 	if (Paint_IsCustom(g_Selected[client].itemFn))

@@ -6,15 +6,20 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 
 type Named = Pick<
 	SiteItem,
-	"colouredName" | "name" | "quality" | "styles" | "unusual"
+	"colouredName" | "customName" | "name" | "quality" | "styles" | "unusual"
 >;
 
-/** "Unusual Rare Party Hat": a copy's rarity and name, in its own colours. */
+/**
+ * "Unusual Rare Party Hat": a copy's rarity and name, in its own colours. One
+ * its owner named (#1358) is only that name, in quotes, as in TF2.
+ */
 export function ItemFullName({ item }: { item: Named }) {
 	return (
 		<>
-			{unusualName(item.unusual, item.quality ?? "")}{" "}
-			<ColouredText text={styledName(shownName(item), item.styles)} />
+			{unusualName(item.unusual, item.customName ? "" : (item.quality ?? ""))}{" "}
+			<ColouredText
+				text={styledName(shownName(item), item.styles, item.customName)}
+			/>
 		</>
 	);
 }

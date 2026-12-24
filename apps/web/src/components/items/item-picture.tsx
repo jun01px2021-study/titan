@@ -50,7 +50,9 @@ export function ItemPicture({
 	const shown = shownItem(item);
 	return (
 		<ItemImg
-			alt={alt ?? styledName(plainText(shown.name), shown.styles)}
+			alt={
+				alt ?? styledName(plainText(shown.name), shown.styles, shown.customName)
+			}
 			className={className}
 			color={
 				shown.paint

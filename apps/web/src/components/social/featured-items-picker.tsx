@@ -36,7 +36,10 @@ function optionOf(item: FeaturedItem): FeaturedOption {
 		id: item.id,
 		label: head
 			? headLabel(head)
-			: unusualName(item.unusual, styledName(item.name, item.styles)),
+			: unusualName(
+					item.unusual,
+					styledName(item.name, item.styles, item.customName)
+				),
 	};
 }
 

@@ -25,6 +25,7 @@ import { type ReactNode, useState } from "react";
 
 import { Credits } from "@/components/core/num";
 import { TryThemeButton } from "@/components/flair/try-theme-button";
+import { ItemTagShopNote } from "@/components/item-tags/item-tag-shop-note";
 import { ItemName } from "@/components/items/item-name";
 import { ItemNumberLines } from "@/components/items/item-numbers";
 import { ItemTile } from "@/components/items/item-tile";
@@ -153,6 +154,7 @@ export function ItemBody({
 			<SoundPackNote item={preview.item} />
 			<PaintShopNote item={item} />
 			<TitleSizeShopNote type={item.type} />
+			<ItemTagShopNote type={item.type} />
 			<TypeExplanation text={item.typeExplanation} />
 			{item.levelRange && item.levelRange.max > item.levelRange.min ? (
 				<p className="text-muted-foreground text-xs">

@@ -30,6 +30,7 @@ import {
 	type CopyMarks,
 	copyMarks,
 	isGiftWrap,
+	ownWords,
 	shownMarks,
 } from "./copy-marks";
 import { type CopyRow, classCopies, copyRows, type PageRow } from "./copy-rows";
@@ -452,6 +453,7 @@ export async function inspectItem(
 		item: {
 			...view,
 			count: 1,
+			...ownWords(marks),
 			favourite: row.favourite,
 			gift: marks?.gift ?? null,
 			head: marks?.head ?? null,

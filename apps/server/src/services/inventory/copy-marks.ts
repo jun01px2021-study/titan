@@ -4,7 +4,8 @@
 // it to its history page (#1402); the paint of a painted name tag or title
 // (#1357); the size of a resized title (#1676); the effect of an Unusual title
 // (#1449); the wear of a kept MvM weapon (#1599); whose head a Bounty Head is
-// (#52, ../bounty-heads/view.ts); and its styles (#1678, ./style-view.ts).
+// (#52, ../bounty-heads/view.ts); its styles (#1678, ./style-view.ts); and the
+// name and the line its owner wrote on it (#1358, ./item-tags.ts).
 // Read side only; wrapping and unwrapping are in ./gift-wrap.ts, painting in
 // ./paint.ts, resizing in ./title-size.ts, picking a style in ./item-styles.ts.
 import {
@@ -50,6 +51,12 @@ export interface TitleSizeRead {
 	percent: number;
 }
 
+/** `InventoryItem.customName` and `customText` as read back (#1358). */
+export interface ItemTagRead {
+	at?: Date | string | null;
+	text: string;
+}
+
 /** The part of `InventoryItem.weapon` its wear is read from. */
 export interface WeaponRead {
 	durability?: number | null;
@@ -60,6 +67,8 @@ export interface WeaponRead {
 /** The per-copy fields a mark is read from. */
 export interface MarkRead {
 	bountyHead?: StoredBountyHead | null;
+	customName?: ItemTagRead | null;
+	customText?: ItemTagRead | null;
 	level?: number | null;
 	origin?: OriginRead | null;
 	paint?: PaintRead | null;
@@ -80,6 +89,8 @@ export interface MarkRead {
 /** The stored fields a mark is read from, as a query's projection. */
 export const MARK_FIELDS = {
 	bountyHead: 1,
+	customName: 1,
+	customText: 1,
 	level: 1,
 	origin: 1,
 	paint: 1,
@@ -155,6 +166,16 @@ export const titleSizeView = (
 		: null;
 };
 
+/** The text its owner wrote on a copy (null when there is none). */
+export const tagText = (tag: ItemTagRead | null | undefined): string | null =>
+	tag?.text || null;
+
+/** What its owner wrote on one copy, both named: null when there is nothing. */
+export const ownWords = (marks: CopyMarks | undefined) => ({
+	customName: marks?.customName ?? null,
+	customText: marks?.customText ?? null,
+});
+
 /** Whose copies `copyMarks` reads and what each is a copy of: its styles. */
 export interface StyledRows {
 	/** The definition of each row, in the order of the rows. */
@@ -209,8 +230,10 @@ const styleMarks = (
 	...(item?.titleKey ? { titleKey: item.titleKey } : {}),
 });
 
-/** A present hides what is inside, its paint, size and effect too. */
+/** A present hides what is inside, its paint, size, effect and own words too. */
 const HIDDEN = {
+	customName: null,
+	customText: null,
 	gift: null,
 	head: null,
 	level: null,
@@ -248,6 +271,8 @@ export async function copyMarks(
 			return { ...HIDDEN, ...styleMarks(undefined, styles[i]), wrap };
 		}
 		return {
+			customName: tagText(row.customName),
+			customText: tagText(row.customText),
 			gift: gifts[i] ?? null,
 			head: heads[i] ?? null,
 			level: shownLevel(row.level, styled?.items[i]?.type),
@@ -264,6 +289,8 @@ export async function copyMarks(
 
 /** Only the marks a copy has: the list leaves the others out. */
 export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
+	...(marks?.customName ? { customName: marks.customName } : {}),
+	...(marks?.customText ? { customText: marks.customText } : {}),
 	...(marks?.gift ? { gift: marks.gift } : {}),
 	...(marks?.head ? { head: marks.head } : {}),
 	...(marks?.level ? { level: marks.level } : {}),

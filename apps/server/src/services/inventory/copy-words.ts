@@ -6,6 +6,7 @@ import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { paintLine } from "@hype/contracts/item-paint";
 import { itemLevelLabel, typeHasLevel } from "@hype/contracts/item-schema";
 import { styledName } from "@hype/contracts/item-styles";
+import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { titleSizeLine } from "@hype/contracts/title-size";
 import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
@@ -14,19 +15,40 @@ import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
 export interface WordedCopy
 	extends Pick<
 		ItemCopyView,
-		"level" | "paint" | "styles" | "titleSize" | "unusual" | "wear"
+		| "customName"
+		| "customText"
+		| "level"
+		| "paint"
+		| "styles"
+		| "titleSize"
+		| "unusual"
+		| "wear"
 	> {
 	readonly name: string;
 	readonly type?: string | null;
 }
 
-/** "Unusual Champion", "Architect Lv 5". */
-export const copyName = ({ name, styles, unusual }: WordedCopy): string =>
-	unusualName(unusual, styledName(plainText(name).trim() || "Item", styles));
+/** "Unusual Champion", "Architect Lv 5", or the name its owner gave it. */
+export const copyName = ({
+	customName,
+	name,
+	styles,
+	unusual,
+}: WordedCopy): string =>
+	unusualName(
+		unusual,
+		styledName(plainText(name).trim() || "Item", styles, customName)
+	);
 
-/** "Level 42 Title, Unusual Effect: Burning Flames, Paint Color: Aurora", or null. */
+/**
+ * "Level 42 Title, Unusual Effect: Burning Flames, Paint Color: Aurora", or
+ * null. A renamed copy says its real name first (#1358).
+ */
 export const copyDetail = ({
+	customName,
+	customText,
 	level,
+	name,
 	paint,
 	titleSize,
 	type,
@@ -34,6 +56,7 @@ export const copyDetail = ({
 	wear,
 }: WordedCopy): string | null =>
 	[
+		customName ? realNameLine(name) : "",
 		level && typeHasLevel(type)
 			? itemLevelLabel(level, itemTypeName(type ?? ""))
 			: "",
@@ -41,6 +64,7 @@ export const copyDetail = ({
 		paint ? paintLine(paint) : "",
 		titleSize ? titleSizeLine(titleSize.percent) : "",
 		wear ? `${wear.name}, ${wear.left} of ${wear.max}` : "",
+		customText ? quoted(customText) : "",
 	]
 		.filter(Boolean)
 		.join(", ") || null;

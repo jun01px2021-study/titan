@@ -55,6 +55,8 @@ export function asPresent<T extends PresentLike>(item: T): T {
 		...item,
 		color: null,
 		colouredName: undefined,
+		customName: null,
+		customText: null,
 		description: describePresent(item.wrap),
 		function: "",
 		gift: null,

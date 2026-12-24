@@ -29,6 +29,10 @@ type ObjectId = mongoose.Types.ObjectId;
 
 /** The marks a tool can leave on a copy, and how each is stored. */
 export interface ToolMarks {
+	/** `InventoryItem.customName`: a Naming Tag's text (#1358). */
+	customName: { at: Date; text: string };
+	/** `InventoryItem.customText`: a Description Tag's text (#1358). */
+	customText: { at: Date; text: string };
 	/** `InventoryItem.paint`: a Paint Can's key and colour spec. */
 	paint: { at: Date; key: string; spec: string };
 	/** `InventoryItem.titleSize`: percent of the normal size. */
@@ -155,22 +159,31 @@ export async function applyTool<Field extends ToolField, Input>(
 	return result;
 }
 
-/** Take the mark off one of the owner's copies. The tool is not given back. */
+/** An owned copy and what it is, as the tools read them. */
+type OwnedCopy = Awaited<ReturnType<typeof loadOwned>>;
+
+/**
+ * Take the mark off one of the owner's copies. The tool is not given back.
+ * `also` runs in the same transaction, with the copy as it was before.
+ */
 export async function clearMark<Field extends ToolField, Input>(
 	kind: ToolItem<Field, Input>,
 	ids: Omit<UseToolInput, "toolId">,
-	message: string
+	message: string,
+	also?: (copy: OwnedCopy, session: mongoose.ClientSession) => Promise<void>
 ): Promise<ToolResult<Field>> {
 	const owner = ownerOf(ids);
 	const userId = oid(ids.userId);
 	const result = await withTransaction(
 		async (session): Promise<ToolResult<Field>> => {
-			const { item, row } = await loadOwned(owner, ids.itemId, session);
+			const copy = await loadOwned(owner, ids.itemId, session);
+			const { item, row } = copy;
 			if (!row[kind.field]) {
 				throw kind.notMarked();
 			}
 			assertNotWrapped(row, "changed");
 			await writeMark(row._id, userId, kind.field, null, session);
+			await also?.(copy, session);
 			return {
 				itemId: String(row._id),
 				mark: null,

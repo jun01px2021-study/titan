@@ -4,6 +4,7 @@ import type {
 	LoadoutSlotDef,
 } from "@hype/contracts/inventory";
 import { styledName } from "@hype/contracts/item-styles";
+import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
@@ -175,7 +176,7 @@ export default function InventoryItemScreen() {
 		);
 	}
 	const { actions, item } = data;
-	const name = styledName(item.name, item.styles);
+	const name = styledName(item.name, item.styles, item.customName);
 
 	return (
 		<ScrollView
@@ -200,6 +201,16 @@ export default function InventoryItemScreen() {
 					</Text>
 				) : null}
 			</View>
+			{item.customName ? (
+				<Text className="px-4 pt-4 text-muted text-sm">
+					{realNameLine(item.name)}
+				</Text>
+			) : null}
+			{item.customText ? (
+				<Text className="px-4 pt-4 text-foreground text-sm">
+					{quoted(item.customText)}
+				</Text>
+			) : null}
 			{item.description ? (
 				<Text className="px-4 pt-4 text-muted text-sm">
 					{htmlToText(item.description)}

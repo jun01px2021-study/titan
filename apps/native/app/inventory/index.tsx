@@ -35,7 +35,7 @@ function ItemRow({
 }) {
 	const foreground = useThemeColor("foreground");
 	const muted = useThemeColor("muted");
-	const name = styledName(item.name, item.styles);
+	const name = styledName(item.name, item.styles, item.customName);
 	return (
 		<View className="flex-row items-center border-border border-b">
 			<Pressable
