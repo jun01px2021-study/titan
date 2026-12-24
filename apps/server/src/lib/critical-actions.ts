@@ -113,6 +113,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"PATCH /api/social/staff/patches/:number/state",
 	"PATCH /api/support/admin/help/categories/:id",
 	"PATCH /api/support/help/articles/:number",
+	"POST /api/admin/daily-quotes",
 	"POST /api/admin/seasonal-events",
 	"POST /api/admin/sponsor-lines",
 	"POST /api/admin/sponsor-lines/:id/remove",
@@ -125,8 +126,10 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/social/patches",
 	"POST /api/support/admin/help/categories",
 	"POST /api/support/help/articles/:number/moderate",
+	"PUT /api/admin/daily-quotes/:id",
 	"PUT /api/admin/seasonal-events/:id",
 	"PUT /api/admin/sponsor-lines/:id",
+	"DELETE /api/admin/daily-quotes/:id",
 	"DELETE /api/servers/admin/news/:id",
 	// Support tickets, bug reports and player reports.
 	"PATCH /api/support/admin/bug-reports/:number",

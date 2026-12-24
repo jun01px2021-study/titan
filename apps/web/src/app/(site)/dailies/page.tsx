@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { ContractsTabs } from "@/components/contracts-hub/contracts-header";
 import { Dailies, type PlayStreak } from "@/components/progression/dailies";
+import { QuoteOfTheDay } from "@/components/progression/quote-of-the-day";
 import type { DailiesState } from "@/components/progression/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -51,6 +52,7 @@ export default async function DailiesPage() {
 				description="Complete tasks every day to earn gems."
 				title="Daily tasks"
 			/>
+			{initial?.quote ? <QuoteOfTheDay quote={initial.quote} /> : null}
 			{initial ? (
 				<Dailies initial={initial} playStreak={playStreak} />
 			) : (

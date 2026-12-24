@@ -41,6 +41,7 @@ export * from "./commerce-renewal-stops";
 export * from "./commerce-sales";
 export * from "./content";
 export * from "./core";
+export * from "./daily-quotes";
 export * from "./email";
 export * from "./events";
 export * from "./factions";

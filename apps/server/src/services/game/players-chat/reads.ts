@@ -1,6 +1,7 @@
 // Read endpoints of the players-chat domain (ARCHITECTURE.md §13): today hub,
 // leaderboards, upcoming events, random bot names and the network-wide online
 // count. They only read; the stats/events/servers services own the data.
+import type { DailyQuote } from "@hype/contracts/daily-quotes";
 import {
 	EventModel,
 	GamePresenceModel,
@@ -14,6 +15,7 @@ import {
 } from "@hype/game-contract";
 
 import { levelTag, type ShownLevelSource } from "../../core/shown-level";
+import { quoteOfTheDay } from "../../daily-quotes/daily-quotes";
 import { VISIBLE } from "../../events/access";
 import { effectiveEnd, isLive } from "../../events/schedule";
 import { activeNews } from "../../servers/game";
@@ -114,6 +116,8 @@ export interface TodayFeed {
 		count: number;
 		latest: { at: number; link: string; title: string } | null;
 	};
+	/** The quote of the day (#195); null while staff keep none. */
+	quote: DailyQuote | null;
 	/** Daily cap on base "Time Played" XP and what is left of it today (#199). */
 	timeXp: TimeXpToday;
 	weeklyRewards: { h10: boolean; h25: boolean; h50: boolean };
@@ -151,8 +155,8 @@ export async function todayFeed(
 	steamId: string,
 	now = new Date()
 ): Promise<TodayFeed> {
-	const [profile, week, month, news, items, events, timeXp] = await Promise.all(
-		[
+	const [profile, week, month, news, items, events, timeXp, quote] =
+		await Promise.all([
 			ProfileModel.findOne({ steamId }, { weekly: 1 }).lean<{
 				weekly?: Record<string, unknown>;
 			}>(),
@@ -162,8 +166,8 @@ export async function todayFeed(
 			newestItems(),
 			upcomingEvents(now),
 			timeXpToday(steamId, now),
-		]
-	);
+			quoteOfTheDay(now),
+		]);
 	const [latest] = news;
 	const claims = weeklyClaims(profile?.weekly);
 	return {
@@ -184,6 +188,7 @@ export async function todayFeed(
 				: null,
 		},
 		newestItems: items,
+		quote,
 		timeXp,
 		weeklyRewards: claims,
 		weeklyTiers: WEEKLY_REWARD_TIERS.map((tier) => ({

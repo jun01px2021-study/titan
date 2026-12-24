@@ -2,6 +2,7 @@
  * Progression API contracts (`/api/progression/*`: quests, contracts, dailies,
  * battle pass, seasons), shared by the server, web and native.
  */
+import type { DailyQuote } from "./daily-quotes";
 import type { PageResult } from "./pagination";
 import type { SeasonBoardStat, SeasonStats } from "./progression-season-stats";
 import type { SeasonRankDto } from "./season-rewards";
@@ -123,6 +124,8 @@ export interface SteamGroupStatus {
 
 export interface DailiesState {
 	gems: number;
+	/** The quote of the day (#195); null while staff keep none. */
+	quote?: DailyQuote | null;
 	streak: {
 		day: number;
 		maxDay: number;

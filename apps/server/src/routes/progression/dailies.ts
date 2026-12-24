@@ -21,6 +21,7 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { steamGroupState } from "../../services/commerce/steam-group";
+import { quoteOfTheDay } from "../../services/daily-quotes/daily-quotes";
 import { secondsSince } from "../../services/game/players-chat/playtime";
 import { hoursOf } from "../../services/game/players-chat/util";
 import { claimWeeklyOnSite } from "../../services/game/players-chat/weekly-claim";
@@ -98,6 +99,7 @@ async function loadState(userId: string): Promise<DailiesState> {
 	const streak = profile.activityStreak ?? 0;
 	return {
 		gems: profile.gems ?? 0,
+		quote: await quoteOfTheDay(),
 		streak: {
 			day: streak,
 			maxDay: STREAK_MAX_DAY,

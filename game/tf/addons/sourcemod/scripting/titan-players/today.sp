@@ -210,6 +210,7 @@ static void Today_Render(int client, JSONObject feed)
 		Format(status, sizeof(status), "%s\nWeek: %d of %dH for %s", status, RoundToFloor(hoursWeek), rewardHours, fit);
 	}
 	Today_TimeXpLine(feed, status, sizeof(status));
+	Today_QuoteLine(feed, status, sizeof(status));
 	TitanMenu_SetTitle(menu, "Today", status); // shared header (include/titan/menu.inc, #906)
 
 	// News

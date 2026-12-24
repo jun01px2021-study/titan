@@ -960,7 +960,7 @@ backdated session mint days of rewards (~40 events/min/server). Now:
   seconds count, and they must fit the session's verified window (`startedAt` to the event's
   `to`, §5.1). Time XP also stops at `LIMITS.maxTimeXpPerDay` (12 500) base XP before boosts
   (#199, `accrual.timeXpToday` keyed by `econDay`); gems, coins and other XP reasons are not
-  counted. `GET /players/:id/today` returns `timeXp {cap, earned, remaining, resetsAt}`.
+  counted. `GET /players/:id/today`: `timeXp {cap, earned, remaining, resetsAt}`, `quote` of the day (#195).
 - Gem grants honour `gameSettings.autoConvert` (0.30 credits per gem, legacy
   `titan/currency/gem.sp:129`) inside the kernel.
 

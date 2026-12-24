@@ -6,6 +6,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import {
 	ChatMessageModel,
+	DailyQuoteModel,
 	EventModel,
 	GamePlayerSocialModel,
 	NotificationModel,
@@ -168,10 +169,13 @@ describe("read endpoints", () => {
 			{ legacyId: 10, name: "Hat", price: 500, quality: "Rare" },
 			{ function: "Item_Gift5", legacyId: 11, name: "Gift", price: 100 },
 		]);
+		const quote = { speaker: "Heavy", text: "I am bulletproof!" };
+		await DailyQuoteModel.create(quote);
 		const today = await getJson<{
 			events: { active: { title: string }[]; upcoming: { title: string }[] };
 			news: { count: number; latest: { title: string } };
 			newestItems: { name: string }[];
+			quote: { speaker: string; text: string } | null;
 		}>(sim, `/players/${A}/today`);
 		expect(today.status).toBe(200);
 		expect(today.body.events.active.map((e) => e.title)).toEqual(["Live one"]);
@@ -181,6 +185,7 @@ describe("read endpoints", () => {
 			latest: { title: "Patch" },
 		});
 		expect(today.body.newestItems.map((i) => i.name)).toEqual(["Hat"]);
+		expect(today.body.quote).toEqual(quote);
 
 		const upcoming = await getJson<{ items: unknown[] }>(
 			sim,

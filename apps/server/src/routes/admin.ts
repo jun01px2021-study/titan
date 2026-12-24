@@ -35,6 +35,7 @@
 //   /partner-servers/*                    admin   partner servers and their keys (#1146), see ./admin/partner-servers.ts
 //   /seasonal-events/*                    admin   the big events of the year on /events/seasonal (#144), see ./admin/seasonal-events.ts
 //   /sponsor-lines/*                      mod     the sponsor line in chat (#99); approving is admin, see ./admin/sponsor-lines.ts
+//   /daily-quotes/*                       mod     the quote of the day (#195), see ./admin/daily-quotes.ts
 //   POST   /users/:id/revoke-sessions    admin
 //   POST   /users/:id/season-excluded    admin   leave out of season standings and rewards (#753, staff log)
 //   POST   /users/:id/balance            root    wallet adjustment (ledger reason "admin", Idempotency-Key = ledger ref)
@@ -71,6 +72,7 @@ import { boardRoutes } from "./admin/board";
 import { communityVoteRoutes } from "./admin/community-votes";
 import { contentRoutes } from "./admin/content";
 import { creatorRoutes } from "./admin/creator";
+import { dailyQuotesAdminRoutes } from "./admin/daily-quotes";
 import { economyAdminRoutes } from "./admin/economy";
 import { emailRoutes } from "./admin/email";
 import { eventDatesAdminRoutes } from "./admin/event-dates";
@@ -143,6 +145,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", eventDatesAdminRoutes)
 	.route("/", seasonalEventsAdminRoutes)
 	.route("/", sponsorLinesAdminRoutes)
+	.route("/", dailyQuotesAdminRoutes)
 	.route("/", activityRoutes)
 	.route("/", usersRoutes)
 	.route("/", banReviewRoutes)
