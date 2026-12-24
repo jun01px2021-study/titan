@@ -6,6 +6,7 @@ import {
 	StoreItemModel,
 	Tf2ListingModel,
 	TradePostModel,
+	UserModel,
 } from "@hype/db";
 
 import type { App } from "../../../../app";
@@ -27,6 +28,7 @@ export const BUYER = "76561198000000412";
 /** Has listings, but plays on no server. */
 export const AWAY = "76561198000000413";
 export const MINUTE_MS = 60_000;
+const OLD_ACCOUNT_MS = 30 * 24 * 60 * MINUTE_MS;
 
 /** Call at the top of a test file: an empty site before every test. */
 export function outpostSite(): () => App {
@@ -85,6 +87,11 @@ export async function serverWithPlayers(app: App): Promise<SimServer> {
 /** A titan post: an Unusual Team Captain for 2 gems or offers. */
 export async function titanPost(steamId: string, minutesAgo: number) {
 	const { userId } = await profileOf(steamId);
+	// The items of a new account are on hold (#483).
+	await UserModel.updateOne(
+		{ _id: userId },
+		{ $set: { createdAt: new Date(Date.now() - OLD_ACCOUNT_MS) } }
+	);
 	const hat = await StoreItemModel.create({
 		name: "Team Captain",
 		price: 1000,

@@ -215,7 +215,9 @@ static void MaBonus_Give(int taker)
 		}
 	}
 	EmitSoundToAll(MA_BONUS_SOUND, taker);
-	Titan_PrintToChatAll("%N took the buff briefcase: %s for %.0f s.", taker, g_sMaBonusNames[g_iMaBonusType], seconds);
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(taker, name, sizeof(name));
+	Titan_PrintToChatAll("%s took the buff briefcase: %s for %.0f s.", name, g_sMaBonusNames[g_iMaBonusType], seconds);
 	LogMessage("Buff briefcase (#1792): taken, buff %d for %.0f s, %d defenders", g_iMaBonusType, seconds, given);
 }
 
