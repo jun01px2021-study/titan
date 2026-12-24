@@ -59,9 +59,10 @@ export function listReleases(releases: LauncherNotes[]): LauncherNotes[] {
 }
 
 /**
- * Read while `next build` renders the page: the running image has no
- * release-notes folder. The comment keeps the bundler from packing the whole
- * repository for a path it cannot follow.
+ * The docs app reads them while `next build` renders the page. The site
+ * (apps/web, which uses this file too) draws its docs per visit, so its image
+ * brings the folder along (apps/web/Dockerfile). The comment keeps the bundler
+ * from packing the whole repository for a path it cannot follow.
  */
 export function launcherReleases(): LauncherNotes[] {
 	const folder = join(

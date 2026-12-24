@@ -86,6 +86,9 @@ ADD --chown=root:root --chmod=644 --checksum=sha256:a541a60b559fb54a138c02e155d7
 RUN chmod 755 /app/apps/web/public/update
 # varlock loads .env.schema from the working directory at startup.
 COPY --from=build --chown=root:root /repo/apps/web/.env.schema /app/apps/web/.env.schema
+# The launcher's release notes: /docs/help/launcher-releases lists them, and the
+# site draws its docs pages per visit (components/docs/launcher-releases.tsx).
+COPY --from=build --chown=root:root /repo/apps/desktop/release-notes /app/apps/desktop/release-notes
 # Next writes its incremental (ISR) and image caches under .next at runtime.
 RUN mkdir -p /app/apps/web/.next/cache && chown -R hype:hype /app/apps/web/.next
 WORKDIR /app/apps/web

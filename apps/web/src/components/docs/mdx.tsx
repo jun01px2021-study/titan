@@ -15,6 +15,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { CodeBlock } from "./code-block";
 import { DocsTab, DocsTabs } from "./docs-tabs";
 import { Figure } from "./figure";
+import { LauncherReleases } from "./launcher-releases";
 import { Mermaid } from "./mermaid";
 import { SponsoredPrices } from "./sponsored-prices";
 
@@ -22,7 +23,8 @@ import { SponsoredPrices } from "./sponsored-prices";
  * What the docs' MDX files are drawn with on this site: the site's own
  * panels, tabs and accordions in the reader's colours, with no outlines
  * (surfaces read by fill). The files are shared with the docs app
- * (apps/fumadocs), so every tag they use has an entry here.
+ * (apps/fumadocs), so every tag they use has an entry here
+ * (lib/docs/mdx-tags.test.ts checks it): a missing one is a broken page.
  */
 
 type LinkProps = Pick<
@@ -234,6 +236,7 @@ export const docsMdxComponents = {
 	h2: heading("h2"),
 	h3: heading("h3"),
 	h4: heading("h4"),
+	LauncherReleases,
 	Mermaid,
 	pre: CodeBlock,
 	SiteLink,
