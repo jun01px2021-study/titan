@@ -50,7 +50,7 @@ export async function assertBlogWriter(userId: string): Promise<void> {
 /** Everyone with the role, newest first. */
 export async function listBlogWriters(): Promise<BlogWriterList> {
 	const rows = await BlogWriterModel.find({})
-		.sort({ _id: -1 })
+		.sort({ createdAt: -1, _id: -1 })
 		.limit(LIST_MAX)
 		.lean<{ createdAt: Date; grantedById?: ObjectId; userId: ObjectId }[]>();
 	const cards = await loadProfileCards(
