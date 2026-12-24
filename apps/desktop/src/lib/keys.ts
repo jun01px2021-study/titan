@@ -18,6 +18,8 @@ export const keys = {
 	/** Refreshed with the custom folder. */
 	huds: ["custom", "huds"],
 	info: ["info"],
+	/** Who waits for others on a quiet server (#1922). */
+	interested: ["interested"],
 	keyPrice: ["key-price"],
 	legacy: ["legacy"],
 	liveEvents: ["live-events"],

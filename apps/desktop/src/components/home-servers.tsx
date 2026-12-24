@@ -7,6 +7,7 @@ import { useConnection } from "../lib/connection";
 import { useFavorites } from "../lib/favorites";
 import { formatNumber } from "../lib/format";
 import { fillOf, topServers } from "../lib/home";
+import { type ServerInterest, useServerInterest } from "../lib/interested";
 import { modeArt, serverArt } from "../lib/map-art";
 import type { PingValue } from "../lib/pings";
 import { useServerPings } from "../lib/pings";
@@ -16,6 +17,7 @@ import { openSitePage } from "../lib/site-pages";
 import { errorMessage } from "../lib/tauri";
 import type { Server } from "../lib/types";
 import { HomeCard, OpenPage } from "./home-card";
+import { InterestedToggle } from "./interested-toggle";
 import { RetryButton } from "./load-error";
 import { Picture } from "./picture";
 import { PingSignal } from "./ping-signal";
@@ -55,15 +57,20 @@ function MapArt({ server }: { server: Server }) {
 /**
  * One server: star, map picture, name, then its ping from this PC, map and
  * place, players, Connect. In a narrow card the players move under the name
- * and then the picture goes, so the name always keeps its room (#736).
+ * and then the picture goes, so the name always keeps its room (#736). A quiet
+ * server has "Interested" (#1922) in place of the players bar, or under the
+ * name in a narrow card.
  */
 function ServerRow({
 	connect,
+	interest,
 	pending,
 	ping,
 	server,
 }: {
 	connect: (address: string) => void;
+	/** Only for a server worth waiting for others on. */
+	interest: ServerInterest | undefined;
 	pending: boolean;
 	ping: PingValue;
 	server: Server;
@@ -119,6 +126,13 @@ function ServerRow({
 						· {players}/{slots}
 					</span>
 				</div>
+				{interest ? (
+					<InterestedToggle
+						className="@md:hidden mt-1"
+						interest={interest}
+						name={name}
+					/>
+				) : null}
 			</div>
 			<div className="@max-md:hidden w-28 shrink-0">
 				<p className="text-muted-foreground text-xs">
@@ -127,15 +141,23 @@ function ServerRow({
 					</span>{" "}
 					/ {slots} players
 				</p>
-				<div
-					aria-hidden="true"
-					className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted"
-				>
-					<div
-						className="h-full rounded-full bg-brand"
-						style={{ width: `${fillOf(players, slots) * 100}%` }}
+				{interest ? (
+					<InterestedToggle
+						className="mt-1 w-full"
+						interest={interest}
+						name={name}
 					/>
-				</div>
+				) : (
+					<div
+						aria-hidden="true"
+						className="mt-1.5 h-1 overflow-hidden rounded-full bg-muted"
+					>
+						<div
+							className="h-full rounded-full bg-brand"
+							style={{ width: `${fillOf(players, slots) * 100}%` }}
+						/>
+					</div>
+				)}
 			</div>
 			<Button
 				aria-label={full ? `Full: connect to ${name}` : `Connect to ${name}`}
@@ -168,6 +190,7 @@ export function ServersCard() {
 	const all = servers.data ?? [];
 	const live = all.filter((s) => s.live);
 	const top = topServers(all, favorites, 3);
+	const interest = useServerInterest(top);
 
 	let body: ReactNode;
 	if (servers.isPending) {
@@ -196,6 +219,7 @@ export function ServersCard() {
 					{top.map((server) => (
 						<ServerRow
 							connect={(address) => connect.mutate({ address })}
+							interest={interest.get(server.serverId)}
 							key={server.serverId}
 							pending={connect.isPending}
 							ping={pings.get(server.address)}

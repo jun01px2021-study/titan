@@ -1,6 +1,7 @@
 // Browser mock of the server list, connect and favourites
 // (src-tauri/src/launcher.rs, favorites.rs), split out of mock.ts.
 // Scenarios: `servers-error` (the list fails to load), `no-servers`,
+// `quiet-favourite` (an empty server is starred, so Home lists it),
 // `favourite-on-site` (a second server is starred on titan.tf), `ping-none`
 // (no server answers the launcher's ping, ping.rs), `join-stuck` (Steam takes
 // a join but TF2 never starts, join.rs; at once here).
@@ -50,6 +51,15 @@ export function createFavoritesMock(
 			emit("favorites://changed", settings.favorites);
 		}
 	};
+
+	const empty = mockServers.find((s) => s.state?.players === 0);
+	if (empty && scenarios.has("quiet-favourite")) {
+		settings.favorites.push({
+			address: empty.address,
+			name: empty.state?.hostname ?? "",
+			serverId: empty.serverId,
+		});
+	}
 
 	const commands: ServerCommands = {
 		connect_server: ({ address }) => {

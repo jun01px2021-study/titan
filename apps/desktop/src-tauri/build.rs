@@ -73,6 +73,8 @@ const COMMANDS: &[&str] = &[
     "stop_tf2",
     "start_idle",
     "toggle_favorite",
+    "server_interest",
+    "set_server_interest",
     "start_sign_in",
     "cancel_sign_in",
     "get_account",

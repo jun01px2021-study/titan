@@ -95,6 +95,8 @@
     "allow-stop-tf2",
     "allow-start-idle",
     "allow-toggle-favorite",
+    "allow-server-interest",
+    "allow-set-server-interest",
     "allow-start-sign-in",
     "allow-cancel-sign-in",
     "allow-get-account",
