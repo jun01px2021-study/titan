@@ -4,7 +4,7 @@
 // Yeti and Civilian are a mesh with no animation library (no $includemodel, 2
 // sequences), so worn as they are a player T-poses (titantf/titan#834): each
 // class wears its own fitted model of them instead (skin_fitted.sp, #1591).
-// The resupply locker and the cactus are props, shown their own way
+// The resupply locker, the cactus, the fridge and the water barrel are props, shown their own way
 // (skin_prop.sp, #367).
 // Every other model here includes the class (or its own) animations; one that
 // does not is refused (SkinApply_Put).
@@ -109,14 +109,18 @@ char g_sSkinPlus[][] =
 	"models/bots/skeleton_sniper_boss/skeleton_sniper_boss.mdl",
 	"models/player/items/taunts/yeti/yeti.mdl",
 	"models/props_gameplay/resupply_locker.mdl",
-	"models/props_foliage/cactus01.mdl"
+	"models/props_foliage/cactus01.mdl",
+	"models/props_halloween/fridge.mdl",
+	"models/props_hydro/water_barrel.mdl"
 };
 
 // The Titan+ skins that are props of the maps (skin_prop.sp).
 char g_sSkinProp[][] =
 {
 	"models/props_gameplay/resupply_locker.mdl",
-	"models/props_foliage/cactus01.mdl"
+	"models/props_foliage/cactus01.mdl",
+	"models/props_halloween/fridge.mdl",
+	"models/props_hydro/water_barrel.mdl"
 };
 
 // legacy g_sSkinNames_Plus (5 entries), then the props
@@ -128,7 +132,9 @@ char g_sSkinPlusNames[][] =
 	"Skeleton King",
 	"Yeti",
 	"Resupply Locker",
-	"Cactus"
+	"Cactus",
+	"Fridge",
+	"Water Barrel"
 };
 
 // The class skeleton each Titan+ skin is built on, 0 for its own (the
@@ -140,5 +146,5 @@ char g_sSkinPlusNames[][] =
 // A prop has no skeleton: 0, on every class.
 int g_iSkinPlusClass[] =
 {
-	0, 2, 2, 2, 0, 0, 0
+	0, 2, 2, 2, 0, 0, 0, 0, 0
 };

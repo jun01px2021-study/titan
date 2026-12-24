@@ -1,5 +1,5 @@
-// The prop skins (titan-cosmetics/skin_prop.sp, issue #367): the resupply locker
-// and the cactus are props of the maps, shown in place of the hidden class model.
+// The prop skins (titan-cosmetics/skin_prop.sp, issues #367 and #1837): the
+// resupply locker, the cactus, the fridge and the water barrel are props of the maps, shown in place of the hidden class model.
 // Also that the plugin, the server and the site list the same Titan+ skins.
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
@@ -65,7 +65,7 @@ describe("the Titan+ skins", () => {
 describe("the prop skins (#367)", () => {
 	test("each prop is a Titan+ skin of every class", () => {
 		const props = table("g_sSkinProp");
-		expect(props).toHaveLength(2);
+		expect(props).toHaveLength(4);
 		for (const model of props) {
 			expect(table("g_sSkinPlus")).toContain(model);
 		}

@@ -59,4 +59,6 @@ export const SKIN_MODELS_PLUS = [
 	// Props: titan-cosmetics/skin_prop.sp (#367).
 	"models/props_gameplay/resupply_locker.mdl",
 	"models/props_foliage/cactus01.mdl",
+	"models/props_halloween/fridge.mdl",
+	"models/props_hydro/water_barrel.mdl",
 ] as const;

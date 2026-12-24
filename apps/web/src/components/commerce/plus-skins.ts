@@ -43,6 +43,18 @@ export const PLUS_SKINS = [
 		name: "Cactus",
 		teamed: false,
 	},
+	{
+		file: "fridge",
+		model: null,
+		name: "Fridge",
+		teamed: false,
+	},
+	{
+		file: "water-barrel",
+		model: null,
+		name: "Water Barrel",
+		teamed: false,
+	},
 	// The Yeti is on the in-game menu again (#1591); its model is not converted for the site yet.
 ] as const;
 

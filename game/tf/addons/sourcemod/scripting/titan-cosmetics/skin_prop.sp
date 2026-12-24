@@ -1,4 +1,5 @@
-// titan-cosmetics: the prop skins, the resupply locker and the cactus (titantf/titan#367).
+// titan-cosmetics: the prop skins: the resupply locker, the cactus (titantf/titan#367), the fridge
+// and the water barrel (#1837). The list is g_sSkinProp in skin_data.sp.
 //
 // A prop has no bones of a player and no animations, so it can be neither merged
 // onto the class model nor be the player's model (skin_apply.sp). Two entities show it:
