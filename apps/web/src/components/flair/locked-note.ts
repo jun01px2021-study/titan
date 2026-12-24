@@ -5,6 +5,7 @@ import {
 	flairPriceCents,
 	formatFlairCredits,
 } from "@hype/contracts/flair-catalog";
+import { isLookalike } from "@hype/contracts/pose-lookalikes";
 import {
 	priceCents,
 	type WardrobeItem,
@@ -46,11 +47,16 @@ export const flairLockedNote = (item: FlairItem): LockedNote => ({
 });
 
 /** The note of a locked Wardrobe tile: its shop item, or for one of TF2's own
- * looks, which the Shop does not list, the look itself. */
+ * looks, which the Shop does not list, the look itself. A pose that looks the
+ * same as another one is not sold any more (#1968). */
 export function wardrobeNote(
 	item: Pick<WardrobeItem, "id" | "kind" | "name">
 ): LockedNote {
-	const text = `${plainText(item.name)} is sold for ${formatFlairCredits(priceCents(item))}.`;
+	const name = plainText(item.name);
+	if (isLookalike(item.id)) {
+		return { text: `${name} is not sold any more.` };
+	}
+	const text = `${name} is sold for ${formatFlairCredits(priceCents(item))}.`;
 	return tf2Wardrobe(item.id)
 		? { itemId: item.id, label: SEE_AND_BUY, text }
 		: { ...saleOf(siteShopRef("wardrobe", item.id)), text };

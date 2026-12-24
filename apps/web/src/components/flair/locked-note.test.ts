@@ -3,6 +3,7 @@
 // shop item in the picker (#1525); an earned one says how to earn it.
 import { describe, expect, test } from "bun:test";
 import { FLAIR, flairPriceCents } from "@hype/contracts/flair-catalog";
+import { isLookalike } from "@hype/contracts/pose-lookalikes";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { WARDROBE } from "@hype/contracts/wardrobe-catalog";
 
@@ -41,10 +42,21 @@ describe("locked tile notes", () => {
 		}
 	});
 	test("a Wardrobe item opens its shop item until owned", () => {
-		for (const item of WARDROBE) {
+		const sold = WARDROBE.filter(({ id }) => !isLookalike(id));
+		expect(sold.length).toBeGreaterThan(0);
+		for (const item of sold) {
 			const locked = wardrobeNote(item);
 			expect(locked.href).toBeUndefined();
 			expect(entryOf(locked)?.id).toBe(item.id);
+		}
+	});
+	test("a pose that looks like another one says it is not sold any more", () => {
+		const left = WARDROBE.filter(({ id }) => isLookalike(id));
+		expect(left.length).toBeGreaterThan(0);
+		for (const item of left) {
+			const note = wardrobeNote(item);
+			expect(note.text).toContain("is not sold any more");
+			expect(note.itemId).toBeUndefined();
 		}
 	});
 	test("one of TF2's own looks opens itself: the Shop does not list it", () => {
