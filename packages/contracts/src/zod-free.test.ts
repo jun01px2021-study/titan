@@ -41,7 +41,6 @@ describe("zod-free contract entry points", () => {
 		"feed-kinds.ts",
 		"feed-settings.ts",
 		"maps-limits.ts",
-		"item-styles.ts",
 		"item-text-rules.ts",
 		"legend-health.ts",
 		"link-cards.ts",
@@ -81,6 +80,17 @@ describe("zod-free contract entry points", () => {
 		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
 			"./colour-codes",
 		]);
+	});
+
+	test("item-styles.ts imports only ./item-tags, and that only ./colour-codes (itself import free)", () => {
+		const importsOf = (file: string) =>
+			[
+				...readFileSync(new URL(file, import.meta.url), "utf8").matchAll(
+					IMPORT_RE
+				),
+			].map((m) => m[1]);
+		expect(importsOf("item-styles.ts")).toEqual(["./item-tags"]);
+		expect(importsOf("item-tags.ts")).toEqual(["./colour-codes"]);
 	});
 
 	test("player-settings.ts imports only ./feed-settings and ./player-setting-types (both import free)", () => {

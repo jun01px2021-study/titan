@@ -91,7 +91,8 @@ const RAW_ENTER = /\.key\s*===\s*"Enter"/u;
  * Raw Enter checks that are not a text field sending on Enter: the helpers
  * themselves, a hold button's key press, the post picture stack's open key
  * (Enter or Space on the focused ring, like a button), the badge window's
- * trigger (Enter or Space on a focused badge opens it, like a button), search boxes that only stop
+ * trigger (Enter or Space on a focused badge opens it, like a button), the
+ * guild tag in a player's link (Enter opens the guild, like a link), search boxes that only stop
  * Enter from submitting the form around them (they never send anything), and
  * the @ picker, where Enter picks the highlighted player into the text.
  */
@@ -100,6 +101,7 @@ const RAW_ENTER_ALLOWED = new Set([
 	"components/core/micro/hold-button.tsx",
 	"components/social/photo-stack/stack-ring.tsx",
 	"components/badges/badge-trigger.tsx",
+	"components/guilds/guild-tag-press.tsx",
 	"components/items/picker/picker-search.tsx",
 	"components/market/posts/item-search.tsx",
 	"components/core/mention-picker/use-mention-picker.tsx",

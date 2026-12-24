@@ -67,7 +67,7 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (105 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
+	test("counts per kind (106 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
@@ -80,10 +80,10 @@ describe("flair catalogue", () => {
 			hat: 42,
 			nameStyle: 6,
 			nameplate: 6,
-			theme: 8,
+			theme: 9,
 		});
-		expect(FLAIR).toHaveLength(126);
-		expect(FLAIR.filter(regular)).toHaveLength(105);
+		expect(FLAIR).toHaveLength(127);
+		expect(FLAIR.filter(regular)).toHaveLength(106);
 	});
 
 	test("items are spread over every source", () => {
@@ -100,7 +100,7 @@ describe("flair catalogue", () => {
 			// None since #438: those are sold now.
 			playtime: 0,
 			season: 1,
-			shop: 73,
+			shop: 74,
 		});
 		// Every single piece can be earned somewhere, not only bought.
 		for (const kind of SINGLE_KINDS) {
