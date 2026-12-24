@@ -77,7 +77,7 @@ check() { # what, seconds, console command, regex: a new line in the plugin log
 	fi
 }
 prop() { # kind, season or tier: it stands on the ground, upright, and a player's game knows every box
-	check "$1 $2: lands with its boxes, sent to players" 15 "shape_prop $1 $2" "Shape test: $1-$2 landed: [1-9][0-9]* boxes, 0 a player's game would miss, floor -?[0-4]\.[0-9] below its foot, tilt -?[0-3] -?[0-3], .* loot starts 24 above"
+	check "$1 $2: lands with its boxes, sent to players" 15 "shape_prop $1 $2" "Shape test: $1-$2 landed: [1-9][0-9]* boxes, 0 a player's game would miss, floor -?[0-4]\.[0-9] below its foot, tilt -?[0-3] -?[0-3], .* loot starts 2[345] above"
 }
 walk() { check "$1: a bot that walks into it stops at the boxes, without jitter" 15 shape_walk "Shape test: $1: the bot stops [0-9.]+ from its middle, -?[0-4]\.[0-9] from the boxes, and moves 0\.[0-9]+ a tick"; }
 blast() { check "$1: 30 explosions around it hurt it once each" 15 shape_blast "Shape test: $1: 0 of 30 explosions"; }

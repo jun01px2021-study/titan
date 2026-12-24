@@ -181,7 +181,7 @@ public Action Shape_NextBlast(Handle timer)
 	float direction = 36.0 * (g_iBlast % 10) + 7.0;
 	float z = pos[2] + mins[2] + (maxs[2] - mins[2]) * (0.15 + 0.35 * (g_iBlast / 10));
 	g_iBlast++;
-	float stop = Shape_Stop(prop, pos, direction, 0.0, z, 0.0, 0.0, MASK_SHOT);
+	float stop = Shape_Stop(prop, pos, direction, 0.0, z, 0.0, 0.0, MASK_TF_SHOT);
 	if (stop == MISS)
 	{
 		LogError("Shape test: %s: nothing at %.0f degrees, height %.0f", g_sName, direction, z - pos[2]);
@@ -212,6 +212,7 @@ int Shape_Bot()
 	{
 		if (IsClientInGame(client) && IsPlayerAlive(client))
 		{
+			SetEntProp(client, Prop_Data, "m_takedamage", 0); // the explosions next to it do not kill it
 			return client;
 		}
 	}

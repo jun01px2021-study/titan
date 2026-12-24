@@ -4,6 +4,7 @@
 #define MISS -1000.0
 #define FAR 600.0
 #define EFL_FORCE_CHECK_TRANSMIT 128
+#define MASK_TF_SHOT (MASK_SOLID|CONTENTS_HITBOX) // what TF2 traces its bullets with
 
 /** The visible prop: the one entity with shot boxes that is not a shot box. */
 int Shape_Find()
@@ -23,9 +24,13 @@ int Shape_Find()
 	return found;
 }
 
-/** Everything of the prop stops the trace, so a hit on something else than a shot box shows. */
+/** Everything of the prop stops the trace, so a hit on something else than a shot box shows. Not debris: no shot meets it. */
 public bool Trace_Prop(int entity, int mask, any prop)
 {
+	if (GetEntProp(entity, Prop_Send, "m_CollisionGroup") == SUPPLY_COLLISION_DEBRIS)
+	{
+		return false;
+	}
 	return entity == prop || entity == GetEntPropEnt(prop, Prop_Data, "m_pParent") || Supply_ShotTarget(entity) == prop;
 }
 
@@ -75,7 +80,9 @@ public Action Shape_Landed(Handle timer)
 	GetEntPropVector(prop, Prop_Data, "m_angAbsRotation", ang);
 	down = pos;
 	down[2] -= 2000.0;
-	TR_TraceRayFilter(pos, down, MASK_SOLID, RayType_EndPoint, Trace_WorldOnly);
+	at = pos;
+	at[2] += 40.0; // some models have their origin under their foot, in the ground
+	TR_TraceRayFilter(at, down, MASK_SOLID, RayType_EndPoint, Trace_WorldOnly);
 	TR_GetEndPosition(down);
 	File file = OpenFile(DUMP, "a");
 	file.WriteLine("prop %s %s %.3f %.1f %.2f", g_sName, model, GetEntPropFloat(prop, Prop_Send, "m_flModelScale"), ang[1], down[2] - pos[2]);
@@ -117,7 +124,7 @@ public Action Shape_Landed(Handle timer)
 		for (int i = 0; i < 12; i++)
 		{
 			float z = low + (high - low) * (i + 0.5) / 12.0;
-			file.WriteLine("shot %.2f 0 %.3f %.3f", direction, z, Shape_Stop(prop, pos, direction, 0.0, pos[2] + z, 0.0, 0.0, MASK_SHOT));
+			file.WriteLine("shot %.2f 0 %.3f %.3f", direction, z, Shape_Stop(prop, pos, direction, 0.0, pos[2] + z, 0.0, 0.0, MASK_TF_SHOT));
 		}
 	}
 	delete file;

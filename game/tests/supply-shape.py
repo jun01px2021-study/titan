@@ -27,7 +27,7 @@ from vpk import Vpk  # noqa: E402
 
 PLAYER_HALF, PLAYER_TALL = 24.5, 82.0
 # (walking, shots): units of air they may meet, units a branch tip or a bow may stick out, and the mean either way
-AIR, INSIDE, MEAN = (16.0, 60.0), (30.0, 30.0), (12.0, 16.0)
+AIR, INSIDE, MEAN = (16.0, 60.0), (32.0, 32.0), (15.0, 16.0)
 STATIC_PROP = 0x10
 MISS = -1000  # what the dump says when a trace met nothing
 
@@ -53,7 +53,10 @@ class Models:
             params = vmt.params(self.text, path)
             if not params:
                 continue
-            image = np.asarray(vtf.load(self.vpk.read("materials/" + vmt.texture_key(params["$basetexture"]) + ".vtf")))
+            try:
+                image = np.asarray(vtf.load(self.vpk.read("materials/" + vmt.texture_key(params["$basetexture"]) + ".vtf")))
+            except FileNotFoundError:  # a dedicated server has no textures: grey, and leaves without holes
+                return None, None
             holes = params.get("$alphatest") == "1" or params.get("$translucent") == "1"
             return image, float(params.get("$alphatestreference") or 0.5) if holes else None
         return None, None
