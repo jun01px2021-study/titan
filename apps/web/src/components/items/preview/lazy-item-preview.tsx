@@ -17,22 +17,47 @@ export const LazyItemPreview = dynamic(
 	}
 );
 
-/** Module level, so it runs once, when the preview opens. */
+/**
+ * Module level, so it runs once, when the preview opens. The preview grows
+ * while its parts load: it is kept in view until the player scrolls or taps.
+ */
 const bringIntoView = (node: HTMLDivElement | null) => {
-	node?.scrollIntoView({ block: "nearest" });
+	if (!node) {
+		return;
+	}
+	const grown = new ResizeObserver(() =>
+		node.scrollIntoView({ block: "nearest" })
+	);
+	const listening = new AbortController();
+	const stop = () => {
+		grown.disconnect();
+		listening.abort();
+	};
+	for (const event of ["pointerdown", "wheel", "keydown"]) {
+		window.addEventListener(event, stop, {
+			passive: true,
+			signal: listening.signal,
+		});
+	}
+	grown.observe(node);
+	return stop;
 };
 
 /**
  * The preview in an item's window. Preview sits below the text, so on a phone
  * the window is scrolled down when it is pressed: it scrolls back up to show
- * the preview. The window can be a flex column, where a preview that hides its
+ * the preview, clear of the name and the buttons that stay in place over it.
+ * The window can be a flex column, where a preview that hides its
  * overflow would shrink to a strip.
  */
 export function WindowItemPreview({
 	item,
 }: Pick<ComponentProps<typeof LazyItemPreview>, "item">) {
 	return (
-		<div className="min-w-0 shrink-0 scroll-mt-16" ref={bringIntoView}>
+		<div
+			className="min-w-0 shrink-0 scroll-mt-20 scroll-mb-28"
+			ref={bringIntoView}
+		>
 			<LazyItemPreview item={item} />
 		</div>
 	);
