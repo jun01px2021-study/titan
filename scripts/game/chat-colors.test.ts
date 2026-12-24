@@ -103,12 +103,13 @@ describe("chat lines end in text, not a colour code", () => {
 			expect(code).not.toContain("PrintToChatAll(");
 		}
 		expect(body(common, "stock void Titan_PrintLine(")).toContain(
-			"Titan_TidyChatLine(line);"
+			"Titan_TidyChatLine(line, TITAN_CHAT_PRINT_BYTES);"
 		);
 	});
 
-	test("a SayText2 line holds 252 bytes", () => {
+	test("a SayText2 line holds 252 bytes, a PrintToChat line 249 (#1991)", () => {
 		expect(common).toContain("#define TITAN_CHAT_LINE_BYTES 253");
+		expect(common).toContain("#define TITAN_CHAT_PRINT_BYTES 250");
 	});
 
 	test("a mention resumes the sender's chat paint, else white", () => {

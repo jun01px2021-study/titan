@@ -103,9 +103,22 @@ describe("MOTD HUD repair (#630)", () => {
 		expect(body(MOTD, "stock Action Titan_MotdClosedListener(")).toContain(
 			"Titan_EndMOTDWatch(client)"
 		);
-		expect(body(MOTD, "stock void Titan_EndMOTDWatch(")).toContain(
+		expect(body(MOTD, "stock bool Titan_EndMOTDWatch(")).toContain(
 			"Titan_ResendHideHud(client)"
 		);
+	});
+
+	test("a closed window gets an empty page, still hidden (#1989)", () => {
+		const blank = body(MOTD, "stock void Titan_BlankMOTD(");
+		expect(blank).toContain('kv.SetString("msg", "about:blank")');
+		expect(blank).toContain('ShowVGUIPanel(client, "info", kv, false)');
+		for (const closer of [
+			"stock void Titan_CloseMOTD(",
+			"stock Action Titan_MotdClosedListener(",
+			"stock Action Titan_MotdWatchTimer(",
+		]) {
+			expect(body(MOTD, closer)).toContain("Titan_BlankMOTD(client)");
+		}
 	});
 
 	test("the fallback waits for a quiet tick before input counts as closed", () => {
