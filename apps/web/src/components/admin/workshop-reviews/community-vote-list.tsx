@@ -154,7 +154,7 @@ function VoteRow({
 				</span>
 				<Link
 					className="w-fit max-w-full break-words rounded-md py-2.5 font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-					href={`/votes/${vote.id}` as Route}
+					href={`/forum/votes/${vote.id}` as Route}
 				>
 					{vote.title}
 				</Link>
@@ -185,7 +185,7 @@ function VoteRow({
 				<ReviewActions
 					apiPath={`/api/workshop/votes/${vote.id}`}
 					closeDescription="Closing ends voting. The reason is shown on the vote."
-					editHref={`/votes/${vote.id}/edit`}
+					editHref={`/forum/votes/${vote.id}/edit`}
 					noun="vote"
 					onChanged={onChanged}
 					permissions={{ canAccept: true, canClose: true, canEdit: true }}

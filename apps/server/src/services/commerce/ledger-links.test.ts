@@ -90,7 +90,7 @@ describe("ledgerHref", () => {
 		const vote = String(oid());
 		expect(
 			ledgerHref(row({ refId: vote, refType: "Vote" }), NO_FACTS, "self")
-		).toBe(`/votes/${vote}`);
+		).toBe(`/forum/votes/${vote}`);
 		expect(
 			ledgerHref(row({ refId: "x", refType: "Vote" }), NO_FACTS, "self")
 		).toBeNull();

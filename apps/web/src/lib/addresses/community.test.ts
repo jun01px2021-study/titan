@@ -18,8 +18,8 @@ const MOVED: readonly (readonly [string, string])[] = [
 		"/updates/patches?q=medic&year=2017&page=2",
 	],
 	["/updates?type=nothing&year=2017", "/updates?year=2017"],
-	["/votes?scope=mine", "/votes/mine"],
-	["/votes?scope=all&search=map", "/votes?search=map"],
+	["/forum/votes?scope=mine", "/forum/votes/mine"],
+	["/forum/votes?scope=all&search=map", "/forum/votes?search=map"],
 	["/workshop?scope=mine", "/workshop/mine"],
 	[
 		"/workshop?types=Map&scope=mine&sort=top",
@@ -58,7 +58,7 @@ const MOVED: readonly (readonly [string, string])[] = [
 const KEPT = [
 	"/updates",
 	"/updates?year=2017&q=medic&page=2",
-	"/votes?search=map",
+	"/forum/votes?search=map",
 	"/workshop?scope=favourites",
 	"/workshop?scope=mine%2Cothers&types=Map",
 	"/workshop/collections?by=76561198000000000&sort=new",

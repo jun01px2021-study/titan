@@ -24,7 +24,7 @@ import {
 } from "./kit";
 
 const CREATE = /^Create \(1 \/ \d+ tickets\)$/;
-const VOTE_PAGE = /\/votes\/([a-f0-9]{24})$/;
+const VOTE_PAGE = /\/forum\/votes\/([a-f0-9]{24})$/;
 const PREFS = "/api/core/settings/notifications";
 const BOTH_ON = { newVotes: true, voteResults: true };
 /** The shortest a poll here can be, in seconds; `POLL_OVER` goes past it. */
@@ -70,7 +70,7 @@ interface Notice {
 // The settings and follows of the same players change in two of these tests.
 test.describe.configure({ mode: "default" });
 
-const votePath = (id: string) => `/votes/${id}`;
+const votePath = (id: string) => `/forum/votes/${id}`;
 
 /** Every vote costs its author one Voting Ticket; the shop sells them. */
 async function buyTicket(api: Api): Promise<void> {
@@ -253,7 +253,7 @@ test("a vote's category shows as a badge and filters the board (#399)", async ({
 			const { api, page, press, shoot } = screen;
 			await buyTicket(api);
 
-			await page.goto("/votes/new");
+			await page.goto("/forum/votes/new");
 			await page.locator("#vote-title").fill(title, SLOW);
 			const bug = categoryButton(screen, "Bug");
 			await press(bug);
@@ -270,7 +270,7 @@ test("a vote's category shows as a badge and filters the board (#399)", async ({
 			await expect(madeAs).toBeVisible(SLOW);
 			await shoot("399-vote-bug");
 
-			await page.goto(`/votes?search=${run}`);
+			await page.goto(`/forum/votes?search=${run}`);
 			await expectFiltered(screen, id, "Bug");
 
 			await page.goto(votePath(id));
@@ -292,7 +292,7 @@ test("a vote's category shows as a badge and filters the board (#399)", async ({
 			await changed();
 			await shoot("399-vote-suggestion");
 
-			await page.goto(`/votes?search=${run}`);
+			await page.goto(`/forum/votes?search=${run}`);
 			await expectFiltered(screen, id, "Suggestion");
 			await screen.context.close();
 		});

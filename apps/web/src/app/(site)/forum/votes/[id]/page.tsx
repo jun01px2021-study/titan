@@ -26,7 +26,7 @@ const OBJECT_ID = /^[a-f0-9]{24}$/i;
  * 404. One request per render (apiGet dedupes it), so the view is counted once.
  */
 const load = cache(async (id: string) => {
-	await redirectLegacyId("vote", id, (to) => `/votes/${to}`);
+	await redirectLegacyId("vote", id, (to) => `/forum/votes/${to}`);
 	if (!OBJECT_ID.test(id)) {
 		notFound();
 	}
@@ -34,7 +34,7 @@ const load = cache(async (id: string) => {
 		`/api/workshop/votes/${id}`,
 		undefined,
 		{
-			callbackURL: `/votes/${id}`,
+			callbackURL: `/forum/votes/${id}`,
 		}
 	);
 });
@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		image: detail.vote.banner ? { url: detail.vote.banner } : undefined,
 		// A deleted vote only staff still open.
 		noindex: detail.vote.deleted,
-		path: `/votes/${detail.vote.id}`,
+		path: `/forum/votes/${detail.vote.id}`,
 		title: `${detail.vote.title} · Votes`,
 	});
 }
@@ -65,11 +65,15 @@ export default async function VotePage({ params }: Props) {
 		<PageContainer>
 			<JsonLd
 				data={breadcrumbList([
-					{ name: "Votes", path: "/votes" },
-					{ name: detail.vote.title, path: `/votes/${detail.vote.id}` },
+					{ name: "Forum", path: "/forum" },
+					{ name: "Votes", path: "/forum/votes" },
+					{
+						name: detail.vote.title,
+						path: `/forum/votes/${detail.vote.id}`,
+					},
 				])}
 			/>
-			<BackLink className="mb-4" href="/votes">
+			<BackLink className="mb-4" href="/forum/votes">
 				Votes
 			</BackLink>
 			<VoteDetailView initial={detail} />

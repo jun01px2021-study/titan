@@ -58,7 +58,7 @@ export function Distribution({
 					<span className="inline-flex items-center gap-1" key={s.optionId}>
 						<PlaceTrophy className="size-3" place={places.get(s.optionId)} />
 						<span className="max-w-32 truncate">{s.text}</span>
-						<span className="font-mono">{s.percentage}%</span>
+						<span className="tabular-nums">{s.percentage}%</span>
 					</span>
 				))}
 			</div>
@@ -70,7 +70,7 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 	return (
 		<Link
 			className="group relative flex min-h-40 flex-col justify-end overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong"
-			href={`/votes/${vote.id}`}
+			href={`/forum/votes/${vote.id}`}
 		>
 			{vote.banner ? (
 				// biome-ignore lint/performance/noImgElement: arbitrary user-provided banner hosts

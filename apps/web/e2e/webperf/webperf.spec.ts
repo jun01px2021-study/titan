@@ -284,7 +284,7 @@ const DETAIL_PAGES = [
 	"/activity/[id]",
 	"/events/[id]",
 	"/workshop/[id]",
-	"/votes/[id]",
+	"/forum/votes/[id]",
 	"/patches/[number]",
 	"/forum/category/[id]",
 	"/forum",

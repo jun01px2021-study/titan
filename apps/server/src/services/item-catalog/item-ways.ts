@@ -219,7 +219,7 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 		);
 	}
 	if (id === VOTING_TICKET_LEGACY_ITEM_ID) {
-		ways.push(makeWay("reward", "Workshop votes", { href: "/votes" }));
+		ways.push(makeWay("reward", "Community votes", { href: "/forum/votes" }));
 	}
 	const kit = Object.values(WEAPON_KITS).find((one) => one.legacyId === id);
 	if (kit) {

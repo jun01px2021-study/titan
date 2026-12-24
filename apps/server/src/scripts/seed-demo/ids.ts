@@ -134,6 +134,7 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 			"forum/category/[id]": str(forumCategory?._id),
 			"forum/category/[id]/[feed]": "trending",
 			"forum/thread/[id]": str(thread?._id),
+			"forum/votes/[id]": str(vote?._id),
 			"guilds/[tag]": DEMO_GUILD_TAG,
 			"inventory/[user]": other.steamId,
 			"item/[serial]": field(storyEntry, "serial"),
@@ -152,7 +153,6 @@ export async function collectSeedIds(s: Seeder): Promise<SeedIds> {
 			"u/[steamId]": other.steamId,
 			"u/[steamId]/[tab]": "achievements",
 			"updates/[slug]": field(update, "slug"),
-			"votes/[id]": str(vote?._id),
 			"workshop/[id]": str(submission?._id),
 		},
 	};

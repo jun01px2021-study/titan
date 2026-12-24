@@ -83,7 +83,7 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 			<QueryView
 				data={votes}
 				empty={
-					<Empty className="border">
+					<Empty className="bg-tint">
 						<EmptyHeader>
 							<EmptyTitle>You have no votes</EmptyTitle>
 							<EmptyDescription>
@@ -91,7 +91,7 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 							</EmptyDescription>
 						</EmptyHeader>
 						<EmptyContent>
-							<Link className={cn(buttonVariants())} href="/votes/new">
+							<Link className={cn(buttonVariants())} href="/forum/votes/new">
 								New Vote
 							</Link>
 						</EmptyContent>
@@ -125,7 +125,7 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 										<TableCell className="max-w-64">
 											<Link
 												className="block truncate font-medium hover:underline"
-												href={`/votes/${v.id}`}
+												href={`/forum/votes/${v.id}`}
 											>
 												{v.title}
 											</Link>
@@ -145,7 +145,7 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 										<TableCell className="text-muted-foreground">
 											<RelativeTime date={v.createdAt} />
 										</TableCell>
-										<TableCell className="text-right font-mono">
+										<TableCell className="text-right tabular-nums">
 											<Num value={v.views} />
 										</TableCell>
 										<TableCell>
@@ -157,7 +157,7 @@ export function MyVotesTable({ initial }: { initial: MyVotesPage | null }) {
 												className={cn(
 													buttonVariants({ size: "icon-sm", variant: "ghost" })
 												)}
-												href={`/votes/${v.id}/edit`}
+												href={`/forum/votes/${v.id}/edit`}
 											>
 												<PencilIcon />
 											</Link>

@@ -18,14 +18,18 @@ describe("the category in the address", () => {
 
 describe("a filter's link", () => {
 	test("All without a search is the plain board", () => {
-		expect(String(voteBoardHref(undefined, undefined))).toBe("/votes");
+		expect(String(voteBoardHref(undefined, undefined))).toBe("/forum/votes");
 	});
 
 	test("keeps the search beside the category", () => {
-		expect(String(voteBoardHref("bug", undefined))).toBe("/votes?category=bug");
-		expect(String(voteBoardHref("none", "map & mode"))).toBe(
-			"/votes?search=map+%26+mode&category=none"
+		expect(String(voteBoardHref("bug", undefined))).toBe(
+			"/forum/votes?category=bug"
 		);
-		expect(String(voteBoardHref(undefined, "maps"))).toBe("/votes?search=maps");
+		expect(String(voteBoardHref("none", "map & mode"))).toBe(
+			"/forum/votes?search=map+%26+mode&category=none"
+		);
+		expect(String(voteBoardHref(undefined, "maps"))).toBe(
+			"/forum/votes?search=maps"
+		);
 	});
 });

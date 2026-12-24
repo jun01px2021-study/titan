@@ -31,7 +31,7 @@ export function voteBoardHref(
 		query.set("category", category);
 	}
 	const qs = query.toString();
-	return (qs ? `/votes?${qs}` : "/votes") as Route;
+	return (qs ? `/forum/votes?${qs}` : "/forum/votes") as Route;
 }
 
 /** One category of votes at a time (#399), as links so it works without script. */

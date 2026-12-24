@@ -11,12 +11,20 @@ import {
 	SearchIcon,
 	SparklesIcon,
 	TrophyIcon,
+	VoteIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ComponentType } from "react";
 
-import { FORUM_FEEDS, feedHref, type NavFeed } from "@/config/forum-pages";
+import { SectionCount } from "@/components/site/section-count";
+import {
+	FORUM_FEEDS,
+	type ForumTab,
+	feedHref,
+	type NavFeed,
+} from "@/config/forum-pages";
+import { VOTES_PAGES } from "@/config/workshop-pages";
 
 import { hexColor } from "./author-chip";
 import { categoryHref } from "./tag-pill";
@@ -46,18 +54,20 @@ const itemClass = (active: boolean) =>
 	);
 
 /**
- * Left column on desktop: New Thread, Feeds, Tags (legacy forum.php list
- * view), in SubNav's type and colours with an accent bar on the current one.
+ * Left column on desktop: New Thread, Feeds with the community votes, Tags
+ * (legacy forum.php list view), in SubNav's type and colours with an accent
+ * bar on the current one.
  */
 export function ForumNav({
 	activeFeed,
 	activeCategory,
 	categories,
 }: {
-	activeFeed: NavFeed;
+	activeFeed: ForumTab;
 	activeCategory: string | null;
 	categories: Category[];
 }) {
+	const onVotes = activeFeed === "votes";
 	return (
 		<nav aria-label="Forum" className="space-y-5">
 			<Link
@@ -73,6 +83,7 @@ export function ForumNav({
 				</p>
 				{FEED_ITEMS.map(({ feed, icon: Icon }) => (
 					<Link
+						aria-current={activeFeed === feed ? "page" : undefined}
 						className={itemClass(activeFeed === feed)}
 						href={feedHref(feed, activeCategory)}
 						key={feed}
@@ -81,12 +92,24 @@ export function ForumNav({
 						{FORUM_FEEDS[feed].label}
 					</Link>
 				))}
+				<Link
+					aria-current={onVotes ? "page" : undefined}
+					className={itemClass(onVotes)}
+					href={VOTES_PAGES.all.path}
+				>
+					<VoteIcon className="size-4" />
+					Votes
+					<SectionCount sections={["votes"]} />
+				</Link>
 			</div>
 			<div className="space-y-1">
 				<p className="pl-3 font-medium text-muted-foreground text-xs uppercase tracking-wider">
 					Tags
 				</p>
-				<Link className={itemClass(activeCategory === null)} href="/forum">
+				<Link
+					className={itemClass(!onVotes && activeCategory === null)}
+					href="/forum"
+				>
 					<HashIcon className="size-4" />
 					All
 				</Link>

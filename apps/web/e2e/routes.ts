@@ -93,7 +93,7 @@ const OWNER_PATTERNS = [
 	/^\/servers\/sponsored\/manage\/\[id\]$/,
 	/^\/servers\/sponsored\/servers\/\[number\]$/,
 	/^\/events\/\[id\]\/edit$/,
-	/^\/votes\/\[id\]\/edit$/,
+	/^\/forum\/votes\/\[id\]\/edit$/,
 	/^\/workshop\/\[id\]\/edit$/,
 	/^\/workshop\/collections\/\[id\]\/edit$/,
 	/^\/forum\/thread\/\[id\]\/edit$/,

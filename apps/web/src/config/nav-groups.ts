@@ -78,6 +78,24 @@ export const navGroups: NavGroup[] = [
 	{
 		items: [
 			{
+				// The community votes are a tab of the forum (#1923); votes on
+				// items stay in the Workshop. The ids are the ones saved menus hold.
+				children: [
+					{
+						href: "/forum/votes",
+						icon: VoteIcon,
+						id: "votes",
+						keywords: ["polls"],
+						title: "Votes",
+					},
+					{
+						auth: true,
+						href: "/forum/votes/mine",
+						icon: UserCheckIcon,
+						id: "votes.mine",
+						title: "My votes",
+					},
+				],
 				href: "/forum",
 				icon: MessagesSquareIcon,
 				title: "Forum",
@@ -194,23 +212,11 @@ export const navGroups: NavGroup[] = [
 						title: "Item Designer",
 					},
 					{
-						href: "/votes",
-						icon: VoteIcon,
-						keywords: ["polls"],
-						title: "Votes",
-					},
-					{
 						auth: true,
 						href: "/workshop/favourites",
 						icon: HeartIcon,
 						longTitle: "Workshop favourites",
 						title: "Favourites",
-					},
-					{
-						auth: true,
-						href: "/votes/mine",
-						icon: UserCheckIcon,
-						title: "My votes",
 					},
 				],
 				href: "/workshop",

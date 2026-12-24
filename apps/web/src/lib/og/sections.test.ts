@@ -36,6 +36,8 @@ describe("section share cards", () => {
 		expect(sectionOf("/leaderboards?region=eu")).toBe("leaderboards");
 		expect(sectionOf("/market/posts?page=2")).toBe("market/posts");
 		expect(sectionOf("/workshop/balance")).toBe("workshop/balance");
+		expect(sectionOf("/forum/votes/abc")).toBe("forum/votes");
+		expect(sectionOf("/forum/thread/abc")).toBe("forum");
 		expect(sectionOf("/loadout/tf2")).toBe("loadout");
 		expect(sectionOf("/studio/hud")).toBe("studio/hud");
 		expect(sectionOf("/studio/missions?m=abc")).toBe("studio/missions");

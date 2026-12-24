@@ -172,6 +172,13 @@ export const SECTION_CARDS = {
 		stage: true,
 		title: "Forum",
 	},
+	"forum/votes": {
+		alt: "The Titan voting board",
+		kind: "Votes",
+		line: "Community questions with the share of votes for each answer. Vote and earn payouts.",
+		picture: `${SCENES}/noticeboard.webp`,
+		title: "Voting Board",
+	},
 	gems: {
 		alt: "Titan gems",
 		kind: "Gems",
@@ -411,13 +418,6 @@ export const SECTION_CARDS = {
 		line: "Announcements, blog posts, server patch notes, events and promos in one timeline.",
 		picture: `${SCENES}/engineer.webp`,
 		title: "Updates",
-	},
-	votes: {
-		alt: "The Titan voting board",
-		kind: "Votes",
-		line: "Community questions with the share of votes for each answer. Vote and earn payouts.",
-		picture: `${SCENES}/noticeboard.webp`,
-		title: "Voting Board",
 	},
 	weare: {
 		alt: "We are Titan: community screenshots and artwork",

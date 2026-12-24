@@ -18,6 +18,7 @@ describe("the row that carries a mark (#1869)", () => {
 		expect(placeOfMark("/guilds")).toBe("/guilds");
 		expect(placeOfMark("/arcade/farm")).toBe("/arcade/farm");
 		expect(placeOfMark("/updates")).toBe("/updates");
+		expect(placeOfMark("/forum/votes")).toBe("/forum/votes");
 	});
 
 	test("a page without one marks the row above it", () => {

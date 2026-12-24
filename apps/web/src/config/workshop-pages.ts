@@ -2,19 +2,20 @@
  * The pages of votes, the workshop, its collections and your favourites that
  * are tabs of one another (#1637): the one list behind their tabs, titles,
  * descriptions and the redirects of their old `?scope=` and `?tab=` links
- * (lib/addresses/community.ts).
+ * (lib/addresses/community.ts). The community votes are a tab of the Forum
+ * (#1923); votes on items stay in the workshop.
  */
 export const VOTES_PAGES = {
 	all: {
 		description:
 			"The Titan voting board: open, closed and featured community questions with the share of votes for each answer. Vote, back an answer with tickets, earn payouts.",
-		path: "/votes",
+		path: "/forum/votes",
 		tab: "Board",
 		title: "Voting Board",
 	},
 	mine: {
 		description: "Votes you created.",
-		path: "/votes/mine",
+		path: "/forum/votes/mine",
 		tab: "Your votes",
 		title: "My Votes",
 	},

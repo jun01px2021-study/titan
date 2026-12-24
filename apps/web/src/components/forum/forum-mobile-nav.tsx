@@ -6,8 +6,10 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { SectionCount } from "@/components/site/section-count";
 import { SubNav } from "@/components/site/sub-nav";
-import { FORUM_FEEDS, feedHref, type NavFeed } from "@/config/forum-pages";
+import { FORUM_FEEDS, type ForumTab, feedHref } from "@/config/forum-pages";
+import { VOTES_PAGES } from "@/config/workshop-pages";
 
 import { FEED_ITEMS } from "./forum-nav";
 import { categoryHref } from "./tag-pill";
@@ -15,22 +17,34 @@ import type { Category } from "./types";
 
 const ALL = "all";
 
-/** The forum's feeds below `lg`: the site's SubNav, above the title. */
+/** The forum's feeds and votes below `lg`: the SubNav above the title. */
 export function ForumFeedSubNav({
 	activeFeed,
 	activeCategory,
 }: {
-	activeFeed: NavFeed;
+	activeFeed: ForumTab;
 	activeCategory: string | null;
 }) {
 	return (
 		<SubNav
 			className="lg:hidden"
-			items={FEED_ITEMS.map(({ feed }) => ({
-				active: activeFeed === feed,
-				href: feedHref(feed, activeCategory),
-				title: FORUM_FEEDS[feed].label,
-			}))}
+			items={[
+				...FEED_ITEMS.map(({ feed }) => ({
+					active: activeFeed === feed,
+					href: feedHref(feed, activeCategory),
+					title: FORUM_FEEDS[feed].label,
+				})),
+				{
+					active: activeFeed === "votes",
+					href: VOTES_PAGES.all.path,
+					title: (
+						<>
+							Votes
+							<SectionCount sections={["votes"]} />
+						</>
+					),
+				},
+			]}
 			label="Forum feeds"
 		/>
 	);

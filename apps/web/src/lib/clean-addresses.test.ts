@@ -49,7 +49,7 @@ describe("filters kept from before a page had its own address (#1637)", () => {
 		],
 		["/events?view=past&type=MvM&going=1", "/events/past?type=MvM&going=1"],
 		["/updates?type=blog&year=2025", "/updates/blog?year=2025"],
-		["/votes?scope=mine&sort=new", "/votes/mine?sort=new"],
+		["/forum/votes?scope=mine&sort=new", "/forum/votes/mine?sort=new"],
 	])("%s leads to %s, and no further", (from, to) => {
 		expect(clean(from)).toBe(to);
 		expect(clean(to)).toBeNull();

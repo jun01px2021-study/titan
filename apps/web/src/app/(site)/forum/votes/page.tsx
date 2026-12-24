@@ -9,8 +9,8 @@ import { Input } from "@hype/ui/components/input";
 import { SearchIcon } from "lucide-react";
 import type { Metadata } from "next";
 
+import { ForumVotesPage } from "@/components/forum/forum-votes-page";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
-import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SectionVisit } from "@/components/site/section-visit";
 import type {
 	VoteBoard,
@@ -21,7 +21,6 @@ import {
 	parseVoteCategory,
 	VoteCategoryFilter,
 } from "@/components/workshop/vote-category-filter";
-import { NewVoteLink, VotesTabs } from "@/components/workshop/votes-tabs";
 import { VOTES_PAGES } from "@/config/workshop-pages";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -35,7 +34,7 @@ function Column({ title, votes }: { title: string; votes: VoteCardData[] }) {
 				{title} <span className="text-muted-foreground">({votes.length})</span>
 			</h2>
 			{votes.length === 0 ? (
-				<Empty className="border">
+				<Empty className="bg-tint">
 					<EmptyHeader>
 						<EmptyTitle>Nothing here</EmptyTitle>
 						<EmptyDescription>No {title.toLowerCase()} votes.</EmptyDescription>
@@ -64,17 +63,17 @@ export default async function VotesPage({
 		search: search || undefined,
 	});
 	return (
-		<PageContainer>
+		<ForumVotesPage
+			description="Community questions on ideas, maps and rules. Vote, earn payouts and use voting tickets to back your choice."
+			title={VOTES_PAGES.all.title}
+		>
 			<JsonLd
-				data={breadcrumbList([{ name: "Voting Board", path: "/votes" }])}
+				data={breadcrumbList([
+					{ name: "Forum", path: "/forum" },
+					{ name: VOTES_PAGES.all.title, path: VOTES_PAGES.all.path },
+				])}
 			/>
-			<VotesTabs />
-			<PageHeader
-				actions={<NewVoteLink />}
-				description="Community questions. Vote, earn payouts and use voting tickets to back your choice."
-				title="Voting Board"
-			/>
-			<form action="/votes" className="mb-4 flex max-w-md gap-2">
+			<form action={VOTES_PAGES.all.path} className="mb-4 flex max-w-md gap-2">
 				{category ? (
 					<input name="category" type="hidden" value={category} />
 				) : null}
@@ -94,18 +93,18 @@ export default async function VotesPage({
 				{board.featured.length > 0 ? (
 					<section className="mb-8 space-y-3">
 						<h2 className="font-medium text-sm">Featured</h2>
-						<div className="grid gap-3 md:grid-cols-2">
+						<div className="grid gap-3 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
 							{board.featured.map((v) => (
 								<VoteCard key={v.id} vote={v} />
 							))}
 						</div>
 					</section>
 				) : null}
-				<div className="grid gap-8 md:grid-cols-2">
+				<div className="grid gap-8 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
 					<Column title="Open" votes={board.open} />
 					<Column title="Closed" votes={board.closed} />
 				</div>
 			</SectionVisit>
-		</PageContainer>
+		</ForumVotesPage>
 	);
 }

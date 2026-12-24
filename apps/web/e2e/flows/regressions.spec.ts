@@ -15,7 +15,7 @@ test("relative times and chart labels hydrate without text mismatches", async ({
 	for (const path of [
 		"/servers",
 		`/servers/${ids()["servers/[slug]"]}`,
-		`/votes/${ids()["votes/[id]"]}`,
+		`/forum/votes/${ids()["forum/votes/[id]"]}`,
 	]) {
 		monitor.reset();
 		const res = await page.goto(path);

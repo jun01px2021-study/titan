@@ -69,7 +69,7 @@ describe("itemWays", () => {
 		const { ways } = itemWays(doc({ ...ticket, retiredAt: NOW }), NOW);
 		expect(ways).toHaveLength(1);
 		expect(ways[0]).toMatchObject({
-			label: "Workshop votes (before it was retired)",
+			label: "Community votes (before it was retired)",
 			state: "past",
 		});
 	});

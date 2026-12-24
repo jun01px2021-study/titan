@@ -143,6 +143,7 @@ describe("sitemap sections", () => {
 		expect(COLLECTION_PAGES["forum-threads"].path("abc")).toBe(
 			"/forum/thread/abc"
 		);
+		expect(COLLECTION_PAGES.votes.path("abc")).toBe("/forum/votes/abc");
 	});
 });
 

@@ -57,7 +57,7 @@ export function Results({ detail }: { detail: VoteDetail }) {
 									<PlaceTrophy className="size-4" place={place} />
 									<span className="truncate">{r.text}</span>
 								</span>
-								<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
+								<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
 									<Num value={r.count} /> · {r.percentage}%
 									{r.ticketCount > 0 ? (
 										<span className="ml-2 inline-flex items-center gap-0.5">

@@ -157,7 +157,7 @@ registerNameSource({
 				.lean()
 		).map((vote) => ({
 			description: dayOf(vote.createdAt),
-			href: `/votes/${String(vote._id)}`,
+			href: `/forum/votes/${String(vote._id)}`,
 			id: String(vote._id),
 			image: vote.banner,
 			name: plainText(vote.title),

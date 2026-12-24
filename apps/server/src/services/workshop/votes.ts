@@ -94,7 +94,7 @@ function postVote(
 			author: VOTE_POST_LABELS[step],
 			description: discordText(previewText(vote.description ?? ""), 600),
 			title: discordText(vote.title, 256),
-			url: `/votes/${id}`,
+			url: `/forum/votes/${id}`,
 		})
 	);
 }
@@ -278,7 +278,10 @@ export async function closeVote(actor: Actor, id: string, reason: string) {
 		await withdrawThing("vote_accepted", vote.userId, String(vote._id));
 		await notifyUser(vote.userId, {
 			message: `Vote #${vote.legacyId ?? vote._id} "${vote.title}" has been closed by a moderator. (Reason: ${reason})`,
-			payload: { href: `/votes/${vote._id}`, voteId: String(vote._id) },
+			payload: {
+				href: `/forum/votes/${vote._id}`,
+				voteId: String(vote._id),
+			},
 			title: "Vote Closed",
 			type: "vote.closed",
 		});
@@ -306,7 +309,7 @@ export async function acceptVote(actor: Actor, id: string) {
 	});
 	await notifyUser(vote.userId, {
 		message: `Vote #${vote.legacyId ?? vote._id} "${vote.title}" has been reviewed and accepted by a moderator. Thank you for contributing to the community!`,
-		payload: { href: `/votes/${vote._id}`, voteId: String(vote._id) },
+		payload: { href: `/forum/votes/${vote._id}`, voteId: String(vote._id) },
 		title: "Vote Accepted",
 		type: "vote.accepted",
 	});

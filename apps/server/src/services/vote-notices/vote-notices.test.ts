@@ -142,7 +142,10 @@ describe("a new vote", () => {
 		const row = await NotificationModel.findOne({ recipientId: reader }).lean();
 		expect(row).toMatchObject({
 			category: "activity",
-			payload: { href: `/votes/${String(id)}`, voteId: String(id) },
+			payload: {
+				href: `/forum/votes/${String(id)}`,
+				voteId: String(id),
+			},
 			push: false,
 			title: "New vote",
 		});

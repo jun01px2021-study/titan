@@ -40,7 +40,6 @@ const SHADOWS: Record<string, string> = {
 	"/workshop/my": "legacy 'my submissions'; workshop/[id] would 404 on it",
 	"/servers/random":
 		"Random server is a card on the Play page; servers/[slug] would 404 on it",
-	"/votes/my": "Yours is a tab of /votes; votes/[id] would 404 on it",
 	"/market/posts/mine":
 		"Yours is a list of the Outpost; market/posts/[id] would 404 on it",
 	"/events/advent": "Advent is its own page; events/[id] would 404 on it",
@@ -200,6 +199,33 @@ describe("legacy redirects", () => {
 				sources.indexOf("/gems/:path*")
 			);
 		}
+	});
+
+	test("the old vote addresses lead to the Forum's tab in one hop", () => {
+		// #1923: the game's menus and old notifications still open /votes.
+		const map = new Map(LEGACY_REDIRECTS);
+		expect(map.get("/votes/:path*")).toBe("/forum/votes/:path*");
+		for (const page of ["", "/mine", "/new", "/12", "/12/edit"]) {
+			expect(redirected(`/votes${page}`), page).toBe(true);
+			expect(served(`/votes${page}`), page).toBe(false);
+			expect(served(`/forum/votes${page}`), page).toBe(true);
+			expect(redirected(`/forum/votes${page}`), page).toBe(false);
+		}
+		// First match wins: these two would else lead to no page.
+		const sources = LEGACY_REDIRECTS.map(([source]) => source);
+		for (const [old, now] of [
+			["/votes/my", "/forum/votes/mine"],
+			["/votes/edit/:id", "/forum/votes/:id"],
+		] as const) {
+			expect(map.get(old), old).toBe(now);
+			expect(sources.indexOf(old)).toBeLessThan(
+				sources.indexOf("/votes/:path*")
+			);
+		}
+		expect(map.get("/vote")).toBe("/forum/votes");
+		// The votes on weapons are the Workshop's and stay there.
+		expect(served("/workshop/balance")).toBe(true);
+		expect(redirected("/workshop/balance")).toBe(false);
 	});
 
 	test("the chests pages lead to the inventory's Chests view", () => {

@@ -65,7 +65,7 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	supply: "/supply",
 	tickets: "/inventory/tickets",
 	updates: "/updates",
-	votes: "/votes",
+	votes: "/forum/votes",
 	"weapon-votes": "/workshop/balance",
 	withdrawals: "/orders",
 	workshop: "/workshop/mine",

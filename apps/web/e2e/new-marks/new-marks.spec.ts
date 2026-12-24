@@ -258,7 +258,7 @@ test("Arcade: the farm, Fort Fortune and a drawn lottery", async () => {
 	await shoot(lottery, "lottery");
 });
 
-test("Workshop: answers on your submissions, new votes and weapon votes", async () => {
+test("Workshop and forum: answers on your submissions, new votes and weapon votes", async () => {
 	const { api } = session;
 	const hub = await open("/workshop");
 	await expectMark(hub.locator("body"), WORKSHOP);
@@ -272,8 +272,11 @@ test("Workshop: answers on your submissions, new votes and weapon votes", async 
 	await expectSeen(api, "workshop");
 	const before = await newsOf(api);
 	expect(before.get("votes")?.count).toBeGreaterThan(0);
-	await expectMark(rail(mine), VOTES);
-	const votes = await open("/votes");
+	// The votes are a tab of the forum (#1923): its row in the open Community.
+	const forum = await open("/forum");
+	await expectMark(rail(forum), VOTES);
+	await expectMark(forum.getByRole("main"), VOTES);
+	const votes = await open("/forum/votes");
 	await expect(
 		votes.getByRole("main").getByText("New", { exact: true }).first()
 	).toBeVisible(SLOW);

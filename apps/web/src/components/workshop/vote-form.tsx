@@ -150,7 +150,7 @@ function DeleteVoteButton({ vote }: { vote: VoteDetail["vote"] }) {
 	);
 }
 
-/** Create (/votes/new) or edit (/votes/[id]/edit) a vote. */
+/** Create (/forum/votes/new) or edit (/forum/votes/[id]/edit) a vote. */
 export function VoteForm({
 	initial,
 	hasResponses = false,
@@ -229,7 +229,7 @@ export function VoteForm({
 			invalidateMe();
 			// The page would show the copy it kept from before the edit.
 			queryClient.removeQueries({ queryKey: ["workshop", "vote", data.id] });
-			router.push(`/votes/${data.id}`);
+			router.push(`/forum/votes/${data.id}`);
 			router.refresh();
 		},
 	});
@@ -240,7 +240,7 @@ export function VoteForm({
 	const ticketCount = tickets.data?.count ?? 0;
 	if (!editing && ticketCount === 0) {
 		return (
-			<Empty className="border">
+			<Empty className="bg-tint">
 				<EmptyHeader>
 					<TicketIcon className="mx-auto size-8 text-muted-foreground" />
 					<EmptyTitle>No Voting Tickets</EmptyTitle>

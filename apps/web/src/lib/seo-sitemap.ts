@@ -69,7 +69,7 @@ export const COLLECTION_PAGES: Readonly<
 	maps: { path: (id) => `/maps/${segment(id)}`, section: "/maps" },
 	profiles: { path: (id) => `/u/${id}`, section: "/profiles" },
 	servers: { path: (id) => `/servers/${id}`, section: "/servers" },
-	votes: { path: (id) => `/votes/${id}`, section: "/votes" },
+	votes: { path: (id) => `/forum/votes/${id}`, section: "/forum/votes" },
 	workshop: { path: (id) => `/workshop/${id}`, section: "/workshop" },
 	"workshop-collections": {
 		path: (id) => `/workshop/collections/${id}`,
@@ -117,6 +117,7 @@ export const NOINDEX_SECTIONS: ReadonlySet<string> = new Set([
 	"/dailies",
 	"/events/my",
 	"/events/participated",
+	"/forum/votes/mine",
 	"/inventory",
 	"/inventory/tickets",
 	"/loadout",
@@ -132,7 +133,6 @@ export const NOINDEX_SECTIONS: ReadonlySet<string> = new Set([
 	"/support/report",
 	"/theme",
 	"/trading",
-	"/votes/mine",
 	"/workshop/collections/mine",
 	"/workshop/contracts/mine",
 	"/workshop/favourites",
@@ -152,12 +152,12 @@ const SECTION_COLLECTIONS: Readonly<
 	...Object.fromEntries(
 		LISTED_FEED_PATHS.map((path) => [path, ["forum-threads"] as const])
 	),
+	"/forum/votes": ["votes"],
 	"/guilds": ["guilds"],
 	"/maps": ["maps"],
 	"/market": ["items"],
 	"/profiles": ["profiles"],
 	"/servers": ["servers"],
-	"/votes": ["votes"],
 	"/workshop": ["workshop"],
 	"/workshop/collections": ["workshop-collections"],
 	"/workshop/contracts": ["workshop-contracts"],

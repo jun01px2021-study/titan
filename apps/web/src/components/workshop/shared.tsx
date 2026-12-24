@@ -192,9 +192,7 @@ export function StatChip({
 				{icon}
 				{label}
 			</span>
-			<span className="font-medium font-mono text-sm tabular-nums">
-				{value}
-			</span>
+			<span className="font-medium text-sm tabular-nums">{value}</span>
 		</div>
 	);
 }
@@ -244,7 +242,7 @@ export function FormSection({
 			<div className="space-y-1">
 				<h2 className="font-medium text-sm">
 					{step ? (
-						<span className="mr-2 font-mono text-muted-foreground">
+						<span className="mr-2 text-muted-foreground tabular-nums">
 							{String(step).padStart(2, "0")}
 						</span>
 					) : null}

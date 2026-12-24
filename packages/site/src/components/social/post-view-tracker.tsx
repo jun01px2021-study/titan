@@ -20,8 +20,11 @@ const FLUSH_MS = 4000;
 /** Post cards, and the replies under them. */
 const CARDS = "article[id^='post-'], [data-comment][id^='comment-']";
 const POST_ID = /^(?:post|comment)-([a-f0-9]{24})$/u;
-/** Forum replies look the same but are counted by their thread. */
-const FORUM = "/forum";
+/**
+ * Forum replies look the same but are counted by their thread. The comments
+ * under a community vote are ordinary replies, and do count (#1923).
+ */
+const THREADS = /^\/forum(?!\/votes(?:\/|$))/u;
 const PROFILE = /^\/u\/([^/?#]+)/u;
 
 /** The post or reply a card shows, from its `post-<id>` or `comment-<id>`. */
@@ -80,7 +83,7 @@ function watchCards() {
 		if (
 			sent.has(id) ||
 			queued.has(id) ||
-			window.location.pathname.startsWith(FORUM)
+			THREADS.test(window.location.pathname)
 		) {
 			return;
 		}

@@ -14,7 +14,7 @@ export default async function NewVotePage() {
 		return (
 			<PageContainer className="max-w-4xl">
 				<SignInRequired
-					callbackURL="/votes/new"
+					callbackURL="/forum/votes/new"
 					description="Sign in with Steam to create a vote."
 				/>
 			</PageContainer>
@@ -22,7 +22,7 @@ export default async function NewVotePage() {
 	}
 	return (
 		<PageContainer className="max-w-4xl">
-			<BackLink href="/votes">Votes</BackLink>
+			<BackLink href="/forum/votes">Votes</BackLink>
 			<PageHeader
 				description="Creating a vote costs 1 voting ticket."
 				title="New Vote"

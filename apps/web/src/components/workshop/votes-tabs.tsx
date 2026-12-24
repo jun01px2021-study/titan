@@ -32,7 +32,7 @@ export function VotesTabs() {
 /** The main action of both pages, in their PageHeader. */
 export function NewVoteLink() {
 	return (
-		<Link className={cn(buttonVariants())} href="/votes/new">
+		<Link className={cn(buttonVariants())} href="/forum/votes/new">
 			<PlusIcon />
 			New Vote
 		</Link>

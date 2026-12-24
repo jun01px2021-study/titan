@@ -60,7 +60,7 @@ export function VoteHeader({
 				<ReviewActions
 					apiPath={`/api/workshop/votes/${id}`}
 					closeDescription="Closing ends voting. The reason is shown on the vote."
-					editHref={`/votes/${id}/edit`}
+					editHref={`/forum/votes/${id}/edit`}
 					noun="vote"
 					onChanged={onChanged}
 					permissions={detail.permissions}

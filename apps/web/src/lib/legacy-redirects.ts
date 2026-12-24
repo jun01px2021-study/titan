@@ -50,11 +50,11 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/lfg", "/servers/parties"],
 	["/lfg/new", "/servers/parties/new"],
 	// Duplicates merged (13 Dec 2026): factions are guilds, and "your votes"
-	// and "your trade posts" are tabs of their boards (trade posts live in the
-	// Outpost since #1356).
+	// and "your trade posts" are tabs of their boards (votes live in the Forum
+	// since #1923, trade posts in the Outpost since #1356).
 	["/factions", "/guilds"],
 	["/docs/community/factions", "/docs/community/guilds"],
-	["/votes/my", "/votes/mine"],
+	["/votes/my", "/forum/votes/mine"],
 	["/market/posts/mine", "/outpost/mine?kind=titan"],
 	// The HUD builder is a tab of Studio (18 Dec 2026, #742). Only the page
 	// itself: /hud/tf2/* are the builder's pictures (public/hud). Next keeps
@@ -148,8 +148,12 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	// Edit pages take ObjectIds only; the detail page resolves a legacy id
 	// and links to its editor.
 	["/events/edit/:id", "/events/:id"],
-	["/vote", "/votes"],
-	["/votes/edit/:id", "/votes/:id"],
+	// The community votes are a tab of the Forum (#1923, 25 Dec 2026). The
+	// game's menus, Discord and old notifications still open /votes; Next keeps
+	// the query string.
+	["/vote", "/forum/votes"],
+	["/votes/edit/:id", "/forum/votes/:id"],
+	["/votes/:path*", "/forum/votes/:path*"],
 	["/workshop/my", "/workshop/mine"],
 	["/workshop/edit/:id", "/workshop/:id"],
 	// Creator sponsorship (the YouTube programme).

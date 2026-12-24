@@ -90,7 +90,7 @@ export const findVote: FindSubject = async (id, now) => {
 				to.map((recipientId) => ({
 					...text,
 					category: "activity" as const,
-					payload: { href: `/votes/${voteId}`, voteId },
+					payload: { href: `/forum/votes/${voteId}`, voteId },
 					// The bell only: nobody asked for a push about these.
 					push: false,
 					recipientId,

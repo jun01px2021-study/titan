@@ -54,6 +54,8 @@ const MAIN_TAB_PAGES: {
 			// Titan history stays in the account menu: not "catalog" here.
 			"/weare",
 			{ href: "/servers/sponsored", pages: "catalog" },
+			// The community votes are a tab of the forum (#1923).
+			{ href: "/forum/votes", pages: ["/forum/votes/mine"] },
 			"/contests",
 			"/activity",
 			"/updates",

@@ -202,9 +202,9 @@ export const DESCRIBE_SITE_MOMENT = {
 	}),
 	unusual_drop: unusualDrop,
 	vote_accepted: things({
-		href: (id) => `/votes/${id}`,
+		href: (id) => `/forum/votes/${id}`,
 		icon: "check",
-		list: "/votes",
+		list: "/forum/votes",
 		many: (times) => `got ${times} votes accepted`,
 		one: "got a vote accepted",
 	}),

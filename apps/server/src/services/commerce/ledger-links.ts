@@ -51,7 +51,7 @@ const REF_PAGES: Record<string, string> = {
 	ForumThread: "/forum/thread",
 	MarketAuction: "/market/auctions",
 	Post: "/activity",
-	Vote: "/votes",
+	Vote: "/forum/votes",
 	workshop: "/workshop",
 };
 

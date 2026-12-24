@@ -4,6 +4,12 @@ import type { Route } from "next";
 /** The forum's views: its overview and one page per feed. */
 export type NavFeed = ThreadFeed | "overview";
 
+/**
+ * A tab of the forum's menu: a feed of threads, or the community votes, which
+ * have pages of their own (#1923, VOTES_PAGES in ./workshop-pages).
+ */
+export type ForumTab = NavFeed | "votes";
+
 interface ForumFeedPage {
 	description: string;
 	/** Its name in the forum's menu. */

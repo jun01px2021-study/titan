@@ -267,7 +267,7 @@ const LOADERS: Readonly<Record<CommentPageType, Loader>> = {
 	vote: byId(async (id) =>
 		reviewed(
 			id,
-			`/votes/${id}`,
+			`/forum/votes/${id}`,
 			await VoteModel.findById(id, "deleted title userId").lean()
 		)
 	),

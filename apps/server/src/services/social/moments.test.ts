@@ -344,7 +344,7 @@ describe("headlines", () => {
 			"Hello and Bye.",
 			"/forum",
 		]);
-		expect(read("vote_accepted", one)[2]).toBe("/votes/a1");
+		expect(read("vote_accepted", one)[2]).toBe("/forum/votes/a1");
 		expect(read("trade_sold", one)[2]).toBe("/market/posts/a1");
 	});
 

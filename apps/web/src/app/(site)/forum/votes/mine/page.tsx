@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 
-import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { ForumVotesPage } from "@/components/forum/forum-votes-page";
 import { SignInRequired } from "@/components/site/sign-in-required";
 import { MyVotesTable } from "@/components/workshop/my-votes";
 import type { MyVotesPage } from "@/components/workshop/types";
-import { NewVoteLink, VotesTabs } from "@/components/workshop/votes-tabs";
 import { VOTES_PAGES } from "@/config/workshop-pages";
 import { apiGet } from "@/lib/api";
 import { pageMetadata } from "@/lib/seo";
@@ -24,18 +23,12 @@ export default async function MyVotes() {
 			}).catch(() => null)
 		: null;
 	return (
-		<PageContainer>
-			<VotesTabs />
-			<PageHeader
-				actions={<NewVoteLink />}
-				description={PAGE.description}
-				title={PAGE.title}
-			/>
+		<ForumVotesPage description={PAGE.description} title={PAGE.title}>
 			{me ? (
 				<MyVotesTable initial={initial} />
 			) : (
 				<SignInRequired callbackURL={PAGE.path} />
 			)}
-		</PageContainer>
+		</ForumVotesPage>
 	);
 }

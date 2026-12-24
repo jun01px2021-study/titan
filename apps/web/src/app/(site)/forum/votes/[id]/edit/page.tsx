@@ -26,21 +26,21 @@ export default async function EditVotePage({
 	if (!me) {
 		return (
 			<PageContainer>
-				<SignInRequired callbackURL={`/votes/${id}/edit`} />
+				<SignInRequired callbackURL={`/forum/votes/${id}/edit`} />
 			</PageContainer>
 		);
 	}
 	const detail = await apiGetForPage<VoteDetail>(
 		`/api/workshop/votes/${id}`,
 		{ view: 0 },
-		{ callbackURL: `/votes/${id}/edit` }
+		{ callbackURL: `/forum/votes/${id}/edit` }
 	);
 	if (!detail.permissions.canEdit) {
-		redirect(`/votes/${id}`);
+		redirect(`/forum/votes/${id}`);
 	}
 	return (
 		<PageContainer className="max-w-4xl">
-			<BackLink href={`/votes/${id}`}>{detail.vote.title}</BackLink>
+			<BackLink href={`/forum/votes/${id}`}>{detail.vote.title}</BackLink>
 			<PageHeader title="Edit Vote" />
 			<VoteForm
 				hasResponses={detail.stats.votes + detail.stats.votingTickets > 0}

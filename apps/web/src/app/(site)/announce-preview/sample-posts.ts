@@ -387,7 +387,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		41,
 		"vote_accepted",
 		{
-			href: "/votes",
+			href: "/forum/votes",
 			icon: "check",
 			subtitle: "More night maps.",
 			title: "Idea Ida got a vote accepted",
