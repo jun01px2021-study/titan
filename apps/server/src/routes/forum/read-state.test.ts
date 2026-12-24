@@ -8,10 +8,12 @@ import {
 	expect,
 	test,
 } from "bun:test";
+import { randomUUID } from "node:crypto";
 import type { ThreadDetail, ThreadFeedPage } from "@hype/contracts/forum";
 
 import { makeThread } from "../../testing/staff-content-fixtures";
 import {
+	app,
 	call,
 	db,
 	getJson,
@@ -21,6 +23,9 @@ import {
 	type TestUser,
 	tearDown,
 } from "../../testing/staff-content-harness";
+
+// After the harness, which sets the test environment.
+const { ENV } = await import("../../env.server");
 
 const { BlockModel, ForumReadModel } = db;
 
@@ -43,9 +48,21 @@ beforeEach(async () => {
 
 afterAll(tearDown, 60_000);
 
-/** The thread page loads. */
+// A request without a browser's name counts as a bot, and bots read nothing.
+const BROWSER =
+	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36";
+
+/** The thread page loads in a browser. */
 async function open(user: TestUser, id: string) {
-	const res = await call("POST", `/api/forum/threads/${id}/view`, user);
+	const res = await app.request(`/api/forum/threads/${id}/view`, {
+		headers: {
+			cookie: user.cookie,
+			"idempotency-key": randomUUID(),
+			origin: new URL(ENV.BETTER_AUTH_URL).origin,
+			"user-agent": BROWSER,
+		},
+		method: "POST",
+	});
 	expect(res.status).toBe(200);
 }
 
