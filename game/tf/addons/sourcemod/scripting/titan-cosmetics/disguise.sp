@@ -1,7 +1,9 @@
 // titan-cosmetics: what a disguised Spy copies of the player in the disguise
-// (#1841): the respawn effect that player shows right now. The enemies of the
-// Spy see it; the Spy and their team see none, as before. When to copy comes
-// from include/titan/disguise.inc.
+// (#1841): the respawn effect that player shows right now, and their skin
+// (disguise_skin.sp). The hats and weapons are copied by TF2 itself, and
+// disguise_items.sp logs what came along. The enemies of the Spy see it; the
+// Spy and their team see none, as before. When to copy comes from
+// include/titan/disguise.inc.
 
 #define DISGUISE_TICK 0.5
 
@@ -27,7 +29,7 @@ public void Disguise_Copy(int spy, int target, bool first)
 	}
 	if (!StrEqual(particle, s_sRespawnCopied[spy]))
 	{
-		Disguise_Hide(spy);
+		Disguise_HideRespawn(spy);
 		strcopy(s_sRespawnCopied[spy], sizeof(s_sRespawnCopied[]), particle);
 	}
 	s_flRespawnEndsAt[spy] = particle[0] == '\0' ? 0.0 : g_flRespawnEndsAt[target];
@@ -36,18 +38,35 @@ public void Disguise_Copy(int spy, int target, bool first)
 	{
 		LogMessage("Disguise: %N copies the respawn effect of %N for the enemy team: %s", spy, target, particle);
 	}
+	DisguiseSkin_Copy(spy, target, first);
+	if (first)
+	{
+		DisguiseItems_Log(spy, target);
+	}
 }
 
 /** TitanDisguiseEnd: nothing of the copied look stays. */
 public void Disguise_End(int spy)
 {
-	Disguise_Hide(spy);
+	Disguise_EndRespawn(spy);
+	DisguiseSkin_End(spy);
+}
+
+static void Disguise_EndRespawn(int spy)
+{
+	Disguise_HideRespawn(spy);
 	s_sRespawnCopied[spy][0] = '\0';
 	s_flRespawnEndsAt[spy] = 0.0;
 }
 
 /** Cloaked on top of the disguise: gone at once, and back from Timer_Disguise. */
 void Disguise_Hide(int spy)
+{
+	Disguise_HideRespawn(spy);
+	DisguiseSkin_Hide(spy);
+}
+
+static void Disguise_HideRespawn(int spy)
 {
 	int entity = EntRefToEntIndex(s_iRespawnCopy[spy]);
 	if (entity > MaxClients && IsValidEntity(entity))
@@ -66,6 +85,7 @@ public Action Timer_Disguise(Handle timer)
 		if (Titan_DisguiseOn(client) && IsClientInGame(client))
 		{
 			Disguise_Draw(client);
+			DisguiseSkin_Draw(client);
 		}
 	}
 	return Plugin_Continue;
@@ -75,12 +95,12 @@ static void Disguise_Draw(int spy)
 {
 	if (s_flRespawnEndsAt[spy] > 0.0 && GetGameTime() >= s_flRespawnEndsAt[spy])
 	{
-		Disguise_End(spy);
+		Disguise_EndRespawn(spy);
 		return;
 	}
 	if (!Titan_ShowsDisguise(spy))
 	{
-		Disguise_Hide(spy);
+		Disguise_HideRespawn(spy);
 		return;
 	}
 	if (s_sRespawnCopied[spy][0] == '\0' || EntRefToEntIndex(s_iRespawnCopy[spy]) > MaxClients || !Titan_CanSpawnEntity())

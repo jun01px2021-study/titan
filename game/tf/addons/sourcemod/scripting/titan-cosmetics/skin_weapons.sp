@@ -40,8 +40,8 @@
 /** What the player's own game shows of a Caber that blew up. TF2 has it ready for every Caber. */
 #define SKIN_CABER_EXPLODED "models/workshop/weapons/c_models/c_caber/c_caber_exploded.mdl"
 
-static const int s_iLookFlags[SKIN_WEAPON_COPIES] = { 0, SKIN_COPY_CAST, SKIN_COPY_STOCK, SKIN_COPY_STOCK };
-static const int s_iLookItem[SKIN_WEAPON_COPIES] = { 0, 0, SKIN_STOCK_ITEM_8, SKIN_STOCK_ITEM_2 };
+stock const int s_iLookFlags[SKIN_WEAPON_COPIES] = { 0, SKIN_COPY_CAST, SKIN_COPY_STOCK, SKIN_COPY_STOCK };
+stock const int s_iLookItem[SKIN_WEAPON_COPIES] = { 0, 0, SKIN_STOCK_ITEM_8, SKIN_STOCK_ITEM_2 };
 
 /** The player turned "Skin Covers Weapons" off. */
 static bool s_bOff[MAXPLAYERS + 1];
@@ -177,7 +177,7 @@ void SkinWeapons_Put(int client, int kind)
 }
 
 /** With TF2's own gold switched on, a weapon that is gold by itself stays as it is. */
-static bool SkinWeapons_IsOwnGold(int weapon)
+bool SkinWeapons_IsOwnGold(int weapon)
 {
 	return SkinStock_On() && SkinStock_IsGold(weapon);
 }
@@ -248,7 +248,7 @@ static bool SkinWeapons_HasHands(int client)
  * Which copy (SKIN_WEAPON_*) shows `weapon` in gold, and the model it shows: TF2's own gold, else a gold model
  * of our own, else the metal (no TF2 gold of it, or no tf2attributes here: HK Idle). -1 only for one that is gold by itself.
  */
-static int SkinWeapons_Look(int weapon, int model, int &shown)
+int SkinWeapons_Look(int weapon, int model, int &shown)
 {
 	shown = model;
 	if (SkinWeapons_IsOwnGold(weapon))

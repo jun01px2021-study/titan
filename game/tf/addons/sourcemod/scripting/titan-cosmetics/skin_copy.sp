@@ -42,6 +42,8 @@
 #define SKIN_COPY_CAST (1 << 3)
 /** Made as an Australium item in its gold style (skin_stock.sp): the model's own gold skin shows. */
 #define SKIN_COPY_STOCK (1 << 4)
+/** Over a part of a disguise: only the enemies of the Spy see it (disguise_skin.sp). */
+#define SKIN_COPY_DISGUISE (1 << 5)
 
 enum struct SkinCopy
 {
@@ -242,6 +244,14 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 	}
 	SetEntProp(copy, Prop_Send, "m_bOnlyIterateItemViewAttributes", 1);
 	SkinApply_HideName(copy);
+	if ((flags & SKIN_COPY_DISGUISE) != 0)
+	{
+		SkinCopy_Disguise(copy);
+		if (!cast)
+		{
+			SetEntProp(copy, Prop_Send, "m_iTeamNum", GetEntProp(client, Prop_Send, "m_nDisguiseTeam"));
+		}
+	}
 	if (GetEntProp(copy, Prop_Send, "m_nModelIndex") != model)
 	{
 		if (model <= 0)
@@ -275,6 +285,12 @@ int SkinCopy_Make(int client, int source, int model, int kind, int ends, int fla
 		}
 	}
 	return copy;
+}
+
+/** `wearable` is a part of its owner's disguise now: the game draws it for the enemies of the Spy alone, and takes it off with the disguise. */
+void SkinCopy_Disguise(int wearable)
+{
+	SetEntProp(wearable, Prop_Send, "m_bDisguiseWearable", 1);
 }
 
 /** `copy` shows `source` with the model of index `model` (above 0) from now on. Not for SKIN_COPY_HIDE. */

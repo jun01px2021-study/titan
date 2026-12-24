@@ -64,7 +64,13 @@ static bool SkinCovers_TintOnly(int kind)
 	return kind == STATUE_GOLD && SkinStock_On();
 }
 
-static void SkinCovers_Dress(int client, int hat, int kind)
+/** A hat of a disguise, for the enemies of the Spy (disguise_skin.sp). */
+void SkinCovers_DressDisguise(int spy, int hat, int kind)
+{
+	SkinCovers_Dress(spy, hat, kind, SKIN_ENDS_DISGUISE, SKIN_COPY_DISGUISE);
+}
+
+static void SkinCovers_Dress(int client, int hat, int kind, int ends = SKIN_END_ALWAYS, int flags = 0)
 {
 	if (SkinCopy_Of(client, hat) != -1)
 	{
@@ -77,14 +83,14 @@ static void SkinCovers_Dress(int client, int hat, int kind)
 	}
 	int model = SkinCovers_Model(hat);
 	int cast = SkinCast_Of(hat, model);
-	if (cast != 0 && SkinCopy_Make(client, hat, cast, kind, SKIN_END_ALWAYS, SKIN_COPY_HIDE | SKIN_COPY_CAST) != -1)
+	if (cast != 0 && SkinCopy_Make(client, hat, cast, kind, ends, SKIN_COPY_HIDE | SKIN_COPY_CAST | flags) != -1)
 	{
 		return;
 	}
 	if (kind == STATUE_GOLD)
 	{
 		// Made as the hat itself, so the game gives it the hat's model for this class.
-		SkinCopy_Make(client, hat, model, kind, SKIN_END_ALWAYS, SKIN_COPY_HIDE, GetEntProp(hat, Prop_Send, "m_iItemDefinitionIndex"));
+		SkinCopy_Make(client, hat, model, kind, ends, SKIN_COPY_HIDE | flags, GetEntProp(hat, Prop_Send, "m_iItemDefinitionIndex"));
 	}
 }
 

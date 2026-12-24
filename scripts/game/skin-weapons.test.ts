@@ -158,6 +158,25 @@ describe("skin covers weapons (#1549)", () => {
 		);
 	});
 
+	test("on a disguise (#1841) they end with it too, and nothing hides the Spy", () => {
+		expect(GLOBALS).toContain(
+			"#define SKIN_ENDS_DISGUISE (SKIN_END_DISGUISE | SKIN_END_HIDE | SKIN_END_DEATH)"
+		);
+		const skin = read("titan-cosmetics", "disguise_skin.sp");
+		expect(skin).not.toContain("m_nRenderFX");
+		expect(skin).not.toContain("SetCustomModel");
+		// Every part is one the game draws for the enemies of the Spy alone.
+		expect(body(skin, "static int DisguiseSkin_Body(")).toContain(
+			"SkinCopy_Disguise(body);"
+		);
+		expect(body(COPY, "int SkinCopy_Make(")).toContain(
+			"SkinCopy_Disguise(copy);"
+		);
+		expect(body(COPY, "void SkinCopy_Disguise(")).toContain(
+			'"m_bDisguiseWearable", 1)'
+		);
+	});
+
 	test("sm_golden_check and sm_ice_check log the weapon, on and off", () => {
 		expect(body(STATUE, "public Action Timer_SkinStatueWatch(")).toContain(
 			"SkinWeapons_Shows("
@@ -174,7 +193,7 @@ describe("TF2's own gold on weapons (#1659)", () => {
 		expect(body(MAIN, "public void OnPluginStart(")).toContain(
 			"SkinStock_Init();"
 		);
-		expect(body(WEAPONS, "static int SkinWeapons_Look(")).toContain(
+		expect(body(WEAPONS, "int SkinWeapons_Look(")).toContain(
 			"SkinStock_On() ? SkinStock_Item(weapon, model)"
 		);
 	});

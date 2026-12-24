@@ -106,7 +106,12 @@ static void SkinStatue_Precache(int kind)
 /** The statue model of the player's class into `model`; false when that class has none on this server. */
 static bool SkinStatue_Model(int client, int kind, char[] model, int maxlen)
 {
-	int cls = view_as<int>(TF2_GetPlayerClass(client));
+	return SkinStatue_ModelOf(view_as<int>(TF2_GetPlayerClass(client)), kind, model, maxlen);
+}
+
+/** The same for a class, 1 to 9: a disguise is of another one than the Spy is (disguise_skin.sp). */
+bool SkinStatue_ModelOf(int cls, int kind, char[] model, int maxlen)
+{
 	if (cls <= 0 || cls >= sizeof(g_sClassFile) || !s_bReady[kind][cls])
 	{
 		return false;

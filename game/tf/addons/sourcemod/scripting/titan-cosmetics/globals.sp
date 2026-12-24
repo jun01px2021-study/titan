@@ -12,8 +12,11 @@
 #define SKIN_END_LOADOUT (1 << 3)   // spawn, class change, resupply
 #define SKIN_END_TAUNT (1 << 4)     // the taunt ended: for what only a taunt shows
 #define SKIN_END_SWITCH (1 << 5)    // the player turned this kind of cover off (skin_weapons.sp)
+#define SKIN_END_DISGUISE (1 << 6)  // the disguise that shows it (disguise_skin.sp)
 /** Every copy ends with these. The map end clears all of them (SkinCopy_OnMapEnd). */
 #define SKIN_END_ALWAYS (SKIN_END_SKIN | SKIN_END_HIDE | SKIN_END_DEATH | SKIN_END_LOADOUT)
+/** The same for a copy on a disguise, which is not of the Spy's own skin. */
+#define SKIN_ENDS_DISGUISE (SKIN_END_DISGUISE | SKIN_END_HIDE | SKIN_END_DEATH)
 
 bool g_bApi;
 bool g_bAttrib;

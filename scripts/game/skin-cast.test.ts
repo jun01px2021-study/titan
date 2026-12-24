@@ -66,7 +66,7 @@ describe("our own gold and ice models (#1487, #1549)", () => {
 		expect(ours).toBeGreaterThan(0);
 		expect(dress.indexOf("kind == STATUE_GOLD")).toBeGreaterThan(ours);
 		const weapons = read("skin_weapons.sp");
-		const look = body(weapons, "static int SkinWeapons_Look(");
+		const look = body(weapons, "int SkinWeapons_Look(");
 		expect(look).toContain("SkinCast_Of(weapon, model)");
 		const cover = body(weapons, "void SkinWeapons_Cover(");
 		expect(cover).toContain("SkinWeapons_Look(weapon, model, shown)");
