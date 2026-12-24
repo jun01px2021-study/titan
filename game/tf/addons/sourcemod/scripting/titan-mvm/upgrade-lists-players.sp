@@ -279,7 +279,11 @@ static void UpLists_Refuse(KeyValues kv)
 	kv.Rewind();
 }
 
-/** Each part of the command names an upgrade by its place in the player's list. TF2 ignores place -1. */
+/**
+ * Each part of the command names an upgrade by its place in the player's list. TF2 ignores place -1.
+ * A player who closes the station with Cancel, or asks for a refund, with nothing to undo sends a command with one
+ * empty part: that names no place, so it is nothing to log.
+ */
 static void UpLists_Translate(int client, KeyValues kv)
 {
 	int list = UpLists_ListOf(client);
@@ -289,9 +293,14 @@ static void UpLists_Translate(int client, KeyValues kv)
 	}
 	do
 	{
+		bool empty = kv.GetDataType("upgrade") == KvData_None;
 		int place = kv.GetNum("upgrade", -1);
 		int at = UpPure_ToPool(g_hUpAll, list, place);
 		kv.SetNum("upgrade", at);
+		if (empty)
+		{
+			continue;
+		}
 		if (at == -1)
 		{
 			char steamid[32], name[16];
