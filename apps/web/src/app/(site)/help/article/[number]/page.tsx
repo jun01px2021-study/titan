@@ -116,7 +116,7 @@ export default async function HelpArticlePage({ params }: Props) {
 							}
 							className="pb-0"
 							description={
-								<span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+								<span className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-sm">
 									<span className="inline-flex items-center gap-2 text-foreground">
 										<PersonAvatar className="size-5" person={article.author} />
 										{article.author.name}
