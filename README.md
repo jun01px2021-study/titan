@@ -35,6 +35,20 @@ This repository is **Titan v3** (code name **hype**): the whole of titan.tf rebu
 TypeScript. One codebase for the website, the game servers and every app. It replaces the PHP
 site of Titan 2.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/readme/web-home.webp" width="100%" alt="The titan.tf home page with its menu, the Sign in with Steam button and the number of players online" />
+</p>
+
+| Docs | Desktop launcher |
+| --- | --- |
+| <img src="docs/readme/docs.webp" alt="The Servers page of the titan.tf docs" /> | <img src="docs/readme/launcher.webp" alt="The settings page of the Titan launcher" /> |
+
+<p align="center">
+  <img src="docs/readme/discord-bot.webp" width="60%" alt="The Discord bot's card for an item, with its lowest listing and recent sales" />
+</p>
+
 ## What's inside
 
 | Folder | What it is |
