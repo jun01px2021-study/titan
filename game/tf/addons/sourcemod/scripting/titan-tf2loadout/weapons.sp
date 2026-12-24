@@ -4,7 +4,9 @@
 // after ours (0.2 s) and takes the slot. A Spy keeps their Sapper and Disguise
 // Kit, an Engineer their PDAs and toolbox. No free ammo: a slot that was not
 // full stays as it was (a weapon let go of in the field, #1468). A slot in which the
-// player wants their own weapon (titan/own-weapon, #1851) is left alone.
+// player wants their own weapon (titan/own-weapon, #1851) is left alone. A
+// Strange Sapper or Construction PDA lends its look and counts to the player's
+// own (#1911).
 
 /* What stood in the slot when TF2 gave the player their items (client * TF2L_SLOTS + slot): 0 for
    no weapon, INVALID_ENT_REFERENCE when the slot is not ours to fill. */
@@ -21,6 +23,7 @@ static int s_iPartTypes[(MAXPLAYERS + 1) * TF2L_SLOTS][TF2L_PARTS];
 
 void Weapons_Forget(int client)
 {
+	Counters_ForgetWeapons(client);
 	for (int slot = 0; slot < TF2L_SLOTS; slot++)
 	{
 		int i = client * TF2L_SLOTS + slot;
@@ -42,6 +45,10 @@ static int Weapons_InSlot(int client, int slot)
 /** `own`: TF2 gave the player their items just now. Else (upgrades refunded) only our weapons are made again. */
 void Weapons_Remember(int client, bool own)
 {
+	if (own)
+	{
+		Counters_ForgetWeapons(client);
+	}
 	for (int slot = 0; slot < TF2L_SLOTS; slot++)
 	{
 		int i = client * TF2L_SLOTS + slot;
@@ -89,7 +96,8 @@ bool Weapons_HasKillstreak(int client, int weapon)
 
 /**
  * A kill with the weapon of this item number (#1886): when it is a Strange one of the player's loadout, its counter goes
- * up. A rocket can still hit after their death, when TF2 took the weapon already.
+ * up. A rocket can still hit after their death, when TF2 took the weapon already. The kill of a sentry gun is none of the
+ * wrench or Wrangler (false): it has a counter of its own (Events_OnDeath), only the parts count it.
  */
 bool Weapons_StrangeKill(int client, int defindex)
 {
@@ -98,14 +106,18 @@ bool Weapons_StrangeKill(int client, int defindex)
 	{
 		return false;
 	}
-	int kills = Counts_Add(client, defindex, TF2L_KILLS, 1);
-	int weapon = EntRefToEntIndex(s_iGivenRef[i]);
-	if (weapon > MaxClients && g_bAttrib)
-	{
-		Items_SetKills(weapon, kills);
-	}
-	Counts_TellRank(client, defindex, kills);
 	Kills_CountParts(client, i);
+	if (Kills_IsSentry())
+	{
+		return false;
+	}
+	int slot = i - client * TF2L_SLOTS;
+	int kills = Counts_Add(client, defindex, TF2L_KILLS, 1);
+	Counters_ShowPlace(client, slot);
+	if (Counters_RanksKills(client, slot))
+	{
+		Counts_TellRank(client, defindex, Counters_Main(client, slot), kills, 1);
+	}
 	return true;
 }
 
@@ -204,7 +216,18 @@ void Weapons_Give(int client, TFClassType cls, PvpOff off, char[] list, int maxl
 		{
 			continue;
 		}
-		int slot = Tf2L_WeaponSlot(item.classType, TF2Econ_GetItemLoadoutSlot(item.defindex, cls));
+		int place = TF2Econ_GetItemLoadoutSlot(item.defindex, cls);
+		int slot = Tf2L_WeaponSlot(item.classType, place);
+		if (slot == -1)
+		{
+			slot = Tf2L_DressSlot(item.classType, place);
+			if (Tf2L_FillsSlot(slot, ownSlots) && s_iOwnRef[client * TF2L_SLOTS + slot] == Weapons_InSlot(client, slot)
+				&& Weapons_Dress(client, slot, item))
+			{
+				Give_AddName(list, maxlen, item.defindex, GetPlayerWeaponSlot(client, slot));
+			}
+			continue;
+		}
 		if (!Tf2L_FillsSlot(slot, ownSlots) || s_iOwnRef[client * TF2L_SLOTS + slot] != Weapons_InSlot(client, slot)
 			|| (slot == 4 && TF2_IsPlayerInCondition(client, TFCond_Cloaked)))
 		{
@@ -248,6 +271,35 @@ void Weapons_BackInHands(int client, int active, int out)
 	Titan_SwitchToSlot(client, out);
 }
 
+/**
+ * A Strange Sapper or Construction PDA: the player's own one gets its number, quality and counts. A new one would lose
+ * what TF2 ties to it (their buildings, the upgrades of MvM). In MvM the number stays too: the upgrades are bought for it.
+ */
+static bool Weapons_Dress(int client, int slot, const Tf2Item item)
+{
+	int entity = GetPlayerWeaponSlot(client, slot);
+	char has[64], wants[64];
+	if (entity == -1 || item.counterCount == 0 || !GetEntityClassname(entity, has, sizeof(has)) || (!StrEqual(has, "tf_weapon_builder")
+		&& !StrEqual(has, "tf_weapon_sapper") && !StrEqual(has, "tf_weapon_pda_engineer_build")))
+	{
+		return false;
+	}
+	SetEntProp(entity, Prop_Send, "m_iEntityQuality", Tf2L_Quality(item.quality, item.unusual));
+	if (!Titan_IsMvM())
+	{
+		if (TF2Econ_GetItemClassName(item.defindex, wants, sizeof(wants)) && StrEqual(has, wants))
+		{
+			SetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex", item.defindex);
+		}
+		SetEntProp(entity, Prop_Send, "m_iEntityLevel", Tf2L_Level(item.quality));
+		SetEntProp(entity, Prop_Send, "m_iItemIDHigh", 0);
+		SetEntProp(entity, Prop_Send, "m_iItemIDLow", 0);
+	}
+	Items_SetCounters(entity, item);
+	Counters_Put(client, slot, entity, item, true);
+	return true;
+}
+
 /** One item in its slot, in place of what is there. */
 bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 {
@@ -281,6 +333,7 @@ bool Weapons_Put(int client, int slot, TFClassType cls, const Tf2Item item)
 	int i = client * TF2L_SLOTS + slot;
 	s_iGivenRef[i] = EntIndexToEntRef(weapon);
 	s_bStreak[i] = item.killstreak > 0;
+	Counters_Put(client, slot, weapon, item);
 	s_iStrange[i] = Tf2L_CountsKills(item.quality, item.slot) ? item.defindex : -1;
 	s_iPartCount[i] = s_iStrange[i] == -1 ? 0 : item.partCount;
 	for (int part = 0; part < s_iPartCount[i]; part++)

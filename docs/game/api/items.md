@@ -341,7 +341,7 @@ Result:
 
 ### `items.loadout.count`
 
-What a player's Strange loadout weapons counted besides kills on players since the last send, as one total per weapon and part (`type`, TF2's number: 39 Robots Destroyed). Sent at most twice a minute and before the session ends, never one event per robot. Parts the site does not count, idle servers and servers that are not Titan's own add nothing; `counted` is what was added.
+What a player's Strange loadout items counted besides kills on players since the last send, as one total per item and kind (`type`, TF2's number: 39 Robots Destroyed, 24 Buildings Sapped). Sent at most twice a minute and before the session ends, never one event per robot. Kinds the site does not count, idle servers and servers that are not Titan's own add nothing; `counted` is what was added.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|

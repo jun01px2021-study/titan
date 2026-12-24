@@ -18,6 +18,8 @@
 #define TF2L_STRANGE 11
 /** Most Strange Parts on a weapon, as in TF2 (#1911). */
 #define TF2L_PARTS 3
+/** Most things a Strange item counts by itself. */
+#define TF2L_COUNTERS 3
 /** What a Strange item counts, by TF2's numbers (its kill eater score types): kills on players, "Robots Destroyed". */
 #define TF2L_KILLS  0
 #define TF2L_ROBOTS 39
@@ -78,7 +80,11 @@ enum struct Tf2Item
 	int quality;
 	/** Kills with it so far, of a Strange weapon. */
 	int kills;
-	/** Its Strange Parts (#1911): what each counts and how many so far. */
+	/** What a Strange item counts by itself (#1911), the main one first, and how many so far. */
+	int counterCount;
+	int counterTypes[TF2L_COUNTERS];
+	int counterCounts[TF2L_COUNTERS];
+	/** Its Strange Parts: what each counts and how many so far. */
 	int partCount;
 	int partTypes[TF2L_PARTS];
 	int partCounts[TF2L_PARTS];
@@ -148,7 +154,7 @@ Tf2Slot Tf2L_SlotOf(const char[] name)
 /**
  * The weapon slot (GetPlayerWeaponSlot) of an item in TF2's loadout slot
  * `loadoutSlot` for this class; -1 for one the player keeps their own of: a
- * Spy's Sapper and Disguise Kit, an Engineer's PDAs and toolbox.
+ * Spy's Sapper and Disguise Kit, an Engineer's PDAs and toolbox (Tf2L_DressSlot).
  */
 int Tf2L_WeaponSlot(int classType, int loadoutSlot)
 {
@@ -247,20 +253,6 @@ int Tf2L_KeyType(int key)
 int Tf2L_Sum(int count, int add)
 {
 	return add > TF2L_COUNT_MAX - count ? TF2L_COUNT_MAX : count + add;
-}
-
-/** TF2's rank for so many kills (KillEaterRank): 0 Strange, 1 Unremarkable, ... 20 Hale's Own. */
-int Tf2L_Rank(int kills)
-{
-	static const int from[] = {
-		10, 25, 45, 70, 100, 135, 175, 225, 275, 350, 500, 750, 999, 1000, 1500, 2500, 5000, 7500, 7616, 8500
-	};
-	int rank = 0;
-	while (rank < sizeof(from) && kills >= from[rank])
-	{
-		rank++;
-	}
-	return rank;
 }
 
 /** A robot of MvM was destroyed by a defender: the robots are the bots on BLU. A Dead Ringer's fake death is none. */

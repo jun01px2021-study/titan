@@ -76,6 +76,19 @@ describe("items.loadout.count", () => {
 		]);
 	});
 
+	test("a Sapper and a hat have counts of their own", async () => {
+		const sim = await connected();
+		const [SAPPER, HAT] = [736, 378];
+		await send(sim, [
+			{ add: 2, defindex: SAPPER, type: 24 },
+			{ add: 150, defindex: HAT, type: 64 },
+		]);
+		expect(await saved()).toEqual([
+			{ counts: { "64": 150 }, defindex: HAT, kills: 0 },
+			{ counts: { "24": 2 }, defindex: SAPPER, kills: 0 },
+		]);
+	});
+
 	test("an event that is sent twice counts once", async () => {
 		const sim = await connected();
 		await send(sim, [robots(35)], { duplicate: true });
@@ -88,6 +101,8 @@ describe("items.loadout.count", () => {
 		const sim = await connected();
 		const answer = await send(sim, [
 			{ add: 5, defindex: ROCKET_LAUNCHER, type: 1023 },
+			// Heads Taken: kills under another name.
+			{ add: 5, defindex: ROCKET_LAUNCHER, type: 6 },
 			robots(3),
 		]);
 		expect(answer).toMatchObject({ result: { counted: 3 } });

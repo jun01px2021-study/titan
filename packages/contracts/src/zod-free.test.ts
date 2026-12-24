@@ -107,6 +107,20 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
+	test("strange-counters.ts imports only ./strange and ./strange-parts (both import free)", () => {
+		const importsOf = (file: string) =>
+			[
+				...readFileSync(new URL(file, import.meta.url), "utf8").matchAll(
+					IMPORT_RE
+				),
+			].map((m) => m[1]);
+		expect(importsOf("strange-counters.ts")).toEqual([
+			"./strange",
+			"./strange-parts",
+		]);
+		expect(importsOf("strange.ts")).toEqual([]);
+	});
+
 	test("item-styles.ts imports only ./item-tags, and that only ./colour-codes (itself import free) and ./pets (types only)", () => {
 		const importsOf = (file: string) =>
 			[

@@ -1,6 +1,7 @@
-// What a player's Strange loadout weapons counted on Titan's servers, for the
+// What a player's Strange loadout items counted on Titan's servers, for the
 // site's item cards (#1911). The game writes it: kills with `maps.kills`, parts
-// with `items.loadout.count` (services/game).
+// and an item's own counters with `items.loadout.count` (services/game).
+// `type` is TF2's number (@hype/contracts strange-parts, strange-counters).
 
 import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import { type mongoose, Tf2LoadoutKillsModel } from "@hype/db";

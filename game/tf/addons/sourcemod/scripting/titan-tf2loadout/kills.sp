@@ -11,6 +11,8 @@
 /* The kill of the player_death that runs now, and whose it is: 0 when no Strange weapon made it. */
 static Tf2Kill s_Kill;
 static int s_iKiller;
+/* A sentry gun made it. */
+static bool s_bSentry;
 /* At the last hit on this player. */
 static bool s_bTaunting[MAXPLAYERS + 1];
 static bool s_bBurning[MAXPLAYERS + 1];
@@ -56,6 +58,12 @@ void Kills_OnHit(int victim)
 		|| GetEntPropFloat(victim, Prop_Send, "m_flInvisChangeCompleteTime") > GetGameTime());
 }
 
+/** The kill of the player_death that runs now was made by the killer's sentry gun. */
+bool Kills_IsSentry()
+{
+	return s_bSentry;
+}
+
 /** The killer's weapon (at `i`) counts the kill on each of its parts it is one for. */
 void Kills_CountParts(int client, int i)
 {
@@ -80,6 +88,7 @@ public Action Kills_OnDeath(Event event, const char[] name, bool dontBroadcast)
 	s_iKiller = 0;
 	int victim = GetClientOfUserId(event.GetInt("userid"));
 	int killer = GetClientOfUserId(event.GetInt("attacker"));
+	s_bSentry = Tf2L_IsHuman(killer) && TitanTf2Loadout_IsSentryOf(event.GetInt("inflictor_entindex"), killer);
 	if (victim == killer || !Tf2L_IsHuman(victim) || !Tf2L_IsHuman(killer))
 	{
 		return Plugin_Continue;

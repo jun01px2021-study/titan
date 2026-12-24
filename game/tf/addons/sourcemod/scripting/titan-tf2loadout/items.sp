@@ -7,7 +7,9 @@
 
 #define ATTR_UNUSUAL      134
 #define ATTR_PAINT        142
-#define ATTR_KILLS        214  // whole number: the count of a Strange item, "Kills" without a kind of its own
+#define ATTR_COUNTER      214  // whole number: the first count of a Strange item, "Kills" without a kind of its own
+#define ATTR_COUNTER_2    294  // the same for its second count
+#define ATTR_COUNTER_3    494  // and its third
 #define ATTR_PAINT_BLU    261
 #define ATTR_PART         379  // whole number: the count of the first Strange Part, 381 and 383 of the others
 #define ATTR_PART_TYPE    380  // what the first one counts, 382 and 384 of the others
@@ -76,10 +78,29 @@ static void Items_SetWhole(int entity, int attr, int value)
 	TF2Attrib_SetByDefIndex(entity, attr, view_as<float>(value));
 }
 
-/** The count TF2 shows on a Strange weapon (#1886). */
-void Items_SetKills(int entity, int kills)
+static const int s_iCounterAttrs[TF2L_COUNTERS] = { ATTR_COUNTER, ATTR_COUNTER_2, ATTR_COUNTER_3 };
+
+/** The count TF2 shows on a Strange item (#1886, #1911). `number`: which of its counters this is. What each one counts is TF2's own, per item. */
+void Items_SetCounter(int entity, int number, int type, int count)
 {
-	Items_SetWhole(entity, ATTR_KILLS, kills);
+	Items_SetWhole(entity, s_iCounterAttrs[Tf2L_CounterPlace(number, type)], count);
+}
+
+void Items_ClearCounters(int entity)
+{
+	for (int i = 0; i < TF2L_COUNTERS; i++)
+	{
+		TF2Attrib_RemoveByDefIndex(entity, s_iCounterAttrs[i]);
+	}
+}
+
+/** All of them, as of when the item was asked for. */
+void Items_SetCounters(int entity, const Tf2Item item)
+{
+	for (int i = 0; i < item.counterCount; i++)
+	{
+		Items_SetCounter(entity, i, item.counterTypes[i], item.counterCounts[i]);
+	}
 }
 
 /** The Strange Parts and their counts (#1911), each where the item has room for its two attributes. */
@@ -138,10 +159,7 @@ void Items_SetLook(int entity, const Tf2Item item)
 	{
 		TF2Attrib_SetByDefIndex(entity, ATTR_FESTIVE, 1.0);
 	}
-	if (Tf2L_CountsKills(item.quality, item.slot))
-	{
-		Items_SetKills(entity, item.kills);
-	}
+	Items_SetCounters(entity, item);
 	Items_SetNumber(entity, ATTR_UNUSUAL, item.unusual);
 	Items_SetNumber(entity, ATTR_PAINT, item.paint);
 	Items_SetNumber(entity, ATTR_PAINT_BLU, item.paint2);
@@ -167,7 +185,7 @@ static void Items_AddNumber(int entity, int attr, const char[] word, char[] text
 }
 
 /**
- * ", Strange, Australium, style 1, effect 701, killstreak 3, sheen 7, spell 1004 3, 12 kills": the quality, all that
+ * ", Strange, Australium, style 1, effect 701, killstreak 3, sheen 7, spell 1004 3, 12 counted": the quality, all that
  * makes its look and its count, read back from the item itself, for the log.
  */
 void Items_Extras(int entity, char[] text, int maxlen)
@@ -202,10 +220,13 @@ void Items_Extras(int entity, char[] text, int maxlen)
 		FormatEx(word, sizeof(word), "spell %d", attr);
 		Items_AddNumber(entity, attr, word, text, maxlen);
 	}
-	Address kills = TF2Attrib_GetByDefIndex(entity, ATTR_KILLS);
-	if (kills != Address_Null)
+	for (int i = 0; i < TF2L_COUNTERS; i++)
 	{
-		Format(text, maxlen, "%s, %d kills", text, view_as<int>(TF2Attrib_GetValue(kills)));
+		Address counted = TF2Attrib_GetByDefIndex(entity, s_iCounterAttrs[i]);
+		if (counted != Address_Null)
+		{
+			Format(text, maxlen, "%s, %d counted", text, view_as<int>(TF2Attrib_GetValue(counted)));
+		}
 	}
 	for (int i = 0; i < TF2L_PARTS; i++)
 	{

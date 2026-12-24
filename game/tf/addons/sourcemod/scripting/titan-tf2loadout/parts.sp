@@ -57,7 +57,7 @@ void Parts_OnEntityCreated(int entity, const char[] classname)
 }
 
 /** A person whose doings count now: not away, not staff's robot, on a server that counts, in a round. */
-static bool Parts_Plays(int client)
+bool Parts_Plays(int client)
 {
 	return Tf2L_IsHuman(client) && !TitanAutoplay_Is(client) && !Titan_IsForcedRobot(client) && !TitanNoPay_Is()
 		&& GameRules_GetProp("m_bInWaitingForPlayers") == 0;

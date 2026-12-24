@@ -20,6 +20,14 @@ const LoadoutSlug = z.string().regex(/^[0-9A-Za-z]{10}$/);
 
 export const Tf2LoadoutItem = z.object({
 	australium: z.boolean(),
+	/**
+	 * What a Strange item counts by itself, as TF2 has it per item: the main counter
+	 * first, that one gives the rank (24 Buildings Sapped on a Sapper, 0 Kills on
+	 * most weapons). Empty for any other quality and for what counts nothing (#1911).
+	 */
+	counters: z.array(
+		z.object({ count: z.number().int(), type: z.number().int() })
+	),
 	defindex: z.number().int(),
 	festive: z.boolean(),
 	/** A kept MvM weapon is picked for this slot: it wins, leave this item off. */
@@ -106,7 +114,7 @@ export const Tf2LoadoutBody = z.object({
 export const itemsLoadoutCount = defineEvent({
 	class: "progress",
 	description:
-		"What a player's Strange loadout weapons counted besides kills on players since the last send, as one total per weapon and part (`type`, TF2's number: 39 Robots Destroyed). Sent at most twice a minute and before the session ends, never one event per robot. Parts the site does not count, idle servers and servers that are not Titan's own add nothing; `counted` is what was added.",
+		"What a player's Strange loadout items counted besides kills on players since the last send, as one total per item and kind (`type`, TF2's number: 39 Robots Destroyed, 24 Buildings Sapped). Sent at most twice a minute and before the session ends, never one event per robot. Kinds the site does not count, idle servers and servers that are not Titan's own add nothing; `counted` is what was added.",
 	domain: "items",
 	emitters: ["titan-tf2loadout"],
 	limits: { perPlayerPerMinute: 10 },
@@ -116,7 +124,7 @@ export const itemsLoadoutCount = defineEvent({
 				.array(
 					z.object({
 						add: z.number().int().min(1).max(LOADOUT_COUNT_ADD_MAX),
-						/** The weapon's item number as the game has it. */
+						/** The item's number as the game has it. */
 						defindex: z.number().int().min(0).max(1_000_000),
 						type: z.number().int().min(1).max(1023),
 					})

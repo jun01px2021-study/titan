@@ -12,7 +12,7 @@
 /* The items of each player, every class (Tf2Item), and the loadouts they are of (Tf2Loadout). */
 static ArrayList s_hItems[MAXPLAYERS + 1];
 static ArrayList s_hLoadouts[MAXPLAYERS + 1];
-/* What their Strange weapons counted (#1886, #1911): Tf2L_CountKey and count. The site hears of a kill up to half a
+/* What their Strange items counted (#1886, #1911): Tf2L_CountKey and count. The site hears of a kill up to half a
    minute later, so its count only raises this one while the player is here. */
 static ArrayList s_hCounts[MAXPLAYERS + 1];
 static bool s_bLoaded[MAXPLAYERS + 1];
@@ -228,6 +228,10 @@ static int Fetch_AddLoadout(int client, JSONObject from)
 					Fetch_SeeCount(client, item.defindex, item.partTypes[part], item.partCounts[part]);
 				}
 			}
+			for (int n = 0; n < item.counterCount; n++)
+			{
+				Fetch_SeeCount(client, item.defindex, Tf2L_CountType(item.counterTypes[n]), item.counterCounts[n]);
+			}
 			s_hItems[client].PushArray(item, sizeof(item));
 			sum += Tf2L_Sign(item);
 		}
@@ -263,6 +267,7 @@ static bool Fetch_Item(JSONObject from, Tf2Item item)
 	item.quality = from.HasKey("quality") ? from.GetInt("quality") : -1;
 	item.kills = from.HasKey("kills") ? from.GetInt("kills") : 0;
 	Fetch_Parts(from, item);
+	Fetch_Counters(from, item);
 	item.spellCount = 0;
 	JSONArray spells = view_as<JSONArray>(from.Get("spells"));
 	for (int i = 0; i < spells.Length && item.spellCount < TF2L_SPELLS; i++)
@@ -306,6 +311,40 @@ static void Fetch_Parts(JSONObject from, Tf2Item item)
 	delete parts;
 }
 
+/** What a Strange item counts by itself; the kills of a weapon in the answer of a site from before it said so. */
+static void Fetch_Counters(JSONObject from, Tf2Item item)
+{
+	item.counterCount = 0;
+	if (item.quality != TF2L_STRANGE)
+	{
+		return;
+	}
+	if (!from.HasKey("counters"))
+	{
+		if (Tf2L_CountsKills(item.quality, item.slot))
+		{
+			item.counterTypes[0] = TF2L_KILLS;
+			item.counterCounts[0] = item.kills;
+			item.counterCount = 1;
+		}
+		return;
+	}
+	JSONArray counters = view_as<JSONArray>(from.Get("counters"));
+	for (int i = 0; i < counters.Length && item.counterCount < TF2L_COUNTERS; i++)
+	{
+		JSONObject counter = view_as<JSONObject>(counters.Get(i));
+		int type = counter.GetInt("type");
+		if (type >= TF2L_KILLS && type < TF2L_TYPES)
+		{
+			item.counterTypes[item.counterCount] = type;
+			item.counterCounts[item.counterCount] = counter.GetInt("count");
+			item.counterCount++;
+		}
+		delete counter;
+	}
+	delete counters;
+}
+
 /** The site's count of a Strange weapon; ours stays when it is ahead. */
 static void Fetch_SeeCount(int client, int defindex, int type, int count)
 {
@@ -322,7 +361,7 @@ static void Fetch_SeeCount(int client, int defindex, int type, int count)
 	}
 }
 
-/** How many of `type` this Strange weapon of the player counted. */
+/** How many of `type` this Strange item of the player counted. */
 int Fetch_CountOf(int client, int defindex, int type)
 {
 	int i = s_hCounts[client].FindValue(Tf2L_CountKey(defindex, type), 0);
@@ -375,6 +414,10 @@ void Fetch_Get(int client, int i, Tf2Item item)
 		{
 			item.partCounts[part] = Fetch_CountOf(client, item.defindex, item.partTypes[part]);
 		}
+	}
+	for (int n = 0; n < item.counterCount; n++)
+	{
+		item.counterCounts[n] = Fetch_CountOf(client, item.defindex, Tf2L_CountType(item.counterTypes[n]));
 	}
 }
 

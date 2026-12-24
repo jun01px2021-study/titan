@@ -2,7 +2,11 @@
 // them: every item with every field, looks only. A slot with a kept MvM
 // weapon in the active preset is marked, because that weapon wins.
 
-import { strangePartsOf } from "@hype/contracts/strange-parts";
+import {
+	isKillCounter,
+	strangeCounters,
+	strangeItemParts,
+} from "@hype/contracts/strange-counters";
 import {
 	type Loadout,
 	loadoutContract,
@@ -42,7 +46,7 @@ type Item = Loadout["Payload"]["items"][number];
 const NO_QUALITY = -1;
 const NO_STYLE = -1;
 const GOLD_STYLE = 1;
-/** The most a weapon in the game can show. */
+/** The most an item in the game can show. */
 const COUNT_MAX = 2_000_000_000;
 
 /** The number and style of an item, and whether it is Australium. A stock
@@ -66,13 +70,13 @@ interface Counted {
 	kills?: number;
 }
 
-/** What each of the player's Strange loadout weapons counted, by the game's
- * item number: kills (#1886) and its parts (#1911). */
+/** What each of the player's Strange loadout items counted, by the game's item
+ * number: kills (#1886), its parts and what it counts by itself (#1911). */
 async function loadoutCounts(
 	userId: Id,
 	items: readonly Item[]
 ): Promise<Map<number, Counted>> {
-	const strange = items.filter(isStrangeWeapon);
+	const strange = items.filter((item) => item.quality === "strange");
 	if (strange.length === 0) {
 		return new Map();
 	}
@@ -92,10 +96,24 @@ function gameItem(
 	counted: ReadonlyMap<number, Counted>
 ): Tf2LoadoutItem {
 	const look = gameLook(item);
-	const strange = isStrangeWeapon(item);
+	const strange = item.quality === "strange";
 	const own = strange ? counted.get(look.defindex) : undefined;
+	const inGame = {
+		defindex: look.defindex,
+		parts: item.parts,
+		slot: item.slot,
+	};
+	const count = (type: number) => ({
+		count: Math.min(own?.counts?.[type] ?? 0, COUNT_MAX),
+		type,
+	});
 	return {
 		...look,
+		counters: strange
+			? strangeCounters(inGame).map((type) =>
+					isKillCounter(type) ? { count: own?.kills ?? 0, type } : count(type)
+				)
+			: [],
 		festive: item.festive ?? false,
 		keptWeapon,
 		kills: own?.kills ?? 0,
@@ -103,12 +121,7 @@ function gameItem(
 		killstreaker: item.killstreaker ?? 0,
 		paint: item.paint ?? 0,
 		paint2: item.paint === undefined ? 0 : (paintById(item.paint)?.blu ?? 0),
-		parts: strange
-			? strangePartsOf(item.parts).map((type) => ({
-					count: Math.min(own?.counts?.[type] ?? 0, COUNT_MAX),
-					type,
-				}))
-			: [],
+		parts: isStrangeWeapon(item) ? strangeItemParts(inGame).map(count) : [],
 		quality: item.quality ? QUALITY_IDS[item.quality] : NO_QUALITY,
 		sheen: item.sheen ?? 0,
 		skin: item.skin ?? 0,

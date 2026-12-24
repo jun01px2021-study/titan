@@ -44,17 +44,18 @@ export const presetLoadoutsSchema = z.object({
 export type PresetLoadouts = z.infer<typeof presetLoadoutsSchema>;
 
 /**
- * `GET …/active/counts` answers this: what the player's Strange loadout
- * weapons counted so far on Titan's servers, whatever class or preset wears
- * them (#1911). A weapon that counted nothing yet is left out.
+ * `GET …/active/counts` answers this: what the player's Strange loadout items
+ * counted so far on Titan's servers, whatever class or preset wears them
+ * (#1911). An item that counted nothing yet is left out.
  */
 export const weaponCountsSchema = z.object({
 	weapons: z.array(
 		z.object({
-			/** The weapon's number in the game: `gameDefindex` of a loadout item. */
+			/** The item's number in the game: `gameDefindex` of a loadout item. */
 			defindex: z.number().int(),
 			kills: z.number().int(),
-			/** Per Strange Part, by TF2's number of it (../strange-parts.ts). */
+			/** Per Strange Part (../strange-parts.ts), and what a Sapper, a watch or
+			 * a hat counts by itself (../strange-counters.ts), by TF2's number. */
 			parts: z.array(
 				z.object({ count: z.number().int(), type: z.number().int() })
 			),

@@ -86,6 +86,7 @@ async function worn(): Promise<Tf2LoadoutsResponse> {
 
 const NOTHING = {
 	australium: false,
+	counters: [],
 	festive: false,
 	keptWeapon: false,
 	kills: 0,
@@ -207,7 +208,14 @@ describe("the TF2 loadout in game", () => {
 		expect((await worn()).loadouts[0]?.items).toEqual([
 			{ ...NOTHING, defindex: 18, quality: 14, slot: "primary" },
 			{ ...NOTHING, defindex: 10, quality: 0, slot: "secondary" },
-			{ ...NOTHING, defindex: 378, quality: 11, slot: "cosmetic", unusual: 13 },
+			{
+				...NOTHING,
+				counters: [{ count: 0, type: 64 }],
+				defindex: 378,
+				quality: 11,
+				slot: "cosmetic",
+				unusual: 13,
+			},
 			{ ...NOTHING, defindex: 167, quality: 3, slot: "taunt" },
 		]);
 	});
@@ -252,6 +260,39 @@ describe("the TF2 loadout in game", () => {
 			[205, 2, [{ count: 35, type: 39 }]],
 			[10, 0, []],
 			[6, 0, [{ count: 0, type: 39 }]],
+		]);
+	});
+
+	test("a Strange item has what it counts by itself, the main counter first", async () => {
+		const slug = await saved([
+			{ defindex: 132, quality: "strange", slot: "melee" },
+			{ defindex: 129, quality: "strange", slot: "secondary" },
+			{ defindex: 378, quality: "strange", slot: "cosmetic" },
+			{ defindex: 18, slot: "primary" },
+		]);
+		expect((await pick(slug)).status).toBe(200);
+		const count = (defindex: number, type: number, add: number) => ({
+			add,
+			defindex,
+			type,
+		});
+		sim.emit("items.loadout.count", A, {
+			counts: [count(129, 51, 4), count(378, 64, 210)],
+		});
+		await sim.flush();
+		await Tf2LoadoutKillsModel.create({ defindex: 132, kills: 12, userId });
+		expect(
+			(await worn()).loadouts[0]?.items.map(({ counters, kills, parts }) => [
+				counters,
+				kills,
+				parts,
+			])
+		).toEqual([
+			// Heads Taken are the kills; a banner makes none, so it counts no robots.
+			[[{ count: 12, type: 6 }], 12, [{ count: 0, type: 39 }]],
+			[[{ count: 4, type: 51 }], 0, []],
+			[[{ count: 210, type: 64 }], 0, []],
+			[[], 0, []],
 		]);
 	});
 

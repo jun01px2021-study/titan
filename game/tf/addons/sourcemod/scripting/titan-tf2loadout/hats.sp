@@ -11,6 +11,7 @@ static int s_iHatRef[(MAXPLAYERS + 1) * TF2L_HATS];
 
 void Hats_Forget(int client)
 {
+	Counters_ForgetHats(client);
 	for (int i = 0; i < TF2L_HATS; i++)
 	{
 		s_iHatRef[client * TF2L_HATS + i] = INVALID_ENT_REFERENCE;
@@ -53,6 +54,7 @@ void Hats_Give(int client, TFClassType cls, char[] list, int maxlen)
 		Items_SetLook(hat, hats[i]);
 		SDKCall(g_hSDKEquipWearable, client, hat);
 		s_iHatRef[client * TF2L_HATS + i] = EntIndexToEntRef(hat);
+		Counters_Put(client, TF2L_SLOTS + i, hat, hats[i]);
 		Give_AddName(list, maxlen, hats[i].defindex, hat);
 	}
 }

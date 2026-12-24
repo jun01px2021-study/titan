@@ -1,12 +1,13 @@
-// titan-tf2loadout: the counts of the Strange weapons of a loadout (#1911).
+// titan-tf2loadout: the counts of the Strange items of a loadout (#1911).
 // Kills on players come from titan-maps, which sends them to the site itself
-// (Weapons_StrangeKill). What the Strange Parts count goes to the site from
-// here, as totals per player and weapon: every COUNTS_FLUSH seconds and before
+// (Weapons_StrangeKill). All other counts go to the site from here, as totals
+// per player and item: every COUNTS_FLUSH seconds and before
 // the player's session ends. x1000 missions have thousands of robots, so never
 // one event each, and the number on the weapon follows once a second at most.
 //
 // Which part counts what: robots here, kills on players in kills.sp, the rest
-// (damage, healing, buildings, tanks) in parts.sp.
+// (damage, healing, buildings, tanks) in parts.sp. What an item counts by itself
+// (ÜberCharges, sapped buildings, points): events.sp.
 //
 // Not counted, as on the site: bots, a player the server stands in for, idle
 // servers (titan/nopay) and robots staff brought in for a test (titan/stafftest).
@@ -19,7 +20,7 @@
 
 /* Counted since the last flush: Tf2L_CountKey and how many. Kills on players are here for the log only. */
 static ArrayList s_hNew[MAXPLAYERS + 1];
-/* A part of this player's weapons has a new number that is not on the weapon yet. */
+/* An item of this player has a new number that is not on it yet. */
 static bool s_bShow[MAXPLAYERS + 1];
 static Handle s_hShow;
 
@@ -57,6 +58,12 @@ void Counts_Part(int client, int i, int type, int add = 1)
 		return;
 	}
 	Counts_Add(client, Weapons_StrangeItem(i), type, add);
+	Counts_ShowSoon(client);
+}
+
+/** The new numbers of this player go on their items within COUNTS_SHOW. */
+void Counts_ShowSoon(int client)
+{
 	s_bShow[client] = true;
 	if (s_hShow == null)
 	{
@@ -64,7 +71,7 @@ void Counts_Part(int client, int i, int type, int add = 1)
 	}
 }
 
-/** `add` more of `type` with this Strange weapon. Returns the new count. */
+/** `add` more of `type` with this Strange item. Returns the new count. */
 int Counts_Add(int client, int defindex, int type, int add)
 {
 	int key = Tf2L_CountKey(defindex, type);
@@ -121,6 +128,7 @@ public Action Counts_ShowTimer(Handle timer)
 		{
 			s_bShow[client] = false;
 			Weapons_ShowParts(client);
+			Counters_Show(client);
 		}
 	}
 	return Plugin_Stop;
@@ -129,26 +137,26 @@ public Action Counts_ShowTimer(Handle timer)
 /* --------------------------------- ranks ---------------------------------- */
 
 /**
- * The weapon's kills went up to `kills`: at a new rank everybody reads TF2's own line for it, each in their own
+ * The item's first counter (`type`) went up by `add` to `count`: at a new rank everybody reads TF2's own line for it, each in their own
  * language ("Bob's Rocket Launcher has reached a new rank: Wicked Nasty!").
  */
-void Counts_TellRank(int client, int defindex, int kills)
+void Counts_TellRank(int client, int defindex, int type, int count, int add)
 {
-	int rank = Tf2L_Rank(kills);
-	if (rank == Tf2L_Rank(kills - 1))
+	int rank = Tf2L_Rank(count, type);
+	if (rank == Tf2L_Rank(count - add, type))
 	{
 		return;
 	}
-	char name[MAX_NAME_LENGTH], item[64], token[24], weapon[64];
+	char name[MAX_NAME_LENGTH], item[64], token[40], weapon[64];
 	GetClientName(client, name, sizeof(name));
 	Items_Name(defindex, item, sizeof(item));
-	LogMessage("Strange %s (%d) of a TF2 loadout: rank %d with %d kills", item, defindex, rank, kills); // no name or SteamID
+	LogMessage("Strange %s (%d) of a TF2 loadout: rank %d with %d counted", item, defindex, rank, count); // no name or SteamID
 	if (GetFeatureStatus(FeatureType_Native, "TF2Econ_GetLocalizedItemName") != FeatureStatus_Available
 		|| !TF2Econ_GetLocalizedItemName(defindex, weapon, sizeof(weapon)))
 	{
 		strcopy(weapon, sizeof(weapon), item);
 	}
-	FormatEx(token, sizeof(token), "#KillEaterRank%d", rank);
+	Tf2L_RankToken(type, rank, token, sizeof(token));
 	Handle msg = StartMessageAll("TextMsg", USERMSG_RELIABLE);
 	if (msg == null)
 	{
@@ -192,7 +200,8 @@ void Counts_Flush(int client)
 		int defindex = Tf2L_KeyDefindex(added.Get(i, 0));
 		char item[64], what[32];
 		Items_Name(defindex, item, sizeof(item));
-		FormatEx(what, sizeof(what), type == TF2L_KILLS ? "player kills" : type == TF2L_ROBOTS ? "robots destroyed" : "of part %d", type);
+		FormatEx(what, sizeof(what), type == TF2L_KILLS ? "player kills" : type == TF2L_ROBOTS ? "robots destroyed"
+			: Tf2L_IsOwnCounter(type) ? "of count %d" : "of part %d", type);
 		LogMessage("Strange %s (%d) of a TF2 loadout: %d more %s, %d in all", item, defindex, added.Get(i, 1), what,
 			Fetch_CountOf(client, defindex, type)); // no name or SteamID
 		if (type == TF2L_KILLS)

@@ -32,7 +32,8 @@
 // Modules (titan-tf2loadout/*.sp): pure (rules, tested), fetch (the loadouts of
 // each player, from the site), items (making one item), weapons, hats, give
 // (after a spawn or resupply), counts (what Strange weapons count; kills and
-// parts: when a Strange Part counts), menu
+// parts: when a Strange Part counts; counters: what an item counts by itself,
+// counters_pure its rules, events when it does), menu
 // (!tf2loadout, also in !loadout), random (the event; random_players for one
 // player, random_pure its rules, random_data its weapons). The taunt is played
 // by titan-cosmetics (taunt_loadout.sp), which asks here.
@@ -82,6 +83,7 @@ native bool TF2Econ_GetParticleAttributeSystemName(int particleIndex, char[] buf
 native int FF2_GetBossIndex(int client);
 
 #include "titan-tf2loadout/pure.sp"
+#include "titan-tf2loadout/counters_pure.sp"
 #include "titan-tf2loadout/random_data.sp"
 #include "titan-tf2loadout/random_pure.sp"
 
@@ -97,6 +99,8 @@ GlobalForward g_hOnGiven;
 #include "titan-tf2loadout/counts.sp"
 #include "titan-tf2loadout/kills.sp"
 #include "titan-tf2loadout/parts.sp"
+#include "titan-tf2loadout/counters.sp"
+#include "titan-tf2loadout/events.sp"
 #include "titan-tf2loadout/hats.sp"
 #include "titan-tf2loadout/give.sp"
 #include "titan-tf2loadout/random.sp"
@@ -149,6 +153,7 @@ public void OnPluginStart()
 	Counts_Start();
 	Kills_Start();
 	Parts_Start();
+	Events_Start();
 	Give_Start();
 	Menu_Start();
 	Random_Start();
@@ -209,6 +214,7 @@ public void OnMapEnd()
 	Counts_Reset();
 	Kills_Reset();
 	Parts_Reset();
+	Events_Reset();
 	Fetch_Reset();
 	Give_Reset();
 	Random_Reset();
@@ -217,12 +223,24 @@ public void OnMapEnd()
 public void OnClientPutInServer(int client)
 {
 	Parts_OnClientPutInServer(client);
+	Events_OnClientPutInServer(client);
+}
+
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+	Events_OnConditionAdded(client, condition);
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond condition)
+{
+	Events_OnConditionRemoved(client, condition);
 }
 
 public void OnClientDisconnect(int client)
 {
 	Counts_Forget(client);
 	Kills_Forget(client);
+	Events_Forget(client);
 	Fetch_Forget(client);
 	Give_Forget(client);
 	Random_Forget(client);

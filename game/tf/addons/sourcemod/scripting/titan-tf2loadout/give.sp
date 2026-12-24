@@ -216,7 +216,7 @@ bool Give_Fits(int client, PvpOff off)
 	return off == PvpOff_Mode ? StrContains(model, "models/player/", false) == 0 : StrContains(model, "models/bots/", false) != 0;
 }
 
-/** "Rocket Launcher (205, Strange, Australium, style 1, 12 kills), Team Captain (378, Unique, paint 8289918)" for the log. `entity`: the item itself, to say how it looks. */
+/** "Rocket Launcher (205, Strange, Australium, style 1, 12 counted), Team Captain (378, Unique, paint 8289918)" for the log. `entity`: the item itself, to say how it looks. */
 void Give_AddName(char[] list, int maxlen, int defindex, int entity = -1)
 {
 	char name[64], extras[256];

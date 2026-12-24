@@ -21,7 +21,7 @@
 //
 // And what the player's own loadout items counted (#1911):
 //
-//   GET    /active/counts    user  what my Strange loadout weapons counted
+//   GET    /active/counts    user  what my Strange loadout items counted
 
 import { loadoutPresetSchema } from "@hype/contracts/loadout-presets";
 import {
@@ -186,9 +186,9 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 			"/active/counts",
 			describe({
 				description:
-					"Kills and Strange Parts of every Strange loadout weapon I used on Titan's servers. `defindex` is the weapon's number in the game (an Australium's is that of its gold twin), `type` TF2's number of what a part counts. A weapon that counted nothing yet is left out.",
+					"What every Strange loadout item I used on Titan's servers counted: `kills` on players, and in `parts` its Strange Parts and what it counts by itself, such as the buildings a Sapper sapped. `defindex` is the item's number in the game (an Australium's is that of its gold twin), `type` TF2's number of what is counted. An item that counted nothing yet is left out.",
 				response: weaponCountsSchema,
-				summary: "What my Strange loadout weapons counted",
+				summary: "What my Strange loadout items counted",
 				tags,
 			}),
 			requireUser,

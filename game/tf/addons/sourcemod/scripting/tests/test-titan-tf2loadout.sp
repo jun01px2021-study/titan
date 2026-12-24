@@ -6,6 +6,7 @@
 #include <sourcemod>
 #include "harness.sp"
 #include "../titan-tf2loadout/pure.sp"
+#include "../titan-tf2loadout/counters_pure.sp"
 #include "../titan-tf2loadout/random_data.sp"
 #include "../titan-tf2loadout/random_pure.sp"
 
@@ -27,6 +28,7 @@ public void OnPluginStart()
 	Tests_Run("qualities", Test_Qualities);
 	Tests_Run("strange counts", Test_Counts);
 	Tests_Run("strange ranks", Test_Ranks);
+	Tests_Run("strange counters", Test_Counters);
 	Tests_Run("robots", Test_Robots);
 	Tests_Run("strange parts on robots", Test_RobotParts);
 	Tests_Run("strange parts on players", Test_KillParts);
@@ -132,6 +134,25 @@ public void Test_Ranks()
 	AssertEq("Australian", Tf2L_Rank(8499), 19);
 	AssertEq("Hale's Own", Tf2L_Rank(8500), 20);
 	AssertEq("the last one", Tf2L_Rank(TF2L_COUNT_MAX), 20);
+}
+
+/** #1911: what an item counts by itself: under which number, on which place of the item, with which ranks. */
+public void Test_Counters()
+{
+	AssertEq("a Spy's Sapper gets the look", Tf2L_DressSlot(8, 4), 1);
+	AssertEq("an Engineer's Construction PDA", Tf2L_DressSlot(9, 5), 3);
+	AssertTrue("no other", Tf2L_DressSlot(8, 5) == -1 && Tf2L_DressSlot(9, 4) == -1 && Tf2L_DressSlot(3, 5) == -1);
+	AssertTrue("heads are kills", Tf2L_CountType(TF2L_HEADS) == TF2L_KILLS && Tf2L_CountType(TF2L_UBERS) == TF2L_UBERS);
+	AssertTrue("own counters", Tf2L_IsOwnCounter(TF2L_SAPPED) && !Tf2L_IsOwnCounter(TF2L_ROBOTS));
+	AssertTrue("places", Tf2L_CounterPlace(1, TF2L_ASSISTS) == 1 && Tf2L_CounterPlace(1, TF2L_TELEPORTED) == 2);
+	AssertTrue("sapped", Tf2L_Rank(2, TF2L_SAPPED) == 0 && Tf2L_Rank(3, TF2L_SAPPED) == 1);
+	AssertEq("cloaked", Tf2L_Rank(1337, TF2L_CLOAKED), 4);
+	AssertEq("the last for points", Tf2L_Rank(15000, TF2L_POINTS), 20);
+	char token[40];
+	Tf2L_RankToken(TF2L_KILLS, 3, token, sizeof(token));
+	AssertStrEq("name for kills", token, "#KillEaterRank3");
+	Tf2L_RankToken(TF2L_CLOAKED, 20, token, sizeof(token));
+	AssertStrEq("name for a watch", token, "#KillEater_TimeCloakedRank20");
 }
 
 /** #1911: which death is a robot destroyed. 2 is RED, 3 is BLU. */
