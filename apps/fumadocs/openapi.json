@@ -45935,127 +45935,6 @@
 				"x-required-role": "mod"
 			}
 		},
-		"/api/servers/admin/news": {
-			"get": {
-				"operationId": "get_api_servers_admin_news",
-				"responses": {
-					"200": {
-						"content": {
-							"application/json": {
-								"schema": {
-									"type": "object",
-									"properties": {
-										"counts": {"type":"object","properties":{"all":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"ended":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"live":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"scheduled":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["all","ended","live","scheduled"],"additionalProperties":false},
-										"items": {"type":"array","items":{"type":"object","properties":{"body":{"type":"string"},"createdAt":{"type":["string","null"]},"createdBy":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"endsAt":{"type":"string"},"id":{"type":"string"},"link":{"type":"string"},"startsAt":{"type":"string"},"state":{"type":"string","enum":["live","scheduled","ended"]},"title":{"type":"string"}},"required":["body","createdAt","createdBy","endsAt","id","link","startsAt","state","title"],"additionalProperties":false}},
-										"limit": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"page": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"pages": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"sort": {"type":"string","enum":["ending","starting","newest"]},
-										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
-									},
-									"required": ["counts","items","limit","page","pages","sort","total"],
-									"additionalProperties": false
-								}
-							}
-						},
-						"description": "Success"
-					},
-					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["servers"],
-				"summary": "In-game news for staff, with counts per state",
-				"description": "State is computed against the server clock: live = startsAt <= now < endsAt (what the game shows), scheduled = not started, ended = endsAt passed. `q` searches the title and the message; `counts` follow it. `sort` left out: what ends first for live, what starts first for scheduled, the newest start first otherwise; the order used is returned as `sort`.",
-				"parameters": [{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":120}},{"in":"query","name":"sort","required":false,"schema":{"type":"string","enum":["ending","starting","newest"]}},{"in":"query","name":"status","required":false,"schema":{"default":"all","type":"string","enum":["live","scheduled","ended","all"]}}],
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			},
-			"post": {
-				"operationId": "post_api_servers_admin_news",
-				"responses": {
-					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"body":{"type":"string"},"createdAt":{"type":["string","null"]},"createdBy":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"endsAt":{"type":"string"},"id":{"type":"string"},"link":{"type":"string"},"startsAt":{"type":"string"},"state":{"type":"string","enum":["live","scheduled","ended"]},"title":{"type":"string"}},"required":["body","createdAt","createdBy","endsAt","id","link","startsAt","state","title"],"additionalProperties":false}}},"description":"Success"},
-					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["servers"],
-				"summary": "Create in-game news",
-				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"body": {"type":"string","maxLength":256},
-									"endsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
-									"link": {"default":"","anyOf":[{"type":"string","maxLength":500,"format":"uri"},{"type":"string","const":""}]},
-									"startsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
-									"title": {"type":"string","maxLength":256}
-								},
-								"required": ["endsAt","startsAt","title"]
-							}
-						}
-					},
-					"required": true
-				},
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
-		"/api/servers/admin/news/{id}": {
-			"delete": {
-				"operationId": "delete_api_servers_admin_news_id",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
-				"tags": ["servers"],
-				"summary": "Delete in-game news",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			},
-			"patch": {
-				"operationId": "patch_api_servers_admin_news_id",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"body":{"type":"string"},"createdAt":{"type":["string","null"]},"createdBy":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"endsAt":{"type":"string"},"id":{"type":"string"},"link":{"type":"string"},"startsAt":{"type":"string"},"state":{"type":"string","enum":["live","scheduled","ended"]},"title":{"type":"string"}},"required":["body","createdAt","createdBy","endsAt","id","link","startsAt","state","title"],"additionalProperties":false}}},"description":"Success"},
-					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["servers"],
-				"summary": "Edit in-game news",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"body": {"type":"string","maxLength":256},
-									"endsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
-									"link": {"default":"","anyOf":[{"type":"string","maxLength":500,"format":"uri"},{"type":"string","const":""}]},
-									"startsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
-									"title": {"type":"string","maxLength":256}
-								},
-								"required": ["endsAt","startsAt","title"]
-							}
-						}
-					},
-					"required": true
-				},
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
-		"/api/servers/admin/news/{id}/end": {
-			"post": {
-				"operationId": "post_api_servers_admin_news_id_end",
-				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"body":{"type":"string"},"createdAt":{"type":["string","null"]},"createdBy":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"endsAt":{"type":"string"},"id":{"type":"string"},"link":{"type":"string"},"startsAt":{"type":"string"},"state":{"type":"string","enum":["live","scheduled","ended"]},"title":{"type":"string"}},"required":["body","createdAt","createdBy","endsAt","id","link","startsAt","state","title"],"additionalProperties":false}}},"description":"Success"},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NEWS_NOT_LIVE`: Only news that is live can be ended","x-error-codes":["NEWS_NOT_LIVE"]},
-					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
-				},
-				"tags": ["servers"],
-				"summary": "End live in-game news now (sets endsAt to the server time)",
-				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"security": [{"session":[]}],
-				"x-required-role": "mod"
-			}
-		},
 		"/api/servers/admin/plugin-reloads": {
 			"get": {
 				"operationId": "get_api_servers_admin_plugin_reloads",
@@ -58907,7 +58786,7 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"cover":{"anyOf":[{"type":"object","properties":{"alt":{"type":"string"},"url":{"type":"string"}},"required":["alt","url"],"additionalProperties":false},{"type":"null"}]},"date":{"type":"string","description":"ISO 8601 time (UTC)"},"href":{"type":"string"},"id":{"type":"string"},"major":{"type":"boolean"},"slug":{"type":"string"},"source":{"type":"object","properties":{"kind":{"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","legacy"]}},"required":["kind"],"additionalProperties":false},"summary":{"type":"string"},"title":{"type":"string"},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo"]}},
+												"properties": {"cover":{"anyOf":[{"type":"object","properties":{"alt":{"type":"string"},"url":{"type":"string"}},"required":["alt","url"],"additionalProperties":false},{"type":"null"}]},"date":{"type":"string","description":"ISO 8601 time (UTC)"},"href":{"type":"string"},"id":{"type":"string"},"major":{"type":"boolean"},"slug":{"type":"string"},"source":{"type":"object","properties":{"kind":{"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","titan","github","legacy"]}},"required":["kind"],"additionalProperties":false},"summary":{"type":"string"},"title":{"type":"string"},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}},
 												"required": ["cover","date","href","id","major","slug","source","summary","title","type"],
 												"additionalProperties": false
 											}
@@ -58928,8 +58807,15 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["updates"],
-				"summary": "Timeline of every update, newest or oldest first, with type and year filters and search",
-				"parameters": [{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},{"in":"query","name":"sort","required":false,"schema":{"default":"newest","description":"Order by date; a search (`q`) is by relevance instead","type":"string","enum":["newest","oldest"]}},{"in":"query","name":"type","required":false,"schema":{"type":"string","enum":["announcement","blog","patch","event","update","promo"]}},{"in":"query","name":"year","required":false,"schema":{"type":"integer","minimum":2000,"maximum":2100}}]
+				"summary": "Every update, newest or oldest first, with type and year filters and search. Blog posts and events only by their type",
+				"parameters": [
+					{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},
+					{"in":"query","name":"place","required":false,"schema":{"default":"site","description":"Whose list: staff can keep an update off one of them","type":"string","enum":["site","launcher"]}},
+					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},
+					{"in":"query","name":"sort","required":false,"schema":{"default":"newest","description":"Order by date; a search (`q`) is by relevance instead","type":"string","enum":["newest","oldest"]}},
+					{"in":"query","name":"type","required":false,"schema":{"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}},
+					{"in":"query","name":"year","required":false,"schema":{"type":"integer","minimum":2000,"maximum":2100}}
+				]
 			}
 		},
 		"/api/updates/{slug}": {
@@ -58948,22 +58834,24 @@
 										"id": {"type":"string"},
 										"major": {"type":"boolean"},
 										"slug": {"type":"string"},
-										"source": {"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","legacy"]},"url":{"type":"string"}},"required":["id","kind","url"],"additionalProperties":false},
+										"source": {"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","titan","github","legacy"]},"url":{"type":"string"}},"required":["id","kind","url"],"additionalProperties":false},
 										"summary": {"type":"string"},
 										"title": {"type":"string"},
-										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo"]},
+										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]},
 										"author": {"type":["string","null"]},
 										"body": {"anyOf":[{"type":"object","properties":{"format":{"type":"string","const":"rich-text"},"html":{"type":"string"}},"required":["format","html"],"additionalProperties":false},{"type":"null"}]},
 										"canonicalUrl": {"type":"string"},
 										"editedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+										"link": {"type":["string","null"]},
 										"media": {"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["image","emoticon"]},"originalUrl":{"type":"string"},"url":{"type":"string"}},"required":["kind","originalUrl","url"],"additionalProperties":false}},
-										"next": {"anyOf":[{"type":"object","properties":{"date":{"type":"string","description":"ISO 8601 time (UTC)"},"href":{"type":"string"},"slug":{"type":"string"},"title":{"type":"string"},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo"]}},"required":["date","href","slug","title","type"],"additionalProperties":false},{"type":"null"}]},
-										"prev": {"anyOf":[{"type":"object","properties":{"date":{"type":"string","description":"ISO 8601 time (UTC)"},"href":{"type":"string"},"slug":{"type":"string"},"title":{"type":"string"},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo"]}},"required":["date","href","slug","title","type"],"additionalProperties":false},{"type":"null"}]},
+										"next": {"anyOf":[{"type":"object","properties":{"date":{"type":"string","description":"ISO 8601 time (UTC)"},"href":{"type":"string"},"slug":{"type":"string"},"title":{"type":"string"},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}},"required":["date","href","slug","title","type"],"additionalProperties":false},{"type":"null"}]},
+										"postId": {"type":["string","null"]},
+										"prev": {"anyOf":[{"type":"object","properties":{"date":{"type":"string","description":"ISO 8601 time (UTC)"},"href":{"type":"string"},"slug":{"type":"string"},"title":{"type":"string"},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}},"required":["date","href","slug","title","type"],"additionalProperties":false},{"type":"null"}]},
 										"ref": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["blog","patch","event","calendar","advent","secret-santa","page"]},"path":{"type":"string"},"title":{"type":"string"}},"required":["id","kind","path","title"],"additionalProperties":false},{"type":"null"}]},
 										"refHtml": {"type":["string","null"]},
 										"videos": {"type":"array","items":{"type":"object","properties":{"canEmbed":{"type":"boolean"},"url":{"type":"string"}},"required":["canEmbed","url"],"additionalProperties":false}}
 									},
-									"required": ["cover","date","href","id","major","slug","source","summary","title","type","author","body","canonicalUrl","editedAt","media","next","prev","ref","refHtml","videos"],
+									"required": ["cover","date","href","id","major","slug","source","summary","title","type","author","body","canonicalUrl","editedAt","link","media","next","postId","prev","ref","refHtml","videos"],
 									"additionalProperties": false
 								}
 							}
@@ -58978,6 +58866,309 @@
 				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","maxLength":96,"pattern":"^[a-z0-9]+(?:-[a-z0-9]+)*$"}}]
 			}
 		},
+		"/api/updates/admin": {
+			"get": {
+				"operationId": "get_api_updates_admin",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"counts": {"type":"object","properties":{"all":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"game":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"hidden":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"scheduled":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["all","game","hidden","scheduled"],"additionalProperties":false},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"body": {"type":"string"},
+													"cover": {"type":"string"},
+													"createdBy": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"date": {"type":"string"},
+													"discord": {"type":"boolean"},
+													"discordAt": {"type":["string","null"]},
+													"gameUntil": {"type":["string","null"]},
+													"href": {"type":"string"},
+													"id": {"type":"string"},
+													"launcher": {"type":"boolean"},
+													"link": {"type":"string"},
+													"site": {"type":"boolean"},
+													"source": {"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","titan","github","legacy"]},
+													"state": {"type":"string","enum":["live","scheduled","hidden"]},
+													"summary": {"type":"string"},
+													"title": {"type":"string"},
+													"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
+												},
+												"required": ["body","cover","createdBy","date","discord","discordAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+												"additionalProperties": false
+											}
+										},
+										"limit": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"page": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"pages": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"total": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["counts","items","limit","page","pages","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["updates"],
+				"summary": "Updates for staff, with counts per status",
+				"description": "Everything staff can edit: updates written here, old in-game news and patch notes, and GitHub releases. `game`: what the games show now. `counts` follow the search.",
+				"parameters": [{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":10000}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":120}},{"in":"query","name":"status","required":false,"schema":{"default":"all","type":"string","enum":["all","game","scheduled","hidden"]}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_updates_admin",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"body": {"type":"string"},
+										"cover": {"type":"string"},
+										"createdBy": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+										"date": {"type":"string"},
+										"discord": {"type":"boolean"},
+										"discordAt": {"type":["string","null"]},
+										"gameUntil": {"type":["string","null"]},
+										"href": {"type":"string"},
+										"id": {"type":"string"},
+										"launcher": {"type":"boolean"},
+										"link": {"type":"string"},
+										"site": {"type":"boolean"},
+										"source": {"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","titan","github","legacy"]},
+										"state": {"type":"string","enum":["live","scheduled","hidden"]},
+										"summary": {"type":"string"},
+										"title": {"type":"string"},
+										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
+									},
+									"required": ["body","cover","createdBy","date","discord","discordAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["updates"],
+				"summary": "Write an update",
+				"description": "One post for every place. The games tell it in chat and Discord gets it by itself when its date comes.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"body": {"type":"string","maxLength":40000},
+									"cover": {"default":"","anyOf":[{"type":"string","maxLength":500,"pattern":"^(https:\\/\\/|\\/(?!\\/))\\S+$"},{"type":"string","const":""}]},
+									"date": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									},
+									"discord": {"default":false,"type":"boolean"},
+									"gameUntil": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									},
+									"hidden": {"default":false,"type":"boolean"},
+									"launcher": {"default":true,"type":"boolean"},
+									"link": {"default":"","anyOf":[{"type":"string","maxLength":500,"format":"uri"},{"type":"string","const":""}]},
+									"site": {"default":true,"type":"boolean"},
+									"summary": {"type":"string","maxLength":200},
+									"title": {"type":"string","maxLength":256},
+									"type": {"type":"string","enum":["new","fix","promo","update"]}
+								},
+								"required": ["summary","title"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/updates/admin/{id}": {
+			"delete": {
+				"operationId": "delete_api_updates_admin_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`: Only an update written in this form can be deleted","x-error-codes":["CONFLICT"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["updates"],
+				"summary": "Delete an update written here",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"put": {
+				"operationId": "put_api_updates_admin_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"body": {"type":"string"},
+										"cover": {"type":"string"},
+										"createdBy": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+										"date": {"type":"string"},
+										"discord": {"type":"boolean"},
+										"discordAt": {"type":["string","null"]},
+										"gameUntil": {"type":["string","null"]},
+										"href": {"type":"string"},
+										"id": {"type":"string"},
+										"launcher": {"type":"boolean"},
+										"link": {"type":"string"},
+										"site": {"type":"boolean"},
+										"source": {"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","titan","github","legacy"]},
+										"state": {"type":"string","enum":["live","scheduled","hidden"]},
+										"summary": {"type":"string"},
+										"title": {"type":"string"},
+										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
+									},
+									"required": ["body","cover","createdBy","date","discord","discordAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["updates"],
+				"summary": "Edit an update",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"body": {"type":"string","maxLength":40000},
+									"cover": {"default":"","anyOf":[{"type":"string","maxLength":500,"pattern":"^(https:\\/\\/|\\/(?!\\/))\\S+$"},{"type":"string","const":""}]},
+									"date": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									},
+									"discord": {"default":false,"type":"boolean"},
+									"gameUntil": {
+										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
+									},
+									"hidden": {"default":false,"type":"boolean"},
+									"launcher": {"default":true,"type":"boolean"},
+									"link": {"default":"","anyOf":[{"type":"string","maxLength":500,"format":"uri"},{"type":"string","const":""}]},
+									"site": {"default":true,"type":"boolean"},
+									"summary": {"type":"string","maxLength":200},
+									"title": {"type":"string","maxLength":256},
+									"type": {"type":"string","enum":["new","fix","promo","update"]}
+								},
+								"required": ["summary","title"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/updates/admin/{id}/end": {
+			"post": {
+				"operationId": "post_api_updates_admin_id_end",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"body": {"type":"string"},
+										"cover": {"type":"string"},
+										"createdBy": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+										"date": {"type":"string"},
+										"discord": {"type":"boolean"},
+										"discordAt": {"type":["string","null"]},
+										"gameUntil": {"type":["string","null"]},
+										"href": {"type":"string"},
+										"id": {"type":"string"},
+										"launcher": {"type":"boolean"},
+										"link": {"type":"string"},
+										"site": {"type":"boolean"},
+										"source": {"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","titan","github","legacy"]},
+										"state": {"type":"string","enum":["live","scheduled","hidden"]},
+										"summary": {"type":"string"},
+										"title": {"type":"string"},
+										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
+									},
+									"required": ["body","cover","createdBy","date","discord","discordAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`UPDATE_NOT_IN_GAME`: Only an update that shows in game can be taken out of it","x-error-codes":["UPDATE_NOT_IN_GAME"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["updates"],
+				"summary": "Take an update out of the games now",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/updates/admin/{id}/hide": {
+			"post": {
+				"operationId": "post_api_updates_admin_id_hide",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"body": {"type":"string"},
+										"cover": {"type":"string"},
+										"createdBy": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+										"date": {"type":"string"},
+										"discord": {"type":"boolean"},
+										"discordAt": {"type":["string","null"]},
+										"gameUntil": {"type":["string","null"]},
+										"href": {"type":"string"},
+										"id": {"type":"string"},
+										"launcher": {"type":"boolean"},
+										"link": {"type":"string"},
+										"site": {"type":"boolean"},
+										"source": {"type":"string","enum":["steam","hype-blog","hype-patches","hype-events","hype-pages","in-game","titan","github","legacy"]},
+										"state": {"type":"string","enum":["live","scheduled","hidden"]},
+										"summary": {"type":"string"},
+										"title": {"type":"string"},
+										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
+									},
+									"required": ["body","cover","createdBy","date","discord","discordAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["updates"],
+				"summary": "Hide an update everywhere",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/updates/facets": {
 			"get": {
 				"operationId": "get_api_updates_facets",
@@ -58988,9 +59179,9 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"types": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo"]}},"required":["count","type"],"additionalProperties":false}},
+										"types": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}},"required":["count","type"],"additionalProperties":false}},
 										"years": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["count","year"],"additionalProperties":false}},
-										"typeYears": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo"]},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["count","type","year"],"additionalProperties":false}}
+										"typeYears": {"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["count","type","year"],"additionalProperties":false}}
 									},
 									"required": ["types","years","typeYears"],
 									"additionalProperties": false
@@ -59006,6 +59197,7 @@
 			}
 		},
 		"/api/updates/media/{file}": {"get":{"operationId":"get_api_updates_media_file","responses":{"200":{"content":{"image/png":{"schema":{"type":"string"}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["updates"],"summary":"A picture of an imported post, kept on the site (by content hash)","parameters":[{"in":"path","name":"file","required":true,"schema":{"type":"string","pattern":"^([a-f0-9]{64})\\.(png|jpg|webp|gif)$"}}]}},
+		"/api/updates/patch/{number}": {"get":{"operationId":"get_api_updates_patch_number","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"href":{"type":"string"}},"required":["href"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["updates"],"summary":"The page an old patch note has now, by its number","parameters":[{"in":"path","name":"number","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}}]}},
 		"/api/updates/rss": {"get":{"operationId":"get_api_updates_rss","responses":{"200":{"content":{"application/rss+xml":{"schema":{"type":"string"}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["updates"],"summary":"The newest updates (RSS 2.0)"}},
 		"/api/updates/sitemap": {"get":{"operationId":"get_api_updates_sitemap","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string"},"lastModified":{"type":"string","description":"ISO 8601 time (UTC)"},"slug":{"type":"string"}},"required":["href","lastModified","slug"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["updates"],"summary":"Every update's slug and last change (for the sitemap)"}},
 		"/api/v1/players/{steamId}": {

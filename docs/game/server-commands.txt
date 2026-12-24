@@ -135,7 +135,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !setbounty <amount>||Set the bounty reward: !setbounty <amount>|Bounties
 !version|!v|Show the running Titan build.|Server, links and fun
 !seed|!seeds|Ask for more players to join this server.|Server, links and fun
-!news|!new, !newspaper, !change|Show the latest news.|Server, links and fun
+!news|!updates, !new, !newspaper, !change|Show the latest updates.|Server, links and fun
 !welcome|!menu, !wel, !welc, !motd|Open the welcome panel.|Server, links and fun
 !cmd|!cmds, !command|Open the command reference.|Server, links and fun
 !commands <words>||Open the command reference, or search it: !commands <words>.|Server, links and fun

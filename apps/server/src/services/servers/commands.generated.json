@@ -990,10 +990,10 @@
 		"description": "Ask for more players to join this server."
 	},
 	{
-		"alias": "!new, !newspaper, !change",
+		"alias": "!updates, !new, !newspaper, !change",
 		"category": "Server, links and fun",
 		"command": "!news",
-		"description": "Show the latest news."
+		"description": "Show the latest updates."
 	},
 	{
 		"alias": "!menu, !wel, !welc, !motd",
