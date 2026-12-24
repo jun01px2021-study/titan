@@ -39,6 +39,7 @@ import {
 	previewTitle,
 } from "./preview-data";
 import { tagColours } from "./tag-colours";
+import { useCardFont } from "./use-card-font";
 import { useCatalogFill } from "./use-item-preview";
 
 function Render({ item }: { item: PreviewItem }) {
@@ -124,6 +125,7 @@ function KindLine({ inBook, kind }: { inBook: boolean; kind: string | null }) {
 
 export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const { filling, item } = useCatalogFill(given);
+	const lettered = useCardFont();
 	const color = previewNameColor(item);
 	const kind = previewKindLine(item);
 	const lines = previewLines(item);
@@ -145,7 +147,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	return (
 		<div
 			className="item-tip"
-			data-filling={filling || undefined}
+			data-filling={filling || !lettered || undefined}
 			data-quality={frame["data-quality"]}
 			ref={frame.ref}
 			style={{ "--q": color } as CSSProperties}
