@@ -17,6 +17,7 @@ import { FavoriteStar } from "../favorite-toggle";
 import type { LobbyLook, LobbyTeam } from "../lobby/lobby-look";
 import {
 	drawMenuBackdrop,
+	isHalloween,
 	type MenuBackdrop,
 	menuSrc,
 	menuSrcSet,
@@ -106,14 +107,20 @@ function MapImage({ src }: { src: string }) {
  * The hero's picture: the map on the card when the site has a picture of it
  * (map-pictures.ts), else this visit's TF2 main menu background, drawn after
  * mount from the session's shuffle bag so the server render and the first
- * client render agree. It fades in over the hero's dark ground.
+ * client render agree. At Halloween the season's scene always wins. It fades
+ * in over the hero's dark ground.
  */
-function HeroPicture({ map }: { map: MapBackdrop | null }) {
+function HeroPicture({ map: ofMap }: { map: MapBackdrop | null }) {
 	const [drawn, setDrawn] = useState<MenuBackdrop | null>(null);
+	const [halloween, setHalloween] = useState(false);
 	useEffect(() => {
-		const query = new URLSearchParams(window.location.search);
-		setDrawn(drawMenuBackdrop(query.get(SEASON_QUERY)));
+		const season = new URLSearchParams(window.location.search).get(
+			SEASON_QUERY
+		);
+		setDrawn(drawMenuBackdrop(season));
+		setHalloween(isHalloween(new Date(), season));
 	}, []);
+	const map = halloween ? null : ofMap;
 	if (map?.kind === "picture") {
 		return <MapImage key={map.src} src={map.src} />;
 	}

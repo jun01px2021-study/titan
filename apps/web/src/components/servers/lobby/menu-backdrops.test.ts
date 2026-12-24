@@ -6,6 +6,7 @@ import {
 	backdropsFor,
 	drawFromBag,
 	HALLOWEEN_BACKDROPS,
+	isHalloween,
 	MENU_BACKDROPS,
 	menuSrc,
 	menuSrcSet,
@@ -53,6 +54,8 @@ describe("backdropsFor", () => {
 		const may = new Date(2027, 4, 1);
 		expect(backdropsFor(may, "halloween")).toBe(HALLOWEEN_BACKDROPS);
 		expect(backdropsFor(may, "christmas")).toBe(MENU_BACKDROPS);
+		expect(isHalloween(may, "halloween")).toBe(true);
+		expect(isHalloween(may, null)).toBe(false);
 	});
 
 	test("a bag from September is refilled with Halloween's", () => {

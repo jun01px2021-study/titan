@@ -50,18 +50,21 @@ export const HALLOWEEN_BACKDROPS: readonly MenuBackdrop[] = [
 const OCTOBER = 9;
 
 /**
- * The set to draw from: Halloween's through October (the visitor's own
- * calendar, as the launcher counts it), else the everyday one. The `season`
- * of a page opened with `?season=halloween` shows Halloween's at any time, to
- * look at it.
+ * Whether the stage is in its Halloween dress: through October (the visitor's
+ * own calendar, as the launcher counts it). The `season` of a page opened with
+ * `?season=halloween` shows it at any time, to look at it. The dress goes over
+ * the picture of the map on the card too, or it would hardly ever show.
  */
+export function isHalloween(now: Date, season: string | null): boolean {
+	return season === "halloween" || now.getMonth() === OCTOBER;
+}
+
+/** The set to draw from: Halloween's in its season, else the everyday one. */
 export function backdropsFor(
 	now: Date,
 	season: string | null = null
 ): readonly MenuBackdrop[] {
-	return season === "halloween" || now.getMonth() === OCTOBER
-		? HALLOWEEN_BACKDROPS
-		: MENU_BACKDROPS;
+	return isHalloween(now, season) ? HALLOWEEN_BACKDROPS : MENU_BACKDROPS;
 }
 
 /** The session store key of the bag (the keys still to show). */
