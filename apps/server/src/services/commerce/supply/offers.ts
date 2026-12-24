@@ -13,6 +13,7 @@ import {
 
 import { dayKey } from "../daily-sales-pick";
 import { CommerceError } from "../errors";
+import { isOnSaleNow } from "../sale-window";
 import { sortBy } from "../sort";
 import { rotationInfo } from "./daily-drop-settings";
 import { type Id, loadLineItems, type OfferLean, toOfferDto } from "./dto";
@@ -139,9 +140,16 @@ export async function supplyPage(
 		viewerId ? waitingOf(viewerId) : null,
 		rotationInfo(now),
 	]);
+	// An item outside its sale window (#312) cannot be ordered here either.
+	const open = offers.filter((offer) =>
+		offer.items.every(({ itemId }) => {
+			const item = items.get(String(itemId));
+			return !item || isOnSaleNow(item, now.getTime());
+		})
+	);
 	return {
 		now: now.toISOString(),
-		offers: offers.map((o) =>
+		offers: open.map((o) =>
 			toOfferDto(o, items, now, bought.get(String(o._id)) ?? 0)
 		),
 		rotation,

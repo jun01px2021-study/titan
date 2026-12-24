@@ -21,6 +21,12 @@ import {
 	purchaseFingerprint,
 	purchaseOnce,
 } from "./purchase";
+import {
+	assertOnSale,
+	endedInCart,
+	isInShopNow,
+	payableCart,
+} from "./sale-window";
 import { sortBy } from "./sort";
 import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId, getRecipient } from "./users";
@@ -59,7 +65,7 @@ export async function getCart(userId: Id) {
 	const lines: CartLine[] = [];
 	for (const row of rows) {
 		const item = byId.get(String(row._id));
-		if (!(item && isShopItem(item))) {
+		if (!(item && isInShopNow(item))) {
 			continue; // free / removed / no longer sold items are skipped (legacy JOIN … price > 0)
 		}
 		const unitPrice = salePrice(item.price ?? 0, item.sale);
@@ -71,6 +77,7 @@ export async function getCart(userId: Id) {
 		});
 	}
 	return {
+		...endedInCart(rows, items),
 		count: lines.reduce((n, l) => n + l.quantity, 0),
 		lines,
 		total: lines.reduce((n, l) => n + l.lineTotal, 0),
@@ -101,6 +108,7 @@ export async function addToCart(userId: Id, itemRef: string, amount = 1) {
 	if (!isShopItem(item)) {
 		throw notPurchasable();
 	}
+	assertOnSale([item]);
 	const { steamId } = profile;
 	await withTransaction(async (session) => {
 		const count = await CartItemModel.countDocuments({ userId }, { session });
@@ -144,6 +152,7 @@ export async function setCartQuantity(
 			if (!isShopItem(item)) {
 				throw notPurchasable();
 			}
+			assertOnSale([item]);
 			const count = await CartItemModel.countDocuments({ userId }, { session });
 			if (count + more > MAX_CART_UNITS) {
 				throw cartFull();
@@ -269,7 +278,10 @@ export function checkoutCart(
 				type: "shop.gift.cart",
 			}),
 			prepare: async (session) => {
-				const { cartIds, lines } = await loadCartLines(userId, session);
+				const { cartIds, lines } = payableCart(
+					await loadCartLines(userId, session),
+					expectedTotal
+				);
 				if (!lines.length) {
 					throw cartEmpty();
 				}

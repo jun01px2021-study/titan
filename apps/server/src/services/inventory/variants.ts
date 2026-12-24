@@ -40,6 +40,7 @@ interface VariantLike {
 	/** Set when staff retired the definition (staff Items manager). */
 	retiredAt?: Date | null;
 	saleEndsAt?: number | null;
+	saleStartsAt?: number | null;
 	shopLimit?: number | null;
 	type?: string | null;
 }
@@ -54,9 +55,9 @@ export const isCraftedVariant = (def: VariantLike): boolean =>
  * standalone Sacred items keep dropping), Chemistry Sets (they come only
  * from their own drop roll, the gem shop and staff grants), pets, their eggs
  * and their food (#1608), items staff retired (owned copies keep working;
- * nothing new is handed out) and items
- * the shop sells to Titan+ players only, until a date or in a limited number
- * (#1811: a chest would hand out more).
+ * nothing new is handed out) and items the shop sells to Titan+ players only,
+ * between two dates or in a limited number (#1811, #312: a chest would hand
+ * out more).
  */
 export const isNeverDropped = (def: VariantLike): boolean =>
 	(NEVER_DROPPED_QUALITIES as readonly string[]).includes(def.quality ?? "") ||
@@ -66,6 +67,7 @@ export const isNeverDropped = (def: VariantLike): boolean =>
 	Boolean(def.retiredAt) ||
 	Boolean(def.plusOnly) ||
 	(def.saleEndsAt ?? 0) > 0 ||
+	(def.saleStartsAt ?? 0) > 0 ||
 	(def.shopLimit ?? 0) > 0;
 
 /** Mongo clause matching what `isNeverDropped` matches. */
@@ -80,6 +82,7 @@ export const neverDroppedClauses = (): Record<string, unknown>[] => [
 	{ retiredAt: { $type: "date" } },
 	{ plusOnly: true },
 	{ saleEndsAt: { $gt: 0 } },
+	{ saleStartsAt: { $gt: 0 } },
 	{ shopLimit: { $gt: 0 } },
 ];
 

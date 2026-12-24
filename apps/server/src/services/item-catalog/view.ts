@@ -53,6 +53,7 @@ export const CATALOG_FIELDS = {
 	retiredAt: 1,
 	sale: 1,
 	saleEndsAt: 1,
+	saleStartsAt: 1,
 	shopLimit: 1,
 	sold: 1,
 	titleKey: 1,

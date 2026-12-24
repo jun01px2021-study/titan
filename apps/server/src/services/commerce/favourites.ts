@@ -9,12 +9,11 @@ import { mongoose, StoreFavouriteModel, StoreItemModel } from "@hype/db";
 import { CommerceError, isDuplicateKey } from "./errors";
 import {
 	getStoreItem,
-	isShopItem,
 	itemRefFilter,
 	type StoreItemLean,
 	serializeItem,
-	shopCatalogFilter,
 } from "./items";
+import { inShopFilter, isInShopNow } from "./sale-window";
 import type { ObjectId } from "./types";
 
 type Id = string | ObjectId;
@@ -33,7 +32,7 @@ export async function listStoreFavourites(userId: Id) {
 	const itemIds = rows.map((r) => String(r.itemId));
 	const items = itemIds.length
 		? await StoreItemModel.find({
-				...shopCatalogFilter,
+				...inShopFilter(),
 				_id: { $in: rows.map((r) => r.itemId) },
 			}).lean<StoreItemLean[]>()
 		: [];
@@ -51,7 +50,7 @@ export async function listStoreFavourites(userId: Id) {
 /** Star a shop item. Idempotent; refuses items not sold in the shop. */
 export async function addStoreFavourite(userId: Id, ref: string) {
 	const item = await getStoreItem(ref);
-	if (!isShopItem(item)) {
+	if (!isInShopNow(item)) {
 		throw new CommerceError(
 			404,
 			"ITEM_NOT_IN_SHOP",

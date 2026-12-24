@@ -48,6 +48,17 @@ describe("changedCart", () => {
 			shown(CART)
 		);
 	});
+
+	test("an item whose sale ended stays listed until it is taken out", () => {
+		const { item } = line("old", 1, 100);
+		const cart: Cart = { ...CART, ended: [{ item, quantity: 2 }] };
+		const more = changedCart(cart, { itemId: "a", quantity: 60 });
+		expect(more.ended).toEqual([{ item, quantity: 2 }]);
+		const without = changedCart(cart, { itemId: "old", quantity: 0 });
+		expect(without.ended).toEqual([]);
+		// It was never part of the total.
+		expect(shown(without)).toEqual(shown(CART));
+	});
 });
 
 describe("cartWithDrafts", () => {

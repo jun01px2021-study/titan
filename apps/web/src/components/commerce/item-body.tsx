@@ -353,7 +353,9 @@ function ItemActions({
 			</Button>
 		);
 	}
-	if (!item.purchasable) {
+	// Outside its sale dates the button says so (#312).
+	const offSale = block === "ended" || block === "notYet";
+	if (!(item.purchasable || offSale)) {
 		return (
 			<Button disabled size="sm" variant="outline">
 				This item is not purchasable

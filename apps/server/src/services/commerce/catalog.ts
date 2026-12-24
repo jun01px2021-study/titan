@@ -22,12 +22,11 @@ import {
 	expPackFilter,
 	getStoreItem,
 	giftCardFilter,
-	isShopItem,
 	plusGiftFilter,
 	type StoreItemLean,
 	serializeItem,
-	shopCatalogFilter,
 } from "./items";
+import { inShopFilter, isInShopNow, onSaleFilter } from "./sale-window";
 import { sortBy } from "./sort";
 import type { FacetStage, PipelineStage } from "./types";
 
@@ -168,7 +167,7 @@ function categoryMatch({
 }
 
 async function loadCatalog(q: CatalogQuery, search: string) {
-	const match = { ...shopCatalogFilter, ...categoryMatch(q) };
+	const match = { ...inShopFilter(), ...categoryMatch(q) };
 	const pipeline: PipelineStage[] = [{ $match: match }];
 	if (search) {
 		pipeline.push({ $match: itemSearchFilter(search) });
@@ -208,7 +207,7 @@ export async function getItemDetail(ref: string) {
 		/** Sold, in circulation and owned by how many (#1631). */
 		numbers,
 		/** Buy-now / add-to-cart allowed (credits shop item). */
-		purchasable: isShopItem(item),
+		purchasable: isInShopNow(item),
 		variants,
 	};
 }
@@ -221,7 +220,7 @@ export async function getItemDetail(ref: string) {
 async function rarityVariants(item: StoreItemLean) {
 	const base = item.parentId ?? item._id;
 	const family = await StoreItemModel.find(
-		{ ...shopCatalogFilter, $or: [{ _id: base }, { parentId: base }] },
+		{ ...inShopFilter(), $or: [{ _id: base }, { parentId: base }] },
 		{ _id: 1, image: 1, name: 1, price: 1, quality: 1, sale: 1 }
 	)
 		.limit(QUALITY_ORDER_DESC.length * 2)
@@ -248,14 +247,15 @@ async function rarityVariants(item: StoreItemLean) {
 
 /** gifts.php: Titan+ gifts (gems), gift cards (credits), EXP packs (gems). */
 export async function listGiftShop() {
+	const onSale = onSaleFilter();
 	const [plus, giftcards, exppacks] = await Promise.all([
-		StoreItemModel.find(plusGiftFilter)
+		StoreItemModel.find({ ...plusGiftFilter, ...onSale })
 			.sort(sortBy(["price", 1], ["_id", 1]))
 			.lean<StoreItemLean[]>(),
-		StoreItemModel.find(giftCardFilter)
+		StoreItemModel.find({ ...giftCardFilter, ...onSale })
 			.sort(sortBy(["price", 1], ["_id", 1]))
 			.lean<StoreItemLean[]>(),
-		StoreItemModel.find(expPackFilter)
+		StoreItemModel.find({ ...expPackFilter, ...onSale })
 			.sort(sortBy(["price", 1], ["_id", 1]))
 			.lean<StoreItemLean[]>(),
 	]);

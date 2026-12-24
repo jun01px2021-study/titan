@@ -104,6 +104,8 @@ export async function itemPlaces(
 		price: 1,
 		quality: 1,
 		retiredAt: 1,
+		saleEndsAt: 1,
+		saleStartsAt: 1,
 		type: 1,
 	}).lean<StoreItemLean & MoveFlags>();
 	if (!item) {

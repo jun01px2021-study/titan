@@ -20,7 +20,7 @@ import {
 	NumberBox,
 } from "./editor-inputs";
 import { isGemPriced, percentLabel } from "./items-format";
-import { SaleEndField } from "./sale-end-field";
+import { SaleDateField } from "./sale-date-field";
 
 const NO_SLOT = "0";
 
@@ -180,7 +180,14 @@ export function ShopGroup({ form, isRoot }: GroupProps) {
 				locked={!canEditStaffItemField("plusOnly", isRoot)}
 				onChange={(next) => form.set("plusOnly", next)}
 			/>
-			<SaleEndField
+			<SaleDateField
+				field="saleStartsAt"
+				locked={!canEditStaffItemField("saleStartsAt", isRoot)}
+				onChange={(next) => form.set("saleStartsAt", next)}
+				value={values.saleStartsAt}
+			/>
+			<SaleDateField
+				field="saleEndsAt"
 				locked={!canEditStaffItemField("saleEndsAt", isRoot)}
 				onChange={(next) => form.set("saleEndsAt", next)}
 				value={values.saleEndsAt}

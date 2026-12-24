@@ -1,4 +1,5 @@
 import type { ShopFront } from "@hype/contracts/shop-front";
+import type { ShopSeasonal } from "@hype/contracts/shop-seasonal";
 import type { SupplyPage } from "@hype/contracts/supply";
 import type { Metadata } from "next";
 
@@ -28,16 +29,17 @@ export const metadata: Metadata = pageMetadata({
 
 /**
  * The front page's shelves (#1423), in the first HTML: today's deals, new and
- * popular items, and the Supply Store with its daily drop. Not from the data
- * cache: the countdowns run on this answer's time. A part that fails is left
- * out here and asked for again by the browser.
+ * popular items, seasonal ones and the Supply Store with its daily drop. Not
+ * from the data cache: the countdowns run on this answer's time. A part that
+ * fails is left out here and asked for again by the browser.
  */
 async function loadShelves(): Promise<InitialShelves> {
-	const [front, supply] = await Promise.all([
+	const [front, seasonal, supply] = await Promise.all([
 		apiGet<ShopFront>("/api/commerce/shop/front").catch(() => undefined),
+		apiGet<ShopSeasonal>("/api/commerce/shop/seasonal").catch(() => undefined),
 		apiGetOrNull<SupplyPage>("/api/commerce/supply").catch(() => null),
 	]);
-	return { front, supply: supply ?? undefined };
+	return { front, seasonal, supply: supply ?? undefined };
 }
 
 export default async function ShopPage({

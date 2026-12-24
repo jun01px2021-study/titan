@@ -2,6 +2,7 @@
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
+import type { ReactNode } from "react";
 import { PictureLabel } from "@/components/core/picture-label";
 
 import { QualityTag } from "@/components/items/item-image";
@@ -43,6 +44,7 @@ export function FrontTile({
 	wide = false,
 	creator,
 	isNew = false,
+	timeLeft,
 }: {
 	item: ShopItem;
 	onInspect: (itemId: string) => void;
@@ -53,6 +55,8 @@ export function FrontTile({
 	creator?: string | null;
 	/** It came since the player's last visit (#1559). */
 	isNew?: boolean;
+	/** Its sale has an end: how long it still runs (#312). */
+	timeLeft?: ReactNode;
 }) {
 	const name = plainText(item.name);
 	const open = () => onInspect(item.id);
@@ -132,6 +136,9 @@ export function FrontTile({
 							/>
 						)}
 						<SaleRuleBadges rules={item.saleRules} small />
+						{timeLeft ? (
+							<span className="text-muted-foreground text-xs">{timeLeft}</span>
+						) : null}
 						<SoldThisWeek sold={item.soldThisWeek} />
 						{wide ? (
 							<span className="@xs:line-clamp-2 hidden text-muted-foreground text-sm">

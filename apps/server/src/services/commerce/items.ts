@@ -35,8 +35,10 @@ export interface StoreItemLean {
 	/** Set when staff retired the item: it is no longer sold. */
 	retiredAt?: Date | null;
 	sale?: number | null;
-	/** Epoch ms after which nobody can buy it; 0: no end. */
+	/** Epoch ms after which nobody can buy it; 0: no end (./sale-window). */
 	saleEndsAt?: number | null;
+	/** Epoch ms before which nobody can buy it; 0: at once. */
+	saleStartsAt?: number | null;
 	/** Most copies the shop sells; 0: no limit. */
 	shopLimit?: number | null;
 	sold?: number | null;
@@ -192,13 +194,14 @@ export async function getStoreItem(
 export function saleRulesOf(
 	item: Pick<
 		StoreItemLean,
-		"limitSold" | "plusOnly" | "saleEndsAt" | "shopLimit"
+		"limitSold" | "plusOnly" | "saleEndsAt" | "saleStartsAt" | "shopLimit"
 	>
 ): SaleRules | null {
 	const plusOnly = Boolean(item.plusOnly);
 	const endsAt = item.saleEndsAt ?? 0;
+	const startsAt = item.saleStartsAt ?? 0;
 	const limit = item.shopLimit ?? 0;
-	if (!(plusOnly || endsAt > 0 || limit > 0)) {
+	if (!(plusOnly || endsAt > 0 || startsAt > 0 || limit > 0)) {
 		return null;
 	}
 	return {
@@ -206,6 +209,7 @@ export function saleRulesOf(
 		left: limit > 0 ? Math.max(0, limit - (item.limitSold ?? 0)) : null,
 		limit: limit > 0 ? limit : null,
 		plusOnly,
+		startsAt: startsAt > 0 ? new Date(startsAt).toISOString() : null,
 	};
 }
 

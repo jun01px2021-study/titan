@@ -1,5 +1,6 @@
 "use client";
 
+import { STAFF_ITEM_FIELD_BY_KEY } from "@hype/contracts/staff-item-registry";
 import { Input } from "@hype/ui/components/input";
 import { useEffect, useState } from "react";
 
@@ -18,15 +19,17 @@ import { EditorField, fieldId } from "./editor-inputs";
 const msOf = ({ instant }: ZonedDraft): number =>
 	instant ? Math.max(0, Date.parse(instant)) : 0;
 
-/** "On sale until", typed on the viewer's clock. */
-export function SaleEndField({
+/** "On sale from" or "On sale until", typed on the viewer's clock. */
+export function SaleDateField({
+	field,
 	locked,
 	onChange,
 	value,
 }: {
+	field: "saleEndsAt" | "saleStartsAt";
 	locked: boolean;
 	onChange: (ms: number) => void;
-	/** Epoch ms, 0 for no end. */
+	/** Epoch ms, 0 for no date. */
 	value: number;
 }) {
 	const zone = useShownZone();
@@ -37,14 +40,14 @@ export function SaleEndField({
 	}, [value]);
 	return (
 		<EditorField
-			field="saleEndsAt"
-			help={`On your clock (${zonePlace(zone)}). After it nobody can buy the item. Empty for no end.`}
+			field={field}
+			help={`On your clock (${zonePlace(zone)}). ${STAFF_ITEM_FIELD_BY_KEY[field].help}`}
 			locked={locked}
 		>
 			<Input
 				className="max-w-60 tabular-nums"
 				disabled={locked}
-				id={fieldId("saleEndsAt")}
+				id={fieldId(field)}
 				onChange={(e) => {
 					const next = typedDraft(e.target.value, zone);
 					setDraft(next);

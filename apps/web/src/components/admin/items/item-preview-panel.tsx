@@ -22,8 +22,8 @@ import { cleanItemName, cleanItemText, isGemPriced } from "./items-format";
 
 /** The sale rules being typed, as the shop card gets them. */
 function typedRules(values: StaffItemValues): SaleRules | undefined {
-	const { plusOnly, saleEndsAt, shopLimit } = values;
-	if (!(plusOnly || saleEndsAt > 0 || shopLimit > 0)) {
+	const { plusOnly, saleEndsAt, saleStartsAt, shopLimit } = values;
+	if (!(plusOnly || saleEndsAt > 0 || saleStartsAt > 0 || shopLimit > 0)) {
 		return;
 	}
 	return {
@@ -31,6 +31,7 @@ function typedRules(values: StaffItemValues): SaleRules | undefined {
 		left: null,
 		limit: shopLimit > 0 ? shopLimit : null,
 		plusOnly,
+		startsAt: saleStartsAt > 0 ? new Date(saleStartsAt).toISOString() : null,
 	};
 }
 

@@ -22,12 +22,8 @@ import {
 import { currentDeals } from "./daily-sales";
 import { dayKey } from "./daily-sales-pick";
 import { withSoldThisWeek } from "./item-sales";
-import {
-	isShopItem,
-	type StoreItemLean,
-	serializeItem,
-	shopCatalogFilter,
-} from "./items";
+import { type StoreItemLean, serializeItem } from "./items";
+import { inShopFilter, isInShopNow } from "./sale-window";
 import { mixNewest } from "./shop-front-pick";
 import { sortBy } from "./sort";
 import type { ObjectId, PipelineStage } from "./types";
@@ -107,7 +103,7 @@ async function creatorsOf(itemIds: ObjectId[]): Promise<Map<string, string>> {
 
 async function newShelf(): Promise<ShopFront["newItems"]> {
 	const newest = await StoreItemModel.aggregate<StoreItemLean>([
-		{ $match: shopCatalogFilter },
+		{ $match: inShopFilter() },
 		...newestFirst(),
 		{ $limit: NEWEST_READ },
 	]);
@@ -160,7 +156,7 @@ async function popularShelf(now: Date): Promise<ShopFront["popular"]> {
 	const byId = new Map(items.map((item) => [String(item._id), item]));
 	const popular = rows
 		.flatMap((row) => byId.get(String(row._id)) ?? [])
-		.filter(isShopItem)
+		.filter((item) => isInShopNow(item, now.getTime()))
 		.slice(0, SHOP_FRONT_LIMITS.popular);
 	return popular.length < SHOP_FRONT_LIMITS.popularMin
 		? []

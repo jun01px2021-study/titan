@@ -3,6 +3,7 @@
 import "./shop-front.css";
 
 import type { ShopFront } from "@hype/contracts/shop-front";
+import type { ShopSeasonal } from "@hype/contracts/shop-seasonal";
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -18,12 +19,14 @@ import { DealsShelf } from "./deals-shelf";
 import { DropShelf } from "./drop-shelf";
 import { NewShelf } from "./new-shelf";
 import { PopularShelf } from "./popular-shelf";
+import { SeasonalShelf } from "./seasonal-shelf";
 import { ShelvesSkeleton } from "./shelves-skeleton";
 import { ThemesShelf } from "./themes-shelf";
 
 /** What the server page fetched; a part that failed is left out. */
 export interface InitialShelves {
 	front?: ShopFront;
+	seasonal?: ShopSeasonal;
 	supply?: SupplyPage;
 }
 
@@ -62,10 +65,10 @@ function useShopFront(initial: ShopFront | undefined) {
 }
 
 /**
- * The shelves over the catalogue: today's deals, the Supply Store's daily
- * drop, new items, bundles, profile themes and popular items. A shelf without
- * items is not drawn, and none is when their data cannot be loaded: the
- * catalogue below still works.
+ * The shelves over the catalogue: today's deals, seasonal items, the Supply
+ * Store's daily drop, new items, bundles, profile themes and popular items. A
+ * shelf without items is not drawn, and none is when their data cannot be
+ * loaded: the catalogue below still works.
  */
 export function ShopShelves({
 	initial,
@@ -113,6 +116,7 @@ export function ShopShelves({
 					onInspect={onInspect}
 				/>
 			) : null}
+			<SeasonalShelf initial={initial.seasonal} onInspect={onInspect} />
 			{page && drop.length > 0 ? (
 				<DropShelf
 					offers={drop}

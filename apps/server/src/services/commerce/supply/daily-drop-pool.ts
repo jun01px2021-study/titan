@@ -118,6 +118,7 @@ export async function dealCandidates(
 			quality: { $ne: "Titanium" },
 			sale: NOT_ON_SALE,
 			saleEndsAt: { $not: { $gt: 0 } },
+			saleStartsAt: { $not: { $gt: 0 } },
 			shopLimit: { $not: { $gt: 0 } },
 		},
 		ITEM_FIELDS,

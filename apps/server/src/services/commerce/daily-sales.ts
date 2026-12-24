@@ -47,8 +47,8 @@ import {
 	type StoreItemLean,
 	saleRulesOf,
 	serializeItem,
-	shopCatalogFilter,
 } from "./items";
+import { inShopFilter, isInShopNow, saleStateOf } from "./sale-window";
 import type { ClientSession, ObjectId } from "./types";
 
 /** Items on sale in the last days are not picked again (staff may pin them). */
@@ -84,6 +84,9 @@ export function saleBlock(item: StoreItemLean | undefined): string | null {
 	}
 	if (!isShopItem(item)) {
 		return "The shop does not sell it";
+	}
+	if (saleStateOf(item) === "ended") {
+		return "Its sale has ended";
 	}
 	if (NO_DEAL_FUNCTION_RE.test(item.function ?? "")) {
 		return "Gift cards, Titan+ passes, EXP packs and refund tickets are never deals";
@@ -209,7 +212,7 @@ async function choosePicks(
 	const recent = await recentItems(now, session);
 	const items = await StoreItemModel.find(
 		{
-			...shopCatalogFilter,
+			...inShopFilter(now.getTime()),
 			_id: {
 				$nin: [
 					...(await supplyDealItems(now, session)),
@@ -218,7 +221,7 @@ async function choosePicks(
 			},
 			sale: NOT_ON_SALE,
 		},
-		"function name plusOnly price quality retiredAt saleEndsAt shopLimit type",
+		"function name plusOnly price quality retiredAt saleEndsAt saleStartsAt shopLimit type",
 		{ session }
 	).lean<StoreItemLean[]>();
 	const pinned = new Set(plan.pins);
@@ -395,7 +398,7 @@ export async function ensureDailySales(
 /* ------------------------------- public read ------------------------------ */
 
 /** The picks that are still shop items carrying their daily discount, best deal first. */
-async function itemsOnSale(picks: PickRow[]) {
+async function itemsOnSale(picks: PickRow[], now: Date) {
 	if (!picks.length) {
 		return [];
 	}
@@ -404,7 +407,11 @@ async function itemsOnSale(picks: PickRow[]) {
 	}).lean<StoreItemLean[]>();
 	const pickOf = new Map(picks.map((p) => [String(p.itemId), p]));
 	return items
-		.filter((i) => isShopItem(i) && i.sale === pickOf.get(String(i._id))?.sale)
+		.filter(
+			(i) =>
+				isInShopNow(i, now.getTime()) &&
+				i.sale === pickOf.get(String(i._id))?.sale
+		)
 		.map((i) => ({
 			item: serializeItem(i),
 			pinned: Boolean(pickOf.get(String(i._id))?.pinned),
@@ -425,7 +432,7 @@ export async function currentDeals(now = new Date()) {
 	return {
 		day,
 		endsAt: dayBounds(day).endsAt.toISOString(),
-		picks: await itemsOnSale(rotation?.picks ?? []),
+		picks: await itemsOnSale(rotation?.picks ?? [], now),
 	};
 }
 

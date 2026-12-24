@@ -23,11 +23,10 @@ import type {
 import {
 	cleanItemDescription,
 	cleanItemName,
-	isShopItem,
 	type StoreItemLean,
-	shopCatalogFilter,
 } from "../../commerce/items";
 import { RANDOM_ITEM_FUNCTION } from "../../commerce/random-items";
+import { inShopFilter, isInShopNow } from "../../commerce/sale-window";
 import { itemRefFilter, itemRefOf } from "./items";
 
 /**
@@ -59,9 +58,11 @@ const PROJECTION = {
 	parentId: 1,
 	price: 1,
 	quality: 1,
-	// isShopItem reads it: a retired item is `gone` for the plugins.
+	// isInShopNow reads it: a retired item is `gone` for the plugins.
 	retiredAt: 1,
 	sale: 1,
+	saleEndsAt: 1,
+	saleStartsAt: 1,
 	sold: 1,
 	type: 1,
 	updatedAt: 1,
@@ -107,7 +108,7 @@ export function toCatalogItem(
 		// The plugin lists an item under the category of this name (#1829).
 		t: shopCategoryOf(doc.type).slice(0, TYPE_MAX),
 	};
-	if (!isShopItem(doc)) {
+	if (!isInShopNow(doc)) {
 		item.gone = true;
 	}
 	// Optional keys only when set: pages stay inside the plugin's buffer.
@@ -125,18 +126,44 @@ export function toCatalogItem(
 
 let sectionCache: { at: number; value: CatalogSection } | null = null;
 
-/** Catalog rev (unix seconds of the newest StoreItem change) and shop item count. */
+const WINDOW_FIELDS = ["saleEndsAt", "saleStartsAt"] as const;
+
+/**
+ * The last moment up to `now` at which a sale started or ended (#312), in unix
+ * seconds. Nobody writes the item then, so its `updatedAt` does not say it.
+ */
+async function lastWindowChange(now: number): Promise<number> {
+	const newest = await Promise.all(
+		WINDOW_FIELDS.map(async (field) => {
+			const doc = await StoreItemModel.findOne(
+				{ [field]: { $gt: 0, $lte: now } },
+				{ [field]: 1 }
+			)
+				.sort({ [field]: -1 })
+				.lean<Pick<StoreItemLean, (typeof WINDOW_FIELDS)[number]>>();
+			return doc?.[field] ?? 0;
+		})
+	);
+	return Math.floor(Math.max(...newest) / 1000);
+}
+
+/**
+ * Catalog rev (unix seconds of the newest StoreItem change, or of the last sale
+ * that started or ended) and shop item count.
+ */
 export async function catalogSection(): Promise<CatalogSection> {
 	if (sectionCache && Date.now() - sectionCache.at < SECTION_TTL_MS) {
 		return sectionCache.value;
 	}
-	const [newest, count] = await Promise.all([
+	const now = Date.now();
+	const [newest, windowChange, count] = await Promise.all([
 		StoreItemModel.findOne({}, { updatedAt: 1 })
 			.sort({ updatedAt: -1 })
 			.lean<{ updatedAt?: Date }>(),
-		StoreItemModel.countDocuments(shopCatalogFilter),
+		lastWindowChange(now),
+		StoreItemModel.countDocuments(inShopFilter(now)),
 	]);
-	const value = { count, rev: unix(newest?.updatedAt) };
+	const value = { count, rev: Math.max(unix(newest?.updatedAt), windowChange) };
 	sectionCache = { at: Date.now(), value };
 	return value;
 }
@@ -145,6 +172,12 @@ export function clearCatalogCache(): void {
 	sectionCache = null;
 }
 
+/** The items whose sale started or ended between the two moments (epoch ms). */
+const windowChangedFilter = (since: number, now: number) =>
+	WINDOW_FIELDS.map((field) => ({
+		[field]: { $gt: 0, $gte: since, $lte: now },
+	}));
+
 /**
  * One page of the shop catalog. Without `since`: every shop item (sorted by
  * `_id` so pages are stable). With `since` (unix seconds): every item changed
@@ -152,19 +185,22 @@ export function clearCatalogCache(): void {
  * the plugin can patch its cache (re-sending an unchanged item is harmless).
  * The items no shop sells any more (#1770) go with every delta: they did not
  * change themselves, and a server that is up still has them on its shelf. So do
- * tools and Paint Cans, which moved to Consumable (#1829).
+ * tools and Paint Cans, which moved to Consumable (#1829), and the items whose
+ * sale started or ended since then (#312).
  */
 export async function catalogPage(query: {
 	limit: number;
 	page: number;
 	since?: number;
 }): Promise<CatalogPage> {
+	const now = Date.now();
 	const filter =
 		query.since === undefined
-			? shopCatalogFilter
+			? inShopFilter(now)
 			: {
 					$or: [
 						{ updatedAt: { $gte: new Date(query.since * 1000) } },
+						...windowChangedFilter(query.since * 1000, now),
 						{ function: RANDOM_ITEM_FUNCTION, price: { $gt: 0 } },
 						{ price: { $gt: 0 }, type: { $in: [...CONSUMABLE_KIND_TYPES] } },
 					],

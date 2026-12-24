@@ -36,6 +36,7 @@ import {
 	salePrice,
 } from "../commerce/items";
 import { givesRandomItem } from "../commerce/random-items";
+import { isOnSaleNow, saleStateOf } from "../commerce/sale-window";
 import { isFarmCosmetic } from "../farm/rolls";
 import {
 	DROP_EXCLUDED_FUNCTION_RE,
@@ -63,6 +64,9 @@ export const isGemItem = (item: StoreItemLean): boolean =>
 /** The page that sells the item, opened on it; null when nothing does. */
 export function shopPlace(item: StoreItemLean): string | null {
 	const id = String(item._id);
+	if (!isOnSaleNow(item)) {
+		return null;
+	}
 	if (isShopItem(item)) {
 		return `/shop?item=${id}`;
 	}
@@ -86,7 +90,8 @@ function shopWays(doc: CatalogDoc): CatalogWay[] {
 			}),
 		];
 	}
-	const wasSold = (doc.sold ?? 0) > 0 || (doc.retiredAt && price > 0);
+	const over = doc.retiredAt || saleStateOf(doc) === "ended";
+	const wasSold = (doc.sold ?? 0) > 0 || (over && price > 0);
 	if (!wasSold) {
 		return [];
 	}
@@ -384,7 +389,8 @@ export function itemWays(doc: CatalogDoc, now: Date): ItemWays {
 	const look = lookWays(doc, now);
 	const byKey = [...fixedWays(doc), ...earnedWays(doc)];
 	return {
-		planned: look.planned,
+		// Its first sale is still to come (#312).
+		planned: look.planned || saleStateOf(doc, now.getTime()) === "soon",
 		ways: [
 			...shopWays(doc),
 			...chemistryWays(doc),

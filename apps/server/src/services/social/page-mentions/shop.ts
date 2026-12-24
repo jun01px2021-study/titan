@@ -4,11 +4,10 @@ import { StoreItemModel } from "@hype/db";
 
 import {
 	cleanItemName,
-	isShopItem,
 	type StoreItemLean,
 	salePrice,
-	shopCatalogFilter,
 } from "../../commerce/items";
+import { inShopFilter, isInShopNow } from "../../commerce/sale-window";
 import { loadDefinitions } from "../../core/item-links";
 import { nameSearch } from "../../core/search-names";
 import { type StoreItemLike, toItemDefView } from "../../inventory/catalog";
@@ -26,7 +25,7 @@ const findShopItems = nameSearch({
 	cost: 0,
 	key: "shop-items",
 	load: async () =>
-		(await StoreItemModel.find(shopCatalogFilter).sort({ _id: -1 }).lean()).map(
+		(await StoreItemModel.find(inShopFilter()).sort({ _id: -1 }).lean()).map(
 			(doc) => {
 				const item = toItemDefView(doc as unknown as StoreItemLike);
 				return {
@@ -52,7 +51,7 @@ export const shopPages: PageSource = {
 		for (const doc of docs as unknown as StoreItemLean[]) {
 			const id = String(doc._id);
 			const item = items.get(id) ?? items.get(String(doc.legacyId));
-			if (!(item && isShopItem(doc))) {
+			if (!(item && isInShopNow(doc))) {
 				continue;
 			}
 			const full = doc.price ?? 0;

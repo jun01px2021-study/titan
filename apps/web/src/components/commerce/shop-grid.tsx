@@ -46,7 +46,7 @@ function emptyText(favouritesOnly: boolean, siteMatches: boolean) {
 }
 
 /** A tile's buttons: Equip on an item you own, and add to the cart. */
-function TileFooter({
+export function TileFooter({
 	item,
 	onEquip,
 }: {

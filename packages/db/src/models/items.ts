@@ -82,8 +82,8 @@ const storeItemSchema = new Schema(
 		retiredAt: { type: Date },
 		/** Discount fraction 0..1 (legacy `sale`). Effective price = price × (1 − sale). */
 		sale: { default: 0, max: 1, min: 0, type: Number }, // sale
-		/** Epoch ms after which nobody can buy it (#1811); 0: no end. */
-		saleEndsAt: { default: 0, type: Number },
+		saleEndsAt: { default: 0, type: Number }, // epoch ms the shop sells it until (#1811); 0: no end
+		saleStartsAt: { default: 0, type: Number }, // epoch ms it sells it from (#312, commerce/sale-window.ts); 0: at once
 		/** Derived: itemSearchName(quality, name). Maintained by the validate hook (save/create/insertMany); update queries must set it, and services/inventory/item-search-names.ts mends what is out of date. */
 		searchName: { default: "", type: String },
 		/** Most copies the shop ever sells (#1811), counted in `limitSold`; 0: no limit. */

@@ -9,6 +9,7 @@ import { RememberedList } from "@/components/site/remembered-list";
 import { useSectionVisit } from "@/hooks/use-news";
 
 import { type InitialShelves, ShopShelves } from "./front/shop-shelves";
+import { SeasonalLink } from "./seasonal/seasonal-link";
 import { ShopBrowse } from "./shop-browse";
 import { ShopDialogs } from "./shop-dialogs";
 import {
@@ -97,7 +98,12 @@ export function ShopView({
 	return (
 		<PageContainer className="max-w-7xl">
 			<PageHeader
-				actions={<CartButton />}
+				actions={
+					<>
+						<SeasonalLink initial={shelves?.seasonal} />
+						<CartButton />
+					</>
+				}
 				description="Buy cosmetics, consumables and more with credits."
 				title="Shop"
 			/>

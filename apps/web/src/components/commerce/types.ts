@@ -35,7 +35,7 @@ export interface ShopItem {
 	/** Discount fraction 0..1. */
 	sale: number;
 	salePrice: number;
-	/** Titan+ only, until a date, or limited (#1811); absent without a rule. */
+	/** Titan+ only, between dates, or limited (#1811); absent without a rule. */
 	saleRules?: SaleRules;
 	/** Copies sold in the last 7 days, only on items that sell well (#1631). */
 	soldThisWeek?: number;
@@ -72,6 +72,8 @@ export interface CartLine {
 
 export interface Cart {
 	count: number;
+	/** In the cart, but not on sale now (#312): not counted and not charged. */
+	ended?: { item: ShopItem; quantity: number }[];
 	lines: CartLine[];
 	total: number;
 }

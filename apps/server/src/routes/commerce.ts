@@ -33,6 +33,7 @@ import { hubRoutes } from "./commerce/hub";
 import { polarProductIds } from "./commerce/integrations";
 import { plusRoutes } from "./commerce/plus";
 import { shopRoutes } from "./commerce/shop";
+import { shopSeasonalRoutes } from "./commerce/shop-seasonal";
 import { supplyRoutes } from "./commerce/supply";
 import { supplyAdminRoutes } from "./commerce/supply-admin";
 import { ticketRoutes } from "./commerce/tickets";
@@ -68,6 +69,7 @@ export const commerceRoutes = new Hono<AppEnv>()
 		});
 	})
 	.route("/", shopRoutes)
+	.route("/", shopSeasonalRoutes)
 	.route("/", favouriteRoutes)
 	.route("/", plusRoutes)
 	.route("/", exchangeRoutes)

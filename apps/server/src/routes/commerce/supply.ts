@@ -91,6 +91,7 @@ export const supplyRoutes = new Hono<AppEnv>()
 			errors: [
 				{ code: "SOLD_OUT", status: 409 },
 				{ code: "SALE_ENDED", status: 409 },
+				{ code: "SALE_NOT_STARTED", status: 409 },
 				{ code: "NOT_ON_SALE_YET", status: 409 },
 				{ code: "PRICE_CHANGED", status: 409 },
 				{ code: "LIMIT_REACHED", status: 409 },

@@ -34,6 +34,7 @@ export const OTHER: StaffItemValues = {
 	quality: "Rare",
 	sale: 0.25,
 	saleEndsAt: 1_893_456_000_000,
+	saleStartsAt: 1_892_160_000_000,
 	shopLimit: 25,
 	type: "Passive",
 	typeCustom: "Relic",

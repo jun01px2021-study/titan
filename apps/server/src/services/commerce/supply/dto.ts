@@ -115,7 +115,7 @@ export async function loadLineItems(
 	}
 	const items = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		"name quality image type function price sale"
+		"name quality image type function price sale saleEndsAt saleStartsAt"
 	).lean<StoreItemLean[]>();
 	return new Map(items.map((i) => [String(i._id), i]));
 }

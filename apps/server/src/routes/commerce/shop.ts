@@ -92,6 +92,7 @@ const itemParam = z.object({ id: itemRefSchema });
 const SALE_RULES: RouteError[] = [
 	{ code: "PLUS_REQUIRED", status: 403 },
 	{ code: "SALE_ENDED", status: 409 },
+	{ code: "SALE_NOT_STARTED", status: 409 },
 	{ code: "SOLD_OUT", status: 409 },
 ];
 const purchased = (summary: string, errors: RouteError[] = []) =>
@@ -316,6 +317,8 @@ export const shopRoutes = new Hono<AppEnv>()
 			errors: [
 				{ code: "NOT_IN_CART", status: 404 },
 				{ code: "CART_FULL", status: 409 },
+				{ code: "SALE_ENDED", status: 409 },
+				{ code: "SALE_NOT_STARTED", status: 409 },
 			],
 			response: cartChangeResultSchema,
 			summary: "Set how many of an item my cart holds",

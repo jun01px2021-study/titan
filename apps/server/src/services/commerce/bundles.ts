@@ -38,6 +38,7 @@ import {
 	purchaseFingerprint,
 	purchaseOnce,
 } from "./purchase";
+import { assertOnSale, saleStateOf } from "./sale-window";
 import type { ClientSession, ObjectId } from "./types";
 import { getProfileByUserId } from "./users";
 
@@ -88,9 +89,18 @@ export function bundleProblem({ items, row }: LoadedBundle): string | null {
 		return "One of its items was deleted";
 	}
 	const gone = items.find(({ item }) => !isShopItem(item));
-	return gone
-		? `${cleanItemName(gone.item.name)} is no longer sold in the shop`
-		: null;
+	if (gone) {
+		return `${cleanItemName(gone.item.name)} is no longer sold in the shop`;
+	}
+	for (const { item } of items) {
+		const state = saleStateOf(item);
+		if (state !== "on") {
+			return state === "ended"
+				? `The sale of ${cleanItemName(item.name)} has ended`
+				: `${cleanItemName(item.name)} is not on sale yet`;
+		}
+	}
+	return null;
 }
 
 const isOpen = (bundle: LoadedBundle): boolean =>
@@ -151,6 +161,10 @@ async function openBundle(
 	session?: ClientSession
 ): Promise<LoadedBundle> {
 	const [bundle] = await loadBundles({ active: true, slug }, session);
+	if (session && bundle) {
+		// A buyer who still had the page open reads which sale ended (#312).
+		assertOnSale(bundle.items.map(({ item }) => item));
+	}
 	if (!(bundle && isOpen(bundle))) {
 		throw new CommerceError(
 			404,

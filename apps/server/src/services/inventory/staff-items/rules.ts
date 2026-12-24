@@ -293,6 +293,23 @@ function assertPrice(check: EditCheck): void {
 	}
 }
 
+/** A sale that ends before it starts would never sell anything (#312). */
+function assertSaleWindow(check: EditCheck): void {
+	const { saleEndsAt, saleStartsAt } = check.after;
+	if (
+		changed(check, "saleEndsAt", "saleStartsAt") &&
+		saleEndsAt > 0 &&
+		saleEndsAt <= saleStartsAt
+	) {
+		throw new StaffItemError(
+			400,
+			"ITEM_SALE_WINDOW_INVALID",
+			"The sale must end after it starts.",
+			{ fields: ["saleStartsAt", "saleEndsAt"] }
+		);
+	}
+}
+
 function assertOwned(check: EditCheck): void {
 	if (check.creating || check.owned.copies === 0) {
 		return;
@@ -344,6 +361,7 @@ export function checkEdit(check: EditCheck): EditVerdict {
 	assertCollectable(check);
 	assertSlotAndLevels(check);
 	assertPrice(check);
+	assertSaleWindow(check);
 	assertOwned(check);
 	return { reason: reasonOf(check) };
 }

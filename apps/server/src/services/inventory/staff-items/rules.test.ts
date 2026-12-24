@@ -173,6 +173,16 @@ describe("price, confirmations and reason", () => {
 		expect(codeOf(() => attempt({ set: { price: 100_000_000 } }))).toBe("ok");
 	});
 
+	test("a sale ends after it starts, and needs neither moment (#312)", () => {
+		const set = (saleStartsAt: number, saleEndsAt: number) => () =>
+			attempt({ set: { saleEndsAt, saleStartsAt } });
+		expect(codeOf(set(2000, 1000))).toBe("400 ITEM_SALE_WINDOW_INVALID");
+		expect(codeOf(set(2000, 2000))).toBe("400 ITEM_SALE_WINDOW_INVALID");
+		expect(codeOf(set(1000, 2000))).toBe("ok");
+		expect(codeOf(set(1000, 0))).toBe("ok");
+		expect(codeOf(set(0, 1000))).toBe("ok");
+	});
+
 	test("a price of 0 on a priced item needs confirmFree", () => {
 		expect(codeOf(() => attempt({ flags: reason, set: { price: 0 } }))).toBe(
 			"409 ITEM_CONFIRM_FREE"

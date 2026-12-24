@@ -44,6 +44,7 @@ import { toast } from "@/lib/toast";
 import { CART_LIMIT, cartWithDrafts } from "./cart-change";
 import { SAMPLE_CART } from "./commerce-sample";
 import { SupportingCreator } from "./creator-code-card";
+import { EndedCartItems } from "./ended-cart-items";
 import { toEquipItem } from "./equip-item";
 import {
 	cartAttempt,
@@ -184,6 +185,7 @@ export function CartView() {
 				description="Review your items, send them as a gift or check out."
 				title={`Cart (${shownCart?.count ?? 0})`}
 			/>
+			<EndedCartItems change={change} items={shownCart?.ended} />
 			<QueryView
 				data={shownCart}
 				empty={

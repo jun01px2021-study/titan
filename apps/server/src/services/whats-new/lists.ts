@@ -13,7 +13,7 @@ import {
 	SupplyOfferModel,
 } from "@hype/db";
 
-import { shopCatalogFilter } from "../commerce/items";
+import { inShopFilter } from "../commerce/sale-window";
 import { stateFilter } from "../commerce/supply/offer-list";
 import { liveOfferGroups } from "../game/challenges-contracts/contract-offers";
 import { cached } from "../stats/cache";
@@ -129,7 +129,10 @@ export const newCampaigns = list("campaign", async (now) => {
 /** Items that joined the shop's catalogue. */
 export const newInShop = list("shop", async (now) => {
 	const rows = await StoreItemModel.find(
-		{ ...shopCatalogFilter, createdAt: { $gt: oldestNews(now), $lte: now } },
+		{
+			...inShopFilter(now.getTime()),
+			createdAt: { $gt: oldestNews(now), $lte: now },
+		},
 		{ createdAt: 1 }
 	).lean<{ _id: Id; createdAt: Date }[]>();
 	return rows.map((row) => ({ at: row.createdAt, id: String(row._id) }));

@@ -62,6 +62,7 @@ const SAVE_ERRORS = [
 	{ code: "ITEM_SLOT_UNKNOWN", status: 400 },
 	{ code: "ITEM_SLOT_TYPE_MISMATCH", status: 400 },
 	{ code: "ITEM_LEVELS_INVALID", status: 400 },
+	{ code: "ITEM_SALE_WINDOW_INVALID", status: 400 },
 	{ code: "ITEM_PRICE_INVALID", status: 400 },
 	{ code: "REASON_REQUIRED", status: 400 },
 	{ code: "ITEM_CONFIRM_FREE", status: 409 },

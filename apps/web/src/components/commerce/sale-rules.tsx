@@ -21,9 +21,10 @@ function limitText({ left, limit }: SaleRules): string | null {
 }
 
 /**
- * Who can buy an item and for how long (#1811): "Titan+ only", "3 of 25
- * left", "Until Mar 4". The one place that says it: the shop card, the item's
- * window, the cart, a bundle and the catalog page. Nothing without a rule.
+ * Who can buy an item and when (#1811, #312): "Titan+ only", "3 of 25 left",
+ * "From Mar 1", "Until Mar 4". The one place that says it: the shop card, the
+ * item's window, the cart, a bundle and the catalog page. Nothing without a
+ * rule.
  */
 export function SaleRuleBadges({
 	rules,
@@ -40,6 +41,8 @@ export function SaleRuleBadges({
 	}
 	const limit = limitText(rules);
 	const size = small ? "h-4 px-1.5 text-[10px]" : undefined;
+	const notYet =
+		rules.startsAt !== null && Date.parse(rules.startsAt) > Date.now();
 	const ended = rules.endsAt !== null && Date.parse(rules.endsAt) <= Date.now();
 	return (
 		<span className={cn("flex flex-wrap items-center gap-1.5", className)}>
@@ -51,6 +54,12 @@ export function SaleRuleBadges({
 			{limit ? (
 				<Badge className={size} variant="outline">
 					{limit}
+				</Badge>
+			) : null}
+			{notYet ? (
+				<Badge className={size} suppressHydrationWarning variant="outline">
+					From{" "}
+					<ViewerDate at={rules.startsAt} format={small ? "day" : "time"} />
 				</Badge>
 			) : null}
 			{rules.endsAt ? (

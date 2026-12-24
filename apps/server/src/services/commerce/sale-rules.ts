@@ -7,6 +7,7 @@ import { StoreItemModel } from "@hype/db";
 import { isPlusActive } from "../core/badges";
 import { CommerceError } from "./errors";
 import { cleanItemName, type StoreItemLean } from "./items";
+import { assertOnSale } from "./sale-window";
 import type { ClientSession, ObjectId } from "./types";
 import { type CommerceProfile, getProfileByUserId } from "./users";
 
@@ -70,11 +71,12 @@ export async function takeSaleRules(
 			$or: [
 				{ plusOnly: true },
 				{ saleEndsAt: { $gt: 0 } },
+				{ saleStartsAt: { $gt: 0 } },
 				{ shopLimit: { $gt: 0 } },
 			],
 			_id: { $in: lines.map((line) => line.item._id) },
 		},
-		"limitSold name plusOnly saleEndsAt shopLimit",
+		"limitSold name plusOnly saleEndsAt saleStartsAt shopLimit",
 		{ session }
 	)
 		.sort({ _id: 1 })
@@ -82,17 +84,7 @@ export async function takeSaleRules(
 	if (items.length === 0) {
 		return;
 	}
-	const now = Date.now();
-	const late = items.find(
-		({ saleEndsAt }) => saleEndsAt && saleEndsAt > 0 && saleEndsAt <= now
-	);
-	if (late) {
-		throw new CommerceError(
-			409,
-			"SALE_ENDED",
-			`The sale of ${cleanItemName(late.name)} has ended. Nothing was charged.`
-		);
-	}
+	assertOnSale(items);
 	const member = items.find((item) => item.plusOnly);
 	if (member) {
 		const { plusUntil } = await getProfileByUserId(buyer.userId, session);

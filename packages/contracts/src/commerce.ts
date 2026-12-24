@@ -180,6 +180,8 @@ export const saleRulesSchema = z.object({
 	limit: z.number().int().nullable(),
 	/** Only players with Titan+ can buy it. */
 	plusOnly: z.boolean(),
+	/** When its sale starts, else null. */
+	startsAt: z.string().nullable(),
 });
 export type SaleRules = z.infer<typeof saleRulesSchema>;
 
@@ -212,6 +214,10 @@ export type ShopItem = z.infer<typeof shopItemSchema>;
 
 export const cartSchema = z.object({
 	count: z.number().int(),
+	/** In the cart but not on sale now: never charged. Absent when none. */
+	ended: z
+		.array(z.object({ item: shopItemSchema, quantity: z.number().int() }))
+		.optional(),
 	lines: z.array(
 		z.object({
 			item: shopItemSchema,

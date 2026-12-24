@@ -27,6 +27,8 @@ export function changedCart(
 		.filter((line) => line.quantity > 0);
 	return {
 		count: lines.reduce((sum, line) => sum + line.quantity, 0),
+		// One whose sale ended can only be taken out (#312).
+		ended: cart.ended?.filter(({ item }) => quantity > 0 || item.id !== itemId),
 		lines,
 		total: lines.reduce((sum, line) => sum + line.lineTotal, 0),
 	};

@@ -63,6 +63,8 @@ export interface StaffItemValues {
 	sale: number;
 	/** Epoch ms after which nobody can buy it; 0 for no end. */
 	saleEndsAt: number;
+	/** Epoch ms before which nobody can buy it; 0 to sell it at once. */
+	saleStartsAt: number;
 	/** Most copies the shop sells; 0 for no limit. */
 	shopLimit: number;
 	type: string;
@@ -92,7 +94,7 @@ export interface StaffItemFieldDef {
 export const STAFF_ITEM_PRICE_MAX = 100_000_000;
 export const STAFF_ITEM_LEVEL_MAX = 100;
 export const STAFF_ITEM_SLOT_MAX = 59;
-/** Latest end of a sale: 1 Jan 2100. */
+/** Latest start or end of a sale: 1 Jan 2100. */
 export const STAFF_ITEM_DATE_MAX = 4_102_444_800_000;
 export const STAFF_ITEM_LIMIT_MAX = 1_000_000;
 
@@ -254,7 +256,18 @@ export const STAFF_ITEM_FIELDS: readonly StaffItemFieldDef[] = [
 	},
 	{
 		group: "shop",
-		help: "After this moment nobody can buy the item. Empty for no end.",
+		help: "Before this moment the shop hides the item and nobody can buy it. Empty to sell it at once.",
+		key: "saleStartsAt",
+		label: "On sale from",
+		max: STAFF_ITEM_DATE_MAX,
+		minRole: "root",
+		needsReason: false,
+		ownedConfirm: false,
+		type: "date",
+	},
+	{
+		group: "shop",
+		help: "After this moment the shop hides the item and nobody can buy it. Until then it is in the Seasonal section. Empty for no end.",
 		key: "saleEndsAt",
 		label: "On sale until",
 		max: STAFF_ITEM_DATE_MAX,
@@ -357,6 +370,7 @@ export const STAFF_ITEM_DEFAULTS: StaffItemValues = {
 	quality: "Common",
 	sale: 0,
 	saleEndsAt: 0,
+	saleStartsAt: 0,
 	shopLimit: 0,
 	type: "Miscellaneous",
 	typeCustom: "",

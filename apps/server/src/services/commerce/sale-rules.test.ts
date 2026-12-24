@@ -35,12 +35,18 @@ const plusUser = (credits: number) =>
 
 const NEEDS_PLUS = { code: "PLUS_REQUIRED", status: 403 };
 const ENDED = { code: "SALE_ENDED", status: 409 };
+const NOT_STARTED = { code: "SALE_NOT_STARTED", status: 409 };
 const SOLD_OUT = { code: "SOLD_OUT", status: 409 };
 
 /** One item per rule, each refusing a player without Titan+. */
 const REFUSALS = [
 	{ error: NEEDS_PLUS, rule: { plusOnly: true }, why: "no Titan+" },
 	{ error: ENDED, rule: { saleEndsAt: 1000 }, why: "a late buyer" },
+	{
+		error: NOT_STARTED,
+		rule: { saleStartsAt: Date.now() + DAY_MS },
+		why: "an early buyer",
+	},
 	{ error: SOLD_OUT, rule: { limitSold: 2, shopLimit: 2 }, why: "sold out" },
 ];
 
@@ -57,7 +63,9 @@ describe("a refused buyer pays nothing and gets nothing", () => {
 		test(`cart: ${why}`, async () => {
 			const userId = await makeUser({ credits: 5000 });
 			await addToCart(userId, await makeItem({ price: 500 }));
-			await addToCart(userId, await makeItem({ price: 500, ...rule }));
+			const itemId = await makeItem({ price: 500 });
+			await addToCart(userId, itemId);
+			await StoreItemModel.updateOne({ _id: itemId }, { $set: rule });
 			await expect(checkoutCart(userId, key())).rejects.toMatchObject(error);
 			expect(await creditsOf(userId)).toBe(5000);
 			expect(await copiesOf(userId)).toBe(0);
@@ -211,9 +219,11 @@ describe("what the shop says", () => {
 			left: 2,
 			limit: 5,
 			plusOnly: true,
+			startsAt: null,
 		});
 		expect(isNeverDropped({ plusOnly: true })).toBe(true);
 		expect(isNeverDropped({ saleEndsAt })).toBe(true);
+		expect(isNeverDropped({ saleStartsAt: Date.now() + DAY_MS })).toBe(true);
 		expect(isNeverDropped({ shopLimit: 5 })).toBe(true);
 	});
 });
