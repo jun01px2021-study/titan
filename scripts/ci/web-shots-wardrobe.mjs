@@ -5,6 +5,8 @@
 // figure of a page (/leaderboards, a profile); "worn-each" gives the players
 // of a podium one of each. Nothing of it reaches titan.tf.
 
+import { signedInPage } from "./web-shots-signed-in.mjs";
+
 const WORN = {
 	stance: "stance-winner",
 	taunt: "taunt-1118",
@@ -92,6 +94,7 @@ export const wardrobeLooks = (viewer) => () => {
 	let catalog = FIRST;
 	const owned = new Set(Object.values(WORN));
 	return {
+		pages: [signedInPage("/loadout/site", "SiteLook")],
 		reads: {
 			"/api/core/viewer": () => ({
 				...viewer,
