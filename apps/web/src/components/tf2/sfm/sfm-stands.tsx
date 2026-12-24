@@ -9,7 +9,7 @@ import type { MapInfo } from "@hype/tf-stage";
 
 import { SkeletonOf } from "@/components/site/skullet";
 
-import { Choice } from "../choice";
+import { Choice } from "@/components/tf2/choice";
 import { SAMPLE_MAPS } from "./sfm-sample-maps";
 import { mapStands, STUDIO, type Stand } from "./sfm-sets";
 

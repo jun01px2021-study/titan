@@ -8,7 +8,7 @@ import type { HudDefaults } from "@hype/tf-hud/server";
 
 import type { Dice } from "@/lib/randomize/dice";
 
-import { emptyLayout } from "../layout";
+import { emptyLayout } from "@/lib/tf2/hud/layout";
 import type { Deal, HudPart, Step } from "./deal";
 import { rollCrosshair, rollDamage, rollKillfeed } from "./marks";
 import type { Mood } from "./palettes";

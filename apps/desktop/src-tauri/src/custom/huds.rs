@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use serde::Serialize;
 use tauri::State;
 
+use super::built_hud::design::{is_note, made_name};
 use super::swap::{self, Incoming, Swap};
 use super::{archive, dirs_for, entry_files, entry_job_key, rel_lower, scan_dir};
 use crate::content::manifest::{pack_dir_name, PACK_PREFIX, STATE_FILE};
@@ -52,16 +53,19 @@ pub struct Hud {
     pub file_count: u64,
     /// Where a GameBanana one comes from.
     pub source: Option<Source>,
+    /// What the player called it, when it was made in the builder.
+    pub made: Option<String>,
 }
 
 /// In the order TF2 loads them, then the parked ones.
 fn list(tf2: &Tf2Install) -> Vec<Hud> {
     [(tf2.custom_dir.clone(), true), (tf2.disabled_dir(), false)]
         .into_iter()
-        .flat_map(|(dir, enabled)| scan_dir(&dir, enabled))
-        .filter(|s| is_full_hud(&s.paths) && !is_server_pack(&s.entry.name, &s.paths))
-        .map(|s| Hud {
+        .flat_map(|(dir, enabled)| scan_dir(&dir, enabled).into_iter().map(move |s| (dir.clone(), s)))
+        .filter(|(_, s)| is_full_hud(&s.paths) && !is_server_pack(&s.entry.name, &s.paths))
+        .map(|(dir, s)| Hud {
             pack: pack_of(&s.entry.name),
+            made: made_name(&dir.join(&s.entry.name), &s.paths),
             name: s.entry.name,
             enabled: s.entry.enabled,
             size: s.entry.size,
@@ -78,7 +82,7 @@ pub async fn list_huds(state: State<'_, AppState>) -> AppResult<Vec<Hud>> {
     listed(tf2).await
 }
 
-async fn listed(tf2: Tf2Install) -> AppResult<Vec<Hud>> {
+pub(super) async fn listed(tf2: Tf2Install) -> AppResult<Vec<Hud>> {
     Ok(tokio::task::spawn_blocking(move || list(&tf2)).await?)
 }
 
@@ -122,7 +126,7 @@ pub async fn use_hud(state: State<'_, AppState>, name: String, enabled: bool) ->
     switch(&state, name, enabled, running::tf2_running).await
 }
 
-async fn switch(state: &AppState, name: String, enabled: bool, running: Running) -> AppResult<Vec<String>> {
+pub(super) async fn switch(state: &AppState, name: String, enabled: bool, running: Running) -> AppResult<Vec<String>> {
     let tf2 = state.tf2().await?;
     let huds = listed(tf2.clone()).await?;
     if !huds.iter().any(|h| h.enabled == enabled && h.name == name) {
@@ -177,8 +181,8 @@ pub async fn save_hud_file(
     tokio::task::spawn_blocking(move || save(&dir, &name, &dest)).await?
 }
 
-fn save(dir: &Path, name: &str, dest: &Path) -> AppResult<()> {
-    // From Downloads: without the launcher's own name and notes.
+pub(super) fn save(dir: &Path, name: &str, dest: &Path) -> AppResult<()> {
+    // Without the launcher's own notes, and for Downloads its own name.
     let pack = pack_of(name);
     let top = pack.unwrap_or(name);
     let mut files = Vec::new();
@@ -193,7 +197,8 @@ fn save(dir: &Path, name: &str, dest: &Path) -> AppResult<()> {
             if !entry.file_type().is_file() {
                 continue;
             }
-            let notes = pack.is_some() && rel_lower(&path, entry.path()).is_some_and(|p| p == STATE_FILE);
+            let notes = rel_lower(&path, entry.path())
+                .is_some_and(|p| is_note(&p) || (pack.is_some() && p == STATE_FILE));
             if let (false, Ok(rel)) = (notes, entry.path().strip_prefix(&path)) {
                 let rel: Vec<_> = rel.components().map(|c| c.as_os_str().to_string_lossy()).collect();
                 files.push((entry.path().to_path_buf(), format!("{top}/{}", rel.join("/"))));

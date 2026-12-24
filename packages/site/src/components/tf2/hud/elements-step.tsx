@@ -11,8 +11,8 @@ import { type BoardElement, findPanel } from "@/lib/tf2/hud/frames";
 import { resetScreen } from "@/lib/tf2/hud/layout";
 import { ELEMENT_GROUPS, SCREEN_SHORT } from "@/lib/tf2/hud/look";
 import { Choice } from "../choice";
-import { SfmStep } from "../sfm/sfm-step";
 import { Inspector } from "./inspector";
+import { StepPanel } from "./step-panel";
 import { stepNumber } from "./steps";
 import type { BuilderState } from "./use-builder-state";
 
@@ -61,7 +61,7 @@ export function ElementsStep({
 	);
 	const screenChanged = Boolean(layout.screens[state.screen]);
 	return (
-		<SfmStep n={stepNumber("Elements")} title="Elements">
+		<StepPanel n={stepNumber("Elements")} title="Elements">
 			{picked && pickedElement ? (
 				<Inspector
 					edit={edit}
@@ -83,7 +83,7 @@ export function ElementsStep({
 						<h3 className="font-medium text-muted-foreground text-xs uppercase">
 							{group.name}
 						</h3>
-						<div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+						<div className="grid @[22.5rem]:grid-cols-3 grid-cols-2 gap-1.5">
 							{members.map((element) => (
 								<ElementButton
 									element={element}
@@ -107,6 +107,6 @@ export function ElementsStep({
 			>
 				Reset {SCREEN_SHORT[state.screen]}
 			</Button>
-		</SfmStep>
+		</StepPanel>
 	);
 }

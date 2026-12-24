@@ -184,6 +184,42 @@ describe("the launcher's view of packages/site", () => {
 		expect(membersOf(`interface X {${mine?.[1]}}`, "X")).toEqual(real);
 	});
 
+	test("the HUD builder's parts are the ones declared (#584)", () => {
+		const builder = site("components/tf2/hud/hud-builder.tsx");
+		for (const name of [
+			"FinishedHud",
+			"HudBuilderProps",
+			"HudToOpen",
+			"LastStep",
+			"OpenFont",
+		]) {
+			const real = membersOf(builder, name);
+			expect(real.length).toBeGreaterThan(0);
+			expect(membersOf(declared, name)).toEqual(real);
+		}
+		const fonts = site("components/tf2/hud/use-font-files.ts");
+		expect(membersOf(declared, "FontFiles")).toEqual(
+			membersOf(fonts, "FontFiles")
+		);
+		const functions = {
+			"components/tf2/hud/hud-builder.tsx": ["HudBuilder"],
+			"components/tf2/hud/preset-cards.tsx": ["HudStarts"],
+			"lib/tf2/hud/font-files.ts": ["checkFontBytes"],
+			"lib/tf2/hud/install-notes.ts": ["layoutNotes"],
+			"lib/tf2/hud/layout-file.ts": [
+				"layoutFileName",
+				"layoutText",
+				"readLayout",
+			],
+			"lib/tf2/hud/look.ts": ["fontName"],
+		};
+		for (const [path, names] of Object.entries(functions)) {
+			for (const name of names) {
+				expect(site(path)).toContain(`export function ${name}(`);
+			}
+		}
+	});
+
 	test("the name marks' props are the ones declared (#766)", () => {
 		const marks = site("components/social/player-marks.tsx");
 		const props = marks.match(NAME_MARKS_PROPS)?.[1] ?? "";

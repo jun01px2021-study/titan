@@ -17,7 +17,7 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import dynamic from "next/dynamic";
 import { useId } from "react";
 
-import { Choice } from "./choice";
+import { Choice } from "@/components/tf2/choice";
 import { ItemLookFields, LOOK_GRID, LookField } from "./item-look/item-look";
 import {
 	isCosmeticSlot,

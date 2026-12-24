@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-install-built-hud"
+description = "Enables the install_built_hud command without any pre-configured scope."
+commands.allow = ["install_built_hud"]
+
+[[permission]]
+identifier = "deny-install-built-hud"
+description = "Denies the install_built_hud command without any pre-configured scope."
+commands.deny = ["install_built_hud"]

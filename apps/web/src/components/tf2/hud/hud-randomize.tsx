@@ -8,6 +8,8 @@ import type { HudLayout } from "@hype/tf-hud";
 import { RandomizeButton } from "@/components/studio/randomize/randomize-button";
 import { RollChoices } from "@/components/studio/randomize/roll-choices";
 import { useKeptChoice } from "@/components/studio/randomize/use-kept";
+import type { BuilderState } from "@/components/tf2/hud/use-builder-state";
+import { useHudDefaults } from "@/components/tf2/hud/use-defaults";
 import { makeDice } from "@/lib/randomize/dice";
 import {
 	HUD_PARTS,
@@ -18,9 +20,6 @@ import {
 	rollHud,
 } from "@/lib/tf2/hud/randomize";
 import { toast } from "@/lib/toast";
-
-import type { BuilderState } from "./use-builder-state";
-import { useHudDefaults } from "./use-defaults";
 
 const MOOD_IDS = MOODS.map(({ id }) => id) as [Mood, ...Mood[]];
 

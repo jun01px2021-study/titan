@@ -10,7 +10,7 @@ import {
 	setFontStyle,
 	setThemeColour,
 	setVisible,
-} from "../layout";
+} from "@/lib/tf2/hud/layout";
 import {
 	type Deal,
 	GAME,

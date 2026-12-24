@@ -13,6 +13,7 @@ import {
 import { NEWS_PATH, type News } from "@hype/contracts/whats-new";
 
 import type { SiteAnswer, SiteCall } from "./answer";
+import HUD_DEFAULTS from "./mock-hud-defaults.txt?raw";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
 const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
@@ -292,6 +293,10 @@ function lookAnswer(route: string): SiteAnswer | null {
 function read(route: string, query: URLSearchParams): SiteAnswer | null {
 	if (route === NEWS_PATH && mocked("news")) {
 		return json(200, NEWS);
+	}
+	// TF2's own placement, as titan.tf reads it from the game's files.
+	if (route === "/api/hud/defaults") {
+		return { ...json(200, null), body: HUD_DEFAULTS };
 	}
 	const look = lookAnswer(route);
 	if (look) {

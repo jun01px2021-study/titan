@@ -106,6 +106,18 @@ export async function pickZip(
 	return typeof result === "string" ? result : null;
 }
 
+/** Where to save a HUD's layout. */
+export async function pickLayoutFile(name: string): Promise<string | null> {
+	if (import.meta.env.DEV && !isTauri()) {
+		return `/home/player/${name}`;
+	}
+	const { save } = await import("@tauri-apps/plugin-dialog");
+	return save({
+		defaultPath: name,
+		filters: [{ extensions: ["json"], name: "HUD layout" }],
+	});
+}
+
 const textOf = (error: unknown, key: "code" | "detail" | "message") => {
 	const value =
 		error && typeof error === "object"

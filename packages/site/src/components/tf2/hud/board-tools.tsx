@@ -6,16 +6,22 @@
 import { Button } from "@hype/ui/components/button";
 import { Switch } from "@hype/ui/components/switch";
 import { Redo2Icon, Undo2Icon } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 import { setRatio } from "@/lib/tf2/hud/layout";
 import { RATIOS } from "@/lib/tf2/hud/look";
 
 import { Choice } from "../choice";
-import { HudRandomize } from "./hud-randomize";
 import type { BuilderState } from "./use-builder-state";
 
-export function BoardTools({ state }: { state: BuilderState }) {
+export function BoardTools({
+	extra,
+	state,
+}: {
+	/** The page's own tools, next to undo and redo. */
+	extra?: ReactNode;
+	state: BuilderState;
+}) {
 	const { history, layout } = state;
 	const gridId = useId();
 	return (
@@ -42,7 +48,7 @@ export function BoardTools({ state }: { state: BuilderState }) {
 					<Redo2Icon />
 				</Button>
 			</div>
-			<HudRandomize state={state} />
+			{extra}
 			<label className="flex items-center gap-2" htmlFor={gridId}>
 				<Switch
 					checked={state.grid}

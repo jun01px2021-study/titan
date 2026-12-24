@@ -18,7 +18,7 @@ import {
 	RotateCcwIcon,
 } from "lucide-react";
 
-import { Choice } from "../choice";
+import { Choice } from "@/components/tf2/choice";
 import { LEAD } from "./sfm-mark";
 import {
 	ANGLES,

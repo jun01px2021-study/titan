@@ -4,17 +4,10 @@
 // scroll position are still there on the way back. GameBanana's mods are at
 // #downloads/mods, TF2's settings at #downloads/game-settings and the hit
 // and kill sounds at #downloads/sounds (pages/<name>.tsx).
-import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "cn";
-import {
-	DownloadIcon,
-	FolderIcon,
-	RefreshCwIcon,
-	SearchIcon,
-	WifiOffIcon,
-} from "lucide-react";
-import { type RefObject, useRef, useState } from "react";
+import { DownloadIcon, RefreshCwIcon, SearchIcon } from "lucide-react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 
 import { CollectionRow } from "../components/collection-row";
 import { CollectionSuggestion } from "../components/collection-suggestion";
@@ -25,7 +18,12 @@ import {
 	DownloadsSection,
 	DownloadsTop,
 } from "../components/downloads-head";
+import { Notices } from "../components/downloads-notices";
 import { BrandKitItem } from "../components/extras-section";
+import {
+	HudBuilderItem,
+	matchesHudBuilder,
+} from "../components/hud-builder-item";
 import { useInstalls } from "../components/install-provider";
 import { LoadError } from "../components/load-error";
 import { isPackRunning } from "../components/pack-controls";
@@ -42,7 +40,6 @@ import {
 	type Now,
 	sectionWith,
 } from "../lib/collections";
-import { type Retryable, useConnection, useRetry } from "../lib/connection";
 import { NO_PACKS } from "../lib/empty-states";
 import { BRAND_KIT } from "../lib/extras";
 import { formatNumber } from "../lib/format";
@@ -62,7 +59,6 @@ import {
 } from "../lib/queries";
 import { matchesSounds, SOUNDS_ITEM } from "../lib/sounds";
 import type { PackView } from "../lib/types";
-import { useTf2Folder } from "../lib/use-tf2-folder";
 import { useViewMode, type ViewMode } from "../lib/view-mode";
 import { CollectionPage } from "./collection";
 import { GameSettingsPage } from "./game-settings";
@@ -120,56 +116,32 @@ const figures = (packs: PackView[], noun: "item" | "pack") =>
 		packs.reduce((sum, p) => sum + packSize(p), 0)
 	)}`;
 
-function Notices({
-	offlineReason,
-	query,
-	tf2Found,
+const matchesTools = (search: string) =>
+	matchesGameSettings(search) ||
+	matchesKeyPrice(search) ||
+	matchesSounds(search);
+
+/** The HUD builder in a section of its own, when no pack makes that section. */
+function HudBuilderAlone({
+	item,
+	shown,
+	taken,
+	view,
 }: {
-	offlineReason: string | null | undefined;
-	query: Retryable;
-	tf2Found: boolean;
+	item: ReactNode;
+	shown: boolean;
+	taken: boolean;
+	view: ViewMode;
 }) {
-	const { busy, retry } = useRetry(query);
-	const folder = useTf2Folder();
-	// Offline, the banner above the page says it and has the Retry.
-	const online = useConnection().state === "online";
-	return (
-		<>
-			{offlineReason && online ? (
-				<Alert className="mb-4 rounded-2xl border-0 bg-card" role="alert">
-					<WifiOffIcon />
-					<AlertTitle>Can't reach Titan</AlertTitle>
-					<AlertDescription>
-						<p>{offlineReason} What you already downloaded still works.</p>
-						<DlButton
-							disabled={busy}
-							icon={<RefreshCwIcon />}
-							label="Try again"
-							onClick={retry}
-						/>
-					</AlertDescription>
-				</Alert>
-			) : null}
-			{tf2Found ? null : (
-				<Alert
-					className="mb-4 rounded-2xl border-0 bg-card"
-					role="alert"
-					variant="destructive"
-				>
-					<AlertTitle>TF2 not found</AlertTitle>
-					<AlertDescription>
-						<p>Choose your Team Fortress 2 folder to install content.</p>
-						<DlButton
-							disabled={folder.saving}
-							icon={<FolderIcon />}
-							label="Choose TF2 folder"
-							onClick={folder.choose}
-						/>
-					</AlertDescription>
-				</Alert>
-			)}
-		</>
-	);
+	return shown && !taken ? (
+		<DownloadsSection
+			blurb="A HUD of your own"
+			title="HUDs and mods"
+			view={view}
+		>
+			{item}
+		</DownloadsSection>
+	) : null;
 }
 
 /** A section's collections, then its packs that are in none. */
@@ -355,11 +327,17 @@ export function ContentPage({
 	const sections = groupPacks(found, sectionWith(collections));
 	const picturePacks = sections.some((s) => s.id === "pictures");
 	const brandKit = matchesSearch(BRAND_KIT, search);
-	const tools =
-		matchesGameSettings(search) ||
-		matchesKeyPrice(search) ||
-		matchesSounds(search);
-	const nothing = search.trim() && found.length === 0 && !(brandKit || tools);
+	const tools = matchesTools(search);
+	const builder = matchesHudBuilder(search);
+	const nothing =
+		search.trim() && found.length === 0 && !(brandKit || builder || tools);
+	const hudBuilder = (
+		<HudBuilderItem
+			onOpen={() => onGo("huds/builder")}
+			search={search}
+			view={view}
+		/>
+	);
 
 	const packSections = (pictureOnes: boolean) =>
 		sections
@@ -400,6 +378,7 @@ export function ContentPage({
 						tf2Found={tf2Found}
 						view={view}
 					/>
+					{section.id === "mods" ? hudBuilder : null}
 					{pictureOnes && brandKit ? <BrandKitItem view={view} /> : null}
 				</DownloadsSection>
 			));
@@ -463,6 +442,12 @@ export function ContentPage({
 					</div>
 				) : null}
 				{packSections(false)}
+				<HudBuilderAlone
+					item={hudBuilder}
+					shown={builder}
+					taken={content.isPending || sections.some((s) => s.id === "mods")}
+					view={view}
+				/>
 				{data && packs.length === 0 && !data.offlineReason ? (
 					<p className="dl-empty mb-10">{NO_PACKS}</p>
 				) : null}

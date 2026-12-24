@@ -7,7 +7,7 @@ import type { AxisAlign, HudLayout } from "@hype/tf-hud";
 
 import type { Dice } from "@/lib/randomize/dice";
 
-import { setPlacement, setVisible } from "../layout";
+import { setPlacement, setVisible } from "@/lib/tf2/hud/layout";
 import { type Deal, gamePanels, on } from "./deal";
 import { drawnBox } from "./room";
 

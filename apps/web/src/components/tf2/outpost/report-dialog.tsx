@@ -19,11 +19,9 @@ import {
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-
+import { Choice } from "@/components/tf2/choice";
 import { reportTrade } from "@/lib/tf2/trading";
 import { toast } from "@/lib/toast";
-
-import { Choice } from "../choice";
 import { tradeError } from "./trade-errors";
 
 type Reason = ReportInput["reason"];

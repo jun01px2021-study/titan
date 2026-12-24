@@ -6,6 +6,7 @@
 import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 import type { CSSProperties } from "react";
 
+import { platform } from "@/lib/platform";
 import { classFile } from "@/lib/tf2/hud/pictures";
 import {
 	boughtStats,
@@ -177,7 +178,7 @@ function Tabs({ ctx }: Pick<ArtProps, "ctx">) {
 						className="hb-pic"
 						style={
 							{
-								"--pic": `url("${iconUrl(DEFAULT_ASSET_BASE, icon)}")`,
+								"--pic": `url("${platform().art(iconUrl(DEFAULT_ASSET_BASE, icon))}")`,
 							} as CSSProperties
 						}
 					/>

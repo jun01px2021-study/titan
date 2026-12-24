@@ -5,7 +5,6 @@
 
 import type { TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import Image from "next/image";
 import type { CSSProperties } from "react";
 
 import { isCornered, pictureUrl } from "@/lib/tf2/hud/pictures";
@@ -57,13 +56,14 @@ export function MapBackdrop({
 	set: string;
 }) {
 	return (
-		<Image
+		// biome-ignore lint/performance/noImgElement: a ready webp, drawn by the launcher too, which has no next/image
+		<img
 			alt=""
 			className={className}
+			decoding="async"
 			height={900}
 			loading={eager ? "eager" : "lazy"}
 			src={pictureUrl(`maps/${set}`)}
-			unoptimized
 			width={1600}
 		/>
 	);

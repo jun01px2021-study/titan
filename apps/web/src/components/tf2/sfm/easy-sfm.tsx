@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useReducedMotion } from "@/components/core/step-player/use-carousel";
 import { ClassIcon } from "@/components/servers/player-faces";
+import { SfmStep } from "@/components/tf2/sfm/sfm-step";
 import { classTitle } from "../classes";
 import { starterKit } from "../loadout-kit";
 import { type LoadoutLink, readLoadout, writeLoadout } from "../loadout-link";
@@ -35,7 +36,6 @@ import { SfmSheet } from "./sfm-sheet";
 import { shotSide } from "./sfm-shots";
 import { type SfmStageState, SfmStageView } from "./sfm-stage-view";
 import { SfmStands, standTile } from "./sfm-stands";
-import { SfmStep } from "./sfm-step";
 import { SfmTransport, type TimeListener } from "./sfm-transport";
 import { SfmStageWait } from "./sfm-waiting";
 import { SfmWardrobe } from "./sfm-wardrobe";

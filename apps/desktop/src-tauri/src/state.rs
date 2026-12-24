@@ -19,6 +19,8 @@ use crate::tf2::{self, Tf2Install};
 pub const JOB_BACKUP: &str = "custom:backup";
 /// Job key of switching HUDs: one switch at a time.
 pub const JOB_SWAP: &str = "custom:huds";
+/// Job key of installing a HUD from the builder.
+pub const JOB_BUILT_HUD: &str = "custom:built-hud";
 const CONTENT_PREFIX: &str = "content:";
 const CUSTOM_PREFIX: &str = "custom:";
 
@@ -78,6 +80,8 @@ pub fn describe_job(key: &str) -> String {
         "a backup or restore".to_owned()
     } else if key == JOB_SWAP {
         "switching HUDs".to_owned()
+    } else if key == JOB_BUILT_HUD {
+        "installing your HUD".to_owned()
     } else if key == crate::custom::legacy::JOB_LEGACY {
         "the old Titan 2 DLC cleanup".to_owned()
     } else if let Some(pack) = key.strip_prefix(CONTENT_PREFIX) {

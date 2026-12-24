@@ -17,11 +17,11 @@ import { type ReactNode, useState } from "react";
 
 import { SkeletonOf } from "@/components/site/skullet";
 
-import { Choice } from "../choice";
+import { Choice } from "@/components/tf2/choice";
+import { SfmStep } from "@/components/tf2/sfm/sfm-step";
 import { ClassPicker } from "../class-picker";
 import { FILM_LIGHTS, type FilmLight } from "./sfm-light";
 import { clipLength } from "./sfm-scene";
-import { SfmStep } from "./sfm-step";
 import type { ScriptState } from "./use-sfm-stage";
 
 const CATEGORY_NAMES: Readonly<Record<ClipCategory, string>> = {

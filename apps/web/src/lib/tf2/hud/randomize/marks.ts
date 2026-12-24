@@ -8,7 +8,7 @@ import type {
 	SettingValue,
 } from "@hype/tf-hud";
 
-import { elementStyle, setToggle } from "../layout";
+import { elementStyle, setToggle } from "@/lib/tf2/hud/layout";
 import {
 	type Deal,
 	GAME,

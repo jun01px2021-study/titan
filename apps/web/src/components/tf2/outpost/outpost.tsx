@@ -18,12 +18,11 @@ import { MyPosts } from "@/components/market/posts/my-posts";
 import { PageHeader } from "@/components/site/page-header";
 import { SectionCount } from "@/components/site/section-count";
 import { SectionVisit } from "@/components/site/section-visit";
+import { Choice } from "@/components/tf2/choice";
 import { OUTPOST_PAGES, type OutpostShow } from "@/config/outpost-pages";
 import { useMe } from "@/hooks/use-me";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-
-import { Choice } from "../choice";
 import { BookmarksList } from "./bookmarks-list";
 import { LookChoice } from "./look-choice";
 import { OneTrade } from "./one-trade";

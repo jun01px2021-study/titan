@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-tf2-hud-fonts"
+description = "Enables the tf2_hud_fonts command without any pre-configured scope."
+commands.allow = ["tf2_hud_fonts"]
+
+[[permission]]
+identifier = "deny-tf2-hud-fonts"
+description = "Denies the tf2_hud_fonts command without any pre-configured scope."
+commands.deny = ["tf2_hud_fonts"]

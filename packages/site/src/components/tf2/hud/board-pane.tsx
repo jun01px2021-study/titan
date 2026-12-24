@@ -6,7 +6,8 @@
 // screen the moment of the match the board shows.
 
 import { findScreen, HUD_SCREENS } from "@hype/tf-hud";
-import { useRef } from "react";
+import { cn } from "@hype/ui/lib/utils";
+import { type ReactNode, useContext, useRef } from "react";
 
 import { type BoardElement, findPanel } from "@/lib/tf2/hud/frames";
 import { screenExtent } from "@/lib/tf2/hud/geometry";
@@ -19,6 +20,7 @@ import { HudBoard } from "./board";
 import { BoardTools } from "./board-tools";
 import { MomentPicks } from "./moment-picks";
 import { PickedLine } from "./picked-line";
+import { StepsAsTabs } from "./step-panel";
 import { useBoardGesture } from "./use-board-gesture";
 import { useBuilderKeys } from "./use-builder-keys";
 import type { BuilderState } from "./use-builder-state";
@@ -26,14 +28,18 @@ import type { BuilderState } from "./use-builder-state";
 export function BoardPane({
 	elements,
 	state,
+	tools,
 	underlay,
 }: {
 	elements: readonly BoardElement[];
 	state: BuilderState;
+	/** The page's own tools, next to undo and redo. */
+	tools?: ReactNode;
 	/** The game HUD drawn still under the screen (win panel, MvM). */
 	underlay?: readonly BoardElement[];
 }) {
 	const { history, layout, preview, select, selected } = state;
+	const tabbed = useContext(StepsAsTabs);
 	const board = useRef<HTMLDivElement>(null);
 	const screen = findScreen(state.screen);
 	const ratio = ratioValue(layout.ratio);
@@ -73,7 +79,12 @@ export function BoardPane({
 	});
 
 	return (
-		<div className="min-w-0 space-y-3 self-start lg:sticky lg:top-6">
+		<div
+			className={cn(
+				"min-w-0 space-y-3 self-start",
+				tabbed ? "sticky top-(--hud-top,0px)" : "lg:sticky lg:top-6"
+			)}
+		>
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset will not shrink below its content, the screen row has to scroll */}
 			<div
 				aria-label="Screens"
@@ -106,7 +117,7 @@ export function BoardPane({
 				underlay={underlay}
 			/>
 			<PickedLine onLetGo={() => select(undefined)} panel={picked} />
-			<BoardTools state={state} />
+			<BoardTools extra={tools} state={state} />
 			{screen.id === "game" ? (
 				<MomentPicks onChange={state.setPreview} value={preview} />
 			) : null}

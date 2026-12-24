@@ -1,9 +1,9 @@
 "use client";
 
-// Step 4: titan.tf's server builds the HUD from the layout and your fonts,
-// and the page reads the zip with its progress and saves it. Fonts the layout
-// uses but this browser no longer has are named first, since the build needs
-// their files.
+// The last step: titan.tf's server builds the HUD from the layout and your
+// fonts, and the page reads the zip with its progress and saves it. Fonts the
+// layout uses but this browser no longer has are named first, since the build
+// needs their files.
 
 import { ApiError } from "@hype/contracts/http-client";
 import type { HudLayout } from "@hype/tf-hud";
@@ -11,14 +11,11 @@ import { Button } from "@hype/ui/components/button";
 import { DownloadIcon } from "lucide-react";
 
 import { DownloadStatus, useDownload } from "@/components/core/file-download";
+import type { FontFiles } from "@/components/tf2/hud/use-font-files";
 import { type DownloadFile, downloads, isRunning } from "@/lib/file-downloads";
 import { compileLayout, HUD_COMPILE_PATH } from "@/lib/tf2/hud/api";
 import { installNotes } from "@/lib/tf2/hud/install-notes";
 import { fontName } from "@/lib/tf2/hud/look";
-
-import { SfmStep } from "../sfm/sfm-step";
-import { stepNumber } from "./steps";
-import type { FontFiles } from "./use-font-files";
 
 const SECOND_MS = 1000;
 
@@ -50,7 +47,7 @@ export function DownloadStep({
 	};
 	const running = isRunning(useDownload(file.href));
 	return (
-		<SfmStep n={stepNumber("Download")} title="Download">
+		<>
 			{missing.length > 0 ? (
 				<p className="text-destructive text-sm" role="alert">
 					Upload {missing.map(fontName).join(", ")} again under Look, or remove{" "}
@@ -76,6 +73,6 @@ export function DownloadStep({
 					<p key={note}>{note}</p>
 				))}
 			</div>
-		</SfmStep>
+		</>
 	);
 }

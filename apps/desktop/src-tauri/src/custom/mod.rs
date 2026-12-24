@@ -3,6 +3,7 @@
 
 mod archive;
 pub mod backup;
+pub mod built_hud;
 pub mod detect;
 pub mod files;
 pub mod huds;

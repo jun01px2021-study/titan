@@ -30,6 +30,8 @@ const FROM_GAMEBANANA: Hud = {
 	},
 };
 
+const MADE_HERE: Hud = { ...hud("night-shift-hud", true), made: "Night Shift" };
+
 describe("huds", () => {
 	test("names come from Downloads, else from the folder or VPK", () => {
 		expect(hudName(hud("titan-mysthud", true, "mysthud"), PACKS)).toBe(
@@ -38,6 +40,7 @@ describe("huds", () => {
 		expect(hudName(hud("rayshud", true), PACKS)).toBe("rayshud");
 		expect(hudName(hud("packed_dir.vpk", true), PACKS)).toBe("packed");
 		expect(hudName(FROM_GAMEBANANA, PACKS)).toBe("Quiet Menu HUD");
+		expect(hudName(MADE_HERE, PACKS)).toBe("Night Shift");
 	});
 
 	test("the first enabled HUD is in use, the rest are on or parked", () => {
@@ -64,5 +67,6 @@ describe("huds", () => {
 			"Found in your custom folder"
 		);
 		expect(hudSource(FROM_GAMEBANANA)).toStartWith("From GameBanana");
+		expect(hudSource(MADE_HERE)).toStartWith("Made in the builder");
 	});
 });

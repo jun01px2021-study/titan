@@ -188,6 +188,77 @@ declare module "@hype/site/components/site/place-list" {
 	export const PlaceList: ComponentType<PlaceListProps>;
 }
 
+declare module "@hype/site/components/tf2/hud/hud-builder" {
+	import type { FontFiles } from "@hype/site/components/tf2/hud/use-font-files";
+	import type { FontFile } from "@hype/site/lib/tf2/hud/font-files";
+	import type { HudLayout } from "@hype/site/lib/tf2/hud/layout-file";
+	import type { ComponentType, ReactNode } from "react";
+
+	export interface FinishedHud {
+		fonts: FontFiles;
+		layout: HudLayout;
+		shown: boolean;
+	}
+
+	export interface LastStep {
+		body: (hud: FinishedHud) => ReactNode;
+		name: string;
+	}
+
+	export interface OpenFont {
+		file: FontFile;
+		id: string;
+	}
+
+	export interface HudToOpen {
+		fonts: readonly OpenFont[];
+		layout: HudLayout;
+	}
+
+	export interface HudBuilderProps {
+		last: LastStep;
+		onOpened?: () => void;
+		open?: HudToOpen;
+		outdated?: string;
+		saveLayout: (layout: HudLayout) => void;
+		tabbed?: boolean;
+		/** The website's own tools; the launcher has none. */
+		tools?: (state: never) => ReactNode;
+	}
+
+	export const HudBuilder: ComponentType<HudBuilderProps>;
+}
+
+declare module "@hype/site/components/tf2/hud/preset-cards" {
+	import type { HudLayout } from "@hype/site/lib/tf2/hud/layout-file";
+	import type { ComponentType } from "react";
+
+	export const HudStarts: ComponentType<{
+		className?: string;
+		onPick: (layout: HudLayout) => void;
+	}>;
+}
+
+declare module "@hype/site/components/tf2/hud/use-font-files" {
+	import type { FontFile } from "@hype/site/lib/tf2/hud/font-files";
+	import type { HudLayout } from "@hype/site/lib/tf2/hud/layout-file";
+	import type { FontSource } from "@hype/site/lib/tf2/hud/look";
+
+	export interface FontUpload {
+		file: Blob;
+		id: string;
+		name: string;
+	}
+
+	export interface FontFiles {
+		add: (id: string, file: FontFile) => Promise<void>;
+		files: ReadonlyMap<string, FontFile>;
+		missing: (layout: HudLayout) => FontSource[];
+		remove: (id: string) => void;
+		uploads: (layout: HudLayout) => FontUpload[];
+	}
+}
+
 declare module "@hype/site/lib/platform" {
 	export type SiteFetch = (
 		path: string,
@@ -207,4 +278,48 @@ declare module "@hype/site/lib/platform" {
 	export function platform(): Platform;
 	export function setPlatform(next: Platform): void;
 	export const siteFetch: SiteFetch;
+}
+
+declare module "@hype/site/lib/tf2/hud/font-files" {
+	export interface FontFile {
+		bytes: Uint8Array<ArrayBuffer>;
+		/** What the engine read in it. */
+		info: object;
+		name: string;
+	}
+
+	export function checkFontBytes(
+		name: string,
+		bytes: Uint8Array<ArrayBuffer>
+	): FontFile | { error: string };
+}
+
+declare module "@hype/site/lib/tf2/hud/install-notes" {
+	import type { HudLayout } from "@hype/site/lib/tf2/hud/layout-file";
+
+	export function layoutNotes(layout: HudLayout): string[];
+}
+
+declare module "@hype/site/lib/tf2/hud/layout-file" {
+	/** A layout of packages/tf-hud: the launcher only reads its name. */
+	export interface HudLayout {
+		readonly name: string;
+	}
+
+	export type ReadLayout =
+		| { layout: HudLayout; ok: true }
+		| { error: string; ok: false };
+
+	export function readLayout(text: string): ReadLayout;
+	export function layoutText(layout: HudLayout): string;
+	export function layoutFileName(layout: HudLayout): string;
+}
+
+declare module "@hype/site/lib/tf2/hud/look" {
+	/** A font of a layout (packages/tf-hud). */
+	export interface FontSource {
+		readonly id: string;
+	}
+
+	export function fontName(font: FontSource): string;
 }

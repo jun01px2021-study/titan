@@ -342,6 +342,8 @@
       "version": "0.0.0",
       "dependencies": {
         "@hype/contracts": "workspace:*",
+        "@hype/tf-hud": "workspace:*",
+        "@hype/tf-stage": "workspace:*",
         "@hype/ui": "workspace:*",
         "@platejs/basic-nodes": "^53.0.0",
         "@platejs/code-block": "^53.0.0",

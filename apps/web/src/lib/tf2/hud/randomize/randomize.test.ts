@@ -15,7 +15,7 @@ import {
 	panelStyle,
 	setPlacement,
 	setVisible,
-} from "../layout";
+} from "@/lib/tf2/hud/layout";
 import { GAME, gamePanels, on } from "./deal";
 import { HUD_PARTS, type HudPart, MOODS, type Mood, rollHud } from "./index";
 import { onPlate, overGame, PLAIN_TONE, TEXT_CONTRAST, toneFor } from "./ink";

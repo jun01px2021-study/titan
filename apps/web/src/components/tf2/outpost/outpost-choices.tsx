@@ -6,7 +6,7 @@
 
 import { LISTING_SIDES, type ListingSide } from "@hype/contracts/tf2-trading";
 
-import { Choice } from "../choice";
+import { Choice } from "@/components/tf2/choice";
 import { type GoTo, OUTPOST_KINDS, type OutpostKind } from "./outpost-address";
 import { KIND_NAMES } from "./trade-kind";
 

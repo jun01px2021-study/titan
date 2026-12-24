@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
-import { Choice } from "../choice";
+import { Choice } from "@/components/tf2/choice";
 import { SfmDial } from "./sfm-dial";
 import { isOnTheSpot, type Mark, metresLabel, metresOff } from "./sfm-mark";
 import type { Stand } from "./sfm-sets";

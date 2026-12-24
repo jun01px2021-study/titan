@@ -11,8 +11,13 @@
     "./lib/two-step-confirm": "./src/lib/two-step-confirm.ts",
     "./lib/watch-speed": "./src/lib/watch-speed.ts"
   },
+  "scripts": {
+    "test": "bun test"
+  },
   "dependencies": {
     "@hype/contracts": "workspace:*",
+    "@hype/tf-hud": "workspace:*",
+    "@hype/tf-stage": "workspace:*",
     "@hype/ui": "workspace:*",
     "@platejs/basic-nodes": "^53.0.0",
     "@platejs/code-block": "^53.0.0",

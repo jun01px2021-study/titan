@@ -118,6 +118,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(rest::Rest::default());
     app.manage(unload::Unload::default());
     app.manage(content::queue::Queue::default());
+    app.manage(custom::built_hud::Slot::default());
     app.manage(notices::Notices::default());
 
     tray::init(app.handle(), &favorites)?;
@@ -275,6 +276,11 @@ pub fn run() {
             custom::huds::use_hud,
             custom::huds::park_hud,
             custom::huds::save_hud_file,
+            custom::built_hud::install_built_hud,
+            custom::built_hud::save_built_hud,
+            custom::built_hud::save_hud_layout,
+            custom::built_hud::read_built_hud,
+            custom::built_hud::tf2_hud_fonts,
             content::pictures::open_pictures_folder,
             custom::backup::backup_custom_folder,
             custom::backup::restore_custom_backup,

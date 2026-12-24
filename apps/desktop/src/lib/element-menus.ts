@@ -10,6 +10,7 @@ import {
 	EyeOffIcon,
 	FolderIcon,
 	InfoIcon,
+	PencilIcon,
 	PowerIcon,
 	RefreshCwIcon,
 	SaveIcon,
@@ -133,6 +134,8 @@ export function customMenuItems(
 export interface HudMenuActions {
 	/** Asks first. */
 	delete: () => void;
+	/** Only for one made in the launcher's builder. */
+	edit?: () => void;
 	open: () => void;
 	/** Absent for a parked one. */
 	park?: () => void;
@@ -152,6 +155,14 @@ export function hudMenuItems(actions: HudMenuActions): MenuEntry[] {
 			run: actions.open,
 		},
 	];
+	if (actions.edit) {
+		entries.unshift({
+			icon: PencilIcon,
+			id: "edit",
+			label: "Edit in builder",
+			run: actions.edit,
+		});
+	}
 	if (actions.use) {
 		entries.unshift({
 			icon: ArrowLeftRightIcon,

@@ -10,11 +10,10 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { SettingRow } from "@/components/core/setting-controls";
+import { Choice } from "@/components/tf2/choice";
 import { useMe } from "@/hooks/use-me";
 import { errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
-
-import { Choice } from "../choice";
 import {
 	clearPageBackground,
 	DIMS,

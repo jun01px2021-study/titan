@@ -6,6 +6,7 @@ import { isAction, tidyEntries } from "./context-menu";
 import {
 	chatMenuItems,
 	customMenuItems,
+	hudMenuItems,
 	navMenuItems,
 	packMenuItems,
 } from "./element-menus";
@@ -67,6 +68,29 @@ describe("customMenuItems", () => {
 			"---",
 			"Delete",
 		]);
+	});
+});
+
+describe("hudMenuItems", () => {
+	const actions = { delete: noop, open: noop, save: noop };
+	test("one made in the builder: Use this, then Edit in builder", () => {
+		const edit = mock(noop);
+		const entries = hudMenuItems({ ...actions, edit, use: noop });
+		expect(labels(entries)).toEqual([
+			"Use this",
+			"Edit in builder",
+			"Save as file",
+			"Show in folder",
+			"---",
+			"Delete",
+		]);
+		pick(entries, "Edit in builder").run();
+		expect(edit).toHaveBeenCalledTimes(1);
+	});
+	test("one from elsewhere can't be opened in the builder", () => {
+		expect(labels(hudMenuItems({ ...actions, use: noop }))).not.toContain(
+			"Edit in builder"
+		);
 	});
 });
 

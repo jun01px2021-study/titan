@@ -6,7 +6,7 @@
 import type { TfClass } from "@hype/tf-stage";
 import { HandIcon, PlusIcon, XIcon } from "lucide-react";
 
-import { CHOICE, Choice } from "../choice";
+import { CHOICE, Choice } from "@/components/tf2/choice";
 import { classTitle } from "../classes";
 import { shotStart } from "./sfm-scene";
 import { handOn, MAX_REEL, type ReelShot, shotLabel } from "./sfm-shots";

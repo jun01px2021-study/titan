@@ -17,8 +17,8 @@ import {
 	setRoleFont,
 	setSetting,
 	setThemeColour,
-} from "../layout";
-import { ROLE_DEFAULTS } from "../look";
+} from "@/lib/tf2/hud/layout";
+import { ROLE_DEFAULTS } from "@/lib/tf2/hud/look";
 import {
 	type Deal,
 	GAME,

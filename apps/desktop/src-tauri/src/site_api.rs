@@ -24,6 +24,7 @@ const ALLOWED: &[&str] = &[
     "/api/me/news",
     "/api/progression/seasons/players/",
     "/api/support/reports",
+    "/api/hud/defaults",
     "/video-embeds/youtube/",
 ];
 
@@ -156,6 +157,7 @@ mod tests {
             "/api/me/news",
             "/api/progression/seasons/players/76561198000000000",
             "/api/support/reports",
+            "/api/hud/defaults",
             "/video-embeds/youtube/dQw4w9WgXcQ",
         ] {
             assert_eq!(checked_path(path).unwrap(), path);
@@ -175,6 +177,8 @@ mod tests {
             "/api/core/viewers",
             "/api/me/news/seen",
             "/api/me/nav-layout",
+            "/api/hud/compile",
+            "/api/hud/defaults/x",
             "/api/progression/seasons",
             "/api/social/../admin/users",
             "/api/social/./feed",

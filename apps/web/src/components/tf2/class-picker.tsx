@@ -5,7 +5,7 @@
 import type { TfClass } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
 
-import { Choice } from "./choice";
+import { Choice } from "@/components/tf2/choice";
 import { CLASSES } from "./classes";
 
 /** A class as a choice: its name in the display face. The loadout Browse

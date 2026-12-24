@@ -18,7 +18,7 @@ import {
 	ChevronUpIcon,
 } from "lucide-react";
 
-import { Choice } from "../choice";
+import { Choice } from "@/components/tf2/choice";
 
 type Turn = Extract<SceneGaze, { at: "turn" }>;
 

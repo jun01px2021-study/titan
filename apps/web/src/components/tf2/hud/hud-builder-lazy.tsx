@@ -6,9 +6,9 @@
 
 import dynamic from "next/dynamic";
 
-import { HudWaiting } from "./hud-waiting";
+import { HudWaiting } from "@/components/tf2/hud/hud-waiting";
 
 export const HudBuilderLazy = dynamic(
-	() => import("./hud-builder").then((m) => m.HudBuilder),
-	{ loading: HudWaiting, ssr: false }
+	() => import("./web-hud-builder").then((m) => m.WebHudBuilder),
+	{ loading: () => <HudWaiting />, ssr: false }
 );

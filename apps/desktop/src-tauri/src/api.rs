@@ -202,7 +202,7 @@ pub async fn get_json_limited<T: DeserializeOwned>(state: &AppState, path: &str,
 
 /// Sends a write and checks its status. Always tried, also while offline: a
 /// button press gets a real answer.
-async fn write(state: &AppState, request: RequestBuilder) -> AppResult<Response> {
+pub(crate) async fn write(state: &AppState, request: RequestBuilder) -> AppResult<Response> {
     let answer = match request.send().await {
         Ok(response) => check(response).await,
         Err(e) => Err(e.into()),
@@ -221,7 +221,7 @@ pub async fn read_text_limited(response: Response, max_bytes: u64) -> AppResult<
     Ok(String::from_utf8_lossy(&body).into_owned())
 }
 
-async fn read_limited(response: Response, max_bytes: u64) -> AppResult<Vec<u8>> {
+pub(crate) async fn read_limited(response: Response, max_bytes: u64) -> AppResult<Vec<u8>> {
     let too_large = || AppError::invalid(format!("response is larger than {max_bytes} bytes"));
     if response.content_length().is_some_and(|n| n > max_bytes) {
         return Err(too_large());

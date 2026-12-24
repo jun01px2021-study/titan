@@ -29,10 +29,13 @@ export function isOff(error: unknown): boolean {
 	);
 }
 
-/** What the page says when the defaults could not be read. */
-export function defaultsError(error: unknown): string {
+/**
+ * What the page says when the defaults could not be read. `outdated`: what to
+ * do about a server newer than this page, when reloading is not it.
+ */
+export function defaultsError(error: unknown, outdated?: string): string {
 	if (error instanceof HudVersionError) {
-		return error.message;
+		return outdated ?? error.message;
 	}
 	if (isOff(error)) {
 		return "This server has no copy of TF2's HUD files, so it cannot build HUDs.";

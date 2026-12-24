@@ -14,10 +14,8 @@ import { PencilIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
-
+import { Choice } from "@/components/tf2/choice";
 import { useMe } from "@/hooks/use-me";
-
-import { Choice } from "../choice";
 import { type LoadoutLink, readPastedLoadout } from "../loadout-link";
 import {
 	forgetLoadout,

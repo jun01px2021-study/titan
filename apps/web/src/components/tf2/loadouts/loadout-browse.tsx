@@ -17,9 +17,8 @@ import {
 	RememberedList,
 	RememberedReset,
 } from "@/components/site/remembered-list";
+import { Choice } from "@/components/tf2/choice";
 import { useMe } from "@/hooks/use-me";
-
-import { Choice } from "../choice";
 import { CLASS_CHOICE } from "../class-picker";
 import { CLASSES, classTitle } from "../classes";
 import { LoadoutCard } from "./loadout-card";

@@ -56,8 +56,8 @@ const FeedPage = lazy(() =>
 );
 
 /**
- * What the address shows: a page, one download (`downloads/<key>`) or a
- * titan.tf page (`site/u/<steamId>`).
+ * What the address shows: a page, one download (`downloads/<key>`), the HUD
+ * builder (`huds/builder`) or a titan.tf page (`site/u/<steamId>`).
  */
 interface Place {
 	item: string | null;
@@ -75,7 +75,9 @@ function placeOf(hash: string): Place | null {
 		return null;
 	}
 	const item =
-		page === "downloads" || page === "site" ? rest.join("/") || null : null;
+		page === "downloads" || page === "huds" || page === "site"
+			? rest.join("/") || null
+			: null;
 	return { item, page };
 }
 
@@ -99,7 +101,7 @@ function Page({
 			<LegacyDlc />
 			{page === "home" && <HomePage onGo={go} />}
 			{page === "downloads" && <ContentPage item={item} onGo={go} />}
-			{page === "huds" && <HudsPage onGo={go} />}
+			{page === "huds" && <HudsPage item={item} onGo={go} />}
 			{page === "custom" && <CustomPage />}
 			{page === "chat" && <ChatPage />}
 			{page === "account" && <AccountPage />}

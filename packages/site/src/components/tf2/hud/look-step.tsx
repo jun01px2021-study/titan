@@ -21,10 +21,10 @@ import {
 	TOGGLES,
 } from "@/lib/tf2/hud/look";
 
-import { SfmStep } from "../sfm/sfm-step";
 import { ColourField, Field } from "./fields";
 import { FontPicker, pickFont } from "./font-field";
 import { FontUploads } from "./font-uploads";
+import { StepPanel } from "./step-panel";
 import { stepNumber } from "./steps";
 import type { BuilderState } from "./use-builder-state";
 import type { FontFiles } from "./use-font-files";
@@ -79,7 +79,7 @@ export function LookStep({
 	const { edit, layout } = state;
 	const id = useId();
 	return (
-		<SfmStep n={stepNumber("Look")} title="Look">
+		<StepPanel n={stepNumber("Look")} title="Look">
 			<Heading>Colours</Heading>
 			<div className="space-y-1.5">
 				{THEME_COLOURS.map((key) => (
@@ -101,7 +101,7 @@ export function LookStep({
 			</div>
 			<FontUploads files={fonts} state={state} />
 			<Heading>Switches</Heading>
-			<div className="grid gap-2 sm:grid-cols-2">
+			<div className="grid @[22.5rem]:grid-cols-2 gap-2">
 				{TOGGLES.map((toggle) => (
 					<label
 						className="flex items-center gap-2 text-sm"
@@ -119,6 +119,6 @@ export function LookStep({
 					</label>
 				))}
 			</div>
-		</SfmStep>
+		</StepPanel>
 	);
 }

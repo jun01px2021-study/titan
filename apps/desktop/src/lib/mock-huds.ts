@@ -4,7 +4,7 @@
 // - `tf2-unknown`: Steam doesn't say (macOS);
 // - `no-huds`: the custom folder has no HUD;
 // - `two-huds`: two HUDs are on at once.
-import type { Hud, HudCommands } from "./huds";
+import type { Hud, HudCommands, HudDesign } from "./huds";
 import type { CustomEntry, PackView } from "./types";
 
 type HudsMock = {
@@ -12,6 +12,14 @@ type HudsMock = {
 		args: HudCommands[K]["args"]
 	) => HudCommands[K]["result"];
 };
+
+const NOT_FOLDER = /[^a-z0-9]+/gu;
+const EDGE_DASHES = /^-+|-+$/gu;
+/** What titan.tf's builds come to. */
+const BUILT = { fileCount: 24, size: 180 * 1024 };
+
+const nameIn = (design: HudDesign) =>
+	(JSON.parse(design.layout) as { name: string }).name;
 
 export function createHudsMock({
 	custom,
@@ -45,6 +53,13 @@ export function createHudsMock({
 		enable("rayshud", true);
 	}
 
+	/** The HUDs of the builder, by folder. */
+	const designs = new Map<string, HudDesign>();
+	const made = (folder: string) => {
+		const design = designs.get(folder);
+		return design ? nameIn(design) : null;
+	};
+
 	const list = (): Hud[] => {
 		const own = custom
 			.get()
@@ -52,6 +67,7 @@ export function createHudsMock({
 			.map(({ enabled, fileCount, name, size, source }) => ({
 				enabled,
 				fileCount,
+				made: made(name),
 				name,
 				pack: null,
 				size,
@@ -75,6 +91,21 @@ export function createHudsMock({
 		);
 	};
 
+	/** A folder no other HUD has. */
+	const folderOf = (design: HudDesign) => {
+		const slug = nameIn(design)
+			.toLowerCase()
+			.replace(NOT_FOLDER, "-")
+			.replace(EDGE_DASHES, "");
+		const folder = `${slug || "titan"}-hud`;
+		const taken = new Set(custom.get().map((e) => e.name));
+		let free = folder;
+		for (let n = 2; taken.has(free); n += 1) {
+			free = `${folder}-${n}`;
+		}
+		return free;
+	};
+
 	const needsClosed = () => {
 		if (running) {
 			throw fail("GAME_RUNNING", "TF2 is running. Close it and try again.");
@@ -82,13 +113,49 @@ export function createHudsMock({
 	};
 
 	return {
+		install_built_hud: ({ design }) => {
+			needsClosed();
+			const folder = folderOf(design);
+			const parked = list()
+				.filter((h) => h.enabled)
+				.map((h) => h.name);
+			for (const name of parked) {
+				enable(name, false);
+			}
+			designs.set(folder, design);
+			custom.set([
+				...custom.get(),
+				{
+					...BUILT,
+					chunks: [],
+					conflicts: 0,
+					contentType: "hud",
+					enabled: true,
+					kind: "folder",
+					modified: Math.floor(Date.now() / 1000),
+					name: folder,
+					origin: { kind: "manual" },
+				},
+			]);
+			return { folder, parked };
+		},
 		list_huds: list,
 		park_hud: ({ name }) => {
 			needsClosed();
 			enable(name, false);
 			return null;
 		},
+		read_built_hud: ({ name }) => {
+			const design = designs.get(name);
+			if (!design) {
+				throw fail("NOT_FOUND", "That isn't there any more.");
+			}
+			return design;
+		},
+		save_built_hud: () => null,
 		save_hud_file: () => null,
+		save_hud_layout: () => null,
+		tf2_hud_fonts: () => [],
 		tf2_running: () => running,
 		use_hud: ({ name }) => {
 			needsClosed();

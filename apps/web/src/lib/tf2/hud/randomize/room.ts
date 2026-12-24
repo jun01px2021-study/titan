@@ -7,11 +7,15 @@ import type { HudLayout, ScreenRect } from "@hype/tf-hud";
 import type { HudDefaults } from "@hype/tf-hud/server";
 import type { TfClass } from "@hype/tf-stage";
 
-import type { BoardElement, BoardPanel } from "../frames";
-import { screenExtent } from "../geometry";
-import { RATIOS } from "../look";
-import { inMoment, type PreviewState, START_STATE } from "../moment";
-import { settingBool, settingFont, settingNumber } from "../setting-values";
+import type { BoardElement, BoardPanel } from "@/lib/tf2/hud/frames";
+import { screenExtent } from "@/lib/tf2/hud/geometry";
+import { RATIOS } from "@/lib/tf2/hud/look";
+import { inMoment, type PreviewState, START_STATE } from "@/lib/tf2/hud/moment";
+import {
+	settingBool,
+	settingFont,
+	settingNumber,
+} from "@/lib/tf2/hud/setting-values";
 import { GAME, gamePanels } from "./deal";
 
 const EMPTY: ScreenRect = { left: 0, tall: 0, top: 0, wide: 0 };

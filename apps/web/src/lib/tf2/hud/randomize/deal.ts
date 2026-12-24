@@ -15,9 +15,9 @@ import type { HudDefaults } from "@hype/tf-hud/server";
 
 import type { Dice } from "@/lib/randomize/dice";
 
-import { type BoardElement, screenPanels } from "../frames";
-import { elementStyle, type Target, withBuiltin } from "../layout";
-import { ROLE_DEFAULTS } from "../look";
+import { type BoardElement, screenPanels } from "@/lib/tf2/hud/frames";
+import { elementStyle, type Target, withBuiltin } from "@/lib/tf2/hud/layout";
+import { ROLE_DEFAULTS } from "@/lib/tf2/hud/look";
 import type { Palette } from "./palettes";
 
 export const HUD_PARTS = [

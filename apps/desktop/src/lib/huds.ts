@@ -7,6 +7,8 @@ export interface Hud {
 	/** In `tf/custom`; false: parked in `tf/custom_disabled`. */
 	enabled: boolean;
 	fileCount: number;
+	/** What it is called in the launcher's builder, when it was made there. */
+	made?: string | null;
 	/** The folder or file it has there. */
 	name: string;
 	/** Its key in Downloads, when it was installed from there. */
@@ -16,17 +18,47 @@ export interface Hud {
 	source?: ModSource | null;
 }
 
+/** A HUD of the builder (src-tauri/src/custom/built_hud/design.rs). */
+export interface HudDesign {
+	/** The font files the player added; `data` is base64. */
+	fonts: { data: string; id: string; name: string }[];
+	/** The layout as JSON text. */
+	layout: string;
+}
+
 /** Part of `Commands` in types.ts. */
 export interface HudCommands {
+	/**
+	 * Builds the HUD, puts it in `tf/custom` and parks the ones that are on.
+	 * `GAME_RUNNING` while TF2 runs: the HUD is built and kept.
+	 */
+	install_built_hud: {
+		args: { design: HudDesign };
+		result: { folder: string; parked: string[] };
+	};
 	/** In the order TF2 loads them, then the parked ones. */
 	list_huds: { args: undefined; result: Hud[] };
 	/** The entries an install of this mod, or turning it on, turns off. */
 	list_mod_conflicts: { args: { key: string }; result: string[] };
 	park_hud: { args: { name: string }; result: null };
+	/** Only a HUD with `made`. */
+	read_built_hud: {
+		args: { enabled: boolean; name: string };
+		result: HudDesign;
+	};
+	/** The builder's HUD as a zip that unpacks into `tf/custom`. */
+	save_built_hud: { args: { design: HudDesign; dest: string }; result: null };
 	/** One HUD as a zip that unpacks into `tf/custom`. */
 	save_hud_file: {
 		args: { dest: string; enabled: boolean; name: string };
 		result: null;
+	};
+	/** A layout file, which the builder opens here and on titan.tf. */
+	save_hud_layout: { args: { dest: string; layout: string }; result: null };
+	/** TF2's own fonts for the builder's board; `data` is base64. */
+	tf2_hud_fonts: {
+		args: undefined;
+		result: { data: string; family: string }[];
 	};
 	/** What Steam says; null when it doesn't (macOS, no Steam). */
 	tf2_running: { args: undefined; result: boolean | null };
@@ -36,23 +68,27 @@ export interface HudCommands {
 
 const VPK = /(?:_dir)?\.vpk$/iu;
 
-/** What to call a HUD: its name where it comes from, else its folder or file. */
+/** Its name where it was made or comes from, else its folder or file. */
 export function hudName(
-	{ name, pack, source }: Pick<Hud, "name" | "pack" | "source">,
+	{ made, name, pack, source }: Pick<Hud, "made" | "name" | "pack" | "source">,
 	packs: readonly { key: string; name: string }[]
 ): string {
 	return (
 		packs.find((p) => p.key === pack)?.name ??
 		source?.name ??
+		made ??
 		name.replace(VPK, "")
 	);
 }
 
-function placeOf({ pack, source }: Hud): string {
+function placeOf({ made, pack, source }: Hud): string {
 	if (pack) {
 		return "From Downloads";
 	}
-	return source ? "From GameBanana" : "Found in your custom folder";
+	if (source) {
+		return "From GameBanana";
+	}
+	return made ? "Made in the builder" : "Found in your custom folder";
 }
 
 export const hudSource = (hud: Hud) =>

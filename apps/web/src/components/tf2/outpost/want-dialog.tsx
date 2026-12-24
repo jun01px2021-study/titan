@@ -19,9 +19,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { ItemPickerDialog } from "@/components/items/picker/item-picker";
+import { Choice } from "@/components/tf2/choice";
 import { searchCatalog } from "@/lib/tf2/trading";
-
-import { Choice } from "../choice";
 import { MAX_ITEM_SEARCH } from "./outpost-address";
 import { type CatalogPickerItem, catalogItem } from "./picker-items";
 import { type DraftWant, oneOf } from "./post-draft";

@@ -13,10 +13,9 @@ import { useEffect, useState } from "react";
 
 import { useUnsavedGuard } from "@/components/admin/items/use-unsaved-guard";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { Choice } from "@/components/tf2/choice";
 import { useMe } from "@/hooks/use-me";
 import { saveBlob } from "@/lib/file-downloads";
-
-import { Choice } from "../choice";
 import { type RenderedFile, renders } from "./render-store";
 import {
 	BACKGROUND_SIZE,
