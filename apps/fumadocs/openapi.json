@@ -4247,6 +4247,20 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/trade-tax": {
+			"get": {"operationId":"get_api_admin_trade_tax","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"percent":{"type":"integer","minimum":0,"maximum":50},"updatedAt":{"type":["string","null"]}},"required":["percent","updatedAt"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["admin"],"summary":"The trade tax setting","security":[{"session":[]}],"x-required-role":"admin"},
+			"put": {
+				"operationId": "put_api_admin_trade_tax",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"percent":{"type":"integer","minimum":0,"maximum":50},"updatedAt":{"type":["string","null"]}},"required":["percent","updatedAt"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["admin"],
+				"summary": "Change the trade tax",
+				"description": "0 switches the tax off. The reason goes in the staff log.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"percent":{"type":"integer","minimum":0,"maximum":50},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["percent","reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/admin/users": {
 			"get": {
 				"operationId": "get_api_admin_users",
@@ -28350,7 +28364,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -29659,7 +29673,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -29795,7 +29809,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -29936,7 +29950,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -30150,7 +30164,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -35760,7 +35774,8 @@
 										"maxGems": {"type":"number"},
 										"partner": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false},
 										"postId": {"type":"string"},
-										"state": {"type":"string","enum":["ok","signed_out","self","closed","offers_off","pending"]}
+										"state": {"type":"string","enum":["ok","signed_out","self","closed","offers_off","pending"]},
+										"taxPercent": {"type":"integer","minimum":0,"maximum":50}
 									},
 									"required": ["canRequestCredits","canRequestGems","items","maxCredits","maxGems","partner","postId","state"],
 									"additionalProperties": false
@@ -35785,7 +35800,7 @@
 				"tags": ["market"],
 				"summary": "Send a trade offer from a trade post (the poster must accept)",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"default":"","type":"string","maxLength":2000},"myCredits":{"default":0,"anyOf":[{"type":"number"},{"type":"string","maxLength":20}]},"myGems":{"default":0,"type":"integer","minimum":0,"maximum":100000000},"myItems":{"default":[],"maxItems":2000,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"theirCredits":{"default":0,"anyOf":[{"type":"number"},{"type":"string","maxLength":20}]},"theirGems":{"default":0,"type":"integer","minimum":0,"maximum":100000000},"theirItems":{"default":[],"maxItems":16,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"message":{"default":"","type":"string","maxLength":2000},"myCredits":{"default":0,"anyOf":[{"type":"number"},{"type":"string","maxLength":20}]},"myGems":{"default":0,"type":"integer","minimum":0,"maximum":100000000},"myItems":{"default":[],"maxItems":2000,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"taxPercent":{"type":"integer","minimum":0,"maximum":50},"theirCredits":{"default":0,"anyOf":[{"type":"number"},{"type":"string","maxLength":20}]},"theirGems":{"default":0,"type":"integer","minimum":0,"maximum":100000000},"theirItems":{"default":[],"maxItems":16,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -37555,7 +37570,8 @@
 														"required": ["credits","gems","items","user"],
 														"additionalProperties": false
 													},
-													"status": {"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]}
+													"status": {"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]},
+													"taxPercent": {"type":"integer","minimum":0,"maximum":50}
 												},
 												"required": ["createdAt","endedAt","expiresAt","id","message","partner","ref","role","sender","status"],
 												"additionalProperties": false
@@ -37590,7 +37606,19 @@
 						"application/json": {
 							"schema": {
 								"type": "object",
-								"properties": {"partner":{"type":"string","minLength":1,"maxLength":32},"secret":{"default":"","type":"string","maxLength":64},"message":{"default":"","type":"string","maxLength":2000},"gift":{"type":"boolean"},"myCredits":{"default":0,"anyOf":[{"type":"number"},{"type":"string","maxLength":20}]},"myGems":{"default":0,"type":"integer","minimum":0,"maximum":1000000000000},"myItems":{"default":[],"maxItems":2000,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"theirCredits":{"default":0,"anyOf":[{"type":"number"},{"type":"string","maxLength":20}]},"theirGems":{"default":0,"type":"integer","minimum":0,"maximum":1000000000000},"theirItems":{"default":[],"maxItems":2000,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},
+								"properties": {
+									"partner": {"type":"string","minLength":1,"maxLength":32},
+									"secret": {"default":"","type":"string","maxLength":64},
+									"message": {"default":"","type":"string","maxLength":2000},
+									"gift": {"type":"boolean"},
+									"myCredits": {"default":0,"anyOf":[{"type":"number"},{"type":"string","maxLength":20}]},
+									"myGems": {"default":0,"type":"integer","minimum":0,"maximum":1000000000000},
+									"myItems": {"default":[],"maxItems":2000,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},
+									"taxPercent": {"type":"integer","minimum":0,"maximum":50},
+									"theirCredits": {"default":0,"anyOf":[{"type":"number"},{"type":"string","maxLength":20}]},
+									"theirGems": {"default":0,"type":"integer","minimum":0,"maximum":1000000000000},
+									"theirItems": {"default":[],"maxItems":2000,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}
+								},
 								"required": ["partner"]
 							}
 						}
@@ -37829,7 +37857,8 @@
 											"required": ["credits","gems","items","user"],
 											"additionalProperties": false
 										},
-										"status": {"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]}
+										"status": {"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]},
+										"taxPercent": {"type":"integer","minimum":0,"maximum":50}
 									},
 									"required": ["createdAt","endedAt","expiresAt","id","message","partner","ref","role","sender","status"],
 									"additionalProperties": false
@@ -37850,10 +37879,12 @@
 		"/api/market/trades/{id}/accept": {
 			"post": {
 				"operationId": "post_api_market_trades_id_accept",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"status":{"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]}},"required":["id","status"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"status":{"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]}},"required":["id","status"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TRADE_TAX_CHANGED`","x-error-codes":["TRADE_TAX_CHANGED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["market"],
 				"summary": "Accept a trade offer (partner only)",
+				"description": "Send the `taxPercent` of the offer the player saw. When the trade tax is another one now, nothing moves and `message` has the new numbers.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"taxPercent":{"type":"integer","minimum":0,"maximum":50}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -38013,7 +38044,8 @@
 												"additionalProperties": false
 											}
 										},
-										"partner": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false}
+										"partner": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false},
+										"taxPercent": {"type":"integer","minimum":0,"maximum":50}
 									},
 									"required": ["canRequestCredits","canRequestGems","items","partner"],
 									"additionalProperties": false
