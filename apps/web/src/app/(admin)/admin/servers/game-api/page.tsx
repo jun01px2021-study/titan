@@ -9,7 +9,7 @@ type Params = Record<string, string | string[] | undefined>;
 
 /**
  * /admin/servers/game-api?server=<id>: `server` opens that server's sync card
- * (the link in the "Game server over budget" staff notification, #1134).
+ * (the link in the "Unusual spending" staff notification, #1902).
  */
 export default async function Page({
 	searchParams,

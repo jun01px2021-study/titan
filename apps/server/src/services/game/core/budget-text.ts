@@ -72,15 +72,13 @@ const FATE_TEXT: Record<BudgetFate, (oversize: boolean) => string> = {
 		"That event was refused on the spot: the player was told it did not go through and nothing moved, so they can try again.",
 };
 
-/** The text of a breach: notification title and message, and the admin link. */
+/** The admin alert of a breach. */
 export function budgetExceededText(
 	server: ServerNaming,
 	field: BudgetField,
 	breach: BudgetBreach | null,
 	fate: BudgetFate
-): { href: string; message: string; title: string } {
-	const who = serverLabel(server);
-	const what = budgetFieldLabel(field);
+): string {
 	const fmt = (n: number) => formatBudgetAmount(field, n);
 	const oversize = breach !== null && breach.eventAmount > breach.limit;
 	let numbers: string;
@@ -91,11 +89,7 @@ export function budgetExceededText(
 	} else {
 		numbers = "the limit is reached.";
 	}
-	return {
-		href: serverAdminHref(server._id),
-		message: `${who}, ${what}: ${numbers} ${FATE_TEXT[fate](oversize)} The server keeps running.`,
-		title: `Game server over budget: ${who}`,
-	};
+	return `${serverLabel(server)}, ${budgetFieldLabel(field)}: ${numbers} ${FATE_TEXT[fate](oversize)} The server keeps running.`;
 }
 
 /** The admin alert when a field crosses the warning fraction of its cap. */

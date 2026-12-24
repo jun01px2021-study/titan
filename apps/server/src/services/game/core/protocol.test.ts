@@ -281,7 +281,7 @@ describe("trust, capabilities and budgets", () => {
 		expect(r2.results.get(stranger)?.code).toBe("DEV_STEAMID_NOT_ALLOWED");
 	});
 
-	test("breaching an hourly budget holds only that event, alerts once and keeps the token live (#825, #1134)", async () => {
+	test("breaching an hourly budget holds only that event, records it once, notifies nobody and keeps the token live (#825, #1134, #1948)", async () => {
 		const sim = await createSimServer(app);
 		await GameServerModel.updateOne(
 			{ _id: sim.serverId },
@@ -289,7 +289,7 @@ describe("trust, capabilities and budgets", () => {
 		);
 		sim.connect(A);
 		await sim.flush();
-		// A is an admin: the breach pages them.
+		// A is an admin: the breach must not notify them (#1948).
 		await UserModel.updateOne({ steamId: A }, { $set: { role: "admin" } });
 		const admin = await UserModel.findOne({ steamId: A }).lean();
 		const ok = sim.emit("debug.testGrant", A, { cents: 600 });
@@ -332,9 +332,9 @@ describe("trust, capabilities and budgets", () => {
 		expect(
 			await NotificationModel.countDocuments({
 				recipientId: admin?._id,
-				type: "game.server.budgetExceeded",
+				type: { $regex: "^game\\.server\\." },
 			})
-		).toBe(1);
+		).toBe(0);
 	});
 
 	test("unsuspending a server resolves its open suspended alerts (#825)", async () => {

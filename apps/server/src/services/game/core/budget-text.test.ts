@@ -36,30 +36,25 @@ describe("budget alert text", () => {
 	});
 
 	test("says what went over in plain words, with the hour's numbers", () => {
-		const text = budgetExceededText(
+		const message = budgetExceededText(
 			HK,
 			"p2pTransfersCents",
 			{ eventAmount: 74_025, limit: 500_000, used: 474_025, window: "hour" },
 			"held"
 		);
-		expect(text.title).toBe("Game server over budget: titan.tf HK | x1000");
-		expect(text.href).toBe(
-			"/admin/servers/game-api?server=6b1d93d7a78a10f67a3fe5df"
-		);
-		expect(text.message).toBe(
+		expect(message).toBe(
 			"titan.tf HK | x1000, player-to-player transfers (bounties, coinflips and other duels, jackpots, player contract payouts): " +
 				"$4,740.25 this hour, limit $5,000.00; an event of $740.25 would have taken it to $5,480.50. " +
 				"That event is held, not lost, and applied automatically once the limit has room (given up after 24 hours). " +
 				"The server keeps running."
 		);
 		for (const raw of ["p2pTransfersCents", "6b1d93d7a78a10f67a3fe5df"]) {
-			expect(text.message).not.toContain(raw);
-			expect(text.title).not.toContain(raw);
+			expect(message).not.toContain(raw);
 		}
 	});
 
 	test("an event larger than the whole limit, refused on the spot", () => {
-		const { message } = budgetExceededText(
+		const message = budgetExceededText(
 			HK,
 			"p2pTransfersCents",
 			{ eventAmount: 676_700, limit: 500_000, used: 0, window: "hour" },
@@ -74,7 +69,7 @@ describe("budget alert text", () => {
 	});
 
 	test("the rolling 24-hour window, counts and new accounts", () => {
-		const { message } = budgetExceededText(
+		const message = budgetExceededText(
 			HK,
 			"newUsers",
 			{ eventAmount: 1, limit: 1600, used: 1600, window: "day" },
@@ -108,7 +103,7 @@ describe("budget alert text", () => {
 		expect(budgetFieldLabel("p2pTransfersCents")).toStartWith(
 			"player-to-player transfers"
 		);
-		expect(budgetExceededText(HK, "xpOut", null, "held").message).toContain(
+		expect(budgetExceededText(HK, "xpOut", null, "held")).toContain(
 			"XP given to players: the limit is reached."
 		);
 	});

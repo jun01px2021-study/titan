@@ -84,6 +84,9 @@ describe("store.purchase and the storeSpentCents budget", () => {
 	test("one purchase above the whole hourly limit is rejected; the token stays usable", async () => {
 		await seedCatalog();
 		const sim = await official(3000);
+		// A is an admin: the breach must not notify them (#1948).
+		await UserModel.updateOne({ steamId: A }, { $set: { role: "admin" } });
+		const admin = await UserModel.findOne({ steamId: A }).lean();
 		// 5 × 800 × 0.95 = 3800 cents, above the 3000 limit on its own.
 		expect(await buy(sim, 5)).toMatchObject({
 			code: "BUDGET_EXCEEDED",
@@ -100,6 +103,12 @@ describe("store.purchase and the storeSpentCents budget", () => {
 				serverId: sim.serverId,
 			})
 		).toBe(1);
+		expect(
+			await NotificationModel.countDocuments({
+				recipientId: admin?._id,
+				type: { $regex: "^game\\.server\\." },
+			})
+		).toBe(0);
 		// The same player can still buy something that fits.
 		expect((await buy(sim, 1)).status).toBe("applied");
 		expect((await profileOf(A))?.credits).toBe(100_000 - 800);

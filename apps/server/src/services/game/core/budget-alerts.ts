@@ -1,8 +1,8 @@
 // Budget alerts (ARCHITECTURE.md §9.2): one open `budgetExceeded` or
-// `budgetWarning` alert per server, field and UTC hour. A value-flow breach
-// also pages the admins in plain words (budget-text.ts, #1134): the server
-// by name, what went over with the numbers, what happened to the event, and
-// a link to that server's admin page. The token stays live (#825).
+// `budgetWarning` alert per server, field and UTC hour, in plain words
+// (budget-text.ts, #1134), for the server's admin page. A breach pages nobody
+// (#1948): the server keeps running and held events apply by themselves. Only
+// unusual spending pages the admins (#1902). The token stays live (#825).
 import { GameAlertModel } from "@hype/db";
 import {
 	BUDGET_DAILY_HOURS,
@@ -22,7 +22,6 @@ import {
 	type BudgetUsage,
 	dailyLimit,
 	hourOf,
-	isValueFlow,
 	notifyAdmins,
 } from "./budgets";
 import type { BudgetField, GameServerCtx, ObjectId } from "./types";
@@ -76,9 +75,9 @@ function openHourlyAlert(
 
 /**
  * A budget breach: one open `budgetExceeded` alert per server, field and
- * hour. A value flow also pages the admins once for that hour; the token
- * stays live, so they decide whether to suspend it. `fate`: what became of
- * the event that went over (held for replay, or refused on the spot).
+ * hour, for the server's admin page only; nobody is notified (#1948). `fate`:
+ * what became of the event that went over (held for replay, or refused on the
+ * spot).
  */
 export async function alertBudgetExceeded(
 	server: GameServerCtx,
@@ -87,26 +86,12 @@ export async function alertBudgetExceeded(
 	fate: BudgetFate
 ): Promise<void> {
 	const { field } = error;
-	const text = budgetExceededText(server, field, error.breach, fate);
 	await openHourlyAlert(
 		server._id,
 		"budgetExceeded",
 		field,
 		now,
-		text.message,
-		isValueFlow(field)
-			? () =>
-					notifyAdmins({
-						message: text.message,
-						payload: {
-							field,
-							href: text.href,
-							serverId: String(server._id),
-						},
-						title: text.title,
-						type: "game.server.budgetExceeded",
-					})
-			: undefined
+		budgetExceededText(server, field, error.breach, fate)
 	);
 }
 
