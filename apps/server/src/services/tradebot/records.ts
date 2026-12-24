@@ -8,6 +8,7 @@ import type {
 } from "@hype/contracts/bot-exchange";
 import {
 	type KeyOrderBotOfferState,
+	type KeyOrderWay,
 	type KeyPaymentOrderStatus,
 	KeyTradeOfferModel,
 	type KeyTradeOfferState,
@@ -86,6 +87,7 @@ export interface OrderLean {
 	tradeOfferId?: string | null;
 	updatedAt: Date;
 	userId: ObjectId;
+	way?: KeyOrderWay | null;
 }
 
 /** The payer's trade hold as the player and staff see it (null = never checked). */
@@ -101,8 +103,9 @@ export const serializeHold = (hold: OrderLean["tradeHold"]) =>
 
 /**
  * The order has no use for an offer that is still open: it closed, ran out,
- * another offer pays it, or offers are switched off. (An offer the player
- * accepted is `closed`, so it never gets here.)
+ * another offer pays it, the player sends the items themselves, or offers are
+ * switched off. (An offer the player accepted is `closed`, so it never gets
+ * here.)
  */
 export const needsNoOffer = (
 	o: OrderLean,
@@ -110,6 +113,7 @@ export const needsNoOffer = (
 	now: number
 ): boolean =>
 	!orderOffersOpen(config) ||
+	o.way === "self" ||
 	o.status !== "pending" ||
 	o.expiresAt.getTime() + ORDER_GRACE_MS < now;
 
@@ -125,6 +129,10 @@ function playerOffer(
 	}
 	const unused = needsNoOffer(o, config, now);
 	if (offer.state === "wanted" && unused) {
+		return null;
+	}
+	const gone = offer.state === "closed" || offer.state === "failed";
+	if (o.way === "self" && gone) {
 		return null;
 	}
 	const open = offer.state === "sending" || offer.state === "sent";

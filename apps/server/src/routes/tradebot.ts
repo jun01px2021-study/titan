@@ -3,8 +3,8 @@
 //
 //   user   GET  /config                 public prices, plans and exchange rates
 //          GET  /orders/current         my open (or just-closed) order
-//          POST /orders                 { give, amount, want } or { months } + Idempotency-Key header
-//          POST /orders/:id/{cancel,offer}  offer = the bot sends me one (./tradebot-order-offers.ts)
+//          POST /orders                 { give, amount, want } or { months }, way? + Idempotency-Key header
+//          POST /orders/:id/{cancel,offer,self}  offer = the bot sends me one, self = I send the items (./tradebot-order-offers.ts)
 //          GET  /donations              what I gave to the bot
 //          GET  /trade-hold             my Steam trade hold (./tradebot-trades.ts)
 //   bot    (signed, see services/tradebot/auth.ts; 503 while TRADEBOT_ENABLED is off — the kill switch)
@@ -15,8 +15,7 @@
 //          POST /bot/declined           { tradeOfferId, partner, reason, code?, orderId?, state? }
 //          GET  /bot/offers/:tradeOfferId
 //          GET  /bot/orders/unfulfilled
-//          POST /bot/heartbeat          { instanceId, healthy, paused, inventoryKeys, orderOffers } (single-instance lease)
-//          POST /bot/heartbeat/release  { instanceId }
+//          POST /bot/heartbeat{,/release}  { instanceId, healthy, paused, inventoryKeys, orderOffers } (single-instance lease)
 //          POST /bot/stock              { items: [{ assetId, name }] } everything the bot can offer now
 //          /bot/order-offers/* (./tradebot-order-offers.ts), /bot/donations/*, /bot/payouts/*, /admin/payouts/* (./tradebot-donations.ts, ./tradebot-payouts.ts)
 //          GET  /bot/payments/verify    payments and donations due for a trade-status re-check
@@ -158,6 +157,7 @@ tradebotRoutes.post(
 				itemCount: result.order.itemCount,
 				orderId: result.order.id,
 				product: result.order.product,
+				way: result.order.botOffer ? "bot" : "self",
 			},
 		});
 		return c.json(result, result.created ? 201 : 200);

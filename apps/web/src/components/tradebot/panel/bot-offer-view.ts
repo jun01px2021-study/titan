@@ -1,6 +1,6 @@
 // Pure rules for the trade offer the bot sends for an order (unit-tested in
 // bot-offer-view.test.ts). Without one the player sends the items with the
-// order code, as before.
+// order code. An open order can switch between the two.
 import type { BotBackpack } from "@hype/contracts/bot-exchange";
 import type { BotItem } from "@hype/contracts/bot-exchange-limits";
 
@@ -10,13 +10,16 @@ import { itemsLabel, ORDER_STEPS, orderGives, steamItemsLabel } from "./view";
 export interface OfferView {
 	/** Label of the button that asks for an offer; null = nothing to ask for. */
 	ask: string | null;
-	/** The code way is the only one left, so it is shown open. */
-	codeOpen: boolean;
+	/** The items are sent with the code now, so its steps are shown. */
+	byCode: boolean;
 	description: string;
 	/** The offer to accept on Steam; null while there is none. */
 	offerId: string | null;
 	title: string;
 }
+
+/** Switches an open order from the code to the bot. */
+export const LET_BOT_SEND = "Let the bot send an offer";
 
 /** Reasons after which the saved trade link may be the wrong one. */
 const LINK_REASONS = new Set(["NO_TRADE_LINK", "SEND_FAILED"]);
@@ -30,7 +33,7 @@ const GONE: Record<string, string> = {
 
 /**
  * What to say about the bot's offer while the order waits for the player.
- * null = no offer from the bot, so the code way is all there is.
+ * null = no offer from the bot: the player sends the items with the code.
  */
 export function offerView(
 	order: KeyOrder,
@@ -38,12 +41,12 @@ export function offerView(
 	sends: boolean
 ): OfferView | null {
 	const offer = order.botOffer;
-	if (order.status !== "pending" || !(offer || sends)) {
+	if (order.status !== "pending" || !offer) {
 		return null;
 	}
-	const view = { ask: null, codeOpen: false, offerId: null };
+	const view = { ask: null, byCode: false, offerId: null };
 	const items = steamItemsLabel(order.give, order.itemCount);
-	switch (offer?.state) {
+	switch (offer.state) {
 		case "wanted":
 		case "sending":
 			return {
@@ -63,7 +66,8 @@ export function offerView(
 		case "cancelling":
 			return {
 				...view,
-				codeOpen: true,
+				ask: sends ? LET_BOT_SEND : null,
+				byCode: true,
 				description:
 					"The bot takes its offer back, so do not accept it. Send the items yourself with the code.",
 				title: `Send ${orderGives(order)}`,
@@ -72,25 +76,17 @@ export function offerView(
 			return {
 				...view,
 				ask: sends ? "Ask for a new offer" : null,
-				codeOpen: !sends,
+				byCode: !sends,
 				description: offer.message ?? "Your items were not taken.",
 				title: GONE[offer.reason ?? ""] ?? "The trade offer is gone",
-			};
-		case "failed":
-		case "extra":
-			return {
-				...view,
-				ask: sends && offer.state === "failed" ? "Ask for a new offer" : null,
-				codeOpen: true,
-				description: offer.message ?? "Send the items yourself with the code.",
-				title: "The bot could not send an offer",
 			};
 		default:
 			return {
 				...view,
-				ask: "Ask for the offer",
-				description: `The bot can send you a Steam trade offer for ${items}, and you only accept it.`,
-				title: "No trade offer yet",
+				ask: sends && offer.state === "failed" ? "Ask for a new offer" : null,
+				byCode: true,
+				description: offer.message ?? "Send the items yourself with the code.",
+				title: "The bot could not send an offer",
 			};
 	}
 }
@@ -103,7 +99,9 @@ export const linkInDoubt = (order: KeyOrder): boolean =>
 
 /** The steps of an order; the first one says whose offer it waits for. */
 export const orderSteps = (order: KeyOrder): readonly string[] =>
-	order.botOffer ? ["Waiting for you", ...ORDER_STEPS.slice(1)] : ORDER_STEPS;
+	order.botOffer && order.botOffer.state !== "cancelling"
+		? ["Waiting for you", ...ORDER_STEPS.slice(1)]
+		: ORDER_STEPS;
 
 /** Items that came and pay nothing: the order was already paid, or long over. */
 export function extraNotice(

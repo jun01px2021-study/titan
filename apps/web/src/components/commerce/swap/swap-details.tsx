@@ -1,3 +1,4 @@
+import type { BotOrderWay } from "@hype/contracts/bot-exchange";
 import type { ReactNode } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -73,12 +74,13 @@ function tradeRate(pair: Pair, facts: SwapFacts, quote: SwapQuote): Row | null {
 		: null;
 }
 
-function tradeRows(
-	pair: Pair,
-	facts: SwapFacts,
-	quote: SwapQuote,
-	firstTime: boolean
-): Row[] {
+function tradeRows({
+	facts,
+	firstTime,
+	pair,
+	quote,
+	way,
+}: DetailsProps): Row[] {
 	const { trade } = facts;
 	const rate = tradeRate(pair, facts, quote);
 	const rows: Row[] = [
@@ -93,9 +95,8 @@ function tradeRows(
 	];
 	if (trade?.bot && trade.config) {
 		rows.push({
-			label: trade.config.botSendsOffers
-				? "Time to accept the offer"
-				: "Time to send the offer",
+			label:
+				way === "bot" ? "Time to accept the offer" : "Time to send the offer",
 			value: `${trade.config.orderTtlMinutes} minutes`,
 		});
 	}
@@ -108,7 +109,8 @@ function tradeRows(
 	return rows;
 }
 
-function rowsOf({ facts, firstTime, pair, quote }: DetailsProps): Row[] {
+function rowsOf(props: DetailsProps): Row[] {
+	const { facts, pair } = props;
 	switch (pair.kind) {
 		case "convert":
 			return [
@@ -126,7 +128,7 @@ function rowsOf({ facts, firstTime, pair, quote }: DetailsProps): Row[] {
 		case "card":
 			return cardRows(pair, facts);
 		default:
-			return tradeRows(pair, facts, quote, firstTime);
+			return tradeRows(props);
 	}
 }
 
@@ -136,6 +138,8 @@ interface DetailsProps {
 	firstTime: boolean;
 	pair: Pair;
 	quote: SwapQuote;
+	/** Who makes the Steam offer. */
+	way: BotOrderWay;
 }
 
 /** Rate, fee and delivery, before the player confirms. */

@@ -1,6 +1,6 @@
 // The trade offers the bot sends for orders by itself. Switched off until
 // TRADEBOT_ORDER_OFFERS_ENABLED is set; the player sends the items with the
-// code until then. Mounted by ./tradebot.ts: two routes for the player, the
+// code until then. Mounted by ./tradebot.ts: three routes for the player, the
 // rest behind the bot's signed auth.
 import {
 	botBackpackSchema,
@@ -31,15 +31,21 @@ import {
 	orderOfOffer,
 	recordOrderOfferSent,
 	releaseOrderOffer,
-	requestBotOffer,
 } from "../services/tradebot/order-offers";
+import { requestBotOffer, sendItMyself } from "../services/tradebot/order-way";
 
 const tradeOfferId = z.string().regex(/^\d{1,20}$/, "Invalid trade offer id");
 const reason = z.string().regex(/^[A-Z_]{2,40}$/, "Invalid reason");
 const idParam = z.object({ id: objectId });
 const tags = ["tradebot"];
+const orderAnswer = z.object({
+	order: z.looseObject({
+		botOffer: botOrderOfferSchema.nullable(),
+		id: objectId,
+	}),
+});
 
-/** /orders/:id/offer and /backpack */
+/** /orders/:id/{offer,self} and /backpack */
 export function orderOfferRoutes(config: TradebotConfig) {
 	const routes = new Hono<AppEnv>();
 
@@ -61,13 +67,8 @@ export function orderOfferRoutes(config: TradebotConfig) {
 		"/orders/:id/offer",
 		describe({
 			description:
-				"Asks for the first offer, or for a new one after the last is gone. While one is on its way or open, nothing changes.",
-			response: z.object({
-				order: z.looseObject({
-					botOffer: botOrderOfferSchema.nullable(),
-					id: objectId,
-				}),
-			}),
+				"Asks for the first offer, for a new one after the last is gone, or for one instead of sending the items with the code. While one is on its way or open, no second one is made.",
+			response: orderAnswer,
 			summary: "Let the bot send a trade offer for my order",
 			tags,
 		}),
@@ -79,6 +80,27 @@ export function orderOfferRoutes(config: TradebotConfig) {
 			const { id } = c.req.valid("param");
 			const order = await requestBotOffer(currentUser(c).id, id, config);
 			c.get("log").set({ tradebot: { action: "order.offer", orderId: id } });
+			return c.json({ order });
+		}
+	);
+
+	routes.post(
+		"/orders/:id/self",
+		describe({
+			description:
+				"The same order goes on with its code. The bot makes no offer for it and takes an open one back; if that one was accepted first, it still pays the order.",
+			response: orderAnswer,
+			summary: "Send the items for my order myself",
+			tags,
+		}),
+		requireUser,
+		rateLimit({ key: "tradebot.self", max: 10, windowMs: 15 * 60_000 }),
+		idempotent(),
+		validate("param", idParam),
+		async (c) => {
+			const { id } = c.req.valid("param");
+			const order = await sendItMyself(currentUser(c).id, id, config);
+			c.get("log").set({ tradebot: { action: "order.self", orderId: id } });
 			return c.json({ order });
 		}
 	);

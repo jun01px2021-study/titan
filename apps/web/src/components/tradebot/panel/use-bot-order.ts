@@ -31,6 +31,7 @@ export function useBotOrder() {
 	const invalidateMe = useInvalidateMe();
 	const attempt = useAttemptKey();
 	const offerAttempt = useAttemptKey();
+	const selfAttempt = useAttemptKey();
 	const [dismissed, setDismissed] = useState<string | null>(null);
 
 	const current = useQuery({
@@ -106,6 +107,28 @@ export function useBotOrder() {
 		},
 		onSuccess: (res) => {
 			offerAttempt.reset();
+			// Switched back to the bot: a later "myself" is a new request.
+			selfAttempt.reset();
+			queryClient.setQueryData(KEY_ORDER_KEY, { order: res.order });
+		},
+	});
+
+	/** The same order, paid with the code: the bot takes its offer back. */
+	const sendMyself = useMutation({
+		mutationFn: (id: string) =>
+			api.post<{ order: KeyOrder }>(
+				`/api/tradebot/orders/${id}/self`,
+				undefined,
+				{ idempotencyKey: selfAttempt.keyFor(id) }
+			),
+		onError: (error) => {
+			selfAttempt.settle(error);
+			toast.error(errorMessage(error));
+			current.refetch();
+		},
+		onSuccess: (res) => {
+			selfAttempt.reset();
+			offerAttempt.reset();
 			queryClient.setQueryData(KEY_ORDER_KEY, { order: res.order });
 		},
 	});
@@ -120,5 +143,6 @@ export function useBotOrder() {
 		/** The order to show; null when there is none or it was dismissed. */
 		order: order && order.id !== dismissed ? order : null,
 		refetch: current.refetch,
+		sendMyself,
 	};
 }

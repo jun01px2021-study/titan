@@ -32,7 +32,8 @@ export const DECLINE_MESSAGES: Record<string, string> = {
 		"The bot needs your Steam trade link to send you an offer. Save it, then ask for the offer, or send the items yourself with the code.",
 	NOT_IN_BACKPACK:
 		"Steam finished the trade but the items are not in the bot's backpack yet. The bot checks again in a few minutes; nothing to do.",
-	NOT_NEEDED: "The bot took its offer back because the order was closed.",
+	NOT_NEEDED:
+		"The bot took its offer back because the order did not need it any more.",
 	NOT_TRADABLE: "One or more items in the offer are not tradable.",
 	OFFER_ACCEPTED:
 		"The bot accepted your offer. Your gems or credits come as soon as Steam finishes the trade and the items are in the bot's backpack.",

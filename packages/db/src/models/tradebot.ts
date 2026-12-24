@@ -23,6 +23,10 @@ export type KeyOrderItem = (typeof KEY_ORDER_ITEMS)[number];
 export const KEY_ORDER_PRODUCTS = ["plus", "gems", "credits"] as const;
 export type KeyOrderProduct = (typeof KEY_ORDER_PRODUCTS)[number];
 
+/** Who makes the Steam offer for an order (BOT_ORDER_WAYS). */
+export const KEY_ORDER_WAYS = ["bot", "self"] as const;
+export type KeyOrderWay = (typeof KEY_ORDER_WAYS)[number];
+
 export const KEY_PAYMENT_ORDER_STATUSES = [
 	"pending", // waiting for the user's trade offer
 	"held", // an offer for this order is held for manual review (escrow hold policy)
@@ -135,6 +139,8 @@ const keyPaymentOrderSchema = new Schema(
 		/** Steam trade offer that paid this order (set when the bot claims it). */
 		tradeOfferId: { type: String },
 		userId: { ref: "User", required: true, type: ObjectId },
+		/** self = the player sends the items with the code, so the bot sends no offer (unset = the bot does when it can). */
+		way: { enum: KEY_ORDER_WAYS, type: String },
 	},
 	{ collection: "key_payment_orders", timestamps: true }
 );

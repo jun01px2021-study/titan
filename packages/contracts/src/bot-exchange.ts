@@ -19,14 +19,21 @@ export {
 /** Most keys one order may ask for. */
 export const BOT_ORDER_MAX_KEYS = 100;
 
+/** Who makes the Steam offer: the bot sends one to accept, or the player sends the items with the code. */
+export const BOT_ORDER_WAYS = ["bot", "self"] as const;
+export type BotOrderWay = (typeof BOT_ORDER_WAYS)[number];
+/** Without a choice the bot sends one whenever it can. */
+const way = z.enum(BOT_ORDER_WAYS).optional();
+
 /** Titan+ is asked for in months (paid with keys), gems and credits in items. */
 export const botOrderRequestSchema = z.union([
 	z.object({
 		amount: z.number().int().positive().max(METAL_ORDER_MAX_REFINED),
 		give: z.enum(BOT_ITEMS),
 		want: z.enum(["gems", "credits"]),
+		way,
 	}),
-	z.object({ months: z.number().int().positive().max(120) }),
+	z.object({ months: z.number().int().positive().max(120), way }),
 ]);
 export type BotOrderRequest = z.infer<typeof botOrderRequestSchema>;
 

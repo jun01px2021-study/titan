@@ -28,9 +28,10 @@ import { useNow } from "@/hooks/use-now";
 import { formatClock, formatDate } from "@/lib/format";
 
 import type { KeyOrder } from "../types";
-import { OfferNumber, SendItYourself, TradeLinkField } from "./bot-offer";
+import { OfferNumber, TradeLinkField } from "./bot-offer";
 import {
 	extraNotice,
+	LET_BOT_SEND,
 	linkInDoubt,
 	offerView,
 	orderSteps,
@@ -45,6 +46,23 @@ import {
 	steamItemsLabel,
 	stepsDone,
 } from "./view";
+
+interface OrderCardProps {
+	/** A request for the bot's offer is on its way. */
+	asking: boolean;
+	/** The bot can send its own trade offer for the order right now. */
+	botSendsOffers: boolean;
+	cancelling: boolean;
+	onAskOffer: () => void;
+	onCancel: () => void;
+	onDone: () => void;
+	onSendMyself: () => void;
+	order: KeyOrder;
+	/** The bot takes no offers right now. */
+	paused: boolean;
+	/** The switch to sending the items yourself is on its way. */
+	switching: boolean;
+}
 
 /** Waiting, checking, done: where the order is. */
 function Steps({ order }: { order: KeyOrder }) {
@@ -184,62 +202,59 @@ function WaitingForPlayer({
 	order: KeyOrder;
 	paused: boolean;
 }) {
-	const decline = <LastDecline order={order} />;
-	const steps = <SendSteps order={order} paused={paused} />;
-	if (!offer) {
-		return (
-			<>
-				{steps}
-				{decline}
-			</>
-		);
-	}
 	return (
 		<>
-			{offer.offerId ? <OfferNumber offerId={offer.offerId} /> : null}
+			{offer?.offerId ? <OfferNumber offerId={offer.offerId} /> : null}
 			{linkInDoubt(order) ? <TradeLinkField /> : null}
-			{decline}
-			<SendItYourself
-				key={offer.codeOpen ? "open" : "folded"}
-				open={offer.codeOpen}
-			>
-				{offer.offerId ? (
-					<p className="text-sm">
-						Do this only instead of accepting the bot's offer, never both.
-					</p>
-				) : null}
-				{steps}
-				<OpenTradeLink order={order} />
-			</SendItYourself>
+			{!offer || offer.byCode ? (
+				<SendSteps order={order} paused={paused} />
+			) : null}
+			<LastDecline order={order} />
 		</>
 	);
 }
 
-/** The buttons while the order waits: to the offer, a new one, or cancel. */
+/** The buttons while the order waits: to the offer, the other way, or cancel. */
 function WaitingActions({
 	asking,
+	botSendsOffers,
 	cancelling,
 	offer,
 	onAskOffer,
 	onCancel,
+	onSendMyself,
 	order,
-}: {
-	asking: boolean;
-	cancelling: boolean;
+	switching,
+}: Omit<OrderCardProps, "onDone" | "paused"> & {
 	offer: ReturnType<typeof offerView>;
-	onAskOffer: () => void;
-	onCancel: () => void;
-	order: KeyOrder;
 }) {
+	const byCode = !offer || offer.byCode;
+	const letBot = botSendsOffers ? LET_BOT_SEND : null;
+	const ask = offer ? offer.ask : letBot;
 	return (
 		<CardFooter className="flex flex-wrap gap-2">
-			{offer ? null : <OpenTradeLink order={order} />}
+			{byCode ? <OpenTradeLink order={order} /> : null}
 			{offer?.offerId ? <SteamOfferButton offerId={offer.offerId} /> : null}
-			{offer?.ask ? (
-				<Button busy={asking} onClick={onAskOffer}>
-					{offer.ask}
+			{ask ? (
+				<Button
+					busy={asking}
+					disabled={switching}
+					onClick={onAskOffer}
+					variant={byCode ? "outline" : "default"}
+				>
+					{ask}
 				</Button>
 			) : null}
+			{byCode ? null : (
+				<Button
+					busy={switching}
+					disabled={asking}
+					onClick={onSendMyself}
+					variant="outline"
+				>
+					I'll send it myself
+				</Button>
+			)}
 			<ConfirmButton
 				confirmLabel="Cancel order"
 				description={
@@ -261,28 +276,8 @@ function WaitingActions({
 }
 
 /** The player's order, live: what to send, what the bot does, what arrived. */
-export function OrderCard({
-	asking,
-	botSendsOffers,
-	cancelling,
-	onAskOffer,
-	onCancel,
-	onDone,
-	order,
-	paused,
-}: {
-	/** A request for the bot's offer is on its way. */
-	asking: boolean;
-	/** The bot can send its own trade offer for the order right now. */
-	botSendsOffers: boolean;
-	cancelling: boolean;
-	onAskOffer: () => void;
-	onCancel: () => void;
-	onDone: () => void;
-	order: KeyOrder;
-	/** The bot takes no offers right now. */
-	paused: boolean;
-}) {
+export function OrderCard({ onDone, paused, ...rest }: OrderCardProps) {
+	const { botSendsOffers, order } = rest;
 	const now = useNow();
 	const waiting = order.status === "pending";
 	const finished = order.status === "fulfilled";
@@ -341,16 +336,7 @@ export function OrderCard({
 					</p>
 				) : null}
 			</CardContent>
-			{waiting ? (
-				<WaitingActions
-					asking={asking}
-					cancelling={cancelling}
-					offer={offer}
-					onAskOffer={onAskOffer}
-					onCancel={onCancel}
-					order={order}
-				/>
-			) : null}
+			{waiting ? <WaitingActions {...rest} offer={offer} /> : null}
 			{finished ? (
 				<CardFooter>
 					<Button onClick={onDone} variant="outline">

@@ -224,5 +224,17 @@ describe("/api/tradebot/bot/order-offers (switched off)", () => {
 			)
 		);
 		expect(answers.map((res) => res.status)).toEqual([401, 401, 401]);
+		const switched = await Promise.all(
+			["offer", "self"].map((way) =>
+				app.request(
+					`/api/tradebot/orders/${new mongoose.Types.ObjectId()}/${way}`,
+					{
+						headers: { "idempotency-key": crypto.randomUUID() },
+						method: "POST",
+					}
+				)
+			)
+		);
+		expect(switched.map((res) => res.status)).toEqual([401, 401]);
 	});
 });

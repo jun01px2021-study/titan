@@ -8,6 +8,10 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { useIsMinor } from "@/components/age/use-minor";
+import {
+	orderWay,
+	useSavedOrderWay,
+} from "@/components/tradebot/panel/saved-order-way";
 import { useBotConfig } from "@/components/tradebot/panel/use-bot-config";
 import { useBotOrder } from "@/components/tradebot/panel/use-bot-order";
 import { isOpen } from "@/components/tradebot/panel/view";
@@ -37,6 +41,7 @@ const shownOrder = (order: KeyOrder | null) =>
 function useTrades() {
 	const config = useBotConfig();
 	const bot = useBotOrder();
+	const savedWay = useSavedOrderWay();
 	// Orders that staff check: without a bot, or from before it.
 	const desk = useDesk();
 	const byBot = config.data?.mode === "bot";
@@ -67,6 +72,8 @@ function useTrades() {
 		settling: bot.isPending || desk.isPending,
 		shown,
 		terms: tradeTerms(config.data, desk.data),
+		/** Who makes the Steam offer of the next order. */
+		way: orderWay(savedWay, config.data?.botSendsOffers ?? false),
 	};
 }
 

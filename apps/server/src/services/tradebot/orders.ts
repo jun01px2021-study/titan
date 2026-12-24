@@ -221,6 +221,7 @@ export async function createOrder(
 	assertNoTradeHold(hold);
 	// Without a trade link that lets the bot send, the player uses the code.
 	const wantsOffer =
+		input.way !== "self" &&
 		bot.sendsOffers &&
 		tradeTokenOf(profile.tradeUrl ?? "", profile.steamId) !== null;
 	const result = await insertOrder(
@@ -236,6 +237,7 @@ export async function createOrder(
 			steamId: profile.steamId,
 			tradeHold: holdOnOrder(hold),
 			userId,
+			...(input.way ? { way: input.way } : {}),
 		},
 		userId,
 		input

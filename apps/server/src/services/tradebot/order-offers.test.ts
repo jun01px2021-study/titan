@@ -45,8 +45,8 @@ import {
 	orderOfOffer,
 	recordOrderOfferSent,
 	releaseOrderOffer,
-	requestBotOffer,
 } from "./order-offers";
+import { requestBotOffer } from "./order-way";
 import {
 	cancelOrder,
 	createOrder,

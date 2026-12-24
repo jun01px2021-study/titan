@@ -7,6 +7,7 @@ import type { KeyOrder } from "../types";
 import {
 	backpackNotice,
 	extraNotice,
+	LET_BOT_SEND,
 	linkInDoubt,
 	offerView,
 	orderSteps,
@@ -50,8 +51,9 @@ const order = (
 });
 
 describe("the bot's offer in the order window", () => {
-	test("switched off: only the code way, as before", () => {
+	test("without one: the steps with the code, also while the bot sends offers", () => {
 		expect(offerView(order(null), false)).toBeNull();
+		expect(offerView(order(null), true)).toBeNull();
 		expect(orderSteps(order(null))).toBe(ORDER_STEPS);
 	});
 
@@ -59,7 +61,7 @@ describe("the bot's offer in the order window", () => {
 		for (const state of ["wanted", "sending"] as const) {
 			expect(offerView(order({ state }), true)).toMatchObject({
 				ask: null,
-				codeOpen: false,
+				byCode: false,
 				offerId: null,
 				title: "Sending your trade offer",
 			});
@@ -71,7 +73,7 @@ describe("the bot's offer in the order window", () => {
 		const view = offerView(order({ state: "sent", tradeOfferId: "71" }), true);
 		expect(view).toMatchObject({
 			ask: null,
-			codeOpen: false,
+			byCode: false,
 			offerId: "71",
 			title: "Your trade offer is waiting for you",
 		});
@@ -79,10 +81,15 @@ describe("the bot's offer in the order window", () => {
 		expect(orderSteps(order({ state: "sent" }))[0]).toBe("Waiting for you");
 	});
 
-	test("taken back: no link to accept it, the code instead", () => {
-		expect(
-			offerView(order({ state: "cancelling", tradeOfferId: "71" }), true)
-		).toMatchObject({ ask: null, codeOpen: true, offerId: null });
+	test("taken back: no link to accept it, the code instead, and a way back", () => {
+		const taken = order({ state: "cancelling", tradeOfferId: "71" });
+		expect(offerView(taken, true)).toMatchObject({
+			ask: LET_BOT_SEND,
+			byCode: true,
+			offerId: null,
+		});
+		expect(offerView(taken, false)?.ask).toBeNull();
+		expect(orderSteps(taken)).toBe(ORDER_STEPS);
 	});
 
 	test("gone: says why, and offers a new one while the bot sends them", () => {
@@ -90,7 +97,7 @@ describe("the bot's offer in the order window", () => {
 			offerView(order({ message: "Why.", reason, state: "closed" }), sends);
 		expect(gone("STEAM_DECLINED")).toMatchObject({
 			ask: "Ask for a new offer",
-			codeOpen: false,
+			byCode: false,
 			description: "Why.",
 			title: "You declined the trade offer",
 		});
@@ -98,7 +105,7 @@ describe("the bot's offer in the order window", () => {
 		expect(gone("OTHER")?.title).toBe("The trade offer is gone");
 		expect(gone("STEAM_DECLINED", false)).toMatchObject({
 			ask: null,
-			codeOpen: true,
+			byCode: true,
 		});
 	});
 
@@ -106,7 +113,7 @@ describe("the bot's offer in the order window", () => {
 		const failed = order({ reason: "NO_TRADE_LINK", state: "failed" });
 		expect(offerView(failed, true)).toMatchObject({
 			ask: "Ask for a new offer",
-			codeOpen: true,
+			byCode: true,
 		});
 		expect(linkInDoubt(failed)).toBe(true);
 		expect(
@@ -114,8 +121,7 @@ describe("the bot's offer in the order window", () => {
 		).toBe(false);
 	});
 
-	test("no offer asked for yet; nothing once the order is settled", () => {
-		expect(offerView(order(null), true)?.ask).toBe("Ask for the offer");
+	test("nothing once the order is settled", () => {
 		expect(
 			offerView(order({ state: "sent" }, { status: "accepted" }), true)
 		).toBeNull();

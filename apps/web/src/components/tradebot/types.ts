@@ -19,7 +19,7 @@ export type KeyOrderStatus =
 export interface TradebotConfig {
 	/** A live, unpaused bot is taking new orders. */
 	botOnline: boolean;
-	/** The bot sends the trade offer for an order; else the player does, with the code. */
+	/** The bot can send the trade offer for an order; the player can always do it, with the code. */
 	botSendsOffers: boolean;
 	botSteamId: string;
 	enabled: boolean;
@@ -39,7 +39,7 @@ export interface KeyOrder {
 	acceptedAt: string | null;
 	/** The grant included the first-subscription bonus month. */
 	bonusMonth: boolean;
-	/** The bot's own trade offer for it; null = only the code way. */
+	/** The bot's own trade offer for it; null = the player sends the items with the code. */
 	botOffer: BotOrderOffer | null;
 	botSteamId: string;
 	code: string;

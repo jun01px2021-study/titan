@@ -38,8 +38,10 @@ function OpenTrade({ swap: { setPair, trades } }: { swap: Swap }) {
 					onAskOffer={() => bot.askOffer.mutate(shown.id)}
 					onCancel={() => bot.cancel.mutate(shown.id)}
 					onDone={() => bot.dismiss(shown.id)}
+					onSendMyself={() => bot.sendMyself.mutate(shown.id)}
 					order={shown}
 					paused={!online}
+					switching={bot.sendMyself.isPending}
 				/>
 			) : null}
 			<Button onClick={() => setPair(DEFAULT_PAIR)} variant="ghost">
@@ -120,6 +122,7 @@ function Exchange({ data, swap }: { data: ExchangeOverview; swap: Swap }) {
 								firstTime={firstTime}
 								pair={pair}
 								quote={quote}
+								way={swap.trades.way}
 							/>
 						)}
 						<SwapAction

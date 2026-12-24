@@ -1,5 +1,6 @@
 // The trade offer the bot sends for an order by itself. The player only
-// accepts it on Steam; sending the items with the code stays as the other way.
+// accepts it on Steam; sending the items with the code stays as the other way
+// (order-way.ts: the player picks and switches).
 // Off until TRADEBOT_ORDER_OFFERS_ENABLED and the bot's own switch are on.
 //
 //   wanted → claim (bot, once) → sending → sent (offer id) → the player accepts
@@ -26,19 +27,11 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { isDuplicateKey } from "../commerce/errors";
 import type { ClientSession } from "../commerce/types";
 import { getProfileByUserId, notify } from "../commerce/users";
-import { botStatus } from "./bot-status";
 import { orderOffersOpen, type TradebotConfig } from "./config";
 import { TradebotError, wrapError } from "./errors";
 import { declineMessage } from "./messages";
 import { itemsRequired, itemsText, orderTerms } from "./products";
-import {
-	type Id,
-	needsNoOffer,
-	type OrderLean,
-	type SerializedKeyOrder,
-	serializeOrder,
-	upsertOfferRecord,
-} from "./records";
+import { needsNoOffer, type OrderLean, upsertOfferRecord } from "./records";
 import { tradeTokenOf } from "./trade-hold";
 
 const OPEN_STATES = ["sending", "sent"] as const;
@@ -70,7 +63,7 @@ const jobOf = (order: OrderLean): Omit<BotOrderOfferJob, "token"> => ({
 });
 
 /** The access token of the player's saved trade link, read when it is needed. */
-async function tokenFor(order: OrderLean): Promise<string | null> {
+export async function tokenFor(order: OrderLean): Promise<string | null> {
 	const profile = await getProfileByUserId(order.userId);
 	return tradeTokenOf(profile.tradeUrl ?? "", order.steamId);
 }
@@ -110,6 +103,7 @@ export async function claimOrderOffer(
 				"botOffer.state": "wanted",
 				expiresAt: { $gt: now },
 				status: "pending",
+				way: { $ne: "self" },
 			},
 			{ $set: { "botOffer.claimedAt": now, "botOffer.state": "sending" } },
 			{ returnDocument: "after", sort: { createdAt: 1 } }
@@ -130,8 +124,9 @@ export async function claimOrderOffer(
 }
 
 /**
- * Asked right before the offer leaves: the player may have cancelled in the
- * meantime. Yes starts the bot's wait for an unanswered send from now on, so a
+ * Asked right before the offer leaves: the player may have cancelled, or
+ * picked the code, in the meantime.
+ * Yes starts the bot's wait for an unanswered send from now on, so a
  * slow start does not shorten it.
  */
 export async function orderOfferReady(
@@ -148,6 +143,7 @@ export async function orderOfferReady(
 			"botOffer.state": "sending",
 			expiresAt: { $gt: now },
 			status: "pending",
+			way: { $ne: "self" },
 		},
 		{ $set: { "botOffer.claimedAt": now } }
 	);
@@ -183,7 +179,7 @@ export async function recordOrderOfferSent(
 			{ returnDocument: "after" }
 		).lean<OrderLean>();
 		if (recorded) {
-			if (recorded.status === "pending") {
+			if (recorded.status === "pending" && recorded.way !== "self") {
 				await tellSent(recorded);
 			}
 			return { keep: true };
@@ -244,7 +240,8 @@ export async function releaseOrderOffer(input: {
 		},
 		{ returnDocument: "after" }
 	).lean<OrderLean>();
-	if (order && !tradeOfferId && order.status === "pending") {
+	const waiting = order?.status === "pending" && order.way !== "self";
+	if (order && waiting && !tradeOfferId) {
 		await notify({
 			message: `The bot could not send a trade offer: ${declineMessage(reason)}`,
 			payload: { href: "/bank", orderId, reason },
@@ -393,62 +390,4 @@ export async function orderOfOffer(
 		"_id"
 	).lean<Pick<OrderLean, "_id">>();
 	return { orderId: order ? String(order._id) : null };
-}
-
-/** The player asks for an offer: the first one, or a new one after the last is gone. */
-export async function requestBotOffer(
-	userId: Id,
-	orderId: string,
-	config: TradebotConfig,
-	now = new Date()
-): Promise<SerializedKeyOrder> {
-	const order = await KeyPaymentOrderModel.findOne({
-		_id: orderId,
-		userId,
-	}).lean<OrderLean>();
-	if (!order) {
-		throw new TradebotError(404, "ORDER_NOT_FOUND", "Order not found");
-	}
-	if (order.status !== "pending" || order.expiresAt <= now) {
-		throw new TradebotError(
-			409,
-			"ORDER_NOT_PENDING",
-			"This order no longer waits for a trade offer"
-		);
-	}
-	if (!(await botStatus(config, now)).sendsOffers) {
-		throw new TradebotError(
-			503,
-			"BOT_OFFERS_OFF",
-			"The bot cannot send a trade offer right now. Send the items yourself with the code."
-		);
-	}
-	if (!(await tokenFor(order))) {
-		throw new TradebotError(
-			409,
-			"NO_TRADE_LINK",
-			declineMessage("NO_TRADE_LINK")
-		);
-	}
-	// Wanted, sending or sent already: the same offer, never a second one.
-	await KeyPaymentOrderModel.updateOne(
-		{
-			_id: order._id,
-			"botOffer.state": { $nin: ["wanted", "sending", "sent", "extra"] },
-			status: "pending",
-		},
-		{
-			$set: { "botOffer.state": "wanted" },
-			$unset: {
-				"botOffer.claimedAt": "",
-				"botOffer.reason": "",
-				"botOffer.sentAt": "",
-				"botOffer.tradeOfferId": "",
-			},
-		}
-	);
-	const fresh = await KeyPaymentOrderModel.findById(
-		order._id
-	).lean<OrderLean>();
-	return serializeOrder(fresh ?? order, config, now.getTime());
 }

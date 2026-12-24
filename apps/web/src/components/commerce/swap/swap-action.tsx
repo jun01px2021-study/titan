@@ -11,6 +11,8 @@ import { type ReactNode, useState } from "react";
 import { withCurrency } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
 import { BackpackNotice } from "@/components/tradebot/panel/bot-offer";
+import { OrderWayChoice } from "@/components/tradebot/panel/order-way-choice";
+import { writeOrderWay } from "@/components/tradebot/panel/saved-order-way";
 import { quote as botQuote } from "@/components/tradebot/panel/view";
 
 import { usePlaceOrder } from "../exchange/metal-desk";
@@ -113,11 +115,11 @@ function CardAction(props: PlaceProps) {
 	);
 }
 
-/** An order for the bot: the page then shows its code and the trade link. */
+/** An order for the bot: it sends an offer, or the page shows the code and the trade link. */
 function BotAction(props: PlaceProps) {
 	const { pair, quote, trades } = props.swap;
+	const { way } = trades;
 	const { create } = trades.bot;
-	const botSends = trades.config?.botSendsOffers ?? false;
 	const start = () => {
 		const { get, pay } = pair;
 		const offer =
@@ -131,21 +133,25 @@ function BotAction(props: PlaceProps) {
 					})
 				: null;
 		if (offer) {
-			create.mutate(offer.request);
+			create.mutate({ ...offer.request, way });
 		}
 	};
 	return (
 		<div className="space-y-3">
-			{botSends &&
+			{quote.closed ? null : (
+				<OrderWayChoice
+					botSends={trades.config?.botSendsOffers ?? false}
+					onWay={writeOrderWay}
+					way={way}
+				/>
+			)}
+			{way === "bot" &&
 			quote.ready &&
 			(pair.pay === "keys" || pair.pay === "refined") ? (
 				<BackpackNotice count={quote.pay} give={pair.pay} />
 			) : null}
 			{quote.closed ? null : (
 				<p className="px-1 text-muted-foreground text-xs">
-					{botSends
-						? "The bot sends you a Steam trade offer for exactly these items, and you only accept it."
-						: "Send exactly these items and ask for nothing back."}{" "}
 					Your Steam account needs the Steam Guard Mobile Authenticator, or
 					Steam puts the trade on hold.
 				</p>
