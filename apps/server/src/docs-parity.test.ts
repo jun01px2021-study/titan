@@ -174,10 +174,10 @@ describe("economy docs quote the server's rules", () => {
 	test("market and trading limits", () => {
 		const market = doc("economy/market.mdx");
 		expect(market).toContain(
-			`| Items per box | **1 to ${MYSTERYBOX_MAX_ITEMS}** |`
+			`| Items per bundle | **1 to ${MYSTERYBOX_MAX_ITEMS}** |`
 		);
 		expect(market).toContain(
-			`| Box name | Up to **${MYSTERYBOX_NAME_MAX}** characters |`
+			`| Bundle name | Up to **${MYSTERYBOX_NAME_MAX}** characters |`
 		);
 		expect(market).toContain(
 			`| Message | Up to **${MYSTERYBOX_MESSAGE_MAX}** characters`

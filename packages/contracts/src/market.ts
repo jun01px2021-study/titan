@@ -1,4 +1,4 @@
-// Marketplace, mystery boxes and trade offers (/api/market/*): request and
+// Marketplace, bundles and trade offers (/api/market/*): request and
 // response shapes shared by the server, web and native clients.
 //
 // Money: credits are integer cents in every response; request bodies take
@@ -23,6 +23,7 @@ export {
 	MYSTERYBOX_MAX_ITEMS,
 	MYSTERYBOX_MESSAGE_MAX,
 	MYSTERYBOX_NAME_MAX,
+	MYSTERYBOX_PREVIEW_ITEMS,
 	TRADE_MAX_ITEMS_PER_SIDE,
 	TRADE_MESSAGE_MAX,
 } from "./market-limits";
@@ -224,18 +225,6 @@ export const removeListingResultSchema = z.object({
 });
 export type RemoveListingResult = z.infer<typeof removeListingResultSchema>;
 
-export const mysteryboxSchema = z.object({
-	createdAt: z.string(),
-	id: z.string(),
-	itemCount: z.number(),
-	message: z.string(),
-	name: z.string(),
-	price: z.number(),
-	seller: marketUserSchema,
-	status: z.string(),
-});
-export type Mysterybox = z.infer<typeof mysteryboxSchema>;
-
 export const boxContentSchema = z.object({
 	/** The held copy (not an inventory row id). */
 	id: z.string(),
@@ -243,6 +232,23 @@ export const boxContentSchema = z.object({
 	position: z.number(),
 });
 export type BoxContent = z.infer<typeof boxContentSchema>;
+
+/** A bundle: items sold together at one price (once called a mystery box). */
+export const mysteryboxSchema = z.object({
+	/** False: paused until its seller agrees to show the items. */
+	contentsShown: z.boolean(),
+	createdAt: z.string(),
+	id: z.string(),
+	itemCount: z.number(),
+	message: z.string(),
+	name: z.string(),
+	/** Its first items; empty for a viewer who may not see them. */
+	preview: z.array(boxContentSchema),
+	price: z.number(),
+	seller: marketUserSchema,
+	status: z.string(),
+});
+export type Mysterybox = z.infer<typeof mysteryboxSchema>;
 
 export const mysteryboxDetailSchema = mysteryboxSchema.extend({
 	contents: z.array(boxContentSchema).nullable(),
@@ -258,7 +264,7 @@ export const buyMysteryboxResultSchema = z.object({
 });
 export type BuyMysteryboxResult = z.infer<typeof buyMysteryboxResultSchema>;
 
-/** An inventory item the seller can put into a new mystery box. */
+/** An inventory item the seller can put into a new bundle. */
 export const stakeItemSchema = z.object({
 	/** The inventory row. */
 	id: z.string(),
@@ -268,7 +274,7 @@ export type StakeItem = z.infer<typeof stakeItemSchema>;
 
 /**
  * Why a copy cannot leave its owner, per way it could: given, sold on the
- * Marketplace (listing, buy order, mystery box) or traded (offers, posts,
+ * Marketplace (listing, buy order, bundle) or traded (offers, posts,
  * games). A missing key means nothing stops it.
  */
 export const moveRefusalsSchema = z.object({

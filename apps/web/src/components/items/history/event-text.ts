@@ -100,7 +100,7 @@ const HOLDERS: Record<string, string> = {
 	giveaway: "a giveaway",
 	jackpot: "the jackpot",
 	lottery: "the lottery",
-	mysterybox: "a mystery box",
+	mysterybox: "a bundle",
 	playercontract: "a Workshop contract",
 	safe: "Break the Safe",
 };
@@ -228,7 +228,7 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 	"sold:mysterybox": {
 		icon: GiftIcon,
 		label: "Sold",
-		text: (e) => say("Sold to ", who(e.to), by(e.from), " in a mystery box"),
+		text: (e) => say("Sold to ", who(e.to), by(e.from), " in a bundle"),
 		tone: "sale",
 	},
 	traded: {

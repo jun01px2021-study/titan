@@ -227,7 +227,7 @@ function detailSentence(row: LedgerRow, d: Details): string | null {
 				row,
 				d.boxes.get(ref),
 				"market.mysterybox.buy",
-				(box) => `the mystery box ${box}`
+				(box) => `the bundle ${box}`
 			);
 		case "TradeOffer": {
 			const trade = d.trades.get(ref);

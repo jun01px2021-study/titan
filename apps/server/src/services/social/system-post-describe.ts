@@ -335,7 +335,7 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 		title: `${s("accepterName") || "Someone"} accepted ${s("proposerName") || "someone"}'s marriage proposal`,
 	}),
 	mystery_box: ({ n, s }, ctx) => {
-		let subtitle = "A new mystery box is available.";
+		let subtitle = "A new bundle is available.";
 		if (s("name")) {
 			subtitle =
 				n("priceCents") > 0
@@ -343,10 +343,10 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 					: `"${s("name")}"`;
 		}
 		return {
-			href: "/market",
+			href: "/market/bundles",
 			icon: "box",
 			subtitle,
-			title: `${s("creatorName") || ctx.actorName || "Someone"} has created a mystery box`,
+			title: `${s("creatorName") || ctx.actorName || "Someone"} has created a bundle`,
 		};
 	},
 	patch: (_r, ctx) => ({

@@ -140,7 +140,7 @@ describe("the whole view in the link", () => {
 		expect(mine.tab).toBe("mine");
 		expect(marketViewHref(mine)).toBe(`/market/mine?sell=${SELL}`);
 		expect(marketViewHref(parseMarketView({}, "mysteryboxes"))).toBe(
-			"/market/mystery-boxes"
+			"/market/bundles"
 		);
 		expect(marketViewHref(parseMarketView({ q: "hat" }))).toBe("/market?q=hat");
 	});

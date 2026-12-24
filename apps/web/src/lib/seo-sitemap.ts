@@ -93,7 +93,7 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/forum": LISTED_FEED_PATHS,
 	"/leaderboards": ["/leaderboards/bounties"],
 	"/titles": [TITLES_PAGES.weekly.path],
-	"/market": ["/market/mystery-boxes"],
+	"/market": ["/market/bundles"],
 	"/supply": ["/supply/exclusives", "/supply/stock"],
 	"/updates": [
 		UPDATE_TYPE_PATHS.blog,

@@ -18,6 +18,7 @@ export type {
 	MarketShelves,
 	MarketUser,
 	Mysterybox,
+	MysteryboxDetail,
 	OfferCounts,
 	OfferSide,
 	OfferTransition,

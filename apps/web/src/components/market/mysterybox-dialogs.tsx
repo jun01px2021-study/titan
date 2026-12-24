@@ -1,6 +1,5 @@
 "use client";
 
-import { plainText } from "@hype/contracts/colour-codes";
 import {
 	MYSTERYBOX_MAX_ITEMS,
 	MYSTERYBOX_MESSAGE_MAX,
@@ -21,27 +20,19 @@ import { Textarea } from "@hype/ui/components/textarea";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { ItemTile } from "@/components/items/item-tile";
 import { ItemPicker } from "@/components/items/picker/item-picker";
-import { RevealCard } from "@/components/unbox/reveal-card";
-import type { UnboxItem } from "@/components/unbox/types";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { isSubmitEnter } from "@/lib/keys";
 
 import { marketPickerItem, shopPrice } from "./market-picker";
 import { PackingBox, SEAL_MS, stillPage } from "./mysterybox-pack";
-import type {
-	BoxContent,
-	CreateMysteryboxBody,
-	Items,
-	StakeItem,
-} from "./types";
+import type { CreateMysteryboxBody, Items, StakeItem } from "./types";
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
 
 const MAX_ITEMS = MYSTERYBOX_MAX_ITEMS;
 
-/** new_mysterybox.php + load_inventory_items_for_mysterybox.php */
+/** A new bundle: name, message, price and the items, packed in a box. */
 export function CreateMysteryboxDialog({
 	open,
 	onOpenChange,
@@ -132,7 +123,7 @@ export function CreateMysteryboxDialog({
 					stillPage() ? 0 : SEAL_MS
 				);
 			},
-			success: () => "Your mystery box is now for sale.",
+			success: () => "Your bundle is now for sale.",
 		}
 	);
 	const empty =
@@ -142,17 +133,18 @@ export function CreateMysteryboxDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-3xl">
 				<DialogHeader>
-					<DialogTitle>Create a mystery box</DialogTitle>
+					<DialogTitle>Create a bundle</DialogTitle>
 					<DialogDescription>
-						Bundle items from your inventory and sell them as a surprise. They
-						leave your inventory until the box is sold or withdrawn.
+						Sell items from your inventory together for one price. Buyers see
+						every item before they pay. The items leave your inventory until the
+						bundle is sold or withdrawn.
 					</DialogDescription>
 				</DialogHeader>
 				{empty ? (
 					<div className="rounded-md bg-tint p-6 text-center text-sm">
 						<p className="font-medium">No items in your inventory.</p>
 						<p className="mt-1 text-muted-foreground">
-							Mystery boxes are made from items in your inventory.
+							Bundles are made from items in your inventory.
 						</p>
 					</div>
 				) : (
@@ -170,7 +162,7 @@ export function CreateMysteryboxDialog({
 									id="box-name"
 									maxLength={MYSTERYBOX_NAME_MAX}
 									onChange={(e) => setName(e.target.value)}
-									placeholder="Supreme Box"
+									placeholder="Winter Hats"
 									value={name}
 								/>
 							</div>
@@ -180,7 +172,7 @@ export function CreateMysteryboxDialog({
 									id="box-message"
 									maxLength={MYSTERYBOX_MESSAGE_MAX}
 									onChange={(e) => setMessage(e.target.value)}
-									placeholder="What might be inside…"
+									placeholder="Anything buyers should know…"
 									rows={3}
 									value={message}
 								/>
@@ -228,8 +220,8 @@ export function CreateMysteryboxDialog({
 								toolbar={
 									selected.length >= MAX_ITEMS ? (
 										<p className="text-muted-foreground text-xs" role="status">
-											A box holds at most {MAX_ITEMS} items. Take one out to add
-											another.
+											A bundle holds at most {MAX_ITEMS} items. Take one out to
+											add another.
 										</p>
 									) : null
 								}
@@ -248,112 +240,11 @@ export function CreateMysteryboxDialog({
 							>
 								{sealed ? "Sealed" : null}
 								{!sealed && create.isPending ? "Creating…" : null}
-								{sealed || create.isPending ? null : "Create mystery box"}
+								{sealed || create.isPending ? null : "Create bundle"}
 							</Button>
 						</DialogFooter>
 					</form>
 				)}
-			</DialogContent>
-		</Dialog>
-	);
-}
-
-/** Gap between cards when "Reveal all" flips the rest. */
-const REVEAL_ALL_STAGGER_MS = 90;
-
-/** One mystery box entry as an unbox card (face is the item's own picture). */
-function toUnboxItem(entry: BoxContent, shown: boolean): UnboxItem {
-	const name = plainText(entry.item?.name) || "Unknown item";
-	const quality = entry.item?.quality ?? "";
-	return {
-		// Not revealed yet: no preview card, it would give the item away.
-		image: (
-			<ItemTile item={entry.item} preview={shown} size="fill" tooltip={shown} />
-		),
-		key: entry.id,
-		label: [quality, name].filter(Boolean).join(" "),
-		name,
-		quality,
-	};
-}
-
-/** Opening animation after buy_mysterybox.php: click each card to reveal. */
-export function RevealDialog({
-	items,
-	onOpenChange,
-}: {
-	items: BoxContent[] | null;
-	onOpenChange: (open: boolean) => void;
-}) {
-	// Revealed positions, each with the flip delay it was given (kept stable
-	// so a card never restarts its flip on a later render).
-	const [revealed, setRevealed] = useState<Map<number, number>>(new Map());
-	const all = items ?? [];
-	const count = all.filter((entry) => revealed.has(entry.position)).length;
-	const left = all.length - count;
-	const revealOne = (position: number) =>
-		setRevealed((s) => (s.has(position) ? s : new Map(s).set(position, 0)));
-	const revealAll = () =>
-		setRevealed((s) => {
-			const next = new Map(s);
-			let i = 0;
-			for (const entry of all) {
-				if (!next.has(entry.position)) {
-					next.set(entry.position, i * REVEAL_ALL_STAGGER_MS);
-					i += 1;
-				}
-			}
-			return next;
-		});
-	return (
-		<Dialog
-			onOpenChange={(open) => {
-				if (!open) {
-					setRevealed(new Map());
-				}
-				onOpenChange(open);
-			}}
-			open={items !== null}
-		>
-			<DialogContent className="sm:max-w-xl">
-				<DialogHeader>
-					<DialogTitle>Mystery box</DialogTitle>
-					<DialogDescription>
-						Click a card to reveal it. The items are already in your inventory.
-					</DialogDescription>
-				</DialogHeader>
-				<div className="-mx-1 max-h-[60vh] overflow-y-auto overflow-x-hidden px-1 py-1">
-					<div className="grid grid-cols-3 justify-items-center gap-2 sm:grid-cols-4">
-						{all.map((entry) => {
-							const delay = revealed.get(entry.position);
-							const shown = delay !== undefined;
-							return (
-								<RevealCard
-									delayMs={delay ?? 0}
-									flipped={shown}
-									item={toUnboxItem(entry, shown)}
-									key={entry.id}
-									onFlip={() => revealOne(entry.position)}
-								/>
-							);
-						})}
-					</div>
-				</div>
-				<p
-					aria-live="polite"
-					className="text-muted-foreground text-sm"
-					role="status"
-				>
-					{left === 0
-						? "All items revealed."
-						: `${count} of ${all.length} revealed`}
-				</p>
-				<DialogFooter>
-					<Button disabled={left === 0} onClick={revealAll} variant="outline">
-						Reveal all
-					</Button>
-					<Button onClick={() => onOpenChange(false)}>Done</Button>
-				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);

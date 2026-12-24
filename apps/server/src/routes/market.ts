@@ -1,4 +1,4 @@
-// Work package: market — Marketplace listings, mystery boxes, trade offers.
+// Work package: market — Marketplace listings, bundles, trade offers.
 // Mounted at /api/market. Business logic lives in ../services/market/*,
 // written in Effect: handlers run it with `runEffect(c, …)` (lib/effect/hono.ts).
 // The trade offer routes are in ./market/trades.ts.
@@ -55,11 +55,14 @@ import {
 	resolveStoreItemEffect,
 } from "../services/market/listings";
 import {
+	getMysteryboxEffect,
+	listMysteryboxesEffect,
+} from "../services/market/mysterybox-list";
+import { showContentsEffect } from "../services/market/mysterybox-show";
+import {
 	buyMysteryboxEffect,
 	cancelMysteryboxEffect,
 	createMysteryboxEffect,
-	getMysteryboxEffect,
-	listMysteryboxesEffect,
 	stakeItemsForBoxEffect,
 } from "../services/market/mysteryboxes";
 import { marketShelvesEffect } from "../services/market/shelves";
@@ -228,18 +231,22 @@ export const marketRoutes = new Hono<AppEnv>()
 			})
 	)
 
-	/* ----------------------------- mystery boxes ---------------------------- */
+	/* -------------------- bundles (once mystery boxes) ------------------- */
 	.get(
 		"/mysteryboxes",
 		describe({
 			response: searchedPageOf(mysteryboxSchema),
-			summary: "Unsold mystery boxes, newest first (q: name, message, seller)",
+			summary:
+				"Bundles for sale with their first items, newest first (q: name, message, seller)",
 		}),
 		validate("query", cursorQuerySchema.extend({ q: listSearchQ })),
 		async (c) => {
 			const { cursor, limit, q } = c.req.valid("query");
 			return c.json(
-				await runEffect(c, listMysteryboxesEffect(cursor, limit, q))
+				await runEffect(
+					c,
+					listMysteryboxesEffect(cursor, limit, q, c.get("user")?.id ?? null)
+				)
 			);
 		}
 	)
@@ -247,7 +254,7 @@ export const marketRoutes = new Hono<AppEnv>()
 		"/mysteryboxes/stake-items",
 		describe({
 			response: itemsOf(stakeItemSchema),
-			summary: "Inventory items for a new mystery box",
+			summary: "Inventory items for a new bundle",
 		}),
 		requireUser,
 		validate("query", searchQuery),
@@ -264,7 +271,7 @@ export const marketRoutes = new Hono<AppEnv>()
 		describe({
 			response: createMysteryboxResultSchema,
 			status: 201,
-			summary: "Put inventory items into a new mystery box",
+			summary: "Put inventory items into a new bundle",
 		}),
 		requireUser,
 		writeLimit,
@@ -288,7 +295,7 @@ export const marketRoutes = new Hono<AppEnv>()
 		"/mysteryboxes/:id",
 		describe({
 			response: mysteryboxDetailSchema,
-			summary: "Mystery box detail (contents for buyer/creator only)",
+			summary: "One bundle with every item in it",
 		}),
 		validate("param", idParam),
 		async (c) =>
@@ -306,7 +313,7 @@ export const marketRoutes = new Hono<AppEnv>()
 		"/mysteryboxes/:id/buy",
 		describe({
 			response: buyMysteryboxResultSchema,
-			summary: "Buy a mystery box (contents revealed client-side)",
+			summary: "Buy a bundle: all its items for its price",
 		}),
 		requireUser,
 		buyLimit,
@@ -320,11 +327,29 @@ export const marketRoutes = new Hono<AppEnv>()
 				)
 			)
 	)
+	.post(
+		"/mysteryboxes/:id/show-contents",
+		describe({
+			response: idResultSchema,
+			summary: "Show the items of your paused bundle and sell it again",
+		}),
+		requireUser,
+		writeLimit,
+		idempotent(),
+		validate("param", idParam),
+		async (c) =>
+			c.json(
+				await runEffect(
+					c,
+					showContentsEffect(actorOf(c), c.req.valid("param").id)
+				)
+			)
+	)
 	.delete(
 		"/mysteryboxes/:id",
 		describe({
 			response: idResultSchema,
-			summary: "Withdraw an unsold mystery box",
+			summary: "Withdraw an unsold bundle",
 		}),
 		requireUser,
 		writeLimit,

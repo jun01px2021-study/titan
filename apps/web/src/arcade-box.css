@@ -1,5 +1,5 @@
 /*
- * Arcade motion of the mystery boxes (components/market/mysterybox-*): a
+ * Arcade motion of the bundles (components/market/mysterybox-*): a
  * box being packed and sealed, and a box for sale rocking and shaking. The
  * coin toss is in arcade-coin.css, the rest of the arcade (jackpot draw,
  * lottery) in arcade.css.
@@ -8,7 +8,7 @@
  */
 @layer components {
 	/*
-	 * Mystery box packing: an open box seen from above. Picked items fly in
+	 * Bundle packing: an open box seen from above. Picked items fly in
 	 * from the inventory (mysterybox-pack.tsx moves them), the box takes each
 	 * with a thump, and when the box is created the two flaps close over the
 	 * items, tape runs across the seam and the mark is stamped on.
@@ -144,7 +144,7 @@
 		}
 	}
 
-	/* A mystery box for sale: it rocks under the pointer and shakes while it is bought. */
+	/* A bundle for sale: it rocks under the pointer and shakes while it is bought. */
 	.box-art {
 		--card: oklch(0.74 0.075 72);
 		--card-deep: oklch(0.6 0.07 65);

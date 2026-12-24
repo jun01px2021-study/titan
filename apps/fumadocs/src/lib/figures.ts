@@ -60,7 +60,7 @@ export const figures = {
 		width: 720,
 	},
 	"currencies-map": {
-		alt: "A hand-drawn map of the three currencies. Each row reads left to right: how you earn it, the balance, and what you spend it on. Credits come from levelling up, selling items to the shop or on the Black Market, Break the Safe, selling gems, gift cards and promotion codes, and pay for the item shop, Black Market listings and mystery boxes, gift cards and trades. Gems come from a gem drop every 3 minutes of play on any server, promotion codes and trades, and pay for Titan+ gift passes and EXP packs, or are sold for credits or TF2 metal. One gem sells for $0.30 in credits. Lucky coins come one a minute on the servers, two on Mondays, plus one per round you win, pay for lottery tickets at 1 coin and Break the Safe attempts at 5 coins, and reset to 0 after the weekly lottery draw.",
+		alt: "A hand-drawn map of the three currencies. Each row reads left to right: how you earn it, the balance, and what you spend it on. Credits come from levelling up, selling items to the shop or on the Black Market, Break the Safe, selling gems, gift cards and promotion codes, and pay for the item shop, Black Market listings and bundles, gift cards and trades. Gems come from a gem drop every 3 minutes of play on any server, promotion codes and trades, and pay for Titan+ gift passes and EXP packs, or are sold for credits or TF2 metal. One gem sells for $0.30 in credits. Lucky coins come one a minute on the servers, two on Mondays, plus one per round you win, pay for lottery tickets at 1 coin and Break the Safe attempts at 5 coins, and reset to 0 after the weekly lottery draw.",
 		height: 440,
 		width: 834,
 	},

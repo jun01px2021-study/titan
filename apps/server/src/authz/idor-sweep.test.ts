@@ -97,8 +97,7 @@ const ALLOWED: Record<string, string> = {
 		"public thread: own subscription (legacy toggle)",
 	"POST /api/forum/threads/{id}/view": "view counter",
 	"POST /api/market/listings/{id}/buy": "public listing: anyone may buy",
-	"POST /api/market/mysteryboxes/{id}/buy":
-		"public mystery box: anyone may buy",
+	"POST /api/market/mysteryboxes/{id}/buy": "public bundle: anyone may buy",
 	"POST /api/social/blog/{id}/view": "view counter",
 	"POST /api/social/pages/{type}/{id}/comments": "public page: comment",
 	"POST /api/social/patches/{number}/view": "view counter",

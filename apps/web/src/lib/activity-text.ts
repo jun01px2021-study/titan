@@ -120,9 +120,7 @@ const DESCRIBE: Record<string, Describe> = {
 	}),
 	"market.mysterybox": (p) => ({
 		href: "/market",
-		text: str(p.name)
-			? `Listed a mystery box: ${str(p.name)}`
-			: "Listed a mystery box",
+		text: str(p.name) ? `Listed a bundle: ${str(p.name)}` : "Listed a bundle",
 	}),
 	"plus.purchase": () => ({ href: "/plus", text: "Joined Titan+" }),
 	"social.wedding": (p) => {

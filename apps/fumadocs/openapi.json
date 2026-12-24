@@ -39100,16 +39100,120 @@
 											"items": {
 												"type": "object",
 												"properties": {
+													"contentsShown": {"type":"boolean"},
 													"createdAt": {"type":"string"},
 													"id": {"type":"string"},
 													"itemCount": {"type":"number"},
 													"message": {"type":"string"},
 													"name": {"type":"string"},
+													"preview": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"id": {"type":"string"},
+																"item": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"gift": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"at": {"type":"string"},
+																								"giver": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},
+																								"kind": {"type":"string","enum":["gift","giveaway","staff-grant"]},
+																								"via": {"anyOf":[{"type":"string","enum":["shop","secret-santa","birthday","giveaway","staff","supply","basket-of-eggs","stack-of-chests","gift_wrap","giftapult","trade"]},{"type":"null"}]}
+																							},
+																							"required": ["at","giver","kind","via"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"head": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {
+																								"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																								"items": {
+																									"type": "array",
+																									"items": {
+																										"type": "object",
+																										"properties": {
+																											"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																											"effect": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																											"model": {"type":["string","null"]},
+																											"paint": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																											"quality": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																											"style": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
+																										},
+																										"required": ["def","effect","model","paint","quality","style"],
+																										"additionalProperties": false
+																									}
+																								},
+																								"team": {"type":"string","enum":["red","blu"]},
+																								"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																								"claimedAt": {"type":"string"},
+																								"server": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																								"victim": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false}
+																							},
+																							"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"level": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																				"paint": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},{"type":"null"}]},
+																				"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																				"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
+																				"titleKey": {"type":"string"},
+																				"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
+																				"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																				"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
+																				"wrap": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {"at":{"type":"string"},"by":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"self":{"type":"boolean"}},
+																							"required": ["at","by","self"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"colouredName": {"type":"string"},
+																				"description": {"type":"string"},
+																				"effect": {"type":["string","null"]},
+																				"id": {"type":"string"},
+																				"image": {"type":"string"},
+																				"legacyId": {"type":["number","string","null"]},
+																				"name": {"type":"string"},
+																				"price": {"type":"number"},
+																				"quality": {"type":"string"},
+																				"type": {"type":"string"}
+																			},
+																			"required": ["description","id","image","legacyId","name","price","quality","type"],
+																			"additionalProperties": false
+																		},
+																		{"type":"null"}
+																	]
+																},
+																"position": {"type":"number"}
+															},
+															"required": ["id","item","position"],
+															"additionalProperties": false
+														}
+													},
 													"price": {"type":"number"},
 													"seller": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false},
 													"status": {"type":"string"}
 												},
-												"required": ["createdAt","id","itemCount","message","name","price","seller","status"],
+												"required": ["contentsShown","createdAt","id","itemCount","message","name","preview","price","seller","status"],
 												"additionalProperties": false
 											}
 										},
@@ -39126,7 +39230,7 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["market"],
-				"summary": "Unsold mystery boxes, newest first (q: name, message, seller)",
+				"summary": "Bundles for sale with their first items, newest first (q: name, message, seller)",
 				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":20,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":500}}]
 			},
 			"post": {
@@ -39136,7 +39240,7 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["market"],
-				"summary": "Put inventory items into a new mystery box",
+				"summary": "Put inventory items into a new bundle",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {"application/json":{"schema":{"type":"object","properties":{"itemIds":{"minItems":1,"maxItems":2000,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"message":{"default":"","type":"string","maxLength":2000},"name":{"type":"string","minLength":1,"maxLength":64},"price":{"anyOf":[{"type":"number"},{"type":"string","maxLength":20}]}},"required":["itemIds","name","price"]}}},
@@ -39154,7 +39258,7 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["market"],
-				"summary": "Withdraw an unsold mystery box",
+				"summary": "Withdraw an unsold bundle",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -39168,11 +39272,115 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"contentsShown": {"type":"boolean"},
 										"createdAt": {"type":"string"},
 										"id": {"type":"string"},
 										"itemCount": {"type":"number"},
 										"message": {"type":"string"},
 										"name": {"type":"string"},
+										"preview": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"item": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"gift": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"at": {"type":"string"},
+																					"giver": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},
+																					"kind": {"type":"string","enum":["gift","giveaway","staff-grant"]},
+																					"via": {"anyOf":[{"type":"string","enum":["shop","secret-santa","birthday","giveaway","staff","supply","basket-of-eggs","stack-of-chests","gift_wrap","giftapult","trade"]},{"type":"null"}]}
+																				},
+																				"required": ["at","giver","kind","via"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"head": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																					"items": {
+																						"type": "array",
+																						"items": {
+																							"type": "object",
+																							"properties": {
+																								"def": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																								"effect": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																								"model": {"type":["string","null"]},
+																								"paint": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																								"quality": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																								"style": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
+																							},
+																							"required": ["def","effect","model","paint","quality","style"],
+																							"additionalProperties": false
+																						}
+																					},
+																					"team": {"type":"string","enum":["red","blu"]},
+																					"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																					"claimedAt": {"type":"string"},
+																					"server": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																					"victim": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false}
+																				},
+																				"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"level": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"paint": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},{"type":"null"}]},
+																	"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																	"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
+																	"titleKey": {"type":"string"},
+																	"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
+																	"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":100}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
+																	"wrap": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"at":{"type":"string"},"by":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"self":{"type":"boolean"}},
+																				"required": ["at","by","self"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	},
+																	"colouredName": {"type":"string"},
+																	"description": {"type":"string"},
+																	"effect": {"type":["string","null"]},
+																	"id": {"type":"string"},
+																	"image": {"type":"string"},
+																	"legacyId": {"type":["number","string","null"]},
+																	"name": {"type":"string"},
+																	"price": {"type":"number"},
+																	"quality": {"type":"string"},
+																	"type": {"type":"string"}
+																},
+																"required": ["description","id","image","legacyId","name","price","quality","type"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"position": {"type":"number"}
+												},
+												"required": ["id","item","position"],
+												"additionalProperties": false
+											}
+										},
 										"price": {"type":"number"},
 										"seller": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false},
 										"status": {"type":"string"},
@@ -39286,7 +39494,7 @@
 										},
 										"isBuyer": {"type":"boolean"}
 									},
-									"required": ["createdAt","id","itemCount","message","name","price","seller","status","contents","isBuyer"],
+									"required": ["contentsShown","createdAt","id","itemCount","message","name","preview","price","seller","status","contents","isBuyer"],
 									"additionalProperties": false
 								}
 							}
@@ -39296,7 +39504,7 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["market"],
-				"summary": "Mystery box detail (contents for buyer/creator only)",
+				"summary": "One bundle with every item in it",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]
 			}
 		},
@@ -39427,7 +39635,21 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["market"],
-				"summary": "Buy a mystery box (contents revealed client-side)",
+				"summary": "Buy a bundle: all its items for its price",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/market/mysteryboxes/{id}/show-contents": {
+			"post": {
+				"operationId": "post_api_market_mysteryboxes_id_show_contents",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"}},"required":["id"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["market"],
+				"summary": "Show the items of your paused bundle and sell it again",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -39551,7 +39773,7 @@
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["market"],
-				"summary": "Inventory items for a new mystery box",
+				"summary": "Inventory items for a new bundle",
 				"parameters": [{"in":"query","name":"search","required":false,"schema":{"type":"string","maxLength":100}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"

@@ -36,7 +36,7 @@ import type { CursorPage, Mysterybox } from "./types";
 import { MARKET_KEY } from "./use-market-action";
 
 /*
- * The Mystery boxes and My market tabs are chunks of their own (the server
+ * The Bundles and My market tabs are chunks of their own (the server
  * still draws the one a link opens on); the sell and new-box dialogs load on
  * first open.
  */
@@ -97,7 +97,7 @@ function MarketDialogs({
 
 /**
  * The market page: the tape of recent sales, the header with search and live
- * facts, the sections (Listings, Mystery boxes, My market), and on Listings
+ * facts, the sections (Listings, Bundles, My market), and on Listings
  * the shelves and the grid. The section is the path, filters, sort and page
  * its query (`useMarketView`). The Outpost is a page of its own (/outpost, #1637).
  *
@@ -221,7 +221,7 @@ export function MarketBrowser({
 							{signedIn ? (
 								<Button onClick={() => setBoxOpen(true)} variant="outline">
 									<PlusIcon data-icon="inline-start" />
-									Create a mystery box
+									Create a bundle
 								</Button>
 							) : null}
 						</PhoneBar>

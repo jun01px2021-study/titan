@@ -1,7 +1,7 @@
 // The shelves of a player's market stall: every active listing uses one, a
 // Shelf Expander (`Item_BackpackExpander`) adds more (inventory/use.ts). The
 // rules and the count from `Profile.maxSlots` are in
-// @hype/contracts/market-limits. Mystery boxes and buy orders use no shelf.
+// @hype/contracts/market-limits. Bundles and buy orders use no shelf.
 import {
 	SHELF_EXPANDER_FUNCTION,
 	SHELF_RULES,

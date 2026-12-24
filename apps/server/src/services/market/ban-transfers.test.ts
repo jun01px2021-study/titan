@@ -1,6 +1,6 @@
 // Bans and the Marketplace: nothing leaves or reaches a banned account. The
 // refusal at each path (send, accept, list, buy, trade for, buy orders, trade
-// posts, mystery boxes), what a ban closes in its own transaction, and that
+// posts, bundles), what a ban closes in its own transaction, and that
 // an expired or lifted ban refuses nothing.
 // Requires the local replica set: bun test apps/server/src/services/market
 import { describe, expect, test } from "bun:test";
@@ -194,7 +194,7 @@ describe("trade offers and bans", () => {
 	});
 });
 
-/** Alice has a listing, a buy order, a trade post and a mystery box open. */
+/** Alice has a listing, a buy order, a trade post and a bundle open. */
 async function openTrading() {
 	const alice = await makeTrader("alice", { credits: 5000 });
 	const bob = await makeTrader("bob", { credits: 5000 });
@@ -307,7 +307,7 @@ describe("listings, buy orders, posts and boxes of a banned player", () => {
 		const [log] = await ServerLogModel.find({}).lean();
 		expect(log?.message).toContain("banned alice permanently (Scamming)");
 		expect(log?.message).toContain(
-			"[closed: 1 listing, 1 buy order ($10.00 returned), 1 trade post, 1 mystery box]"
+			"[closed: 1 listing, 1 buy order ($10.00 returned), 1 trade post, 1 bundle]"
 		);
 		await expect(buyListing(t.bob, t.listing.id)).rejects.toMatchObject({
 			code: "SOLD",

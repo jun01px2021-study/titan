@@ -20,9 +20,9 @@ export const MARKET_SECTIONS = {
 	},
 	mysteryboxes: {
 		description:
-			"Mystery boxes made by players: open one for a random item out of what is inside, or put your own items in a new box.",
-		path: "/market/mystery-boxes",
-		title: "Mystery boxes",
+			"Items players sell together for one price. See every item before you buy, or sell a bundle of your own.",
+		path: "/market/bundles",
+		title: "Bundles",
 	},
 } as const;
 

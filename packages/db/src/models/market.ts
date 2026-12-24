@@ -108,8 +108,12 @@ export type MysteryboxStatus = (typeof MYSTERYBOX_STATUSES)[number];
 const mysteryboxSchema = new Schema(
 	{
 		...legacyField, // id
+		/** (new) When the seller of a paused bundle was asked to show its items. */
+		askedAt: { type: Date },
 		buyerId: { ref: "User", type: ObjectId }, // (new)
 		closedAt: { type: Date }, // (new) sold / cancelled time
+		/** (new) The seller agreed to show the items. Not true: paused, not for sale. */
+		contentsShown: { type: Boolean },
 		createdAt: { default: Date.now, type: Date }, // date
 		message: { default: "", maxlength: 500, type: String }, // message (plain text)
 		name: { maxlength: 64, required: true, trim: true, type: String }, // name

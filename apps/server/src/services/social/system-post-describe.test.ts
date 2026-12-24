@@ -205,7 +205,7 @@ describe("describeSystemPost on legacy posts", () => {
 			name: "Crate",
 			priceCents: 250,
 		});
-		expect(out.title).toBe("Ann has created a mystery box");
+		expect(out.title).toBe("Ann has created a bundle");
 		expect(out.subtitle).toBe('"Crate" for $2.5');
 		expect(card("mystery_box", "202", { name: "Crate" }).subtitle).toBe(
 			'"Crate"'

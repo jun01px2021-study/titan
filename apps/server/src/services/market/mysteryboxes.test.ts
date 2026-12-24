@@ -1,8 +1,9 @@
-// Mystery boxes: items taken from the inventory, parallel buys, all or
-// nothing, the picker, content secrecy, cancel by the seller and cancel
-// racing buys.
+// Bundles: items taken from the inventory, parallel buys, all or nothing,
+// the picker, who sees the items, cancel by the seller and cancel racing buys.
+// The paused ones are in mysterybox-show.test.ts.
 // Requires the local replica set: bun test apps/server/src/services/market
 import { describe, expect, test } from "bun:test";
+import { MYSTERYBOX_PREVIEW_ITEMS } from "@hype/contracts/market-limits";
 import {
 	BankItemModel,
 	InventoryItemModel,
@@ -20,11 +21,11 @@ import {
 	makeTrader,
 	setupMarketDatabase,
 } from "./market.fixtures";
+import { getMysterybox, listMysteryboxes } from "./mysterybox-list";
 import {
 	buyMysterybox,
 	cancelMysterybox,
 	createMysterybox,
-	getMysterybox,
 	stakeItemsForBox,
 } from "./mysteryboxes";
 
@@ -36,7 +37,7 @@ const heldIdsOf = async (boxId: string) =>
 		String(r.bankItemId)
 	);
 
-describe("mystery boxes", () => {
+describe("bundles", () => {
 	test("create takes inventory items; parallel buys sell once into the buyer's inventory", async () => {
 		const seller = await makeTrader("creator");
 		const item = await makeItem(1000);
@@ -190,7 +191,7 @@ describe("mystery boxes", () => {
 	});
 });
 
-describe("mystery box secrecy and cancel", () => {
+describe("who sees the items, and cancel", () => {
 	async function boxOf(seller: Actor, count = 2) {
 		const item = await makeItem(1000);
 		const ids = await giveStakeItems(seller, item._id, count);
@@ -208,25 +209,36 @@ describe("mystery box secrecy and cancel", () => {
 		};
 	}
 
-	test("contents are shown only to the seller and the buyer", async () => {
+	test("everybody sees the items while it is for sale; then the seller and the buyer", async () => {
 		const seller = await makeTrader("seller");
 		const buyer = await makeTrader("buyer", { credits: 1000 });
 		const stranger = await makeTrader("stranger");
-		const { heldIds, id } = await boxOf(seller);
-		expect((await getMysterybox(id, null)).contents).toBeNull();
-		expect((await getMysterybox(id, stranger.userId)).contents).toBeNull();
-		expect((await getMysterybox(id, buyer.userId)).contents).toBeNull();
-		const own = await getMysterybox(id, seller.userId);
-		expect(own.contents?.map((c) => c.id).sort()).toEqual([...heldIds].sort());
-		expect(
-			JSON.stringify(await getMysterybox(id, stranger.userId))
-		).not.toContain(heldIds[0] as string);
+		const { heldIds, id } = await boxOf(seller, 10);
+		const viewers = [null, stranger.userId, buyer.userId, seller.userId];
+		const seen = await Promise.all(
+			viewers.map((viewer) => getMysterybox(id, viewer))
+		);
+		for (const one of seen) {
+			expect(one.contentsShown).toBe(true);
+			expect(one.contents?.map((c) => c.id).sort()).toEqual(
+				[...heldIds].sort()
+			);
+		}
+		const [listed] = (await listMysteryboxes()).items;
+		expect(listed?.itemCount).toBe(10);
+		expect(listed?.preview).toHaveLength(MYSTERYBOX_PREVIEW_ITEMS);
+		expect(listed?.preview).toEqual(
+			seen[0]?.contents?.slice(0, MYSTERYBOX_PREVIEW_ITEMS)
+		);
 
 		await buyMysterybox(buyer, id);
 		const bought = await getMysterybox(id, buyer.userId);
 		expect(bought.isBuyer).toBe(true);
-		expect(bought.contents).toHaveLength(2);
-		expect((await getMysterybox(id, stranger.userId)).contents).toBeNull();
+		expect(bought.contents).toHaveLength(10);
+		expect((await getMysterybox(id, seller.userId)).contents).toHaveLength(10);
+		const after = await getMysterybox(id, stranger.userId);
+		expect(after.contents).toBeNull();
+		expect(after.preview).toEqual([]);
 		expect((await getMysterybox(id, null)).contents).toBeNull();
 	});
 

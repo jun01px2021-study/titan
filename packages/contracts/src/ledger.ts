@@ -237,8 +237,8 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	},
 	"market.mysterybox.buy": {
 		group: "market",
-		out: "Bought a mystery box",
-		text: "Sold a mystery box",
+		out: "Bought a bundle",
+		text: "Sold a bundle",
 		trading: true,
 	},
 	"promotion.gems": { group: "rewards", text: "Promotion reward" },

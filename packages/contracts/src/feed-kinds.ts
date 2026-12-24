@@ -91,7 +91,7 @@ export const FEED_GROUPS = [
 				label: "Reached Community Goals",
 			},
 			{ kind: "giveaway", label: "Giveaways" },
-			{ kind: "mystery_box", label: "Mystery Boxes" },
+			{ kind: "mystery_box", label: "Bundles" },
 			{ kind: "secret_santa", label: "Secret Santa" },
 			{ kind: "community_place", label: "Community Goal Winners" },
 			{ kind: "advent_done", label: "Finished Advent Calendars" },

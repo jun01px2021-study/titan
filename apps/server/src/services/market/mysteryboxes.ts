@@ -1,33 +1,24 @@
-// Player-created mystery boxes (legacy mysterybox / mysterybox_item:
+// Bundles: items one player sells together at one price, with every item in
+// view before the sale (./mysterybox-list.ts). They were mystery boxes, and the
+// code, the collection and the API keep that name (legacy mysterybox / mysterybox_item:
 // load_mysteryboxes.php, load_inventory_items_for_mysterybox.php,
 // new_mysterybox.php, buy_mysterybox.php). A box holds its items (see
 // ../inventory/holds.ts): they leave the seller's inventory when the box is
 // made and go to the buyer's inventory, or back to the seller's on withdraw.
 
+import { MYSTERYBOX_MAX_ITEMS, type StakeItem } from "@hype/contracts/market";
 import {
-	MYSTERYBOX_MAX_ITEMS,
-	type MysteryboxDetail,
-	type Mysterybox as MysteryboxView,
-	type StakeItem,
-} from "@hype/contracts/market";
-import type { SearchedPage } from "@hype/contracts/pagination";
-import { ActivityModel, MysteryboxItemModel, MysteryboxModel } from "@hype/db";
-import { createdIsoOf } from "@hype/db/lib/created-at";
-import { cursorPage } from "@hype/db/lib/pagination";
+	ActivityModel,
+	InventoryItemModel,
+	MysteryboxItemModel,
+	MysteryboxModel,
+} from "@hype/db";
 import { transfer } from "@hype/db/lib/wallet";
 import { Effect } from "effect";
 
 import { fromPromise, tryFromPromise } from "../../lib/effect/promise";
 import { runPromise } from "../../lib/effect/runtime";
 import { now, transaction } from "../../lib/effect/services";
-import {
-	LIST_SEARCH_MAX_TIME_MS,
-	rowWordsFilter,
-	searchWords,
-	underSearchCap,
-} from "../core/list-search";
-import { peopleByWord } from "../core/list-search-people";
-import { searchedRows } from "../core/list-search-total";
 import {
 	awardHeldItems,
 	boxableRows,
@@ -36,16 +27,15 @@ import {
 	releaseHeldItems,
 } from "../inventory";
 import { inventoryCopies } from "../inventory/item-copies";
+import { ITEM_WRAPPED, wrappedMessage } from "../inventory/wrapped";
 
 import {
 	type Actor,
 	asCopy,
-	cursorFilterEffect,
 	dollars,
 	type Id,
 	isInsufficientFunds,
 	loadItemViewsEffect,
-	loadUserSummariesEffect,
 	MarketError,
 	marketFail,
 	matchesSearch,
@@ -53,126 +43,15 @@ import {
 	type ObjectId,
 	type Session,
 	toObjectId,
-	unknownUser,
 } from "./common";
 import { boxContents } from "./mysterybox-contents";
+import type { BoxLean } from "./mysterybox-list";
 import { transferAllowedEffect } from "./transfer-guard";
 
 export const boxRef = (boxId: ObjectId) => ({
 	refId: boxId,
 	refType: "Mysterybox",
 });
-
-export interface BoxLean {
-	_id: ObjectId;
-	buyerId?: ObjectId | null;
-	createdAt: Date;
-	message?: string;
-	name: string;
-	price: number;
-	sellerId: ObjectId;
-	sellerSteamId?: string | null;
-	status: string;
-}
-
-const toBoxViews = Effect.fnUntraced(function* (docs: BoxLean[]) {
-	const ids = docs.map((d) => d._id);
-	const [users, counts] = yield* Effect.all(
-		[
-			loadUserSummariesEffect(docs.map((d) => d.sellerId)),
-			fromPromise(() =>
-				MysteryboxItemModel.aggregate<{ _id: ObjectId; n: number }>([
-					{ $match: { boxId: { $in: ids } } },
-					{ $group: { _id: "$boxId", n: { $sum: 1 } } },
-				])
-			),
-		],
-		{ concurrency: "unbounded" }
-	);
-	const countById = new Map(counts.map((c) => [String(c._id), c.n]));
-	return docs.map(
-		(d): MysteryboxView => ({
-			createdAt: createdIsoOf(d),
-			id: String(d._id),
-			itemCount: countById.get(String(d._id)) ?? 0,
-			message: d.message ?? "",
-			name: d.name,
-			price: d.price,
-			seller: users.get(String(d.sellerId)) ?? unknownUser(d.sellerId),
-			status: d.status,
-		})
-	);
-});
-
-/** Box fields a search reads (the seller's name and SteamID are matched apart). */
-const BOX_SEARCH_FIELDS = ["name", "message"];
-
-/**
- * load_mysteryboxes.php: unsold boxes, newest first (cursor on createdAt).
- * `q` keeps boxes with every word in the name, the message or the seller's
- * name or SteamID; the first page of a search also counts the matches.
- */
-export const listMysteryboxesEffect = Effect.fn("market.listMysteryboxes")(
-	function* (cursor?: string, limit = 24, q = "") {
-		const after = yield* cursorFilterEffect(cursor, "createdAt", -1);
-		const active: Record<string, unknown> = { status: "active" };
-		const words = searchWords(q);
-		const { docs, total } = yield* fromPromise(() =>
-			underSearchCap(words, async () => {
-				// Unsold boxes are a small set: the regex and the sellers stay bounded.
-				const sellers =
-					words.length > 0
-						? await MysteryboxModel.distinct("sellerId", active).maxTimeMS(
-								LIST_SEARCH_MAX_TIME_MS
-							)
-						: [];
-				const people = await peopleByWord(words, sellers, "userId");
-				const match = {
-					$and: [
-						active,
-						rowWordsFilter(words, {
-							fields: BOX_SEARCH_FIELDS,
-							people,
-							peopleFields: ["sellerId"],
-						}),
-					],
-				};
-				return await searchedRows(words, cursor, {
-					count: () =>
-						MysteryboxModel.countDocuments(match).maxTimeMS(
-							LIST_SEARCH_MAX_TIME_MS
-						),
-					rows: () =>
-						MysteryboxModel.find({ $and: [match, after] })
-							.sort([
-								["createdAt", -1],
-								["_id", -1],
-							])
-							.limit(limit + 1)
-							.maxTimeMS(LIST_SEARCH_MAX_TIME_MS)
-							.lean<BoxLean[]>(),
-				});
-			})
-		);
-		const page = cursorPage(docs, limit, (d) => ({
-			id: d._id,
-			v: d.createdAt,
-		}));
-		const boxes: SearchedPage<MysteryboxView> = {
-			items: yield* toBoxViews(page.items),
-			nextCursor: page.nextCursor,
-			...total,
-		};
-		return boxes;
-	}
-);
-
-export const listMysteryboxes = (
-	cursor?: string,
-	limit = 24,
-	q = ""
-): Promise<SearchedPage<MysteryboxView>> =>
-	runPromise(listMysteryboxesEffect(cursor, limit, q));
 
 /**
  * load_inventory_items_for_mysterybox.php: the caller's inventory items a new
@@ -225,11 +104,7 @@ export const createMysteryboxEffect = Effect.fn("market.createMysterybox")(
 	function* (actor: Actor, input: CreateBoxInput) {
 		const name = input.name.trim();
 		if (!name) {
-			return yield* marketFail(
-				400,
-				"MISSING_NAME",
-				"Give your mystery box a name."
-			);
+			return yield* marketFail(400, "MISSING_NAME", "Give your bundle a name.");
 		}
 		if (!Number.isSafeInteger(input.priceCents) || input.priceCents <= 0) {
 			return yield* marketFail(
@@ -243,23 +118,39 @@ export const createMysteryboxEffect = Effect.fn("market.createMysterybox")(
 			return yield* marketFail(
 				400,
 				"MIN_ITEMS",
-				"Add at least one item to the box."
+				"Add at least one item to the bundle."
 			);
 		}
 		if (ids.length > MYSTERYBOX_MAX_ITEMS) {
 			return yield* marketFail(
 				400,
 				"MAX_ITEMS",
-				`A mystery box can hold at most ${MYSTERYBOX_MAX_ITEMS} items.`
+				`A bundle can hold at most ${MYSTERYBOX_MAX_ITEMS} items.`
 			);
 		}
 		return yield* transaction((session) =>
 			Effect.gen(function* () {
 				yield* transferAllowedEffect({ actor, kind: "market", session });
+				// Every buyer sees what is in a bundle, so no present goes in one.
+				const present = yield* fromPromise(() =>
+					InventoryItemModel.exists({
+						_id: { $in: ids },
+						userId: actor.userId,
+						wrap: { $ne: null },
+					}).session(session)
+				);
+				if (present) {
+					return yield* marketFail(
+						409,
+						ITEM_WRAPPED,
+						wrappedMessage("put in a bundle")
+					);
+				}
 				const [box] = yield* fromPromise(() =>
 					MysteryboxModel.create(
 						[
 							{
+								contentsShown: true,
 								message: input.message,
 								name,
 								price: input.priceCents,
@@ -271,7 +162,7 @@ export const createMysteryboxEffect = Effect.fn("market.createMysterybox")(
 					)
 				);
 				if (!box) {
-					return yield* Effect.die(new Error("Mystery box insert failed"));
+					return yield* Effect.die(new Error("Bundle insert failed"));
 				}
 				// Take every item out of the inventory (through the item gateway,
 				// which records the hold), all or nothing: each must be the seller's.
@@ -365,25 +256,38 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 	const result = yield* transaction((session) =>
 		Effect.gen(function* () {
 			const at = yield* now;
+			// Only a bundle whose items are in view is for sale.
 			const box = yield* fromPromise(() =>
 				MysteryboxModel.findOneAndUpdate(
-					{ _id: toObjectId(boxId), status: "active" },
+					{ _id: toObjectId(boxId), contentsShown: true, status: "active" },
 					{ $set: { buyerId: actor.userId, closedAt: at, status: "sold" } },
 					{ returnDocument: "before", session }
 				).lean<BoxLean>()
 			);
 			if (!box) {
-				return yield* marketFail(
-					409,
-					"SOLD",
-					"The mystery box you were trying to purchase has already been purchased by someone else."
+				const paused = yield* fromPromise(() =>
+					MysteryboxModel.exists({
+						_id: toObjectId(boxId),
+						status: "active",
+					}).session(session)
 				);
+				return yield* paused
+					? marketFail(
+							409,
+							"CONTENTS_HIDDEN",
+							"This bundle is not for sale until its seller shows what is in it."
+						)
+					: marketFail(
+							409,
+							"SOLD",
+							"This bundle is not for sale any more. Somebody else bought it, or its seller took it back."
+						);
 			}
 			if (String(box.sellerId) === String(actor.userId)) {
 				return yield* marketFail(
 					409,
 					"OWN_BOX",
-					"You cannot buy your own mystery box."
+					"You cannot buy your own bundle."
 				);
 			}
 			yield* transferAllowedEffect({
@@ -407,10 +311,10 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 				[
 					{
 						category: "market",
-						message: `${actor.name} has bought your mystery box "${box.name}". Your wallet has been credited ${dollars(box.price)}.`,
-						payload: { boxId: String(box._id) },
+						message: `${actor.name} has bought your bundle "${box.name}". Your wallet has been credited ${dollars(box.price)}.`,
+						payload: { boxId: String(box._id), href: "/market/bundles" },
 						recipientId: box.sellerId,
-						title: "Mystery Box Sold",
+						title: "Bundle Sold",
 						type: "market.mysterybox.sold",
 					},
 				],
@@ -451,7 +355,7 @@ export const cancelMysteryboxEffect = Effect.fn("market.cancelMysterybox")(
 					return yield* marketFail(
 						404,
 						"NOT_FOUND",
-						"That mystery box is not for sale."
+						"That bundle is not for sale."
 					);
 				}
 				yield* releaseBoxItems(box, session);
@@ -463,37 +367,3 @@ export const cancelMysteryboxEffect = Effect.fn("market.cancelMysterybox")(
 
 export const cancelMysterybox = (actor: Actor, boxId: Id) =>
 	runPromise(cancelMysteryboxEffect(actor, boxId));
-
-/** Box detail; contents only for the buyer or the creator. */
-export const getMysteryboxEffect = Effect.fn("market.getMysterybox")(function* (
-	boxId: Id,
-	viewerId: Id | null
-) {
-	const box = yield* fromPromise(() =>
-		MysteryboxModel.findById(toObjectId(boxId)).lean<BoxLean>()
-	);
-	if (!box) {
-		return yield* marketFail(404, "NOT_FOUND", "Mystery box not found.");
-	}
-	const [view] = yield* toBoxViews([box]);
-	if (!view) {
-		return yield* marketFail(404, "NOT_FOUND", "Mystery box not found.");
-	}
-	const viewer = viewerId ? String(viewerId) : null;
-	const canSee =
-		viewer !== null &&
-		(viewer === String(box.sellerId) ||
-			(box.buyerId ? viewer === String(box.buyerId) : false));
-	const detail: MysteryboxDetail = {
-		...view,
-		contents: canSee ? yield* boxContents(box._id, viewerId) : null,
-		isBuyer: viewer !== null && viewer === String(box.buyerId ?? ""),
-	};
-	return detail;
-});
-
-export const getMysterybox = (
-	boxId: Id,
-	viewerId: Id | null
-): Promise<MysteryboxDetail> =>
-	runPromise(getMysteryboxEffect(boxId, viewerId));

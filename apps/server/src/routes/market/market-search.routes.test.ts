@@ -81,7 +81,7 @@ afterAll(async () => {
 	await mongoose.disconnect();
 }, 60_000);
 
-describe("mystery box search", () => {
+describe("bundle search", () => {
 	interface Box {
 		message: string;
 		name: string;
@@ -99,6 +99,7 @@ describe("mystery box search", () => {
 			at: number,
 			extra: { message?: string; sellerId?: string; status?: string } = {}
 		) => ({
+			contentsShown: true,
 			createdAt: minutesAgo(at),
 			message: extra.message ?? "",
 			name,

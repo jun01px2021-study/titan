@@ -1,0 +1,135 @@
+"use client";
+
+import { Button } from "@hype/ui/components/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@hype/ui/components/dialog";
+import { useQuery } from "@tanstack/react-query";
+
+import { CurrencyAmount } from "@/components/core/currency-amount";
+import { ItemFullName } from "@/components/inventory/item-full-name";
+import { ItemTile } from "@/components/items/item-tile";
+import { QueryState, SkeletonList } from "@/components/site/query-state";
+import { api } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
+import type { BoxContent, Mysterybox, MysteryboxDetail } from "./types";
+import { MARKET_KEY } from "./use-market-action";
+
+/** Every item of a bundle with its full name; its picture opens the preview card. */
+function BundleItems({ contents }: { contents: BoxContent[] }) {
+	return (
+		<ul className="grid gap-1.5 sm:grid-cols-2">
+			{contents.map(({ id, item }) => (
+				<li
+					className="flex min-w-0 items-center gap-2.5 rounded-lg bg-muted/40 p-1.5 pr-2.5"
+					key={id}
+				>
+					<ItemTile item={item} size={48} />
+					<div className="min-w-0 text-sm">
+						<p className="line-clamp-2 font-medium">
+							{item ? <ItemFullName item={item} /> : "Item"}
+						</p>
+						{item?.type ? (
+							<p className="truncate text-muted-foreground text-xs">
+								{item.type}
+							</p>
+						) : null}
+					</div>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/**
+ * One bundle: every item in it, and the price. This is the last step before a
+ * purchase, so "Buy" waits until all the items are on screen.
+ */
+export function BundleDialog({
+	box,
+	buying,
+	credits,
+	onBuy,
+	onOpenChange,
+}: {
+	/** Null: closed. */
+	box: Mysterybox | null;
+	buying: boolean;
+	/** The viewer's balance in cents; null: this viewer cannot buy it. */
+	credits: number | null;
+	onBuy: (id: string) => void;
+	onOpenChange: (open: boolean) => void;
+}) {
+	const id = box?.id ?? "";
+	const query = useQuery({
+		enabled: box !== null,
+		queryFn: () => api.get<MysteryboxDetail>(`/api/market/mysteryboxes/${id}`),
+		queryKey: [...MARKET_KEY, "mysteryboxes", "one", id],
+	});
+	const contents = query.data?.contents ?? [];
+	const short = box !== null && credits !== null && credits < box.price;
+	return (
+		<Dialog onOpenChange={onOpenChange} open={box !== null}>
+			<DialogContent className="sm:max-w-2xl">
+				{box ? (
+					<>
+						<DialogHeader>
+							<DialogTitle className="break-words pr-6">{box.name}</DialogTitle>
+							<DialogDescription>
+								{countLabel(box.itemCount, "item")} from {box.seller.name}, sold
+								together for{" "}
+								<CurrencyAmount amount={box.price} currency="credits" />.
+							</DialogDescription>
+						</DialogHeader>
+						<div className="-mx-1 max-h-[min(55dvh,32rem)] overflow-y-auto px-1">
+							<QueryState
+								empty={
+									<p className="py-6 text-center text-muted-foreground text-sm">
+										This bundle is not for sale any more.
+									</p>
+								}
+								error={query.error}
+								errorTitle="Couldn't load the items"
+								isEmpty={query.isSuccess && contents.length === 0}
+								loading={query.isPending}
+								onRetry={() => query.refetch()}
+								skeleton={
+									<div className="grid gap-1.5 sm:grid-cols-2">
+										<SkeletonList
+											className="h-15"
+											count={Math.min(box.itemCount, 10)}
+										/>
+									</div>
+								}
+							>
+								<BundleItems contents={contents} />
+							</QueryState>
+						</div>
+						<DialogFooter>
+							<Button onClick={() => onOpenChange(false)} variant="outline">
+								Close
+							</Button>
+							{credits === null ? null : (
+								<Button
+									busy={buying}
+									disabled={short || contents.length === 0}
+									onClick={() => onBuy(box.id)}
+								>
+									{short ? "Not enough credits" : "Buy for "}
+									{short ? null : (
+										<CurrencyAmount amount={box.price} currency="credits" />
+									)}
+								</Button>
+							)}
+						</DialogFooter>
+					</>
+				) : null}
+			</DialogContent>
+		</Dialog>
+	);
+}

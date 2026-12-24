@@ -1,6 +1,7 @@
 // HTTP-level checks of /api/market/mysteryboxes: idempotent replay and
 // concurrency of the box buy (spend path), the replayed create, the
-// inventory picker, a create with an item that is gone and the withdraw.
+// inventory picker, a create with an item that is gone, the withdraw, and the
+// paused bundles whose items are not shown yet.
 import { describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { InventoryItemModel, MysteryboxModel } from "@hype/db";
@@ -15,7 +16,7 @@ import {
 
 const { call, makeBox, makeUser } = await loadMarketRoutesSuite();
 
-describe("mystery box buy (spend path)", () => {
+describe("bundle buy (spend path)", () => {
 	test("exact retry replays; creator paid once", async () => {
 		const seller = await makeUser();
 		const buyer = await makeUser({ credits: 5000 });
@@ -80,7 +81,7 @@ describe("mystery box buy (spend path)", () => {
 	});
 });
 
-describe("mystery box items from the inventory", () => {
+describe("bundle items from the inventory", () => {
 	test("the picker lists the caller's inventory rows", async () => {
 		const seller = await makeUser();
 		const item = await makeRouteItem();
@@ -133,7 +134,7 @@ describe("mystery box items from the inventory", () => {
 			((await over.json()) as { error: { message: string } }).error
 		).toMatchObject({
 			code: "MAX_ITEMS",
-			message: "A mystery box can hold at most 50 items.",
+			message: "A bundle can hold at most 50 items.",
 		});
 		expect(await InventoryItemModel.countDocuments({ userId: seller.id })).toBe(
 			51
@@ -149,6 +150,68 @@ describe("mystery box items from the inventory", () => {
 		const boxId = await makeBox(seller, 5);
 		expect(await InventoryItemModel.countDocuments({ userId: seller.id })).toBe(
 			0
+		);
+		const res = await call("DELETE", `/mysteryboxes/${boxId}`, {
+			user: seller,
+		});
+		expect(res.status).toBe(200);
+		expect(await InventoryItemModel.countDocuments({ userId: seller.id })).toBe(
+			2
+		);
+	});
+});
+
+describe("a paused bundle", () => {
+	interface Box {
+		contentsShown: boolean;
+		id: string;
+		preview: unknown[];
+	}
+	const codeOf = async (res: Response) =>
+		((await res.json()) as { error: { code: string } }).error.code;
+
+	test("only its seller sees it; it sells after they show the contents", async () => {
+		const seller = await makeUser();
+		const buyer = await makeUser({ credits: 5000 });
+		const boxId = await makeBox(seller, 25);
+		await MysteryboxModel.updateOne(
+			{ _id: boxId },
+			{ $unset: { contentsShown: 1 } }
+		);
+		const listed = async (user: typeof seller) => {
+			const res = await call("GET", "/mysteryboxes?limit=50", { user });
+			const { items } = (await res.json()) as { items: Box[] };
+			return items.find((b) => b.id === boxId);
+		};
+		expect(await listed(buyer)).toBeUndefined();
+		expect((await listed(seller))?.contentsShown).toBe(false);
+		const one = await call("GET", `/mysteryboxes/${boxId}`, { user: buyer });
+		expect(await one.json()).toMatchObject({ contents: null, preview: [] });
+
+		const early = await call("POST", `/mysteryboxes/${boxId}/buy`, {
+			user: buyer,
+		});
+		expect(early.status).toBe(409);
+		expect(await codeOf(early)).toBe("CONTENTS_HIDDEN");
+		expect(await credits(buyer)).toBe(5000);
+
+		const show = (user: typeof seller) =>
+			call("POST", `/mysteryboxes/${boxId}/show-contents`, { user });
+		expect((await show(buyer)).status).toBe(404);
+		expect((await show(seller)).status).toBe(200);
+		expect((await listed(buyer))?.preview).toHaveLength(2);
+		const bought = await call("POST", `/mysteryboxes/${boxId}/buy`, {
+			user: buyer,
+		});
+		expect(bought.status).toBe(200);
+	});
+
+	test("its seller can still withdraw it", async () => {
+		const seller = await makeUser();
+		const boxId = await makeBox(seller, 5);
+		await MysteryboxModel.updateOne(
+			{ _id: boxId },
+			{ $unset: { contentsShown: 1 } }
 		);
 		const res = await call("DELETE", `/mysteryboxes/${boxId}`, {
 			user: seller,

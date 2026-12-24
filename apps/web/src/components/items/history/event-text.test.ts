@@ -99,7 +99,7 @@ describe("item history wording", () => {
 		);
 	});
 
-	test("market steps carry the price, trades and mystery boxes never do", () => {
+	test("market steps carry the price, trades and bundles never do", () => {
 		const from = player("Dana");
 		const to = player("Eli");
 		expect(text({ event: "listed", from, price: 410, via: "listing" })).toBe(
@@ -112,7 +112,7 @@ describe("item history wording", () => {
 			"Taken off the market"
 		);
 		expect(text({ event: "sold", from, to, via: "mysterybox" })).toBe(
-			"Sold to Eli by Dana in a mystery box"
+			"Sold to Eli by Dana in a bundle"
 		);
 		// A trade entry that somehow carried a price still shows none.
 		expect(text({ event: "traded", from, price: 999, to })).toBe(

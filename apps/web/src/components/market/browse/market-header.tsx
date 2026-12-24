@@ -96,7 +96,7 @@ export function MarketHeader({
 							<>
 								<Button onClick={onCreateBox} variant="outline">
 									<PlusIcon data-icon="inline-start" />
-									Create a mystery box
+									Create a bundle
 								</Button>
 								<Button onClick={onSell}>
 									<TagIcon data-icon="inline-start" />

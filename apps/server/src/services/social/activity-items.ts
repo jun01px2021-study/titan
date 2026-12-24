@@ -5,7 +5,7 @@
 // - casino.giveaway.created: the giveaway's prizes
 // Each is read from the rows the casino keeps for the round (LotteryItem,
 // GiveawayItem), which outlive the round, and the held copies they point at
-// (./held-items.ts). A mystery box is left out: what is in it is a secret.
+// (./held-items.ts). A bundle is left out: its own card shows what is in it.
 import { GiveawayItemModel, LotteryItemModel, mongoose } from "@hype/db";
 
 import { HELD_ROWS_MAX, type HeldRow, heldRefs } from "./held-items";

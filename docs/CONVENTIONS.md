@@ -235,7 +235,7 @@ Each package owns `packages/db/src/models/<pkg>.ts`, `apps/server/src/routes/<pk
 | admin | admin console, users, roles, bans, alerts, logs, discord admin | `/admin/**` | update-avatars |
 | inventory | inventory, loadout, chests, collection | `/inventory/**`, `/loadout`, `/collection` | – |
 | commerce | shop, cart, Titan+, gift cards, EXP packs, coupons, orders, gems exchange (Polar) | `/shop/**`, `/cart`, `/plus`, `/gifts`, `/gems`, `/orders`, `/billing`, `/success` | – (owns `packages/auth/src/lib/polar-hooks.ts`) |
-| market | black market, mystery boxes, trade offers | `/market/**`, `/trading/**` | – |
+| market | black market, bundles, trade offers | `/market/**`, `/trading/**` | – |
 | coinflip | coinflips, super jackpot | `/casino/coinflips/**`, `/casino/jackpot/**` | draw-jackpot |
 | casino | casino hub, lottery, break the safe, giveaways | `/casino`, `/casino/lottery/**`, `/casino/breakthesafe/**`, `/casino/giveaways/**` | draw-lottery, draw-giveaways |
 | social | activity feed, posts, blog, patches, profiles | `/activity`, `/feed/[tab]`, `/blog/**`, `/patches/**`, `/profiles/**`, `/u/[steamId]` | – |

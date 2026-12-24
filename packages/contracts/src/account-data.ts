@@ -54,7 +54,7 @@ export const BLOCKER_TEXT: Record<AccountDeleteBlocker, string> = {
 	"hire-jobs": "End your running hire job first.",
 	jackpots: "Wait for the jackpot round you joined to end.",
 	"market-listings": "Remove your market listings.",
-	"mystery-boxes": "Remove your mystery boxes from sale.",
+	"mystery-boxes": "Remove your bundles from sale.",
 	"staff-role":
 		"Staff accounts cannot be deleted here. Ask a root admin to remove your staff role first.",
 	"titan-plus":

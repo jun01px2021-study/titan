@@ -2,6 +2,7 @@
 
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
+import { PackageIcon } from "lucide-react";
 import { type RefObject, useLayoutEffect, useRef } from "react";
 
 import { RollingNumber } from "@/components/core/micro/rolling-number";
@@ -25,7 +26,7 @@ export function stillPage() {
 }
 
 /**
- * The mystery box while it is being packed: an open box seen from above,
+ * The bundle while it is being packed: an open box seen from above,
  * with the picked items inside. An item picked in the inventory flies from
  * where it was (`origins`, filled by the picker on click) into its place,
  * and the box takes it with a thump. Clicking an item in the box takes it
@@ -154,7 +155,7 @@ export function PackingBox({
 					<span aria-hidden="true" className="pack-lid" data-at="bottom" />
 					<span aria-hidden="true" className="pack-tape" />
 					<span aria-hidden="true" className="pack-mark">
-						?
+						<PackageIcon className="size-7" />
 					</span>
 				</div>
 			</div>
@@ -162,7 +163,7 @@ export function PackingBox({
 	);
 }
 
-/** The small box of a mystery box for sale. It shakes while it is bought. */
+/** The small box of a bundle for sale. It shakes while it is bought. */
 export function BoxArt({ shaking = false }: { shaking?: boolean }) {
 	return (
 		<div
@@ -170,7 +171,9 @@ export function BoxArt({ shaking = false }: { shaking?: boolean }) {
 			className="box-art"
 			data-shaking={shaking ? "" : undefined}
 		>
-			<span>?</span>
+			<span>
+				<PackageIcon className="size-5" />
+			</span>
 		</div>
 	);
 }

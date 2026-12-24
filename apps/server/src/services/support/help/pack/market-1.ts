@@ -337,41 +337,45 @@ Related: [Loadout docs](https://titan.tf/docs/economy/loadout), [Inventory](/inv
 	},
 	{
 		category: "market",
-		content: `A mystery box is a bundle of items a player sells on the [Marketplace](/market) without showing what is inside. You pay the price, then reveal the contents.
+		content: `A bundle is a set of items a player sells together for one price on the [Marketplace](/market). You see every item in it before you pay.
 
-## Buying a box
+## Buying a bundle
 
-1. Open the **Mystery boxes** tab on the [Marketplace](/market).
-2. Pick a box and pay its price in credits.
-3. Every item in the box goes into your [inventory](/inventory). Click each card to reveal what you got.
+1. Open the **Bundles** tab on the [Marketplace](/market/bundles).
+2. Press **See the items** (or **See all**) to look at everything in it.
+3. Pay the price in credits. Every item goes into your [inventory](/inventory).
 
-You cannot buy your own box. Only the buyer and the creator can see what was inside.
+You cannot buy your own bundle. After the sale only the buyer and the seller can still see what was in it.
 
-Mystery box prices have no price cap, and you cannot see the contents before you pay. Only buy a box if you are happy with the price whatever is inside.
+A bundle has no price cap. Check what the items cost one by one on the [Marketplace](/market) before you buy.
 
-## Making a box
+## Making a bundle
 
-1. Sign in and press **Create a mystery box** on the Marketplace.
-2. Give it a name, a message and a price, then pick items from your inventory.
-3. The items leave your inventory while the box is for sale, and a post about it appears in the feed.
+1. Sign in and press **Create a bundle** on the Marketplace.
+2. Give it a name, a message and a price, then pick items from your inventory. A wrapped present can't go in: unwrap it first.
+3. The items leave your inventory while the bundle is for sale, and a post about it appears in the feed.
 
-When the box sells, you get the full price and a **Mystery Box Sold** notification. There is no fee. You can **Withdraw** an unsold box to put the items back into your inventory.
+When it sells, you get the full price and a **Bundle Sold** notification. There is no fee. You can **Withdraw** an unsold bundle to put the items back into your inventory.
 
 | Rule | Value |
 | --- | --- |
-| Items per box | 1 to 50 |
+| Items per bundle | 1 to 50 |
 | Name | Up to 64 characters |
 | Message | Up to 500 characters (longer messages are cut off) |
 | Price | Above $0.00 |
 
-Related: [Marketplace docs](https://titan.tf/docs/economy/market#mystery-boxes). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
+## My mystery box is paused
+
+Bundles used to be called mystery boxes, and their items were hidden. A mystery box from before the change is not for sale until you decide. Open the **Bundles** tab, find your box and press **Show contents** to sell it with its items in view, or **Withdraw** to take the items back.
+
+Related: [Marketplace docs](https://titan.tf/docs/economy/market#bundles). Still stuck? Open a ticket at [/tickets/new](/tickets/new).
 `,
 		featured: false,
 		legacy: false,
 		number: 155,
-		revised: "2026-12-09T14:37:00.000Z",
+		revised: "2026-12-23T23:30:00.000Z",
 		slug: "market-mystery-boxes",
-		title: "What are mystery boxes?",
+		title: "What are bundles?",
 	},
 	{
 		category: "market",
@@ -399,7 +403,7 @@ Your trade URL lets people send you offers. Only share it with players you want 
 
 - **Real money.** Trading items, credits or gems for real money, gift cards or crypto is against the [rules](/rules). The site refuses trade texts that offer it.
 - **Fake Steam deals.** Titan items can't be moved to Steam. Anyone offering to do it is lying.
-- **Overpriced mystery boxes.** A mystery box has no price cap and you can't see inside before you pay.
+- **Overpriced bundles.** A bundle has no price cap. Look at every item in it and compare prices before you pay.
 - **Login requests.** Never give your Steam or Titan login to anyone.
 
 ## Report it
@@ -412,7 +416,7 @@ Related: [Trading docs](https://titan.tf/docs/economy/trading), [Rules](/rules).
 		featured: false,
 		legacy: false,
 		number: 156,
-		revised: "2026-12-23T17:30:00.000Z",
+		revised: "2026-12-23T23:30:00.000Z",
 		slug: "market-safe-trading",
 		title: "How do I trade safely and avoid scams?",
 	},

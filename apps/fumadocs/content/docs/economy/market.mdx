@@ -1,6 +1,6 @@
 ---
 title: Marketplace
-description: Sell items to other players for credits or for items, place buy orders, read price history and trade mystery boxes.
+description: Sell items to other players for credits or for items, place buy orders, read price history and sell bundles.
 ---
 
 The <SiteLink href="/market">Marketplace</SiteLink> is where players sell to players. It was
@@ -97,7 +97,7 @@ you ask for, gets the item at once. If you would rather hear offers, write a
 ## Shelves
 
 Your market stall has **shelves**, and every active listing uses one until it sells or you
-remove it. Mystery boxes and buy orders use no shelf.
+remove it. Bundles and buy orders use no shelf.
 
 | Rule | Value |
 | --- | --- |
@@ -181,24 +181,29 @@ A buy order says "I will pay this much for this item". It waits until a seller t
 | Order lifetime | **30 days** |
 | Fee | None |
 
-## Mystery boxes
+## Bundles
 
-A mystery box is a bundle of items sold sight-unseen. Boxes are made from items in your
-[inventory](/docs/economy/inventory#items-in-games).
+A bundle is a set of items sold together for one price. Every item in it is shown before you
+buy. Bundles are made from items in your [inventory](/docs/economy/inventory#items-in-games).
 
-**Creating a box:** choose **Create a mystery box**, give it a name, a message and a price,
-then pick items from your inventory. The items leave your inventory while the box is for
-sale, and a post announcing the box appears in the feed. You can **Withdraw** an
-unsold box, which puts the items back into your inventory.
+**Creating a bundle:** choose **Create a bundle**, give it a name, a message and a price,
+then pick items from your inventory. The items leave your inventory while the bundle is for
+sale, and a post announcing it appears in the feed. You can **Withdraw** an unsold bundle,
+which puts the items back into your inventory. A wrapped present cannot go into a bundle:
+unwrap it first.
 
-**Buying a box:** pay the box's price in credits. The creator receives the full price and a
-"Mystery Box Sold" notification, and every item in the box goes into your inventory.
-After the purchase you click the tiles to reveal what was inside. Only the buyer and the
-creator can see a box's contents. You cannot buy your own box.
+**Buying a bundle:** open it to see all its items, then pay its price in credits. The seller
+receives the full price and a "Bundle Sold" notification, and every item goes into your
+inventory. After the sale only the buyer and the seller can see what was in it. You cannot
+buy your own bundle.
 
 | Rule | Value |
 | --- | --- |
-| Items per box | **1 to 50** |
-| Box name | Up to **64** characters |
+| Items per bundle | **1 to 50** |
+| Bundle name | Up to **64** characters |
 | Message | Up to **500** characters (longer messages are cut off) |
 | Price | Must be above $0.00 |
+
+Bundles used to be called mystery boxes, and their items were hidden. A mystery box from
+before the change is **paused**: nobody can buy it until its seller presses **Show contents**.
+The seller can also withdraw it.

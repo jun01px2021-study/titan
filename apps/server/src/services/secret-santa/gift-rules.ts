@@ -269,7 +269,7 @@ const HELD_REASONS: Record<string, string> = {
 	Giveaway: "In a giveaway you started.",
 	Jackpot: "In a jackpot round.",
 	Lottery: "In the lottery.",
-	Mysterybox: "In a mystery box.",
+	Mysterybox: "In a bundle.",
 	PlayerContract: "A reward of a contract you posted.",
 	TradeOffer: "In a pending trade offer.",
 };

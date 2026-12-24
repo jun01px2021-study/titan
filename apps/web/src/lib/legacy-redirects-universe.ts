@@ -62,7 +62,7 @@ const PAGES: [string, string][] = [
 		"economy/titan-plus#gifting-titan",
 	],
 	["items/black-market", "economy/market"],
-	["items/black-market/mystery-boxes", "economy/market#mystery-boxes"],
+	["items/black-market/mystery-boxes", "economy/market#bundles"],
 	["items/backpack", "economy/inventory"],
 	["items/backpack/selling-items", "economy/shop#selling-items-back"],
 	["items/loadout", "economy/loadout"],

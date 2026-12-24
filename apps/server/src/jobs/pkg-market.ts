@@ -1,4 +1,5 @@
 // Work package: market. Extra scheduled jobs owned by this package (append here).
+import { askPausedSellers } from "../services/market/mysterybox-show";
 import { expireOffers } from "../services/market/trades";
 import { expireBuyOrdersJob, marketDailyBucketsJob } from "./market-exchange";
 import { tf2ItemPricesJob } from "./tf2-item-prices";
@@ -21,8 +22,23 @@ export const expireTradeOffersJob = defineJob({
 	schedule: "19 * * * *",
 });
 
+/**
+ * Ask the sellers of bundles from before the items were in view, once each,
+ * to show them or take them back (services/market/mysterybox-show.ts).
+ */
+export const askPausedBundleSellersJob = defineJob({
+	name: "market-ask-paused-bundle-sellers",
+	async run(ctx) {
+		const result = await askPausedSellers(new Date());
+		ctx.log("asked the sellers of paused bundles", result);
+		return result;
+	},
+	schedule: "41 * * * *",
+});
+
 export const marketJobs: Job[] = [
 	expireTradeOffersJob,
+	askPausedBundleSellersJob,
 	tradePostsSweepJob,
 	tf2ListingsSweepJob,
 	tf2ItemPricesJob,

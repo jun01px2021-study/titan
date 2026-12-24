@@ -22,6 +22,12 @@ function marketOf(query: URLSearchParams): string | null {
 /** Old addresses (#1637) of the market, its orders, the trading page and the Supply. */
 export const MARKET_ADDRESSES: readonly AddressRule[] = [
 	{ from: "/market", keys: ["tab", "mysterybox"], to: marketOf },
+	// Bundles were mystery boxes, with an address of that name.
+	{
+		from: "/market/mystery-boxes",
+		keys: [],
+		to: () => MARKET_SECTIONS.mysteryboxes.path,
+	},
 	pageByKey(ORDER_VIEWS.open.path, "view", {
 		bought: ORDER_VIEWS.bought.path,
 		closed: ORDER_VIEWS.closed.path,

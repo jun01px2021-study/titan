@@ -123,7 +123,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 			href: "/market",
 			icon: "box",
 			subtitle: '"Lucky Dip" for $5',
-			title: "Redmond has created a mystery box",
+			title: "Redmond has created a bundle",
 		},
 		"Redmond"
 	),

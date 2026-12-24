@@ -117,8 +117,15 @@ export async function searchedStakeableRows(
 	return [...newest, ...older];
 }
 
-/** The rows a new mystery box can hold. */
-export const boxableRows = (
+/** The rows a new bundle can hold: not the wrapped presents, buyers see it all. */
+export async function boxableRows(
 	userId: Id,
 	search?: string
-): Promise<StakeableRow[]> => searchedStakeableRows(userId, search, "market");
+): Promise<StakeableRow[]> {
+	const [rows, presents] = await Promise.all([
+		searchedStakeableRows(userId, search, "market"),
+		InventoryItemModel.distinct("_id", { userId, wrap: { $ne: null } }),
+	]);
+	const wrapped = new Set(presents.map(String));
+	return rows.filter((row) => !wrapped.has(String(row._id)));
+}

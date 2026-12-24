@@ -10,8 +10,10 @@ function leadsTo(link: string): string | null {
 }
 
 const MOVED: [string, string][] = [
-	["/market?tab=mysteryboxes", "/market/mystery-boxes"],
-	["/market?mysterybox", "/market/mystery-boxes"],
+	["/market?tab=mysteryboxes", "/market/bundles"],
+	["/market?mysterybox", "/market/bundles"],
+	["/market/mystery-boxes", "/market/bundles"],
+	["/market/mystery-boxes?q=hat", "/market/bundles?q=hat"],
 	["/market?tab=mine", "/market/mine"],
 	["/market?tab=mine&sell=64b7f0c2", "/market/mine?sell=64b7f0c2"],
 	["/market?tab=listings&q=hat&page=2", "/market?q=hat&page=2"],

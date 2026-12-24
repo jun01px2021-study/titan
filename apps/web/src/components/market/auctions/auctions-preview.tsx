@@ -106,7 +106,7 @@ export function AuctionsPreview({
 							<SteamSignInButton />
 						)
 					}
-					description="Buy and sell items with other players: fixed prices, auctions and mystery boxes."
+					description="Buy and sell items with other players: fixed prices, auctions and bundles."
 					title="Market"
 				/>
 				{market.viewer ? (
@@ -128,7 +128,7 @@ export function AuctionsPreview({
 					onValueChange={(value) => {
 						if (value !== "auctions") {
 							router.push(
-								value === "mysteryboxes" ? "/market/mystery-boxes" : "/market"
+								value === "mysteryboxes" ? "/market/bundles" : "/market"
 							);
 						}
 					}}
@@ -145,7 +145,7 @@ export function AuctionsPreview({
 						</TabsTrigger>
 						<TabsTrigger value="mysteryboxes">
 							<BoxIcon />
-							Mystery boxes
+							Bundles
 						</TabsTrigger>
 					</TabsList>
 				</Tabs>

@@ -233,7 +233,7 @@ Related: [Arcade](/arcade), [In-game casino docs](https://titan.tf/docs/casino/i
 | --- | --- |
 | [Giveaways](/arcade/giveaways) | When you create a giveaway |
 | [Lottery](/arcade/lottery) | When you press **Contribute** |
-| [Mystery boxes](/market) | When you put a box up for sale |
+| [Bundles](/market/bundles) | When you put a bundle up for sale |
 
 At the top of your [inventory](/inventory), the count shows how many of your items are **in games**.
 
@@ -249,9 +249,9 @@ At the top of your [inventory](/inventory), the count shows how many of your ite
 | --- | --- |
 | Your coinflip or jackpot round was still open when they closed | Back to your inventory |
 | Nobody enters your giveaway | Back to your inventory |
-| You **Withdraw** an unsold mystery box | Back to your inventory |
+| You **Withdraw** an unsold bundle | Back to your inventory |
 | You win | The prize goes straight to your inventory |
-| Your giveaway or box finds a new owner | To the winner or buyer |
+| Your giveaway or bundle finds a new owner | To the winner or buyer |
 
 Lottery contributions are part of the prize and don't come back. If nobody buys a ticket, they carry over to the next lottery.
 
@@ -260,7 +260,7 @@ Related: [Arcade](/arcade), [Inventory](/inventory). Still stuck? Open a ticket 
 		featured: false,
 		legacy: false,
 		number: 167,
-		revised: "2026-12-23T22:45:00.000Z",
+		revised: "2026-12-23T23:30:00.000Z",
 		slug: "arcade-items-in-games",
 		title: "Where are my items while they are in a game?",
 	},

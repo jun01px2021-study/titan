@@ -3,7 +3,7 @@
 // Every ban (website or in game, timed or permanent) cancels the player's
 // pending trade offers in both directions: an offer sent before the ban can
 // not be accepted after it. A permanent ban also takes down what the player
-// has open (listings, buy orders, trade posts, mystery boxes) and gives back
+// has open (listings, buy orders, trade posts, bundles) and gives back
 // what those hold: listed and boxed items return to the inventory, escrowed
 // buy order credits to the balance. A timed ban leaves them up; nobody can
 // take them while it lasts (./transfer-guard.ts).
@@ -28,7 +28,8 @@ import {
 	toObjectId,
 } from "./common";
 import type { ListingLean } from "./listing-views";
-import { type BoxLean, boxRef } from "./mysteryboxes";
+import type { BoxLean } from "./mysterybox-list";
+import { boxRef } from "./mysteryboxes";
 import { clearItemCaches } from "./settlement";
 import { closeUpdate } from "./trade-post-write";
 import { type OfferLean, tradeRef } from "./trade-views";
@@ -144,7 +145,7 @@ async function closeBuyOrders(
 	return { closed, refunded };
 }
 
-/** Cancel every unsold mystery box; its items return to the seller's inventory. */
+/** Cancel every unsold bundle; its items return to the seller's inventory. */
 async function cancelBoxes(
 	userId: ObjectId,
 	now: Date,
@@ -233,9 +234,7 @@ export function banCleanupNote(c: BanCleanup): string {
 			? `${count(c.buyOrders, "buy order")} (${dollars(c.refunded)} returned)`
 			: "",
 		c.posts > 0 ? count(c.posts, "trade post") : "",
-		c.mysteryBoxes > 0
-			? count(c.mysteryBoxes, "mystery box", "mystery boxes")
-			: "",
+		c.mysteryBoxes > 0 ? count(c.mysteryBoxes, "bundle") : "",
 	].filter(Boolean);
 	return parts.length > 0 ? ` [closed: ${parts.join(", ")}]` : "";
 }

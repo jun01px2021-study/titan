@@ -1,7 +1,5 @@
 "use client";
 
-import { Badge } from "@hype/ui/components/badge";
-import { Button, buttonVariants } from "@hype/ui/components/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -9,31 +7,26 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@hype/ui/components/empty";
-import { GiftIcon, HelpCircleIcon } from "lucide-react";
+import { HelpCircleIcon, PackageIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
-import { ConfirmButton } from "@/components/core/confirm-button";
-import { CurrencyAmount } from "@/components/core/currency-amount";
 import { docsUrl } from "@/components/core/docs-link";
-import { Credits } from "@/components/core/num";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
-import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { RevealDialog } from "./mysterybox-dialogs";
-import { BoxArt } from "./mysterybox-pack";
-import type {
-	BoxContent,
-	BuyMysteryboxResult,
-	CursorPage,
-	Mysterybox,
-} from "./types";
+import { BundleCard } from "./bundle-card";
+import { BundleDialog } from "./bundle-dialog";
+import type { BuyMysteryboxResult, CursorPage, Mysterybox } from "./types";
 import { LoadMore, useCursorList } from "./use-cursor-list";
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
-import { UserChip } from "./user-chip";
 
-/** load_mysteryboxes.php — unsold boxes, newest first, with buy / withdraw. */
+const PATH = "/api/market/mysteryboxes";
+
+/**
+ * The Bundles tab: bundles for sale, newest first, with every item in view.
+ * (They were mystery boxes; the API and the code keep that name.)
+ */
 export function MysteryboxGrid({
 	initial,
 }: {
@@ -41,48 +34,57 @@ export function MysteryboxGrid({
 	initial?: CursorPage<Mysterybox>;
 }) {
 	const { data: me } = useMe();
-	const [revealItems, setRevealItems] = useState<BoxContent[] | null>(null);
+	const [open, setOpen] = useState<Mysterybox | null>(null);
 	const { items: boxes, query } = useCursorList<Mysterybox>({
 		initial,
-		path: "/api/market/mysteryboxes",
+		path: PATH,
 		queryKey: [...MARKET_KEY, "mysteryboxes"],
 	});
 	const buy = useMarketAction(
 		(id: string, attempt) =>
-			api.post<BuyMysteryboxResult>(
-				`/api/market/mysteryboxes/${id}/buy`,
+			api.post<BuyMysteryboxResult>(`${PATH}/${id}/buy`, undefined, attempt),
+		{
+			onSuccess: () => setOpen(null),
+			success: (d) =>
+				`You bought "${d.name}". Its items are in your inventory.`,
+		}
+	);
+	const withdraw = useMarketAction(
+		(id: string, attempt) => api.delete(`${PATH}/${id}`, undefined, attempt),
+		{
+			success: () => "Bundle withdrawn. Its items are back in your inventory.",
+		}
+	);
+	const show = useMarketAction(
+		(id: string, attempt) =>
+			api.post<{ id: string }>(
+				`${PATH}/${id}/show-contents`,
 				undefined,
 				attempt
 			),
-		{ onSuccess: (d) => setRevealItems(d.items), success: () => null }
+		{ success: () => "Your bundle is for sale, with its items in view." }
 	);
-	const withdraw = useMarketAction(
-		(id: string, attempt) =>
-			api.delete(`/api/market/mysteryboxes/${id}`, undefined, attempt),
-		{
-			success: () => "Mystery box withdrawn. Items are back in your inventory.",
-		}
-	);
-	const credits = me?.balances.credits ?? 0;
 	const myId = me?.user.id;
+	const running = (action: { isPending: boolean; variables?: string }) =>
+		action.isPending ? action.variables : undefined;
 
 	return (
 		<div className="space-y-3">
 			<Link
 				className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
-				href={docsUrl("economy/market#mystery-boxes") as Route}
+				href={docsUrl("economy/market#bundles") as Route}
 			>
 				<HelpCircleIcon className="size-3.5" />
-				What are mystery boxes?
+				What are bundles?
 			</Link>
 			<QueryState
 				empty={
 					<Empty className="border border-dashed">
 						<EmptyHeader>
 							<EmptyMedia variant="icon">
-								<GiftIcon />
+								<PackageIcon />
 							</EmptyMedia>
-							<EmptyTitle>No mystery boxes found.</EmptyTitle>
+							<EmptyTitle>No bundles found.</EmptyTitle>
 							<EmptyDescription>
 								Create one from items in your inventory.
 							</EmptyDescription>
@@ -90,108 +92,43 @@ export function MysteryboxGrid({
 					</Empty>
 				}
 				error={boxes.length === 0 ? query.error : null}
-				errorTitle="Couldn't load mystery boxes"
+				errorTitle="Couldn't load bundles"
 				isEmpty={boxes.length === 0}
 				loading={query.isPending}
 				onRetry={() => query.refetch()}
 				skeleton={
 					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-						<SkeletonList className="h-40" count={3} />
+						<SkeletonList className="h-72" count={3} />
 					</div>
 				}
 			>
 				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-					{boxes.map((box) => {
-						const own = myId === box.seller.userId;
-						return (
-							<div
-								className="box-card arcade-row-in flex flex-col gap-3 rounded-2xl bg-muted/40 p-3"
-								key={box.id}
-							>
-								<div className="flex gap-3">
-									<BoxArt shaking={buy.isPending && buy.variables === box.id} />
-									<div className="min-w-0 flex-1 space-y-1">
-										<p className="truncate font-medium">{box.name}</p>
-										<div className="flex items-center gap-2 text-muted-foreground text-xs">
-											<UserChip user={box.seller} />
-											<span>·</span>
-											<span>
-												<RelativeTime date={box.createdAt} />
-											</span>
-										</div>
-										<Badge variant="outline">
-											{box.itemCount} {box.itemCount === 1 ? "item" : "items"}
-										</Badge>
-									</div>
-								</div>
-								{box.message ? (
-									<p className="line-clamp-3 whitespace-pre-line text-muted-foreground text-sm">
-										{box.message}
-									</p>
-								) : null}
-								<div className="mt-auto flex gap-2">
-									{me ? (
-										<ConfirmButton
-											busy={buy.isPending}
-											className="flex-1"
-											confirmLabel="Buy"
-											description={
-												<>
-													<CurrencyAmount
-														amount={box.price}
-														currency="credits"
-													/>{" "}
-													will be taken from your balance for {box.itemCount}{" "}
-													hidden {box.itemCount === 1 ? "item" : "items"}.
-												</>
-											}
-											disabled={own || credits < box.price}
-											onConfirm={() => buy.mutate(box.id)}
-											size="sm"
-											title={`Buy the mystery box "${box.name}"?`}
-											variant="default"
-										>
-											<span className="inline-flex items-center">
-												Buy (
-												<Credits cents={box.price} className="ml-0.5" />)
-											</span>
-										</ConfirmButton>
-									) : (
-										<Link
-											className={buttonVariants({
-												className: "flex-1",
-												size: "sm",
-											})}
-											href="/login"
-										>
-											<span className="inline-flex items-center">
-												Login to Buy (
-												<Credits cents={box.price} className="ml-0.5" />)
-											</span>
-										</Link>
-									)}
-									{own ? (
-										<Button
-											busy={withdraw.isPending}
-											onClick={() => withdraw.mutate(box.id)}
-											size="sm"
-											variant="outline"
-										>
-											Withdraw
-										</Button>
-									) : null}
-								</div>
-							</div>
-						);
-					})}
+					{boxes.map((box) => (
+						<BundleCard
+							box={box}
+							busy={[running(withdraw), running(show)].includes(box.id)}
+							buying={running(buy) === box.id}
+							key={box.id}
+							onOpen={() => setOpen(box)}
+							onShowContents={() => show.mutate(box.id)}
+							onWithdraw={() => withdraw.mutate(box.id)}
+							own={myId === box.seller.userId}
+							signedIn={Boolean(me)}
+						/>
+					))}
 				</div>
 				<LoadMore query={query} />
 			</QueryState>
-			<RevealDialog
-				items={revealItems}
-				onOpenChange={(open) => {
-					if (!open) {
-						setRevealItems(null);
+			<BundleDialog
+				box={open}
+				buying={buy.isPending}
+				credits={
+					me && open && myId !== open.seller.userId ? me.balances.credits : null
+				}
+				onBuy={(id) => buy.mutate(id)}
+				onOpenChange={(next) => {
+					if (!next) {
+						setOpen(null);
 					}
 				}}
 			/>

@@ -54,6 +54,7 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	"POST /api/market/mysteryboxes",
 	"DELETE /api/market/mysteryboxes/:id",
 	"POST /api/market/mysteryboxes/:id/buy",
+	"POST /api/market/mysteryboxes/:id/show-contents",
 	"POST /api/market/orders",
 	"POST /api/market/orders/:id/cancel",
 	"POST /api/market/orders/sell",

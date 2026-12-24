@@ -38,12 +38,12 @@ export const MARKET_PAGES: readonly MarketPage[] = [
 		title: "Your orders",
 	},
 	{
-		href: "/market/mystery-boxes",
+		href: "/market/bundles",
 		icon: BoxIcon,
 		id: "market.mysteryboxes",
-		keywords: ["mystery box", "random item"],
+		keywords: ["bundle", "mystery box"],
 		tab: "mysteryboxes",
-		title: "Mystery boxes",
+		title: "Bundles",
 	},
 	{
 		href: "/drops",

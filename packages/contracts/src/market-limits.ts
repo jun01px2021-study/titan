@@ -6,11 +6,13 @@ export const LISTING_PRICE_MULTIPLIER = 2;
 export const MYSTERYBOX_MAX_ITEMS = 50;
 export const MYSTERYBOX_NAME_MAX = 64;
 export const MYSTERYBOX_MESSAGE_MAX = 500;
+/** Items of a bundle its card shows; the rest open with "See all". */
+export const MYSTERYBOX_PREVIEW_ITEMS = 8;
 export const TRADE_MAX_ITEMS_PER_SIDE = 200;
 export const TRADE_MESSAGE_MAX = 1000;
 /**
  * The most item ids one request body may carry: a safety cap far above every
- * limit of a form (trade side, lottery, mystery box, gift), so the service
+ * limit of a form (trade side, lottery, bundle, gift), so the service
  * that knows the limit refuses with a message that names it.
  */
 export const ITEM_IDS_MAX = 2000;
@@ -35,7 +37,7 @@ export const tradesCreditsForGems = (offer: {
 
 /**
  * Shelves of a player's market stall: every active listing uses one, a Shelf
- * Expander adds more. Mystery boxes and buy orders use none.
+ * Expander adds more. Bundles and buy orders use none.
  *
  * The shelves are kept as `Profile.maxSlots`, the extra backpack slots the
  * old Backpack Expander gave: every `slotsPerShelf` of them is one shelf on

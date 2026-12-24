@@ -74,7 +74,7 @@ describe("site navigation", () => {
 		expect(MARKET_PAGES.map((page) => page.title)).toEqual([
 			"Listings",
 			"Your orders",
-			"Mystery boxes",
+			"Bundles",
 			"Drops",
 			"My market",
 		]);
@@ -200,7 +200,7 @@ describe("site navigation", () => {
 			["market.mine", "market.listings", "market.mysteryboxes"].map(
 				(id): string | undefined => NAV_ENTRIES.get(id)?.href
 			)
-		).toEqual(["/market/mine", "/market", "/market/mystery-boxes"]);
+		).toEqual(["/market/mine", "/market", "/market/bundles"]);
 		// A row named after an address with a query could not be saved at all.
 		expect(
 			[...NAV_ENTRIES.keys()].filter((id) => !NAV_LAYOUT_ID_PATTERN.test(id))

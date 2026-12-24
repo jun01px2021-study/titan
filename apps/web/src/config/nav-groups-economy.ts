@@ -53,7 +53,7 @@ export const economyNavGroup: NavGroup = {
 			children: MARKET_CHILDREN,
 			href: "/market",
 			icon: StoreIcon,
-			keywords: ["black market", "mystery boxes"],
+			keywords: ["black market", "bundles"],
 			title: "Market",
 		},
 		{

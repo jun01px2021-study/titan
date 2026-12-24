@@ -69,7 +69,7 @@ export interface ReplayOutcome {
 const ACTION_NAMES: [RegExp, string][] = [
 	[/^\/api\/market\/listings\/[^/]+\/buy$/, "Marketplace purchase"],
 	[/^\/api\/market\/listings/, "Marketplace listing"],
-	[/^\/api\/market\/mysteryboxes/, "mystery box action"],
+	[/^\/api\/market\/mysteryboxes/, "bundle action"],
 	[/^\/api\/market\/trades\/[^/]+\/(accept|decline|cancel)$/, "trade $1"],
 	[/^\/api\/market\/trades/, "trade offer"],
 	[/^\/api\/commerce\//, "shop purchase"],
