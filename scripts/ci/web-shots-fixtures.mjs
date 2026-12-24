@@ -43,6 +43,7 @@ import {
 	ticketsReady,
 } from "./web-shots-tickets.mjs";
 import { unusualTypes } from "./web-shots-unusual.mjs";
+import { unusualPairs } from "./web-shots-unusual-pairs.mjs";
 import { wardrobeLooks, wornLooks } from "./web-shots-wardrobe.mjs";
 import { workshopAdmin } from "./web-shots-workshop.mjs";
 import { wornAvatar, wornUnusuals } from "./web-shots-worn-avatar.mjs";
@@ -446,6 +447,7 @@ export const FIXTURES = {
 	"tickets-ready": ticketsReady,
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
+	"unusual-pairs": unusualPairs(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
 	"wardrobe-looks": wardrobeLooks(TEST_VIEWER),
 	"weapon-kits": weaponKits(TEST_VIEWER, inventory),
