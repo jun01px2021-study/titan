@@ -312,18 +312,34 @@ async function readBoard(
 			...player,
 			player: cards.get(player.steamId) ?? null,
 		}));
-	const rowOf = ({ completedAt, players, sessionId, ...run }: MissionRun) => {
+	const rowOf = ({
+		completedAt,
+		players,
+		sessionId,
+		stars,
+		...run
+	}: MissionRun) => {
 		const id = String(sessionId);
 		const game = games.get(id);
+		const won: MissionRunWave[] = [...(game?.won.values() ?? [])].sort(
+			(a, b) => a.wave - b.wave
+		);
+		// Runs from before the reasons were saved with stars, and lose them here.
+		const counts = !run.invalid;
 		return {
 			...run,
+			...(counts && stars !== undefined ? { stars } : {}),
 			completedAt: completedAt.toISOString(),
 			id,
 			lostTries: game?.lost.size ?? 0,
 			players: withCards(players),
-			waveTimes: [...(game?.won.values() ?? [])].sort(
-				(a, b) => a.wave - b.wave
-			),
+			waveTimes: counts
+				? won
+				: won.map(({ exact, seconds, wave }) => ({
+						seconds,
+						wave,
+						...(exact ? { exact } : {}),
+					})),
 		};
 	};
 	return {

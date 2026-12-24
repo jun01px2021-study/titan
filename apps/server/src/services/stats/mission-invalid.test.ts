@@ -68,11 +68,12 @@ const board = (
 	missionTimesBoard({ mission: MISSION, ...wanted }, () => Promise.resolve());
 
 describe("invalid runs", () => {
-	test("show only when asked for, with their reason and no place", async () => {
+	test("show only when asked for, with their reason, no place and no stars", async () => {
 		const sessionId = new ObjectId();
+		const extra = { ...GOD, stars: 4 }; // a run from before the reasons has them
 		await saveRun(300);
-		await saveRun(100, { extra: GOD, sessionId });
-		await saveWave(1, 10, { extra: GOD, sessionId });
+		await saveRun(100, { extra, sessionId });
+		await saveWave(1, 10, { extra, sessionId });
 		const normal = await board();
 		expect(normal).not.toHaveProperty("invalid");
 		expect(normal.items.map((r) => r.seconds)).toEqual([300]);
@@ -90,6 +91,8 @@ describe("invalid runs", () => {
 			},
 		]);
 		expect(all.invalid?.[0]).not.toHaveProperty("rank");
+		expect(all.invalid?.[0]).not.toHaveProperty("stars");
+		expect(all.invalid?.[0]?.waveTimes[0]).not.toHaveProperty("stars");
 	});
 
 	test("every run of a team, the newest first, of the board's choice", async () => {
