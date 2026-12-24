@@ -108,13 +108,11 @@ void Profile_LevelXp(int target, int &current, int &span)
 /** Profile_LevelXp from plain values (also for a player who is not here). */
 void Profile_LevelSpan(int level, int score, int spentXp, float progress, int &current, int &span)
 {
-	if (TitanLevel_ShownXp(score, spentXp) <= 25000)
+	int inLevel;
+	TitanLevel_Progress(TitanLevel_ShownXp(score, spentXp), inLevel, span);
+	if (level <= 1)
 	{
-		span = level <= 1 ? 2000 : 1000;
-	}
-	else
-	{
-		span = 20000;
+		span = 2000;
 	}
 	current = RoundToFloor(progress * float(span));
 }

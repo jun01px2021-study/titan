@@ -334,12 +334,13 @@ Related: [Battle pass docs](https://titan.tf/docs/progression/battle-pass), [Con
 	},
 	{
 		category: "progression",
-		content: `Your level comes straight from your total XP: the first 25 levels cost 1,000 XP each, and every level after 25 costs 20,000 XP. There is no level cap.
+		content: `Your level comes straight from your total XP: the first 25 levels cost 1,000 XP each, and every level after 25 costs 20,000 XP. From level 10,000 a level costs more. There is no level cap.
 
 ## How the level is worked out
 
 - **Up to 25,000 XP:** your level is your XP divided by 1,000, rounded down. Everyone is at least level 1, so level 1 runs from 0 to 1,999 XP.
 - **Above 25,000 XP:** your level is 25, plus 1 for every full 20,000 XP above 25,000.
+- **From level 10,000 (199,525,000 XP):** each level costs 40,000 XP. It goes up to 60,000 XP from level 12,500, 80,000 from 15,000, 100,000 from 17,500 and 200,000 from 20,000.
 
 ## Key levels
 
@@ -357,7 +358,7 @@ Related: [Battle pass docs](https://titan.tf/docs/progression/battle-pass), [Con
 | 100 | 1,525,000 |
 | 105 | 1,625,000 |
 
-To find any other level above 25, use: **total XP = 25,000 + (level minus 25) × 20,000**. For example, level 40 needs 25,000 + 15 × 20,000 = 325,000 XP.
+To find any other level from 25 to 10,000, use: **total XP = 25,000 + (level minus 25) × 20,000**. For example, level 40 needs 25,000 + 15 × 20,000 = 325,000 XP.
 
 ## Good to know
 

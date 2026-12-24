@@ -1,4 +1,4 @@
-// Tests of titan-hud's pure text logic (titan-hud/pure.sp): level progression,
+// Tests of titan-hud's pure text logic (titan-hud/pure.sp), the level progression,
 // ranks, the AFK line, the level bar, the spectator block and the right panel
 // composition and the overhead title colour. The panel's pages are in
 // hud-pages.sp, its Auto mode in hud-auto.sp. Run by `bun run game:test:sm`.
@@ -8,6 +8,7 @@
 #include <sourcemod>
 
 #include "harness.sp"
+#include <titan/level-curve>
 #include "../titan-hud/pure.sp"
 #include "../titan-hud/pages.sp"
 #include "../titan-hud/page-turn.sp"
@@ -35,7 +36,7 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	Tests_Begin("titan-hud");
-	Tests_Run("Hud_Progression", Test_Progression);
+	Tests_Run("TitanLevel_Progress", Test_Progression);
 	Tests_Run("Hud_FormatIdle", Test_FormatIdle);
 	Tests_Run("Level_FormatBar", Test_LevelBar);
 	Tests_Run("Panel_FormatSpectators", Test_Spectators);
@@ -70,15 +71,18 @@ public void OnPluginStart()
 void Test_Progression()
 {
 	int current, span;
-	Hud_Progression(1500, current, span);
+	TitanLevel_Progress(1500, current, span);
 	AssertEq("early current", current, 500);
 	AssertEq("early span", span, 1000);
-	Hud_Progression(25000, current, span);
+	TitanLevel_Progress(25000, current, span);
 	AssertEq("25,000 current", current, 0);
 	AssertEq("25,000 span", span, 1000);
-	Hud_Progression(70000, current, span);
+	TitanLevel_Progress(70000, current, span);
 	AssertEq("later current", current, 5000);
 	AssertEq("later span", span, 20000);
+	TitanLevel_Progress(199566000, current, span);
+	AssertEq("tier current", current, 1000);
+	AssertEq("tier span", span, 40000);
 }
 
 void Test_FormatIdle()

@@ -83,10 +83,11 @@ describe("HUD", () => {
 		expect(hudColor(true, "")).toBe("#FFFFFF");
 		expect(hudColor(false, "00ff00")).toBe("#FFFFFF");
 	});
-	test("progression (Hud_Progression)", () => {
+	test("progression (TitanLevel_Progress)", () => {
 		expect(progression(4200)).toEqual({ current: 200, span: 1000 });
 		expect(progression(25_000)).toEqual({ current: 0, span: 1000 });
 		expect(progression(66_000)).toEqual({ current: 1000, span: 20_000 });
+		expect(progression(199_566_000)).toEqual({ current: 1000, span: 40_000 });
 	});
 	test("level bar always fills its first cell", () => {
 		expect(levelBar("0", 0)).toBe(`0 ▬${"  ".repeat(9)}`);

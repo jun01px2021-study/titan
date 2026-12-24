@@ -150,7 +150,7 @@ void Level_Draw(int client)
 	Level_SetParams(client);
 
 	int current, span;
-	Hud_Progression(TitanLevel_ShownXp(g_Cache[client].score, g_Cache[client].spentXp), current, span);
+	TitanLevel_Progress(TitanLevel_ShownXp(g_Cache[client].score, g_Cache[client].spentXp), current, span);
 	float part = 100.0 * float(current) / float(span);
 
 	char currentText[16], spanText[16], levelText[TITAN_LEVEL_TEXT];

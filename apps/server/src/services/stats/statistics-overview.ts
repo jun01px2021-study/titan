@@ -23,6 +23,7 @@ import {
 	SupportReportModel,
 } from "@hype/db";
 
+import { communityLevel } from "../core/level";
 import {
 	COMMENT_LIKES,
 	FORUM_COMMENT_LIKES,
@@ -33,7 +34,6 @@ import {
 } from "./activity-leaderboard";
 import { contractRunsTotal, contractsCompleted } from "./contracts-done";
 import { countryCode } from "./countries";
-import { calculateLevel } from "./formulas";
 import { countLinkedTotal, NOT_DELETED, sumWhere } from "./sources";
 import { playerWindows } from "./statistics-players";
 import { SECONDS_TO_HOURS } from "./statistics-series";
@@ -99,7 +99,7 @@ async function generalTotals(): Promise<Record<string, Metric>> {
 	const total = (k: string) => totals?.[k] ?? 0;
 	return {
 		assists: total("assists"),
-		communityLevel: calculateLevel(xp),
+		communityLevel: communityLevel(xp),
 		// Quests are retired (#1331): one count with the finished contract runs.
 		contractsCompleted: contractsCompleted(runs, total("questsCompleted")),
 		countries: countries.size,

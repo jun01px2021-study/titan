@@ -29,6 +29,7 @@
 #define _titan_level_included
 
 #include <titan/common/number>
+#include <titan/level-curve>
 
 /** Room for a level text with its marks ("R12 · 1,234 · Season Lvl 1,234", colour codes included). */
 #define TITAN_LEVEL_TEXT 96
@@ -55,17 +56,6 @@ stock int TitanLevel_RuleIndex(int number)
 	return number > sizeof(TITAN_REBIRTH_LEVELS) ? sizeof(TITAN_REBIRTH_LEVELS) - 1 : number - 1;
 }
 
-/** Legacy curve (apps/server/src/services/core/level.ts calculateLevel): level of `xp`. */
-stock int TitanLevel_FromXp(int xp)
-{
-	if (xp <= 25000)
-	{
-		int level = xp / 1000;
-		return level < 1 ? 1 : level;
-	}
-	return 25 + (xp - 25000) / 20000;
-}
-
 /** XP that counts for the shown level: lifetime XP less what the rebirths used. */
 stock int TitanLevel_ShownXp(int score, int spentXp)
 {
@@ -76,8 +66,8 @@ stock int TitanLevel_ShownXp(int score, int spentXp)
 /** "[450/1,000]": XP inside the current level of `xp`, on the TitanLevel_FromXp curve. */
 stock void TitanLevel_FormatProgress(int xp, char[] out, int maxlen)
 {
-	int span = xp <= 25000 ? 1000 : 20000;
-	int current = xp <= 25000 ? xp % span : (xp - 25000) % span;
+	int current, span;
+	TitanLevel_Progress(xp, current, span);
 	char cur[24], max[24];
 	Titan_FormatNumber(current, cur, sizeof(cur));
 	Titan_FormatNumber(span, max, sizeof(max));

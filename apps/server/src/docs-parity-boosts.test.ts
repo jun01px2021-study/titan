@@ -3,6 +3,7 @@
 // Pure: no database. Split from docs-parity.test.ts by subject.
 import { describe, expect, test } from "bun:test";
 
+import { LEVEL_TIERS } from "@hype/contracts/level-tiers";
 import { SAFE_RULES } from "@hype/db";
 import { LIMITS } from "@hype/game-contract";
 
@@ -163,6 +164,14 @@ describe("levels docs quote the boosts the server applies", () => {
 		] as const) {
 			expect(calculateLevel(xp)).toBe(level);
 			expect(page).toContain(`| ${xp.toLocaleString("en-US")} | ${level} |`);
+		}
+		// The steeper tiers from level 10,000 (#134).
+		for (const { level, perLevel, xp } of LEVEL_TIERS.slice(1)) {
+			expect(calculateLevel(xp)).toBe(level);
+			const [from, cost, total] = [level, perLevel, xp].map((n) =>
+				n.toLocaleString("en-US")
+			);
+			expect(page).toContain(`| ${from} | **${cost}** | ${total} |`);
 		}
 	});
 });

@@ -1,4 +1,4 @@
-// titan-hud: pure text logic with no game state: level progression, ranks,
+// titan-hud: pure text logic with no game state: ranks,
 // the AFK line, the level bar, the spectator block and the right panel's
 // lines (its pages are in pages.sp). Included by titan-hud.sp before globals.sp, and by
 // tests/test-titan-hud.sp, which runs these functions inside SourceMod
@@ -13,21 +13,6 @@ enum struct PanelLine
 	int order;
 	char owner[PANEL_MAX_OWNER];
 	char text[PANEL_MAX_TEXT];
-}
-
-/** Legacy FormatProgression: XP inside the current level and the level span. */
-void Hud_Progression(int score, int &current, int &span)
-{
-	if (score <= 25000)
-	{
-		span = 1000;
-		current = score - (score / span) * span;
-	}
-	else
-	{
-		span = 20000;
-		current = score - 25000 - ((score - 25000) / span) * span;
-	}
 }
 
 /** Legacy Client_TargetHud_FormatAFK text for `idle` seconds. */

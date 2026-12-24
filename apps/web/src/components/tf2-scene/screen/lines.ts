@@ -16,6 +16,7 @@ import {
 	type Run,
 	WHITE,
 } from "@hype/contracts/chat-prefix-look";
+import { tierOfXp } from "@hype/contracts/level-tiers";
 
 export type Team = "blu" | "red";
 
@@ -115,12 +116,13 @@ export function targetHudLines(player: {
 	return lines;
 }
 
-/** Hud_Progression: the XP inside the current level and the level span. */
+/** TitanLevel_Progress: the XP inside the current level and the level span. */
 export function progression(score: number): { current: number; span: number } {
 	if (score <= 25_000) {
 		return { current: score % 1000, span: 1000 };
 	}
-	return { current: (score - 25_000) % 20_000, span: 20_000 };
+	const { perLevel, xp } = tierOfXp(score);
+	return { current: (score - xp) % perLevel, span: perLevel };
 }
 
 /** Level_FormatBar: "<current> " then ten cells, filled up to the part. */

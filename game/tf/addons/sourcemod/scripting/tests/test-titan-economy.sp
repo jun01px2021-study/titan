@@ -128,6 +128,13 @@ void Test_LevelText()
 	AssertEq("level of 0 XP", TitanLevel_FromXp(0), 1);
 	AssertEq("level of 25,000 XP", TitanLevel_FromXp(25000), 25);
 	AssertEq("level of 65,000 XP", TitanLevel_FromXp(65000), 27);
+	AssertEq("last level at 20,000 XP", TitanLevel_FromXp(199524999), 9999);
+	AssertEq("first level at 40,000 XP", TitanLevel_FromXp(199525000), 10000);
+	AssertEq("level 10,001", TitanLevel_FromXp(199565000), 10001);
+	AssertEq("level 12,501", TitanLevel_FromXp(299585000), 12501);
+	AssertEq("level 15,001", TitanLevel_FromXp(449605000), 15001);
+	AssertEq("level 17,501", TitanLevel_FromXp(649625000), 17501);
+	AssertEq("level 20,001", TitanLevel_FromXp(899725000), 20001);
 	AssertEq("shown XP", TitanLevel_ShownXp(70000, 65000), 5000);
 	AssertEq("shown XP never below 0", TitanLevel_ShownXp(100, 500), 0);
 	AssertEq("first rule", TITAN_REBIRTH_LEVELS[TitanLevel_RuleIndex(1)], 150);

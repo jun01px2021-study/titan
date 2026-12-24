@@ -460,7 +460,7 @@ export const BoostsSectionSchema = z.object({
 	xpReasons: z.array(
 		z.object({ baseMilliXp: z.number().int(), reason: z.string() })
 	),
-	/** Level curve (legacy CalculateLevel): 1 000 XP per level up to `linearUntil`, then `perLevelAfter`. */
+	/** Level curve (legacy CalculateLevel): 1 000 XP per level up to `linearUntil`, then `perLevelAfter`; steeper from level 10 000 (contracts level-tiers.ts). */
 	levelCurve: z.object({
 		linearPerLevel: z.number().int(),
 		linearUntil: z.number().int(),
