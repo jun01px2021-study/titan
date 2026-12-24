@@ -45,6 +45,7 @@
 #include <idlesystem>
 #include <titan/afk>
 #include <titan/autoplay>
+#include <titan/arcade>
 #include <tf2attributes>
 #include <titan/items>
 #include <titan/skin-copy>

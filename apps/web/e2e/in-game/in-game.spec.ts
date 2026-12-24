@@ -43,11 +43,8 @@ const NAV_FILES = [
 const HREF = /href: "(\/[^"]*)"/g;
 /** The pages with a chat command or a row in the "Website pages" menu (#1852). */
 const SCRIPTING = join(WEB_DIR, "../../game/tf/addons/sourcemod/scripting");
-const GAME_TABLES: [string, RegExp][] = [
-	["titan-players/pages.sp", /\{ "[a-z_ ]*", "(\/[^"]*)", "/g],
-	["titan-server/links.sp", /\{ "(\/[^"]*)", "sm_/g],
-	["titan-store/web.sp", /Web_Register\("(\/[^"]*)", "/g],
-];
+const GAME_PAGES = join(SCRIPTING, "titan-players/pages.sp");
+const GAME_ROW = /\{ "[a-z_ ]*", "(\/[^"]*)", "/g;
 const LINK = /link=(\S+)/;
 const PARAM = /:[A-Za-z0-9]+/g;
 const SOME_ID = "0".repeat(24);
@@ -99,12 +96,9 @@ const SIGN_IN = `
 	console.log("link=" + url);
 `;
 
-const gamePages = (): string[] =>
-	GAME_TABLES.flatMap(([file, row]) =>
-		[...readFileSync(join(SCRIPTING, file), "utf8").matchAll(row)].flatMap(
-			// The guides are another app, which does not run in this suite.
-			([, path]) => (path && !path.startsWith("/docs/") ? path : [])
-		)
+const gamePages = (): (string | undefined)[] =>
+	[...readFileSync(GAME_PAGES, "utf8").matchAll(GAME_ROW)].map(
+		([, path]) => path
 	);
 
 /** Every page of the site's own menus and of the game's, as their files name them. */

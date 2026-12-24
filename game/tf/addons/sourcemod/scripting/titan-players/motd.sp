@@ -1,5 +1,5 @@
 // titan-players: MOTD pages (legacy titan/motd.sp, titan/session.sp,
-// titan/notification.sp !inbox).
+// titan/notification.sp). The pages with a chat command are in pages.sp.
 //
 // Website pages open signed in through a ONE-TIME link: GET
 // /players/:id/motd-link?redirect=<path> (the foundation's motd-token rules:
@@ -24,17 +24,20 @@ static float g_fLastRefresh[MAXPLAYERS + 1];
 static int g_iNoLinkUser[MAXPLAYERS + 1];      // userid the hold below belongs to
 static float g_fNoLinkUntil[MAXPLAYERS + 1];   // no mint until this GetEngineTime()
 
+/** The page that waits for TF2's answer: are web pages turned on? */
+enum struct WantedPage
+{
+	char title[64];
+	char path[MOTD_PATH_MAX];
+	bool said; // its address is in chat already
+}
+
+static WantedPage g_Wanted[MAXPLAYERS + 1];
+
 void Motd_Init()
 {
 	g_cvSiteUrl = CreateConVar("titan_site_url", "https://titan.tf", "Public website origin opened in MOTD pages (no trailing slash)");
-	RegConsoleCmd("sm_inbox", Command_Inbox, "Open your website notifications");
-	RegConsoleCmd("sm_mail", Command_Inbox, "Open your website notifications");
-	RegConsoleCmd("sm_noti", Command_Inbox, "Open your website notifications");
-	RegConsoleCmd("sm_notification", Command_Inbox, "Open your website notifications");
-	RegConsoleCmd("sm_notifications", Command_Inbox, "Open your website notifications");
 	RegConsoleCmd("sm_clearmotd", Command_ClearMotd, "Close the MOTD panel");
-	RegConsoleCmd("sm_weaponvote", Command_WeaponVote, "Vote on weapon changes, or suggest one");
-	RegConsoleCmd("sm_weaponvotes", Command_WeaponVote, "Vote on weapon changes, or suggest one");
 	AddCommandListener(Listener_MotdClosed, "closed_htmlpage");
 }
 
@@ -106,7 +109,7 @@ public any Native_OpenSite(Handle plugin, int numParams)
 	{
 		return false;
 	}
-	Motd_ShowSite(client, title, url[len]);
+	Motd_ShowSite(client, title, url[len], false);
 	return true;
 }
 
@@ -116,10 +119,44 @@ void Motd_OpenSite(int client, const char[] path)
 	char publicUrl[256];
 	Motd_SiteUrl(path, publicUrl, sizeof(publicUrl));
 	PrintToChat(client, "%s %s%s", CHAT_TAG, C_BLUE, publicUrl);
-	Motd_ShowSite(client, "", path);
+	Motd_ShowSite(client, "", path, true);
 }
 
-static void Motd_ShowSite(int client, const char[] title, const char[] path)
+/** `said`: chat has the address already. With web pages off in TF2 that is all a player can use (#1441, #1852). */
+static void Motd_ShowSite(int client, const char[] title, const char[] path, bool said)
+{
+	strcopy(g_Wanted[client].title, sizeof(g_Wanted[].title), title);
+	strcopy(g_Wanted[client].path, sizeof(g_Wanted[].path), path);
+	g_Wanted[client].said = said;
+	if (QueryClientConVar(client, "cl_disablehtmlmotd", Motd_OnPagesQueried, GetClientUserId(client)) == QUERYCOOKIE_FAILED)
+	{
+		Motd_LoadSite(client, title, path);
+	}
+}
+
+public void Motd_OnPagesQueried(QueryCookie cookie, int client, ConVarQueryResult result, const char[] cvarName, const char[] cvarValue, any userId)
+{
+	if (GetClientOfUserId(userId) != client || !Players_IsHuman(client))
+	{
+		return;
+	}
+	if (result != ConVarQuery_Okay || StringToInt(cvarValue) == 0)
+	{
+		Motd_LoadSite(client, g_Wanted[client].title, g_Wanted[client].path);
+	}
+	else if (g_Wanted[client].said)
+	{
+		PrintToChat(client, "%s Your game has web pages turned off. Open that address in your browser.", CHAT_TAG);
+	}
+	else
+	{
+		char url[384];
+		Motd_SiteUrl(g_Wanted[client].path, url, sizeof(url));
+		PrintToChat(client, "%s Your game has web pages turned off. In your browser: %s%s", CHAT_TAG, C_BLUE, url);
+	}
+}
+
+static void Motd_LoadSite(int client, const char[] title, const char[] path)
 {
 	float startedAt = GetEngineTime();
 	char publicUrl[384];
@@ -182,25 +219,6 @@ public void OnMotdLink(int status, JSON body, const char[] error, any data)
 		return;
 	}
 	Titan_ShowMOTD(client, title, publicUrl, true);
-}
-
-public Action Command_Inbox(int client, int args)
-{
-	if (Players_IsHuman(client))
-	{
-		Motd_OpenSite(client, "/notifications");
-	}
-	return Plugin_Handled;
-}
-
-/** Weapon changes players suggest and vote on (#1706). */
-public Action Command_WeaponVote(int client, int args)
-{
-	if (Players_IsHuman(client))
-	{
-		Motd_OpenSite(client, "/workshop/balance");
-	}
-	return Plugin_Handled;
 }
 
 public Action Command_ClearMotd(int client, int args)

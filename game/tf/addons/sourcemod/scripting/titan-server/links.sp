@@ -1,7 +1,6 @@
-// titan-server: website / community link commands and small helper commands
-// (legacy titan/command/motd.sp, main.sp, helper.sp). `!help`, `!settings` and
-// `!clearmotd` are owned by titan-players; `!plus` tag/trail commands by
-// titan-plus (titan/command/plus.sp).
+// titan-server: commands for the guides (/docs) and for pages outside titan.tf,
+// and small helper commands (legacy titan/command/motd.sp, main.sp,
+// helper.sp). The pages of the website itself are in titan-players/pages.sp.
 
 enum struct LinkCommand
 {
@@ -13,19 +12,10 @@ enum struct LinkCommand
 static LinkCommand g_Links[] =
 {
 	{ "https://discord.gg/VxPwYfXduh", "sm_ds sm_disc sm_discord", "Join our Discord." },
-	{ "/downloads", "sm_pu sm_premium sm_dl sm_download sm_downloads sm_launcher", "Open the downloads page." },
-	{ "/forum", "sm_forum sm_forums", "Open the forums." },
 	{ "https://steamcommunity.com/groups/titantf", "sm_gr sm_group sm_steam sm_steamg sm_community", "Open the Steam group." },
 	{ "/docs/getting-started/levels", "sm_tiers sm_ranks sm_levels", "Open the levels table." },
 	{ "https://steamcommunity.com/sharedfiles/filedetails/?id=403586019", "sm_ma sm_mahelp", "Machine Attacks help." },
-	{ "/maps", "sm_maps", "Open the maps center." },
 	{ "http://i.imgur.com/bNgTtuv.jpg", "sm_ad sm_ads", "How to mute ads." },
-	{ "/plus", "sm_plus sm_tplus sm_don sm_dono sm_donate", "Get Titan+ at titan.tf/plus." },
-	{ "/rules", "sm_rule sm_rules sm_tos", "Open the rules." },
-	{ "/servers", "sm_server", "Open the server list." },
-	{ "/support", "sm_sup sm_support", "Open support." },
-	{ "/", "sm_web sm_website", "Open the website." },
-	{ "/bank", "sm_key sm_keys", "Key exchange." },
 	{ "/docs/servers/game-modes", "sm_slpacks", "Slender Fortress boss packs." }
 };
 
@@ -68,32 +58,12 @@ public Action Command_Link(int client, int args)
 	{
 		return Plugin_Handled;
 	}
-	if (StrEqual(g_Links[index].url, "/downloads")
-		&& QueryClientConVar(client, "cl_disablehtmlmotd", Links_OnDownloadsQueried, GetClientUserId(client)) != QUERYCOOKIE_FAILED)
-	{
-		return Plugin_Handled;
-	}
 	Server_OpenWeb(client, g_Links[index].url);
 	if (StrEqual(g_Links[index].url, "https://steamcommunity.com/groups/titantf"))
 	{
 		PrintToChat(client, "\x07CCCCCCPlease reconnect to the server after joining our Steam group to gain access to our exclusive group member perks. Thank you for your support <3");
 	}
 	return Plugin_Handled;
-}
-
-/** /launcher and /downloads (#1441): the page, or its address in chat when TF2's web pages are off. */
-public void Links_OnDownloadsQueried(QueryCookie cookie, int client, ConVarQueryResult result, const char[] cvarName, const char[] cvarValue, any userId)
-{
-	if (GetClientOfUserId(userId) != client || !Server_IsHuman(client))
-	{
-		return;
-	}
-	if (result == ConVarQuery_Okay && StringToInt(cvarValue) != 0)
-	{
-		Titan_PrintToChat(client, "Get Titan Launcher and other downloads at \x074BDEFFhttps://titan.tf/downloads");
-		return;
-	}
-	Server_OpenWeb(client, "/downloads");
 }
 
 public Action Command_JoinRed(int client, int args)

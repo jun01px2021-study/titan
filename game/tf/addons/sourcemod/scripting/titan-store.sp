@@ -35,7 +35,6 @@
 #include <titan/common/fit>
 #include <titan/perf>
 #include <titan/events/store>
-#include <titan/arcade>
 #include <titan/chests>
 #undef REQUIRE_PLUGIN
 #include <titan/items>
@@ -74,7 +73,6 @@ public void OnPluginStart()
 	Catalog_Init();
 	Menus_Init();
 	Use_Init();
-	Web_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	if (g_bApi)

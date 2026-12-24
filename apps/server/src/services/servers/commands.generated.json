@@ -24,22 +24,10 @@
 		"description": "Emit debug.echo events (dev servers) and check ordering. Staff only (admin flag m)."
 	},
 	{
-		"alias": "!mail, !noti, !notification, !notifications",
-		"category": "Profile, settings and stats",
-		"command": "!inbox",
-		"description": "Open your website notifications"
-	},
-	{
 		"alias": "",
 		"category": "Profile, settings and stats",
 		"command": "!clearmotd",
 		"description": "Close the MOTD panel"
-	},
-	{
-		"alias": "!weaponvotes",
-		"category": "Profile, settings and stats",
-		"command": "!weaponvote",
-		"description": "Vote on weapon changes, or suggest one"
 	},
 	{
 		"alias": "",
@@ -162,10 +150,52 @@
 		"description": "Open the Supply Store."
 	},
 	{
-		"alias": "",
+		"alias": "!key, !keys",
 		"category": "Profile, settings and stats",
 		"command": "!bank",
-		"description": "Open the bank: gems, credits and withdrawals."
+		"description": "Open the bank: gems, credits, keys and withdrawals."
+	},
+	{
+		"alias": "!shoppingcart",
+		"category": "Profile, settings and stats",
+		"command": "!cart",
+		"description": "Open your shopping cart."
+	},
+	{
+		"alias": "!bm, !dm, !ls, !listings",
+		"category": "Profile, settings and stats",
+		"command": "!market",
+		"description": "Open the market."
+	},
+	{
+		"alias": "!tradeposts",
+		"category": "Profile, settings and stats",
+		"command": "!posts",
+		"description": "Open the trade posts of other players."
+	},
+	{
+		"alias": "!card",
+		"category": "Profile, settings and stats",
+		"command": "!cards",
+		"description": "Open your trading cards."
+	},
+	{
+		"alias": "!collections",
+		"category": "Profile, settings and stats",
+		"command": "!collection",
+		"description": "Open your collection."
+	},
+	{
+		"alias": "!gift, !send, !transfer",
+		"category": "Profile, settings and stats",
+		"command": "!gifts",
+		"description": "Send a gift, or open the ones you got."
+	},
+	{
+		"alias": "!prom, !promo, !promotion",
+		"category": "Profile, settings and stats",
+		"command": "!promotions",
+		"description": "Use a promo code."
 	},
 	{
 		"alias": "",
@@ -174,10 +204,40 @@
 		"description": "See what players found on our servers."
 	},
 	{
+		"alias": "!tplus, !don, !dono, !donate",
+		"category": "Profile, settings and stats",
+		"command": "!plus",
+		"description": "Get Titan+, or see yours."
+	},
+	{
 		"alias": "!daily",
 		"category": "Profile, settings and stats",
 		"command": "!dailies",
 		"description": "Open your daily tasks and collect their gems."
+	},
+	{
+		"alias": "!luck, !lucky, !lot",
+		"category": "Profile, settings and stats",
+		"command": "!lottery",
+		"description": "Open the lottery (18+)."
+	},
+	{
+		"alias": "!give, !giveaway",
+		"category": "Profile, settings and stats",
+		"command": "!giveaways",
+		"description": "Open the giveaways (18+)."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!server",
+		"description": "Open the server list."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!maps",
+		"description": "Open the maps: ratings, records and pictures."
 	},
 	{
 		"alias": "",
@@ -192,16 +252,58 @@
 		"description": "Open the guilds: find one or see yours."
 	},
 	{
+		"alias": "!forums",
+		"category": "Profile, settings and stats",
+		"command": "!forum",
+		"description": "Open the forum."
+	},
+	{
 		"alias": "",
 		"category": "Profile, settings and stats",
 		"command": "!workshop",
 		"description": "Open the workshop: items made by players."
 	},
 	{
+		"alias": "!weaponvotes",
+		"category": "Profile, settings and stats",
+		"command": "!weaponvote",
+		"description": "Vote on weapon changes, or suggest one."
+	},
+	{
 		"alias": "!referrals",
 		"category": "Profile, settings and stats",
 		"command": "!referral",
 		"description": "Invite friends to Titan with your own link."
+	},
+	{
+		"alias": "!mail, !noti, !notification, !notifications",
+		"category": "Profile, settings and stats",
+		"command": "!inbox",
+		"description": "Open your website notifications."
+	},
+	{
+		"alias": "!rule, !tos",
+		"category": "Profile, settings and stats",
+		"command": "!rules",
+		"description": "Open the rules."
+	},
+	{
+		"alias": "!sup",
+		"category": "Profile, settings and stats",
+		"command": "!support",
+		"description": "Contact staff, or see your tickets."
+	},
+	{
+		"alias": "!dl, !download, !launcher, !pu, !premium",
+		"category": "Profile, settings and stats",
+		"command": "!downloads",
+		"description": "Open the downloads: Titan Launcher and more."
+	},
+	{
+		"alias": "!web",
+		"category": "Profile, settings and stats",
+		"command": "!website",
+		"description": "Open the website."
 	},
 	{
 		"alias": "",
@@ -672,60 +774,6 @@
 		"description": "Debug: use an inventory item by id: sm_store_use <inventoryId>. Staff only (admin flag n)."
 	},
 	{
-		"alias": "!shoppingcart",
-		"category": "Shop and website",
-		"command": "!cart",
-		"description": "Open the website's Shopping Cart page (/cart) in the MOTD"
-	},
-	{
-		"alias": "!cards",
-		"category": "Shop and website",
-		"command": "!card",
-		"description": "Open the website's Trading Cards page (/inventory/cards) in the MOTD"
-	},
-	{
-		"alias": "!collections",
-		"category": "Shop and website",
-		"command": "!collection",
-		"description": "Open the website's Collection page (/collection) in the MOTD"
-	},
-	{
-		"alias": "!lucky, !lot, !lottery",
-		"category": "Shop and website",
-		"command": "!luck",
-		"description": "Open the website's Lottery page (/arcade/lottery) in the MOTD"
-	},
-	{
-		"alias": "!gifts, !send, !transfer",
-		"category": "Shop and website",
-		"command": "!gift",
-		"description": "Open the website's Gifts page (/gifts) in the MOTD"
-	},
-	{
-		"alias": "!giveaway, !giveaways",
-		"category": "Shop and website",
-		"command": "!give",
-		"description": "Open the website's Giveaways page (/arcade/giveaways) in the MOTD"
-	},
-	{
-		"alias": "!dm, !market, !ls, !listings",
-		"category": "Shop and website",
-		"command": "!bm",
-		"description": "Open the website's Marketplace page (/market) in the MOTD"
-	},
-	{
-		"alias": "!tradeposts",
-		"category": "Shop and website",
-		"command": "!posts",
-		"description": "Open the website's Trade Posts page (/outpost?kind=titan) in the MOTD"
-	},
-	{
-		"alias": "!promo, !promotion, !promotions",
-		"category": "Shop and website",
-		"command": "!prom",
-		"description": "Open the website's Promotions page (/promotions) in the MOTD"
-	},
-	{
 		"alias": "!c, !con, !cons, !consum, !consume",
 		"category": "Consumables",
 		"command": "!consumable [1-8]",
@@ -906,18 +954,6 @@
 		"description": "Join our Discord."
 	},
 	{
-		"alias": "!premium, !dl, !download, !downloads, !launcher",
-		"category": "Server, links and fun",
-		"command": "!pu",
-		"description": "Open the downloads page."
-	},
-	{
-		"alias": "!forums",
-		"category": "Server, links and fun",
-		"command": "!forum",
-		"description": "Open the forums."
-	},
-	{
 		"alias": "!group, !steam, !steamg, !community",
 		"category": "Server, links and fun",
 		"command": "!gr",
@@ -936,52 +972,10 @@
 		"description": "Machine Attacks help."
 	},
 	{
-		"alias": "",
-		"category": "Server, links and fun",
-		"command": "!maps",
-		"description": "Open the maps center."
-	},
-	{
 		"alias": "!ads",
 		"category": "Server, links and fun",
 		"command": "!ad",
 		"description": "How to mute ads."
-	},
-	{
-		"alias": "!tplus, !don, !dono, !donate",
-		"category": "Server, links and fun",
-		"command": "!plus",
-		"description": "Get Titan+ at titan.tf/plus."
-	},
-	{
-		"alias": "!rules, !tos",
-		"category": "Server, links and fun",
-		"command": "!rule",
-		"description": "Open the rules."
-	},
-	{
-		"alias": "",
-		"category": "Server, links and fun",
-		"command": "!server",
-		"description": "Open the server list."
-	},
-	{
-		"alias": "!support",
-		"category": "Server, links and fun",
-		"command": "!sup",
-		"description": "Open support."
-	},
-	{
-		"alias": "!website",
-		"category": "Server, links and fun",
-		"command": "!web",
-		"description": "Open the website."
-	},
-	{
-		"alias": "!keys",
-		"category": "Server, links and fun",
-		"command": "!key",
-		"description": "Key exchange."
 	},
 	{
 		"alias": "",

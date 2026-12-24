@@ -32,7 +32,6 @@ bool g_bApi;
 ConVar g_cvWebUrl;
 ConVar g_cvPreview;
 ConVar g_cvReopenInventory;
-ConVar g_cvWebCommands;
 
 // selected item / navigation (legacy g_iSelectedItemId, g_sPrevious_ShopCategory, g_iPage_Shop)
 char g_sSelected[MAXPLAYERS + 1][STORE_ID_LEN];
@@ -48,7 +47,6 @@ void Globals_Init()
 	g_cvWebUrl = CreateConVar("titan_store_web_url", "https://titan.tf", "Website base URL for MOTD pages (shop, cart, chests, market…).");
 	g_cvPreview = CreateConVar("titan_store_preview", "1", "Run sm_preview <item> (titan-items) when an item is inspected in the shop.", _, true, 0.0, true, 1.0);
 	g_cvReopenInventory = CreateConVar("titan_store_reopen_inventory", "1", "Reopen the inventory (sm_inventory) after using a gift card, refund or EXP pack.", _, true, 0.0, true, 1.0);
-	g_cvWebCommands = CreateConVar("titan_store_web_commands", "1", "Register the web hand-off commands (cards, chests, lottery, market, …). Needs a map change.", _, true, 0.0, true, 1.0);
 	AutoExecConfig(true, "titan-store");
 	g_hHud = CreateHudSynchronizer();
 	LoadTranslations("common.phrases");

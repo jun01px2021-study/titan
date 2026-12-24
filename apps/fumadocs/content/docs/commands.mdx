@@ -130,15 +130,13 @@ text, for example `\#FF0000Hello` for a red "Hello". `\##` followed by 8 hex dig
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 211 commands, 512 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 210 commands, 512 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
 | Command | Aliases | Description |
 | --- | --- | --- |
-| `!inbox` | `!mail`, `!noti`, `!notification`, `!notifications` | Open your website notifications |
 | `!clearmotd` |  | Close the MOTD panel |
-| `!weaponvote` | `!weaponvotes` | Vote on weapon changes, or suggest one |
 | `!afk` |  | Mark yourself AFK, or back again. |
 | `!settings` | `!hud`, `!set`, `!setting`, `!titan` | Open the settings menu |
 | `!fov <number>` |  | Set your field of view on every server: !fov \<number\>, 0 = your game's own |
@@ -159,13 +157,32 @@ Every command the titan.tf server plugins register for players: 211 commands, 51
 | `!santa` | `!secretsanta` | Give a gift and get one: Secret Santa. |
 | `!calendar` | `!cal` | Open the calendar of events and announcements. |
 | `!supply` | `!supplies` | Open the Supply Store. |
-| `!bank` |  | Open the bank: gems, credits and withdrawals. |
+| `!bank` | `!key`, `!keys` | Open the bank: gems, credits, keys and withdrawals. |
+| `!cart` | `!shoppingcart` | Open your shopping cart. |
+| `!market` | `!bm`, `!dm`, `!ls`, `!listings` | Open the market. |
+| `!posts` | `!tradeposts` | Open the trade posts of other players. |
+| `!cards` | `!card` | Open your trading cards. |
+| `!collection` | `!collections` | Open your collection. |
+| `!gifts` | `!gift`, `!send`, `!transfer` | Send a gift, or open the ones you got. |
+| `!promotions` | `!prom`, `!promo`, `!promotion` | Use a promo code. |
 | `!drops` |  | See what players found on our servers. |
+| `!plus` | `!tplus`, `!don`, `!dono`, `!donate` | Get Titan+, or see yours. |
 | `!dailies` | `!daily` | Open your daily tasks and collect their gems. |
+| `!lottery` | `!luck`, `!lucky`, `!lot` | Open the lottery (18+). |
+| `!giveaways` | `!give`, `!giveaway` | Open the giveaways (18+). |
+| `!server` |  | Open the server list. |
+| `!maps` |  | Open the maps: ratings, records and pictures. |
 | `!worldmap` |  | See where our players come from. |
 | `!guild` | `!guilds` | Open the guilds: find one or see yours. |
+| `!forum` | `!forums` | Open the forum. |
 | `!workshop` |  | Open the workshop: items made by players. |
+| `!weaponvote` | `!weaponvotes` | Vote on weapon changes, or suggest one. |
 | `!referral` | `!referrals` | Invite friends to Titan with your own link. |
+| `!inbox` | `!mail`, `!noti`, `!notification`, `!notifications` | Open your website notifications. |
+| `!rules` | `!rule`, `!tos` | Open the rules. |
+| `!support` | `!sup` | Contact staff, or see your tickets. |
+| `!downloads` | `!dl`, `!download`, `!launcher`, `!pu`, `!premium` | Open the downloads: Titan Launcher and more. |
+| `!website` | `!web` | Open the website. |
 | `!pages` |  | Open the list of website pages. |
 | `!account` |  | See whether your account data (level, items, progress) loaded, and retry it |
 
@@ -252,15 +269,6 @@ Every command the titan.tf server plugins register for players: 211 commands, 51
 | --- | --- | --- |
 | `!shop` | `!buy` | Open the item shop |
 | `!searchshop <text>` | `!ss`, `!searchsh` | Search the item shop: sm_ss \<text\> |
-| `!cart` | `!shoppingcart` | Open the website's Shopping Cart page (/cart) in the MOTD |
-| `!card` | `!cards` | Open the website's Trading Cards page (/inventory/cards) in the MOTD |
-| `!collection` | `!collections` | Open the website's Collection page (/collection) in the MOTD |
-| `!luck` | `!lucky`, `!lot`, `!lottery` | Open the website's Lottery page (/arcade/lottery) in the MOTD |
-| `!gift` | `!gifts`, `!send`, `!transfer` | Open the website's Gifts page (/gifts) in the MOTD |
-| `!give` | `!giveaway`, `!giveaways` | Open the website's Giveaways page (/arcade/giveaways) in the MOTD |
-| `!bm` | `!dm`, `!market`, `!ls`, `!listings` | Open the website's Marketplace page (/market) in the MOTD |
-| `!posts` | `!tradeposts` | Open the website's Trade Posts page (/outpost?kind=titan) in the MOTD |
-| `!prom` | `!promo`, `!promotion`, `!promotions` | Open the website's Promotions page (/promotions) in the MOTD |
 
 ### Consumables
 
@@ -307,19 +315,10 @@ Every command the titan.tf server plugins register for players: 211 commands, 51
 | `!cmd` | `!cmds`, `!command` | Open the command reference. |
 | `!commands <words>` |  | Open the command reference, or search it: !commands \<words\>. |
 | `!ds` | `!disc`, `!discord` | Join our Discord. |
-| `!pu` | `!premium`, `!dl`, `!download`, `!downloads`, `!launcher` | Open the downloads page. |
-| `!forum` | `!forums` | Open the forums. |
 | `!gr` | `!group`, `!steam`, `!steamg`, `!community` | Open the Steam group. |
 | `!tiers` | `!ranks`, `!levels` | Open the levels table. |
 | `!ma` | `!mahelp` | Machine Attacks help. |
-| `!maps` |  | Open the maps center. |
 | `!ad` | `!ads` | How to mute ads. |
-| `!plus` | `!tplus`, `!don`, `!dono`, `!donate` | Get Titan+ at titan.tf/plus. |
-| `!rule` | `!rules`, `!tos` | Open the rules. |
-| `!server` |  | Open the server list. |
-| `!sup` | `!support` | Open support. |
-| `!web` | `!website` | Open the website. |
-| `!key` | `!keys` | Key exchange. |
 | `!slpacks` |  | Slender Fortress boss packs. |
 | `!stuck` |  | Join RED if you are stuck in spectator. |
 | `!joinblu` | `!joinblue`, `!bwr` | How to play on BLU in MvM. |

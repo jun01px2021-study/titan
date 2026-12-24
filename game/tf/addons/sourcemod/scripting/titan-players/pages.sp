@@ -1,11 +1,11 @@
-// titan-players: website pages with a chat command and a row in the "Website
-// pages" menu (titantf/titan#1852): !pages, !today and !settings lead there.
+// titan-players: every website page the game opens (titantf/titan#1852): its
+// chat commands, address, name and group, in one table. The commands and the
+// "Website pages" menu (!pages, and rows of !today and !settings) come from it.
 // A new page is one row of g_SitePages. A row without commands is a page whose
-// command another plugin still registers (titan-server/links.sp,
-// titan-store/web.sp): it is in the menu only.
+// commands open an in-game menu of another plugin: it is in this menu only.
 //
-// Pages open signed in, as !inbox does (motd.sp). A player who turned web
-// pages off in TF2 gets the address in chat instead.
+// Pages open signed in (motd.sp, which also says the address in chat to a
+// player who turned web pages off in TF2).
 //
 // scripts/game/docs-gen.ts reads the table for the command lists, and
 // scripts/game/site-pages.test.ts checks that every address is a real page.
@@ -27,7 +27,7 @@ static const char g_sPageGroups[][] = { "Season", "Shop and items", "Play", "Peo
 
 enum struct SitePage
 {
-	char commands[64]; // space separated, "" when another plugin has them
+	char commands[80]; // space separated, the one to show first; "" for none
 	char path[40];
 	char title[32];
 	char help[80];
@@ -42,42 +42,50 @@ static SitePage g_SitePages[] =
 	{ "sm_santa sm_secretsanta", "/secret-santa", "Secret Santa", "Give a gift and get one: Secret Santa.", PageGroup_Season, 1201, 123 },
 	{ "sm_calendar sm_cal", "/calendar", "Calendar", "Open the calendar of events and announcements.", PageGroup_Season, 0, 0 },
 
+	{ "", "/shop", "Item shop", "", PageGroup_Shop, 0, 0 },
 	{ "sm_supply sm_supplies", "/supply", "Supply Store", "Open the Supply Store.", PageGroup_Shop, 0, 0 },
-	{ "sm_bank", "/bank", "Bank", "Open the bank: gems, credits and withdrawals.", PageGroup_Shop, 0, 0 },
-	{ "", "/cart", "Shopping cart", "", PageGroup_Shop, 0, 0 },
-	{ "", "/market", "Market", "", PageGroup_Shop, 0, 0 },
-	{ "", "/gifts", "Gifts", "", PageGroup_Shop, 0, 0 },
-	{ "", "/promotions", "Promo codes", "", PageGroup_Shop, 0, 0 },
-	{ "", "/collection", "Collection", "", PageGroup_Shop, 0, 0 },
+	{ "sm_bank sm_key sm_keys", "/bank", "Bank", "Open the bank: gems, credits, keys and withdrawals.", PageGroup_Shop, 0, 0 },
+	{ "sm_cart sm_shoppingcart", "/cart", "Shopping cart", "Open your shopping cart.", PageGroup_Shop, 0, 0 },
+	{ "sm_market sm_bm sm_dm sm_ls sm_listings", "/market", "Market", "Open the market.", PageGroup_Shop, 0, 0 },
+	{ "sm_posts sm_tradeposts", "/outpost?kind=titan", "Trade posts", "Open the trade posts of other players.", PageGroup_Shop, 0, 0 },
+	{ "", "/inventory", "Inventory", "", PageGroup_Shop, 0, 0 },
+	{ "", "/loadout", "Loadout", "", PageGroup_Shop, 0, 0 },
+	{ "sm_cards sm_card", "/inventory/cards", "Trading cards", "Open your trading cards.", PageGroup_Shop, 0, 0 },
+	{ "sm_collection sm_collections", "/collection", "Collection", "Open your collection.", PageGroup_Shop, 0, 0 },
+	{ "sm_gifts sm_gift sm_send sm_transfer", "/gifts", "Gifts", "Send a gift, or open the ones you got.", PageGroup_Shop, 0, 0 },
+	{ "sm_promotions sm_prom sm_promo sm_promotion", "/promotions", "Promo codes", "Use a promo code.", PageGroup_Shop, 0, 0 },
 	{ "sm_drops", "/drops", "Recent drops", "See what players found on our servers.", PageGroup_Shop, 0, 0 },
-	{ "", "/plus", "Titan+", "", PageGroup_Shop, 0, 0 },
+	{ "sm_plus sm_tplus sm_don sm_dono sm_donate", "/plus", "Titan+", "Get Titan+, or see yours.", PageGroup_Shop, 0, 0 },
 
 	{ "sm_dailies sm_daily", "/dailies", "Daily tasks", "Open your daily tasks and collect their gems.", PageGroup_Play, 0, 0 },
-	{ "", "/arcade/lottery", "Lottery", "", PageGroup_Play, 0, 0 },
-	{ "", "/arcade/giveaways", "Giveaways", "", PageGroup_Play, 0, 0 },
-	{ "", "/servers", "Servers", "", PageGroup_Play, 0, 0 },
-	{ "", "/maps", "Maps", "", PageGroup_Play, 0, 0 },
+	{ "", "/battlepass", "Battle pass", "", PageGroup_Play, 0, 0 },
+	{ "sm_lottery sm_luck sm_lucky sm_lot", "/arcade/lottery", "Lottery", "Open the lottery (18+).", PageGroup_Play, 0, 0 },
+	{ "sm_giveaways sm_give sm_giveaway", "/arcade/giveaways", "Giveaways", "Open the giveaways (18+).", PageGroup_Play, 0, 0 },
+	{ "sm_server", "/servers", "Servers", "Open the server list.", PageGroup_Play, 0, 0 },
+	{ "sm_maps", "/maps", "Maps", "Open the maps: ratings, records and pictures.", PageGroup_Play, 0, 0 },
 	{ "sm_worldmap", "/worldmap", "World map", "See where our players come from.", PageGroup_Play, 0, 0 },
+	{ "", "/leaderboards", "Leaderboards", "", PageGroup_Play, 0, 0 },
 
 	{ "sm_guild sm_guilds", "/guilds", "Guilds", "Open the guilds: find one or see yours.", PageGroup_People, 0, 0 },
-	{ "", "/forum", "Forum", "", PageGroup_People, 0, 0 },
+	{ "sm_forum sm_forums", "/forum", "Forum", "Open the forum.", PageGroup_People, 0, 0 },
 	{ "sm_workshop", "/workshop", "Workshop", "Open the workshop: items made by players.", PageGroup_People, 0, 0 },
+	{ "sm_weaponvote sm_weaponvotes", "/workshop/balance", "Weapon votes", "Vote on weapon changes, or suggest one.", PageGroup_People, 0, 0 },
 	{ "sm_referral sm_referrals", "/referrals", "Invite friends", "Invite friends to Titan with your own link.", PageGroup_People, 0, 0 },
-	{ "", "/notifications", "Your inbox", "", PageGroup_People, 0, 0 },
+	{ "sm_inbox sm_mail sm_noti sm_notification sm_notifications", "/notifications", "Your inbox", "Open your website notifications.", PageGroup_People, 0, 0 },
 
-	{ "", "/rules", "Rules", "", PageGroup_Help, 0, 0 },
+	{ "sm_rules sm_rule sm_tos", "/rules", "Rules", "Open the rules.", PageGroup_Help, 0, 0 },
 	{ "", "/commands", "All commands", "", PageGroup_Help, 0, 0 },
-	{ "", "/support", "Contact staff", "", PageGroup_Help, 0, 0 },
-	{ "", "/downloads", "Downloads", "", PageGroup_Help, 0, 0 }
+	{ "sm_support sm_sup", "/support", "Contact staff", "Contact staff, or see your tickets.", PageGroup_Help, 0, 0 },
+	{ "sm_downloads sm_dl sm_download sm_launcher sm_pu sm_premium", "/downloads", "Downloads", "Open the downloads: Titan Launcher and more.", PageGroup_Help, 0, 0 },
+	{ "sm_website sm_web", "/", "Home page", "Open the website.", PageGroup_Help, 0, 0 }
 };
 
 static StringMap g_PageByCommand;
-static int g_iPageWanted[MAXPLAYERS + 1]; // the page TF2's answer about web pages is for
 
 void Pages_Init()
 {
 	g_PageByCommand = new StringMap();
-	char names[4][32];
+	char names[8][32];
 	for (int i = 0; i < sizeof(g_SitePages); i++)
 	{
 		if (g_SitePages[i].commands[0] == '\0')
@@ -100,10 +108,19 @@ public Action Command_SitePage(int client, int args)
 	GetCmdArg(0, command, sizeof(command));
 	Titan_StringToLower(command);
 	int page;
-	if (Players_IsHuman(client) && g_PageByCommand.GetValue(command, page))
+	if (!Players_IsHuman(client) || !g_PageByCommand.GetValue(command, page))
 	{
-		Pages_Open(client, page);
+		return Plugin_Handled;
 	}
+	if (Pages_IsArcade(page))
+	{
+		Action gate;
+		if (!TitanArcade_Command(client, gate))
+		{
+			return gate;
+		}
+	}
+	Motd_OpenSite(client, g_SitePages[page].path);
 	return Plugin_Handled;
 }
 
@@ -113,32 +130,10 @@ public Action Command_Pages(int client, int args)
 	return Plugin_Handled;
 }
 
-/* ---------------------------------- open ----------------------------------- */
-
-static void Pages_Open(int client, int page)
+/** Pages for players of 18 and older (include/titan/arcade.inc). */
+static bool Pages_IsArcade(int page)
 {
-	g_iPageWanted[client] = page;
-	if (QueryClientConVar(client, "cl_disablehtmlmotd", Pages_OnQueried, GetClientUserId(client)) == QUERYCOOKIE_FAILED)
-	{
-		Motd_OpenSite(client, g_SitePages[page].path);
-	}
-}
-
-public void Pages_OnQueried(QueryCookie cookie, int client, ConVarQueryResult result, const char[] cvarName, const char[] cvarValue, any userId)
-{
-	if (GetClientOfUserId(userId) != client || !Players_IsHuman(client))
-	{
-		return;
-	}
-	int page = g_iPageWanted[client];
-	if (result == ConVarQuery_Okay && StringToInt(cvarValue) != 0)
-	{
-		char url[256];
-		Motd_SiteUrl(g_SitePages[page].path, url, sizeof(url));
-		PrintToChat(client, "%s %s: open %s%s%s in your browser. Your game has web pages turned off.", CHAT_TAG, g_SitePages[page].title, C_BLUE, url, C_WHITE);
-		return;
-	}
-	Motd_OpenSite(client, g_SitePages[page].path);
+	return StrContains(g_SitePages[page].path, "/arcade/") == 0;
 }
 
 /* ---------------------------------- menu ----------------------------------- */
@@ -210,14 +205,14 @@ public int Menu_Pages(Menu menu, MenuAction action, int client, int item)
 			}
 			int page = StringToInt(info);
 			int group = g_SitePages[page].group;
-			if (StrContains(g_SitePages[page].path, "/arcade/") == 0)
+			if (Pages_IsArcade(page))
 			{
-				// "/arcade/lottery" is !lottery of titan-store: it asks for 18+ first,
-				// perhaps with a menu of its own, so this one does not come back.
+				// "/arcade/lottery" is !lottery: it asks for 18+ first, perhaps with a
+				// menu of its own, so this one does not come back.
 				FakeClientCommand(client, "sm_%s", g_SitePages[page].path[8]);
 				return 0;
 			}
-			Pages_Open(client, page);
+			Motd_OpenSite(client, g_SitePages[page].path);
 			if (group == PageGroup_Season)
 			{
 				Pages_Show(client);

@@ -667,14 +667,6 @@
 			"plugin": "titan-store"
 		},
 		{
-			"default": "1",
-			"description": "Register the web hand-off commands (cards, chests, lottery, market, …). Needs a map change.",
-			"max": "1",
-			"min": "0",
-			"name": "titan_store_web_commands",
-			"plugin": "titan-store"
-		},
-		{
 			"default": "loadout.slots.consumable%d",
 			"description": "Snapshot path of consumable slot N (1-8) in the items `loadout` section; fields .itemRef .name .quality .function.",
 			"max": null,

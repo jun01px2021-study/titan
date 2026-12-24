@@ -57,13 +57,11 @@ interface Registration {
 
 const INDEXED_RE =
 	/^(?<name>\w+)\s*\[\s*\w+\s*\](?<zeroSubscript>\s*\[\s*0\s*\])?$/u;
-const WEB_REGISTER_RE = /\bWeb_Register\s*\(/gu;
 
 /**
  * Names behind a non-literal first argument. Handles `arr[i]` / `arr[i][0]`
  * over a string-array initializer of the same file, and the table-driven
- * registrations (titan-server/links.sp, titan-players/pages.sp,
- * titan-store/web.sp).
+ * registrations (titan-server/links.sp, titan-players/pages.sp).
  */
 export function resolveNames(
 	file: SourceFile,
@@ -93,21 +91,6 @@ export function resolveNames(
 				names: commands.split(" "),
 				subkey: path,
 			}));
-	}
-	if (m?.[1] === "names" && file.rel === "titan-store/web.sp") {
-		const regs: Registration[] = [];
-		for (const call of file.code.matchAll(WEB_REGISTER_RE)) {
-			const { args } = readArgs(file.code, (call.index ?? 0) + call[0].length);
-			const [path, title, commands] = args.map(literal);
-			if (path && title && commands) {
-				regs.push({
-					help: `Open the website's ${title} page (${path}) in the MOTD`,
-					names: commands.split(",").filter(Boolean),
-					subkey: path,
-				});
-			}
-		}
-		return regs;
 	}
 	if (m?.[1]) {
 		const body = arrayInitializer(file.code, m[1]);

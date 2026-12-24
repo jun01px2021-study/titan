@@ -22,16 +22,6 @@ const table = source.slice(
 );
 const rows = [...table.matchAll(ROW)].map((m) => m.groups ?? {});
 
-/** The two older tables, until their rows move into this one. */
-const OLDER: [string, RegExp][] = [
-	["titan-server/links.sp", /\{ "(?<path>\/[^"]*)", "sm_/gu],
-	["titan-store/web.sp", /Web_Register\("(?<path>\/[^"]*)", "/gu],
-];
-const older = OLDER.flatMap(([file, row]) => {
-	const text = readFileSync(join(SCRIPTING, file), "utf8");
-	return [...text.matchAll(row)].map((m) => m.groups?.path ?? "");
-});
-
 /** Addresses with a page of their own, without a `[param]`. */
 const pages = new Set(
 	readdirSync(join(ROOT, "apps/web/src/app"), {
@@ -46,17 +36,14 @@ const pages = new Set(
 
 describe("website pages opened from the game (#1852)", () => {
 	test("every row of the table is read", () => {
-		expect(rows.length).toBeGreaterThan(20);
+		expect(rows.length).toBeGreaterThan(30);
 		expect(rows.length).toBe(table.split("PageGroup_").length - 1);
 	});
 
 	test("every address is a page of the site, not a redirect", () => {
 		const moved = new Set(LEGACY_REDIRECTS.map(([from]) => from));
-		expect(older.length).toBeGreaterThan(15);
-		const wrong = [...rows.map((row) => row.path ?? ""), ...older]
-			.map((path) => path.split("?")[0] ?? "")
-			// The guides are pages of apps/fumadocs.
-			.filter((path) => !path.startsWith("/docs/"))
+		const wrong = rows
+			.map((row) => row.path?.split("?")[0] ?? "")
 			.filter((path) => !pages.has(path) || moved.has(path));
 		expect(wrong).toEqual([]);
 	});
@@ -74,8 +61,8 @@ describe("website pages opened from the game (#1852)", () => {
 		for (const row of rows.filter(({ commands }) => commands)) {
 			expect(row.help).not.toBe("");
 			expect(row.help?.length).toBeLessThan(80);
-			expect(row.commands?.length).toBeLessThan(64);
-			expect(row.commands?.split(" ").length).toBeLessThanOrEqual(4);
+			expect(row.commands?.length).toBeLessThan(80);
+			expect(row.commands?.split(" ").length).toBeLessThanOrEqual(8);
 		}
 	});
 });

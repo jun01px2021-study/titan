@@ -1,6 +1,4 @@
-!inbox|!mail, !noti, !notification, !notifications|Open your website notifications|Profile, settings and stats
 !clearmotd||Close the MOTD panel|Profile, settings and stats
-!weaponvote|!weaponvotes|Vote on weapon changes, or suggest one|Profile, settings and stats
 !afk||Mark yourself AFK, or back again.|Profile, settings and stats
 !settings|!hud, !set, !setting, !titan|Open the settings menu|Profile, settings and stats
 !fov <number>||Set your field of view on every server: !fov <number>, 0 = your game's own|Profile, settings and stats
@@ -21,13 +19,32 @@
 !santa|!secretsanta|Give a gift and get one: Secret Santa.|Profile, settings and stats
 !calendar|!cal|Open the calendar of events and announcements.|Profile, settings and stats
 !supply|!supplies|Open the Supply Store.|Profile, settings and stats
-!bank||Open the bank: gems, credits and withdrawals.|Profile, settings and stats
+!bank|!key, !keys|Open the bank: gems, credits, keys and withdrawals.|Profile, settings and stats
+!cart|!shoppingcart|Open your shopping cart.|Profile, settings and stats
+!market|!bm, !dm, !ls, !listings|Open the market.|Profile, settings and stats
+!posts|!tradeposts|Open the trade posts of other players.|Profile, settings and stats
+!cards|!card|Open your trading cards.|Profile, settings and stats
+!collection|!collections|Open your collection.|Profile, settings and stats
+!gifts|!gift, !send, !transfer|Send a gift, or open the ones you got.|Profile, settings and stats
+!promotions|!prom, !promo, !promotion|Use a promo code.|Profile, settings and stats
 !drops||See what players found on our servers.|Profile, settings and stats
+!plus|!tplus, !don, !dono, !donate|Get Titan+, or see yours.|Profile, settings and stats
 !dailies|!daily|Open your daily tasks and collect their gems.|Profile, settings and stats
+!lottery|!luck, !lucky, !lot|Open the lottery (18+).|Profile, settings and stats
+!giveaways|!give, !giveaway|Open the giveaways (18+).|Profile, settings and stats
+!server||Open the server list.|Profile, settings and stats
+!maps||Open the maps: ratings, records and pictures.|Profile, settings and stats
 !worldmap||See where our players come from.|Profile, settings and stats
 !guild|!guilds|Open the guilds: find one or see yours.|Profile, settings and stats
+!forum|!forums|Open the forum.|Profile, settings and stats
 !workshop||Open the workshop: items made by players.|Profile, settings and stats
+!weaponvote|!weaponvotes|Vote on weapon changes, or suggest one.|Profile, settings and stats
 !referral|!referrals|Invite friends to Titan with your own link.|Profile, settings and stats
+!inbox|!mail, !noti, !notification, !notifications|Open your website notifications.|Profile, settings and stats
+!rules|!rule, !tos|Open the rules.|Profile, settings and stats
+!support|!sup|Contact staff, or see your tickets.|Profile, settings and stats
+!downloads|!dl, !download, !launcher, !pu, !premium|Open the downloads: Titan Launcher and more.|Profile, settings and stats
+!website|!web|Open the website.|Profile, settings and stats
 !pages||Open the list of website pages.|Profile, settings and stats
 !account||See whether your account data (level, items, progress) loaded, and retry it|Profile, settings and stats
 !cb [1-8]|!bubble, !bubbles, !chatbubble|Open the chat bubble menu, or say a quick slot at once: sm_cb [1-8]|Chat
@@ -89,15 +106,6 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !volume <percent 0-100>|!vol|Set the volume of Titan sounds: <percent 0-100>|Effects
 !shop|!buy|Open the item shop|Shop and website
 !searchshop <text>|!ss, !searchsh|Search the item shop: sm_ss <text>|Shop and website
-!cart|!shoppingcart|Open the website's Shopping Cart page (/cart) in the MOTD|Shop and website
-!card|!cards|Open the website's Trading Cards page (/inventory/cards) in the MOTD|Shop and website
-!collection|!collections|Open the website's Collection page (/collection) in the MOTD|Shop and website
-!luck|!lucky, !lot, !lottery|Open the website's Lottery page (/arcade/lottery) in the MOTD|Shop and website
-!gift|!gifts, !send, !transfer|Open the website's Gifts page (/gifts) in the MOTD|Shop and website
-!give|!giveaway, !giveaways|Open the website's Giveaways page (/arcade/giveaways) in the MOTD|Shop and website
-!bm|!dm, !market, !ls, !listings|Open the website's Marketplace page (/market) in the MOTD|Shop and website
-!posts|!tradeposts|Open the website's Trade Posts page (/outpost?kind=titan) in the MOTD|Shop and website
-!prom|!promo, !promotion, !promotions|Open the website's Promotions page (/promotions) in the MOTD|Shop and website
 !consumable [1-8]|!c, !con, !cons, !consum, !consume|Use a consumable: sm_c [1-8]|Consumables
 !light||Remove your glowing dust|Consumables
 !cheats||List your active cheat codes and the server's shared cheat code|Cheat codes
@@ -123,19 +131,10 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !cmd|!cmds, !command|Open the command reference.|Server, links and fun
 !commands <words>||Open the command reference, or search it: !commands <words>.|Server, links and fun
 !ds|!disc, !discord|Join our Discord.|Server, links and fun
-!pu|!premium, !dl, !download, !downloads, !launcher|Open the downloads page.|Server, links and fun
-!forum|!forums|Open the forums.|Server, links and fun
 !gr|!group, !steam, !steamg, !community|Open the Steam group.|Server, links and fun
 !tiers|!ranks, !levels|Open the levels table.|Server, links and fun
 !ma|!mahelp|Machine Attacks help.|Server, links and fun
-!maps||Open the maps center.|Server, links and fun
 !ad|!ads|How to mute ads.|Server, links and fun
-!plus|!tplus, !don, !dono, !donate|Get Titan+ at titan.tf/plus.|Server, links and fun
-!rule|!rules, !tos|Open the rules.|Server, links and fun
-!server||Open the server list.|Server, links and fun
-!sup|!support|Open support.|Server, links and fun
-!web|!website|Open the website.|Server, links and fun
-!key|!keys|Key exchange.|Server, links and fun
 !slpacks||Slender Fortress boss packs.|Server, links and fun
 !stuck||Join RED if you are stuck in spectator.|Server, links and fun
 !joinblu|!joinblue, !bwr|How to play on BLU in MvM.|Server, links and fun
