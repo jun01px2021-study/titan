@@ -32,10 +32,14 @@ function FlairTryOn({ item }: { item: FlairItem }) {
 		queryKey: FLAIR_QUERY_KEY,
 	});
 	const profile = me?.profile;
-	if (profile && flair.data) {
+	if (profile) {
+		// Your other looks join when they are read: the card is as tall without.
 		return (
 			<FlairPreview
-				loadout={tryOn(flair.data.equipped, { id: item.id, kind: item.kind })}
+				loadout={tryOn(flair.data?.equipped ?? {}, {
+					id: item.id,
+					kind: item.kind,
+				})}
 				self={{
 					avatar: profile.avatar,
 					name: profile.name,

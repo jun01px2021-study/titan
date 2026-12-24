@@ -12,11 +12,13 @@ import {
 	isBuildingTitleItemType,
 } from "@hype/contracts/building-titles";
 import { shownColourSpec } from "@hype/contracts/item-paint";
+import { siteItemOfFunction } from "@hype/contracts/site-items";
 import { TITLE_SIZE_NORMAL } from "@hype/contracts/title-size";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 
 import { plainText } from "@/components/name-tags/coloured-text";
+import { useMe } from "@/hooks/use-me";
 import { itemSound } from "@/lib/item-sounds";
 import { itemImageUrl } from "@/lib/items";
 
@@ -58,6 +60,29 @@ const RobotHeadStage = dynamic(
 /** The game's dark panel the full previews sit on, in both site themes. */
 const PANEL = "rounded-lg bg-[#2a241e] p-3 text-[#fbeccb]";
 
+/*
+ * The previews above come in chunks of their own. The place of each is kept
+ * while it loads, so the item card opens at its full height (#1621). A title's
+ * and a building title's are the least they take: the words can need more.
+ */
+const TITLE_PLACE = "min-h-[276px] sm:min-h-[284px]";
+const BUILDING_TITLE_PLACE = "min-h-[192px] sm:min-h-[200px]";
+
+/** The place of a site look: a clip, or your own card with the look on. */
+function siteLookPlace(fn: string | null | undefined, signedIn: boolean) {
+	const look = siteItemOfFunction(fn);
+	if (!look) {
+		return "";
+	}
+	if (look.source === "wardrobe") {
+		return "aspect-[4/3]";
+	}
+	if (look.id.startsWith("theme-")) {
+		return signedIn ? "min-h-[245px] md:min-h-[285px]" : "aspect-[8/5]";
+	}
+	return signedIn ? "min-h-[201px] md:min-h-[217px]" : "min-h-28";
+}
+
 /** The effect of an Unusual copy, to go behind a title's words. */
 const effectOf = ({ unusual }: PreviewItem) =>
 	unusual ? <UnusualBackdrop effectId={unusual.id} /> : null;
@@ -70,15 +95,16 @@ function TitlePreview({
 	item: PreviewItem;
 	className?: string;
 }) {
-	const title = (
-		<SizedTitle
-			effect={effectOf(item)}
-			percent={item.titleSize?.percent ?? TITLE_SIZE_NORMAL}
-			spec={shownColourSpec(item)}
-			words={shownWords(item.name)}
-		/>
+	return (
+		<div className={cn(TITLE_PLACE, className)}>
+			<SizedTitle
+				effect={effectOf(item)}
+				percent={item.titleSize?.percent ?? TITLE_SIZE_NORMAL}
+				spec={shownColourSpec(item)}
+				words={shownWords(item.name)}
+			/>
+		</div>
 	);
-	return className ? <div className={className}>{title}</div> : title;
 }
 
 /** An Unusual copy of a kind without a preview of its own (#1727). */
@@ -90,23 +116,52 @@ function UnusualPreview({
 	className?: string;
 }) {
 	if (isBuildingTitleItemType(item.type)) {
-		const title = (
-			<TitleOverBuilding
-				color={paintFirstColour(shownColourSpec(item))}
-				effect={effectOf(item)}
-				words={buildingTitleText(plainText(item.name))}
-			/>
+		return (
+			<div className={cn(BUILDING_TITLE_PLACE, className)}>
+				<TitleOverBuilding
+					color={paintFirstColour(shownColourSpec(item))}
+					effect={effectOf(item)}
+					words={buildingTitleText(plainText(item.name))}
+				/>
+			</div>
 		);
-		return className ? <div className={className}>{title}</div> : title;
 	}
 	return item.unusual ? (
-		<UnusualPicture
-			className={className}
-			effect={item.unusual}
-			image={item.image}
-			name={plainText(item.name)}
-		/>
+		<div className={cn("aspect-video w-full", className)}>
+			<UnusualPicture
+				effect={item.unusual}
+				image={item.image}
+				name={plainText(item.name)}
+			/>
+		</div>
 	) : null;
+}
+
+/** A site look on the hover card, at its full height from the start. */
+function SiteLookOnCard({ item }: { item: PreviewItem }) {
+	const { data: me } = useMe();
+	return (
+		<div className={siteLookPlace(item.function, Boolean(me))}>
+			<SiteLookPreview compact fn={item.function} />
+		</div>
+	);
+}
+
+/** A site look: on the hover card, or on a page with its own panel. */
+function SitePreview({
+	item,
+	compact,
+	className,
+}: {
+	item: PreviewItem;
+	compact: boolean;
+	className?: string;
+}) {
+	return compact ? (
+		<SiteLookOnCard item={item} />
+	) : (
+		<SiteLookPreview className={className} fn={item.function} />
+	);
 }
 
 /** A 3D effect item, such as a custom taunt, with an Unusual copy's effect. */
@@ -211,13 +266,7 @@ export function ItemPreview({
 		);
 	}
 	if (kind === "site") {
-		return (
-			<SiteLookPreview
-				className={className}
-				compact={compact}
-				fn={item.function}
-			/>
-		);
+		return <SitePreview className={className} compact={compact} item={item} />;
 	}
 	if (kind === "title") {
 		return <TitlePreview className={className} item={item} />;

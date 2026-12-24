@@ -133,7 +133,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const placed = item.tf2 ? null : item.itemId;
 	// Not every copy has a serial, so your own copy goes by its id.
 	const copy = item.copyId ?? item.serial;
-	const { data: places } = useItemPlaces(placed, copy);
+	const { data: places, isLoading: placing } = useItemPlaces(placed, copy);
 	// Titanium's metal and its light are the tile's own (item-frame.css).
 	const frame = itemFrame(item.quality, { unusual: item.unusual });
 	// For an item in general: which of your copies are Unusual (#1724).
@@ -196,6 +196,11 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			<div className="item-tip-game empty:hidden">
 				<ItemPreview accent={color} compact item={item} />
 			</div>
+			{placing ? (
+				<p aria-hidden className="item-tip-extra">
+					&nbsp;
+				</p>
+			) : null}
 			{item.itemId && places?.howToGet ? (
 				<HowToGetLine
 					howToGet={places.howToGet}

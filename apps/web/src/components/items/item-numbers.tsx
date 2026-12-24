@@ -50,6 +50,9 @@ export function ItemNumberLines({
 	) : null;
 }
 
+/** Room for both lines, so the card keeps its height when they come (#1621). */
+const CARD_LINES = "item-tip-extra grid min-h-[calc(2lh+2px)] content-center";
+
 /** The lines on the item card, read when it opens; their place is kept. */
 export function PreviewNumbers({ itemId }: { itemId: string }) {
 	const { data, isPending } = useQuery({
@@ -61,14 +64,10 @@ export function PreviewNumbers({ itemId }: { itemId: string }) {
 		staleTime: NUMBERS_STALE_MS,
 	});
 	if (isPending) {
-		return (
-			<p aria-hidden className="item-tip-extra">
-				&nbsp;
-			</p>
-		);
+		return <div aria-hidden className={CARD_LINES} />;
 	}
 	return data ? (
-		<ItemNumberLines className="item-tip-extra" numbers={data} />
+		<ItemNumberLines className={CARD_LINES} numbers={data} />
 	) : null;
 }
 
