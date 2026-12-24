@@ -25,6 +25,7 @@ const main = read("titan-items.sp");
 const list = read("titan-items/outpost.sp");
 const details = read("titan-items/outpost_details.sp");
 const ads = read("titan-items/outpost_ads.sp");
+const search = read("include/titan/search.inc");
 
 const define = (source: string, name: string): string =>
 	source.match(new RegExp(`#define ${name} "?([\\d.]+)`, "u"))?.[1] ?? "";
@@ -41,6 +42,7 @@ describe("!outpost", () => {
 	test("asks only what the API accepts", () => {
 		const query = {
 			here: "1",
+			item: "a".repeat(Number(define(search, "TITAN_SEARCH_LEN")) - 1),
 			kind: "tf2",
 			limit: "5",
 			name: "a".repeat(Number(define(details, "OUTPOST_ASKED_LEN")) - 1),
@@ -50,6 +52,15 @@ describe("!outpost", () => {
 		// The menu draws as many rows as the API sends without a limit.
 		expect(String(OutpostListQuery.parse({}).limit)).toBe(
 			define(list, "OUTPOST_ROWS")
+		);
+	});
+
+	test("<item> searches the listings, and a filter shows them all again", () => {
+		expect(list).toContain('query.SetString("item", g_Outpost[client].item)');
+		// A filter word is no item, and picking a filter ends the search.
+		expect(list).toContain("typed[0] = '\\0'; // a filter word is no item");
+		expect(list).toContain(
+			"Outpost_Browse(client, view_as<OutpostFilter>(item));"
 		);
 	});
 

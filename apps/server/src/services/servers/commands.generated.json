@@ -758,8 +758,8 @@
 	{
 		"alias": "",
 		"category": "Backpack and loadout",
-		"command": "!outpost [titan/tf2/mine/here]",
-		"description": "Browse the trade listings of the Outpost: sm_outpost [titan/tf2/mine/here]"
+		"command": "!outpost [item/titan/tf2/mine/here]",
+		"description": "Browse the trade listings of the Outpost: sm_outpost [item/titan/tf2/mine/here]"
 	},
 	{
 		"alias": "",

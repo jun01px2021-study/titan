@@ -1,6 +1,7 @@
 // titan-items: the Outpost of titan.tf in game (#1379). `!outpost` lists the
 // open trade listings, titan and TF2 items, newest or bumped first, five to a
-// page: GET /outpost (services/game/outpost). A page is one read whatever the
+// page: GET /outpost (services/game/outpost). `!outpost team captain` lists
+// those with that item on either side (#1932). A page is one read whatever the
 // length of the list; the way back uses the cursors of the pages already seen.
 // Picking a listing opens its details (outpost_details.sp).
 
@@ -15,6 +16,8 @@
 #define OUTPOST_ROW_BYTES 32
 /** Room kept for the Wants text when the Has text is long. */
 #define OUTPOST_WANTS_BYTES 11
+/** Room for the item somebody searches in the title and in "no listing". */
+#define OUTPOST_ITEM_BYTES 24
 #define OUTPOST_KEY_FILTER 6
 /** A page somebody just read is shown again without a round trip. */
 #define OUTPOST_FRESH_SECONDS 15
@@ -50,6 +53,7 @@ static const char g_sOutpostWords[][] =
 enum struct OutpostState
 {
 	OutpostFilter filter;
+	char item[TITAN_SEARCH_LEN]; // only listings with this item, "" for all
 	int page;       // on screen, from 0
 	bool next;      // there is a page after it
 	int rows;
@@ -63,7 +67,7 @@ static ArrayList g_hOutpostCursors[MAXPLAYERS + 1];
 
 void Outpost_Init()
 {
-	RegConsoleCmd("sm_outpost", Command_Outpost, "Browse the trade listings of the Outpost: sm_outpost [titan|tf2|mine|here]");
+	RegConsoleCmd("sm_outpost", Command_Outpost, "Browse the trade listings of the Outpost: sm_outpost [item|titan|tf2|mine|here]");
 }
 
 void Outpost_OnClientDisconnect(int client)
@@ -79,12 +83,11 @@ public Action Command_Outpost(int client, int args)
 	{
 		char typed[TITAN_SEARCH_LEN];
 		int filter = view_as<int>(Outpost_All);
-		if (Items_TypedText(args, typed, sizeof(typed)) && !Outpost_FindFilter(typed, filter))
+		if (Items_TypedText(args, typed, sizeof(typed)) && Outpost_FindFilter(typed, filter))
 		{
-			// GET /outpost cannot search in the items (#1932).
-			PrintToChat(client, "%s In game the Outpost only filters: %s!outpost tf2%s, Titan, mine or here. Search for \"%s\" on titan.tf/outpost.", CHAT_TAG, C_BLUE, C_WHITE, typed);
+			typed[0] = '\0'; // a filter word is no item
 		}
-		Outpost_Browse(client, view_as<OutpostFilter>(filter));
+		Outpost_Browse(client, view_as<OutpostFilter>(filter), typed);
 	}
 	return Plugin_Handled;
 }
@@ -103,10 +106,11 @@ static bool Outpost_FindFilter(const char[] typed, int &filter)
 	return false;
 }
 
-/** The first page under `filter`. */
-static void Outpost_Browse(int client, OutpostFilter filter)
+/** The first page under `filter`, or of the listings with `item`. */
+static void Outpost_Browse(int client, OutpostFilter filter, const char[] item = "")
 {
 	g_Outpost[client].filter = filter;
+	strcopy(g_Outpost[client].item, TITAN_SEARCH_LEN, item);
 	delete g_hOutpostCursors[client];
 	Outpost_Load(client, 0);
 }
@@ -179,6 +183,10 @@ static void Outpost_Load(int client, int page)
 		case Outpost_Mine: query.SetString("trader", steamId);
 		case Outpost_Here: query.SetString("here", "1");
 	}
+	if (g_Outpost[client].item[0] != '\0')
+	{
+		query.SetString("item", g_Outpost[client].item);
+	}
 	char cursor[OUTPOST_CURSOR_LEN];
 	g_hOutpostCursors[client].GetString(page, cursor, sizeof(cursor));
 	if (cursor[0] != '\0')
@@ -221,8 +229,13 @@ static void Outpost_Panel(int client, JSONObject body)
 		g_hOutpostCursors[client].PushString(cursor);
 	}
 
-	char title[96], path[64], counter[16];
-	Format(path, sizeof(path), "Outpost -> %s", g_sOutpostFilters[view_as<int>(g_Outpost[client].filter)]);
+	char title[96], path[64], counter[16], item[TITAN_SEARCH_LEN];
+	Outpost_Searched(client, item, sizeof(item));
+	if (item[0] == '\0')
+	{
+		strcopy(item, sizeof(item), g_sOutpostFilters[view_as<int>(g_Outpost[client].filter)]);
+	}
+	Format(path, sizeof(path), "Outpost -> %s", item);
 	Format(counter, sizeof(counter), "Page %d", page + 1);
 	TitanMenu_Header(title, sizeof(title), path, page > 0 || g_Outpost[client].next ? counter : "");
 	Panel panel = new Panel();
@@ -272,11 +285,25 @@ static void Outpost_Row(JSONObject row, char[] out, int maxlen)
 	Format(out, maxlen, "%s for %s", has, wants);
 }
 
+/** The item the player searches, short enough for a menu line; "" for none. */
+static void Outpost_Searched(int client, char[] out, int maxlen)
+{
+	strcopy(out, maxlen, g_Outpost[client].item);
+	Outpost_Clean(out, maxlen, OUTPOST_ITEM_BYTES);
+}
+
 static void Outpost_EmptyText(int client, char[] out, int maxlen)
 {
 	if (g_Outpost[client].next)
 	{
 		strcopy(out, maxlen, "These listings were just sold.\nSee the next page.");
+		return;
+	}
+	if (g_Outpost[client].item[0] != '\0')
+	{
+		char item[TITAN_SEARCH_LEN];
+		Outpost_Searched(client, item, sizeof(item));
+		Format(out, maxlen, "No open listing has\n%s.", item);
 		return;
 	}
 	switch (g_Outpost[client].filter)
