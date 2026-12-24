@@ -48,6 +48,12 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `farm.perks.set` | [farm](./api/farm.md) | `settings` | no |
 | `farm.plant` | [farm](./api/farm.md) | `value` | yes |
 | `farm.water` | [farm](./api/farm.md) | `value` | yes |
+| `hire.answer` | [hire](./api/hire.md) | `value` | yes |
+| `hire.ask` | [hire](./api/hire.md) | `value` | yes |
+| `hire.clock` | [hire](./api/hire.md) | `value` | no |
+| `hire.end` | [hire](./api/hire.md) | `value` | yes |
+| `hire.offer` | [hire](./api/hire.md) | `value` | yes |
+| `hire.offerClose` | [hire](./api/hire.md) | `value` | yes |
 | `items.delete` | [items](./api/items.md) | `value` | no |
 | `items.equip` | [items](./api/items.md) | `settings` | no |
 | `items.favourite` | [items](./api/items.md) | `settings` | no |

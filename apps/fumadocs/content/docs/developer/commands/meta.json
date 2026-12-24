@@ -34,7 +34,8 @@
     "say-sounds",
     "titan-robotweapons",
     "partner-servers",
-    "tf2-loadouts"
+    "tf2-loadouts",
+    "farm-market"
   ],
   "title": "Commands"
 }

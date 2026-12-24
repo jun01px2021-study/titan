@@ -195,3 +195,4 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !sounds|!sound_menu, !sound_list|Open the list of say sounds.|Say sounds
 !dropweapon||Drop the robot or Legend weapon in your hands and get your own weapon back|titan-robotweapons
 !tf2loadout|!tf2loadouts|Pick your TF2 loadout from titan.tf for the class you play|TF2 loadouts
+!farmmarket||Hire a player as a target, or stand as one, for gems by the minute (Idle server)|Farm market

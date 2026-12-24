@@ -23347,7 +23347,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"code": {"type":"string","enum":["staff-role","market-listings","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","giveaways"]},
+													"code": {"type":"string","enum":["staff-role","market-listings","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","giveaways","hire-jobs"]},
 													"count": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
 												"required": ["code","count"],
@@ -38353,6 +38353,104 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/hire": {
+			"get": {
+				"operationId": "get_api_game_v1_hire",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"jobs": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"answerIn": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"askerSteamId": {"type":"string"},
+													"endedWhy": {"type":"string","enum":["","full","hirer","target","staff","waited"]},
+													"feeGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"hirerName": {"type":"string"},
+													"hirerSteamId": {"type":"string"},
+													"id": {"type":"string"},
+													"minutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"paidGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"refundedGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string","enum":["asked","waiting","running","done","declined","expired"]},
+													"targetName": {"type":"string"},
+													"targetSteamId": {"type":"string"},
+													"totalGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"waitIn": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"waitWhy": {"type":"string","enum":["","start","left","team","away","map"]},
+													"workedSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": [
+													"answerIn",
+													"askerSteamId",
+													"endedWhy",
+													"feeGems",
+													"feePercent",
+													"hirerName",
+													"hirerSteamId",
+													"id",
+													"minutes",
+													"paidGems",
+													"pricePerMinute",
+													"refundedGems",
+													"status",
+													"targetName",
+													"targetSteamId",
+													"totalGems",
+													"waitIn",
+													"waitWhy",
+													"workedSeconds"
+												],
+												"additionalProperties": false
+											}
+										},
+										"offers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"kind": {"type":"string","enum":["target","hirer"]},
+													"maxMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"minMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"note": {"type":"string"},
+													"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"reputation": {"type":"number"},
+													"steamId": {"type":"string"}
+												},
+												"required": ["id","kind","maxMinutes","minMinutes","name","note","pricePerMinute","reputation","steamId"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["feePercent","jobs","offers"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["game"],
+				"summary": "Hire offers and jobs of this server (for !farmmarket)",
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/items/{itemRef}": {
 			"get": {
 				"operationId": "get_api_game_v1_items_itemRef",
@@ -43417,6 +43515,764 @@
 				},
 				"tags": ["guilds"],
 				"summary": "My guild, invites and requests",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/hire": {
+			"get": {
+				"operationId": "get_api_hire",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"offers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"id": {"type":"string"},
+													"kind": {"type":"string","enum":["target","hirer"]},
+													"maxMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"minMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"note": {"type":"string"},
+													"online": {"type":"boolean"},
+													"player": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+													"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"reputation": {"type":"number"}
+												},
+												"required": ["id","kind","maxMinutes","minMinutes","note","online","player","pricePerMinute","reputation"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["feePercent","offers"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "Offers to stand as a target or to hire one, and the fee"
+			}
+		},
+		"/api/hire/admin/jobs": {
+			"get": {
+				"operationId": "get_api_hire_admin_jobs",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"answerBy": {"type":"string"},
+													"askerSteamId": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"endedAt": {"type":["string","null"]},
+													"endedWhy": {"anyOf":[{"type":"string","enum":["full","hirer","target","staff","waited"]},{"type":"null"}]},
+													"feeGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"heldGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"hirer": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+													"id": {"type":"string"},
+													"minutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"paidGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"refundedGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string","enum":["asked","waiting","running","done","declined","expired"]},
+													"target": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+													"totalGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"waitUntil": {"type":["string","null"]},
+													"waitWhy": {"anyOf":[{"type":"string","enum":["start","left","team","away","map"]},{"type":"null"}]},
+													"workedSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["answerBy","askerSteamId","createdAt","endedAt","endedWhy","feeGems","feePercent","heldGems","hirer","id","minutes","paidGems","pricePerMinute","refundedGems","status","target","totalGems","waitUntil","waitWhy","workedSeconds"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "Every hire job, open or ended",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":200}},{"in":"query","name":"tab","required":false,"schema":{"default":"open","type":"string","enum":["open","ended"]}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/hire/admin/jobs/{id}/end": {
+			"post": {
+				"operationId": "post_api_hire_admin_jobs_id_end",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"job": {
+											"type": "object",
+											"properties": {
+												"answerBy": {"type":"string"},
+												"askerSteamId": {"type":"string"},
+												"createdAt": {"type":"string"},
+												"endedAt": {"type":["string","null"]},
+												"endedWhy": {"anyOf":[{"type":"string","enum":["full","hirer","target","staff","waited"]},{"type":"null"}]},
+												"feeGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"heldGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"hirer": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+												"id": {"type":"string"},
+												"minutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"paidGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"refundedGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"status": {"type":"string","enum":["asked","waiting","running","done","declined","expired"]},
+												"target": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+												"totalGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"waitUntil": {"type":["string","null"]},
+												"waitWhy": {"anyOf":[{"type":"string","enum":["start","left","team","away","map"]},{"type":"null"}]},
+												"workedSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["answerBy","askerSteamId","createdAt","endedAt","endedWhy","feeGems","feePercent","heldGems","hirer","id","minutes","paidGems","pricePerMinute","refundedGems","status","target","totalGems","waitUntil","waitWhy","workedSeconds"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["job"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_NOT_FOUND`",
+						"x-error-codes": ["HIRE_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_WRONG_STATE`",
+						"x-error-codes": ["HIRE_WRONG_STATE"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "End a hire job: worked minutes are paid, the rest is refunded",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/hire/admin/settings": {
+			"get": {
+				"operationId": "get_api_hire_admin_settings",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"feePercent":{"type":"integer","minimum":0,"maximum":50},"updatedAt":{"type":["string","null"]}},"required":["feePercent","updatedAt"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "The hire fee",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"put": {
+				"operationId": "put_api_hire_admin_settings",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"feePercent":{"type":"integer","minimum":0,"maximum":50},"updatedAt":{"type":["string","null"]}},"required":["feePercent","updatedAt"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "Change the hire fee (root)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {"application/json":{"schema":{"type":"object","properties":{"feePercent":{"type":"integer","minimum":0,"maximum":50},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["feePercent","reason"]}}},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "root"
+			}
+		},
+		"/api/hire/ask": {
+			"post": {
+				"operationId": "post_api_hire_ask",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"job": {
+											"type": "object",
+											"properties": {
+												"answerBy": {"type":"string"},
+												"askerSteamId": {"type":"string"},
+												"createdAt": {"type":"string"},
+												"endedAt": {"type":["string","null"]},
+												"endedWhy": {"anyOf":[{"type":"string","enum":["full","hirer","target","staff","waited"]},{"type":"null"}]},
+												"feeGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"heldGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"hirer": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+												"id": {"type":"string"},
+												"minutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"paidGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"refundedGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"status": {"type":"string","enum":["asked","waiting","running","done","declined","expired"]},
+												"target": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+												"totalGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"waitUntil": {"type":["string","null"]},
+												"waitWhy": {"anyOf":[{"type":"string","enum":["start","left","team","away","map"]},{"type":"null"}]},
+												"workedSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["answerBy","askerSteamId","createdAt","endedAt","endedWhy","feeGems","feePercent","heldGems","hirer","id","minutes","paidGems","pricePerMinute","refundedGems","status","target","totalGems","waitUntil","waitWhy","workedSeconds"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["job"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_INVALID`",
+						"x-error-codes": ["HIRE_INVALID"]
+					},
+					"402": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`INSUFFICIENT_FUNDS`",
+						"x-error-codes": ["INSUFFICIENT_FUNDS"]
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_NOT_ALLOWED`",
+						"x-error-codes": ["HIRE_NOT_ALLOWED"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_NOT_FOUND`",
+						"x-error-codes": ["HIRE_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_OFFER_CHANGED`; `HIRE_NOT_HERE`; `HIRE_BUSY`",
+						"x-error-codes": ["HIRE_OFFER_CHANGED","HIRE_NOT_HERE","HIRE_BUSY"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "Take a hire offer (its owner has 2 minutes to answer)",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {"feePercent":{"type":"integer","minimum":0,"maximum":100},"minutes":{"type":"integer","minimum":5,"maximum":240},"offerId":{"type":"string","pattern":"^[a-f\\d]{24}$"},"pricePerMinute":{"type":"integer","minimum":1,"maximum":500}},
+								"required": ["feePercent","minutes","offerId","pricePerMinute"]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/hire/jobs/{id}/answer": {
+			"post": {
+				"operationId": "post_api_hire_jobs_id_answer",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"job": {
+											"type": "object",
+											"properties": {
+												"answerBy": {"type":"string"},
+												"askerSteamId": {"type":"string"},
+												"createdAt": {"type":"string"},
+												"endedAt": {"type":["string","null"]},
+												"endedWhy": {"anyOf":[{"type":"string","enum":["full","hirer","target","staff","waited"]},{"type":"null"}]},
+												"feeGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"heldGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"hirer": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+												"id": {"type":"string"},
+												"minutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"paidGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"refundedGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"status": {"type":"string","enum":["asked","waiting","running","done","declined","expired"]},
+												"target": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+												"totalGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"waitUntil": {"type":["string","null"]},
+												"waitWhy": {"anyOf":[{"type":"string","enum":["start","left","team","away","map"]},{"type":"null"}]},
+												"workedSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["answerBy","askerSteamId","createdAt","endedAt","endedWhy","feeGems","feePercent","heldGems","hirer","id","minutes","paidGems","pricePerMinute","refundedGems","status","target","totalGems","waitUntil","waitWhy","workedSeconds"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["job"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"402": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`INSUFFICIENT_FUNDS`",
+						"x-error-codes": ["INSUFFICIENT_FUNDS"]
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_NOT_ALLOWED`",
+						"x-error-codes": ["HIRE_NOT_ALLOWED"]
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_NOT_FOUND`",
+						"x-error-codes": ["HIRE_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_WRONG_STATE`; `HIRE_BUSY`",
+						"x-error-codes": ["HIRE_WRONG_STATE","HIRE_BUSY"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "Say yes (the hirer's gems are held) or no to a hire question",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"accept":{"type":"boolean"}},"required":["accept"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/hire/jobs/{id}/end": {
+			"post": {
+				"operationId": "post_api_hire_jobs_id_end",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"job": {
+											"type": "object",
+											"properties": {
+												"answerBy": {"type":"string"},
+												"askerSteamId": {"type":"string"},
+												"createdAt": {"type":"string"},
+												"endedAt": {"type":["string","null"]},
+												"endedWhy": {"anyOf":[{"type":"string","enum":["full","hirer","target","staff","waited"]},{"type":"null"}]},
+												"feeGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"heldGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"hirer": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+												"id": {"type":"string"},
+												"minutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"paidGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"refundedGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"status": {"type":"string","enum":["asked","waiting","running","done","declined","expired"]},
+												"target": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+												"totalGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"waitUntil": {"type":["string","null"]},
+												"waitWhy": {"anyOf":[{"type":"string","enum":["start","left","team","away","map"]},{"type":"null"}]},
+												"workedSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["answerBy","askerSteamId","createdAt","endedAt","endedWhy","feeGems","feePercent","heldGems","hirer","id","minutes","paidGems","pricePerMinute","refundedGems","status","target","totalGems","waitUntil","waitWhy","workedSeconds"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["job"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_NOT_FOUND`",
+						"x-error-codes": ["HIRE_NOT_FOUND"]
+					},
+					"409": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_WRONG_STATE`",
+						"x-error-codes": ["HIRE_WRONG_STATE"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "End my hire job (worked minutes are paid, the rest is refunded) or take my question back",
+				"parameters": [
+					{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+					{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}
+				],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/hire/mine": {
+			"get": {
+				"operationId": "get_api_hire_mine",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"asks": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"answerBy": {"type":"string"},
+													"askerSteamId": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"endedAt": {"type":["string","null"]},
+													"endedWhy": {"anyOf":[{"type":"string","enum":["full","hirer","target","staff","waited"]},{"type":"null"}]},
+													"feeGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"heldGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"hirer": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+													"id": {"type":"string"},
+													"minutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"paidGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"refundedGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string","enum":["asked","waiting","running","done","declined","expired"]},
+													"target": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+													"totalGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"waitUntil": {"type":["string","null"]},
+													"waitWhy": {"anyOf":[{"type":"string","enum":["start","left","team","away","map"]},{"type":"null"}]},
+													"workedSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["answerBy","askerSteamId","createdAt","endedAt","endedWhy","feeGems","feePercent","heldGems","hirer","id","minutes","paidGems","pricePerMinute","refundedGems","status","target","totalGems","waitUntil","waitWhy","workedSeconds"],
+												"additionalProperties": false
+											}
+										},
+										"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"history": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"answerBy": {"type":"string"},
+													"askerSteamId": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"endedAt": {"type":["string","null"]},
+													"endedWhy": {"anyOf":[{"type":"string","enum":["full","hirer","target","staff","waited"]},{"type":"null"}]},
+													"feeGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"heldGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"hirer": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+													"id": {"type":"string"},
+													"minutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"paidGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"refundedGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"status": {"type":"string","enum":["asked","waiting","running","done","declined","expired"]},
+													"target": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+													"totalGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"waitUntil": {"type":["string","null"]},
+													"waitWhy": {"anyOf":[{"type":"string","enum":["start","left","team","away","map"]},{"type":"null"}]},
+													"workedSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["answerBy","askerSteamId","createdAt","endedAt","endedWhy","feeGems","feePercent","heldGems","hirer","id","minutes","paidGems","pricePerMinute","refundedGems","status","target","totalGems","waitUntil","waitWhy","workedSeconds"],
+												"additionalProperties": false
+											}
+										},
+										"job": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"answerBy": {"type":"string"},
+														"askerSteamId": {"type":"string"},
+														"createdAt": {"type":"string"},
+														"endedAt": {"type":["string","null"]},
+														"endedWhy": {"anyOf":[{"type":"string","enum":["full","hirer","target","staff","waited"]},{"type":"null"}]},
+														"feeGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"feePercent": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"heldGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"hirer": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+														"id": {"type":"string"},
+														"minutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"paidGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"refundedGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"status": {"type":"string","enum":["asked","waiting","running","done","declined","expired"]},
+														"target": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+														"totalGems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"waitUntil": {"type":["string","null"]},
+														"waitWhy": {"anyOf":[{"type":"string","enum":["start","left","team","away","map"]},{"type":"null"}]},
+														"workedSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": [
+														"answerBy",
+														"askerSteamId",
+														"createdAt",
+														"endedAt",
+														"endedWhy",
+														"feeGems",
+														"feePercent",
+														"heldGems",
+														"hirer",
+														"id",
+														"minutes",
+														"paidGems",
+														"pricePerMinute",
+														"refundedGems",
+														"status",
+														"target",
+														"totalGems",
+														"waitUntil",
+														"waitWhy",
+														"workedSeconds"
+													],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"offer": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {"type":"string"},
+														"kind": {"type":"string","enum":["target","hirer"]},
+														"maxMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"minMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"note": {"type":"string"},
+														"online": {"type":"boolean"},
+														"player": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+														"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"reputation": {"type":"number"}
+													},
+													"required": ["id","kind","maxMinutes","minMinutes","note","online","player","pricePerMinute","reputation"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"reasons": {"type":"object","properties":{"hirer":{"type":"array","items":{"type":"string"}},"target":{"type":"array","items":{"type":"string"}}},"required":["hirer","target"],"additionalProperties":false}
+									},
+									"required": ["asks","gems","history","job","offer","reasons"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "My hire offer, open questions, running job and last jobs",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/hire/offer": {
+			"delete": {
+				"operationId": "delete_api_hire_offer",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"offer": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {"type":"string"},
+														"kind": {"type":"string","enum":["target","hirer"]},
+														"maxMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"minMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"note": {"type":"string"},
+														"online": {"type":"boolean"},
+														"player": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+														"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"reputation": {"type":"number"}
+													},
+													"required": ["id","kind","maxMinutes","minMinutes","note","online","player","pricePerMinute","reputation"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["offer"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "Take my hire offer down",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_hire_offer",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"offer": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {"type":"string"},
+														"kind": {"type":"string","enum":["target","hirer"]},
+														"maxMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"minMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"note": {"type":"string"},
+														"online": {"type":"boolean"},
+														"player": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","steamId"],"additionalProperties":false},
+														"pricePerMinute": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"reputation": {"type":"number"}
+													},
+													"required": ["id","kind","maxMinutes","minMinutes","note","online","player","pricePerMinute","reputation"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["offer"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_INVALID`",
+						"x-error-codes": ["HIRE_INVALID"]
+					},
+					"403": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "`HIRE_NOT_ALLOWED`",
+						"x-error-codes": ["HIRE_NOT_ALLOWED"]
+					},
+					"default": {
+						"content": {"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},
+						"description": "Error (`{ error: { code, message, details? } }`)"
+					}
+				},
+				"tags": ["hire"],
+				"summary": "Put up my hire offer, or change it",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"kind": {"type":"string","enum":["target","hirer"]},
+									"maxMinutes": {"type":"integer","minimum":5,"maximum":240},
+									"minMinutes": {"type":"integer","minimum":5,"maximum":240},
+									"note": {"default":"","type":"string","maxLength":320},
+									"pricePerMinute": {"type":"integer","minimum":1,"maximum":500}
+								},
+								"required": ["kind","maxMinutes","minMinutes","pricePerMinute"]
+							}
+						}
+					},
+					"required": true
+				},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

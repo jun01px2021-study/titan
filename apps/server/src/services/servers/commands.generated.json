@@ -1584,6 +1584,12 @@
 		"description": "Pick your TF2 loadout from titan.tf for the class you play"
 	},
 	{
+		"alias": "",
+		"category": "Farm market",
+		"command": "!farmmarket",
+		"description": "Hire a player as a target, or stand as one, for gems by the minute (Idle server)"
+	},
+	{
 		"alias": "!dd",
 		"category": "More server plugins",
 		"command": "!defaultdance",
