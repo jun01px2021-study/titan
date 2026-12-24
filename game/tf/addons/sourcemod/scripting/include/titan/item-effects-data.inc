@@ -14,6 +14,7 @@
 #define TITAN_FX_TAG_MAX 10
 #define TITAN_FX_BUBBLE_MAX 32
 #define TITAN_FX_GRAVESTONE_MAX 64
+#define TITAN_FX_LOCATION_MAX 32
 
 // ---- timings and range ----
 #define TITAN_FX_TEAM_MESSAGE_COOLDOWN 30
@@ -43,6 +44,7 @@
 #define TITAN_FX_SLOT_CHATBUBBLE7 "chatbubble7"
 #define TITAN_FX_SLOT_CHATBUBBLE8 "chatbubble8"
 #define TITAN_FX_SLOT_GRAVESTONE "gravestone"
+#define TITAN_FX_SLOT_JOINLOCATION "joinlocation"
 
 // ---- colours a text may use (RRGGBB, upper case) ----
 stock const char g_sTitanFxPalette[][] =

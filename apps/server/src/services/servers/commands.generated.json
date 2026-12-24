@@ -678,6 +678,12 @@
 		"description": "Backpack items of one type: Chat Bubble"
 	},
 	{
+		"alias": "",
+		"category": "Backpack and loadout",
+		"command": "!joinlocations",
+		"description": "Backpack items of one type: Join Location"
+	},
+	{
 		"alias": "!bp, !backpack, !in, !inv, !item, !items, !sell",
 		"category": "Backpack and loadout",
 		"command": "!inventory",

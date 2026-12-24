@@ -24,6 +24,7 @@ export const ITEM_TYPE_COMMANDS: Readonly<
 	"Death Cry": ["dc"],
 	"Dispenser Theme": ["dt"],
 	Emote: ["em", "emote", "emotes"],
+	"Join Location": ["joinlocations"],
 	"Medic Cry": ["mc"],
 	Miscellaneous: ["misc", "miscellaneous"],
 	"Name Dye": ["nd"],

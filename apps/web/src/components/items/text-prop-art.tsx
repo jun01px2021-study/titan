@@ -1,7 +1,8 @@
 // The pictures of the text items (#1497): each type is its own drawn object
 // (public/art/drawn, rendered by scripts/item-art) with the item's words on
 // its dark face, in the item's colour. A Gravestone Message has one stone per
-// rarity. The words are placed here, so a new text item needs no new art.
+// rarity, and a Join Location is on the Join Message's board. The words are
+// placed here, so a new text item needs no new art.
 //
 // `matrix` puts the origin in the middle of a prop's face and follows its
 // tilt; `width` and `height` are the room for the words. All are in the 128
@@ -68,6 +69,15 @@ const STONES: Record<string, TextProp> = {
 	},
 };
 
+/** The board of a joining player: what they say, or where they come from. */
+const JOIN_BOARD: TextProp = {
+	cap: 18,
+	height: 41.8,
+	matrix: "1 0.011 -0.02 1 64 63.2",
+	name: "join-message",
+	width: 84,
+};
+
 /** By item type (ITEM_EFFECTS); the stones are STONES. */
 const PROPS: Record<string, TextProp> = {
 	"Chat Bubble": {
@@ -98,13 +108,8 @@ const PROPS: Record<string, TextProp> = {
 		name: "hud-title",
 		width: 91,
 	},
-	"Join Message": {
-		cap: 18,
-		height: 41.8,
-		matrix: "1 0.011 -0.02 1 64 63.2",
-		name: "join-message",
-		width: 84,
-	},
+	"Join Location": JOIN_BOARD,
+	"Join Message": JOIN_BOARD,
 	"Join Team Message": {
 		cap: 18,
 		height: 39.2,

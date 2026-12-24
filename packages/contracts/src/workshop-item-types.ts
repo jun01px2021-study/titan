@@ -98,6 +98,9 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	"Event Coin": closed("It is handed out for taking part in an event."),
 	"Gravestone Message": DESIGNER,
 	"Hud Title": DESIGNER,
+	"Join Location": closed(
+		"Staff write the places, so that nobody can pose as a real one."
+	),
 	"Join Message": DESIGNER,
 	"Join Team Message": DESIGNER,
 	"Leave Message": DESIGNER,

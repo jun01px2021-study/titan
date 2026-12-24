@@ -155,6 +155,15 @@ describe("text items", () => {
 		expect(texts(leave)).toEqual(["Pootis left"]);
 		expect(nameColors(leave)).toEqual([TEAM_RED]);
 	});
+
+	test("a location is where the player joined from", () => {
+		const moon = {
+			function: "#FFD700|the Moon",
+			name: "The Moon",
+			type: "Join Location",
+		};
+		expect(texts(moon)).toEqual(["Pootis joined from the Moon"]);
+	});
 });
 
 test("any other item has no chat box", () => {

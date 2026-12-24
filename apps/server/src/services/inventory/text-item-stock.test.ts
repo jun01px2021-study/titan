@@ -47,6 +47,7 @@ const CATEGORIES = [
 	"Chat Bubble",
 	"Hud Title",
 	"Prefix Divider",
+	"Join Location",
 	"Spawn Music",
 	"Player Title",
 	"Building Title",

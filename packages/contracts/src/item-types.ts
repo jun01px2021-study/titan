@@ -80,6 +80,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Event Coin": staff("Handed out for taking part in an event."),
 	"Gravestone Message": made("effects", "gravestone-message"),
 	"Hud Title": made("titles", "hud-title"),
+	"Join Location": staff("The places are written by staff."),
 	"Join Message": made("chat", "join-message"),
 	"Join Team Message": made("chat", "join-team-message"),
 	"Leave Message": made("chat", "leave-message"),

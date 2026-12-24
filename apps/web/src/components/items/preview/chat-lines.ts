@@ -1,8 +1,9 @@
 // The lines of a chat item's preview, as titan-chat prints them
 // (titan-chat/format.sp, nametags.sp, item-messages.sp): the viewer's own
 // name in the team or dye colour, the tag on the side it is made for, the
-// divider in place of " : ", and join, team and leave messages with the name
-// in its own colour inside the item's colour. Only the viewer is in the box:
+// divider in place of " : ", join, team and leave messages with the name in
+// its own colour inside the item's colour, and the place a player joins from
+// (titan-players/connect.sp). Only the viewer is in the box:
 // no made-up players. Pure (no React), tested in chat-lines.test.ts.
 import { firstColour, shownName } from "@hype/contracts/colour-codes";
 import { starTag } from "@hype/contracts/item-effects";
@@ -45,6 +46,7 @@ const EFFECT_CHAT_TYPES = new Set([
 	"Join Message",
 	"Join Team Message",
 	"Leave Message",
+	"Join Location",
 ]);
 
 export interface ChatItem {
@@ -187,6 +189,11 @@ function effectScene(effect: ParsedEffectItem, name: string): ChatScene {
 						run(CHAT_WHITE, `${name} : ${MESSAGE}`),
 					],
 				],
+				note,
+			};
+		case "Join Location":
+			return {
+				lines: [[run(CHAT_WHITE, `${name} joined from `), shown]],
 				note,
 			};
 		case "Leave Message":

@@ -25,6 +25,7 @@ import {
 	ITEM_MESSAGE_MAX,
 	ITEM_TAG_MAX,
 	JOIN_LEAVE_COOLDOWN_SECONDS,
+	JOIN_LOCATION_MAX,
 	PREFIX_DIVIDER_MAX_SYMBOLS,
 	TEAM_MESSAGE_COOLDOWN_SECONDS,
 } from "../../packages/contracts/src/item-effects";
@@ -68,6 +69,7 @@ export function renderItemEffectsInclude(): string {
 		`#define TITAN_FX_TAG_MAX ${ITEM_TAG_MAX}`,
 		`#define TITAN_FX_BUBBLE_MAX ${CHAT_BUBBLE_MAX}`,
 		`#define TITAN_FX_GRAVESTONE_MAX ${GRAVESTONE_MESSAGE_MAX}`,
+		`#define TITAN_FX_LOCATION_MAX ${JOIN_LOCATION_MAX}`,
 		"",
 		"// ---- timings and range ----",
 		`#define TITAN_FX_TEAM_MESSAGE_COOLDOWN ${TEAM_MESSAGE_COOLDOWN_SECONDS}`,

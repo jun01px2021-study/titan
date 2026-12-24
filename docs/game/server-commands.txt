@@ -89,6 +89,7 @@
 !cr||Backpack items of one type: Charge Reaction|Backpack and loadout
 !wep||Backpack items of one type: Weapon|Backpack and loadout
 !allbubbles||Backpack items of one type: Chat Bubble|Backpack and loadout
+!joinlocations||Backpack items of one type: Join Location|Backpack and loadout
 !inventory|!bp, !backpack, !in, !inv, !item, !items, !sell|Open your backpack|Backpack and loadout
 !searchinventory <text>|!si, !search, !searchinv|Search your backpack: sm_si <text>|Backpack and loadout
 !chests|!ch, !chest, !openchest, !openchests|Your unopened chests|Backpack and loadout

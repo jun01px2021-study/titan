@@ -51,7 +51,7 @@ const spec = (type: string): ItemEffectSpec => {
 };
 
 describe("registry", () => {
-	test("the ten types, unique slots and keys after the name tag slot", () => {
+	test("every type, unique slots and keys after the name tag slot", () => {
 		expect(ITEM_EFFECTS.map((s) => s.type)).toEqual([
 			"Prefix Divider",
 			"Hud Title",
@@ -63,13 +63,15 @@ describe("registry", () => {
 			"Dead Tag",
 			"Chat Bubble",
 			"Gravestone Message",
+			"Join Location",
 		]);
-		expect(ITEM_EFFECT_SLOTS).toHaveLength(17);
-		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.slot)).size).toBe(17);
-		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.key)).size).toBe(17);
+		expect(ITEM_EFFECT_SLOTS).toHaveLength(18);
+		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.slot)).size).toBe(18);
+		expect(new Set(ITEM_EFFECT_SLOTS.map((s) => s.key)).size).toBe(18);
 		expect(ITEM_EFFECT_SLOTS.map((s) => s.slot)).toEqual([
 			...Array.from({ length: 16 }, (_, i) => 61 + i),
 			80,
+			98,
 		]);
 		for (const s of ITEM_EFFECT_SLOTS) {
 			expect(s.key).toMatch(KEY_RE);
@@ -110,6 +112,7 @@ describe("registry", () => {
 		expect(spec("Dead Tag").maxLength).toBe(10);
 		expect(spec("Chat Bubble").maxLength).toBe(32);
 		expect(spec("Gravestone Message").maxLength).toBe(64);
+		expect(spec("Join Location").maxLength).toBe(32);
 	});
 
 	test("only a Gravestone Message needs Titan+ to write its text", () => {

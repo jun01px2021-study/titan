@@ -5,7 +5,8 @@
 // - 5 s after their account loaded: "<name> (Level X Pos Y) joined from
 //   <country>[ (from their favourites ♥)]" to every player with the
 //   `connectNotifications` setting ("Connects", default on); the pink suffix
-//   when they joined from their server favourites.
+//   when they joined from their server favourites. A Join Location item names
+//   its own place instead of the country (#304);
 //   The joining player then gets the Titan+ line (plus.sp).
 // Map changes are not announced: the players carried over by a map change
 // (TitanAPI_OnPlayerUnloading with mapChange) are remembered by IP for a few
@@ -18,6 +19,8 @@
 
 #define CONNECT_CARRY_SECONDS 300
 #define CONNECT_MESSAGE_DELAY 5.0
+/** A place of 32 characters of up to 4 bytes, with its colour codes. */
+#define CONNECT_PLACE_LEN 160
 
 static StringMap g_hCarried;
 static bool g_bTransition[MAXPLAYERS + 1];
@@ -113,6 +116,18 @@ static void Connect_Country(int client, char[] country, int maxlen)
 	}
 }
 
+/** Where the line says they came from: their Join Location item, else their country. */
+static void Connect_Place(int client, char[] place, int maxlen)
+{
+	char color[TITAN_FX_COLOR_LEN], text[TITAN_FX_TEXT_LEN];
+	if (TitanFx_Read(client, TITAN_FX_SLOT_JOINLOCATION, TITAN_FX_LOCATION_MAX, false, color, sizeof(color), text, sizeof(text)))
+	{
+		FormatEx(place, maxlen, "\x07%s%s\x07FFFFFF", color, text);
+		return;
+	}
+	Connect_Country(client, place, maxlen);
+}
+
 public Action Timer_ConnectMessage(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
@@ -120,8 +135,8 @@ public Action Timer_ConnectMessage(Handle timer, int userid)
 	{
 		return Plugin_Stop;
 	}
-	char country[64], method[64], favourite[64];
-	Connect_Country(client, country, sizeof(country));
+	char place[CONNECT_PLACE_LEN], method[64], favourite[64];
+	Connect_Place(client, place, sizeof(place));
 	// Said in words: a lone gold star meant nothing to players (#1135).
 	if (GetClientInfo(client, "cl_connectmethod", method, sizeof(method)) && StrEqual(method, "serverbrowser_favorites"))
 	{
@@ -138,7 +153,7 @@ public Action Timer_ConnectMessage(Handle timer, int userid)
 		if (Players_IsHuman(i) && Setting_Get(i, "connectNotifications", 1) != 0)
 		{
 			Titan_PrintNamed(i, "%s (Level %s Pos %d) joined from %s%s", name,
-				level, g_Player[client].rankGlobal, country, favourite);
+				level, g_Player[client].rankGlobal, place, favourite);
 		}
 	}
 	Plus_PrintLine(client);

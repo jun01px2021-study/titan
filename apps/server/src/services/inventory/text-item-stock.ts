@@ -1,8 +1,9 @@
 // The shop stock of the text item categories (#932): Join, Join Team and Leave
-// Messages, Death Cards, Spectator and Dead Tags, Hud Titles, Prefix Dividers
-// and Chat Bubbles. The texts are in text-item-stock-rows.ts, the Chat Bubbles
-// are the priced starters of chat-bubbles.ts. The ensure job writes them to
-// the catalog; existing rows (and staff edits) stay as they are.
+// Messages, Death Cards, Spectator and Dead Tags, Hud Titles, Prefix Dividers,
+// Join Locations (#304) and Chat Bubbles. The texts are in
+// text-item-stock-rows.ts, the Chat Bubbles are the priced starters of
+// chat-bubbles.ts. The ensure job writes them to the catalog; existing rows
+// (and staff edits) stay as they are.
 import { TITLE_ITEM_IMAGE } from "@hype/contracts/player-titles";
 import { StoreItemModel } from "@hype/db";
 

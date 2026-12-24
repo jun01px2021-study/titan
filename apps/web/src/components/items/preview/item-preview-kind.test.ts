@@ -25,6 +25,7 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Prefix Divider", "#FFD700|»", "Arrow Divider", "chat"],
 	["Dead Tag", "#FFFFFF|RIP", "RIP Tag", "chat"],
 	["Spectator Tag", "#FFFFFF|AFK", "AFK Tag", "chat"],
+	["Join Location", "#FFD700|the Moon", "The Moon", "chat"],
 	["Join Message", "#FFFFFF|{name} is here", "Hello", "chat"],
 	["Join Team Message", "#FFFFFF|{name} joins {team}", "Hi Team", "chat"],
 	["Leave Message", "#FFFFFF|{name} left", "Bye", "chat"],

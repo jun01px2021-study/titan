@@ -437,9 +437,11 @@ When you play on a Titan server, type \`!cb\` and press the slot number to use o
 
 ## Other text slots
 
-Your loadout also has slots for other text items: **Prefix Divider**, **Spectator Tag**, **\\*DEAD\\* Tag**, **Hud Title**, **Death Card**, **Join Message**, **Join Team Message**, **Leave Message** and **Gravestone Message**. They take items of those types that you own. The [item shop](/shop) sells ready-made ones of every type.
+Your loadout also has slots for other text items: **Prefix Divider**, **Spectator Tag**, **\\*DEAD\\* Tag**, **Hud Title**, **Death Card**, **Join Message**, **Join Location**, **Join Team Message**, **Leave Message** and **Gravestone Message**. They take items of those types that you own. The [item shop](/shop) sells ready-made ones of every type.
 
 A **Gravestone Message** leaves a small gravestone where you die in game; players near it see your name and message above it. On a blank one, Titan+ members write their own text in the [Inventory](/inventory).
+
+A **Join Location** takes the place of your country in the chat line that says you joined a server.
 
 Everything you show in chat is public, and the server rules apply to it.
 
@@ -448,7 +450,7 @@ Related: [Text items docs](https://titan.tf/docs/economy/text-items), [Inventory
 		featured: false,
 		legacy: false,
 		number: 145,
-		revised: "2026-12-22T17:30:00.000Z",
+		revised: "2026-12-24T12:00:00.000Z",
 		slug: "store-text-items",
 		title: "How do name tags, name paints and chat bubbles work?",
 	},

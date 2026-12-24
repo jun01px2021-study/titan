@@ -51,6 +51,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"Equip it to leave a gravestone with its message where you die in game. Players near the stone see it above the stone.",
 	"Hud Title":
 		"Equip it to show its title on the target HUD of teammates who aim at you in game.",
+	"Join Location":
+		"Equip it to join from its place: the line that says you joined a server in game names it instead of your country.",
 	"Join Message":
 		"Equip it to greet the server with its message when you join in game.",
 	"Join Team Message":

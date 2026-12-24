@@ -46,11 +46,15 @@ describe("textPropOf", () => {
 	const stone = (quality?: string) =>
 		textPropOf("Gravestone Message", quality)?.name;
 
-	test("every text item type has its own picture", () => {
-		const names = ITEM_EFFECTS.map(
-			(spec) => textPropOf(spec.type, "Common")?.name
-		);
-		expect(new Set(names).size).toBe(ITEM_EFFECTS.length);
+	test("every text item type has a picture, its own or a listed one's", () => {
+		const shared = new Map([["Join Location", "Join Message"]]);
+		const name = (type: string) => textPropOf(type, "Common")?.name;
+		const own = ITEM_EFFECTS.filter((spec) => !shared.has(spec.type));
+		expect(new Set(own.map((spec) => name(spec.type))).size).toBe(own.length);
+		for (const [type, other] of shared) {
+			expect(name(type)).toBeDefined();
+			expect(name(type)).toBe(name(other));
+		}
 	});
 
 	test("a gravestone is another stone at each rarity", () => {

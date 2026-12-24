@@ -301,4 +301,20 @@ export const TEXT_ITEM_STOCK: readonly StockCategory[] = [
 		type: "Prefix Divider",
 		use: 'Puts "{text}" between your name and your message in game chat.',
 	},
+	{
+		rows: [
+			["Common", "The Respawn Room", "#FFFFFF", "the Respawn Room"],
+			["Common", "Right Behind You", "#C8CBC2", "right behind you"],
+			["Common", "A Supply Closet", "#E0DA66", "a Supply Closet"],
+			["Uncommon", "Wrong Teleporter", "#4BDEFF", "the Wrong Teleporter Exit"],
+			["Uncommon", "The Badlands", "#FFA600", "somewhere in the Badlands"],
+			["Uncommon", "Cardboard Box", "#FF7F50", "under a Cardboard Box"],
+			["Rare", "Merasmus's Basement", "#3EB489", "Merasmus's Basement"],
+			["Rare", "The Far Side of 2Fort", "#40E0D0", "the Far Side of 2Fort"],
+			["Epic", "A Mann Co. Crate", "#D32CE6", "a Mann Co. Crate"],
+			["Legendary", "The Moon", "#FFD700", "the Moon"],
+		],
+		type: "Join Location",
+		use: 'The line that says you joined a server reads "joined from {text}" instead of your country.',
+	},
 ];

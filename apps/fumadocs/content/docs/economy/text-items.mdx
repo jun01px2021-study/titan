@@ -1,6 +1,6 @@
 ---
 title: Text items & chat bubbles
-description: Prefix Dividers, Hud Titles, join and leave messages, Death Cards, Gravestone Messages, Spectator and *DEAD* Tags, and Chat Bubbles you use with !cb.
+description: Prefix Dividers, Hud Titles, join and leave messages, Join Locations, Death Cards, Gravestone Messages, Spectator and *DEAD* Tags, and Chat Bubbles you use with !cb.
 ---
 
 Text items put your own words into the game: in chat, on the HUD, on your gravestone and
@@ -18,6 +18,7 @@ The <SiteLink href="/shop">item shop</SiteLink> sells ready-made items of every 
 | Join Message | In chat, to everyone, when you join a server. | 64 characters |
 | Join Team Message | In chat, to everyone, when you join a team. | 64 characters |
 | Leave Message | In chat, to everyone, when you leave a server. | 64 characters |
+| Join Location | In chat, in place of your country in the line that says you joined. | 32 characters |
 | Death Card | On the screen of the player who kills you, for 4 seconds. Killers with the target HUD off get it as one chat line. | 80 characters |
 | Spectator Tag | In chat, instead of \*SPEC\* in front of your name while you spectate. | 10 characters |
 | \*DEAD\* Tag | In chat, instead of \*DEAD\* in front of your name while you are dead. | 10 characters |
@@ -42,12 +43,20 @@ So that nobody can flood the chat:
 - a Join Team Message shows at most once every 30 seconds per player;
 - bots never show any of them.
 
+### Join Locations
+
+Everyone sees a line when you join: *Heavy (Level 12 Pos 340) joined from Germany*. A
+**Join Location** puts its own place there, such as *joined from the Moon*, so your country
+is not in the line. Staff write the places, so there are no blank ones. Players who turned
+**Connects** off in their [in-game settings](/docs/getting-started/in-game-settings) don't
+see the line.
+
 ### Blank items: write your own text
 
 Some items come without text. Open the item in your
 <SiteLink href="/inventory">inventory</SiteLink> and write your own under **Your text**.
 Your text shows only while you own and equip a copy, and you can change or remove it at any
-time. Prefix Dividers and Chat Bubbles are never blank.
+time. Prefix Dividers, Chat Bubbles and Join Locations are never blank.
 
 Writing on a blank Gravestone Message needs <SiteLink href="/plus">Titan+</SiteLink>. When
 your Titan+ ends, your text is kept but not shown, and it shows again when you renew.

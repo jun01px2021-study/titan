@@ -1,10 +1,10 @@
 // The text-carrying item types: Prefix Divider, Hud Title, Join, Join Team
 // and Leave Message, Death Card, Spectator Tag and Dead Tag (owner seq 2119),
-// Chat Bubble (owner seq 2286) and Gravestone Message (#255). One registry:
-// the server's loadout slots, the game contract's slot keys, the web and the
-// generated SourcePawn include (`bun run game:gen-sp`) all read ITEM_EFFECTS. Limits agreed with Designer
-// on 1 Dec 2026. The checks of a function or a text are in
-// item-effect-functions.ts.
+// Chat Bubble (owner seq 2286), Gravestone Message (#255) and Join Location
+// (#304). One registry: the server's loadout slots, the game contract's slot
+// keys, the web and the generated SourcePawn include (`bun run game:gen-sp`)
+// all read ITEM_EFFECTS. Limits agreed with Designer on 1 Dec 2026. The checks
+// of a function or a text are in item-effect-functions.ts.
 //
 // Function format of every type: `#RRGGBB|<text>`.
 // - the colour is one of ITEM_TEXT_PALETTE; an empty colour (`|<text>`) is
@@ -13,8 +13,9 @@
 //   templates may hold `{name}` (required) and `{team}` (Join Team Message);
 // - Prefix Divider: the text is 1 to 3 symbols of DIVIDER_SYMBOLS;
 // - an empty text (`#RRGGBB|`) is a blank item: its owner writes their own
-//   text on the website, checked by the same rules. Prefix Divider and Chat
-//   Bubble items are never blank (a bubble is a phrase written by staff).
+//   text on the website, checked by the same rules. Prefix Divider, Chat
+//   Bubble and Join Location items are never blank (a bubble is a phrase and
+//   a location a place written by staff).
 
 export type ItemEffectKind = "divider" | "text" | "template" | "phrase";
 
@@ -56,6 +57,7 @@ export const DEATH_QUOTE_MAX = 80;
 export const ITEM_TAG_MAX = 10;
 export const CHAT_BUBBLE_MAX = 32;
 export const GRAVESTONE_MESSAGE_MAX = 64;
+export const JOIN_LOCATION_MAX = 32;
 
 /** A player's Join Team Message shows at most once per this many seconds. */
 export const TEAM_MESSAGE_COOLDOWN_SECONDS = 30;
@@ -230,6 +232,19 @@ export const ITEM_EFFECTS: readonly ItemEffectSpec[] = [
 		type: "Gravestone Message",
 		where:
 			"In game, above the gravestone that stands where you die, for players near it.",
+	},
+	{
+		group: "Messages",
+		kind: "phrase",
+		label: "Join Location",
+		maxLength: JOIN_LOCATION_MAX,
+		personal: false,
+		placeholders: [],
+		required: [],
+		slots: one("joinlocation", "Join Location", 98),
+		type: "Join Location",
+		where:
+			"In game chat, in place of your country in the line that says you joined.",
 	},
 ];
 

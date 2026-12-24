@@ -53,6 +53,7 @@ const ITEM_EFFECT_SLOTS: [string, LoadoutSlotSpec][] = [
 		[69, 70, 71, 72, 73, 74, 75, 76]
 	),
 	same("gravestone", 80, "Gravestone Message"),
+	same("joinlocation", 98, "Join Location"),
 ];
 
 /**
