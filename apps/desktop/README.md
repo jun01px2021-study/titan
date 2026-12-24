@@ -342,8 +342,10 @@ Every pack has a `target`: `tf` (default, `tf/custom/titan-<key>/`) or
 `pictures` (the player's Pictures folder, never TF2). `GET /api/content/packs`
 lists only `tf` packs unless asked with `?targets=tf,pictures`, so launchers
 that predate targets never install a `pictures` pack into TF2. The We Are
-Titan pack (`weare-titan`, every visible picture of the /weare wall) is built
-from the gallery database with:
+Titan pack (`weare-titan`, every visible picture of the /weare wall) follows the
+wall by itself: the `weare-pack` job publishes it again once a day and when
+staff take a picture off. Build the first one, or one the job held back because
+many pictures were gone at once, from the gallery database with:
 
 ```sh
 bun apps/server/scripts/build-weare-pack.ts [--dry-run] [--out pack.json] \

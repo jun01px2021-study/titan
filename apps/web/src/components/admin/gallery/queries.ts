@@ -98,6 +98,24 @@ export function useDecide() {
 	});
 }
 
+/** Take an accepted picture off the wall or out of its map's gallery. */
+export function useTakeDown() {
+	const refresh = useRefresh();
+	return useMutation({
+		mutationFn: (id: string) =>
+			api.post<GalleryDecision>(`${ADMIN}/${id}/take-down`),
+		onError: (error) => toast.error(errorMessage(error)),
+		onSuccess: async ({ submission }) => {
+			await refresh();
+			toast.success(
+				submission.place === "map"
+					? "Taken out of the map's gallery."
+					: "Taken off the wall."
+			);
+		},
+	});
+}
+
 /** Stop a player from sending in screenshots, or let them again. */
 export function useSubmitBan() {
 	const refresh = useRefresh();

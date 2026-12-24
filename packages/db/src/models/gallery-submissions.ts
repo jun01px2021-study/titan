@@ -56,6 +56,8 @@ const gallerySubmissionSchema = new Schema(
 		steamId: { type: String },
 		/** Set once the file is in the pending bucket. */
 		storedAt: { type: Date },
+		/** Accepted, and later taken off the wall or out of the gallery. */
+		takenDownAt: { type: Date },
 		/** When it was taken: the Steam file name's time, else the upload. */
 		takenAt: { required: true, type: Date },
 		userId: { ref: "User", required: true, type: ObjectId },

@@ -40,6 +40,11 @@ const STATUS: Record<
 	rejected: { label: "Not accepted", tone: "bad" },
 };
 
+const TAKEN_DOWN: { label: string; tone: Tone } = {
+	label: "Taken down",
+	tone: "neutral",
+};
+
 /** Delete a pending or turned down one, after a yes. A public one stays. */
 function DeleteButton({
 	deleting,
@@ -85,7 +90,9 @@ function Row({
 	onDelete: () => void;
 	submission: GallerySubmission;
 }) {
-	const { label, tone } = STATUS[submission.status];
+	const { label, tone } = submission.takenDown
+		? TAKEN_DOWN
+		: STATUS[submission.status];
 	const forMap = submission.place === "map" ? submission.map : null;
 	return (
 		<li className="flex gap-3 rounded-lg bg-tint p-2.5">

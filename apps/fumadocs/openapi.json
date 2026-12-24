@@ -21818,8 +21818,8 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"caption":{"type":["string","null"]},"createdAt":{"type":"string","description":"ISO 8601 time (UTC)"},"decidedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"galleryKey":{"type":["string","null"]},"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"imageUrl":{"type":"string"},"map":{"type":["string","null"]},"place":{"type":"string","enum":["wall","map"]},"rejectReason":{"type":["string","null"]},"showName":{"type":"boolean"},"status":{"type":"string","enum":["pending","accepted","rejected"]},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
-									"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","width","year"],
+									"properties": {"caption":{"type":["string","null"]},"createdAt":{"type":"string","description":"ISO 8601 time (UTC)"},"decidedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"galleryKey":{"type":["string","null"]},"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"imageUrl":{"type":"string"},"map":{"type":["string","null"]},"place":{"type":"string","enum":["wall","map"]},"rejectReason":{"type":["string","null"]},"showName":{"type":"boolean"},"status":{"type":"string","enum":["pending","accepted","rejected"]},"takenDown":{"type":"boolean"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+									"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","takenDown","width","year"],
 									"additionalProperties": false
 								}
 							}
@@ -21902,6 +21902,7 @@
 													"rejectReason": {"type":["string","null"]},
 													"showName": {"type":"boolean"},
 													"status": {"type":"string","enum":["pending","accepted","rejected"]},
+													"takenDown": {"type":"boolean"},
 													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -21909,7 +21910,7 @@
 													"fileName": {"type":"string"},
 													"uploader": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"},"banned":{"type":"boolean"},"history":{"type":"object","properties":{"accepted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"pending":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"rejected":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["accepted","pending","rejected"],"additionalProperties":false}},"required":["avatar","id","name","steamId","banned","history"],"additionalProperties":false}
 												},
-												"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","width","year","bytes","decidedBy","fileName","uploader"],
+												"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","takenDown","width","year","bytes","decidedBy","fileName","uploader"],
 												"additionalProperties": false
 											}
 										},
@@ -21957,6 +21958,7 @@
 												"rejectReason": {"type":["string","null"]},
 												"showName": {"type":"boolean"},
 												"status": {"type":"string","enum":["pending","accepted","rejected"]},
+												"takenDown": {"type":"boolean"},
 												"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -21964,7 +21966,7 @@
 												"fileName": {"type":"string"},
 												"uploader": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"},"banned":{"type":"boolean"},"history":{"type":"object","properties":{"accepted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"pending":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"rejected":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["accepted","pending","rejected"],"additionalProperties":false}},"required":["avatar","id","name","steamId","banned","history"],"additionalProperties":false}
 											},
-											"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","width","year","bytes","decidedBy","fileName","uploader"],
+											"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","takenDown","width","year","bytes","decidedBy","fileName","uploader"],
 											"additionalProperties": false
 										}
 									},
@@ -22017,6 +22019,7 @@
 												"rejectReason": {"type":["string","null"]},
 												"showName": {"type":"boolean"},
 												"status": {"type":"string","enum":["pending","accepted","rejected"]},
+												"takenDown": {"type":"boolean"},
 												"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -22024,7 +22027,7 @@
 												"fileName": {"type":"string"},
 												"uploader": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"},"banned":{"type":"boolean"},"history":{"type":"object","properties":{"accepted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"pending":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"rejected":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["accepted","pending","rejected"],"additionalProperties":false}},"required":["avatar","id","name","steamId","banned","history"],"additionalProperties":false}
 											},
-											"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","width","year","bytes","decidedBy","fileName","uploader"],
+											"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","takenDown","width","year","bytes","decidedBy","fileName","uploader"],
 											"additionalProperties": false
 										}
 									},
@@ -22046,6 +22049,63 @@
 				"description": "A preset reason (\"other\" needs the note). The player is told why; the pending file is deleted.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"note":{"type":"string","maxLength":600},"reason":{"type":"string","enum":["not_tf2","not_own","duplicate","low_quality","menus","rules","other"]}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/gallery/submissions/admin/{id}/take-down": {
+			"post": {
+				"operationId": "post_api_gallery_submissions_admin_id_take_down",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"submission": {
+											"type": "object",
+											"properties": {
+												"caption": {"type":["string","null"]},
+												"createdAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+												"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+												"galleryKey": {"type":["string","null"]},
+												"height": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"id": {"type":"string"},
+												"imageUrl": {"type":"string"},
+												"map": {"type":["string","null"]},
+												"place": {"type":"string","enum":["wall","map"]},
+												"rejectReason": {"type":["string","null"]},
+												"showName": {"type":"boolean"},
+												"status": {"type":"string","enum":["pending","accepted","rejected"]},
+												"takenDown": {"type":"boolean"},
+												"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"decidedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+												"fileName": {"type":"string"},
+												"uploader": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"},"banned":{"type":"boolean"},"history":{"type":"object","properties":{"accepted":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"pending":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"rejected":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["accepted","pending","rejected"],"additionalProperties":false}},"required":["avatar","id","name","steamId","banned","history"],"additionalProperties":false}
+											},
+											"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","takenDown","width","year","bytes","decidedBy","fileName","uploader"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["submission"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SUBMISSION_NOT_FOUND`","x-error-codes":["SUBMISSION_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SUBMISSION_ALREADY_DECIDED`","x-error-codes":["SUBMISSION_ALREADY_DECIDED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["gallery"],
+				"summary": "Take an accepted screenshot off the We Are Titan wall or out of its map's gallery",
+				"description": "The picture is hidden from the weare wall, or from its map's gallery (and is not the map's thumbnail anymore). A second call changes nothing.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -22138,8 +22198,8 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"caption":{"type":["string","null"]},"createdAt":{"type":"string","description":"ISO 8601 time (UTC)"},"decidedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"galleryKey":{"type":["string","null"]},"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"imageUrl":{"type":"string"},"map":{"type":["string","null"]},"place":{"type":"string","enum":["wall","map"]},"rejectReason":{"type":["string","null"]},"showName":{"type":"boolean"},"status":{"type":"string","enum":["pending","accepted","rejected"]},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
-												"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","width","year"],
+												"properties": {"caption":{"type":["string","null"]},"createdAt":{"type":"string","description":"ISO 8601 time (UTC)"},"decidedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"galleryKey":{"type":["string","null"]},"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"imageUrl":{"type":"string"},"map":{"type":["string","null"]},"place":{"type":"string","enum":["wall","map"]},"rejectReason":{"type":["string","null"]},"showName":{"type":"boolean"},"status":{"type":"string","enum":["pending","accepted","rejected"]},"takenDown":{"type":"boolean"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+												"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","takenDown","width","year"],
 												"additionalProperties": false
 											}
 										},

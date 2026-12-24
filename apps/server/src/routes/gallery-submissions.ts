@@ -13,6 +13,7 @@
 //   POST   /admin/:id/accept      onto the weare wall or into     mod
 //                                 its map's gallery
 //   POST   /admin/:id/reject      turn down with a reason         mod
+//   POST   /admin/:id/take-down   take an accepted one down again mod
 //   GET    /admin/bans            who may not submit              mod
 //   PUT    /admin/bans/:userId    stop a player submitting        mod
 //   DELETE /admin/bans/:userId    let them submit again           mod
@@ -81,6 +82,7 @@ import {
 	rejectSubmission,
 } from "../services/gallery/submissions-decide";
 import { deleteMySubmission } from "../services/gallery/submissions-delete";
+import { takeDownSubmission } from "../services/gallery/submissions-take-down";
 import { assertNotBanned } from "./chat/context";
 
 const tags = ["gallery"];
@@ -350,6 +352,33 @@ const staffRoutes = new Hono<AppEnv>()
 				staffActorOf(c),
 				c.req.valid("param").id,
 				c.req.valid("json")
+			);
+			return c.json({ submission: await adminRow(row) });
+		}
+	)
+	.post(
+		"/:id/take-down",
+		describe({
+			description:
+				"The picture is hidden from the weare wall, or from its map's gallery (and is not the map's thumbnail anymore). A second call changes nothing.",
+			errors: [
+				{ code: "VALIDATION_ERROR", status: 400 },
+				{ code: CODES.notFound, status: 404 },
+				{ code: CODES.alreadyDecided, status: 409 },
+			],
+			response: galleryDecisionSchema,
+			summary:
+				"Take an accepted screenshot off the We Are Titan wall or out of its map's gallery",
+			tags,
+		}),
+		requireRole("mod"),
+		staffLimit,
+		idempotent(),
+		validate("param", gallerySubmissionIdParamSchema),
+		async (c) => {
+			const row = await takeDownSubmission(
+				staffActorOf(c),
+				c.req.valid("param").id
 			);
 			return c.json({ submission: await adminRow(row) });
 		}

@@ -8,6 +8,7 @@ import { recountWorkshopSocial } from "../services/workshop/social-recount";
 import { sweepUploads } from "../services/workshop/uploads";
 import type { Job } from "./types";
 import { defineJob } from "./types";
+import { wearePackJobs } from "./weare-pack";
 
 /**
  * Rebuilds workshop vote counters, the "Top" / "Best" sort keys, favourite
@@ -166,4 +167,5 @@ export const workshopJobs: Job[] = [
 	workshopItemImages,
 	workshopCreatorCopies,
 	workshopPublish,
+	...wearePackJobs,
 ];

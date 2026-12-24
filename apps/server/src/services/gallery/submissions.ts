@@ -62,6 +62,7 @@ export interface SubmissionRow {
 	steamId?: string | null;
 	storedAt?: Date | null;
 	takenAt: Date;
+	takenDownAt?: Date | null;
 	userId: ObjectId;
 	width: number;
 	year?: number | null;
@@ -111,7 +112,8 @@ export function toSubmissionDto(row: SubmissionRow): GallerySubmission {
 		caption: row.caption || null,
 		createdAt: row.createdAt.toISOString(),
 		decidedAt: row.decidedAt ? row.decidedAt.toISOString() : null,
-		galleryKey: row.status === "accepted" ? row.galleryKey : null,
+		galleryKey:
+			row.status === "accepted" && !row.takenDownAt ? row.galleryKey : null,
 		height: row.height,
 		id,
 		imageUrl: submissionImagePath(id),
@@ -120,6 +122,7 @@ export function toSubmissionDto(row: SubmissionRow): GallerySubmission {
 		rejectReason: rejectText(row),
 		showName: row.showName !== false,
 		status: publicStatus(row.status),
+		takenDown: Boolean(row.takenDownAt),
 		width: row.width,
 		year: yearOfRow(row),
 	};

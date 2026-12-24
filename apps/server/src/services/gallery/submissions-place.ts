@@ -54,6 +54,8 @@ export async function mapForPlace(
 interface PlaceWords {
 	/** The notification of an accepted one, and where it links. */
 	accepted: { href: string; message: string };
+	/** For the staff log: "took ... <off>". */
+	off: string;
 	/** For the staff log: "accepted ... <onto>". */
 	onto: string;
 	/** The notification of a rejected one, before the reason. */
@@ -71,6 +73,7 @@ export function wordsFor(row: Placed): PlaceWords {
 				href: galleryMapHref(map),
 				message: `Your screenshot is in the gallery of ${map} now.`,
 			},
+			off: `out of the gallery of ${map}`,
 			onto: `into the gallery of ${map}`,
 			rejected: {
 				href: galleryMapHref(map, "my-submissions"),
@@ -89,6 +92,7 @@ export function wordsFor(row: Placed): PlaceWords {
 			href: GALLERY_MY_SUBMISSIONS_HREF,
 			message: "Your screenshot is on the We Are Titan wall now.",
 		},
+		off: "off the weare wall",
 		onto: "onto the weare wall",
 		rejected: {
 			href: GALLERY_MY_SUBMISSIONS_HREF,

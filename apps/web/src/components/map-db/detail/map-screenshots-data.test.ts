@@ -18,6 +18,7 @@ const shot = (over: Partial<GallerySubmission>): GallerySubmission => ({
 	rejectReason: null,
 	showName: true,
 	status: "pending",
+	takenDown: false,
 	width: 1920,
 	year: 2026,
 	...over,

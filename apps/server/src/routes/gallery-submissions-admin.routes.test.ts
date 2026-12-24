@@ -73,6 +73,7 @@ describe("who may review", () => {
 			["GET", "/admin"],
 			["POST", `/admin/${id}/accept`, {}],
 			["POST", `/admin/${id}/reject`, { reason: "rules" }],
+			["POST", `/admin/${id}/take-down`],
 			["GET", "/admin/bans"],
 			["PUT", `/admin/bans/${stranger.id}`, { reason: "spam" }],
 			["DELETE", `/admin/bans/${stranger.id}`],
@@ -308,6 +309,51 @@ describe("reject", () => {
 	test("an unknown submission: 404", async () => {
 		const mod = await makeUser("mod");
 		await expectError(await reject(mod, "a".repeat(24)), 404, CODES.notFound);
+	});
+});
+
+describe("taking down", () => {
+	const takeDown = (staff: SessionUser, id: string) =>
+		call("POST", `/admin/${id}/take-down`, staff);
+
+	test("an accepted one leaves the wall, and its player's list says so", async () => {
+		const [owner, mod] = await Promise.all([makeUser(), makeUser("mod")]);
+		const sent = await submitted(owner);
+		await expectError(await takeDown(mod, sent.id), 409, CODES.alreadyDecided);
+		const { submission } = galleryDecisionSchema.parse(
+			await (await accept(mod, sent.id)).json()
+		);
+		const key = submission.galleryKey as string;
+		expect(await onWall(key)).toBeDefined();
+		// The second click changes nothing.
+		for (let click = 0; click < 2; click += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one click after another
+			const res = await takeDown(mod, sent.id);
+			expect(res.status).toBe(200);
+			expect(
+				galleryDecisionSchema.parse(await res.json()).submission
+			).toMatchObject({
+				galleryKey: null,
+				status: "accepted",
+				takenDown: true,
+			});
+		}
+		expect(await onWall(key)).toBeUndefined();
+		expect((await mine(owner)).items.at(0)).toMatchObject({
+			galleryKey: null,
+			status: "accepted",
+			takenDown: true,
+		});
+		expect(await staffLog(`took screenshot submission ${sent.id}`)).toBe(1);
+		// The picture pack of Titan Desktop is made again.
+		expect(
+			await db.DelayedJobModel.countDocuments({ name: "weare-pack" })
+		).toBe(1);
+	});
+
+	test("an unknown submission: 404", async () => {
+		const mod = await makeUser("mod");
+		await expectError(await takeDown(mod, "a".repeat(24)), 404, CODES.notFound);
 	});
 });
 

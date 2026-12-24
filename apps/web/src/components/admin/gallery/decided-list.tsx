@@ -10,11 +10,36 @@ import { UsersIcon } from "lucide-react";
 import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
+import { ConfirmButton } from "@/components/core/confirm-button";
 import { SubmissionThumb } from "@/components/gallery/submit/submission-thumb";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
-import { useSubmitBans } from "./queries";
+import { useSubmitBans, useTakeDown } from "./queries";
 import { AllowButton } from "./sender";
+
+/** Off the wall, or out of its map's gallery, after a yes. */
+function TakeDownButton({ shot }: { shot: GalleryAdminSubmission }) {
+	const takeDown = useTakeDown();
+	const label =
+		shot.place === "map" ? "Take out of the gallery" : "Take off the wall";
+	return (
+		<ConfirmButton
+			busy={takeDown.isPending}
+			confirmLabel={label}
+			description={
+				shot.place === "map"
+					? "Nobody sees it on the map's page anymore. The player's list says it was taken down."
+					: "Nobody sees it on the wall anymore, and it leaves the picture pack of Titan Desktop. The player's list says it was taken down."
+			}
+			destructive
+			onConfirm={() => takeDown.mutate(shot.id)}
+			title="Take this screenshot down?"
+			variant="secondary"
+		>
+			{label}
+		</ConfirmButton>
+	);
+}
 
 function DecidedRow({ shot }: { shot: GalleryAdminSubmission }) {
 	return (
@@ -37,6 +62,13 @@ function DecidedRow({ shot }: { shot: GalleryAdminSubmission }) {
 						From {shot.year}
 						{shot.map ? ` on ${shot.map}` : null}
 					</p>
+					{shot.takenDown ? (
+						<p className="text-muted-foreground text-sm">
+							{shot.place === "map"
+								? "Taken out of the map's gallery by staff"
+								: "Taken off the wall by staff"}
+						</p>
+					) : null}
 					{shot.galleryKey ? (
 						<a
 							className="inline-block rounded-md font-medium text-brand-text text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
@@ -60,6 +92,7 @@ function DecidedRow({ shot }: { shot: GalleryAdminSubmission }) {
 						{shot.decidedBy ? `Decided by ${shot.decidedBy.name}` : "Decided"}
 						<StaffTime date={shot.decidedAt} />
 					</div>
+					{shot.galleryKey ? <TakeDownButton shot={shot} /> : null}
 				</div>
 			</div>
 		</Panel>

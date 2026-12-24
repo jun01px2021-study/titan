@@ -82,7 +82,9 @@ export const gallerySubmissionSchema = z.object({
 	caption: z.string().nullable(),
 	createdAt: iso,
 	decidedAt: iso.nullable(),
-	/** Its picture's id once accepted (`GET /api/gallery/weare` or `/maps`). */
+	/**
+	 * Its picture's id while it is public (`GET /api/gallery/weare` or `/maps`).
+	 */
 	galleryKey: z.string().nullable(),
 	height: z.number().int(),
 	id: z.string(),
@@ -96,6 +98,8 @@ export const gallerySubmissionSchema = z.object({
 	/** The wall names the player under the picture. */
 	showName: z.boolean(),
 	status: gallerySubmissionStatusSchema,
+	/** Accepted, and later taken down by staff: it is not public anymore. */
+	takenDown: z.boolean(),
 	width: z.number().int(),
 	/** The year it was taken, as the player (or staff) tagged it. */
 	year: z.number().int(),

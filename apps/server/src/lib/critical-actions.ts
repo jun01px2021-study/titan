@@ -167,6 +167,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/contests/admin/entries/:id/remove",
 	"POST /api/gallery/submissions/admin/:id/accept",
 	"POST /api/gallery/submissions/admin/:id/reject",
+	"POST /api/gallery/submissions/admin/:id/take-down",
 	"POST /api/servers/admin/mission-submissions/:id/changes",
 	"POST /api/workshop/collections/:id/takedown",
 	// A name or description a player wrote on an item (#1358).
