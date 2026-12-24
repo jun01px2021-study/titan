@@ -259,6 +259,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	"vote-results": MESSAGES,
 	// Privacy
 	"Blocked players": ACCOUNT,
+	friendsList: WHO_SEES,
 	"open-gifts": ACCOUNT,
 	privateInventory: WHO_SEES,
 	privateProfile: WHO_SEES,

@@ -78,6 +78,7 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"customTitleRedColor",
 		"plusUpdatedAt.customTitleRedColor"
 	),
+	friendsList: at("settings.friendsList", "settingsUpdatedAt.friendsList"),
 	fullWidth: at("settings.fullWidth", "settingsUpdatedAt.fullWidth"),
 	hideAdminLevel: at(
 		"settings.hideAdminLevel",

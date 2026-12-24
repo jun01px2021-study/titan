@@ -406,3 +406,22 @@ export const AFK_SETTINGS = [
 			"While you are AFK, move to the server that needs players most, for extra XP. You get a warning first and can cancel. In game: !autoseed.",
 	}),
 ];
+
+/** What others see of the player on the site (#149: the friends list). */
+export const PRIVACY_SETTINGS = [
+	flag("privateProfile", "Private Profile", false),
+	flag("privateInventory", "Private Inventory", false),
+	{
+		default: "everyone",
+		description:
+			"Your friends, followers and following lists. A private profile hides them from everyone but you.",
+		key: "friendsList" as const,
+		label: "Who can see my friends and follows",
+		options: [
+			{ label: "Everyone", value: "everyone" },
+			{ label: "Friends only", value: "friends" },
+			{ label: "Only me", value: "private" },
+		] as readonly SettingOption<string>[],
+		type: "choice" as const,
+	},
+];

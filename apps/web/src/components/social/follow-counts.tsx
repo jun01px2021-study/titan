@@ -1,15 +1,22 @@
 "use client";
 
-// "12 Following · 34 Followers" under a profile's name (like X). Each count
-// opens its list, unless the profile is private to the viewer.
-import type { FollowCounts, FollowListKind } from "@hype/contracts/follows";
+// "5 Friends · 12 Following · 34 Followers" under a profile's name (like X),
+// and on your own profile the friend requests to answer (#149). Each count
+// opens its list, unless its owner does not show the lists to the viewer.
+import type { FollowCounts } from "@hype/contracts/follows";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { Num } from "@/components/core/num";
 
-import { useFollowCounts } from "@/components/social/follow-queries";
+import {
+	useFollowCounts,
+	useViewerSteamId,
+} from "@/components/social/follow-queries";
+
+import type { ProfileListKind } from "./follow-list-dialog";
+import { useFriendRequests } from "./friend-queries";
 
 // The lists open on a tap, so the dialog loads as its own chunk, and only
 // once a list is first opened: a closed dialog rendered on the server would
@@ -69,27 +76,46 @@ export function FollowCountsLine({
 	listable: boolean;
 }) {
 	const counts = useFollowCounts(steamId, initial);
-	const [kind, setKind] = useState<FollowListKind | null>(null);
+	const [kind, setKind] = useState<ProfileListKind | null>(null);
 	const mounted = useOpenedOnce(kind !== null);
+	const own = useViewerSteamId() === steamId;
+	const requests = useFriendRequests("received", own).data?.pages[0]?.total;
 	if (!counts.data) {
 		return null;
 	}
-	const { followers, following } = counts.data;
-	const open = (next: FollowListKind) =>
-		listable ? () => setKind(next) : undefined;
+	const { followers, following, friends } = counts.data;
+	// No friend count: the owner keeps these lists from this viewer.
+	const shown = listable && typeof friends === "number";
+	const open = (next: ProfileListKind) =>
+		shown ? () => setKind(next) : undefined;
 	return (
 		<div className="flex flex-wrap gap-x-5 text-muted-foreground text-sm">
+			{shown ? (
+				<Count
+					count={friends}
+					label={friends === 1 ? "Friend" : "Friends"}
+					onOpen={open("friends")}
+				/>
+			) : null}
 			<Count count={following} label="Following" onOpen={open("following")} />
 			<Count
 				count={followers}
 				label={followers === 1 ? "Follower" : "Followers"}
 				onOpen={open("followers")}
 			/>
-			{listable && mounted ? (
+			{shown && requests ? (
+				<Count
+					count={requests}
+					label={requests === 1 ? "friend request" : "friend requests"}
+					onOpen={open("requests")}
+				/>
+			) : null}
+			{shown && mounted ? (
 				<FollowListDialog
 					kind={kind}
 					name={name}
 					onKindChange={setKind}
+					own={own}
 					steamId={steamId}
 				/>
 			) : null}

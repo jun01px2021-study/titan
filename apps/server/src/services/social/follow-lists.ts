@@ -1,6 +1,6 @@
 // Follower and following counts and lists of a profile (like X). Counts are
-// public; the lists follow the profile's privacy (a private profile's lists
-// are for its owner and staff only). Each row says whether that player
+// public; the lists and the number of friends follow the profile's privacy and
+// the owner's "who can see my friends" choice (`canViewFriends`). Each row says whether that player
 // follows the viewer ("Follows you") and whether the viewer follows them.
 
 import type {
@@ -8,13 +8,14 @@ import type {
 	FollowListKind,
 	FollowListPage,
 } from "@hype/contracts/follows";
-import { FollowModel, mongoose } from "@hype/db";
+import { FollowModel, mongoose, ProfileModel } from "@hype/db";
 import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
 import { type AuthorSummary, loadAuthors } from "./authors";
-import { socialForbidden } from "./errors";
-import { followeeIds, userBySteamId } from "./follows";
+import { SocialError, socialForbidden } from "./errors";
+import { followeeIds } from "./follows";
+import { canViewFriends, friendCount } from "./friends";
 import { canViewProfile, loadProfileDoc } from "./profiles";
 import type { Viewer } from "./viewer";
 
@@ -27,13 +28,36 @@ interface FollowRow {
 	followerId: ObjectId;
 }
 
-export async function followCounts(steamId: string): Promise<FollowCounts> {
-	const target = await userBySteamId(steamId);
-	const [followers, following] = await Promise.all([
-		FollowModel.countDocuments({ followeeId: target.userId }),
-		FollowModel.countDocuments({ followerId: target.userId }),
+/** The two counts are public; `friends` is null when the viewer may not see it. */
+export async function followCounts(
+	steamId: string,
+	viewer: Viewer | null
+): Promise<FollowCounts> {
+	const profile = await ProfileModel.findOne(
+		{ steamId },
+		{
+			"settings.friendsList": 1,
+			"settings.privateProfile": 1,
+			steamId: 1,
+			userId: 1,
+		}
+	).lean();
+	if (!profile?.userId) {
+		throw new SocialError(
+			404,
+			"PLAYER_NOT_FOUND",
+			"No player with that Steam ID."
+		);
+	}
+	const { userId } = profile;
+	const [followers, following, friends] = await Promise.all([
+		FollowModel.countDocuments({ followeeId: userId }),
+		FollowModel.countDocuments({ followerId: userId }),
+		canViewFriends(profile, viewer).then((shown) =>
+			shown ? friendCount(userId) : null
+		),
 	]);
-	return { followers, following, steamId: target.steamId };
+	return { followers, following, friends, steamId: profile.steamId };
 }
 
 /** Which of `ids` the viewer follows, and which follow the viewer. */
@@ -63,8 +87,8 @@ export async function viewerLinks(
 
 /**
  * One page of a profile's Followers (`kind: "followers"`) or Following list,
- * newest follow first. Throws FORBIDDEN for a private profile the viewer may
- * not see.
+ * newest follow first. Throws FORBIDDEN for a private profile, or when its
+ * owner does not show the viewer their friends.
  */
 export async function listFollows(
 	steamId: string,
@@ -75,6 +99,11 @@ export async function listFollows(
 	const profile = await loadProfileDoc(steamId);
 	if (!canViewProfile(profile, viewer)) {
 		throw socialForbidden("This profile is private.");
+	}
+	if (!(await canViewFriends(profile, viewer))) {
+		throw socialForbidden(
+			"This player keeps their friends and follows private."
+		);
 	}
 	const side = kind === "followers" ? "followeeId" : "followerId";
 	const docs = await FollowModel.find({

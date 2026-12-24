@@ -54,6 +54,11 @@ const TEMPLATES: Record<string, PushText> = {
 	"market.mysterybox.paused": { body: OPEN, title: "Your bundle is paused" },
 	"market.mysterybox.sold": { body: OPEN, title: "Your bundle sold" },
 	"social.": { body: OPEN, title: "New activity on your profile" },
+	"social.friend_accept": {
+		body: OPEN,
+		title: "Your friend request was accepted",
+	},
+	"social.friend_request": { body: OPEN, title: "New friend request" },
 	"social.mention": { body: OPEN, title: "You were mentioned" },
 	"support.": { body: OPEN, title: "Support update" },
 	"support.invoice.": { body: OPEN, title: "Invoice update" },

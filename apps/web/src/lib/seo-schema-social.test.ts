@@ -111,6 +111,7 @@ describe("profileNode", () => {
 		const node = profileNode(profile(), "Bio", {
 			followers: 7,
 			following: 2,
+			friends: 1,
 			steamId: STEAM_ID,
 		});
 		const person = node.mainEntity as Record<string, unknown>;

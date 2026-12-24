@@ -107,6 +107,7 @@ export const siteSettingsSchema = new Schema(
 		feedWeapons: { default: undefined, type: Boolean },
 		feedWeddings: { default: undefined, type: Boolean },
 		feedWorkshop: { default: undefined, type: Boolean },
+		friendsList: { default: undefined, type: String }, // (new) who sees the friends, followers and following lists; unset is everyone (#149)
 		fullWidth: { default: false, type: Boolean }, // (new) "Full width" look; replaced boxed (9 Dec 2026)
 		hideAdminLevel: { default: false, type: Boolean }, // (new) hide the admin rank and level from other players (#1242)
 		hideContributorLevel: { default: false, type: Boolean }, // (new) hide the contributor level from other players (#1242)

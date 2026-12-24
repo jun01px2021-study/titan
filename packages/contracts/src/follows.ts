@@ -37,6 +37,8 @@ export type FollowStatus = z.infer<typeof followStatusSchema>;
 export const followCountsSchema = z.object({
 	followers: z.number().int().nonnegative(),
 	following: z.number().int().nonnegative(),
+	/** Players who follow each other (#149); null when the viewer may not see them. */
+	friends: z.number().int().nonnegative().nullable(),
 	steamId: z.string(),
 });
 export type FollowCounts = z.infer<typeof followCountsSchema>;
@@ -50,7 +52,7 @@ export type FollowListKind = (typeof FOLLOW_LIST_KINDS)[number];
  * is the site's player card (the same one posts carry); only the fields every
  * client needs are named.
  */
-const followListEntrySchema = z.object({
+export const followListEntrySchema = z.object({
 	/** The viewer follows this player (false when signed out). */
 	following: z.boolean(),
 	/** This player follows the viewer (false when signed out). */

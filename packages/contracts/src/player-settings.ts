@@ -21,6 +21,7 @@ import {
 	KILLSTREAK_SHEENS,
 	LEVEL_HUD_SETTINGS,
 	type PlayerSetting,
+	PRIVACY_SETTINGS,
 	percent,
 	pick,
 	rows,
@@ -402,10 +403,7 @@ export const PLAYER_SETTINGS = [
 		pick("walletLeather", "Wallet Leather", 0, WALLET_LEATHERS),
 	]),
 	...rows("look", SITE, SITE_CHOICE_SETTINGS),
-	...rows("privacy", SITE, [
-		flag("privateProfile", "Private Profile", false),
-		flag("privateInventory", "Private Inventory", false),
-	]),
+	...rows("privacy", SITE, PRIVACY_SETTINGS),
 	...rows("trading", SITE, TRADE_OFFER_SETTINGS),
 	...rows("feed", SITE, FEED_SETTINGS),
 	// What others see of a staff or contributor role (#1242): site profiles, hover cards and

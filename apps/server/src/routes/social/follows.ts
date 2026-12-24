@@ -3,8 +3,8 @@
 //
 //   GET /follows/:steamId               user    do I follow them, do they follow me
 //   PUT /follows/:steamId { following } user    follow or unfollow (explicit state)
-//   GET /follows/:steamId/counts        public  followers and following counts
-//   GET /follows/:steamId/followers     public  who follows them (private profiles: owner, staff)
+//   GET /follows/:steamId/counts        public  followers, following and friends counts
+//   GET /follows/:steamId/followers     public  who follows them (privacy settings: owner, staff)
 //   GET /follows/:steamId/following     public  who they follow (same rule)
 import {
 	FOLLOW_LIST_KINDS,
@@ -63,11 +63,13 @@ export const followRoutes = new Hono<AppEnv>()
 		describe({
 			errors: [{ code: "PLAYER_NOT_FOUND", status: 404 }],
 			response: followCountsSchema,
-			summary: "How many players follow a player, and how many they follow",
+			summary:
+				"How many players follow a player, how many they follow, and how many friends they have (null when not shown to you)",
 			tags: ["social"],
 		}),
 		validate("param", steamIdParam),
-		async (c) => c.json(await followCounts(c.req.valid("param").steamId))
+		async (c) =>
+			c.json(await followCounts(c.req.valid("param").steamId, viewerOf(c)))
 	)
 	.get(
 		"/:steamId/:kind{followers|following}",

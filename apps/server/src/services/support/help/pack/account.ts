@@ -88,7 +88,9 @@ Related: [Privacy settings](/settings/privacy) · [Formatting guide](/formatting
 | **Private profile** | Only you and moderators can see your profile. Other players only see a note that your profile is set to private. |
 | **Private inventory** | Only you and moderators can see your inventory, and you cannot receive trade offers. |
 
-A private profile also keeps you off the home page on your birthday, and only you and staff can open your follower and following lists.
+A private profile also keeps you off the home page on your birthday, and only you and staff can open your friends, followers and following lists.
+
+**Who can see my friends and follows** decides who may open those three lists while your profile is public: **Everyone** (the start), **Friends only** or **Only me**. How many players you follow and how many follow you always shows.
 
 The **Sessions** row has a **Manage** button that opens your signed-in devices.
 
@@ -124,7 +126,7 @@ Related: [Privacy Policy](/privacy) · [Sessions](/settings/sessions) · [Invent
 		featured: false,
 		legacy: false,
 		number: 106,
-		revised: "2026-12-23T17:30:00.000Z",
+		revised: "2026-12-24T12:00:00.000Z",
 		slug: "account-privacy-and-trading-settings",
 		title: "How do I make my profile or inventory private?",
 	},

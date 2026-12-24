@@ -1,12 +1,13 @@
 "use client";
 
-// The Followers and Following lists of a profile, in a dialog with a tab for
-// each (like X). Every row says "Follows you" where it applies and has a
-// follow button. A friend in their birthday window gets the birthday badge
-// and "Send a gift" (the viewer's /birthday-gifts/friends, read once).
+// The Friends, Followers and Following lists of a profile, in a dialog with a
+// tab for each (like X), and on your own profile the friend requests (#149).
+// A row says "Follows you" where it applies and has a follow button; in your
+// own Friends list the button asks before it removes. A friend in their
+// birthday window gets the birthday badge and "Send a gift" (the viewer's
+// /birthday-gifts/friends, read once).
 import type { BirthdayFriend } from "@hype/contracts/birthday-gifts";
 import type { FollowListKind } from "@hype/contracts/follows";
-import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -14,20 +15,11 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyTitle,
-} from "@hype/ui/components/empty";
 import { Tabs, TabsList, TabsTrigger } from "@hype/ui/components/tabs";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { BirthdayFriendBadge } from "@/components/birthday/gifts/friend-badge";
 import { useBirthdayFriends } from "@/components/birthday/gifts/use-birthday-friends";
-import { MoreSkeleton } from "@/components/site/load-more";
-import { QueryView } from "@/components/site/query-state";
-import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import {
 	FollowButton,
 	FollowsYouBadge,
@@ -36,16 +28,27 @@ import {
 	type FollowRow,
 	useFollowList,
 } from "@/components/social/follow-queries";
-import { PlayerLink } from "@/components/social/profile-hover";
-import { SAMPLE_FOLLOWS } from "@/components/social/social-samples";
 import { useMe } from "@/hooks/use-me";
 
-const TABS: { label: string; value: FollowListKind }[] = [
+import { FriendRowButton } from "./friend-buttons";
+import { useFriendList } from "./friend-queries";
+import { FriendRequestsList } from "./friend-requests-list";
+import { PeopleList, PersonRow } from "./people-list";
+
+/** The lists of a profile; `requests` only on your own. */
+export type ProfileListKind = FollowListKind | "friends" | "requests";
+
+const TABS: { label: string; ownOnly?: boolean; value: ProfileListKind }[] = [
+	{ label: "Friends", value: "friends" },
 	{ label: "Followers", value: "followers" },
 	{ label: "Following", value: "following" },
+	{ label: "Requests", ownOnly: true, value: "requests" },
 ];
 
-const EMPTY: Record<FollowListKind, { text: string; title: string }> = {
+const EMPTY: Record<
+	Exclude<ProfileListKind, "requests">,
+	{ text: string; title: string }
+> = {
 	followers: {
 		text: "When someone follows this player, they show up here.",
 		title: "No followers yet",
@@ -54,116 +57,127 @@ const EMPTY: Record<FollowListKind, { text: string; title: string }> = {
 		text: "Players this player follows show up here.",
 		title: "Not following anyone yet",
 	},
+	friends: {
+		text: "Two players who follow each other are friends.",
+		title: "No friends yet",
+	},
 };
 
 /** Friends in their birthday window, by SteamID64. */
 type BirthdayFriends = ReadonlyMap<string, BirthdayFriend>;
 
+const seedOf = (row: FollowRow) => ({
+	followedBy: row.followsYou,
+	following: row.following,
+});
+
 function Row({
-	row,
+	action,
 	birthday,
+	row,
 }: {
-	row: FollowRow;
+	action: ReactNode;
 	birthday: BirthdayFriend | undefined;
+	row: FollowRow;
 }) {
-	const { player } = row;
-	const seed = { followedBy: row.followsYou, following: row.following };
 	return (
-		<li className="flex items-center gap-3 py-2">
-			{/* The name next to it is the link that keyboards and readers use. */}
-			<PlayerLink
-				aria-hidden="true"
-				className="shrink-0"
-				steamId={player.steamId}
-				tabIndex={-1}
-			>
-				<AuthorAvatar author={player} />
-			</PlayerLink>
-			<div className="min-w-0 flex-1">
-				<AuthorLine author={player} stacked />
-				<FollowsYouBadge
-					className="block w-fit"
-					seed={seed}
-					steamId={player.steamId}
-				/>
-				{birthday ? (
-					<div className="mt-1">
-						<BirthdayFriendBadge compact friend={birthday} />
-					</div>
-				) : null}
-			</div>
-			<FollowButton seed={seed} steamId={player.steamId} />
-		</li>
+		<PersonRow action={action} player={row.player}>
+			<FollowsYouBadge
+				className="block w-fit"
+				seed={seedOf(row)}
+				steamId={row.player.steamId}
+			/>
+			{birthday ? (
+				<div className="mt-1">
+					<BirthdayFriendBadge compact friend={birthday} />
+				</div>
+			) : null}
+		</PersonRow>
 	);
 }
 
 function FollowList({
-	steamId,
-	kind,
 	birthdays,
+	kind,
+	steamId,
 }: {
-	steamId: string;
-	kind: FollowListKind;
 	birthdays: BirthdayFriends;
+	kind: FollowListKind;
+	steamId: string;
 }) {
 	const list = useFollowList(steamId, kind, true);
-	const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
 	return (
-		<QueryView
-			data={list.data ? rows : undefined}
-			empty={
-				<Empty>
-					<EmptyHeader>
-						<EmptyTitle>{EMPTY[kind].title}</EmptyTitle>
-						<EmptyDescription>{EMPTY[kind].text}</EmptyDescription>
-					</EmptyHeader>
-				</Empty>
-			}
-			error={list.data ? null : list.error}
-			errorTitle="Couldn't load this list"
-			// A page can come back without rows (deleted accounts) and still have
-			// a next one: then "Load more" shows, not the empty state.
-			isEmpty={(loaded) => loaded.length === 0 && !list.hasNextPage}
-			label="Loading players"
-			loading={list.isPending}
-			onRetry={() => list.refetch()}
-			sample={SAMPLE_FOLLOWS}
-		>
-			{(shown) => (
-				<>
-					<ul className="space-y-1">
-						{shown.map((row) => (
-							<Row
-								birthday={birthdays.get(row.player.steamId)}
-								key={row.player.steamId}
-								row={row}
-							/>
-						))}
-					</ul>
-					{list.isFetchingNextPage ? (
-						<div className="pt-3">
-							<MoreSkeleton className="h-10 rounded-lg" />
-						</div>
-					) : null}
-					{list.hasNextPage && !list.isFetchingNextPage ? (
-						<div className="flex justify-center pt-3">
-							<Button
-								onClick={() => list.fetchNextPage()}
-								size="sm"
-								variant="outline"
-							>
-								Load more
-							</Button>
-						</div>
-					) : null}
-				</>
+		<PeopleList empty={EMPTY[kind]} list={list}>
+			{(row) => (
+				<Row
+					action={
+						<FollowButton seed={seedOf(row)} steamId={row.player.steamId} />
+					}
+					birthday={birthdays.get(row.player.steamId)}
+					key={row.player.steamId}
+					row={row}
+				/>
 			)}
-		</QueryView>
+		</PeopleList>
+	);
+}
+
+function FriendList({
+	birthdays,
+	own,
+	steamId,
+}: {
+	birthdays: BirthdayFriends;
+	own: boolean;
+	steamId: string;
+}) {
+	const list = useFriendList(steamId);
+	return (
+		<PeopleList empty={EMPTY.friends} list={list}>
+			{(row) => {
+				const { name, steamId: id } = row.player;
+				return (
+					<Row
+						action={
+							own ? (
+								<FriendRowButton name={name} seed={seedOf(row)} steamId={id} />
+							) : (
+								<FollowButton seed={seedOf(row)} steamId={id} />
+							)
+						}
+						birthday={birthdays.get(id)}
+						key={id}
+						row={row}
+					/>
+				);
+			}}
+		</PeopleList>
+	);
+}
+
+function ListOf({
+	birthdays,
+	kind,
+	own,
+	steamId,
+}: {
+	birthdays: BirthdayFriends;
+	kind: ProfileListKind;
+	own: boolean;
+	steamId: string;
+}) {
+	if (kind === "requests") {
+		return <FriendRequestsList />;
+	}
+	return kind === "friends" ? (
+		<FriendList birthdays={birthdays} own={own} steamId={steamId} />
+	) : (
+		<FollowList birthdays={birthdays} kind={kind} steamId={steamId} />
 	);
 }
 
 /**
- * Open while `kind` is set; the tabs switch between the two lists. A row leads
+ * Open while `kind` is set; the tabs switch between the lists. A row leads
  * to another profile: the profile page keys the counts line by player, so the
  * dialog closes when that page arrives.
  */
@@ -172,11 +186,14 @@ export function FollowListDialog({
 	name,
 	kind,
 	onKindChange,
+	own,
 }: {
 	steamId: string;
 	name: string;
-	kind: FollowListKind | null;
-	onKindChange: (kind: FollowListKind | null) => void;
+	kind: ProfileListKind | null;
+	onKindChange: (kind: ProfileListKind | null) => void;
+	/** Your own profile: the Requests tab, and friends you can remove. */
+	own: boolean;
 }) {
 	const close = () => onKindChange(null);
 	const me = useMe();
@@ -200,21 +217,22 @@ export function FollowListDialog({
 				<DialogHeader>
 					<DialogTitle className="truncate pr-8">{name}</DialogTitle>
 					<DialogDescription className="sr-only">
-						Players who follow {name}, and players {name} follows.
+						The friends of {name}, players who follow {name}, and players {name}{" "}
+						follows.
 					</DialogDescription>
 				</DialogHeader>
 				{kind ? (
 					<>
 						<Tabs
-							onValueChange={(next) => onKindChange(next as FollowListKind)}
+							onValueChange={(next) => onKindChange(next as ProfileListKind)}
 							value={kind}
 						>
 							<TabsList
-								aria-label="Followers or following"
+								aria-label="Which list"
 								className="w-full"
 								variant="line"
 							>
-								{TABS.map((tab) => (
+								{TABS.filter((tab) => own || !tab.ownOnly).map((tab) => (
 									<TabsTrigger key={tab.value} value={tab.value}>
 										{tab.label}
 									</TabsTrigger>
@@ -222,10 +240,11 @@ export function FollowListDialog({
 							</TabsList>
 						</Tabs>
 						<div className="min-h-64">
-							<FollowList
+							<ListOf
 								birthdays={birthdays}
 								key={kind}
 								kind={kind}
+								own={own}
 								steamId={steamId}
 							/>
 						</div>

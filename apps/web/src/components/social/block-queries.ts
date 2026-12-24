@@ -163,6 +163,13 @@ export function useSetBlock(steamId: string, name?: string) {
 					queryClient.invalidateQueries({ queryKey: followKeys.counts(id) });
 				}
 			}
+			// It also ended a friendship and any open friend request (#149).
+			for (const queryKey of [
+				followKeys.friend(steamId),
+				followKeys.requests,
+			]) {
+				queryClient.invalidateQueries({ queryKey });
+			}
 			queryClient.invalidateQueries({
 				queryKey: followKeys.lists,
 				refetchType: "none",

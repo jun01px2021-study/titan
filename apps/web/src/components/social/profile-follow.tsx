@@ -1,14 +1,13 @@
 "use client";
 
-// The Follow button of a profile header, or Unblock in its place when the
-// viewer blocked this player (#216): a blocked player cannot be followed
-// until they are unblocked.
+// The Follow and friend buttons of a profile header (#149), or Unblock in
+// their place when the viewer blocked this player (#216): a blocked player
+// cannot be followed until they are unblocked.
 import { Button } from "@hype/ui/components/button";
 import { CircleSlashIcon } from "lucide-react";
 
-import { FollowButton } from "@/components/social/follow-button";
-
 import { useBlockStatus, useSetBlock } from "./block-queries";
+import { ProfileFriendActions } from "./friend-buttons";
 
 /** Unblock this player: in the header and in place of their posts. */
 export function UnblockButton({
@@ -46,6 +45,6 @@ export function ProfileFollow({
 	return status.data?.blocked ? (
 		<UnblockButton name={name} steamId={steamId} />
 	) : (
-		<FollowButton prompt steamId={steamId} />
+		<ProfileFriendActions name={name} steamId={steamId} />
 	);
 }

@@ -12,6 +12,7 @@ import type { NotificationEntry } from "./notification-groups";
  * deleted accounts, old site rows). Longer phrases first.
  */
 export const ACTION_PHRASES = [
+	"accepted your friend request",
 	"accepted your trade offer",
 	"asked to join",
 	"commented on your post",

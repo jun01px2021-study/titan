@@ -15,6 +15,7 @@ import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { logEvent } from "../../lib/request-log";
 import { assertNotBlocked } from "./block-checks";
 import { SocialError } from "./errors";
+import { noticeFriendAccept } from "./friend-notices";
 import { notify } from "./notify";
 import { countUnfollows } from "./profile-insights/unfollows";
 
@@ -150,7 +151,7 @@ export async function followStatus(
  * Tells `followeeId` that `followerId` followed them, at most once a day per
  * pair, so follow, unfollow, follow again does not spam the bell.
  */
-async function noticeNewFollow(
+export async function noticeNewFollow(
 	followerId: ObjectId,
 	followeeId: ObjectId
 ): Promise<void> {
@@ -199,11 +200,13 @@ const followLimitReached = () =>
 /**
  * Adds the follow unless it exists; true when this call added it. The limit
  * is checked again after the insert, so follows sent at the same moment
- * cannot pass it together: the one that went over is taken back.
+ * cannot pass it together: the one that went over is taken back. `asking`
+ * makes a new follow a friend request (./friend-requests).
  */
-async function addFollow(
+export async function addFollow(
 	followerId: ObjectId,
-	followeeId: ObjectId
+	followeeId: ObjectId,
+	asking: { friendAskedAt?: Date; friendDeclinedAt?: Date } = {}
 ): Promise<boolean> {
 	const pair = { followeeId, followerId };
 	if (await FollowModel.exists(pair)) {
@@ -214,7 +217,7 @@ async function addFollow(
 	}
 	const inserted = await FollowModel.updateOne(
 		pair,
-		{ $setOnInsert: { createdAt: new Date() } },
+		{ $setOnInsert: { ...asking, createdAt: new Date() } },
 		{ upsert: true }
 	).then(
 		(result) => result.upsertedCount === 1,
@@ -234,6 +237,40 @@ async function addFollow(
 		throw followLimitReached();
 	}
 	return inserted;
+}
+
+/**
+ * Called after `me` followed `them`: when they follow back, the two are
+ * friends and no request stays open on either follow. `accepted` when this
+ * answered their friend request, `friends` when they simply followed.
+ */
+export async function settleFriends(
+	me: ObjectId,
+	them: ObjectId
+): Promise<"accepted" | "friends" | "none"> {
+	const clear = { $unset: { friendAskedAt: 1, friendDeclinedAt: 1 } } as const;
+	const theirs = await FollowModel.findOneAndUpdate(
+		{ followeeId: me, followerId: them },
+		clear,
+		{ returnDocument: "before" }
+	).lean<{ friendAskedAt?: Date }>();
+	if (!theirs) {
+		return "none";
+	}
+	await FollowModel.updateOne({ followeeId: them, followerId: me }, clear);
+	return theirs.friendAskedAt ? "accepted" : "friends";
+}
+
+/** Deletes the follow, with any friend request on it. Nobody is told. */
+export async function removeFollow(
+	followerId: ObjectId,
+	followeeId: ObjectId
+): Promise<void> {
+	const removed = await FollowModel.findOneAndDelete({
+		followeeId,
+		followerId,
+	}).lean();
+	await countUnfollows(removed ? [removed] : []);
 }
 
 /**
@@ -257,17 +294,16 @@ export async function setFollow(
 		// No follow across a block, either way (#216).
 		await assertNotBlocked(viewerId, target.userId);
 		if (await addFollow(viewerId, target.userId)) {
+			// Following back a player who asked to be friends accepts them (#149).
+			const link = await settleFriends(viewerId, target.userId);
+			const notice = link === "accepted" ? noticeFriendAccept : noticeNewFollow;
 			// The follow stands even when the bell could not be written.
-			await noticeNewFollow(viewerId, target.userId).catch((error: unknown) => {
+			await notice(viewerId, target.userId).catch((error: unknown) => {
 				logEvent("warn", { action: "social.follow.notice_failed" }, error);
 			});
 		}
 	} else {
-		const removed = await FollowModel.findOneAndDelete({
-			followeeId: target.userId,
-			followerId: viewerId,
-		}).lean();
-		await countUnfollows(removed ? [removed] : []);
+		await removeFollow(viewerId, target.userId);
 	}
 	return await followStatus(viewerId, steamId);
 }

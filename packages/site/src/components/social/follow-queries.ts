@@ -11,6 +11,7 @@ import type {
 	FollowStatus,
 } from "@hype/contracts/follows";
 import {
+	type QueryClient,
 	useInfiniteQuery,
 	useMutation,
 	useQuery,
@@ -37,16 +38,71 @@ const isFollowingFeed = ([, , , scope, filter]: readonly unknown[]) =>
 
 export const followKeys = {
 	counts: (steamId: string) => [...ROOT, "counts", steamId] as const,
+	/** The friend state with a player: friends, or who asked whom (#149). */
+	friend: (steamId: string) => [...ROOT, "friend", steamId] as const,
+	/** A player's friends list. Under `lists`, so it ages with them. */
+	friends: (steamId: string) => [...ROOT, "list", steamId, "friends"] as const,
 	list: (steamId: string, kind: FollowListKind) =>
 		[...ROOT, "list", steamId, kind] as const,
 	lists: [...ROOT, "list"] as const,
+	/** The viewer's open friend requests, received and sent. */
+	requests: [...ROOT, "requests"] as const,
 	/** The follow or unfollow that is on its way for a player. */
 	set: (steamId: string) => [...ROOT, "set", steamId] as const,
 	status: (steamId: string) => [...ROOT, "status", steamId] as const,
 };
 
 /** How long a follow state or a count line counts as fresh. */
-const STATUS_FRESH_MS = 30_000;
+export const STATUS_FRESH_MS = 30_000;
+
+/**
+ * Puts each list row's state into that player's entry, which the row's button
+ * and badge read. A follow that is on its way keeps its own.
+ */
+export function seedFollowLinks(queryClient: QueryClient, rows: FollowRow[]) {
+	for (const row of rows) {
+		const id = row.player.steamId;
+		if (queryClient.isMutating({ mutationKey: followKeys.set(id) }) === 0) {
+			queryClient.setQueryData<FollowLink>(followKeys.status(id), {
+				followedBy: row.followsYou,
+				following: row.following,
+			});
+		}
+	}
+}
+
+/** What to load again after a follow between the viewer and a player changed. */
+export function refreshAfterFollow(
+	queryClient: QueryClient,
+	steamId: string,
+	viewer: string | null
+) {
+	// Their follower count, my following count and my Following feed changed.
+	for (const id of [steamId, viewer]) {
+		if (id) {
+			queryClient.invalidateQueries({ queryKey: followKeys.counts(id) });
+		}
+	}
+	// A follow can answer a friend request, and an unfollow ends one (#149).
+	queryClient.invalidateQueries({ queryKey: followKeys.friend(steamId) });
+	queryClient.invalidateQueries({ queryKey: followKeys.requests });
+	// Lists are only marked old: an open list keeps the row, so a wrong
+	// tap can be undone, and loads again the next time it opens.
+	queryClient.invalidateQueries({
+		queryKey: followKeys.lists,
+		refetchType: "none",
+	});
+	queryClient.invalidateQueries({
+		predicate: (query) => isFollowingFeed(query.queryKey),
+		queryKey: FEED,
+	});
+	// For You is only marked old: it must not reorder while it is read.
+	queryClient.invalidateQueries({
+		predicate: (query) => query.queryKey[3] === "foryou",
+		queryKey: FEED,
+		refetchType: "none",
+	});
+}
 
 /** The viewer's SteamID64, or null when signed out. */
 export function useViewerSteamId(): string | null {
@@ -97,17 +153,7 @@ export function useFollowList(
 				`/api/social/follows/${steamId}/${kind}`,
 				{ cursor: pageParam }
 			);
-			// Each row's state goes into that player's entry, which the row's
-			// button and badge read. A follow that is on its way keeps its own.
-			for (const row of viewer ? page.items : []) {
-				const id = row.player.steamId;
-				if (queryClient.isMutating({ mutationKey: followKeys.set(id) }) === 0) {
-					queryClient.setQueryData<FollowLink>(followKeys.status(id), {
-						followedBy: row.followsYou,
-						following: row.following,
-					});
-				}
-			}
+			seedFollowLinks(queryClient, viewer ? page.items : []);
 			return page;
 		},
 		queryKey: followKeys.list(steamId, kind),
@@ -157,29 +203,7 @@ export function useSetFollow(steamId: string) {
 				followedBy: next.followedBy,
 				following: next.following,
 			});
-			// Their follower count, my following count and my Following feed
-			// changed.
-			for (const id of [steamId, viewer]) {
-				if (id) {
-					queryClient.invalidateQueries({ queryKey: followKeys.counts(id) });
-				}
-			}
-			// Lists are only marked old: an open list keeps the row, so a wrong
-			// tap can be undone, and loads again the next time it opens.
-			queryClient.invalidateQueries({
-				queryKey: followKeys.lists,
-				refetchType: "none",
-			});
-			queryClient.invalidateQueries({
-				predicate: (query) => isFollowingFeed(query.queryKey),
-				queryKey: FEED,
-			});
-			// For You is only marked old: it must not reorder while it is read.
-			queryClient.invalidateQueries({
-				predicate: (query) => query.queryKey[3] === "foryou",
-				queryKey: FEED,
-				refetchType: "none",
-			});
+			refreshAfterFollow(queryClient, steamId, viewer);
 		},
 	});
 }

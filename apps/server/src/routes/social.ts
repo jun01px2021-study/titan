@@ -12,6 +12,7 @@ import { draftRoutes } from "./social/drafts";
 import { editRoutes } from "./social/edits";
 import { feedRoutes } from "./social/feed";
 import { followRoutes } from "./social/follows";
+import { friendRoutes } from "./social/friends";
 import { gifRoutes } from "./social/gifs";
 import { insightRoutes } from "./social/insights";
 import { levelRoutes } from "./social/levels";
@@ -46,6 +47,8 @@ export const socialRoutes = new Hono<AppEnv>()
 	// Live cards of the pages a text names, and their search (#1757).
 	.route("/", pageMentionRoutes)
 	.route("/follows", followRoutes)
+	// Friends list and friend requests (#149).
+	.route("/friends", friendRoutes)
 	.route("/blocks", blockRoutes)
 	// Posts not sent yet, for their writer only (#240).
 	.route("/drafts", draftRoutes)

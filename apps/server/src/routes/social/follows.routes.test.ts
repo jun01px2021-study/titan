@@ -220,6 +220,7 @@ describe("counts and lists", () => {
 		expect(counts).toEqual({
 			followers: 2,
 			following: 1,
+			friends: 1,
 			steamId: ana.steamId,
 		});
 	});
