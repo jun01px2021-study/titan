@@ -239,6 +239,7 @@ export async function createDefenceWorld(
 		fill.position.copy(toWorld([middle[0] + 4, 9, middle[2] + 12]));
 		rim.position.copy(toWorld([middle[0] - 5, 7, middle[2] - 11]));
 		fx.setShade(new THREE.Color(AIR[theme]));
+		land?.setTheme(theme);
 		const here = mapSet.lightAt([target.x, target.y, target.z], 1);
 		if (here) {
 			hemi.color.set(here.ambient).lerp(new THREE.Color(0xff_ff_ff), look.wash);
@@ -382,7 +383,9 @@ export async function createDefenceWorld(
 		if (view === last) {
 			return;
 		}
-		if (last && !isNewRun(last, view)) {
+		// Off the screen nothing is drawn, so nothing is played there either: the
+		// shots and blasts would all go off at once when the field comes back.
+		if (running && last && !isNewRun(last, view)) {
 			const changes = changesBetween(last, view);
 			crops?.play(changes, robots.find);
 			robots.play(changes);
@@ -401,9 +404,6 @@ export async function createDefenceWorld(
 		land?.setBarn(view.barn);
 		crops?.set(view.crops, view.robots);
 		robots.set(view);
-		if (!running) {
-			draw(0);
-		}
 	}
 
 	let pictures: CropPictures = {};
@@ -436,6 +436,7 @@ export async function createDefenceWorld(
 		land = await createDefenceLand(kit, models, field, fx, {
 			calm: phone || still,
 			still,
+			theme: options.theme,
 		});
 		await Promise.all([first, flying]);
 	} catch (error) {

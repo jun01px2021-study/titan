@@ -432,10 +432,15 @@ export const DEFENCE_GATE = {
 
 /** The yard round the field. */
 export const DEFENCE_YARD: readonly FarmPiece[] = [
-	{ at: [-0.6, 0, 8.3], height: 0.8, model: "props_farm/haypile001", turn: 20 },
 	{
-		at: [12.4, 0, -1],
-		height: 1.1,
+		at: [-0.9, 0, 9],
+		height: 0.42,
+		model: "props_farm/haypile001",
+		turn: 20,
+	},
+	{
+		at: [13.1, 0, -1.3],
+		height: 0.5,
 		model: "props_farm/haypile001",
 		turn: -40,
 	},

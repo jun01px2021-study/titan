@@ -131,7 +131,7 @@ function playFarm(plan) {
 			showField(true);
 			setRate(pace);
 			document.documentElement.dataset.shotsFarm = "ready";
-		} else if (start.disabled) {
+		} else if (start.ariaDisabled === "true" || start.disabled) {
 			at += 100;
 		} else {
 			start.click();

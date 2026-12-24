@@ -8,6 +8,7 @@ import { cloneSurface, type StageKit } from "@hype/tf-stage";
 import type * as Three from "three";
 
 import { disposeClone, type FarmModels } from "../farm-3d-models";
+import type { FarmTheme } from "../farm-3d-world";
 import type { DefenceFx } from "./defence-3d-fx";
 import {
 	BARN_DEBRIS,
@@ -25,12 +26,24 @@ const PAST = 0.45;
 /** Things of the map wider than this are not cleared away: walls, ground. */
 const SMALL = 3.2;
 
+/** What our own things are toned by, so they sit in the map's light: at night
+ * Harvest is dim and violet. The soil stays lighter than the yard round it,
+ * for the lanes have to read. */
+const SHADES: Readonly<
+	Record<FarmTheme, { barn: number; soil: number; yard: number }>
+> = {
+	day: { barn: 0xff_ff_ff, soil: 0xff_ff_ff, yard: 0xff_ff_ff },
+	night: { barn: 0xe0_d2_ee, soil: 0xb4_9c_be, yard: 0x86_70_98 },
+};
+
 export interface DefenceLand {
 	dispose: () => void;
 	/** The barn is hit: it shakes and bursts. */
 	hit: (lane: number) => void;
 	/** The hits the barn has left. */
 	setBarn: (left: number) => void;
+	/** Day or night: how dark our own things stand on the map. */
+	setTheme: (theme: FarmTheme) => void;
 	step: (dt: number) => void;
 }
 
@@ -93,13 +106,16 @@ function createSoil(THREE: typeof Three, parent: Three.Object3D) {
 	lanes.frustumCulled = false;
 	lanes.renderOrder = -2;
 	parent.add(lanes);
-	return () => {
-		lanes.removeFromParent();
-		lanes.dispose();
-		geometry.dispose();
-		material.dispose();
-		map.dispose();
-		alphaMap.dispose();
+	return {
+		dispose() {
+			lanes.removeFromParent();
+			lanes.dispose();
+			geometry.dispose();
+			material.dispose();
+			map.dispose();
+			alphaMap.dispose();
+		},
+		material,
 	};
 }
 
@@ -173,10 +189,10 @@ export async function createDefenceLand(
 	models: FarmModels,
 	parent: Three.Object3D,
 	fx: DefenceFx,
-	{ calm, still }: { calm: boolean; still: boolean }
+	{ calm, still, theme }: { calm: boolean; still: boolean; theme: FarmTheme }
 ): Promise<DefenceLand> {
 	const { THREE } = kit;
-	const freeSoil = createSoil(THREE, parent);
+	const soil = createSoil(THREE, parent);
 	const [barn, gate, debris, yard] = await Promise.all([
 		models.piece(DEFENCE_BARN),
 		models.piece({ ...DEFENCE_GATE, turn: 0 }),
@@ -184,6 +200,8 @@ export async function createDefenceLand(
 		Promise.all(DEFENCE_YARD.map((spec) => models.piece(spec))),
 	]);
 	const own = ownMaterials(barn);
+	const round = [gate, ...debris, ...yard].flatMap(ownMaterials);
+	const tone = new THREE.Color();
 	/** The barn leans and shakes round its foot. */
 	const leaning = new THREE.Group();
 	leaning.position.set(...DEFENCE_BARN.at);
@@ -223,9 +241,33 @@ export async function createDefenceLand(
 		}
 	}
 
+	/** The barn's colour: sooty as it is hit, never black, for it still has to
+	 * read as the red barn. */
+	function paintBarn() {
+		const lost = DEFENCE.barn - left;
+		for (const { colour, material } of own) {
+			material.color
+				.copy(colour)
+				.multiply(tone)
+				.multiplyScalar(1 - lost * 0.13);
+		}
+	}
+
+	function setTheme(next: FarmTheme) {
+		const shades = SHADES[next];
+		soil.material.color.set(shades.soil);
+		tone.set(shades.yard);
+		for (const { colour, material } of round) {
+			material.color.copy(colour).multiply(tone);
+		}
+		tone.set(shades.barn);
+		paintBarn();
+	}
+	setTheme(theme);
+
 	return {
 		dispose() {
-			freeSoil();
+			soil.dispose();
 			for (const piece of [barn, gate, ...debris, ...yard]) {
 				disposeClone(piece);
 			}
@@ -239,14 +281,12 @@ export async function createDefenceLand(
 		setBarn(next) {
 			left = next;
 			const lost = DEFENCE.barn - next;
-			for (const { colour, material } of own) {
-				// Sooty, never black: it still has to read as the red barn.
-				material.color.copy(colour).multiplyScalar(1 - lost * 0.13);
-			}
+			paintBarn();
 			for (const [index, piece] of debris.entries()) {
 				piece.visible = lost >= (BARN_DEBRIS[index]?.from ?? 1);
 			}
 		},
+		setTheme,
 		step(dt) {
 			since += dt;
 			const lost = DEFENCE.barn - left;
