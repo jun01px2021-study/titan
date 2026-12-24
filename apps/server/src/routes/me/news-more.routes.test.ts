@@ -199,7 +199,7 @@ afterAll(async () => {
 });
 
 describe("your trades", () => {
-	test("an offer you got counts until it is answered, then its sender hears", async () => {
+	test("an offer you got waits until it is answered, then its sender hears", async () => {
 		const [me, you] = [await makeUser(), await makeUser()];
 		const offer = await TradeOfferModel.create({
 			money: 100,
@@ -207,7 +207,15 @@ describe("your trades", () => {
 			senderId: oid(you.id),
 		});
 		const id = String(offer._id);
-		expect((await section(me, "offers"))?.ids).toEqual([id]);
+		const offers = await section(me, "offers");
+		expect(offers?.ids).toEqual([id]);
+		// Seen is not answered: the "!" stays (#1869).
+		await see(me, "offers", offers?.at ?? "");
+		expect(await section(me, "offers")).toMatchObject({
+			claim: true,
+			count: 0,
+			todo: [{ id, kind: "trade-offer" }],
+		});
 		expect((await read(you)).sections).toEqual([]);
 
 		await TradeOfferModel.updateOne(

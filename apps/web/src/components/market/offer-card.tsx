@@ -11,6 +11,7 @@ import { HistoryTileLink } from "@/components/items/history/history-link";
 import { ItemTile } from "@/components/items/item-tile";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
+import { TodoMark } from "@/components/site/section-count";
 import { NewHere } from "@/components/site/section-visit";
 import { FinishedTrade } from "@/components/trade-reputation/finished-trade";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
@@ -158,7 +159,15 @@ export function OfferCard({
 						<span className="font-mono text-muted-foreground text-xs">
 							#{offer.ref}
 						</span>
-						<NewHere className="sm:order-1" id={offer.id} />
+						{pending && offer.role === "partner" ? (
+							<TodoMark
+								className="sm:order-1"
+								id={offer.id}
+								kinds={["trade-offer"]}
+							/>
+						) : (
+							<NewHere className="sm:order-1" id={offer.id} />
+						)}
 					</span>
 					<Badge variant={STATUS_VARIANT[offer.status]}>
 						{STATUS_LABEL[offer.status]}

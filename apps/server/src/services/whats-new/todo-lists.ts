@@ -1,6 +1,6 @@
 // What waits for one player until they do it (#1869): the daily and weekly
-// rewards, guild invites, and join requests an officer can answer. Guilds also
-// count the week that ended. Reads only the player's own (or their guild's)
+// rewards, guild invites, join requests an officer can answer, and trade posts
+// about to end. Guilds also count the week that ended. Reads only the player's own (or their guild's)
 // rows.
 import { type GuildRank, guildCan } from "@hype/contracts/guilds-limits";
 import { WEEK_MS, weekStart } from "@hype/contracts/guilds-week";
@@ -15,6 +15,7 @@ import {
 	GuildPendingModel,
 	type mongoose,
 	ProfileModel,
+	TradePostModel,
 } from "@hype/db";
 import { WEEKLY_REWARD_TIERS } from "@hype/game-contract";
 
@@ -25,7 +26,7 @@ import {
 	dailyStatus,
 } from "../progression/dailies";
 import type { NewList } from "./lists";
-import { type NewsPlayer, userObjectId } from "./player-lists";
+import { type NewsPlayer, newOnOutpost, userObjectId } from "./player-lists";
 
 type Id = mongoose.Types.ObjectId;
 
@@ -133,5 +134,34 @@ export async function guildNews(
 		asOf,
 		items: week ? [{ at: week.closedAt, id: String(week._id) }] : [],
 		todo: requests,
+	};
+}
+
+/** How long before its end a trade post asks for a bump. */
+const POST_ENDS_SOON_MS = 2 * 86_400_000;
+
+/** Comments on your trades, and your trade posts that end without a bump. */
+export async function outpostNews(
+	player: NewsPlayer,
+	since: Date
+): Promise<NewList> {
+	const now = Date.now();
+	const [comments, ending] = await Promise.all([
+		newOnOutpost(player, since),
+		TradePostModel.find(
+			{
+				expiresAt: {
+					$gt: new Date(now),
+					$lte: new Date(now + POST_ENDS_SOON_MS),
+				},
+				status: "open",
+				userId: userObjectId(player.id),
+			},
+			{ _id: 1 }
+		).lean<{ _id: Id }[]>(),
+	]);
+	return {
+		...comments,
+		todo: ending.map((post) => ({ id: String(post._id), kind: "post-ending" })),
 	};
 }

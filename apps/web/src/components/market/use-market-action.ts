@@ -6,6 +6,7 @@ import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { ApiError, isUnauthorized } from "@/lib/api-client";
 import { useAttemptKeys } from "@/lib/attempt-keys";
+import { NEWS_KEY } from "@/lib/live/query-keys";
 import { SIGNED_OUT_MESSAGE, toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 
@@ -63,6 +64,8 @@ export function useMarketAction<TVars, TData>(
 		await Promise.all([
 			invalidateMe(),
 			queryClient.invalidateQueries({ queryKey: MARKET_KEY }),
+			// An answered offer or a bumped post loses its "!" at once (#1869).
+			queryClient.invalidateQueries({ queryKey: NEWS_KEY }),
 		]);
 		router.refresh();
 	};

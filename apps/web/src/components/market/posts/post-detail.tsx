@@ -11,6 +11,7 @@ import { UserChip as PlayerChip } from "@/components/core/user-chip";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
+import { TodoMark } from "@/components/site/section-count";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { api } from "@/lib/api-client";
 import { countLabel, formatDate } from "@/lib/format";
@@ -133,16 +134,19 @@ function OffersReceived({ offers }: { offers: TradePostOffer[] }) {
 								className="text-muted-foreground text-xs"
 								date={offer.createdAt}
 							/>
-							<Link
-								className="ml-auto text-sm underline underline-offset-2"
-								href={
-									offer.status === "pending" ? "/trading" : "/trading/history"
-								}
-							>
-								{offer.status === "pending"
-									? `Answer offer #${offer.ref}`
-									: `Offer #${offer.ref} in history`}
-							</Link>
+							<span className="ml-auto inline-flex items-center gap-1.5">
+								<Link
+									className="text-sm underline underline-offset-2"
+									href={
+										offer.status === "pending" ? "/trading" : "/trading/history"
+									}
+								>
+									{offer.status === "pending"
+										? `Answer offer #${offer.ref}`
+										: `Offer #${offer.ref} in history`}
+								</Link>
+								<TodoMark id={offer.id} kinds={["trade-offer"]} />
+							</span>
 						</li>
 					))}
 				</ul>
@@ -211,7 +215,12 @@ export function PostDetail({
 					<TradeScore always steamId={post.user.steamId} />
 					<RelativeTime date={post.createdAt} prefix="Posted" withTitle />
 					<RelativeTime date={post.bumpedAt} prefix="Bumped" withTitle />
-					{open ? <span>Expires {formatDate(post.expiresAt)}</span> : null}
+					{open ? (
+						<span className="inline-flex items-center gap-1.5">
+							Expires {formatDate(post.expiresAt)}
+							<TodoMark id={post.id} kinds={["post-ending"]} />
+						</span>
+					) : null}
 				</div>
 			</div>
 			<div className="grid gap-4 md:grid-cols-2">

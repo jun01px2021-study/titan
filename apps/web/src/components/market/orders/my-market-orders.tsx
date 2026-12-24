@@ -1,6 +1,7 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import type { NewsSection } from "@hype/contracts/whats-new";
 import { buttonVariants } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
@@ -42,6 +43,13 @@ const STATUS_WORDS: Record<BuyOrder["status"], string> = {
 	expired: "Expired",
 	filled: "Filled",
 	open: "Open",
+};
+
+/** The lists that count what is new, and the counter each one clears. */
+const NEWS_OF: Partial<Record<OrdersView, NewsSection>> = {
+	bought: "bought",
+	closed: "orders",
+	sold: "sold",
 };
 
 /** The one strong figure of the page: what the open orders hold right now. */
@@ -187,6 +195,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 		path: "/api/market/orders/mine",
 		queryKey: [...KEY, box],
 	});
+	const newIds = useSectionVisit(NEWS_OF[box] ?? null);
 	const cancel = useMarketAction(
 		(id: string, attempt) =>
 			api.post<BuyOrder>(`/api/market/orders/${id}/cancel`, undefined, attempt),
@@ -207,7 +216,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 			query={query}
 			what="your buy orders"
 		>
-			{items.map((order) => (
+			{newFirst(items, (order) => newIds.has(order.id)).map((order) => (
 				<li className={ROW} key={order.id}>
 					<ItemCell
 						item={order.item}
@@ -225,6 +234,7 @@ function OrderRows({ box }: { box: "open" | "closed" }) {
 										date={order.closedAt ?? order.createdAt}
 										withTitle
 									/>
+									{newIds.has(order.id) ? <NewMark className="ml-1.5" /> : null}
 								</>
 							)
 						}
@@ -352,6 +362,7 @@ export function MyOrdersHead() {
 				{ORDER_VIEW_LIST.map((view) => {
 					const { label, path } = ORDER_VIEWS[view];
 					const here = pathname === path;
+					const section = NEWS_OF[view];
 					return (
 						<Link
 							aria-current={here ? "page" : undefined}
@@ -366,9 +377,7 @@ export function MyOrdersHead() {
 							scroll={false}
 						>
 							{label}
-							{view === "bought" || view === "sold" ? (
-								<SectionCount sections={[view]} />
-							) : null}
+							{section ? <SectionCount sections={[section]} /> : null}
 						</Link>
 					);
 				})}

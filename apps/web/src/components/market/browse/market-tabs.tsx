@@ -1,11 +1,13 @@
 "use client";
 
+import { RowCount } from "@/components/site/nav-row";
 import { SubNav, type SubNavItem } from "@/components/site/sub-nav";
 import { MARKET_PAGES, type MarketPage } from "@/config/market-pages";
 import { MARKET_SECTIONS, type MarketSection } from "@/config/market-sections";
 import { isNavVisible } from "@/config/nav-rules";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
+import { useNavMarks } from "@/hooks/use-nav-marks";
 import { viewerOf } from "@/lib/staff-role";
 
 import { type MarketView, marketViewHref } from "./filters";
@@ -43,8 +45,18 @@ function tabItem(page: MarketPage, inPlace?: InPlace): SubNavItem {
 export function MarketTabs({ inPlace }: { inPlace?: InPlace }) {
 	const viewer = viewerOf(useMe().data);
 	const flags = useFlags();
+	// The tab that leads to what Market is marked for in the sidebar (#1869).
+	const marks = useNavMarks();
 	const items = MARKET_PAGES.filter((page) =>
 		isNavVisible(page, viewer, flags)
-	).map((page) => tabItem(page, inPlace));
+	).map((page) => ({
+		...tabItem(page, inPlace),
+		title: (
+			<>
+				{page.title}
+				<RowCount {...marks([{ href: page.href }])} />
+			</>
+		),
+	}));
 	return <SubNav items={items} label="Market pages" />;
 }

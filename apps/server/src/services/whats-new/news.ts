@@ -31,16 +31,16 @@ import {
 import {
 	adventDoor,
 	contractMarket,
+	expiredOrders,
 	type NewsPlayer,
 	newAnswers,
 	newBought,
 	newOffers,
-	newOnOutpost,
 	newSold,
 	ticketsToRedeem,
 	userObjectId,
 } from "./player-lists";
-import { dailyRewards, guildNews } from "./todo-lists";
+import { dailyRewards, guildNews, outpostNews } from "./todo-lists";
 
 /** Nothing from before the counters existed counts as new. */
 export const NEWS_START = new Date("2026-12-23T00:00:00.000Z");
@@ -92,7 +92,8 @@ const LISTS: Record<
 	giveaways: newGiveaways,
 	guilds: guildNews,
 	offers: newOffers,
-	outpost: newOnOutpost,
+	orders: expiredOrders,
+	outpost: outpostNews,
 	shop: newInShop,
 	sold: newSold,
 	supply: newInSupplyStore,

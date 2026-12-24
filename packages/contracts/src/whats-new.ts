@@ -22,6 +22,7 @@ export const NEWS_SECTIONS = [
 	"advent",
 	"dailies",
 	"guilds",
+	"orders",
 ] as const;
 export type NewsSection = (typeof NEWS_SECTIONS)[number];
 
@@ -30,7 +31,7 @@ export const NEWS_PATH = "/api/me/news";
 /** The page of each section: the sidebar entry that carries its counter. */
 export const NEWS_HREF: Record<NewsSection, string> = {
 	advent: "/advent",
-	answers: "/market/orders",
+	answers: "/trading",
 	arcade: "/arcade",
 	battlepass: "/battlepass",
 	bought: "/market/orders",
@@ -41,7 +42,8 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	events: "/events",
 	giveaways: "/arcade/giveaways",
 	guilds: "/guilds",
-	offers: "/market/orders",
+	offers: "/trading",
+	orders: "/market/orders",
 	outpost: "/outpost",
 	shop: "/shop",
 	sold: "/market/orders",
@@ -105,11 +107,15 @@ export const NEWS_LABEL: Record<
 		title: "Guilds",
 	},
 	offers: {
-		description: "Offers other players sent you.",
+		description: "Offers other players sent you, until you answer them.",
 		title: "Trade offers",
 	},
+	orders: {
+		description: "Buy orders that ran out, with their credits back.",
+		title: "Ended buy orders",
+	},
 	outpost: {
-		description: "New comments on your trades.",
+		description: "New comments on your trades, and trade posts about to end.",
 		title: "The Outpost",
 	},
 	shop: {
@@ -145,6 +151,7 @@ export const NEWS_COUNTED: Record<NewsSection, readonly [string, string]> = {
 	giveaways: ["new giveaway", "new giveaways"],
 	guilds: ["new guild result", "new guild results"],
 	offers: ["new trade offer", "new trade offers"],
+	orders: ["buy order that ran out", "buy orders that ran out"],
 	outpost: ["trade with new comments", "trades with new comments"],
 	shop: ["new item in the shop", "new items in the shop"],
 	sold: ["item sold", "items sold"],
@@ -159,7 +166,9 @@ export const NEWS_TODO_KINDS = [
 	"daily-reward",
 	"guild-invite",
 	"guild-request",
+	"post-ending",
 	"titan-plus",
+	"trade-offer",
 	"weekly-reward",
 ] as const;
 export type NewsTodoKind = (typeof NEWS_TODO_KINDS)[number];
@@ -177,9 +186,17 @@ export const NEWS_TODO: Record<NewsTodoKind, { href: string; text: string }> = {
 		href: "/guilds",
 		text: "Someone asks to join your guild",
 	},
+	"post-ending": {
+		href: "/outpost",
+		text: "A trade post of yours ends soon",
+	},
 	"titan-plus": {
 		href: "/inventory/tickets",
 		text: "Your tickets are enough for Titan+",
+	},
+	"trade-offer": {
+		href: "/trading",
+		text: "A trade offer waits for your answer",
 	},
 	"weekly-reward": { href: "/dailies", text: "A weekly reward is ready" },
 };

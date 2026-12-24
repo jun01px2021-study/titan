@@ -30,10 +30,12 @@ const {
 	GuildContractWeekModel,
 	GuildMemberModel,
 	GuildPendingModel,
+	MarketBuyOrderModel,
 	mongoose,
 	ProfileModel,
 	SectionSeenModel,
 	SessionModel,
+	TradePostModel,
 	UserModel,
 } = await import("@hype/db");
 const { createApp } = await import("../../app");
@@ -273,5 +275,55 @@ describe("guilds", () => {
 		expect(news?.todo).toBeUndefined();
 		await see(user, "guilds", news?.at ?? "");
 		expect(await section(user, "guilds")).toBeUndefined();
+	});
+});
+
+describe("your trades", () => {
+	const post = (user: TestUser, code: string, hours: number, extra = {}) =>
+		TradePostModel.create({
+			code,
+			expiresAt: new Date(Date.now() + hours * HOUR),
+			steamId: user.steamId,
+			userId: idOf(user),
+			...extra,
+		});
+
+	test("a trade post waits for a bump in its last two days", async () => {
+		const user = await makeUser();
+		const ending = await post(user, "ending", 24);
+		await post(user, "fresh", 13 * 24);
+		await post(user, "closed", 24, { status: "closed" });
+		expect(await section(user, "outpost")).toMatchObject({
+			claim: true,
+			count: 0,
+			todo: [{ id: String(ending._id), kind: "post-ending" }],
+		});
+		await TradePostModel.updateOne(
+			{ _id: ending._id },
+			{ $set: { expiresAt: new Date(Date.now() + 14 * 24 * HOUR) } }
+		);
+		expect(await section(user, "outpost")).toBeUndefined();
+	});
+
+	test("a buy order that ran out is new until it is seen", async () => {
+		const user = await aged(await makeUser(), 25);
+		const order = (status: "cancelled" | "expired" | "filled") =>
+			MarketBuyOrderModel.create({
+				closedAt: new Date(Date.now() - 1000),
+				expiresAt: new Date(Date.now() - 1000),
+				itemId: new mongoose.Types.ObjectId(),
+				price: 100,
+				quantity: 1,
+				remaining: status === "filled" ? 0 : 1,
+				status,
+				userId: idOf(user),
+			});
+		const expired = await order("expired");
+		await order("cancelled");
+		await order("filled");
+		const news = await section(user, "orders");
+		expect(news).toMatchObject({ claim: false, ids: [String(expired._id)] });
+		await see(user, "orders", news?.at ?? "");
+		expect(await section(user, "orders")).toBeUndefined();
 	});
 });

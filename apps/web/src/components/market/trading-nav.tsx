@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { SectionCount } from "@/components/site/section-count";
+import { SectionCount, TodoMark } from "@/components/site/section-count";
 import { SubNav, SubNavCount } from "@/components/site/sub-nav";
 import { TRADING_PAGES, TRADING_TABS } from "@/config/trading-pages";
 import { api } from "@/lib/api-client";
@@ -30,8 +30,11 @@ export function TradingNav() {
 						<>
 							{TRADING_PAGES[view].label}
 							{count ? <SubNavCount value={count} /> : null}
+							{view === "received" ? (
+								<TodoMark kinds={["trade-offer"]} />
+							) : null}
 							{view === "history" ? (
-								<SectionCount className="ml-1.5" sections={["answers"]} />
+								<SectionCount sections={["answers"]} />
 							) : null}
 						</>
 					),

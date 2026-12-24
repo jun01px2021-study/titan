@@ -6,6 +6,7 @@ import type { NewsTodo } from "@hype/contracts/whats-new";
 import {
 	AdventClaimModel,
 	ContractRunModel,
+	MarketBuyOrderModel,
 	MarketSaleModel,
 	mongoose,
 	PostModel,
@@ -59,13 +60,13 @@ const claims =
 		return { asOf, items: [], todo: todo ? [todo] : [] };
 	};
 
-/** Offers other players sent you that wait for your answer. */
-export const newOffers = own(async (userId, since, now) => {
+/** Offers other players sent you: each waits until you answer it (#1869). */
+export async function newOffers({ id }: NewsPlayer): Promise<NewList> {
+	const asOf = new Date();
 	const rows = await TradeOfferModel.find(
 		{
-			createdAt: { $gt: since },
-			expiresAt: { $gt: now },
-			partnerId: userId,
+			expiresAt: { $gt: asOf },
+			partnerId: userObjectId(id),
 			status: "pending",
 		},
 		{ createdAt: 1 }
@@ -73,8 +74,12 @@ export const newOffers = own(async (userId, since, now) => {
 		.sort({ createdAt: -1 })
 		.limit(LIMIT)
 		.lean<{ _id: Id; createdAt: Date }[]>();
-	return rows.map((row) => ({ at: row.createdAt, id: String(row._id) }));
-});
+	return {
+		asOf,
+		items: rows.map((row) => ({ at: row.createdAt, id: String(row._id) })),
+		todo: rows.map((row) => ({ id: String(row._id), kind: "trade-offer" })),
+	};
+}
 
 /** Offers you sent that the other player accepted or declined. */
 export const newAnswers = own(async (userId, since) => {
@@ -110,6 +115,21 @@ const newSales = (
 
 export const newSold = newSales((sellerId) => ({ sellerId }), "listing");
 export const newBought = newSales((buyerId) => ({ buyerId }), "buy_order");
+
+/**
+ * Buy orders whose time ran out: their credits are back in the balance. A
+ * filled one shows under Bought, and you cancelled the others yourself.
+ */
+export const expiredOrders = own(async (userId, since) => {
+	const rows = await MarketBuyOrderModel.find(
+		{ closedAt: { $gt: since }, status: "expired", userId },
+		{ closedAt: 1 }
+	)
+		.sort({ createdAt: -1 })
+		.limit(LIMIT)
+		.lean<{ _id: Id; closedAt: Date }[]>();
+	return rows.map((row) => ({ at: row.closedAt, id: String(row._id) }));
+});
 
 /** Your open trades that others commented on, each once. */
 export const newOnOutpost = own(async (userId, since) => {

@@ -64,7 +64,7 @@ describe("sidebar marks", () => {
 
 	test("sections of one page add up on it", () => {
 		const marks = marksByHref(
-			{ off: [], sections: [section("offers", 2), section("sold", 1)] },
+			{ off: [], sections: [section("bought", 2), section("sold", 1)] },
 			0
 		);
 		expect(sumMarks([{ href: "/market/orders" }], marks).count).toBe(3);

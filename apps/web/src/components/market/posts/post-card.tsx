@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 
 import { UserChip } from "@/components/core/user-chip";
 import { RelativeTime } from "@/components/site/relative-time";
+import { TodoMark } from "@/components/site/section-count";
 import { KindBadge } from "@/components/tf2/outpost/trade-kind";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { countLabel } from "@/lib/format";
@@ -149,6 +150,12 @@ export function PostCard({
 				) : (
 					<RelativeTime date={post.bumpedAt} prefix="Bumped" withTitle />
 				)}
+				{post.isOwner && post.status === "open" && !preview ? (
+					<span className="inline-flex items-center gap-1.5">
+						<RelativeTime date={post.expiresAt} prefix="Ends" withTitle />
+						<TodoMark id={post.id} kinds={["post-ending"]} />
+					</span>
+				) : null}
 				<PostState post={post} />
 				{post.isOwner && post.offerCount ? (
 					<span className="inline-flex h-6 items-center rounded-full bg-brand/15 px-2.5 font-medium text-brand-text tabular-nums">
