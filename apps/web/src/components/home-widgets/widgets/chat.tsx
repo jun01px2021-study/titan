@@ -39,6 +39,9 @@ export function ChatWidget() {
 					<p className="min-w-0 flex-1 text-muted-foreground text-sm">
 						Talk to players on every server.
 					</p>
+				</div>
+				{/* Their own row: beside the text they squeeze it on a phone. */}
+				<div className="mt-3 flex justify-end gap-2">
 					<button
 						className="inline-flex h-7 shrink-0 items-center rounded-full bg-muted px-3 font-semibold text-xs outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring"
 						onClick={() => act(dock === "sidebar" ? "popOut" : "close")}
