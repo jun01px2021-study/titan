@@ -50,7 +50,8 @@ export const perStar = (of: (index: 0 | 1 | 2 | 3) => number): MvmStarTimes => [
 
 /**
  * The star times the recorded clears (seconds) ask for, or null without any:
- * the time of the last clear inside each share, fastest first.
+ * the time of the last clear inside each share, fastest first. Star times are
+ * whole seconds, so a part of a second is rounded up.
  */
 export function clearedStarTimes(
 	clears: readonly number[]
@@ -61,7 +62,7 @@ export function clearedStarTimes(
 	const sorted = [...clears].sort((a, b) => a - b);
 	return perStar((i) => {
 		const inside = Math.ceil((sorted.length * MVM_RATING.percentiles[i]) / 100);
-		return sorted[inside - 1] ?? 0;
+		return Math.ceil(sorted[inside - 1] ?? 0);
 	});
 }
 

@@ -665,7 +665,7 @@ Result:
 
 ### `mvm.mission.complete`
 
-An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `fightSec` is the time of the mission: its won waves, without lost tries and breaks. Without it `durationSec` counts, the same number since that rule (before it, the full run from the start of wave 1). `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.
+An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `fightSec` is the time of the mission: its won waves, without lost tries and breaks. `fightMs` is the same in milliseconds. Without both `durationSec` counts, the same number since that rule (before it, the full run from the start of wave 1). `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -757,8 +757,39 @@ Payload:
     "extendedUpgrades": {
       "type": "boolean"
     },
+    "fightMs": {
+      "type": "number"
+    },
     "fightSec": {
       "type": "number"
+    },
+    "invalid": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "default": "command",
+          "type": "string",
+          "enum": [
+            "cheats",
+            "speed",
+            "cash",
+            "skipped",
+            "god",
+            "noclip",
+            "teleport",
+            "respawn",
+            "spawned",
+            "command",
+            "staff"
+          ]
+        },
+        "wave": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "reason"
+      ]
     },
     "map": {
       "type": "string",
@@ -792,6 +823,50 @@ Payload:
         "late"
       ]
     },
+    "versions": {
+      "type": "object",
+      "properties": {
+        "lists": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "list": {
+                "type": "string",
+                "enum": [
+                  "x1000",
+                  "x1000-mvm",
+                  "x10",
+                  "ff2"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "list",
+              "version"
+            ]
+          }
+        },
+        "mission": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{4,64}$"
+        },
+        "server": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "lists"
+      ]
+    },
     "waves": {
       "type": "integer",
       "minimum": 1,
@@ -821,6 +896,18 @@ Result:
       "type": [
         "number",
         "null"
+      ]
+    },
+    "bestMs": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "record": {
@@ -894,6 +981,7 @@ Result:
   },
   "required": [
     "best",
+    "bestMs",
     "record",
     "bonus",
     "creditGrade",
@@ -987,6 +1075,9 @@ Payload:
         "maxLength": 32
       }
     },
+    "durationMs": {
+      "type": "number"
+    },
     "durationSec": {
       "type": "number"
     },
@@ -998,6 +1089,34 @@ Payload:
     },
     "extendedUpgrades": {
       "type": "boolean"
+    },
+    "invalid": {
+      "type": "object",
+      "properties": {
+        "reason": {
+          "default": "command",
+          "type": "string",
+          "enum": [
+            "cheats",
+            "speed",
+            "cash",
+            "skipped",
+            "god",
+            "noclip",
+            "teleport",
+            "respawn",
+            "spawned",
+            "command",
+            "staff"
+          ]
+        },
+        "wave": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "reason"
+      ]
     },
     "map": {
       "type": "string",
@@ -1084,6 +1203,50 @@ Payload:
         "late"
       ]
     },
+    "versions": {
+      "type": "object",
+      "properties": {
+        "lists": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "list": {
+                "type": "string",
+                "enum": [
+                  "x1000",
+                  "x1000-mvm",
+                  "x10",
+                  "ff2"
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              }
+            },
+            "required": [
+              "list",
+              "version"
+            ]
+          }
+        },
+        "mission": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{4,64}$"
+        },
+        "server": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      },
+      "required": [
+        "lists"
+      ]
+    },
     "wave": {
       "type": "integer",
       "minimum": 1,
@@ -1114,6 +1277,18 @@ Result:
       "type": [
         "number",
         "null"
+      ]
+    },
+    "bestMs": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "record": {
@@ -1157,6 +1332,7 @@ Result:
   },
   "required": [
     "best",
+    "bestMs",
     "record",
     "missionId",
     "rows",

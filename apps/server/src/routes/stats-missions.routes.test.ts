@@ -28,7 +28,7 @@ const { mongoose, NovusMissionCompletionModel, NovusWaveModel, ProfileModel } =
 const { createApp } = await import("../app");
 const { clearCache } = await import("../services/stats/cache");
 const { missionTimesListResponse, missionTimesResponse } = await import(
-	"./stats/schemas"
+	"./stats/mission-schemas"
 );
 
 const app = createApp();
@@ -136,6 +136,8 @@ describe("GET /leaderboards/missions/board", () => {
 		`${BOARD}&x1000=yes`,
 		`${BOARD}&extended=yes`,
 		`${BOARD}&team=0`,
+		`${BOARD}&version=2`,
+		`${BOARD}&version=new:1`,
 	])("%s is a 400", async (path) => {
 		const res = await app.request(path);
 		expect(res.status).toBe(400);
@@ -164,6 +166,24 @@ describe("GET /leaderboards/missions/board", () => {
 		expect(body.items.map((r) => r.seconds)).toEqual([500]);
 		const normal = await read<MissionTimesBoard>(`${BOARD}&extended=0`);
 		expect(normal.items.map((r) => r.seconds)).toEqual([420]);
+	});
+
+	test("?version= is the board of one version, as documented", async () => {
+		await saveRun(420, {
+			listVersions: ["x1000:1", "x1000-mvm:0"],
+			missionHash: "3fa9c01e",
+			serverVersion: "3.2.2.793",
+			x1000: true,
+		});
+		await saveRun(500, { listVersions: ["x1000:2"], x1000: true });
+		const body = await read<MissionTimesBoard>(
+			`${BOARD}&x1000=1&version=x1000:2`
+		);
+		expect(() => missionTimesResponse.parse(body)).not.toThrow();
+		expect(body.items.map((r) => r.seconds)).toEqual([500]);
+		const all = await read<MissionTimesBoard>(`${BOARD}&x1000=1&team=2`);
+		expect(() => missionTimesResponse.parse(all)).not.toThrow();
+		expect(all.items[0]?.versions).toMatchObject({ server: "3.2.2.793" });
 	});
 
 	test("the best time of a team and of a wave, as documented", async () => {

@@ -4,17 +4,21 @@ import type { MissionTimeRow } from "@hype/contracts/mission-times";
 
 import {
 	bestTime,
+	invalidText,
 	isNamed,
 	joinedMidway,
 	missionMapHref,
 	missionTime,
 	missionTimesHref,
+	modsText,
 	runColumns,
 	teamLabel,
+	versionText,
 } from "./mission-times";
 
 const row = (extra: Partial<MissionTimeRow> = {}): MissionTimeRow => ({
 	completedAt: "2026-12-20T10:00:00.000Z",
+	id: "6769f0000000000000000001",
 	lostTries: 0,
 	players: [],
 	rank: 1,
@@ -49,6 +53,22 @@ describe("addresses", () => {
 		expect(
 			String(missionTimesHref("mvm_coaltown", { extended: true, x1000: true }))
 		).toBe("/leaderboards/missions/mvm_coaltown?x1000=1&extended=1");
+		expect(
+			String(
+				missionTimesHref("mvm_coaltown", {
+					invalid: true,
+					version: "x1000:2",
+					x1000: true,
+				})
+			)
+		).toBe(
+			"/leaderboards/missions/mvm_coaltown?x1000=1&invalid=1&version=x1000%3A2"
+		);
+		expect(
+			String(
+				missionTimesHref("mvm_coaltown", { invalid: false, version: null })
+			)
+		).toBe("/leaderboards/missions/mvm_coaltown");
 	});
 });
 
@@ -60,8 +80,46 @@ describe("labels", () => {
 
 	test("a time just under a minute rounds up to the next one", () => {
 		expect(missionTime(599.852)).toBe("10:00");
-		expect(missionTime(3599.7)).toBe("01:00:00");
-		expect(missionTime(528.931)).toBe("08:49");
+		expect(missionTime(3599.7)).toBe("1:00:00");
+		expect(missionTime(528.931)).toBe("8:49");
+	});
+
+	test("a time saved in milliseconds shows them, like in the game", () => {
+		expect(missionTime(1294.567, true)).toBe("21:34.567");
+		expect(missionTime(3723.004, true)).toBe("1:02:03.004");
+		expect(missionTime(45, true)).toBe("0:45.000");
+		expect(missionTime(59.9996, true)).toBe("1:00.000");
+		// An older one next to it has no made-up milliseconds.
+		expect(missionTime(1294)).toBe("21:34");
+	});
+
+	test("why a run does not count, and since when", () => {
+		expect(invalidText({ reason: "cash", wave: 3 })).toBe(
+			"Cash set by command, wave 3"
+		);
+		expect(invalidText({ reason: "cheats", wave: 0 })).toBe(
+			"Cheats were on, before wave 1"
+		);
+		expect(invalidText({ reason: "staff" })).toBe("Marked by staff");
+	});
+
+	test("the weapon lists of a run, and an x1000 run that never said", () => {
+		const lists = [
+			{ list: "x1000", version: 2 },
+			{ list: "x1000-mvm", version: 0 },
+		] as const;
+		expect(versionText({ versions: { lists: [...lists] } }, true)).toBe(
+			"x1000 v2, x1000 MvM v0"
+		);
+		expect(versionText({}, true)).toBe("Version unknown");
+		expect(versionText({}, false)).toBeNull();
+		expect(versionText({ versions: { lists: [] } }, false)).toBeNull();
+	});
+
+	test("the run modifiers by their names", () => {
+		expect(modsText({ mods: ["fast", "chaos"] })).toBe("Fast mode, Chaos");
+		expect(modsText({ mods: ["new_one"] })).toBe("new_one");
+		expect(modsText({})).toBeNull();
 	});
 
 	test("a Steam ID with its last digit cut off names nobody", () => {
@@ -72,23 +130,32 @@ describe("labels", () => {
 	test("the best time says when it is not a normal one", () => {
 		const none = {
 			bestSeconds: null,
+			exact: [],
 			extendedBestSeconds: null,
 			extendedX1000BestSeconds: null,
 			x1000BestSeconds: null,
 		};
 		expect(bestTime(none)).toBeNull();
 		expect(bestTime({ ...none, extendedX1000BestSeconds: 312 })).toBe(
-			"05:12 (x1000, extended upgrades)"
+			"5:12 (x1000, extended upgrades)"
 		);
 		expect(bestTime({ ...none, extendedBestSeconds: 312 })).toBe(
-			"05:12 (extended upgrades)"
+			"5:12 (extended upgrades)"
 		);
 		expect(
 			bestTime({ ...none, extendedBestSeconds: 200, x1000BestSeconds: 312 })
-		).toBe("05:12 (x1000)");
+		).toBe("5:12 (x1000)");
 		expect(bestTime({ ...none, bestSeconds: 252, x1000BestSeconds: 200 })).toBe(
-			"04:12"
+			"4:12"
 		);
+		expect(
+			bestTime({
+				...none,
+				bestSeconds: 252.5,
+				exact: ["bestSeconds"],
+				x1000BestSeconds: 200,
+			})
+		).toBe("4:12.500");
 	});
 });
 

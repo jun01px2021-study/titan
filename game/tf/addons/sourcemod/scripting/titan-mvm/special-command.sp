@@ -143,9 +143,9 @@ static void Special_Bring(int client, int tier, int class, int count, bool giant
 		Visitor_Reply(client, "No robot is free right now. Turn a living one with @aim, or try again in a moment.");
 		return;
 	}
-	Times_StaffTest("sm_specialrobot brought robots in");
+	Times_StaffTest("sm_specialrobot brought robots in", CHEAT_SPAWNED);
 	char text[192];
-	FormatEx(text, sizeof(text), "Brought in %d of %d, %s. No XP, drops or progress for them, and the run is not ranked.", came, count,
+	FormatEx(text, sizeof(text), "Brought in %d of %d, %s. No XP, drops or progress for them, and the run is invalid.", came, count,
 		atAim == came ? "where you aim" : atAim > 0 ? "some at the robot spawn, there was no room" : "at the robot spawn");
 	Visitor_Reply(client, text);
 }
@@ -165,9 +165,9 @@ static void Special_Turn(int client, int tier, const char[] target)
 		LogAction(client, robots[index], "\"%L\" turned robot \"%N\" %s", client, robots[index], g_sChargeNames[rolled]);
 		Special_Give(robots[index], rolled);
 	}
-	Times_StaffTest("sm_specialrobot turned robots");
+	Times_StaffTest("sm_specialrobot turned robots", CHEAT_SPAWNED);
 	char text[160];
-	FormatEx(text, sizeof(text), "Turned %d robot%s. No XP, drops or progress for them, and the run is not ranked.", count, count == 1 ? "" : "s");
+	FormatEx(text, sizeof(text), "Turned %d robot%s. No XP, drops or progress for them, and the run is invalid.", count, count == 1 ? "" : "s");
 	Visitor_Reply(client, text);
 }
 

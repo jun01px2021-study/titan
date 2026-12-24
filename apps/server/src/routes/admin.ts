@@ -24,6 +24,7 @@
 //   /users/:id/strikes, /strikes/*        mod     strikes for players and staff (#221), see ./admin/strikes.ts
 //   /users/:id/trade-bans, /trade-bans/*  mod     trade bans and their appeals (#1695), see ./admin/trade-bans.ts
 //   /trade-ratings/:id/remove  mod     take a trade rating out of the score (#1695), see ./admin/trade-ratings.ts
+//   /mission-runs/:id/valid               mod     mark an MvM run invalid or valid again (#1831), see ./admin/mission-runs.ts
 //   /ip-bans/*                            mod     IP bans on the game servers, see ./admin/ip-bans.ts
 //   GET    /admin-xp, /admin-xp/:userId  mod     staff admin XP and levels (#1164), see ./admin/admin-xp.ts
 //   /sponsorships/*                       mod     creator sponsorships (#1363), see ./admin/sponsorships.ts
@@ -72,6 +73,7 @@ import { feedsRoutes } from "./admin/feeds";
 import { flagsAdminRoutes } from "./admin/flags";
 import { ipBanRoutes } from "./admin/ip-bans";
 import { ledgerAdminRoutes } from "./admin/ledger";
+import { missionRunRoutes } from "./admin/mission-runs";
 import { overviewRoutes } from "./admin/overview";
 import { partnerServersAdminRoutes } from "./admin/partner-servers";
 import { queuesRoutes } from "./admin/queues";
@@ -142,6 +144,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", strikeRoutes)
 	.route("/", tradeBanRoutes)
 	.route("/", tradeRatingRoutes)
+	.route("/", missionRunRoutes)
 	.route("/", adminXpRoutes)
 	.route("/", partnerServersAdminRoutes)
 	.route("/", ipBanRoutes)

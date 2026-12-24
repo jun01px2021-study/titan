@@ -35,16 +35,38 @@ earlier run stays first.
 A **wave time** runs from the start of a wave to its end, of the try that won it. A wave
 counts as soon as it is won, also when the team never finishes the mission.
 
+Times are measured to the millisecond, such as `21:34.567`, and that decides who was faster. Older
+runs were saved in whole seconds and stay that way: `21:34`.
+
 A run, or a wave of it, is not ranked when it had:
 
-- cheats, a skipped wave or help from an admin
-- a Cash Pack or cash from an admin
+- a Cash Pack
 - Fast mode, Chaos or run modifiers
 - a start later than wave 1
+- weapon stats that changed in the middle of the run
+
+A run is **invalid** from the moment something changed the fight that is not part of the game:
+
+- cheats, or a changed game speed
+- cash set by a command, or a skipped wave
+- god mode, noclip, a teleport or a respawn by a command
+- weapons, robots or bosses spawned by a command
+- any other staff command that changes the fight
+
+This also counts in the setup before the first wave, and one time is enough for the whole run. The game
+says it in chat with the reason and the run timer shows `(invalid)`. An invalid run is saved, but it is never a
+record or a best time, does not count for the star times and gives no bonus XP. Turn on **Show invalid runs** above a mission's board
+to see them, in grey and without a place, with the reason and the wave.
 
 x1000 is a difficulty of its own: its runs have their own board, which shows up on a
 mission once a team has finished it at x1000. Runs from before these rules are under
 **Older runs**, without a rank: their time is the whole run, with its breaks and lost tries.
+
+Weapon stats change now and then in the <SiteLink href="/workshop/balance">Balance Workshop</SiteLink>, and
+each change is a new version. An x1000 run says which one it was played on, such as **x1000 v2**. A
+board shows all versions together, and a change never removes or resets a record. Pick one under
+**Version** to see only its runs, with the date it started and a link to what changed. Older runs did
+not save theirs and say **Version unknown**.
 
 A player's own best times are on their profile, under **Statistics**.
 

@@ -1,7 +1,9 @@
 "use client";
 
 import type {
+	MissionInvalidRun,
 	MissionOlderRun,
+	MissionRunVersions,
 	MissionRunWave,
 	MissionTimePlayer,
 	MissionTimeRow,
@@ -14,7 +16,8 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { countLabel } from "@/lib/format";
 
 import { type Column, DataTable } from "./data-table";
-import { rank, useMySteamId } from "./leaderboard-tables";
+import { useMySteamId } from "./leaderboard-tables";
+import { type BoardRun, RunNotes } from "./mission-run-notes";
 import {
 	isNamed,
 	joinedMidway,
@@ -94,27 +97,45 @@ function Stars({ stars }: { stars: number }) {
 	);
 }
 
-/** The waves of a run, opened on demand. */
-function RunWaves({ waves }: { waves: MissionRunWave[] }) {
+/** "Titan 3.2.2.793, mission file 3fa9c01e". */
+const filesText = ({ mission, server }: MissionRunVersions): string =>
+	[server && `Titan ${server}`, mission && `mission file ${mission}`]
+		.filter(Boolean)
+		.join(", ");
+
+/** The waves of a run and the files it was played on, opened on demand. */
+function RunWaves({
+	versions,
+	waves,
+}: {
+	versions?: MissionRunVersions;
+	waves: MissionRunWave[];
+}) {
 	if (waves.length === 0) {
 		return null;
 	}
+	const files = versions ? filesText(versions) : "";
 	return (
 		<details className="mt-1">
 			<summary className="w-fit cursor-pointer rounded-sm py-1 text-muted-foreground text-xs outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
 				{countLabel(waves.length, "wave")}
 			</summary>
 			<ol className="mt-1 mb-2 grid max-w-xl grid-cols-1 gap-x-6 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
-				{waves.map(({ seconds, stars, wave }) => (
+				{waves.map(({ exact, seconds, stars, wave }) => (
 					<li className="flex items-center gap-3" key={wave}>
 						<span className="text-muted-foreground">Wave {wave}</span>
 						<span className="ml-auto font-semibold">
-							{missionTime(seconds)}
+							{missionTime(seconds, exact)}
 						</span>
 						{stars === undefined ? null : <Stars stars={stars} />}
 					</li>
 				))}
 			</ol>
+			{files ? (
+				<p className="mb-2 whitespace-normal text-muted-foreground text-xs">
+					{files}
+				</p>
+			) : null}
 		</details>
 	);
 }
@@ -123,15 +144,19 @@ function RunWaves({ waves }: { waves: MissionRunWave[] }) {
 function TimeCell({
 	children,
 	completedAt,
+	exact,
 	seconds,
 }: {
 	children?: ReactNode;
 	completedAt: string;
+	exact?: boolean;
 	seconds: number;
 }) {
 	return (
 		<>
-			<span className="font-semibold tabular-nums">{missionTime(seconds)}</span>
+			<span className="font-semibold tabular-nums">
+				{missionTime(seconds, exact)}
+			</span>
 			<span className="block text-xs sm:hidden">
 				{children}
 				<RelativeTime className={DATE} date={completedAt} withTitle />
@@ -158,7 +183,17 @@ const starsColumn = <T extends { stars?: number }>(): Column<T> => ({
 	sort: (r) => r.stars ?? null,
 });
 
-const lostColumn: Column<MissionTimeRow> = {
+/** A run that does not count has no place, and stays below the others. */
+const rankColumn: Column<BoardRun> = {
+	align: "right",
+	cell: (r) => <span className="text-muted-foreground">{r.rank}</span>,
+	className: "w-8 max-sm:align-top",
+	header: "#",
+	id: "rank",
+	sort: (r) => r.rank,
+};
+
+const lostColumn: Column<BoardRun> = {
 	align: "right",
 	cell: (r) => r.lostTries,
 	className: WIDE_ONLY,
@@ -167,7 +202,7 @@ const lostColumn: Column<MissionTimeRow> = {
 	sort: (r) => r.lostTries,
 };
 
-const gradeColumn: Column<MissionTimeRow> = {
+const gradeColumn: Column<BoardRun> = {
 	align: "center",
 	cell: ({ creditGrade }) =>
 		creditGrade === undefined ? null : <b>{creditGrade}</b>,
@@ -176,24 +211,52 @@ const gradeColumn: Column<MissionTimeRow> = {
 	id: "grade",
 };
 
-/** The fastest teams on a mission. Extra columns show once runs have them. */
+/** The viewer's own runs are tinted, runs that do not count are grey. */
+function runTint(run: BoardRun, me: string | null): string | undefined {
+	if (run.invalid) {
+		return "[&>td]:bg-muted/60 [&>td]:text-muted-foreground";
+	}
+	return me && run.players.some((p) => p.steamId === me)
+		? "[&>td]:bg-brand/15"
+		: undefined;
+}
+
+/**
+ * The fastest teams on a mission, then the runs that do not count when those
+ * are asked for. Extra columns show once runs have them.
+ */
 export function MissionTimesTable({
 	caption,
 	empty,
+	invalid = [],
 	rows,
+	x1000,
 }: {
 	caption: string;
 	empty: string;
+	invalid?: MissionInvalidRun[];
 	rows: MissionTimeRow[];
+	x1000: boolean;
 }) {
 	const me = useMySteamId();
-	const has = runColumns(rows);
-	const columns: Column<MissionTimeRow>[] = [
-		{ ...rank<MissionTimeRow>(), className: "w-8 max-sm:align-top" },
+	const runs: BoardRun[] = [
+		...rows,
+		...invalid.map((run) => ({ ...run, rank: null })),
+	];
+	const has = runColumns(runs);
+	const columns: Column<BoardRun>[] = [
+		rankColumn,
 		{
 			align: "right",
-			cell: ({ completedAt, creditGrade, lostTries, seconds, stars }) => (
-				<TimeCell completedAt={completedAt} seconds={seconds}>
+			cell: ({
+				completedAt,
+				creditGrade,
+				exact,
+				lostTries,
+				seconds,
+				stars,
+			}) => (
+				<TimeCell completedAt={completedAt} exact={exact} seconds={seconds}>
 					{lostTries > 0 ? (
 						<span className="block text-muted-foreground">
 							{lostTries} lost {lostTries === 1 ? "try" : "tries"}
@@ -215,20 +278,21 @@ export function MissionTimesTable({
 			sort: (r) => r.seconds,
 		},
 		...(has.lostTries ? [lostColumn] : []),
-		...(has.stars ? [starsColumn<MissionTimeRow>()] : []),
+		...(has.stars ? [starsColumn<BoardRun>()] : []),
 		...(has.creditGrade ? [gradeColumn] : []),
 		{
 			cell: (r) => (
 				<>
 					<Team me={me} players={r.players} waves={r.waves} />
-					<RunWaves waves={r.waveTimes} />
+					<RunNotes run={r} x1000={x1000} />
+					<RunWaves versions={r.versions} waves={r.waveTimes} />
 				</>
 			),
 			className: TEAM_CELL,
 			header: "Players",
 			id: "players",
 		},
-		dateColumn<MissionTimeRow>(),
+		dateColumn<BoardRun>(),
 	];
 	return (
 		<DataTable
@@ -236,15 +300,12 @@ export function MissionTimesTable({
 			columns={columns}
 			defaultSort={{ desc: false, id: "rank" }}
 			empty={empty}
-			noun="teams"
-			pageSize={25}
-			rowClassName={(r) =>
-				me && r.players.some((p) => p.steamId === me)
-					? "[&>td]:bg-brand/15"
-					: undefined
-			}
-			rowKey={(r) => String(r.rank)}
-			rows={rows}
+			noun={invalid.length > 0 ? "runs" : "teams"}
+			// Runs that do not count are last: they must not wait for more rows.
+			pageSize={invalid.length > 0 ? 50 : 25}
+			rowClassName={(r) => runTint(r, me)}
+			rowKey={(r) => r.id}
+			rows={runs}
 		/>
 	);
 }
@@ -306,8 +367,8 @@ export function MissionWavesTable({
 		},
 		{
 			align: "right",
-			cell: ({ completedAt, seconds, stars }) => (
-				<TimeCell completedAt={completedAt} seconds={seconds}>
+			cell: ({ completedAt, exact, seconds, stars }) => (
+				<TimeCell completedAt={completedAt} exact={exact} seconds={seconds}>
 					{stars === undefined ? null : (
 						<span className="block">
 							<Stars stars={stars} />

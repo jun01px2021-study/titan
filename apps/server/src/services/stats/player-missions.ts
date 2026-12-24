@@ -1,28 +1,100 @@
 // The best MvM times of one player (#1443), for their profile: one for each
-// mission and group, from the ranked runs only (./mission-records).
+// mission and group, from the ranked runs only (./mission-records). Their runs
+// that do not count (#1831) are apart, for the page to show on request.
 import {
 	missionTimeGroup,
+	type PlayerInvalidRun,
 	type PlayerMissionTime,
 	type PlayerMissionTimes,
 } from "@hype/contracts/mission-times";
-import { NovusMissionCompletionModel } from "@hype/db";
+import { type mongoose, NovusMissionCompletionModel } from "@hype/db";
 
 import {
+	INVALID,
 	missionId,
 	missionRecords,
 	RANKED,
 	type SavedAs,
 } from "./mission-records";
+import { invalidOf } from "./mission-times";
+import { FIRST_VERSIONS, playedOn, type VersionRow } from "./mission-versions";
 
 /** Times on a profile. */
 export const PLAYER_MISSION_TIMES = 12;
 
-interface BestRow {
+interface BestRow extends VersionRow {
 	_id: SavedAs & { extended: boolean; x1000: boolean };
 	completedAt: Date;
+	exact?: boolean | null;
 	seconds: number;
 	stars: unknown;
 	teamSize: unknown;
+}
+
+interface InvalidRow extends SavedAs, VersionRow {
+	completedAt: Date;
+	exact?: boolean;
+	extendedUpgrades?: boolean;
+	invalid: string;
+	invalidWave?: number;
+	sessionId: mongoose.Types.ObjectId;
+	teamSize?: number;
+	time: number;
+	x1000: boolean;
+}
+
+/** The player's newest runs that do not count. */
+async function invalidRuns(
+	steamId: string,
+	records: Awaited<ReturnType<typeof missionRecords>>
+): Promise<PlayerInvalidRun[]> {
+	const rows = await NovusMissionCompletionModel.find(
+		{ ...INVALID, map: { $gt: "" }, steamId },
+		{
+			_id: 0,
+			completedAt: 1,
+			exact: 1,
+			extendedUpgrades: 1,
+			invalid: 1,
+			invalidWave: 1,
+			listVersions: 1,
+			map: 1,
+			missionHash: 1,
+			mods: 1,
+			popfile: 1,
+			serverVersion: 1,
+			sessionId: 1,
+			teamSize: 1,
+			time: 1,
+			x1000: 1,
+		}
+	)
+		.sort({ completedAt: -1, _id: -1 })
+		.limit(PLAYER_MISSION_TIMES)
+		.lean<InvalidRow[]>();
+	return rows.flatMap((row) => {
+		const mission = records.get(missionId(row));
+		const { invalid } = invalidOf(row);
+		if (!(mission && invalid)) {
+			return [];
+		}
+		return [
+			{
+				completedAt: row.completedAt.toISOString(),
+				...(row.exact ? { exact: true as const } : {}),
+				extended: row.extendedUpgrades === true,
+				id: mission.id,
+				invalid,
+				map: mission.map,
+				name: mission.name,
+				...playedOn(row),
+				runId: String(row.sessionId),
+				seconds: row.time,
+				...(typeof row.teamSize === "number" ? { teamSize: row.teamSize } : {}),
+				x1000: row.x1000,
+			},
+		];
+	});
 }
 
 /** The player's times: records first, then the newest. */
@@ -41,7 +113,9 @@ export async function playerMissionTimes(
 						popfile: "$popfile",
 						x1000: "$x1000",
 					},
+					...FIRST_VERSIONS,
 					completedAt: { $first: "$completedAt" },
+					exact: { $first: "$exact" },
 					seconds: { $first: "$time" },
 					stars: { $first: "$stars" },
 					teamSize: { $first: "$teamSize" },
@@ -53,7 +127,7 @@ export async function playerMissionTimes(
 	const best = new Map<string, PlayerMissionTime>();
 	// A mission saved under two names is one mission.
 	for (const row of rows.toSorted((a, b) => a.seconds - b.seconds)) {
-		const { _id, completedAt, seconds, stars, teamSize } = row;
+		const { _id, completedAt, exact, seconds, stars, teamSize } = row;
 		const mission = records.get(missionId(_id));
 		const { extended, x1000 } = _id;
 		const group = missionTimeGroup(x1000, extended);
@@ -63,10 +137,12 @@ export async function playerMissionTimes(
 		}
 		best.set(key, {
 			completedAt: completedAt.toISOString(),
+			...(exact ? { exact: true as const } : {}),
 			extended,
 			id: mission.id,
 			map: mission.map,
 			name: mission.name,
+			...playedOn(row),
 			record: seconds <= (mission[group.best] ?? seconds),
 			seconds,
 			...(typeof stars === "number" ? { stars } : {}),
@@ -79,5 +155,9 @@ export async function playerMissionTimes(
 			Number(b.record) - Number(a.record) ||
 			b.completedAt.localeCompare(a.completedAt)
 	);
-	return { items: items.slice(0, PLAYER_MISSION_TIMES), total: items.length };
+	return {
+		invalid: await invalidRuns(steamId, records),
+		items: items.slice(0, PLAYER_MISSION_TIMES),
+		total: items.length,
+	};
 }

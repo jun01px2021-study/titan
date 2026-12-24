@@ -9,7 +9,7 @@
 /** A robot staff brought in or gave a tier. Still true in its player_death, until it spawns again. */
 native bool TitanMvm_IsForcedRobot(int client);
 
-/** Staff tests something: the MvM run is not ranked. `what` is for the server log. Nothing without a run. */
+/** Staff tests something: the MvM run is invalid (#1831). `what` is for the server log. Nothing without a run. */
 native void TitanMvm_MarkTestRun(const char[] what);
 
 /** sm_specialrobot can bring robots in on this map now. */

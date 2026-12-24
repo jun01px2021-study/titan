@@ -96,9 +96,72 @@ export const MVM_UNRANKED_REASONS = [
 ] as const;
 const Unranked = z.enum(["", ...MVM_UNRANKED_REASONS]).optional();
 
-/** The best ranked time before this one, and whether this one beats it. */
+/**
+ * Why a run does not count at all (#1831): something changed the fight in a way
+ * a player can't. It is saved like any other, but it is never ranked, never a
+ * record and pays no bonus. Staff can say so about a saved run too (`staff`).
+ */
+export const MVM_INVALID_REASONS = [
+	"cheats",
+	"speed",
+	"cash",
+	"skipped",
+	"god",
+	"noclip",
+	"teleport",
+	"respawn",
+	"spawned",
+	"command",
+	"staff",
+] as const;
+export type MvmInvalidReason = (typeof MVM_INVALID_REASONS)[number];
+
+/** The first thing that made the run invalid; wave 0 is before the first wave. */
+const Invalid = z
+	.object({
+		reason: z.enum(MVM_INVALID_REASONS).catch("command"),
+		wave: Clamped(0, 100).optional(),
+	})
+	.optional();
+
+/** The weapon lists a run can be played on (#1845), as `/balance/:list` names them. */
+export const MVM_WEAPON_LISTS = ["x1000", "x1000-mvm", "x10", "ff2"] as const;
+export type MvmWeaponList = (typeof MVM_WEAPON_LISTS)[number];
+
+/**
+ * What a run was played on (#1845). `lists` has the version of each weapon list
+ * in use, as the server loaded it; 0 is the config file of that server version.
+ * A list that changed in the middle of the run is in it twice, and the run is
+ * unranked. `mission` is a fingerprint of the mission file: an edited mission
+ * has another one. Older plugins send nothing, and so does a value that is not
+ * understood: the run is saved without versions, it is never lost.
+ */
+export const MvmRunVersions = z.object({
+	lists: z
+		.array(
+			z.object({
+				list: z.enum(MVM_WEAPON_LISTS),
+				version: z.number().int().min(0).max(INT32_MAX),
+			})
+		)
+		.max(16),
+	mission: z
+		.string()
+		.regex(/^[0-9a-f]{4,64}$/)
+		.optional(),
+	server: z.string().min(1).max(32).optional(),
+});
+export type MvmRunVersions = z.infer<typeof MvmRunVersions>;
+const Versions = MvmRunVersions.optional().catch(undefined);
+
+/**
+ * The best ranked time before this one, and whether this one beats it. `best`
+ * is in whole seconds, as plugins from before the milliseconds (#1832) read it;
+ * `bestMs` is null when that time was saved in whole seconds.
+ */
 const TimeResult = {
 	best: z.number().nullable(),
+	bestMs: z.number().int().nullable(),
 	record: z.boolean(),
 };
 
@@ -124,10 +187,13 @@ export const mvmWave = defineEvent({
 	limits: { perServerPerMinute: 10 },
 	payload: z.object({
 		...Estimate,
+		/** The same time in milliseconds (#1832); it is the one that counts. */
+		durationMs: Clamped(0, 10_800_000).optional(),
 		durationSec: Clamped(0, 10_800),
 		endTick: z.number().int().min(0).default(0),
 		/** The extended upgrade list was on (#1640): times of such runs are a group of their own. */
 		extendedUpgrades: z.boolean().optional(),
+		invalid: Invalid,
 		map: MvmMapName,
 		players: z.array(MvmWavePlayer).min(1).max(MAX_PLAYERS),
 		popfile: MvmPopfile.default(""),
@@ -135,6 +201,7 @@ export const mvmWave = defineEvent({
 		startTick: z.number().int().min(0).default(0),
 		success: z.boolean(),
 		unranked: Unranked,
+		versions: Versions,
 		wave: z.number().int().min(1).max(100),
 		x1000: z.boolean().optional(),
 	}),
@@ -156,7 +223,7 @@ export const mvmWave = defineEvent({
 export const mvmMissionComplete = defineEvent({
 	class: "progress",
 	description:
-		"An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `fightSec` is the time of the mission: its won waves, without lost tries and breaks. Without it `durationSec` counts, the same number since that rule (before it, the full run from the start of wave 1). `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.",
+		"An MvM mission was completed: one `NovusMissionCompletion` row per present player, with its stars, credit grade and bonus XP (#1483). `fightSec` is the time of the mission: its won waves, without lost tries and breaks. `fightMs` is the same in milliseconds. Without both `durationSec` counts, the same number since that rule (before it, the full run from the start of wave 1). `creditsDropped` and `creditsAcquired` are TF2's own totals of the won waves, without bonus credits.",
 	domain: "presentation-gamemodes",
 	emitters: ["titan-mvm"],
 	limits: { perServerPerMinute: 2 },
@@ -167,12 +234,16 @@ export const mvmMissionComplete = defineEvent({
 		durationSec: Clamped(1, 43_200),
 		/** The extended upgrade list was on (#1640): times of such runs are a group of their own. */
 		extendedUpgrades: z.boolean().optional(),
+		/** The won waves in milliseconds (#1832); it is the one that counts. */
+		fightMs: Clamped(0, 43_200_000).optional(),
 		fightSec: Clamped(0, 43_200).optional(),
+		invalid: Invalid,
 		map: MvmMapName,
 		players: z.array(SteamId64).min(1).max(MAX_PLAYERS),
 		popfile: MvmPopfile.default(""),
 		sessionKey: SessionKey,
 		unranked: Unranked,
+		versions: Versions,
 		waves: z.number().int().min(1).max(100),
 		x1000: z.boolean().optional(),
 	}),

@@ -72,6 +72,7 @@ import {
 } from "../../services/social/wall";
 import { playerMissionTimes } from "../../services/stats/player-missions";
 import { featuredStatsViewSchema } from "../me/featured-stats";
+import { missionInvalid, missionPlayedOn } from "../stats/mission-schemas";
 import { actorOf, viewerOf } from "./context";
 
 const STEAMID64_RE = /^\d{17}$/;
@@ -80,19 +81,37 @@ const steamIdParam = z.object({
 	steamId: z.string().regex(STEAMID64_RE, "Invalid SteamID64"),
 });
 
+const missionTimeFields = {
+	...missionPlayedOn,
+	completedAt: z.string(),
+	exact: z
+		.literal(true)
+		.optional()
+		.describe("`seconds` is known to the millisecond"),
+	extended: z.boolean().describe("Played with the extended upgrades"),
+	id: z.string().describe("The mission's popfile name, lower case"),
+	map: z.string(),
+	name: z.string(),
+	seconds: z.number(),
+	teamSize: z.number().optional(),
+	x1000: z.boolean(),
+};
+
 const playerMissionTimesSchema = z.object({
+	invalid: z
+		.array(
+			z.object({
+				...missionTimeFields,
+				invalid: missionInvalid,
+				runId: z.string().describe("The run's own id"),
+			})
+		)
+		.describe("Their newest 12 runs that do not count, with the reason"),
 	items: z.array(
 		z.object({
-			completedAt: z.string(),
-			extended: z.boolean().describe("Played with the extended upgrades"),
-			id: z.string().describe("The mission's popfile name, lower case"),
-			map: z.string(),
-			name: z.string(),
+			...missionTimeFields,
 			record: z.boolean().describe("Nobody was faster in this group"),
-			seconds: z.number(),
 			stars: z.number().optional(),
-			teamSize: z.number().optional(),
-			x1000: z.boolean(),
 		})
 	),
 	total: z.number().describe("All their times; `items` has the first 12"),

@@ -239,7 +239,7 @@ function Progress({ id, on }: DrawingProps) {
 	);
 }
 
-const CLOCKS = ["12:34 (+1:05)", "1:05", "12:34"] as const;
+const CLOCKS = ["12:34.567 (+1:05.123)", "1:05.123", "12:34.567"] as const;
 
 /** The clock in MvM: the run's time with the wave's in brackets, or one of them, over the wave. */
 function MvmTimer({ id, on, value }: DrawingProps) {
@@ -251,8 +251,8 @@ function MvmTimer({ id, on, value }: DrawingProps) {
 			<Part
 				h={lines.length * 10 + 5}
 				on={on || id === "mvmTimerClock"}
-				w={56}
-				x={28}
+				w={clock === 0 ? 94 : 56}
+				x={clock === 0 ? 9 : 28}
 				y={50}
 			>
 				{lines.map((text, index) => (
@@ -388,12 +388,12 @@ interface MvmTime {
 const MVM_TIMES: readonly MvmTime[] = [
 	{ row: 0, text: "Wave 5", w: 28, x: 15 },
 	{ id: "mvmTimesStars", row: 0, text: "★★★★ 1:30", w: 61, x: 46 },
-	{ id: "mvmTimesPr", row: 1, text: "PR 2:31 (-1:26)", w: 92, x: 15 },
-	{ id: "mvmTimesWr", row: 2, text: "WR 2:05 (-1:00)", w: 92, x: 15 },
+	{ id: "mvmTimesPr", row: 1, text: "PR 2:31.250 (-1:26.127)", w: 92, x: 15 },
+	{ id: "mvmTimesWr", row: 2, text: "WR 2:05.400 (-1:00.277)", w: 92, x: 15 },
 	{ row: 4, text: "Mission", w: 28, x: 15 },
 	{ id: "mvmTimesStars", row: 4, text: "★★★★★ 36:00", w: 61, x: 46 },
-	{ id: "mvmTimesPr", row: 5, text: "PR 48:10 (-35:36)", w: 92, x: 15 },
-	{ id: "mvmTimesWr", row: 6, text: "WR 41:02 (-28:28)", w: 92, x: 15 },
+	{ id: "mvmTimesPr", row: 5, text: "PR 48:10.250 (-35:35.683)", w: 92, x: 15 },
+	{ id: "mvmTimesWr", row: 6, text: "WR 41:02.900 (-28:28.333)", w: 92, x: 15 },
 ];
 
 const MVM_PANEL = { h: 76, w: 96, x: 12, y: 3 };
@@ -402,7 +402,7 @@ const MVM_LINE = 10.5;
 /** The times to beat and the stars you still get: all, or one kind of them. */
 function MvmTimes({ id, on }: DrawingProps) {
 	const word = ({ row, text, x }: MvmTime) => (
-		<Word key={text} x={x} y={12 + row * MVM_LINE}>
+		<Word key={text} size={6.5} x={x} y={12 + row * MVM_LINE}>
 			{text}
 		</Word>
 	);

@@ -1,7 +1,8 @@
 // The MvM records section of the profile's Statistics tab (#1443): the
-// player's best time on each mission, their records first. Nothing renders for
-// a player without a ranked time.
+// player's best time on each mission, their records first, and on request their
+// runs that do not count (#1831). Nothing renders for a player without a run.
 import type {
+	PlayerInvalidRun,
 	PlayerMissionTime,
 	PlayerMissionTimes,
 } from "@hype/contracts/mission-times";
@@ -11,24 +12,35 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
+import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 
 import { ViewerDate } from "@/components/core/viewer-date";
 import { prettyMap } from "@/components/servers/rotation-model";
 import {
+	invalidText,
 	MISSION_TIMES_PATH,
 	missionTime,
 	missionTimesHref,
+	modsText,
 	teamLabel,
+	versionText,
 } from "@/components/stats/mission-times";
 import { countLabel } from "@/lib/format";
 
-function TimeRow({ time }: { time: PlayerMissionTime }) {
-	const { completedAt, extended, id, map, name, record, seconds, x1000 } = time;
-	const { stars, teamSize } = time;
+import { ProfileInvalidRuns } from "./profile-invalid-runs";
+
+function TimeRow({ time }: { time: PlayerInvalidRun | PlayerMissionTime }) {
+	const { completedAt, exact, extended, id, map, name, seconds } = time;
+	const { teamSize, x1000 } = time;
+	const invalid = "invalid" in time ? time.invalid : undefined;
+	const stars = "stars" in time ? time.stars : undefined;
 	const facts = [
+		invalid ? invalidText(invalid) : null,
 		prettyMap(map),
 		x1000 ? "x1000" : null,
+		modsText(time),
+		versionText(time, x1000),
 		extended ? "Extended upgrades" : null,
 		teamSize === undefined ? null : teamLabel(teamSize),
 		stars === undefined ? null : countLabel(stars, "star"),
@@ -37,7 +49,11 @@ function TimeRow({ time }: { time: PlayerMissionTime }) {
 		<li>
 			<Link
 				className="flex items-center justify-between gap-4 rounded-md bg-tint px-3 py-2 outline-none transition-colors hover:bg-tint-strong focus-visible:ring-2 focus-visible:ring-ring"
-				href={missionTimesHref(id, { extended, x1000 })}
+				href={missionTimesHref(id, {
+					extended,
+					invalid: invalid !== undefined,
+					x1000,
+				})}
 				prefetch={false}
 			>
 				<span className="min-w-0">
@@ -47,10 +63,18 @@ function TimeRow({ time }: { time: PlayerMissionTime }) {
 					</span>
 				</span>
 				<span className="shrink-0 text-right">
-					<span className="block font-semibold tabular-nums">
-						{missionTime(seconds)}
+					<span
+						className={cn(
+							"block font-semibold tabular-nums",
+							invalid && "text-muted-foreground"
+						)}
+					>
+						{missionTime(seconds, exact)}
 					</span>
-					{record ? (
+					{invalid ? (
+						<span className="block text-muted-foreground text-xs">Invalid</span>
+					) : null}
+					{"record" in time && time.record ? (
 						<span className="block text-brand-text text-xs">Record</span>
 					) : null}
 				</span>
@@ -59,12 +83,12 @@ function TimeRow({ time }: { time: PlayerMissionTime }) {
 	);
 }
 
-/** The MvM records section, or nothing without a time. */
+/** The MvM records section, or nothing without a run. */
 export function ProfileMissions({ data }: { data: PlayerMissionTimes | null }) {
-	if (!data || data.items.length === 0) {
+	if (!data || data.items.length + data.invalid.length === 0) {
 		return null;
 	}
-	const { items, total } = data;
+	const { invalid, items, total } = data;
 	return (
 		<Card size="sm">
 			<CardHeader className="flex items-center justify-between gap-4">
@@ -77,18 +101,31 @@ export function ProfileMissions({ data }: { data: PlayerMissionTimes | null }) {
 				</Link>
 			</CardHeader>
 			<CardContent>
-				<ul className="space-y-2">
-					{items.map((time) => (
-						<TimeRow
-							key={`${time.id}:${time.x1000}:${time.extended}`}
-							time={time}
-						/>
-					))}
-				</ul>
+				{items.length > 0 ? (
+					<ul className="space-y-2">
+						{items.map((time) => (
+							<TimeRow
+								key={`${time.id}:${time.x1000}:${time.extended}`}
+								time={time}
+							/>
+						))}
+					</ul>
+				) : (
+					<p className="text-muted-foreground text-sm">No ranked time yet.</p>
+				)}
 				{total > items.length ? (
 					<p className="mt-2 text-muted-foreground text-xs">
 						{items.length} of {countLabel(total, "mission time")}
 					</p>
+				) : null}
+				{invalid.length > 0 ? (
+					<ProfileInvalidRuns>
+						<ul className="space-y-2">
+							{invalid.map((run) => (
+								<TimeRow key={run.runId} time={run} />
+							))}
+						</ul>
+					</ProfileInvalidRuns>
 				) : null}
 			</CardContent>
 		</Card>

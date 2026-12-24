@@ -1,6 +1,6 @@
 // titan-missions: the staff commands of the goal contract (run.sp), sm_startmission and
 // sm_setmission, also through `sm_forcecontract goal` (sidequest-director.sp). A goal
-// contract staff start is a test (#1639): it pays nothing and the MvM run is not ranked.
+// contract staff start is a test (#1639): it pays nothing and the MvM run is invalid.
 
 /** May `client` run the goal contract commands (also through sm_forcecontract)? */
 bool Run_MayCommand(int client)

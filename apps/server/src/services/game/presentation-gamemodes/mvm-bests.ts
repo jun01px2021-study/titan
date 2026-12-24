@@ -11,16 +11,20 @@ import {
 } from "@hype/db";
 import type { MvmStarTimesResponse } from "@hype/game-contract";
 
-import { sameGroup, type TimeField } from "./mvm-times";
+import {
+	exactMs,
+	type SavedTime,
+	sameGroup,
+	type TimeField,
+} from "./mvm-times";
 
 type Bests = Pick<
 	MvmStarTimesResponse,
-	"best" | "holders" | "mission" | "players"
+	"best" | "bestMs" | "holders" | "mission" | "players"
 >;
 
-interface Best {
+interface Best extends SavedTime {
 	steamId: string;
-	time: number;
 }
 interface WaveBest extends Best {
 	wave: number;
@@ -42,11 +46,24 @@ function byWave<T>(rows: readonly { value: T; wave: number }[], none: T): T[] {
 	return list;
 }
 
-const secondsByWave = (rows: readonly WaveBest[]) =>
-	byWave(
-		rows.map(({ time, wave }) => ({ value: time, wave })),
+/** Each wave's best, in whole seconds and in milliseconds. */
+const timesByWave = (rows: readonly WaveBest[]) => ({
+	best: byWave(
+		rows.map(({ time, wave }) => ({ value: Math.round(time), wave })),
 		0
-	);
+	),
+	bestMs: byWave(
+		rows.map((row) => ({ value: exactMs(row) ?? 0, wave: row.wave })),
+		0
+	),
+});
+
+/** The least time of a group, and the least of those known to the millisecond. */
+const LEAST = {
+	exactTime: { $min: { $cond: ["$exact", "$time", null] } },
+	time: { $min: "$time" },
+} as const;
+const IS_EXACT = { $eq: ["$exactTime", "$time"] } as const;
 
 /** Reads the best times; every query uses the ranked times' own index. */
 async function readBests(field: TimeField, steamIds: readonly string[]) {
@@ -60,36 +77,43 @@ async function readBests(field: TimeField, steamIds: readonly string[]) {
 			{
 				$group: {
 					_id: "$wave",
+					exact: { $first: "$exact" },
 					steamId: { $first: "$steamId" },
 					time: { $first: "$time" },
 				},
 			},
-			{ $project: { _id: 0, steamId: 1, time: 1, wave: "$_id" } },
+			{ $project: { _id: 0, exact: 1, steamId: 1, time: 1, wave: "$_id" } },
 		]),
 		NovusWaveModel.aggregate<WaveBest>([
 			{ $match: { ...won, ...asked } },
 			{
 				$group: {
 					_id: { steamId: "$steamId", wave: "$wave" },
-					time: { $min: "$time" },
+					...LEAST,
 				},
 			},
 			{
 				$project: {
 					_id: 0,
+					exact: IS_EXACT,
 					steamId: "$_id.steamId",
 					time: 1,
 					wave: "$_id.wave",
 				},
 			},
 		]),
-		NovusMissionCompletionModel.findOne(ranked, { _id: 0, steamId: 1, time: 1 })
+		NovusMissionCompletionModel.findOne(ranked, {
+			_id: 0,
+			exact: 1,
+			steamId: 1,
+			time: 1,
+		})
 			.sort(FASTEST_RUN)
 			.lean<Best>(),
 		NovusMissionCompletionModel.aggregate<Best>([
 			{ $match: { ...ranked, ...asked } },
-			{ $group: { _id: "$steamId", time: { $min: "$time" } } },
-			{ $project: { _id: 0, steamId: "$_id", time: 1 } },
+			{ $group: { _id: "$steamId", ...LEAST } },
+			{ $project: { _id: 0, exact: IS_EXACT, steamId: "$_id", time: 1 } },
 		]),
 	]);
 	return { mission, ownMissions, ownWaves, waves };
@@ -127,24 +151,29 @@ export async function bestTimes(
 		holders.map(({ steamId }) => steamId),
 		field.teamSize
 	);
-	const missions = new Map(ownMissions.map((m) => [m.steamId, m.time]));
+	const missions = new Map(ownMissions.map((m) => [m.steamId, m]));
 	const ranked = new Set(
 		[...ownWaves, ...ownMissions].map(({ steamId }) => steamId)
 	);
 	return {
-		best: secondsByWave(waves),
+		...timesByWave(waves),
 		holders: byWave(
 			waves.map(({ steamId, wave }) => ({ value: nameOf(steamId), wave })),
 			""
 		),
 		mission: {
-			best: mission?.time ?? 0,
+			best: Math.round(mission?.time ?? 0),
+			bestMs: (mission && exactMs(mission)) ?? 0,
 			holder: mission ? nameOf(mission.steamId) : "",
 		},
-		players: [...ranked].map((steamId) => ({
-			best: secondsByWave(ownWaves.filter((w) => w.steamId === steamId)),
-			mission: missions.get(steamId) ?? 0,
-			steamId,
-		})),
+		players: [...ranked].map((steamId) => {
+			const own = missions.get(steamId);
+			return {
+				...timesByWave(ownWaves.filter((w) => w.steamId === steamId)),
+				mission: Math.round(own?.time ?? 0),
+				missionMs: (own && exactMs(own)) ?? 0,
+				steamId,
+			};
+		}),
 	};
 }

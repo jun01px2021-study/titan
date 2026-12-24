@@ -40,6 +40,8 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/admin/feeds/picture",
 	"POST /api/admin/preview",
 	"POST /api/admin/sponsorships",
+	// One MvM run on or off the records (#1831): the same route puts it back.
+	"POST /api/admin/mission-runs/:id/valid",
 	// The staff vote on the Workshop, and what is put to it: nothing goes live
 	// before the vote accepts it (#1824).
 	"POST /api/admin/workshop-reviews/:id/decide",

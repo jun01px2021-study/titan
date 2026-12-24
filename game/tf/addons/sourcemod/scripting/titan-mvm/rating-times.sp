@@ -18,7 +18,7 @@ static int s_iLimits[RATING_TIMES];
 static bool s_bLimits;                          // s_iLimits is of the loaded mission
 static int s_iWaveLimits[TIMES_WAVES + 1][RATING_TIMES];
 static int s_iWaveCount;                        // waves with star times
-static int s_iBest[MAXPLAYERS + 1][TIMES_WAVES + 1]; // best ranked seconds; client 0 the server's, wave 0 the mission
+static int s_iBest[MAXPLAYERS + 1][TIMES_WAVES + 1]; // best ranked times (times-pure.sp); client 0 the server's, wave 0 the mission
 static char s_sHolder[TIMES_WAVES + 1][RATING_NAME];
 
 static char s_sTimesFor[PLATFORM_MAX_PATH];     // popfile, x1000 and extended upgrades the star times are of
@@ -275,7 +275,7 @@ static void RatingTimes_Bests(JSONObject root)
 	}
 	delete holders;
 	JSONObject mission = view_as<JSONObject>(root.Get("mission"));
-	s_iBest[0][0] = mission.GetInt("best");
+	s_iBest[0][0] = RatingTimes_One(mission, "best", "bestMs");
 	mission.GetString("holder", s_sHolder[0], sizeof(s_sHolder[]));
 	delete mission;
 	JSONArray players = view_as<JSONArray>(root.Get("players"));
@@ -288,21 +288,31 @@ static void RatingTimes_Bests(JSONObject root)
 		if (client > 0)
 		{
 			RatingTimes_Waves(row, client);
-			s_iBest[client][0] = row.GetInt("mission");
+			s_iBest[client][0] = RatingTimes_One(row, "mission", "missionMs");
 		}
 		delete row;
 	}
 	delete players;
 }
 
+/** A best time: its milliseconds, or 0 there and whole seconds for one from before them. */
+static int RatingTimes_One(JSONObject from, const char[] seconds, const char[] exact)
+{
+	int ms = from.HasKey(exact) ? from.GetInt(exact) : 0;
+	return ms > 0 ? ms : Times_Whole(from.GetInt(seconds));
+}
+
 static void RatingTimes_Waves(JSONObject from, int client)
 {
 	JSONArray best = view_as<JSONArray>(from.Get("best"));
+	JSONArray exact = from.HasKey("bestMs") ? view_as<JSONArray>(from.Get("bestMs")) : null;
 	for (int i = 0; i < best.Length && i < TIMES_WAVES; i++)
 	{
-		s_iBest[client][i + 1] = best.GetInt(i);
+		int ms = exact != null && i < exact.Length ? exact.GetInt(i) : 0;
+		s_iBest[client][i + 1] = ms > 0 ? ms : Times_Whole(best.GetInt(i));
 	}
 	delete best;
+	delete exact;
 }
 
 /** Before a wave: its 5-star time and the best times, once per try, and again at most each minute while the team changes. */
@@ -370,7 +380,7 @@ bool Rating_MissionLimits(int limits[RATING_TIMES])
 	return s_bLimits;
 }
 
-/** The best ranked seconds of a wave for this mission, team size and x1000 setting, 0 without one. Client 0: the best of all servers. */
+/** The best ranked time of a wave for this mission, team size and x1000 setting, 0 without one. Client 0: the best of all servers. */
 int Times_WaveBest(int client, int wave)
 {
 	return wave >= 1 && wave <= TIMES_WAVES ? s_iBest[client][wave] : 0;
@@ -389,13 +399,13 @@ bool Times_BestHolder(int wave, char[] name, int maxlen)
 	return name[0] != '\0';
 }
 
-/** "★★★★★ 36:00" for a run at `seconds`. False while the star times are not known. */
-bool Rating_Next(int seconds, char[] out, int maxlen)
+/** "★★★★★ 36:00" for a run at `ms`. False while the star times are not known. */
+bool Rating_Next(int ms, char[] out, int maxlen)
 {
 	out[0] = '\0';
 	if (s_bLimits)
 	{
-		Rating_NextText(seconds, s_iLimits, out, maxlen);
+		Rating_NextText(ms, s_iLimits, out, maxlen);
 	}
 	return s_bLimits;
 }
@@ -412,7 +422,7 @@ bool Rating_Times(char[] out, int maxlen)
 }
 
 /** "★★★★" for a time of a wave. False while its star times are not known. */
-bool Rating_WaveStars(int wave, int seconds, char[] out, int maxlen)
+bool Rating_WaveStars(int wave, int ms, char[] out, int maxlen)
 {
 	int limits[RATING_TIMES];
 	out[0] = '\0';
@@ -420,27 +430,27 @@ bool Rating_WaveStars(int wave, int seconds, char[] out, int maxlen)
 	{
 		return false;
 	}
-	Rating_StarText(Rating_Stars(seconds, limits), out, maxlen);
+	Rating_StarText(Rating_Stars(ms, limits), out, maxlen);
 	return true;
 }
 
 /**
- * A wave in the !times menu: "Wave 3: 2:41, ★★★★ (your best 2:41, best of all 2:31)"; one that is
- * still to win (`seconds` 0) has its 5-star time. False when nothing is known of it.
+ * A wave in the !times menu: "Wave 3: 2:41.250, ★★★★ (your best 2:41.250, best of all 2:31.004)"; one
+ * that is still to win (`ms` 0) has its 5-star time. False when nothing is known of it.
  */
-bool Rating_WaveLine(int client, int wave, int seconds, char[] out, int maxlen)
+bool Rating_WaveLine(int client, int wave, int ms, char[] out, int maxlen)
 {
-	char text[128], stars[RATING_STARS_LEN], clock[16];
+	char text[128], stars[RATING_STARS_LEN], clock[TIMES_LEN];
 	int limits[RATING_TIMES];
 	Rating_WaveLimits(wave, limits);
-	bool more = Rating_WaveText(seconds > 0 ? 0 : limits[0], Times_WaveBest(client, wave), Times_WaveBest(0, wave), "", text, sizeof(text));
-	if (seconds <= 0)
+	bool more = Rating_WaveText(ms > 0 ? 0 : limits[0], Times_WaveBest(client, wave), Times_WaveBest(0, wave), "", text, sizeof(text));
+	if (ms <= 0)
 	{
 		FormatEx(out, maxlen, "Wave %d: %s", wave, text);
 		return more;
 	}
-	Times_Clock(seconds, clock, sizeof(clock));
-	bool rated = Rating_WaveStars(wave, seconds, stars, sizeof(stars));
+	Times_Text(ms, clock, sizeof(clock));
+	bool rated = Rating_WaveStars(wave, ms, stars, sizeof(stars));
 	FormatEx(out, maxlen, "Wave %d: %s%s%s", wave, clock, rated ? ", " : "", stars);
 	if (more)
 	{

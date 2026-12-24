@@ -2539,6 +2539,14 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"default": "0.1",
+			"description": "Seconds between two draws of the run timer while a wave goes on",
+			"max": "1",
+			"min": "0.05",
+			"name": "titan_mvm_timer_rate",
+			"plugin": "titan-mvm"
+		},
+		{
 			"default": "0",
 			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
 			"max": "1",

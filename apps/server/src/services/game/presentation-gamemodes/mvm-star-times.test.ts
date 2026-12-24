@@ -72,8 +72,9 @@ describe("mvm star times", () => {
 	};
 	const none = {
 		best: [],
+		bestMs: [],
 		holders: [],
-		mission: { best: 100, holder: "" },
+		mission: { best: 100, bestMs: 0, holder: "" },
 		players: [],
 		waves: [],
 	};
@@ -86,7 +87,7 @@ describe("mvm star times", () => {
 		expect(await read(sim)).toEqual({
 			...none,
 			clears: 9,
-			mission: { best: 200, holder: "" },
+			mission: { best: 200, bestMs: 0, holder: "" },
 			times: [],
 		});
 	});
@@ -275,6 +276,45 @@ describe("mvm star times", () => {
 			mission: { best: FAST, holder: "Name 21 +1" },
 			players: [{ best: [0, 135], mission: FAST, steamId: A }],
 		});
+	});
+});
+
+test("best times in milliseconds next to ones in whole seconds", async () => {
+	const sim = await server();
+	const wave = (number: number, extra: Record<string, unknown>) =>
+		run(sim, "mvm.wave", {
+			...RUN,
+			players: [A, B].map((steamId) => ({ class: 1, steamId })),
+			sessionKey: "session-one",
+			success: true,
+			wave: number,
+			...extra,
+		});
+	await wave(1, { durationSec: 100 });
+	await wave(2, { durationMs: 99_600, durationSec: 100 });
+	await wave(2, { durationSec: 120 });
+	await run(
+		sim,
+		"mvm.mission.complete",
+		complete("session-one", { fightMs: 199_600, fightSec: 200 })
+	);
+	const res = await sim.request("POST", "/mvm/star-times", {
+		...FIELD,
+		players: [A],
+	});
+	expect(await res.json()).toMatchObject({
+		best: [100, 100],
+		bestMs: [0, 99_600],
+		mission: { best: 200, bestMs: 199_600 },
+		players: [
+			{
+				best: [100, 100],
+				bestMs: [0, 99_600],
+				mission: 200,
+				missionMs: 199_600,
+				steamId: A,
+			},
+		],
 	});
 });
 

@@ -1,6 +1,7 @@
 // Wire shapes of the MvM records (#1443):
 // GET /api/stats/leaderboards/missions (the missions) and
 // GET /api/stats/leaderboards/missions/board (the runs of one).
+import type { BalanceListId } from "./balance/lists";
 import type { MissionTier } from "./staff-map-pools";
 import type { PlayerRef } from "./stats";
 
@@ -13,8 +14,80 @@ export interface MissionTimePlayer {
 	wavesPlayed?: number;
 }
 
+/**
+ * Why a run is invalid (#1831), as the pages say it. The words before it are
+ * the ones the game servers send (`MVM_INVALID_REASONS`).
+ */
+export const MISSION_INVALID_REASONS = {
+	cash: "Cash set by command",
+	cheats: "Cheats were on",
+	command: "Admin command",
+	god: "God mode",
+	noclip: "Noclip",
+	respawn: "Respawn by command",
+	skipped: "Waves skipped",
+	spawned: "Spawned by command",
+	speed: "Game speed changed",
+	staff: "Marked by staff",
+	teleport: "Teleport",
+} as const;
+export type MissionInvalidReason = keyof typeof MISSION_INVALID_REASONS;
+
+/** The first thing that made a run invalid. */
+export interface MissionInvalid {
+	reason: MissionInvalidReason;
+	/** The wave it happened in, 0 before the first; absent when nobody knows. */
+	wave?: number;
+}
+
+/**
+ * Whether `seconds` is known to the millisecond (#1832). Absent on times from
+ * before that, which were saved in whole seconds.
+ */
+interface ExactTime {
+	exact?: true;
+}
+
+/** A weapon list and its version (#1845); 0 is the config file of the server. */
+export interface MissionListVersion {
+	list: BalanceListId;
+	version: number;
+}
+
+/** What a run was played on, as its server loaded it. */
+export interface MissionRunVersions {
+	/** None on the game's own weapons; one twice: it changed in the middle. */
+	lists: MissionListVersion[];
+	/** Fingerprint of the mission file: an edited mission has another one. */
+	mission?: string;
+	/** Version of the server's Titan files, "3.2.2.793". */
+	server?: string;
+}
+
+/** The mods and the versions of a run. */
+export interface MissionPlayedOn {
+	/** Run modifiers that were on; absent without any. */
+	mods?: string[];
+	/** Absent when nobody knows: older plugins did not say. */
+	versions?: MissionRunVersions;
+}
+
+/** Runs whose versions nobody knows, as a choice of a board. */
+export const UNKNOWN_VERSION = "unknown";
+
+/** A version that has ranked runs on a mission, to pick on its board. */
+export interface MissionVersionChoice extends MissionListVersion {
+	runs: number;
+	/** ISO time the version was saved; of the config file its first run here. */
+	startedAt: string;
+}
+
+/** "x1000:2", as an address and the rows have it. */
+export const versionKey = ({ list, version }: MissionListVersion): string =>
+	`${list}:${version}`;
+
 /** A won wave of one run. */
-export interface MissionRunWave {
+export interface MissionRunWave extends ExactTime {
 	/** Wave start to wave end, of the try that won it. */
 	seconds: number;
 	/** Absent when the wave was saved without them. */
@@ -23,11 +96,13 @@ export interface MissionRunWave {
 }
 
 /** One finished run: a team's best time on the mission. */
-export interface MissionTimeRow {
+export interface MissionTimeRow extends ExactTime, MissionPlayedOn {
 	/** ISO time the mission was finished. */
 	completedAt: string;
 	/** The run's credit grade; absent when the run was saved without one. */
 	creditGrade?: string;
+	/** The run's own id. */
+	id: string;
 	/** Tries of a wave the team lost. They are not in the time. */
 	lostTries: number;
 	/** The team at the finish. */
@@ -43,6 +118,11 @@ export interface MissionTimeRow {
 	waves?: number;
 	/** Each won wave of the run, in order. */
 	waveTimes: MissionRunWave[];
+}
+
+/** A run that does not count, so it has no rank. */
+export interface MissionInvalidRun extends Omit<MissionTimeRow, "rank"> {
+	invalid: MissionInvalid;
 }
 
 /**
@@ -66,6 +146,8 @@ export interface MissionWaveBest extends MissionRunWave {
 export interface MissionTimeMission {
 	/** The fastest ranked time at normal difficulty, `null` without one. */
 	bestSeconds: number | null;
+	/** The best times below that are known to the millisecond. */
+	exact: MissionTimeGroup["best"][];
 	/** The same with the extended upgrades. */
 	extendedBestSeconds: number | null;
 	/** The same at x1000 with the extended upgrades. */
@@ -151,6 +233,8 @@ export interface MissionTimeSeason {
 export interface MissionTimesBoard {
 	/** The board shown is the one of runs with the extended upgrades. */
 	extended: boolean;
+	/** The newest 25 invalid runs at the same choices, when they are asked for. */
+	invalid?: MissionInvalidRun[];
 	items: MissionTimeRow[];
 	mission: MissionTimeMission;
 	/** Every mission of the same map. */
@@ -165,6 +249,12 @@ export interface MissionTimesBoard {
 	team: number | null;
 	/** Team sizes with ranked runs in this group. */
 	teams: number[];
+	/** Ranked runs of this group whose versions nobody knows. */
+	unknownVersions: number;
+	/** The version shown: "x1000:2" or "unknown"; `null` for all versions. */
+	version: string | null;
+	/** The versions with ranked runs in this group, newest first. */
+	versions: MissionVersionChoice[];
 	/** The best time of each wave, at the same choices. */
 	waves: MissionWaveBest[];
 	/** The board shown is the one of x1000 runs, a difficulty of its own. */
@@ -172,7 +262,7 @@ export interface MissionTimesBoard {
 }
 
 /** A player's best ranked time on a mission, in one group. */
-export interface PlayerMissionTime {
+export interface PlayerMissionTime extends ExactTime, MissionPlayedOn {
 	/** ISO time the mission was finished. */
 	completedAt: string;
 	/** Played with the extended upgrades. */
@@ -190,8 +280,18 @@ export interface PlayerMissionTime {
 	x1000: boolean;
 }
 
+/** One of a player's runs that do not count. */
+export interface PlayerInvalidRun
+	extends Omit<PlayerMissionTime, "record" | "stars"> {
+	invalid: MissionInvalid;
+	/** The run's own id; `id` is the mission's. */
+	runId: string;
+}
+
 /** GET /api/social/profiles/:steamId/missions: records first, then newest. */
 export interface PlayerMissionTimes {
+	/** Their newest 12 invalid runs. */
+	invalid: PlayerInvalidRun[];
 	/** The first 12. */
 	items: PlayerMissionTime[];
 	/** Missions with a time, each group on its own. */

@@ -2,7 +2,7 @@
 // old Novus MvM timer (#1764). It only shows what times.sp and rating.sp know: it has no clock and no
 // records of its own.
 //
-//   center panel   two lines during the whole mission: "12:34 (+1:05)", the run (the won waves and the
+//   center panel   two lines during the whole mission: "12:34.567 (+1:05.123)", the run (the won waves and the
 //                  running one) with the wave in brackets, over "[Wave 5]". A break has the won waves
 //                  over "[Setup]". After a wave the clock stands still for a while and the second line
 //                  says how it went.
@@ -17,11 +17,13 @@
 //
 // Another plugin's hint ("New Item: ...") stays TIMER_OTHER_HINT seconds before the clock is back.
 //
-// Log lines (grep "timer:"), in a break, TIMER_LOG_AT seconds into a wave and at its end, with the
+// Log lines (grep "timer:"), in a break, TIMER_LOG_AT ms into a wave and at its end, with the
 // lines of both panels between slashes:
 //   timer: wave <n> of <map> (<popfile>), center "<text>" to <n> players, side "<text>"
 // and the moment a running wave costs a star, from the redraw of the right panel that shows it:
 //   timer: a star less at <time> of wave <n>, side "<text>"
+// and what the running clock of a wave cost (#1832):
+//   timer: wave <n>, clock drawn <n> times every <s> s, <us> us each, <us> us at most
 
 #define TIMER_OWNER "mvm-timer"
 #define TIMER_ORDER 10            // above tracked contracts (20 to 29)
@@ -29,14 +31,15 @@
 #define TIMER_HOLD_FINISHED 20.0
 #define TIMER_AGAIN 3.0           // an unchanged text is sent again before the panel fades
 #define TIMER_OTHER_HINT 4.0
-#define TIMER_LOG_AT 10
+#define TIMER_LOG_AT 10000        // ms
+#define TIMER_REST 0.5            // seconds between two draws while no wave runs, and between two looks at the settings
 #define TIMER_HINT_SOUND "UI/hint.wav"
 
 static int s_iTimerState;                        // TIMER_*, of the last ended wave
 static int s_iTimerWave;
 static float s_flTimerHold;                      // GetEngineTime() until its final time is gone
 static char s_sTimerPopfile[PLATFORM_MAX_PATH];  // its mission
-static int s_iTimerSeconds;                      // of the running wave when it was last drawn
+static int s_iTimerMs;                           // of the running wave when it was last drawn
 static int s_iTimerLogged;                       // wave and state whose log line is written
 static int s_iTimerStars;                        // Timer_StarsLeft of the running wave when a panel was last drawn
 static bool s_bTimerSending;                     // the hint is the clock itself
@@ -45,6 +48,15 @@ static float s_flTimerSent[MAXPLAYERS + 1];
 static char s_sTimerText[MAXPLAYERS + 1][160];
 static int s_iTimerWaveBest[MAXPLAYERS + 1];     // the player's best before the wave ended
 static int s_iTimerRunBest[MAXPLAYERS + 1];
+static bool s_bTimerOn[MAXPLAYERS + 1];          // the settings, as last read
+static int s_iTimerClock[MAXPLAYERS + 1];
+static float s_flTimerRead[MAXPLAYERS + 1];
+static float s_flTimerNext;                      // GetEngineTime() of the next draw
+static ConVar s_cvTimerRate;
+static Profiler s_hTimerCost;                    // of the draws of the running wave, in microseconds
+static int s_iTimerDrawn;
+static float s_flTimerCost;
+static float s_flTimerWorst;
 
 void Timer_Init()
 {
@@ -53,7 +65,8 @@ void Timer_Init()
 	{
 		HookUserMessage(hint, Timer_OnHint);
 	}
-	CreateTimer(0.5, Timer_Clock, _, TIMER_REPEAT);
+	s_cvTimerRate = CreateConVar("titan_mvm_timer_rate", "0.1", "Seconds between two draws of the run timer while a wave goes on", _, true, 0.05, true, 1.0);
+	s_hTimerCost = new Profiler();
 }
 
 void Timer_OnMapStart()
@@ -71,6 +84,7 @@ void Timer_OnDisconnect(int client)
 {
 	s_flTimerOther[client] = 0.0;
 	s_flTimerSent[client] = 0.0;
+	s_flTimerRead[client] = 0.0;
 	s_sTimerText[client][0] = '\0';
 	s_iTimerWaveBest[client] = 0;
 	s_iTimerRunBest[client] = 0;
@@ -86,6 +100,8 @@ static int Timer_Setting(int client, const char[] key, int fallback)
 /** From Novus_EndWave, after times.sp counted the wave. */
 void Timer_OnWaveEnd(int wave, bool success)
 {
+	Timer_LogCost(wave);
+	s_iTimerMs = Times_SinceStart(); // where the clock of a lost wave stands
 	if (success && s_iTimerState == TIMER_FINISHED && GetEngineTime() < s_flTimerHold)
 	{
 		return; // the game told the end of the mission first
@@ -117,9 +133,8 @@ static void Timer_View(TimerView view)
 	{
 		view.state = TIMER_RUNNING;
 		view.wave = g_iWaveNumber < 1 ? 1 : g_iWaveNumber;
-		view.waveSeconds = Times_WaveSeconds();
-		view.runSeconds = Times_RunSeconds() + view.waveSeconds;
-		s_iTimerSeconds = view.waveSeconds;
+		view.waveMs = Times_WaveMs();
+		view.runMs = Times_RunMs() + view.waveMs;
 		return;
 	}
 	if (GetEngineTime() < s_flTimerHold)
@@ -130,27 +145,79 @@ static void Timer_View(TimerView view)
 		{
 			view.state = s_iTimerState;
 			view.wave = s_iTimerWave;
-			view.waveSeconds = Times_WaveSeconds();
-			view.runSeconds = Times_RunSeconds();
+			view.waveMs = Times_WaveMs();
+			view.runMs = Times_RunMs();
 			if (s_iTimerState == TIMER_LOST)
 			{
 				// The run does not count a lost try: the clock stands where it stopped.
-				view.waveSeconds = s_iTimerSeconds;
-				view.runSeconds += s_iTimerSeconds;
+				view.waveMs = s_iTimerMs;
+				view.runMs += s_iTimerMs;
 			}
 			return;
 		}
 	}
 	view.state = TIMER_SETUP;
 	view.wave = Mvm_CurrentWave();
-	view.waveSeconds = 0;
-	view.runSeconds = view.wave <= 1 ? 0 : Times_RunSeconds();
+	view.waveMs = 0;
+	view.runMs = view.wave <= 1 ? 0 : Times_RunMs();
 }
 
-public Action Timer_Clock(Handle timer)
+/** Each frame: the clock is drawn every titan_mvm_timer_rate seconds while it runs. A SourceMod timer is no finer than 0.1 s. */
+void Timer_OnGameFrame()
 {
+	float now = GetEngineTime();
+	if (now < s_flTimerNext)
+	{
+		return;
+	}
+	if (!Times_InWave())
+	{
+		s_flTimerNext = now + TIMER_REST;
+		Timer_Draw();
+		return;
+	}
+	s_flTimerNext = now + s_cvTimerRate.FloatValue;
+	s_hTimerCost.Start();
 	Timer_Draw();
-	return Plugin_Continue;
+	s_hTimerCost.Stop();
+	float took = s_hTimerCost.Time * 1000000.0;
+	s_iTimerDrawn++;
+	s_flTimerCost += took;
+	if (took > s_flTimerWorst)
+	{
+		s_flTimerWorst = took;
+	}
+}
+
+/** What the clock of a wave cost the server. */
+static void Timer_LogCost(int wave)
+{
+	if (s_iTimerDrawn > 0)
+	{
+		LogMessage("timer: wave %d, clock drawn %d times every %.2f s, %.0f us each, %.0f us at most", wave, s_iTimerDrawn,
+			s_cvTimerRate.FloatValue, s_flTimerCost / float(s_iTimerDrawn), s_flTimerWorst);
+	}
+	s_iTimerDrawn = 0;
+	s_flTimerCost = 0.0;
+	s_flTimerWorst = 0.0;
+}
+
+/** The settings and the bests change seldom: they are read twice a second. */
+static void Timer_Read(int client, int wave, bool live, float now)
+{
+	if (now - s_flTimerRead[client] < TIMER_REST)
+	{
+		return;
+	}
+	s_flTimerRead[client] = now;
+	s_bTimerOn[client] = Timer_Setting(client, "mvmTimer", 1) != 0;
+	int clock = Timer_Setting(client, "mvmTimerClock", TIMER_CLOCK_BOTH);
+	s_iTimerClock[client] = clock < TIMER_CLOCK_BOTH || clock > TIMER_CLOCK_RUN ? TIMER_CLOCK_BOTH : clock;
+	if (live)
+	{
+		s_iTimerWaveBest[client] = Times_WaveBest(client, wave);
+		s_iTimerRunBest[client] = Times_MissionBest(client);
+	}
 }
 
 static void Timer_Draw()
@@ -161,27 +228,37 @@ static void Timer_Draw()
 		return;
 	}
 	Timer_View(view);
-	char text[160], first[160];
+	char text[160], first[160], same[TIMER_CLOCK_RUN + 1][160];
 	int sent, firstClient;
 	float now = GetEngineTime();
+	bool live = view.state == TIMER_RUNNING || view.state == TIMER_SETUP;
+	bool own = view.state == TIMER_WON || view.state == TIMER_FINISHED; // the text has the player's best in it
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!Mvm_IsHuman(client))
 		{
 			continue;
 		}
-		if (view.state == TIMER_RUNNING || view.state == TIMER_SETUP)
-		{
-			s_iTimerWaveBest[client] = Times_WaveBest(client, view.wave);
-			s_iTimerRunBest[client] = Times_MissionBest(client);
-		}
-		if (Timer_Setting(client, "mvmTimer", 1) == 0)
+		Timer_Read(client, view.wave, live, now);
+		if (!s_bTimerOn[client])
 		{
 			continue;
 		}
-		view.waveBest = s_iTimerWaveBest[client];
-		view.runBest = s_iTimerRunBest[client];
-		Timer_CenterText(view, Timer_Setting(client, "mvmTimerClock", TIMER_CLOCK_BOTH), text, sizeof(text));
+		int clock = s_iTimerClock[client];
+		if (own)
+		{
+			view.waveBest = s_iTimerWaveBest[client];
+			view.runBest = s_iTimerRunBest[client];
+			Timer_CenterText(view, clock, text, sizeof(text));
+		}
+		else
+		{
+			if (same[clock][0] == '\0')
+			{
+				Timer_CenterText(view, clock, same[clock], sizeof(same[]));
+			}
+			strcopy(text, sizeof(text), same[clock]);
+		}
 		sent++;
 		if (firstClient == 0)
 		{
@@ -201,7 +278,7 @@ static void Timer_Draw()
 		StopSound(client, SNDCHAN_STATIC, TIMER_HINT_SOUND);
 	}
 	int what = view.wave * 10 + view.state + 1;
-	if (firstClient != 0 && s_iTimerLogged != what && (view.state != TIMER_RUNNING || view.waveSeconds >= TIMER_LOG_AT))
+	if (firstClient != 0 && s_iTimerLogged != what && (view.state != TIMER_RUNNING || view.waveMs >= TIMER_LOG_AT))
 	{
 		s_iTimerLogged = what;
 		Timer_Log(view, firstClient, first, sent);
@@ -267,19 +344,19 @@ static void Timer_LogStars(int client, TimerView view)
 	{
 		return; // this player does not see both lines of stars
 	}
-	int wave = Rating_WaveLimits(view.wave, limits) ? Rating_Stars(view.waveSeconds, limits) : 0;
-	int mission = Rating_MissionLimits(limits) ? Rating_Stars(view.runSeconds, limits) : 0;
+	int wave = Rating_WaveLimits(view.wave, limits) ? Rating_Stars(view.waveMs, limits) : 0;
+	int mission = Rating_MissionLimits(limits) ? Rating_Stars(view.runMs, limits) : 0;
 	int before = s_iTimerStars;
 	s_iTimerStars = Timer_StarsLeft(wave, mission);
 	if (!Timer_StarLost(before, s_iTimerStars))
 	{
 		return;
 	}
-	char side[256], clock[16];
+	char side[256], clock[TIMES_LEN];
 	Timer_Side(client, view, false, side, sizeof(side));
 	TrimString(side);
 	ReplaceString(side, sizeof(side), "\n", " / ");
-	Times_Clock(view.waveSeconds, clock, sizeof(clock));
+	Times_Text(view.waveMs, clock, sizeof(clock));
 	LogMessage("timer: a star less at %s of wave %d, side \"%s\"", clock, view.wave, side);
 }
 
@@ -297,24 +374,25 @@ static bool Timer_Side(int client, TimerView view, bool names, char[] out, int m
 	int clock = Timer_Setting(client, "mvmTimerClock", TIMER_CLOCK_BOTH);
 	bool counting = view.state == TIMER_RUNNING;
 	// A lost try is over: its wave starts again at 0:00.
-	int lost = view.state == TIMER_LOST ? view.waveSeconds : 0;
+	int lost = view.state == TIMER_LOST ? view.waveMs : 0;
 	char title[16], holder[64], wave[160], mission[160];
 	int limits[RATING_TIMES];
 	bool known;
+	int state = Times_State();
 	if (clock != TIMER_CLOCK_RUN)
 	{
 		known = Rating_WaveLimits(view.wave, limits);
 		Timer_Record(view.wave, names, holder, sizeof(holder));
 		FormatEx(title, sizeof(title), "Wave %d", view.wave);
-		Timer_PanelText(title, show, Times_WaveBest(client, view.wave), Times_WaveBest(0, view.wave), holder, view.waveSeconds - lost,
-			counting, known, limits, clock == TIMER_CLOCK_BOTH || Times_Ranked(), wave, sizeof(wave));
+		Timer_PanelText(title, show, Times_WaveBest(client, view.wave), Times_WaveBest(0, view.wave), holder, view.waveMs - lost,
+			counting, known, limits, clock == TIMER_CLOCK_BOTH ? TIMES_STATE_RANKED : state, wave, sizeof(wave));
 	}
 	if (clock != TIMER_CLOCK_WAVE)
 	{
 		known = Rating_MissionLimits(limits);
 		Timer_Record(0, names, holder, sizeof(holder));
-		Timer_PanelText("Mission", show, Times_MissionBest(client), Times_MissionBest(0), holder, view.runSeconds - lost,
-			counting, known, limits, Times_Ranked(), mission, sizeof(mission));
+		Timer_PanelText("Mission", show, Times_MissionBest(client), Times_MissionBest(0), holder, view.runMs - lost,
+			counting, known, limits, state, mission, sizeof(mission));
 	}
 	Timer_JoinPanel(wave, mission, out, maxlen);
 	if (out[0] == '\0')

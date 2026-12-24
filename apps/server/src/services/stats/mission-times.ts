@@ -1,21 +1,25 @@
 // The records of one MvM mission (#1443): the fastest teams with the waves of
 // their run, and the best time of each wave. Read only, straight from the
 // recorder's rows (`novus_mission_completions`, `novus_waves`: one per player).
-// Which missions there are, and what a ranked row is: ./mission-records.
+// Which missions there are, and what a ranked row is: ./mission-records. The
+// waves: ./mission-waves.
 import {
+	type MissionInvalid,
+	type MissionInvalidReason,
+	type MissionInvalidRun,
 	type MissionOlderRun,
-	type MissionRunWave,
+	type MissionPlayedOn,
 	type MissionTimeRow,
 	type MissionTimesBoard,
 	type MissionWaveBest,
 	missionTimeGroup,
 	openingGroup,
+	UNKNOWN_VERSION,
 } from "@hype/contracts/mission-times";
 import type { PlayerRef } from "@hype/contracts/stats";
 import {
 	type mongoose,
 	NovusMissionCompletionModel,
-	NovusWaveModel,
 	ProfileModel,
 } from "@hype/db";
 
@@ -24,13 +28,17 @@ import { listSeasons } from "../progression/seasons/seasons";
 import { missionNow } from "../servers/map-pools/renames";
 import { cached } from "./cache";
 import {
+	type Choice,
+	INVALID,
+	missionIn,
 	missionRecords,
 	missionsOfMap,
 	OLDER,
 	playedMissions,
-	RANKED,
-	type SavedAs,
+	rowsOf,
 } from "./mission-records";
+import { playedOn, type VersionRow, versionsOf } from "./mission-versions";
+import { readBestWaves, wavesOf } from "./mission-waves";
 import {
 	addNameTags,
 	PLAYER_PROJECTION,
@@ -44,15 +52,17 @@ type Id = mongoose.Types.ObjectId;
 export const MISSION_TIME_ROWS = 25;
 /** The fastest completion rows read for a board (one per player of a run). */
 const MAX_ROWS = 5000;
-/** Waves read for the best time of each. */
-const MAX_WAVES = 200;
 const BOARD_CACHE_MS = 60_000;
 
 /* ---------------------------------- order --------------------------------- */
 
-export interface MissionRun {
+export interface MissionRun extends MissionPlayedOn {
 	completedAt: Date;
 	creditGrade?: string;
+	/** The time is known to the millisecond. */
+	exact?: true;
+	/** Why the run does not count. */
+	invalid?: MissionInvalid;
 	/** The team at the finish, lowest SteamID first. */
 	players: { steamId: string; wavesPlayed?: number }[];
 	seconds: number;
@@ -83,9 +93,12 @@ export function bestPerTeam(runs: readonly MissionRun[]): MissionRun[] {
 /* ---------------------------------- runs ---------------------------------- */
 
 /** A completion row's fields a run is made of. */
-interface RunRow {
+interface RunRow extends VersionRow {
 	completedAt: Date;
 	creditGrade?: unknown;
+	exact?: unknown;
+	invalid?: unknown;
+	invalidWave?: unknown;
 	stars?: unknown;
 	steamId: string;
 	teamSize?: unknown;
@@ -101,6 +114,22 @@ const numberIn = (rows: readonly RunRow[], key: NumberField) =>
 	rows
 		.map((row) => row[key])
 		.find((value): value is number => typeof value === "number");
+
+/** Why a run does not count, from a row of it. */
+export function invalidOf(row: { invalid?: unknown; invalidWave?: unknown }): {
+	invalid?: MissionInvalid;
+} {
+	return typeof row.invalid === "string"
+		? {
+				invalid: {
+					reason: row.invalid as MissionInvalidReason,
+					...(typeof row.invalidWave === "number"
+						? { wave: row.invalidWave }
+						: {}),
+				},
+			}
+		: {};
+}
 
 /** One run from its rows. The recorder saves the same run fields on each. */
 export function toRun(
@@ -130,46 +159,30 @@ export function toRun(
 		seconds: first.time,
 		sessionId,
 		teamSize: numberIn(rows, "teamSize") ?? players.size,
+		...invalidOf(first),
+		...playedOn(first),
+		...(first.exact === true ? { exact: true as const } : {}),
 		...(typeof grade === "string" ? { creditGrade: grade } : {}),
 		...(stars === undefined ? {} : { stars }),
 		...(waves === undefined ? {} : { waves }),
 	};
 }
 
-/** What a board shows of a mission. */
-interface Choice {
-	/** Runs with the extended upgrades, or the ones without. */
-	extended: boolean;
-	/** Every way the mission's rows name it. */
-	savedAs: SavedAs[];
-	/** Runs and waves of this time only. */
-	span: { $gte: Date; $lt: Date } | null;
-	team: number | null;
-	x1000: boolean;
-}
-
-const missionIn = (savedAs: readonly SavedAs[]) =>
-	savedAs.map(({ map, popfile }) => ({ map, popfile }));
-
-const rowsOf = ({ extended, savedAs, team, x1000 }: Choice) => ({
-	...RANKED,
-	$or: missionIn(savedAs),
-	extendedUpgrades: extended || { $ne: true },
-	x1000,
-	...(team === null ? {} : { teamSize: team }),
-});
+const FASTEST = { time: 1, completedAt: 1, _id: 1 } as const;
+const NEWEST = { completedAt: -1, _id: -1 } as const;
 
 /** The runs of these rows, in the time asked for. */
 async function runsOf(
 	match: Record<string, unknown>,
-	span: Choice["span"]
+	span: Choice["span"],
+	order: typeof FASTEST | typeof NEWEST = FASTEST
 ): Promise<MissionRun[]> {
 	const runs = await NovusMissionCompletionModel.aggregate<{
 		_id: Id;
 		rows: [RunRow, ...RunRow[]];
 	}>([
 		{ $match: { ...match, ...(span ? { completedAt: span } : {}) } },
-		{ $sort: { time: 1, completedAt: 1, _id: 1 } },
+		{ $sort: order },
 		{ $limit: MAX_ROWS },
 		{
 			$group: {
@@ -178,6 +191,13 @@ async function runsOf(
 					$push: {
 						completedAt: "$completedAt",
 						creditGrade: "$creditGrade",
+						exact: "$exact",
+						invalid: "$invalid",
+						invalidWave: "$invalidWave",
+						listVersions: "$listVersions",
+						missionHash: "$missionHash",
+						mods: "$mods",
+						serverVersion: "$serverVersion",
 						stars: "$stars",
 						steamId: "$steamId",
 						teamSize: "$teamSize",
@@ -197,8 +217,15 @@ const readRuns = async (choice: Choice) =>
 	bestPerTeam(await runsOf(rowsOf(choice), choice.span));
 
 /** The best run of each team from before the rules, whose rows say less. */
-async function readOlder({ extended, savedAs, span, team, x1000 }: Choice) {
-	if (extended) {
+async function readOlder({
+	extended,
+	savedAs,
+	span,
+	team,
+	version,
+	x1000,
+}: Choice) {
+	if (extended || (version !== null && version !== UNKNOWN_VERSION)) {
 		return [];
 	}
 	const runs = await runsOf(
@@ -210,133 +237,19 @@ async function readOlder({ extended, savedAs, span, team, x1000 }: Choice) {
 	);
 }
 
-/* ---------------------------------- waves --------------------------------- */
-
-/** A wave row's fields that are read. */
-interface WaveRow {
-	playedAt: Date;
-	sessionId: Id;
-	/** Saved since #1483. */
-	stars?: unknown;
-	steamId: string;
-	teamSize?: unknown;
-	time: number;
-	wave: number;
-}
-
-const WAVE_FIELDS = {
-	_id: 0,
-	playedAt: 1,
-	sessionId: 1,
-	stars: 1,
-	steamId: 1,
-	teamSize: 1,
-	time: 1,
-	wave: 1,
-} as const;
-
-const runWave = ({ stars, time, wave }: WaveRow): MissionRunWave => ({
-	seconds: time,
-	wave,
-	...(typeof stars === "number" ? { stars } : {}),
-});
-
-/** The waves played in a run's game. */
-interface Game {
-	/** Each lost try once: its wave and when it ended. */
-	lost: Set<string>;
-	won: Map<number, MissionRunWave>;
-}
-
-/** The waves of each run, by its game. */
-async function wavesOf(
-	runs: readonly MissionRun[]
-): Promise<Map<string, Game>> {
-	const rows = await NovusWaveModel.find(
-		{ sessionId: { $in: runs.map((run) => run.sessionId) } },
-		{ ...WAVE_FIELDS, success: 1 }
-	)
-		// A wave won twice in a game counts as it was won last.
-		.sort({ playedAt: 1 })
-		.lean<(WaveRow & { success?: boolean })[]>();
-	const games = new Map<string, Game>();
-	for (const row of rows) {
-		const id = String(row.sessionId);
-		const game = games.get(id) ?? { lost: new Set(), won: new Map() };
-		games.set(id, game);
-		if (row.success) {
-			game.won.set(row.wave, runWave(row));
-		} else {
-			// A row per player, saved with the same moment.
-			game.lost.add(`${row.wave}:${row.playedAt.getTime()}`);
-		}
-	}
-	return games;
-}
-
-interface BestWave extends MissionRunWave {
-	completedAt: Date;
-	players: { steamId: string }[];
-	teamSize: number;
-}
-
-/** The best ranked time of each wave, with the players who won it. */
-async function readBestWaves(choice: Choice): Promise<BestWave[]> {
-	const bests = await NovusWaveModel.aggregate<{
-		_id: number;
-		playedAt: Date;
-		sessionId: Id;
-	}>([
-		{
-			$match: {
-				...rowsOf(choice),
-				success: true,
-				...(choice.span ? { playedAt: choice.span } : {}),
-			},
-		},
-		{ $sort: { time: 1, playedAt: 1, _id: 1 } },
-		{
-			$group: {
-				_id: "$wave",
-				playedAt: { $first: "$playedAt" },
-				sessionId: { $first: "$sessionId" },
-			},
-		},
-		{ $sort: { _id: 1 } },
-		{ $limit: MAX_WAVES },
-	]);
-	if (bests.length === 0) {
+/** The newest runs that do not count, every one: a team can have more. */
+async function readInvalid(choice: Choice): Promise<MissionRun[]> {
+	if (!choice.invalid) {
 		return [];
 	}
-	const rows = await NovusWaveModel.find(
-		{
-			$or: bests.map(({ _id, playedAt, sessionId }) => ({
-				playedAt,
-				sessionId,
-				success: true,
-				wave: _id,
-			})),
-		},
-		WAVE_FIELDS
-	).lean<WaveRow[]>();
-	return bests.flatMap(({ _id }) => {
-		const team = rows.filter((row) => row.wave === _id);
-		const [first] = team;
-		if (!first) {
-			return [];
-		}
-		return [
-			{
-				...runWave(first),
-				completedAt: first.playedAt,
-				players: team
-					.map(({ steamId }) => ({ steamId }))
-					.sort((a, b) => a.steamId.localeCompare(b.steamId)),
-				teamSize:
-					typeof first.teamSize === "number" ? first.teamSize : team.length,
-			},
-		];
-	});
+	const runs = await runsOf(
+		{ ...rowsOf(choice), ...INVALID, x1000: choice.x1000 },
+		choice.span,
+		NEWEST
+	);
+	return runs
+		.sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime())
+		.slice(0, MISSION_TIME_ROWS);
 }
 
 /* ---------------------------------- board --------------------------------- */
@@ -361,24 +274,37 @@ async function readBoard(
 	choice: Choice,
 	decorate: (players: PlayerRef[]) => Promise<unknown>
 ): Promise<{
+	invalid?: MissionInvalidRun[];
 	items: MissionTimeRow[];
 	older: MissionOlderRun[];
+	unknownVersions: number;
+	versions: MissionTimesBoard["versions"];
 	waves: MissionWaveBest[];
 }> {
 	if (choice.savedAs.length === 0) {
-		return { items: [], older: [], waves: [] };
+		return {
+			...(choice.invalid ? { invalid: [] } : {}),
+			items: [],
+			older: [],
+			unknownVersions: 0,
+			versions: [],
+			waves: [],
+		};
 	}
-	const [runs, older, waves] = await Promise.all([
+	const [runs, invalid, older, waves, versions] = await Promise.all([
 		readRuns(choice),
+		readInvalid(choice),
 		readOlder(choice),
 		readBestWaves(choice),
+		// Of any team and time: a version that is picked stays in the list.
+		versionsOf(rowsOf({ ...choice, team: null, version: null })),
 	]);
-	const everyone = [...runs, ...older, ...waves].flatMap((run) =>
+	const everyone = [...runs, ...invalid, ...older, ...waves].flatMap((run) =>
 		run.players.map((player) => player.steamId)
 	);
 	const [cards, games] = await Promise.all([
 		playerCards(new Set(everyone)),
-		wavesOf(runs),
+		wavesOf([...runs, ...invalid]),
 	]);
 	await decorate([...cards.values()]);
 	const withCards = <T extends { steamId: string }>(players: readonly T[]) =>
@@ -386,20 +312,30 @@ async function readBoard(
 			...player,
 			player: cards.get(player.steamId) ?? null,
 		}));
+	const rowOf = ({ completedAt, players, sessionId, ...run }: MissionRun) => {
+		const id = String(sessionId);
+		const game = games.get(id);
+		return {
+			...run,
+			completedAt: completedAt.toISOString(),
+			id,
+			lostTries: game?.lost.size ?? 0,
+			players: withCards(players),
+			waveTimes: [...(game?.won.values() ?? [])].sort(
+				(a, b) => a.wave - b.wave
+			),
+		};
+	};
 	return {
-		items: runs.map(({ completedAt, players, sessionId, ...run }, index) => {
-			const game = games.get(String(sessionId));
-			return {
-				...run,
-				completedAt: completedAt.toISOString(),
-				lostTries: game?.lost.size ?? 0,
-				players: withCards(players),
-				rank: index + 1,
-				waveTimes: [...(game?.won.values() ?? [])].sort(
-					(a, b) => a.wave - b.wave
-				),
-			};
-		}),
+		...versions,
+		...(choice.invalid
+			? {
+					invalid: invalid.flatMap((run) =>
+						run.invalid ? [{ ...rowOf(run), invalid: run.invalid }] : []
+					),
+				}
+			: {}),
+		items: runs.map((run, index) => ({ ...rowOf(run), rank: index + 1 })),
 		older: older.map(({ completedAt, players, seconds, teamSize }) => ({
 			completedAt: completedAt.toISOString(),
 			players: withCards(players),
@@ -417,15 +353,18 @@ async function readBoard(
 /**
  * The records of a mission (404 for one nobody knows). x1000 runs and runs
  * with the extended upgrades show when they are asked for, or when the mission
- * has only their times. `decorate` adds the name tags and marks of the route
+ * has only their times. With `invalid` it has the runs that do not count too,
+ * apart from the ranked ones. `decorate` adds the name tags and marks of the route
  * once per cached board.
  */
 export async function missionTimesBoard(
 	wanted: {
 		extended?: boolean;
+		invalid?: boolean;
 		mission: string;
 		season?: number;
 		team?: number;
+		version?: string;
 		x1000?: boolean;
 	},
 	decorate: (players: PlayerRef[]) => Promise<unknown>
@@ -446,20 +385,24 @@ export async function missionTimesBoard(
 	}
 	const played = allPlayed.get(id);
 	const team = wanted.team ?? null;
+	const invalid = wanted.invalid ?? false;
+	const version = wanted.version ?? null;
 	const { best, extended, x1000 } =
 		wanted.x1000 === undefined && wanted.extended === undefined
 			? openingGroup(mission)
 			: missionTimeGroup(wanted.x1000, wanted.extended);
 	const board = await cached(
-		`mission-times:board:${id}:${best}:${team}:${season?.number ?? "all"}`,
+		`mission-times:board:${id}:${best}:${team}:${season?.number ?? "all"}:${version}:${invalid}`,
 		BOARD_CACHE_MS,
 		() =>
 			readBoard(
 				{
 					extended,
+					invalid,
 					savedAs: played?.savedAs ?? [],
 					span: season ? { $gte: season.startsAt, $lt: season.endsAt } : null,
 					team,
+					version,
 					x1000,
 				},
 				decorate
@@ -474,6 +417,7 @@ export async function missionTimesBoard(
 		seasons: seasons.map(({ name, number }) => ({ name, number })),
 		team,
 		teams: played?.teams[best] ?? [],
+		version,
 		x1000,
 	};
 }

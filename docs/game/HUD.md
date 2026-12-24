@@ -22,9 +22,10 @@ one exception, below.
 | 0.76 | `TITAN_HUD_WEAPON_Y` | Mann vs. Machine, 2.5 seconds after every switch to a custom weapon: its name with its wear in the color of its rarity, such as "Soldier's Rocket Launcher (80%)" (#1661), above the health and the ammo. TF2's own label says the stock weapon's name: the player's game writes it, and a server cannot change it |
 | 0.62 | `TITAN_HUD_WEAPON_GOAL_Y` | the same name on every other map: flags, control points and the cart are at the bottom there |
 
-- **Run timer** (MvM, #1653): in the game's hint panel, as `Wave 3   1:05` and `Run   12:31`, without its sound; another
-  plugin's hint stays 4 seconds first. The best times and stars are blocks of the side panel. A new plugin does not send
-  a hint more often than it must: each one covers the clock.
+- **Run timer** (MvM, #1653): in the game's hint panel, as `Wave 3   1:05.123` and `Run   12:31.456`, without its sound,
+  drawn every `titan_mvm_timer_rate` seconds (0.1, #1832) during a wave; another plugin's hint stays
+  4 seconds first. The best times, the stars and `(unranked)` or `(invalid)` (#1831) are in the side panel. A new
+  plugin does not send a hint more often than it must: each one covers the clock.
 - **Strange display** (Idle server only, #1754): the left edge, 0.03 from the side and 0.2 from the top, up to 11
   lines: under the level HUD and above the chat.
 - **Farm time** (Idle server only, #1754): one line above it, at 0.03 and 0.16, while a farm perk works.

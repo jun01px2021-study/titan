@@ -1,11 +1,15 @@
+import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
 import {
 	MISSION_TIME_GROUPS,
 	type MissionTimeGroup,
 	type MissionTimesBoard,
 	missionTimeGroup,
 	openingGroup,
+	UNKNOWN_VERSION,
+	versionKey,
 } from "@hype/contracts/mission-times";
 import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { MapPicture } from "@/components/servers/map-picture";
@@ -16,11 +20,11 @@ import {
 	RememberedList,
 	RememberedReset,
 } from "@/components/site/remembered-list";
-import { countLabel } from "@/lib/format";
+import { countLabel, formatDayUtc } from "@/lib/format";
 
 import { ScopeChip } from "./board-scope-bar";
 import { MissionHeading } from "./mission-heading";
-import { LinkSelect } from "./mission-select";
+import { LinkSelect, LinkSwitch } from "./mission-select";
 import { MissionServers } from "./mission-servers";
 import {
 	bestTime,
@@ -28,6 +32,7 @@ import {
 	missionMapHref,
 	missionTimesHref,
 	teamLabel,
+	versionLabel,
 } from "./mission-times";
 import {
 	MissionOlderTable,
@@ -46,26 +51,82 @@ const GROUP_NOTES: Record<MissionTimeGroup["best"], string> = {
 };
 
 /**
+ * The versions of the weapon lists that have runs here (#1845), with the day
+ * each came, and where to see what the shown one changed.
+ */
+function VersionSelect({
+	board: { unknownVersions, version, versions },
+	hrefOf,
+}: {
+	board: MissionTimesBoard;
+	hrefOf: (version: string | null) => string;
+}) {
+	if (versions.length === 0 && version === null) {
+		return null;
+	}
+	const shown = versions.find((choice) => versionKey(choice) === version);
+	const options = [
+		{ label: "All versions", value: hrefOf(null) },
+		...versions.map((choice) => ({
+			label: `${versionLabel(choice)}, since ${formatDayUtc(choice.startedAt)} (${countLabel(choice.runs, "run")})`,
+			value: hrefOf(versionKey(choice)),
+		})),
+		...(unknownVersions > 0 || version === UNKNOWN_VERSION
+			? [
+					{
+						label: `Version unknown (${countLabel(unknownVersions, "run")})`,
+						value: hrefOf(UNKNOWN_VERSION),
+					},
+				]
+			: []),
+	];
+	const value = hrefOf(version);
+	return (
+		<>
+			<LinkSelect
+				label="Version"
+				options={
+					options.some((option) => option.value === value)
+						? options
+						: [...options, { label: "A version without runs here", value }]
+				}
+				value={value}
+			/>
+			{shown ? (
+				<Link
+					className="flex min-h-9 items-center rounded-sm text-sm underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+					href={`/workshop/balance?list=${shown.list}` as Route}
+				>
+					What changed in the {BALANCE_LISTS[shown.list].label} list
+				</Link>
+			) : null}
+		</>
+	);
+}
+
+/**
  * Mission, difficulty, team size and season. Every choice is an address, so
  * a board can be shared; the other choices stay. The difficulty the page
  * opens with is left out of it. Only difficulties with a time are offered.
  */
 function Choices({ board }: { board: MissionTimesBoard }) {
-	const { mission, missions, season, seasons, team, teams } = board;
+	const { mission, missions, season, seasons, team, teams, version } = board;
+	const invalid = board.invalid !== undefined;
 	const shown = missionTimeGroup(board.x1000, board.extended);
 	const opening = openingGroup(mission);
 	const href = (
-		change: Pick<MissionChoice, "season" | "team">,
+		change: Pick<MissionChoice, "invalid" | "season" | "team" | "version">,
 		group: MissionTimeGroup = shown
-	) =>
-		missionTimesHref(mission.id, {
-			season,
-			team,
-			...change,
-			...(group === opening
+	) => {
+		const choice = { invalid, season, team, version, ...change };
+		return missionTimesHref(mission.id, {
+			...choice,
+			// A version belongs to its difficulty, also on the next mission.
+			...(group === opening && !choice.version
 				? {}
 				: { extended: group.extended, x1000: group.x1000 }),
 		});
+	};
 	const groups = MISSION_TIME_GROUPS.filter(
 		(group) =>
 			group.best === "bestSeconds" ||
@@ -104,6 +165,15 @@ function Choices({ board }: { board: MissionTimesBoard }) {
 						value={href({})}
 					/>
 				) : null}
+				<VersionSelect
+					board={board}
+					hrefOf={(picked) => href({ version: picked })}
+				/>
+				<LinkSwitch
+					checked={invalid}
+					href={href({ invalid: !invalid })}
+					label="Show invalid runs"
+				/>
 				<RememberedReset />
 			</div>
 			{groups.length > 1 ? (
@@ -111,7 +181,7 @@ function Choices({ board }: { board: MissionTimesBoard }) {
 					{groups.map((group) => (
 						<ScopeChip
 							active={group === shown}
-							href={href({ team: null }, group)}
+							href={href({ team: null, version: null }, group)}
 							key={group.best}
 						>
 							{group.label}
@@ -141,16 +211,17 @@ function Choices({ board }: { board: MissionTimesBoard }) {
 
 /** The records of one mission: the fastest teams, then the best of each wave. */
 export function MissionBoard({ board }: { board: MissionTimesBoard }) {
-	const { extended, items, mission, older, season, team, waves, x1000 } = board;
+	const { extended, invalid, items, mission, older, season, team } = board;
+	const { version, waves, x1000 } = board;
 	const group = missionTimeGroup(x1000, extended);
-	const choice = `${mission.id}:${group.best}:${team}:${season}`;
+	const choice = `${mission.id}:${group.best}:${team}:${season}:${version}`;
 	const map = prettyMap(mission.map);
 	const name = `${mission.name}${GROUP_NOTES[group.best]}`;
 	const facts = [
 		mission.tier === "other" ? null : MISSION_TIER_LABELS[mission.tier],
 		mission.waves === null ? null : countLabel(mission.waves, "wave"),
 	].filter(Boolean);
-	const narrowed = season !== null || team !== null;
+	const narrowed = season !== null || team !== null || version !== null;
 	return (
 		<>
 			<BackLink href={missionMapHref(mission.map)}>{map} missions</BackLink>
@@ -178,7 +249,7 @@ export function MissionBoard({ board }: { board: MissionTimesBoard }) {
 				/>
 			</div>
 			<RememberedList
-				choices="season team x1000 extended"
+				choices="season team x1000 extended version invalid"
 				key={mission.id}
 				name="board-missions"
 			>
@@ -193,8 +264,10 @@ export function MissionBoard({ board }: { board: MissionTimesBoard }) {
 									? "No ranked time with these choices yet."
 									: `Nobody has a ranked time on ${name} yet.`
 							}
+							invalid={invalid}
 							key={choice}
 							rows={items}
+							x1000={x1000}
 						/>
 					</section>
 					{waves.length > 0 ? (

@@ -27,22 +27,35 @@ export type MvmStarTimesBody = z.infer<typeof MvmStarTimesBody>;
 /** Best ranked seconds of each wave from wave 1 on, 0 without one. */
 const BestWaves = z.array(z.number().int());
 
+/**
+ * The same times in milliseconds (#1832), 0 for a wave without one and for a
+ * time that was saved in whole seconds.
+ */
+const BestWavesMs = z.array(z.number().int());
+
 /** Who has the server's best time: "Name", or "Name +2" for a team of three. */
 const Holder = z.string();
 
 export const MvmStarTimesResponseSchema = z.object({
 	best: BestWaves,
+	bestMs: BestWavesMs,
 	/** Recorded ranked clears with the same choices. */
 	clears: z.number().int(),
 	/** Who has the best time of each wave, "" without one. */
 	holders: z.array(Holder),
 	/** The best ranked time of the whole mission, 0 without one. */
-	mission: z.object({ best: z.number().int(), holder: Holder }),
+	mission: z.object({
+		best: z.number().int(),
+		bestMs: z.number().int(),
+		holder: Holder,
+	}),
 	/** The asked players who have a ranked time; `mission` is 0 without one of the mission. */
 	players: z.array(
 		z.object({
 			best: BestWaves,
+			bestMs: BestWavesMs,
 			mission: z.number().int(),
+			missionMs: z.number().int(),
 			steamId: SteamId64,
 		})
 	),

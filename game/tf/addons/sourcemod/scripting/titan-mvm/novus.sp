@@ -27,7 +27,6 @@ WaveStats g_Stats[MAXPLAYERS + 1];
 char g_sSessionKey[40];
 int g_iWaveNumber;
 int g_iWaveStartTick;
-float g_flWaveStartTime;
 bool g_bWaveActive;
 
 void Novus_Init()
@@ -87,7 +86,6 @@ void Novus_OnWaveStart()
 	Episode_OnWaveStart();
 	g_iWaveNumber = wave;
 	g_iWaveStartTick = GetGameTickCount();
-	g_flWaveStartTime = GetEngineTime();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		WaveStats fresh;
@@ -265,8 +263,8 @@ void Novus_EndWave(bool success)
 		return;
 	}
 	int wave = g_iWaveNumber < 1 ? 1 : g_iWaveNumber;
-	int seconds = RoundFloat(GetEngineTime() - g_flWaveStartTime);
-	Times_OnWaveEnd(wave, success, seconds);
+	int ms = Times_SinceStart();
+	Times_OnWaveEnd(wave, success, ms);
 	if (success)
 	{
 		Rating_OnWaveEnd(wave);
@@ -313,7 +311,8 @@ void Novus_EndWave(bool success)
 		payload.SetString("popfile", popfile);
 		payload.SetInt("wave", wave);
 		payload.SetBool("success", success);
-		payload.SetInt("durationSec", seconds);
+		payload.SetInt("durationSec", RoundToNearest(float(ms) / 1000.0));
+		payload.SetInt("durationMs", ms);
 		payload.SetInt("startTick", g_iWaveStartTick);
 		payload.SetInt("endTick", GetGameTickCount());
 		payload.Set("players", players);
@@ -321,7 +320,7 @@ void Novus_EndWave(bool success)
 		Load_AddTo(payload, Rating_Team());
 		// Sent at once: the players see the best time in the answer. The wave is over, so no deadline.
 		TitanAPI_EmitWithCallback(0, TITAN_EV_MVM_WAVE, payload, TITAN_EV_MVM_WAVE_FLAGS | TitanEmit_Immediate | TitanEmit_NoDeadline,
-			Times_OnAnswer, Times_Pack(wave, seconds));
+			Times_OnAnswer, Times_Pack(wave, ms));
 		delete payload;
 	}
 	delete players;
@@ -366,14 +365,16 @@ static void Novus_SendMission(int waves)
 		payload.SetString("sessionKey", g_sSessionKey);
 		payload.SetString("map", map);
 		payload.SetString("popfile", popfile);
-		int duration = Times_RunSeconds();
-		payload.SetInt("durationSec", duration < 1 ? 1 : duration);
-		payload.SetInt("fightSec", duration);
+		int ms = Times_RunMs();
+		int seconds = RoundToNearest(float(ms) / 1000.0);
+		payload.SetInt("durationSec", seconds < 1 ? 1 : seconds);
+		payload.SetInt("fightSec", seconds);
+		payload.SetInt("fightMs", ms);
 		payload.SetInt("waves", waves < 1 ? 1 : waves);
 		payload.Set("players", players);
 		Times_AddTo(payload);
 		Load_AddTo(payload, Rating_Team());
-		Rating_OnMission(payload, duration); // sends it with the credits, and deletes it
+		Rating_OnMission(payload, ms); // sends it with the credits, and deletes it
 	}
 	delete players;
 }

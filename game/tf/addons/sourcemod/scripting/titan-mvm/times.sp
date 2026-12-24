@@ -6,16 +6,26 @@
 //   mission time   the won waves added up: no breaks and no lost tries. A wave that was lost before
 //                  counts with its winning try. Each new start of wave 1 is a new run.
 //
-// A run is ranked until something on the TIMES_* list of times-pure.sp happens in it; the first
-// reason stays until the next start of wave 1. What happens while wave 1 is set up counts for the
-// run it starts. Cash given then or in wave 1 counts for each new try of wave 1 too, as that cash
+// Times are in milliseconds (#1832), counted in game ticks (times-pure.sp). What sees a cheat is in
+// times-cheats.sp.
+//
+// A run is off the ranked boards in two ways:
+//   unranked   a Cash Pack, Fast mode, Chaos, a modifier, or a start after wave 1 (TIMES_*). The first
+//              reason stays until the next start of wave 1. What happens while wave 1 is set up counts
+//              for the run it starts.
+//   invalid    a cheat did something in it (#1831): sv_cheats, another game speed, cash by command, a
+//              skipped wave, or a command of titan/cheat-commands.inc. The run is still saved, with
+//              the reason and the wave, and never counts for a record, stars or bonus XP. It stays
+//              invalid to its end.
+// Cash and every cheat before or in wave 1 count for each new try of wave 1 too, as what they did
 // stays after a lost wave (cash-keep.sp), until the mission starts over.
 //
-// Log lines (grep "time:"):
-//   time: wave <n> of <map> (<popfile>) won in <s> s, <n> stars, run <s> s, <ranked | not ranked: why>
-//   time: wave <n> of <map> (<popfile>) lost after <s> s, <n> lost tries in this run
-//   time: mission <map> (<popfile>) won in <s> s, <n> waves, <n> lost tries, <ranked | ...>
-//   time: wave <n>|mission <s> s stored: <how it compares>
+// Log lines (grep "time:"), with times as "1:02.345":
+//   time: run invalid, <reason> (<what>), wave <n>          (wave 0: before wave 1)
+//   time: wave <n> of <map> (<popfile>) won in <time>, <n> stars, run <time>, <ranked | not ranked: why | invalid: why>
+//   time: wave <n> of <map> (<popfile>) lost after <time>, <n> lost tries in this run
+//   time: mission <map> (<popfile>) won in <time>, <n> waves, <n> lost tries, <ranked | ...>
+//   time: wave <n>|mission <time> stored: <how it compares>
 
 #define TIMES_WAVES 64
 #define TIMES_ANSWER_MAX 60.0 // an answer that comes later than this is only logged
@@ -23,39 +33,21 @@
 static bool s_bTimesRun;                      // a run is under way
 static int s_iTimesWhy;                       // TIMES_*, of the run
 static int s_iTimesCarry;                     // TIMES_*, for the next start of wave 1
+static int s_iTimesCheat;                     // CHEAT_*, of the run
+static int s_iTimesCheatWave;                 // the wave it happened in, 0 before wave 1
+static int s_iTimesCheatCarry;                // CHEAT_*, for each start of wave 1 until the mission starts over
 static int s_iTimesWon;                       // last won wave of the run
-static int s_iTimesFight;                     // seconds in won waves
+static int s_iTimesFight;                     // ms in won waves
 static int s_iTimesLost;                      // lost tries of the run
-static int s_iTimesLast;                      // seconds of the wave won last, 0 once the next one starts
+static int s_iTimesLast;                      // ms of the wave won last, 0 once the next one starts
 static bool s_bTimesDone;                     // the run finished its mission
 static float s_flTimesSent;                   // when the last time was sent
-static int s_iTimesWave[TIMES_WAVES + 1];     // seconds, 0 not won yet
+static int s_iTimesWave[TIMES_WAVES + 1];     // ms, 0 not won yet
 static char s_sTimesPopfile[PLATFORM_MAX_PATH];
-static ConVar s_cvTimesCheats;
-
-// Commands that help the defenders or move the mission on.
-static const char s_sTimesAdmin[][] =
-{
-	"sm_god", "sm_fly", "sm_noclip", "sm_respawn", "sm_bring", "sm_goto", "sm_slay", "sm_destroy",
-	"sm_robotweapon", "sm_mvmboss", "sm_overchargestorm", "sm_spawnspells"
-};
-static const char s_sTimesSkip[][] = { "tf_mvm_jump_to_wave", "tf_mvm_nextwave", "tf_mvm_force_victory", "tf_mvm_checkpoint" };
 
 void Times_Init()
 {
-	s_cvTimesCheats = FindConVar("sv_cheats");
-	if (s_cvTimesCheats != null)
-	{
-		s_cvTimesCheats.AddChangeHook(Times_OnCheats);
-	}
-	for (int i = 0; i < sizeof(s_sTimesAdmin); i++)
-	{
-		AddCommandListener(Times_OnAdminCommand, s_sTimesAdmin[i]);
-	}
-	for (int i = 0; i < sizeof(s_sTimesSkip); i++)
-	{
-		AddCommandListener(Times_OnSkipCommand, s_sTimesSkip[i]);
-	}
+	TimesCheats_Init();
 	HookEventEx("mvm_reset_stats", Times_OnReset, EventHookMode_PostNoCopy);
 	RegConsoleCmd("sm_times", Command_Times, "The times of this MvM run's waves and the best ones");
 }
@@ -64,6 +56,7 @@ void Times_OnMapStart()
 {
 	s_bTimesRun = false;
 	s_iTimesCarry = TIMES_RANKED;
+	s_iTimesCheatCarry = CHEAT_NONE;
 	s_sTimesPopfile[0] = '\0';
 	Times_Clear();
 }
@@ -71,6 +64,8 @@ void Times_OnMapStart()
 static void Times_Clear()
 {
 	s_iTimesWhy = TIMES_RANKED;
+	s_iTimesCheat = CHEAT_NONE;
+	s_iTimesCheatWave = 0;
 	s_iTimesWon = 0;
 	s_iTimesFight = 0;
 	s_iTimesLost = 0;
@@ -86,6 +81,7 @@ static void Times_Clear()
 public void Times_OnReset(Event event, const char[] name, bool dontBroadcast)
 {
 	s_iTimesCarry = TIMES_RANKED;
+	s_iTimesCheatCarry = CHEAT_NONE;
 }
 
 /** Something that takes the run off the ranked boards. The first reason stays. */
@@ -113,57 +109,52 @@ void Times_Flaw(int why)
 	Titan_PrintToChatAll("This run is no longer ranked: %s.", text);
 }
 
-/** Staff tests something here (#1639): the run is not ranked. `what` goes to the log. */
-void Times_StaffTest(const char[] what)
+/** A cheat did something: the run is invalid to its end. The first reason stays. `what` is for the log. */
+void Times_Cheat(int reason, const char[] what)
 {
-	if (Mvm_Playing())
+	if (!Mvm_Playing() || reason == CHEAT_NONE)
 	{
-		LogMessage("time: staff test: %s", what);
-		Times_Flaw(TIMES_ADMIN);
+		return;
 	}
+	char id[16];
+	Cheat_Id(reason, id, sizeof(id));
+	bool first = Mvm_CurrentWave() <= 1;
+	bool before = first && !g_bWaveActive;
+	bool news;
+	if (first && s_iTimesCheatCarry == CHEAT_NONE)
+	{
+		s_iTimesCheatCarry = reason;
+		news = before;
+	}
+	if (!before && s_bTimesRun && s_iTimesCheat == CHEAT_NONE)
+	{
+		s_iTimesCheat = reason;
+		s_iTimesCheatWave = first ? 1 : Mvm_CurrentWave();
+		news = true;
+	}
+	if (!news)
+	{
+		return;
+	}
+	char label[64];
+	Cheat_Label(reason, label, sizeof(label));
+	LogMessage("time: run invalid, %s (%s), wave %d", id, what, before ? 0 : s_iTimesCheatWave);
+	Titan_PrintToChatAll("This run is invalid: %s. It is saved, but does not count for records, stars or bonus XP.", label);
+}
+
+/** Staff tests something here (#1639): the run is invalid. `what` goes to the log. */
+void Times_StaffTest(const char[] what, int reason = CHEAT_COMMAND)
+{
+	Times_Cheat(reason, what);
 }
 
 static void Times_CheckSettings()
 {
-	if (s_cvTimesCheats != null && s_cvTimesCheats.BoolValue)
-	{
-		Times_Flaw(TIMES_CHEATS);
-	}
-	if (Fast_On() || g_bChaosOn || g_iMods != 0)
+	TimesCheats_Check();
+	if (Fast_On() || g_bChaosOn || g_iMods != 0 || !Versions_Same())
 	{
 		Times_Flaw(TIMES_SETTINGS);
 	}
-}
-
-public void Times_OnCheats(ConVar convar, const char[] oldValue, const char[] newValue)
-{
-	if (convar.BoolValue)
-	{
-		Times_Flaw(TIMES_CHEATS);
-	}
-}
-
-public Action Times_OnAdminCommand(int client, const char[] command, int args)
-{
-	// Anyone can type the command: it only does something for those who may use it.
-	if (client == 0 || CheckCommandAccess(client, command, ADMFLAG_CHEATS))
-	{
-		Times_Flaw(TIMES_ADMIN);
-	}
-	return Plugin_Continue;
-}
-
-public Action Times_OnSkipCommand(int client, const char[] command, int args)
-{
-	if (args < 2)
-	{
-		CashCarry_OnJump(); // without a share of the money to start with, everyone keeps their cash
-	}
-	if (client == 0 || (s_cvTimesCheats != null && s_cvTimesCheats.BoolValue))
-	{
-		Times_Flaw(TIMES_SKIPPED);
-	}
-	return Plugin_Continue;
 }
 
 /** From Novus_OnWaveStart, once g_bWaveActive is set. True when a new game starts (a new session key). */
@@ -173,7 +164,8 @@ bool Times_OnWaveStart(int wave)
 	Mvm_Popfile(popfile, sizeof(popfile));
 	bool seen = s_bTimesRun && StrEqual(popfile, s_sTimesPopfile);
 	bool fresh = !seen || (wave <= 1 && s_iTimesWon > 0);
-	int flaw = Times_StartFlaw(wave, s_iTimesWon, seen);
+	bool late = Times_IsLate(wave, seen);
+	bool skip = Times_IsSkip(wave, s_iTimesWon, seen);
 	if (wave <= 1 || !seen)
 	{
 		Times_Clear();
@@ -191,26 +183,44 @@ bool Times_OnWaveStart(int wave)
 			Times_ReasonText(s_iTimesWhy, text, sizeof(text));
 			LogMessage("time: this run starts not ranked: %s", text);
 		}
+		if (wave <= 1 && s_iTimesCheatCarry != CHEAT_NONE)
+		{
+			s_iTimesCheat = s_iTimesCheatCarry; // of before the run: wave 0
+			char id[16];
+			Cheat_Id(s_iTimesCheat, id, sizeof(id));
+			LogMessage("time: this run starts invalid: %s", id);
+		}
 	}
 	s_iTimesLast = 0;
-	if (flaw != TIMES_RANKED)
+	Versions_OnWaveStart(wave <= 1 || !seen);
+	if (late)
 	{
-		Times_Flaw(flaw);
+		Times_Flaw(TIMES_LATE);
+	}
+	if (skip)
+	{
+		Times_Cheat(CHEAT_SKIPPED, "another wave than the next");
 	}
 	Times_CheckSettings();
 	return fresh;
 }
 
-/** Seconds of the run so far, or of the finished one: its won waves. */
-int Times_RunSeconds()
+/** Milliseconds of the run so far, or of the finished one: its won waves. */
+int Times_RunMs()
 {
 	return s_iTimesFight;
 }
 
-/** Seconds of the wave that runs; after a win its time until the next wave starts, after a loss 0. */
-int Times_WaveSeconds()
+/** Milliseconds of the wave that runs; after a win its time until the next wave starts, after a loss 0. */
+int Times_WaveMs()
 {
-	return Times_InWave() ? RoundFloat(GetEngineTime() - g_flWaveStartTime) : s_iTimesLast;
+	return Times_InWave() ? Times_SinceStart() : s_iTimesLast;
+}
+
+/** Milliseconds since the wave started. */
+int Times_SinceStart()
+{
+	return Times_TicksToMs(GetGameTickCount() - g_iWaveStartTick, GetTickInterval());
 }
 
 /** A wave of the run is being played. */
@@ -236,7 +246,22 @@ void Times_AddTo(JSONObject payload)
 {
 	char why[16];
 	Times_ReasonId(s_iTimesWhy, why, sizeof(why));
+	if (s_iTimesCheat != CHEAT_NONE)
+	{
+		char id[16];
+		Cheat_Id(s_iTimesCheat, id, sizeof(id));
+		JSONObject invalid = new JSONObject();
+		invalid.SetString("reason", id);
+		invalid.SetInt("wave", s_iTimesCheatWave);
+		payload.Set("invalid", invalid);
+		delete invalid;
+		if (why[0] == '\0')
+		{
+			strcopy(why, sizeof(why), "admin"); // a website from before the reasons keeps it off the boards by this
+		}
+	}
 	payload.SetString("unranked", why);
+	Versions_AddTo(payload);
 	payload.SetBool("x1000", Scale_X1000());
 	payload.SetBool("extendedUpgrades", UpExt_Run());
 	Load_AddMods(payload);
@@ -244,36 +269,36 @@ void Times_AddTo(JSONObject payload)
 }
 
 /** From Novus_EndWave, before the wave is sent. */
-void Times_OnWaveEnd(int wave, bool success, int seconds)
+void Times_OnWaveEnd(int wave, bool success, int ms)
 {
 	Times_CheckSettings();
 	if (!s_bTimesRun)
 	{
 		return;
 	}
-	char map[PLATFORM_MAX_PATH], clock[16], run[16], rank[80], star[48], stars[16];
+	char map[PLATFORM_MAX_PATH], clock[TIMES_LEN], run[TIMES_LEN], rank[80], star[48], stars[16];
 	GetCurrentMap(map, sizeof(map));
+	Times_Text(ms, clock, sizeof(clock));
 	if (!success)
 	{
 		s_iTimesLost++;
 		s_iTimesLast = 0;
-		LogMessage("time: wave %d of %s (%s) lost after %d s, %d lost tries in this run", wave, map, s_sTimesPopfile, seconds, s_iTimesLost);
+		LogMessage("time: wave %d of %s (%s) lost after %s, %d lost tries in this run", wave, map, s_sTimesPopfile, clock, s_iTimesLost);
 		return;
 	}
 	s_iTimesWon = wave;
-	s_iTimesFight += seconds;
-	s_iTimesLast = seconds;
+	s_iTimesFight += ms;
+	s_iTimesLast = ms;
 	if (wave >= 1 && wave <= TIMES_WAVES)
 	{
-		s_iTimesWave[wave] = seconds;
+		s_iTimesWave[wave] = ms;
 	}
-	Times_Clock(seconds, clock, sizeof(clock));
-	Times_Clock(Times_RunSeconds(), run, sizeof(run));
-	if (wave < Mvm_TotalWaves() && Rating_Next(Times_RunSeconds(), star, sizeof(star)))
+	Times_Text(Times_RunMs(), run, sizeof(run));
+	if (wave < Mvm_TotalWaves() && Rating_Next(Times_RunMs(), star, sizeof(star)))
 	{
 		Format(star, sizeof(star), " (%s)", star);
 	}
-	if (Rating_WaveStars(wave, seconds, stars, sizeof(stars)))
+	if (Rating_WaveStars(wave, ms, stars, sizeof(stars)))
 	{
 		Titan_PrintToChatAll("Wave %d done in %s%s, %s%s, the run is at %s%s.", wave, TITAN_COLOR_GOLD, clock, stars, TITAN_COLOR_DEFAULT, run, star);
 	}
@@ -283,7 +308,7 @@ void Times_OnWaveEnd(int wave, bool success, int seconds)
 		Titan_PrintToChatAll("Wave %d done in %s%s%s, the run is at %s%s.", wave, TITAN_COLOR_GOLD, clock, TITAN_COLOR_DEFAULT, run, star);
 	}
 	Times_Rank(rank, sizeof(rank));
-	LogMessage("time: wave %d of %s (%s) won in %d s, %s, run %d s, %s", wave, map, s_sTimesPopfile, seconds, stars, Times_RunSeconds(), rank);
+	LogMessage("time: wave %d of %s (%s) won in %s, %s, run %s, %s", wave, map, s_sTimesPopfile, clock, stars, run, rank);
 }
 
 /** From Event_MissionComplete, before the mission is sent. */
@@ -294,8 +319,8 @@ void Times_OnMissionEnd(int waves)
 		return;
 	}
 	s_bTimesDone = true;
-	char total[16], rank[80], map[PLATFORM_MAX_PATH], lost[32];
-	Times_Clock(Times_RunSeconds(), total, sizeof(total));
+	char total[TIMES_LEN], rank[80], map[PLATFORM_MAX_PATH], lost[32];
+	Times_Text(Times_RunMs(), total, sizeof(total));
 	Times_Rank(rank, sizeof(rank));
 	if (s_iTimesLost > 0)
 	{
@@ -303,14 +328,19 @@ void Times_OnMissionEnd(int waves)
 	}
 	Titan_PrintToChatAll("Mission done in %s%s%s%s. The time of each wave: %s!times%s.",
 		TITAN_COLOR_GOLD, total, TITAN_COLOR_DEFAULT, lost, TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
-	if (s_iTimesWhy != TIMES_RANKED)
+	char text[80];
+	if (s_iTimesCheat != CHEAT_NONE)
 	{
-		char text[64];
+		Cheat_Label(s_iTimesCheat, text, sizeof(text));
+		Titan_PrintToChatAll("This run is invalid: %s. It is saved, but does not count.", text);
+	}
+	else if (s_iTimesWhy != TIMES_RANKED)
+	{
 		Times_ReasonText(s_iTimesWhy, text, sizeof(text));
 		Titan_PrintToChatAll("This run is not ranked: %s.", text);
 	}
 	GetCurrentMap(map, sizeof(map));
-	LogMessage("time: mission %s (%s) won in %d s, %d waves, %d lost tries, %s", map, s_sTimesPopfile, Times_RunSeconds(), waves, s_iTimesLost, rank);
+	LogMessage("time: mission %s (%s) won in %s, %d waves, %d lost tries, %s", map, s_sTimesPopfile, total, waves, s_iTimesLost, rank);
 }
 
 /** After the mission is sent: the next start of wave 1 is a new run. !times keeps the finished one. */
@@ -318,24 +348,35 @@ void Times_Close()
 {
 	s_bTimesRun = false;
 	s_iTimesCarry = TIMES_RANKED;
+	s_iTimesCheatCarry = CHEAT_NONE;
 }
 
 static void Times_Rank(char[] out, int maxlen)
 {
+	char text[80];
+	if (s_iTimesCheat != CHEAT_NONE)
+	{
+		Cheat_Label(s_iTimesCheat, text, sizeof(text));
+		FormatEx(out, maxlen, "invalid: %s", text);
+		return;
+	}
 	if (s_iTimesWhy == TIMES_RANKED)
 	{
 		strcopy(out, maxlen, "ranked");
 		return;
 	}
-	char text[64];
 	Times_ReasonText(s_iTimesWhy, text, sizeof(text));
 	FormatEx(out, maxlen, "not ranked: %s", text);
 }
 
-/** Wave (0 the mission) and seconds in one number for the callback. */
-int Times_Pack(int wave, int seconds)
+/** The best time of an answer, 0 without one: in milliseconds, or as one of whole seconds (an old time, or an old website). */
+static int Times_BestOf(JSONObject result)
 {
-	return (wave << 16) | (seconds > 0xFFFF ? 0xFFFF : seconds);
+	if (result.HasKey("bestMs") && !result.IsNull("bestMs"))
+	{
+		return result.GetInt("bestMs");
+	}
+	return result.IsNull("best") ? 0 : Times_Whole(result.GetInt("best"));
 }
 
 /** The website's answer to mvm.wave and mvm.mission.complete: the best time before this one. */
@@ -346,12 +387,13 @@ public void Times_OnAnswer(TitanEventStatus status, const char[] eventId, const 
 	{
 		return; // still queued, refused, or a website from before the times
 	}
-	int wave = view_as<int>(data) >> 16;
-	int seconds = view_as<int>(data) & 0xFFFF;
-	int best = result.IsNull("best") ? -1 : result.GetInt("best");
+	int wave = Times_PackedWave(data);
+	int ms = Times_PackedMs(data);
+	int best = Times_BestOf(result);
 	bool record = result.GetBool("record");
-	char line[96], what[16];
-	Times_Compare(seconds, best, record, line, sizeof(line));
+	char line[96], what[16], clock[TIMES_LEN];
+	Times_Text(ms, clock, sizeof(clock));
+	Times_Compare(ms, best, record, line, sizeof(line));
 	if (wave > 0)
 	{
 		FormatEx(what, sizeof(what), "wave %d", wave);
@@ -360,13 +402,13 @@ public void Times_OnAnswer(TitanEventStatus status, const char[] eventId, const 
 	{
 		strcopy(what, sizeof(what), "mission");
 	}
-	LogMessage("time: %s %d s stored: %s", what, seconds, line);
+	LogMessage("time: %s %s stored: %s", what, clock, line);
 	RatingTimes_OnStored();
 	if (GetEngineTime() - s_flTimesSent > TIMES_ANSWER_MAX)
 	{
 		return;
 	}
-	if (best < 0 && !record)
+	if (best <= 0 && !record)
 	{
 		return;
 	}
@@ -388,8 +430,8 @@ public Action Command_Times(int client, int args)
 
 static void Times_Menu(int client)
 {
-	char run[16], rank[80], line[96], stars[128], lost[32];
-	Times_Clock(Times_RunSeconds(), run, sizeof(run));
+	char run[TIMES_LEN], rank[80], line[128], stars[128], lost[32];
+	Times_Text(Times_RunMs(), run, sizeof(run));
 	Times_Rank(rank, sizeof(rank));
 	if (Rating_Times(stars, sizeof(stars)))
 	{
@@ -433,8 +475,13 @@ public int Times_OnMenu(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-/** Whether the run still counts for the ranked times. */
-bool Times_Ranked()
+/** TIMES_STATE_*: of the run, and before wave 1 of the run that starts next. */
+int Times_State()
 {
-	return s_iTimesWhy == TIMES_RANKED;
+	bool before = Mvm_CurrentWave() <= 1 && !g_bWaveActive && !s_bTimesDone;
+	if ((before ? s_iTimesCheatCarry : s_iTimesCheat) != CHEAT_NONE)
+	{
+		return TIMES_STATE_INVALID;
+	}
+	return (before ? s_iTimesCarry : s_iTimesWhy) != TIMES_RANKED ? TIMES_STATE_UNRANKED : TIMES_STATE_RANKED;
 }

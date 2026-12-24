@@ -17,7 +17,7 @@
 // Log lines (grep "rating:"):
 //   rating: wave <n> of <map> (<popfile>) credits <a> of <d>, <grade>
 //   rating: mission <map> (<popfile>) credits <a> of <d>, <grade>
-//   rating: mission <map> (<popfile>) won in <s> s, <n> stars | no star times, credits <grade>, <xp> XP paid to <n> players
+//   rating: mission <map> (<popfile>) won in <time>, <n> stars | no star times, credits <grade>, <xp> XP paid to <n> players
 
 #define RATING_POLLS_MIN 2      // seconds before the money of the last robots lies around
 #define RATING_POLLS 10         // seconds to wait for the money at most
@@ -26,7 +26,7 @@
 
 static int s_iRatingWave;                     // won wave whose credits are waited for, 0 none
 static JSONObject s_hRatingMission;           // the mission event that waits for the credits
-static int s_iRatingSeconds;                  // its time
+static int s_iRatingMs;                       // its time
 static int s_iRatingPolls;
 static int s_iRatingDropped;                  // last totals read for it
 static int s_iRatingAcquired;
@@ -160,11 +160,11 @@ void Rating_OnWaveEnd(int wave)
 }
 
 /** From Novus_SendMission: the event of a won mission, sent once its credits are counted. Takes the handle. */
-void Rating_OnMission(JSONObject payload, int seconds)
+void Rating_OnMission(JSONObject payload, int ms)
 {
 	Rating_Send(true); // one that still waits, which can not happen in a normal game
 	s_hRatingMission = payload;
-	s_iRatingSeconds = seconds;
+	s_iRatingMs = ms;
 	s_iRatingPolls = Episode_Ending() ? RATING_POLLS - RATING_POLLS_MIN : 0;
 	s_iRatingDropped = 0;
 	s_iRatingAcquired = 0;
@@ -236,7 +236,7 @@ static void Rating_Send(bool answer)
 	{
 		s_flRatingSent = GetEngineTime();
 		TitanAPI_EmitWithCallback(0, TITAN_EV_MVM_MISSION_COMPLETE, payload,
-			TITAN_EV_MVM_MISSION_COMPLETE_FLAGS | TitanEmit_Immediate | TitanEmit_NoDeadline, Rating_OnAnswer, Times_Pack(0, s_iRatingSeconds));
+			TITAN_EV_MVM_MISSION_COMPLETE_FLAGS | TitanEmit_Immediate | TitanEmit_NoDeadline, Rating_OnAnswer, Times_Pack(0, s_iRatingMs));
 	}
 	else
 	{
@@ -256,15 +256,14 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 	{
 		return; // still queued, refused, or a website from before the ratings
 	}
-	int seconds = view_as<int>(data) & 0xFFFF;
 	// No stars while the mission's star times are not known: the grade and its XP still count.
 	int stars = !result.HasKey("stars") || result.IsNull("stars") ? 0 : result.GetInt("stars");
-	char grade[8], clock[16], starText[RATING_STARS_LEN], starLog[16];
+	char grade[8], clock[TIMES_LEN], starText[RATING_STARS_LEN], starLog[16];
 	if (!result.HasKey("creditGrade") || result.IsNull("creditGrade") || !result.GetString("creditGrade", grade, sizeof(grade)))
 	{
 		strcopy(grade, sizeof(grade), "none");
 	}
-	Times_Clock(seconds, clock, sizeof(clock));
+	Times_Text(Times_PackedMs(data), clock, sizeof(clock));
 	Rating_StarText(stars, starText, sizeof(starText));
 	bool late = GetEngineTime() - s_flRatingSent > RATING_ANSWER_MAX;
 	if (stars < 1)
@@ -306,7 +305,7 @@ public void Rating_OnAnswer(TitanEventStatus status, const char[] eventId, const
 		}
 		delete rows;
 	}
-	LogMessage("rating: mission %s won in %d s, %s, credits %s, %d XP paid to %d players", s_sRatingDone, seconds, starLog, grade, total, paid);
+	LogMessage("rating: mission %s won in %s, %s, credits %s, %d XP paid to %d players", s_sRatingDone, clock, starLog, grade, total, paid);
 	if (late)
 	{
 		return;

@@ -9,6 +9,7 @@ import { topUpDefeatLootOnce } from "../../legends/loot-topup";
 import { settleLegends } from "../../legends/rewards";
 import { payLegendTiers } from "../../legends/tiers";
 import { nameOldRuns } from "../../stats/old-runs";
+import { nameInvalidRuns } from "./mvm-invalid";
 import { rateAgain } from "./mvm-rate-again";
 import { updateStarTimes } from "./mvm-star-times";
 import { retimeRuns } from "./mvm-won-times";
@@ -106,7 +107,8 @@ export const legendsBadgesJob = defineJob({
  * mission's recorded ranked clears ask for (./mvm-star-times.ts, #1483), then
  * rates the runs that were finished before their mission had star times
  * (./mvm-rate-again.ts). Last it finds the mission of runs from before the
- * ranked rules (services/stats/old-runs.ts, #1443).
+ * ranked rules (services/stats/old-runs.ts, #1443), and names the reason of
+ * runs with cheats from before the reasons (./mvm-invalid.ts, #1831).
  */
 export const mvmStarTimesJob = defineJob({
 	name: "mvm-star-times",
@@ -116,9 +118,11 @@ export const mvmStarTimesJob = defineJob({
 			...(await updateStarTimes()),
 			...(await rateAgain()),
 			...(await nameOldRuns()),
+			...(await nameInvalidRuns()),
 		};
-		const { named, offBoards, retimed, runs, updated, waves } = result;
-		if (named + offBoards + retimed + runs + updated + waves > 0) {
+		if (
+			Object.entries(result).some(([key, n]) => key !== "missions" && n > 0)
+		) {
 			ctx.log("mvm star times", { ...result });
 		}
 		return result;

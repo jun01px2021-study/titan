@@ -7,6 +7,7 @@
 //
 //   native bool TitanMvm_GiveCash(int client, int amount, bool pack = false);
 //     // below 0 takes cash; false: nothing was done; pack: an unused one carries over (cash-carry.sp)
+//     // and the run is not ranked. Without it the run is invalid: a command did it (#1831)
 //
 // The amount goes in as spending below 0, so it is in TF2's count (an upgrade refund keeps it), and is
 // remembered per account until the next checkpoint has it. When the wave is lost first, the same amount
@@ -190,7 +191,11 @@ public any Native_GiveCash(Handle plugin, int numParams)
 	if (numParams >= 3 && GetNativeCell(3))
 	{
 		CashCarry_OnPack(client, given);
+		Times_Flaw(TIMES_CASH);
 	}
-	Times_Flaw(TIMES_CASH);
+	else if (given != 0)
+	{
+		Times_Cheat(CHEAT_CASH, given > 0 ? "cash given" : "cash taken");
+	}
 	return true;
 }

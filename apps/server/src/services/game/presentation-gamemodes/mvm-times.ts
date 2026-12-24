@@ -22,50 +22,88 @@ export const sameGroup = (field: TimeField) => ({
 	extendedUpgrades: field.extendedUpgrades ? true : { $ne: true },
 });
 
+/** A saved time in seconds; without `exact` it is known to the second only. */
+export interface SavedTime {
+	exact?: boolean;
+	time: number;
+}
+
+/** A saved time in milliseconds, or null when it was saved in whole seconds. */
+export const exactMs = ({ exact, time }: SavedTime): number | null =>
+	exact ? Math.round(time * 1000) : null;
+
+/** The best time as the game server is told: whole seconds, and milliseconds. */
+export const toldBest = (best: SavedTime | null) => ({
+	best: best && Math.round(best.time),
+	bestMs: best && exactMs(best),
+});
+
+const BEST_FIELDS = { _id: 0, exact: 1, time: 1 } as const;
+
 export async function bestWave(
 	ctx: EventCtx,
 	field: TimeField,
 	wave: number
-): Promise<number | null> {
-	const row = await NovusWaveModel.findOne(
+): Promise<SavedTime | null> {
+	return await NovusWaveModel.findOne(
 		{ ...sameGroup(field), success: true, unranked: "", wave },
-		{ _id: 0, time: 1 },
+		BEST_FIELDS,
 		{ session: ctx.session }
 	)
 		.sort({ time: 1 })
-		.lean<{ time: number }>();
-	return row?.time ?? null;
+		.lean<SavedTime>();
 }
 
 export async function bestMission(
 	ctx: EventCtx,
 	field: TimeField
-): Promise<number | null> {
-	const row = await NovusMissionCompletionModel.findOne(
+): Promise<SavedTime | null> {
+	return await NovusMissionCompletionModel.findOne(
 		{ ...sameGroup(field), unranked: "" },
-		{ _id: 0, time: 1 },
+		BEST_FIELDS,
 		{ session: ctx.session }
 	)
 		.sort({ time: 1 })
-		.lean<{ time: number }>();
-	return row?.time ?? null;
+		.lean<SavedTime>();
 }
+
+/** How a game server sends a wave's time. Older plugins send no milliseconds. */
+interface SentWave {
+	durationMs?: number;
+	durationSec: number;
+}
+
+/** How a game server sends a mission's time. */
+interface SentMission {
+	durationSec: number;
+	fightMs?: number;
+	fightSec?: number;
+}
+
+/** The seconds a wave took, with the part of a second when it was sent. */
+export const waveSeconds = ({ durationMs, durationSec }: SentWave): number =>
+	durationMs === undefined ? durationSec : durationMs / 1000;
 
 /**
  * The seconds a mission took: its won waves only, without lost tries and breaks.
  * Plugins from before that rule send the full run as `durationSec`.
  */
-export const missionSeconds = (p: {
-	durationSec: number;
-	fightSec?: number;
-}): number => p.fightSec || p.durationSec;
+export const missionSeconds = (p: SentMission): number =>
+	p.fightMs ? p.fightMs / 1000 : p.fightSec || p.durationSec;
+
+/** True for a time sent in milliseconds; older rows have no value. */
+export const isExact = (p: {
+	durationMs?: number;
+	fightMs?: number;
+}): true | undefined =>
+	p.durationMs !== undefined || p.fightMs ? true : undefined;
 
 /** A ranked time that is the first or beats the best; an equal time does not. */
 export function isRecord(
 	run: { seconds: number; unranked?: string },
-	best: number | null
+	best: SavedTime | null
 ): boolean {
-	return run.unranked === "" && (best === null || run.seconds < best);
+	return run.unranked === "" && (best === null || run.seconds < best.time);
 }
 
 /** The largest team of the run's won waves, and each player's number of them. */

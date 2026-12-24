@@ -3862,6 +3862,24 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/admin/mission-runs/{id}/valid": {
+			"post": {
+				"operationId": "post_api_admin_mission_runs_id_valid",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`RUN_NOT_FOUND`","x-error-codes":["RUN_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`RUN_UNCHANGED`","x-error-codes":["RUN_UNCHANGED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Mark an MvM run invalid, or valid again",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"valid":{"type":"boolean","description":"false takes the run off the records, true puts it back"}},"required":["reason","valid"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/overview": {
 			"get": {
 				"operationId": "get_api_admin_overview",
@@ -63018,29 +63036,84 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"invalid": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"mods": {"description":"Run modifiers that were on; absent without any","type":"array","items":{"type":"string"}},
+													"versions": {
+														"description": "Absent when the version is unknown",
+														"type": "object",
+														"properties": {
+															"lists": {
+																"type": "array",
+																"items": {"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},
+																"description": "The weapon lists in use, as the server loaded them. One twice: it changed during the run"
+															},
+															"mission": {"description":"Fingerprint of the mission file","type":"string"},
+															"server": {"description":"Version of the game server's Titan files","type":"string"}
+														},
+														"required": ["lists"],
+														"additionalProperties": false
+													},
+													"completedAt": {"type":"string"},
+													"exact": {"description":"`seconds` is known to the millisecond","type":"boolean","const":true},
+													"extended": {"type":"boolean","description":"Played with the extended upgrades"},
+													"id": {"type":"string","description":"The mission's popfile name, lower case"},
+													"map": {"type":"string"},
+													"name": {"type":"string"},
+													"seconds": {"type":"number"},
+													"teamSize": {"type":"number"},
+													"x1000": {"type":"boolean"},
+													"invalid": {"type":"object","properties":{"reason":{"type":"string","enum":["cash","cheats","command","god","noclip","respawn","skipped","spawned","speed","staff","teleport"]},"wave":{"description":"The wave it happened in, 0 before the first","type":"number"}},"required":["reason"],"additionalProperties":false,"description":"The first thing that made the run invalid"},
+													"runId": {"type":"string","description":"The run's own id"}
+												},
+												"required": ["completedAt","extended","id","map","name","seconds","x1000","invalid","runId"],
+												"additionalProperties": false
+											},
+											"description": "Their newest 12 runs that do not count, with the reason"
+										},
 										"items": {
 											"type": "array",
 											"items": {
 												"type": "object",
 												"properties": {
+													"mods": {"description":"Run modifiers that were on; absent without any","type":"array","items":{"type":"string"}},
+													"versions": {
+														"description": "Absent when the version is unknown",
+														"type": "object",
+														"properties": {
+															"lists": {
+																"type": "array",
+																"items": {"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},
+																"description": "The weapon lists in use, as the server loaded them. One twice: it changed during the run"
+															},
+															"mission": {"description":"Fingerprint of the mission file","type":"string"},
+															"server": {"description":"Version of the game server's Titan files","type":"string"}
+														},
+														"required": ["lists"],
+														"additionalProperties": false
+													},
 													"completedAt": {"type":"string"},
+													"exact": {"description":"`seconds` is known to the millisecond","type":"boolean","const":true},
 													"extended": {"type":"boolean","description":"Played with the extended upgrades"},
 													"id": {"type":"string","description":"The mission's popfile name, lower case"},
 													"map": {"type":"string"},
 													"name": {"type":"string"},
-													"record": {"type":"boolean","description":"Nobody was faster in this group"},
 													"seconds": {"type":"number"},
-													"stars": {"type":"number"},
 													"teamSize": {"type":"number"},
-													"x1000": {"type":"boolean"}
+													"x1000": {"type":"boolean"},
+													"record": {"type":"boolean","description":"Nobody was faster in this group"},
+													"stars": {"type":"number"}
 												},
-												"required": ["completedAt","extended","id","map","name","record","seconds","x1000"],
+												"required": ["completedAt","extended","id","map","name","seconds","x1000","record"],
 												"additionalProperties": false
 											}
 										},
 										"total": {"type":"number","description":"All their times; `items` has the first 12"}
 									},
-									"required": ["items","total"],
+									"required": ["invalid","items","total"],
 									"additionalProperties": false
 								}
 							}
@@ -64684,6 +64757,7 @@
 												"type": "object",
 												"properties": {
 													"bestSeconds": {"description":"The fastest time at normal difficulty; null without one","type":["number","null"]},
+													"exact": {"type":"array","items":{"type":"string","enum":["bestSeconds","extendedBestSeconds","extendedX1000BestSeconds","x1000BestSeconds"]},"description":"The best times that are known to the millisecond"},
 													"extendedBestSeconds": {"description":"The fastest time with the extended upgrades; null without one","type":["number","null"]},
 													"extendedX1000BestSeconds": {"description":"The fastest time at x1000 with the extended upgrades; null without one","type":["number","null"]},
 													"id": {"type":"string","description":"The mission's popfile name, lower case"},
@@ -64694,7 +64768,7 @@
 													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 												},
-												"required": ["bestSeconds","extendedBestSeconds","extendedX1000BestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
+												"required": ["bestSeconds","exact","extendedBestSeconds","extendedX1000BestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
 												"additionalProperties": false
 											}
 										},
@@ -64728,13 +64802,111 @@
 									"type": "object",
 									"properties": {
 										"extended": {"type":"boolean","description":"The board shown is the one of runs with the extended upgrades"},
+										"invalid": {
+											"description": "With `invalid=1` the newest 25 runs that do not count: cheats, staff commands, skipped waves",
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"mods": {"description":"Run modifiers that were on; absent without any","type":"array","items":{"type":"string"}},
+													"versions": {
+														"description": "Absent when the version is unknown",
+														"type": "object",
+														"properties": {
+															"lists": {
+																"type": "array",
+																"items": {"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},
+																"description": "The weapon lists in use, as the server loaded them. One twice: it changed during the run"
+															},
+															"mission": {"description":"Fingerprint of the mission file","type":"string"},
+															"server": {"description":"Version of the game server's Titan files","type":"string"}
+														},
+														"required": ["lists"],
+														"additionalProperties": false
+													},
+													"completedAt": {"type":"string","description":"ISO time the mission was finished"},
+													"creditGrade": {"description":"Absent when the run was saved without one","type":"string"},
+													"exact": {"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},
+													"id": {"type":"string","description":"The run's own id"},
+													"lostTries": {"type":"number","description":"Tries of a wave the team lost; they are not in the time"},
+													"players": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"player": {
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"avatar": {"type":"string"},
+																				"faction": {"description":"The player's faction tag chip; null or absent when in no faction","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																				"flair": {"anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
+																				"guild": {"description":"The player's guild tag chip; null or absent when in no guild","anyOf":[{"type":"object","properties":{"color":{"type":"string"},"name":{"type":"string"},"tag":{"type":"string"}},"required":["color","name","tag"],"additionalProperties":false},{"type":"null"}]},
+																				"name": {"type":"string"},
+																				"nameColor": {"type":"string"},
+																				"steamId": {"type":"string"}
+																			},
+																			"required": ["avatar","name","nameColor","steamId"],
+																			"additionalProperties": false
+																		},
+																		{"type":"null"}
+																	],
+																	"description": "null for a SteamID with no site profile"
+																},
+																"steamId": {"type":"string"},
+																"wavesPlayed": {"description":"Fewer than the run's waves: they joined midway","type":"number"}
+															},
+															"required": ["player","steamId"],
+															"additionalProperties": false
+														},
+														"description": "The team at the finish"
+													},
+													"seconds": {"type":"number","description":"The won waves added up: no breaks, no lost tries"},
+													"stars": {"description":"Absent when the run was saved without them","type":"number"},
+													"teamSize": {"type":"number"},
+													"waves": {"description":"Waves the mission has","type":"number"},
+													"waveTimes": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"exact":{"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},"seconds":{"type":"number","description":"Wave start to wave end, of the try that won it"},"stars":{"description":"Absent when the wave was saved without them","type":"number"},"wave":{"type":"number"}},
+															"required": ["seconds","wave"],
+															"additionalProperties": false
+														},
+														"description": "The won waves of the run, in order"
+													},
+													"invalid": {"type":"object","properties":{"reason":{"type":"string","enum":["cash","cheats","command","god","noclip","respawn","skipped","spawned","speed","staff","teleport"]},"wave":{"description":"The wave it happened in, 0 before the first","type":"number"}},"required":["reason"],"additionalProperties":false,"description":"The first thing that made the run invalid"}
+												},
+												"required": ["completedAt","id","lostTries","players","seconds","teamSize","waveTimes","invalid"],
+												"additionalProperties": false
+											}
+										},
 										"items": {
 											"type": "array",
 											"items": {
 												"type": "object",
 												"properties": {
+													"mods": {"description":"Run modifiers that were on; absent without any","type":"array","items":{"type":"string"}},
+													"versions": {
+														"description": "Absent when the version is unknown",
+														"type": "object",
+														"properties": {
+															"lists": {
+																"type": "array",
+																"items": {"type":"object","properties":{"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"}},"required":["list","version"],"additionalProperties":false},
+																"description": "The weapon lists in use, as the server loaded them. One twice: it changed during the run"
+															},
+															"mission": {"description":"Fingerprint of the mission file","type":"string"},
+															"server": {"description":"Version of the game server's Titan files","type":"string"}
+														},
+														"required": ["lists"],
+														"additionalProperties": false
+													},
 													"completedAt": {"type":"string","description":"ISO time the mission was finished"},
 													"creditGrade": {"description":"Absent when the run was saved without one","type":"string"},
+													"exact": {"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},
+													"id": {"type":"string","description":"The run's own id"},
 													"lostTries": {"type":"number","description":"Tries of a wave the team lost; they are not in the time"},
 													"players": {
 														"type": "array",
@@ -64774,9 +64946,18 @@
 													"stars": {"description":"Absent when the run was saved without them","type":"number"},
 													"teamSize": {"type":"number"},
 													"waves": {"description":"Waves the mission has","type":"number"},
-													"waveTimes": {"type":"array","items":{"type":"object","properties":{"seconds":{"type":"number","description":"Wave start to wave end, of the try that won it"},"stars":{"description":"Absent when the wave was saved without them","type":"number"},"wave":{"type":"number"}},"required":["seconds","wave"],"additionalProperties":false},"description":"The won waves of the run, in order"}
+													"waveTimes": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {"exact":{"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},"seconds":{"type":"number","description":"Wave start to wave end, of the try that won it"},"stars":{"description":"Absent when the wave was saved without them","type":"number"},"wave":{"type":"number"}},
+															"required": ["seconds","wave"],
+															"additionalProperties": false
+														},
+														"description": "The won waves of the run, in order"
+													}
 												},
-												"required": ["completedAt","lostTries","players","rank","seconds","teamSize","waveTimes"],
+												"required": ["completedAt","id","lostTries","players","rank","seconds","teamSize","waveTimes"],
 												"additionalProperties": false
 											}
 										},
@@ -64784,6 +64965,7 @@
 											"type": "object",
 											"properties": {
 												"bestSeconds": {"description":"The fastest time at normal difficulty; null without one","type":["number","null"]},
+												"exact": {"type":"array","items":{"type":"string","enum":["bestSeconds","extendedBestSeconds","extendedX1000BestSeconds","x1000BestSeconds"]},"description":"The best times that are known to the millisecond"},
 												"extendedBestSeconds": {"description":"The fastest time with the extended upgrades; null without one","type":["number","null"]},
 												"extendedX1000BestSeconds": {"description":"The fastest time at x1000 with the extended upgrades; null without one","type":["number","null"]},
 												"id": {"type":"string","description":"The mission's popfile name, lower case"},
@@ -64794,7 +64976,7 @@
 												"waves": {"description":"null when it is not known","type":["number","null"]},
 												"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 											},
-											"required": ["bestSeconds","extendedBestSeconds","extendedX1000BestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
+											"required": ["bestSeconds","exact","extendedBestSeconds","extendedX1000BestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
 											"additionalProperties": false
 										},
 										"missions": {
@@ -64803,6 +64985,7 @@
 												"type": "object",
 												"properties": {
 													"bestSeconds": {"description":"The fastest time at normal difficulty; null without one","type":["number","null"]},
+													"exact": {"type":"array","items":{"type":"string","enum":["bestSeconds","extendedBestSeconds","extendedX1000BestSeconds","x1000BestSeconds"]},"description":"The best times that are known to the millisecond"},
 													"extendedBestSeconds": {"description":"The fastest time with the extended upgrades; null without one","type":["number","null"]},
 													"extendedX1000BestSeconds": {"description":"The fastest time at x1000 with the extended upgrades; null without one","type":["number","null"]},
 													"id": {"type":"string","description":"The mission's popfile name, lower case"},
@@ -64813,7 +64996,7 @@
 													"waves": {"description":"null when it is not known","type":["number","null"]},
 													"x1000BestSeconds": {"description":"The fastest time at x1000; null without one","type":["number","null"]}
 												},
-												"required": ["bestSeconds","extendedBestSeconds","extendedX1000BestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
+												"required": ["bestSeconds","exact","extendedBestSeconds","extendedX1000BestSeconds","id","map","name","runs","tier","waves","x1000BestSeconds"],
 												"additionalProperties": false
 											},
 											"description": "Every mission of the same map"
@@ -64868,11 +65051,24 @@
 										"seasons": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"number":{"type":"number"}},"required":["name","number"],"additionalProperties":false}},
 										"team": {"description":"null for any team size","type":["number","null"]},
 										"teams": {"type":"array","items":{"type":"number"},"description":"Team sizes with ranked runs at this difficulty"},
+										"unknownVersions": {"type":"number","description":"Ranked runs of this group whose version is unknown"},
+										"version": {"description":"null for all versions","type":["string","null"]},
+										"versions": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"list":{"type":"string","enum":["x1000","x1000-mvm","x10","ff2","ma-bans","ma-subtitles"]},"version":{"type":"number","description":"0: the config file of the server's version"},"runs":{"type":"number"},"startedAt":{"type":"string","description":"ISO time the version was saved; of version 0 its first run here"}},
+												"required": ["list","version","runs","startedAt"],
+												"additionalProperties": false
+											},
+											"description": "Versions with ranked runs in this group, newest first"
+										},
 										"waves": {
 											"type": "array",
 											"items": {
 												"type": "object",
 												"properties": {
+													"exact": {"description":"`seconds` is known to the millisecond; absent: whole seconds","type":"boolean","const":true},
 													"seconds": {"type":"number","description":"Wave start to wave end, of the try that won it"},
 													"stars": {"description":"Absent when the wave was saved without them","type":"number"},
 													"wave": {"type":"number"},
@@ -64918,7 +65114,7 @@
 										},
 										"x1000": {"type":"boolean","description":"The board shown is the one of x1000 runs"}
 									},
-									"required": ["extended","items","mission","missions","older","season","seasons","team","teams","waves","x1000"],
+									"required": ["extended","items","mission","missions","older","season","seasons","team","teams","unknownVersions","version","versions","waves","x1000"],
 									"additionalProperties": false
 								}
 							}
@@ -64931,12 +65127,14 @@
 				},
 				"tags": ["stats"],
 				"summary": "Fastest teams on an MvM mission (top 25), and on each wave",
-				"description": "The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board; so are runs with the extended upgrades. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them. `older` has the runs from before the ranked rules, apart from the board.",
+				"description": "The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board; so are runs with the extended upgrades. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them. `older` has the runs from before the ranked rules, apart from the board. `invalid=1` adds the runs that do not count, with the reason. `versions` on a run are the weapon lists it was played on; `version` shows the best times of one version.",
 				"parameters": [
 					{"in":"query","name":"extended","required":false,"schema":{"description":"1: the board of runs with the extended upgrades","type":"string","enum":["0","1"]}},
+					{"in":"query","name":"invalid","required":false,"schema":{"description":"1: the runs that do not count too, in `invalid`","type":"string","enum":["0","1"]}},
 					{"in":"query","name":"mission","required":true,"schema":{"type":"string","minLength":1,"maxLength":200,"description":"The mission's popfile name"}},
 					{"in":"query","name":"season","required":false,"schema":{"description":"Season number; without it all time","type":"integer","minimum":1,"maximum":1000}},
 					{"in":"query","name":"team","required":false,"schema":{"description":"Players of the run (1: solo); without it any team size","type":"integer","minimum":1,"maximum":100}},
+					{"in":"query","name":"version","required":false,"schema":{"description":"Runs on this version of a weapon list only: `x1000:2`, or `unknown`; without it all versions","type":"string","pattern":"^(unknown|(x1000|x1000-mvm|x10|ff2|ma-bans|ma-subtitles):\\d{1,10})$"}},
 					{"in":"query","name":"x1000","required":false,"schema":{"description":"1: the x1000 board; 0: normal difficulty. Without both choices the first board with a time","type":"string","enum":["0","1"]}}
 				]
 			}

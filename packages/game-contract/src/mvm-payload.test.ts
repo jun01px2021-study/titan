@@ -50,6 +50,45 @@ describe("mvm.wave payload", () => {
 		expect(p.players[0]?.assists).toBe(0);
 	});
 
+	it("takes milliseconds and the reason of an invalid run, and lives without", () => {
+		const p = mvmWave.payload.parse(
+			wave({ durationMs: 180_004, invalid: { reason: "cash", wave: 2 } })
+		);
+		expect(p.durationMs).toBe(180_004);
+		expect(p.invalid).toEqual({ reason: "cash", wave: 2 });
+		const old = mvmWave.payload.parse(wave());
+		expect(old.durationMs).toBeUndefined();
+		expect(old.invalid).toBeUndefined();
+		// A reason of a newer plugin must not lose the wave.
+		expect(
+			mvmWave.payload.parse(wave({ invalid: { reason: "new" } })).invalid
+		).toEqual({ reason: "command" });
+	});
+
+	it("takes the versions of a run, and lives without or with broken ones", () => {
+		const versions = {
+			lists: [
+				{ list: "x1000", version: 2 },
+				{ list: "x1000-mvm", version: 0 },
+			],
+			mission: "3fa9c01e",
+			server: "3.2.2.793",
+		};
+		expect(mvmWave.payload.parse(wave({ versions })).versions).toEqual(
+			versions as never
+		);
+		expect(mvmWave.payload.parse(wave()).versions).toBeUndefined();
+		for (const broken of [
+			{ lists: [{ list: "new", version: 1 }] },
+			{ lists: [{ list: "x1000", version: -1 }] },
+			"2",
+		]) {
+			expect(
+				mvmWave.payload.parse(wave({ versions: broken })).versions
+			).toBeUndefined();
+		}
+	});
+
 	it("normalises popfiles and maps instead of refusing them", () => {
 		const p = mvmWave.payload.parse(
 			wave({

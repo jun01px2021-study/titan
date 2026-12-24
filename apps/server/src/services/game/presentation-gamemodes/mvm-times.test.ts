@@ -38,6 +38,7 @@ beforeEach(async () => {
 
 interface Time {
 	best: number | null;
+	bestMs: number | null;
 	record: boolean;
 }
 
@@ -110,6 +111,64 @@ describe("mvm times", () => {
 			record: false,
 		});
 		expect(await send(100)).toMatchObject({ best: null, record: true });
+	});
+
+	test("a record by a few milliseconds, also over a time in whole seconds", async () => {
+		const sim = await server();
+		const send = (ms: number) =>
+			run(
+				sim,
+				"mvm.wave",
+				wave("session-one", Math.round(ms / 1000), { durationMs: ms })
+			);
+		await run(sim, "mvm.wave", wave("session-one", 100));
+		expect(await send(100_004)).toMatchObject({
+			best: 100,
+			bestMs: null,
+			record: false,
+		});
+		expect(await send(99_987)).toMatchObject({ bestMs: null, record: true });
+		expect(await send(99_987)).toMatchObject({ record: false });
+		expect(await send(99_984)).toMatchObject({
+			best: 100,
+			bestMs: 99_987,
+			record: true,
+		});
+		const rows = await NovusWaveModel.find({ steamId: A })
+			.sort({ time: 1 })
+			.lean();
+		expect(rows.map(({ exact, time }) => [time, exact])).toEqual([
+			[99.984, true],
+			[99.987, true],
+			[99.987, true],
+			[100, undefined],
+			[100.004, true],
+		]);
+	});
+
+	test("a mission in milliseconds is the sum the plugin sent", async () => {
+		const sim = await server();
+		const done = (sessionKey: string, fightMs: number) =>
+			run(sim, "mvm.mission.complete", {
+				...RUN,
+				durationSec: 400,
+				fightMs,
+				fightSec: Math.round(fightMs / 1000),
+				players: [A],
+				sessionKey,
+				waves: 1,
+			});
+		expect(await done("session-one", 130_456)).toMatchObject({ record: true });
+		expect(await done("session-two", 130_452)).toMatchObject({
+			best: 130,
+			bestMs: 130_456,
+			record: true,
+		});
+		const rows = await NovusMissionCompletionModel.find({}).lean();
+		expect(rows.map((r) => [r.time, r.fightTime, r.exact])).toEqual([
+			[130.456, 130.456, true],
+			[130.452, 130.452, true],
+		]);
 	});
 
 	test("a time only compares within its mission, team size and x1000", async () => {

@@ -1,24 +1,38 @@
-// titan-mvm: the pure parts of the wave and mission times (#1443): why a run is not ranked, the
-// clock text and the line that compares a time with the best one. Included by titan-mvm.sp and by
-// tests/test-titan-mvm-times.sp on its own; test-titan-mvm-rating.sp only uses the clock, so the
-// rest is `stock`. Needs <sourcemod>.
+// titan-mvm: the pure parts of the wave and mission times (#1443, #1832): why a run is not ranked, the
+// text of a time and the line that compares one with the best. Included by titan-mvm.sp and by
+// tests/test-titan-mvm-times.sp on its own; the timer's and the rating's tests use only the clock, so
+// the rest is `stock`. Needs <sourcemod>.
+//
+// A time is one whole number: its milliseconds, 0 for none. Times from before the milliseconds are
+// known in whole seconds only: they carry TIMES_WHOLE and are shown as they were saved, "21:34".
 
-/** Why a run is off the ranked boards. The names are those of `unranked` in the mvm.* events. */
+/** A time that was saved in whole seconds. */
+#define TIMES_WHOLE (1 << 30)
+
+/** Room for a time: "11:58:20.123". */
+#define TIMES_LEN 16
+
+/** Why a run is off the ranked boards, while it is not invalid (titan/cheat-commands.inc). */
 enum
 {
 	TIMES_RANKED = 0,
-	TIMES_CHEATS,
-	TIMES_SKIPPED,
-	TIMES_ADMIN,
-	TIMES_CASH,
+	TIMES_CASH,       // a Cash Pack
 	TIMES_SETTINGS,
 	TIMES_LATE
+};
+
+/** What the timer shows of a run. */
+enum
+{
+	TIMES_STATE_RANKED = 0,
+	TIMES_STATE_UNRANKED,
+	TIMES_STATE_INVALID
 };
 
 /** The value sent as `unranked` ("" while the run is ranked). */
 stock void Times_ReasonId(int why, char[] out, int maxlen)
 {
-	static const char ids[][] = { "", "cheats", "skipped", "admin", "cash", "settings", "late" };
+	static const char ids[][] = { "", "cash", "settings", "late" };
 	strcopy(out, maxlen, why >= 0 && why < sizeof(ids) ? ids[why] : "");
 }
 
@@ -28,31 +42,23 @@ stock void Times_ReasonText(int why, char[] out, int maxlen)
 	static const char texts[][] =
 	{
 		"it is ranked",
-		"cheats were on",
-		"waves were skipped",
-		"an admin command helped",
-		"cash was given",
-		"Fast mode, Chaos or a run modifier was on",
+		"a Cash Pack was used",
+		"Fast mode, Chaos, a run modifier or new weapon stats were on",
 		"it did not start at wave 1"
 	};
 	strcopy(out, maxlen, why >= 0 && why < sizeof(texts) ? texts[why] : "");
 }
 
-/**
- * What is wrong with starting `wave` after `won` was the last won wave of this run. Wave 1 always
- * starts a new run; `seen` is false when this run's wave 1 was not seen (the plugin came later).
- */
-stock int Times_StartFlaw(int wave, int won, bool seen)
+/** Wave 1 was not seen: the plugin came later. */
+stock bool Times_IsLate(int wave, bool seen)
 {
-	if (wave <= 1)
-	{
-		return TIMES_RANKED;
-	}
-	if (!seen)
-	{
-		return TIMES_LATE;
-	}
-	return wave == won + 1 ? TIMES_RANKED : TIMES_SKIPPED;
+	return wave > 1 && !seen;
+}
+
+/** `wave` starts after `won` was the last won one of this run, and another one was next. Wave 1 always starts a new run. */
+stock bool Times_IsSkip(int wave, int won, bool seen)
+{
+	return wave > 1 && seen && wave != won + 1;
 }
 
 /** 62 is "1:02", 3725 is "1:02:05". */
@@ -70,30 +76,100 @@ void Times_Clock(int seconds, char[] out, int maxlen)
 	FormatEx(out, maxlen, "%d:%02d", seconds / 60, seconds % 60);
 }
 
-/** How a time does against the best ranked one before it (-1: there was none). */
-stock void Times_Compare(int seconds, int best, bool record, char[] out, int maxlen)
+/** A time that was saved in whole seconds, 0 for none. */
+stock int Times_Whole(int seconds)
 {
-	char clock[16], apart[16];
-	Times_Clock(best, clock, sizeof(clock));
-	Times_Clock(seconds > best ? seconds - best : best - seconds, apart, sizeof(apart));
-	if (record && best < 0)
+	return seconds > 0 ? (seconds * 1000) | TIMES_WHOLE : 0;
+}
+
+stock bool Times_IsWhole(int time)
+{
+	return (time & TIMES_WHOLE) != 0;
+}
+
+/** The milliseconds of a time, to compare it. */
+stock int Times_Ms(int time)
+{
+	return time & ~TIMES_WHOLE;
+}
+
+/** 62345 is "1:02.345", 3725004 is "1:02:05.004"; a time in whole seconds "1:02". */
+stock void Times_Text(int time, char[] out, int maxlen)
+{
+	int ms = time < 0 ? 0 : Times_Ms(time);
+	Times_Clock(ms / 1000, out, maxlen);
+	if (!Times_IsWhole(time))
+	{
+		Format(out, maxlen, "%s.%03d", out, ms % 1000);
+	}
+}
+
+/** How far a time is from a best one. In whole seconds, rounded down, when the best one is: no made-up milliseconds. */
+stock int Times_Apart(int time, int best)
+{
+	int apart = Times_Ms(time) - Times_Ms(best);
+	if (apart < 0)
+	{
+		apart = -apart;
+	}
+	return Times_IsWhole(time) || Times_IsWhole(best) ? Times_Whole(apart / 1000) : apart;
+}
+
+/** Seconds and milliseconds of game ticks: exact however long the server is up. */
+stock int Times_TicksToMs(int ticks, float interval)
+{
+	return ticks > 0 ? RoundFloat(float(ticks) * interval * 1000.0) : 0;
+}
+
+/** Wave (0 the mission) and time in one number for the callback of an event. */
+stock int Times_Pack(int wave, int ms)
+{
+	if (wave < 1)
+	{
+		return -1 - ms;
+	}
+	return (wave > 0x7F ? 0x7F : wave) << 24 | (ms > 0xFFFFFF ? 0xFFFFFF : ms);
+}
+
+stock int Times_PackedWave(int data)
+{
+	return data < 0 ? 0 : data >> 24;
+}
+
+stock int Times_PackedMs(int data)
+{
+	return data < 0 ? -1 - data : data & 0xFFFFFF;
+}
+
+/** How a time does against the best ranked one before it (0: there was none). */
+stock void Times_Compare(int time, int best, bool record, char[] out, int maxlen)
+{
+	char text[TIMES_LEN], apart[TIMES_LEN];
+	Times_Text(best, text, sizeof(text));
+	int distance = Times_Apart(time, best);
+	Times_Text(distance, apart, sizeof(apart));
+	if (record && best <= 0)
 	{
 		strcopy(out, maxlen, "new record, the first ranked time");
 	}
+	else if (record && distance == 0)
+	{
+		FormatEx(out, maxlen, "new record, just under %s", text);
+	}
 	else if (record)
 	{
-		FormatEx(out, maxlen, "new record, %s faster than %s", apart, clock);
+		FormatEx(out, maxlen, "new record, %s faster than %s", apart, text);
 	}
-	else if (best < 0)
+	else if (best <= 0)
 	{
 		strcopy(out, maxlen, "no ranked time yet");
 	}
-	else if (seconds == best)
+	else if (distance == 0)
 	{
-		FormatEx(out, maxlen, "as fast as the best time, %s", clock);
+		FormatEx(out, maxlen, "as fast as the best time, %s", text);
 	}
 	else
 	{
-		FormatEx(out, maxlen, "best time %s, %s %s", clock, apart, seconds > best ? "faster" : "slower");
+		FormatEx(out, maxlen, "best time %s, %s %s", text, apart, Times_Ms(time) > Times_Ms(best) ? "faster" : "slower");
 	}
 }

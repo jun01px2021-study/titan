@@ -35,6 +35,10 @@ describe("star times from recorded clears", () => {
 		);
 	});
 
+	it("are whole seconds, also from clears in milliseconds", () => {
+		expect(clearedStarTimes([700.001])).toEqual([701, 701, 701, 701]);
+	});
+
 	it("need a clear", () => {
 		expect(clearedStarTimes([])).toBeNull();
 		expect(clearedStarTimes([700])).toEqual([700, 700, 700, 700]);

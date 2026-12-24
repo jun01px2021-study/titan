@@ -12,7 +12,7 @@ void SideQuestMenu_Open(int client)
 	}
 	bool goalRuns = Mission_IsActive() || g_bStarting;
 	Menu menu = new Menu(SideQuestMenu_OnMain);
-	menu.SetTitle("Team Contracts\nA test: no reward, the run is not ranked");
+	menu.SetTitle("Team Contracts\nA test: no reward, the run is invalid");
 	if (SideQuest_IsActive() || (goalRuns && Run_MayCommand(client)))
 	{
 		menu.AddItem("stop", "Stop the running one");

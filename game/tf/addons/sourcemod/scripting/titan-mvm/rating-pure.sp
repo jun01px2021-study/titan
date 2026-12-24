@@ -2,7 +2,7 @@
 // and the texts for them. The website gives a finished mission its stars, grade and bonus XP; the
 // limits here must be those of MVM_RATING.gradeFrom in packages/game-contract (mvm-rating.ts).
 // Included by titan-mvm.sp and by tests/test-titan-mvm-rating.sp on its own, after times-pure.sp
-// (Times_Clock). Needs <sourcemod>.
+// (Times_Clock, Times_Text). Times are in milliseconds, the limits of the stars in seconds. Needs <sourcemod>.
 
 /** Star times of a mission: the slowest seconds that still get 5, 4, 3 and 2 stars. */
 #define RATING_TIMES 4
@@ -58,11 +58,11 @@ void Rating_CreditText(int acquired, int dropped, char[] out, int maxlen)
 }
 
 /** The stars of a time: any clear gets one. */
-int Rating_Stars(int seconds, const int times[RATING_TIMES])
+int Rating_Stars(int ms, const int times[RATING_TIMES])
 {
 	for (int i = 0; i < RATING_TIMES; i++)
 	{
-		if (seconds <= times[i])
+		if (ms <= times[i] * 1000)
 		{
 			return 5 - i;
 		}
@@ -83,10 +83,10 @@ void Rating_StarText(int stars, char[] out, int maxlen)
 	}
 }
 
-/** "★★★★★ 36:00" for a run that is at `seconds`: its stars and the last second it keeps them. One star has no limit. */
-void Rating_NextText(int seconds, const int times[RATING_TIMES], char[] out, int maxlen)
+/** "★★★★★ 36:00" for a run that is at `ms`: its stars and the last second it keeps them. One star has no limit. */
+void Rating_NextText(int ms, const int times[RATING_TIMES], char[] out, int maxlen)
 {
-	int stars = Rating_Stars(seconds, times);
+	int stars = Rating_Stars(ms, times);
 	Rating_StarText(stars, out, maxlen);
 	if (stars > 1)
 	{
@@ -110,12 +110,13 @@ void Rating_TimesText(const int times[RATING_TIMES], char[] out, int maxlen)
 }
 
 /**
- * What a player should know before a wave: "★★★★★ 2:35, your best 2:50, best of all 2:31 by
- * Name". Seconds of 0 are not known; false when there is nothing to say.
+ * What a player should know before a wave: "★★★★★ 2:35, your best 2:50.120, best of all 2:31.004 by
+ * Name": the limit in seconds, the best times as times-pure.sp has them. One of 0 is not known; false
+ * when there is nothing to say.
  */
 bool Rating_WaveText(int limit, int own, int best, const char[] holder, char[] out, int maxlen)
 {
-	char clock[16];
+	char clock[TIMES_LEN];
 	out[0] = '\0';
 	if (limit > 0)
 	{
@@ -124,12 +125,12 @@ bool Rating_WaveText(int limit, int own, int best, const char[] holder, char[] o
 	}
 	if (own > 0)
 	{
-		Times_Clock(own, clock, sizeof(clock));
+		Times_Text(own, clock, sizeof(clock));
 		Format(out, maxlen, "%s%syour best %s", out, out[0] == '\0' ? "" : ", ", clock);
 	}
 	if (best > 0)
 	{
-		Times_Clock(best, clock, sizeof(clock));
+		Times_Text(best, clock, sizeof(clock));
 		Format(out, maxlen, "%s%sbest of all %s%s%s", out, out[0] == '\0' ? "" : ", ", clock, holder[0] == '\0' ? "" : " by ", holder);
 	}
 	return out[0] != '\0';

@@ -1,6 +1,12 @@
+import { BALANCE_LISTS } from "@hype/contracts/balance/lists";
 import {
+	MISSION_INVALID_REASONS,
 	MISSION_TIME_GROUPS,
 	type MissionBestTimes,
+	type MissionInvalid,
+	type MissionListVersion,
+	type MissionPlayedOn,
+	type MissionTimeMission,
 	type MissionTimePlayer,
 	type MissionTimeRow,
 	openingGroup,
@@ -11,6 +17,8 @@ import { countLabel } from "@/lib/format";
 import { listHref } from "@/lib/search-query";
 
 import { formatRaceTime } from "./format";
+
+const LEADING_ZERO = /^0/;
 
 /** The MvM records page (#1443). */
 export const MISSION_TIMES_PATH = "/leaderboards/missions";
@@ -23,8 +31,12 @@ export const missionMapHref = (map: string): Route =>
 export interface MissionChoice {
 	/** Runs with the extended upgrades. */
 	extended?: boolean;
+	/** The runs that do not count too. */
+	invalid?: boolean;
 	season?: number | null;
 	team?: number | null;
+	/** Runs on one version of a weapon list: "x1000:2" or "unknown". */
+	version?: string | null;
 	/** Without this and `extended` the API picks the first group with a time. */
 	x1000?: boolean;
 }
@@ -32,34 +44,84 @@ export interface MissionChoice {
 /** The records of one mission. */
 export const missionTimesHref = (
 	id: string,
-	{ extended, season, team, x1000 }: MissionChoice = {}
+	{ extended, invalid, season, team, version, x1000 }: MissionChoice = {}
 ): Route =>
 	listHref(`${MISSION_TIMES_PATH}/${encodeURIComponent(id)}`, {
 		season,
 		team,
 		x1000: x1000 === undefined ? null : Number(x1000),
 		...(extended ? { extended: 1, x1000: x1000 ? 1 : null } : {}),
+		invalid: invalid ? 1 : null,
+		version,
 	}) as Route;
 
-/** A run's time in whole seconds: "04:12", "01:04:12". */
-export const missionTime = (seconds: number): string =>
-	formatRaceTime(seconds, 0);
+/**
+ * A run's time, as the game says it: "4:12.345", "1:04:12.345". Times from
+ * before the milliseconds (#1832) are not `exact`: "4:12", "1:04:12".
+ */
+export const missionTime = (seconds: number, exact = false): string =>
+	formatRaceTime(seconds, exact ? 3 : 0).replace(LEADING_ZERO, "");
 
 /** "Solo", "4 players". */
 export const teamLabel = (size: number): string =>
 	size === 1 ? "Solo" : countLabel(size, "player");
 
 /** A mission's fastest time; it says so when that is not a normal one. */
-export function bestTime(mission: MissionBestTimes): string | null {
+export function bestTime(
+	mission: MissionBestTimes & Pick<MissionTimeMission, "exact">
+): string | null {
 	const group = openingGroup(mission);
 	const seconds = mission[group.best];
 	if (seconds === null) {
 		return null;
 	}
+	const time = missionTime(seconds, mission.exact.includes(group.best));
 	return group === MISSION_TIME_GROUPS[0]
-		? missionTime(seconds)
-		: `${missionTime(seconds)} (${group.label.toLowerCase()})`;
+		? time
+		: `${time} (${group.label.toLowerCase()})`;
 }
+
+/** "Cash set by command, wave 3". */
+export function invalidText({ reason, wave }: MissionInvalid): string {
+	const why = MISSION_INVALID_REASONS[reason];
+	if (wave === undefined) {
+		return why;
+	}
+	return `${why}, ${wave === 0 ? "before wave 1" : `wave ${wave}`}`;
+}
+
+/** "x1000 v2". */
+export const versionLabel = ({ list, version }: MissionListVersion): string =>
+	`${BALANCE_LISTS[list].label} v${version}`;
+
+/**
+ * The weapon lists a run was played on: "x1000 v2, x1000 MvM v0". `null` on
+ * the game's own weapons, which have no versions.
+ */
+export function versionText(
+	{ versions }: MissionPlayedOn,
+	x1000: boolean
+): string | null {
+	if (!versions) {
+		return x1000 ? "Version unknown" : null;
+	}
+	return versions.lists.map(versionLabel).join(", ") || null;
+}
+
+/** Names of the run modifiers, which the game sends as one word. */
+const MOD_NAMES: Record<string, string> = {
+	bloodlust: "Bloodlust",
+	chaos: "Chaos",
+	fast: "Fast mode",
+	glass: "Glass Cannon",
+	gravity: "Low Gravity",
+	hardcore: "Hardcore",
+	norespawns: "No Respawns",
+};
+
+/** "Fast mode, Chaos"; `null` for a run without any. */
+export const modsText = ({ mods }: MissionPlayedOn): string | null =>
+	mods?.map((mod) => MOD_NAMES[mod] ?? mod).join(", ") || null;
 
 const STEAM_ID64 = /^\d{17}$/;
 
@@ -81,7 +143,7 @@ export function joinedMidway(
 }
 
 /** Which extra columns a board has: only what its runs were saved with. */
-export const runColumns = (rows: readonly MissionTimeRow[]) => ({
+export const runColumns = (rows: readonly Omit<MissionTimeRow, "rank">[]) => ({
 	creditGrade: rows.some((row) => row.creditGrade !== undefined),
 	lostTries: rows.some((row) => row.lostTries > 0),
 	stars: rows.some((row) => row.stars !== undefined),

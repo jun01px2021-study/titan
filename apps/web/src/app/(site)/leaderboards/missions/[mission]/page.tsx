@@ -10,7 +10,7 @@ import { orNotFound } from "@/lib/page-read";
 import { type PageSearchParams, paramOf } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
-const CHOICES = ["season", "team", "x1000", "extended"];
+const CHOICES = ["season", "team", "x1000", "extended", "version", "invalid"];
 
 interface Props {
 	params: Promise<{ mission: string }>;

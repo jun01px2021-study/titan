@@ -187,6 +187,7 @@ public void OnPluginStart()
 {
 	CreateConVar("tf2x1000_version", PLUGIN_VERSION, "TF2x1000 version", FCVAR_SPONLY|FCVAR_REPLICATED|FCVAR_NOTIFY|FCVAR_DONTRECORD);
 
+	balanceShown = CreateConVar("tf2x1000_lists", "", "The weapon lists in use and their versions (Balance Workshop), 0 for the config file. Set by the plugin.", FCVAR_DONTRECORD);
 	cvarCritsDiamondback = CreateConVar("tf2x1000_crits_diamondback", "1000", "Number of crits after successful sap with Diamondback equipped.", _, true, 0.0, false);
 	cvarCritsFJ = CreateConVar("tf2x1000_crits_fj", "1000", "Number of crits after Frontier kill or for buildings. Half this for assists.", _, true, 0.0, false);
 	cvarCritsManmelter = CreateConVar("tf2x1000_crits_manmelter", "1000", "Number of crits after Manmelter extinguishes player.", _, true, 0.0, false);
@@ -315,6 +316,7 @@ void LoadNamedList()
 		{
 			namedListLoaded = false;
 			selectedMod = "default";
+			Balance_Show();
 			LogMessage("x1000 list: the default only");
 		}
 		return;

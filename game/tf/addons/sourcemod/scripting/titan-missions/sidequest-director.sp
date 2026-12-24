@@ -284,7 +284,7 @@ public Action Command_ForceContract(int client, int args)
 	if (args < 1)
 	{
 		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Usage: sm_forcecontract menu, sm_forcecontract <id|random|stop> [red|blue], sm_forcecontract goal [pool key], or sm_forcecontract goto (player).");
-		ReplyToCommand(client, TITAN_TAG_PLAIN ... "A contract you force is a test: no reward, and the run is not ranked.");
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "A contract you force is a test: no reward, and the run is invalid.");
 		SideQuest_ReplyIds(client);
 		if (SideQuest_IsActive())
 		{

@@ -11,7 +11,7 @@ import {
 	missionTimesListResponse,
 	missionTimesQuery,
 	missionTimesResponse,
-} from "./schemas";
+} from "./mission-schemas";
 import { publicCache, SCOPE_ERRORS, withNameTags } from "./shared";
 
 /** Tag chips and marks, once per player card (a card is shared by its rows). */
@@ -47,7 +47,7 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 		"/missions/board",
 		describe({
 			description:
-				"The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board; so are runs with the extended upgrades. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them. `older` has the runs from before the ranked rules, apart from the board.",
+				"The best time of each team on one MvM mission, faster first, then the earlier run, and in `waves` the best time of each wave. The time is the won waves added up, so breaks and lost tries do not count; `lostTries` says how many tries were lost. Only ranked runs count, see /api/stats/leaderboards/missions. x1000 is a difficulty of its own, with its own board; so are runs with the extended upgrades. `waveTimes` has the waves of a run. A player whose `wavesPlayed` is below the run's `waves` joined midway. `stars` and `creditGrade` are only on what was saved with them. `older` has the runs from before the ranked rules, apart from the board. `invalid=1` adds the runs that do not count, with the reason. `versions` on a run are the weapon lists it was played on; `version` shows the best times of one version.",
 			errors: [...SCOPE_ERRORS, { code: "NOT_FOUND", status: 404 }],
 			response: missionTimesResponse,
 			summary: "Fastest teams on an MvM mission (top 25), and on each wave",
@@ -55,9 +55,14 @@ export const missionTimeRoutes = new Hono<AppEnv>()
 		}),
 		validate("query", missionTimesQuery),
 		async (c) => {
-			const { extended, x1000, ...wanted } = c.req.valid("query");
+			const { extended, invalid, x1000, ...wanted } = c.req.valid("query");
 			const body = await missionTimesBoard(
-				{ ...wanted, extended: onOff(extended), x1000: onOff(x1000) },
+				{
+					...wanted,
+					extended: onOff(extended),
+					invalid: onOff(invalid),
+					x1000: onOff(x1000),
+				},
 				withTeamTags
 			);
 			publicCache(c);

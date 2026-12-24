@@ -121,12 +121,20 @@ export function missionSchema(
  * `mods` are the run modifiers that were on, left out without any (#1483).
  */
 const timeFields = {
+	exact: { type: Boolean }, // `time` is known to the millisecond (#1832); without it, whole seconds
 	extendedUpgrades: { type: Boolean }, // the longer upgrade list was on (#1640): a group of its own
+	invalid: { type: String }, // why the run does not count at all (#1831, MVM_INVALID_REASONS)
+	invalidWave: { type: Number }, // the wave that happened in, 0 before the first
+	// The weapon lists it was played on (#1845), "x1000:2"; none: nobody knows.
+	listVersions: { default: undefined, type: [String] },
 	map: { type: String },
+	missionHash: { type: String }, // fingerprint of the mission file
 	mods: { default: undefined, type: [String] },
 	popfile: { type: String },
+	serverVersion: { type: String }, // of the game server's Titan files
 	teamSize: { type: Number },
 	unranked: { type: String },
+	validUnranked: { type: String }, // what `unranked` is again when staff call an invalid run valid
 	x1000: { type: Boolean },
 };
 

@@ -74,12 +74,12 @@ void Test_CreditText()
 
 void Test_Stars()
 {
-	AssertEq("fast", Rating_Stars(1000, s_iTimes), 5);
-	AssertEq("the 5 star time itself", Rating_Stars(2160, s_iTimes), 5);
-	AssertEq("a second late", Rating_Stars(2161, s_iTimes), 4);
-	AssertEq("3 stars", Rating_Stars(3240, s_iTimes), 3);
-	AssertEq("2 stars", Rating_Stars(4320, s_iTimes), 2);
-	AssertEq("any clear", Rating_Stars(43200, s_iTimes), 1);
+	AssertEq("fast", Rating_Stars(1000000, s_iTimes), 5);
+	AssertEq("the 5 star time itself", Rating_Stars(2160000, s_iTimes), 5);
+	AssertEq("a millisecond late", Rating_Stars(2160001, s_iTimes), 4);
+	AssertEq("3 stars", Rating_Stars(3240000, s_iTimes), 3);
+	AssertEq("2 stars", Rating_Stars(4320000, s_iTimes), 2);
+	AssertEq("any clear", Rating_Stars(43200000, s_iTimes), 1);
 }
 
 void Test_NextText()
@@ -87,11 +87,11 @@ void Test_NextText()
 	char out[48];
 	Rating_NextText(0, s_iTimes, out, sizeof(out));
 	AssertStrEq("start", out, "★★★★★ 36:00");
-	Rating_NextText(2161, s_iTimes, out, sizeof(out));
+	Rating_NextText(2160001, s_iTimes, out, sizeof(out));
 	AssertStrEq("after the first", out, "★★★★ 45:00");
-	Rating_NextText(4000, s_iTimes, out, sizeof(out));
+	Rating_NextText(4000000, s_iTimes, out, sizeof(out));
 	AssertStrEq("the last", out, "★★ 1:12:00");
-	Rating_NextText(5000, s_iTimes, out, sizeof(out));
+	Rating_NextText(5000000, s_iTimes, out, sizeof(out));
 	AssertStrEq("all over", out, "★");
 }
 
@@ -105,10 +105,10 @@ void Test_TimesText()
 void Test_WaveText()
 {
 	char out[128];
-	AssertTrue("all known", Rating_WaveText(155, 170, 151, "Name +2", out, sizeof(out)));
-	AssertStrEq("all known", out, "★★★★★ 2:35, your best 2:50, best of all 2:31 by Name +2");
-	Rating_WaveText(0, 0, 151, "", out, sizeof(out));
-	AssertStrEq("only a best time", out, "best of all 2:31");
+	AssertTrue("all known", Rating_WaveText(155, 170120, 151004, "Name +2", out, sizeof(out)));
+	AssertStrEq("all known", out, "★★★★★ 2:35, your best 2:50.120, best of all 2:31.004 by Name +2");
+	Rating_WaveText(0, 0, Times_Whole(151), "", out, sizeof(out));
+	AssertStrEq("only a best time, an old one", out, "best of all 2:31");
 	Rating_WaveText(155, 0, 0, "", out, sizeof(out));
 	AssertStrEq("only the star time", out, "★★★★★ 2:35");
 	AssertFalse("nothing known", Rating_WaveText(0, 0, 0, "", out, sizeof(out)));

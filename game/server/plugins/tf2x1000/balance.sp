@@ -16,6 +16,8 @@
 // and it has two functions:
 //   bool Balance_Plays(int slot)     whether this map uses the list
 //   void Balance_ReadFile(int slot)  reads its config file again
+// and it creates balanceShown, the setting that tells other plugins what is in use: "x1000:3 x1000-mvm:5"
+// (titan-mvm sends it with every run, #1845).
 
 #define BALANCE_SLOTS      2     // 0 the default list, 1 the one on top of it
 #define BALANCE_ASK_AFTER  5.0   // seconds after the config file is read: the map's settings are in by then
@@ -30,6 +32,8 @@ char balanceFiles[BALANCE_SLOTS][] = {"default", BALANCE_TOP_FILE};
 bool balanceApplying[BALANCE_SLOTS]; // the saved copy goes in on the next frame
 bool balanceAsking[BALANCE_SLOTS];   // a question is planned or on its way
 bool balanceAnswered[BALANCE_SLOTS]; // this map's answer is in
+int balanceVersion[BALANCE_SLOTS];   // the version in use, 0 the config file
+ConVar balanceShown;
 
 /** Without these the plugin still loads on a server that has no JSON extension. */
 void Balance_MarkOptional()
@@ -59,6 +63,7 @@ void Balance_FileRead(const char[] file)
 	{
 		if(StrEqual(file, balanceFiles[slot]) && Balance_HasJson())
 		{
+			balanceVersion[slot] = 0;
 			if(!balanceApplying[slot])
 			{
 				balanceApplying[slot] = true;
@@ -67,6 +72,20 @@ void Balance_FileRead(const char[] file)
 			Balance_Plan(slot, BALANCE_ASK_AFTER);
 		}
 	}
+}
+
+/** Tells the other plugins which lists are in use, and in which version. */
+void Balance_Show()
+{
+	char text[96];
+	for(int slot = 0; slot < BALANCE_SLOTS; slot++)
+	{
+		if(Balance_Plays(slot))
+		{
+			Format(text, sizeof(text), "%s%s%s:%d", text, text[0] ? " " : "", balanceLists[slot], balanceVersion[slot]);
+		}
+	}
+	balanceShown.SetString(text);
 }
 
 void Balance_Plan(int slot, float seconds)
@@ -163,6 +182,8 @@ public void Balance_OnList(int httpStatus, JSON body, const char[] error, int sl
 		LogMessage("%s list: version %d from titan.tf, %d weapon keys", balanceLists[slot], version, Balance_Apply(slot, list));
 	}
 
+	balanceVersion[slot] = version;
+	Balance_Show();
 	Balance_Report(slot, version);
 	Balance_PlanChat(list);
 }
@@ -231,6 +252,7 @@ public void Balance_ApplySaved(int slot)
 	balanceApplying[slot] = false;
 	char path[PLATFORM_MAX_PATH];
 	Balance_Path(slot, path, sizeof(path));
+	Balance_Show(); // also when no copy is there: the config file is version 0
 	if(!Balance_Plays(slot) || !FileExists(path))
 	{
 		return;
@@ -244,6 +266,8 @@ public void Balance_ApplySaved(int slot)
 	int version = list.GetInt("version");
 	int keys = Balance_Apply(slot, list);
 	delete list;
+	balanceVersion[slot] = version;
+	Balance_Show();
 	LogMessage("%s list: version %d from the saved copy, %d weapon keys", balanceLists[slot], version, keys);
 }
 

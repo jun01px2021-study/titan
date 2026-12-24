@@ -6,6 +6,9 @@
 // `NovusMission` by popfile suffix); unknown missions are stored without one.
 // A won wave also gets its stars, a completion its rating: stars, credit grade
 // and bonus XP (#1483, ./mvm-star-times.ts and ./mvm-rating.ts).
+// Times are in milliseconds from newer plugins (#1832), and a run with cheats or
+// staff commands is saved as invalid (#1831, ./mvm-invalid.ts). Each row keeps the
+// versions it was played on (#1845, ./mvm-versions.ts).
 // Exactly-once comes from the event id: rows are only written by the event's
 // transaction.
 import {
@@ -23,15 +26,20 @@ import { shareMissionDone } from "../../social/moment-events-more";
 import { missionNamed } from "../../stats/mission-records";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
+import { judged } from "./mvm-invalid";
 import { payRating, rateMission } from "./mvm-rating";
 import { rateWave } from "./mvm-star-times";
 import {
 	bestMission,
 	bestWave,
+	isExact,
 	isRecord,
 	missionSeconds,
 	runShare,
+	toldBest,
+	waveSeconds,
 } from "./mvm-times";
+import { versionFields, withVersions } from "./mvm-versions";
 
 type WavePayload = z.infer<(typeof mvmWave)["payload"]>;
 type MissionPayload = z.infer<(typeof mvmMissionComplete)["payload"]>;
@@ -101,7 +109,11 @@ const fieldOf = (p: MissionPayload | WavePayload, teamSize: number) => ({
 const modsOf = (p: { mods?: string[] }) =>
 	p.mods?.length ? p.mods : undefined;
 
-export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
+export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
+	const sent = withVersions(payload);
+	const counts = judged(sent);
+	const p = { ...sent, unranked: counts.unranked };
+	const seconds = waveSeconds(p);
 	const sessionId = await sessionFor(ctx, p.sessionKey);
 	const missionId = await resolveMission(ctx, p.map, p.popfile);
 	const seen = new Set<string>();
@@ -114,9 +126,14 @@ export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 	});
 	const field = fieldOf(p, players.length);
 	const best = await bestWave(ctx, field, p.wave);
-	const { stars, times } = await rateWave(ctx, field, p);
+	const { stars, times } = await rateWave(ctx, field, {
+		...p,
+		durationSec: seconds,
+	});
 	const rows = players.map((pl) => ({
 		...field,
+		...counts,
+		...versionFields(p),
 		assists: pl.assists,
 		canteens: pl.canteens,
 		cash: pl.cash,
@@ -124,6 +141,7 @@ export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 		damage: pl.damage,
 		deaths: pl.deaths,
 		endTick: p.endTick,
+		exact: isExact(p),
 		giantDamage: pl.giantDamage,
 		giantKills: pl.giantKills,
 		kills: pl.kills,
@@ -137,18 +155,21 @@ export async function applyMvmWave(ctx: EventCtx, p: WavePayload) {
 		steamId: pl.steamId,
 		success: p.success,
 		tankDamage: pl.tankDamage,
-		time: p.durationSec,
-		unranked: p.unranked,
+		time: seconds,
 		wave: p.wave,
 	}));
 	await NovusWaveModel.insertMany(rows, { session: ctx.session });
-	ctx.audit({ map: p.map, sessionKey: p.sessionKey, stars, wave: p.wave });
+	ctx.audit({
+		invalid: counts.invalid,
+		map: p.map,
+		sessionKey: p.sessionKey,
+		stars,
+		wave: p.wave,
+	});
 	return {
-		best,
+		...toldBest(best),
 		missionId: missionId ? String(missionId) : null,
-		record:
-			p.success &&
-			isRecord({ seconds: p.durationSec, unranked: p.unranked }, best),
+		record: p.success && isRecord({ seconds, unranked: p.unranked }, best),
 		rows: rows.length,
 		sessionId: String(sessionId),
 		stars,
@@ -201,8 +222,11 @@ async function shareFirstFinish(
 
 export async function applyMvmMissionComplete(
 	ctx: EventCtx,
-	p: MissionPayload
+	payload: MissionPayload
 ) {
+	const sent = withVersions(payload);
+	const counts = judged(sent);
+	const p = { ...sent, unranked: counts.unranked };
 	const sessionId = await sessionFor(ctx, p.sessionKey);
 	const players = [...new Set(p.players)];
 	const share = await runShare(ctx, sessionId);
@@ -222,20 +246,22 @@ export async function applyMvmMissionComplete(
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({
 			...field,
+			...counts,
+			...versionFields(p),
 			bonusXp:
 				ctx.server.trust === "dev" ? undefined : (paid.get(steamId) ?? 0),
 			completedAt: ctx.occurredAt,
 			creditGrade: rating.grade ?? undefined,
 			creditsAcquired: p.creditsAcquired,
 			creditsDropped: p.creditsDropped,
-			fightTime: p.fightSec,
+			exact: isExact(p),
+			fightTime: p.fightMs ? seconds : p.fightSec,
 			mods: modsOf(p),
 			sessionId,
 			stars: rating.stars ?? undefined,
 			starTimes: rating.times ?? undefined,
 			steamId,
 			time: seconds,
-			unranked: p.unranked,
 			waves: p.waves,
 			wavesPlayed: share.waves.get(steamId) ?? 0,
 		})),
@@ -244,6 +270,7 @@ export async function applyMvmMissionComplete(
 	await shareFirstFinish(ctx, p, firstTimers);
 	ctx.audit({
 		creditGrade: rating.grade,
+		invalid: counts.invalid,
 		map: p.map,
 		paid: paid.size,
 		sessionKey: p.sessionKey,
@@ -251,7 +278,7 @@ export async function applyMvmMissionComplete(
 		waves: p.waves,
 	});
 	return {
-		best,
+		...toldBest(best),
 		bonus: [...paid].map(([steamId, xp]) => ({ steamId, xp })),
 		creditGrade: rating.grade,
 		record: isRecord({ seconds, unranked: p.unranked }, best),

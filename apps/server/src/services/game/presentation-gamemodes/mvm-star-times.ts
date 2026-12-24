@@ -154,7 +154,7 @@ export async function readStarTimes(
 
 interface ClearedField {
 	_id: TimeField;
-	/** Seconds of each ranked clear. */
+	/** Seconds of each ranked clear, with parts of a second. */
 	clears: number[];
 }
 
