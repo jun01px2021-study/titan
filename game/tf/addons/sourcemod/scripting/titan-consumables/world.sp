@@ -6,7 +6,7 @@
 #define SOUND_SNAP "items/powerup_pickup_supernova_activate.wav"
 #define SOUND_LIGHTNING "ambient/explosions/explode_9.wav"
 #define SNAP_DAMAGE 1000000.0
-#define SNAP_KILLICON "spellbook_lightning"
+#define STRIKE_KILLICON "spellbook_lightning"
 #define SNAP_LOG_NAME "thanos_snap"
 #define MONOCULUS_BASEHEALTH 8000
 #define MONOCULUS_HEALTH_PER_PLAYER 200
@@ -16,7 +16,7 @@
 #define SKELETON_LIFETIME 60.0
 
 static Handle s_hBossHud;
-static bool s_bSnapping;
+static char s_sStrikeLog[32]; // log name of the lightning kill that happens now (World_Strike), else empty
 static bool s_bSnapUsed; // once per map on each server (#122), reset in World_Precache
 
 void World_Init()
@@ -96,9 +96,7 @@ public Action Timer_ThanosSnap(Handle timer, int userid)
 		World_Lightning(i);
 		if (user != 0 && GetClientTeam(i) != team)
 		{
-			s_bSnapping = true;
-			SDKHooks_TakeDamage(i, user, user, SNAP_DAMAGE, DMG_GENERIC | DMG_ALWAYSGIB | DMG_PREVENT_PHYSICS_FORCE);
-			s_bSnapping = false;
+			World_Strike(i, user, SNAP_DAMAGE, DMG_GENERIC | DMG_ALWAYSGIB, SNAP_LOG_NAME);
 		}
 		if (IsPlayerAlive(i))
 		{
@@ -108,7 +106,15 @@ public Action Timer_ThanosSnap(Handle timer, int userid)
 	return Plugin_Stop;
 }
 
-/** A bolt and thunder on `client` that everyone sees and hears (Thanos Snap, Struck by Lightning). */
+/** Lightning of `user` hurts `victim`: a kill shows the lightning icon and is logged as `logName` (Thanos Snap, Chain Lightning). */
+void World_Strike(int victim, int user, float damage, int type, const char[] logName)
+{
+	strcopy(s_sStrikeLog, sizeof(s_sStrikeLog), logName);
+	SDKHooks_TakeDamage(victim, user, user, damage, type | DMG_PREVENT_PHYSICS_FORCE);
+	s_sStrikeLog[0] = '\0';
+}
+
+/** A bolt and thunder on `client` that everyone sees and hears (Thanos Snap, Struck by Lightning, Chain Lightning). */
 void World_Lightning(int client)
 {
 	float ground[3], sky[3];
@@ -122,15 +128,15 @@ void World_Lightning(int client)
 	EmitAmbientSound(SOUND_LIGHTNING, ground, client, SNDLEVEL_RAIDSIREN);
 }
 
-/** Kill feed of the snap: the lightning icon, logged as "thanos_snap". */
+/** Kill feed of World_Strike: the lightning icon, logged under its own name ("thanos_snap"). */
 public Action World_OnPlayerDeathPre(Event event, const char[] name, bool dontBroadcast)
 {
-	if (!s_bSnapping)
+	if (s_sStrikeLog[0] == '\0')
 	{
 		return Plugin_Continue;
 	}
-	event.SetString("weapon", SNAP_KILLICON);
-	event.SetString("weapon_logclassname", SNAP_LOG_NAME);
+	event.SetString("weapon", STRIKE_KILLICON);
+	event.SetString("weapon_logclassname", s_sStrikeLog);
 	return Plugin_Changed;
 }
 

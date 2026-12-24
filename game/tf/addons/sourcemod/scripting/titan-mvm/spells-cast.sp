@@ -11,11 +11,11 @@
 // least a share of the target's max health (Spells_HitPercent times titan_mvm_spells_damage).
 // Robots and tanks carry the damage hook only in that time.
 
+#include <titan/spell-throw>
+
 #define SPELLS_KEY_SECTION "+use_action_slot_item_server"
 #define SPELLS_KEY_WAIT 0.15
 #define SPELLS_HIT_SECONDS 12.0
-#define SPELLS_SPEED 1100.0
-#define SPELLS_ORB_SPEED 450.0
 #define SPELLS_HEAL_RANGE 450.0
 #define SPELLS_HEAL_PERCENT 50.0
 #define SPELLS_INVIS_SECONDS 8.0
@@ -211,41 +211,8 @@ static bool SpellsCast_Throw(int client, int spell)
 	{
 		"tf_projectile_spellfireball", "tf_projectile_spellbats", "", "", "tf_projectile_spellmeteorshower", "tf_projectile_lightningorb"
 	};
-	if (!Titan_CanSpawnEntity())
-	{
-		return false;
-	}
-	int projectile = CreateEntityByName(classes[spell]);
-	if (!Titan_IsValidEnt(projectile))
-	{
-		return false;
-	}
-	float from[3], angles[3], ahead[3], velocity[3];
-	GetClientEyePosition(client, from);
-	GetClientEyeAngles(client, angles);
-	GetAngleVectors(angles, ahead, NULL_VECTOR, NULL_VECTOR);
-	float speed = spell == SPELLS_LIGHTNING ? SPELLS_ORB_SPEED : SPELLS_SPEED;
-	for (int axis = 0; axis < 3; axis++)
-	{
-		from[axis] += ahead[axis] * 16.0;
-		velocity[axis] = ahead[axis] * speed;
-	}
-	int team = GetClientTeam(client);
-	SetEntPropEnt(projectile, Prop_Send, "m_hOwnerEntity", client);
-	if (HasEntProp(projectile, Prop_Send, "m_hThrower"))
-	{
-		SetEntPropEnt(projectile, Prop_Send, "m_hThrower", client);
-	}
-	SetEntProp(projectile, Prop_Send, "m_iTeamNum", team);
-	SetEntProp(projectile, Prop_Send, "m_nSkin", team - 2);
-	TeleportEntity(projectile, from, angles, NULL_VECTOR);
-	if (!DispatchSpawn(projectile))
-	{
-		RemoveEntity(projectile);
-		return false;
-	}
-	TeleportEntity(projectile, NULL_VECTOR, NULL_VECTOR, velocity);
-	return true;
+	return Titan_CanSpawnEntity()
+		&& Titan_ThrowSpell(client, classes[spell], spell == SPELLS_LIGHTNING ? TITAN_SPELL_ORB_SPEED : TITAN_SPELL_SPEED);
 }
 
 // ---- damage ----

@@ -56,6 +56,8 @@
 // launchpad (#277): a pad that throws players up without fall damage.
 // nextdeath (#268, #284): Call of Sentry and Rise from the Dead, armed first and
 // consumed at the user's next real death in a running round.
+// conjure (#290, #270, #279, #266): Spell Caller, Chain Lightning, Meteor Shower
+// and Air Dive, called by fieldgear's gate, apply and clean-up.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -75,6 +77,7 @@
 #include <titan/perf>
 #include <titan/item-effects>
 #include <titan/spells>
+#include <titan/spell-throw>
 
 #undef REQUIRE_PLUGIN
 #include <titan/law>
@@ -111,6 +114,8 @@
 #include "titan-consumables/fieldgear.sp"
 #include "titan-consumables/launchpad.sp"
 #include "titan-consumables/nextdeath.sp"
+#include "titan-consumables/conjure.sp"
+#include "titan-consumables/conjure_storm.sp"
 #include "titan-consumables/deflator.sp"
 #include "titan-consumables/dud.sp"
 #include "titan-consumables/weather.sp"
@@ -293,6 +298,12 @@ public void OnClientDisconnect(int client)
 public void OnEntityDestroyed(int entity)
 {
 	Player_OnEntityDestroyed(entity);
+}
+
+/** TF2's action key casts the spell of a Spell Caller; without one it does what it always did. */
+public Action OnClientCommandKeyValues(int client, KeyValues kv)
+{
+	return Conjure_OnKey(client, kv) ? Plugin_Handled : Plugin_Continue;
 }
 
 public void OnGameFrame()

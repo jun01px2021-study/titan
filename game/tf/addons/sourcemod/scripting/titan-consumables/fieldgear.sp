@@ -1,7 +1,8 @@
 // titan-consumables: the Shield (titantf/titan#289), and the shared gate, apply
 // and clean-up of it, the Launchpad (launchpad.sp) and the next-death items
 // (nextdeath.sp). All four wait for the server's result and are refunded when
-// they cannot be delivered (Results_WaitsForResult).
+// they cannot be delivered (Results_WaitsForResult). So do the four of conjure.sp
+// (and conjure_storm.sp), which go through the same gate, apply and clean-up.
 //
 // Shield: TF2's own projectile shield (entity_medigun_shield, about 250 wide
 // and 190 high, 145 units in front of the user) for SHIELD_SECONDS. It stops
@@ -45,17 +46,19 @@ void Field_Precache()
 	PrecacheSound(SHIELD_DEPLOY);
 	Pad_Precache();
 	NextDeath_Precache();
+	Conjure_Precache();
 }
 
 bool Field_Is(const char[] fn)
 {
-	return StrEqual(fn, SHIELD_FUNCTION) || StrEqual(fn, LAUNCHPAD_FUNCTION) || NextDeath_Kind(fn) != -1;
+	return StrEqual(fn, SHIELD_FUNCTION) || StrEqual(fn, LAUNCHPAD_FUNCTION) || NextDeath_Kind(fn) != -1
+		|| Conjure_Is(fn);
 }
 
 /** Needs entity room when it is used. The next-death items look for room at the death instead. */
 bool Field_Spawns(const char[] fn)
 {
-	return StrEqual(fn, SHIELD_FUNCTION) || StrEqual(fn, LAUNCHPAD_FUNCTION);
+	return StrEqual(fn, SHIELD_FUNCTION) || StrEqual(fn, LAUNCHPAD_FUNCTION) || Conjure_Spawns(fn);
 }
 
 bool Field_ModeAllows(const char[] fn)
@@ -63,6 +66,10 @@ bool Field_ModeAllows(const char[] fn)
 	if (NextDeath_Kind(fn) != -1)
 	{
 		return NextDeath_ModeAllows();
+	}
+	if (StrEqual(fn, SPELLCALLER_FUNCTION))
+	{
+		return Gamemode_SharedCheatRules(); // not in MvM: the action key casts titan-mvm's robot spells there
 	}
 	// normal servers and MvM; not in boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball
 	return Gamemode_IsNormalMode() && !Gamemode_IsDodgeball();
@@ -89,6 +96,10 @@ bool Field_CheckUsable(int client, const char[] fn)
 	{
 		return Pad_CheckUsable(client);
 	}
+	if (Conjure_Is(fn))
+	{
+		return Conjure_CheckUsable(client, fn);
+	}
 	return NextDeath_CheckUsable(client, NextDeath_Kind(fn));
 }
 
@@ -102,6 +113,10 @@ bool Field_Apply(int client, const char[] fn, const char[] choice)
 	if (StrEqual(fn, LAUNCHPAD_FUNCTION))
 	{
 		return Pad_Apply(client);
+	}
+	if (Conjure_Is(fn))
+	{
+		return Conjure_Apply(client, fn);
 	}
 	return NextDeath_Apply(client, NextDeath_Kind(fn), choice);
 }
@@ -132,6 +147,7 @@ public void Field_OnDeath(Event event, const char[] name, bool dontBroadcast)
 	}
 	Shield_End(client, false);
 	Pad_Landed(client);
+	Conjure_End(client, false);
 	if (Cons_IsHuman(client))
 	{
 		NextDeath_OnDeath(client, event.GetInt("inflictor_entindex"));
@@ -160,6 +176,7 @@ void Field_RemoveAll()
 		Shield_End(client, false);
 		Pad_End(client);
 		NextDeath_RemoveSentry(client);
+		Conjure_End(client, true);
 	}
 }
 
@@ -189,6 +206,7 @@ void Field_ResetClient(int client)
 	Shield_End(client, false);
 	Pad_ResetClient(client);
 	NextDeath_ResetClient(client);
+	Conjure_End(client, false);
 }
 
 /** Map end: the entities go with the map and TIMER_FLAG_NO_MAPCHANGE closes the timers. */
@@ -202,6 +220,7 @@ void Field_OnMapEnd()
 	}
 	Pad_OnMapEnd();
 	NextDeath_OnMapEnd();
+	Conjure_OnMapEnd();
 }
 
 /* --------------------------------- Shield --------------------------------- */

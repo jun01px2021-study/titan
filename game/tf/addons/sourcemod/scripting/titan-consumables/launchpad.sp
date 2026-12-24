@@ -180,6 +180,12 @@ static void Pad_Throw(int client)
 	SetEntPropEnt(client, Prop_Send, "m_hGroundEntity", -1);
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, velocity);
 	EmitSoundToAll(PAD_SOUND, client);
+	Pad_NoFallDamage(client);
+}
+
+/** No fall damage until the player has landed (also after an Air Dive and a Blast Jump, conjure.sp). */
+void Pad_NoFallDamage(int client)
+{
 	if (s_flLaunchedAt[client] == 0.0)
 	{
 		SDKHook(client, SDKHook_OnTakeDamage, Pad_OnTakeDamage);

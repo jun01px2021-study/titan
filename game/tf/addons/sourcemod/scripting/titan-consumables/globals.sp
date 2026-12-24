@@ -31,6 +31,10 @@
 #define LAUNCHPAD_FUNCTION "Item_Launchpad" // #277, launchpad.sp
 #define SENTRYCALL_FUNCTION "Item_CallOfSentry" // #268, nextdeath.sp
 #define RISE_FUNCTION "Item_RiseFromTheDead" // #284, nextdeath.sp
+#define SPELLCALLER_FUNCTION "Item_SpellCaller" // #290, conjure.sp
+#define CHAINLIGHTNING_FUNCTION "Item_ChainLightning" // #270, conjure_storm.sp
+#define METEORSHOWER_FUNCTION "Item_MeteorShower" // #279, conjure_storm.sp
+#define AIRDIVE_FUNCTION "Item_AirDive" // #266, conjure.sp
 #define LIGHTNING_FUNCTION "Item_StruckByLightning" // #292, luck.sp with the next three
 #define TEAMCRITS_FUNCTION "Item_TeamCriticals" // #293
 #define LUCKYRTD_FUNCTION "Item_LuckyRTD" // #278
