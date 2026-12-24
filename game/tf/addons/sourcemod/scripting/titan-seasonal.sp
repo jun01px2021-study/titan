@@ -19,7 +19,7 @@
 // Modules (titan-seasonal/*.sp): globals, calendar, halloween, zombiemob, spells,
 // horde (and how its zombies die: zombieremains, zombiedeath, zombieblood, #1512), boss, sky,
 // weather (snow, fog, storm and ash, #1131, #1299; rain and falling leaves in weather_fall, #1857), the themes of a map (themes_pure,
-// themes, themes_color, themes_dates, themes_choose, themes_menu, themes_item, themes_report: another sky, light, fog and colours;
+// themes, themes_color, themes_exposure, themes_dates, themes_choose, themes_menu, themes_item, themes_report: another sky, light, fog and colours;
 // themes_look, themes_skies, themes_custom, themes_presets: an admin's own mix and the ones saved for every server, #1857;
 // chosen with !themes, in the admin panel, with a Weather Machine or by the date: Twilight on every
 // server at New Year, and with snow in Christmas week, #330, #1768, #1917), fools, rickmay, gamemodes,
@@ -107,6 +107,7 @@
 #include "titan-seasonal/weather_fall.sp"
 #include "titan-seasonal/weather.sp"
 #include "titan-seasonal/themes_color.sp"
+#include "titan-seasonal/themes_exposure.sp"
 #include "titan-seasonal/weather_snow_far.sp"
 #include "titan-seasonal/themes.sp"
 #include "titan-seasonal/themes_dates.sp"

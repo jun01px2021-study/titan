@@ -102,14 +102,14 @@ stock const char g_sThemeSky[][] =
 	"sky_rainbow_01", // rainbow
 	"sky_island_01"  // island
 };
-stock const int g_iThemeLight[] = // a map with a weak sun keeps its own
+stock const int g_iThemeLight[] = // a map with a weak sun keeps its own; 'h' to 'k' are darker than their letter (Theme_LightStyle)
 {
 	THEME_LIGHT_MAP, // none
 	'i', // night
-	'i', // storm
+	'k', // storm
 	'l', // foggy
 	THEME_LIGHT_MAP, // sunset
-	'k', // blizzard
+	'l', // blizzard
 	'h', // stormynight
 	'i', // snowynight
 	'i', // mistynight
@@ -122,7 +122,7 @@ stock const int g_iThemeLight[] = // a map with a weak sun keeps its own
 	'h', // ghosttown
 	'i', // nightfall
 	'h', // doublecross
-	'k', // rainy
+	'l', // rainy
 	'i', // rainynight
 	'p', // sunshower
 	'i', // fireflies
@@ -343,8 +343,8 @@ stock const char g_sThemeColors[][] = // its colour files (themes_color.sp), at 
 	"winter", // blizzard
 	"storm night", // stormynight
 	"winter night", // snowynight
-	"winter", // mistynight
-	"", // spooky
+	"winter night", // mistynight
+	"dusk", // spooky
 	"dusk", // twilight
 	"summer", // summer
 	"autumn", // autumn
@@ -360,8 +360,8 @@ stock const char g_sThemeColors[][] = // its colour files (themes_color.sp), at 
 	"dusk", // dusk
 	"", // spring
 	"winter", // winter
-	"", // harvestnight
-	"", // halloweennight
+	"dusk", // harvestnight
+	"night", // halloweennight
 	"summer", // pyroland
 	"", // rainbow
 	""  // island
@@ -370,3 +370,4 @@ stock const char g_sThemeColors[][] = // its colour files (themes_color.sp), at 
 stock const char g_sThemeOwnSkies[][] = { "sky_titan_pyroland_01", "sky_titan_pyroland_02", "sky_titan_pyroland_03", "sky_titan_pyroland_04" };
 stock const char g_sThemeOwnSides[][] = { "rt", "lf", "ft", "bk", "up", "dn" };
 stock const char g_sThemeColorFiles[][] = { "autumn", "dusk", "night", "storm", "summer", "winter" };
+stock const char g_sThemeColorPaths[][] = { "autumn", "dusk2", "night2", "storm", "summer", "winter" }; // the files they are in

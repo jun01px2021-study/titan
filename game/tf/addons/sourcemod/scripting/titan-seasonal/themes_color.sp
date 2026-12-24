@@ -1,12 +1,14 @@
 // titan-seasonal: the colours of a theme (titantf/titan#1857), included before
-// themes.sp. A color_correction entity over the whole map with one of the six
-// colour files of "[TF2] Themes" by J-Factor (GPL v3), two at once where that
-// plugin had two. Players fetch the files (about half a megabyte, once) from our
+// themes.sp. A color_correction entity over the whole map with one of six colour
+// files, two at once for some themes: those of "[TF2] Themes" by J-Factor (GPL v3),
+// where dusk is a darker one of ours and night is our own. Players fetch the files
+// (about half a megabyte, once) from our
 // download server; the server itself does not need them. A game without a file
 // keeps its colours.
 //
-// The files are mild, black stays black and white stays white, so players and
-// robots are as easy to see as before. The colours come and go over a few seconds.
+// Black stays black. Night and dusk pull down the bright parts most: white is a dim
+// blue or red there, so no wall in the sun is left, and what was dark already (players,
+// robots) keeps nearly all it had. The colours come and go over a few seconds.
 // The map's own colour files wait while a theme has some, and come back after it.
 //
 // The game reads a file when the entity is new and forgets it when the entity is
@@ -114,7 +116,9 @@ void ThemeColor_OnClientDisconnect(int client)
 
 static void ThemeColor_Path(const char[] file, char[] path, int maxlen)
 {
-	Format(path, maxlen, "materials/titan/themes/%s.raw", file);
+	char name[16];
+	Theme_ColorFile(file, name, sizeof(name));
+	Format(path, maxlen, "materials/titan/themes/%s.raw", name);
 }
 
 /** Makes the entities of a theme's colour files, full at once or coming up slowly. Returns how many. */

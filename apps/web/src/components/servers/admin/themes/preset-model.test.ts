@@ -62,7 +62,7 @@ describe("in words", () => {
 		expect(lookText(PLAIN_THEME_LOOK)).toBe("As the map was made");
 		const storm = SERVER_THEME_LOOKS.storm as ServerThemeLook;
 		expect(lookText(withWeather(storm, "rain", 3))).toBe(
-			"Alpine storm, dark, storm colours, fog, heavy rain, lightning"
+			"Alpine storm, dim, storm colours, fog, heavy rain, lightning"
 		);
 	});
 

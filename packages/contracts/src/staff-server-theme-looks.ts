@@ -259,7 +259,7 @@ export const SERVER_THEME_LOOKS: Readonly<Record<string, ServerThemeLook>> = {
 	),
 	blizzard: look(
 		"sky_stormfront_01",
-		4,
+		5,
 		"winter",
 		["snow"],
 		["#ced8e2", "#b4bec8", -100, 1000, 30]
@@ -309,14 +309,14 @@ export const SERVER_THEME_LOOKS: Readonly<Record<string, ServerThemeLook>> = {
 	halloweennight: look(
 		"sky_halloween_night2014_01",
 		2,
-		"",
+		"night",
 		["mist"],
 		["#3c2414", "#302018", 200, 3500, 28]
 	),
 	harvestnight: look(
 		"sky_harvest_night_01",
 		2,
-		"",
+		"dusk",
 		["leaves"],
 		["#60425e", "#462e46", 100, 5000, 30]
 	),
@@ -330,7 +330,7 @@ export const SERVER_THEME_LOOKS: Readonly<Record<string, ServerThemeLook>> = {
 	mistynight: look(
 		"sky_night_01",
 		2,
-		"winter",
+		"winter night",
 		["mist"],
 		["#586470", "#38404a", 0, 1600, 30]
 	),
@@ -364,7 +364,7 @@ export const SERVER_THEME_LOOKS: Readonly<Record<string, ServerThemeLook>> = {
 	),
 	rainy: look(
 		"sky_wasteland02",
-		4,
+		5,
 		"",
 		["rain"],
 		["#78868c", "#96a2a4", 200, 4000, 25]
@@ -386,14 +386,14 @@ export const SERVER_THEME_LOOKS: Readonly<Record<string, ServerThemeLook>> = {
 	spooky: look(
 		"sky_halloween_night_01",
 		2,
-		"",
+		"dusk",
 		[],
 		["#402258", "#2c183e", 200, 2800, 30]
 	),
 	spring: look("sky_hydro_01", 7, "", [], ["#c8d2e6", "#c8d2e6", 600, 6000, 0]),
 	storm: look(
 		"sky_alpinestorm_01",
-		2,
+		4,
 		"storm",
 		["lightning", "rain"],
 		["#1e2124", "#3a4048", 200, 3000, 30]

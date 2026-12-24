@@ -17,6 +17,7 @@ void Themes_RunTests()
 	Tests_Run("Themes: random", Test_ThemeRandom);
 	Tests_Run("Themes: maps that are night already", Test_ThemeNightSkies);
 	Tests_Run("Themes: the light of a map", Test_ThemeLight);
+	Tests_Run("Themes: a night is dark", Test_ThemeDark);
 	Tests_Run("Themes: the hours of New Year", Test_ThemeNightHours);
 	Tests_Run("Themes: Twilight beats every choice at New Year", Test_ThemeNewYear);
 	Tests_Run("Themes: the hours of Christmas week", Test_ThemeWeekHours);
@@ -297,6 +298,48 @@ void Test_ThemeLight()
 	AssertEq("one letter at a time", steps, THEME_LIGHT_MAP - 'i');
 	AssertEq("and it stays there", Theme_LightStep(light, 'i'), 'i');
 	AssertEq("and back", Theme_LightStep(light, THEME_LIGHT_MAP), 'j');
+}
+
+void Test_ThemeDark()
+{
+	for (int light = THEME_LIGHT_LOW; light < THEME_LIGHT_HIGH; light++)
+	{
+		AssertTrue("each step is brighter than the one before", Theme_LightStyle(light) < Theme_LightStyle(light + 1));
+		if (Theme_LightExposure(light + 1) > 0.0)
+		{
+			AssertTrue("and so is its exposure", Theme_LightExposure(light) < Theme_LightExposure(light + 1));
+		}
+	}
+	AssertEq("very dark is a night", Theme_LightStyle(THEME_LIGHT_LOW), 'd');
+	AssertTrue("without the exposure of a day", Theme_LightExposure(THEME_LIGHT_LOW) > 0.0);
+	AssertEq("the map's step is the map's", Theme_LightStyle(THEME_LIGHT_MAP), THEME_LIGHT_MAP);
+	for (int light = 'l'; light <= THEME_LIGHT_HIGH; light++)
+	{
+		AssertEq("so are the bright ones", Theme_LightStyle(light), light);
+		AssertTrue("with the map's exposure", Theme_LightExposure(light) == 0.0);
+	}
+	AssertTrue("a map without limits has the game's", Theme_ExposureUnder(0.0, 2.0, 0.55) == 0.55 && Theme_ExposureUnder(0.0, 0.5, 0.55) == 0.5);
+	AssertTrue("a map that is darker still keeps its own", Theme_ExposureUnder(0.3, 2.0, 0.55) == 0.3);
+	AssertTrue("a brighter one does not", Theme_ExposureUnder(1.5, 2.0, 0.55) == 0.55);
+
+	char files[THEME_COLOR_MOST][16], file[16];
+	static const ThemeId nights[] = { Theme_Night, Theme_StormyNight, Theme_SnowyNight, Theme_MistyNight, Theme_Spooky, Theme_Twilight, Theme_GhostTown,
+		Theme_Nightfall, Theme_DoubleCross, Theme_RainyNight, Theme_Fireflies, Theme_Dusk, Theme_HarvestNight, Theme_HalloweenNight };
+	for (int i = 0; i < sizeof(nights); i++)
+	{
+		AssertTrue("a night theme has a dark step", Theme_LightExposure(Theme_LightFor(nights[i], 500)) > 0.0);
+		bool dark = false;
+		int count = Theme_ColorFiles(nights[i], files);
+		for (int j = 0; j < count; j++)
+		{
+			Theme_ColorFile(files[j], file, sizeof(file));
+			dark = dark || StrEqual(file, "night2") || StrEqual(file, "dusk2");
+		}
+		AssertTrue("and colours without white", dark);
+	}
+	AssertEq("a file for each colour", sizeof(g_sThemeColorPaths), sizeof(g_sThemeColorFiles));
+	Theme_ColorFile("winter", file, sizeof(file));
+	AssertStrEq("the others are as they were", file, "winter");
 }
 
 void Test_ThemeNightHours()

@@ -285,6 +285,42 @@ int Theme_LightFor(ThemeId theme, int sun)
 	return sun < THEME_SUN_DIM && !(Theme_IsOwn(theme) && look.light > THEME_LIGHT_MAP) ? THEME_LIGHT_MAP : look.light;
 }
 
+/**
+ * The letter the map really gets. The four dark steps are darker than their own letter:
+ * most of what looks sunny is in the exposure and the colours, so a night needs all three (#1857).
+ */
+stock int Theme_LightStyle(int light)
+{
+	switch (light)
+	{
+		case 'h': return 'd';
+		case 'i': return 'e';
+		case 'j': return 'g';
+		case 'k': return 'j';
+	}
+	return light;
+}
+
+/** The most exposure of a step, 0.0 to leave it to the map. The game makes a dark picture up to twice as bright, which turns a night back into a day. */
+stock float Theme_LightExposure(int light)
+{
+	switch (light)
+	{
+		case 'h': return 0.45;
+		case 'i': return 0.55;
+		case 'j': return 0.70;
+		case 'k': return 0.90;
+	}
+	return 0.0;
+}
+
+/** The exposure under a limit: the map's own (0.0: it has none, so the game's) when that is lower. */
+stock float Theme_ExposureUnder(float own, float game, float limit)
+{
+	float value = own > 0.0 ? own : game;
+	return value < limit ? value : limit;
+}
+
 /** The theme has a fog of its own; without one the map's stays. */
 bool Theme_HasFog(ThemeId theme)
 {
@@ -299,6 +335,19 @@ int Theme_ColorFiles(ThemeId theme, char files[THEME_COLOR_MOST][16])
 	ThemeLook look;
 	Look_Of(theme, look);
 	return look.colors[0] == '\0' ? 0 : ExplodeString(look.colors, " ", files, sizeof(files), sizeof(files[]));
+}
+
+/** The file of a colour name, without its folder. A file that changes gets a new name: games and the download server keep what they have. */
+stock void Theme_ColorFile(const char[] name, char[] file, int maxlen)
+{
+	strcopy(file, maxlen, name);
+	for (int i = 0; i < sizeof(g_sThemeColorFiles); i++)
+	{
+		if (StrEqual(name, g_sThemeColorFiles[i]))
+		{
+			strcopy(file, maxlen, g_sThemeColorPaths[i]);
+		}
+	}
 }
 
 /** The theme has this extra (THEME_LIGHTNING, THEME_SNOWS and so on). */

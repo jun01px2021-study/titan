@@ -13,9 +13,10 @@
 //     (R_DrawSkyBox), then loads the new one. Valve's skybox_swapper does the same.
 //     Pyroland's sky needs small files from our server: only players who fetch them
 //     get it (Theme_SkyOwn), the others see the closest one of the game;
-//   - the light of the map (light style 0). Players, robots and anything else
-//     that moves keep their own light, so they are as easy to see as before.
-//     On a running map it changes in small steps over a few seconds;
+//   - the light of the map (light style 0) and, for the four dark steps, a limit on
+//     the exposure (themes_exposure.sp). Players, robots and anything else that moves
+//     keep their own light and only the exposure makes them darker, so they stand out
+//     from the walls. On a running map it changes in small steps over a few seconds;
 //   - the fog: one of our own through weather_fog.sp, at most THEME_FOG_MAX, and
 //     the colour of the fog in the far scenery. Only for players with `snow` on
 //     (!snow, the settings menu, the website): the others keep the map's;
@@ -59,6 +60,7 @@ void Theme_OnMapStart()
 	s_iLightGoal = THEME_LIGHT_MAP;
 	s_hLight = null; // the map change stopped it
 	s_iSunCount = 0;
+	ThemeExposure_OnMapStart();
 	for (int client = 0; client <= MAXPLAYERS; client++)
 	{
 		s_bSkyFogSet[client] = false;
@@ -115,6 +117,7 @@ void Theme_OnRoundStart()
 		s_iSunCount = left;
 		Theme_SunOut();
 	}
+	ThemeExposure_OnRoundStart();
 	ThemeColor_OnRoundStart();
 }
 
@@ -223,7 +226,14 @@ void Theme_Set(ThemeId theme, bool atOnce, const char[] why)
 	{
 		Weather_Refresh(); // the fog, and what falls
 	}
-	LogMessage("Theme: %s on (%s): sky %s, light %c, %d suns out, %d colour files", look.name, why, sky, s_iLightGoal, s_iSunCount, colors);
+	float exposure = Theme_LightExposure(s_iLightGoal);
+	char limit[24] = "exposure as the map";
+	if (exposure > 0.0)
+	{
+		Format(limit, sizeof(limit), "exposure up to %.2f", exposure);
+	}
+	LogMessage("Theme: %s on (%s): sky %s, light %c (%s), %s, %d suns out, %d colour files", look.name, why, sky,
+		Theme_LightStyle(s_iLightGoal), g_sLookLights[s_iLightGoal - THEME_LIGHT_LOW], limit, s_iSunCount, colors);
 }
 
 /** The sky picture of a theme, the map's own for Theme_None and for a mix that keeps it. */
@@ -299,8 +309,9 @@ public Action Timer_ThemeLight(Handle timer)
 static void Theme_SetLight(int light)
 {
 	char style[2];
-	style[0] = light;
+	style[0] = Theme_LightStyle(light);
 	SetLightStyle(0, style);
+	ThemeExposure_Set(Theme_LightExposure(light));
 	s_iLight = light;
 }
 
