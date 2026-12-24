@@ -10,6 +10,7 @@ import {
 	expect,
 	test,
 } from "bun:test";
+import { ITEM_HOLD_MS } from "@hype/contracts/item-hold";
 import {
 	GiveawayEntryModel,
 	GiveawayModel,
@@ -84,9 +85,16 @@ async function seed(
 	return id;
 }
 
-/** The connected player, as the casino services know them. */
+/**
+ * The connected player, as the casino services know them; not a new account,
+ * whose items are on hold for 3 days.
+ */
 async function playerA(): Promise<TestUser> {
 	const profile = await ProfileModel.findOne({ steamId: A }).orFail().lean();
+	await UserModel.collection.updateOne(
+		{ _id: profile.userId },
+		{ $set: { createdAt: new Date(Date.now() - 2 * ITEM_HOLD_MS) } }
+	);
 	return {
 		id: String(profile.userId),
 		name: "A",
@@ -336,6 +344,9 @@ describe("who may see it", () => {
 
 	test("only a player on the server", async () => {
 		const id = await seed();
+		const elsewhere = await createSimServer(app);
+		elsewhere.connect(B);
+		await elsewhere.flush();
 		expect((await getJson(sim, pathOf("", B))).status).toBe(403);
 		expect((await act(`join:${id}`, { steamId: B })).status).toBe(403);
 		expect(await entriesOf(id)).toBe(0);

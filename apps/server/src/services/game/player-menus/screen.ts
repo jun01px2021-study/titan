@@ -21,6 +21,10 @@ const ROW_BYTES = 5;
 const SITE_ROW = "Open on the website";
 const WEBSITE = " (website)";
 const TEXT_MAX = 450;
+/** Stands where something is gone. */
+const CUT = "..";
+/** The empty lines around the text, which stand there also without one. */
+const EMPTY_LINES = 3;
 
 const bytes = (text: string) => Buffer.byteLength(text);
 
@@ -31,7 +35,7 @@ export function fitText(text: string, width: number): string {
 		? `${letters
 				.slice(0, Math.max(0, width - 2))
 				.join("")
-				.trimEnd()}..`
+				.trimEnd()}${CUT}`
 		: text;
 }
 
@@ -40,8 +44,11 @@ function fitBytes(text: string, max: number): string {
 	if (bytes(text) <= max) {
 		return text;
 	}
+	if (max <= CUT.length) {
+		return "";
+	}
 	let out = "";
-	let used = 2;
+	let used = CUT.length;
 	for (const letter of text) {
 		used += bytes(letter);
 		if (used > max) {
@@ -50,7 +57,7 @@ function fitBytes(text: string, max: number): string {
 		out += letter;
 	}
 	const space = out.lastIndexOf(" ");
-	return `${(space > out.length / 2 ? out.slice(0, space) : out).trimEnd()}..`;
+	return `${(space > out.length / 2 ? out.slice(0, space) : out).trimEnd()}${CUT}`;
 }
 
 function fitRow(row: MenuRow): PlayerMenuRow {
@@ -87,6 +94,23 @@ function rowBytes(rows: PlayerMenuRow[], site: boolean): number {
 		.reduce((sum, size) => sum + size, 0);
 }
 
+/**
+ * Rows of 32 letters fit a page, but letters outside English take two to four
+ * bytes each. When a page would be too long, each row gets its share of it.
+ */
+function fitPage(rows: PlayerMenuRow[], site: boolean, room: number) {
+	if (rowBytes(rows, site) <= room) {
+		return rows;
+	}
+	const share = Math.floor(room / PAGE_ROWS) - ROW_BYTES;
+	return rows.map((row) => {
+		const end = row.kind === "site" ? WEBSITE : "";
+		const text = end ? row.text.slice(0, -end.length) : row.text;
+		const max = share - (row.gap ? 2 : 0) - end.length;
+		return { ...row, text: fitBytes(text, max) + end };
+	});
+}
+
 /** The text parts that are there, with an empty line between them. */
 const joinParts = (parts: string[] = []) =>
 	parts
@@ -95,11 +119,15 @@ const joinParts = (parts: string[] = []) =>
 		.join("\n\n");
 
 export function fitScreen(screen: MenuScreen, asked: string): PlayerMenuScreen {
-	const rows = screen.rows.slice(0, PLAYER_MENU_ROWS_MAX).map(fitRow);
 	const title = fitText(stripGameMarkup(screen.title), 48);
 	const site = screen.site ?? "";
-	const room =
-		MENU_BYTES - KEY_BYTES - bytes(title) - rowBytes(rows, site !== "");
+	const page = MENU_BYTES - KEY_BYTES - bytes(title);
+	const rows = fitPage(
+		screen.rows.slice(0, PLAYER_MENU_ROWS_MAX).map(fitRow),
+		site !== "",
+		page - EMPTY_LINES
+	);
+	const room = page - rowBytes(rows, site !== "");
 	const text = joinParts(screen.text);
 	// The plugin turns every empty line into " ".
 	const spacers = text.split("\n\n").length + 2;

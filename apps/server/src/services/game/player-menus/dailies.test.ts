@@ -191,6 +191,9 @@ describe("the pages", () => {
 	});
 
 	test("only for a player on the server", async () => {
+		const elsewhere = await createSimServer(app);
+		elsewhere.connect(B);
+		await elsewhere.flush();
 		expect((await read("", B)).status).toBe(403);
 		expect((await pick(GROUP, { steamId: B })).status).toBe(403);
 	});

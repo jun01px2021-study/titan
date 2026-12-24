@@ -310,6 +310,8 @@ describe("the sign-up", () => {
 		const id = await seedEvent();
 		const page = `e:${id}`;
 		const elsewhere = await createSimServer(app);
+		elsewhere.connect(B);
+		await elsewhere.flush();
 		expect((await readPage("", A, elsewhere)).status).toBe(403);
 		expect((await readPage("", B)).status).toBe(403);
 		const key = crypto.randomUUID();

@@ -47,6 +47,8 @@ const KNOWN: Readonly<Record<string, string>> = {
 	"game/economy/loot.ts": "gem pickups while playing",
 	"game/economy/playtime.ts": "time on the servers",
 	"game/economy/progress.ts": "rounds won",
+	"game/player-menus/advent.ts": "names a free Advent reward",
+	"game/player-menus/lottery.ts": "tickets cost them",
 	"progression/hub/hub-parts.ts": "names a contract reward",
 };
 
