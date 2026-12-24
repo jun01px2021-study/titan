@@ -32,6 +32,7 @@ export const NEWS_SECTIONS = [
 	"votes",
 	"weapon-votes",
 	"updates",
+	"withdrawals",
 ] as const;
 export type NewsSection = (typeof NEWS_SECTIONS)[number];
 
@@ -66,6 +67,7 @@ export const NEWS_HREF: Record<NewsSection, string> = {
 	updates: "/updates",
 	votes: "/votes",
 	"weapon-votes": "/workshop/balance",
+	withdrawals: "/orders",
 	workshop: "/workshop/mine",
 };
 
@@ -185,6 +187,10 @@ export const NEWS_LABEL: Record<
 		description: "New weapon and subtitle changes you can vote on.",
 		title: "Weapon votes",
 	},
+	withdrawals: {
+		description: "TF2 items you withdrew, until you accept them on Steam.",
+		title: "Item withdrawals",
+	},
 	workshop: {
 		description: "Answers from staff and new comments on what you sent in.",
 		title: "Your Workshop submissions",
@@ -223,6 +229,7 @@ export const NEWS_COUNTED: Record<NewsSection, readonly [string, string]> = {
 	updates: ["new update", "new updates"],
 	votes: ["new vote", "new votes"],
 	"weapon-votes": ["new weapon vote", "new weapon votes"],
+	withdrawals: ["new item withdrawal", "new item withdrawals"],
 	workshop: ["submission with news", "submissions with news"],
 };
 
@@ -237,6 +244,7 @@ export const NEWS_TODO_KINDS = [
 	"fortune-check-in",
 	"guild-invite",
 	"guild-request",
+	"item-offer",
 	"mission-changes",
 	"post-ending",
 	"santa-gift",
@@ -274,6 +282,10 @@ export const NEWS_TODO: Record<NewsTodoKind, { href: string; text: string }> = {
 	"guild-request": {
 		href: "/guilds",
 		text: "Someone asks to join your guild",
+	},
+	"item-offer": {
+		href: "/orders",
+		text: "Your withdrawn items wait on Steam",
 	},
 	"mission-changes": {
 		href: "/workshop/mine",

@@ -23,6 +23,7 @@ import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
+import { TodoMark } from "@/components/site/section-count";
 import { api } from "@/lib/api-client";
 import { EXCHANGE_ORDERS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -102,6 +103,7 @@ export function OrdersView({ query = "" }: { query?: string }) {
 								{data.pendingCount}
 							</Badge>
 						) : null}
+						<TodoMark className="ml-1" kinds={["item-offer"]} />
 					</TabsTrigger>
 				</TabsList>
 			</Tabs>

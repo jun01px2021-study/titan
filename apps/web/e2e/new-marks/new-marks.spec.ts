@@ -16,7 +16,7 @@ import {
 	shoot,
 	waiting,
 } from "./kit";
-import { seedMarks } from "./seed";
+import { acceptItems, seedMarks } from "./seed";
 
 // In order, one player: a page that was opened has nothing new any more.
 test.describe.configure({ mode: "default" });
@@ -35,6 +35,7 @@ const SEEDED = [
 	"sold",
 	"votes",
 	"weapon-votes",
+	"withdrawals",
 	"workshop",
 ];
 const MENU_BUTTON = /^Menu and account/;
@@ -43,6 +44,7 @@ const REQUEST = "Someone asks to join your guild";
 const CHECK_IN = "Your daily farm check-in is open";
 const ENDING = "A trade post of yours ends soon";
 const OFFER = "A trade offer waits for your answer";
+const ITEMS = "Your withdrawn items wait on Steam";
 const COMMENTS = /\d+ trades? with new comments/;
 const VOTES = /\d+ new votes?/;
 const WEAPONS = /\d+ new weapon votes?/;
@@ -316,6 +318,29 @@ test("Trade Outpost: new comments and a post about to end", async () => {
 	// Looking at it is not enough: the post still ends.
 	expect(await waiting(api, "outpost")).toContain("post-ending");
 	await expectMark(row(mine, "/outpost"), ENDING);
+});
+
+test("Bank: withdrawn items, from the sidebar to the order", async () => {
+	const { api } = session;
+	const page = await open("/orders");
+	await expectMark(row(page, "/bank"), ITEMS);
+	const pending = page.getByRole("tab", { name: /^Pending/ });
+	await expectMark(pending, ITEMS);
+	await pending.click();
+	const main = page.getByRole("main");
+	const offer = main.locator('a[href*="/tradeoffer/7000000001"]');
+	await expect(offer).toBeVisible(SLOW);
+	await expectMark(offer.locator(".."), ITEMS);
+	await shoot(page, "bank-orders");
+	const bank = await open("/bank/withdraw");
+	await expectMark(bank.getByLabel("Trade offer sent"), ITEMS);
+	await shoot(bank, "bank-withdraw");
+
+	acceptItems();
+	await expect.poll(() => waiting(api, "withdrawals"), SLOW).toEqual([]);
+	const done = await open("/orders");
+	await expectNoMark(done.locator("body"), ITEMS);
+	await shoot(done, "bank-orders-done", [DESKTOP]);
 });
 
 test("Contracts: the daily mark leads to the reward and goes with it", async () => {

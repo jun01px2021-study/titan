@@ -29,6 +29,7 @@ const {
 	CampaignModel,
 	ContractRunModel,
 	EventModel,
+	ExchangeOrderModel,
 	GiveawayModel,
 	LotteryModel,
 	MarketSaleModel,
@@ -358,6 +359,44 @@ describe("something to claim", () => {
 
 		await ContractRunModel.updateMany({}, { $set: { status: "rewarded" } });
 		expect(await section(user, "contract-market")).toBeUndefined();
+	});
+
+	test("items you withdrew, once their Steam offer waits and until it ends", async () => {
+		const [user, other] = [await makeUser(), await makeUser()];
+		const order = await ExchangeOrderModel.create({
+			amount: 9,
+			gemsSpent: 1000,
+			items: [{ assetId: "1", gems: 1000, key: "5021", name: "Key", scrap: 9 }],
+			payout: {
+				approvedAt: new Date(),
+				approvedById: oid(),
+				state: "sent",
+				tradeOfferId: "7000000001",
+			},
+			type: "Withdraw Gems",
+			userId: oid(user.id),
+		});
+		// Steam shows the offer only once the bot confirmed it.
+		expect(await section(user, "withdrawals")).toBeUndefined();
+		await ExchangeOrderModel.updateOne(
+			{ _id: order._id },
+			{ $set: { "payout.activeAt": new Date() } }
+		);
+		const waits = await section(user, "withdrawals");
+		expect(waits).toMatchObject({
+			claim: true,
+			count: 0,
+			todo: [{ id: String(order._id), kind: "item-offer" }],
+		});
+		await see(user, "withdrawals", waits?.at ?? "");
+		expect((await section(user, "withdrawals"))?.claim).toBe(true);
+		expect(await section(other, "withdrawals")).toBeUndefined();
+
+		await ExchangeOrderModel.updateOne(
+			{ _id: order._id },
+			{ $set: { "payout.state": "done", status: "delivered" } }
+		);
+		expect(await section(user, "withdrawals")).toBeUndefined();
 	});
 
 	test("enough reward tickets, unless Titan+ never ends", async () => {

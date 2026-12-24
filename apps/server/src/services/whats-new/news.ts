@@ -37,6 +37,7 @@ import {
 	adventDoor,
 	contractMarket,
 	expiredOrders,
+	itemOffers,
 	type NewsPlayer,
 	newAnswers,
 	newBought,
@@ -113,6 +114,7 @@ const LISTS: Record<
 	updates: newUpdates,
 	votes: newVotes,
 	"weapon-votes": newWeaponVotes,
+	withdrawals: itemOffers,
 	workshop: workshopNews,
 };
 

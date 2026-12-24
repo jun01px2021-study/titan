@@ -7,6 +7,7 @@ import type { NewsTodo } from "@hype/contracts/whats-new";
 import {
 	AdventClaimModel,
 	ContractRunModel,
+	ExchangeOrderModel,
 	MarketBuyOrderModel,
 	MarketSaleModel,
 	mongoose,
@@ -22,6 +23,8 @@ import {
 import { currentCalendar } from "../advent/calendar";
 import { playedOn } from "../advent/playtime";
 import { baseDoorState, sortedDoors, utcDayKey } from "../advent/rules";
+import type { ExchangeOrderLean } from "../commerce/exchange";
+import { itemDelivery } from "../commerce/item-order";
 import { isLifetime } from "../commerce/plus";
 import { getActiveBan } from "../core/bans";
 import { getTicketSettings } from "../reward-tickets/settings";
@@ -81,6 +84,25 @@ export async function newOffers({ id }: NewsPlayer): Promise<NewList> {
 		asOf,
 		items: rows.map((row) => ({ at: row.createdAt, id: String(row._id) })),
 		todo: rows.map((row) => ({ id: String(row._id), kind: "trade-offer" })),
+	};
+}
+
+/** Items you withdrew whose offer waits for you on Steam (#1869). */
+export async function itemOffers({ id }: NewsPlayer): Promise<NewList> {
+	const asOf = new Date();
+	const orders = await ExchangeOrderModel.find(
+		{ "payout.state": "sent", userId: userObjectId(id) },
+		{ items: 1, payout: 1, status: 1 }
+	)
+		.sort({ date: -1 })
+		.limit(LIMIT)
+		.lean<Pick<ExchangeOrderLean, "_id" | "items" | "payout" | "status">[]>();
+	return {
+		asOf,
+		items: [],
+		todo: orders
+			.filter((order) => itemDelivery(order)?.step === "sent")
+			.map((order) => ({ id: String(order._id), kind: "item-offer" })),
 	};
 }
 

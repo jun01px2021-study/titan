@@ -9,6 +9,7 @@ import { ArrowDownLeftIcon, ArrowUpRightIcon, HashIcon } from "lucide-react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Highlight } from "@/components/site/highlight";
+import { TodoMark } from "@/components/site/section-count";
 
 import { CancelWithdrawalButton } from "./cancel-withdrawal";
 import { describeOrder, type OrderLine } from "./format";
@@ -93,6 +94,7 @@ function OrderRow({
 						<Highlight text={order.type} words={words} />
 					</p>
 					<OrderStatusBadge status={order.status} />
+					<TodoMark id={order.id} kinds={["item-offer"]} />
 				</div>
 				<p className="text-muted-foreground text-xs">
 					{new Date(order.date).toLocaleString("en-US", {

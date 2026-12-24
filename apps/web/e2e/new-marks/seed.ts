@@ -215,6 +215,34 @@ const SEED = `
 		userId,
 	});
 
+	// The Bank: items the player withdrew, and the bot's offer waits on Steam.
+	await db.ExchangeOrderModel.deleteMany({ note: NOTE, userId });
+	await db.ExchangeOrderModel.create({
+		amount: 9,
+		gemsSpent: 1000,
+		items: [
+			{
+				assetId: "900000001",
+				gems: 1000,
+				iconUrl: "/assets/tf/icons/backpack/crafting/pile_of_junk.webp",
+				key: "marks-walk",
+				name: "Scrap Metal",
+				scrap: 9,
+			},
+		],
+		note: NOTE,
+		payout: {
+			activeAt: now,
+			approvedAt: ago(1),
+			approvedById: other._id,
+			state: "sent",
+			tradeOfferId: "7000000001",
+		},
+		steamId,
+		type: "Withdraw Gems",
+		userId,
+	});
+
 	// Contracts: today's reward is not claimed.
 	await db.ProfileModel.collection.updateOne(
 		{ userId },
@@ -227,3 +255,16 @@ export const seedMarks = (): string =>
 		KEY: ROLE_USERS.user,
 		OTHER: ROLE_USERS.user2,
 	});
+
+/** As if the player accepted the bot's offer on Steam. */
+export const acceptItems = (): string =>
+	inDatabase(
+		"the withdrawn items were accepted",
+		`
+	await db.ExchangeOrderModel.updateOne(
+		{ note: "marks walk", userId: user._id },
+		{ $set: { "payout.state": "done", status: "delivered" } }
+	);
+`,
+		{ KEY: ROLE_USERS.user }
+	);

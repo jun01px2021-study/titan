@@ -14,6 +14,8 @@ import {
 	Undo2Icon,
 } from "lucide-react";
 
+import { TodoMark } from "@/components/site/section-count";
+
 import { CancelWithdrawalButton } from "../cancel-withdrawal";
 import { formatRefined, SCRAP_PER_REFINED } from "../format";
 import { SteamOfferButton } from "../steam-offer-button";
@@ -126,12 +128,14 @@ function OrderHead({
 	detail,
 	gems,
 	icon: Icon,
+	orderId,
 	title,
 	tone,
 }: {
 	detail: string;
 	gems: number;
 	icon: LucideIcon;
+	orderId: string;
 	title: string;
 	tone: string;
 }) {
@@ -144,6 +148,7 @@ function OrderHead({
 				<div className="flex flex-wrap items-baseline justify-between gap-x-3">
 					<h3 className="font-semibold" role="status">
 						{title}
+						<TodoMark className="ml-2" id={orderId} kinds={["item-offer"]} />
 					</h3>
 					<ExactGems className="text-muted-foreground text-sm" value={gems} />
 				</div>
@@ -170,6 +175,7 @@ export function MetalOrderCard({ order }: { order: ExchangeOrder }) {
 				}
 				gems={order.gemsSpent}
 				icon={PackageIcon}
+				orderId={order.id}
 				title={title}
 				tone="text-brand-text"
 			/>
@@ -194,6 +200,7 @@ export function ItemOrderCard({ order }: { order: ExchangeOrder }) {
 				detail={reason ?? detail}
 				gems={order.gemsSpent}
 				icon={icon}
+				orderId={order.id}
 				title={title}
 				tone={tone}
 			/>
