@@ -7,6 +7,8 @@
 //   GET /legends                                   the legends awake now (Defeat the 7 Legends; titan-legends polls it)
 //                                                  and the scheduled raids (#383, services/legends/raid-schedule.ts)
 //   GET /legend-loot/:legendId                     who got what when a legend fell (#863, ./legends-loot.ts)
+//   GET /hunt?map=                                 the card of The Hunt this server has to hide now, and the news lines
+//                                                  (#387, services/hunt/game.ts)
 //   GET /storms                                    the network Overcharge Storms on now and in the next 24 hours
 //                                                  (#1973, services/storms/storms.ts)
 //   GET /mvm/star-times?mission&team&x1000&extended  the star times of any mission, for the in-game records (#1893, #1913)
@@ -15,6 +17,8 @@
 //                                                  and the best times so far (#1483)
 import {
 	DodgeballLeaderboardQuery,
+	HuntGameQuery,
+	HuntGameResponseSchema,
 	LegendsGameResponseSchema,
 	MvmStarTimesBody,
 	MvmStarTimesResponseSchema,
@@ -29,6 +33,7 @@ import {
 	dodgeballRecords,
 } from "../../../services/game/presentation-gamemodes/dodgeball";
 import { readStarTimes } from "../../../services/game/presentation-gamemodes/mvm-star-times";
+import { gameHunt } from "../../../services/hunt/game";
 import { gameLegends } from "../../../services/legends/game-read";
 import { raidScheduleFor } from "../../../services/legends/raid-schedule";
 import { missionStars } from "../../../services/stats/mission-stars";
@@ -70,6 +75,18 @@ export const presentationGamemodesGameRoutes = new Hono<GameEnv>()
 			]);
 			return c.json({ ...legends, raids });
 		}
+	)
+	.get(
+		"/hunt",
+		describe({
+			response: HuntGameResponseSchema,
+			summary: "The Hunt: the card this server has to hide now, and the news",
+			tags: ["game"],
+		}),
+		perServerLimit("game.hunt", 120),
+		validate("query", HuntGameQuery),
+		async (c) =>
+			c.json(await gameHunt(c.get("gameServer")._id, c.req.valid("query").map))
 	)
 	.get(
 		"/storms",

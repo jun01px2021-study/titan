@@ -51,6 +51,7 @@ const LIVE_TYPES = [
 	"Emote",
 	"Gravestone Message",
 	"Hud Title",
+	"Hunt Card",
 	"Join Location",
 	"Join Message",
 	"Join Team Message",

@@ -22,6 +22,9 @@
 // - Defeat the 7 Legends: counter `legend:<legendId>` (damage on a legend's
 //   shared pool), `legend.wave.lost` (heals 2%) and `legend.killed` (the
 //   robot's health left, final blow), plus the `GET /legends` game read;
+// - The Hunt (#387): `hunt.card.placed` (server-scoped, where the card is) and
+//   `hunt.card.claim` (class value, one copy per card), plus the `GET /hunt`
+//   game read;
 // - the network Overcharge Storms: the `GET /storms` game read (#1973);
 // - XP reasons `pageCollected`, `escaped`, `tribute` (SF2 / Rick May glue,
 //   sent with `TitanEconomy_AwardXP`, base milli-XP);
@@ -43,6 +46,7 @@ import "./presentation-gamemodes/seasonal";
 import "./presentation-gamemodes/legends";
 import "./presentation-gamemodes/legends-loot";
 import "./presentation-gamemodes/event-effects";
+import "./presentation-gamemodes/hunt";
 
 /** Domain key. */
 export const presentationGamemodesDomain = "presentation-gamemodes" as const;
@@ -51,6 +55,7 @@ export * from "./presentation-gamemodes/cosmetic-options";
 export * from "./presentation-gamemodes/cosmetics";
 export * from "./presentation-gamemodes/dodgeball";
 export * from "./presentation-gamemodes/event-effects";
+export * from "./presentation-gamemodes/hunt";
 export * from "./presentation-gamemodes/legends";
 export * from "./presentation-gamemodes/legends-loot";
 export * from "./presentation-gamemodes/lost-presets";

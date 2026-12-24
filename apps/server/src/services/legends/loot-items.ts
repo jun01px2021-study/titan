@@ -39,6 +39,7 @@ const NOT_ITEMS = [
 	"Chest",
 	"Display",
 	"Event Coin",
+	"Hunt Card",
 	"Trading Card",
 ];
 

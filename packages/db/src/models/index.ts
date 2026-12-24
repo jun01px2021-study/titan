@@ -97,6 +97,8 @@ export * from "./guilds";
 export * from "./hire";
 // The contracts hub filters a player last used (/api/progression/hub/view).
 export * from "./hub-view";
+// The Hunt: nine cards hidden on the game servers (#387).
+export * from "./hunts";
 export * from "./inventory";
 export * from "./ip-bans";
 export * from "./item-changes";

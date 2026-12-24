@@ -5,6 +5,8 @@
 //   settings, per-key last-write-wins), `dodgeball.kill`, `dodgeball.speed`,
 //   `mvm.wave`, `mvm.mission.complete`, `legend.wave.lost`, `legend.killed`
 //   (class progress) and `seasonal.boss.defeated` (class value, reward kernel);
+// - `hunt.card.placed` (class progress) and `hunt.card.claim` (class value):
+//   The Hunt (#387, ../../hunt/game.ts);
 // - the `legend:<legendId>` counter prefix (Defeat the 7 Legends, ./legends.ts);
 // - the public snapshot sections `cosmetics`, `plus`, `dodgeball`;
 // - the server sections `dodgeball` (world record), `seasonal` (holidays) and
@@ -24,6 +26,8 @@ import {
 	dodgeballKill,
 	dodgeballSpeed,
 	EventEffectsServerSectionSchema,
+	huntCardClaim,
+	huntCardPlaced,
 	legendKilled,
 	legendLoot,
 	legendWaveLost,
@@ -38,6 +42,7 @@ import {
 } from "@hype/game-contract";
 import { giveArmageddonNukes } from "../../events/armageddon";
 import { eventEffectsFor } from "../../events/event-effects-schedule";
+import { applyHuntCardClaim, applyHuntCardPlaced } from "../../hunt/game";
 import { applyLegendLoot } from "../../legends/loot-life";
 import {
 	registerCounterPrefix,
@@ -94,6 +99,8 @@ export function register(): void {
 	registerEvent(legendWaveLost, (ctx, p) => applyLegendWaveLost(ctx, p));
 	registerEvent(legendKilled, (ctx, p) => applyLegendKilled(ctx, p));
 	registerEvent(legendLoot, (ctx, p) => applyLegendLoot(ctx, p));
+	registerEvent(huntCardPlaced, (ctx, p) => applyHuntCardPlaced(ctx, p));
+	registerEvent(huntCardClaim, (ctx, p) => applyHuntCardClaim(ctx, p));
 	registerCounterPrefix("legend", applyLegendCounters);
 	onPlaytime((ctx) => giveArmageddonNukes(ctx));
 

@@ -29,6 +29,7 @@ export const ITEM_SOURCE_KINDS = [
 	"fragment",
 	"gift_wrap",
 	"giftapult",
+	"hunt",
 	"kept-weapon",
 	"legend",
 	"level-up",
@@ -223,6 +224,7 @@ const SOURCE_TEXT: Readonly<Record<ItemSourceKind, SourceText>> = {
 	fragment: { line: always("Found in a supply fragment") },
 	gift_wrap: { line: always("Found in a wrapped present") },
 	giftapult: { line: always("Caught from a Giftapult"), where: true },
+	hunt: { href: always("/hunt"), line: always("From The Hunt"), where: true },
 	"kept-weapon": { line: always("Kept a weapon from play"), where: true },
 	legend: {
 		href: always("/return-of-the-legends"),

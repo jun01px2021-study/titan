@@ -105,6 +105,7 @@ const PUBLIC_REASONS: readonly (readonly [string, string])[] = [
 	["site:challenges.", "/challenges"],
 	["chemistry.purchase", "/chemistry"],
 	["community.reward", "/contracts/community"],
+	["hunt.", "/hunt"],
 	["season.reward", "/leaderboards/seasons"],
 ];
 

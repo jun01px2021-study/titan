@@ -17,6 +17,7 @@ const UNSOLD_TYPES = [
 	"Chemistry Set",
 	"Crafting Material",
 	"Display",
+	"Hunt Card",
 	"Other",
 	// Hatched from a Pet Egg (./pets, #1608).
 	"Pet",

@@ -34,6 +34,7 @@
 //   /staff-profile/:userId/*              mod     a staff member's Staff profile view (#1333), see ./admin/staff-profile.ts
 //   /partner-servers/*                    admin   partner servers and their keys (#1146), see ./admin/partner-servers.ts
 //   /seasonal-events/*                    admin   the big events of the year on /events/seasonal (#144), see ./admin/seasonal-events.ts
+//   /hunts/*                              admin   The Hunt (#387), see ./admin/hunts.ts
 //   /storms/*                             admin   the network Overcharge Storms (#1973), see ./admin/storms.ts
 //   /sponsor-lines/*                      mod     the sponsor line in chat (#99); approving is admin, see ./admin/sponsor-lines.ts
 //   /ad-earnings/*                        admin   what ads and sponsors bring in (#953), see ./admin/ad-earnings.ts
@@ -83,6 +84,7 @@ import { emailRoutes } from "./admin/email";
 import { eventDatesAdminRoutes } from "./admin/event-dates";
 import { feedsRoutes } from "./admin/feeds";
 import { flagsAdminRoutes } from "./admin/flags";
+import { huntsAdminRoutes } from "./admin/hunts";
 import { ipBanRoutes } from "./admin/ip-bans";
 import { ledgerAdminRoutes } from "./admin/ledger";
 import { missionRunRoutes } from "./admin/mission-runs";
@@ -151,6 +153,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", eventDatesAdminRoutes)
 	.route("/", seasonalEventsAdminRoutes)
 	.route("/", stormsAdminRoutes)
+	.route("/", huntsAdminRoutes)
 	.route("/", sponsorLinesAdminRoutes)
 	.route("/", accountMoveRoutes)
 	.route("/", adEarningsAdminRoutes)

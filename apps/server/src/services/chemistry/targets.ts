@@ -9,6 +9,7 @@
 // path accepts: a crafted rarity is a collectable, #821).
 import { BOUNTY_HEAD_ITEM_TYPE } from "@hype/contracts/bounty-head-item";
 import { CHEMISTRY_SET_TYPE } from "@hype/contracts/chemistry-rules";
+import { HUNT_CARD_TYPE } from "@hype/contracts/hunt";
 import {
 	CRAFTED_QUALITIES,
 	MOMENT_QUALITIES,
@@ -42,6 +43,7 @@ export const EXCLUDED_TARGET_TYPES = [
 	"Chest",
 	CHEMISTRY_SET_TYPE,
 	"Display",
+	HUNT_CARD_TYPE,
 	MEDAL_ITEM_TYPE,
 	...PET_ITEM_TYPES,
 	ROBOT_HEAD_ITEM_TYPE,

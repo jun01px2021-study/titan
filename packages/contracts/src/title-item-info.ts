@@ -40,6 +40,7 @@ const FIXED_QUALITY: Partial<Record<FixedTitleKey, ItemQuality>> = {
 	contributor: "Rare",
 	"event.hellburg": "Legendary",
 	"event.host": "Rare",
+	"event.hunt": "Legendary",
 	"event.legend-of-titan": "Legendary",
 	"event.legend-slayer": "Epic",
 	"event.robot-australium": "Epic",
@@ -135,6 +136,10 @@ const FIXED_DESCRIPTION: Partial<Record<FixedTitleKey, string>> = {
 	"event.host": lines(
 		"Title of community event hosts.",
 		"host an event staff approved on one of Titan's game servers."
+	),
+	"event.hunt": lines(
+		"Title of the winners of The Hunt.",
+		"be the first player with all nine cards of a hunt."
 	),
 	"event.legend-of-titan": lines(
 		"Title of Defeat the 7 Legends.",

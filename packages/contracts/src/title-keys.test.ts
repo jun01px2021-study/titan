@@ -70,6 +70,7 @@ describe("title key registry", () => {
 		"event.legend.1.7",
 		"event.robot-cursed",
 		"event.hellburg",
+		"event.hunt",
 		"event.mode.dodgeball",
 		"event.mode.battle-royale",
 	])("accepts %s", (key) => {

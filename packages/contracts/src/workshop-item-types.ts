@@ -215,6 +215,7 @@ const UNSOLD_DECISIONS: Readonly<Record<string, ClosedDecision>> = {
 	"Chemistry Set": closed("The game drops it, with a recipe of its own."),
 	"Crafting Material": closed("The game drops it, for crafting."),
 	Display: closed("It only shows something and cannot be sold."),
+	"Hunt Card": closed("It is found in a hunt on the game servers."),
 	Medal: closed("It is earned in campaigns and events."),
 	Other: closed("It is an old item without a type of its own."),
 	Pet: closed("It hatches from a Pet Egg."),

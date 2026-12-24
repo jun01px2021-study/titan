@@ -11,6 +11,7 @@ import {
 } from "../services/events/seasonal-seed";
 import { raidMatches } from "../services/game/economy/boosts";
 import { liveRows } from "../services/servers/live-state/read";
+import { huntJob } from "./hunt";
 import { adventJobs } from "./pkg-advent";
 import { secretSantaJobs } from "./secret-santa";
 import { stormsJob } from "./storms";
@@ -116,8 +117,9 @@ const christmasEvent = defineJob({
 });
 
 // The seasonal event jobs (advent calendar: ./pkg-advent.ts, Secret Santa:
-// ./secret-santa.ts) and the Overcharge Storms (./storms.ts) are registered
-// here because jobs/index.ts is on the long-file baseline and must not grow.
+// ./secret-santa.ts), the Overcharge Storms (./storms.ts) and The Hunt
+// (./hunt.ts) are registered here because jobs/index.ts is on the long-file
+// baseline and must not grow.
 export const eventsJobs: Job[] = [
 	dailyRaid,
 	eventReportHalfHour,
@@ -125,6 +127,7 @@ export const eventsJobs: Job[] = [
 	seedSeasonalEvents,
 	christmasEvent,
 	stormsJob,
+	huntJob,
 	...adventJobs,
 	...secretSantaJobs,
 ];

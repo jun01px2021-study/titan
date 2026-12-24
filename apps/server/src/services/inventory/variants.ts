@@ -6,6 +6,7 @@
 import { ART_ITEM_TYPES } from "@hype/contracts/art-pieces";
 import { BLUEPRINT_ITEM_TYPE } from "@hype/contracts/blueprint-items";
 import { CHEMISTRY_SET_TYPE } from "@hype/contracts/chemistry-rules";
+import { HUNT_CARD_TYPE } from "@hype/contracts/hunt";
 import {
 	CRAFTED_QUALITIES,
 	isCraftedQuality,
@@ -56,7 +57,7 @@ export const isCraftedVariant = (def: VariantLike): boolean =>
  * Iconic and crafted-only qualities, crafted variants (a Sacred variant included;
  * standalone Sacred items keep dropping), Chemistry Sets (they come only
  * from their own drop roll, the gem shop and staff grants), blueprints (a drop
- * roll of their own too, #1895), art pieces and finished artworks (#301), pets, their eggs
+ * roll of their own too, #1895), art pieces and finished artworks (#301), the cards of The Hunt (#387), pets, their eggs
  * and their food (#1608), items staff retired (owned copies keep working;
  * nothing new is handed out) and items the shop sells to Titan+ players only,
  * between two dates or in a limited number (#1811, #312: a chest would hand
@@ -68,6 +69,7 @@ export const isNeverDropped = (def: VariantLike): boolean =>
 	(ART_ITEM_TYPES as readonly string[]).includes(def.type ?? "") ||
 	def.type === BLUEPRINT_ITEM_TYPE ||
 	def.type === CHEMISTRY_SET_TYPE ||
+	def.type === HUNT_CARD_TYPE ||
 	(PET_ITEM_TYPES as readonly string[]).includes(def.type ?? "") ||
 	Boolean(def.retiredAt) ||
 	Boolean(def.plusOnly) ||
@@ -85,6 +87,7 @@ export const neverDroppedClauses = (): Record<string, unknown>[] => [
 	{ type: { $in: [...ART_ITEM_TYPES] } },
 	{ type: BLUEPRINT_ITEM_TYPE },
 	{ type: CHEMISTRY_SET_TYPE },
+	{ type: HUNT_CARD_TYPE },
 	{ type: { $in: [...PET_ITEM_TYPES] } },
 	{ retiredAt: { $type: "date" } },
 	{ plusOnly: true },

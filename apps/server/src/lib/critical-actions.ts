@@ -231,6 +231,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"POST /api/game/v1/admin/*",
 	],
 	"prices, prizes, payments and refunds": [
+		"* /api/admin/hunts",
+		"* /api/admin/hunts/*",
 		"* /api/advent/admin/*",
 		// A goal that is lowered can be met at once, which pays its chests.
 		"* /api/challenges/community/admin/*",

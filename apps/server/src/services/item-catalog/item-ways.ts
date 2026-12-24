@@ -26,6 +26,7 @@ import {
 	titanBirthdayNow,
 	titanHatFor,
 } from "@hype/contracts/flair-titan-birthday";
+import { HUNT_CARD_TYPE, HUNT_PATH } from "@hype/contracts/hunt";
 import type { CatalogWay } from "@hype/contracts/item-catalog-schemas";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { titleKeyLabel } from "@hype/contracts/title-keys";
@@ -275,6 +276,14 @@ function fixedWays(doc: CatalogDoc): CatalogWay[] {
 		);
 	}
 	ways.push(...artWays(id));
+	if (doc.type === HUNT_CARD_TYPE) {
+		ways.push(
+			makeWay("drop", "The Hunt", {
+				detail: "Hidden once on one of Titan's game servers",
+				href: HUNT_PATH,
+			})
+		);
+	}
 	if (id === BOUNTY_HEAD_LEGACY_ID) {
 		ways.push(
 			makeWay("contract", "Claimed bounties", { href: "/contracts/bounties" })

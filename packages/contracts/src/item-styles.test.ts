@@ -33,6 +33,7 @@ describe("item styles (#1678)", () => {
 			"plus",
 			"event.hellburg",
 			"event.host",
+			"event.hunt",
 			"event.legend-slayer",
 			"event.legend-of-titan",
 			"event.robot-australium",

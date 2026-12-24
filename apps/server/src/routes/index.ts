@@ -43,6 +43,7 @@ import { gameV1Routes } from "./game";
 import { githubRoutes } from "./github";
 import { guildsRoutes } from "./guilds";
 import { hireRoutes } from "./hire";
+import { huntRoutes } from "./hunt";
 import { inventoryRoutes } from "./inventory";
 import { itemsRoutes } from "./items";
 import { legendsRoutes } from "./legends";
@@ -154,6 +155,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/fortune", fortuneRoutes)
 	.route("/guilds", guildsRoutes)
 	.route("/hire", hireRoutes)
+	.route("/hunt", huntRoutes)
 	// Item history and the drops feed. Private profiles and inventories are
 	// masked (rest.md M-1).
 	.route("/items", itemsRoutes)
