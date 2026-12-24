@@ -14,3 +14,6 @@ eee691889832712b1353bc7079d3522eec491b5a:apps/server/src/services/servers/consol
 eee691889832712b1353bc7079d3522eec491b5a:apps/server/src/services/servers/console/clean.test.ts:generic-api-key:13
 # The same test's made-up key built from parts (0 to F, repeated), not a secret (#1748).
 3c206f095cf4d00591c7e87b2bcec9ad1df4318b:apps/server/src/services/servers/console/clean.test.ts:generic-api-key:16
+# Two made-up keys (0 to f in order) in the test of the server file cleaner, not secrets (#666).
+56a1c208428fbd28064688aaaad6ad16240ff5ec:packages/contracts/src/staff-server-hosts.test.ts:generic-api-key:122
+56a1c208428fbd28064688aaaad6ad16240ff5ec:packages/contracts/src/staff-server-hosts.test.ts:generic-api-key:123

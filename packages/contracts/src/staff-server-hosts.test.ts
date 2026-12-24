@@ -112,6 +112,8 @@ describe("isHiddenHostPath", () => {
 	});
 });
 
+const DIGITS = ["01234567", "89abcdef"].join("");
+
 describe("hasSecretText", () => {
 	test("finds passwords, tokens, webhooks and private keys", () => {
 		for (const text of [
@@ -119,8 +121,9 @@ describe("hasSecretText", () => {
 			"sm_cvar sv_password abc",
 			"exec x.cfg; tv_password abc",
 			'\t"password"\t\t"correct-horse"',
-			'"api_key": "0123456789abcdef",',
-			"bot_token = 0123456789abcdef // from the site",
+			// Built from parts: a made-up key must not look real to the secret scan.
+			`"api_key": "${DIGITS}",`,
+			`bot_token = ${DIGITS} // from the site`,
 			"see https://discord.com/api/webhooks/123/abc",
 			["-----BEGIN", "PRIVATE KEY-----"].join(" "),
 		]) {
