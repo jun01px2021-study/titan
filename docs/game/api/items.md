@@ -1433,6 +1433,9 @@ Hot paths: none
           "gradient": {
             "type": "string"
           },
+          "paint": {
+            "type": "string"
+          },
           "pet": {
             "type": "object",
             "properties": {

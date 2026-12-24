@@ -2359,7 +2359,7 @@
 			"get": {
 				"operationId": "get_api_admin_flags",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","mine","fishing","auctions","bingo","roulette","blackjack","poker","crash","rhythm"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","bingo","roulette","blackjack","poker","crash","rhythm"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["admin"],
@@ -2371,10 +2371,10 @@
 		"/api/admin/flags/{key}": {
 			"put": {
 				"operationId": "put_api_admin_flags_key",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","mine","fishing","auctions","bingo","roulette","blackjack","poker","crash","rhythm"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","bingo","roulette","blackjack","poker","crash","rhythm"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["admin"],
 				"summary": "Turn a feature flag on or off",
-				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","mine","fishing","auctions","bingo","roulette","blackjack","poker","crash","rhythm"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","bingo","roulette","blackjack","poker","crash","rhythm"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}},"required":["enabled"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
@@ -2899,7 +2899,7 @@
 												"properties": {
 													"actor": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"private":{"type":"boolean"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","private","steamId"],"additionalProperties":false},{"type":"null"}]},
 													"at": {"type":"string"},
-													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken"]},
+													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken","enchanted","combined"]},
 													"from": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"private":{"type":"boolean"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","private","steamId"],"additionalProperties":false},{"type":"null"}]},
 													"id": {"type":"string"},
 													"origin": {"anyOf":[{"type":"string","enum":["drop","chest","craft","shop","gift","reward","event","staff","refund","import","unknown"]},{"type":"null"}]},
@@ -6730,7 +6730,7 @@
 													"output": {
 														"oneOf": [
 															{"type":"object","properties":{"item":{"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["image","itemId","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"fixed"},"quantity":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["item","kind","quantity"],"additionalProperties":false},
-															{"type":"object","properties":{"entries":{"type":"array","items":{"type":"object","properties":{"item":{"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["image","itemId","name","quality","type"],"additionalProperties":false},"weight":{"type":"number"}},"required":["item","weight"],"additionalProperties":false}},"kind":{"type":"string","const":"pool"},"noRepeat":{"type":"boolean"},"quality":{"type":"string"}},"required":["entries","kind","quality"],"additionalProperties":false}
+															{"type":"object","properties":{"average":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"entries":{"type":"array","items":{"type":"object","properties":{"item":{"type":"object","properties":{"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["image","itemId","name","quality","type"],"additionalProperties":false},"weight":{"type":"number"}},"required":["item","weight"],"additionalProperties":false}},"kind":{"type":"string","const":"pool"},"noRepeat":{"type":"boolean"},"quality":{"type":"string"}},"required":["average","entries","kind","quality"],"additionalProperties":false}
 														]
 													}
 												},
@@ -6787,15 +6787,16 @@
 						},
 						"description": "Success"
 					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INSUFFICIENT_FUNDS`","x-error-codes":["INSUFFICIENT_FUNDS"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BLUEPRINT_NOT_FOUND`","x-error-codes":["BLUEPRINT_NOT_FOUND"]},
-					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CRAFT_INPUTS_CHANGED`","x-error-codes":["CRAFT_INPUTS_CHANGED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CRAFT_FEE_CHANGED`; `CRAFT_INPUTS_CHANGED`","x-error-codes":["CRAFT_FEE_CHANGED","CRAFT_INPUTS_CHANGED"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["inventory"],
 				"summary": "Craft a blueprint",
-				"description": "Crafts one blueprint. `inputs` has the inventory id of one of your copies for every slot, by slot key (`<input id>:<position>`, the first is 0). The copies are used up and the result is given in one step: when one of them was sold, equipped, made a favourite or put in a trade meanwhile, nothing changes.",
+				"description": "Crafts one blueprint. `inputs` has the inventory id of one of your copies for every slot, by slot key (`<input id>:<position>`, the first is 0). The copies are used up and the result is given in one step: when one of them was sold, equipped, made a favourite or put in a trade meanwhile, nothing changes. A trade-up (`trade-up-common` and up) rolls one item of the recipe's list and can cost credits: `fee` is what you agree to pay, the average shop price of a result minus the `worth` of the items. When it is more by then, nothing changes.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"inputs":{"type":"object","propertyNames":{"type":"string","maxLength":64},"additionalProperties":{"type":"string","pattern":"^[a-f\\d]{24}$"}}},"required":["inputs"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"fee":{"type":"integer","minimum":0,"maximum":9007199254740991},"inputs":{"type":"object","propertyNames":{"type":"string","maxLength":64},"additionalProperties":{"type":"string","pattern":"^[a-f\\d]{24}$"}}},"required":["inputs"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -6853,7 +6854,8 @@
 													"stats": {"type":"array","items":{"type":"object","properties":{"text":{"type":"string"},"tone":{"type":"string","enum":["good","bad","plain"]}},"required":["text","tone"],"additionalProperties":false}},
 													"tradable": {"type":"boolean"},
 													"uncraftable": {"type":"boolean"},
-													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":200}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]}
+													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":200}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
+													"worth": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 												},
 												"required": ["image","itemId","name","quality","type","acquiredAt","equipped","favourite","id","inTrade","listed","tradable","uncraftable"],
 												"additionalProperties": false
@@ -12346,6 +12348,114 @@
 			}
 		},
 		"/api/commerce/exchange": {"get":{"operationId":"get_api_commerce_exchange","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["commerce"],"security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/commerce/exchange/auto": {
+			"get": {
+				"operationId": "get_api_commerce_exchange_auto",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"history": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},"creditsCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"message":{"type":["string","null"]},"state":{"type":"string","enum":["done","skipped","refused"]}},"required":["at","creditsCents","gems","id","message","state"],"additionalProperties":false}},
+										"rateCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"setting": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"keep": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"nextRunAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},{"type":"null"}]},
+														"pausedReason": {"type":["string","null"]},
+														"rule": {"oneOf":[{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"kind":{"type":"string","const":"daily"}},"required":["hour","kind"],"additionalProperties":false},{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"kind":{"type":"string","const":"weekly"},"weekday":{"type":"integer","minimum":0,"maximum":6}},"required":["hour","kind","weekday"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"threshold"},"threshold":{"type":"integer","minimum":10,"maximum":1000000}},"required":["kind","threshold"],"additionalProperties":false}]},
+														"status": {"type":"string","enum":["on","off","paused"]}
+													},
+													"required": ["keep","nextRunAt","pausedReason","rule","status"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["history","rateCents","setting"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["commerce"],
+				"summary": "The player's automatic exchange of gems for credits",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_commerce_exchange_auto",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"history": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},"creditsCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"message":{"type":["string","null"]},"state":{"type":"string","enum":["done","skipped","refused"]}},"required":["at","creditsCents","gems","id","message","state"],"additionalProperties":false}},
+										"rateCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"setting": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"keep": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"nextRunAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},{"type":"null"}]},
+														"pausedReason": {"type":["string","null"]},
+														"rule": {"oneOf":[{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"kind":{"type":"string","const":"daily"}},"required":["hour","kind"],"additionalProperties":false},{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"kind":{"type":"string","const":"weekly"},"weekday":{"type":"integer","minimum":0,"maximum":6}},"required":["hour","kind","weekday"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"threshold"},"threshold":{"type":"integer","minimum":10,"maximum":1000000}},"required":["kind","threshold"],"additionalProperties":false}]},
+														"status": {"type":"string","enum":["on","off","paused"]}
+													},
+													"required": ["keep","nextRunAt","pausedReason","rule","status"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["history","rateCents","setting"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BANNED`","x-error-codes":["BANNED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PRICE_CHANGED`","x-error-codes":["PRICE_CHANGED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["commerce"],
+				"summary": "Turn the automatic exchange of gems for credits on or off",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"oneOf": [
+									{
+										"type": "object",
+										"properties": {"keep":{"type":"integer","minimum":0,"maximum":1000000},"on":{"type":"boolean","const":true},"rateCents":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"rule":{"oneOf":[{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"kind":{"type":"string","const":"daily"}},"required":["hour","kind"]},{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"kind":{"type":"string","const":"weekly"},"weekday":{"type":"integer","minimum":0,"maximum":6}},"required":["hour","kind","weekday"]},{"type":"object","properties":{"kind":{"type":"string","const":"threshold"},"threshold":{"type":"integer","minimum":10,"maximum":1000000}},"required":["kind","threshold"]}]}},
+										"required": ["keep","on","rateCents","rule"]
+									},
+									{"type":"object","properties":{"on":{"type":"boolean","const":false}},"required":["on"]}
+								]
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/commerce/exchange/items": {
 			"get": {
 				"operationId": "get_api_commerce_exchange_items",
@@ -12760,7 +12870,7 @@
 												"properties": {
 													"actor": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"private":{"type":"boolean"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","private","steamId"],"additionalProperties":false},{"type":"null"}]},
 													"at": {"type":"string"},
-													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken"]},
+													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken","enchanted","combined"]},
 													"from": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"private":{"type":"boolean"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","private","steamId"],"additionalProperties":false},{"type":"null"}]},
 													"id": {"type":"string"},
 													"origin": {"anyOf":[{"type":"string","enum":["drop","chest","craft","shop","gift","reward","event","staff","refund","import","unknown"]},{"type":"null"}]},
@@ -14573,7 +14683,9 @@
 			"get": {"operationId":"get_api_core_email_unsubscribe","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["account","recap","news","digest","activity","store","forum","support","system","team","market","trading","casino","items"]},"unsubscribed":{"type":"boolean"}},"required":["category","unsubscribed"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Read an unsubscribe link","parameters":[{"in":"query","name":"t","required":true,"schema":{"type":"string","minLength":1,"maxLength":200}}]},
 			"post": {"operationId":"post_api_core_email_unsubscribe","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["account","recap","news","digest","activity","store","forum","support","system","team","market","trading","casino","items"]},"unsubscribed":{"type":"boolean"}},"required":["category","unsubscribed"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Unsubscribe","parameters":[{"in":"query","name":"t","required":true,"schema":{"type":"string","minLength":1,"maxLength":200}}]}
 		},
-		"/api/core/flags": {"get":{"operationId":"get_api_core_flags","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","propertyNames":{"type":"string","enum":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","mine","fishing","auctions","bingo","roulette","blackjack","poker","crash","rhythm"]},"additionalProperties":{"type":"boolean"},"required":["challengeNow","crossServerChat","botWithdrawals","wearLoadouts","mine","fishing","auctions","bingo","roulette","blackjack","poker","crash","rhythm"]}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Feature flags (every registered flag, on or off)"}},
+		"/api/core/flags": {
+			"get": {"operationId":"get_api_core_flags","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","propertyNames":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","bingo","roulette","blackjack","poker","crash","rhythm"]},"additionalProperties":{"type":"boolean"},"required":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","bingo","roulette","blackjack","poker","crash","rhythm"]}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Feature flags (every registered flag, on or off)"}
+		},
 		"/api/core/flags/switches": {"get":{"operationId":"get_api_core_flags_switches","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"factions":{"type":"boolean"},"hud":{"type":"boolean"},"servers":{"type":"boolean"},"withdraw":{"type":"boolean"}},"required":["factions","hud","servers","withdraw"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Feature switches (factions, HUD builder, server list, item withdrawals; on or off)"}},
 		"/api/core/format/preview": {"post":{"operationId":"post_api_core_format_preview","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string","maxLength":20000},"flavor":{"default":"rich","type":"string","enum":["rich","markdown"]}},"required":["content"]}}},"required":true}}},
 		"/api/core/helpers": {
@@ -22179,7 +22291,7 @@
 			"get": {
 				"operationId": "get_api_game_v1_catalog_chests_itemRef_contents",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"c":{"type":"string"},"n":{"type":"string"},"q":{"type":"string"}},"required":["c","n","q"],"additionalProperties":false}},"listed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"page":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"pages":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"total":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"unusual":{"type":"string"}},"required":["items","listed","page","pages","total"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"c":{"type":"string"},"n":{"type":"string"},"q":{"type":"string"}},"required":["c","n","q"],"additionalProperties":false}},"listed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"page":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"pages":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"painted":{"type":"string"},"total":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"unusual":{"type":"string"}},"required":["items","listed","page","pages","total"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_A_CHEST`","x-error-codes":["NOT_A_CHEST"]},
 					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
@@ -22964,8 +23076,8 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["game"],
-				"summary": "Paint a name tag or title with a Paint Can",
-				"description": "Paints one of the player's name tags or titles (`itemId`) with one of their Paint Cans (`canId`), which is used up; the paint replaces any paint the item had. The Custom Paint Can needs `spec`. The player must be on the calling server. `line` is the item's new \"Paint Color: ...\" line; errors answer { error: { code, message } }.",
+				"summary": "Paint a name tag, title, trail or backbling with a Paint Can",
+				"description": "Paints one of the player's name tags, titles, trails or backblings (`itemId`) with one of their Paint Cans (`canId`), which is used up; the paint replaces any paint the item had. The Custom Paint Can needs `spec`. The player must be on the calling server. `line` is the item's new \"Paint Color: ...\" line; errors answer { error: { code, message } }.",
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"canId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"spec":{"type":"string","maxLength":200},"steamId":{"type":"string"}},"required":["canId","itemId","steamId"]}}},"required":true},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
@@ -24275,8 +24387,27 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"season":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"seasonPoints":{"type":"number"},"seasonScore":{"type":"number"},"seasonXp":{"type":"number"},"tag":{"type":"string"}},
-												"required": ["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
+												"properties": {
+													"color": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"emblem": {"type":"string"},
+													"guildXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"joinMode": {"type":"string","enum":["open","request","invite"]},
+													"memberCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"memberCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"pattern": {"anyOf":[{"type":"string","enum":["plain","split","chevron","stripes","border","quarter","saltire"]},{"type":"null"}]},
+													"playtimeHours": {"type":"number"},
+													"position": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"score": {"type":"number"},
+													"season": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"seasonPoints": {"type":"number"},
+													"seasonScore": {"type":"number"},
+													"seasonXp": {"type":"number"},
+													"tag": {"type":"string"}
+												},
+												"required": ["color","createdAt","emblem","guildXp","id","joinMode","memberCap","memberCount","name","pattern","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
 												"additionalProperties": false
 											}
 										},
@@ -24309,8 +24440,27 @@
 									"properties": {
 										"guild": {
 											"type": "object",
-											"properties": {"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"season":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"seasonPoints":{"type":"number"},"seasonScore":{"type":"number"},"seasonXp":{"type":"number"},"tag":{"type":"string"}},
-											"required": ["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
+											"properties": {
+												"color": {"type":"string"},
+												"createdAt": {"type":"string"},
+												"emblem": {"type":"string"},
+												"guildXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"id": {"type":"string"},
+												"joinMode": {"type":"string","enum":["open","request","invite"]},
+												"memberCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"memberCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"name": {"type":"string"},
+												"pattern": {"anyOf":[{"type":"string","enum":["plain","split","chevron","stripes","border","quarter","saltire"]},{"type":"null"}]},
+												"playtimeHours": {"type":"number"},
+												"position": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"score": {"type":"number"},
+												"season": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"seasonPoints": {"type":"number"},
+												"seasonScore": {"type":"number"},
+												"seasonXp": {"type":"number"},
+												"tag": {"type":"string"}
+											},
+											"required": ["color","createdAt","emblem","guildXp","id","joinMode","memberCap","memberCount","name","pattern","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
 											"additionalProperties": false
 										}
 									},
@@ -24357,11 +24507,13 @@
 												"color": {"type":"string"},
 												"createdAt": {"type":"string"},
 												"emblem": {"type":"string"},
+												"guildXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"id": {"type":"string"},
 												"joinMode": {"type":"string","enum":["open","request","invite"]},
 												"memberCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"memberCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"name": {"type":"string"},
+												"pattern": {"anyOf":[{"type":"string","enum":["plain","split","chevron","stripes","border","quarter","saltire"]},{"type":"null"}]},
 												"playtimeHours": {"type":"number"},
 												"position": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 												"score": {"type":"number"},
@@ -24373,7 +24525,7 @@
 												"description": {"type":"string"},
 												"owner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","name","steamId","userId"],"additionalProperties":false},{"type":"null"}]}
 											},
-											"required": ["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag","description","owner"],
+											"required": ["color","createdAt","emblem","guildXp","id","joinMode","memberCap","memberCount","name","pattern","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag","description","owner"],
 											"additionalProperties": false
 										},
 										"members": {"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"hoursPlayed":{"type":["number","null"]},"joinedAt":{"type":"string"},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"nameColor":{"type":"string"},"rank":{"type":"string","enum":["owner","officer","member"],"description":"Stored rank. Shown as Guildmaster (owner), Officer (officer), Member (member)."},"rebirths":{"type":"integer","minimum":1,"maximum":9007199254740991},"steamId":{"type":"string"},"userId":{"type":"string"},"xp":{"type":"number"}},"required":["avatar","hoursPlayed","joinedAt","level","name","nameColor","rank","steamId","userId","xp"],"additionalProperties":false}},
@@ -24409,11 +24561,11 @@
 			},
 			"patch": {
 				"operationId": "patch_api_guilds_tag",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"403":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`GUILD_LEVEL_TOO_LOW`","x-error-codes":["GUILD_LEVEL_TOO_LOW"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["guilds"],
 				"summary": "Change guild settings (Guildmaster)",
 				"parameters": [{"in":"path","name":"tag","required":true,"schema":{"type":"string","maxLength":16}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"color":{"type":"string","enum":["#ef4444","#f97316","#eab308","#22c55e","#14b8a6","#3b82f6","#6366f1","#a855f7","#ec4899","#64748b"]},"description":{"type":"string","maxLength":280},"emblem":{"type":"string","enum":["shield","sword","skull","crown","flame","bolt","star","crosshair","rocket","wrench"]},"joinMode":{"type":"string","enum":["open","request","invite"]}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"color":{"type":"string","enum":["#ef4444","#f97316","#eab308","#22c55e","#14b8a6","#3b82f6","#6366f1","#a855f7","#ec4899","#64748b"]},"description":{"type":"string","maxLength":280},"emblem":{"type":"string","enum":["shield","sword","skull","crown","flame","bolt","star","crosshair","rocket","wrench"]},"joinMode":{"type":"string","enum":["open","request","invite"]},"pattern":{"type":"string","enum":["plain","split","chevron","stripes","border","quarter","saltire"]}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -24523,7 +24675,8 @@
 														]
 													},
 													"id": {"type":"string"},
-													"kind": {"type":"string","enum":["founded","joined","left","kicked","promoted","demoted","owner","picked","contract_done","drop","post_removed"]},
+													"kind": {"type":"string","enum":["founded","joined","left","kicked","promoted","demoted","owner","picked","contract_done","drop","post_removed","level"]},
+													"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"medal": {"anyOf":[{"type":"string","enum":["bronze","silver","gold"]},{"type":"null"}]},
 													"player": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","name","steamId","userId"],"additionalProperties":false},{"type":"null"}]},
 													"via": {"anyOf":[{"type":"string","enum":["open","request","invite","link"]},{"type":"null"}]}
@@ -25251,8 +25404,27 @@
 									"properties": {
 										"guild": {
 											"type": "object",
-											"properties": {"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"season":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"seasonPoints":{"type":"number"},"seasonScore":{"type":"number"},"seasonXp":{"type":"number"},"tag":{"type":"string"}},
-											"required": ["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
+											"properties": {
+												"color": {"type":"string"},
+												"createdAt": {"type":"string"},
+												"emblem": {"type":"string"},
+												"guildXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"id": {"type":"string"},
+												"joinMode": {"type":"string","enum":["open","request","invite"]},
+												"memberCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"memberCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"name": {"type":"string"},
+												"pattern": {"anyOf":[{"type":"string","enum":["plain","split","chevron","stripes","border","quarter","saltire"]},{"type":"null"}]},
+												"playtimeHours": {"type":"number"},
+												"position": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"score": {"type":"number"},
+												"season": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"seasonPoints": {"type":"number"},
+												"seasonScore": {"type":"number"},
+												"seasonXp": {"type":"number"},
+												"tag": {"type":"string"}
+											},
+											"required": ["color","createdAt","emblem","guildXp","id","joinMode","memberCap","memberCount","name","pattern","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
 											"additionalProperties": false
 										}
 									},
@@ -25292,11 +25464,13 @@
 												"color": {"type":"string"},
 												"createdAt": {"type":"string"},
 												"emblem": {"type":"string"},
+												"guildXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"id": {"type":"string"},
 												"joinMode": {"type":"string","enum":["open","request","invite"]},
 												"memberCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"memberCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"name": {"type":"string"},
+												"pattern": {"anyOf":[{"type":"string","enum":["plain","split","chevron","stripes","border","quarter","saltire"]},{"type":"null"}]},
 												"playtimeHours": {"type":"number"},
 												"position": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 												"score": {"type":"number"},
@@ -25307,7 +25481,7 @@
 												"tag": {"type":"string"},
 												"description": {"type":"string"}
 											},
-											"required": ["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag","description"],
+											"required": ["color","createdAt","emblem","guildXp","id","joinMode","memberCap","memberCount","name","pattern","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag","description"],
 											"additionalProperties": false
 										},
 										"usesLeft": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
@@ -25358,8 +25532,27 @@
 													"expiresAt": {"type":"string"},
 													"guild": {
 														"type": "object",
-														"properties": {"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"season":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"seasonPoints":{"type":"number"},"seasonScore":{"type":"number"},"seasonXp":{"type":"number"},"tag":{"type":"string"}},
-														"required": ["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
+														"properties": {
+															"color": {"type":"string"},
+															"createdAt": {"type":"string"},
+															"emblem": {"type":"string"},
+															"guildXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"id": {"type":"string"},
+															"joinMode": {"type":"string","enum":["open","request","invite"]},
+															"memberCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"memberCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"name": {"type":"string"},
+															"pattern": {"anyOf":[{"type":"string","enum":["plain","split","chevron","stripes","border","quarter","saltire"]},{"type":"null"}]},
+															"playtimeHours": {"type":"number"},
+															"position": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"score": {"type":"number"},
+															"season": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"seasonPoints": {"type":"number"},
+															"seasonScore": {"type":"number"},
+															"seasonXp": {"type":"number"},
+															"tag": {"type":"string"}
+														},
+														"required": ["color","createdAt","emblem","guildXp","id","joinMode","memberCap","memberCount","name","pattern","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
 														"additionalProperties": false
 													},
 													"id": {"type":"string"},
@@ -25376,8 +25569,27 @@
 													"properties": {
 														"guild": {
 															"type": "object",
-															"properties": {"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"season":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"seasonPoints":{"type":"number"},"seasonScore":{"type":"number"},"seasonXp":{"type":"number"},"tag":{"type":"string"}},
-															"required": ["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
+															"properties": {
+																"color": {"type":"string"},
+																"createdAt": {"type":"string"},
+																"emblem": {"type":"string"},
+																"guildXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"id": {"type":"string"},
+																"joinMode": {"type":"string","enum":["open","request","invite"]},
+																"memberCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"memberCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"name": {"type":"string"},
+																"pattern": {"anyOf":[{"type":"string","enum":["plain","split","chevron","stripes","border","quarter","saltire"]},{"type":"null"}]},
+																"playtimeHours": {"type":"number"},
+																"position": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"score": {"type":"number"},
+																"season": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+																"seasonPoints": {"type":"number"},
+																"seasonScore": {"type":"number"},
+																"seasonXp": {"type":"number"},
+																"tag": {"type":"string"}
+															},
+															"required": ["color","createdAt","emblem","guildXp","id","joinMode","memberCap","memberCount","name","pattern","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
 															"additionalProperties": false
 														},
 														"rank": {"type":"string","enum":["owner","officer","member"],"description":"Stored rank. Shown as Guildmaster (owner), Officer (officer), Member (member)."}
@@ -25397,8 +25609,27 @@
 													"expiresAt": {"type":"string"},
 													"guild": {
 														"type": "object",
-														"properties": {"color":{"type":"string"},"createdAt":{"type":"string"},"emblem":{"type":"string"},"id":{"type":"string"},"joinMode":{"type":"string","enum":["open","request","invite"]},"memberCap":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"memberCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"playtimeHours":{"type":"number"},"position":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"score":{"type":"number"},"season":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"seasonPoints":{"type":"number"},"seasonScore":{"type":"number"},"seasonXp":{"type":"number"},"tag":{"type":"string"}},
-														"required": ["color","createdAt","emblem","id","joinMode","memberCap","memberCount","name","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
+														"properties": {
+															"color": {"type":"string"},
+															"createdAt": {"type":"string"},
+															"emblem": {"type":"string"},
+															"guildXp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"id": {"type":"string"},
+															"joinMode": {"type":"string","enum":["open","request","invite"]},
+															"memberCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"memberCount": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"name": {"type":"string"},
+															"pattern": {"anyOf":[{"type":"string","enum":["plain","split","chevron","stripes","border","quarter","saltire"]},{"type":"null"}]},
+															"playtimeHours": {"type":"number"},
+															"position": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"score": {"type":"number"},
+															"season": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+															"seasonPoints": {"type":"number"},
+															"seasonScore": {"type":"number"},
+															"seasonXp": {"type":"number"},
+															"tag": {"type":"string"}
+														},
+														"required": ["color","createdAt","emblem","guildXp","id","joinMode","memberCap","memberCount","name","pattern","playtimeHours","position","score","season","seasonPoints","seasonScore","seasonXp","tag"],
 														"additionalProperties": false
 													},
 													"id": {"type":"string"},
@@ -27440,6 +27671,7 @@
 									"type": "object",
 									"properties": {
 										"chest": {"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},
+										"paintedChancePct": {"type":["number","null"]},
 										"pools": {
 											"type": "array",
 											"items": {"type":"object","properties":{"chancePct":{"type":"number"},"items":{"type":"array","items":{"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false}},"kind":{"type":"string","enum":["base","upgrade"]},"total":{"type":"number"}},"required":["chancePct","items","kind","total"],"additionalProperties":false}
@@ -27457,7 +27689,7 @@
 										},
 										"unusual": {"anyOf":[{"type":"object","properties":{"chancePct":{"type":"number"},"effects":{"type":"number"}},"required":["chancePct","effects"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["chest","pools","randomWeapon","unusual"],
+									"required": ["chest","paintedChancePct","pools","randomWeapon","unusual"],
 									"additionalProperties": false
 								}
 							}
@@ -28020,7 +28252,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -28086,6 +28318,25 @@
 		"/api/inventory/items/{id}": {
 			"delete": {"operationId":"delete_api_inventory_items_id","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"summary":"Permanently delete an item","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],"security":[{"session":[]}],"x-required-role":"user"},
 			"get": {"operationId":"get_api_inventory_items_id","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]}
+		},
+		"/api/inventory/items/{id}/combine": {
+			"post": {
+				"operationId": "post_api_inventory_items_id_combine",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"message":{"type":"string"},"used":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["level","xp","message","used"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_UPGRADEABLE`","x-error-codes":["NOT_UPGRADEABLE"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`UPGRADE_BLOCKED`; `UPGRADE_CHANGED`","x-error-codes":["UPGRADE_BLOCKED","UPGRADE_CHANGED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Combine duplicates into one of your items",
+				"description": "Uses up your other copies of the same item (`copies`, inventory ids) and gives this one their XP. Not for copies that are equipped, a favourite, in a trade, wrapped, Shiny or changed (paint, a name, a kill count). When one of them can no longer be used, nothing changes.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"copies":{"minItems":1,"maxItems":50,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}}},"required":["copies"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
 		},
 		"/api/inventory/items/{id}/custom-description": {
 			"delete": {
@@ -28241,6 +28492,25 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/inventory/items/{id}/enchant": {
+			"post": {
+				"operationId": "post_api_inventory_items_id_enchant",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"balance":{"type":"number"},"item":{"type":"object","properties":{"colouredName":{"type":"string"},"description":{"type":"string"},"function":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"legacyId":{"type":["number","null"]},"limited":{"type":"boolean"},"name":{"type":"string"},"price":{"type":"number"},"quality":{"type":"string"},"sale":{"type":"number"},"type":{"type":"string"}},"required":["description","function","image","itemId","legacyId","limited","name","price","quality","sale","type"],"additionalProperties":false},"message":{"type":"string"},"worked":{"type":"boolean"}},"required":["balance","item","message","worked"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_UPGRADEABLE`; `INSUFFICIENT_FUNDS`","x-error-codes":["NOT_UPGRADEABLE","INSUFFICIENT_FUNDS"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`UPGRADE_BLOCKED`; `UPGRADE_CHANGED`","x-error-codes":["UPGRADE_BLOCKED","UPGRADE_CHANGED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Enchant one of your items to the next rarity",
+				"description": "Pays credits for a chance that the copy goes up one rarity, up to Mythic. The server rolls. It stays the same copy, with its number and history; when it does not work, only the credits are gone. `cost` is the price you saw: another one by now is refused.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"cost":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},"required":["cost"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/items/{id}/favourite": {"post":{"operationId":"post_api_inventory_items_id_favourite","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"favourite":{"type":"boolean"}},"required":["favourite"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/items/{id}/paint": {
 			"delete": {
@@ -28272,8 +28542,8 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["inventory"],
-				"summary": "Remove the paint from a name tag or title",
-				"description": "Takes the paint off one of your name tags or titles: it shows its own colour again. The Paint Can is not given back.",
+				"summary": "Remove the paint from an item",
+				"description": "Takes the paint off one of your name tags, titles, trails or backblings: it shows its own colours again. The Paint Can is not given back.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -28308,8 +28578,8 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["inventory"],
-				"summary": "Paint a name tag or title with a Paint Can",
-				"description": "Spends one of your Paint Cans on one of your name tags or titles: the item shows the can's colour everywhere (chat, profile, item cards, in game) and reads Paint Color: <name>. Painting a painted item replaces its colour. The Custom Paint Can needs `spec`: RRGGBB, or a gradient `<sweep|pulse> <seconds> <RRGGBB> <RRGGBB>...` of 2 to 8 colours.",
+				"summary": "Paint a name tag, title, trail or backbling with a Paint Can",
+				"description": "Spends one of your Paint Cans on one of your name tags, titles, trails or backblings: the item shows the can's colour everywhere (chat, profile, item cards, in game) and reads Paint Color: <name>. Painting a painted item replaces its colour. The Custom Paint Can needs `spec`: RRGGBB, or a gradient `<sweep|pulse> <seconds> <RRGGBB> <RRGGBB>...` of 2 to 8 colours.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"canId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"spec":{"type":"string","maxLength":200}},"required":["canId"]}}},"required":true},
 				"security": [{"session":[]}],
@@ -28688,6 +28958,37 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/inventory/items/{id}/upgrades": {
+			"get": {
+				"operationId": "get_api_inventory_items_id_upgrades",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"combine": {"anyOf":[{"type":"object","properties":{"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"closed":{"type":["string","null"]},"duplicates":{"type":"array","items":{"type":"object","properties":{"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"gives":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"serial":{"type":["number","null"]}},"required":["level","xp","gives","id","serial"],"additionalProperties":false}}},"required":["level","xp","closed","duplicates"],"additionalProperties":false},{"type":"null"}]},
+										"enchant": {"anyOf":[{"type":"object","properties":{"chance":{"type":"number"},"closed":{"type":["string","null"]},"cost":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"from":{"type":"string"},"to":{"type":"string"}},"required":["chance","closed","cost","from","to"],"additionalProperties":false},{"type":"null"}]}
+									},
+									"required": ["combine","enchant"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ITEM_NOT_FOUND`","x-error-codes":["ITEM_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "The upgrades of one of your items",
+				"description": "What one of your copies can be enchanted into, with the price and the chance, and which of your other copies can be combined into it, with the XP each gives. A part is null for an item it is not for; `closed` says why it can not be done right now.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/items/{id}/use": {"post":{"operationId":"post_api_inventory_items_id_use","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"summary":"Use a consumable item","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/items/{id}/wrap": {
 			"get": {
@@ -29008,7 +29309,7 @@
 												"type": "object",
 												"properties": {
 													"at": {"type":"string"},
-													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken"]},
+													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken","enchanted","combined"]},
 													"from": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"private":{"type":"boolean"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","private","steamId"],"additionalProperties":false},{"type":"null"}]},
 													"id": {"type":"string"},
 													"price": {"type":["number","null"]},
@@ -29260,7 +29561,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -29396,7 +29697,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -29537,7 +29838,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -29550,6 +29851,7 @@
 														},
 														"hold": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string","enum":["account","steam","bought"]},"text":{"type":"string"},"until":{"type":"string"}},"required":["reason","text","until"],"additionalProperties":false},{"type":"null"}]},
 														"level": {"type":["number","null"]},
+														"levelXp": {"type":["number","null"]},
 														"paint": {"type":["string","null"]},
 														"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 														"season": {"type":["string","null"]},
@@ -29594,7 +29896,7 @@
 												"properties": {
 													"actor": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"private":{"type":"boolean"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","private","steamId"],"additionalProperties":false},{"type":"null"}]},
 													"at": {"type":"string"},
-													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken"]},
+													"event": {"type":"string","enum":["created","listed","unlisted","sold","traded","won","banked","unbanked","locked","unlocked","used","destroyed","revoked","wrapped","unwrapped","broken","enchanted","combined"]},
 													"from": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"private":{"type":"boolean"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","private","steamId"],"additionalProperties":false},{"type":"null"}]},
 													"id": {"type":"string"},
 													"origin": {"anyOf":[{"type":"string","enum":["drop","chest","craft","shop","gift","reward","event","staff","refund","import","unknown"]},{"type":"null"}]},
@@ -29750,7 +30052,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["advent","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -29763,6 +30065,7 @@
 														},
 														"hold": {"anyOf":[{"type":"object","properties":{"reason":{"type":"string","enum":["account","steam","bought"]},"text":{"type":"string"},"until":{"type":"string"}},"required":["reason","text","until"],"additionalProperties":false},{"type":"null"}]},
 														"level": {"type":["number","null"]},
+														"levelXp": {"type":["number","null"]},
 														"paint": {"type":["string","null"]},
 														"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
 														"season": {"type":["string","null"]},
@@ -60300,6 +60603,1117 @@
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}]
 			}
 		},
+		"/api/tournaments": {
+			"get": {
+				"operationId": "get_api_tournaments",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"current": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"currentRound": {"type":["number","null"]},
+														"description": {"type":"string"},
+														"endsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+														"id": {"type":"string"},
+														"leaders": {"type":"array","items":{"type":"object","properties":{"completedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"mine":{"type":"boolean"},"place":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},"progress":{"type":"number"},"round":{"type":"number"}},"required":["completedAt","mine","place","player","progress","round"],"additionalProperties":false}},
+														"me": {"anyOf":[{"type":"object","properties":{"completedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"place":{"type":["number","null"]},"progress":{"type":"number"},"round":{"type":"number"},"status":{"type":"string","enum":["playing","out","winner","removed"]}},"required":["completedAt","place","progress","round","status"],"additionalProperties":false},{"type":"null"}]},
+														"name": {"type":"string"},
+														"players": {"type":"number"},
+														"rewards": {"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"number"},"items":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"label":{"type":"string"},"legacyItemId":{"type":["number","null"]},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"number"},"type":{"type":"string"}},"required":["description","image","itemId","label","legacyItemId","name","quality","quantity","type"],"additionalProperties":false}},"toPlace":{"type":"number"}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+														"rewardsPaid": {"type":"boolean"},
+														"rounds": {"type":"array","items":{"type":"object","properties":{"advanced":{"type":["number","null"]},"entered":{"type":["number","null"]},"endsAt":{"type":"string","description":"ISO 8601 time (UTC)"},"goal":{"type":"number"},"keep":{"type":"number"},"name":{"type":"string"},"startsAt":{"type":"string","description":"ISO 8601 time (UTC)"},"state":{"type":"string","enum":["upcoming","open","counting","done"]},"task":{"type":"string"}},"required":["advanced","entered","endsAt","goal","keep","name","startsAt","state","task"],"additionalProperties":false}},
+														"startsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+														"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+														"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
+													},
+													"required": ["currentRound","description","endsAt","id","leaders","me","name","players","rewards","rewardsPaid","rounds","startsAt","status","winner"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"last": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"currentRound": {"type":["number","null"]},
+														"description": {"type":"string"},
+														"endsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+														"id": {"type":"string"},
+														"leaders": {"type":"array","items":{"type":"object","properties":{"completedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"mine":{"type":"boolean"},"place":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},"progress":{"type":"number"},"round":{"type":"number"}},"required":["completedAt","mine","place","player","progress","round"],"additionalProperties":false}},
+														"me": {"anyOf":[{"type":"object","properties":{"completedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"place":{"type":["number","null"]},"progress":{"type":"number"},"round":{"type":"number"},"status":{"type":"string","enum":["playing","out","winner","removed"]}},"required":["completedAt","place","progress","round","status"],"additionalProperties":false},{"type":"null"}]},
+														"name": {"type":"string"},
+														"players": {"type":"number"},
+														"rewards": {"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"number"},"items":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"label":{"type":"string"},"legacyItemId":{"type":["number","null"]},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"number"},"type":{"type":"string"}},"required":["description","image","itemId","label","legacyItemId","name","quality","quantity","type"],"additionalProperties":false}},"toPlace":{"type":"number"}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+														"rewardsPaid": {"type":"boolean"},
+														"rounds": {"type":"array","items":{"type":"object","properties":{"advanced":{"type":["number","null"]},"entered":{"type":["number","null"]},"endsAt":{"type":"string","description":"ISO 8601 time (UTC)"},"goal":{"type":"number"},"keep":{"type":"number"},"name":{"type":"string"},"startsAt":{"type":"string","description":"ISO 8601 time (UTC)"},"state":{"type":"string","enum":["upcoming","open","counting","done"]},"task":{"type":"string"}},"required":["advanced","entered","endsAt","goal","keep","name","startsAt","state","task"],"additionalProperties":false}},
+														"startsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+														"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+														"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
+													},
+													"required": ["currentRound","description","endsAt","id","leaders","me","name","players","rewards","rewardsPaid","rounds","startsAt","status","winner"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"next": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"currentRound": {"type":["number","null"]},
+														"description": {"type":"string"},
+														"endsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+														"id": {"type":"string"},
+														"leaders": {"type":"array","items":{"type":"object","properties":{"completedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"mine":{"type":"boolean"},"place":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},"progress":{"type":"number"},"round":{"type":"number"}},"required":["completedAt","mine","place","player","progress","round"],"additionalProperties":false}},
+														"me": {"anyOf":[{"type":"object","properties":{"completedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"place":{"type":["number","null"]},"progress":{"type":"number"},"round":{"type":"number"},"status":{"type":"string","enum":["playing","out","winner","removed"]}},"required":["completedAt","place","progress","round","status"],"additionalProperties":false},{"type":"null"}]},
+														"name": {"type":"string"},
+														"players": {"type":"number"},
+														"rewards": {"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"number"},"items":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"label":{"type":"string"},"legacyItemId":{"type":["number","null"]},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"number"},"type":{"type":"string"}},"required":["description","image","itemId","label","legacyItemId","name","quality","quantity","type"],"additionalProperties":false}},"toPlace":{"type":"number"}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+														"rewardsPaid": {"type":"boolean"},
+														"rounds": {"type":"array","items":{"type":"object","properties":{"advanced":{"type":["number","null"]},"entered":{"type":["number","null"]},"endsAt":{"type":"string","description":"ISO 8601 time (UTC)"},"goal":{"type":"number"},"keep":{"type":"number"},"name":{"type":"string"},"startsAt":{"type":"string","description":"ISO 8601 time (UTC)"},"state":{"type":"string","enum":["upcoming","open","counting","done"]},"task":{"type":"string"}},"required":["advanced","entered","endsAt","goal","keep","name","startsAt","state","task"],"additionalProperties":false}},
+														"startsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+														"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+														"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
+													},
+													"required": ["currentRound","description","endsAt","id","leaders","me","name","players","rewards","rewardsPaid","rounds","startsAt","status","winner"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"past": {"type":"array","items":{"type":"object","properties":{"endedAt":{"type":"string","description":"ISO 8601 time (UTC)"},"id":{"type":"string"},"name":{"type":"string"},"players":{"type":"number"},"winner":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}},"required":["endedAt","id","name","players","winner"],"additionalProperties":false}}
+									},
+									"required": ["current","last","next","past"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tournaments"],
+				"summary": "The tournament that runs, the next one and the last results",
+				"description": "`current` runs now, `next` has a date, `last` is the newest finished one. Each has the viewer's own round and place in `me`."
+			}
+		},
+		"/api/tournaments/{id}": {
+			"get": {
+				"operationId": "get_api_tournaments_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"currentRound": {"type":["number","null"]},
+										"description": {"type":"string"},
+										"endsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+										"id": {"type":"string"},
+										"leaders": {"type":"array","items":{"type":"object","properties":{"completedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"mine":{"type":"boolean"},"place":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},"progress":{"type":"number"},"round":{"type":"number"}},"required":["completedAt","mine","place","player","progress","round"],"additionalProperties":false}},
+										"me": {"anyOf":[{"type":"object","properties":{"completedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"place":{"type":["number","null"]},"progress":{"type":"number"},"round":{"type":"number"},"status":{"type":"string","enum":["playing","out","winner","removed"]}},"required":["completedAt","place","progress","round","status"],"additionalProperties":false},{"type":"null"}]},
+										"name": {"type":"string"},
+										"players": {"type":"number"},
+										"rewards": {"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"number"},"items":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"label":{"type":"string"},"legacyItemId":{"type":["number","null"]},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"number"},"type":{"type":"string"}},"required":["description","image","itemId","label","legacyItemId","name","quality","quantity","type"],"additionalProperties":false}},"toPlace":{"type":"number"}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+										"rewardsPaid": {"type":"boolean"},
+										"rounds": {"type":"array","items":{"type":"object","properties":{"advanced":{"type":["number","null"]},"entered":{"type":["number","null"]},"endsAt":{"type":"string","description":"ISO 8601 time (UTC)"},"goal":{"type":"number"},"keep":{"type":"number"},"name":{"type":"string"},"startsAt":{"type":"string","description":"ISO 8601 time (UTC)"},"state":{"type":"string","enum":["upcoming","open","counting","done"]},"task":{"type":"string"}},"required":["advanced","entered","endsAt","goal","keep","name","startsAt","state","task"],"additionalProperties":false}},
+										"startsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+										"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+										"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
+									},
+									"required": ["currentRound","description","endsAt","id","leaders","me","name","players","rewards","rewardsPaid","rounds","startsAt","status","winner"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_FOUND`","x-error-codes":["TOURNAMENT_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tournaments"],
+				"summary": "One tournament with its rounds and rewards",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]
+			}
+		},
+		"/api/tournaments/{id}/places": {
+			"get": {
+				"operationId": "get_api_tournaments_id_places",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {"type":"array","items":{"type":"object","properties":{"completedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"mine":{"type":"boolean"},"place":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},"progress":{"type":"number"},"round":{"type":"number"}},"required":["completedAt","mine","place","player","progress","round"],"additionalProperties":false}},
+										"page": {"type":"number"},
+										"pages": {"type":"number"},
+										"perPage": {"type":"number"},
+										"total": {"type":"number"}
+									},
+									"required": ["items","page","pages","perPage","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_FOUND`","x-error-codes":["TOURNAMENT_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tournaments"],
+				"summary": "The final placements of a tournament",
+				"description": "Everyone who has a final place, best first. While the tournament runs these are the players who are out.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":1000}}]
+			}
+		},
+		"/api/tournaments/admin": {
+			"post": {
+				"operationId": "post_api_tournaments_admin",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"paid": {"type":"number"},
+										"players": {"type":"number"},
+										"rewards": {"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"number"},"items":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"label":{"type":"string"},"legacyItemId":{"type":["number","null"]},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"number"},"type":{"type":"string"}},"required":["description","image","itemId","label","legacyItemId","name","quality","quantity","type"],"additionalProperties":false}},"toPlace":{"type":"number"}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+										"rewardsPaid": {"type":"boolean"},
+										"rounds": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"advanced": {"type":["number","null"]},
+													"entered": {"type":["number","null"]},
+													"endsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"goal": {"type":"number"},
+													"keep": {"type":"number"},
+													"name": {"type":"string"},
+													"startsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"state": {"type":"string","enum":["upcoming","open","counting","done"]},
+													"task": {"type":"string"},
+													"input": {
+														"type": "object",
+														"properties": {
+															"after": {"type":"boolean"},
+															"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+															"code": {
+																"type": "string",
+																"enum": [
+																	"absorb_damage",
+																	"assist",
+																	"bhop_finish",
+																	"boss_damage",
+																	"boss_win",
+																	"bowl_pin",
+																	"capture_block",
+																	"capture_flag",
+																	"capture_point",
+																	"damage",
+																	"damage_skeleton",
+																	"damage_tank",
+																	"db_kill_fast",
+																	"deflect",
+																	"deploy_ubercharge",
+																	"destroy_building",
+																	"destroy_tank",
+																	"direct_projectile",
+																	"dominate",
+																	"escort_score",
+																	"extinguish",
+																	"ff2_boss_backstab",
+																	"ff2_boss_damage",
+																	"ff2_boss_kill",
+																	"headshot_damage",
+																	"heal",
+																	"heal_building",
+																	"ignite",
+																	"jump_finish",
+																	"kart_lap",
+																	"kill",
+																	"kill_airborne",
+																	"kill_bomb_carrier",
+																	"kill_capper",
+																	"kill_crit",
+																	"kill_deliver_bomb",
+																	"kill_minicrit",
+																	"kill_rocketjump",
+																	"kill_sentry",
+																	"kill_skeleton",
+																	"push_payload",
+																	"reset_bomb",
+																	"resist_damage",
+																	"revive_player",
+																	"rocket_jump",
+																	"sap_building",
+																	"shield_damage",
+																	"slide_finish",
+																	"sticky_jump",
+																	"stun",
+																	"surf_finish",
+																	"teleport",
+																	"ware_win_boss",
+																	"ware_win_game",
+																	"ware_win_minigame"
+																]
+															},
+															"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+															"goal": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+															"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+															"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+															"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+															"weaponGroups": {"maxItems":4,"type":"array","items":{"type":"string","enum":["bows","explosives","flamethrowers","flare_guns","grenade_launchers","knives","melee","miniguns","pistols","revolvers","rocket_launchers","scatterguns","shotguns","smgs","sniper_rifles","stickybomb_launchers","swords","syringe_guns"]}},
+															"weapons": {"maxItems":8,"type":"array","items":{"type":"string","enum":["air_strike","ambassador","axtinguisher","baby_faces_blaster","backburner","bazaar_bargain","beggars_bazooka","black_box","brass_beast","classic","cow_mangler","crusaders_crossbow","degreaser","direct_hit","dragons_fury","equalizer","eyelander","force_a_nature","frontier_justice","gunslinger","half_zatoichi","holy_mackerel","huntsman","kunai","liberty_launcher","loch_n_load","loose_cannon","machina","manmelter","market_gardener","natascha","original","phlogistinator","pomson","rescue_ranger","righteous_bison","sandman","scottish_resistance","shortstop","soda_popper","sydney_sleeper","tomislav","ubersaw","ullapool_caber","wrap_assassin","your_eternal_reward"]}}
+														},
+														"required": ["classes","code","gamemodes","goal","maps","teams"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["advanced","entered","endsAt","goal","keep","name","startsAt","state","task","input"],
+												"additionalProperties": false
+											}
+										},
+										"skipped": {"type":"number"},
+										"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+										"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
+									},
+									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","winner"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_BODY`","x-error-codes":["INVALID_BODY"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tournaments"],
+				"summary": "Set up a tournament as a draft",
+				"description": "A draft: players see nothing of it and nothing runs until it is started. The cut-off of the last round is always one.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {"default":"","type":"string","maxLength":500},
+									"name": {"type":"string","minLength":1,"maxLength":40},
+									"rewards": {"maxItems":10,"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"integer","minimum":1,"maximum":1000},"items":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"quantity":{"type":"integer","minimum":1,"maximum":1000000}},"required":["itemId","quantity"],"additionalProperties":false}},"toPlace":{"type":"integer","minimum":1,"maximum":1000}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+									"rounds": {
+										"minItems": 2,
+										"maxItems": 10,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"endsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
+												"keep": {"type":"integer","minimum":0,"maximum":100000},
+												"name": {"type":"string","minLength":1,"maxLength":24},
+												"startsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
+												"task": {
+													"type": "object",
+													"properties": {
+														"after": {"type":"boolean"},
+														"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+														"code": {
+															"type": "string",
+															"enum": [
+																"absorb_damage",
+																"assist",
+																"bhop_finish",
+																"boss_damage",
+																"boss_win",
+																"bowl_pin",
+																"capture_block",
+																"capture_flag",
+																"capture_point",
+																"damage",
+																"damage_skeleton",
+																"damage_tank",
+																"db_kill_fast",
+																"deflect",
+																"deploy_ubercharge",
+																"destroy_building",
+																"destroy_tank",
+																"direct_projectile",
+																"dominate",
+																"escort_score",
+																"extinguish",
+																"ff2_boss_backstab",
+																"ff2_boss_damage",
+																"ff2_boss_kill",
+																"headshot_damage",
+																"heal",
+																"heal_building",
+																"ignite",
+																"jump_finish",
+																"kart_lap",
+																"kill",
+																"kill_airborne",
+																"kill_bomb_carrier",
+																"kill_capper",
+																"kill_crit",
+																"kill_deliver_bomb",
+																"kill_minicrit",
+																"kill_rocketjump",
+																"kill_sentry",
+																"kill_skeleton",
+																"push_payload",
+																"reset_bomb",
+																"resist_damage",
+																"revive_player",
+																"rocket_jump",
+																"sap_building",
+																"shield_damage",
+																"slide_finish",
+																"sticky_jump",
+																"stun",
+																"surf_finish",
+																"teleport",
+																"ware_win_boss",
+																"ware_win_game",
+																"ware_win_minigame"
+															]
+														},
+														"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+														"goal": {"type":"integer","minimum":1,"maximum":9007199254740991},
+														"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+														"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+														"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+														"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
+														"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+														"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+														"weaponGroups": {"maxItems":4,"type":"array","items":{"type":"string","enum":["bows","explosives","flamethrowers","flare_guns","grenade_launchers","knives","melee","miniguns","pistols","revolvers","rocket_launchers","scatterguns","shotguns","smgs","sniper_rifles","stickybomb_launchers","swords","syringe_guns"]}},
+														"weapons": {"maxItems":8,"type":"array","items":{"type":"string","enum":["air_strike","ambassador","axtinguisher","baby_faces_blaster","backburner","bazaar_bargain","beggars_bazooka","black_box","brass_beast","classic","cow_mangler","crusaders_crossbow","degreaser","direct_hit","dragons_fury","equalizer","eyelander","force_a_nature","frontier_justice","gunslinger","half_zatoichi","holy_mackerel","huntsman","kunai","liberty_launcher","loch_n_load","loose_cannon","machina","manmelter","market_gardener","natascha","original","phlogistinator","pomson","rescue_ranger","righteous_bison","sandman","scottish_resistance","shortstop","soda_popper","sydney_sleeper","tomislav","ubersaw","ullapool_caber","wrap_assassin","your_eternal_reward"]}}
+													},
+													"required": ["code","goal"]
+												}
+											},
+											"required": ["endsAt","keep","name","startsAt","task"],
+											"additionalProperties": false
+										}
+									}
+								},
+								"required": ["name","rewards","rounds"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/tournaments/admin/{id}": {
+			"delete": {
+				"operationId": "delete_api_tournaments_admin_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"removed":{"type":"boolean","const":true}},"required":["removed"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_FOUND`","x-error-codes":["TOURNAMENT_NOT_FOUND"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_NOW`","x-error-codes":["TOURNAMENT_NOT_NOW"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["tournaments"],
+				"summary": "Delete a draft",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"put": {
+				"operationId": "put_api_tournaments_admin_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"paid": {"type":"number"},
+										"players": {"type":"number"},
+										"rewards": {"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"number"},"items":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"label":{"type":"string"},"legacyItemId":{"type":["number","null"]},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"number"},"type":{"type":"string"}},"required":["description","image","itemId","label","legacyItemId","name","quality","quantity","type"],"additionalProperties":false}},"toPlace":{"type":"number"}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+										"rewardsPaid": {"type":"boolean"},
+										"rounds": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"advanced": {"type":["number","null"]},
+													"entered": {"type":["number","null"]},
+													"endsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"goal": {"type":"number"},
+													"keep": {"type":"number"},
+													"name": {"type":"string"},
+													"startsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"state": {"type":"string","enum":["upcoming","open","counting","done"]},
+													"task": {"type":"string"},
+													"input": {
+														"type": "object",
+														"properties": {
+															"after": {"type":"boolean"},
+															"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+															"code": {
+																"type": "string",
+																"enum": [
+																	"absorb_damage",
+																	"assist",
+																	"bhop_finish",
+																	"boss_damage",
+																	"boss_win",
+																	"bowl_pin",
+																	"capture_block",
+																	"capture_flag",
+																	"capture_point",
+																	"damage",
+																	"damage_skeleton",
+																	"damage_tank",
+																	"db_kill_fast",
+																	"deflect",
+																	"deploy_ubercharge",
+																	"destroy_building",
+																	"destroy_tank",
+																	"direct_projectile",
+																	"dominate",
+																	"escort_score",
+																	"extinguish",
+																	"ff2_boss_backstab",
+																	"ff2_boss_damage",
+																	"ff2_boss_kill",
+																	"headshot_damage",
+																	"heal",
+																	"heal_building",
+																	"ignite",
+																	"jump_finish",
+																	"kart_lap",
+																	"kill",
+																	"kill_airborne",
+																	"kill_bomb_carrier",
+																	"kill_capper",
+																	"kill_crit",
+																	"kill_deliver_bomb",
+																	"kill_minicrit",
+																	"kill_rocketjump",
+																	"kill_sentry",
+																	"kill_skeleton",
+																	"push_payload",
+																	"reset_bomb",
+																	"resist_damage",
+																	"revive_player",
+																	"rocket_jump",
+																	"sap_building",
+																	"shield_damage",
+																	"slide_finish",
+																	"sticky_jump",
+																	"stun",
+																	"surf_finish",
+																	"teleport",
+																	"ware_win_boss",
+																	"ware_win_game",
+																	"ware_win_minigame"
+																]
+															},
+															"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+															"goal": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+															"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+															"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+															"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+															"weaponGroups": {"maxItems":4,"type":"array","items":{"type":"string","enum":["bows","explosives","flamethrowers","flare_guns","grenade_launchers","knives","melee","miniguns","pistols","revolvers","rocket_launchers","scatterguns","shotguns","smgs","sniper_rifles","stickybomb_launchers","swords","syringe_guns"]}},
+															"weapons": {"maxItems":8,"type":"array","items":{"type":"string","enum":["air_strike","ambassador","axtinguisher","baby_faces_blaster","backburner","bazaar_bargain","beggars_bazooka","black_box","brass_beast","classic","cow_mangler","crusaders_crossbow","degreaser","direct_hit","dragons_fury","equalizer","eyelander","force_a_nature","frontier_justice","gunslinger","half_zatoichi","holy_mackerel","huntsman","kunai","liberty_launcher","loch_n_load","loose_cannon","machina","manmelter","market_gardener","natascha","original","phlogistinator","pomson","rescue_ranger","righteous_bison","sandman","scottish_resistance","shortstop","soda_popper","sydney_sleeper","tomislav","ubersaw","ullapool_caber","wrap_assassin","your_eternal_reward"]}}
+														},
+														"required": ["classes","code","gamemodes","goal","maps","teams"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["advanced","entered","endsAt","goal","keep","name","startsAt","state","task","input"],
+												"additionalProperties": false
+											}
+										},
+										"skipped": {"type":"number"},
+										"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+										"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
+									},
+									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","winner"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_BODY`","x-error-codes":["INVALID_BODY"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_FOUND`","x-error-codes":["TOURNAMENT_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_NOW`; `TOURNAMENT_OVERLAP`; `TOURNAMENT_START_PASSED`; `TOURNAMENT_ROUND_OPENED`","x-error-codes":["TOURNAMENT_NOT_NOW","TOURNAMENT_OVERLAP","TOURNAMENT_START_PASSED","TOURNAMENT_ROUND_OPENED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tournaments"],
+				"summary": "Change a tournament that is not over",
+				"description": "Rounds that opened stay as they are stored, whatever the body has for them. The rewards can change until the tournament ends.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"description": {"default":"","type":"string","maxLength":500},
+									"name": {"type":"string","minLength":1,"maxLength":40},
+									"rewards": {"maxItems":10,"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"integer","minimum":1,"maximum":1000},"items":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"object","properties":{"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"quantity":{"type":"integer","minimum":1,"maximum":1000000}},"required":["itemId","quantity"],"additionalProperties":false}},"toPlace":{"type":"integer","minimum":1,"maximum":1000}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+									"rounds": {
+										"minItems": 2,
+										"maxItems": 10,
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"endsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
+												"keep": {"type":"integer","minimum":0,"maximum":100000},
+												"name": {"type":"string","minLength":1,"maxLength":24},
+												"startsAt": {"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},
+												"task": {
+													"type": "object",
+													"properties": {
+														"after": {"type":"boolean"},
+														"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+														"code": {
+															"type": "string",
+															"enum": [
+																"absorb_damage",
+																"assist",
+																"bhop_finish",
+																"boss_damage",
+																"boss_win",
+																"bowl_pin",
+																"capture_block",
+																"capture_flag",
+																"capture_point",
+																"damage",
+																"damage_skeleton",
+																"damage_tank",
+																"db_kill_fast",
+																"deflect",
+																"deploy_ubercharge",
+																"destroy_building",
+																"destroy_tank",
+																"direct_projectile",
+																"dominate",
+																"escort_score",
+																"extinguish",
+																"ff2_boss_backstab",
+																"ff2_boss_damage",
+																"ff2_boss_kill",
+																"headshot_damage",
+																"heal",
+																"heal_building",
+																"ignite",
+																"jump_finish",
+																"kart_lap",
+																"kill",
+																"kill_airborne",
+																"kill_bomb_carrier",
+																"kill_capper",
+																"kill_crit",
+																"kill_deliver_bomb",
+																"kill_minicrit",
+																"kill_rocketjump",
+																"kill_sentry",
+																"kill_skeleton",
+																"push_payload",
+																"reset_bomb",
+																"resist_damage",
+																"revive_player",
+																"rocket_jump",
+																"sap_building",
+																"shield_damage",
+																"slide_finish",
+																"sticky_jump",
+																"stun",
+																"surf_finish",
+																"teleport",
+																"ware_win_boss",
+																"ware_win_game",
+																"ware_win_minigame"
+															]
+														},
+														"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+														"goal": {"type":"integer","minimum":1,"maximum":9007199254740991},
+														"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+														"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+														"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+														"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"]},
+														"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+														"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+														"weaponGroups": {"maxItems":4,"type":"array","items":{"type":"string","enum":["bows","explosives","flamethrowers","flare_guns","grenade_launchers","knives","melee","miniguns","pistols","revolvers","rocket_launchers","scatterguns","shotguns","smgs","sniper_rifles","stickybomb_launchers","swords","syringe_guns"]}},
+														"weapons": {"maxItems":8,"type":"array","items":{"type":"string","enum":["air_strike","ambassador","axtinguisher","baby_faces_blaster","backburner","bazaar_bargain","beggars_bazooka","black_box","brass_beast","classic","cow_mangler","crusaders_crossbow","degreaser","direct_hit","dragons_fury","equalizer","eyelander","force_a_nature","frontier_justice","gunslinger","half_zatoichi","holy_mackerel","huntsman","kunai","liberty_launcher","loch_n_load","loose_cannon","machina","manmelter","market_gardener","natascha","original","phlogistinator","pomson","rescue_ranger","righteous_bison","sandman","scottish_resistance","shortstop","soda_popper","sydney_sleeper","tomislav","ubersaw","ullapool_caber","wrap_assassin","your_eternal_reward"]}}
+													},
+													"required": ["code","goal"]
+												}
+											},
+											"required": ["endsAt","keep","name","startsAt","task"],
+											"additionalProperties": false
+										}
+									}
+								},
+								"required": ["name","rewards","rounds"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/tournaments/admin/{id}/cancel": {
+			"post": {
+				"operationId": "post_api_tournaments_admin_id_cancel",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"paid": {"type":"number"},
+										"players": {"type":"number"},
+										"rewards": {"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"number"},"items":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"label":{"type":"string"},"legacyItemId":{"type":["number","null"]},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"number"},"type":{"type":"string"}},"required":["description","image","itemId","label","legacyItemId","name","quality","quantity","type"],"additionalProperties":false}},"toPlace":{"type":"number"}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+										"rewardsPaid": {"type":"boolean"},
+										"rounds": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"advanced": {"type":["number","null"]},
+													"entered": {"type":["number","null"]},
+													"endsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"goal": {"type":"number"},
+													"keep": {"type":"number"},
+													"name": {"type":"string"},
+													"startsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"state": {"type":"string","enum":["upcoming","open","counting","done"]},
+													"task": {"type":"string"},
+													"input": {
+														"type": "object",
+														"properties": {
+															"after": {"type":"boolean"},
+															"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+															"code": {
+																"type": "string",
+																"enum": [
+																	"absorb_damage",
+																	"assist",
+																	"bhop_finish",
+																	"boss_damage",
+																	"boss_win",
+																	"bowl_pin",
+																	"capture_block",
+																	"capture_flag",
+																	"capture_point",
+																	"damage",
+																	"damage_skeleton",
+																	"damage_tank",
+																	"db_kill_fast",
+																	"deflect",
+																	"deploy_ubercharge",
+																	"destroy_building",
+																	"destroy_tank",
+																	"direct_projectile",
+																	"dominate",
+																	"escort_score",
+																	"extinguish",
+																	"ff2_boss_backstab",
+																	"ff2_boss_damage",
+																	"ff2_boss_kill",
+																	"headshot_damage",
+																	"heal",
+																	"heal_building",
+																	"ignite",
+																	"jump_finish",
+																	"kart_lap",
+																	"kill",
+																	"kill_airborne",
+																	"kill_bomb_carrier",
+																	"kill_capper",
+																	"kill_crit",
+																	"kill_deliver_bomb",
+																	"kill_minicrit",
+																	"kill_rocketjump",
+																	"kill_sentry",
+																	"kill_skeleton",
+																	"push_payload",
+																	"reset_bomb",
+																	"resist_damage",
+																	"revive_player",
+																	"rocket_jump",
+																	"sap_building",
+																	"shield_damage",
+																	"slide_finish",
+																	"sticky_jump",
+																	"stun",
+																	"surf_finish",
+																	"teleport",
+																	"ware_win_boss",
+																	"ware_win_game",
+																	"ware_win_minigame"
+																]
+															},
+															"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+															"goal": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+															"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+															"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+															"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+															"weaponGroups": {"maxItems":4,"type":"array","items":{"type":"string","enum":["bows","explosives","flamethrowers","flare_guns","grenade_launchers","knives","melee","miniguns","pistols","revolvers","rocket_launchers","scatterguns","shotguns","smgs","sniper_rifles","stickybomb_launchers","swords","syringe_guns"]}},
+															"weapons": {"maxItems":8,"type":"array","items":{"type":"string","enum":["air_strike","ambassador","axtinguisher","baby_faces_blaster","backburner","bazaar_bargain","beggars_bazooka","black_box","brass_beast","classic","cow_mangler","crusaders_crossbow","degreaser","direct_hit","dragons_fury","equalizer","eyelander","force_a_nature","frontier_justice","gunslinger","half_zatoichi","holy_mackerel","huntsman","kunai","liberty_launcher","loch_n_load","loose_cannon","machina","manmelter","market_gardener","natascha","original","phlogistinator","pomson","rescue_ranger","righteous_bison","sandman","scottish_resistance","shortstop","soda_popper","sydney_sleeper","tomislav","ubersaw","ullapool_caber","wrap_assassin","your_eternal_reward"]}}
+														},
+														"required": ["classes","code","gamemodes","goal","maps","teams"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["advanced","entered","endsAt","goal","keep","name","startsAt","state","task","input"],
+												"additionalProperties": false
+											}
+										},
+										"skipped": {"type":"number"},
+										"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+										"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
+									},
+									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","winner"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_BODY`","x-error-codes":["INVALID_BODY"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_FOUND`","x-error-codes":["TOURNAMENT_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_NOW`","x-error-codes":["TOURNAMENT_NOT_NOW"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tournaments"],
+				"summary": "Cancel a tournament, with a reason",
+				"description": "The round that is open closes now. There is no winner and no reward, and players who were still in it are told.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/tournaments/admin/{id}/start": {
+			"post": {
+				"operationId": "post_api_tournaments_admin_id_start",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"description": {"type":"string"},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"paid": {"type":"number"},
+										"players": {"type":"number"},
+										"rewards": {"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"number"},"items":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"label":{"type":"string"},"legacyItemId":{"type":["number","null"]},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"number"},"type":{"type":"string"}},"required":["description","image","itemId","label","legacyItemId","name","quality","quantity","type"],"additionalProperties":false}},"toPlace":{"type":"number"}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+										"rewardsPaid": {"type":"boolean"},
+										"rounds": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"advanced": {"type":["number","null"]},
+													"entered": {"type":["number","null"]},
+													"endsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"goal": {"type":"number"},
+													"keep": {"type":"number"},
+													"name": {"type":"string"},
+													"startsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"state": {"type":"string","enum":["upcoming","open","counting","done"]},
+													"task": {"type":"string"},
+													"input": {
+														"type": "object",
+														"properties": {
+															"after": {"type":"boolean"},
+															"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+															"code": {
+																"type": "string",
+																"enum": [
+																	"absorb_damage",
+																	"assist",
+																	"bhop_finish",
+																	"boss_damage",
+																	"boss_win",
+																	"bowl_pin",
+																	"capture_block",
+																	"capture_flag",
+																	"capture_point",
+																	"damage",
+																	"damage_skeleton",
+																	"damage_tank",
+																	"db_kill_fast",
+																	"deflect",
+																	"deploy_ubercharge",
+																	"destroy_building",
+																	"destroy_tank",
+																	"direct_projectile",
+																	"dominate",
+																	"escort_score",
+																	"extinguish",
+																	"ff2_boss_backstab",
+																	"ff2_boss_damage",
+																	"ff2_boss_kill",
+																	"headshot_damage",
+																	"heal",
+																	"heal_building",
+																	"ignite",
+																	"jump_finish",
+																	"kart_lap",
+																	"kill",
+																	"kill_airborne",
+																	"kill_bomb_carrier",
+																	"kill_capper",
+																	"kill_crit",
+																	"kill_deliver_bomb",
+																	"kill_minicrit",
+																	"kill_rocketjump",
+																	"kill_sentry",
+																	"kill_skeleton",
+																	"push_payload",
+																	"reset_bomb",
+																	"resist_damage",
+																	"revive_player",
+																	"rocket_jump",
+																	"sap_building",
+																	"shield_damage",
+																	"slide_finish",
+																	"sticky_jump",
+																	"stun",
+																	"surf_finish",
+																	"teleport",
+																	"ware_win_boss",
+																	"ware_win_game",
+																	"ware_win_minigame"
+																]
+															},
+															"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+															"goal": {"type":"integer","minimum":1,"maximum":9007199254740991},
+															"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+															"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+															"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+															"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+															"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+															"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+															"weaponGroups": {"maxItems":4,"type":"array","items":{"type":"string","enum":["bows","explosives","flamethrowers","flare_guns","grenade_launchers","knives","melee","miniguns","pistols","revolvers","rocket_launchers","scatterguns","shotguns","smgs","sniper_rifles","stickybomb_launchers","swords","syringe_guns"]}},
+															"weapons": {"maxItems":8,"type":"array","items":{"type":"string","enum":["air_strike","ambassador","axtinguisher","baby_faces_blaster","backburner","bazaar_bargain","beggars_bazooka","black_box","brass_beast","classic","cow_mangler","crusaders_crossbow","degreaser","direct_hit","dragons_fury","equalizer","eyelander","force_a_nature","frontier_justice","gunslinger","half_zatoichi","holy_mackerel","huntsman","kunai","liberty_launcher","loch_n_load","loose_cannon","machina","manmelter","market_gardener","natascha","original","phlogistinator","pomson","rescue_ranger","righteous_bison","sandman","scottish_resistance","shortstop","soda_popper","sydney_sleeper","tomislav","ubersaw","ullapool_caber","wrap_assassin","your_eternal_reward"]}}
+														},
+														"required": ["classes","code","gamemodes","goal","maps","teams"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["advanced","entered","endsAt","goal","keep","name","startsAt","state","task","input"],
+												"additionalProperties": false
+											}
+										},
+										"skipped": {"type":"number"},
+										"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+										"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
+									},
+									"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","winner"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_FOUND`","x-error-codes":["TOURNAMENT_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TOURNAMENT_NOT_NOW`; `TOURNAMENT_OVERLAP`; `TOURNAMENT_START_PASSED`","x-error-codes":["TOURNAMENT_NOT_NOW","TOURNAMENT_OVERLAP","TOURNAMENT_START_PASSED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tournaments"],
+				"summary": "Put a draft on the calendar",
+				"description": "Players see the date from now on, and the first round opens by itself. Its start must be in the future, and no other tournament may be on in the same time.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/tournaments/admin/list": {
+			"get": {
+				"operationId": "get_api_tournaments_admin_list",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"description": {"type":"string"},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"paid": {"type":"number"},
+													"players": {"type":"number"},
+													"rewards": {"type":"array","items":{"type":"object","properties":{"fromPlace":{"type":"number"},"items":{"type":"array","items":{"type":"object","properties":{"color":{"type":"string"},"description":{"type":"string"},"image":{"type":"string"},"itemId":{"type":"string"},"label":{"type":"string"},"legacyItemId":{"type":["number","null"]},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"number"},"type":{"type":"string"}},"required":["description","image","itemId","label","legacyItemId","name","quality","quantity","type"],"additionalProperties":false}},"toPlace":{"type":"number"}},"required":["fromPlace","items","toPlace"],"additionalProperties":false}},
+													"rewardsPaid": {"type":"boolean"},
+													"rounds": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"advanced": {"type":["number","null"]},
+																"entered": {"type":["number","null"]},
+																"endsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+																"goal": {"type":"number"},
+																"keep": {"type":"number"},
+																"name": {"type":"string"},
+																"startsAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+																"state": {"type":"string","enum":["upcoming","open","counting","done"]},
+																"task": {"type":"string"},
+																"input": {
+																	"type": "object",
+																	"properties": {
+																		"after": {"type":"boolean"},
+																		"classes": {"default":[],"maxItems":9,"type":"array","items":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}},
+																		"code": {
+																			"type": "string",
+																			"enum": [
+																				"absorb_damage",
+																				"assist",
+																				"bhop_finish",
+																				"boss_damage",
+																				"boss_win",
+																				"bowl_pin",
+																				"capture_block",
+																				"capture_flag",
+																				"capture_point",
+																				"damage",
+																				"damage_skeleton",
+																				"damage_tank",
+																				"db_kill_fast",
+																				"deflect",
+																				"deploy_ubercharge",
+																				"destroy_building",
+																				"destroy_tank",
+																				"direct_projectile",
+																				"dominate",
+																				"escort_score",
+																				"extinguish",
+																				"ff2_boss_backstab",
+																				"ff2_boss_damage",
+																				"ff2_boss_kill",
+																				"headshot_damage",
+																				"heal",
+																				"heal_building",
+																				"ignite",
+																				"jump_finish",
+																				"kart_lap",
+																				"kill",
+																				"kill_airborne",
+																				"kill_bomb_carrier",
+																				"kill_capper",
+																				"kill_crit",
+																				"kill_deliver_bomb",
+																				"kill_minicrit",
+																				"kill_rocketjump",
+																				"kill_sentry",
+																				"kill_skeleton",
+																				"push_payload",
+																				"reset_bomb",
+																				"resist_damage",
+																				"revive_player",
+																				"rocket_jump",
+																				"sap_building",
+																				"shield_damage",
+																				"slide_finish",
+																				"sticky_jump",
+																				"stun",
+																				"surf_finish",
+																				"teleport",
+																				"ware_win_boss",
+																				"ware_win_game",
+																				"ware_win_minigame"
+																			]
+																		},
+																		"gamemodes": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+																		"goal": {"type":"integer","minimum":1,"maximum":9007199254740991},
+																		"killTypes": {"maxItems":4,"type":"array","items":{"type":"string","enum":["backstab","bleed","burning","charge","decapitation","headshot","sentry","spell","stomp","taunt","telefrag"]}},
+																		"maps": {"default":[],"maxItems":5,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},
+																		"mapTypes": {"maxItems":3,"type":"array","items":{"type":"string","enum":["arena","cp","ctf","koth","mvm","pass","pd","pl","plr","sd","vsh","zi"]}},
+																		"pace": {"type":"object","properties":{"count":{"type":"integer","minimum":2,"maximum":50},"during":{"type":"string","enum":["life","round"]},"within":{"type":"string","enum":["life","round","s10","s30","s60","s300"]}},"required":["count","within"],"additionalProperties":false},
+																		"servers": {"maxItems":5,"type":"array","items":{"type":"string","pattern":"^[a-f\\d]{24}$"}},
+																		"teams": {"default":[],"maxItems":2,"type":"array","items":{"type":"string","enum":["red","blue"]}},
+																		"weaponGroups": {"maxItems":4,"type":"array","items":{"type":"string","enum":["bows","explosives","flamethrowers","flare_guns","grenade_launchers","knives","melee","miniguns","pistols","revolvers","rocket_launchers","scatterguns","shotguns","smgs","sniper_rifles","stickybomb_launchers","swords","syringe_guns"]}},
+																		"weapons": {"maxItems":8,"type":"array","items":{"type":"string","enum":["air_strike","ambassador","axtinguisher","baby_faces_blaster","backburner","bazaar_bargain","beggars_bazooka","black_box","brass_beast","classic","cow_mangler","crusaders_crossbow","degreaser","direct_hit","dragons_fury","equalizer","eyelander","force_a_nature","frontier_justice","gunslinger","half_zatoichi","holy_mackerel","huntsman","kunai","liberty_launcher","loch_n_load","loose_cannon","machina","manmelter","market_gardener","natascha","original","phlogistinator","pomson","rescue_ranger","righteous_bison","sandman","scottish_resistance","shortstop","soda_popper","sydney_sleeper","tomislav","ubersaw","ullapool_caber","wrap_assassin","your_eternal_reward"]}}
+																	},
+																	"required": ["classes","code","gamemodes","goal","maps","teams"],
+																	"additionalProperties": false
+																}
+															},
+															"required": ["advanced","entered","endsAt","goal","keep","name","startsAt","state","task","input"],
+															"additionalProperties": false
+														}
+													},
+													"skipped": {"type":"number"},
+													"status": {"type":"string","enum":["draft","scheduled","running","ended","cancelled"]},
+													"winner": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"rebirths":{"type":"number"},"steamId":{"type":["string","null"]}},"required":["avatar","id","level","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]}
+												},
+												"required": ["description","id","name","paid","players","rewards","rewardsPaid","rounds","skipped","status","winner"],
+												"additionalProperties": false
+											}
+										},
+										"page": {"type":"number"},
+										"pages": {"type":"number"},
+										"perPage": {"type":"number"},
+										"total": {"type":"number"}
+									},
+									"required": ["items","page","pages","perPage","total"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tournaments"],
+				"summary": "Every tournament for staff",
+				"description": "Newest first, drafts and cancelled ones too, with what the form needs to change one or to run it again.",
+				"parameters": [{"in":"query","name":"page","required":false,"schema":{"default":1,"type":"integer","minimum":1,"maximum":1000}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/tradebot/admin/donations": {
 			"get": {
 				"operationId": "get_api_tradebot_admin_donations",
@@ -61089,7 +62503,7 @@
 		"/api/tradebot/orders": {
 			"post": {
 				"operationId": "post_api_tradebot_orders",
-				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TRADE_URL_REQUIRED`","x-error-codes":["TRADE_URL_REQUIRED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TRADE_URL_REQUIRED`","x-error-codes":["TRADE_URL_REQUIRED"]},"503":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BOT_ORDERS_PAUSED`","x-error-codes":["BOT_ORDERS_PAUSED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["tradebot"],
 				"summary": "Start an order paid with TF2 keys or Refined Metal",
 				"description": "201 with a new order; 200 with the caller's existing open order (the stored `idempotencyKey` is the second guard behind `Idempotency-Key`).",
