@@ -1,9 +1,11 @@
-// GET /api/maps: the map library as map cards, every number measured (see
-// MapSummary in @hype/contracts/maps). The cards are built once per short
-// window for everyone (viewer-independent) and searched, counted, sorted and
-// paged in memory with the shared helpers of @hype/contracts/maps-list.
+// GET /api/maps: every map the site knows (./catalog) as map cards, one per
+// map with its versions (./versions), every number measured (see MapSummary
+// in @hype/contracts/maps). The cards are built once per short window for
+// everyone (viewer-independent) and searched, counted, sorted and paged in
+// memory with the shared helpers of @hype/contracts/maps-list.
 import type {
 	MapList,
+	MapListItem,
 	MapListQuery,
 	MapShot,
 	MapSummary,
@@ -15,7 +17,9 @@ import {
 	mapModeCounts,
 	sortMapList,
 	titleFromBsp,
+	typedTitleFirst,
 } from "@hype/contracts/maps-list";
+import { groupMapVersions } from "@hype/contracts/maps-versions";
 import {
 	decodeCursor,
 	encodeCursor,
@@ -25,31 +29,34 @@ import {
 import { getServerViews } from "../servers/live";
 import { loadRotations } from "../servers/rotations";
 import { cached } from "../stats/cache";
+import { loadCatalog } from "./catalog";
 import { mapKey } from "./keys";
 import {
 	type KnownMap,
 	type LiveCounts,
 	liveByMap,
 	loadEntryFacts,
-	loadLibrary,
 	type MapEntryFacts,
 } from "./list-sources";
 import { last30ByMap, NO_PLAY } from "./list-stats";
 import { EMPTY_RATING } from "./rating";
+import { familyItem, type MapFamily } from "./versions";
 
 /** Cache keys of the list (`clearCache(MAP_LIST_CACHE)` drops them all). */
 export const MAP_LIST_CACHE = "maps:list:";
-/** Library, records and pictures: staff edits show within a minute. */
+/** Library, pools, records and pictures: staff edits show within a minute. */
 const CATALOG_TTL_MS = 60_000;
 /** Play numbers: the samples they read come every 5 minutes. */
 const LAST30_TTL_MS = 5 * 60_000;
 /** Players and servers now. */
 const LIVE_TTL_MS = 15_000;
 
-/** A card and the library row it came from (cursors point at the row). */
-interface Card {
+/** One map with all its versions; list cursors point at `id`. */
+export interface MapCardGroup {
+	family: MapFamily;
+	/** Of the current version. */
 	id: string;
-	summary: MapSummary;
+	item: MapListItem;
 }
 
 /**
@@ -92,12 +99,12 @@ export function toSummary(
 	};
 }
 
-/** The library and its record facts, shared by the list and the map page. */
+/** Every map and its record facts, shared by the list and the map page. */
 export const mapCatalog = () =>
 	cached(`${MAP_LIST_CACHE}catalog`, CATALOG_TTL_MS, async () => {
-		const library = await loadLibrary();
-		const facts = await loadEntryFacts(library.map((m) => mapKey(m.name)));
-		return { facts, library };
+		const maps = await loadCatalog();
+		const facts = await loadEntryFacts(maps.map((m) => mapKey(m.name)));
+		return { facts, maps };
 	});
 
 const playNumbers = (names: string[], now: Date) =>
@@ -115,28 +122,35 @@ export const liveMapCounts = (now: Date) =>
 		return liveByMap(views, rotations.values());
 	});
 
-/** Every card, unsorted. */
-async function allCards(now: Date): Promise<Card[]> {
-	const { facts, library } = await mapCatalog();
+/** Every map's card, each version on its own, unsorted. */
+export async function allMapSummaries(now: Date): Promise<MapSummary[]> {
+	const { facts, maps } = await mapCatalog();
 	const [last30, live] = await Promise.all([
 		playNumbers(
-			library.map((m) => m.name),
+			maps.map((m) => m.name),
 			now
 		),
 		liveMapCounts(now),
 	]);
-	return library.map((map) => {
+	return maps.map((map) => {
 		const key = mapKey(map.name);
-		return {
-			id: map.id,
-			summary: toSummary(map, facts.get(key), last30.get(key), live.get(key)),
-		};
+		return toSummary(map, facts.get(key), last30.get(key), live.get(key));
 	});
 }
 
-/** Every map's card, unsorted. */
-export const allMapSummaries = async (now: Date): Promise<MapSummary[]> =>
-	(await allCards(now)).map((card) => card.summary);
+/** Every map with its versions, unsorted. */
+export const mapCardGroups = (now: Date): Promise<MapCardGroup[]> =>
+	cached(`${MAP_LIST_CACHE}groups`, LIVE_TTL_MS, async () => {
+		const [{ maps }, summaries] = await Promise.all([
+			mapCatalog(),
+			allMapSummaries(now),
+		]);
+		const idByName = new Map(maps.map((map) => [map.name, map.id]));
+		return groupMapVersions(summaries).flatMap((family) => {
+			const item = familyItem(family);
+			return item ? [{ family, id: idByName.get(item.name) ?? "", item }] : [];
+		});
+	});
 
 /**
  * Index of the first card after `cursor`: right after the card it names,
@@ -159,12 +173,15 @@ export async function listMaps(
 	query: MapListQuery,
 	now = new Date()
 ): Promise<MapList> {
-	const cards = await allCards(now);
-	const idByName = new Map(cards.map((c) => [c.summary.name, c.id]));
-	const summaries = cards.map((c) => c.summary);
-	const matching = sortMapList(
-		filterMapList(summaries, { mode: query.mode ?? null, q: query.q }),
-		query.sort
+	const groups = await mapCardGroups(now);
+	const idByName = new Map(groups.map((g) => [g.item.name, g.id]));
+	const maps = groups.map((g) => g.item);
+	const matching = typedTitleFirst(
+		sortMapList(
+			filterMapList(maps, { mode: query.mode ?? null, q: query.q }),
+			query.sort
+		),
+		query.q
 	);
 	const ids = matching.map((m) => idByName.get(m.name) ?? "");
 	const start = startOf(query.cursor, ids);
@@ -173,7 +190,7 @@ export async function listMaps(
 	const last = items.at(-1);
 	return {
 		items,
-		modes: mapModeCounts(summaries, query.q),
+		modes: mapModeCounts(maps, query.q),
 		nextCursor:
 			last && end < matching.length
 				? encodeCursor(end, idByName.get(last.name))

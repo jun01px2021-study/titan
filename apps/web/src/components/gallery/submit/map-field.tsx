@@ -15,6 +15,27 @@ import { isSubmitEnter } from "@/lib/keys";
 const SUGGESTIONS = 5;
 
 /**
+ * The maps found, each version on its own (a picture can be of an old one),
+ * those with the typed text in their name first.
+ */
+function suggestions(maps: MapList["items"], q: string) {
+	const rows = maps.flatMap((map) => {
+		const names = (map.versions ?? []).map(({ name }) => name);
+		return (names.length > 0 ? names : [map.name]).map((name) => ({
+			name,
+			title: map.title,
+		}));
+	});
+	const typed = q.toLowerCase();
+	const isTyped = ({ name }: { name: string }) =>
+		name.toLowerCase().includes(typed);
+	return [
+		...rows.filter(isTyped),
+		...rows.filter((row) => !isTyped(row)),
+	].slice(0, SUGGESTIONS);
+}
+
+/**
  * The map of a screenshot, picked from the map library: type a part of its
  * name, then choose one. Only a map of the list can be picked, so the wall
  * never names a map that does not exist.
@@ -38,7 +59,7 @@ export function MapField({
 		queryKey: ["maps", "suggest", q],
 		staleTime: 300_000,
 	});
-	const found = q.length > 1 ? (data?.items ?? []) : [];
+	const found = q.length > 1 ? suggestions(data?.items ?? [], q) : [];
 	return (
 		<Field>
 			<FieldLabel className="justify-between" htmlFor={id}>

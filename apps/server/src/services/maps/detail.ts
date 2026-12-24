@@ -1,7 +1,7 @@
 // GET /api/maps/:name: one map's page, the same for everybody. A map is
-// known when staff added it to the library (new_maps), our servers reported
-// it (its record in `maps`) or a server has it in rotation (its map pool);
-// any other name is unknown (404).
+// known when staff added it to the library (new_maps) or to a map pool, or
+// our servers reported it (its record in `maps`), see ./catalog; any other
+// name is unknown (404).
 // Every part is measured or set by staff; see MapDetail in
 // @hype/contracts/maps for where each number comes from.
 import type { MapDetail } from "@hype/contracts/maps";
@@ -15,13 +15,14 @@ import { loadPlayNumbers, type PlayNumbers } from "./detail-play";
 import { loadRecordParts, type RecordParts } from "./detail-record";
 import { readHeat } from "./heat";
 import { mapKey } from "./keys";
-import { liveMapCounts, mapCatalog, toSummary } from "./list";
+import { liveMapCounts, mapCardGroups, mapCatalog, toSummary } from "./list";
 import {
 	type KnownMap,
 	type LiveCounts,
 	loadEntryFacts,
 	type MapEntryFacts,
 } from "./list-sources";
+import { versionRows } from "./versions";
 
 /** Cache keys of the map pages (`clearCache(MAP_DETAIL_CACHE)` drops them). */
 export const MAP_DETAIL_CACHE = "maps:detail:";
@@ -61,16 +62,16 @@ async function rotationMap(key: string): Promise<string | null> {
 /** The map named `name` (any case), or null when nobody knows it. */
 export async function findMap(name: string): Promise<FoundMap | null> {
 	const key = mapKey(name);
-	const { facts, library } = await mapCatalog();
-	const listed = library.find((m) => mapKey(m.name) === key);
-	if (listed) {
+	const { facts, maps } = await mapCatalog();
+	const listed = maps.find((m) => mapKey(m.name) === key);
+	if (listed?.library) {
 		return { facts: facts.get(key), library: true, map: listed };
 	}
 	const entry = await MapEntryModel.findOne(
 		{ name: key },
 		{ addedAt: 1, createdAt: 1, name: 1 }
 	).lean<EntryRow>();
-	const known = entry?.name ?? (await rotationMap(key));
+	const known = listed?.name ?? entry?.name ?? (await rotationMap(key));
 	if (!known) {
 		return null;
 	}
@@ -98,6 +99,7 @@ export function toDetail(
 		people: Pick<MapDetail, "records" | "topPlayers">;
 		play: PlayNumbers;
 		record: RecordParts;
+		versions: MapDetail["versions"];
 	}
 ): MapDetail {
 	const { last30Full } = parts.play;
@@ -117,7 +119,20 @@ export function toDetail(
 		...parts.play,
 		...parts.people,
 		heat: parts.heat,
+		versions: parts.versions,
 	};
+}
+
+/** The map's versions with their play time; empty when it has only one. */
+async function loadVersions(
+	key: string,
+	now: Date
+): Promise<MapDetail["versions"]> {
+	const groups = await mapCardGroups(now);
+	const group = groups.find(({ family }) =>
+		family.some(({ map }) => mapKey(map.name) === key)
+	);
+	return group ? versionRows(group.family) : [];
 }
 
 /** The page of the map named `name`, or null for an unknown map. */
@@ -131,7 +146,7 @@ export async function getMapDetail(
 	}
 	const key = mapKey(found.map.name);
 	const at = (part: string) => `${MAP_DETAIL_CACHE}${part}:${key}`;
-	const [record, play, people, heat, live] = await Promise.all([
+	const [record, play, people, heat, live, versions] = await Promise.all([
 		cached(at("record"), RECORD_TTL_MS, () =>
 			loadRecordParts(found.map, found.library)
 		),
@@ -139,6 +154,14 @@ export async function getMapDetail(
 		cached(at("people"), PLAY_TTL_MS, () => loadPeople(found.map.name, now)),
 		cached(at("heat"), PLAY_TTL_MS, () => readHeat(key, now)),
 		liveMapCounts(now),
+		cached(at("versions"), RECORD_TTL_MS, () => loadVersions(key, now)),
 	]);
-	return toDetail(found, { heat, live: live.get(key), people, play, record });
+	return toDetail(found, {
+		heat,
+		live: live.get(key),
+		people,
+		play,
+		record,
+		versions,
+	});
 }

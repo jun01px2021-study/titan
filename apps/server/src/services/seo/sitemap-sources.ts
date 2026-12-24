@@ -21,6 +21,7 @@ import {
 } from "@hype/db";
 import type { Types } from "mongoose";
 
+import { loadPoolMaps } from "../maps/catalog";
 import { mapKey } from "../maps/keys";
 import { loadLibrary } from "../maps/list-sources";
 import { LISTED_SERVERS } from "../servers/servers-live";
@@ -142,12 +143,15 @@ async function battlepasses(): Promise<SourceRow[]> {
 }
 
 /**
- * Every map with a page: the library (one per name, the newest row) and
- * the map database's records, by the name the map cards link to.
+ * Every map with a page: the library (one per name, the newest row), the
+ * servers' map pools and the map database's records, by the name the map
+ * cards link to. A map only a pool has is as old as the pool: a save of the
+ * pool changes nothing on its page.
  */
 async function maps(): Promise<SourceRow[]> {
-	const [library, entries] = await Promise.all([
+	const [library, pools, entries] = await Promise.all([
 		loadLibrary(),
+		loadPoolMaps(),
 		MapEntryModel.find({}, { ...TIMESTAMPS, name: 1 })
 			.sort({ _id: 1 })
 			.lean<(Dated & { name: string })[]>(),
@@ -155,6 +159,11 @@ async function maps(): Promise<SourceRow[]> {
 	const byKey = new Map<string, SourceRow>();
 	for (const map of library) {
 		byKey.set(mapKey(map.name), { id: map.name, lastModified: map.addedAt });
+	}
+	for (const { name, since } of pools) {
+		if (!byKey.has(mapKey(name))) {
+			byKey.set(mapKey(name), { id: name, lastModified: since });
+		}
 	}
 	for (const entry of entries) {
 		const key = mapKey(entry.name);

@@ -1,4 +1,4 @@
-import type { MapSummary } from "@hype/contracts/maps";
+import type { MapListItem } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
 import { ClockIcon, RepeatIcon } from "lucide-react";
 import type { Route } from "next";
@@ -65,6 +65,34 @@ export function InRotationChip({
 	);
 }
 
+/** Old versions named on a card; the map's page has them all. */
+const OLD_SHOWN = 3;
+
+/** "Old versions: rc1, b4": each opens its own page, over the card's link. */
+function OldVersions({ map }: { map: MapListItem }) {
+	const old = (map.versions ?? []).filter(({ state }) => state === "old");
+	if (old.length === 0) {
+		return null;
+	}
+	const more = old.length - OLD_SHOWN;
+	return (
+		<p className="flex flex-wrap items-center gap-x-2 text-muted-foreground text-xs">
+			<span>{old.length === 1 ? "Old version:" : "Old versions:"}</span>
+			{old.slice(0, OLD_SHOWN).map(({ name, version }) => (
+				<Link
+					className="relative z-10 inline-flex min-h-6 min-w-0 max-w-full items-center underline underline-offset-4 hover:text-foreground"
+					href={mapHref(name)}
+					key={name}
+					title={name}
+				>
+					<span className="truncate">{version || name}</span>
+				</Link>
+			))}
+			{more > 0 ? <span>+{more}</span> : null}
+		</p>
+	);
+}
+
 /**
  * One map on the wall: the cover picture is most of the card, then the
  * title in the display face, rating, hours played in the last 30 days and
@@ -74,7 +102,7 @@ export function MapCard({
 	map,
 	eager = false,
 }: {
-	map: MapSummary;
+	map: MapListItem;
 	eager?: boolean;
 }) {
 	const creators = creatorsLine(map.creators.map((c) => c.name));
@@ -114,6 +142,7 @@ export function MapCard({
 					{map.title.toLowerCase() === map.name.toLowerCase() ? null : (
 						<p className="truncate text-muted-foreground text-xs">{map.name}</p>
 					)}
+					<OldVersions map={map} />
 				</div>
 				<RatingLine rating={map.rating} />
 				<p

@@ -7,6 +7,7 @@ import {
 	matchesMapSearch,
 	sortMapList,
 	titleFromBsp,
+	typedTitleFirst,
 } from "./maps-list";
 
 function map(
@@ -67,6 +68,12 @@ describe("titleFromBsp", () => {
 		expect(titleFromBsp("pl_upward_rc2")).toBe("Upward");
 		expect(titleFromBsp("mvm_ghost_town")).toBe("Ghost Town");
 		expect(titleFromBsp("itemtest")).toBe("itemtest");
+		expect(titleFromBsp("SlideRaceSunrise_v2")).toBe("SlideRaceSunrise");
+	});
+
+	test("an event map is a map of its own, with its own title", () => {
+		expect(titleFromBsp("mvm_swirl_rc7")).toBe("Swirl");
+		expect(titleFromBsp("mvm_swirl_event_rc8a")).toBe("Swirl Event");
 	});
 });
 
@@ -76,6 +83,25 @@ describe("search", () => {
 		expect(matchesMapSearch(badlands, "cp_bad")).toBe(true);
 		expect(matchesMapSearch(badlands, "valve lands")).toBe(true);
 		expect(matchesMapSearch(badlands, "valve upward")).toBe(false);
+	});
+
+	test("finds a map by the name of an old version", () => {
+		const swirl = {
+			...map("mvm_swirl_rc7", { title: "Swirl" }),
+			versions: [{ name: "mvm_swirl_rc7" }, { name: "mvm_swirl_rc1" }],
+		};
+		expect(matchesMapSearch(swirl, "swirl_rc1")).toBe(true);
+		expect(matchesMapSearch(swirl, "swirl_rc2")).toBe(false);
+	});
+
+	test("the title typed comes before longer ones, in the order they had", () => {
+		const titles = (q: string) =>
+			typedTitleFirst(
+				[{ title: "Swirl Event" }, { title: "Lake" }, { title: "Swirl" }],
+				q
+			).map((m) => m.title);
+		expect(titles(" SWIRL")).toEqual(["Swirl", "Swirl Event", "Lake"]);
+		expect(titles("")).toEqual(["Swirl Event", "Lake", "Swirl"]);
 	});
 
 	test("filterMapList applies mode and search together", () => {

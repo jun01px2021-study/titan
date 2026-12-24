@@ -19,6 +19,7 @@ import { MapRecords, MapTopPlayers } from "./map-players";
 import { MapRatingPanel } from "./map-rating";
 import { MapScreenshots } from "./map-screenshots";
 import { MapRotation, MapServers } from "./map-servers";
+import { MapVersions, OldVersionNotice } from "./map-versions";
 import { hasPlayStats, heroShots, pickJoinServer } from "./view-model";
 
 /**
@@ -89,12 +90,14 @@ export function MapPage({
 				serversNow={detail.serversNow}
 				workshopId={detail.workshopId}
 			/>
+			<OldVersionNotice detail={detail} />
 			{detail.description ? (
 				<p className="max-w-prose whitespace-pre-line px-1 text-[15px] text-muted-foreground">
 					{detail.description}
 				</p>
 			) : null}
 			<MapNumbers detail={detail} />
+			<MapVersions detail={detail} />
 			{showField ? (
 				<div className="grid items-start gap-4 lg:grid-cols-3">
 					<div className="min-w-0 lg:col-span-2">

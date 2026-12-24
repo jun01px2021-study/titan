@@ -13,6 +13,7 @@ import {
 	MAP_SEARCH_MAX,
 	MAP_SORTS,
 } from "./maps-limits";
+import { MAP_VERSION_STATES } from "./maps-versions";
 
 // Modes, sorts and modeOfMap live in ./maps-limits (zod-free, for client
 // bundles); re-exported here next to the schemas.
@@ -203,9 +204,8 @@ export const mapRecordSchema = z.object({
 });
 
 /**
- * A card in the map list. The list holds the maps of the map library (staff
- * add them); every number is measured: ratings from players, play from the
- * servers' 5-minute player samples and joins, "now" from the live servers.
+ * A map's card. Every number is measured: ratings from players, play from
+ * the servers' 5-minute player samples and joins, "now" from the live servers.
  */
 export const mapSummarySchema = z.object({
 	addedAt: z.string().nullable(),
@@ -236,6 +236,39 @@ export const mapSummarySchema = z.object({
 });
 export type MapSummary = z.infer<typeof mapSummarySchema>;
 
+/** One version of a map (`MapVersionState` in ./maps-versions). */
+export const mapVersionRefSchema = z.object({
+	/** BSP name, e.g. "mvm_swirl_rc7". */
+	name: z.string(),
+	/** The one our servers play is `current`, or the newest when none does. */
+	state: z.enum(MAP_VERSION_STATES),
+	/** "rc7"; "" when the name has none. */
+	version: z.string(),
+});
+export type MapVersionRef = z.infer<typeof mapVersionRefSchema>;
+
+/**
+ * A map in the list, once for all its versions: the card and its numbers are
+ * the current version's (cover, creators and date another version's when it
+ * has none). The list holds every map of the library, of the servers' map pools
+ * and those our servers reported, played or not.
+ */
+export const mapListItemSchema = mapSummarySchema.extend({
+	/** Current first, then newest to oldest; empty when there is only one. */
+	versions: z.array(mapVersionRefSchema),
+});
+export type MapListItem = z.infer<typeof mapListItemSchema>;
+
+/** A version on the map page, with its own rating and play time. */
+export const mapVersionSchema = mapVersionRefSchema.extend({
+	rating: mapRatingSchema.pick({ average: true, count: true }),
+	/** Listed servers with it in their rotation. */
+	rotationServers: z.number().int(),
+	/** Player-seconds, all time (bots excluded). */
+	secondsPlayed: z.number(),
+});
+export type MapVersion = z.infer<typeof mapVersionSchema>;
+
 /**
  * The signed-in player's own numbers on this map, for a signed-in read of
  * its own (GET /api/maps/:name/mine, requireUser). Never part of
@@ -256,12 +289,12 @@ export const mapMineSchema = z.object({
 export type MapMine = z.infer<typeof mapMineSchema>;
 
 /**
- * GET /api/maps/:name: a map of the library or one our servers reported
- * (public, the same for everybody). Every number is measured: play time,
- * peaks and the hour chart from the servers' 5-minute player samples (bots
- * excluded), joins and unique players from the join log, rounds, wins,
- * kills, captures and class time from the game plugin's events, top players
- * and records from the per-player counters the same events keep.
+ * GET /api/maps/:name: a map of the library, one our servers reported or one
+ * of their map pools (public, the same for everybody). Every number is
+ * measured: play time, peaks and the hour chart from the servers' 5-minute
+ * player samples (bots excluded), joins and unique players from the join log,
+ * rounds, wins, kills, captures and class time from the game plugin's events,
+ * top players and records from the per-player counters the same events keep.
  */
 export const mapDetailSchema = mapSummarySchema.extend({
 	allTime: mapTotalsSchema,
@@ -284,6 +317,8 @@ export const mapDetailSchema = mapSummarySchema.extend({
 	shots: z.array(mapShotSchema),
 	/** Most time on the map, last 30 days. */
 	topPlayers: z.array(mapPlayerRowSchema),
+	/** Every version, like the list's; empty when this is the only one. */
+	versions: z.array(mapVersionSchema),
 	/** Set by staff on the map's record. */
 	workshopId: z.string().nullable(),
 });
@@ -298,7 +333,7 @@ export const mapModeCountSchema = z.object({
 });
 export type MapModeCount = z.infer<typeof mapModeCountSchema>;
 export const mapListSchema = z.object({
-	items: z.array(mapSummarySchema),
+	items: z.array(mapListItemSchema),
 	/**
 	 * Maps per mode for the current `q`, ignoring `mode` (so every chip keeps
 	 * its count while one is picked). Modes with no maps are left out.
@@ -321,7 +356,7 @@ export const mapListQuerySchema = z.object({
 		.max(MAP_LIST_MAX_LIMIT)
 		.default(MAP_LIST_PAGE_SIZE),
 	mode: mapModeSchema.optional(),
-	/** Words that must all appear in the BSP name, the title or a creator. */
+	/** Words that must all be in a version's BSP name, the title or a creator. */
 	q: z.string().trim().max(MAP_SEARCH_MAX).default(""),
 	sort: mapSortSchema.default(MAP_DEFAULT_SORT),
 });

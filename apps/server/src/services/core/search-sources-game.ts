@@ -13,32 +13,26 @@ import {
 
 import { isLive } from "../challenges/rules";
 import { catalogNames } from "../item-catalog";
-import { mapKey } from "../maps/keys";
-import { mapCatalog, toSummary } from "../maps/list";
+import { mapCardGroups } from "../maps/list";
 import { missionRecords } from "../stats/mission-records";
 import { dayOf, type NamedRow, registerNameSource } from "./search-names";
 
 /** Several aliases of one command stand in one field. */
 const ALIAS_BREAK = /[\s,]+/;
 
+/** Each map once: its current version, found by the name of any version. */
 async function maps(): Promise<NamedRow[]> {
-	const { facts, library } = await mapCatalog();
-	return library.map((map) => {
-		const { cover, creators, title } = toSummary(
-			map,
-			facts.get(mapKey(map.name)),
-			undefined,
-			undefined
-		);
-		return {
-			description: [map.name, creators[0]?.name].filter(Boolean).join(" · "),
-			href: `/maps/${encodeURIComponent(map.name)}`,
-			id: map.id,
-			image: cover?.url,
-			keywords: [map.name],
-			name: title,
-		};
-	});
+	const groups = await mapCardGroups(new Date());
+	return groups.map(({ family, id, item }) => ({
+		description: [item.name, item.creators[0]?.name]
+			.filter(Boolean)
+			.join(" · "),
+		href: `/maps/${encodeURIComponent(item.name)}`,
+		id,
+		image: item.cover?.url,
+		keywords: family.map(({ map }) => map.name),
+		name: item.title,
+	}));
 }
 
 /** The campaigns open now; one behind an event code is not told. */

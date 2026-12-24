@@ -29258,9 +29258,10 @@
 													"rating": {"type":"object","properties":{"average":{"type":"number"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"distribution":{"type":"array","prefixItems":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}],"items":false,"minItems":5,"maxItems":5}},"required":["average","count","distribution"],"additionalProperties":false},
 													"rotationServers": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"serversNow": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-													"title": {"type":"string"}
+													"title": {"type":"string"},
+													"versions": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"state":{"type":"string","enum":["current","newer","old"]},"version":{"type":"string"}},"required":["name","state","version"],"additionalProperties":false}}
 												},
-												"required": ["addedAt","cover","creators","last30","mode","name","playersNow","rating","rotationServers","serversNow","title"],
+												"required": ["addedAt","cover","creators","last30","mode","name","playersNow","rating","rotationServers","serversNow","title","versions"],
 												"additionalProperties": false
 											}
 										},
@@ -29358,9 +29359,10 @@
 										"records": {"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"at":{"type":"string"},"player":{"anyOf":[{"type":"object","properties":{"avatarUrl":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":"string"}},"required":["avatarUrl","name","steamId"],"additionalProperties":false},{"type":"null"}]},"value":{"type":"number"}},"required":["kind","at","player","value"],"additionalProperties":false}},
 										"shots": {"type":"array","items":{"type":"object","properties":{"camera":{"type":["string","null"]},"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"kind":{"type":"string","enum":["spectator","overview","upload","scraped","menu"]},"tint":{"type":["string","null"]},"takenAt":{"type":"string"},"url":{"type":"string"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["camera","height","id","kind","tint","takenAt","url","width"],"additionalProperties":false}},
 										"topPlayers": {"type":"array","items":{"type":"object","properties":{"avatarUrl":{"type":["string","null"]},"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"rounds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"secondsPlayed":{"type":"number"},"steamId":{"type":"string"},"wins":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["avatarUrl","kills","name","rounds","secondsPlayed","steamId","wins"],"additionalProperties":false}},
+										"versions": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"state":{"type":"string","enum":["current","newer","old"]},"version":{"type":"string"},"rating":{"type":"object","properties":{"average":{"type":"number"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["average","count"],"additionalProperties":false},"rotationServers":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"secondsPlayed":{"type":"number"}},"required":["name","state","version","rating","rotationServers","secondsPlayed"],"additionalProperties":false}},
 										"workshopId": {"type":["string","null"]}
 									},
-									"required": ["addedAt","cover","creators","last30","mode","name","playersNow","rating","rotationServers","serversNow","title","allTime","byClass","byHour","daily","description","downloadUrl","heat","last30Full","overview","records","shots","topPlayers","workshopId"],
+									"required": ["addedAt","cover","creators","last30","mode","name","playersNow","rating","rotationServers","serversNow","title","allTime","byClass","byHour","daily","description","downloadUrl","heat","last30Full","overview","records","shots","topPlayers","versions","workshopId"],
 									"additionalProperties": false
 								}
 							}
