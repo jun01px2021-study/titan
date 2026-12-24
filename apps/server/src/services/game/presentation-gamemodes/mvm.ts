@@ -40,6 +40,7 @@ import {
 	toldBest,
 	waveSeconds,
 } from "./mvm-times";
+import { countEarlierWaves } from "./mvm-valid-again";
 import { versionFields, withVersions } from "./mvm-versions";
 
 type WavePayload = z.infer<(typeof mvmWave)["payload"]>;
@@ -116,6 +117,9 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 	const p = { ...sent, unranked: counts.unranked };
 	const seconds = waveSeconds(p);
 	const sessionId = await sessionFor(ctx, p.sessionKey);
+	if (!counts.invalid) {
+		await countEarlierWaves(ctx, sessionId);
+	}
 	const missionId = await resolveMission(ctx, p.map, p.popfile);
 	const seen = new Set<string>();
 	const players = p.players.filter((pl) => {
@@ -232,6 +236,9 @@ export async function applyMvmMissionComplete(
 	const counts = judged(sent);
 	const p = { ...sent, unranked: counts.unranked };
 	const sessionId = await sessionFor(ctx, p.sessionKey);
+	if (!counts.invalid) {
+		await countEarlierWaves(ctx, sessionId);
+	}
 	const players = [...new Set(p.players)];
 	const share = await runShare(ctx, sessionId);
 	const field = fieldOf(p, Math.max(share.teamSize, players.length));

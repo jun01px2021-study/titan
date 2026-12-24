@@ -10,7 +10,10 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { payMissed } from "../game/presentation-gamemodes/mvm-valid-again";
+import {
+	payMissed,
+	UNMARK,
+} from "../game/presentation-gamemodes/mvm-valid-again";
 import { clearCache } from "../stats/cache";
 import { AdminError } from "./errors";
 import { type LogActor, logStaffAction } from "./logs";
@@ -24,24 +27,6 @@ const MARK: mongoose.UpdateWithAggregationPipeline = [
 			validUnranked: "$unranked",
 		},
 	},
-];
-
-/** Words in `unranked` that say no more than the mark itself. */
-const MARK_WORDS = ["admin", "cheats", "skipped"];
-
-/** Back to what the row would say without the mark: another reason stays. */
-const UNMARK: mongoose.UpdateWithAggregationPipeline = [
-	{
-		$set: {
-			unranked: {
-				$ifNull: [
-					"$validUnranked",
-					{ $cond: [{ $in: ["$unranked", MARK_WORDS] }, "", "$unranked"] },
-				],
-			},
-		},
-	},
-	{ $unset: ["invalid", "invalidWave", "validUnranked"] },
 ];
 
 /** One saved row of a run: of its finish, else of a wave. */

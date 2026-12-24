@@ -89,6 +89,12 @@ describe("commands that ask first", () => {
 		"sm_slay @!me",
 		"kickall",
 		"mp_restartgame 5",
+		"sv_cheats 1",
+		'"sv_cheats" "1"',
+		"sm_cvar sv_cheats 1",
+		'sm_rcon "sv_cheats 1"',
+		"host_timescale 1.5",
+		"host_timescale 0.5",
 		"sm plugins unload titan-api",
 		"sm_rcon quit",
 		'sm_sc "map cp_badlands"',
@@ -108,6 +114,11 @@ describe("commands that ask first", () => {
 		"sm plugins list",
 		"sm_say @all hi",
 		"mp_timelimit 30",
+		"sv_cheats",
+		"sv_cheats 0",
+		'sv_cheats "0"',
+		"host_timescale 1",
+		"host_timescale 1.0",
 	])("%p just runs", (line) => {
 		expect(rconWarning(line)).toBeNull();
 	});

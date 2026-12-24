@@ -115,9 +115,14 @@ const UNLOAD_RE =
 const WRAPPER_RE = /^"?(?:sm_rcon|sm_sc|rcon)(?:"\s*|\s+|(?="))/i;
 const PUNISH_RE =
 	/^sm_(?:ban|beacon|blind|burn|drug|firebomb|freeze|freezebomb|gag|kick|move|mute|rename|resize|respawn|setclass|silence|slap|slay|smite|timebomb|warn)$/;
+/** Cheats on, or another game speed: also through SourceMod's `sm_cvar`. */
+const CHEAT_RE =
+	/^"?(?:sm_cvar"?\s+"?)?(?:sv_cheats"?\s+"?(?!0\b)|host_timescale"?\s+"?(?!1(?:\.0*)?(?:["\s]|$)))[^\s"]/i;
 const GROUP_RE = /(?:^|\s)"?@(?!me\b|aim\b)!?\w+/i;
 
 const WARNINGS = {
+	cheats:
+		"This makes an MvM run that is played now invalid: no records, stars or bonus XP.",
 	everyone: "This hits a whole group of players at once.",
 	kickall: "This disconnects everyone on the server.",
 	locked: "Players without the password can't join any more.",
@@ -163,6 +168,9 @@ function segmentWarning(name: string, segment: string): string | null {
 	}
 	if (hasArgs && name === "sv_password") {
 		return WARNINGS.locked;
+	}
+	if (CHEAT_RE.test(segment)) {
+		return WARNINGS.cheats;
 	}
 	return PUNISH_RE.test(name) && GROUP_RE.test(segment)
 		? WARNINGS.everyone

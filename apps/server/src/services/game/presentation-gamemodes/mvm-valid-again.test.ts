@@ -115,6 +115,65 @@ describe("a run that counts again", () => {
 	});
 });
 
+describe("a run staff made valid in the game", () => {
+	const wave = (n: number, extra: Record<string, unknown> = {}) => ({
+		...RUN,
+		durationSec: 100,
+		players: [{ class: 1, steamId: A }],
+		sessionKey: "session-one",
+		success: true,
+		wave: n,
+		...extra,
+	});
+	const marks = async () =>
+		(await NovusWaveModel.find({}).sort({ wave: 1 }).lean()).map((row) => [
+			row.invalid ?? null,
+			row.unranked,
+		]);
+
+	test("its earlier waves count again with the next wave", async () => {
+		const sim = await mvmServer(app);
+		await run(sim, "mvm.wave", wave(1));
+		await run(sim, "mvm.wave", wave(2, INVALID));
+		await run(sim, "mvm.wave", wave(3, { ...INVALID, unranked: "cash" }));
+		// Another run stays as it is.
+		await run(sim, "mvm.wave", wave(5, { ...INVALID, sessionKey: "other" }));
+		await run(sim, "mvm.wave", wave(4));
+		expect(await marks()).toEqual([
+			[null, ""],
+			[null, ""],
+			[null, "cash"],
+			[null, ""],
+			["command", "admin"],
+		]);
+	});
+
+	test("and with the end of the mission, which pays", async () => {
+		const sim = await mvmServer(app);
+		await known();
+		const before = await xpOf(A);
+		for (const n of [1, 2, 3, 4]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one wave after the other.
+			await run(sim, "mvm.wave", wave(n, n > 1 ? INVALID : {}));
+		}
+		await run(sim, "mvm.mission.complete", complete("session-one"));
+		expect(await marks()).toEqual(Array.from({ length: 4 }, () => [null, ""]));
+		expect(await xpOf(A)).toBeGreaterThan(before);
+	});
+
+	test("a mark from the website stays", async () => {
+		const sim = await mvmServer(app);
+		await run(sim, "mvm.wave", wave(1));
+		const row = await NovusWaveModel.findOne({}).lean();
+		await setValid(String(row?.sessionId), false);
+		await run(sim, "mvm.wave", wave(2));
+		expect(await marks()).toEqual([
+			["staff", "admin"],
+			[null, ""],
+		]);
+	});
+});
+
 describe("runs that are invalid through us", () => {
 	const restore = (id: string, now?: Date) =>
 		restoreRuns(now, [{ id, reason: REASON }]);
