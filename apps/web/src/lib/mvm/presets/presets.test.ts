@@ -25,7 +25,8 @@ import {
 } from "./pieces";
 
 /** The mission files are the game's, so they are only on the asset host and
- * on a computer that made them with tools/tf-assets/mvm_presets.py. */
+ * on a computer that made them with tools/tf-assets/mvm_presets.py. CI reads
+ * them from the host in .github/workflows/mvm-presets.yml. */
 const FOLDER = join(process.env.TF2_ASSETS_DIR ?? "", "mvm");
 const hasFiles = Boolean(process.env.TF2_ASSETS_DIR) && existsSync(FOLDER);
 
@@ -67,7 +68,7 @@ function read(pop: string) {
 		throw new Error(parsed.error);
 	}
 	const { bases, nodes } = parsed.file;
-	return { bases, meaning: meaning(nodes) };
+	return JSON.stringify({ bases, meaning: meaning(nodes) });
 }
 
 describe("the list of Valve's missions", () => {
@@ -192,6 +193,15 @@ describe("taking pieces out of a mission", () => {
 	});
 });
 
+/** The missions an export changes. By name: what they say is the game's, and
+ * the log of a failed test is public. */
+const changedByExport = (
+	files: ReturnType<typeof readPresetFolder>["files"]
+): string[] =>
+	files
+		.filter(({ mission, pop }) => read(exportPop(mission)) !== read(pop))
+		.map(({ mission }) => mission.name);
+
 describe.skipIf(!hasFiles)("every mission file of the game", () => {
 	const { entries, files, names, robots } = hasFiles
 		? readPresetFolder(FOLDER)
@@ -205,21 +215,21 @@ describe.skipIf(!hasFiles)("every mission file of the game", () => {
 	});
 
 	test("opens without errors and exports the same mission", () => {
-		for (const { mission, pop } of files) {
+		for (const { mission } of files) {
 			expect({ errors: errorsOf(mission), name: mission.name }).toEqual({
 				errors: [],
 				name: mission.name,
 			});
 			expect(mission.needsRafmod).toBe(false);
-			expect(read(exportPop(mission))).toEqual(read(pop));
 		}
+		expect(changedByExport(files)).toEqual([]);
 	});
 
 	test("the robot files export the same robots", () => {
-		for (const { mission, pop } of robots) {
+		for (const { mission } of robots) {
 			expect(mission.templates.length).toBeGreaterThan(0);
-			expect(read(exportPop(mission))).toEqual(read(pop));
 		}
+		expect(changedByExport(robots)).toEqual([]);
 	});
 
 	test("every template a mission names is in it or its robot files", () => {

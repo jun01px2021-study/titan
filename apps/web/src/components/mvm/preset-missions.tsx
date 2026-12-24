@@ -1,7 +1,8 @@
 "use client";
 
 // Valve's missions to start from (#1436), as cards by map with a search and
-// filters. A pick fetches the game's file and hands over a copy to change.
+// filters; the filters are kept for the next visit. A pick fetches the game's
+// file and hands over a copy to change.
 
 import { Button } from "@hype/ui/components/button";
 import {
@@ -11,8 +12,11 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
+import { ListReset } from "@hype/ui/components/list-reset";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Spinner } from "@hype/ui/components/spinner";
+import { useListMemory } from "@hype/ui/hooks/use-list-memory";
+import { defineList, oneOf } from "@hype/ui/lib/list-memory";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
@@ -38,6 +42,7 @@ import { loadPreset } from "@/lib/mvm/presets/load";
 import { toast } from "@/lib/toast";
 
 import { RobotIcon } from "./robot-face";
+import { TOUCH_ROW } from "./touch";
 
 export const PRESET_CARD =
 	"min-w-0 rounded-xl bg-tint text-left text-sm transition-colors hover:bg-tint-strong focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring disabled:opacity-60";
@@ -60,6 +65,17 @@ const DIFFICULTY_OPTIONS: readonly {
 	{ label: "Any difficulty", value: "all" },
 	...DIFFICULTIES.map((value) => ({ label: DIFFICULTY_NAMES[value], value })),
 ];
+
+const PRESET_LIST = defineList("mvm-presets", {
+	difficulty: oneOf(
+		DIFFICULTY_OPTIONS.map(({ value }) => value),
+		"all"
+	),
+	map: oneOf(
+		MAP_OPTIONS.map(({ value }) => value),
+		"all"
+	),
+});
 
 export const waveCount = (waves: number): string =>
 	waves === 1 ? "1 wave" : `${waves} waves`;
@@ -119,7 +135,7 @@ function PresetFilters({
 	onChange,
 	query,
 }: {
-	onChange: (query: PresetQuery) => void;
+	onChange: (change: Partial<PresetQuery>) => void;
 	query: PresetQuery;
 }) {
 	return (
@@ -127,20 +143,20 @@ function PresetFilters({
 			<SearchPill
 				className="col-span-2 max-sm:h-11"
 				label="Search missions"
-				onChange={(search) => onChange({ ...query, search })}
+				onChange={(search) => onChange({ search })}
 				value={query.search}
 			/>
 			<OptionSelect
 				aria-label="Map"
 				className={PICK}
-				onValueChange={(map) => onChange({ ...query, map })}
+				onValueChange={(map) => onChange({ map })}
 				options={MAP_OPTIONS}
 				value={query.map}
 			/>
 			<OptionSelect
 				aria-label="Difficulty"
 				className={PICK}
-				onValueChange={(difficulty) => onChange({ ...query, difficulty })}
+				onValueChange={(difficulty) => onChange({ difficulty })}
 				options={DIFFICULTY_OPTIONS}
 				value={query.difficulty}
 			/>
@@ -156,9 +172,22 @@ export function PresetMissions({
 	first?: ReactNode;
 	onOpen: (mission: Mission) => void;
 }) {
-	const [query, setQuery] = useState(ALL_PRESETS);
+	const [search, setSearch] = useState("");
+	const memory = useListMemory(PRESET_LIST);
+	const query: PresetQuery = { ...memory.values, search };
 	const load = useMutation({ mutationFn: loadPreset });
 	const groups = presetGroups(query);
+	const change = ({ search: text, ...filters }: Partial<PresetQuery>) => {
+		if (text === undefined) {
+			memory.set(filters);
+		} else {
+			setSearch(text);
+		}
+	};
+	const clear = () => {
+		setSearch("");
+		memory.reset();
+	};
 	// Told here and not in the mutation, so a pick that is still loading when
 	// the dialog closes opens nothing.
 	const pick = (preset: PresetMission) =>
@@ -168,8 +197,15 @@ export function PresetMissions({
 			onSuccess: onOpen,
 		});
 	return (
-		<div className="grid gap-5" data-preset-missions="">
-			<PresetFilters onChange={setQuery} query={query} />
+		<div className="grid gap-5" data-preset-missions="" {...memory.pending}>
+			<div className="grid gap-2">
+				<PresetFilters onChange={change} query={query} />
+				<ListReset
+					changed={memory.changed && groups.length > 0}
+					className={cn("justify-self-start", TOUCH_ROW)}
+					onReset={memory.reset}
+				/>
+			</div>
 			{first}
 			{groups.map(({ map, missions }) => (
 				<section className="grid gap-2" key={map}>
@@ -191,7 +227,8 @@ export function PresetMissions({
 				<div className="grid justify-items-start gap-2">
 					<p className="text-muted-foreground text-sm">No mission matches.</p>
 					<Button
-						onClick={() => setQuery(ALL_PRESETS)}
+						className={TOUCH_ROW}
+						onClick={clear}
 						size="sm"
 						variant="secondary"
 					>

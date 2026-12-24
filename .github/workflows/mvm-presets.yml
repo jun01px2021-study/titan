@@ -1,0 +1,59 @@
+# Opens and exports every one of Valve's MvM missions with the Mission Maker's
+# own code (titantf/titan#1436): no errors, the same mission again, and each
+# wave, squad and robot goes into another mission. The files are the game's, so
+# they are not in the repository: this reads what titan.tf serves for the
+# length of the job. missions.json has the SHA-256 of each game file, so one
+# that is not the game's fails too.
+name: Valve missions
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/src/lib/mvm/**
+      - packages/contracts/src/mvm/**
+      - .github/workflows/mvm-presets.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mvm-presets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  presets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LIST: apps/web/src/lib/mvm/presets/missions.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: bun install --frozen-lockfile
+      - name: Fetch the missions
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/tf2/mvm"
+          cd "$RUNNER_TEMP/tf2/mvm"
+          for file in missions robot_standard robot_giant robot_gatebot $(jq -r '.[].file' "$GITHUB_WORKSPACE/$LIST"); do
+            curl -fsS --retry 3 -o "$file.json" "https://titan.tf/assets/tf2/mvm/$file.json?run=$GITHUB_RUN_ID"
+          done
+      - name: Open and export every mission
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          TF2_ASSETS_DIR="$RUNNER_TEMP/tf2" bun test --timeout 60000 src/lib/mvm/presets/presets.test.ts 2>&1 | tee "$RUNNER_TEMP/test.txt"
+          if grep -Eq '^ *[1-9][0-9]* skip' "$RUNNER_TEMP/test.txt"; then
+            echo "::error::The missions were not tested"
+            exit 1
+          fi
