@@ -246,19 +246,8 @@ static void Today_Render(int client, JSONObject feed)
 	}
 	delete news;
 
-	// Calendar / sponsor
-	char sponsor[64];
-	if (g_bApi && TitanAPI_GetServerString("sponsor.name", sponsor, sizeof(sponsor)) && sponsor[0] != '\0')
-	{
-		TitanAPI_SanitizeRemoteText(sponsor, sizeof(sponsor));
-		Format(text, sizeof(text), "Sponsor: %s", sponsor);
-		menu.AddItem("calendar", text);
-	}
-	else
-	{
-		menu.AddItem("calendar", "Calendar");
-	}
-
+	Today_AddSponsor(menu);
+	menu.AddItem("calendar", "Calendar");
 	menu.AddItem("help", "Help");
 	menu.AddItem("pages", "Website pages");
 
@@ -333,6 +322,40 @@ static void Today_Render(int client, JSONObject feed)
 	}
 }
 
+/**
+ * The sponsor's own row while this server is sponsored (#1952). Its key is the
+ * address of their profile, so it opens who it names; without a SteamID64 it
+ * can't be picked.
+ */
+static void Today_AddSponsor(Menu menu)
+{
+	int active;
+	char name[64], steamId[24];
+	if (!g_bApi || !TitanAPI_GetServerInt("sponsor.active", active) || active == 0
+		|| !TitanAPI_GetServerString("sponsor.name", name, sizeof(name)) || name[0] == '\0')
+	{
+		return;
+	}
+	TitanAPI_SanitizeRemoteText(name, sizeof(name));
+	char text[96], path[32];
+	Format(text, sizeof(text), "Sponsor: %s", name);
+	bool known = TitanAPI_GetServerString("sponsor.steamId", steamId, sizeof(steamId)) && Today_IsSteamId64(steamId);
+	Format(path, sizeof(path), "/u/%s", known ? steamId : "");
+	menu.AddItem(path, text, known ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+}
+
+static bool Today_IsSteamId64(const char[] text)
+{
+	for (int i = 0; text[i] != '\0'; i++)
+	{
+		if (!IsCharNumeric(text[i]))
+		{
+			return false;
+		}
+	}
+	return strlen(text) == 17 && strncmp(text, "7656119", 7) == 0;
+}
+
 /** First unclaimed weekly tier of the feed (`weeklyTiers`, absent on older APIs): its reward label in `out`, its hours, or 0. */
 static int Today_NextWeekly(JSONObject feed, char[] out, int maxlen)
 {
@@ -375,13 +398,18 @@ public int Menu_Today(Menu menu, MenuAction action, int client, int item)
 	{
 		case MenuAction_Select:
 		{
-			char info[16];
+			char info[32];
 			menu.GetItem(item, info, sizeof(info));
 			s_TodayFirst[client] = menu.Selection;
 			if (StrEqual(info, "news")) FakeClientCommand(client, "sm_news");
 			else if (StrEqual(info, "calendar"))
 			{
 				Motd_OpenSite(client, "/events");
+				Today_Show(client);
+			}
+			else if (strncmp(info, "/u/", 3) == 0) // the sponsor (Today_AddSponsor)
+			{
+				Motd_OpenSite(client, info);
 				Today_Show(client);
 			}
 			else if (StrEqual(info, "help")) Help_Show(client);
