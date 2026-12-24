@@ -248,8 +248,11 @@ void Cards_HoldGoals(int client)
 	{
 		CardSlot slot;
 		g_hCards[client].GetArray(i, slot, sizeof(slot));
-		if (Titan_GoalWaiting(client, slot.id) && TitanAPI_GetPendingCounter(client, slot.key) != 0)
+		bool reached = slot.progress < slot.goal && Cards_Current(client, slot) >= slot.goal;
+		if ((reached || Titan_GoalWaiting(client, slot.id)) && TitanAPI_GetPendingCounter(client, slot.key) != 0)
 		{
+			slot.completing = true;
+			g_hCards[client].SetArray(i, slot, sizeof(slot));
 			Titan_GoalHeld(client, slot.id, slot.name);
 		}
 	}

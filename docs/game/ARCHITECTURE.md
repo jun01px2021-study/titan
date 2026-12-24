@@ -922,7 +922,7 @@ become one event each.
     It never deletes a row wholesale, so a delta added in between is never lost;
   - `F` moves to an **in-flight** map **keyed by its `counters.delta` seq** and leaves it only
     with that event's own terminal result (applied/duplicate: the same response's `hot`
-    values reflect it; rejected/expired/dropped: it never lands). `BUDGET_HELD` is not its final result: the points stay in flight until the `counters.settled` notice (§9.2, #1945). Unrelated hot values and
+    values reflect it; rejected/expired/dropped: it never lands). `BUDGET_HELD` is not its final result: the points stay in flight until the `counters.settled` notice (§9.2, #1945). A map change frees the map, so a full snapshot lists the batches still held (`held`, §7.1) and they are in flight again (`titan-api/held.sp`). Unrelated hot values and
     snapshots never clear in-flight progress, and a snapshot GET answered after hot values
     of the same sections arrived is followed by a refetch of those sections. A failed
     local commit keeps `F` pending in memory. `TitanAPI_GetPendingCounter` returns
@@ -975,11 +975,11 @@ sections). Headers: `If-None-Match`.
 ```jsonc
 { "steamId": "7656…", "userId": "…", "serverTime": 1761140003,
   "revs": { "profile": "1761140003000001", "wallet": "1761139990000004", … },
-  "sections": { "profile": {…}, "wallet": {…}, … } }
+  "sections": { "profile": {…}, "wallet": {…}, … }, "held": [ { "eventId": "<installId>:<seq>", "counters": { "challenge:…": 10 } } ] }
 ```
 
-- `ETag: W/"<sha256(sections + revs)>"`. A matching `If-None-Match` returns **304**. A
-  response in which any section is `UNAVAILABLE` carries **no ETag**.
+- `ETag: W/"<sha256(sections + revs + held)>"`. A matching `If-None-Match` returns **304**. A
+  response in which any section is `UNAVAILABLE` carries **no ETag**. `held` lists the counter batches of the player that wait for a budget (`BUDGET_HELD`, from any server, oldest 500). It is only in an answer with all sections, for a player with a session on the calling server; without it the plugin changes nothing.
 - Sections are produced by **section providers** that domains register
   (`registerSnapshotSection(name, { load(ctx) => Promise<T>, schema, visibility })`).
   **Loaders must be deterministic**: the same stored state produces the same bytes. Random
@@ -2494,7 +2494,7 @@ Run the suites from `apps/server` with `bun test src/services/game`.
 | `GET /ping` | `{ serverTime, server }`. The breaker probes this route. |
 | `GET /bootstrap` | `{ serverTime, server, api: { events, tuning }, sections, flat, time }`. Supports `ETag`/304. `flat` holds the server sections as dot paths. |
 | `POST /events:batch` (also `POST /events/batch`) | Body limit 256 KB and at most 200 events, otherwise 413. A bad shell is 400 `INVALID_BATCH`. 409 `INSTALL_BOUND` or `BOOT_SUPERSEDED`. Rate limit 120/min. |
-| `GET /players/:steamId64/snapshot?sections=` | `{ steamId, userId, serverTime, revs, sections, flat }`. Supports `ETag`/304, with no `ETag` while a section is `UNAVAILABLE`. Private sections need presence on the calling server. 404 before the first `session.start`. |
+| `GET /players/:steamId64/snapshot?sections=` | `{ steamId, userId, serverTime, revs, sections, flat, held? }`. Supports `ETag`/304, with no `ETag` while a section is `UNAVAILABLE`. Private sections need presence on the calling server. 404 before the first `session.start`. |
 | `POST /players:revs?wait&since` (also `POST /players/revs`) | `{ steamIds }` (≤ 101) → `{ revs }` for players present on the calling server; long-poll fields `cursor`, `version`, `wait` (docs/game/LONG-POLL.md) |
 | `POST /players/:steamId64/motd-token` | Capability `sso`. Returns `{ url, expiresAt }`. `GET /public/motd/:token` creates a scoped session (`game-motd`, 2 h, player routes of §9.5) |
 | `POST /heartbeat`, `POST /seed`, `GET /rcon`, `POST /rcon/:id`, `GET /news`, `GET /version` | v1 paths of the legacy `/api/servers/game/*` (still served). v1 heartbeat also refreshes presence. The v1 RCON ack redacts tokens. `/connect`, `/disconnect`, `/playtime` are not in v1 (see §8). |

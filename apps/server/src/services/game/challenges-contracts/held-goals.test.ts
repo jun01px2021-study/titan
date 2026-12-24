@@ -24,6 +24,7 @@ import {
 import { replayHeldEvents } from "../core/budget-hold";
 import { BUDGET_HOLD_HOURS } from "../core/budget-text";
 import { setupGameTests } from "../testing/setup";
+import { createSimServer } from "../testing/sim";
 import {
 	A,
 	B,
@@ -162,6 +163,32 @@ test("a held batch that finishes every kind of contract tells the game when it c
 	expect(await told(A)).toEqual([]);
 	expect(await replayHeldEvents()).toEqual({});
 	expect(await credits(A)).toBe(500);
+});
+
+test("a full snapshot lists the points still held, so they show after a map change", async () => {
+	const userId = await join(A);
+	const { u1 } = await seedChallenges(userId, A);
+	const before = await suite.sim.snapshot(A);
+	expect(before.body?.held).toEqual([]);
+
+	await creditsLimit(400);
+	const id = counters(A, { [`challenge:${u1}`]: 10 });
+	expect((await result(id))?.code).toBe("BUDGET_HELD");
+	const waiting = await suite.sim.snapshot(A);
+	expect(waiting.body?.held).toEqual([
+		{ counters: { [`challenge:${u1}`]: 10 }, eventId: id },
+	]);
+	expect(waiting.etag).not.toBe(before.etag);
+	// Not in an answer about some sections, nor for a server without the player.
+	const part = await suite.sim.snapshot(A, { sections: ["challenges"] });
+	expect(part.body).not.toHaveProperty("held");
+	const other = await createSimServer(suite.app);
+	expect((await other.snapshot(A)).body).not.toHaveProperty("held");
+
+	await creditsLimit(5000);
+	expect(await replayHeldEvents()).toEqual({ applied: 1 });
+	const after = await suite.sim.snapshot(A);
+	expect(after.body?.held).toEqual([]);
 });
 
 test("a held batch that is given up tells the game that nothing was counted", async () => {

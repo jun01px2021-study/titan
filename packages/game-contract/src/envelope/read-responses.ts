@@ -2,7 +2,13 @@
 // bootstrap (the calling server, its event catalogue and server sections).
 import { z } from "zod";
 
-import { ObjectIdString, SteamId64, UnixSeconds } from "../common";
+import {
+	CounterKey,
+	EventId,
+	ObjectIdString,
+	SteamId64,
+	UnixSeconds,
+} from "../common";
 import {
 	ApiTuningSchema,
 	FlatValues,
@@ -24,6 +30,20 @@ export const DEV_RESTRICTED_ERROR = "DEV_SERVER_RESTRICTED";
 export const SnapshotResponseSchema = z.object({
 	/** Same sections flattened into dot paths (string values, see `FlatValues`). */
 	flat: z.record(z.string(), FlatValues),
+	/**
+	 * Counter batches the server holds (`BUDGET_HELD`) and has not applied yet,
+	 * from any server: the game counts their points as in flight until
+	 * `counters.settled`. Only in an answer with all sections, for a player with
+	 * a session on the calling server.
+	 */
+	held: z
+		.array(
+			z.object({
+				counters: z.record(CounterKey, z.number().int()),
+				eventId: EventId,
+			})
+		)
+		.optional(),
 	revs: SectionRevs,
 	/** Section bodies; a failed section is `{ error: "UNAVAILABLE" }` (`NOT_PRESENT`, `DEV_SERVER_RESTRICTED` for private ones). */
 	sections: z.record(z.string(), z.unknown()),

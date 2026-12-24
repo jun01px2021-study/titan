@@ -198,7 +198,11 @@ void Progress_CheckGoalsSoon(int client)
 	}
 }
 
-/** The server holds a batch of this player: the goals with points in it finish later. */
+/**
+ * The server holds a batch of this player: the goals with points in it finish
+ * later. After a map change the points are back but the goal was not told here:
+ * it counts as told, so the next kill does not announce it again.
+ */
 void Progress_HoldGoals(int client)
 {
 	if (!Challenges_IsHuman(client))
@@ -209,8 +213,11 @@ void Progress_HoldGoals(int client)
 	{
 		ChallengeSlot slot;
 		g_hSlots[client].GetArray(i, slot, sizeof(slot));
-		if (Titan_GoalWaiting(client, slot.id) && Objectives_Pending(client, slot) != 0)
+		bool reached = slot.progress < slot.goal && Challenges_Current(client, slot) >= slot.goal;
+		if ((reached || Titan_GoalWaiting(client, slot.id)) && Objectives_Pending(client, slot) != 0)
 		{
+			slot.completing = true;
+			g_hSlots[client].SetArray(i, slot, sizeof(slot));
 			Titan_GoalHeld(client, slot.id, slot.name);
 		}
 	}

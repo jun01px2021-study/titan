@@ -95,7 +95,10 @@ bool Progress_Pending(int client, int n)
 	return false;
 }
 
-/** The server holds a batch of this player: the contracts with points in it finish later. */
+/**
+ * The server holds a batch of this player: the contracts with points in it
+ * finish later, also one that was finished before a map change.
+ */
 void Progress_HoldGoals(int client)
 {
 	if (!Contracts_IsHuman(client))
@@ -104,8 +107,14 @@ void Progress_HoldGoals(int client)
 	}
 	for (int n = 0; n < g_iHeld[client]; n++)
 	{
-		if (g_Contract[client][n].active && Titan_GoalWaiting(client, g_Contract[client][n].runId) && Progress_Pending(client, n))
+		if (!g_Contract[client][n].active || !Progress_Pending(client, n))
 		{
+			continue;
+		}
+		bool reached = g_Contract[client][n].status == CONTRACT_STATUS_ACTIVE && Progress_GoalReached(client, n);
+		if (reached || Titan_GoalWaiting(client, g_Contract[client][n].runId))
+		{
+			g_Contract[client][n].completing = g_Contract[client][n].status == CONTRACT_STATUS_ACTIVE;
 			Titan_GoalHeld(client, g_Contract[client][n].runId, g_Contract[client][n].name);
 		}
 	}

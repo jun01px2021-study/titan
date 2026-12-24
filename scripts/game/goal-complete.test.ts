@@ -137,6 +137,39 @@ describe("when the server has answered", () => {
 		}
 	});
 
+	test("held points still count after a map change (#1945)", () => {
+		const held = read("titan-api/held.sp");
+		const apply = fn(
+			read("titan-api/snapshot_cache.sp"),
+			"Players_ApplySnapshot"
+		);
+		// Before the forwards, so the plugins load with the points in place.
+		expect(apply).toMatch(
+			/if \(full\)\s*\{\s*Held_Apply\(client, data\);\s*\}[\s\S]*Players_FireLoaded\([\s\S]*Held_Tell\(client\);/u
+		);
+		// An answer without the list says nothing about them.
+		expect(fn(held, "Held_Apply")).toMatch(
+			/!data\.HasKey\("held"\)[^{]*\{\s*return;/u
+		);
+		// A batch counts once: not next to its own flight, not after its end.
+		expect(fn(held, "Held_Restore")).toMatch(
+			/BySeq\[client\]\.GetValue\(flight, points\)\)\s*\{\s*return false;/u
+		);
+		expect(fn(held, "Held_Apply")).toContain("s_Settled.GetValue(eventId");
+		expect(fn(notices, "Notices_CountersSettled")).toContain(
+			"Held_Settled(eventId);"
+		);
+		// The goal is not announced a second time.
+		for (const source of [
+			fn(progress, "Progress_HoldGoals"),
+			fn(read("titan-challenges/cards.sp"), "Cards_HoldGoals"),
+			fn(contract, "Progress_HoldGoals"),
+		]) {
+			expect(source).toContain("reached || Titan_GoalWaiting(client, ");
+			expect(source).toMatch(/completing = [\s\S]*Titan_GoalHeld\(/u);
+		}
+	});
+
 	test("the line about too few points is only said by the plugins above", () => {
 		const said = readdirSync(DIR, { encoding: "utf8", recursive: true })
 			.filter((path) => path.endsWith(".sp") || path.endsWith(".inc"))

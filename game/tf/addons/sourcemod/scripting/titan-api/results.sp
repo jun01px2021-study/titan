@@ -67,7 +67,9 @@ void Results_Dispatch(const char[] eventId, const char[] type, const char[] stea
 			int client = Players_FindBySteamId(steamid);
 			if (client > 0)
 			{
-				Counters_SettleInFlight(client, SeqFromEventId(eventId));
+				char flight[EVENT_ID_LEN];
+				Held_FlightKey(eventId, flight, sizeof(flight));
+				Counters_SettleInFlight(client, flight);
 			}
 		}
 		Callbacks_Fire(eventId, status, code, result);

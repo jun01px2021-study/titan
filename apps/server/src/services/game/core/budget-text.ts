@@ -6,6 +6,8 @@ import { BUDGET_FIELD_TEXT } from "@hype/game-contract";
 
 import type { BudgetField, GameServerCtx } from "./types";
 
+/** Code of an event the server stored to apply later (budget-hold.ts). */
+export const HELD_CODE = "BUDGET_HELD";
 /** How long a held event waits for room before it is given up (budget-hold.ts). */
 export const BUDGET_HOLD_HOURS = 24;
 

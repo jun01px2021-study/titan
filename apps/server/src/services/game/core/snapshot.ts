@@ -11,7 +11,9 @@
 // plugin can tell "not allowed here" from "no answer". A section with a
 // `fixedFor` body for the calling server (registry.ts) gets that body instead,
 // on every tier and without presence (the casino gate's "no casino on this
-// server" on a community server).
+// server" on a community server). A full answer also lists the counter
+// batches held for the player (held-counters.ts), so their points still show
+// after a map change.
 
 import { createHash } from "node:crypto";
 import { DomainError } from "@hype/contracts/errors";
@@ -24,6 +26,7 @@ import {
 	type SnapshotResponse,
 } from "@hype/game-contract";
 
+import { type HeldCounters, heldCountersOf } from "./held-counters";
 import { flatValue } from "./hot-values";
 import { logGameError } from "./log";
 import { findGameProfile } from "./players";
@@ -200,6 +203,49 @@ const isSuspendedBanLookup = (
 	providers.length === 1 &&
 	providers[0]?.name === "bans";
 
+/** Undefined: not in this answer. Null: the read failed. */
+type HeldRead = HeldCounters | null | undefined;
+
+/** Only for an answer with every section, on a server that may read them. */
+async function readHeld(
+	server: GameServerCtx,
+	steamId: string,
+	requested: readonly string[] | null,
+	now: Date,
+	log: (m: string, e?: unknown) => void
+): Promise<HeldRead> {
+	if (requested?.length || !privateReadsAllowed(server)) {
+		return;
+	}
+	if (!steamIdAllowed(server, steamId)) {
+		return;
+	}
+	try {
+		return await heldCountersOf(steamId, now);
+	} catch (error) {
+		log("[game] held counters of a snapshot failed", error);
+		return null;
+	}
+}
+
+/** The list for a player with a session on the calling server. */
+const shownHeld = (
+	present: boolean,
+	held: HeldRead
+): HeldCounters | undefined => (present && held ? held : undefined);
+
+/** Null when the held batches could not be read: never cache that answer. */
+function snapshotEtag(
+	held: HeldRead,
+	revs: Record<string, string>,
+	sections: Record<string, unknown>
+): string | null {
+	if (held === null) {
+		return null;
+	}
+	return weakEtag({ held: held?.length ? held : undefined, revs, sections });
+}
+
 export async function buildSnapshot(
 	server: GameServerCtx,
 	steamId: string,
@@ -227,12 +273,13 @@ export async function buildSnapshot(
 	// Revs are still read before any section loads, so a section changed while
 	// it loads carries an older rev and is refetched (never stale content under
 	// a new rev).
-	const [profile, presentIds, revsBySteamId] = await Promise.all([
+	const [profile, presentIds, revsBySteamId, held] = await Promise.all([
 		findGameProfile(steamId),
 		canPrivate && !suspendedBanLookup
 			? presentOnServer(server._id, [steamId], now)
 			: Promise.resolve(new Set<string>()),
 		getRevs([steamId]),
+		readHeld(server, steamId, requested, now, log),
 	]);
 	if (!(profile || suspendedBanLookup)) {
 		return restricted ? restrictedSnapshot(providers, steamId, now) : null;
@@ -286,10 +333,11 @@ export async function buildSnapshot(
 		}
 	}
 	const etag =
-		failed || suspendedBanLookup ? null : weakEtag({ revs, sections });
+		failed || suspendedBanLookup ? null : snapshotEtag(held, revs, sections);
 	return {
 		body: {
 			flat,
+			held: shownHeld(present, held),
 			revs,
 			sections,
 			serverTime: Math.floor(now.getTime() / 1000),

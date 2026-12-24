@@ -152,7 +152,7 @@ StringMap g_CountersDirty[MAXPLAYERS + 1]; // not yet mirrored to SQLite
 StringMap g_CountersInFlight[MAXPLAYERS + 1];
 /** Sections patched by hot values while a snapshot GET was in flight (refetched after it). */
 char g_sHotWhileFetching[MAXPLAYERS + 1][256];
-/** In-flight deltas per counters.delta seq ("<seq>" → StringMap key → delta). */
+/** In-flight deltas per counters.delta (Held_FlightKey → StringMap key → delta). */
 StringMap g_CountersInFlightBySeq[MAXPLAYERS + 1];
 int g_iCounterFirstAt[MAXPLAYERS + 1];
 int g_iNextCounterFlush[MAXPLAYERS + 1];

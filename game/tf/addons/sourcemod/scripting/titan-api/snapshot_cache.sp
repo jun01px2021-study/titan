@@ -232,7 +232,11 @@ void Players_ApplySnapshot(int client, JSONObject data, bool full)
 	g_bLoaded[client] = true;
 	g_bFromCache[client] = false;
 	// In-flight counters are NOT cleared here: they leave only with their own
-	// counters.delta result (Counters_SettleInFlight, §6).
+	// counters.delta result (Counters_SettleInFlight, §6). Held ones come back here.
+	if (full)
+	{
+		Held_Apply(client, data);
+	}
 	if (firstLive)
 	{
 		Players_FireLoaded(client, false);
@@ -242,6 +246,7 @@ void Players_ApplySnapshot(int client, JSONObject data, bool full)
 		Players_FireSectionsUpdated(client, updated);
 	}
 	Players_FireSnapshotReady(client);
+	Held_Tell(client);
 	delete updated;
 	delete flat;
 	delete revs;

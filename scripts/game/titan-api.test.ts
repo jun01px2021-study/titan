@@ -28,6 +28,7 @@ const API_FILES = [
 	"titan-api/config.sp",
 	"titan-api/counters.sp",
 	"titan-api/globals.sp",
+	"titan-api/held.sp",
 	"titan-api/http.sp",
 	"titan-api/load_state.sp",
 	"titan-api/natives.sp",

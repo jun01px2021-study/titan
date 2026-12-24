@@ -35,7 +35,7 @@ static void Counters_FreeInFlight(int client)
 		return;
 	}
 	StringMapSnapshot snap = g_CountersInFlightBySeq[client].Snapshot();
-	char seq[16];
+	char seq[EVENT_ID_LEN];
 	for (int i = 0; i < snap.Length; i++)
 	{
 		snap.GetKey(i, seq, sizeof(seq));
@@ -273,20 +273,14 @@ void Counters_FlushDue()
  * (BUDGET_HELD) stays in flight until its `counters.settled` notice.
  * Snapshots and unrelated hot values never clear in-flight progress.
  */
-void Counters_SettleInFlight(int client, int seq)
+void Counters_SettleInFlight(int client, const char[] flightKey)
 {
-	if (g_CountersInFlightBySeq[client] == null || seq <= 0)
-	{
-		return;
-	}
-	char seqKey[16];
-	IntToString(seq, seqKey, sizeof(seqKey));
 	StringMap flight;
-	if (!g_CountersInFlightBySeq[client].GetValue(seqKey, flight))
+	if (g_CountersInFlightBySeq[client] == null || !g_CountersInFlightBySeq[client].GetValue(flightKey, flight))
 	{
 		return;
 	}
-	g_CountersInFlightBySeq[client].Remove(seqKey);
+	g_CountersInFlightBySeq[client].Remove(flightKey);
 	StringMapSnapshot snap = flight.Snapshot();
 	char key[KEY_LEN];
 	for (int i = 0; i < snap.Length; i++)

@@ -3,8 +3,7 @@
 // Idempotency/audit log of game-server events and the state the game API keeps
 // next to it: install identity, connection-scoped presence, section revs,
 // rate windows, value-flow budgets, per-player accrual and persisted rolls.
-// There is no legacy table behind these collections (`gameLegacyTableMap` is
-// empty): legacy plugins wrote MySQL directly, without an event log.
+// No legacy tables (`gameLegacyTableMap` is empty): old plugins had no log.
 //
 // TTL / retention policy
 // - GameEvent: `expiresAt = receivedAt + retention(class)` with a TTL index:
@@ -103,9 +102,12 @@ gameEventSchema.index({ status: 1, receivedAt: -1 });
 gameEventSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 gameEventSchema.index(
 	{ payloadUntil: 1 },
-	// `$gt: epoch` (not `$type`): compactEvents' `{ $gt: epoch, $lte: now }`
-	// implies it, so the hourly job reads only due rows instead of a COLLSCAN.
+	// `$gt: epoch`, not `$type`: compactEvents' query implies it (no COLLSCAN).
 	{ partialFilterExpression: { payloadUntil: { $gt: new Date(0) } } }
+);
+gameEventSchema.index(
+	{ steamId: 1, code: 1 },
+	{ partialFilterExpression: { code: "BUDGET_HELD" } }
 );
 
 export const GameEventModel = defineModel("GameEvent", gameEventSchema);
@@ -493,7 +495,5 @@ gameAlertSchema.index({ serverId: 1, createdAt: -1 });
 
 export const GameAlertModel = defineModel("GameAlert", gameAlertSchema);
 
-/* -------------------------------------------------------------------------- */
-/* Legacy table map (migration tooling): none, see header.                     */
-/* -------------------------------------------------------------------------- */
+/** Legacy table map (migration tooling): none, see header. */
 export const gameLegacyTableMap = {} as const;

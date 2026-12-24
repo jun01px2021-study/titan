@@ -50,6 +50,7 @@ void Players_Free(int client)
 	delete g_Sections[client];
 	delete g_SettingsPatch[client];
 	Counters_Free(client);
+	Held_Reset(client);
 	ContentOff_Reset(client);
 	g_sSteamId[client][0] = '\0';
 	g_sSessionId[client][0] = '\0';
@@ -107,6 +108,7 @@ public void Frame_FireParkedLoad(any userid)
 		return;
 	}
 	Players_FireLoaded(client, g_iLoadedPending[client] == 1 && g_bFromCache[client]);
+	Held_Tell(client);
 }
 
 /** The live data is confirmed (snapshot 304): fire the live load once, after a cache load or none. */

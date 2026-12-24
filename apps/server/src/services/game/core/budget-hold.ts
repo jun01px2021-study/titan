@@ -42,7 +42,7 @@ import {
 
 import { runAfterCommit } from "./after-commit";
 import type { BatchState } from "./batch-state";
-import { BUDGET_HOLD_HOURS, heldMessage } from "./budget-text";
+import { BUDGET_HOLD_HOURS, HELD_CODE, heldMessage } from "./budget-text";
 import { BudgetExceeded, currentUsage } from "./budgets";
 import { toOutcome } from "./errors";
 import { checkEnvelope, rejected } from "./event-checks";
@@ -65,7 +65,6 @@ import type {
 	ObjectId,
 } from "./types";
 
-export const HELD_CODE = "BUDGET_HELD";
 /** Unexpected replay errors before a held event is given up (`INTERNAL`). */
 export const MAX_REPLAY_ATTEMPTS = 10;
 /** Held rows one replay run looks at. */

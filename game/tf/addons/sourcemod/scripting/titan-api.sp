@@ -46,6 +46,7 @@
 #include "titan-api/outbox.sp"
 #include "titan-api/outbox_upkeep.sp"
 #include "titan-api/counters.sp"
+#include "titan-api/held.sp"
 #include "titan-api/players.sp"
 #include "titan-api/sessions.sp"
 #include "titan-api/snapshot.sp"

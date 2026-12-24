@@ -100,12 +100,21 @@ stock bool Titan_GoalConfirmed(int client, const char[] key)
 
 /**
  * The server keeps the points of `key` and counts them later. Tells the player
- * once; `name` "" = the caller says it. False when it does not wait or was told.
+ * once; `name` "" = the caller says it. Also for a goal that was reached before
+ * a map change, which this map did not announce. False when it was told.
  */
 stock bool Titan_GoalHeld(int client, const char[] key, const char[] name)
 {
 	float since;
-	if (!Titan_GoalWaiting(client, key) || !s_TitanGoals[client].GetValue(key, since) || since == TITAN_GOAL_HELD)
+	if (client < 1 || client > MaxClients || !IsClientInGame(client) || IsFakeClient(client))
+	{
+		return false;
+	}
+	if (s_TitanGoals[client] == null)
+	{
+		s_TitanGoals[client] = new StringMap();
+	}
+	if (s_TitanGoals[client].GetValue(key, since) && (since == TITAN_GOAL_HELD || since == TITAN_GOAL_DONE))
 	{
 		return false;
 	}
