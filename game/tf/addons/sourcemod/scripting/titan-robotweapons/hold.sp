@@ -217,7 +217,7 @@ bool Hold_Take(int client, RobotWeaponItem item)
 	TitanChat_StyledName(client, name, sizeof(name), "\x05");
 	TitanRarity_Paint(g_Held[at].rarity, g_Held[at].title, painted, sizeof(painted));
 	Titan_PrintNamed(0, "\x01%s\x01 picked up %s!", name, painted);
-	PrintHintText(client, "%s: yours for this map until it wears out.\nShots, hits and time held wear it down.", g_Held[at].title);
+	Titan_FitHint(client, "robot weapon", FIT_NAME ... ": yours for this map until it wears out.\nShots, hits and time held wear it down.", g_Held[at].title);
 	TitanLetGo_Hint(client);
 	char tier[8], rarity[16];
 	TitanFound_TierName(g_Held[at].tier, tier, sizeof(tier));
@@ -259,7 +259,7 @@ void Hold_SayBroken(int client, const RobotWeaponItem broken)
 	{
 		Titan_PrintPlain(client, "%s is now Broken in your Titan inventory.", painted);
 	}
-	PrintHintText(client, "%s broke%s. Pick up another from a robot!", broken.title, saved ? " and is now Broken in your Titan inventory" : "");
+	Titan_FitHint(client, "broken weapon", FIT_NAME ... " broke%s. Pick up another from a robot!", broken.title, saved ? " and is now Broken in your Titan inventory" : "");
 }
 
 /**

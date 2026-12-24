@@ -28,6 +28,7 @@
 #include <titan/api>
 #include <titan/version>
 #include <titan/common/chat>
+#include <titan/common/fit>
 #include <titan/stafftest>
 #undef REQUIRE_PLUGIN
 #include <titan/afk>

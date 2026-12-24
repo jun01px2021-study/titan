@@ -6,7 +6,8 @@
 // and without underscores. The log lines keep the attribute.
 
 #define AUTO_NAME_LEN 48
-#define AUTO_HINT_LEN 240  // TF2 drops a hint message above 255 bytes
+#define AUTO_HINT_LEN 128  // TF2 draws 127 characters of a hint (TITAN_LIMIT_HINT, titan/common/fit)
+#define AUTO_HINT_BODY 68  // of those for the upgrades: the title and the line with the money take up to 60
 #define AUTO_HINT_LINE 44  // characters on a line
 #define AUTO_HINT_LINES 3  // lines of upgrades on a page
 

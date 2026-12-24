@@ -125,14 +125,14 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	{
 		return;
 	}
-	// Finished ones first; with too many lines the last ones are left out.
+	// Finished ones first; lines that do not fit show next.
 	if (completed)
 	{
 		Titan_HintAdd(doneHint, sizeof(doneHint), "Rewards on the way");
 	}
 	Titan_HintAdd(doneHint, sizeof(doneHint), challengeHint);
 	Titan_HintAdd(doneHint, sizeof(doneHint), communityHint);
-	Titan_HintShow(client, doneHint, sizeof(doneHint), completed ? "Campaign Contract complete" : ticked ? "Campaign Contract" : "Community goal");
+	Titan_HintShow(client, doneHint, completed ? "Campaign Contract complete" : ticked ? "Campaign Contract" : "Community goal");
 	// Legacy: community-only progress has no tick sound.
 	if (ticked && !completed)
 	{

@@ -33,6 +33,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-mvm-autoupgrade");
 	Tests_Run("AutoName_Of", Test_Names);
 	Tests_Run("AutoHint_Add", Test_Pages);
+	Tests_Run("a hint page is drawn whole", Test_PageRoom);
 	Tests_Run("AutoOrder_Read", Test_OrderText);
 	Tests_Run("AutoOrder_Toggle", Test_OrderChange);
 	Tests_Run("AutoOrder_Rank", Test_OrderRank);
@@ -104,6 +105,19 @@ void Test_Pages()
 	AssertEq("full after three lines", added, 3);
 	AssertEq("three lines", lines, AUTO_HINT_LINES);
 	AssertTrue("last one whole", StrEqual(page[strlen(page) - strlen(part)], part));
+}
+
+/** The longest title and money line with a full page of upgrades: the client draws 127 characters. */
+void Test_PageRoom()
+{
+	char page[AUTO_HINT_BODY], text[256];
+	int line = 0, lines = 0;
+	while (AutoHint_Add(page, sizeof(page), "ammo x1", line, lines))
+	{
+	}
+	AssertTrue("full", strlen(page) > AUTO_HINT_BODY - 12);
+	FormatEx(text, sizeof(text), "Auto-upgrade also bought\n%s\n$%s spent, $%s left", page, "1,000,000", "1,000,000");
+	AssertTrue("fits", strlen(text) < AUTO_HINT_LEN);
 }
 
 void Test_OrderText()

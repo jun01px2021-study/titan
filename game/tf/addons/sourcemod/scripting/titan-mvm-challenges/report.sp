@@ -45,7 +45,7 @@ void Report_Complete(Challenge c)
 		if (!c.normal)
 		{
 			Titan_PrintPlain(client, "\x07FFD700%s\x01 %s: \x07A6E22E%s", c.win ? "Bonus win!" : "Bonus goal complete!", c.name, c.desc);
-			PrintHintText(client, "%s\n%s", c.win ? "Bonus win!" : "Bonus goal complete!", c.name);
+			Titan_FitHint(client, "bonus goal", "%s\n" ... FIT_NAME, c.win ? "Bonus win!" : "Bonus goal complete!", c.name);
 		}
 		if (g_bApi && TitanAPI_IsPlayerLoaded(client) && TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 		{

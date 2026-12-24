@@ -41,12 +41,12 @@ void Messages_AnnounceItem(int client, const char[] method, const char[] quality
 	if (quantity == 1)
 	{
 		Format(message, sizeof(message), "%s has %s: \x07%s%s", playerName, method, color, cleanName);
-		PrintHintText(client, "New Item: %s %s", quality, cleanName);
+		Titan_FitHint(client, "new item", "New Item: %s " ... FIT_NAME, quality, cleanName);
 	}
 	else
 	{
 		Format(message, sizeof(message), "%s has %s: \x07%s%s %s(x%d)", playerName, method, color, cleanName, C_WHITE, quantity);
-		PrintHintText(client, "New Items: %s %s (x%d)", quality, cleanName, quantity);
+		Titan_FitHint(client, "new item", "New Items: %s " ... FIT_NAME ... " (x%d)", quality, cleanName, quantity);
 	}
 	if (announceAll)
 	{

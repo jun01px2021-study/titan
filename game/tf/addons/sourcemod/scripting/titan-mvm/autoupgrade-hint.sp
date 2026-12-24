@@ -140,7 +140,7 @@ static void AutoHint_Build(int client)
 		s_hHintPages[client] = new ArrayList(ByteCountToCells(AUTO_HINT_LEN));
 	}
 	ArrayList bought = s_hHintBought[client];
-	char body[AUTO_HINT_LEN - 72], text[AUTO_HINT_LEN], part[AUTO_NAME_LEN + 32];
+	char body[AUTO_HINT_BODY], text[AUTO_HINT_LEN], part[AUTO_NAME_LEN + 32];
 	int line = 0, lines = 0;
 	for (int i = 0; i < bought.Length; i++)
 	{

@@ -114,27 +114,17 @@ void Awards_ShowHint(int client, int client2, int baseMilli, int bonus, int rebi
 	{
 		return;
 	}
-	char text[640], amount[24], total[24], progress[48], level[TITAN_LEVEL_TEXT];
+	char text[640], amount[24], total[24], progress[52], level[TITAN_LEVEL_TEXT + 4], end[192];
 	Display_Xp(baseMilli, amount, sizeof(amount));
 	if (Economy_IsHuman(client2))
 	{
 		char player[MAX_NAME_LENGTH];
 		Titan_CleanClientName(client2, player, sizeof(player));
-		Format(text, sizeof(text), "(%s) %s +%s\n", player, label, amount);
+		Format(text, sizeof(text), "(" ... FIT_NAME ... ") %s +%s\n", player, label, amount);
 	}
 	else
 	{
 		Format(text, sizeof(text), "%s +%s\n", label, amount);
-	}
-	if (mode == 1)
-	{
-		StrCat(text, sizeof(text), boosts);
-	}
-	else if (bonus > 0)
-	{
-		char boostAmount[24];
-		Display_Xp(bonus, boostAmount, sizeof(boostAmount));
-		Format(text, sizeof(text), "%sBoosts +%s\n", text, boostAmount);
 	}
 	if (rebirth > 0)
 	{
@@ -143,10 +133,25 @@ void Awards_ShowHint(int client, int client2, int baseMilli, int bonus, int rebi
 		TitanLevel_RebirthName(g_iRebirths[client], name, sizeof(name));
 		Boosts_Label(g_iRebirthPct[client], multiplier, sizeof(multiplier));
 		Display_Xp(rebirth, rebirthAmount, sizeof(rebirthAmount));
-		Format(text, sizeof(text), "%s%s (%s) +%s\n", text, name, multiplier, rebirthAmount);
+		FormatEx(end, sizeof(end), "%s (%s) +%s\n", name, multiplier, rebirthAmount);
 	}
 	Display_Xp(estimate, total, sizeof(total));
 	Display_Progression(TitanLevel_ShownXp(g_iScore[client] + estimate / 1000, g_iSpentXp[client]), progress, sizeof(progress));
 	TitanLevel_Format(g_iLevel[client], g_iRebirths[client], level, sizeof(level), _, g_iSeason[client]);
-	PrintHintText(client, "%sTotal +%s XP%s %s (%s)", text, total, note, progress, level);
+	Format(end, sizeof(end), "%sTotal +%s XP%s", end, total, note);
+	if (mode == 1 && strlen(text) + strlen(boosts) + strlen(end) <= TITAN_LIMIT_HINT)
+	{
+		StrCat(text, sizeof(text), boosts);
+	}
+	else if (bonus > 0)
+	{
+		// The summary, also in detailed mode with more boosts than a hint shows.
+		char boostAmount[24];
+		Display_Xp(bonus, boostAmount, sizeof(boostAmount));
+		Format(text, sizeof(text), "%sBoosts +%s\n", text, boostAmount);
+	}
+	// The total stays; the progress and the level, also on the level HUD, go when there is no room.
+	Format(progress, sizeof(progress), " %s", progress);
+	Format(level, sizeof(level), " (%s)", level);
+	Titan_FitHint(client, "xp award", "%s%s" ... FIT_FILLER ... FIT_FILLER, text, end, progress, level);
 }

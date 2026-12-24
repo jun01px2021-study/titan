@@ -99,7 +99,7 @@ public void Titan_OnLaw(int client, const char[] code, int amount, int client2, 
 	}
 	if (hint[0] != '\0')
 	{
-		Titan_HintShow(client, hint, sizeof(hint), "Team Contract");
+		Titan_HintShow(client, hint, "Team Contract");
 	}
 	Run_Check();
 }

@@ -428,7 +428,8 @@ void Boosts_ShowHint(int client)
 		Boosts_Label(MVM_BOOST_FULL_PCT, label, sizeof(label));
 		Format(text, sizeof(text), "%s\nFill all %d slots: MvM (%s). Invite your friends!", text, Boosts_MvMFillSlots(), label);
 	}
-	PrintHintText(client, "%s", any ? text : "No active XP multipliers.");
+	// With more boosts than fit in one hint, the others show next.
+	Titan_HintShow(client, any ? text : "No active XP multipliers.", "XP Boosts");
 }
 
 void Boosts_ShowOnJoin(int client)

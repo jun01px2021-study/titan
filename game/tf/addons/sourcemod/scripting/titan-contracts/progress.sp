@@ -190,7 +190,7 @@ void Progress_OnLaw(int client, const char[] code, int amount, int client2, int 
 	}
 	if (Contracts_Setting(client, "jobProgress"))
 	{
-		Titan_HintShow(client, hint, sizeof(hint), label);
+		Titan_HintShow(client, hint, label);
 		if (!reached)
 		{
 			EmitSoundToClient(client, SND_TICK);

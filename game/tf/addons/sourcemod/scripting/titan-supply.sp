@@ -34,6 +34,7 @@
 #include <titan/version>
 // Not <titan/common/stocks>: its handle.inc menu stock fails -E when unused (foundation include).
 #include <titan/common/entity>
+#include <titan/common/fit>
 #include <titan/common/tf2>
 #include <titan/common/particle>
 #include <titan/common/number>

@@ -9,6 +9,9 @@
 
 #include "harness.sp"
 
+/** What the TF2 client draws of a hint: wchar_t szBuf[128] in game/client/hud_hintdisplay.cpp. */
+#define DRAWN 127
+
 public Plugin myinfo =
 {
 	name = "Titan tests: contract hint",
@@ -26,49 +29,86 @@ public void OnPluginStart()
 	Tests_Run("the words of each kind", Test_Words);
 	Tests_Run("a long line keeps its numbers", Test_Long);
 	Tests_Run("a cut never splits a character", Test_Utf8);
-	Tests_Run("several contracts at once", Test_Several);
-	Tests_Run("more contracts than fit", Test_Many);
+	Tests_Run("two contracts of one kind", Test_Two);
+	Tests_Run("names that differ at the end", Test_Differ);
+	Tests_Run("three contracts", Test_Three);
+	Tests_Run("four contracts", Test_Four);
+	Tests_Run("two kinds", Test_Kinds);
+	Tests_Run("lines that wait come first", Test_Waiting);
+	Tests_Run("one name, two goals", Test_Goals);
+	Tests_Run("plain lines", Test_Plain);
+	Tests_Run("many contracts, every page whole", Test_Many);
 	Tests_End();
 }
 
-/** The line as the player reads it. */
-void Line(char[] out, int maxlen, const char[] label, const char[] name, const char[] added, const char[] have, const char[] goal)
+ArrayList NewLines()
 {
-	Titan_ContractLine(out, maxlen, label, name, added, have, goal);
-	Titan_HintFit(out, maxlen);
+	return new ArrayList(sizeof(TitanHintLine));
+}
+
+/** Adds one contract as the plugins do. */
+void Add(ArrayList lines, const char[] label, const char[] name, const char[] added, const char[] have, const char[] goal)
+{
+	char line[256];
+	Titan_ContractLine(line, sizeof(line), label, name, added, have, goal);
+	Titan_HintRead(line, lines);
+}
+
+/** The next hint as the player reads it, after the checks every hint has to pass. */
+int Page(ArrayList lines, char[] out, int maxlen)
+{
+	int shown = Titan_HintPage(lines, out, maxlen);
+	AssertTrue("drawn whole", strlen(out) <= DRAWN);
+	AssertEq("no mark is left", FindCharInString(out, TITAN_FIT_MARK_NAME), -1);
+	return shown;
+}
+
+/** Every line of `text` that has numbers ends with them. */
+void CheckLines(const char[] text, int want)
+{
+	char rows[TITAN_HINT_LINES][160];
+	int count = ExplodeString(text, "\n", rows, sizeof(rows), sizeof(rows[]));
+	AssertEq("lines", count, want);
+	for (int i = 0; i < count; i++)
+	{
+		int len = strlen(rows[i]);
+		AssertTrue("ends with its numbers", len > 5 && rows[i][len - 1] == ']' && StrContains(rows[i], " [") > 0);
+	}
 }
 
 void Test_Words()
 {
+	AssertEq("the limit", TITAN_LIMIT_HINT, DRAWN);
 	char out[256];
-	Line(out, sizeof(out), "Daily Contract", "Get 10 kills", "1", "3", "10");
+	ArrayList lines = NewLines();
+	Add(lines, "Daily Contract", "Get 10 kills", "1", "3", "10");
+	AssertEq("one line", Page(lines, out, sizeof(out)), 1);
 	AssertStrEq("daily", out, "Daily Contract: Get 10 kills +1 [3/10]");
-	Line(out, sizeof(out), "Campaign Contract", "Boss Hunter", "1", "3", "10");
-	AssertStrEq("campaign", out, "Campaign Contract: Boss Hunter +1 [3/10]");
-	Titan_ContractText(out, sizeof(out), "Side Contract complete", "Get 10 kills", "");
-	Titan_HintFit(out, sizeof(out));
-	AssertStrEq("complete", out, "Side Contract complete: Get 10 kills");
-}
+	AssertEq("nothing waits", lines.Length, 0);
+	AssertEq("an empty list", Page(lines, out, sizeof(out)), 0);
 
-/** The line fits, has its label first and its numbers last. */
-void CheckLine(const char[] what, const char[] out, const char[] label, const char[] tail)
-{
-	char text[96];
-	FormatEx(text, sizeof(text), "%s: at most one line", what);
-	AssertTrue(text, strlen(out) <= TITAN_HINT_LINE);
-	FormatEx(text, sizeof(text), "%s: label first", what);
-	AssertEq(text, StrContains(out, label), 0);
-	int at = strlen(out) - strlen(tail);
-	FormatEx(text, sizeof(text), "%s: numbers last", what);
-	AssertTrue(text, at > 0 && StrEqual(out[at], tail));
+	char line[256];
+	Titan_ContractText(line, sizeof(line), "Side Contract complete", "Get  10\nkills ", "");
+	Titan_HintRead(line, lines);
+	Page(lines, out, sizeof(out));
+	AssertStrEq("complete", out, "Side Contract complete: Get 10 kills");
+	delete lines;
 }
 
 void Test_Long()
 {
-	char out[256];
-	Line(out, sizeof(out), "Market Contract", g_sLong, "1,000", "250,000", "1,000,000");
-	CheckLine("long name", out, "Market Contract: Destroy", " +1,000 [250,000/1,000,000]");
-	AssertTrue("the name ends in dots", StrContains(out, "... +1,000") > 0);
+	char out[256], line[160];
+	ArrayList lines = NewLines();
+	Add(lines, "Market Contract", g_sLong, "1,000", "250,000", "1,000,000");
+	Page(lines, out, sizeof(out));
+	AssertEq("label first", StrContains(out, "Market Contract: Destroy"), 0);
+	AssertTrue("dots, then the numbers", StrContains(out, "... +1,000 [250,000/1,000,000]") == strlen(out) - 30);
+	AssertTrue("the room is used", strlen(out) > DRAWN - 8);
+
+	// A small buffer (the community goal) cuts the name, never the numbers.
+	Titan_ContractLine(line, sizeof(line), "Community goal", g_sLong, "1,000", "250,000", "1,000,000");
+	AssertTrue("numbers stay", StrContains(line, "[250,000/1,000,000]") == strlen(line) - 19);
+	delete lines;
 }
 
 void Test_Utf8()
@@ -81,39 +121,159 @@ void Test_Utf8()
 		AssertTrue("fits", size <= bytes);
 		AssertEq("whole characters only", Titan_Utf8Clean(text), size);
 	}
+	for (int cap = 8; cap < 60; cap++)
+	{
+		char text[TITAN_HINT_NAME] = "玩家玩家玩家玩家玩家玩家玩家玩家玩家玩家一二三四";
+		Titan_HintShorten(text, sizeof(text), cap, 61);
+		int size = strlen(text);
+		AssertTrue("fits", size <= cap);
+		AssertEq("whole characters only", Titan_Utf8Clean(text), size);
+	}
 }
 
-/** Every contract keeps its label and its numbers; only the names get shorter. */
-void Test_Several()
+/** The report of 24 December: the second line ended inside its numbers. */
+void Test_Two()
 {
-	char line[256];
-	char hint[TITAN_HINT_ROOM];
-	Titan_ContractLine(line, sizeof(line), "Campaign Contract", g_sLong, "1", "3", "10");
-	AssertTrue("first", Titan_HintAdd(hint, sizeof(hint), line));
-	Titan_ContractLine(line, sizeof(line), "Daily Contract", g_sLong, "2", "4", "20");
-	AssertTrue("second", Titan_HintAdd(hint, sizeof(hint), line));
-	Titan_ContractLine(line, sizeof(line), "Daily Contract", g_sLong, "3", "5", "30");
-	AssertTrue("third", Titan_HintAdd(hint, sizeof(hint), line));
-	Titan_HintFit(hint, sizeof(hint));
-	AssertTrue("fits in one hint", strlen(hint) <= TITAN_LIMIT_HINT);
-	AssertTrue("numbers of the first", StrContains(hint, "... +1 [3/10]\nDaily Contract: ") > 0);
-	AssertTrue("numbers of the second", StrContains(hint, "... +2 [4/20]\nDaily Contract: ") > 0);
-	AssertTrue("numbers of the third", StrContains(hint, "... +3 [5/30]") == strlen(hint) - 13);
+	char out[256];
+	ArrayList lines = NewLines();
+	Add(lines, "Campaign Contract", "Eliminate Robots (Machine Manifest I)", "1", "6,599", "30,000");
+	Add(lines, "Campaign Contract", "Eliminate Robots (Machine Manifest II)", "1", "6,599", "30,000");
+	AssertEq("both show", Page(lines, out, sizeof(out)), 2);
+	CheckLines(out, 2);
+	AssertStrEq("the kind once, the difference stays", out,
+		"Campaign Contract: Eliminate Robots (Machine Mani...I) +1 [6,599/30,000]\nEliminate Robots (Machine Man...II) +1 [6,599/30,000]");
+	delete lines;
+}
+
+void Test_Differ()
+{
+	char text[TITAN_HINT_NAME] = "Eliminate Robots (Machine Manifest II)";
+	Titan_HintShorten(text, sizeof(text), 20, 36);
+	AssertStrEq("the shared middle goes", text, "Eliminate Robo...II)");
+	strcopy(text, sizeof(text), "Win on Badwater");
+	Titan_HintShorten(text, sizeof(text), 20, 7);
+	AssertStrEq("a short name stays", text, "Win on Badwater");
+	strcopy(text, sizeof(text), "Win on Badwater as a Medic without dying");
+	Titan_HintShorten(text, sizeof(text), 20, 7);
+	AssertStrEq("a difference in the part that stays", text, "Win on Badwater a...");
+	strcopy(text, sizeof(text), "Win a round as a Medic who never drops the charge");
+	Titan_HintShorten(text, sizeof(text), 20, 17);
+	AssertStrEq("a long rest is cut at its end too", text, "Win a...Medic wh...");
+}
+
+void Test_Three()
+{
+	char out[256];
+	ArrayList lines = NewLines();
+	Add(lines, "Campaign Contract", "Eliminate Robots (Machine Manifest I)", "1", "6,599", "30,000");
+	Add(lines, "Campaign Contract", "Eliminate Robots (Machine Manifest II)", "1", "12,041", "40,000");
+	Add(lines, "Campaign Contract", "Eliminate Robots with Sentries", "1", "29,999", "50,000");
+	AssertEq("all show", Page(lines, out, sizeof(out)), 3);
+	CheckLines(out, 3);
+	AssertTrue("first", StrContains(out, "I) +1 [6,599/30,000]\n") > 0);
+	AssertTrue("second", StrContains(out, "II) +1 [12,041/40,000]\n") > 0);
+	AssertTrue("third", StrContains(out, "with") > 0);
+	delete lines;
+}
+
+void Test_Four()
+{
+	char out[256];
+	ArrayList lines = NewLines();
+	Add(lines, "Campaign Contract", "Eliminate Robots (Machine Manifest I)", "1", "6,599", "30,000");
+	Add(lines, "Campaign Contract", "Eliminate Robots (Machine Manifest II)", "1", "12,041", "40,000");
+	Add(lines, "Campaign Contract", "Eliminate Robots (Machine Manifest III)", "1", "29,999", "50,000");
+	Add(lines, "Campaign Contract", "Defend the hatch", "1", "31,500", "60,000");
+	int shown = Page(lines, out, sizeof(out));
+	CheckLines(out, shown);
+	AssertTrue("some wait", shown >= 2 && lines.Length == 4 - shown);
+	AssertTrue("the last one waits", StrContains(out, "60,000") == -1);
+	int rest = lines.Length;
+	AssertEq("the rest shows next", Page(lines, out, sizeof(out)), rest);
+	CheckLines(out, rest);
+	AssertEq("with its kind", StrContains(out, "Campaign Contract: "), 0);
+	AssertTrue("the last one", StrContains(out, "Defend the hatch +1 [31,500/60,000]") > 0);
+	delete lines;
+}
+
+/** The kind shows again when it changes; lines of one kind stand together. */
+void Test_Kinds()
+{
+	char out[256];
+	ArrayList lines = NewLines();
+	Add(lines, "Campaign Contract", "Boss Hunter", "1", "3", "10");
+	Add(lines, "Community goal", "Kill robots", "1", "4", "20");
+	Add(lines, "Campaign Contract", "Tank Buster", "1", "5", "30");
+	AssertEq("all show", Page(lines, out, sizeof(out)), 3);
+	AssertStrEq("the text", out,
+		"Campaign Contract: Boss Hunter +1 [3/10]\nTank Buster +1 [5/30]\nCommunity goal: Kill robots +1 [4/20]");
+	delete lines;
+}
+
+/** Progress before the rest was shown: those lines lead, with their new numbers. */
+void Test_Waiting()
+{
+	char out[256];
+	ArrayList lines = NewLines();
+	TitanHintLine line;
+	Add(lines, "Daily Contract", "Third", "1", "7", "30,000");
+	lines.GetArray(0, line, sizeof(line));
+	line.fresh = false;
+	lines.SetArray(0, line, sizeof(line));
+	Add(lines, "Daily Contract", "First", "1", "2", "30,000");
+	Add(lines, "Daily Contract", "Third", "1", "8", "30,000");
+	AssertEq("no line twice", Page(lines, out, sizeof(out)), 2);
+	AssertStrEq("the text", out, "Daily Contract: Third +1 [8/30,000]\nFirst +1 [2/30,000]");
+	delete lines;
+}
+
+void Test_Goals()
+{
+	char out[256];
+	ArrayList lines = NewLines();
+	Add(lines, "Campaign Contract", "Eliminate Robots", "1", "9", "100");
+	Add(lines, "Campaign Contract", "Eliminate Robots", "1", "9", "30,000");
+	AssertEq("both show", Page(lines, out, sizeof(out)), 2);
+	AssertStrEq("the text", out, "Campaign Contract: Eliminate Robots +1 [9/100]\nEliminate Robots +1 [9/30,000]");
+	delete lines;
+}
+
+/** A list without contracts (!boosts): whole lines, in their order. */
+void Test_Plain()
+{
+	char out[256];
+	ArrayList lines = NewLines();
+	Titan_HintRead("XP Boosts\nDouble XP Weekend (2X)\nTitan+ (1.5X)\nWelcome back (2X XP, 2X credits), 1 day 4 hours left\nRegion owner (1.15X)\nFill all 10 slots: MvM (4X). Invite your friends!", lines);
+	AssertEq("read", lines.Length, 6);
+	AssertEq("first", Page(lines, out, sizeof(out)), 5);
+	AssertStrEq("whole lines", out,
+		"XP Boosts\nDouble XP Weekend (2X)\nTitan+ (1.5X)\nWelcome back (2X XP, 2X credits), 1 day 4 hours left\nRegion owner (1.15X)");
+	AssertEq("next", Page(lines, out, sizeof(out)), 1);
+	AssertStrEq("the rest", out, "Fill all 10 slots: MvM (4X). Invite your friends!");
+	delete lines;
 }
 
 void Test_Many()
 {
-	char line[256];
-	char hint[TITAN_HINT_ROOM];
+	char hint[TITAN_HINT_ROOM], line[256], name[96], out[256];
 	int added = 0;
-	Titan_ContractLine(line, sizeof(line), "Campaign Contract", "Boss Hunter", "1,000", "250,000", "1,000,000");
-	while (added < 12 && Titan_HintAdd(hint, sizeof(hint), line))
+	for (int i = 0; i < 12; i++)
 	{
-		added++;
+		FormatEx(name, sizeof(name), "Eliminate Robots with Sentries, part %d", i + 1);
+		Titan_ContractLine(line, sizeof(line), "Campaign Contract", name, "1,000", "250,000", "1,000,000");
+		added += Titan_HintAdd(hint, sizeof(hint), line) ? 1 : 0;
 	}
-	AssertEq("all were collected", added, 12);
-	Titan_HintFit(hint, sizeof(hint));
-	int size = strlen(hint);
-	AssertTrue("fits in one hint", size > 0 && size <= TITAN_LIMIT_HINT);
-	AssertTrue("the last line is whole", size > 20 && StrEqual(hint[size - 20], " [250,000/1,000,000]"));
+	AssertTrue("collected", added >= 10);
+	ArrayList lines = NewLines();
+	Titan_HintRead(hint, lines);
+	int seen = 0;
+	for (int page = 0; page < 12 && lines.Length > 0; page++)
+	{
+		int shown = Page(lines, out, sizeof(out));
+		AssertTrue("a page has a line", shown > 0);
+		CheckLines(out, shown);
+		seen += shown;
+	}
+	AssertEq("every line was shown", seen, added);
+	delete lines;
 }

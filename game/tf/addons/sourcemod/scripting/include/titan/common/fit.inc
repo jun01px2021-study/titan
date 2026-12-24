@@ -43,9 +43,12 @@
 /** KeyHintText: a user message holds 255 bytes (MAX_USER_MSG_DATA in the SDK's
  *  public/const.h), minus the byte with the number of texts and the NUL. */
 #define TITAN_LIMIT_KEYHINT 253
-/** HudHintText and PrintHintText: buffer[254] in SourceMod's PrintHintText; the
- *  TF2 client reads at most 254. */
-#define TITAN_LIMIT_HINT    253
+/** HintText, what PrintHintText sends: the message holds more, but the TF2 client
+ *  copies the text into wchar_t szBuf[128] before it draws it
+ *  (CHudHintDisplay::LocalizeAndDisplay, game/client/hud_hintdisplay.cpp), so 127
+ *  characters show. The two others have more room there than the message has:
+ *  wszBuf[256] for a key hint, 512 bytes for HUD text (game/client/message.cpp). */
+#define TITAN_LIMIT_HINT    127
 /** ShowHudText and ShowSyncHudText: buffer[255-36] in SourceMod's smn_hudtext.cpp. */
 #define TITAN_LIMIT_HUD     218
 
@@ -312,6 +315,19 @@ stock bool Titan_FitText(char[] text, int maxlen, int limit, const char[] key)
 	}
 	text[end] = '\0';
 	return false;
+}
+
+/**
+ * PrintHintText for a text with names or numbers of any length: FIT_* marks in
+ * `format` say what may be shorter. `key` names the text in the log.
+ */
+stock void Titan_FitHint(int client, const char[] key, const char[] format, any ...)
+{
+	char text[1024];
+	SetGlobalTransTarget(client);
+	VFormat(text, sizeof(text), format, 4);
+	Titan_FitText(text, sizeof(text), TITAN_LIMIT_HINT, key);
+	PrintHintText(client, "%s", text);
 }
 
 /** Bytes of the keys under the items: a blank row, "8. Previous", "9. Next", "0. Exit". */

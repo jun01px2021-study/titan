@@ -54,6 +54,7 @@
 #include <titan/version>
 #include <titan/common/chat>
 #include <titan/common/entity>
+#include <titan/common/fit>
 #include <titan/common/tf2>
 #include <titan/giant>
 #include <titan/letgo>

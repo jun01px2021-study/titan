@@ -284,11 +284,11 @@ static void Purchase_Announce(int client, const char[] quality, const char[] nam
 	Store_DisplayName(quality, name, display, sizeof(display));
 	if (quantity > 1)
 	{
-		PrintHintText(client, "New Items: %s (x%d)", display, quantity);
+		Titan_FitHint(client, "bought item", "New Items: " ... FIT_NAME ... " (x%d)", display, quantity);
 	}
 	else
 	{
-		PrintHintText(client, "New Item: %s", display);
+		Titan_FitHint(client, "bought item", "New Item: " ... FIT_NAME, display);
 	}
 }
 

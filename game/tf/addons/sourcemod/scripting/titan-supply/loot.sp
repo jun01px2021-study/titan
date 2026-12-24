@@ -136,7 +136,7 @@ public void Loot_FrameMedalXp(any userid)
 		TitanLevel_Format(level, rebirths, levelText, sizeof(levelText), _, TitanLevel_ReadSeason(client));
 		Format(where, sizeof(where), " %s (%s)", progress, levelText);
 	}
-	PrintHintText(client, "XP Medal +%s\nTotal +%s XP%s%s", amount, total, count, where);
+	Titan_FitHint(client, "xp medal", "XP Medal +%s\nTotal +%s XP%s" ... FIT_FILLER, amount, total, count, where);
 }
 
 /** Still no answer for the item or fragment this player picked up last (#1467). */
