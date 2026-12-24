@@ -3,6 +3,7 @@
 // page can be used and screenshotted. `?mock=signed-in` signs the viewer in;
 // `?mock=feed-pictures` adds posts with pictures on other hosts;
 // `?mock=worn-look` gives players a hat and a play streak;
+// `?mock=storm` has an Overcharge Storm on, `?mock=storm-next` one in 2 hours;
 // `?mock=news` has something new on titan.tf for the sidebar's counters.
 import {
 	cleanFeedChoice,
@@ -10,6 +11,12 @@ import {
 	feedChoiceOfKey,
 	NO_FILTER,
 } from "@hype/contracts/feed-kinds";
+import type { StormsAnswer } from "@hype/contracts/overcharge-storm";
+import {
+	type NotificationPreferences,
+	PUSH_CATEGORIES,
+	type PushCategory,
+} from "@hype/contracts/push";
 import type { UpdatesPage } from "@hype/contracts/updates";
 import { NEWS_PATH, type News } from "@hype/contracts/whats-new";
 
@@ -159,6 +166,42 @@ const FILTER_PATH = "/api/social/feed/filter";
 let savedFilter: FeedChoice = NO_FILTER;
 const choiceOf = (query: URLSearchParams) => feedChoiceOfKey(query.toString());
 
+const STORMS_PATH = "/api/events/storms";
+const PREFS_PATH = "/api/core/settings/notifications";
+
+/** 15 minutes from `minutes` after now, by the browser's own clock. */
+const stormIn = (minutes: number) => {
+	const start = Date.now() + minutes * 60_000;
+	return {
+		endsAt: new Date(start + 15 * 60_000).toISOString(),
+		id: "ocs-20261216-1",
+		kind: "overcharge" as const,
+		startsAt: new Date(start).toISOString(),
+	};
+};
+
+/** The Overcharge Storms (#1973). */
+const storms = (): StormsAnswer => ({
+	active: mocked("storm") ? stormIn(-5) : null,
+	now: new Date().toISOString(),
+	upcoming: mocked("storm-next") ? [stormIn(120)] : [],
+});
+
+let prefs: NotificationPreferences = {
+	categories: Object.fromEntries(
+		PUSH_CATEGORIES.map((category) => [category, true])
+	) as Record<PushCategory, boolean>,
+	eventReminders: true,
+	launcher: true,
+	launcherQuietInGame: true,
+	newVotes: true,
+	push: true,
+	quietHours: { enabled: false, end: 480, start: 1320, timezone: "" },
+	showPrivateText: true,
+	stormReminders: false,
+	voteResults: true,
+};
+
 const signedIn = () => mocked("signed-in");
 
 function viewer() {
@@ -218,6 +261,10 @@ function write(request: SiteCall, route: string): SiteAnswer | null {
 	if (request.method === "PUT" && route === FILTER_PATH) {
 		savedFilter = cleanFeedChoice(JSON.parse(request.body ?? "{}"));
 		return json(200, savedFilter);
+	}
+	if (request.method === "PATCH" && route === PREFS_PATH) {
+		prefs = { ...prefs, ...JSON.parse(request.body ?? "{}") };
+		return json(200, prefs);
 	}
 	const like = route.match(LIKE_ROUTE);
 	const target = posts.find((p) => p.id === like?.[1]);
@@ -331,6 +378,14 @@ function read(route: string, query: URLSearchParams): SiteAnswer | null {
 	// TF2's own placement, as titan.tf reads it from the game's files.
 	if (route === "/api/hud/defaults") {
 		return { ...json(200, null), body: HUD_DEFAULTS };
+	}
+	if (route === STORMS_PATH) {
+		return json(200, storms());
+	}
+	if (route === PREFS_PATH) {
+		return signedIn()
+			? json(200, prefs)
+			: json(401, { error: "Sign in first." });
 	}
 	const look = lookAnswer(route);
 	if (look) {

@@ -55,6 +55,10 @@ import { SitePage } from "./pages/site";
 const FeedPage = lazy(() =>
 	import("./pages/feed").then((m) => ({ default: m.FeedPage }))
 );
+// On for minutes a day (#1973): its own chunk.
+const StormBar = lazy(() =>
+	import("./components/storm-bar").then((m) => ({ default: m.StormBar }))
+);
 
 /**
  * What the address shows: a page, one download (`downloads/<key>`), the HUD
@@ -81,6 +85,11 @@ function placeOf(hash: string): Place | null {
 			: null;
 	return { item, page };
 }
+
+/** The pages with their own card of the running Overcharge Storm. */
+const hasStormCard = ({ item, page }: Place) =>
+	page === "home" ||
+	(page === "site" && (item === "servers" || item === "events"));
 
 const HOME: Place = { item: null, page: "home" };
 const currentPlace = () => placeOf(window.location.hash.slice(1)) ?? HOME;
@@ -244,6 +253,11 @@ export function App() {
 								inert={customising}
 							>
 								<ConnectionBanner />
+								{ban || hasStormCard(place) ? null : (
+									<Suspense fallback={null}>
+										<StormBar />
+									</Suspense>
+								)}
 								{ban ? (
 									<BanScreen ban={ban} />
 								) : (

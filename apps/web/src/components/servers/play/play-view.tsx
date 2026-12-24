@@ -6,6 +6,7 @@ import { ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { ServersStorm } from "@/components/storms/storms-lazy";
 import { prefersReducedMotion } from "@/lib/a11y";
 import type { TfClass } from "@/lib/class-avatar";
 import { countLabel } from "@/lib/format";
@@ -206,11 +207,11 @@ export interface PlayViewProps {
  * The Play page, one page with no tabs: one stage on top (you in the middle,
  * the people on the server beside you, the playlist tiles and the picked
  * playlist's card with PLAY on its best server for you, #994), what is live
- * now, the server list with your ping, the parties looking for
- * players, what the servers cost this month against what supporters paid
- * (#954), the Titan Desktop banner and a quiet line of links with the hop
- * timer. Picking a server in the list puts it on the stage in its playlist. Data:
- * server-lobby.tsx.
+ * now, the next Overcharge Storm (#1973), the server list with your ping,
+ * the parties looking for players, what the servers cost this month against
+ * what supporters paid (#954), the Titan Desktop banner and a quiet line of
+ * links with the hop timer. Picking a server in the list puts it on the stage
+ * in its playlist. Data: server-lobby.tsx.
  */
 export function PlayView({
 	rows,
@@ -329,6 +330,7 @@ export function PlayView({
 				signedIn={me !== null}
 				thumbnails={thumbnails}
 			/>
+			<ServersStorm connectUrl={quick?.server.connectUrl ?? null} />
 			<section aria-labelledby="servers-title" className="space-y-3">
 				<h2
 					className="font-display font-extrabold text-2xl uppercase"

@@ -1,3 +1,4 @@
+import type { StormsAnswer } from "@hype/contracts/overcharge-storm";
 import type { SeasonalEvents } from "@hype/contracts/seasonal-events";
 import type { SantaState } from "@hype/contracts/secret-santa";
 import type { TugState } from "@hype/contracts/tug-of-war";
@@ -9,6 +10,7 @@ import { SeasonOnNow } from "@/components/events/seasonal-events";
 import type { LiveAndSoon } from "@/components/events/types";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { EventsStorm } from "@/components/storms/storms-lazy";
 import { TugOnNow } from "@/components/tug-of-war/tug-on-now";
 import { EVENTS_PAGES } from "@/config/events-pages";
 import { apiGet, apiGetOrNull, apiGetPublic } from "@/lib/api";
@@ -19,10 +21,16 @@ const { description, intro, path, title } = EVENTS_PAGES.upcoming;
 export const metadata: Metadata = pageMetadata({ description, path, title });
 
 export default async function EventsPage() {
-	const [initial, season, santa, tug] = await Promise.all([
+	const [initial, season, santa, storms, tug] = await Promise.all([
 		apiGetOrNull<LiveAndSoon>("/api/events").catch(() => null),
 		apiGetPublic<SeasonalEvents>("/api/events/seasonal").catch(() => null),
 		apiGet<SantaState>("/api/secret-santa/state").catch(() => null),
+		// Its next Storm holds for hours; the card reads the exact time itself.
+		apiGetPublic<StormsAnswer>(
+			"/api/events/storms",
+			{},
+			{ revalidate: 5 }
+		).catch(() => null),
 		apiGet<TugState>("/api/tug-of-war").catch(() => null),
 	]);
 	return (
@@ -40,6 +48,9 @@ export default async function EventsPage() {
 					events={season?.items ?? []}
 					now={Date.now()}
 					santa={santa?.event}
+				/>
+				<EventsStorm
+					initial={storms ? { ...storms, now: new Date().toISOString() } : null}
 				/>
 				<EventsHome initial={initial} view="upcoming" />
 			</div>

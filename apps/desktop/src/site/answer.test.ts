@@ -221,6 +221,27 @@ describe("the launcher's view of packages/site", () => {
 		}
 	});
 
+	test("the Storm card's and bar's props are the ones declared", () => {
+		for (const [path, name, look] of [
+			["next-storm", "NextStorm", "STORM_ACTION"],
+			["storm-banner", "StormBanner", "STORM_BANNER_ACTION"],
+		]) {
+			const source = site(`components/storms/${path}.tsx`);
+			const props =
+				source.match(
+					new RegExp(`export function ${name}\\(\\{([^}]*)\\}`, "u")
+				)?.[1] ?? "";
+			const real = [...props.matchAll(PROP)].map((m) => m[1]).sort();
+			expect(real).toContain("action");
+			const mine = declared.match(
+				new RegExp(`${name}: ComponentType<\\{([^}]*)\\}`, "u")
+			);
+			expect(membersOf(`interface X {${mine?.[1]}}`, "X")).toEqual(real);
+			expect(source).toContain(`export const ${look} =`);
+			expect(declared).toContain(`export const ${look}: string;`);
+		}
+	});
+
 	test("the name marks' props are the ones declared (#766)", () => {
 		const marks = site("components/social/player-marks.tsx");
 		const props = marks.match(NAME_MARKS_PROPS)?.[1] ?? "";

@@ -31,6 +31,7 @@ import {
 	type AdminSetting,
 	SERVERS_CONFIG_ENTRIES,
 } from "./admin-servers-config-entries";
+import { STORMS_ENTRIES } from "./admin-storms-entries";
 
 export interface ConsoleEntry extends LocalEntry {
 	icon: LucideIcon;
@@ -104,6 +105,7 @@ const FORM_SETTINGS: AdminSetting[] = [
 		sub: "Event and season dates · move when something ends",
 		title: "Running events, passes and seasons",
 	},
+	...STORMS_ENTRIES,
 	{
 		anchor: "tickets-perReport",
 		icon: TicketIcon,

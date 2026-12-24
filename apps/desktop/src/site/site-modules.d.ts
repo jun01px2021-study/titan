@@ -197,6 +197,28 @@ declare module "@hype/site/components/site/place-list" {
 	export const PlaceList: ComponentType<PlaceListProps>;
 }
 
+declare module "@hype/site/components/storms/next-storm" {
+	import type { StormsAnswer } from "@hype/contracts/overcharge-storm";
+	import type { ComponentType, ReactNode } from "react";
+
+	export const NextStorm: ComponentType<{
+		action?: ReactNode;
+		initial?: StormsAnswer | null;
+		zone?: string;
+	}>;
+	export const STORM_ACTION: string;
+}
+
+declare module "@hype/site/components/storms/storm-banner" {
+	import type { ComponentType, ReactNode } from "react";
+
+	export const STORM_BANNER_ACTION: string;
+	export const StormBanner: ComponentType<{
+		action?: ReactNode;
+		className?: string;
+	}>;
+}
+
 declare module "@hype/site/components/tf2/hud/hud-builder" {
 	import type { FontFiles } from "@hype/site/components/tf2/hud/use-font-files";
 	import type { FontFile } from "@hype/site/lib/tf2/hud/font-files";

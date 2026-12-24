@@ -47,6 +47,11 @@ export const NOTIFICATION_ROWS: readonly SettingsRow[] = [
 		label: "Event reminders",
 	},
 	{
+		anchor: "setting-storm-reminders",
+		description: "A notification 10 minutes before each Overcharge Storm.",
+		label: "Storm reminders",
+	},
+	{
 		anchor: "setting-new-votes",
 		description:
 			"In the bell when a community vote opens, or when someone you follow posts a poll in the forum.",

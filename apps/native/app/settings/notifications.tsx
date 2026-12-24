@@ -2,7 +2,6 @@ import {
 	MAX_PUSH_TOKENS_PER_USER,
 	type NotificationPreferences,
 	PUSH_CATEGORIES,
-	type PushTokenDto,
 	type PushTokenList,
 	type UpdateNotificationPreferencesRequest,
 } from "@hype/contracts/push";
@@ -18,6 +17,7 @@ import {
 	View,
 } from "react-native";
 
+import { PushDeviceRow } from "@/components/push-device-row";
 import {
 	Refresh,
 	SectionTitle,
@@ -30,7 +30,7 @@ import { useApi, usePullToRefresh } from "@/hooks/use-api";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUserId } from "@/hooks/use-me";
 import { mapItems } from "@/lib/cache";
-import { formatMinuteOfDay, stepMinuteOfDay, timeAgo } from "@/lib/format";
+import { formatMinuteOfDay, stepMinuteOfDay } from "@/lib/format";
 import {
 	CATEGORY_LABELS,
 	deviceTimeZone,
@@ -311,37 +311,6 @@ function TimeStepper({
 	);
 }
 
-function DeviceRow({
-	device,
-	onRemove,
-}: {
-	device: PushTokenDto;
-	onRemove: () => void;
-}) {
-	return (
-		<View className="flex-row items-center gap-3 border-border border-b px-4 py-3">
-			<View className="flex-1">
-				<Text className="text-foreground text-sm">
-					{device.deviceName ||
-						(device.platform === "ios" ? "iPhone / iPad" : "Android")}
-				</Text>
-				<Text className="text-muted text-xs">
-					{device.platform === "ios" ? "iOS" : "Android"} · active{" "}
-					{timeAgo(device.lastUsedAt)}
-				</Text>
-			</View>
-			<Button
-				accessibilityLabel={`Stop push on ${device.deviceName || device.platform}`}
-				onPress={onRemove}
-				size="sm"
-				variant="ghost"
-			>
-				<Button.Label>Remove</Button.Label>
-			</Button>
-		</View>
-	);
-}
-
 export default function NotificationSettingsScreen() {
 	const userId = useUserId();
 	const prefs = useApi<NotificationPreferences>(
@@ -399,6 +368,12 @@ export default function NotificationSettingsScreen() {
 							label="Event reminders"
 							onChange={(value) => update.mutate({ eventReminders: value })}
 							value={data.eventReminders}
+						/>
+						<ToggleRow
+							description="10 minutes before each Overcharge Storm. Off: no reminder in your inbox either."
+							label="Storm reminders"
+							onChange={(value) => update.mutate({ stormReminders: value })}
+							value={data.stormReminders}
 						/>
 					</View>
 
@@ -475,7 +450,7 @@ export default function NotificationSettingsScreen() {
 			{(devices.data?.items.length ?? 0) > 0 ? (
 				<View className="border-border border-t">
 					{devices.data?.items.map((device) => (
-						<DeviceRow
+						<PushDeviceRow
 							device={device}
 							key={device.id}
 							onRemove={() => removeDevice.mutate(device.id)}

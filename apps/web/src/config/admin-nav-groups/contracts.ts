@@ -13,6 +13,7 @@ import {
 	UnfoldHorizontalIcon,
 } from "lucide-react";
 
+import { STORMS_NAV_ITEM } from "@/components/admin/storms/storms-nav";
 import type { AdminNavGroup } from "@/config/admin-nav-types";
 
 /**
@@ -64,6 +65,7 @@ export const CONTRACTS_NAV: AdminNavGroup = {
 			minRole: "admin",
 			title: "Event and season dates",
 		},
+		STORMS_NAV_ITEM,
 		{
 			description: "This week's goal and the numbers behind it",
 			href: "/admin/progression/community-goal",

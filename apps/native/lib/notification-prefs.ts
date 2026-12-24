@@ -48,6 +48,7 @@ export function mergePreferences(
 		newVotes: patch.newVotes ?? prefs.newVotes,
 		push: patch.push ?? prefs.push,
 		quietHours: { ...prefs.quietHours, ...patch.quietHours },
+		stormReminders: patch.stormReminders ?? prefs.stormReminders,
 		voteResults: patch.voteResults ?? prefs.voteResults,
 	};
 }

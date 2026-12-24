@@ -46,7 +46,7 @@ export const stormSettingsSchema = z.object({
 export type StormSettings = z.infer<typeof stormSettingsSchema>;
 
 export const DEFAULT_STORM_SETTINGS: StormSettings = {
-	enabled: false,
+	enabled: true,
 	gapMinutes: 30,
 	minutes: 15,
 	perDay: 4,

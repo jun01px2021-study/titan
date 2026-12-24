@@ -257,6 +257,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	SteamID3: FACT,
 	SteamID64: FACT,
 	status: TYPED,
+	"storm-reminders": MESSAGES,
 	"This browser": MESSAGES,
 	timezone: "Changes the hours that are written, not a look.",
 	"user-id": FACT,

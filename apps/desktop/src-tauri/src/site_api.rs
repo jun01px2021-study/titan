@@ -1,6 +1,6 @@
 //! The site's own API calls for pages the launcher draws with the website's
-//! components (the Feed, #677; the player card, #1834), the sidebar's counters (#1559) and
-//! the updates on Home (#1962). The webview can't reach the network (CSP) and
+//! components (the Feed, #677; the player card, #1834), the sidebar's counters (#1559), the
+//! updates on Home (#1962) and the Overcharge Storm with its reminder (#1973). The webview can't reach the network (CSP) and
 //! never sees the session cookie, so each call comes here, and only to the
 //! parts of the API those pages use. The answer goes back whole, error
 //! statuses included: the website's client reads it like its own `fetch`.
@@ -22,6 +22,8 @@ const ALLOWED: &[&str] = &[
     "/api/core/viewer",
     "/api/core/format/preview",
     "/api/core/client-errors",
+    "/api/core/settings/notifications",
+    "/api/events/storms",
     "/api/me/news",
     "/api/progression/seasons/players/",
     "/api/support/reports",
@@ -156,6 +158,8 @@ mod tests {
             "/api/social/posts/65f0a1b2c3d4e5f6a7b8c9d0/comments",
             "/api/core/viewer",
             "/api/core/format/preview",
+            "/api/core/settings/notifications",
+            "/api/events/storms",
             "/api/me/news",
             "/api/progression/seasons/players/76561198000000000",
             "/api/support/reports",
@@ -178,6 +182,10 @@ mod tests {
             "/api/auth/sign-out",
             "/api/core/viewer/else",
             "/api/core/viewers",
+            "/api/core/settings",
+            "/api/core/settings/notifications/x",
+            "/api/events",
+            "/api/events/storms/x",
             "/api/me/news/seen",
             "/api/me/nav-layout",
             "/api/hud/compile",

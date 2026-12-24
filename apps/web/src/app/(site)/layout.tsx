@@ -29,6 +29,7 @@ import { SkulletShell } from "@/components/site/skullet-shell";
 import { OwnSite } from "@/components/site-themes/own-site";
 import { SiteThemeTry } from "@/components/site-themes/site-theme-try";
 import { NewPostButton } from "@/components/social/new-post-button";
+import { StormFloat } from "@/components/storms/storms-lazy";
 import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background-lazy";
 import { apiGetPublicOrNull } from "@/lib/api";
 import { inLauncher } from "@/lib/launcher-shell";
@@ -60,7 +61,8 @@ async function loadAlerts(): Promise<SiteAlerts | null> {
  * whose last button opens the nav and the account as a drawer.
  * Announcements are never a strip on top of the page: a page with a right
  * column shows them there (SiteAlertRail), and everywhere else they are a
- * pill in the bottom right corner that opens a card (SiteAlertFloat).
+ * pill in the bottom right corner that opens a card (SiteAlertFloat). A
+ * running Overcharge Storm is a pill at the bottom too (StormFloat).
  * `--rail-pad` is the rail's gap to the screen edge; `--shell-chrome` is the
  * height the phone bar and the screen's safe areas take, for full-height pages.
  * `--page-top` is the space above every page's first heading or panel (24px
@@ -159,6 +161,8 @@ export default async function SiteLayout({
 						<SeasonalLayer />
 						{/* The launcher keeps its own sound settings; the game panel has none. */}
 						{launcher || ingame ? null : <SeasonalMusic />}
+						{/* An Overcharge Storm is on (#1973); the launcher has its own. */}
+						{launcher || ingame ? null : <StormFloat />}
 						{/* The popped-out mini chat follows the player to every page. */}
 						{launcher || ingame ? null : <CornerMiniChat />}
 						{/* Write a post from any page (#1552). */}
