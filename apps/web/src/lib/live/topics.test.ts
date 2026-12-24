@@ -45,6 +45,7 @@ const CONVERTED = [
 	"components/home-widgets/widgets/guild-parts.tsx",
 	"components/home-widgets/widgets/servers.tsx",
 	"components/home-widgets/widgets/tracked.tsx",
+	"components/market/trading-nav.tsx",
 	"components/market/trading-views.tsx",
 	"components/servers/admin/game-api/sync-card.tsx",
 	"components/servers/admin/logs-panel.tsx",
