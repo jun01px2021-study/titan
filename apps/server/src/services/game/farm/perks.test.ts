@@ -1,7 +1,8 @@
 // Farm perks of the Idle server (#1754) through the real game API (SimServer):
 // a purchase sent many times is paid once, time runs down while it is used and
 // never below 0, Titan+ is free, targets earn farm time up to the day's cap,
-// and none of it works on another server.
+// kills of our own target are counted and pay nothing (#1950), and none of it
+// works on another server.
 import {
 	beforeAll,
 	beforeEach,
@@ -10,13 +11,19 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { FarmPerkTimeModel, LedgerEntryModel, ProfileModel } from "@hype/db";
+import {
+	FarmPerkTimeModel,
+	LedgerEntryModel,
+	mongoose,
+	ProfileModel,
+} from "@hype/db";
 import {
 	type EventResult,
 	FARM_ALL_PERKS,
 	FARM_PERK_RULES,
 	type FarmPerkState,
 	type FarmPerksBuyResult,
+	type FarmTargetTopResponse,
 } from "@hype/game-contract";
 
 import type { App } from "../../../app";
@@ -25,6 +32,7 @@ import { createSimServer, type SimServer } from "../testing/sim";
 import { targetReward } from "./perks-rules";
 
 const A = "76561198000004321";
+const B = "76561198000004322";
 const GEMS = 50_000;
 
 let app: App;
@@ -236,5 +244,58 @@ describe("farm time for targets", () => {
 			paid: 60,
 			targetSeconds: 7,
 		});
+	});
+});
+
+describe("kills of our own target", () => {
+	const top = async (sim: SimServer) => {
+		const res = await sim.request("GET", "/farm/targets/top");
+		expect(res.status).toBe(200);
+		return ((await res.json()) as FarmTargetTopResponse).items;
+	};
+
+	test("are added up, kept for the next visit, and pay nothing", async () => {
+		const sim = await joined();
+		expect((await read(sim)).targetKills).toBe(0);
+		const entries = await LedgerEntryModel.countDocuments();
+		await spend(sim, { "farmkill:target": 12 });
+		await spend(sim, { "farmkill:target": 5, "farmkill:other": 9 });
+		// What a rejoin, a map change or a restart reads.
+		expect((await read(sim)).targetKills).toBe(17);
+		expect(await gems()).toBe(GEMS);
+		expect(await LedgerEntryModel.countDocuments()).toBe(entries);
+	});
+
+	test("leave the farm time alone", async () => {
+		const sim = await joined();
+		await buy(sim, "crit", 5);
+		await spend(sim, { "farmkill:target": 3, "farmtime:crit": 100 });
+		const state = await read(sim);
+		expect(state.targetKills).toBe(3);
+		expect(left(state, "crit")).toBe(200);
+	});
+
+	test("count on the Idle server only", async () => {
+		const sim = await joined([]);
+		await spend(sim, { "farmkill:target": 12 });
+		expect(await FarmPerkTimeModel.countDocuments()).toBe(0);
+		expect(await top(sim)).toEqual([]);
+	});
+
+	test("the top 10 starts with the most kills and leaves out zero", async () => {
+		const sim = await joined();
+		await spend(sim, { "farmkill:target": 12 });
+		await FarmPerkTimeModel.create([
+			{ steamId: B, targetKills: 40, userId: new mongoose.Types.ObjectId() },
+			{
+				steamId: "76561198000004323",
+				targetKills: 0,
+				userId: new mongoose.Types.ObjectId(),
+			},
+		]);
+		expect(await top(sim)).toEqual([
+			{ kills: 40, name: "Unknown player" },
+			{ kills: 12, name: "Name 21" },
+		]);
 	});
 });

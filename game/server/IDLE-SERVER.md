@@ -40,7 +40,7 @@ update never adds a plugin that a server does not have.
 ### Farm perks
 
 `!farmshop` sells time for perks that help to farm strange kills (titantf/titan#1754): rate of fire, infinite
-ammo, god mode, crits, speed and the teleport `!farmspot` to the AFK targets. The prices and rules are in
+ammo, god mode, crits, speed and the teleport `!farmspot` to the targets. The prices and rules are in
 `packages/game-contract/src/domains/farm-perks.ts`; the website charges and keeps the time, the plugin
 (`farm_perks.sp`, `farm_shop.sp`, `farm_menu.sp`, `farm_spot.sp`) shows it and makes the perks work. Titan+ has all of them free.
 
@@ -49,9 +49,17 @@ ammo, god mode, crits, speed and the teleport `!farmspot` to the AFK targets. Th
 - An AFK player never has god mode. On the target spot they earn 1 minute of all perks for every 10, up to 60 a
   UTC day.
 - It needs `tf2attributes`, like the strange display. Kills still pay nothing.
+- Strange weapons count players and not bots, so AFK players are the targets, and our own Steam account when it is
+  there (titantf/titan#1950, see The farm target). `farm_target.sp` puts it on the target spot of the team that has
+  no AFK player there, and back on it after each kill. `!farmspot` goes to AFK players first, then to our own.
+- Kills of our own target count on the player's account with the counter `farmkill:target`. `!farmshop` shows this
+  visit, the total and a top 10 (`farm_top.sp`, `GET /farm/targets/top`). They pay nothing. Until it has been here
+  the menu leaves these lines out.
+- `!farmshop` says who is a target now, also before a purchase, and that there is none when only bots are there.
 - `include/titan/idle_farm.inc` tells other plugins who stands on the target spot.
 - The log shows `Farm perks: on, 6 perks` on every map start, `Farm perks: first use` once a map, and a line for
-  each purchase.
+  each purchase. Once a map it also shows `Farm target: ... stands on the target spot`, `a player killed ...` and
+  `came back to the target spot ... seconds after its death`.
 
 `sm_mod_enabled 0` turns it off, `sm_mod_flag` limits the two commands to an admin flag, and
 `configs/strange_config.txt` has the rest. The log shows `Achievements and strange farming: on` on every map start.
@@ -107,14 +115,31 @@ Bots need a navigation mesh, `maps/<map>.nav`; without one the map has no bots, 
 While the trade bot has no work, its Steam account shows TF2 on this server (`apps/trade-bot`, "Playing status"),
 and one of the server's own bots carries its name (`titan-server/idle-name.sp`, titantf/titan#1332). It is a normal
 TF2 bot: BOT in the player list, counted as a bot, earns nothing. It counts toward the 8 of the match, and it stays
-when 8 or more players are on. It leaves when the Steam bot goes to work, when the last player leaves, and when
-the server is full. There is never more than one, and it takes the place of a nameless bot, so the match stays at 8:
+when 8 or more players are on. It leaves when the Steam bot goes to work or plays here itself, when the last player
+leaves, and when the server is full. There is never more than one, and it takes the place of a nameless bot, so the match stays at 8:
 `titan-server` knows it by its user id from the moment it joins, and `titan-chat`, which gives the other bots random
 player names, leaves its name alone (titantf/titan#1864).
 
 The server asks Steam for the public status of that account once a minute, so the named bot is up to about three
 minutes behind. Without an answer for 5 minutes it leaves. The log says `Idle bots: Steam shows ...`,
 `Idle bots: Titan Bot joins, ...` and `Idle bots: Titan Bot leaves (...)`.
+
+## The farm target
+
+Our own Steam account can stand on this server as a real player, so that Strange weapons count the kills
+(`titan-server/farm-target.sp`, titantf/titan#1950). It is not in use yet: `titan_idle_target` is empty,
+so nobody is the target and `!farmshop` says that there is none.
+
+- `titan_idle_target` is the SteamID64 of the account: `TITAN_IDLE_TARGET` in `/etc/titan/server.env`, never in this
+  repository. It can be the account of the trade bot or a separate one.
+- It never moves or shoots, and takes damage as anyone does.
+- When it is the trade bot's account, trading comes first. The server asks `GET /api/tradebot/farm-target` every 5 seconds while it is here:
+  `{"wanted": false}`, or no answer for a while, and it leaves.
+- It leaves before players need the last free slots (titantf/titan#1864), and there are no bots while it is alone.
+- It is not a player: the player count, playtime, XP, votes, leaderboards and rewards leave it out. Plugins ask
+  `TitanFarmTarget_Is` (`include/titan/farmtarget.inc`); the heartbeat sends it as `hidden`.
+- The log says `Farm target: ... is here as a target`, `... stands on the target spot`, `a player killed ...`,
+  `... came back to the target spot ... seconds after its death` and `... leaves (...)`.
 
 ## Turn a server into an idle server
 

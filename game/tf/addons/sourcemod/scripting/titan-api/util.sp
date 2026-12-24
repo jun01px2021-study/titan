@@ -120,10 +120,11 @@ void Clock_Unsaved()
 	s_bClockSaved = false;
 }
 
+/** A player with an account. Not the farm target of the Idle server (#1950): it gets no session and earns nothing. */
 bool IsHumanClient(int client)
 {
 	return client > 0 && client <= MaxClients && IsClientConnected(client)
-		&& !IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client);
+		&& !IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client) && !TitanFarmTarget_Is(client);
 }
 
 /** Only read HTTPResponse.Data when the body is JSON (a proxy error page raises a native error, §4.7). */

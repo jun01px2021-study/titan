@@ -4,7 +4,9 @@
 //   idempotency key, so a purchase sent twice is paid once;
 // - `farm.perks.set` keeps the perks switched on and the rate of fire;
 // - the counter `farmtime` takes the seconds used off the time left, and pays
-//   an AFK player who stood as a target in farm time.
+//   an AFK player who stood as a target in farm time;
+// - the counter `farmkill` adds up kills of our own target (#1950). It is only
+//   a number, with a top 10: it pays nothing.
 // All of it counts on idle servers only. Farm time is not an item and not
 // money: nothing moves it to another player or pays it out.
 import { FarmPerkTimeModel, ProfileModel } from "@hype/db";
@@ -14,14 +16,16 @@ import {
 	FARM_PERK_TIME_NOTICE,
 	FARM_PERKS,
 	FARM_POOLS,
+	FARM_TARGET_TOP_SIZE,
 	type FarmPerkState,
 	type FarmPool,
+	type FarmTargetTopResponse,
 	farmPerksBuy,
 	farmPerksSet,
 } from "@hype/game-contract";
 
 import { isPlusActive } from "../../core/badges";
-import { actor, type Player } from "../casino/common";
+import { actor, namesOf, type Player } from "../casino/common";
 import { playPaysNothing } from "../core/idle-server";
 import {
 	type CounterEntryInput,
@@ -35,6 +39,8 @@ import { farmPerkCost, type TargetTime, targetReward } from "./perks-rules";
 
 /** Counter key part of time stood as a target. */
 const TARGET = "target";
+/** Counter key of kills of our own target. */
+const TARGET_KILL = "farmkill:target";
 const DEFAULT_RATE = 5;
 
 interface PerkRow extends TargetTime {
@@ -43,6 +49,8 @@ interface PerkRow extends TargetTime {
 	/** A plain object: the rows are read lean. */
 	seconds: Partial<Record<FarmPool, number>>;
 	setAt: Date | null;
+	/** Kills of our own target. */
+	targetKills: number;
 }
 
 const EMPTY: PerkRow = {
@@ -52,6 +60,7 @@ const EMPTY: PerkRow = {
 	rate: DEFAULT_RATE,
 	seconds: {},
 	setAt: null,
+	targetKills: 0,
 	targetSeconds: 0,
 };
 
@@ -87,6 +96,7 @@ async function stateOf(
 		plus,
 		pools: FARM_POOLS.map((id) => ({ id, seconds: row.seconds[id] ?? 0 })),
 		rate: row.rate,
+		targetKills: row.targetKills,
 		targetSeconds: row.targetSeconds,
 	};
 }
@@ -95,6 +105,24 @@ async function stateOf(
 export async function readFarmPerks(userId: ObjectId): Promise<FarmPerkState> {
 	const row = await FarmPerkTimeModel.findOne({ userId }).lean<PerkRow>();
 	return stateOf(userId, { ...EMPTY, ...row }, new Date(), null);
+}
+
+/** Who killed our own target most often, for the top 10 of `!farmshop`. */
+export async function readFarmTop(): Promise<FarmTargetTopResponse> {
+	const rows = await FarmPerkTimeModel.find(
+		{ targetKills: { $gt: 0 } },
+		{ steamId: 1, targetKills: 1 }
+	)
+		.sort({ targetKills: -1, _id: 1 })
+		.limit(FARM_TARGET_TOP_SIZE)
+		.lean<{ steamId: string; targetKills: number }[]>();
+	const names = await namesOf(rows.map(({ steamId }) => steamId));
+	return {
+		items: rows.map(({ steamId, targetKills }) => ({
+			kills: targetKills,
+			name: names.get(steamId) || "Unknown player",
+		})),
+	};
 }
 
 /** The player's row, created on first use and locked for this transaction. */
@@ -160,6 +188,21 @@ async function onFarmTime(ctx: EventCtx, entries: CounterEntryInput[]) {
 	return { ignored };
 }
 
+async function onFarmKill(ctx: EventCtx, entries: CounterEntryInput[]) {
+	const known = entries.filter(({ key }) => key === TARGET_KILL);
+	if (!playPaysNothing(ctx.server) || known.length === 0) {
+		return { ignored: entries.map(({ key }) => key) };
+	}
+	const player = actor(ctx);
+	const row = await lockRow(ctx, player);
+	const kills = known.reduce((sum, { delta }) => sum + delta, 0);
+	await save(ctx, player.userId, { targetKills: row.targetKills + kills });
+	const ignored = entries
+		.filter((entry) => !known.includes(entry))
+		.map(({ key }) => key);
+	return { ignored };
+}
+
 /** Register the farm perk handlers (called once by the farm domain). */
 export function registerFarmPerks(): void {
 	registerEvent(farmPerksBuy, async (ctx, { minutes, perk }) => {
@@ -212,5 +255,6 @@ export function registerFarmPerks(): void {
 		return {};
 	});
 
+	registerCounterPrefix("farmkill", onFarmKill);
 	registerCounterPrefix("farmtime", onFarmTime);
 }

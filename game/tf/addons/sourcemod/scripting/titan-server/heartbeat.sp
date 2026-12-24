@@ -115,7 +115,8 @@ void Heartbeat_Send()
 	Status_GetMapAndMission(map, sizeof(map), mission, sizeof(mission));
 
 	int humans = Server_CountHumans();
-	int connecting = GetClientCount(false) - humans - Server_CountAllBots() - Server_CountSourceTV();
+	int hidden = FarmTarget_Find() != 0 ? 1 : 0; // on the server, but not a player (#1950)
+	int connecting = GetClientCount(false) - humans - hidden - Server_CountAllBots() - Server_CountSourceTV();
 
 	JSONObject payload = new JSONObject();
 	payload.SetString("status", state);
@@ -129,6 +130,10 @@ void Heartbeat_Send()
 	payload.SetInt("bots", Server_CountPlayingBots());
 	payload.SetInt("slots", Status_Slots());
 	payload.SetInt("reserved", Reserved_Slots());
+	if (hidden > 0)
+	{
+		payload.SetInt("hidden", hidden);
+	}
 	payload.SetBool("locked", Status_Locked());
 	Status_SetVersions(payload);
 	Heartbeat_SetProcess(payload);

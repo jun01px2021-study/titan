@@ -16,10 +16,10 @@ int TeamIndex(int team)
 	return -1;
 }
 
-// An AFK player to stand in the opposing spawn. Not a bot, nor a player the server plays for.
+// An AFK player to stand in the opposing spawn. Not a bot, our own target or a player the server plays for.
 bool IsIdleTarget(int client)
 {
-	return IsOn() && IsClientInGame(client) && TitanAfk_Is(client) && !IsUnlocking(client)
+	return IsOn() && IsClientInGame(client) && !FarmTarget_Is(client) && TitanAfk_Is(client) && !IsUnlocking(client)
 		&& !TitanAutoplay_Is(client) && TeamIndex(GetClientTeam(client)) >= 0;
 }
 
@@ -78,11 +78,11 @@ void ReturnFromIdle(int client)
 	}
 }
 
-// Hides the kill feed line of idle players' deaths. titan-server respawns them (titan-server/idle.sp).
+// Hides the kill feed line of the deaths of idle players and of our own target. titan-server respawns them (titan-server/idle.sp).
 public Action Event_DeathPre(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
-	if (client > 0 && g_IsIdle[client]) {
+	if (client > 0 && (g_IsIdle[client] || FarmTarget_Is(client))) {
 		event.BroadcastDisabled = true;
 	}
 	return Plugin_Continue;
@@ -103,7 +103,7 @@ public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 		GetClientAbsOrigin(client, g_SpawnPoints[own]);
 	}
 	g_IsIdle[client] = IsIdleTarget(client);
-	if (g_IsIdle[client]) {
+	if (g_IsIdle[client] || FarmTarget_Is(client)) {
 		RequestFrame(Frame_PlaceIdle, GetClientUserId(client)); // after the game and other plugins are done with the spawn
 	}
 }
@@ -111,9 +111,14 @@ public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 public void Frame_PlaceIdle(any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (client <= 0 || !g_IsIdle[client] || !IsClientInGame(client) || !IsPlayerAlive(client)) {
-		return;
+	if (client > 0 && IsClientInGame(client) && IsPlayerAlive(client) && (g_IsIdle[client] || FarmTarget_Is(client))) {
+		Idle_Place(client);
 	}
+}
+
+// Puts an AFK player, or our own target, in the opposing spawn.
+void Idle_Place(int client)
+{
 	int own = TeamIndex(GetClientTeam(client));
 	if (own < 0 || IsVectorEmpty(g_SpawnPoints[1 - own])) {
 		return; // nobody has spawned on the other team yet: the next spawn moves them
@@ -133,6 +138,9 @@ public void Frame_PlaceIdle(any userid)
 	}
 	if (g_IdleConfig & IDLE_NearDeath) {
 		SetEntityHealth(client, 10);
+	}
+	if (FarmTarget_Is(client)) {
+		FarmTarget_Placed(client);
 	}
 }
 

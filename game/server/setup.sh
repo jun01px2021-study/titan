@@ -447,7 +447,7 @@ sv_cheats 0
 sv_pausable 0
 tv_enable 0
 mp_timelimit 30; mp_autoteambalance 1
-titan_idle ${TITAN_IDLE:-0}                    // TITAN_IDLE=1: idle server (IDLE-SERVER.md)
+titan_idle ${TITAN_IDLE:-0}; titan_idle_target "${TITAN_IDLE_TARGET:-}" // TITAN_IDLE=1: idle server, TITAN_IDLE_TARGET: SteamID64 of its farm target (IDLE-SERVER.md)
 titan_mapfetch_port $TITAN_MAPFETCH_PORT
 exec titan-mvm.cfg               // MvM defenders (TITAN_MVM_DEFENDERS)
 titan_weather_snow ${TITAN_SNOWFLAKES:-0}; titan_weather_snowfall ${TITAN_SNOWFALL:-0} // TITAN_SNOWFALL=1 (2: MvM maps too), TITAN_SNOWFLAKES=1 for bigger flakes with it (titan#1326)

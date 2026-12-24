@@ -33,7 +33,7 @@ stock const char g_sFarmPoolTexts[FARM_POOLS][] = {
 	"Nothing can hurt you while you farm.",
 	"Every hit is a crit.",
 	"Run faster with every class.",
-	"!farmspot takes you to the AFK targets."
+	"!farmspot takes you to the targets."
 };
 /** Rates of fire a player can pick. */
 stock const int g_iFarmRates[] = { 2, 3, 5, 7, 10 };
@@ -138,6 +138,37 @@ stock void Farm_Line(int active, bool plus, const int left[FARM_POOLS], char[] o
 	char clock[16];
 	Farm_Clock(left[pool], clock, sizeof(clock));
 	Format(out, maxlen, "%s: %s left", g_sFarmPoolNames[pool], clock);
+}
+
+/**
+ * The team our own target belongs on (0 = RED, 1 = BLU): the one without an AFK player on its spot. When neither
+ * has one, the opponent of the team with more players who play; as many on both: it stays.
+ */
+stock int Farm_TargetTeam(int current, const int standing[2], const int playing[2])
+{
+	bool redFree = standing[0] == 0, bluFree = standing[1] == 0;
+	if (redFree != bluFree)
+	{
+		return redFree ? 0 : 1;
+	}
+	if (redFree && playing[0] != playing[1])
+	{
+		return playing[0] > playing[1] ? 1 : 0;
+	}
+	return current < 0 ? 0 : current;
+}
+
+/** What there is to shoot now, and whether it counts for a strange weapon: shown before a purchase. */
+stock void Farm_TargetText(int players, bool ours, char[] out, int maxlen)
+{
+	if (players > 0)
+	{
+		Format(out, maxlen, "Targets now: %d player%s\nStrange weapons count them", players, players == 1 ? "" : "s");
+	}
+	else
+	{
+		strcopy(out, maxlen, ours ? "Target now: our own account\nStrange weapons count it" : "No target right now\nStrange weapons ignore bots");
+	}
 }
 
 /** "10 minutes" / "1 hour" / "10 hours" */

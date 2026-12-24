@@ -29,6 +29,8 @@ public void OnPluginStart()
 	Tests_Run("Farm_Running", Test_Running);
 	Tests_Run("Farm_Line", Test_Line);
 	Tests_Run("Farm_MinutesText", Test_Minutes);
+	Tests_Run("Farm_TargetTeam", Test_TargetTeam);
+	Tests_Run("Farm_TargetText", Test_TargetText);
 	Tests_End();
 }
 
@@ -99,4 +101,38 @@ void Test_Minutes()
 	AssertStrEq("one hour", text, "1 hour");
 	Farm_MinutesText(600, text, sizeof(text));
 	AssertStrEq("hours", text, "10 hours");
+}
+
+int TargetTeam(int current, int redStand, int bluStand, int redPlay, int bluPlay)
+{
+	int standing[2], playing[2];
+	standing[0] = redStand;
+	standing[1] = bluStand;
+	playing[0] = redPlay;
+	playing[1] = bluPlay;
+	return Farm_TargetTeam(current, standing, playing);
+}
+
+void Test_TargetTeam()
+{
+	AssertEq("an AFK player on BLU: our target is on RED", TargetTeam(1, 0, 1, 3, 0), 0);
+	AssertEq("an AFK player on RED: our target is on BLU", TargetTeam(0, 2, 0, 0, 3), 1);
+	AssertEq("nobody AFK: against the team that plays", TargetTeam(0, 0, 0, 1, 0), 1);
+	AssertEq("nobody AFK, BLU plays", TargetTeam(1, 0, 0, 0, 2), 0);
+	AssertEq("as many on both: it stays", TargetTeam(1, 0, 0, 2, 2), 1);
+	AssertEq("targets on both teams: it stays", TargetTeam(0, 1, 1, 3, 0), 0);
+	AssertEq("no team yet", TargetTeam(-1, 0, 0, 0, 0), 0);
+}
+
+void Test_TargetText()
+{
+	char text[64];
+	Farm_TargetText(2, true, text, sizeof(text));
+	AssertStrEq("players come first", text, "Targets now: 2 players\nStrange weapons count them");
+	Farm_TargetText(1, false, text, sizeof(text));
+	AssertStrEq("one player", text, "Targets now: 1 player\nStrange weapons count them");
+	Farm_TargetText(0, true, text, sizeof(text));
+	AssertStrEq("only our own", text, "Target now: our own account\nStrange weapons count it");
+	Farm_TargetText(0, false, text, sizeof(text));
+	AssertStrEq("nothing", text, "No target right now\nStrange weapons ignore bots");
 }

@@ -8,7 +8,9 @@
 // - `farm.perks.buy` buys minutes of one perk, or of all together;
 // - `farm.perks.set` keeps which perks are on and the rate of fire;
 // - the counter `farmtime:<key>` takes the seconds used off the account, and
-//   gives farm time to an AFK player who stands as a target.
+//   gives farm time to an AFK player who stands as a target;
+// - the counter `farmkill:target` counts kills of our own Steam account, which
+//   stands there as a target (#1950), and `GET /farm/targets/top` is their top 10.
 // Kills on that server still pay nothing (#1728), and farm time can not be
 // traded or cashed out. After changing this file run `bun run game:gen-sp`
 // and `bun run game:gen-docs`.
@@ -64,10 +66,21 @@ export const FarmPerkState = z.object({
 	pools: z.array(z.object({ id: z.string(), seconds: z.number().int() })),
 	/** Rate of fire and reload, times the normal speed. */
 	rate: z.number().int(),
+	/** Kills of our own target, all time. */
+	targetKills: z.number().int(),
 	/** Seconds as a target since the last reward. */
 	targetSeconds: z.number().int(),
 });
 export type FarmPerkState = z.infer<typeof FarmPerkState>;
+
+/** Players in the top 10 of kills of our own target. */
+export const FARM_TARGET_TOP_SIZE = 10;
+
+/** `GET /farm/targets/top`: most kills of our own target, all time. */
+export const FarmTargetTopResponse = z.object({
+	items: z.array(z.object({ kills: z.number().int(), name: z.string() })),
+});
+export type FarmTargetTopResponse = z.infer<typeof FarmTargetTopResponse>;
 
 const PLAYER_LIMITS = { perPlayerPerMinute: 30, perServerPerMinute: 600 };
 
@@ -114,6 +127,15 @@ export const farmPerksSet = defineEvent({
 	payload: FarmPerksSetPayload,
 	result: FarmPerksSetResult,
 	type: "farm.perks.set",
+});
+
+export const farmkillCounterPrefix = defineCounterPrefix({
+	cap: { burst: 60, perDay: 400_000, perMinute: 600 },
+	description:
+		"Kills of our own Steam account, which stands as a target on an idle server, `farmkill:target`: added to the player's total for `!farmshop` and its top 10. Pays nothing. Ignored on every other server.",
+	domain: "farm",
+	examples: ["farmkill:target"],
+	prefix: "farmkill",
 });
 
 export const farmtimeCounterPrefix = defineCounterPrefix({

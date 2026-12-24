@@ -9,7 +9,7 @@
 #
 # The second part runs titan-server with `titan_idle 1`, built with TITAN_LIVETEST: a bot named "AFK dummy" that does not
 # count toward the quota stands in for a player who is AFK. It passes when the match fills to 8 over both teams, a bot
-# leaves for a second dummy, "Titan Bot" comes and goes with the Steam bot (#1332), also when another plugin renames it as it joins (#1864), bots of both teams get kills (so they leave the spawn rooms) and no bot kills a dummy.
+# leaves for a second dummy, "Titan Bot" comes and goes with the Steam bot (#1332), also when another plugin renames it as it joins (#1864), a bot that stands in for our own account as a target stays until that account trades (#1950), bots of both teams get kills (so they leave the spawn rooms) and no bot kills a dummy.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 MAP=$1 OUT=$2
@@ -195,6 +195,23 @@ wait_bots 30 "8 bots"
 until_log 30 'Idle bots: Steam shows .* TF2' || die "no answer about the Steam status"
 smlog | grep -aE 'Idle bots: (Steam shows|.* (joins|leaves))' | tail -n 6
 
+say "our own account is here as a target: no Titan Bot beside it, and it leaves for a trade (#1950)"
+send 'tf_bot_add 1 heavyweapons blue noquota "Farm Stand-in"'
+until_log 40 'Farm target: .*Farm Stand-in.* is here as a target' || die "the farm target is not known"
+send 'tf_bot_add 1 heavyweapons red noquota "AFK dummy idle"'
+sleep 20
+TARGET=$(humans_and_bots); echo "$TARGET in the match with the target"
+[[ $TARGET == 8 && $(named "Farm Stand-in") == 1 && $(named) == 0 ]] || die "$TARGET in the match, wanted 8 with the target and without Titan Bot"
+send 'tf_bot_add 1 heavyweapons red noquota "AFK dummy trades"'
+until_log 40 'Farm target: .*Farm Stand-in.* leaves .the account is needed for trading' || die "the target did not leave for a trade"
+wait_named 20 0 "Farm Stand-in"
+wait_named 60 1 # its place is free for Titan Bot again
+send 'kick "AFK dummy trades"'
+send 'kick "AFK dummy idle"'
+wait_named 40 0
+wait_bots 40 "8 bots"
+smlog | grep -a 'Farm target: ' | tail -n 4
+
 say "$FIGHT seconds of play"
 AT=$(stat -c %s $LOG)
 sleep $FIGHT
@@ -254,6 +271,7 @@ cat >>"$GITHUB_STEP_SUMMARY" <<END
 | After one more AFK stand-in joined | $N in the match, so one bot left |
 | Titan Bot (#1332) | joined when the Steam bot went idle, left when it went to work |
 | Titan Bot, renamed as it joined (#1864) | $RENAMED in the match, no second one came, and it left |
+| Our own account as a target (#1950) | $TARGET in the match with it, no Titan Bot beside it, and it left for a trade |
 | Kills in $FIGHT seconds | RED $RED, BLU $BLU |
 | Bots killed an AFK stand-in | $DUMMY times |
 | Bots stuck | $STUCK log lines, $LONGEST seconds at most; $AGAIN spawned again |

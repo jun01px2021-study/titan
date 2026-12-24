@@ -164,6 +164,8 @@ const farmPerkTimeSchema = new Schema(
 		/** When `mask` and `rate` were last chosen. */
 		setAt: { default: null, type: Date },
 		steamId: { required: true, type: String },
+		/** Kills of our own target, all time (#1950). They pay nothing. */
+		targetKills: { default: 0, type: Number },
 		/** Seconds as a target not yet paid. */
 		targetSeconds: { default: 0, type: Number },
 		userId: { required: true, type: Schema.Types.ObjectId },
@@ -174,6 +176,8 @@ const farmPerkTimeSchema = new Schema(
 );
 farmPerkTimeSchema.index({ userId: 1 }, { unique: true });
 farmPerkTimeSchema.index({ steamId: 1 }, { unique: true });
+// The top 10 of kills of our own target.
+farmPerkTimeSchema.index({ targetKills: -1, _id: 1 });
 
 export const FarmPerkTimeModel = defineModel(
 	"FarmPerkTime",

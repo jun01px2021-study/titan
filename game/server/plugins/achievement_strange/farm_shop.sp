@@ -8,6 +8,7 @@
 #define FARM_READ_LIMIT 20.0  // a read without an answer for this long is lost
 #define FARM_SEND_EVERY 3.0   // seconds between two choices sent
 #define FARM_LATE       5.0   // an answer later than this opens no menu over a fight
+#define FARM_KILL_KEY   TITAN_COUNTER_FARMKILL ... ":target"
 #define TITAN_NOTICE_FARM_TIME "farm.perkTime"
 
 static float s_fNextRead[MAXPLAYERS + 1];
@@ -34,7 +35,7 @@ void FarmShop_Join(int client)
 	s_iEpoch[client]++;
 }
 
-static bool FarmShop_Online()
+bool FarmShop_Online()
 {
 	return GetFeatureStatus(FeatureType_Native, "TitanAPI_IsOnline") == FeatureStatus_Available && TitanAPI_IsOnline();
 }
@@ -127,6 +128,10 @@ static void FarmShop_Store(int client, JSONObject state)
 	g_Farm[client].plus = state.GetBool("plus");
 	g_Farm[client].gems = state.GetInt("gems");
 	g_Farm[client].earned = state.GetInt("earnedToday");
+	if (state.HasKey("targetKills"))
+	{
+		g_Farm[client].killsAll = state.GetInt("targetKills") + TitanAPI_GetPendingCounter(client, FARM_KILL_KEY);
+	}
 	if (!g_Farm[client].chosen)
 	{
 		g_Farm[client].mask = state.GetInt("mask") & FARM_ALL_PERKS;

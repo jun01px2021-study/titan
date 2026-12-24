@@ -8,7 +8,8 @@
 //     It counts toward the 8 of the match, so it takes the place of a nameless bot;
 //   - it is known by its user id: another plugin can rename it, and a bot that was looked for by name was then
 //     added again every 30 seconds until the server was full (#1864). titan-chat leaves its name alone;
-//   - it is there while at least one player is on, also with 8 or more of them, and never takes the last slots.
+//   - it is there while at least one player is on, also with 8 or more of them, and never takes the last slots;
+//   - it is not there while the account itself plays here as a target (farm-target.sp, #1950).
 // idle-bots.sp calls IdleName_Tick every 5 seconds, on an idle server only.
 
 #define IDLE_NAME_CONFIG_URL "https://titan.tf/api/tradebot/config"
@@ -140,8 +141,18 @@ void IdleName_Tick(int players)
 	LogMessage("Idle bots: %s joins, the Steam bot is idle on this server", s_sNameBot);
 }
 
+/** Steam account number of the trade bot, 0 = not known yet. */
+int IdleName_Account()
+{
+	return s_iNameAccount;
+}
+
 static bool IdleName_Wanted(int now)
 {
+	if (FarmTarget_Trades() && FarmTarget_Find() != 0)
+	{
+		return false;
+	}
 #if defined TITAN_LIVETEST
 	// The workflow cannot make the real account idle: this bot stands in for its Steam status.
 	return now > 0 && IdleName_Find("AFK dummy idle") != 0;
@@ -151,7 +162,7 @@ static bool IdleName_Wanted(int now)
 }
 
 /** Bots only: a player who took the name is not ours to send away. */
-static int IdleName_Find(const char[] wanted)
+int IdleName_Find(const char[] wanted)
 {
 	char name[MAX_NAME_LENGTH];
 	for (int client = 1; client <= MaxClients; client++)
@@ -196,21 +207,11 @@ public void IdleName_OnConfig(HTTPResponse response, any value, const char[] err
 	JSONObject config = view_as<JSONObject>(response.Data);
 	char id[24];
 	if (config == null || !config.HasKey("botSteamId") || config.IsNull("botSteamId")
-		|| !config.GetString("botSteamId", id, sizeof(id)) || strlen(id) != 17)
+		|| !config.GetString("botSteamId", id, sizeof(id)) || SteamId64_Account(id) == 0)
 	{
 		return;
 	}
-	// The low 32 bits of a 64-bit Steam id are the account number, and cells wrap at 32 bits.
-	int account;
-	for (int i = 0; id[i] != '\0'; i++)
-	{
-		if (!IsCharNumeric(id[i]))
-		{
-			return;
-		}
-		account = account * 10 + (id[i] - '0');
-	}
-	s_iNameAccount = account;
+	s_iNameAccount = SteamId64_Account(id);
 	s_iNameAsked = 0;
 }
 

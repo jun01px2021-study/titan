@@ -5,6 +5,7 @@
 #include <titan/common/format>
 #include <titan/common/time>
 #include <titan/site>
+#include <titan/farmtarget>
 
 enum Season
 {
@@ -98,9 +99,10 @@ stock void Players_TimerEnded(Handle timers[MAXPLAYERS + 1], Handle timer)
 	}
 }
 
+/** Not a bot, nor the farm target of the Idle server (#1950). */
 stock bool Players_IsHuman(int client)
 {
-	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
+	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client) && !TitanFarmTarget_Is(client);
 }
 
 /** The saved settings are here (Titan_LoadingUntil). */

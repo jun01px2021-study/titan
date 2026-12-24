@@ -6,14 +6,20 @@
 //                            player must be present on the calling server)
 //   GET /players/:id/farm/perks    farm perk time left (`FarmPerkState`;
 //                            private, for `!farmshop` on the Idle server)
-import { FarmGameState, FarmPerkState, SteamId64 } from "@hype/game-contract";
+//   GET /farm/targets/top    most kills of the Idle server's own target
+import {
+	FarmGameState,
+	FarmPerkState,
+	FarmTargetTopResponse,
+	SteamId64,
+} from "@hype/game-contract";
 import { Hono } from "hono";
 import { z } from "zod";
 
 import { validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
 import { getFarm } from "../../../services/farm/farm";
-import { readFarmPerks } from "../../../services/game/farm/perks";
+import { readFarmPerks, readFarmTop } from "../../../services/game/farm/perks";
 import { toGameState } from "../../../services/game/farm/state";
 import { userBySteamId } from "../../../services/social/follows";
 import { type GameEnv, perServerLimit } from "../auth";
@@ -61,4 +67,14 @@ export const farmGameRoutes = new Hono<GameEnv>()
 			c.header("cache-control", "no-store");
 			return c.json(await readFarmPerks(player.userId));
 		}
+	)
+	.get(
+		"/farm/targets/top",
+		describe({
+			response: FarmTargetTopResponse,
+			summary: "Most kills of the Idle server's own target, top 10",
+			tags: ["game"],
+		}),
+		perServerLimit("game.farm", 600),
+		async (c) => c.json(await readFarmTop())
 	);

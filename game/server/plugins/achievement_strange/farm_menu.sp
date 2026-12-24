@@ -1,4 +1,5 @@
-// The menu of `!farmshop` (titantf/titan#1754): the perks, their page, and the question before a purchase.
+// The menu of `!farmshop` (titantf/titan#1754): the perks, their page, and the question before a purchase. Each says
+// what there is to shoot now and whether strange weapons count it (#1950). A whole menu has room for 512 bytes.
 // Buying, choosing and the time left are in farm_shop.sp.
 
 static int s_iPage[MAXPLAYERS + 1];      // the pool whose page is open
@@ -36,9 +37,17 @@ static bool FarmShop_IsOn(int client, int pool)
 	return (g_Farm[client].mask & bits) == bits;
 }
 
-static void FarmShop_Menu(int client)
+/** The targets a player can shoot now, in two short lines. */
+static void FarmShop_Targets(int client, char[] out, int maxlen)
 {
-	char head[96], line[64], id[4], time[24];
+	bool ours;
+	int players = FarmTarget_Count(client, ours);
+	Farm_TargetText(players, ours, out, maxlen);
+}
+
+void FarmShop_Menu(int client)
+{
+	char head[96], line[64], id[4], time[24], targets[64], kills[64];
 	if (g_Farm[client].plus)
 	{
 		strcopy(head, sizeof(head), "Included with your Titan+");
@@ -49,7 +58,14 @@ static void FarmShop_Menu(int client)
 		Format(head, sizeof(head), "You have %s gems\nFree with Titan+", time);
 	}
 	Menu menu = new Menu(MenuHandler_FarmShop);
-	Titan_MenuTitle(menu, "Farm Shop\n%s", head);
+	FarmShop_Targets(client, targets, sizeof(targets));
+	bool counts = g_Farm[client].killsAll > 0 || FarmTarget_Find() != 0; // else our own target has not been here
+	if (counts)
+	{
+		Titan_FormatNumber(g_Farm[client].killsAll, kills, sizeof(kills));
+		Format(kills, sizeof(kills), "\nTarget kills: %s (%d this visit)", kills, g_Farm[client].kills);
+	}
+	Titan_MenuTitle(menu, "Farm Shop\n%s\n%s%s", head, targets, kills);
 	for (int pool = 0; pool < FARM_POOLS; pool++)
 	{
 		strcopy(line, sizeof(line), g_sFarmPoolNames[pool]);
@@ -65,6 +81,12 @@ static void FarmShop_Menu(int client)
 		IntToString(pool, id, sizeof(id));
 		menu.AddItem(id, line);
 	}
+	if (counts)
+	{
+		menu.AddItem("top", "Top 10 target kills");
+	}
+	menu.Pagination = MENU_NO_PAGINATION; // eight lines on one page
+	menu.ExitButton = true;               // the line above took it away
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -74,7 +96,14 @@ public int MenuHandler_FarmShop(Menu menu, MenuAction action, int client, int it
 	{
 		char id[4];
 		menu.GetItem(item, id, sizeof(id));
-		FarmShop_Page(client, StringToInt(id));
+		if (StrEqual(id, "top"))
+		{
+			FarmTop_Open(client);
+		}
+		else
+		{
+			FarmShop_Page(client, StringToInt(id));
+		}
 	}
 	else if (action == MenuAction_End)
 	{
@@ -90,7 +119,7 @@ void FarmShop_Page(int client, int pool)
 		return;
 	}
 	s_iPage[client] = pool;
-	char left[48], time[24], gems[16], line[64], id[16];
+	char left[48], time[24], gems[16], line[64], id[16], targets[64];
 	if (g_Farm[client].plus)
 	{
 		strcopy(left, sizeof(left), "Included with your Titan+");
@@ -101,7 +130,8 @@ void FarmShop_Page(int client, int pool)
 		Format(left, sizeof(left), "Time left: %s", time);
 	}
 	Menu menu = new Menu(MenuHandler_FarmPage);
-	Titan_MenuTitle(menu, "Farm Shop -> %s\n%s\n%s", g_sFarmPoolNames[pool], g_sFarmPoolTexts[pool], left);
+	FarmShop_Targets(client, targets, sizeof(targets));
+	Titan_MenuTitle(menu, "Farm Shop -> %s\n%s\n%s\n%s", g_sFarmPoolNames[pool], g_sFarmPoolTexts[pool], left, targets);
 	if (FarmShop_HasTime(client, pool))
 	{
 		menu.AddItem("switch", FarmShop_IsOn(client, pool) ? "Turn off" : "Turn on");
@@ -169,11 +199,12 @@ public int MenuHandler_FarmPage(Menu menu, MenuAction action, int client, int it
 
 static void FarmShop_Confirm(int client, int pool, int minutes)
 {
-	char time[24], gems[16], id[16];
+	char time[24], gems[16], id[16], targets[64];
+	FarmShop_Targets(client, targets, sizeof(targets));
 	Farm_MinutesText(minutes, time, sizeof(time));
 	Titan_FormatNumber(Farm_Cost(pool, minutes), gems, sizeof(gems));
 	Menu menu = new Menu(MenuHandler_FarmConfirm);
-	Titan_MenuTitle(menu, "Farm Shop -> %s\nBuy %s for %s gems?\nIt runs only while you play here", g_sFarmPoolNames[pool], time, gems);
+	Titan_MenuTitle(menu, "Farm Shop -> %s\nBuy %s for %s gems?\nIt runs only while you play here\n%s", g_sFarmPoolNames[pool], time, gems, targets);
 	IntToString(minutes, id, sizeof(id));
 	menu.AddItem(id, "Buy");
 	menu.AddItem("0", "Cancel");

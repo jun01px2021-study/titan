@@ -115,13 +115,13 @@ void Server_GetMissionName(char[] buffer, int maxlen)
 	ReplaceString(buffer, maxlen, ".pop", "", false);
 }
 
-/** Humans in game. */
+/** Humans in game. The farm target (#1950) is not one of them, here and below. */
 int Server_CountHumans()
 {
 	int count;
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (IsClientInGame(i) && !IsFakeClient(i))
+		if (IsClientInGame(i) && !IsFakeClient(i) && !FarmTarget_Is(i))
 		{
 			count++;
 		}
@@ -135,7 +135,7 @@ int Server_CountConnectedHumans()
 	int count;
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (IsClientConnected(i) && !IsFakeClient(i))
+		if (IsClientConnected(i) && !IsFakeClient(i) && !FarmTarget_Is(i))
 		{
 			count++;
 		}
@@ -189,7 +189,7 @@ int Server_CountSourceTV()
 
 bool Server_IsHuman(int client)
 {
-	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client);
+	return client > 0 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client) && !FarmTarget_Is(client);
 }
 
 /** Legacy GetPatchVersion: PatchVersion from steam.inf (-1 when unreadable). */

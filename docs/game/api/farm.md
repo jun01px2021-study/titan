@@ -351,6 +351,11 @@ Result:
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
         },
+        "targetKills": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
         "targetSeconds": {
           "type": "integer",
           "minimum": -9007199254740991,
@@ -364,6 +369,7 @@ Result:
         "plus",
         "pools",
         "rate",
+        "targetKills",
         "targetSeconds"
       ]
     }
@@ -876,6 +882,7 @@ Result:
 
 | prefix | examples | owned id | cap | description |
 |---|---|---|---|---|
+| `farmkill` | `farmkill:target` | no | 600/min + 60, 400000/day | Kills of our own Steam account, which stands as a target on an idle server, `farmkill:target`: added to the player's total for `!farmshop` and its top 10. Pays nothing. Ignored on every other server. |
 | `farmtime` | `farmtime:all`, `farmtime:fire_rate`, `farmtime:target` | no | 60/min + 30, 86400/day | Seconds of farm perks used on an idle server: `farmtime:all` or `farmtime:<perk>` comes off the time left (never below 0; nothing with active Titan+). `farmtime:target` is time an AFK player stood on the target spot: every 10 minutes give 1 minute of all perks, at most 60 a UTC day (notice `farm.perkTime`). Ignored on every other server. |
 
 ## XP reasons

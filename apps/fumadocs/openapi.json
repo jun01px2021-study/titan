@@ -21527,6 +21527,7 @@
 			}
 		},
 		"/api/game/v1/events/upcoming": {"get":{"operationId":"get_api_game_v1_events_upcoming","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
+		"/api/game/v1/farm/targets/top": {"get":{"operationId":"get_api_game_v1_farm_targets_top","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"}},"required":["kills","name"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"summary":"Most kills of the Idle server's own target, top 10","security":[{"gameServer":[]}],"x-required-role":"game-server"}},
 		"/api/game/v1/heartbeat": {
 			"post": {
 				"operationId": "post_api_game_v1_heartbeat",
@@ -22305,8 +22306,8 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"earnedToday":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"mask":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plus":{"type":"boolean"},"pools":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","seconds"],"additionalProperties":false}},"rate":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"targetSeconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
-									"required": ["earnedToday","gems","mask","plus","pools","rate","targetSeconds"],
+									"properties": {"earnedToday":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"mask":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plus":{"type":"boolean"},"pools":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","seconds"],"additionalProperties":false}},"rate":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"targetKills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"targetSeconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+									"required": ["earnedToday","gems","mask","plus","pools","rate","targetKills","targetSeconds"],
 									"additionalProperties": false
 								}
 							}

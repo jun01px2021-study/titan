@@ -52,6 +52,9 @@ public void OnPluginStart()
 	Tests_Run("Content_IsVoiceLine only the vo folder", Test_VoiceLine);
 	Tests_Run("Broadcast_HexDigits only whole colour tags", Test_HexDigits);
 	Tests_Run("IdleName_CanJoin one named bot, 8 bots at most", Test_IdleNameCanJoin);
+	Tests_Run("SteamId64_Account a SteamID64 or nothing", Test_SteamId64Account);
+	Tests_Run("FarmTarget_MayStay only on a fresh yes", Test_FarmTargetMayStay);
+	Tests_Run("FarmTarget_HasRoom never the last slots", Test_FarmTargetHasRoom);
 	Tests_Run("Process_ParseExit clean, crash, anything else", Test_ParseExit);
 	Tests_Run("Process_Uptime from Linux's own numbers", Test_ProcessUptime);
 	Tests_Run("Rules_IsCore core and moderation plugins are never off", Test_RulesCore);
@@ -133,6 +136,37 @@ void Test_IdleNameCanJoin()
 	AssertFalse("the pile of #1864", IdleName_CanJoin(false, 28, 4, 3600));
 	AssertFalse("too few free slots", IdleName_CanJoin(false, 0, 3, 3600));
 	AssertFalse("just added", IdleName_CanJoin(false, 7, 24, 29));
+}
+
+void Test_SteamId64Account()
+{
+	AssertEq("the first account", SteamId64_Account("76561197960265729"), 1);
+	AssertEq("a made-up account", SteamId64_Account("76561198000004321"), 39738593);
+	AssertEq("not set: nobody is the target", SteamId64_Account(""), 0);
+	AssertEq("too short", SteamId64_Account("7656119796026572"), 0);
+	AssertEq("a letter in it", SteamId64_Account("7656119796026572x"), 0);
+	AssertEq("another kind of id", SteamId64_Account("12345678901234567"), 0);
+}
+
+void Test_FarmTargetMayStay()
+{
+	AssertTrue("a yes just now", FarmTarget_MayStay(true, 0, 1));
+	AssertTrue("two looks missed", FarmTarget_MayStay(true, 14, 3600));
+	AssertFalse("the website is silent", FarmTarget_MayStay(true, 15, 3600));
+	AssertFalse("trading needs the account", FarmTarget_MayStay(false, 0, 3600));
+	AssertFalse("a no right after it joined", FarmTarget_MayStay(false, 0, 1));
+	AssertTrue("it joined, no answer yet", FarmTarget_MayStay(false, -1, 14));
+	AssertFalse("it joined, and there is no answer", FarmTarget_MayStay(false, -1, 15));
+}
+
+void Test_FarmTargetHasRoom()
+{
+	AssertTrue("an empty server", FarmTarget_HasRoom(false, 23, 2));
+	AssertTrue("it stands, one slot more than the reserved ones", FarmTarget_HasRoom(true, 3, 2));
+	AssertFalse("it stands, only the reserved ones are left", FarmTarget_HasRoom(true, 2, 2));
+	AssertFalse("it comes in and would leave again soon", FarmTarget_HasRoom(false, 4, 2));
+	AssertTrue("it comes in with room", FarmTarget_HasRoom(false, 5, 2));
+	AssertFalse("full, none reserved", FarmTarget_HasRoom(true, 0, 0));
 }
 
 void Test_HexDigits()

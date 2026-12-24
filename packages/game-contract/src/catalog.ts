@@ -163,6 +163,8 @@ export const COUNTER_PREFIXES = {
 	legend: "presentation-gamemodes",
 	/** Foundation self-test counters (`sm_titanapi_selftest`); applied on `dev` servers only. */
 	debug: "foundation",
+	/** Kills of our own target on the Idle server; they pay nothing (#1950). */
+	farmkill: "farm",
 	/** Farm perk time used, and time stood as a target, on the Idle server (#1754). */
 	farmtime: "farm",
 	groupquest: "quests-law",

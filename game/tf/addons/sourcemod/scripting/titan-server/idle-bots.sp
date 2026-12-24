@@ -141,9 +141,13 @@ static bool IdleBots_Detour(DynamicDetour detour, DHookCallback callback, bool o
 	return on ? detour.Enable(Hook_Pre, callback) : detour.Disable(Hook_Pre, callback);
 }
 
-/** An AFK player, whom the bots leave alone. */
+/** An AFK player or the farm target, whom the bots leave alone. */
 bool IdleBots_Spares(int client)
 {
+	if (FarmTarget_Is(client))
+	{
+		return true;
+	}
 #if defined TITAN_LIVETEST
 	// The workflow has no players: this bot stands in for one who is AFK.
 	char name[MAX_NAME_LENGTH];
@@ -295,6 +299,10 @@ public Action Timer_IdleBotsCount(Handle timer)
 			continue;
 		}
 		TFTeam team = TF2_GetClientTeam(client);
+		if (FarmTarget_Is(client))
+		{
+			continue;
+		}
 		if (!IsFakeClient(client))
 		{
 			players++;
@@ -316,8 +324,10 @@ public Action Timer_IdleBotsCount(Handle timer)
 	}
 #if defined TITAN_LIVETEST
 	IdleName_Tick(1); // the workflow has no players
+	FarmTarget_Tick(1);
 #else
 	IdleName_Tick(players);
+	FarmTarget_Tick(players);
 #endif
 	int seen = players << 16 | red << 8 | blue;
 	if (seen != s_IdleBotsSeen)

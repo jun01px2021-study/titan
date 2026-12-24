@@ -40,6 +40,8 @@
 
 #include <sourcemod>
 #undef REQUIRE_PLUGIN
+#define TITAN_FARMTARGET_OWNER
+#include <titan/farmtarget>
 #include <titan/chat>
 #define TITAN_AFK_WATCH
 #include <titan/afk>
@@ -78,6 +80,7 @@
 #include "titan-server/idle.sp"
 #include "titan-server/idle-bots.sp"
 #include "titan-server/idle-name.sp"
+#include "titan-server/farm-target.sp"
 #include "titan-server/status.sp"
 #include "titan-server/heartbeat.sp"
 #include "titan-server/rcon.sp"
@@ -136,6 +139,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("SteamWorks_SetGameDescription");
 	AfkVotes_MarkOptional();
 	IdleName_RegisterNatives();
+	FarmTarget_RegisterNatives();
 	// Newer than some titan-api builds: version.sp checks it before the call.
 	MarkNativeAsOptional("TitanAPI_HasLiveVersion");
 	// Newer than some titan-api builds: plugins.sp checks it before the call.
@@ -151,6 +155,7 @@ public void OnPluginStart()
 	Globals_Init();
 	Cvars_Init();
 	Idle_Init();
+	FarmTarget_Init();
 	Status_Init();
 	Version_Init();
 	Seed_Init();
@@ -304,11 +309,12 @@ public void OnClientPutInServer(int client)
 	NetLimits_OnClientPutInServer(client);
 	IdleBots_OnClientPutInServer(client);
 	IdleName_OnClientPutInServer(client);
+	FarmTarget_OnClientPutInServer(client);
 }
 
 public void OnClientPostAdminCheck(int client)
 {
-	if (!IsFakeClient(client) && Reserved_OnClientJoined(client))
+	if (!IsFakeClient(client) && !FarmTarget_Is(client) && Reserved_OnClientJoined(client))
 	{
 		Sponsor_OnClientJoined(client);
 		Status_OnClientJoined(client);
@@ -328,6 +334,7 @@ public void OnClientDisconnect(int client)
 	NetLimits_OnClientDisconnect(client);
 	PackWarn_OnClientDisconnect(client);
 	ContentOff_OnClientDisconnect(client);
+	FarmTarget_OnClientDisconnect(client);
 }
 
 public void TitanAPI_OnBootstrap()

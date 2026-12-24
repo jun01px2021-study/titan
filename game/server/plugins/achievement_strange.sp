@@ -11,7 +11,8 @@
  *   Both must be typed twice within 15 seconds: unlocked achievements cannot be locked again.
  *   sm_strangehud Shows or hides the rank and kills of the strange weapon in hand (strange_hud.sp).
  *   sm_farmshop   Farm perks for gems, free with Titan+ (farm_shop.sp, farm_menu.sp, farm_perks.sp).
- *   sm_farmspot   The perk Teleport: to the AFK targets (farm_spot.sp).
+ *   sm_farmspot   The perk Teleport: to the targets (farm_spot.sp).
+ * Our own Steam account stands as a target when no AFK player does (farm_target.sp).
  *
  * Cvars (the only two):
  *   sm_mod_enabled  1 = on, 0 = off (both the commands and the idle teleport).
@@ -53,7 +54,9 @@
 #include <titan/autoplay>
 #include <titan/common/chat>
 #include <titan/events/farm>
+#include <titan/farmtarget>
 #include <titan/idle_farm>
+#include <titan/menu>
 
 #define PLUGIN_VERSION "1.2.0"
 #define CONFIG_PATH    "configs/strange_config.txt"
@@ -150,6 +153,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 		return APLRes_Failure;
 	}
 	FarmPerks_Natives();
+	__pl_titan_farmtarget_SetNTVOptional();
 	return APLRes_Success;
 }
 
@@ -180,6 +184,7 @@ public void OnPluginStart()
 	StrangeHud_Init();
 	FarmShop_Init();
 	FarmPerks_Init();
+	FarmTarget_Init();
 }
 
 public void OnPluginEnd()
@@ -212,6 +217,7 @@ public void OnConfigsExecuted()
 		g_cvEnabled.BoolValue ? "on" : "off (sm_mod_enabled)", REPEAT_COUNT, g_IdleConfig);
 	StrangeHud_Start();
 	FarmPerks_Start();
+	FarmTarget_Start();
 	// Loaded in the middle of a map: the players who are AFK already.
 	for (int i = 1; i <= MaxClients; i++) {
 		StartIdle(i);
@@ -273,4 +279,6 @@ bool IsUnlocking(int client)
 #include "achievement_strange/farm_perks.sp"
 #include "achievement_strange/farm_shop.sp"
 #include "achievement_strange/farm_menu.sp"
+#include "achievement_strange/farm_top.sp"
 #include "achievement_strange/farm_spot.sp"
+#include "achievement_strange/farm_target.sp"

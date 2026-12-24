@@ -12,6 +12,7 @@
 #define _titan_afk_included
 
 #include <idlesystem>
+#include <titan/farmtarget>
 
 /** Seconds a player who used a vote counts as active without pressing a key. */
 #define TITAN_AFK_HOLD 60.0
@@ -97,7 +98,7 @@ stock int TitanAfk_Count(int &afk)
 	afk = 0;
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!IsClientInGame(i) || IsFakeClient(i))
+		if (!IsClientInGame(i) || IsFakeClient(i) || TitanFarmTarget_Is(i))
 		{
 			continue;
 		}

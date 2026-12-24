@@ -37,7 +37,8 @@ void Join_Init()
 
 static bool Join_CanWelcome(int client)
 {
-	bool human = IsClientInGame(client) && !IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client);
+	bool human = IsClientInGame(client) && !IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client)
+		&& !FarmTarget_Is(client);
 	return Join_ShouldWelcome(g_cvJoinWelcome.BoolValue, human, GetClientUserId(client), s_iWelcomedUserId[client],
 		GetClientTeam(client), human ? view_as<int>(TF2_GetPlayerClass(client)) : 0, human && IsPlayerAlive(client));
 }
@@ -117,7 +118,7 @@ static bool Join_IsBossOrMvM()
 
 void Join_OnClientPutInServer(int client)
 {
-	if (IsFakeClient(client) || !g_cvJoinAutoTeam.BoolValue)
+	if (IsFakeClient(client) || FarmTarget_Is(client) || !g_cvJoinAutoTeam.BoolValue)
 	{
 		return;
 	}
@@ -166,7 +167,7 @@ public Action Timer_JoinClassPanel(Handle timer, int userid)
 
 void Join_OnClientDisconnect(int client)
 {
-	if (IsFakeClient(client) || !g_cvEmptyReload.BoolValue || g_hEmptyReload != null)
+	if (IsFakeClient(client) || FarmTarget_Is(client) || !g_cvEmptyReload.BoolValue || g_hEmptyReload != null)
 	{
 		return;
 	}

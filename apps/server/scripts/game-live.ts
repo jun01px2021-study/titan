@@ -110,9 +110,11 @@ async function farm(steamId: string, gems: string, seconds: string) {
 		mask?: number;
 		rate?: number;
 		seconds?: { fire_rate?: number };
+		targetKills?: number;
 	}>();
 	return {
 		gems: profile?.gems ?? null,
+		kills: time?.targetKills ?? null,
 		mask: time?.mask ?? null,
 		payments: await LedgerEntryModel.countDocuments({ reason: "farm.perks" }),
 		rate: time?.rate ?? null,

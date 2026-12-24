@@ -36,4 +36,5 @@
 #define TITAN_EV_FARM_WATER_FLAGS (TitanEmit_Immediate | TitanEmit_FailIfOffline)
 
 // ---- counter prefixes (TitanAPI_AddCounter keys) ----
+#define TITAN_COUNTER_FARMKILL "farmkill"
 #define TITAN_COUNTER_FARMTIME "farmtime"

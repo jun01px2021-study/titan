@@ -31,6 +31,44 @@ bool IdleName_CanJoin(bool here, int bots, int slots, int sinceAdded)
 }
 
 /**
+ * The account number of a SteamID64, 0 when it is none. It is the low 32 bits, and cells wrap at 32 bits.
+ */
+int SteamId64_Account(const char[] id)
+{
+	if (strlen(id) != 17 || strncmp(id, "7656119", 7) != 0)
+	{
+		return 0;
+	}
+	int account;
+	for (int i = 0; id[i] != '\0'; i++)
+	{
+		if (!IsCharNumeric(id[i]))
+		{
+			return 0;
+		}
+		account = account * 10 + (id[i] - '0');
+	}
+	return account;
+}
+
+#define FARM_TARGET_TRUST 15 // seconds an answer of the website counts, and the wait for the first one
+
+/** May the farm target stay (#1950)? `answered`: seconds since the website said `wanted`, -1 = not since it joined. */
+bool FarmTarget_MayStay(bool wanted, int answered, int joined)
+{
+	return answered < 0 ? joined < FARM_TARGET_TRUST : wanted && answered < FARM_TARGET_TRUST;
+}
+
+/**
+ * Are there slots for the farm target? `left` are the free ones while it is here, and the last `reserved` are for
+ * Titan+ and staff. It leaves one before players run out, and stays only when there are more than that.
+ */
+bool FarmTarget_HasRoom(bool stands, int left, int reserved)
+{
+	return left > reserved + (stands ? 0 : 2);
+}
+
+/**
  * Reads "<unix time> clean" or "<unix time> crash", how the last server process
  * ended (game/server/crash-capture.sh, #412). False, and `at` 0, for anything else.
  */

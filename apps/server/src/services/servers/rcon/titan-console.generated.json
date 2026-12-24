@@ -1531,6 +1531,14 @@
 			"plugin": "titan-server"
 		},
 		{
+			"default": null,
+			"description": "SteamID64 of our own account that stands on an idle server as a target strange weapons count. Empty = none.",
+			"max": null,
+			"min": null,
+			"name": "titan_idle_target",
+			"plugin": "titan-server"
+		},
+		{
 			"default": "1",
 			"description": "1 = remove weapons left in the world with nobody holding them (loadout weapons a stuck player could not pick up).",
 			"max": "1",

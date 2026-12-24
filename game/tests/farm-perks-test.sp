@@ -1,5 +1,6 @@
 // Test plugin of game/tests/farm-perks.sh (titantf/titan#1754): the bot "Farm Player" holds the attack button, and the
-// time between two shots is what the game itself does, not what a plugin asked for. Never on a live server.
+// time between two shots is what the game itself does, not what a plugin asked for. The bot "Farm Target" stands in for our
+// own Steam account as a target (titantf/titan#1950), which titan-server knows on a real one. Never on a live server.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -21,6 +22,17 @@ int g_iShots;
 float g_flFirst;
 float g_flLast;
 
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	CreateNative("Titan_IsFarmTarget", Native_IsFarmTarget);
+	return APLRes_Success;
+}
+
+public any Native_IsFarmTarget(Handle plugin, int params)
+{
+	return IsNamed(GetNativeCell(1), "Farm Target");
+}
+
 public void OnPluginStart()
 {
 	CreateConVar("titan_idle", "1", "The Idle server's setting, titan-server's own on a real one."); // achievement_strange reads it
@@ -29,6 +41,8 @@ public void OnPluginStart()
 	RegServerCmd("fp_reload", Command_Reload); // slot, label
 	RegServerCmd("fp_say", Command_Say);       // a console command of the player
 	RegServerCmd("fp_leave", Command_Leave);
+	RegServerCmd("fp_kill", Command_Kill);     // the player kills the target
+	RegServerCmd("fp_away", Command_Away);     // the target leaves
 }
 
 public void OnMapStart()
@@ -39,18 +53,48 @@ public void OnMapStart()
 	LogMessage("FP loaded %s", map);
 }
 
-int Player()
+bool IsNamed(int client, const char[] want)
 {
 	char name[MAX_NAME_LENGTH];
+	return IsClientInGame(client) && GetClientName(client, name, sizeof(name)) && StrContains(name, want) != -1;
+}
+
+int Named(const char[] want)
+{
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (IsClientInGame(i) && GetClientName(i, name, sizeof(name)) && StrContains(name, "Farm Player") != -1)
+		if (IsNamed(i, want))
 		{
 			return i;
 		}
 	}
-	LogMessage("FP no player");
+	LogMessage("FP no %s", want);
 	return 0;
+}
+
+int Player()
+{
+	return Named("Farm Player");
+}
+
+public Action Command_Kill(int args)
+{
+	int client = Player(), target = Named("Farm Target");
+	if (client != 0 && target != 0)
+	{
+		SDKHooks_TakeDamage(target, client, client, 5000.0, DMG_BULLET);
+	}
+	return Plugin_Handled;
+}
+
+public Action Command_Away(int args)
+{
+	int target = Named("Farm Target");
+	if (target != 0)
+	{
+		KickClient(target, "test");
+	}
+	return Plugin_Handled;
 }
 
 public Action Command_Class(int args)

@@ -28,6 +28,8 @@ enum struct FarmPlayer
 	int applied;  // perks whose effect is on the player
 	bool drawn;
 	float spotAt; // last !farmspot
+	int kills;    // kills of our own target in this visit
+	int killsAll; // and since the account's first one
 }
 
 FarmPlayer g_Farm[MAXPLAYERS + 1];
@@ -36,8 +38,8 @@ int g_iFarmLeft[MAXPLAYERS + 1][FARM_POOLS];
 static Handle s_hLine;
 static Handle s_hTick;
 static Handle s_hAmmo;
-static bool s_bUsed;     // logged once: a perk worked
-static bool s_bTarget;   // logged once: a target's time counted
+static bool s_bUsed;     // logged once a map: a perk worked
+static bool s_bTarget;   // logged once a map: a target's time counted
 static int s_iClipRef[MAXPLAYERS + 1][3]; // the weapons whose full clip is known
 static int s_iClipMax[MAXPLAYERS + 1][3];
 static int s_iAmmoMax[MAXPLAYERS + 1][4]; // most ammo seen since the last resupply, by ammo type
@@ -53,7 +55,7 @@ void FarmPerks_Natives()
 void FarmPerks_Init()
 {
 	s_hLine = CreateHudSynchronizer();
-	RegConsoleCmd("sm_farmspot", Command_FarmSpot, "Farm perk: takes you to the AFK targets.");
+	RegConsoleCmd("sm_farmspot", Command_FarmSpot, "Farm perk: takes you to the targets.");
 	HookEvent("post_inventory_application", Event_FarmInventory);
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -67,6 +69,8 @@ void FarmPerks_Init()
 /** The idle server's configs ran. */
 void FarmPerks_Start()
 {
+	s_bUsed = false;
+	s_bTarget = false;
 	if (!FarmPerks_Ready())
 	{
 		LogMessage("Farm perks: off, tf2attributes is not loaded");

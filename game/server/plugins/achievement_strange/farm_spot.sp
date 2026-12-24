@@ -4,6 +4,8 @@
 #define FARM_SPOT_RADIUS 200.0 // units around the target spot that count as standing on it
 #define FARM_SPOT_WAIT   5.0   // seconds between two !farmspot
 
+static bool s_bVisited; // logged once: !farmspot went to our own target
+
 /** Alive, on a team, and where that team's AFK players stand (the other team's spawn, idle.sp). */
 bool FarmSpot_On(int client)
 {
@@ -55,7 +57,7 @@ public Action Command_FarmSpot(int client, int args)
 	return Plugin_Handled;
 }
 
-/** The perk Teleport: next to the targets of the other team, looking at them. */
+/** The perk Teleport: next to the targets of the other team, looking at them. All of them stand on one spot. */
 void FarmSpot_Go(int client)
 {
 	if (!FarmPerks_MayUse(client))
@@ -74,17 +76,14 @@ void FarmSpot_Go(int client)
 		Titan_PrintToChat(client, "Wait a few seconds before you use !farmspot again.");
 		return;
 	}
-	int targets = 0;
-	for (int i = 1; i <= MaxClients; i++)
+	bool ours;
+	int targets = FarmTarget_Count(client, ours);
+	int own = FarmTarget_Find();
+	if (targets == 0 && !ours)
 	{
-		if (IsClientInGame(i) && !IsFakeClient(i) && GetClientTeam(i) != GetClientTeam(client) && FarmSpot_On(i))
-		{
-			targets++;
-		}
-	}
-	if (targets == 0)
-	{
-		Titan_PrintToChat(client, "Nobody of the other team stands as a target right now.");
+		Titan_PrintToChat(client, own != 0 && GetClientTeam(own) == GetClientTeam(client)
+			? "The target is on your team right now. Change your team to farm it."
+			: "No target that strange weapons count is here right now. They do not count bots.");
 		return;
 	}
 	float spot[3], place[3], angles[3], to[3], noVelocity[3];
@@ -99,7 +98,17 @@ void FarmSpot_Go(int client)
 	GetVectorAngles(to, angles);
 	angles[0] = 0.0;
 	TeleportEntity(client, place, angles, noVelocity);
-	Titan_PrintToChat(client, "%d target%s here.", targets, targets == 1 ? " is" : "s are");
+	if (targets > 0)
+	{
+		Titan_PrintToChat(client, "%d target%s here.", targets, targets == 1 ? " is" : "s are");
+		return;
+	}
+	Titan_PrintToChat(client, "%N is here. Strange weapons count it, because it is a real player.", own);
+	if (!s_bVisited)
+	{
+		s_bVisited = true;
+		LogMessage("Farm target: !farmspot took a player to %N, no AFK player stands there", own);
+	}
 }
 
 /** A place on the ground near `spot`, in the open and with nobody of the other team in it. */

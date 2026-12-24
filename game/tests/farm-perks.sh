@@ -1,7 +1,7 @@
 #!/bin/bash
 # Paid rate of fire on a real TF2 server (titantf/titan#1754): a made-up account with test gems buys it in `!farmshop`,
 # the weapons fire faster, the time runs down, it stays after a rejoin and a map change, a purchase sent twice is paid
-# once, and it ends with the time. .github/workflows/farm-perks.yml runs it as root on a throwaway GitHub-hosted runner,
+# once, and it ends with the time. A bot stands in for our own target (#1950): its place, its kills, !farmspot. .github/workflows/farm-perks.yml runs it as root on a throwaway GitHub-hosted runner,
 # never on a live server.
 #
 #   farm-perks.sh <out dir> <port of scripts/game/farm-site.ts> <its log>
@@ -167,11 +167,21 @@ sleep 8; state; B=$LEFT; DB=$(site ""); echo "$DB"
 judge "it is paid once: $(field gems) gems left, $(field payments) payments in all" "$(($(field gems) == 3000 && $(field payments) == 2))"
 judge "it gives 10 minutes once: $A seconds before, $B after" "$((B > A + 480 && B <= A + 600))"
 
+say "our own target" # titantf/titan#1950
+MARK=0; check "it stands on the target spot of the other team" 'Farm target: .*Farm Target stands on the target spot \(BLU\)'
+shop; check "!farmshop says that strange weapons count it" 'Target now: our own account / Strange weapons count it / Target kills: 0 \(0 this visit\)'
+mark; send fp_kill
+check "a kill of it is counted" 'Farm target: a player killed .*Farm Target, counted \(1 this visit, 1 in total\)'
+check "it comes back to its spot" 'Farm target: .*Farm Target came back to the target spot' new 40
+for _ in {1..30}; do DB=$(site ""); (($(field kills) > 0)) && break; sleep 3; done
+judge "the website has $(field kills) kill of it, $(field gems) gems as before" "$(($(field kills) == 1 && $(field gems) == 3000))"
+
 say "leaves and joins again"
 state; A=$LEFT; send fp_leave; sleep 8; join; send "fp_class 1"; sleep 3; state
 judge "the time is still there: $A seconds before, $LEFT after" "$(near "$LEFT" "$A" 12)"
 judge "the speed they picked is still there: ${RATE}x" "$((RATE == 3 && MASK == 1))"
 shots scattergun 1 0 4 rejoin; faster scattergun rejoin 3
+shop; check "the kill of our target is still there" 'Target kills: 1 \(0 this visit\)'
 
 say "the map changes"
 state; A=$LEFT N=$(rounds); mark; send "changelevel $MAP2"
@@ -179,6 +189,7 @@ wait_for 120 new "FP loaded $MAP2" || die "$MAP2 does not start"
 sleep 5; send 'tf_bot_add 1 scout blue noquota "Farm Target"'; join; playing "$N"; state
 judge "the time is still there: $A seconds before, $LEFT after" "$((LEFT <= A + 3 && LEFT > A - 130))"
 shots scattergun 1 0 4 new-map; faster scattergun new-map 3
+shop; check "the kill of our target is still there on the new map" 'Target kills: 1 \(0 this visit\)'
 
 say "the time is over"
 send fp_leave; sleep 20; DB=$(site "&seconds=20"); join; state
@@ -188,8 +199,16 @@ judge "nothing works any more at $LEFT seconds" "$((LEFT == 0 && WORKS == 0))"
 shots scattergun 1 0 4 over; faster scattergun over 1
 sleep 18; DB=$(site ""); judge "the website has $(field seconds) seconds left" "$(($(field seconds) == 0))"
 
+say "!farmspot, and no target"
+shop; pick 6 '\[buy10\] 10 minutes: 1,000 gems'; pick buy10 'Buy 10 minutes for 1,000 gems'; mark; send 'farm_pick 10'
+check "Teleport is bought" 'Farm perks: 10 minutes of teleport bought for 1,000 gems'
+sleep 2; mark; send 'fp_say sm_farmspot'
+check "!farmspot goes to our target when nobody is AFK" 'Farm target: !farmspot took a player to .*Farm Target'
+send fp_away; send 'tf_bot_add 1 scout blue noquota "Plain Bot"'; sleep 5
+shop; check "without it, a bot is no target" 'No target right now / Strange weapons ignore bots'
+
 if cat $SM/logs/errors_*.log 2>/dev/null | grep -E 'Exception reported|Blaming' | cut -c1-200; then fail "a plugin made errors"; fi
-smlog | grep -E 'Farm perks: |FP (shots|reload|menu)' | sed 's/^L [^ ]* - \([0-9:]*\): */\1 /' >"$OUT/lines.txt" || true
+smlog | grep -E 'Farm (perks|target): |FP (shots|reload|menu)' | sed 's/^L [^ ]* - \([0-9:]*\): */\1 /' >"$OUT/lines.txt" || true
 grep '^purchase\|lost' "$SITELOG" >>"$OUT/lines.txt" || true
 cat "$OUT/lines.txt"; keep
 {
