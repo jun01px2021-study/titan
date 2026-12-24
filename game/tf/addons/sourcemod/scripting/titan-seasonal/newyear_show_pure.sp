@@ -100,6 +100,16 @@ bool NY_IsNews(bool &told, bool running)
 	return news;
 }
 
+/**
+ * The shows are for this player: a human who is not in Low Performance Mode.
+ * A living bot stands in for them only in an admin's `test` with none of the
+ * `humans` on the server (#1768), so a test on an empty one shows all of it.
+ */
+bool NY_Watches(bool human, bool lowPerformance, bool alive, bool test, int humans)
+{
+	return human ? !lowPerformance : test && humans == 0 && alive;
+}
+
 /** The part of a player's budget a stage may fill. */
 int NY_StageBudget(int budget, NyStage stage)
 {

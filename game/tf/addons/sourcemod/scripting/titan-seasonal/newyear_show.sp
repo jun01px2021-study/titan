@@ -38,6 +38,7 @@ static bool s_bShowPreview;           // it is a preview or a test
 static bool s_bShowTold;              // the forward's last word: it is on
 static GlobalForward s_fwdShow;
 static bool s_bCounting;              // a countdown or show the log has not closed yet
+static bool s_bCountTest;             // an admin's
 static char s_sWhy[64];
 
 void NYShow_Init()
@@ -96,11 +97,18 @@ public any Native_GetNewYearShow(Handle plugin, int numParams)
 	return on;
 }
 
-/** The numbers start over; the edicts "before" are the ones in use now. */
-void NYShow_Begin()
+/** A countdown or show of `sm_newyear` is on. */
+bool NYShow_Testing()
+{
+	return s_bCounting && s_bCountTest;
+}
+
+/** The numbers start over; the edicts "before" are the ones in use now. A `test` is an admin's. */
+void NYShow_Begin(bool test)
 {
 	NYShow_Finish("a new countdown began", true);
 	s_bCounting = true;
+	s_bCountTest = test;
 	NYFx_ResetNumbers(NYShow_Kind());
 }
 
@@ -130,7 +138,7 @@ void NYShow_Start(int at, int length, bool preview)
 {
 	if (!s_bCounting || NYShow_On())
 	{
-		NYShow_Begin(); // a map change or a reload after midnight, or an old show still on
+		NYShow_Begin(preview); // a map change or a reload after midnight, or an old show still on
 	}
 	s_iShowAt = at;
 	s_iShowLength = length;
@@ -192,11 +200,13 @@ public Action Timer_NYShowReport(Handle timer)
 /** The closing log line, `s_sWhy` first ("done UTC+8", "stopped: map change"). */
 static void NYShow_Report()
 {
-	char map[PLATFORM_MAX_PATH], rates[256], load[384];
+	char map[PLATFORM_MAX_PATH], rates[256], load[384], sky[320];
 	GetCurrentMap(map, sizeof(map));
 	NYFx_Rates(NYShow_Kind(), rates, sizeof(rates));
 	NYFx_Load(NYShow_Kind(), load, sizeof(load));
+	Skybox_Numbers(NYShow_Kind(), sky, sizeof(sky));
 	LogMessage("New Year show: %s on %s: %s; %s", s_sWhy, map, rates, load);
+	LogMessage("New Year show: %s", sky);
 }
 
 /** Between midnights: one burst in front of every player. */

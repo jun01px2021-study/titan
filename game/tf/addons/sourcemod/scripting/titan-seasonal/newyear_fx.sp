@@ -126,7 +126,8 @@ int NYFx_Budget(NyShow show)
 	return NY_Budget(show, s_cvIntensity.FloatValue);
 }
 
-static int NYFx_Set(NyShow show)
+/** Which of the two sets of numbers is this show's. */
+int NYFx_Set(NyShow show)
 {
 	return show == NyShow_Victory ? 1 : 0;
 }
@@ -154,6 +155,7 @@ void NYFx_ResetNumbers(NyShow show)
 		s_iNumbers[set][i] = 0;
 	}
 	s_iNumbers[set][NYNum_Edicts] = Fireworks_EdictsUsed();
+	Skybox_ResetNumbers(set);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_iDry[client] = 0;

@@ -81,6 +81,12 @@ bool Fireworks_StartNearRed(const char[] label, const char[] source, int seconds
 	return true;
 }
 
+/** `sm_fireworks_test` is playing. */
+bool Fireworks_Testing()
+{
+	return g_iFwUntil != 0 && s_bFwTest;
+}
+
 /** A victory show ends. */
 void Fireworks_StopNearRed(const char[] why)
 {
@@ -96,10 +102,12 @@ void Fireworks_OnMapEnd()
 /** A line of a victory show's numbers since the last such line. */
 static void Fireworks_LogNumbers(const char[] what)
 {
-	char rates[256], load[384];
+	char rates[256], load[384], sky[320];
 	NYFx_Rates(NyShow_Victory, rates, sizeof(rates));
 	NYFx_Load(NyShow_Victory, load, sizeof(load));
+	Skybox_Numbers(NyShow_Victory, sky, sizeof(sky));
 	LogMessage("fireworks: %s, %s: %s; %s", s_sFwLabel, what, rates, load);
+	LogMessage("fireworks: %s: %s", s_sFwLabel, sky);
 	NYFx_ResetNumbers(NyShow_Victory);
 }
 

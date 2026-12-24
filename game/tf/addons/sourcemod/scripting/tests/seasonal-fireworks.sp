@@ -15,6 +15,7 @@ void Fireworks_RunTests()
 	Tests_Run("Fireworks plan", Test_FireworksPlan);
 	Tests_Run("Fireworks start and end told once", Test_FireworksNews);
 	Tests_Run("Fireworks places", Test_FireworksPlaces);
+	Tests_Run("Fireworks viewers", Test_FireworksViewers);
 	Tests_Run("Fireworks without an empty gap: New Year", Test_FireworksNewYear);
 	Tests_Run("Fireworks without an empty gap: MvM", Test_FireworksMvm);
 	Tests_Run("Fireworks: an empty gap is found", Test_FireworksGapFound);
@@ -217,6 +218,18 @@ void Test_FireworksNews()
 	AssertTrue("its time is over", NY_IsNews(told, false));
 	AssertFalse("the clean-up after it says nothing more", NY_IsNews(told, false));
 	AssertTrue("the rest of it on the next map", NY_IsNews(told, true));
+}
+
+/** Real shows are for humans alone; bots stand in only in a test on an empty server. */
+void Test_FireworksViewers()
+{
+	AssertTrue("a human", NY_Watches(true, false, true, false, 1));
+	AssertTrue("a dead one too", NY_Watches(true, false, false, false, 1));
+	AssertTrue("not in Low Performance Mode", !NY_Watches(true, true, true, false, 1));
+	AssertTrue("no bot in a real show", !NY_Watches(false, false, true, false, 0));
+	AssertTrue("nor in a test with a human on", !NY_Watches(false, false, true, true, 1));
+	AssertTrue("a bot in a test on an empty server", NY_Watches(false, false, true, true, 0));
+	AssertTrue("a living one", !NY_Watches(false, false, false, true, 0));
 }
 
 /** Two bursts in a row are never at the same height, side or distance. */

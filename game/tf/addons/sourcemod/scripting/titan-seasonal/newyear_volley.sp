@@ -46,10 +46,27 @@ void Volley_Reset()
 	Near_Reset();
 }
 
-/** A player the shows are for: in Low Performance Mode they get none of it, effects or sounds (titan/lowperf.inc). */
+/** A player the shows are for: in Low Performance Mode they get none of it, effects or sounds (titan/lowperf.inc). Bots only in a test on an empty server (NY_Watches). */
 bool Volley_Watches(int client)
 {
-	return Seasonal_IsHuman(client) && !g_bLowPerformance[client];
+	if (client <= 0 || client > MaxClients || !IsClientInGame(client))
+	{
+		return false;
+	}
+	bool human = !IsFakeClient(client);
+	bool test = !human && (Fireworks_Testing() || NYShow_Testing());
+	return NY_Watches(human, g_bLowPerformance[client], test && !IsClientSourceTV(client) && IsPlayerAlive(client), test, test ? Volley_Humans() : 0);
+}
+
+/** The humans on the server, the ones still joining too. */
+static int Volley_Humans()
+{
+	int humans = 0;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		humans += IsClientConnected(client) && !IsFakeClient(client) ? 1 : 0;
+	}
+	return humans;
 }
 
 /** The kinds of the big bursts by turns: both shows' together. */

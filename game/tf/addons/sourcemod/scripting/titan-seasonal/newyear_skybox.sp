@@ -22,6 +22,17 @@ static float s_flSkyboxScale;
 static int s_iSkyboxViewer;     // whose turn it is to have a shell in view
 static int s_iSkyboxAims;
 
+// For the log, by NYFx_Set: the bursts in the room, how far from the eyes of the ones who saw them, and where.
+static int s_iSkyBursts[2];
+static int s_iSkySeen[2];
+static float s_flSkySum[2];
+static float s_flSkyNearest[2];
+static float s_flSkyFarthest[2];
+static float s_flSkyLow[2][3];
+static float s_flSkyHigh[2][3];
+static int s_iSkyBalls[2];      // big balls over the players instead (newyear_near.sp)
+static bool s_bSkyBots[2];      // bots watched: a test on an empty server
+
 void Skybox_OnMapStart()
 {
 	s_bSkyboxLooked = false;
@@ -195,9 +206,14 @@ void Skybox_Burst(const float spot[3], int kind, bool shell)
 	int count = Skybox_Seeing(spot, !shell, clients);
 	bool sees[MAXPLAYERS + 1];
 	count = NYFx_Give(spot, kind, clients, count, true, true);
+	if (count > 0)
+	{
+		Skybox_CountBurst(spot);
+	}
 	for (int i = 0; i < count; i++)
 	{
 		sees[clients[i]] = true;
+		Skybox_CountSeen(clients[i], spot);
 		float eye[3], dir[3], light[3];
 		Skybox_Sight(clients[i], spot, eye, dir);
 		Volley_Along(eye, dir, 300.0, light);
@@ -221,4 +237,72 @@ void Skybox_Burst(const float spot[3], int kind, bool shell)
 		}
 	}
 	NYFx_SkySound(NY_SOUND_BOOM, spot, clients, without, 0.5);
+}
+
+/** The log's numbers of set `set` (NYFx_Set) start over. */
+void Skybox_ResetNumbers(int set)
+{
+	s_iSkyBursts[set] = 0;
+	s_iSkySeen[set] = 0;
+	s_flSkySum[set] = 0.0;
+	s_flSkyNearest[set] = 0.0;
+	s_flSkyFarthest[set] = 0.0;
+	s_iSkyBalls[set] = 0;
+	s_bSkyBots[set] = false;
+}
+
+/** A burst went off at `spot` of the room. */
+static void Skybox_CountBurst(const float spot[3])
+{
+	int set = NYFx_Set(g_nNYShow);
+	bool first = s_iSkyBursts[set]++ == 0;
+	for (int axis = 0; axis < 3; axis++)
+	{
+		if (first || spot[axis] < s_flSkyLow[set][axis])
+		{
+			s_flSkyLow[set][axis] = spot[axis];
+		}
+		if (first || spot[axis] > s_flSkyHigh[set][axis])
+		{
+			s_flSkyHigh[set][axis] = spot[axis];
+		}
+	}
+}
+
+/** And `client` saw it, from this far away in the room: what makes it big or small on their screen. */
+static void Skybox_CountSeen(int client, const float spot[3])
+{
+	int set = NYFx_Set(g_nNYShow);
+	float eye[3], from[3];
+	GetClientEyePosition(client, eye);
+	NY_RoomEye(s_flSkyboxCam, s_flSkyboxScale, eye, from);
+	float away = GetVectorDistance(from, spot);
+	bool first = s_iSkySeen[set]++ == 0;
+	s_flSkySum[set] += away;
+	s_flSkyNearest[set] = first || away < s_flSkyNearest[set] ? away : s_flSkyNearest[set];
+	s_flSkyFarthest[set] = away > s_flSkyFarthest[set] ? away : s_flSkyFarthest[set];
+	s_bSkyBots[set] = s_bSkyBots[set] || IsFakeClient(client);
+}
+
+/** A big ball went off over the players, `client` one of them. */
+void Skybox_CountBall(int client)
+{
+	int set = NYFx_Set(g_nNYShow);
+	s_iSkyBalls[set]++;
+	s_bSkyBots[set] = s_bSkyBots[set] || IsFakeClient(client);
+}
+
+/** Where the big bursts since the numbers last started over went off, for a log line. */
+void Skybox_Numbers(NyShow show, char[] out, int maxlen)
+{
+	int set = NYFx_Set(show);
+	char sky[256];
+	strcopy(sky, sizeof(sky), "no bursts in the 3D skybox");
+	if (s_iSkyBursts[set] > 0)
+	{
+		Format(sky, sizeof(sky), "%d bursts in the 3D skybox, %.0f to %.0f room units from the eyes that saw them (%.0f on average), between %.0f %.0f %.0f and %.0f %.0f %.0f",
+			s_iSkyBursts[set], s_flSkyNearest[set], s_flSkyFarthest[set], s_flSkySum[set] / float(s_iSkySeen[set]),
+			s_flSkyLow[set][0], s_flSkyLow[set][1], s_flSkyLow[set][2], s_flSkyHigh[set][0], s_flSkyHigh[set][1], s_flSkyHigh[set][2]);
+	}
+	Format(out, maxlen, "%s, %d big balls over the players%s", sky, s_iSkyBalls[set], s_bSkyBots[set] ? ", watched by bots" : "");
 }

@@ -179,7 +179,7 @@ public Action Timer_NewYear(Handle timer)
 	if (s_iBegunAt != at && wait > 0)
 	{
 		s_iBegunAt = at;
-		NYShow_Begin(); // counts the edicts before the sky clock is up
+		NYShow_Begin(test); // counts the edicts before the sky clock is up
 	}
 	int length = NY_ShowSeconds(hours, Seasonal_IsMvM());
 	char tag[16];

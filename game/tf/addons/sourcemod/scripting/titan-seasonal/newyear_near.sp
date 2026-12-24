@@ -136,6 +136,7 @@ bool Near_Ball(int client, int kind)
 	{
 		return true; // no room in their budget now
 	}
+	Skybox_CountBall(clients[0]);
 	Near_BallRing(pos, NY_BALL_RADIUS, clients, count);
 	TE_SetupGlowSprite(pos, s_iNearGlow, 0.3, 1.5, 200);
 	TE_Send(clients, count);
