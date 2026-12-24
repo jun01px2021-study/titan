@@ -33,7 +33,7 @@ const START: Record<DrawnEffect, number> = {
 	"circling-sandvich": 1,
 	"contested-points": 1,
 	"falling-paperwork": 1.5,
-	"foul-balls": 1.64,
+	"foul-balls": 1.2,
 	"ghost-conga": 1,
 	"hats-on-hats": 0.2,
 	"open-jar": 1.2,
