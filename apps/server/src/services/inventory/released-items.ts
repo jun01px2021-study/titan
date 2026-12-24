@@ -42,6 +42,10 @@ export interface ReleasedItemDef {
 export type CatalogItemDef = Omit<ReleasedItemDef, "type"> & {
 	/** Stays with its player: never given, listed or traded. */
 	locked?: boolean;
+	/** For Titan+ players only (#1811). */
+	plusOnly?: boolean;
+	/** Copies the shop sells in all; none means no limit (#1811). */
+	shopLimit?: number;
 	type: string;
 };
 

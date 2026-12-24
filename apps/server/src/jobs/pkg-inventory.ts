@@ -34,6 +34,7 @@ import { ensureRagdollItems } from "../services/inventory/ragdoll-items";
 import { ensureRedPacketItem } from "../services/inventory/red-packet";
 import { ensureReleasedItems } from "../services/inventory/released-items";
 import { ensureSaySoundItems } from "../services/inventory/say-sound-items";
+import { ensureShopExclusives } from "../services/inventory/shop-exclusives";
 import { ensureSiteItems } from "../services/inventory/site-items";
 import {
 	itemiseFlairUnlocks,
@@ -114,7 +115,8 @@ export const ensureCardSeriesJob = defineJob({
  * Sounds (#1697), the custom Taunts (#1696), the Title Resizer (#1676), the
  * Naming and Description Tags (#1358) and the AFK Sprites (#1435, two of them with a Supply Store offer) are added at once,
  * and so are the website looks (#933), the text items, the shop titles (#932)
- * and the Weapon Repair and Reinforcement Kits (#1658, #1844). Every music item gets its song's cover once (#1736), and the Gift
+ * and the Weapon Repair and Reinforcement Kits (#1658, #1844). So are the
+ * Titan+ only and limited items (#1811) and the Buffering emote (#297). Every music item gets its song's cover once (#1736), and the Gift
  * Stuffed Stocking opens like a chest; what nothing uses says so (#1766).
  */
 export const ensureReleasedItemsJob = defineJob({
@@ -140,7 +142,8 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureSpellItems()) +
 			(await ensureTextItemStock()) +
 			(await ensureShopTitleItems()) +
-			(await ensureWeaponKitItems());
+			(await ensureWeaponKitItems()) +
+			(await ensureShopExclusives());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}
