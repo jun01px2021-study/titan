@@ -16,6 +16,9 @@ import {
 } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
+import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
+import { WORKSHOP_REVIEWS_KEY } from "@/components/admin/workshop-reviews/review-bits";
+import { workshopReviewHref } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -59,23 +62,35 @@ function useSaved(list: BalanceListId) {
 	};
 }
 
-export function useSaveBalance(list: BalanceListId) {
-	const { reload, saved } = useSaved(list);
+/** To the staff vote that a change was put to. */
+function useToVote() {
+	const queryClient = useQueryClient();
+	const router = useRouter();
+	return (reviewId: string, text: string) => {
+		for (const queryKey of [WORKSHOP_REVIEWS_KEY, STAFF_QUEUES_KEY]) {
+			queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
+		}
+		toast.success(text);
+		router.push(workshopReviewHref(reviewId));
+	};
+}
+
+/** Puts a draft to the staff vote; the list changes when they accept it. */
+export function useProposeBalance(list: BalanceListId) {
+	const { reload } = useSaved(list);
+	const toVote = useToVote();
 	return useMutation({
 		mutationFn: (body: {
 			base: number;
 			changes: readonly BalanceChange[];
 			note: string;
-		}) => api.post<BalanceListDetail>(balanceApi(list), body),
+		}) => api.post<{ reviewId: string }>(balanceApi(list), body),
 		onError: (error) => {
-			toast.error(errorMessage(error, "Could not save the changes"));
+			toast.error(errorMessage(error, "Could not start the vote"));
 			reload();
 		},
-		onSuccess: (next) =>
-			saved(
-				next,
-				`Version ${next.version} is saved. Servers load it at their next map change.`
-			),
+		onSuccess: ({ reviewId }) =>
+			toVote(reviewId, "Staff vote on this change now"),
 	});
 }
 
@@ -99,35 +114,30 @@ export function useRollBack(list: BalanceListId) {
 const suggestionApi = (id: string) =>
 	`/api/servers/admin/balance/suggestions/${id}`;
 
-/** Puts a voted change in the list; the page it is on is read again. */
-export function useAcceptSuggestion(list: BalanceListId) {
+/** Other values for a change players voted for; staff vote on them again. */
+export function useProposeValues() {
 	const router = useRouter();
-	const { saved } = useSaved(list);
+	const toVote = useToVote();
 	return useMutation({
 		mutationFn: ({
 			id,
 			...body
 		}: {
-			/** Left out: as voted. */
-			attributes?: readonly BalanceAttribute[];
+			attributes: readonly BalanceAttribute[];
 			base: number;
 			id: string;
 			note: string;
-		}) => api.post<BalanceListDetail>(`${suggestionApi(id)}/accept`, body),
+		}) => api.put<{ reviewId: string }>(`${suggestionApi(id)}/proposal`, body),
 		onError: (error) => {
-			toast.error(errorMessage(error, "Could not accept the change"));
+			toast.error(errorMessage(error, "Could not set the new values"));
 			router.refresh();
 		},
-		onSuccess: (next) => {
-			saved(
-				next,
-				`Accepted as version ${next.version}. Servers load it at their next map change.`
-			);
-			router.refresh();
-		},
+		onSuccess: ({ reviewId }) =>
+			toVote(reviewId, "Staff vote on the new values now"),
 	});
 }
 
+/** Takes one off the player vote. A passed one is for the staff vote. */
 export function useDeclineSuggestion(list: BalanceListId) {
 	const router = useRouter();
 	const { reload } = useSaved(list);
@@ -135,11 +145,11 @@ export function useDeclineSuggestion(list: BalanceListId) {
 		mutationFn: ({ id, reason }: { id: string; reason: string }) =>
 			api.post<BalanceSuggestion>(`${suggestionApi(id)}/decline`, { reason }),
 		onError: (error) => {
-			toast.error(errorMessage(error, "Could not decline the change"));
+			toast.error(errorMessage(error, "Could not take it off the vote"));
 			router.refresh();
 		},
 		onSuccess: () => {
-			toast.success("Declined. The player is told why.");
+			toast.success("Taken off the vote. The player is told why.");
 			reload();
 			router.refresh();
 		},

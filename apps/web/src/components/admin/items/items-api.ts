@@ -35,6 +35,13 @@ export const fetchSubmissions = (q: string) =>
 export const fetchDraft = (submissionId: string) =>
 	api.post<StaffItemDraft>(`${ITEMS_API}/from-submission/${submissionId}`);
 
+/** Puts the item of a pending submission to the staff vote. */
+export const proposeItem = (submissionId: string, body: StaffItemSaveInput) =>
+	api.put<{ reviewId: string }>(
+		`${ITEMS_API}/from-submission/${submissionId}`,
+		body
+	);
+
 /** Create (no id) or edit. Each call is one attempt with its own Idempotency-Key. */
 export const saveItem = (id: string | null, body: StaffItemSaveInput) =>
 	id

@@ -17,6 +17,7 @@ import {
 	SwordIcon,
 	SwordsIcon,
 	TicketIcon,
+	VoteIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -26,6 +27,7 @@ import { WAITING_VOTES_HREF } from "@/components/servers/admin/balance/balance-l
 import { SkeletonOf } from "@/components/site/skullet";
 
 import { useStaffQueues } from "./admin-sidebar";
+import { WORKSHOP_REVIEWS_NAV_ITEM } from "./workshop-reviews/workshop-reviews-nav";
 
 interface Queue {
 	/** What one waiting item is, for the count line. */
@@ -128,6 +130,15 @@ const QUEUES: Queue[] = [
 		title: "Ban reviews",
 		waiting: (n) => (n === 1 ? "case needs your vote" : "cases need your vote"),
 	},
+	{
+		empty: "No votes waiting on you",
+		href: WORKSHOP_REVIEWS_NAV_ITEM.href,
+		icon: VoteIcon,
+		key: "workshopReviews",
+		title: "Workshop reviews",
+		waiting: (n) =>
+			n === 1 ? "submission needs your vote" : "submissions need your vote",
+	},
 ];
 
 /** Layout only, never shown: two busy queues and three quiet ones. */
@@ -143,6 +154,7 @@ const SAMPLE_QUEUES: StaffQueues = {
 	reports: 0,
 	tickets: 12,
 	tradeBanAppeals: 0,
+	workshopReviews: 0,
 };
 
 /**

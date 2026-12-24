@@ -1,7 +1,7 @@
 "use client";
 
 // The weapons or subtitles of a balance list (#1706): find one, change it, and
-// save every change of the draft as one version.
+// put every change of the draft to the staff vote as one version.
 import { balanceBans } from "@hype/contracts/balance/bans";
 import { baseWeapon } from "@hype/contracts/balance/base";
 import { attributesOf, balanceWeapons } from "@hype/contracts/balance/changes";
@@ -253,7 +253,9 @@ function BalanceWeapons({
 						>
 							Drop
 						</ConfirmButton>
-						<Button onClick={() => review.show(true)}>Review and save</Button>
+						<Button onClick={() => review.show(true)}>
+							Review and put to the vote
+						</Button>
 					</div>
 				</Panel>
 			) : null}

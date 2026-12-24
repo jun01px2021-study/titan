@@ -1,6 +1,6 @@
 // From a workshop submission to a store item: the picker, the prefilled
-// draft (nothing saved), the link on the history row, and "Save item and
-// accept the submission" as one step: both happen exactly once, or neither.
+// draft (nothing saved), the link on the history row, and the values staff set
+// for one they vote on: the vote makes the item exactly once, or not at all.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 
@@ -23,6 +23,7 @@ import {
 	staffLogFor,
 	tearDown,
 } from "../../testing/staff-items-harness";
+import { settleByVote } from "../../testing/staff-vote";
 
 let cast: Cast;
 let seq = 0;
@@ -193,18 +194,18 @@ describe("POST /items/from-submission/:submissionId", () => {
 	});
 });
 
-describe("POST /items with a submission", () => {
-	const draftFor = async (id: string) =>
-		(await (await draftOf(id)).json()) as StaffItemDraft;
+const draftFor = async (id: string) =>
+	(await (await draftOf(id)).json()) as StaffItemDraft;
 
-	test("saving records the submission on the history row; a pending one stays pending unless asked", async () => {
-		const id = await submission({ title: "Linked Only" });
+describe("POST /items with a submission", () => {
+	test("an accepted one is linked on the history row, once, without a second notice", async () => {
+		const id = await submission({ result: "accepted", title: "Was Accepted" });
 		const draft = await draftFor(id);
-		const res = await createItem(cast.root, bodyFrom(draft));
+		const key = randomUUID();
+		const res = await createItem(cast.root, bodyFrom(draft), key);
 		expect(res.status).toBe(201);
 		const saved = await savedOf(res);
-		expect(saved.submission).toEqual({ accepted: false, id });
-		expect(await resultOf(id)).toBe("pending");
+		expect(saved.submission).toEqual({ id });
 		const [row] = await changesFor(saved.item.id);
 		expect(row?.action).toBe("create");
 		expect(String(row?.submissionId)).toBe(id);
@@ -214,80 +215,96 @@ describe("POST /items with a submission", () => {
 		// The picker now shows which item was made from it.
 		const picked = await draftFor(id);
 		expect(picked.submission.usedByItemId).toBe(saved.item.id);
-	});
-
-	test("save and accept: the item and the acceptance, once, however often it is sent", async () => {
-		const id = await submission({ title: "Save And Accept" });
-		const draft = await draftFor(id);
-		const body = bodyFrom(draft, { acceptSubmission: true });
-		const key = randomUUID();
-		const first = await createItem(cast.root, body, key);
-		expect(first.status).toBe(201);
-		const saved = await savedOf(first);
-		expect(saved.submission).toEqual({ accepted: true, id });
-		expect(await resultOf(id)).toBe("accepted");
-		expect(await acceptedNotices(id)).toBe(1);
-		expect(await itemsNamed(draft.values.name)).toBe(1);
 		// The same request again (a retry): the stored answer, nothing new.
-		const retry = await createItem(cast.root, body, key);
+		const retry = await createItem(cast.root, bodyFrom(draft), key);
 		expect((await savedOf(retry)).item.id).toBe(saved.item.id);
-		// A second, new request for the same submission is refused.
-		const second = await createItem(cast.root, body);
+		const second = await createItem(cast.root, bodyFrom(draft));
 		expect(second.status).toBe(409);
 		expect(await errorCode(second)).toBe("SUBMISSION_ALREADY_USED");
 		expect(await itemsNamed(draft.values.name)).toBe(1);
-		expect(await acceptedNotices(id)).toBe(1);
-	});
-
-	test("an already accepted submission is linked without a second notification", async () => {
-		const id = await submission({ result: "accepted", title: "Was Accepted" });
-		const res = await createItem(
-			cast.root,
-			bodyFrom(await draftFor(id), { acceptSubmission: true })
-		);
-		expect(res.status).toBe(201);
-		expect((await savedOf(res)).submission).toEqual({ accepted: true, id });
 		expect(await acceptedNotices(id)).toBe(0);
 	});
 
-	test("both or neither: when the submission cannot be accepted, no item is made", async () => {
-		const id = await submission({ title: "Closed Meanwhile" });
+	test("one that staff vote on, one they closed and an unknown one make no item", async () => {
+		const id = await submission({ title: "Not Decided" });
 		const draft = await draftFor(id);
-		// Closed by a moderator after the editor was opened.
+		const make = async (submissionId = id) =>
+			await errorCode(
+				await createItem(cast.root, bodyFrom(draft, { submissionId }))
+			);
+		expect(await make()).toBe("SUBMISSION_IN_REVIEW");
 		await db.WorkshopSubmissionModel.updateOne(
 			{ _id: id },
 			{ $set: { result: "closed_mod" } }
 		);
-		const res = await createItem(
-			cast.root,
-			bodyFrom(draft, { acceptSubmission: true })
+		expect(await make()).toBe("SUBMISSION_CLOSED");
+		expect(await make(String(new db.mongoose.Types.ObjectId()))).toBe(
+			"SUBMISSION_NOT_FOUND"
 		);
-		expect(res.status).toBe(409);
-		expect(await errorCode(res)).toBe("SUBMISSION_CLOSED");
 		expect(await itemsNamed(draft.values.name)).toBe(0);
 		expect(
 			await db.StoreItemChangeModel.countDocuments({ submissionId: id })
 		).toBe(0);
-		expect(await acceptedNotices(id)).toBe(0);
-		expect(await resultOf(id)).toBe("closed_mod");
+	});
+});
+
+describe("PUT /items/from-submission/:submissionId", () => {
+	const setValues = async (
+		id: string,
+		extra: Record<string, unknown> = {},
+		user = cast.root
+	) =>
+		await call("PUT", `${ITEMS}/from-submission/${id}`, {
+			body: {
+				...(await draftFor(id)).values,
+				reason: "a fair price",
+				...extra,
+			},
+			user,
+		});
+
+	test("the vote makes the item with the values staff set, once", async () => {
+		const id = await submission({ title: "With Other Values" });
+		const { name } = (await draftFor(id)).values;
+		expect((await setValues(id, { price: 700 })).status).toBe(200);
+		expect(await itemsNamed(name)).toBe(0);
+		expect(await resultOf(id)).toBe("pending");
+
+		const { itemId } = await settleByVote(id);
+		const item = await db.StoreItemModel.findById(itemId).lean();
+		expect(item).toMatchObject({ name, price: 700 });
+		expect(await itemsNamed(name)).toBe(1);
+		expect(await resultOf(id)).toBe("accepted");
+		expect(await acceptedNotices(id)).toBe(1);
+		await expect(settleByVote(id)).rejects.toThrow("No open staff vote");
 	});
 
-	test("and when the item is refused, the submission is not accepted", async () => {
-		const id = await submission({ title: "Bad Item" });
-		const draft = await draftFor(id);
-		const res = await createItem(
-			cast.root,
-			bodyFrom(draft, { acceptSubmission: true, function: "Item_MadeUp" })
-		);
-		expect(res.status).toBe(400);
+	test("bad values and a submission that is closed are refused", async () => {
+		const id = await submission({ title: "Bad Values" });
+		const bad = await setValues(id, { function: "Item_MadeUp" });
+		expect(bad.status).toBe(400);
 		expect(await resultOf(id)).toBe("pending");
-		expect(await acceptedNotices(id)).toBe(0);
-		const missing = String(new db.mongoose.Types.ObjectId());
-		const unknown = await createItem(
-			cast.root,
-			bodyFrom(draft, { submissionId: missing })
+		const { values } = await draftFor(id);
+		await db.WorkshopSubmissionModel.updateOne(
+			{ _id: id },
+			{ $set: { result: "closed_mod" } }
 		);
-		expect(await errorCode(unknown)).toBe("SUBMISSION_NOT_FOUND");
-		expect(await itemsNamed(draft.values.name)).toBe(0);
+		const closed = await call("PUT", `${ITEMS}/from-submission/${id}`, {
+			body: { ...values, reason: "a fair price" },
+			user: cast.root,
+		});
+		expect(closed.status).toBe(409);
+		expect(await acceptedNotices(id)).toBe(0);
+	});
+
+	test("nobody sets the values of what they made", async () => {
+		const id = await submission({
+			steamId: cast.root.steamId,
+			title: "Made By Root",
+			userId: cast.root.id,
+		});
+		const own = await setValues(id);
+		expect(own.status).toBe(403);
+		expect(await errorCode(own)).toBe("OWN_SUBMISSION");
 	});
 });

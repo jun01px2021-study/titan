@@ -5,6 +5,20 @@
 // (/admin/ban-reviews).
 import { z } from "zod";
 
+import {
+	staffVotePerson as person,
+	staffVoteReason as reason,
+	STAFF_VOTE_DEFAULTS,
+	STAFF_VOTE_LIMITS,
+	STAFF_VOTE_SORTS,
+	STAFF_VOTE_STATUSES,
+	type StaffVotePerson,
+	type StaffVoteSort,
+	type StaffVoteStatus,
+	staffVoteRulesSchema,
+	staffVoteSettingsReason,
+} from "./staff-votes";
+
 /**
  * Why a case was opened.
  * - `ban`: a website ban of at least `reviewMinDays` days (or permanent). The
@@ -47,52 +61,24 @@ export const banLiftText = (
 export const BAN_REVIEW_OUTCOMES = ["upheld", "lifted", "void"] as const;
 export type BanReviewOutcome = (typeof BAN_REVIEW_OUTCOMES)[number];
 
-export const BAN_REVIEW_STATUSES = ["open", "closed"] as const;
-export type BanReviewStatus = (typeof BAN_REVIEW_STATUSES)[number];
+export const BAN_REVIEW_STATUSES = STAFF_VOTE_STATUSES;
+export type BanReviewStatus = StaffVoteStatus;
 
 /** List order: open cases default to oldest first, decided ones to newest. */
-export const BAN_REVIEW_SORTS = ["oldest", "newest"] as const;
-export type BanReviewSort = (typeof BAN_REVIEW_SORTS)[number];
+export const BAN_REVIEW_SORTS = STAFF_VOTE_SORTS;
+export type BanReviewSort = StaffVoteSort;
 
 /** Defaults until root saves the settings. */
 export const BAN_REVIEW_DEFAULTS = {
-	/** Fewest votes a side needs, whatever the share (capped at the voters). */
-	minimum: 2,
-	/** Share of the eligible staff a side needs, in percent. */
-	percent: 30,
+	...STAFF_VOTE_DEFAULTS,
 	/** Website bans this long or longer (or permanent) go to a vote. */
 	reviewMinDays: 7,
 } as const;
 
 export const BAN_REVIEW_LIMITS = {
-	maxMinimum: 20,
+	...STAFF_VOTE_LIMITS,
 	maxReviewMinDays: 3650,
-	/** Shortest reason a vote or a root decision takes. */
-	minReason: 10,
 } as const;
-
-/** Voters who have not voted are reminded once after this long. */
-export const BAN_REVIEW_REMINDER_HOURS = 48;
-/** An open case past this is escalated to root (the ban stays as it is). */
-export const BAN_REVIEW_DUE_DAYS = 7;
-
-/**
- * Votes one side needs: `percent` of the eligible staff, rounded up, at least
- * `minimum`, never more than there are voters. 0 when nobody may vote (then
- * only root can decide).
- */
-export function requiredVotes(
-	eligible: number,
-	settings: { minimum: number; percent: number }
-): number {
-	if (eligible <= 0) {
-		return 0;
-	}
-	const share = Math.ceil((settings.percent / 100) * eligible - 1e-9);
-	return Math.min(eligible, Math.max(settings.minimum, share, 1));
-}
-
-const reason = z.string().trim().min(BAN_REVIEW_LIMITS.minReason).max(1000);
 
 /** A lift always says whether the ban was false (it decides a strike). */
 const sayWhy = {
@@ -121,9 +107,7 @@ export const banReviewDecideInputSchema = z
 	.refine((v) => v.outcome !== "lifted" || v.falseBan !== undefined, sayWhy);
 export type BanReviewDecideInput = z.infer<typeof banReviewDecideInputSchema>;
 
-export const banReviewSettingsSchema = z.object({
-	minimum: z.number().int().min(1).max(BAN_REVIEW_LIMITS.maxMinimum),
-	percent: z.number().int().min(1).max(100),
+export const banReviewSettingsSchema = staffVoteRulesSchema.extend({
 	reviewMinDays: z
 		.number()
 		.int()
@@ -133,7 +117,7 @@ export const banReviewSettingsSchema = z.object({
 export type BanReviewSettings = z.infer<typeof banReviewSettingsSchema>;
 
 export const banReviewSettingsInputSchema = banReviewSettingsSchema.extend({
-	reason: z.string().trim().min(3).max(500),
+	reason: staffVoteSettingsReason,
 });
 export type BanReviewSettingsInput = z.infer<
 	typeof banReviewSettingsInputSchema
@@ -146,14 +130,7 @@ export type BanReviewSettingsResponse = z.infer<
 	typeof banReviewSettingsResponse
 >;
 
-const person = z.object({
-	avatar: z.string().nullable(),
-	id: z.string(),
-	name: z.string(),
-	/** Opens the player's profile card in the staff lists (#1071). */
-	steamId: z.string().nullable(),
-});
-export type BanReviewPerson = z.infer<typeof person>;
+export type BanReviewPerson = StaffVotePerson;
 
 export const banReviewVoteSchema = z.object({
 	choice: z.enum(BAN_REVIEW_CHOICES),

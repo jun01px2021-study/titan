@@ -19,6 +19,7 @@
 //   POST   /users/:id/ban|unban          mod     bans (Better Auth admin plugin); long bans and
 //                                                 unbans of others' bans go to a staff vote
 //   /ban-reviews/*                        mod     staff votes on bans, see ./admin/ban-reviews.ts
+//   /workshop-reviews/*                   mod     staff votes on submissions, missions and balance (#1824), see ./admin/workshop-reviews.ts
 //   /ban-appeals/*                        mod     ban appeals and their decision (#1629), see ./admin/ban-appeals.ts
 //   /users/:id/strikes, /strikes/*        mod     strikes for players and staff (#221), see ./admin/strikes.ts
 //   /users/:id/trade-bans, /trade-bans/*  mod     trade bans and their appeals (#1695), see ./admin/trade-bans.ts
@@ -89,6 +90,7 @@ import { tradeClosesAdminRoutes } from "./admin/trade-closes";
 import { tradeRatingRoutes } from "./admin/trade-ratings";
 import { usersRoutes } from "./admin/users";
 import { withdrawalAdminRoutes } from "./admin/withdrawals";
+import { workshopReviewRoutes } from "./admin/workshop-reviews";
 
 export const adminRoutes = new Hono<AppEnv>()
 	/** GET /api/admin/overview — counters for the admin dashboard. */
@@ -136,6 +138,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", activityRoutes)
 	.route("/", usersRoutes)
 	.route("/", banReviewRoutes)
+	.route("/", workshopReviewRoutes)
 	.route("/", strikeRoutes)
 	.route("/", tradeBanRoutes)
 	.route("/", tradeRatingRoutes)

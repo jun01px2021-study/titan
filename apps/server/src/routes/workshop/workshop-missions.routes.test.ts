@@ -17,6 +17,7 @@ import type {
 } from "@hype/contracts/workshop";
 
 import { clearTestDatabase } from "../../testing/db";
+import { settleByVote } from "../../testing/staff-vote";
 import {
 	call,
 	db,
@@ -255,7 +256,10 @@ describe("the page", () => {
 		const id = await seedMission(maker);
 		const waiting = await detailOf(id, mod);
 		expect(waiting.mission?.canReview).toBe(true);
-		expect(waiting.permissions.canAccept).toBe(false);
+		expect(waiting.permissions).toMatchObject({
+			canClose: false,
+			canReview: false,
+		});
 		expect((await detailOf(id, maker)).mission?.canReview).toBe(false);
 
 		await WorkshopSubmissionModel.updateOne(
@@ -404,11 +408,11 @@ describe("writes", () => {
 		expect((await detailOf(map, maker)).submission.type).toBe("Map");
 	});
 
-	test("the plain accept is refused", async () => {
+	test("staff can't accept one before an admin picked where it plays", async () => {
 		const id = await seedMission(maker);
-		const reply = await call("POST", `/submissions/${id}/accept`, mod);
-		expect(reply.status).toBe(409);
-		expect(reply.code).toBe("REVIEW_MISSION");
+		await expect(settleByVote(id)).rejects.toMatchObject({
+			code: "REVIEW_BLOCKED",
+		});
 		expect((await detailOf(id, mod)).submission.result).toBe("pending");
 	});
 
@@ -419,10 +423,13 @@ describe("writes", () => {
 				.body
 		).toMatchObject({ result: "closed" });
 		const other = await seedMission(maker);
-		expect(
-			(await call("POST", `/submissions/${other}/close`, mod, { reason: "No" }))
-				.body
-		).toMatchObject({ result: "closed_mod" });
+		// It waits for the staff vote, so no moderator closes it alone.
+		const close = await call("POST", `/submissions/${other}/close`, mod, {
+			reason: "No",
+		});
+		expect([close.status, close.code]).toEqual([409, "STAFF_VOTE_DECIDES"]);
+		await settleByVote(other, "decline");
+		expect((await detailOf(other, mod)).submission.result).toBe("closed_mod");
 		const gone = await call("DELETE", `/submissions/${other}`, mod, {
 			reason: "Spam",
 		});
@@ -453,8 +460,7 @@ describe("a mission of the old site", () => {
 			missionTypes: ["Expert"],
 			title: "Bigger Bots",
 		});
-		expect(after.permissions.canAccept).toBe(true);
-		const accept = await call("POST", `/submissions/${id}/accept`, mod);
-		expect(accept.status).toBe(200);
+		await settleByVote(id);
+		expect((await detailOf(id, mod)).submission.result).toBe("accepted");
 	});
 });

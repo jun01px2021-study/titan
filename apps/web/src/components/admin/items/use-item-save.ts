@@ -10,7 +10,7 @@ import { useState } from "react";
 import { errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
-import { confirmationOf, saveItem } from "./items-api";
+import { confirmationOf, proposeItem, saveItem } from "./items-api";
 import type { ReviewAnswer, ReviewCopies } from "./review-dialog";
 import type { ItemForm } from "./use-item-form";
 
@@ -21,6 +21,8 @@ export interface ReviewState {
 	forced: { free: boolean; owned: boolean };
 	notice: string | null;
 }
+
+type Saved = StaffItemSaveResult | { reviewId: string };
 
 /**
  * Whether a save goes through the review step first: always for a new item
@@ -42,13 +44,15 @@ export function saveNeedsReview(
 /**
  * Saving the Item Editor: the request body from the form plus the review
  * answers, the review step's state, and the server's 409 confirmations
- * turned into ticks the review then asks for.
+ * turned into ticks the review then asks for. The item of a submission that
+ * waits for staff is not saved: it goes to the staff vote.
  */
 export function useItemSave({
 	id,
 	form,
 	copies,
-	submissionId,
+	submission,
+	onProposed,
 	onSaved,
 }: {
 	/** The item being edited, or null for a new one. */
@@ -56,7 +60,9 @@ export function useItemSave({
 	form: ItemForm;
 	copies: ReviewCopies | null;
 	/** Workshop submission a new item is made from. */
-	submissionId: string | null;
+	submission: { id: string; result: string } | null;
+	/** It went to this staff vote. */
+	onProposed: (reviewId: string) => void;
 	onSaved: (result: StaffItemSaveResult) => void;
 }) {
 	const creating = id === null;
@@ -69,20 +75,20 @@ export function useItemSave({
 			notice,
 		}));
 	const save = useMutation({
-		mutationFn: (answer: ReviewAnswer | null) => {
+		mutationFn: async (answer: ReviewAnswer | null): Promise<Saved> => {
 			const body: StaffItemSaveInput = { ...form.saveBody() };
 			if (answer) {
 				body.reason = answer.reason || undefined;
 				body.confirmFree = answer.confirmFree || undefined;
 				body.confirmOwned = answer.confirmOwned || undefined;
-				if (submissionId) {
-					body.acceptSubmission = answer.acceptSubmission || undefined;
-				}
 			}
-			if (creating && submissionId) {
-				body.submissionId = submissionId;
+			if (creating && submission?.result === "pending") {
+				return await proposeItem(submission.id, body);
 			}
-			return saveItem(id, body);
+			if (creating && submission) {
+				body.submissionId = submission.id;
+			}
+			return await saveItem(id, body);
 		},
 		onError: (error) => {
 			const confirmation = confirmationOf(error);
@@ -110,7 +116,11 @@ export function useItemSave({
 		},
 		onSuccess: (result) => {
 			setReview(null);
-			onSaved(result);
+			if ("reviewId" in result) {
+				onProposed(result.reviewId);
+			} else {
+				onSaved(result);
+			}
 		},
 	});
 

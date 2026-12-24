@@ -21,7 +21,9 @@ import {
 	WorkshopPlacementModel,
 	WorkshopSubmissionModel,
 } from "@hype/db";
+import { withTransaction } from "@hype/db/lib/tx";
 
+import { changeWorkshopReview } from "../workshop-reviews/store";
 import {
 	type Actor,
 	type ClientSession,
@@ -314,10 +316,19 @@ export async function setPlacement(
 	if (placed) {
 		throw new WorkshopError(409, "ALREADY_PLACED", "This item was placed.");
 	}
-	await WorkshopPlacementModel.updateOne(
-		{ submissionId: doc._id },
-		{ $set: { ...placement, updatedById: toObjectId(actor.id) } },
-		{ upsert: true }
-	);
+	await withTransaction(async (session) => {
+		await WorkshopPlacementModel.updateOne(
+			{ submissionId: doc._id },
+			{ $set: { ...placement, updatedById: toObjectId(actor.id) } },
+			{ session, upsert: true }
+		);
+		// Staff vote on where it goes and for how much, too.
+		await changeWorkshopReview(
+			doc._id,
+			{ by: actor.id, note: "The price or destination changed." },
+			new Date(),
+			session
+		);
+	});
 	return getPlacement(submissionId, actor);
 }

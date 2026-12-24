@@ -48,7 +48,11 @@ function routeRoles(): Map<string, string> {
 
 /** The routes each page cannot work without. */
 const PAGE_ROUTES = {
-	create: ["POST /items", "POST /items/from-submission/:submissionId"],
+	create: [
+		"POST /items",
+		"POST /items/from-submission/:submissionId",
+		"PUT /items/from-submission/:submissionId",
+	],
 	edit: ["GET /items/:id", "GET /items/meta", "PATCH /items/:id"],
 	list: ["GET /items", "GET /items/meta"],
 } as const;

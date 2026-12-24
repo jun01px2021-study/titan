@@ -24,7 +24,6 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { countLabel } from "@/lib/format";
 
 export interface ReviewAnswer {
-	acceptSubmission: boolean;
 	confirmFree: boolean;
 	confirmOwned: boolean;
 	reason: string;
@@ -66,6 +65,15 @@ function ConfirmRow({
 	);
 }
 
+function describe(creating: boolean, proposal: boolean): string {
+	if (proposal) {
+		return "Check the new item. Nothing goes live yet: staff vote on it with these values, and votes given so far are cleared.";
+	}
+	return creating
+		? "Check the new item. It is live for players as soon as you save, unless its price is 0."
+		: "Check what changes. It applies to the shop and the game at once.";
+}
+
 /**
  * The review step before a risky save: every changed field before and
  * after, how many copies and players it reaches, the confirmations the
@@ -80,7 +88,7 @@ export function ReviewDialog({
 	needsReason,
 	needsFreeConfirm,
 	needsOwnedConfirm,
-	pendingSubmission,
+	proposal = false,
 	busy,
 	notice,
 	onClose,
@@ -96,8 +104,8 @@ export function ReviewDialog({
 	needsReason: boolean;
 	needsFreeConfirm: boolean;
 	needsOwnedConfirm: boolean;
-	/** Title of the pending workshop submission the item is made from. */
-	pendingSubmission: string | null;
+	/** Of a submission that waits for staff: they vote on the new item. */
+	proposal?: boolean;
 	busy: boolean;
 	/** What the server answered to the last attempt, if it refused. */
 	notice: string | null;
@@ -107,12 +115,10 @@ export function ReviewDialog({
 	const [reason, setReason] = useState("");
 	const [free, setFree] = useState(false);
 	const [owned, setOwned] = useState(false);
-	const [accept, setAccept] = useState(false);
 	const form = useFormErrors();
 	const submit = form.onSubmit(
 		() =>
 			onConfirm({
-				acceptSubmission: accept,
 				confirmFree: free,
 				confirmOwned: owned,
 				reason: reason.trim(),
@@ -128,9 +134,6 @@ export function ReviewDialog({
 					: null,
 		})
 	);
-	const submitLabel = accept
-		? `${confirmLabel} and accept the submission`
-		: confirmLabel;
 	return (
 		<Dialog onOpenChange={(open) => (open ? undefined : onClose())} open>
 			<DialogContent className="sm:max-w-lg">
@@ -138,9 +141,7 @@ export function ReviewDialog({
 					<DialogHeader>
 						<DialogTitle>{title}</DialogTitle>
 						<DialogDescription>
-							{creating
-								? "Check the new item. It is live for players as soon as you save, unless its price is 0."
-								: "Check what changes. It applies to the shop and the game at once."}
+							{describe(creating, proposal)}
 						</DialogDescription>
 					</DialogHeader>
 					<div className="rounded-lg bg-tint p-3">
@@ -216,21 +217,6 @@ export function ReviewDialog({
 							the price to 0 gives it away.
 						</ConfirmRow>
 					) : null}
-					{pendingSubmission ? (
-						<div className="flex items-start gap-2.5 rounded-lg bg-tint p-3">
-							<Checkbox
-								checked={accept}
-								className="mt-0.5"
-								id="review-accept"
-								onCheckedChange={(next) => setAccept(next === true)}
-							/>
-							<label className="text-sm" htmlFor="review-accept">
-								Also accept the submission "{pendingSubmission}". Its author is
-								told it was accepted. The item and the acceptance are saved
-								together: both happen, or neither.
-							</label>
-						</div>
-					) : null}
 					{needsReason ? (
 						<Field>
 							<FieldLabel htmlFor="review-reason">
@@ -263,7 +249,7 @@ export function ReviewDialog({
 							Keep editing
 						</Button>
 						<Button busy={busy} type="submit">
-							{submitLabel}
+							{confirmLabel}
 						</Button>
 					</DialogFooter>
 				</form>

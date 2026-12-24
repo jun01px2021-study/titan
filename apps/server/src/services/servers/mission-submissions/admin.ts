@@ -19,6 +19,7 @@ import {
 } from "@hype/db";
 
 import { loadProfileCards, type ProfileCard } from "../../core/user-cards";
+import { findOpenReviewOf } from "../../workshop-reviews/store";
 import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "../format";
 import { liveHostnames } from "../live-names";
 import { SHIPPED_MISSIONS } from "../mission-pools/lookup";
@@ -209,10 +210,11 @@ export async function missionSubmissionDetail(
 		throw submissionGone();
 	}
 	const stored = toRowWithFile(doc);
-	const [[row], mapKnown, servers] = await Promise.all([
+	const [[row], mapKnown, servers, review] = await Promise.all([
 		toStaffRows([stored]),
 		isMapKnown(stored.map),
 		serversFor(stored),
+		findOpenReviewOf(stored._id),
 	]);
 	if (!row) {
 		throw submissionGone();
@@ -222,6 +224,7 @@ export async function missionSubmissionDetail(
 		mapKnown,
 		popfile: stored.popfile,
 		servers,
+		staffReviewId: review ? String(review._id) : null,
 		waveList: stored.waveList,
 	};
 }

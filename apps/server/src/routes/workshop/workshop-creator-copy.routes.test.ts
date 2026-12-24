@@ -22,6 +22,7 @@ import {
 	setUpCast,
 	tearDown,
 } from "../../testing/staff-items-harness";
+import { settleByVote } from "../../testing/staff-vote";
 
 // After the harness has set the test environment.
 const { listAcceptedWorkshopItems } = await import(
@@ -73,12 +74,6 @@ async function oldAccepted(
 	return { id, itemId };
 }
 
-const accept = (id: string) =>
-	call("POST", `/api/workshop/submissions/${id}/accept`, {
-		body: {},
-		user: cast.mod,
-	});
-
 const copies = () =>
 	db.InventoryItemModel.find({ userId: cast.member.id }).lean();
 
@@ -106,9 +101,7 @@ afterAll(tearDown);
 describe("an accept gives the creator a copy", () => {
 	test("one copy and one notice, also when it is accepted again", async () => {
 		const id = await submission();
-		const res = await accept(id);
-		expect(res.status).toBe(200);
-		const { itemId } = (await res.json()) as { itemId: string };
+		const { itemId } = await settleByVote(id);
 		const [copy, ...more] = await copies();
 		expect(more).toEqual([]);
 		expect(String(copy?.itemId)).toBe(itemId);
@@ -122,30 +115,35 @@ describe("an accept gives the creator a copy", () => {
 			refType: "WorkshopSubmission",
 		});
 
-		expect((await accept(id)).status).toBe(200);
+		// Taken down, then put to a new vote.
+		const move = (what: string, body: unknown) =>
+			call("POST", `/api/workshop/submissions/${id}/${what}`, {
+				body,
+				user: cast.mod,
+			});
+		expect((await move("close", { reason: "A mistake" })).status).toBe(200);
+		expect((await move("review", {})).status).toBe(200);
+		await settleByVote(id);
 		expect(await copies()).toHaveLength(1);
 		expect(await notices()).toBe(1);
 		const doc = await db.WorkshopSubmissionModel.findById(id).lean();
 		expect(doc?.creatorCopyAt).toBeInstanceOf(Date);
 	});
 
-	test("the Item Editor's save and accept, and the listing job, give it too", async () => {
+	test("the Item Editor's values, and the listing job, give it too", async () => {
 		const edited = await submission();
 		const draft = (await (
 			await call("POST", `${ITEMS}/from-submission/${edited}`, {
 				user: cast.root,
 			})
 		).json()) as StaffItemDraft;
-		const made = await call("POST", ITEMS, {
-			body: {
-				...draft.values,
-				acceptSubmission: true,
-				reason: "made in the editor",
-				submissionId: edited,
-			},
+		const set = await call("PUT", `${ITEMS}/from-submission/${edited}`, {
+			body: { ...draft.values, reason: "made in the editor" },
 			user: cast.root,
 		});
-		expect(made.status).toBe(201);
+		expect(set.status).toBe(200);
+		expect(await copies()).toHaveLength(0);
+		await settleByVote(edited);
 		expect(await copies()).toHaveLength(1);
 
 		await submission({ result: "accepted" });
@@ -154,10 +152,8 @@ describe("an accept gives the creator a copy", () => {
 	});
 
 	test("a reupload and a submission that is no item give nothing", async () => {
-		expect((await accept(await submission({ author: false }))).status).toBe(
-			200
-		);
-		expect((await accept(await submission({ type: "Map" }))).status).toBe(200);
+		await settleByVote(await submission({ author: false }));
+		await settleByVote(await submission({ type: "Map" }));
 		expect(await copies()).toHaveLength(0);
 		expect(await notices()).toBe(0);
 	});

@@ -40,6 +40,15 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/admin/feeds/picture",
 	"POST /api/admin/preview",
 	"POST /api/admin/sponsorships",
+	// The staff vote on the Workshop, and what is put to it: nothing goes live
+	// before the vote accepts it (#1824).
+	"POST /api/admin/workshop-reviews/:id/decide",
+	"POST /api/admin/workshop-reviews/:id/vote",
+	"POST /api/servers/admin/balance/:list",
+	"POST /api/workshop/submissions/:id/review",
+	"PUT /api/inventory/admin/items/from-submission/:submissionId",
+	"PUT /api/servers/admin/balance/suggestions/:id/proposal",
+	"PUT /api/servers/admin/mission-submissions/:id/proposal",
 	// One player at a time.
 	"DELETE /api/admin/users/:id/creator/:platform",
 	"PATCH /api/admin/users/:id/creator",
@@ -130,13 +139,11 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/gallery/submissions/admin/:id/accept",
 	"POST /api/gallery/submissions/admin/:id/reject",
 	"POST /api/servers/admin/mission-submissions/:id/changes",
-	"POST /api/servers/admin/mission-submissions/:id/decline",
 	"POST /api/workshop/collections/:id/takedown",
 	// A name or description a player wrote on an item (#1358).
 	"POST /api/inventory/items/:id/custom-description/takedown",
 	"POST /api/inventory/items/:id/custom-name/takedown",
 	"POST /api/workshop/filters",
-	"POST /api/workshop/submissions/:id/accept",
 	"POST /api/workshop/submissions/:id/publish/retry",
 	"POST /api/workshop/votes/:id/accept",
 	"PUT /api/gallery/submissions/admin/bans/:userId",
@@ -208,6 +215,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"POST /api/secret-santa/admin/cancel",
 		"PUT /api/admin/tickets/settings",
 		"PUT /api/admin/withdrawals/settings",
+		"PUT /api/admin/workshop-reviews/settings",
 		"PUT /api/hire/admin/settings",
 	],
 	"server commands, files and restarts": ["* /api/servers/admin/*"],

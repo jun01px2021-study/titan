@@ -4,6 +4,7 @@ import { StoreItemModel, VoteModel, WorkshopSubmissionModel } from "@hype/db";
 
 import { daysFromNow, type Seeder } from "../context";
 import { demoBanner } from "../data";
+import { staffVote } from "./staff-vote";
 
 type SubmissionType = "Item" | "Weapon" | "Map" | "Other";
 
@@ -77,11 +78,9 @@ export async function seedWorkshop(s: Seeder): Promise<void> {
 			});
 		}
 		if (i === 0 || i === 2) {
-			await s.attempt(admin, "POST", `/workshop/submissions/${id}/accept`);
+			await staffVote(s, id, "accept", "Tested it, and it looks great.");
 		} else if (i === 4) {
-			await s.attempt(admin, "POST", `/workshop/submissions/${id}/close`, {
-				reason: "Duplicate of an existing submission.",
-			});
+			await staffVote(s, id, "decline", "Duplicate of an existing submission.");
 		}
 	}
 	await s.attempt(admin, "POST", "/workshop/filters", {

@@ -24,6 +24,7 @@ import {
 	type TestUser,
 	tearDown,
 } from "../../testing/staff-items-harness";
+import { settleByVote } from "../../testing/staff-vote";
 import {
 	ALL_DONE,
 	encode,
@@ -132,11 +133,9 @@ const post = (path: string, user: TestUser, body: unknown = {}) =>
 	call("POST", `/api/workshop/submissions/${path}`, { body, user });
 
 async function accept(id: string): Promise<string> {
-	const res = await post(`${id}/accept`, cast.mod);
-	expect(res.status).toBe(200);
-	const body = (await res.json()) as { held?: boolean; itemId: string };
-	expect(body.held).toBe(true);
-	return body.itemId;
+	const { itemId } = await settleByVote(id);
+	expect((await itemOf(String(itemId)))?.price).toBe(0);
+	return String(itemId);
 }
 
 async function close(id: string): Promise<void> {
@@ -410,7 +409,8 @@ describe("taking an item out again", () => {
 		expect(await listed(path)).toBeNull();
 		expect((await itemOf(itemId))?.retiredAt).toBeTruthy();
 
-		expect((await post(`${id}/accept`, cast.mod)).status).toBe(200);
+		expect((await post(`${id}/review`, cast.mod)).status).toBe(200);
+		await settleByVote(id);
 		await runJob();
 		expect(await states(id)).toEqual(ALL_DONE);
 		expect(await packPaths()).toContain(path);
@@ -456,10 +456,8 @@ describe("prices and access", () => {
 			userId: cast.member.id,
 		});
 		const id = String(doc._id);
-		const res = await post(`${id}/accept`, cast.mod);
-		const body = (await res.json()) as { held?: boolean; itemId: string };
-		expect(body.held).toBeUndefined();
-		expect((await itemOf(body.itemId))?.price).toBe(PRICE);
+		const { itemId } = await settleByVote(id);
+		expect((await itemOf(String(itemId)))?.price).toBe(PRICE);
 		await runJob();
 		expect(await states(id)).toEqual({
 			check: "skipped",
@@ -472,15 +470,13 @@ describe("prices and access", () => {
 
 	test("an admin cannot set a price through the held-back one", async () => {
 		const { fn, id } = await soundSubmission();
-		const res = await call("POST", ITEMS, {
+		const res = await call("PUT", `${ITEMS}/from-submission/${id}`, {
 			body: {
-				acceptSubmission: true,
 				function: fn,
 				name: "Medic Cry: Priced",
 				price: 1,
 				quality: "Rare",
 				reason: "from the workshop",
-				submissionId: id,
 				type: "Medic Cry",
 			},
 			user: cast.admin,

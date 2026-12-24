@@ -15,6 +15,7 @@ import {
 
 import { HttpError, notFound } from "../../../lib/errors";
 import { deletedFilter } from "../../workshop/common";
+import { openWorkshopReview } from "../../workshop-reviews/store";
 import { missionNow } from "../map-pools/renames";
 import { SHIPPED_MISSIONS } from "../mission-pools/lookup";
 
@@ -182,3 +183,20 @@ export async function isNameTaken(
 		String(from.mission.missionId) !== String(mission.missionId)
 	);
 }
+
+/** Puts a waiting mission to the staff vote; its id, also when one runs. */
+export const openMissionReview = (
+	row: Pick<SubmissionRow, "_id" | "title" | "userId">,
+	now: Date,
+	session: Session
+): Promise<string> =>
+	openWorkshopReview(
+		{
+			creatorId: row.userId,
+			kind: "mission",
+			subjectId: row._id,
+			title: row.title,
+		},
+		now,
+		session
+	);

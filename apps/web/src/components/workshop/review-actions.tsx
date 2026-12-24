@@ -8,7 +8,6 @@ import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { api } from "@/lib/api-client";
-import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { errorMessage, ReasonDialog } from "./client";
@@ -16,8 +15,9 @@ import { errorMessage, ReasonDialog } from "./client";
 const NOUN_LABEL = { submission: "Submission", vote: "Vote" } as const;
 
 /**
- * The review toolbar of a vote or submission: Edit (link), Accept and Close
- * (asks for a reason), each shown only when `permissions` allow it. `apiPath`
+ * The review toolbar of a vote or submission: Edit (link), Accept (votes only:
+ * staff vote on submissions) and Close (asks for a reason), each shown only
+ * when `permissions` allow it. `apiPath`
  * is the item's API path (`/api/workshop/votes/<id>`); `children` adds more
  * actions at the end.
  */
@@ -36,30 +36,14 @@ export function ReviewActions({
 	editHref: string;
 	noun: keyof typeof NOUN_LABEL;
 	onChanged: () => void;
-	permissions: { canAccept: boolean; canClose: boolean; canEdit: boolean };
+	permissions: { canAccept?: boolean; canClose: boolean; canEdit: boolean };
 }) {
 	const label = NOUN_LABEL[noun];
 	const accept = useMutation({
-		mutationFn: () =>
-			api.post<{
-				held?: boolean;
-				itemId?: string | null;
-				result: string;
-				tickets?: number;
-			}>(`${apiPath}/accept`),
+		mutationFn: () => api.post(`${apiPath}/accept`),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: (res) => {
-			// An accepted item submission is listed in the shop (#646), one with
-			// a sound once players can hear it (#679).
-			const listed = res.held
-				? " It goes on sale once its sound is published."
-				: " The item is now in the shop.";
-			const shop = res.itemId ? listed : "";
-			toast.success(
-				res.tickets
-					? `${label} accepted. +${countLabel(res.tickets, "ticket")} to the author.${shop}`
-					: `${label} accepted.${shop}`
-			);
+		onSuccess: () => {
+			toast.success(`${label} accepted.`);
 			onChanged();
 		},
 	});

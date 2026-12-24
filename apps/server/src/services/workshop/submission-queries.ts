@@ -16,6 +16,7 @@ import { asShown } from "../../lib/staff-buttons";
 import { renderContentMarkdown } from "../core/format";
 import { phraseSearch, SEARCH_MAX_TIME_MS } from "../core/text-search";
 import { pageCommentCounts } from "../social/page-counts";
+import { findOpenReviewOf } from "../workshop-reviews/store";
 
 import { collectionsOfSubmission } from "./collection-queries";
 import {
@@ -246,6 +247,7 @@ export async function getSubmissionDetail(
 	const mod = isModerator(shown?.role);
 	const owner = Boolean(actor && String(doc.userId) === actor.id);
 	const result = (doc.result ?? "pending") as ReviewResult;
+	const review = mod ? await findOpenReviewOf(doc._id) : null;
 	return {
 		...socialOf(doc, marks),
 		changelogs: changelogs.map((c) => ({
@@ -269,12 +271,18 @@ export async function getSubmissionDetail(
 			? { createdAt: myRating.createdAt, response: myRating.response }
 			: null,
 		permissions: {
-			// Staff accept a mission into mission pools instead (`mission.canReview`).
-			canAccept: mod && result !== "accepted" && mission === null,
-			canClose: mod || (owner && result !== "accepted"),
+			// Staff vote on a waiting one; they only take down an accepted one.
+			canClose: owner ? result !== "accepted" : mod && result === "accepted",
 			canEdit: canEditSubmission(doc, shown),
+			// A mission goes back to a vote when its maker sends a new version.
+			canReview:
+				mod &&
+				!owner &&
+				mission === null &&
+				(result === "closed" || result === "closed_mod"),
 		},
 		rating: ratingSummary(doc.ratingYes ?? 0, doc.ratingNo ?? 0),
+		staffReviewId: review ? String(review._id) : null,
 		stats: stats.map((s) => ({
 			description: s.description ?? "",
 			id: String(s._id),

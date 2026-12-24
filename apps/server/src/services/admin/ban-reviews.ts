@@ -12,10 +12,11 @@
 // The voters are fixed when the case opens: every staff member except the
 // ones who issued the player's active bans, the one who asked for the unban
 // and the player. A side needs `requiredVotes` of them (a share of the
-// voters, at least a minimum; `@hype/contracts/ban-reviews`). Each voter
-// votes once, with a reason, and every vote is visible to all staff. When
-// "lift" reaches the number the bans issued up to the case's opening are
-// lifted; when "uphold" does, they stay. Root may decide a case without the
+// voters, at least a minimum; `@hype/contracts/staff-votes`, and the vote
+// itself is ./staff-vote.ts, shared with the Workshop). Each voter votes once,
+// with a reason, and every vote is visible to all staff. When "lift" reaches
+// the number the bans issued up to the case's opening are lifted; when
+// "uphold" does, they stay. Root may decide a case without the
 // vote (with a reason, all staff are told). Who lifts a ban also says whether
 // it was a false ban or is lifted for another reason: a false ban gives the
 // staff member who issued it a strike (./strike-false-ban.ts, #221). Everyone
@@ -25,6 +26,7 @@
 // ./ban-review-cases.ts.
 import {
 	BAN_LIFT_REASON_TEXT,
+	BAN_REVIEW_CHOICES,
 	type BanReviewChoice,
 	type BanReviewDecideInput,
 	type BanReviewOutcome,
@@ -47,7 +49,7 @@ import {
 } from "../support/ban-appeal-decision";
 import { markAppealReviewing } from "../support/ban-appeal-store";
 import { type LiftedBan, liftActiveBanRows, resyncBans } from "./ban-lift";
-import { closeCase, type ReviewCase } from "./ban-review-cases";
+import { BAN_VOTE, closeCase, type ReviewCase } from "./ban-review-cases";
 import {
 	activeStaff,
 	liftIsFalseBan,
@@ -56,8 +58,8 @@ import {
 	tally,
 	tallyText,
 } from "./ban-review-notify";
-import { AdminError } from "./errors";
 import { logStaffAction, type StaffActor } from "./logs";
+import { pushVote, sideReached, voteClosed, voteMissing } from "./staff-vote";
 import {
 	afterFalseBan,
 	type FalseBanStrikes,
@@ -66,6 +68,8 @@ import {
 
 type Session = mongoose.ClientSession;
 type Id = string | mongoose.Types.ObjectId;
+
+const OUTCOME_OF = { lift: "lifted", uphold: "upheld" } as const;
 
 /** ", false ban" or ", lifted for another reason", for the log and the notes. */
 const liftWords = (falseBan: boolean): string =>
@@ -232,39 +236,6 @@ export async function settleBanReview(
 	};
 }
 
-async function voteRefusal(
-	id: Id,
-	voterId: Id,
-	session: Session
-): Promise<AdminError> {
-	const doc = await BanReviewModel.findById(id)
-		.select({ eligibleIds: 1, status: 1, votes: 1 })
-		.session(session)
-		.lean<Pick<ReviewCase, "eligibleIds" | "votes"> & { status: string }>();
-	if (!doc) {
-		return new AdminError(404, "REVIEW_NOT_FOUND", "This case does not exist.");
-	}
-	if (doc.status !== "open") {
-		return new AdminError(
-			409,
-			"REVIEW_CLOSED",
-			"This case is already decided."
-		);
-	}
-	if (doc.votes.some((v) => String(v.voterId) === String(voterId))) {
-		return new AdminError(
-			409,
-			"ALREADY_VOTED",
-			"You have already voted on this case."
-		);
-	}
-	return new AdminError(
-		403,
-		"NOT_A_VOTER",
-		"You can't vote on this case: you issued the ban, asked for the unban, or joined staff after it opened."
-	);
-}
-
 /**
  * POST /api/admin/ban-reviews/:id/vote. One vote per voter, final. The vote
  * that brings a side to the number needed decides the case.
@@ -279,42 +250,22 @@ export async function castBanReviewVote(
 	const falseBan = choice === "lift" ? input.falseBan === true : null;
 	const reason = input.reason.trim();
 	const result = await withTransaction(async (session) => {
-		const doc = await BanReviewModel.findOneAndUpdate(
-			{
-				_id: id,
-				eligibleIds: actor.id,
-				status: "open",
-				"votes.voterId": { $ne: actor.id },
-			},
-			{
-				$push: {
-					votes: {
-						choice,
-						createdAt: now,
-						falseBan,
-						reason,
-						voterId: actor.id,
-					},
-				},
-			},
-			{ returnDocument: "after", session }
-		).lean<ReviewCase & { required: number }>();
-		if (!doc) {
-			throw await voteRefusal(id, actor.id, session);
-		}
+		const doc = await pushVote<ReviewCase & { required: number }>(
+			BAN_VOTE,
+			id,
+			actor,
+			{ choice, falseBan, reason },
+			now,
+			session
+		);
 		const called = falseBan === null ? "" : liftWords(falseBan);
 		await logStaffAction(
 			actor,
 			`voted to ${choice} the ban of ${doc.playerName}${called} (${reason})`,
 			{ session }
 		);
-		const counts = tally(doc.votes);
-		let outcome: "lifted" | "upheld" | null = null;
-		if (doc.required > 0 && counts.lift >= doc.required) {
-			outcome = "lifted";
-		} else if (doc.required > 0 && counts.uphold >= doc.required) {
-			outcome = "upheld";
-		}
+		const side = sideReached(doc, BAN_REVIEW_CHOICES);
+		const outcome = side && OUTCOME_OF[side];
 		if (!outcome) {
 			if (doc.ticketNumber) {
 				await markAppealReviewing(doc.ticketNumber, session);
@@ -351,18 +302,10 @@ export async function decideBanReview(
 			.session(session)
 			.lean<ReviewCase & { status: string }>();
 		if (!doc) {
-			throw new AdminError(
-				404,
-				"REVIEW_NOT_FOUND",
-				"This case does not exist."
-			);
+			throw voteMissing();
 		}
 		if (doc.status !== "open") {
-			throw new AdminError(
-				409,
-				"REVIEW_CLOSED",
-				"This case is already decided."
-			);
+			throw voteClosed();
 		}
 		return await settleBanReview(
 			doc,

@@ -1,6 +1,6 @@
 // The Balance Workshop's votes (titantf/titan#1706): players suggest a weapon
-// change and vote on it, the job ends the vote, and only a staff accept makes
-// it a version of the list.
+// change and vote on it, the job ends the vote, and only the staff vote
+// (#1824) makes it a version of the list.
 import {
 	afterAll,
 	beforeAll,
@@ -23,6 +23,7 @@ import type {
 } from "@hype/contracts/balance/suggestions";
 
 import type { AppEnv } from "../lib/http";
+import { addVoters, settleByVote } from "../testing/staff-vote";
 import {
 	buildApp,
 	connect,
@@ -79,6 +80,7 @@ type Site = ReturnType<typeof site>;
 beforeAll(connect, 60_000);
 beforeEach(async () => {
 	await freshData();
+	await addVoters();
 	await Promise.all([
 		BalanceSuggestionModel.deleteMany({}),
 		BalanceVersionModel.deleteMany({}),
@@ -142,8 +144,24 @@ const endVote = async (id: string, upvotes: number, downvotes: number) => {
 	);
 	return closeBalanceVotes();
 };
-const accept = (id: string, body: object, as = admin) =>
-	send(as, "POST", `${STAFF}/suggestions/${id}/accept`, body);
+/** Other values for a suggestion that passed the player vote. */
+const propose = (
+	id: string,
+	attributes: BalanceAttribute[],
+	base: number,
+	as = admin
+) =>
+	send(as, "PUT", `${STAFF}/suggestions/${id}/proposal`, {
+		attributes,
+		base,
+		note: "",
+	});
+const liveChanges = async () =>
+	(
+		(await (
+			await send(admin, "GET", `${STAFF}/x1000`)
+		).json()) as BalanceListDetail
+	).changes;
 const problem = async (res: Response) => [res.status, await errorCode(res)];
 
 describe("suggesting", () => {
@@ -365,33 +383,45 @@ describe("voting", () => {
 });
 
 describe("staff", () => {
-	test("an admin accepts a passed one: the next version, news and a log row", async () => {
+	test("their vote accepts a passed one: the next version, news and a log row", async () => {
 		const { id } = await suggested();
-		expect(await problem(await accept(id, { base: 0 }))).toEqual([
-			409,
-			"BALANCE_DECIDED",
-		]);
+		await expect(settleByVote(id)).rejects.toThrow("No open staff vote");
 		await endVote(id, 10, 0);
-		expect((await accept(id, { base: 0 }, mod)).status).toBe(403);
 		expect((await read(id)).status).toBe("passed");
+		expect(await live()).toMatchObject({ version: 0 });
 
-		const res = await accept(id, { base: 0, note: "Thanks" });
-		expect(res.status).toBe(200);
-		const { changes, version } = (await res.json()) as BalanceListDetail;
-		expect(version).toBe(1);
-		expect(attributesOf("x1000", changes, BAT)).toEqual(bat("8"));
+		await settleByVote(id);
+		expect(attributesOf("x1000", await liveChanges(), BAT)).toEqual(bat("8"));
 		expect(await read(id)).toMatchObject({
 			accepted: null,
-			note: "Thanks",
 			status: "accepted",
 			version: 1,
 		});
 		expect(await ServerNewsModel.countDocuments()).toBe(1);
-		expect((await logMessages()).at(-1)).toContain("version 1");
-		expect(await problem(await accept(id, { base: 1 }))).toEqual([
+		expect(
+			(await logMessages()).some((line) => line.includes("version 1"))
+		).toBe(true);
+		expect(await problem(await propose(id, bat("7"), 1))).toEqual([
 			409,
 			"BALANCE_DECIDED",
 		]);
+	});
+
+	test("a change by staff goes live by their vote only", async () => {
+		const save = (as: typeof admin) =>
+			send(as, "POST", `${STAFF}/x1000`, {
+				base: 0,
+				changes: [{ attributes: bat("11"), id: BAT }],
+				note: "",
+			});
+		expect((await save(mod)).status).toBe(403);
+		const res = await save(admin);
+		expect(res.status).toBe(201);
+		const { reviewId } = (await res.json()) as { reviewId: string };
+		expect(await live()).toMatchObject({ version: 0 });
+		await settleByVote(reviewId, "decline", "The old values were fine.");
+		expect(await live()).toMatchObject({ version: 0 });
+		await expect(settleByVote(reviewId)).rejects.toThrow("No open staff vote");
 	});
 
 	test("only the voted change goes in; staff can set other values", async () => {
@@ -405,31 +435,32 @@ describe("staff", () => {
 			changes: [{ attributes: bat("11", "0.5"), id: BAT }],
 			note: "",
 		});
-		expect(saved.status).toBe(200);
+		const { reviewId } = (await saved.json()) as { reviewId: string };
+		await settleByVote(reviewId);
 		expect(await live()).toMatchObject({ version: 1, voted: [] });
-		expect(await problem(await accept(first.id, { base: 0 }))).toEqual([
-			409,
-			"BALANCE_CHANGED",
-		]);
-		const voted = (await (
-			await accept(first.id, { base: 1 })
-		).json()) as BalanceListDetail;
-		expect(attributesOf("x1000", voted.changes, BAT)).toEqual(bat("8", "0.5"));
+		await settleByVote(first.id);
+		expect(attributesOf("x1000", await liveChanges(), BAT)).toEqual(
+			bat("8", "0.5")
+		);
 		// Only a vote makes it one that players changed.
 		expect(await live()).toMatchObject({ open: [], version: 2, voted: [BAT] });
 
-		const edited = await accept(second.id, {
-			attributes: bat("9", "0.5"),
-			base: 2,
-		});
-		expect(edited.status).toBe(200);
-		expect((await read(second.id)).accepted).toEqual(bat("9", "0.5"));
+		const other = bat("9", "0.5");
+		expect((await propose(second.id, other, 2, mod)).status).toBe(403);
+		expect(await problem(await propose(second.id, other, 0))).toEqual([
+			409,
+			"BALANCE_CHANGED",
+		]);
+		expect((await propose(second.id, other, 2)).status).toBe(200);
+		expect((await read(second.id)).status).toBe("passed");
+		await settleByVote(second.id);
+		expect((await read(second.id)).accepted).toEqual(other);
 	});
 
-	test("a mod declines a passed or an open one, with a reason", async () => {
+	test("a mod takes down an open one; a passed one is declined by the vote", async () => {
 		const { id } = await suggested();
-		const decline = (reason: string) =>
-			send(mod, "POST", `${STAFF}/suggestions/${id}/decline`, { reason });
+		const decline = (reason: string, which = id) =>
+			send(mod, "POST", `${STAFF}/suggestions/${which}/decline`, { reason });
 		expect((await decline(" ")).status).toBe(400);
 		const res = await decline("Not this one");
 		expect(res.status).toBe(200);
@@ -443,6 +474,18 @@ describe("staff", () => {
 			409,
 			"BALANCE_DECIDED",
 		]);
+
+		const passed = await suggested(bat("7"));
+		await endVote(passed.id, 10, 0);
+		expect(await problem(await decline("On my own", passed.id))).toEqual([
+			409,
+			"BALANCE_DECIDED",
+		]);
+		await settleByVote(passed.id, "decline", "Too weak after this.");
+		expect(await read(passed.id)).toMatchObject({
+			note: "Too weak after this.",
+			status: "declined",
+		});
 		expect(await BalanceVersionModel.countDocuments()).toBe(0);
 	});
 });

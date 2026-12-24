@@ -14,6 +14,11 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { shareThings, withdrawThing } from "../social/moment-events-site";
 import {
+	changeWorkshopReview,
+	openWorkshopReview,
+	voidWorkshopReview,
+} from "../workshop-reviews/store";
+import {
 	type Actor,
 	type ClientSession,
 	forbiddenError,
@@ -88,6 +93,22 @@ export async function updateSubmission(
 			],
 			{ session }
 		);
+		// Staff vote on what they read: a change clears their votes. An item
+		// goes back to the creator's values; a mission keeps its servers.
+		await changeWorkshopReview(
+			doc._id,
+			{
+				by: actor.id,
+				note:
+					String(doc.userId) === actor.id
+						? "The creator changed the submission."
+						: "Staff changed the submission.",
+				title: input.title,
+				...(mission ? {} : { proposal: null }),
+			},
+			new Date(),
+			session
+		);
 	});
 	return { id: String(doc._id) };
 }
@@ -107,39 +128,159 @@ const withdrawPost = (
 	session: ClientSession
 ) => withdrawThing("workshop_accepted", doc.userId, String(doc._id), session);
 
+/** Waiting for staff: only their vote decides on it. */
+const isPending = (doc: { result?: string | null }) =>
+	(doc.result ?? "pending") === "pending";
+
+/**
+ * POST /submissions/:id/close. Its creator takes back one that is not
+ * accepted, which ends the staff vote on it. A moderator takes down an
+ * accepted one. One that waits for staff is declined by their vote only.
+ */
 export async function closeSubmission(
 	actor: Actor,
 	id: string,
 	reason: string
 ) {
 	const doc = await findVisibleSubmission(id, actor);
-	const mod = isModerator(actor.role);
 	const owner = String(doc.userId) === actor.id;
-	if (!(mod || (owner && doc.result !== "accepted"))) {
+	if (owner && doc.result !== "accepted") {
+		return await takeBack(doc._id, reason);
+	}
+	if (owner || !isModerator(actor.role)) {
 		throw forbiddenError();
 	}
-	const result: ReviewResult = mod ? "closed_mod" : "closed";
+	if (isPending(doc)) {
+		throw new WorkshopError(
+			409,
+			"STAFF_VOTE_DECIDES",
+			"Staff vote on this one. Vote to decline it instead."
+		);
+	}
+	await withTransaction((session) => closeByStaff(actor, doc, reason, session));
+	return { result: "closed_mod" as const };
+}
+
+async function takeBack(_id: ObjectId, reason: string) {
+	const result: ReviewResult = "closed";
 	await withTransaction(async (session) => {
-		await WorkshopSubmissionModel.updateOne(
-			{ _id: doc._id },
+		const res = await WorkshopSubmissionModel.updateOne(
+			{ _id, result: { $ne: "accepted" } },
 			{ $set: { remarks: reason, result } },
 			{ session }
 		);
-		if (mod) {
-			await reverseWorkshopTickets(actor, doc, reason, session);
-			await requestRemoval(session, doc._id);
-			await withdrawPost(doc, session);
+		if (res.matchedCount === 0) {
+			throw new WorkshopError(
+				409,
+				"ALREADY_ACCEPTED",
+				"Staff just accepted this one."
+			);
 		}
+		await voidWorkshopReview(
+			_id,
+			"The creator took it back.",
+			new Date(),
+			session
+		);
 	});
-	if (mod) {
-		await notifyUser(doc.userId, {
-			message: `${workshopLabel(doc)} has been closed by a moderator. (Reason: ${reason})`,
+	return { result };
+}
+
+/** What closing takes back, and the message to the creator. */
+async function closeByStaff(
+	actor: Actor,
+	doc: {
+		_id: ObjectId;
+		legacyId?: number | string | null;
+		title: string;
+		userId: ObjectId;
+	},
+	reason: string,
+	session: ClientSession,
+	message = `${workshopLabel(doc)} has been closed by a moderator. (Reason: ${reason})`
+) {
+	const result: ReviewResult = "closed_mod";
+	await WorkshopSubmissionModel.updateOne(
+		{ _id: doc._id },
+		{ $set: { remarks: reason, result } },
+		{ session }
+	);
+	await reverseWorkshopTickets(actor, doc, reason, session);
+	await requestRemoval(session, doc._id);
+	await withdrawPost(doc, session);
+	await notifyUser(
+		doc.userId,
+		{
+			message,
 			payload: { href: `/workshop/${doc._id}`, workshopId: String(doc._id) },
 			title: "Workshop Submission Closed",
 			type: "workshop.closed",
-		});
+		},
+		session
+	);
+}
+
+/**
+ * The staff vote declined it, in the vote's transaction. `actor` cast the
+ * deciding vote; `reason` is what its voters wrote, which the creator reads.
+ */
+export async function declineByVote(
+	actor: Actor,
+	id: string,
+	reason: string,
+	session: ClientSession
+): Promise<void> {
+	const doc = await findVisibleSubmission(id, actor);
+	await closeByStaff(
+		actor,
+		doc,
+		reason,
+		session,
+		`${workshopLabel(doc)} was declined by a staff vote. ${reason}`
+	);
+}
+
+/**
+ * POST /submissions/:id/review: put a closed submission to the staff vote
+ * again. Its creator can't: they send it in again, or ask staff.
+ */
+export async function reviewAgain(actor: Actor, id: string) {
+	const doc = await findVisibleSubmission(id, actor);
+	if (!isModerator(actor.role) || String(doc.userId) === actor.id) {
+		throw forbiddenError();
 	}
-	return { result };
+	if (missionOf(doc)) {
+		throw new WorkshopError(
+			409,
+			WORKSHOP_MISSION_ERROR_CODES.reviewMission,
+			"Its maker sends a closed mission in again from Mission Maker"
+		);
+	}
+	const reviewId = await withTransaction(async (session) => {
+		const res = await WorkshopSubmissionModel.updateOne(
+			{ _id: doc._id, result: { $in: ["closed", "closed_mod"] } },
+			{ $set: { result: "pending" } },
+			{ session }
+		);
+		if (res.matchedCount === 0) {
+			throw new WorkshopError(
+				409,
+				"NOT_CLOSED",
+				"Only a closed submission can go to a new vote."
+			);
+		}
+		return await openWorkshopReview(
+			{
+				creatorId: doc.userId,
+				kind: "submission",
+				subjectId: doc._id,
+				title: doc.title,
+			},
+			new Date(),
+			session
+		);
+	});
+	return { result: "pending" as const, reviewId };
 }
 
 /**
@@ -156,13 +297,13 @@ export function workshopLabel(doc: {
 }
 
 /**
- * `session`: join the caller's transaction (the staff Item Editor accepts a
- * submission together with the item it creates: both or neither).
+ * Mark it accepted, in the transaction of the staff vote that accepted it
+ * (../workshop-reviews/vote.ts) and of the item it makes: all or nothing.
  */
 export async function acceptSubmission(
 	actor: Actor,
 	id: string,
-	session?: ClientSession
+	tx: ClientSession
 ) {
 	if (!isModerator(actor.role)) {
 		throw forbiddenError();
@@ -175,34 +316,31 @@ export async function acceptSubmission(
 			"Accept this mission with its review buttons, so it goes into mission pools"
 		);
 	}
-	const run = async (tx: ClientSession) => {
-		await WorkshopSubmissionModel.updateOne(
-			{ _id: doc._id },
-			{ $set: { result: "accepted" } },
-			{ session: tx }
-		);
-		const tickets = await grantWorkshopTickets(actor, doc, tx);
-		const about = { id: String(doc._id), name: doc.title };
-		await shareThings("workshop_accepted", doc.userId, [about], {
-			session: tx,
-		});
-		const earned =
-			tickets > 0
-				? ` You earned ${tickets} ${tickets === 1 ? "ticket" : "tickets"}.`
-				: "";
-		await notifyUser(
-			doc.userId,
-			{
-				message: `${workshopLabel(doc)} has been accepted into the game. Thank you for contributing to the community!${earned}`,
-				payload: { href: `/workshop/${doc._id}`, workshopId: String(doc._id) },
-				title: "Workshop Submission Accepted",
-				type: "workshop.accepted",
-			},
-			tx
-		);
-		return { result: "accepted" as const, tickets };
-	};
-	return session ? await run(session) : await withTransaction(run);
+	await WorkshopSubmissionModel.updateOne(
+		{ _id: doc._id },
+		{ $set: { result: "accepted" } },
+		{ session: tx }
+	);
+	const tickets = await grantWorkshopTickets(actor, doc, tx);
+	const about = { id: String(doc._id), name: doc.title };
+	await shareThings("workshop_accepted", doc.userId, [about], {
+		session: tx,
+	});
+	const earned =
+		tickets > 0
+			? ` You earned ${tickets} ${tickets === 1 ? "ticket" : "tickets"}.`
+			: "";
+	await notifyUser(
+		doc.userId,
+		{
+			message: `${workshopLabel(doc)} has been accepted into the game. Thank you for contributing to the community!${earned}`,
+			payload: { href: `/workshop/${doc._id}`, workshopId: String(doc._id) },
+			title: "Workshop Submission Accepted",
+			type: "workshop.accepted",
+		},
+		tx
+	);
+	return { tickets, type: doc.type };
 }
 
 /** DELETE /submissions/:id — moderators only (soft delete). */
@@ -224,6 +362,12 @@ export async function deleteSubmission(
 		await reverseWorkshopTickets(actor, doc, reason, session);
 		await requestRemoval(session, doc._id);
 		await withdrawPost(doc, session);
+		await voidWorkshopReview(
+			doc._id,
+			"The submission was removed.",
+			new Date(),
+			session
+		);
 	});
 	return { ok: true };
 }

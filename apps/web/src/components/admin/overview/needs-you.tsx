@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { useStaffQueues } from "@/components/admin/admin-sidebar";
+import { WORKSHOP_REVIEWS_NAV_ITEM } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { Num } from "@/components/core/num";
 import { WAITING_VOTES_HREF } from "@/components/servers/admin/balance/balance-links";
 
@@ -66,6 +67,12 @@ export function NeedsYou({
 			key: "ban-reviews",
 			label: "Ban reviews",
 			n: queue(data?.banReviews),
+		},
+		{
+			href: WORKSHOP_REVIEWS_NAV_ITEM.href,
+			key: "workshop-reviews",
+			label: "Workshop reviews",
+			n: queue(data?.workshopReviews),
 		},
 		{
 			href: "/admin/mission-submissions" as Route,

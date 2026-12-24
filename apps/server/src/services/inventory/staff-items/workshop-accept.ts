@@ -2,14 +2,17 @@
 // where its creator meant it to go, in the accept's transaction, and its
 // files are asked to be published (#679). Its creator gets a copy (#473,
 // ./workshop-creator-copy). The listing itself: ./submission.
-import { WorkshopSubmissionModel } from "@hype/db";
-import { withTransaction } from "@hype/db/lib/tx";
+//
+// Only the staff vote accepts (#1824, ../../workshop-reviews/vote.ts): what
+// is here runs in the transaction of the vote that decided it.
+import type { StaffItemValues } from "@hype/contracts/staff-item-registry";
+import type { StaffItemSaveInput } from "@hype/contracts/staff-items";
+import { mongoose, WorkshopSubmissionModel } from "@hype/db";
 
-import { forbiddenError, isModerator } from "../../workshop/common";
 import { requestPublish, uploadOf } from "../../workshop/publish/request";
 import { acceptSubmission } from "../../workshop/submissions";
 import type { ItemActor } from "./audit";
-import { createStaffItem } from "./mutations";
+import { checkNewStaffItem, createStaffItem } from "./mutations";
 import { StaffItemError } from "./rules";
 import {
 	type SubmissionDoc,
@@ -19,99 +22,125 @@ import {
 } from "./submission";
 import { giveCreatorCopy } from "./workshop-creator-copy";
 import { holdForFiles, requestItemPublish } from "./workshop-hold";
-import { placeItem, planPlacement } from "./workshop-place";
+import { placeItem, planPlacement, type WorkshopPlan } from "./workshop-place";
 
-export interface WorkshopAcceptResult {
-	/** Where the accept put it ("Shop", "Supply Store", ...), when it made an item. */
-	destination?: string;
-	/** It goes on sale when its files are published, not at once (#679). */
-	held?: boolean;
-	/** The store item the accept made, or null. */
-	itemId: string | null;
-	result: "accepted";
-	tickets: number;
+type Session = mongoose.ClientSession;
+
+/** The submission when accepting it makes a store item, or null. */
+export async function itemToMake(
+	submissionId: string,
+	session?: Session
+): Promise<SubmissionDoc | null> {
+	const doc = await WorkshopSubmissionModel.findById(submissionId)
+		.session(session ?? null)
+		.lean<SubmissionDoc>();
+	if (!doc || doc.deleted || doc.type !== "Item") {
+		return null;
+	}
+	return (await usedBy([doc._id])).has(String(doc._id)) ? null : doc;
+}
+
+export interface WorkshopListingPlan {
+	/** The body the item is made with. */
+	input: StaffItemSaveInput;
+	plan: WorkshopPlan;
+	/** The values it has as submitted, or null when they can't be sold. */
+	submitted: StaffItemValues | null;
 }
 
 /**
- * POST /workshop/submissions/:id/accept. An item submission that no store
- * item was made from yet is listed in the shop with its own values, in the
- * accept's transaction: both or neither (#646). The values are the
- * submission's, not an edit by the reviewer, so the owner-only fields of the
- * Item Editor do not apply; the accept itself needs a moderator. An item
- * that cannot be sold as it is is not accepted (409): an accepted item is
- * always in the shop (#1330). Staff make it in the Item Editor ("Save and
- * accept") or close it. Other submissions are only accepted.
+ * The store item an accept makes, and where it goes (#1352). Without values
+ * from staff it is the submission's own, and one that can't be sold as it is
+ * is refused (409): an accepted item is always in the shop (#1330).
+ */
+export async function planWorkshopItem(
+	doc: SubmissionDoc,
+	fromStaff: StaffItemSaveInput | null
+): Promise<WorkshopListingPlan> {
+	const listing = workshopListing(doc);
+	if (fromStaff) {
+		return {
+			input: fromStaff,
+			plan: await planPlacement(
+				doc,
+				checkNewStaffItem({ isRoot: true }, fromStaff).after
+			),
+			submitted: listing.values,
+		};
+	}
+	if (listing.values === null) {
+		throw new StaffItemError(
+			409,
+			"SUBMISSION_NOT_LISTABLE",
+			`This item cannot go in the shop as it is. ${listing.problem} Root can set its values in the Item Editor.`
+		);
+	}
+	const plan = await planPlacement(doc, listing.values);
+	return {
+		input: { ...plan.values, reason: WORKSHOP_LISTING_REASON },
+		plan,
+		submitted: listing.values,
+	};
+}
+
+/**
+ * The staff vote accepted it, in the vote's transaction. An item that no
+ * store item was made from yet is created (with the values staff voted on),
+ * put where it goes, and its files are asked to be published. `actor` cast
+ * the deciding vote. The caller clears the item caches after the commit.
  */
 export async function acceptWorkshopSubmission(
 	actor: ItemActor,
-	submissionId: string
-): Promise<WorkshopAcceptResult> {
-	if (!isModerator(actor.role)) {
-		throw forbiddenError();
-	}
+	submissionId: string,
+	fromStaff: StaffItemSaveInput | null,
+	session: Session
+): Promise<void> {
 	const reviewer = {
 		id: actor.id,
 		role: actor.role,
 		steamId: actor.steamId ?? null,
 	};
-	const doc =
-		await WorkshopSubmissionModel.findById(submissionId).lean<SubmissionDoc>();
-	if (!doc || doc.deleted || doc.type !== "Item") {
-		return {
-			...(await acceptSubmission(reviewer, submissionId)),
-			itemId: null,
-		};
+	const doc = await itemToMake(submissionId, session);
+	if (!doc) {
+		const { type } = await acceptSubmission(reviewer, submissionId, session);
+		if (type === "Item") {
+			await publishAgain(submissionId, session);
+		}
+		return;
 	}
-	const madeItem = (await usedBy([doc._id])).get(String(doc._id));
-	if (madeItem) {
-		// Its item is there already: publish it, or bring it back (#679).
-		const uploadId = await uploadOf(submissionId);
-		const again = await withTransaction(async (session) => {
-			const done = await acceptSubmission(reviewer, submissionId, session);
-			await requestPublish(session, {
-				heldPrice: null,
-				itemId: madeItem,
-				submissionId,
-				uploadId,
-			});
-			await giveCreatorCopy(session, submissionId);
-			return done;
-		});
-		return { ...again, itemId: null };
-	}
-	const listing = workshopListing(doc);
-	if (listing.values === null) {
-		throw new StaffItemError(
-			409,
-			"SUBMISSION_NOT_LISTABLE",
-			`This item cannot go in the shop as it is. ${listing.problem} Make it in the Item Editor from this submission ("Save and accept"), or close it.`
-		);
-	}
-	// Where its creator (or a moderator) said it goes, at that price (#1352).
-	const plan = await planPlacement(doc, listing.values);
-	const hold = await holdForFiles(submissionId, plan.values.price);
-	let accepted = { result: "accepted" as const, tickets: 0 };
-	const saved = await createStaffItem(
+	const { input, plan } = await planWorkshopItem(doc, fromStaff);
+	const hold = await holdForFiles(submissionId, input.price ?? 0);
+	await createStaffItem(
 		{ ...actor, isRoot: true },
+		{ ...input, price: hold.price },
 		{
-			...plan.values,
-			price: hold.price,
-			reason: WORKSHOP_LISTING_REASON,
-		},
-		{
-			inTransaction: async (session) => {
-				accepted = await acceptSubmission(reviewer, submissionId, session);
-				await placeItem(session, plan, submissionId, actor.id);
-				await requestItemPublish(session, submissionId, hold);
-				await giveCreatorCopy(session, submissionId);
+			inTransaction: async (tx) => {
+				await acceptSubmission(reviewer, submissionId, tx);
+				await placeItem(tx, plan, submissionId, actor.id);
+				await requestItemPublish(tx, submissionId, hold);
+				await giveCreatorCopy(tx, submissionId);
 			},
+			session,
 			submissionId,
 		}
 	);
-	return {
-		...accepted,
-		destination: plan.resolved.destination.label,
-		...(hold.heldPrice === null ? {} : { held: true }),
-		itemId: saved.item.id,
-	};
+}
+
+/** Its item is there already: publish it, or bring it back (#679). */
+async function publishAgain(
+	submissionId: string,
+	session: Session
+): Promise<void> {
+	const made = await usedBy([new mongoose.Types.ObjectId(submissionId)]);
+	const itemId = made.get(submissionId);
+	if (!itemId) {
+		return;
+	}
+	await requestPublish(session, {
+		heldPrice: null,
+		itemId,
+		submissionId,
+		uploadId: await uploadOf(submissionId),
+	});
+	await giveCreatorCopy(session, submissionId);
 }

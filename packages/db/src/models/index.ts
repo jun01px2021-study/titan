@@ -198,5 +198,6 @@ export * from "./workshop";
 export * from "./workshop-missions";
 export * from "./workshop-placements";
 export * from "./workshop-publishes";
+export * from "./workshop-reviews";
 export * from "./workshop-social";
 export * from "./workshop-uploads";

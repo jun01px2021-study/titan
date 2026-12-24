@@ -53,6 +53,7 @@ import { REPORTS_NAV_ITEM } from "@/components/admin/reports/reports-nav";
 import { SPONSOR_LINES_NAV_ITEM } from "@/components/admin/sponsor-lines/sponsor-lines-nav";
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
 import { TRADE_BANS_NAV_ITEM } from "@/components/admin/trade-bans/trade-bans-nav";
+import { WORKSHOP_REVIEWS_NAV_ITEM } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { TRADE_CLOSES_NAV_ITEM } from "@/components/market/admin/trade-closes-nav";
 import { SETUP_NAV } from "@/components/servers/admin/configs/configs-nav";
 import { MISSION_POOLS_NAV_ITEM } from "@/components/servers/admin/mission-pools/mission-pools-nav";
@@ -225,6 +226,7 @@ export const adminNavGroups: AdminNavGroup[] = [
 				queue: "gallerySubmissions",
 				title: "Screenshots",
 			},
+			WORKSHOP_REVIEWS_NAV_ITEM,
 		],
 		tab: true,
 		title: "Community",

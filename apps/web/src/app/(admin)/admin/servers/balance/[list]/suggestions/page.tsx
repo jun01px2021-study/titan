@@ -22,7 +22,10 @@ import { apiGet } from "@/lib/api";
 
 export const metadata: Metadata = { title: "Weapon votes · Servers admin" };
 
-/** Changes players voted for. Admins accept them, mods decline, like the API. */
+/**
+ * Changes players voted for. Staff vote on the passed ones in Workshop reviews;
+ * admins may change the values first, like the API.
+ */
 export default async function Page({
 	params,
 	searchParams,
@@ -59,7 +62,10 @@ export default async function Page({
 						<SuggestionCard
 							actions={
 								<SuggestionActions
-									canAccept={hasRole(me.user.role, "admin")}
+									canPropose={
+										hasRole(me.user.role, "admin") &&
+										suggestion.author?.id !== me.user.id
+									}
 									live={live}
 									suggestion={suggestion}
 								/>

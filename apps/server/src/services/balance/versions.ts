@@ -1,8 +1,9 @@
-// The versions of the balance lists (titantf/titan#1706). Staff save a change,
-// accept one players voted for (./suggestion-decisions.ts) or go back to an
-// older version; each adds a version, and the newest one is what the servers
-// load at their next map change (./game.ts). Nothing else writes here, so
-// nothing reaches a server before staff accepted it.
+// The versions of the balance lists (titantf/titan#1706). A staff vote accepts
+// a change by staff (./staff-changes.ts) or one players voted for
+// (./suggestion-decisions.ts), or an admin goes back to an older version; each
+// adds a version, and the newest one is what the servers load at their next
+// map change (./game.ts). Nothing else writes here, so nothing new reaches a
+// server before staff accepted it.
 import {
 	attributesOf,
 	balanceDiffs,
@@ -199,11 +200,16 @@ export async function balanceVersions(
 export type LogBalance = (text: string, session: Session) => Promise<unknown>;
 
 interface Save {
-	/** The version the person looked at; refused when it is not live any more. */
-	base: number;
+	/**
+	 * The version the person looked at; refused when it is not live any more.
+	 * Left out by a vote, which puts its change in whatever is live.
+	 */
+	base?: number;
 	list: BalanceListId;
 	log: LogBalance;
 	note?: string;
+	/** Join the caller's transaction (the staff vote that accepts it). */
+	session?: Session;
 	userId: string;
 }
 
@@ -236,53 +242,54 @@ function logText(
 
 /** Adds a version with its news entry and staff log row, all or nothing. */
 export async function addVersion(
-	{ base, list, log, note = "", userId }: Save,
+	{ base, list, log, note = "", session: joined, userId }: Save,
 	make: (live: BalanceChange[], session: Session) => Promise<NewVersion>
 ): Promise<BalanceListDetail> {
+	const add = async (session: Session) => {
+		const live = await liveVersion(list, session);
+		if (base !== undefined && live.number !== base) {
+			throw changedMeanwhile();
+		}
+		const next = await make(live.changes, session);
+		const diffs = balanceDiffs(list, live.changes, next.changes);
+		if (diffs.length === 0) {
+			throw new HttpError(409, BALANCE_SAME.code, "This changes nothing.");
+		}
+		const now = new Date();
+		const [news] = await ServerNewsModel.create(
+			[
+				{
+					...balanceNews(list, diffs),
+					createdBy: userId,
+					endsAt: new Date(now.getTime() + NEWS_MS),
+					startsAt: now,
+				},
+			],
+			{ session }
+		);
+		const number = live.number + 1;
+		await BalanceVersionModel.create(
+			[
+				{
+					...next,
+					createdAt: now,
+					createdBy: userId,
+					list,
+					newsId: news?._id ?? null,
+					note,
+					number,
+				},
+			],
+			{ session }
+		);
+		if (next.restored !== null) {
+			await endNews(list, next.restored, number, now, session);
+		}
+		const names = weaponNames(diffs.map(({ name }) => name));
+		await log(`${logText(list, next, number)}: ${names}`, session);
+	};
 	try {
-		await withTransaction(async (session) => {
-			const live = await liveVersion(list, session);
-			if (live.number !== base) {
-				throw changedMeanwhile();
-			}
-			const next = await make(live.changes, session);
-			const diffs = balanceDiffs(list, live.changes, next.changes);
-			if (diffs.length === 0) {
-				throw new HttpError(409, BALANCE_SAME.code, "This changes nothing.");
-			}
-			const now = new Date();
-			const [news] = await ServerNewsModel.create(
-				[
-					{
-						...balanceNews(list, diffs),
-						createdBy: userId,
-						endsAt: new Date(now.getTime() + NEWS_MS),
-						startsAt: now,
-					},
-				],
-				{ session }
-			);
-			const number = live.number + 1;
-			await BalanceVersionModel.create(
-				[
-					{
-						...next,
-						createdAt: now,
-						createdBy: userId,
-						list,
-						newsId: news?._id ?? null,
-						note,
-						number,
-					},
-				],
-				{ session }
-			);
-			if (next.restored !== null) {
-				await endNews(list, next.restored, number, now, session);
-			}
-			const names = weaponNames(diffs.map(({ name }) => name));
-			await log(`${logText(list, next, number)}: ${names}`, session);
-		});
+		await (joined ? add(joined) : withTransaction(add));
 	} catch (error) {
 		throw isDuplicateKeyError(error) ? changedMeanwhile() : error;
 	}
@@ -357,7 +364,7 @@ export function applyEdits(
 	return changes;
 }
 
-/** Staff change some weapons; the servers load it at their next map change. */
+/** Some weapons change; the servers load it at their next map change. */
 export const saveBalance = (
 	save: Save & { edits: readonly BalanceChange[] }
 ): Promise<BalanceListDetail> =>
@@ -369,7 +376,10 @@ export const saveBalance = (
 		})
 	);
 
-/** Back to an older version (0: the file), as a new version. */
+/**
+ * Back to an older version (0: the file), as a new version. One admin does it,
+ * without a vote: it undoes something that is live now.
+ */
 export const rollBackBalance = (
 	save: Save & { to: number }
 ): Promise<BalanceListDetail> =>

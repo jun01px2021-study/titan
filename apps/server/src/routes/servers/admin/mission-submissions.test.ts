@@ -1,6 +1,6 @@
 // Missions sent in for review, the staff side (#1490): who may read and
-// decide, the list, and that approve, test, changes and decline each save the
-// right thing, write the staff log and tell the maker.
+// decide, the list, and that the staff vote (#1824), a test and asking for
+// changes each save the right thing, write the staff log and tell the maker.
 import {
 	afterAll,
 	beforeAll,
@@ -22,6 +22,7 @@ import {
 } from "@hype/contracts/mvm/mission";
 import { exportPop } from "@hype/contracts/mvm/pop-export";
 
+import { addVoters, settleByVote } from "../../../testing/staff-vote";
 import {
 	buildApp,
 	connect,
@@ -31,7 +32,6 @@ import {
 	freshData,
 	logMessages,
 	PLAYER_ID,
-	STAFF_ID,
 	STAFF_STEAM,
 	send,
 } from "./maps-commands.testing";
@@ -62,7 +62,10 @@ const POP = exportPop({
 });
 
 beforeAll(connect, 60_000);
-beforeEach(freshData);
+beforeEach(async () => {
+	await freshData();
+	await addVoters();
+});
 afterAll(disconnect);
 
 /** A mission of the player that waits for staff; answers its id. */
@@ -104,7 +107,12 @@ const addServer = async (address = "203.0.113.7:27015") =>
 	String((await GameServerModel.create({ address, region: "SEA" }))._id);
 
 const post = (id: string, what: string, body: unknown, app = admin) =>
-	send(app, "POST", `${BASE}/${id}/${what}`, body);
+	send(
+		app,
+		what === "proposal" ? "PUT" : "POST",
+		`${BASE}/${id}/${what}`,
+		body
+	);
 
 async function good<T>(res: Response): Promise<T> {
 	const body = await res.json();
@@ -124,12 +132,19 @@ const news = () =>
 const everyServer = [{ scope: "global" }];
 const approval = { targets: everyServer, tier: "advanced", version: 1 };
 
+/** An admin picks where it plays, then the staff vote accepts it. */
+const approve = async (id: string, body: typeof approval = approval) => {
+	await good(await post(id, "proposal", body));
+	await settleByVote(id);
+};
+const logged = async (text: string) =>
+	(await logMessages()).some((line) => line.includes(text));
+
 describe("roles", () => {
 	const DECISIONS: [what: string, body: unknown, mods: boolean][] = [
-		["approve", approval, false],
+		["proposal", approval, false],
 		["test", { serverId: someId, version: 1 }, false],
 		["changes", { reason: "Too hard", version: 1 }, true],
-		["decline", { reason: "Too hard", version: 1 }, true],
 	];
 
 	test("a player reads and decides nothing", async () => {
@@ -146,7 +161,7 @@ describe("roles", () => {
 		expect((await detail(id)).result).toBe("pending");
 	});
 
-	test("a mod sends back and declines; pools are for admins", async () => {
+	test("a mod sends back; pools are for admins", async () => {
 		for (const [what, body, mods] of DECISIONS) {
 			// biome-ignore lint/performance/noAwaitInLoops: sequential sweep
 			const res = await post(await waiting(), what, body, mod);
@@ -238,25 +253,25 @@ describe("reading", () => {
 	test("404 for one that is gone", async () => {
 		const res = await send(mod, "GET", `${BASE}/${someId}`);
 		expect(await refused(res)).toEqual([404, "NOT_FOUND"]);
-		const gone = await post(someId, "approve", approval);
+		const gone = await post(someId, "proposal", approval);
 		expect(await refused(gone)).toEqual([404, "NOT_FOUND"]);
 		const removed = await waiting({}, { deleted: true });
-		const late = await post(removed, "approve", approval);
+		const late = await post(removed, "proposal", approval);
 		expect(await refused(late)).toEqual([404, "NOT_FOUND"]);
 	});
 });
 
-describe("approve", () => {
+describe("approving", () => {
 	test("saves the file to the pool, logs it and tells the maker", async () => {
 		await addServer();
 		const id = await waiting();
-		const result = await good<MissionPoolDecision>(
-			await post(id, "approve", approval)
-		);
-		expect(result).toMatchObject({ added: everyServer, alreadyThere: [] });
-		expect(result.submission).toMatchObject({
+		await good(await post(id, "proposal", approval));
+		expect(await ServerMissionModel.countDocuments({})).toBe(0);
+		expect((await detail(id)).result).toBe("pending");
+		await settleByVote(id);
+		expect(await detail(id)).toMatchObject({
 			approvedVersion: 1,
-			decidedBy: { id: String(STAFF_ID) },
+			decidedBy: { id: expect.any(String) },
 			result: "accepted",
 			tier: "advanced",
 		});
@@ -274,9 +289,10 @@ describe("approve", () => {
 		expect(String(stored?.makerId)).toBe(String(PLAYER_ID));
 		expect(await MissionPoolModel.countDocuments({ forAll: true })).toBe(1);
 
-		expect((await logMessages()).at(-1)).toContain(
-			`approved mission submission ${id} (${NAME}, version 1`
-		);
+		expect(
+			await logged(`set where mission submission ${id} (${NAME}, version 1`)
+		).toBe(true);
+		expect(await logged("settled by staff vote")).toBe(true);
 		const [told, ...more] = await news();
 		expect(more).toEqual([]);
 		expect(told).toMatchObject({
@@ -287,7 +303,7 @@ describe("approve", () => {
 
 		const row = await WorkshopSubmissionModel.findById(id).lean();
 		expect(row?.missionTypes).toEqual(["Advanced"]);
-		const again = await post(id, "approve", approval);
+		const again = await post(id, "proposal", approval);
 		expect(await refused(again)).toEqual([409, "ALREADY_DECIDED"]);
 	});
 
@@ -296,7 +312,7 @@ describe("approve", () => {
 		const id = await waiting();
 		const grants = () =>
 			RewardTicketGrantModel.find({ source: "workshop", sourceId: id }).lean();
-		await good(await post(id, "approve", approval));
+		await approve(id);
 		const [grant] = await grants();
 		expect(grant).toMatchObject({ active: true });
 		expect(String(grant?.userId)).toBe(String(PLAYER_ID));
@@ -309,7 +325,7 @@ describe("approve", () => {
 				{ $set: { "mission.version": version, result: "pending" } }
 			);
 		await next(2);
-		await good(await post(id, "approve", { ...approval, version: 2 }));
+		await approve(id, { ...approval, version: 2 });
 		expect((await detail(id)).approvedVersion).toBe(2);
 		expect(await grants()).toHaveLength(1);
 		const earned = await NotificationModel.countDocuments({
@@ -319,21 +335,19 @@ describe("approve", () => {
 
 		// Declined later: the tickets go back, as when a mod closes it.
 		await next(3);
-		await good(
-			await post(id, "decline", { reason: "Not fair any more", version: 3 })
-		);
+		await settleByVote(id, "decline", "Not fair any more");
 		expect((await grants())[0]?.active).toBe(false);
 	});
 
 	test("not a version staff did not see", async () => {
 		const id = await waiting({ version: 2 });
-		const res = await post(id, "approve", approval);
+		const res = await post(id, "proposal", approval);
 		expect(await refused(res)).toEqual([409, "SUBMISSION_CHANGED"]);
 	});
 
 	test("nothing is saved when the name is taken", async () => {
 		const id = await waiting({ missionName: "mvm_decoy_advanced" });
-		const res = await post(id, "approve", approval);
+		const res = await post(id, "proposal", approval);
 		expect(await refused(res)).toEqual([409, "MISSION_NAME_TAKEN"]);
 		expect((await detail(id)).result).toBe("pending");
 		expect(await ServerMissionModel.countDocuments({})).toBe(0);
@@ -343,7 +357,7 @@ describe("approve", () => {
 
 	test("not a file that breaks the rules of today", async () => {
 		const popfile = 'WaveSchedule { LuaScript "x()" }';
-		const res = await post(await waiting({ popfile }), "approve", approval);
+		const res = await post(await waiting({ popfile }), "proposal", approval);
 		expect(await refused(res)).toEqual([422, "MISSION_NEEDS_FIXES"]);
 		expect(await ServerMissionModel.countDocuments({})).toBe(0);
 	});
@@ -357,7 +371,7 @@ describe("approve", () => {
 			steamId: STAFF_STEAM,
 		});
 		const id = await waiting();
-		const res = await post(id, "approve", approval);
+		const res = await post(id, "proposal", approval);
 		expect(await refused(res)).toEqual([403, "OUTSIDE_STAFF_SCOPE"]);
 		expect((await detail(id)).result).toBe("pending");
 		expect(await ServerMissionModel.countDocuments({})).toBe(0);
@@ -385,13 +399,14 @@ describe("the other decisions", () => {
 		const stored = await ServerMissionModel.findOne({ name: NAME }).lean();
 		expect(stored?.tier).toBe("normal");
 		expect(await news()).toEqual([]);
-		expect((await logMessages()).at(-1)).toContain("for a test");
+		expect(await logged("for a test")).toBe(true);
 
-		await good(await post(id, "approve", approval));
+		await approve(id);
 	});
 
-	test("changes and decline need a reason and tell the maker", async () => {
+	test("asking for changes ends the vote; both ways tell the maker why", async () => {
 		const id = await waiting();
+		await good(await post(id, "proposal", approval));
 		const short = await post(id, "changes", { reason: " ", version: 1 });
 		expect(short.status).toBe(400);
 
@@ -404,17 +419,14 @@ describe("the other decisions", () => {
 		});
 		const row = await WorkshopSubmissionModel.findById(id).lean();
 		expect(row?.remarks).toBe("Wave 1 is too hard");
-		const late = await post(id, "decline", { reason: "No", version: 1 });
-		expect(late.status).toBe(400);
-		const twice = await post(id, "decline", { reason: "Too late", version: 1 });
+		await expect(settleByVote(id)).rejects.toThrow("No open staff vote");
+		const twice = await post(id, "changes", { reason: "Again", version: 1 });
 		expect(await refused(twice)).toEqual([409, "ALREADY_DECIDED"]);
 
 		const other = await waiting();
-		const down = await good<MissionSubmissionDetail>(
-			await post(other, "decline", { reason: "Not a mission", version: 1 })
-		);
-		expect(down).toMatchObject({
-			reason: "Not a mission",
+		await settleByVote(other, "decline", "It is not a mission");
+		expect(await detail(other)).toMatchObject({
+			reason: "It is not a mission",
 			result: "closed_mod",
 		});
 		const told = await news();
@@ -423,9 +435,9 @@ describe("the other decisions", () => {
 			"mission.submission_declined",
 		]);
 		expect(told.map(({ message }) => message).join()).toContain(
-			"Not a mission"
+			"It is not a mission"
 		);
-		expect(await logMessages()).toHaveLength(2);
+		expect(await logged("asked for changes to")).toBe(true);
 		expect(await ServerMissionModel.countDocuments({})).toBe(0);
 	});
 });

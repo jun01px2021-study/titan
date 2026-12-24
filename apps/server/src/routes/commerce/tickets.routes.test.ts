@@ -33,6 +33,7 @@ const {
 } = await import("@hype/db");
 const { routeHarness } = await import("../../testing/route-harness");
 const { createTestClient } = await import("../../testing/test-client");
+const { settleByVote } = await import("../../testing/staff-vote");
 
 const { app, makeUser, origin } = await routeHarness();
 const call = createTestClient(app, { origin });
@@ -225,10 +226,7 @@ describe("earning on accepted workshop items", () => {
 		});
 		const before = await balanceOf(other);
 		const path = `/api/workshop/submissions/${doc._id}`;
-		const res = await call("POST", `${path}/accept`, { body: {}, user: mod });
-		expect(res.status).toBe(200);
-		expect(await json<{ tickets: number }>(res)).toMatchObject({ tickets: 3 });
-		await call("POST", `${path}/accept`, { body: {}, user: mod });
+		await settleByVote(String(doc._id));
 		expect(await balanceOf(other)).toBe(before + 3);
 		const closed = await call("POST", `${path}/close`, {
 			body: { reason: "Duplicate of another item" },
@@ -246,8 +244,11 @@ describe("earning on accepted workshop items", () => {
 		});
 		const res = await call(
 			"POST",
-			`/api/workshop/submissions/${doc._id}/accept`,
-			{ body: {}, user: player }
+			`/api/admin/workshop-reviews/${doc._id}/vote`,
+			{
+				body: { choice: "accept", reason: "I like this hat.", revision: 1 },
+				user: player,
+			}
 		);
 		expect(res.status).toBe(403);
 	});

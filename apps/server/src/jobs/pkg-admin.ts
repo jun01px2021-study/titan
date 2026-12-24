@@ -9,6 +9,7 @@ import { sweepDiscordModXp } from "../services/admin-xp/sweep-discord-mod";
 import { sweepEventHostXp } from "../services/admin-xp/sweep-events";
 import { sweepServerIssueXp } from "../services/admin-xp/sweep-server-issues";
 import { syncDiscordBans } from "../services/discord-bans/sync";
+import { sweepWorkshopReviews } from "../services/workshop-reviews/sweep";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -24,6 +25,21 @@ export const banReviewSweep = defineJob({
 		return result;
 	},
 	schedule: "23 * * * *", // hourly
+});
+
+/**
+ * Staff votes on the Workshop (#1824): the same reminder and hand-over to
+ * root, and a vote for whatever waits for staff without one
+ * (services/workshop-reviews/sweep.ts).
+ */
+export const workshopReviewSweep = defineJob({
+	name: "admin-workshop-review-sweep",
+	async run(ctx) {
+		const result = await sweepWorkshopReviews();
+		ctx.log("swept open workshop reviews", { ...result });
+		return result;
+	},
+	schedule: "29 * * * *", // hourly
 });
 
 /**
@@ -118,6 +134,7 @@ export const discordBanSync = defineJob({
 
 export const adminJobs: Job[] = [
 	banReviewSweep,
+	workshopReviewSweep,
 	strikeBanSweep,
 	adminXpEventSweep,
 	adminXpServerIssueSweep,

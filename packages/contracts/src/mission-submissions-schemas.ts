@@ -110,6 +110,7 @@ export const missionSubmissionDetailSchema = missionSubmissionRowSchema.extend({
 			),
 		})
 	),
+	staffReviewId: z.string().nullable(),
 	waveList: z.array(
 		z.object({ credits: z.number(), robots: z.number(), tanks: z.number() })
 	),

@@ -1,7 +1,7 @@
 "use client";
 
 // Data of /admin/mission-submissions (titantf/titan#1490): the endless list by
-// status, one submission, the places a mission can go, and the four decisions.
+// status, one submission, the places a mission can go, and what staff do with it.
 import {
 	MISSION_SUBMISSIONS_ADMIN_PATH,
 	type MissionApproveBody,
@@ -22,6 +22,7 @@ import {
 } from "@tanstack/react-query";
 
 import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
+import { WORKSHOP_REVIEWS_KEY } from "@/components/admin/workshop-reviews/review-bits";
 import { toastError } from "@/components/commerce/use-api-error";
 import { nextPageParam, uniqueItems } from "@/components/site/infinite-list";
 import { ApiError, api } from "@/lib/api-client";
@@ -80,29 +81,33 @@ export const useMissionTargets = (enabled: boolean) =>
 		queryKey: [...KEY, "targets"],
 	});
 
-type Action = "approve" | "changes" | "decline" | "test";
+/** After a refusal somebody else decided, or a newer version came: show it. */
+function useRefusal() {
+	const client = useQueryClient();
+	return async (error: unknown) => {
+		toastError(error);
+		if (error instanceof ApiError && error.status < 500) {
+			await Promise.all([
+				client.invalidateQueries({ queryKey: KEY }),
+				client.invalidateQueries({ queryKey: WORKSHOP_KEY }),
+			]);
+		}
+	};
+}
 
 /** One decision: the page shows the answer, the lists and counts reload. */
 function useDecision<B, O>(
 	id: string,
-	action: Action,
+	action: "changes" | "test",
 	detailOf: (out: O) => MissionSubmissionDetail,
 	onDone: (out: O) => void
 ) {
 	const client = useQueryClient();
+	const refused = useRefusal();
 	return useMutation({
 		mutationFn: (body: B) =>
 			api.post<O>(`${MISSION_SUBMISSIONS_ADMIN_PATH}/${id}/${action}`, body),
-		onError: async (error) => {
-			toastError(error);
-			// Somebody else decided, or the maker sent a newer version: show it.
-			if (error instanceof ApiError && error.status < 500) {
-				await Promise.all([
-					client.invalidateQueries({ queryKey: KEY }),
-					client.invalidateQueries({ queryKey: WORKSHOP_KEY }),
-				]);
-			}
-		},
+		onError: refused,
 		onSuccess: async (out) => {
 			await client.cancelQueries({ queryKey: oneKey(id) });
 			client.setQueryData(oneKey(id), detailOf(out));
@@ -112,6 +117,8 @@ function useDecision<B, O>(
 				client.invalidateQueries({ queryKey: [...KEY, "list"] }),
 				client.invalidateQueries({ queryKey: [...KEY, "targets"] }),
 				client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY }),
+				// Asking for changes ends the staff vote.
+				client.invalidateQueries({ queryKey: WORKSHOP_REVIEWS_KEY }),
 			]);
 		},
 	});
@@ -120,16 +127,29 @@ function useDecision<B, O>(
 const submissionOf = (out: MissionPoolDecision) => out.submission;
 const itself = (out: MissionSubmissionDetail) => out;
 
-export const useApprove = (id: string, onDone: (result: PoolResult) => void) =>
-	useDecision<MissionApproveBody, MissionPoolDecision>(
-		id,
-		"approve",
-		submissionOf,
-		(out) => {
-			toast.success("Mission accepted and saved to the mission pool.");
-			onDone(out);
-		}
-	);
+/** Where it plays once the staff vote accepts it. Clears the votes so far. */
+export function usePropose(id: string, onDone: () => void) {
+	const client = useQueryClient();
+	const refused = useRefusal();
+	return useMutation({
+		mutationFn: (body: MissionApproveBody) =>
+			api.put<{ reviewId: string }>(
+				`${MISSION_SUBMISSIONS_ADMIN_PATH}/${id}/proposal`,
+				body
+			),
+		onError: refused,
+		onSuccess: async () => {
+			toast.success("Saved. Staff vote on it now.");
+			onDone();
+			await Promise.all([
+				client.invalidateQueries({ queryKey: oneKey(id) }),
+				client.invalidateQueries({ queryKey: WORKSHOP_KEY }),
+				client.invalidateQueries({ queryKey: WORKSHOP_REVIEWS_KEY }),
+				client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY }),
+			]);
+		},
+	});
+}
 
 export const useTest = (id: string, onDone: (result: PoolResult) => void) =>
 	useDecision<MissionTestBody, MissionPoolDecision>(
@@ -149,17 +169,6 @@ export const useAskChanges = (id: string, onDone: () => void) =>
 		itself,
 		() => {
 			toast.success("Sent back. The maker gets your message.");
-			onDone();
-		}
-	);
-
-export const useDecline = (id: string, onDone: () => void) =>
-	useDecision<MissionReasonBody, MissionSubmissionDetail>(
-		id,
-		"decline",
-		itself,
-		() => {
-			toast.success("Mission closed. The maker gets your message.");
 			onDone();
 		}
 	);

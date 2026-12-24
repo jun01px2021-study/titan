@@ -10,8 +10,11 @@
 //   PATCH  /:id                  edit + changelog (owner / mod)
 //   DELETE /:id                  soft delete (mod)
 //   POST   /:id/rating           {response: yes|no}
-//   POST   /:id/close|accept     accepting an item lists it in the shop; staff
-//                                accept a mission with /api/servers/admin
+//   POST   /:id/close            take back your own; staff: take down an
+//                                accepted one
+//   POST   /:id/review           a closed one goes to a new staff vote (mod)
+//
+// Accepting and declining is a staff vote: /api/admin/workshop-reviews.
 //
 // Every mutation requires an Idempotency-Key.
 import { WORKSHOP_MISSION_ERROR_CODES } from "@hype/contracts/workshop";
@@ -29,7 +32,6 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
-import { acceptWorkshopSubmission } from "../../services/inventory/staff-items/workshop-accept";
 import { WorkshopError } from "../../services/workshop/common";
 import { checkPlacement } from "../../services/workshop/destinations";
 import { missionCopy } from "../../services/workshop/mission-copy";
@@ -42,9 +44,9 @@ import {
 	closeSubmission,
 	deleteSubmission,
 	rateSubmission,
+	reviewAgain,
 	updateSubmission,
 } from "../../services/workshop/submissions";
-import { itemActor } from "../inventory/staff-items-write";
 import { createPlacementBody } from "./placements";
 import {
 	actorOf,
@@ -77,6 +79,11 @@ const missionCopyResponse = z.object({
 	map: z.string(),
 	name: z.string(),
 	pop: z.string(),
+});
+
+const reviewAgainResponse = z.object({
+	result: z.literal("pending"),
+	reviewId: z.string(),
 });
 
 export const submissionRoutes = new Hono<AppEnv>()
@@ -211,12 +218,14 @@ export const submissionRoutes = new Hono<AppEnv>()
 			)
 	)
 	.post(
-		"/:id/accept",
+		"/:id/review",
+		describe({
+			errors: [{ code: "NOT_CLOSED", status: 409 }],
+			response: reviewAgainResponse,
+			summary: "Put a closed submission to a new staff vote (mod)",
+		}),
 		requireRole("mod"),
 		idempotent(),
 		validate("param", idParam),
-		async (c) =>
-			c.json(
-				await acceptWorkshopSubmission(itemActor(c), c.req.valid("param").id)
-			)
+		async (c) => c.json(await reviewAgain(actorOf(c), c.req.valid("param").id))
 	);

@@ -35,7 +35,7 @@ export const EMPTY_TEXT: Readonly<
 	Record<MissionSubmissionResult, { hint: string; title: string }>
 > = {
 	accepted: {
-		hint: "Missions show up here once an admin accepts them.",
+		hint: "Missions show up here once a staff vote accepts them.",
 		title: "No accepted missions yet",
 	},
 	changes: {
@@ -153,7 +153,7 @@ export function targetGroups(rows: readonly MissionTargetRow[]) {
 		.filter((group) => group.rows.length > 0);
 }
 
-/** What the API answers after a mission is accepted or tested. */
+/** What the API answers after a mission is tested. */
 export type PoolResult = Pick<MissionPoolDecision, "added" | "alreadyThere">;
 
 const NO_NAME: Readonly<Record<MissionTarget["scope"], string>> = {

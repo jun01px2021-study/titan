@@ -33,6 +33,14 @@ export function BackToItems() {
 	);
 }
 
+function draftIntro(submission: StaffItemDraft["submission"]): string {
+	const next =
+		submission.result === "pending"
+			? "Staff vote on it before it goes live."
+			: "Nothing is saved until you create the item.";
+	return `Starts from the workshop submission "${submission.title}" by ${submission.author}. ${next}`;
+}
+
 /**
  * Title row of the editor: the item's saved name and where it stands, the
  * way back to the list, and the owner's retire, restore and duplicate.
@@ -55,7 +63,7 @@ export function EditorHeader({
 				actions={<BackToItems />}
 				description={
 					draft
-						? `Starts from the workshop submission "${draft.submission.title}" by ${draft.submission.author}. Nothing is saved until you create the item.`
+						? draftIntro(draft.submission)
 						: "A new item is hidden from the shop until it has a price above 0. Every new item needs a reason for the audit log."
 				}
 				title="New item"
@@ -93,7 +101,7 @@ function draftHint({ submission }: StaffItemDraft): string {
 		return "An item was already made from this submission. One submission makes one item.";
 	}
 	return submission.result === "pending"
-		? "Pending: you can accept it when you create the item."
+		? "Waits for the staff vote. Your values here are what they vote on."
 		: "Accepted by staff.";
 }
 

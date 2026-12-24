@@ -1,17 +1,14 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import {
-	type BanReviewDetail,
-	type BanReviewPerson,
-	banLiftText,
-} from "@hype/contracts/ban-reviews";
+import { type BanReviewDetail, banLiftText } from "@hype/contracts/ban-reviews";
 import { useQuery } from "@tanstack/react-query";
 import type { Route } from "next";
 import Link from "next/link";
 
 import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
+import { StillToVote } from "@/components/admin/kit/staff-vote";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { PageHeader } from "@/components/site/page-header";
@@ -90,14 +87,7 @@ export function BanReviewDetailView({
 								{review.closingNote}
 							</p>
 						) : null}
-						{review.waitingOn.length > 0 ? (
-							<div className="mt-4 grid gap-2">
-								<p className="text-muted-foreground text-xs">
-									Still to vote ({review.waitingOn.length})
-								</p>
-								<PeopleList people={review.waitingOn} />
-							</div>
-						) : null}
+						<StillToVote people={review.waitingOn} />
 					</Panel>
 					{review.canVote ? <VoteForm review={review} /> : null}
 					{open && root ? <DecideForm review={review} /> : null}
@@ -230,23 +220,5 @@ function VotesPanel({ review }: { review: BanReviewDetail }) {
 				</ul>
 			)}
 		</Panel>
-	);
-}
-
-function PeopleList({ people }: { people: BanReviewPerson[] }) {
-	return (
-		<ul className="grid gap-2">
-			{people.map((p) => (
-				<li key={p.id}>
-					<Person
-						avatar={p.avatar}
-						id={p.id}
-						name={p.name}
-						size="sm"
-						steamId={p.steamId}
-					/>
-				</li>
-			))}
-		</ul>
 	);
 }

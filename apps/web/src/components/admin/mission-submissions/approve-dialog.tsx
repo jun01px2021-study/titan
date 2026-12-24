@@ -1,8 +1,8 @@
 "use client";
 
-// "Accept" on a mission sent in (titantf/titan#1490): an admin picks the
-// places it plays and its difficulty. What would go wrong on those servers
-// shows before the mission is saved to their pools.
+// "Set where it plays" on a mission sent in (titantf/titan#1490): an admin
+// picks the places and its difficulty, then staff vote on it (#1824). What
+// would go wrong on those servers shows before that.
 import {
 	MISSION_APPROVE_TARGETS_MAX,
 	type MissionSubmissionDetail,
@@ -26,7 +26,7 @@ import {
 import { Field, FieldLabel } from "@hype/ui/components/field";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import { Spinner } from "@hype/ui/components/spinner";
-import { CheckIcon } from "lucide-react";
+import { MapPinIcon } from "lucide-react";
 import { useId, useState } from "react";
 
 import { fixesOf } from "@/components/mvm/mission-review-text";
@@ -35,8 +35,8 @@ import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { countLabel } from "@/lib/format";
 
-import { useApprove, useMissionTargets } from "./submission-queries";
-import { type PoolResult, serversReached, warningsOn } from "./submission-text";
+import { useMissionTargets, usePropose } from "./submission-queries";
+import { serversReached, warningsOn } from "./submission-text";
 import { TargetPicker } from "./target-picker";
 import { WarningLines } from "./warning-lines";
 
@@ -59,11 +59,9 @@ function placesProblem(count: number): string | null {
 export function ApproveDialog({
 	detail,
 	disabled,
-	onDone,
 }: {
 	detail: MissionSubmissionDetail;
 	disabled: boolean;
-	onDone: (result: PoolResult) => void;
 }) {
 	const base = useId();
 	const tierId = `${base}-tier`;
@@ -73,16 +71,13 @@ export function ApproveDialog({
 	const [picked, setPicked] = useState(NOTHING_PICKED);
 	const form = useFormErrors();
 	const targets = useMissionTargets(open);
-	const approve = useApprove(detail.id, (result) => {
-		setOpen(false);
-		onDone(result);
-	});
+	const propose = usePropose(detail.id, () => setOpen(false));
 	const rows = targets.data ?? [];
 	const reached = serversReached(rows, picked);
-	const fixes = fixesOf(approve.error);
+	const fixes = fixesOf(propose.error);
 
 	const submit = () =>
-		approve.mutate({
+		propose.mutate({
 			targets: rows
 				.filter((row) => picked.has(missionTargetKey(row.target)))
 				.map((row) => row.target),
@@ -92,9 +87,13 @@ export function ApproveDialog({
 
 	return (
 		<Dialog onOpenChange={setOpen} open={open}>
-			<DialogTrigger render={<Button className="w-full" disabled={disabled} />}>
-				<CheckIcon aria-hidden />
-				Accept
+			<DialogTrigger
+				render={
+					<Button className="w-full" disabled={disabled} variant="outline" />
+				}
+			>
+				<MapPinIcon aria-hidden />
+				Set where it plays
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-lg">
 				<form
@@ -105,10 +104,12 @@ export function ApproveDialog({
 					}))}
 				>
 					<DialogHeader>
-						<DialogTitle>Accept this mission?</DialogTitle>
+						<DialogTitle>Where should it play?</DialogTitle>
 						<DialogDescription>
-							Version {detail.version} is saved to the mission pool of the
-							places you pick. Servers play it from their next map change.
+							Staff vote on your pick. If they accept it, version{" "}
+							{detail.version} is saved to the mission pool of these places and
+							servers play it from their next map change. Changing the pick
+							clears the votes so far.
 						</DialogDescription>
 					</DialogHeader>
 					<Field>
@@ -165,9 +166,9 @@ export function ApproveDialog({
 						>
 							Cancel
 						</Button>
-						<Button busy={approve.isPending} type="submit">
-							{approve.isPending ? <Spinner /> : null}
-							Accept mission
+						<Button busy={propose.isPending} type="submit">
+							{propose.isPending ? <Spinner /> : null}
+							Put to the vote
 						</Button>
 					</DialogFooter>
 				</form>

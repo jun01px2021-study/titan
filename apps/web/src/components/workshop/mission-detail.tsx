@@ -28,7 +28,7 @@ import { countLabel } from "@/lib/format";
 
 import type { ReviewResult, WorkshopMissionView } from "./types";
 
-/* Accept, test, changes and decline: only staff load them. */
+/* The staff vote, where it plays, tests and changes: only staff load them. */
 const MissionReviewActions = dynamic(
 	() =>
 		import("@/components/admin/mission-submissions/review-actions").then(
@@ -117,8 +117,8 @@ export function MissionSections({ mission }: { mission: WorkshopMissionView }) {
 }
 
 /**
- * The review of staff. It stays after a decision, when `canReview` is false,
- * because it then says where the mission was saved.
+ * The review of staff. It stays after an answer, when `canReview` is false,
+ * because it then says what happened.
  */
 function Review({
 	canReview,

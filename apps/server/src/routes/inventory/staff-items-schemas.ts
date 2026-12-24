@@ -94,7 +94,6 @@ export const createSchema = z
 	.object({
 		...valueShape,
 		...confirmations,
-		acceptSubmission: z.boolean().optional(),
 		functionSpec: functionSpecSchema.optional(),
 		reason: reason.optional(),
 		submissionId: objectId.optional(),
@@ -261,7 +260,7 @@ export const metaSchema = z.object({
 export const saveResultSchema = z.object({
 	changes: z.array(fieldChange),
 	item: recordSchema,
-	submission: z.object({ accepted: z.boolean(), id: z.string() }).optional(),
+	submission: z.object({ id: z.string() }).optional(),
 });
 
 export const itemResultSchema = z.object({ item: recordSchema });

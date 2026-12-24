@@ -1,7 +1,8 @@
 // The weapon lists of the game servers (titantf/titan#1706): mods look, admins
-// change weapons and go back to an older version. Each save is a version the
-// servers load at their next map change, with a news entry in game and a row
-// in the staff log.
+// put changes to the staff vote (/api/admin/workshop-reviews) and go back to an
+// older version. What the vote accepts, and each roll back, is a version the
+// servers load at their next map change, with a news entry in game and a row in
+// the staff log.
 import { BALANCE_NOTE_MAX } from "@hype/contracts/balance/lists";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
@@ -16,6 +17,7 @@ import { idempotent } from "../../../lib/idempotency";
 import { describe } from "../../../lib/route-meta";
 import { staffActorOf } from "../../../lib/staff-audit";
 import { logStaffAction } from "../../../services/admin/logs";
+import { proposeBalance } from "../../../services/balance/staff-changes";
 import {
 	BALANCE_CHANGED,
 	BALANCE_SAME,
@@ -23,7 +25,6 @@ import {
 	balanceVersions,
 	type LogBalance,
 	rollBackBalance,
-	saveBalance,
 } from "../../../services/balance/versions";
 import {
 	attribute,
@@ -35,7 +36,7 @@ import {
 } from "../../balance-schemas";
 import { text } from "./shared";
 
-/** Weapons one save may change. */
+/** Weapons one change may hold. */
 const EDITS_MAX = 100;
 
 const versionsResponse = z.object({
@@ -70,7 +71,7 @@ const saveBody = z.object({
 	note: text(BALANCE_NOTE_MAX).default(""),
 });
 
-/** The staff log row of a save, written in its transaction. */
+/** The staff log row of a roll back, written in its transaction. */
 export const logBalanceAs =
 	(c: Context<AppEnv>): LogBalance =>
 	(action, session) =>
@@ -111,8 +112,9 @@ export const balanceRoutes = new Hono<AppEnv>()
 		"/balance/:list",
 		describe({
 			errors: [BALANCE_CHANGED, BALANCE_SAME],
-			response: listResponse,
-			summary: "Change weapons of a list (loads at the next map change)",
+			response: z.object({ reviewId: z.string() }),
+			status: 201,
+			summary: "Put a change to weapons of a list to the staff vote",
 		}),
 		requireRole("admin"),
 		idempotent(),
@@ -121,14 +123,13 @@ export const balanceRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const { base, changes, note } = c.req.valid("json");
 			return c.json(
-				await saveBalance({
+				await proposeBalance(currentUser(c).id, {
 					base,
 					edits: changes,
 					list: c.req.valid("param").list,
-					log: logBalanceAs(c),
 					note,
-					userId: currentUser(c).id,
-				})
+				}),
+				201
 			);
 		}
 	)

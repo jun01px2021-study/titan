@@ -9,12 +9,13 @@ import {
 } from "@hype/contracts/ban-reviews";
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
-import { RadioGroup, RadioGroupItem } from "@hype/ui/components/radio-group";
+import { RadioGroup } from "@hype/ui/components/radio-group";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 
 import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
+import { VoteChoice } from "@/components/admin/kit/staff-vote";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { toastError } from "@/components/commerce/use-api-error";
 import { api } from "@/lib/api-client";
@@ -24,31 +25,6 @@ import { toast } from "@/lib/toast";
 import { BAN_REVIEWS_KEY } from "./review-bits";
 
 const MIN = BAN_REVIEW_LIMITS.minReason;
-
-function Choice({
-	id,
-	value,
-	title,
-	children,
-}: {
-	id: string;
-	value: string;
-	title: string;
-	children: ReactNode;
-}) {
-	return (
-		<label
-			className="flex cursor-pointer gap-3 rounded-xl bg-tint px-3.5 py-3 has-data-checked:bg-tint-strong"
-			htmlFor={id}
-		>
-			<RadioGroupItem className="mt-0.5" id={id} value={value} />
-			<span className="min-w-0">
-				<span className="block font-medium text-sm">{title}</span>
-				<span className="block text-muted-foreground text-xs">{children}</span>
-			</span>
-		</label>
-	);
-}
 
 const falseBanValue = (falseBan: boolean) => (falseBan ? "false" : "other");
 
@@ -72,22 +48,22 @@ export function LiftReasonChoice({
 			onValueChange={(next) => onChange(next === "false")}
 			value={value === null ? null : falseBanValue(value)}
 		>
-			<Choice
+			<VoteChoice
 				id={`${id}-false-ban`}
 				title={BAN_LIFT_REASON_TEXT["false-ban"]}
 				value="false"
 			>
 				The player did not deserve this ban. If the case ends this way, whoever
 				issued it gets a strike.
-			</Choice>
-			<Choice
+			</VoteChoice>
+			<VoteChoice
 				id={`${id}-other`}
 				title={BAN_LIFT_REASON_TEXT.other}
 				value="other"
 			>
 				The ban was fair to give, for example a second chance or long enough
 				served. Nobody gets a strike.
-			</Choice>
+			</VoteChoice>
 		</RadioGroup>
 	);
 }
@@ -160,12 +136,12 @@ export function VoteForm({ review }: { review: BanReviewDetail }) {
 					}
 					value={choice}
 				>
-					<Choice id={`${id}-uphold`} title="Keep the ban" value="uphold">
+					<VoteChoice id={`${id}-uphold`} title="Keep the ban" value="uphold">
 						The ban was fair and stays as it is.
-					</Choice>
-					<Choice id={`${id}-lift`} title="Lift the ban" value="lift">
+					</VoteChoice>
+					<VoteChoice id={`${id}-lift`} title="Lift the ban" value="lift">
 						The ban ends for the player as soon as the vote is decided.
-					</Choice>
+					</VoteChoice>
 				</RadioGroup>
 				{lifting ? (
 					<LiftReasonChoice id={id} onChange={setFalseBan} value={falseBan} />
@@ -258,12 +234,12 @@ export function DecideForm({ review }: { review: BanReviewDetail }) {
 					}
 					value={outcome}
 				>
-					<Choice id={`${id}-upheld`} title="Keep the ban" value="upheld">
+					<VoteChoice id={`${id}-upheld`} title="Keep the ban" value="upheld">
 						The case closes and the ban stays.
-					</Choice>
-					<Choice id={`${id}-lifted`} title="Lift the ban" value="lifted">
+					</VoteChoice>
+					<VoteChoice id={`${id}-lifted`} title="Lift the ban" value="lifted">
 						The ban ends now.
-					</Choice>
+					</VoteChoice>
 				</RadioGroup>
 				{lifting ? (
 					<LiftReasonChoice id={id} onChange={setFalseBan} value={falseBan} />

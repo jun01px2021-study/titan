@@ -38,6 +38,7 @@ import {
 import {
 	createItemFromSubmission,
 	draftFromSubmission,
+	proposeItemForSubmission,
 } from "../../services/inventory/staff-items/submission";
 import { actorOf, idParam, isRoot } from "../admin/shared";
 import {
@@ -79,8 +80,8 @@ const bulkLimit = rateLimit({
 });
 
 /**
- * The signed-in staff member as the item services see them (also the
- * workshop accept, which lists the item: ../workshop/submissions).
+ * The signed-in staff member as the item services see them (also the staff
+ * vote, whose accept lists the item: ../admin/workshop-reviews).
  */
 export function itemActor(c: AppContext): ItemActor {
 	const actor = actorOf(c);
@@ -99,9 +100,7 @@ const submissionParam = z.object({ submissionId: objectId });
 export const staffItemWriteRoutes = new Hono<AppEnv>()
 	/**
 	 * POST /admin/items (root): create an item. With `submissionId` the item
-	 * is linked to that workshop submission (one item per submission), and
-	 * with `acceptSubmission` a pending submission is accepted in the same
-	 * transaction: both happen or neither.
+	 * is linked to that accepted workshop submission (one item per submission).
 	 */
 	.post(
 		"/items",
@@ -110,6 +109,7 @@ export const staffItemWriteRoutes = new Hono<AppEnv>()
 				...SAVE_ERRORS,
 				{ code: "SUBMISSION_NOT_FOUND", status: 404 },
 				{ code: "SUBMISSION_ALREADY_USED", status: 409 },
+				{ code: "SUBMISSION_IN_REVIEW", status: 409 },
 			],
 			response: saveResultSchema,
 			status: 201,
@@ -187,6 +187,44 @@ export const staffItemWriteRoutes = new Hono<AppEnv>()
 				`opened an item draft from workshop submission "${draft.submission.title}" (${draft.submission.id})`
 			);
 			return c.json(draft);
+		}
+	)
+	/**
+	 * PUT /admin/items/from-submission/:submissionId (root): the values a
+	 * pending submission goes live with when the staff vote accepts it. Clears
+	 * the votes given so far.
+	 */
+	.put(
+		"/items/from-submission/:submissionId",
+		describe({
+			errors: [
+				...SAVE_ERRORS,
+				{ code: "OWN_SUBMISSION", status: 403 },
+				{ code: "SUBMISSION_NOT_FOUND", status: 404 },
+				{ code: "SUBMISSION_NOT_AN_ITEM", status: 409 },
+				{ code: "SUBMISSION_NOT_IN_REVIEW", status: 409 },
+			],
+			response: z.object({ reviewId: z.string() }),
+			summary: "Set the values of a workshop item for the staff vote (root)",
+			tags: TAGS,
+		}),
+		requireRole("root"),
+		writeLimit,
+		idempotent(),
+		validate("param", submissionParam),
+		validate("json", updateSchema),
+		async (c) => {
+			const { submissionId } = c.req.valid("param");
+			const result = await proposeItemForSubmission(
+				itemActor(c),
+				c.req.valid("json") as StaffItemSaveInput,
+				submissionId
+			);
+			await logStaffAction(
+				actorOf(c),
+				`set the values workshop submission ${submissionId} goes live with (staff vote ${result.reviewId})`
+			);
+			return c.json(result);
 		}
 	)
 	/**

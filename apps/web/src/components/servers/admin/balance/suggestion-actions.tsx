@@ -1,13 +1,13 @@
 "use client";
 
-// What staff do with a suggested change (#1706): admins put it in the list, as
-// voted or with other values; mods decline it.
+// What staff do with a suggested change (#1706). Mods take one off the player
+// vote. A passed one is for the staff vote (#1824); admins may give it other
+// values, which starts that vote again.
 import { attributesOf, sameAttributes } from "@hype/contracts/balance/changes";
 import {
 	BALANCE_NOTE_MAX,
 	type BalanceAttribute,
 	isBanList,
-	isBanned,
 	isTextList,
 	listItem,
 	listItemName,
@@ -27,13 +27,16 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
+import type { Route } from "next";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useId, useState } from "react";
 
+import { WORKSHOP_REVIEWS_NAV_ITEM } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { AttributeChanges } from "@/components/balance/attribute-changes-lazy";
 
 import { useDialogTarget } from "../staff-list-parts";
-import { useAcceptSuggestion, useDeclineSuggestion } from "./balance-queries";
+import { useDeclineSuggestion, useProposeValues } from "./balance-queries";
 
 const BalanceEditor = dynamic(
 	() =>
@@ -85,14 +88,15 @@ function ChangedSince({ list }: { list: BalanceSuggestion["list"] }) {
 	);
 }
 
-function AcceptDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
+/** Other values than the voted ones, for the staff vote. */
+function ValuesDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
 	const { after, before, id, list, weapon } = suggestion;
 	const now = attributesOf(list, live.changes, weapon.id) ?? before;
 	const voted = withSuggestion(before, after, now);
 	const [edited, setEdited] = useState<BalanceAttribute[] | null>(null);
 	const [editing, setEditing] = useState(false);
 	const [note, setNote] = useState("");
-	const accept = useAcceptSuggestion(list);
+	const propose = useProposeValues();
 	const next = edited ?? voted;
 	const isSame = sameAttributes(now, next);
 	return (
@@ -100,18 +104,18 @@ function AcceptDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
 			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
 					<DialogTitle>
-						Accept the change of {listItemName(list, weapon.name)}?
+						Change what staff vote on for {listItemName(list, weapon.name)}
 					</DialogTitle>
 					<DialogDescription>
-						It becomes version {live.version + 1} of the list. Servers load it
-						at their next map change and players see it in the news.
+						Staff vote on what you set here in place of what players voted for.
+						Votes that staff gave so far are cleared.
 					</DialogDescription>
 				</DialogHeader>
 				{sameAttributes(now, before) ? null : <ChangedSince list={list} />}
 				{isSame ? (
 					<p className="text-sm">
 						The {listItem(list)} is like this already, so there is nothing to
-						accept.
+						vote on.
 					</p>
 				) : (
 					<AttributeChanges after={next} before={now} />
@@ -129,22 +133,19 @@ function AcceptDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
 					</div>
 				)}
 				<NoteField
-					label={
-						isBanList(list) && isBanned(next)
-							? "Why it is banned, as players read it in game (empty: the suggestion's own words)"
-							: "Note for players (optional)"
-					}
+					label="Note for players (optional)"
 					onChange={setNote}
 					value={note}
 				/>
 				<DialogFooter>
 					<Button
-						busy={accept.isPending}
-						disabled={isSame}
+						busy={propose.isPending}
+						disabled={!edited || isSame}
 						onClick={() =>
-							accept.mutate(
+							edited &&
+							propose.mutate(
 								{
-									...(edited ? { attributes: edited } : {}),
+									attributes: edited,
 									base: live.version,
 									id,
 									note: note.trim(),
@@ -153,7 +154,7 @@ function AcceptDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
 							)
 						}
 					>
-						Accept
+						Put to the vote
 					</Button>
 				</DialogFooter>
 				{editing ? (
@@ -175,7 +176,7 @@ function AcceptDialog({ live, onOpenChange, open, suggestion }: DialogProps) {
 function DeclineDialog({
 	onOpenChange,
 	open,
-	suggestion: { id, list, status, weapon },
+	suggestion: { id, list, weapon },
 }: Omit<DialogProps, "live">) {
 	const [reason, setReason] = useState("");
 	const decline = useDeclineSuggestion(list);
@@ -184,12 +185,11 @@ function DeclineDialog({
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>
-						Decline the change of {listItemName(list, weapon.name)}?
+						Take {listItemName(list, weapon.name)} off the vote?
 					</DialogTitle>
 					<DialogDescription>
-						{status === "open"
-							? "The vote ends now. The player is told why."
-							: "The player is told why."}
+						The player vote ends now and the change is declined. The player is
+						told why.
 					</DialogDescription>
 				</DialogHeader>
 				<NoteField label="Why" onChange={setReason} value={reason} />
@@ -205,7 +205,7 @@ function DeclineDialog({
 						}
 						variant="destructive"
 					>
-						Decline
+						Take off the vote
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -213,41 +213,60 @@ function DeclineDialog({
 	);
 }
 
+/** The open staff votes on suggestions for this weapon. */
+const staffVoteHref = (weapon: string) =>
+	`${WORKSHOP_REVIEWS_NAV_ITEM.href}?${new URLSearchParams({ kind: "suggestion", q: weapon })}` as Route;
+
 export function SuggestionActions({
-	canAccept,
+	canPropose,
 	live,
 	suggestion,
 }: {
-	canAccept: boolean;
+	/** Admins, and never the one who suggested it. */
+	canPropose: boolean;
 	live: BalanceLive;
 	suggestion: BalanceSuggestion;
 }) {
-	const accept = useDialogTarget<true>();
+	const values = useDialogTarget<true>();
 	const decline = useDialogTarget<true>();
-	const { status } = suggestion;
+	const { list, status, weapon } = suggestion;
 	if (status !== "open" && status !== "passed") {
 		return null;
 	}
 	return (
 		<div className="flex flex-wrap gap-2">
-			{canAccept && status === "passed" ? (
-				<Button className="max-sm:h-11" onClick={() => accept.show(true)}>
-					Accept
+			{status === "passed" ? (
+				<Button
+					className="max-sm:h-11"
+					nativeButton={false}
+					render={<Link href={staffVoteHref(weapon.name)} />}
+				>
+					Staff vote
+				</Button>
+			) : (
+				<Button
+					className="max-sm:h-11"
+					onClick={() => decline.show(true)}
+					variant="outline"
+				>
+					Take off the vote
+				</Button>
+			)}
+			{canPropose && status === "passed" && !isBanList(list) ? (
+				<Button
+					className="max-sm:h-11"
+					onClick={() => values.show(true)}
+					variant="outline"
+				>
+					{isTextList(list) ? "Change text" : "Change values"}
 				</Button>
 			) : null}
-			<Button
-				className="max-sm:h-11"
-				onClick={() => decline.show(true)}
-				variant="outline"
-			>
-				Decline
-			</Button>
-			{accept.target ? (
-				<AcceptDialog
-					key={`accept-${accept.id}`}
+			{values.target ? (
+				<ValuesDialog
+					key={`values-${values.id}`}
 					live={live}
-					onOpenChange={accept.setOpen}
-					open={accept.open}
+					onOpenChange={values.setOpen}
+					open={values.open}
 					suggestion={suggestion}
 				/>
 			) : null}

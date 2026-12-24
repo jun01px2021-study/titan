@@ -30,12 +30,14 @@ import { cleanText } from "../../../lib/sanitize";
 import { missionService } from "../../tf2/creations/kinds";
 import { normalizeTags } from "../../workshop/common";
 import { SUBMISSION_GEMS_REQUIRED } from "../../workshop/submission-rules";
+import { voidWorkshopReview } from "../../workshop-reviews/store";
 import { alertNewMission } from "./alert";
 import { checkSaved, type FrozenMission, freezeMission } from "./prepare";
 import {
 	isNameTaken,
 	NOT_ENOUGH_GEMS,
 	nameTaken,
+	openMissionReview,
 	type StoredSubmission,
 	type SubmissionRow,
 	sentMissions,
@@ -208,7 +210,9 @@ async function sendNew(sending: Sending): Promise<SubmissionRow> {
 				},
 				session
 			);
-			return toRow(doc.toObject() as unknown as StoredSubmission);
+			const row = toRow(doc.toObject() as unknown as StoredSubmission);
+			await openMissionReview(row, sending.now, session);
+			return row;
 		});
 	} catch (error) {
 		// Sent in twice at once: the unique index lets one through.
@@ -252,6 +256,7 @@ async function sendAgain(
 			{ description: sending.note, title: `Version ${row.version}` },
 			session
 		);
+		await openMissionReview(row, sending.now, session);
 		return row;
 	});
 }
@@ -373,15 +378,26 @@ export async function withdrawSubmission(
 	userId: string
 ): Promise<void> {
 	const record = await missionService().loadOwned(slug, userId);
-	const { modifiedCount } = await WorkshopSubmissionModel.updateOne(
-		{
-			...sentMissions(),
-			"mission.missionId": record._id,
-			result: { $in: ["pending", "changes"] },
-		},
-		{ $set: { remarks: "", result: "closed" } }
-	);
-	if (modifiedCount === 0) {
-		throw notFound("This mission is not in review");
-	}
+	await withTransaction(async (session) => {
+		const doc = await WorkshopSubmissionModel.findOneAndUpdate(
+			{
+				...sentMissions(),
+				"mission.missionId": record._id,
+				result: { $in: ["pending", "changes"] },
+			},
+			{ $set: { remarks: "", result: "closed" } },
+			{ session }
+		)
+			.select("_id")
+			.lean<{ _id: Id }>();
+		if (!doc) {
+			throw notFound("This mission is not in review");
+		}
+		await voidWorkshopReview(
+			doc._id,
+			"The maker took it back.",
+			new Date(),
+			session
+		);
+	});
 }

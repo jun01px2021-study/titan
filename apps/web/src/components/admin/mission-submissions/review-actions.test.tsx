@@ -14,6 +14,7 @@ import { DECIDED_TEXT } from "./submission-text";
 
 const nothing = () => undefined;
 const VERSION = /Version (?:<!-- -->)?\d/;
+const VOTE_LINK = 'href="/admin/workshop-reviews/65f000000000000000000003"';
 const VERSION_3 = /Version (?:<!-- -->)?3/;
 
 const DETAIL: MissionSubmissionDetail = {
@@ -39,6 +40,7 @@ const DETAIL: MissionSubmissionDetail = {
 	result: "pending",
 	servers: [],
 	slug: "abc",
+	staffReviewId: "65f000000000000000000003",
 	submittedAt: "2026-07-01T12:00:00.000Z",
 	tests: [],
 	thumbnail: "",
@@ -54,35 +56,53 @@ const html = (node: ReactNode) =>
 		<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>
 	);
 
-const actions = (admin: boolean, detail: Partial<MissionSubmissionDetail>) =>
+const actions = (
+	admin: boolean,
+	detail: Partial<MissionSubmissionDetail>,
+	own = false
+) =>
 	html(
 		<ReviewActions
 			admin={admin}
 			detail={{ ...DETAIL, ...detail }}
 			onChanged={nothing}
 			onSaved={nothing}
+			own={own}
 		/>
 	);
 
 describe("ReviewActions", () => {
-	test("an admin can accept, test, ask for changes and decline", () => {
+	test("an admin sets where it plays, tests it and asks for changes", () => {
 		const page = actions(true, {});
 		for (const label of [
-			"Accept",
+			VOTE_LINK,
+			"Set where it plays",
 			"Test on a server",
 			"Ask for changes",
-			"Decline",
 		]) {
 			expect(page).toContain(label);
 		}
 	});
 
-	test("a mod reads that admins accept, without the buttons for it", () => {
+	test("a mod reads what admins do, without the buttons for it", () => {
 		const page = actions(false, {});
-		expect(page).toContain("Admins accept missions");
+		expect(page).toContain("Admins set where a mission plays");
 		expect(page).not.toContain("Test on a server");
+		expect(page).toContain(VOTE_LINK);
 		expect(page).toContain("Ask for changes");
-		expect(page).toContain("Decline");
+	});
+
+	test("nobody accepts or declines it here: the staff vote does", () => {
+		const page = actions(true, {});
+		expect(page).not.toContain("Accept");
+		expect(page).not.toContain("Decline");
+	});
+
+	test("its maker has no buttons, whatever their role", () => {
+		const page = actions(true, {}, true);
+		expect(page).toContain("other staff decide on it");
+		expect(page).toContain(VOTE_LINK);
+		expect(page).not.toContain("<button");
 	});
 
 	test("a decided mission has words instead of buttons", () => {

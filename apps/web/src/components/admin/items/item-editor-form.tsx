@@ -12,6 +12,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
+import { WORKSHOP_REVIEWS_KEY } from "@/components/admin/workshop-reviews/review-bits";
+import { workshopReviewHref } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { toast } from "@/lib/toast";
 
@@ -48,6 +51,12 @@ export function saveProblem(
 	}
 	return null;
 }
+
+const isProposal = (draft: StaffItemDraft | null) =>
+	draft?.submission.result === "pending";
+
+const createLabel = (draft: StaffItemDraft | null) =>
+	isProposal(draft) ? "Put to the vote" : "Create item";
 
 /** The preview beside the form, and for a saved item its facts and history. */
 function EditorAside({
@@ -89,11 +98,15 @@ function SaveReview({
 	saver: ReturnType<typeof useItemSave>;
 }) {
 	const creating = copies === null;
+	const proposal = isProposal(draft);
+	const createTitle = proposal
+		? "Put this item to the vote?"
+		: "Create this item?";
 	return (
 		<ReviewDialog
 			busy={saver.busy}
 			changes={form.changes}
-			confirmLabel={creating ? "Create item" : "Save changes"}
+			confirmLabel={creating ? createLabel(draft) : "Save changes"}
 			copies={copies}
 			creating={creating}
 			needsFreeConfirm={review.forced.free || form.needsFreeConfirm}
@@ -104,10 +117,8 @@ function SaveReview({
 			notice={review.notice}
 			onClose={saver.closeReview}
 			onConfirm={saver.confirm}
-			pendingSubmission={
-				draft?.submission.result === "pending" ? draft.submission.title : null
-			}
-			title={creating ? "Create this item?" : "Save these changes?"}
+			proposal={proposal}
+			title={creating ? createTitle : "Save these changes?"}
 		/>
 	);
 }
@@ -169,11 +180,7 @@ export function ItemEditorForm({
 		queryClient.invalidateQueries({ queryKey: ITEMS_KEY });
 		const name = cleanItemName(result.item.values.name);
 		if (creating) {
-			toast.success(
-				result.submission?.accepted
-					? `Created ${name} and accepted the submission`
-					: `Created ${name}`
-			);
+			toast.success(`Created ${name}`);
 			guard.allowNext();
 			router.replace(itemHref(result.item.id));
 			return;
@@ -184,12 +191,21 @@ export function ItemEditorForm({
 		form.reset(result.item.values);
 		toast.success(`Saved ${name}`);
 	};
+	const onProposed = (reviewId: string) => {
+		for (const queryKey of [WORKSHOP_REVIEWS_KEY, STAFF_QUEUES_KEY]) {
+			queryClient.invalidateQueries({ queryKey });
+		}
+		toast.success("Staff vote on this item now");
+		guard.allowNext();
+		router.replace(workshopReviewHref(reviewId));
+	};
 	const saver = useItemSave({
 		copies,
 		form,
 		id,
+		onProposed,
 		onSaved,
-		submissionId: draft?.submission.id ?? null,
+		submission: draft?.submission ?? null,
 	});
 	const group: GroupProps = { form, isRoot, meta };
 	const problem = saveProblem(form.values, draft);
@@ -222,6 +238,7 @@ export function ItemEditorForm({
 				<SaveBar
 					busy={saver.busy}
 					changes={form.changes}
+					createLabel={createLabel(draft)}
 					creating={creating}
 					onDiscard={() => form.reset()}
 					onSave={saver.start}

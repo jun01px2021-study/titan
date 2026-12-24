@@ -29,6 +29,8 @@ export interface StaffQueues {
 	tickets: number;
 	/** Appeals of trade bans that are still in force. */
 	tradeBanAppeals: number;
+	/** Staff votes on the Workshop still waiting for the viewer's vote (#1824). */
+	workshopReviews: number;
 }
 
 export type StaffQueueKey = keyof StaffQueues;

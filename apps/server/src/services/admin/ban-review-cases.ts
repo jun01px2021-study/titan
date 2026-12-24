@@ -1,30 +1,36 @@
 // Opening and ending ban review cases without a decision (the decisions are
 // in ./ban-reviews.ts, which explains the whole process).
 import {
-	BAN_REVIEW_DUE_DAYS,
 	BAN_REVIEW_KIND_TEXT,
 	type BanReviewKind,
 	type BanReviewOutcome,
-	requiredVotes,
 } from "@hype/contracts/ban-reviews";
 import { BanModel, BanReviewModel, type mongoose } from "@hype/db";
 import { activeBanFilter } from "@hype/db/lib/bans";
 
-import {
-	activeStaff,
-	banText,
-	notifyEach,
-	reviewHref,
-} from "./ban-review-notify";
+import { banText, notifyEach, reviewHref } from "./ban-review-notify";
 import { getBanReviewSettings } from "./ban-review-settings";
-import { AdminError } from "./errors";
 import type { StaffActor } from "./logs";
+import {
+	closeVoteRow,
+	openVoteFields,
+	tellVoteOpened,
+	type VoteKind,
+	type VoteModel,
+	votersWithout,
+} from "./staff-vote";
 
 type Session = mongoose.ClientSession;
 type Id = string | mongoose.Types.ObjectId;
 type ObjectId = mongoose.Types.ObjectId;
 
-const DAY_MS = 86_400_000;
+/** The staff vote on a ban (the vote itself is in ./staff-vote.ts). */
+export const BAN_VOTE: VoteKind = {
+	model: BanReviewModel as unknown as VoteModel,
+	notVoter:
+		"You can't vote on this case: you issued the ban, asked for the unban, or joined staff after it opened.",
+	type: "ban-review",
+};
 
 export interface ReviewTarget {
 	id: Id;
@@ -114,33 +120,28 @@ async function openCase(
 	if (!ban) {
 		return null;
 	}
-	const excluded = new Set<string>([
-		String(target.id),
-		...(input.requestedById ? [String(input.requestedById)] : []),
-		...rows.flatMap((r) => (r.bannedById ? [String(r.bannedById)] : [])),
-	]);
-	const staff = await activeStaff(session);
-	const voters = staff.filter((s) => !excluded.has(s.id));
-	const required = requiredVotes(
-		voters.length,
-		await getBanReviewSettings(session)
+	const who = await votersWithout(
+		[target.id, input.requestedById, ...rows.map((r) => r.bannedById)],
+		session
+	);
+	const open = openVoteFields(
+		who.voters,
+		await getBanReviewSettings(session),
+		now
 	);
 	const [doc] = await BanReviewModel.create(
 		[
 			{
+				...open,
 				banExpiresAt: ban.permanent ? null : (ban.expiresAt ?? null),
 				bannedById: ban.bannedById ?? null,
 				banId: ban._id,
 				banPermanent: ban.permanent,
 				banReason: ban.reason,
-				dueAt: new Date(now.getTime() + BAN_REVIEW_DUE_DAYS * DAY_MS),
-				eligibleIds: voters.map((s) => s.id),
 				kind: input.kind,
-				openedAt: now,
 				playerName: target.label,
 				requestedById: input.requestedById ?? null,
 				requestReason: input.requestReason ?? null,
-				required,
 				steamId: target.steamId,
 				ticketNumber: input.ticketNumber ?? null,
 				userId: target.id,
@@ -152,29 +153,17 @@ async function openCase(
 		throw new Error("ban review insert failed");
 	}
 	const what = `${BAN_REVIEW_KIND_TEXT[input.kind]}: ${target.label}, ${banText({ banExpiresAt: ban.expiresAt, banPermanent: ban.permanent })} (${ban.reason}).`;
-	if (voters.length > 0) {
-		await notifyEach(
-			voters.map((s) => s.id),
-			{
-				href: reviewHref(doc._id),
-				message: `${what} ${required} of ${voters.length} staff votes decide it. Vote to uphold or lift it.`,
-				title: "Staff vote needed",
-				type: "ban-review.opened",
-			},
-			session
-		);
-	} else {
-		await notifyEach(
-			staff.filter((s) => s.root).map((s) => s.id),
-			{
-				href: reviewHref(doc._id),
-				message: `${what} No other staff member can vote on it, so root decides.`,
-				title: "Ban review needs root",
-				type: "ban-review.root",
-			},
-			session
-		);
-	}
+	await tellVoteOpened(
+		BAN_VOTE,
+		who,
+		{
+			ask: "Vote to uphold or lift it.",
+			href: reviewHref(doc._id),
+			required: open.required,
+			what,
+		},
+		session
+	);
 	return String(doc._id);
 }
 
@@ -192,24 +181,9 @@ export async function closeCase(
 	now: Date,
 	session: Session
 ): Promise<void> {
-	const res = await BanReviewModel.updateOne(
-		{ _id: doc._id, status: "open" },
-		{
-			$set: {
-				closingNote: end.note,
-				decidedAt: now,
-				decidedById: end.by?.id ?? null,
-				falseBan: end.outcome === "lifted" ? end.falseBan === true : null,
-				outcome: end.outcome,
-				override: end.override,
-				status: "closed",
-			},
-		},
-		{ session }
-	);
-	if (res.modifiedCount === 0) {
-		throw new AdminError(409, "REVIEW_CLOSED", "This case is already decided.");
-	}
+	await closeVoteRow(BAN_VOTE, doc._id, end, now, session, {
+		falseBan: end.outcome === "lifted" ? end.falseBan === true : null,
+	});
 }
 
 /**

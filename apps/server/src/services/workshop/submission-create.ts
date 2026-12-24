@@ -20,6 +20,7 @@ import {
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { openWorkshopReview } from "../workshop-reviews/store";
 import { type Actor, type ObjectId, toObjectId, WorkshopError } from "./common";
 import { planNewDesign, saveDesign, withDesign } from "./designer";
 import {
@@ -101,6 +102,17 @@ async function insertSubmission(
 				{ session }
 			);
 		}
+		// Staff decide on it with a vote, never one of them alone.
+		await openWorkshopReview(
+			{
+				creatorId: userId,
+				kind: "submission",
+				subjectId: _id,
+				title: input.title,
+			},
+			new Date(),
+			session
+		);
 	});
 }
 

@@ -7,9 +7,16 @@ import { Badge } from "@hype/ui/components/badge";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
-import { DownloadIcon, ExternalLinkIcon, TrashIcon } from "lucide-react";
+import {
+	DownloadIcon,
+	ExternalLinkIcon,
+	TrashIcon,
+	VoteIcon,
+} from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { workshopReviewHref } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { Num } from "@/components/core/num";
 import { Prose } from "@/components/site/prose";
@@ -99,11 +106,7 @@ function Toolbar({
 }) {
 	const router = useRouter();
 	const { data: me } = useMe();
-	const { mission, submission } = detail;
-	// Staff turn a waiting mission down in its review, next to "accept".
-	const permissions = mission?.canReview
-		? { ...detail.permissions, canClose: false }
-		: detail.permissions;
+	const { permissions, staffReviewId, submission } = detail;
 	const { id } = submission;
 	const remove = useMutation({
 		mutationFn: (reason: string) =>
@@ -115,6 +118,14 @@ function Toolbar({
 			router.refresh();
 		},
 	});
+	const again = useMutation({
+		mutationFn: () => api.post(`/api/workshop/submissions/${id}/review`),
+		onError: (error) => toast.error(errorMessage(error)),
+		onSuccess: () => {
+			toast.success("Staff vote on it again.");
+			onChanged();
+		},
+	});
 	return (
 		<ReviewActions
 			apiPath={`/api/workshop/submissions/${id}`}
@@ -123,6 +134,26 @@ function Toolbar({
 			onChanged={onChanged}
 			permissions={permissions}
 		>
+			{staffReviewId ? (
+				<Link
+					className={cn(buttonVariants({ size: "sm" }))}
+					href={workshopReviewHref(staffReviewId)}
+				>
+					<VoteIcon />
+					Staff vote
+				</Link>
+			) : null}
+			{permissions.canReview ? (
+				<Button
+					busy={again.isPending}
+					onClick={() => again.mutate()}
+					size="sm"
+					variant="outline"
+				>
+					<VoteIcon />
+					Vote again
+				</Button>
+			) : null}
 			{hasRole(roleOf(me), "mod") && !submission.deleted ? (
 				<ReasonDialog
 					confirmLabel="Delete"

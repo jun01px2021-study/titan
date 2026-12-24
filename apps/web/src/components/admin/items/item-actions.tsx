@@ -212,7 +212,6 @@ export function RevertDialog({
 				setNotice(null);
 				run.mutate(answer);
 			}}
-			pendingSubmission={null}
 			title="Undo this change?"
 		/>
 	);

@@ -1,14 +1,16 @@
 // What becomes of a suggested weapon change (titantf/titan#1706): the job ends
-// the votes that ran their time, then staff accept or decline the ones that
-// passed. An accept saves the next version of the list in the same step.
+// the votes that ran their time, and the ones that passed go to the staff vote
+// (#1824, ../workshop-reviews/vote.ts). When staff accept one, the next version
+// of the list is saved in the same step.
 
 import { attributesOf, sameAttributes } from "@hype/contracts/balance/changes";
 import {
 	type BalanceAttribute,
-	type BalanceListDetail,
 	listItem,
+	listTitle,
 } from "@hype/contracts/balance/lists";
 import {
+	BALANCE_REASON_MAX,
 	type BalanceSuggestion,
 	votePasses,
 	withSuggestion,
@@ -17,7 +19,17 @@ import { BalanceSuggestionModel, type mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { HttpError, notFound } from "../../lib/errors";
+import { logStaffAction, type StaffActor } from "../admin/logs";
 import { type Actor, notifyUser, toObjectId } from "../workshop/common";
+import {
+	changeWorkshopReview,
+	openWorkshopReview,
+} from "../workshop-reviews/store";
+import {
+	type BalanceProposal,
+	checkedProposal,
+	editsNow,
+} from "./staff-changes";
 import {
 	type SuggestionDoc,
 	suggestionDetail,
@@ -31,6 +43,12 @@ export const BALANCE_DECIDED = {
 	code: "BALANCE_DECIDED",
 	description: "The suggestion does not wait for this any more",
 	status: 409,
+};
+
+export const BALANCE_OWN_VALUES = {
+	code: "OWN_SUBMISSION",
+	description: "It is your own suggestion: other staff decide on it",
+	status: 403,
 };
 
 /** Votes one run of the job ends; the next run takes the rest. */
@@ -76,13 +94,16 @@ const closeVote = (doc: SuggestionDoc): Promise<boolean> =>
 		if (modifiedCount === 0) {
 			return false;
 		}
+		if (passed) {
+			await openSuggestionReview(doc, new Date(), session);
+		}
 		const votes = `${doc.upvotes} for, ${doc.downvotes} against`;
 		const weapon = weaponName(doc);
 		await (passed
 			? tellAuthor(
 					doc,
 					`Your ${listItem(doc.list)} change passed the vote`,
-					`${weapon}: ${votes}. Staff look at it next.`,
+					`${weapon}: ${votes}. Staff vote on it next.`,
 					session
 				)
 			: tellAuthor(
@@ -135,81 +156,209 @@ async function findSuggestion(id: string): Promise<SuggestionDoc> {
 	return doc;
 }
 
+/** What the staff vote on a suggestion is about: as suggested, unless staff set other values. */
+export const suggestionProposal = (
+	doc: Pick<SuggestionDoc, "after" | "before" | "list" | "reason" | "weaponId">,
+	fromStaff: BalanceProposal | null
+): BalanceProposal =>
+	fromStaff ?? {
+		edits: [{ after: doc.after, before: doc.before, id: doc.weaponId }],
+		list: doc.list,
+		note: "",
+	};
+
+/** Puts a suggestion that passed the player vote to the staff vote. */
+export const openSuggestionReview = (
+	doc: SuggestionDoc,
+	now: Date,
+	session: Session
+): Promise<string> =>
+	openWorkshopReview(
+		{
+			creatorId: doc.userId,
+			kind: "suggestion",
+			subjectId: doc._id,
+			title: `${listTitle(doc.list)}: ${weaponName(doc)}`,
+		},
+		now,
+		session
+	);
+
 /**
- * Puts a voted change in the list, as suggested or with the attributes staff
- * set. As suggested, only the voted change goes in: whatever else changed on
- * the weapon since stays.
+ * PUT /balance/suggestions/:id/proposal: other values for a suggestion that
+ * passed the player vote. Clears the staff votes given so far. Never by the
+ * player who suggested it, whatever their role.
  */
-export async function acceptSuggestion({
-	attributes,
-	base,
-	id,
-	log,
-	note,
-	staff,
-}: {
-	/** The whole weapon as staff want it; left out: as suggested. */
-	attributes?: BalanceAttribute[];
-	/** The version staff looked at. */
-	base: number;
-	id: string;
-	log: LogBalance;
-	note: string;
-	staff: Actor;
-}): Promise<BalanceListDetail> {
-	const { list } = await findSuggestion(id);
-	return addVersion(
-		{ base, list, log, note, userId: staff.id },
-		async (live, session) => {
-			const doc = await BalanceSuggestionModel.findOne({
-				_id: id,
-				status: "passed",
-			})
-				.session(session)
-				.lean<SuggestionDoc>();
-			if (!doc) {
-				throw decidedMeanwhile();
-			}
-			const now = attributesOf(list, live, doc.weaponId) ?? [];
-			const voted = withSuggestion(doc.before, doc.after, now);
+export async function proposeSuggestionValues(
+	staff: StaffActor,
+	id: string,
+	input: { attributes: BalanceAttribute[]; base: number; note: string }
+): Promise<{ reviewId: string }> {
+	const { list, userId, weaponId } = await findSuggestion(id);
+	if (String(userId) === String(staff.id)) {
+		throw new HttpError(
+			403,
+			BALANCE_OWN_VALUES.code,
+			"You suggested this change, so other staff decide what goes live."
+		);
+	}
+	const proposal = await checkedProposal({
+		base: input.base,
+		edits: [{ attributes: input.attributes, id: weaponId }],
+		list,
+		note: input.note,
+	});
+	return await withTransaction(async (session) => {
+		const doc = await passedSuggestion(id, session);
+		const now = new Date();
+		const reviewId = await openSuggestionReview(doc, now, session);
+		await changeWorkshopReview(
+			doc._id,
+			{ by: staff.id, note: `${staff.name} changed the values.`, proposal },
+			now,
+			session
+		);
+		await logStaffAction(
+			staff,
+			`set other values for a suggested ${list} change, ${weaponName(doc)} (staff vote ${reviewId})`,
+			{ session }
+		);
+		return { reviewId };
+	});
+}
+
+async function passedSuggestion(
+	id: string,
+	session: Session
+): Promise<SuggestionDoc> {
+	const doc = await BalanceSuggestionModel.findOne({
+		_id: id,
+		status: "passed",
+	})
+		.session(session)
+		.lean<SuggestionDoc>();
+	if (!doc) {
+		throw decidedMeanwhile();
+	}
+	return doc;
+}
+
+/**
+ * The staff vote accepted it, in the vote's transaction. Only what was voted
+ * on goes in: whatever else changed on the weapon since stays.
+ */
+export async function acceptSuggestion(
+	id: string,
+	fromStaff: BalanceProposal | null,
+	{ log, staffId }: { log: LogBalance; staffId: string },
+	session: Session
+): Promise<void> {
+	const doc = await passedSuggestion(id, session);
+	const { list, weaponId } = doc;
+	const proposal = suggestionProposal(doc, fromStaff);
+	const { note } = proposal;
+	let result: BalanceAttribute[] = [];
+	let asSuggested = true;
+	const detail = await addVersion(
+		{ list, log, note, session, userId: staffId },
+		(live) => {
 			const changes = applyEdits(
 				list,
 				live,
-				[{ attributes: attributes ?? voted, id: doc.weaponId }],
+				editsNow(proposal, live),
 				// What players read about a ban: from staff, else from who suggested it.
 				note || doc.reason
 			);
-			const result = attributesOf(list, changes, doc.weaponId) ?? [];
-			const { modifiedCount } = await BalanceSuggestionModel.updateOne(
-				{ _id: doc._id, status: "passed" },
-				{
-					$set: {
-						...(sameAttributes(result, voted) ? {} : { accepted: result }),
-						decidedAt: new Date(),
-						decidedBy: toObjectId(staff.id),
-						note,
-						status: "accepted",
-						version: base + 1,
-					},
-					$unset: { openKey: 1 },
-				},
-				{ session }
+			result = attributesOf(list, changes, weaponId) ?? [];
+			const voted = withSuggestion(
+				doc.before,
+				doc.after,
+				attributesOf(list, live, weaponId) ?? []
 			);
-			if (modifiedCount === 0) {
-				throw decidedMeanwhile();
-			}
-			await tellAuthor(
-				doc,
-				`Your ${listItem(list)} change is accepted`,
-				`${weaponName(doc)}: servers load it at their next map change.`,
-				session
-			);
-			return { changes, restored: null, source: "vote" };
+			asSuggested = sameAttributes(result, voted);
+			return Promise.resolve({ changes, restored: null, source: "vote" });
 		}
+	);
+	await decide(
+		doc,
+		{
+			$set: {
+				...(asSuggested ? {} : { accepted: result }),
+				decidedAt: new Date(),
+				decidedBy: toObjectId(staffId),
+				note,
+				status: "accepted",
+				version: detail.version,
+			},
+			$unset: { openKey: 1 },
+		},
+		session
+	);
+	await tellAuthor(
+		doc,
+		`Your ${listItem(list)} change is accepted`,
+		`${weaponName(doc)}: servers load it at their next map change.`,
+		session
 	);
 }
 
-/** Says no to a change that passed, or takes an open one off the site. */
+/** Writes the decision, unless somebody decided it since `doc` was read. */
+async function decide(
+	doc: SuggestionDoc,
+	update: mongoose.UpdateQuery<SuggestionDoc>,
+	session: Session
+): Promise<void> {
+	const { modifiedCount } = await BalanceSuggestionModel.updateOne(
+		{ _id: doc._id, status: doc.status },
+		update,
+		{ session }
+	);
+	if (modifiedCount === 0) {
+		throw decidedMeanwhile();
+	}
+}
+
+async function decline(
+	doc: SuggestionDoc,
+	staffId: string,
+	reason: string,
+	session: Session
+): Promise<void> {
+	await decide(
+		doc,
+		{
+			$set: {
+				decidedAt: new Date(),
+				decidedBy: toObjectId(staffId),
+				note: reason.slice(0, BALANCE_REASON_MAX),
+				status: "declined",
+			},
+			$unset: { openKey: 1 },
+		},
+		session
+	);
+	await tellAuthor(
+		doc,
+		`Your ${listItem(doc.list)} change was declined`,
+		`${weaponName(doc)}: ${reason}`,
+		session
+	);
+}
+
+/** The staff vote declined it, in the vote's transaction. */
+export async function declineByVote(
+	id: string,
+	staffId: string,
+	reason: string,
+	session: Session
+): Promise<void> {
+	await decline(await passedSuggestion(id, session), staffId, reason, session);
+}
+
+/**
+ * Takes one off the site while players vote on it (moderation). One that
+ * passed is declined by the staff vote only.
+ */
 export async function declineSuggestion({
 	id,
 	log,
@@ -222,32 +371,13 @@ export async function declineSuggestion({
 	staff: Actor;
 }): Promise<BalanceSuggestion> {
 	const doc = await findSuggestion(id);
+	if (doc.status !== "open") {
+		throw decidedMeanwhile();
+	}
 	await withTransaction(async (session) => {
-		const { modifiedCount } = await BalanceSuggestionModel.updateOne(
-			{ _id: doc._id, status: { $in: ["open", "passed"] } },
-			{
-				$set: {
-					decidedAt: new Date(),
-					decidedBy: toObjectId(staff.id),
-					note: reason,
-					status: "declined",
-				},
-				$unset: { openKey: 1 },
-			},
-			{ session }
-		);
-		if (modifiedCount === 0) {
-			throw decidedMeanwhile();
-		}
-		const weapon = weaponName(doc);
-		await tellAuthor(
-			doc,
-			`Your ${listItem(doc.list)} change was declined`,
-			`${weapon}: ${reason}`,
-			session
-		);
+		await decline(doc, staff.id, reason, session);
 		await log(
-			`declined a suggested ${doc.list} change, ${weapon}: ${reason}`,
+			`declined a suggested ${doc.list} change, ${weaponName(doc)}: ${reason}`,
 			session
 		);
 	});

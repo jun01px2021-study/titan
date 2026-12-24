@@ -1,9 +1,8 @@
 // From a workshop submission to a store item: the picker of item
-// submissions, the prefilled draft (nothing is saved), and the create that
-// records the submission on the item's history and, when asked, accepts the
-// submission in the SAME transaction (both happen or neither). Accepting an
-// item submission in the workshop lists it in the shop the same way (#646):
-// ./workshop-accept.
+// submissions, the prefilled draft (nothing is saved), the create that records
+// an accepted submission on the item's history, and the values staff put to
+// the vote for a pending one. The vote that accepts it lists it in the shop
+// (#646): ./workshop-accept.
 import { normalizeItemDescription } from "@hype/contracts/item-description";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { parsePaintSpec } from "@hype/contracts/item-paint";
@@ -38,15 +37,18 @@ import {
 	WorkshopSubmissionModel,
 } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
+import { withTransaction } from "@hype/db/lib/tx";
 
-import { acceptSubmission } from "../../workshop/submissions";
+import {
+	changeWorkshopReview,
+	openWorkshopReview,
+} from "../../workshop-reviews/store";
 import { slotsForType } from "../catalog";
 import type { ItemActor } from "./audit";
-import { createStaffItem } from "./mutations";
+import { checkNewStaffItem, createStaffItem } from "./mutations";
 import { functionProblem, STAFF_ITEM_TYPES, StaffItemError } from "./rules";
 import { giveCreatorCopy } from "./workshop-creator-copy";
 import { holdForFiles, requestItemPublish } from "./workshop-hold";
-import { placeItem, planPlacement } from "./workshop-place";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -274,64 +276,106 @@ export async function draftFromSubmission(
 	};
 }
 
+/** Waiting for the staff vote (#1824). */
+const isPending = (doc: Pick<SubmissionDoc, "result">) =>
+	(doc.result ?? "pending") === "pending";
+
 /**
- * POST /items with `submissionId`: create the item, record the submission on
- * its history row and, with `acceptSubmission`, accept a pending submission
- * through the workshop's own service, all in one transaction. A second item
- * from the same submission is refused (unique index), so "save and accept"
- * happens at most once however often it is sent.
+ * POST /items with `submissionId`: create the item from an accepted
+ * submission and record the submission on its history row, in one
+ * transaction. A second item from the same submission is refused (unique
+ * index). One that waits for staff is accepted by their vote only, which
+ * makes the item: `proposeItemForSubmission` sets its values.
  */
 export async function createItemFromSubmission(
 	actor: ItemActor,
 	input: StaffItemSaveInput,
 	submissionId: string
 ): Promise<StaffItemSaveResult> {
-	let accepted = false;
-	// Accepting here also puts it where it was meant to go (#1352): the
-	// item is the editor's, the Supply Store offer or battle pass reward
-	// follows the submission's destination.
-	const before =
-		await WorkshopSubmissionModel.findById(submissionId).lean<SubmissionDoc>();
-	const publishes = input.acceptSubmission || before?.result === "accepted";
 	// Only the owner role sets a price: another's is not held back but
 	// refused with the item, as it always is.
 	const hold = await holdForFiles(
 		submissionId,
-		publishes && actor.isRoot ? (input.price ?? 0) : 0
+		actor.isRoot ? (input.price ?? 0) : 0
 	);
-	const plan =
-		input.acceptSubmission && before && before.result !== "accepted"
-			? await planPlacement(before, STAFF_ITEM_DEFAULTS)
-			: null;
 	const link = async (session: Session) => {
 		const doc = assertUsable(
 			await WorkshopSubmissionModel.findById(submissionId)
 				.session(session)
 				.lean<SubmissionDoc>()
 		);
-		accepted = doc.result === "accepted";
-		if (input.acceptSubmission && !accepted) {
-			await acceptSubmission(
-				{ id: actor.id, role: actor.role, steamId: actor.steamId ?? null },
-				submissionId,
-				session
+		if (isPending(doc)) {
+			throw new StaffItemError(
+				409,
+				"SUBMISSION_IN_REVIEW",
+				"Staff vote on this submission. Put your values to the vote instead."
 			);
-			accepted = true;
-			if (plan) {
-				await placeItem(session, plan, submissionId, actor.id);
-			}
 		}
-		if (accepted) {
-			await requestItemPublish(session, submissionId, hold);
-			await giveCreatorCopy(session, submissionId);
-		}
+		await requestItemPublish(session, submissionId, hold);
+		await giveCreatorCopy(session, submissionId);
 	};
 	const saved = await createStaffItem(
 		actor,
 		hold.heldPrice === null ? input : { ...input, price: hold.price },
 		{ inTransaction: link, submissionId }
 	);
-	return { ...saved, submission: { accepted, id: submissionId } };
+	return { ...saved, submission: { id: submissionId } };
+}
+
+/**
+ * PUT /items/from-submission/:submissionId: the values a pending submission
+ * goes in the shop with when the staff vote accepts it. They clear the votes
+ * given so far. Never by its creator, whatever their role.
+ */
+export async function proposeItemForSubmission(
+	actor: ItemActor,
+	input: StaffItemSaveInput,
+	submissionId: string
+): Promise<{ reviewId: string }> {
+	checkNewStaffItem(actor, input);
+	return await withTransaction(async (session) => {
+		const doc = assertUsable(
+			await WorkshopSubmissionModel.findById(submissionId)
+				.session(session)
+				.lean<SubmissionDoc>()
+		);
+		if (String(doc.userId) === actor.id) {
+			throw new StaffItemError(
+				403,
+				"OWN_SUBMISSION",
+				"You made this one, so other staff decide what goes live."
+			);
+		}
+		if (!isPending(doc)) {
+			throw new StaffItemError(
+				409,
+				"SUBMISSION_NOT_IN_REVIEW",
+				"This submission is not waiting for a staff vote any more."
+			);
+		}
+		const now = new Date();
+		const reviewId = await openWorkshopReview(
+			{
+				creatorId: doc.userId,
+				kind: "submission",
+				subjectId: doc._id,
+				title: doc.title,
+			},
+			now,
+			session
+		);
+		await changeWorkshopReview(
+			doc._id,
+			{
+				by: actor.id,
+				note: `${actor.name} changed the values it goes live with.`,
+				proposal: { item: input },
+			},
+			now,
+			session
+		);
+		return { reviewId };
+	});
 }
 
 /** Kinds the game cannot use without a function: no function, no listing. */

@@ -1,18 +1,20 @@
 "use client";
 
-// What staff decide on a mission sent in (titantf/titan#1490, #1531). Mods ask
-// for changes or decline; admins also accept it and test it on a server. It
-// stands on the staff page and on the mission's Workshop page, and loads the
+// What staff do with a mission sent in (titantf/titan#1490, #1531). A staff
+// vote accepts or declines it (#1824). Mods ask for changes; admins also set
+// where it plays and test it on a server. Its maker does none of it. It stands
+// on the staff page and on the mission's Workshop page, and loads the
 // submission itself.
 import { hasRole } from "@hype/auth/role-rank";
 import type { MissionSubmissionDetail } from "@hype/contracts/mission-submissions";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { MessageSquareIcon, XIcon } from "lucide-react";
+import { MessageSquareIcon, VoteIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
+import { workshopReviewHref } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryError } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
@@ -21,7 +23,6 @@ import { roleOf } from "@/lib/staff-role";
 import { ApproveDialog } from "./approve-dialog";
 import {
 	useAskChanges,
-	useDecline,
 	useMissionTargets,
 	useSubmission,
 } from "./submission-queries";
@@ -49,43 +50,65 @@ function SavedNote({ result }: { result: PoolResult }) {
 	);
 }
 
-/** The buttons the viewer's role has, or why there is nothing to decide. */
+/** The buttons the viewer's role has, or why there is nothing to do. */
 export function ReviewActions({
 	admin,
 	detail,
 	onChanged,
 	onSaved,
+	own,
 }: {
-	/** Accepts and tests; a mod does not. */
+	/** Sets where it plays and tests it; a mod does not. */
 	admin: boolean;
 	detail: MissionSubmissionDetail;
 	onChanged: () => void;
 	/** The mission went into mission pools. */
 	onSaved: (result: PoolResult) => void;
+	/** The viewer made it. */
+	own: boolean;
 }) {
 	const ask = useAskChanges(detail.id, onChanged);
-	const decline = useDecline(detail.id, onChanged);
-	const { result, version } = detail;
+	const { result, staffReviewId, version } = detail;
 	if (result !== "pending") {
 		return (
 			<p className="text-muted-foreground text-sm">{DECIDED_TEXT[result]}</p>
 		);
 	}
-	const busy = ask.isPending || decline.isPending;
+	const vote = staffReviewId ? (
+		<Button
+			className="w-full"
+			nativeButton={false}
+			render={<Link href={workshopReviewHref(staffReviewId)} />}
+		>
+			<VoteIcon aria-hidden />
+			Open the staff vote
+		</Button>
+	) : null;
+	if (own) {
+		return (
+			<div className="grid gap-2">
+				{vote}
+				<p className="text-muted-foreground text-sm">
+					You made this mission, so other staff decide on it.
+				</p>
+			</div>
+		);
+	}
+	const busy = ask.isPending;
 	const saved = (where: PoolResult) => {
 		onSaved(where);
 		onChanged();
 	};
 	return (
 		<div className="grid gap-2">
+			{vote}
 			{admin ? (
 				<>
 					{/* A newer version starts these over, with nothing picked. */}
 					<ApproveDialog
 						detail={detail}
 						disabled={busy}
-						key={`accept-${version}`}
-						onDone={saved}
+						key={`places-${version}`}
 					/>
 					<TestDialog
 						detail={detail}
@@ -96,7 +119,7 @@ export function ReviewActions({
 				</>
 			) : (
 				<p className="text-muted-foreground text-sm">
-					Admins accept missions and test them on a server.
+					Admins set where a mission plays and test it on a server.
 				</p>
 			)}
 			<ReasonDialog
@@ -108,17 +131,6 @@ export function ReviewActions({
 			>
 				<MessageSquareIcon aria-hidden />
 				Ask for changes
-			</ReasonDialog>
-			<ReasonDialog
-				confirmLabel="Decline"
-				description="The mission is closed. The maker reads your reason."
-				destructive
-				onConfirm={(reason) => decline.mutate({ reason, version })}
-				title="Decline this mission?"
-				trigger={<Button busy={busy} className="w-full" variant="ghost" />}
-			>
-				<XIcon aria-hidden />
-				Decline
 			</ReasonDialog>
 		</div>
 	);
@@ -146,6 +158,7 @@ export function MissionReviewActions({
 					detail={query.data}
 					onChanged={onChanged}
 					onSaved={setSaved}
+					own={me?.user.id === query.data.maker.id}
 				/>
 				{onStaffPage ? null : (
 					<Link

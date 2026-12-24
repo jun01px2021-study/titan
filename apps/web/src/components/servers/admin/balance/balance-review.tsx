@@ -27,9 +27,9 @@ import { AttributeChanges } from "@/components/balance/attribute-changes-lazy";
 import { WeaponTile } from "@/components/balance/weapon-tile";
 import { countLabel } from "@/lib/format";
 
-import { useSaveBalance } from "./balance-queries";
+import { useProposeBalance } from "./balance-queries";
 
-/** Old and new of everything in the draft, then the save. */
+/** Old and new of everything in the draft, then on to the staff vote. */
 export function BalanceReview({
 	data,
 	edits,
@@ -50,17 +50,18 @@ export function BalanceReview({
 }) {
 	const id = useId();
 	const [note, setNote] = useState("");
-	const save = useSaveBalance(list);
+	const propose = useProposeBalance(list);
 	const adds =
 		isBanList(list) && edits.some(({ attributes }) => isBanned(attributes));
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-xl">
 				<DialogHeader>
-					<DialogTitle>Save version {data.version + 1}</DialogTitle>
+					<DialogTitle>Put this change to the vote?</DialogTitle>
 					<DialogDescription>
 						{countLabel(edits.length, listItem(list))} for every server on this
-						list, from its next map change on. Players see it in the news.
+						list. Staff vote on it, without you. Once they accept it, servers
+						load it at their next map change and players see it in the news.
 					</DialogDescription>
 				</DialogHeader>
 				{isBehind ? (
@@ -100,10 +101,10 @@ export function BalanceReview({
 				</div>
 				<DialogFooter>
 					<Button
-						busy={save.isPending}
+						busy={propose.isPending}
 						disabled={adds && note.trim() === ""}
 						onClick={() =>
-							save.mutate(
+							propose.mutate(
 								{ base: data.version, changes: edits, note: note.trim() },
 								{
 									onSuccess: () => {
@@ -114,7 +115,7 @@ export function BalanceReview({
 							)
 						}
 					>
-						Save version
+						Put to the vote
 					</Button>
 				</DialogFooter>
 			</DialogContent>

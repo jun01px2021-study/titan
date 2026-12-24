@@ -41,6 +41,7 @@ export function saveBarText({
  */
 export function SaveBar({
 	changes,
+	createLabel,
 	creating,
 	problem,
 	busy,
@@ -48,6 +49,8 @@ export function SaveBar({
 	onSave,
 }: {
 	changes: StaffItemFieldChange[];
+	/** The button of a new item. */
+	createLabel: string;
 	creating: boolean;
 	problem: string | null;
 	busy: boolean;
@@ -88,7 +91,7 @@ export function SaveBar({
 						type="button"
 					>
 						{busy ? <Spinner /> : <SaveIcon />}
-						{creating ? "Create item" : "Save changes"}
+						{creating ? createLabel : "Save changes"}
 					</Button>
 				</div>
 			</div>

@@ -12,11 +12,12 @@ import {
 	type Cast,
 	call,
 	db,
+	errorCode,
 	ITEMS,
 	setUpCast,
-	type TestUser,
 	tearDown,
 } from "../../testing/staff-items-harness";
+import { settleByVote } from "../../testing/staff-vote";
 
 // After the harness has set the test environment.
 const { shopCatalogFilter } = await import("../../services/commerce/items");
@@ -53,8 +54,15 @@ async function submission(
 	return String(doc._id);
 }
 
-const accept = (id: string, user: TestUser = cast.mod) =>
-	call("POST", `/api/workshop/submissions/${id}/accept`, { body: {}, user });
+/** Why staff can't accept it. */
+const problemOf = (id: string) =>
+	settleByVote(id).then(
+		() => "",
+		(error: { code?: string; message: string }) => {
+			expect(error.code).toBe("REVIEW_BLOCKED");
+			return error.message;
+		}
+	);
 
 const itemsFrom = (id: string) =>
 	db.StoreItemChangeModel.find({ submissionId: id }).lean();
@@ -70,18 +78,11 @@ beforeAll(async () => {
 afterAll(tearDown);
 
 describe("accepting an item submission lists it in the shop (#646)", () => {
-	test("a moderator's accept makes the store item from the submission, in the shop", async () => {
+	test("the accept makes the store item from the submission, in the shop", async () => {
 		const id = await submission({ itemName: "Name Tag: The Quokka" });
-		const res = await accept(id);
-		expect(res.status).toBe(200);
-		const body = (await res.json()) as {
-			itemId: string | null;
-			result: string;
-			tickets: number;
-		};
-		expect(body.result).toBe("accepted");
-		expect(body.itemId).toBeString();
-		const item = await db.StoreItemModel.findById(body.itemId).lean();
+		const { itemId } = await settleByVote(id);
+		expect(itemId).toBeString();
+		const item = await db.StoreItemModel.findById(itemId).lean();
 		expect(item).toMatchObject({
 			description: "Shouts for a Medic, loudly.",
 			function: "E7B53B",
@@ -91,7 +92,7 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 			quality: "Rare",
 			type: "Name Tag",
 		});
-		expect(await inShop(String(body.itemId))).toBe(1);
+		expect(await inShop(String(itemId))).toBe(1);
 		const [history] = await itemsFrom(id);
 		expect(history).toMatchObject({
 			action: "create",
@@ -101,31 +102,27 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 		expect(doc?.result).toBe("accepted");
 	});
 
-	test("accepting again, or after the Item Editor made the item, adds no second item", async () => {
-		const id = await submission();
-		expect((await accept(id)).status).toBe(200);
-		const again = await accept(id);
-		expect(again.status).toBe(200);
-		expect(((await again.json()) as { itemId: unknown }).itemId).toBeNull();
-		expect(await itemsFrom(id)).toHaveLength(1);
-
+	test("the Item Editor makes no item of one staff vote on, and no second one", async () => {
 		const edited = await submission();
 		const draftRes = await call("POST", `${ITEMS}/from-submission/${edited}`, {
 			user: cast.root,
 		});
 		const draft = (await draftRes.json()) as StaffItemDraft;
-		const made = await call("POST", ITEMS, {
-			body: {
-				...draft.values,
-				reason: "made in the editor",
-				submissionId: edited,
-			},
-			user: cast.root,
-		});
-		expect(made.status).toBe(201);
-		const res = await accept(edited);
-		expect(res.status).toBe(200);
-		expect(((await res.json()) as { itemId: unknown }).itemId).toBeNull();
+		const make = async () => {
+			const res = await call("POST", ITEMS, {
+				body: {
+					...draft.values,
+					reason: "made in the editor",
+					submissionId: edited,
+				},
+				user: cast.root,
+			});
+			return [res.status, await errorCode(res)];
+		};
+		expect(await make()).toEqual([409, "SUBMISSION_IN_REVIEW"]);
+		expect(await itemsFrom(edited)).toHaveLength(0);
+		await settleByVote(edited);
+		expect(await make()).toEqual([409, "SUBMISSION_ALREADY_USED"]);
 		expect(await itemsFrom(edited)).toHaveLength(1);
 	});
 
@@ -135,9 +132,7 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 			itemName: "Title: Quokka Whisperer",
 			itemType: TITLE_ITEM_TYPE,
 		});
-		const res = await accept(id);
-		expect(res.status).toBe(200);
-		const { itemId } = (await res.json()) as { itemId: string | null };
+		const { itemId } = await settleByVote(id);
 		const item = await db.StoreItemModel.findById(itemId).lean();
 		expect(item).toMatchObject({
 			function: "sweep 7 9EFFEF D1FFD6",
@@ -149,9 +144,7 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 
 	test("a submission with no price is listed at 420.00 credits (#1330)", async () => {
 		const id = await submission({ itemPrice: 0 });
-		const res = await accept(id);
-		expect(res.status).toBe(200);
-		const { itemId } = (await res.json()) as { itemId: string | null };
+		const { itemId } = await settleByVote(id);
 		expect(itemId).toBeString();
 		const item = await db.StoreItemModel.findById(itemId).lean();
 		expect(item?.price).toBe(WORKSHOP_DEFAULT_PRICE);
@@ -166,18 +159,9 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 			{ itemFunction: "", itemType: "Medic Cry" },
 		];
 		const ids = await Promise.all(cases.map((fields) => submission(fields)));
-		const answers = await Promise.all(
-			ids.map(async (id) => {
-				const res = await accept(id);
-				return {
-					body: (await res.json()) as { error?: { code?: string } },
-					status: res.status,
-				};
-			})
-		);
-		for (const answer of answers) {
-			expect(answer.status).toBe(409);
-			expect(answer.body.error?.code).toBe("SUBMISSION_NOT_LISTABLE");
+		for (const id of ids) {
+			// biome-ignore lint/performance/noAwaitInLoops: one vote after another
+			expect(await problemOf(id)).toContain("cannot go in the shop");
 		}
 		const docs = await db.WorkshopSubmissionModel.find(
 			{ _id: { $in: ids } },
@@ -192,25 +176,19 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 	});
 
 	test("a type with work for staff first says so, and is not accepted (#1344)", async () => {
-		const problemOf = async (itemType: string) => {
-			const id = await submission({ itemFunction: "", itemType });
-			const res = await accept(id);
-			const body = (await res.json()) as { error?: { message?: string } };
-			return [res.status, body.error?.message ?? ""] as const;
-		};
-		const [weapon, weaponText] = await problemOf("Weapon");
-		expect(weapon).toBe(409);
-		expect(weaponText).toContain("Its model goes into the game files first");
-		const [chest, chestText] = await problemOf("Chest");
-		expect(chest).toBe(409);
-		expect(chestText).toContain('"Chest" is not taken from players');
+		const problemWith = async (itemType: string) =>
+			await problemOf(await submission({ itemFunction: "", itemType }));
+		expect(await problemWith("Weapon")).toContain(
+			"Its model goes into the game files first"
+		);
+		expect(await problemWith("Chest")).toContain(
+			'"Chest" is not taken from players'
+		);
 	});
 
 	test("a badge is its picture alone and is listed right away (#1344)", async () => {
 		const id = await submission({ itemFunction: "", itemType: "Badge" });
-		const res = await accept(id);
-		expect(res.status).toBe(200);
-		const { itemId } = (await res.json()) as { itemId: string | null };
+		const { itemId } = await settleByVote(id);
 		expect(await db.StoreItemModel.findById(itemId).lean()).toMatchObject({
 			image: "https://img.example/tag.png",
 			type: "Badge",
@@ -218,19 +196,10 @@ describe("accepting an item submission lists it in the shop (#646)", () => {
 	});
 
 	test("a submission that is not an item is only accepted", async () => {
-		const res = await accept(await submission({ type: "Map" }));
-		expect(res.status).toBe(200);
-		expect(await res.json()).toMatchObject({
-			itemId: null,
-			result: "accepted",
-		});
-	});
-
-	test("a player cannot accept, and nothing is listed", async () => {
-		const id = await submission();
-		const res = await accept(id, cast.member);
-		expect(res.status).toBe(403);
-		expect(await itemsFrom(id)).toHaveLength(0);
+		const id = await submission({ type: "Map" });
+		expect((await settleByVote(id)).itemId).toBeNull();
+		const doc = await db.WorkshopSubmissionModel.findById(id).lean();
+		expect(doc?.result).toBe("accepted");
 	});
 });
 
@@ -254,7 +223,7 @@ describe("the backfill of items accepted before the fix", () => {
 			type: "Name Tag",
 		});
 		const listed = await submission();
-		expect((await accept(listed)).status).toBe(200);
+		await settleByVote(listed);
 
 		const actor = {
 			id: cast.mod.id,

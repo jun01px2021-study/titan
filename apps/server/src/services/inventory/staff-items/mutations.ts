@@ -234,21 +234,28 @@ export interface CreateOptions {
 	 * aborts the whole create.
 	 */
 	inTransaction?: (session: Session) => Promise<void>;
+	/**
+	 * Join the caller's transaction. The caller then clears the item caches
+	 * (`invalidateItemCaches`) once it is committed.
+	 */
+	session?: Session;
 	/** Workshop submission the item is made from (unique per submission). */
 	submissionId?: string;
 }
 
-/** POST /items: a new definition. No legacy id; the game uses its `_id`. */
-export async function createStaffItem(
-	actor: ItemActor,
-	input: StaffItemSaveInput,
-	{ inTransaction, submissionId }: CreateOptions = {}
-): Promise<SavedItem> {
+/**
+ * The values of a new item, complete and checked, with nothing saved: the
+ * create's first step, and the check of an item staff vote on first.
+ */
+export function checkNewStaffItem(
+	actor: Pick<ItemActor, "isRoot">,
+	input: StaffItemSaveInput
+) {
 	const { flags, spec, values } = splitInput(input);
 	const after: StaffItemValues = { ...STAFF_ITEM_DEFAULTS, ...values };
 	const changes = diffStaffItem(STAFF_ITEM_DEFAULTS, after);
 	assertSpecKind(spec, after);
-	const verdict = checkEdit({
+	const { reason } = checkEdit({
 		after,
 		before: STAFF_ITEM_DEFAULTS,
 		changes,
@@ -257,7 +264,17 @@ export async function createStaffItem(
 		isRoot: actor.isRoot,
 		owned: NO_COPIES,
 	});
-	const created = await withTransaction(async (session) => {
+	return { after, changes, reason };
+}
+
+/** POST /items: a new definition. No legacy id; the game uses its `_id`. */
+export async function createStaffItem(
+	actor: ItemActor,
+	input: StaffItemSaveInput,
+	{ inTransaction, session: joined, submissionId }: CreateOptions = {}
+): Promise<SavedItem> {
+	const { after, changes, reason } = checkNewStaffItem(actor, input);
+	const create = async (session: Session) => {
 		const doc = new StoreItemModel(after);
 		await doc.save({ session });
 		await recordChange(session, actor, {
@@ -265,14 +282,18 @@ export async function createStaffItem(
 			changes,
 			item: { _id: doc._id, name: doc.name, quality: doc.quality },
 			owned: NO_COPIES,
-			reason: verdict.reason,
+			reason,
 			submissionId: submissionId
 				? new mongoose.Types.ObjectId(submissionId)
 				: undefined,
 		});
 		await inTransaction?.(session);
 		return doc.toObject();
-	}).catch((error: unknown) => {
+	};
+	const created = await (joined
+		? create(joined)
+		: withTransaction(create)
+	).catch((error: unknown) => {
 		// The unique index on item_changes.submissionId: one item per submission.
 		if (submissionId && isDuplicateKeyError(error)) {
 			throw new StaffItemError(
@@ -283,7 +304,9 @@ export async function createStaffItem(
 		}
 		throw error;
 	});
-	invalidateItemCaches();
+	if (!joined) {
+		invalidateItemCaches();
+	}
 	return {
 		changes,
 		item: toStaffItemRecord(created as unknown as StaffItemDoc),

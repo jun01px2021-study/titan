@@ -215,11 +215,6 @@ export interface StaffItemFunctionSpec extends ItemFunctionParts {
 
 /** PATCH and POST body: the changed values plus the confirmations. */
 export interface StaffItemSaveInput extends Partial<StaffItemValues> {
-	/**
-	 * Also accept the pending workshop submission, in the same transaction
-	 * as the new item: both happen or neither.
-	 */
-	acceptSubmission?: boolean;
 	/** The item ends up free in the shop (price 0, or a 100% sale). */
 	confirmFree?: boolean;
 	/** The function or a trade flag changes on an item players own. */
@@ -230,7 +225,7 @@ export interface StaffItemSaveInput extends Partial<StaffItemValues> {
 	 */
 	functionSpec?: StaffItemFunctionSpec;
 	reason?: string;
-	/** Workshop submission the item was made from (create only). */
+	/** Accepted workshop submission the item is made from (create only). */
 	submissionId?: string;
 }
 
@@ -238,7 +233,7 @@ export interface StaffItemSaveResult {
 	changes: StaffItemFieldChange[];
 	item: StaffItemRecord;
 	/** Set when the request named a workshop submission. */
-	submission?: { accepted: boolean; id: string };
+	submission?: { id: string };
 }
 
 export interface StaffItemDraft {

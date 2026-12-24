@@ -88,6 +88,7 @@ export const MISSION_SUBMISSION_ERROR_CODES = {
 	changed: "SUBMISSION_CHANGED",
 	nameTaken: "MISSION_NAME_TAKEN",
 	needsFixes: "MISSION_NEEDS_FIXES",
+	ownMission: "OWN_SUBMISSION",
 	tooManyOpen: "TOO_MANY_OPEN",
 } as const;
 
@@ -218,6 +219,8 @@ export interface MissionSubmissionDetail extends MissionSubmissionRow {
 	/** The file as titan wrote it from the saved mission. */
 	popfile: string;
 	servers: MissionSubmissionServer[];
+	/** The open staff vote that accepts or declines it. */
+	staffReviewId: string | null;
 	waveList: MissionWaveSummary[];
 }
 
@@ -235,13 +238,13 @@ export interface MissionTestBody {
 	version: number;
 }
 
-/** Body of "ask for changes" and "decline". */
+/** Body of "ask for changes". */
 export interface MissionReasonBody {
 	reason: string;
 	version: number;
 }
 
-/** Answer of approve and test. */
+/** Answer of a test. */
 export interface MissionPoolDecision {
 	/** Targets whose pool now has it on. */
 	added: MissionTarget[];

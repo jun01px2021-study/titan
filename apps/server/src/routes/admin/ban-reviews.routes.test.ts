@@ -4,7 +4,7 @@
 // hear about each step in their inbox; the sweep reminds and escalates. A ban
 // lifted as false gives its issuer a strike (#221).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { requiredVotes } from "@hype/contracts/ban-reviews";
+import { requiredVotes } from "@hype/contracts/staff-votes";
 import {
 	BanAppealModel,
 	BanReviewModel,

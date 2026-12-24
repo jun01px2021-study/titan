@@ -6,18 +6,18 @@ import type {
 	BanReviewDetail,
 	BanReviewKind,
 	BanReviewOutcome,
-	BanReviewPerson,
 	BanReviewSort,
 	BanReviewStatus,
 	BanReviewSummary,
 } from "@hype/contracts/ban-reviews";
-import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { BanReviewModel, type mongoose, ProfileModel } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
 
 import { loadPeople, type PersonSummary } from "../support/people";
+import { BAN_VOTE } from "./ban-review-cases";
 import { tally } from "./ban-review-notify";
-import { AdminError } from "./errors";
+import { countMyOpenVotes, voteMissing } from "./staff-vote";
+import { maybeVotePerson, stillToVote, votePerson } from "./staff-vote-people";
 import { profileQuery } from "./user-query";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -86,27 +86,6 @@ async function searchFilter(q?: string): Promise<Record<string, unknown>> {
 	};
 }
 
-const personOf = (
-	people: Map<string, PersonSummary>,
-	id: Id,
-	fallback = "Unknown"
-): BanReviewPerson => {
-	const p = people.get(String(id));
-	return {
-		avatar: p?.avatar || null,
-		id: String(id),
-		name:
-			plainPlayerName(p && p.name !== "Unknown" ? p.name : fallback) ||
-			"Unknown",
-		steamId: p?.steamId || null,
-	};
-};
-
-const maybePerson = (
-	people: Map<string, PersonSummary>,
-	id: Id | null | undefined
-): BanReviewPerson | null => (id ? personOf(people, id) : null);
-
 function summary(
 	row: Row,
 	people: Map<string, PersonSummary>,
@@ -119,7 +98,7 @@ function summary(
 			expiresAt: row.banPermanent
 				? null
 				: (row.banExpiresAt?.toISOString() ?? null),
-			issuedBy: maybePerson(people, row.bannedById),
+			issuedBy: maybeVotePerson(people, row.bannedById),
 			permanent: row.banPermanent === true,
 			reason: row.banReason ?? "",
 		},
@@ -138,7 +117,7 @@ function summary(
 		myVote: mine?.choice ?? null,
 		outcome: row.outcome ?? null,
 		override: row.override === true,
-		player: personOf(people, row.userId, row.playerName),
+		player: votePerson(people, row.userId, row.playerName),
 		required: row.required,
 		status: row.status,
 		uphold: counts.uphold,
@@ -189,15 +168,14 @@ export async function getBanReview(
 ): Promise<BanReviewDetail> {
 	const row = await BanReviewModel.findById(id).lean<Row>();
 	if (!row) {
-		throw new AdminError(404, "REVIEW_NOT_FOUND", "This case does not exist.");
+		throw voteMissing();
 	}
 	const people = await loadPeople(idsOf([row], true));
-	const voted = new Set(row.votes.map((v) => String(v.voterId)));
 	return {
 		...summary(row, people, String(viewerId)),
 		closingNote: row.closingNote ?? null,
-		decidedBy: maybePerson(people, row.decidedById),
-		requestedBy: maybePerson(people, row.requestedById),
+		decidedBy: maybeVotePerson(people, row.decidedById),
+		requestedBy: maybeVotePerson(people, row.requestedById),
 		requestReason: row.requestReason ?? null,
 		ticketNumber: row.ticketNumber ?? null,
 		votes: row.votes.map((v) => ({
@@ -205,22 +183,13 @@ export async function getBanReview(
 			createdAt: v.createdAt.toISOString(),
 			falseBan: v.falseBan ?? null,
 			reason: v.reason,
-			voter: personOf(people, v.voterId),
+			voter: votePerson(people, v.voterId),
 		})),
-		waitingOn:
-			row.status === "open"
-				? row.eligibleIds
-						.filter((voter) => !voted.has(String(voter)))
-						.map((voter) => personOf(people, voter))
-				: [],
+		waitingOn: stillToVote(row, people),
 	};
 }
 
 /** Open cases the viewer still has to vote on (the staff queue count). */
 export async function countMyOpenReviews(viewerId: Id): Promise<number> {
-	return await BanReviewModel.countDocuments({
-		eligibleIds: viewerId,
-		status: "open",
-		"votes.voterId": { $ne: viewerId },
-	});
+	return await countMyOpenVotes(BAN_VOTE, viewerId);
 }

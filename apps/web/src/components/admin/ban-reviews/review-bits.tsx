@@ -5,6 +5,7 @@ import {
 } from "@hype/contracts/ban-reviews";
 import { cn } from "@hype/ui/lib/utils";
 
+import { VoteSide } from "@/components/admin/kit/staff-vote";
 import { StatusPill, type Tone } from "@/components/admin/kit/status-pill";
 import { formatDate } from "@/lib/format";
 
@@ -88,13 +89,13 @@ export function VoteProgress({
 	}
 	return (
 		<div className={cn("grid gap-2", className)}>
-			<Side
+			<VoteSide
 				count={review.lift}
 				label="Lift the ban"
 				required={review.required}
 				tone="bg-success"
 			/>
-			<Side
+			<VoteSide
 				count={review.uphold}
 				label="Keep the ban"
 				required={review.required}
@@ -103,39 +104,6 @@ export function VoteProgress({
 			<p className="text-muted-foreground text-xs">
 				{review.required} of {review.eligible} voters decide it.
 			</p>
-		</div>
-	);
-}
-
-function Side({
-	label,
-	count,
-	required,
-	tone,
-}: {
-	label: string;
-	count: number;
-	required: number;
-	tone: string;
-}) {
-	const share = Math.min(100, Math.round((count / required) * 100));
-	return (
-		<div className="grid gap-1">
-			<div className="flex items-baseline justify-between gap-3 text-sm">
-				<span>{label}</span>
-				<span className="text-muted-foreground tabular-nums">
-					{count} of {required}
-				</span>
-			</div>
-			<div
-				aria-hidden
-				className="h-1.5 overflow-hidden rounded-full bg-tint-strong"
-			>
-				<div
-					className={cn("h-full rounded-full", tone)}
-					style={{ width: `${share}%` }}
-				/>
-			</div>
 		</div>
 	);
 }

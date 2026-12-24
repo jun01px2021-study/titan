@@ -439,7 +439,6 @@
   "POST /api/workshop/filters",
   "POST /api/workshop/preview",
   "POST /api/workshop/submissions",
-  "POST /api/workshop/submissions/{id}/accept",
   "POST /api/workshop/submissions/{id}/close",
   "POST /api/workshop/submissions/{id}/rating",
   "POST /api/workshop/votes",

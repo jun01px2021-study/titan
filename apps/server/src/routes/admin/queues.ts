@@ -1,7 +1,8 @@
 // Admin console: what is waiting for staff.
 //
 //   GET /queues   mod   counts of the review queues (sidebar + home page);
-//                       `banReviews` counts the viewer's own outstanding votes
+//                       `banReviews` and `workshopReviews` count the viewer's
+//                       own outstanding votes
 import type { StaffQueues } from "@hype/contracts/staff-queues";
 import {
 	EventModel,
@@ -24,6 +25,7 @@ import { countPendingSubmissions } from "../../services/gallery/submissions-admi
 import { countWaitingMissions } from "../../services/servers/mission-submissions/admin";
 import { MOVED_CATEGORIES } from "../../services/support/cases";
 import { SECTION_CATEGORIES } from "../../services/support/categories";
+import { countMyWorkshopReviews } from "../../services/workshop-reviews/views";
 
 const queuesSchema = z.object({
 	balanceSuggestions: z.number().int(),
@@ -37,6 +39,7 @@ const queuesSchema = z.object({
 	reports: z.number().int(),
 	tickets: z.number().int(),
 	tradeBanAppeals: z.number().int(),
+	workshopReviews: z.number().int(),
 });
 
 /** Open, or the player answered. */
@@ -44,7 +47,7 @@ const NEEDS_REPLY = [TICKET_STATUS.open, TICKET_STATUS.userReply];
 
 /**
  * Counts only: every staff role may see how much is waiting in each queue.
- * Ban reviews count the cases waiting for `viewerId`'s vote.
+ * Ban and Workshop reviews count the votes waiting for `viewerId`'s vote.
  */
 export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 	const [
@@ -59,6 +62,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		reports,
 		tickets,
 		tradeBanAppeals,
+		workshopReviews,
 	] = await Promise.all([
 		countPassedSuggestions(),
 		countWaitingAppeals(),
@@ -79,6 +83,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 			status: { $in: NEEDS_REPLY },
 		}),
 		countOpenTradeBanAppeals(),
+		countMyWorkshopReviews(viewerId),
 	]);
 	return {
 		balanceSuggestions,
@@ -92,6 +97,7 @@ export async function countStaffQueues(viewerId: string): Promise<StaffQueues> {
 		reports,
 		tickets,
 		tradeBanAppeals,
+		workshopReviews,
 	};
 }
 

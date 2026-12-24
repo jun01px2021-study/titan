@@ -283,8 +283,15 @@ export interface WorkshopDetail extends SubmissionSocial {
 	/** Made in the Mission Maker; null for everything else. */
 	mission: WorkshopMissionView | null;
 	myRating: { createdAt: string; response: boolean } | null;
-	permissions: { canAccept: boolean; canClose: boolean; canEdit: boolean };
+	permissions: {
+		canClose: boolean;
+		canEdit: boolean;
+		/** Staff may put this closed one to a new staff vote. */
+		canReview: boolean;
+	};
 	rating: RatingSummary;
+	/** The open staff vote on it (`./workshop-reviews`); only staff get it. */
+	staffReviewId: string | null;
 	stats: { description: string; id: string; type: string }[];
 	submission: WorkshopSubmission;
 }

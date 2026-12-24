@@ -9,6 +9,7 @@ import { encodeWavPcm16, sineWave } from "@hype/contracts/wav";
 import type { DesignerKindId } from "@hype/contracts/workshop-designer";
 
 import type { Seeder, SeedUser } from "../context";
+import { staffVote } from "./staff-vote";
 
 /** Notes played one after the other, each with a short fade in and out. */
 function tune(notes: number[], noteSeconds: number, sampleRate: number) {
@@ -231,11 +232,7 @@ export async function seedWorkshopDesigner(s: Seeder): Promise<void> {
 			title: "Round end music: victory lap",
 		});
 		if (created?.id) {
-			await s.attempt(
-				s.user("u01"),
-				"POST",
-				`/workshop/submissions/${created.id}/accept`
-			);
+			await staffVote(s, created.id, "accept", "Sounds great in a round.");
 		}
 	}
 }

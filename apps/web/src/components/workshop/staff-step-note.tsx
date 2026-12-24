@@ -1,8 +1,8 @@
 "use client";
 
-// What a moderator has to know before accepting an item of a type that an
-// accept alone cannot put on sale (#1344): its files go into the game or the
-// website first. Nothing for the other types, or once it is reviewed.
+// What staff have to know before they vote on an item of a type that an accept
+// alone cannot put on sale (#1344): its files go into the game or the website
+// first. Nothing for the other types, or once it is reviewed.
 import { workshopDecisionOf } from "@hype/contracts/workshop-item-types";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -38,11 +38,11 @@ export function StaffStepNote({
 	}
 	return (
 		<section className="space-y-3">
-			<h2 className={SIDE_TITLE}>Before you accept</h2>
+			<h2 className={SIDE_TITLE}>Before staff can accept it</h2>
 			<div className="space-y-3 rounded-2xl bg-card p-4">
 				<p className="text-sm">
-					{step} It cannot be accepted from this page: the owner role makes the
-					item in the Item Editor with Save and accept.
+					{step} The owner role sets the item up in the Item Editor, then staff
+					vote on it.
 				</p>
 				{canMakeItem ? (
 					<Link

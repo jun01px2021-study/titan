@@ -221,9 +221,9 @@ async function savePool(
 }
 
 /** What staff call each target; 400 when one is gone. */
-async function targetNames(
+export async function targetNames(
 	targets: readonly MissionTarget[],
-	session: Session
+	session: Session | null = null
 ): Promise<Map<string, string>> {
 	const idsOf = (list: (string | null)[]) => {
 		const ids = list.filter((id) => id !== null);
