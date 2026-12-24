@@ -1620,6 +1620,12 @@
 		"description": "Show the team what to do next and where on a Machine Attacks map, more each time (!hint off and !hint on for the automatic hints)"
 	},
 	{
+		"alias": "!missionrecords, !stars",
+		"category": "Mann vs. Machine",
+		"command": "!records [mission]",
+		"description": "Star times, best runs and your own best of the MvM missions: sm_records [mission]"
+	},
+	{
 		"alias": "!machallenges",
 		"category": "Mann vs. Machine",
 		"command": "!mvmc",

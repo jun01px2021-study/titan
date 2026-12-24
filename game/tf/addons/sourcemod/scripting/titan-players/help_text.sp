@@ -276,6 +276,7 @@ static HelpItem g_HelpItems[] =
 {
 	{ HelpPage_Server, HelpWhen_Always, "Read the rules", "cmd:sm_rules" },
 	{ HelpPage_Server, HelpWhen_Mvm, "Vote for another mission", "cmd:sm_mission" },
+	{ HelpPage_Server, HelpWhen_Mvm, "Mission records and stars", "cmd:sm_records" },
 	{ HelpPage_Server, HelpWhen_Always, "Vote to change the map", "cmd:sm_rtv" },
 	{ HelpPage_Server, HelpWhen_Always, "Suggest a map or mode", "cmd:sm_nominate" },
 	{ HelpPage_Server, HelpWhen_Always, "Maps on this server", "maps" },

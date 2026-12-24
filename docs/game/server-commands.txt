@@ -217,6 +217,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !perks||The gauntlet perks you have in this mission (MvM)|Mann vs. Machine
 !times||The times of this MvM run's waves and the best ones|Mann vs. Machine
 !hint||Show the team what to do next and where on a Machine Attacks map, more each time (!hint off and !hint on for the automatic hints)|Mann vs. Machine
+!records [mission]|!missionrecords, !stars|Star times, best runs and your own best of the MvM missions: sm_records [mission]|Mann vs. Machine
 !mvmc|!machallenges|This MvM map's bonus goals and how far the team is|Mann vs. Machine
 !dtop||Dodgeball top players|Dodgeball
 !snow|!hidesnow, !togglesnow, !fog, !hidefog, !togglefog|Toggle snow and fog|Seasonal events

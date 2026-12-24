@@ -402,7 +402,7 @@ public Action Command_Times(int client, int args)
 		return Plugin_Handled;
 	}
 	Times_Menu(client);
-	Titan_PrintToChat(client, "Fastest teams on every mission: %stitan.tf/leaderboards/missions%s.", TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
+	Titan_PrintToChat(client, "Star times and best runs of every mission: type %s/records%s.", TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
 	return Plugin_Handled;
 }
 

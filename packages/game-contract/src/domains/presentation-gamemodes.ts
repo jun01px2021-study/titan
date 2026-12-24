@@ -16,7 +16,8 @@
 //   (`NovusSession` / `NovusWave` / `NovusMissionCompletion`); a finished
 //   mission gets stars, a credit grade and bonus XP (mvm-rating.ts, #1483),
 //   and `POST /mvm/star-times` tells the star times of the mission and of each
-//   wave (mvm-estimate.ts) before it starts;
+//   wave (mvm-estimate.ts) before it starts; `GET /mvm/records/*` are the
+//   reads of the in-game records menu (mvm-records.ts, #1913);
 // - `seasonal.boss.defeated` (server-scoped, class value): boss XP for every
 //   present participant through the reward kernel (legacy 300 XP);
 // - Defeat the 7 Legends: counter `legend:<legendId>` (damage on a legend's
@@ -66,6 +67,7 @@ export { WAVE30_ADVENTURES } from "./presentation-gamemodes/mvm-challenges-30wav
 export * from "./presentation-gamemodes/mvm-estimate";
 export * from "./presentation-gamemodes/mvm-rating";
 export * from "./presentation-gamemodes/mvm-record-rewards";
+export * from "./presentation-gamemodes/mvm-records";
 export * from "./presentation-gamemodes/mvm-star-times";
 export * from "./presentation-gamemodes/plus";
 export * from "./presentation-gamemodes/seasonal";

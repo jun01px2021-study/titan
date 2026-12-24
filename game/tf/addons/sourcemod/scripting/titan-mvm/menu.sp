@@ -6,7 +6,8 @@
 // !missions opens that one. An admin (change-map flag, override
 // "titan_mvm_mission") switches at once; anyone else's pick starts a vote
 // (vote.sp). The server console gets the mission list as text. Auto-upgrade
-// is in !settings > General now, not here (autoupgrade.sp, #1327).
+// is in !settings > General now, not here (autoupgrade.sp, #1327). The star
+// times and best runs are !records, with a row here (records.sp, #1913).
 
 void Menu_Init()
 {
@@ -126,6 +127,7 @@ void Menu_ShowTiers(int client)
 	{
 		menu.AddItem("", "This map has no mission to switch to", ITEMDRAW_DISABLED);
 	}
+	menu.AddItem("records", "Records and stars");
 	if (CommandExists("sm_rtv") || CommandExists("sm_nominate"))
 	{
 		menu.AddItem("map", "Another map");
@@ -146,6 +148,10 @@ public int Menu_OnTier(Menu menu, MenuAction action, int client, int item)
 		if (StrEqual(info, "map"))
 		{
 			Menu_ShowMaps(client);
+		}
+		else if (StrEqual(info, "records"))
+		{
+			Records_OpenFromMenu(client);
 		}
 		else if (info[0] == '@')
 		{

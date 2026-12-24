@@ -12,6 +12,7 @@
 //   GET /storms                                    the network Overcharge Storms on now and in the next 24 hours
 //                                                  (#1973, services/storms/storms.ts)
 //   GET /mvm/star-times?mission&team&x1000&extended  the star times of any mission, for the in-game records (#1893, #1913)
+//   GET /mvm/records/missions, /board, /runs/:id   the lists, best runs and runs of the in-game records (#1913, ./mvm-records.ts)
 //   POST /mvm/star-times {map, popfile, teamSize, x1000, mods, load, players}
 //                                                  how fast an MvM mission and each of its waves must be for 2 to 5 stars,
 //                                                  and the best times so far (#1483)
@@ -45,6 +46,7 @@ import {
 } from "../../stats/mission-star-schemas";
 import { type GameEnv, perServerLimit } from "../auth";
 import { legendLootGameRoutes } from "./legends-loot";
+import { mvmRecordsGameRoutes } from "./mvm-records";
 
 export const presentationGamemodesGameRoutes = new Hono<GameEnv>()
 	.get(
@@ -137,4 +139,5 @@ export const presentationGamemodesGameRoutes = new Hono<GameEnv>()
 		validate("json", MvmStarTimesBody),
 		async (c) => c.json(await readStarTimes(c.req.valid("json")))
 	)
-	.route("/legend-loot", legendLootGameRoutes);
+	.route("/legend-loot", legendLootGameRoutes)
+	.route("/mvm/records", mvmRecordsGameRoutes);

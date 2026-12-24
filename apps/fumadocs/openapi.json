@@ -22887,6 +22887,103 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/mvm/records/board": {
+			"get": {
+				"operationId": "get_api_game_v1_mvm_records_board",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"extended": {"type":"boolean"},
+										"groups": {"type":"array","items":{"type":"object","properties":{"extended":{"type":"boolean"},"x1000":{"type":"boolean"}},"required":["extended","x1000"],"additionalProperties":false}},
+										"mission": {"type":"object","properties":{"id":{"type":"string"},"map":{"type":"string"},"name":{"type":"string"}},"required":["id","map","name"],"additionalProperties":false},
+										"own": {"anyOf":[{"type":"object","properties":{"ms":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"stars":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"team":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["ms","seconds","stars","id","team"],"additionalProperties":false},{"type":"null"}]},
+										"runs": {"type":"array","items":{"type":"object","properties":{"ms":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"stars":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"team":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"who":{"type":"string"}},"required":["ms","seconds","stars","id","team","who"],"additionalProperties":false}},
+										"teams": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+										"waves": {"type":"array","items":{"type":"object","properties":{"ms":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"stars":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"wave":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"who":{"type":"string"}},"required":["ms","seconds","stars","wave","who"],"additionalProperties":false}},
+										"x1000": {"type":"boolean"}
+									},
+									"required": ["extended","groups","mission","own","runs","teams","waves","x1000"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "The best runs of an MvM mission, the best time of each wave and a player's own best",
+				"description": "What /api/stats/leaderboards/missions/board answers, cut to what a menu shows. A mission nobody knows has an empty board.",
+				"parameters": [
+					{"in":"query","name":"extended","required":false,"schema":{"description":"1: with the extended upgrades","type":"string","enum":["0","1"]}},
+					{"in":"query","name":"mission","required":true,"schema":{"type":"string","minLength":1,"maxLength":200,"description":"The mission's popfile name; the map's name for a map's own mission"}},
+					{"in":"query","name":"team","required":false,"schema":{"description":"Players of the team (1: solo); without it every team size","type":"integer","minimum":1,"maximum":100}},
+					{"in":"query","name":"x1000","required":false,"schema":{"description":"1: x1000; 0: normal difficulty. Without both choices the one the mission's board opens with","type":"string","enum":["0","1"]}},
+					{"in":"query","name":"steamId","required":false,"schema":{"description":"Whose own best is wanted","type":"string"}}
+				],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/mvm/records/missions": {
+			"get": {
+				"operationId": "get_api_game_v1_mvm_records_missions",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"map":{"type":"string"},"name":{"type":"string"},"runs":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"stars":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","map","name","runs","stars"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "The MvM missions of the in-game records menu",
+				"parameters": [{"in":"query","name":"map","required":false,"schema":{"description":"Only the missions of this map, those without runs too","type":"string","maxLength":200}},{"in":"query","name":"q","required":false,"schema":{"description":"Words in the mission's name, its popfile name or its map","type":"string","maxLength":100}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/mvm/records/runs/{id}": {
+			"get": {
+				"operationId": "get_api_game_v1_mvm_records_runs_id",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ms": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"seconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"stars": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"id": {"type":"string"},
+										"team": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"at": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"lostTries": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"mission": {"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},
+										"players": {"type":"array","items":{"type":"string"}},
+										"waves": {"type":"array","items":{"type":"object","properties":{"ms":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"stars":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"wave":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["ms","seconds","stars","wave"],"additionalProperties":false}}
+									},
+									"required": ["ms","seconds","stars","id","team","at","lostTries","mission","players","waves"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "One finished MvM run: its players, its time and its waves",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/mvm/star-times": {
 			"get": {
 				"operationId": "get_api_game_v1_mvm_star_times",
