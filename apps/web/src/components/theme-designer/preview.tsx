@@ -25,25 +25,25 @@ const PHONE_DEVICES: readonly Device[] = ["phone", "card"];
 export function Preview({
 	actions,
 	className,
-	corner,
 	dark,
 	flair,
 	look,
 	onDark,
 	player,
+	steps,
 	wide,
 }: {
 	/** What else sits on the scene (a phone's "Surprise me"). */
 	actions?: ReactNode;
 	className?: string;
-	/** What sits at the bottom of the preview (a phone's undo and redo). */
-	corner?: ReactNode;
 	dark: boolean;
 	flair: FlairLoadout;
 	look: ThemeLook;
 	/** Light or dark: also the set of colors being edited. */
 	onDark: (dark: boolean) => void;
 	player: PreviewPlayer;
+	/** A phone's undo and redo: under the switches, clear of the name. */
+	steps?: ReactNode;
 	/** There is room for the desktop and the phone; else it is a phone. */
 	wide: boolean;
 }) {
@@ -77,7 +77,7 @@ export function Preview({
 				<TimeSwitch dark={dark} iconOnly={!wide} onDark={onDark} />
 				{actions}
 			</div>
-			{corner ? <div className="absolute bottom-2 left-2">{corner}</div> : null}
+			{steps ? <div className="absolute top-17 right-2">{steps}</div> : null}
 		</section>
 	);
 }

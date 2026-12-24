@@ -242,19 +242,19 @@ export function ThemeDesigner() {
 						)
 					}
 					className={`z-10 max-lg:sticky max-lg:top-[env(safe-area-inset-top)] ${STAGE}`}
-					corner={
-						wide ? null : (
-							<UndoButtons
-								className="rounded-xl bg-popover/90 p-1 shadow-sm backdrop-blur-sm"
-								designer={designer}
-							/>
-						)
-					}
 					dark={dark}
 					flair={designer.equipped}
 					look={working.look}
 					onDark={setPicked}
 					player={player}
+					steps={
+						wide ? null : (
+							<UndoButtons
+								className="flex-col rounded-xl bg-popover/90 p-1 shadow-sm backdrop-blur-sm"
+								designer={designer}
+							/>
+						)
+					}
 					wide={wide}
 				/>
 				<Panel

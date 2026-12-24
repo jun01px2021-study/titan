@@ -3,7 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
-/** A choice shown as a picture with its name under it. */
+/** A choice shown as a picture with its name under it, as wide as its place. */
 export function PickTile({
 	children,
 	className,
@@ -22,7 +22,7 @@ export function PickTile({
 	return (
 		<button
 			aria-pressed={selected}
-			className="group/pick min-w-0 rounded-xl text-left focus-visible:outline-none"
+			className="group/pick w-full min-w-0 rounded-xl text-left focus-visible:outline-none"
 			onClick={onPick}
 			type="button"
 		>
