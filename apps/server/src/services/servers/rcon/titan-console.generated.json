@@ -2979,7 +2979,7 @@
 			"plugin": "titan-legends"
 		},
 		{
-			"default": "0",
+			"default": "1",
 			"description": "Neutral legends and special robots of a normal server hunt players (#1960): 1 on, 0 off (TF2's own bot brain walks them, to objectives too)",
 			"max": "1",
 			"min": "0",

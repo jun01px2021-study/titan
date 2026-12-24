@@ -58,7 +58,7 @@ static float s_fHuntSafeAt[MAXPLAYERS + 1];
 void Hunt_Init()
 {
 	BotWalk_Init();
-	s_cvHunt = CreateConVar("titan_legends_hunt", "0", "Neutral legends and special robots of a normal server hunt players (#1960): 1 on, 0 off (TF2's own bot brain walks them, to objectives too)", _, true, 0.0, true, 1.0);
+	s_cvHunt = CreateConVar("titan_legends_hunt", "1", "Neutral legends and special robots of a normal server hunt players (#1960): 1 on, 0 off (TF2's own bot brain walks them, to objectives too)", _, true, 0.0, true, 1.0);
 	HookEvent("player_hurt", Hunt_OnPlayerHurt);
 	LogMessage("neutral robots can hunt players and leave the objective alone (#1960, titan_legends_hunt)");
 }

@@ -271,7 +271,7 @@ What a fallen legend and a killed robot pay, the odds, the caps and the plugin c
   friendly fire go back as they were. Side effect while it is out: projectiles of one team
   collide with teammates (they deal no damage). On the scoreboard it is under no team and in no team's player number (#1745, `neutral-board.sp`).
 - How neutral robots move (#1960, `titan-legends/neutral-hunt.sp`, `include/titan/botwalk.inc`; cvar
-  `titan_legends_hunt`): TF2's own bot brain walks every bot to the point, cart or flag, so for neutral legends and
+  `titan_legends_hunt`, on): TF2's own bot brain walks every bot to the point, cart or flag, so for neutral legends and
   guest robots the plugin replaces the walking keys and leaves aiming and shooting to that brain. Target: who hurt it in
   the last 8 s, else the nearest player, one in sight first; never cloaked players or players in or by a spawn. The team
   hunted less so far counts as nearer. With nobody to hunt it walks to random places away from objectives. Ways come from
