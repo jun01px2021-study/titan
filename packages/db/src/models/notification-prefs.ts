@@ -46,6 +46,11 @@ export const notificationPrefsSchema = new Schema(
 		},
 		/** Browser and launcher notifications repeat what somebody wrote. */
 		showPrivateText: { default: false, type: Boolean },
+		/**
+		 * "Overcharge Storm soon" (#1973): only stored once the player set it, so
+		 * the index holds nobody else.
+		 */
+		stormReminders: { index: true, sparse: true, type: Boolean },
 		/** The result of a vote or poll they voted in (#262). */
 		voteResults: { default: true, type: Boolean },
 	},

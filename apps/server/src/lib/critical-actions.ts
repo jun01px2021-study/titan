@@ -248,6 +248,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 	"site settings and jobs": [
 		"* /api/content/packs",
 		"* /api/content/packs/*",
+		// Every server at once gives more XP (#1973).
+		"* /api/admin/storms/*",
 		// Takes back a flag or an address ban, which ask too.
 		"POST /api/admin/logs/:id/undo",
 		"POST /api/admin/sponsor-lines/:id/approve",

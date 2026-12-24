@@ -3424,6 +3424,133 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/admin/storms": {
+			"get": {
+				"operationId": "get_api_admin_storms",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hours": {"type":"object","properties":{"weekday":{"type":"array","items":{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"players":{"type":"number"},"quiet":{"type":"boolean"}},"required":["hour","players","quiet"],"additionalProperties":false}},"weekend":{"type":"array","items":{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"players":{"type":"number"},"quiet":{"type":"boolean"}},"required":["hour","players","quiet"],"additionalProperties":false}}},"required":["weekday","weekend"],"additionalProperties":false},
+										"now": {"type":"string"},
+										"settings": {"type":"object","properties":{"enabled":{"type":"boolean"},"gapMinutes":{"type":"integer","minimum":30,"maximum":240},"minutes":{"type":"integer","minimum":5,"maximum":60},"perDay":{"type":"integer","minimum":0,"maximum":12}},"required":["enabled","gapMinutes","minutes","perDay"],"additionalProperties":false},
+										"storms": {"type":"array","items":{"type":"object","properties":{"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["overcharge"]},"startsAt":{"type":"string"},"byStaff":{"type":"boolean"},"state":{"type":"string","enum":["cancelled","over","running","upcoming"]}},"required":["endsAt","id","kind","startsAt","byStaff","state"],"additionalProperties":false}}
+									},
+									"required": ["hours","now","settings","storms"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Overcharge Storms: settings, players per hour and the plan",
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/storms/{id}/cancel": {
+			"post": {
+				"operationId": "post_api_admin_storms_id_cancel",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hours": {"type":"object","properties":{"weekday":{"type":"array","items":{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"players":{"type":"number"},"quiet":{"type":"boolean"}},"required":["hour","players","quiet"],"additionalProperties":false}},"weekend":{"type":"array","items":{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"players":{"type":"number"},"quiet":{"type":"boolean"}},"required":["hour","players","quiet"],"additionalProperties":false}}},"required":["weekday","weekend"],"additionalProperties":false},
+										"now": {"type":"string"},
+										"settings": {"type":"object","properties":{"enabled":{"type":"boolean"},"gapMinutes":{"type":"integer","minimum":30,"maximum":240},"minutes":{"type":"integer","minimum":5,"maximum":60},"perDay":{"type":"integer","minimum":0,"maximum":12}},"required":["enabled","gapMinutes","minutes","perDay"],"additionalProperties":false},
+										"storms": {"type":"array","items":{"type":"object","properties":{"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["overcharge"]},"startsAt":{"type":"string"},"byStaff":{"type":"boolean"},"state":{"type":"string","enum":["cancelled","over","running","upcoming"]}},"required":["endsAt","id","kind","startsAt","byStaff","state"],"additionalProperties":false}}
+									},
+									"required": ["hours","now","settings","storms"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Cancel an Overcharge Storm, or end the running one",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^(?:ocs|staff)-\\d{8}-\\d{1,4}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/storms/settings": {
+			"patch": {
+				"operationId": "patch_api_admin_storms_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hours": {"type":"object","properties":{"weekday":{"type":"array","items":{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"players":{"type":"number"},"quiet":{"type":"boolean"}},"required":["hour","players","quiet"],"additionalProperties":false}},"weekend":{"type":"array","items":{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"players":{"type":"number"},"quiet":{"type":"boolean"}},"required":["hour","players","quiet"],"additionalProperties":false}}},"required":["weekday","weekend"],"additionalProperties":false},
+										"now": {"type":"string"},
+										"settings": {"type":"object","properties":{"enabled":{"type":"boolean"},"gapMinutes":{"type":"integer","minimum":30,"maximum":240},"minutes":{"type":"integer","minimum":5,"maximum":60},"perDay":{"type":"integer","minimum":0,"maximum":12}},"required":["enabled","gapMinutes","minutes","perDay"],"additionalProperties":false},
+										"storms": {"type":"array","items":{"type":"object","properties":{"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["overcharge"]},"startsAt":{"type":"string"},"byStaff":{"type":"boolean"},"state":{"type":"string","enum":["cancelled","over","running","upcoming"]}},"required":["endsAt","id","kind","startsAt","byStaff","state"],"additionalProperties":false}}
+									},
+									"required": ["hours","now","settings","storms"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Change how often and how long Overcharge Storms come",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"gapMinutes":{"type":"integer","minimum":30,"maximum":240},"minutes":{"type":"integer","minimum":5,"maximum":60},"perDay":{"type":"integer","minimum":0,"maximum":12}},"required":["enabled","gapMinutes","minutes","perDay"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/storms/start": {
+			"post": {
+				"operationId": "post_api_admin_storms_start",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hours": {"type":"object","properties":{"weekday":{"type":"array","items":{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"players":{"type":"number"},"quiet":{"type":"boolean"}},"required":["hour","players","quiet"],"additionalProperties":false}},"weekend":{"type":"array","items":{"type":"object","properties":{"hour":{"type":"integer","minimum":0,"maximum":23},"players":{"type":"number"},"quiet":{"type":"boolean"}},"required":["hour","players","quiet"],"additionalProperties":false}}},"required":["weekday","weekend"],"additionalProperties":false},
+										"now": {"type":"string"},
+										"settings": {"type":"object","properties":{"enabled":{"type":"boolean"},"gapMinutes":{"type":"integer","minimum":30,"maximum":240},"minutes":{"type":"integer","minimum":5,"maximum":60},"perDay":{"type":"integer","minimum":0,"maximum":12}},"required":["enabled","gapMinutes","minutes","perDay"],"additionalProperties":false},
+										"storms": {"type":"array","items":{"type":"object","properties":{"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["overcharge"]},"startsAt":{"type":"string"},"byStaff":{"type":"boolean"},"state":{"type":"string","enum":["cancelled","over","running","upcoming"]}},"required":["endsAt","id","kind","startsAt","byStaff","state"],"additionalProperties":false}}
+									},
+									"required": ["hours","now","settings","storms"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Start an Overcharge Storm in 10 minutes",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/admin/strikes/{id}/confirm": {
 			"post": {
 				"operationId": "post_api_admin_strikes_id_confirm",
@@ -15086,8 +15213,8 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"categories":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"start":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"timezone":{"type":"string"}},"required":["enabled","end","start","timezone"],"additionalProperties":false},"showPrivateText":{"type":"boolean"},"voteResults":{"type":"boolean"}},
-									"required": ["categories","eventReminders","launcher","launcherQuietInGame","newVotes","push","quietHours","showPrivateText","voteResults"],
+									"properties": {"categories":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"start":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"timezone":{"type":"string"}},"required":["enabled","end","start","timezone"],"additionalProperties":false},"showPrivateText":{"type":"boolean"},"stormReminders":{"type":"boolean"},"voteResults":{"type":"boolean"}},
+									"required": ["categories","eventReminders","launcher","launcherQuietInGame","newVotes","push","quietHours","showPrivateText","stormReminders","voteResults"],
 									"additionalProperties": false
 								}
 							}
@@ -15109,8 +15236,8 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"categories":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"start":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"timezone":{"type":"string"}},"required":["enabled","end","start","timezone"],"additionalProperties":false},"showPrivateText":{"type":"boolean"},"voteResults":{"type":"boolean"}},
-									"required": ["categories","eventReminders","launcher","launcherQuietInGame","newVotes","push","quietHours","showPrivateText","voteResults"],
+									"properties": {"categories":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"start":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"timezone":{"type":"string"}},"required":["enabled","end","start","timezone"],"additionalProperties":false},"showPrivateText":{"type":"boolean"},"stormReminders":{"type":"boolean"},"voteResults":{"type":"boolean"}},
+									"required": ["categories","eventReminders","launcher","launcherQuietInGame","newVotes","push","quietHours","showPrivateText","stormReminders","voteResults"],
 									"additionalProperties": false
 								}
 							}
@@ -15121,7 +15248,7 @@
 				},
 				"tags": ["core"],
 				"summary": "Update notification preferences",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"categories":{"type":"object","propertyNames":{"type":"string","enum":["activity","store","forum","support","system","team","market","trading","casino","items"]},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":0,"maximum":1439},"start":{"type":"integer","minimum":0,"maximum":1439},"timezone":{"type":"string","maxLength":64}}},"showPrivateText":{"type":"boolean"},"voteResults":{"type":"boolean"}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"categories":{"type":"object","propertyNames":{"type":"string","enum":["activity","store","forum","support","system","team","market","trading","casino","items"]},"additionalProperties":{"type":"boolean"}},"eventReminders":{"type":"boolean"},"launcher":{"type":"boolean"},"launcherQuietInGame":{"type":"boolean"},"newVotes":{"type":"boolean"},"push":{"type":"boolean"},"quietHours":{"type":"object","properties":{"enabled":{"type":"boolean"},"end":{"type":"integer","minimum":0,"maximum":1439},"start":{"type":"integer","minimum":0,"maximum":1439},"timezone":{"type":"string","maxLength":64}}},"showPrivateText":{"type":"boolean"},"stormReminders":{"type":"boolean"},"voteResults":{"type":"boolean"}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -16934,6 +17061,17 @@
 				},
 				"tags": ["events"],
 				"summary": "Titan's seasonal events: current, upcoming and past"
+			}
+		},
+		"/api/events/storms": {
+			"get": {
+				"operationId": "get_api_events_storms",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"active":{"anyOf":[{"type":"object","properties":{"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["overcharge"]},"startsAt":{"type":"string"}},"required":["endsAt","id","kind","startsAt"],"additionalProperties":false},{"type":"null"}]},"now":{"type":"string"},"upcoming":{"type":"array","items":{"type":"object","properties":{"endsAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["overcharge"]},"startsAt":{"type":"string"}},"required":["endsAt","id","kind","startsAt"],"additionalProperties":false}}},"required":["active","now","upcoming"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["events"],
+				"summary": "The Overcharge Storm on now and those of the next 24 hours"
 			}
 		},
 		"/api/factions": {
@@ -22363,6 +22501,19 @@
 			}
 		},
 		"/api/game/v1/stats/online": {"get":{"operationId":"get_api_game_v1_stats_online","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["game"],"security":[{"gameServer":[]}],"x-required-role":"game-server"}},
+		"/api/game/v1/storms": {
+			"get": {
+				"operationId": "get_api_game_v1_storms",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"now":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"storms":{"maxItems":16,"type":"array","items":{"type":"object","properties":{"endsAt":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","maxLength":31},"kind":{"type":"string","enum":["overcharge"]},"startsAt":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["endsAt","id","kind","startsAt"],"additionalProperties":false}}},"required":["now","storms"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "The Overcharge Storms of every server: on now and in the next 24 hours",
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/style": {
 			"post": {
 				"operationId": "post_api_game_v1_style",

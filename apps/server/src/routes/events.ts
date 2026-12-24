@@ -15,6 +15,7 @@
 //   calendar.php                                 → /calendar/**  (./events/calendar.ts)
 //   dailyraid.php                                → GET /raids    (./events/calendar.ts)
 //   (new, #144)                                  → GET /seasonal (./events/seasonal.ts)
+//   (new, #1973)                                 → GET /storms   (./events/storms.ts)
 //   (new, #1148)                                 → GET /mine/contracts, GET /discord
 //   (new, #396)                                  → GET /fee      (./events/fee.ts)
 //   (new, #389)                                  → /:id/feedback (./events/feedback.ts)
@@ -74,6 +75,7 @@ import { eventFeedbackRoutes } from "./events/feedback";
 import { seasonalEventRoutes } from "./events/seasonal";
 import { actorOf, idParam, mustActor, viewSubject } from "./events/shared";
 import { staffEventRoutes } from "./events/staff";
+import { stormRoutes } from "./events/storms";
 
 /** A pasted Discord event link. */
 const discordQuery = z.object({ link: z.string().trim().min(1).max(300) });
@@ -101,6 +103,7 @@ export const eventsRoutes = new Hono<AppEnv>()
 	.route("/calendar", calendarRoutes)
 	.route("/raids", raidRoutes)
 	.route("/seasonal", seasonalEventRoutes)
+	.route("/storms", stormRoutes)
 	.route("/fee", eventFeeRoutes)
 
 	/* ------------------------------ listings ------------------------------- */

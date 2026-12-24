@@ -22,6 +22,7 @@
 // - Defeat the 7 Legends: counter `legend:<legendId>` (damage on a legend's
 //   shared pool), `legend.wave.lost` (heals 2%) and `legend.killed` (the
 //   robot's health left, final blow), plus the `GET /legends` game read;
+// - the network Overcharge Storms: the `GET /storms` game read (#1973);
 // - XP reasons `pageCollected`, `escaped`, `tribute` (SF2 / Rick May glue,
 //   sent with `TitanEconomy_AwardXP`, base milli-XP);
 // - snapshot sections `cosmetics`, `plus`, `dodgeball`; server sections
@@ -62,4 +63,5 @@ export * from "./presentation-gamemodes/mvm-rating";
 export * from "./presentation-gamemodes/mvm-star-times";
 export * from "./presentation-gamemodes/plus";
 export * from "./presentation-gamemodes/seasonal";
+export * from "./presentation-gamemodes/storms";
 export * from "./presentation-gamemodes/unusual-lists";

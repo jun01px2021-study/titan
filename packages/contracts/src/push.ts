@@ -160,6 +160,11 @@ export interface NotificationPreferences {
 	 * comment or message). Off: only who wrote. The phone app never repeats it.
 	 */
 	showPrivateText: boolean;
+	/**
+	 * "Overcharge Storm soon", 10 minutes before each one (#1973). Off until
+	 * the player asks for it.
+	 */
+	stormReminders: boolean;
 	/** The result when a vote or poll you voted in closes. As `newVotes`. */
 	voteResults: boolean;
 }
@@ -182,6 +187,7 @@ export const updateNotificationPreferencesSchema = z
 			})
 			.partial(),
 		showPrivateText: z.boolean(),
+		stormReminders: z.boolean(),
 		voteResults: z.boolean(),
 	})
 	.partial();

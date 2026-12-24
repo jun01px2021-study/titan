@@ -7,6 +7,8 @@
 //   GET /legends                                   the legends awake now (Defeat the 7 Legends; titan-legends polls it)
 //                                                  and the scheduled raids (#383, services/legends/raid-schedule.ts)
 //   GET /legend-loot/:legendId                     who got what when a legend fell (#863, ./legends-loot.ts)
+//   GET /storms                                    the network Overcharge Storms on now and in the next 24 hours
+//                                                  (#1973, services/storms/storms.ts)
 //   GET /mvm/star-times?mission&team&x1000&extended  the star times of any mission, for the in-game records (#1893, #1913)
 //   POST /mvm/star-times {map, popfile, teamSize, x1000, mods, load, players}
 //                                                  how fast an MvM mission and each of its waves must be for 2 to 5 stars,
@@ -16,6 +18,7 @@ import {
 	LegendsGameResponseSchema,
 	MvmStarTimesBody,
 	MvmStarTimesResponseSchema,
+	StormsGameResponseSchema,
 } from "@hype/game-contract";
 import { Hono } from "hono";
 
@@ -29,6 +32,7 @@ import { readStarTimes } from "../../../services/game/presentation-gamemodes/mvm
 import { gameLegends } from "../../../services/legends/game-read";
 import { raidScheduleFor } from "../../../services/legends/raid-schedule";
 import { missionStars } from "../../../services/stats/mission-stars";
+import { gameStorms } from "../../../services/storms/storms";
 import { onOff } from "../../stats/mission-schemas";
 import {
 	missionStarsQuery,
@@ -66,6 +70,17 @@ export const presentationGamemodesGameRoutes = new Hono<GameEnv>()
 			]);
 			return c.json({ ...legends, raids });
 		}
+	)
+	.get(
+		"/storms",
+		describe({
+			response: StormsGameResponseSchema,
+			summary:
+				"The Overcharge Storms of every server: on now and in the next 24 hours",
+			tags: ["game"],
+		}),
+		perServerLimit("game.storms", 120),
+		async (c) => c.json(await gameStorms())
 	)
 	.get(
 		"/mvm/star-times",

@@ -50,6 +50,7 @@ const prefsSchema = z.object({
 		timezone: z.string(),
 	}),
 	showPrivateText: z.boolean(),
+	stormReminders: z.boolean(),
 	voteResults: z.boolean(),
 });
 
@@ -160,7 +161,7 @@ export const notificationPrefsRoutes = new Hono<AppEnv>()
 	/**
 	 * PATCH /api/core/settings/notifications { push?, launcher?,
 	 * launcherQuietInGame?, showPrivateText?, eventReminders?, newVotes?, voteResults?,
-	 * categories?: { <category>: bool }, quietHours?: { enabled?, start?, end?, timezone? } } → NotificationPreferences.
+	 * stormReminders?, categories?: { <category>: bool }, quietHours?: { enabled?, start?, end?, timezone? } } → NotificationPreferences.
 	 * Explicit target values, so a retry is harmless.
 	 */
 	.patch(

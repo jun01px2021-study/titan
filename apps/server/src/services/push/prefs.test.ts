@@ -43,6 +43,7 @@ describe("notification switches", () => {
 		const off = { notificationPrefs: { activity: false } };
 		for (const type of [
 			"event.starting_soon",
+			"event.storm_soon",
 			"server.seeding",
 			"servers.interested",
 		]) {

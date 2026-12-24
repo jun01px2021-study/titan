@@ -220,6 +220,7 @@ describe("notification preferences", () => {
 		expect(prefs.newVotes).toBe(true);
 		expect(prefs.voteResults).toBe(true);
 		expect(prefs.showPrivateText).toBe(false);
+		expect(prefs.stormReminders).toBe(false);
 		const { activity, ...others } = prefs.categories;
 		expect(activity).toBe(false);
 		expect(Object.values(others).every(Boolean)).toBe(true);
@@ -236,12 +237,14 @@ describe("notification preferences", () => {
 			eventReminders: false,
 			newVotes: false,
 			quietHours: { enabled: true, timezone: "Europe/Berlin" },
+			stormReminders: true,
 		});
 		expect(res.status).toBe(200);
 		const prefs = (await res.json()) as ReturnType<typeof resolvePrefs>;
 		expect(prefs.categories.forum).toBe(false);
 		expect(prefs.categories.trading).toBe(true);
 		expect(prefs.eventReminders).toBe(false);
+		expect(prefs.stormReminders).toBe(true);
 		expect(prefs.newVotes).toBe(false);
 		expect(prefs.voteResults).toBe(true);
 		expect(prefs.push).toBe(true);

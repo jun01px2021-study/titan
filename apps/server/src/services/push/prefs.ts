@@ -27,6 +27,7 @@ export interface StoredNotificationPrefs {
 		timezone?: string | null;
 	} | null;
 	showPrivateText?: boolean | null;
+	stormReminders?: boolean | null;
 	voteResults?: boolean | null;
 }
 
@@ -64,12 +65,13 @@ const REWARD_TYPES: ReadonlySet<string> = new Set([
 	"title.granted",
 ]);
 /**
- * Asked for one by one (the event reminder switch, a server's own bell, the
- * Interested button), so no category switch applies. ./alerts.ts and
- * servers/interested create them only when wanted.
+ * Asked for one by one (the event and Storm reminder switches, a server's own
+ * bell, the Interested button), so no category switch applies. ./alerts.ts,
+ * storms/notices and servers/interested create them only when wanted.
  */
 const OWN_SWITCH_TYPES: ReadonlySet<string> = new Set([
 	"event.starting_soon",
+	"event.storm_soon",
 	"server.seeding",
 	"servers.interested",
 ]);
@@ -95,7 +97,8 @@ export function switchCategoryOf(row: NotificationKind): PushCategory {
 
 /**
  * Effective preferences with defaults filled in: everything on except Activity
- * (likes, follows, comments), quiet hours off, no quoted text.
+ * (likes, follows, comments) and Storm reminders, quiet hours off, no quoted
+ * text.
  */
 export function resolvePrefs(
 	stored: StoredNotificationPrefs | null | undefined
@@ -119,6 +122,7 @@ export function resolvePrefs(
 			timezone: q?.timezone ?? "",
 		},
 		showPrivateText: stored?.showPrivateText ?? false,
+		stormReminders: stored?.stormReminders ?? false,
 		voteResults: stored?.voteResults ?? true,
 	};
 }
@@ -131,6 +135,7 @@ const FLAGS = [
 	"newVotes",
 	"push",
 	"showPrivateText",
+	"stormReminders",
 	"voteResults",
 ] as const;
 

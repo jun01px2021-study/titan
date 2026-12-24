@@ -21,6 +21,7 @@ const OPEN = "Tap to see it in the app.";
  */
 export const VERBATIM_PUSH_TYPES: ReadonlySet<string> = new Set([
 	"event.starting_soon",
+	"event.storm_soon",
 	"server.seeding",
 	"servers.interested",
 ]);

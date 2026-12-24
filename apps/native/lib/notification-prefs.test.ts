@@ -23,6 +23,7 @@ const prefs: NotificationPreferences = {
 	push: true,
 	quietHours: { enabled: false, end: 420, start: 1320, timezone: "" },
 	showPrivateText: false,
+	stormReminders: false,
 	voteResults: true,
 };
 
