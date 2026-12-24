@@ -34,6 +34,7 @@ export const flairShopCents = (quality: ItemQuality): number =>
 export const THEME_SHOP_CENTS = {
 	Epic: 48_000,
 	Legendary: 90_000,
+	Mythic: 150_000,
 	Rare: 24_000,
 	Uncommon: 12_000,
 } as const satisfies Partial<Record<ItemQuality, number>>;

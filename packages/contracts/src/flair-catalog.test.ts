@@ -132,11 +132,11 @@ describe("flair catalogue", () => {
 		expect(flairShopCents("Mythic")).toBe(60_000);
 		// A theme brings five pieces and a page: dearer than one, not than five.
 		for (const [quality, cents] of Object.entries(THEME_SHOP_CENTS)) {
-			const one = FLAIR_SHOP_CENTS[quality as keyof typeof THEME_SHOP_CENTS];
+			const one = flairShopCents(quality as keyof typeof THEME_SHOP_CENTS);
 			expect(cents).toBeGreaterThan(one);
 			expect(cents).toBeLessThan(5 * one);
 		}
-		expect(themeShopCents("Mythic")).toBe(THEME_SHOP_CENTS.Legendary);
+		expect(themeShopCents("Mythic")).toBe(150_000);
 		for (const i of flairOfSource("shop")) {
 			expect(flairPriceCents(i)).toBe(
 				i.kind === "theme"

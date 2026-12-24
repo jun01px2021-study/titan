@@ -17,6 +17,7 @@ import {
 } from "@/components/flair/flair-model";
 import { MOTION_LAYERS, sceneVars } from "@/components/flair/own-theme";
 
+import { LIVING_VIEWS, LivingScene } from "./living-scene";
 import { useOnScreen } from "./use-on-screen";
 
 /** The moving layers of each theme, back to front. A still one has none. */
@@ -28,6 +29,27 @@ export const THEME_LAYERS: Readonly<
 		page: ["snow-0", "snow-1", "snow-2"],
 	},
 	halloween: { banner: ["glow", "float"], page: ["glow", "drift", "float"] },
+	midnight: {
+		banner: [
+			"sky",
+			"far",
+			"hill",
+			"flash-1",
+			"flash-2",
+			"lights-a",
+			"lights-b",
+		],
+		page: [
+			"sky",
+			"far",
+			"hill",
+			"flash-1",
+			"flash-2",
+			"lights-a",
+			"lights-b",
+			"near",
+		],
+	},
 	mvm: { banner: ["sway", "glow", "rise"], page: ["sway", "glow", "rise"] },
 	titan: { banner: ["float"], page: ["glow", "float"] },
 	vault: {
@@ -79,9 +101,15 @@ function Layer({
 
 function Layers({ banner = false, slug }: { banner?: boolean; slug: string }) {
 	const layers = THEME_LAYERS[slug]?.[banner ? "banner" : "page"] ?? [];
-	return layers.map((layer) => (
+	const draw = (layer: string) => (
 		<Layer banner={banner} key={layer} layer={layer} slug={slug} />
-	));
+	);
+	// A Mythic theme (#1782): its layers make one living scene.
+	return slug in LIVING_VIEWS ? (
+		<LivingScene banner={banner} layer={draw} layers={layers} slug={slug} />
+	) : (
+		layers.map(draw)
+	);
 }
 
 /** The scene of a member's own design (#1783) and what moves over it. */

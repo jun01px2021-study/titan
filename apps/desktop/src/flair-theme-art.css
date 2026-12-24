@@ -107,3 +107,29 @@
 	--day: url("https://titan.tf/themes/titan/banner-day.webp");
 	--night: url("https://titan.tf/themes/titan/banner-night.webp");
 }
+.flair-frame--theme-midnight {
+	--day: url("https://titan.tf/themes/midnight/frame.webp");
+}
+.flair-plate--theme-midnight {
+	--day: url("https://titan.tf/themes/midnight/plate-day.webp");
+	--night: url("https://titan.tf/themes/midnight/plate-night.webp");
+}
+.flair-backdrop--theme-midnight {
+	--day: url("https://titan.tf/themes/midnight/backdrop-day.webp");
+	--night: url("https://titan.tf/themes/midnight/backdrop-night.webp");
+}
+.flair-banner--theme-midnight {
+	--day: url("https://titan.tf/themes/midnight/banner-day.webp");
+	--night: url("https://titan.tf/themes/midnight/banner-night.webp");
+}
+/* The bursts and the lights of flair-theme-living.css. */
+:root {
+	--midnight-burst-1: url("https://titan.tf/themes/midnight/burst-1-day.webp");
+	--midnight-burst-2: url("https://titan.tf/themes/midnight/burst-2-day.webp");
+	--midnight-lights-a: url("https://titan.tf/themes/midnight/frame-lights-a.webp");
+	--midnight-lights-b: url("https://titan.tf/themes/midnight/frame-lights-b.webp");
+}
+.dark {
+	--midnight-burst-1: url("https://titan.tf/themes/midnight/burst-1-night.webp");
+	--midnight-burst-2: url("https://titan.tf/themes/midnight/burst-2-night.webp");
+}

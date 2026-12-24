@@ -313,3 +313,47 @@
 	--day: url("/themes/titan/thumb-day.webp");
 	--night: url("/themes/titan/thumb-night.webp");
 }
+/* midnight */
+[data-profile-theme="midnight"] {
+	--pt-h: 285;
+	--pt-c: 0.02;
+	--pt-primary: oklch(0.42 0.15 278);
+	--pt-brand: oklch(0.81 0.14 80);
+}
+.flair-name--theme-midnight {
+	--pt-name-1: oklch(0.42 0.15 280);
+	--pt-name-2: oklch(0.44 0.14 28);
+}
+.flair-plate--theme-midnight {
+	--pt-paper: oklch(0.975 0.02 285);
+	--day: url("/themes/midnight/plate-day.webp");
+	--night: url("/themes/midnight/plate-night.webp");
+}
+.dark [data-profile-theme="midnight"] {
+	--pt-h: 275;
+	--pt-c: 0.045;
+	--pt-primary: oklch(0.86 0.12 84);
+	--pt-brand: oklch(0.83 0.14 78);
+}
+.dark .flair-name--theme-midnight {
+	--pt-name-1: oklch(0.9 0.1 88);
+	--pt-name-2: oklch(0.84 0.1 232);
+}
+.dark .flair-plate--theme-midnight {
+	--pt-paper: oklch(0.17 0.045 275);
+}
+.flair-frame--theme-midnight {
+	--day: url("/themes/midnight/frame.webp");
+}
+.flair-backdrop--theme-midnight {
+	--day: url("/themes/midnight/backdrop-day.webp");
+	--night: url("/themes/midnight/backdrop-night.webp");
+}
+.flair-banner--theme-midnight {
+	--day: url("/themes/midnight/banner-day.webp");
+	--night: url("/themes/midnight/banner-night.webp");
+}
+.theme-thumb--midnight {
+	--day: url("/themes/midnight/thumb-day.webp");
+	--night: url("/themes/midnight/thumb-night.webp");
+}

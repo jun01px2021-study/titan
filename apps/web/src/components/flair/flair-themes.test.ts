@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { THEME_FLAIR } from "@hype/contracts/flair-catalog";
 
 import { flairSlug } from "@/components/flair/flair-model";
+import { LIVING_VIEWS } from "./living-scene";
 import { layerFiles, THEME_LAYERS } from "./theme-scene";
 
 const read = (path: string) =>
@@ -119,6 +120,13 @@ describe("profile themes", () => {
 			].flatMap(({ day, night }) => [day, night]);
 			expect(files.filter((file) => !inPublic(file))).toEqual([]);
 		}
+	});
+
+	test("every Mythic theme is a living scene (#1782)", () => {
+		const mythic = THEME_FLAIR.filter((theme) => theme.quality === "Mythic");
+		expect(Object.keys(LIVING_VIEWS).sort()).toEqual(
+			mythic.map((theme) => flairSlug(theme.id)).sort()
+		);
 	});
 
 	test("the stylesheets name every piece and only art that exists", () => {

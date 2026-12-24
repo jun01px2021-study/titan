@@ -59,6 +59,13 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"The view from Titan, the moon this place is named after. A rocket jumper hangs in the haze while Saturn comes up.",
 		{ animated: true, quality: "Legendary" }
 	),
+	flairItem(
+		"theme",
+		"theme-midnight",
+		"Midnight Over Upward",
+		"The tower clock strikes twelve and the whole valley lights up. Fireworks burst behind the mine, string lights glow and the scene moves with you.",
+		{ animated: true, quality: "Mythic" }
+	),
 ];
 
 /** The kinds a theme dresses. A hat and a medal stay the player's own. */

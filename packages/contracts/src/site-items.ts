@@ -125,6 +125,7 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	"theme-halloween",
 	"theme-vault",
 	"theme-titan",
+	"theme-midnight",
 ];
 
 /** Every Wardrobe cosmetic, under the same rule. */

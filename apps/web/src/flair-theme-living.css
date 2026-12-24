@@ -1,0 +1,277 @@
+/*
+ * Mythic profile themes (#1782): a scene that lives. Its layers shift with the
+ * pointer, or with scrolling on a phone; what draws and moves them is in
+ * components/flair/living-scene.tsx and living-show.ts. The small pictures of
+ * the theme (shop tile, profile card, nameplate, frame) move with CSS alone,
+ * and rest in lists until the row is hovered, like all flair (flair.css).
+ */
+
+/* -------------------------------- stage -------------------------------- */
+.living {
+	position: absolute;
+	inset: 0;
+	container-type: size;
+	overflow: hidden;
+	pointer-events: none;
+}
+/* A little larger than its box, so a layer that shifts never shows an edge. */
+.living-stage {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: max(108cqw, calc(108cqh * var(--living-ratio)));
+	aspect-ratio: var(--living-ratio);
+	opacity: 0;
+	transform: translate(-50%, -50%) scale(1.05);
+	transition:
+		opacity 700ms ease-out,
+		transform 2400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.living[data-ready] .living-stage {
+	opacity: 1;
+	transform: translate(-50%, -50%);
+}
+.living-stage > *,
+.living-clock {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+/* How far a layer shifts at the edge of the screen: the nearer, the more. */
+.living-stage > .theme-layer,
+.living-land {
+	--shift: 0;
+	transform: translate3d(
+		calc(var(--living-x, 0) * var(--shift) * -1%),
+		calc(var(--living-y, 0) * var(--shift) * -1%),
+		0
+	);
+	will-change: transform;
+}
+.living-stage > .theme-layer--sky {
+	--shift: 0.3;
+}
+.living-stage > .theme-layer--far {
+	--shift: 0.8;
+}
+.living-land {
+	--shift: 1.7;
+}
+.living-stage > .theme-layer--near {
+	--shift: 3;
+}
+.living .theme-layer {
+	background-size: 100% 100%;
+}
+.living :is(.theme-layer--flash-1, .theme-layer--flash-2) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+/* -------------------------------- clock -------------------------------- */
+.living-clock-rim {
+	fill: oklch(0.63 0.1 75);
+	stroke: oklch(0.26 0.04 60);
+	stroke-width: 0.05;
+}
+.living-clock-dial {
+	fill: oklch(0.93 0.035 88);
+	stroke: oklch(0.42 0.07 70);
+	stroke-width: 0.04;
+}
+.dark .living-clock-dial {
+	fill: oklch(0.94 0.07 88);
+}
+.living-clock-ink {
+	fill: oklch(0.26 0.015 40);
+}
+.living-clock-pin {
+	fill: oklch(0.55 0.1 65);
+}
+
+/* ---------------------------- small pictures ---------------------------- */
+:root {
+	--midnight-burst-1: url("/themes/midnight/burst-1-day.webp");
+	--midnight-burst-2: url("/themes/midnight/burst-2-day.webp");
+	--midnight-lights-a: url("/themes/midnight/frame-lights-a.webp");
+	--midnight-lights-b: url("/themes/midnight/frame-lights-b.webp");
+}
+.dark {
+	--midnight-burst-1: url("/themes/midnight/burst-1-night.webp");
+	--midnight-burst-2: url("/themes/midnight/burst-2-night.webp");
+}
+.theme-thumb--midnight {
+	contain: paint;
+}
+:is(
+	.theme-thumb--midnight,
+	.flair-banner--theme-midnight,
+	.flair-plate--theme-midnight
+)::before,
+:is(
+	.theme-thumb--midnight,
+	.flair-banner--theme-midnight,
+	.flair-plate--theme-midnight
+)::after {
+	position: absolute;
+	top: -6%;
+	left: 3%;
+	height: 62%;
+	aspect-ratio: 1;
+	content: "";
+	background: var(--midnight-burst-1) center / contain no-repeat;
+	opacity: 0;
+}
+:is(
+	.theme-thumb--midnight,
+	.flair-banner--theme-midnight,
+	.flair-plate--theme-midnight
+)::after {
+	top: 2%;
+	right: 4%;
+	left: auto;
+	height: 52%;
+	background-image: var(--midnight-burst-2);
+}
+/* The name stands on the left of a plate: its bursts stay on the right. */
+.flair-plate--theme-midnight::before {
+	top: -30%;
+	right: 30%;
+	left: auto;
+	height: 120%;
+}
+.flair-plate--theme-midnight::after {
+	top: -20%;
+	right: 2%;
+	height: 130%;
+}
+/* The profile's own banner has the living scene over it. */
+.flair-banner--theme-midnight:has(+ .theme-layers)::before,
+.flair-banner--theme-midnight:has(+ .theme-layers)::after {
+	content: none;
+}
+.flair-frame--theme-midnight::before,
+.flair-frame--theme-midnight::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background: var(--midnight-lights-a) center / contain no-repeat;
+}
+.flair-frame--theme-midnight::after {
+	background-image: var(--midnight-lights-b);
+	opacity: 0.25;
+}
+
+/* -------------------------------- motion -------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+	.living .theme-layer--lights-a {
+		animation: living-lights 3.6s ease-in-out infinite;
+	}
+	.living .theme-layer--lights-b {
+		animation: living-lights 3.6s -1.8s ease-in-out infinite;
+	}
+	.living-clock-hour {
+		transform: rotate(-13deg);
+	}
+	.living-clock-minute {
+		transform: rotate(-156deg);
+	}
+	.living[data-ready] .living-clock-hour {
+		animation: living-hand 1.5s 200ms cubic-bezier(0.5, 0, 0.2, 1) forwards;
+	}
+	.living[data-ready] .living-clock-minute {
+		animation: living-hand 1.5s 200ms cubic-bezier(0.5, 0, 0.2, 1) forwards;
+	}
+	:is(
+		.theme-thumb--midnight,
+		.flair-banner--theme-midnight,
+		.flair-plate--theme-midnight
+	)::before {
+		animation: living-burst 5.4s 600ms linear infinite;
+	}
+	:is(
+		.theme-thumb--midnight,
+		.flair-banner--theme-midnight,
+		.flair-plate--theme-midnight
+	)::after {
+		animation: living-burst 5.4s 2.9s linear infinite;
+	}
+	.flair-frame--theme-midnight::before {
+		animation: living-bulbs 2.4s steps(1) infinite;
+	}
+	.flair-frame--theme-midnight::after {
+		animation: living-bulbs 2.4s -1.2s steps(1) infinite;
+	}
+	.theme-layers:not([data-on-screen]) .theme-layer,
+	[data-flair-context="list"] [class*="--theme-midnight"]::before,
+	[data-flair-context="list"] [class*="--theme-midnight"]::after {
+		animation-play-state: paused;
+	}
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		[class*="--theme-midnight"]::before,
+	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
+			:hover,
+			:focus-visible,
+			:focus-within
+		)
+		[class*="--theme-midnight"]::after {
+		animation-play-state: running;
+	}
+}
+@keyframes living-lights {
+	50% {
+		opacity: 0.4;
+	}
+}
+@keyframes living-hand {
+	to {
+		transform: rotate(0deg);
+	}
+}
+@keyframes living-burst {
+	0% {
+		opacity: 0;
+		transform: scale(0.08);
+	}
+	4% {
+		opacity: 1;
+	}
+	12% {
+		transform: scale(0.8);
+	}
+	20% {
+		opacity: 0.95;
+		transform: scale(0.96);
+	}
+	34%,
+	to {
+		opacity: 0;
+		transform: scale(1.04) translateY(4%);
+	}
+}
+@keyframes living-bulbs {
+	0%,
+	to {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.25;
+	}
+}
+
+/* A phone shows the page's still scene; the banner is the one that lives. */
+@media (max-width: 767px) {
+	.theme-scene .living {
+		display: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.living {
+		display: none;
+	}
+}

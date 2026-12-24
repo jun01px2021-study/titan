@@ -18,6 +18,7 @@
 :root[data-lite] .ct-stamp[data-live]::before,
 :root[data-lite] .flair-fx-aurora i,
 :root[data-lite] :is(.item-frame, .item-tip)[data-shine]::before,
+:root[data-lite] .living,
 :root[data-lite] .market-tape-copy,
 :root[data-lite] .roll .roll-out,
 :root[data-lite] .season-hero-glow,
@@ -63,7 +64,11 @@
 :root[data-lite] .item-frame::after,
 :root[data-lite] .item-tip-art::after,
 :root[data-lite] .streak-fire::before,
-:root[data-lite] .streak-fire::after {
+:root[data-lite] .streak-fire::after,
+:root[data-lite] [class*="--theme-midnight"]::before,
+:root[data-lite] [class*="--theme-midnight"]::after,
+:root[data-lite] .theme-thumb--midnight::before,
+:root[data-lite] .theme-thumb--midnight::after {
 	animation: none !important;
 	will-change: auto;
 }
