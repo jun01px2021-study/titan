@@ -1,11 +1,22 @@
 // "Interested" on a quiet server of Home's list (#1922) against the browser
 // mock (mock-interested.ts): the count, pressing it, signed out, a failed
-// press, and the row in a narrow window.
+// press, and the row in a narrow window. LIVE_SHOTS saves screenshots for the
+// issue.
 import { expect, type Page, test } from "@playwright/test";
 
 import { open, seriousViolations, watch } from "./helpers";
 
+const shots = process.env.LIVE_SHOTS;
 const QUIET = "Titan SEA #5";
+
+const shot = async (page: Page, name: string) => {
+	if (shots) {
+		await expect(page.locator("#splash")).toHaveCount(0);
+		await page.waitForTimeout(400);
+		await page.screenshot({ path: `${shots}/1922-launcher-${name}.png` });
+	}
+};
+
 const servers = (page: Page) =>
 	page.getByRole("region", { name: "Live servers" });
 /** The visible one of the row's two places for it. */
@@ -30,6 +41,7 @@ for (const theme of ["light", "dark"] as const) {
 		await expect(toggle(page)).toHaveAccessibleName(`Interested 2/5: ${QUIET}`);
 		await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
 		await expect(connect(page)).toBeEnabled();
+		await shot(page, `home-${theme}`);
 		await toggle(page).click();
 		await expect(toggle(page)).toHaveText("Interested 3/5");
 		await expect(toggle(page)).toHaveAttribute("aria-pressed", "true");
@@ -41,6 +53,7 @@ for (const theme of ["light", "dark"] as const) {
 		expect(
 			await seriousViolations(page, "section[aria-label='Live servers']")
 		).toEqual([]);
+		await shot(page, `pressed-${theme}`);
 		await toggle(page).click();
 		await expect(toggle(page)).toHaveText("Interested 2/5");
 		await expect(toggle(page)).toHaveAttribute("aria-pressed", "false");
@@ -92,6 +105,7 @@ test.describe("narrow window, 520 px", () => {
 			throw new Error("a button is not visible");
 		}
 		expect(small.x + small.width).toBeLessThanOrEqual(main.x);
+		await shot(page, "narrow");
 		await toggle(page).click();
 		await expect(toggle(page)).toHaveText("Interested 3/5");
 	});
