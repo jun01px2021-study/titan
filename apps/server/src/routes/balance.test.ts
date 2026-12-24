@@ -16,6 +16,7 @@ import type {
 } from "@hype/contracts/balance/lists";
 import type {
 	BalanceLive,
+	BalancePlaces,
 	BalanceSuggestion,
 	BalanceSuggestionPage,
 	BalanceVoteResult,
@@ -46,6 +47,7 @@ const {
 	BalanceVoteModel,
 	mongoose,
 	NotificationModel,
+	ProfileModel,
 	ServerNewsModel,
 } = db;
 const admin = buildApp("admin");
@@ -55,14 +57,14 @@ const STAFF = "/admin/balance";
 const BAT = "tf_weapon_bat";
 
 /** The player routes, signed in as `id`; null: a visitor. */
-function site(id: string | null) {
+function site(id: string | null, role = "user") {
 	const app = new Hono<AppEnv>();
 	app.use(async (c, next) => {
 		if (id) {
 			c.set("user", {
 				id,
 				name: "Player",
-				role: "user",
+				role,
 			} as unknown as NonNullable<AppEnv["Variables"]["user"]>);
 		}
 		await next();
@@ -105,6 +107,25 @@ const suggested = async (
 	expect(res.status).toBe(200);
 	return (await res.json()) as BalanceSuggestion;
 };
+const places = async (as: Site) =>
+	(await (await as.request("/places")).json()) as BalancePlaces;
+/** `count` open suggestions of `userId`, on weapons nobody else is about. */
+const openMany = (userId: string, count: number) =>
+	BalanceSuggestionModel.insertMany(
+		Array.from({ length: count }, (_, i) => ({
+			closesAt: new Date(Date.now() + 60_000),
+			list: "x1000",
+			openKey: `${userId}-${i}`,
+			userId,
+			weaponId: BAT,
+		}))
+	);
+const edit = (
+	as: Site,
+	id: string,
+	attributes: BalanceAttribute[],
+	reason = "It is too strong"
+) => send(as, "PUT", `/suggestions/${id}`, { attributes, base: 0, reason });
 const vote = (as: Site, id: string, value: number) =>
 	send(as, "PUT", `/suggestions/${id}/vote`, { value });
 const read = async (id: string) =>
@@ -169,10 +190,126 @@ describe("suggesting", () => {
 		await suggested(bat("8"), me);
 		await suggested(bat("7"), me);
 		await suggested(bat("6"), me);
+		expect(await places(me)).toEqual({ max: 3, open: 3 });
 		expect(await problem(await suggest(me, bat("9")))).toEqual([
 			409,
 			"BALANCE_OPEN_LIMIT",
 		]);
+	});
+
+	test("ten with Titan+, which stay open when it ends; staff have no limit", async () => {
+		const id = String(new mongoose.Types.ObjectId());
+		const me = site(id);
+		await ProfileModel.create({
+			name: "Plus",
+			plusUntil: new Date(Date.now() + 60_000),
+			steamId: "76561198000000077",
+			userId: id,
+		});
+		expect(await places(me)).toEqual({ max: 10, open: 0 });
+		await openMany(id, 9);
+		await suggested(bat("8"), me);
+		expect(await problem(await suggest(me, bat("9")))).toEqual([
+			409,
+			"BALANCE_OPEN_LIMIT",
+		]);
+		await ProfileModel.updateOne({ userId: id }, { plusUntil: new Date(0) });
+		expect(await places(me)).toEqual({ max: 3, open: 10 });
+
+		const staffId = String(new mongoose.Types.ObjectId());
+		const staff = site(staffId, "mod");
+		await openMany(staffId, 12);
+		await suggested(bat("9"), staff);
+		expect(await places(staff)).toEqual({ max: null, open: 13 });
+		expect((await site(null).request("/places")).status).toBe(401);
+	});
+});
+
+describe("your own suggestion", () => {
+	test("an edit clears the votes, tells who voted and starts the vote again", async () => {
+		const author = player();
+		const voterId = String(new mongoose.Types.ObjectId());
+		const made = await suggested(bat("8"), author);
+		await vote(site(voterId), made.id, 1);
+		await BalanceSuggestionModel.updateOne(
+			{ _id: made.id },
+			{ closesAt: new Date(Date.now() + 60_000) }
+		);
+		const res = await edit(author, made.id, bat("7"), "Still too strong");
+		expect(res.status).toBe(200);
+		const now = (await res.json()) as BalanceSuggestion;
+		expect(now).toMatchObject({
+			after: bat("7"),
+			downvotes: 0,
+			edited: {
+				after: bat("8"),
+				before: made.before,
+				reason: "It is too strong",
+			},
+			editableUntil: made.editableUntil,
+			reason: "Still too strong",
+			status: "open",
+			upvotes: 0,
+		});
+		expect(Date.parse(now.closesAt)).toBeGreaterThanOrEqual(
+			Date.parse(made.closesAt)
+		);
+		expect(await BalanceVoteModel.countDocuments()).toBe(0);
+		expect(
+			await NotificationModel.countDocuments({ recipientId: voterId })
+		).toBe(1);
+		// The old change is free for others, the new one is taken.
+		await suggested(bat("8"));
+		expect((await suggest(player(), bat("7"))).status).toBe(409);
+	});
+
+	test("nobody else, not without a change, not to one that is open, not after 24 hours", async () => {
+		const author = player();
+		const { id } = await suggested(bat("8"), author);
+		await suggested(bat("6"));
+		expect(await problem(await edit(player(), id, bat("7")))).toEqual([
+			403,
+			"BALANCE_NOT_YOURS",
+		]);
+		expect(await problem(await edit(author, id, bat("8")))).toEqual([
+			409,
+			"BALANCE_SAME",
+		]);
+		expect(await problem(await edit(author, id, bat("6")))).toEqual([
+			409,
+			"BALANCE_SUGGESTED",
+		]);
+		await BalanceSuggestionModel.updateOne(
+			{ _id: id },
+			{ createdAt: new Date(Date.now() - 24 * 3_600_000 - 1000) }
+		);
+		expect(await problem(await edit(author, id, bat("7")))).toEqual([
+			409,
+			"BALANCE_EDIT_OVER",
+		]);
+		expect(await read(id)).toMatchObject({ after: bat("8"), edited: null });
+	});
+
+	test("taken back: the place and the change are free again", async () => {
+		const author = player();
+		const { id } = await suggested(bat("8"), author);
+		const takeBack = (as: Site) => send(as, "DELETE", `/suggestions/${id}`);
+		expect(await problem(await takeBack(player()))).toEqual([
+			403,
+			"BALANCE_NOT_YOURS",
+		]);
+		expect((await takeBack(author)).status).toBe(200);
+		expect((await read(id)).status).toBe("withdrawn");
+		expect(await places(author)).toEqual({ max: 3, open: 0 });
+		expect(await problem(await takeBack(author))).toEqual([
+			409,
+			"BALANCE_VOTE_OVER",
+		]);
+		expect(await problem(await vote(player(), id, 1))).toEqual([
+			409,
+			"BALANCE_VOTE_OVER",
+		]);
+		await suggested(bat("8"));
 	});
 });
 

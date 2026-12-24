@@ -12,8 +12,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { OwnSuggestion } from "@/components/balance/suggestions/own-suggestion";
 import {
 	SuggestionByline,
+	SuggestionEdited,
 	SuggestionStatus,
 	SuggestionValues,
 	SuggestionVotes,
@@ -71,6 +73,7 @@ const NEXT: Record<BalanceSuggestion["status"], string> = {
 	failed: `It needed ${BALANCE_VOTES_MIN} votes and ${BALANCE_PASS_SHARE}% of them for it.`,
 	open: `It passes with ${BALANCE_VOTES_MIN} votes or more and ${BALANCE_PASS_SHARE}% of them for it. Then staff decide.`,
 	passed: "It passed. Staff decide if it goes into the game.",
+	withdrawn: "Its creator took it back.",
 };
 
 export default async function SuggestionPage({ params }: Props) {
@@ -102,10 +105,14 @@ export default async function SuggestionPage({ params }: Props) {
 			<div className="space-y-4">
 				<section className="space-y-4 rounded-xl bg-card p-4">
 					<SuggestionValues suggestion={suggestion} />
+					<SuggestionEdited suggestion={suggestion} />
 					<p className="text-muted-foreground text-sm">
 						For the {BALANCE_LISTS[list].where}. {BALANCE_LISTS[list].note}
 					</p>
 					<SuggestionByline suggestion={suggestion} />
+					{status === "open" && me?.user.id === suggestion.author.id ? (
+						<OwnSuggestion suggestion={suggestion} />
+					) : null}
 				</section>
 				<section className="space-y-3 rounded-xl bg-card p-4">
 					<div className="flex flex-wrap items-center justify-between gap-3">

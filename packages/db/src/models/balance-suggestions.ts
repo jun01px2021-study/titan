@@ -32,6 +32,19 @@ const balanceSuggestionSchema = new Schema(
 		decidedAt: { default: null, type: Date },
 		decidedBy: { default: null, ref: "User", type: ObjectId },
 		downvotes: { default: 0, min: 0, type: Number },
+		/** What the creator's last edit replaced. */
+		edited: {
+			default: null,
+			type: new Schema(
+				{
+					after: { default: [], type: [attribute] },
+					at: { required: true, type: Date },
+					before: { default: [], type: [attribute] },
+					reason: { default: "", type: String },
+				},
+				{ _id: false }
+			),
+		},
 		list: { required: true, type: String },
 		note: { default: "", maxlength: BALANCE_REASON_MAX, type: String },
 		/** What it changes, while it is open or waits for staff; gone after. */

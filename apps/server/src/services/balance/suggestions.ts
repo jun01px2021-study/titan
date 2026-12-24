@@ -9,16 +9,19 @@ import {
 	listItem,
 } from "@hype/contracts/balance/lists";
 import {
-	BALANCE_OPEN_MAX,
+	BALANCE_EDIT_HOURS,
 	BALANCE_SUGGESTIONS_PAGE,
 	BALANCE_VOTE_DAYS,
 	type BalanceLive,
+	type BalancePlaces,
 	type BalanceSuggestion,
 	type BalanceSuggestionPage,
 	type BalanceSuggestionSort,
 	type BalanceSuggestionStatus,
 	type BalanceSuggestionView,
 	type BalanceVoteResult,
+	openLimit,
+	placesLeft,
 	suggestedChanges,
 	suggestionKey,
 } from "@hype/contracts/balance/suggestions";
@@ -27,16 +30,19 @@ import {
 	BalanceSuggestionModel,
 	BalanceVoteModel,
 	type mongoose,
+	ProfileModel,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { pageResult } from "@hype/db/lib/pagination";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { HttpError, notFound } from "../../lib/errors";
+import { isPlusActive } from "../core/badges";
 import {
 	type Actor,
 	type AuthorView,
 	authorOf,
+	isModerator,
 	loadAuthors,
 	toObjectId,
 } from "../workshop/common";
@@ -72,7 +78,14 @@ export const BALANCE_VOTE_OVER = {
 	status: 409,
 };
 
-const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
+/** When the vote of a suggestion posted or edited at `now` ends. */
+export const voteEnd = (now: Date): Date =>
+	new Date(now.getTime() + BALANCE_VOTE_DAYS * DAY_MS);
+/** Until when its creator can change a suggestion. */
+export const editEnd = ({ createdAt }: Pick<SuggestionDoc, "createdAt">) =>
+	new Date(createdAt.getTime() + BALANCE_EDIT_HOURS * HOUR_MS);
 
 export interface SuggestionDoc {
 	_id: Id;
@@ -83,6 +96,13 @@ export interface SuggestionDoc {
 	createdAt: Date;
 	decidedAt?: Date | null;
 	downvotes: number;
+	/** Missing on a suggestion from before edits. */
+	edited?: {
+		after: BalanceAttribute[];
+		at: Date;
+		before: BalanceAttribute[];
+		reason: string;
+	} | null;
 	list: BalanceListId;
 	note: string;
 	reason: string;
@@ -102,7 +122,7 @@ export const weaponName = ({
 /* ---------------------------------- reading --------------------------------- */
 
 const STATUSES: Record<BalanceSuggestionView, BalanceSuggestionStatus[]> = {
-	decided: ["accepted", "declined", "failed"],
+	decided: ["accepted", "declined", "failed", "withdrawn"],
 	open: ["open"],
 	passed: ["passed"],
 };
@@ -120,6 +140,15 @@ const toView = (
 	createdAt: doc.createdAt.toISOString(),
 	decidedAt: doc.decidedAt?.toISOString() ?? null,
 	downvotes: doc.downvotes,
+	editableUntil: editEnd(doc).toISOString(),
+	edited: doc.edited
+		? {
+				after: doc.edited.after,
+				at: doc.edited.at.toISOString(),
+				before: doc.edited.before,
+				reason: doc.edited.reason,
+			}
+		: null,
 	id: String(doc._id),
 	list: doc.list,
 	myVote,
@@ -205,7 +234,7 @@ export async function listSuggestions(
 	});
 }
 
-const noSuggestion = () => notFound("There is no such suggestion");
+export const noSuggestion = () => notFound("There is no such suggestion");
 
 export async function suggestionDetail(
 	id: string,
@@ -221,8 +250,26 @@ export async function suggestionDetail(
 
 /* -------------------------------- suggesting -------------------------------- */
 
+/** How many suggestions a player has open, and how many they can have. */
+export async function suggestionPlaces(actor: Actor): Promise<BalancePlaces> {
+	const userId = toObjectId(actor.id);
+	const staff = isModerator(actor.role);
+	const [open, profile] = await Promise.all([
+		BalanceSuggestionModel.countDocuments({ status: "open", userId }),
+		staff
+			? null
+			: ProfileModel.findOne({ userId }, { plusUntil: 1 }).lean<{
+					plusUntil?: Date | null;
+				}>(),
+	]);
+	return {
+		max: openLimit({ plus: isPlusActive(profile?.plusUntil), staff }),
+		open,
+	};
+}
+
 /** The answer to a change somebody else suggested, with theirs. */
-async function suggestedAlready(list: BalanceListId, openKey: string) {
+export async function suggestedAlready(list: BalanceListId, openKey: string) {
 	const same = await BalanceSuggestionModel.findOne({ list, openKey })
 		.select("_id")
 		.lean();
@@ -234,18 +281,16 @@ async function suggestedAlready(list: BalanceListId, openKey: string) {
 	);
 }
 
-/** The suggestion a player makes: checked like a staff change, then voted on. */
-export async function createSuggestion(
-	actor: Actor,
+/** A change of one weapon on the live version, checked like a staff change. */
+export async function checkedChange(
 	list: BalanceListId,
 	input: {
 		attributes: BalanceAttribute[];
 		/** The version the player looked at. */
 		base: number;
 		id: string;
-		reason: string;
 	}
-): Promise<BalanceSuggestion> {
+) {
 	const live = await liveVersion(list);
 	if (live.number !== input.base) {
 		throw new HttpError(
@@ -254,7 +299,7 @@ export async function createSuggestion(
 			`The ${listItem(list)}s changed while you were editing. Load the page again and check your change.`
 		);
 	}
-	const { attributes, id, reason } = input;
+	const { attributes, id } = input;
 	const changes = applyEdits(list, live.changes, [{ attributes, id }]);
 	const before = attributesOf(list, live.changes, id) ?? [];
 	const after = attributesOf(list, changes, id) ?? [];
@@ -265,31 +310,36 @@ export async function createSuggestion(
 			`The ${listItem(list)} is like this already.`
 		);
 	}
-	const userId = toObjectId(actor.id);
-	const open = await BalanceSuggestionModel.countDocuments({
-		status: "open",
-		userId,
-	});
-	if (open >= BALANCE_OPEN_MAX) {
+	return { after, before, openKey: suggestionKey(id, before, after) };
+}
+
+/** The suggestion a player makes, open to votes at once. */
+export async function createSuggestion(
+	actor: Actor,
+	list: BalanceListId,
+	input: Parameters<typeof checkedChange>[1] & { reason: string }
+): Promise<BalanceSuggestion> {
+	const { after, before, openKey } = await checkedChange(list, input);
+	const places = await suggestionPlaces(actor);
+	if (placesLeft(places) === 0) {
 		throw new HttpError(
 			409,
 			BALANCE_OPEN_LIMIT.code,
-			`You can have ${BALANCE_OPEN_MAX} suggestions open to votes at a time.`
+			`You can have ${places.max} suggestions open to votes at a time.`
 		);
 	}
-	const openKey = suggestionKey(id, before, after);
 	const now = new Date();
 	try {
 		const doc = await BalanceSuggestionModel.create({
 			after,
 			before,
-			closesAt: new Date(now.getTime() + BALANCE_VOTE_DAYS * DAY_MS),
+			closesAt: voteEnd(now),
 			createdAt: now,
 			list,
 			openKey,
-			reason,
-			userId,
-			weaponId: id,
+			reason: input.reason,
+			userId: toObjectId(actor.id),
+			weaponId: input.id,
 		});
 		return await suggestionDetail(String(doc._id), actor);
 	} catch (error) {

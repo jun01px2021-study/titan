@@ -20,6 +20,10 @@ export const BALANCE_VOTES_MIN = 10;
 export const BALANCE_PASS_SHARE = 60;
 /** Suggestions one player can have open to votes at a time. */
 export const BALANCE_OPEN_MAX = 3;
+/** The same with Titan+; staff have no limit. */
+export const BALANCE_OPEN_MAX_PLUS = 10;
+/** How long after posting it a player can change their suggestion. */
+export const BALANCE_EDIT_HOURS = 24;
 export const BALANCE_REASON_MAX = 300;
 export const BALANCE_SUGGESTIONS_PAGE = 20;
 
@@ -29,6 +33,7 @@ export const BALANCE_SUGGESTION_STATUSES = [
 	"failed",
 	"accepted",
 	"declined",
+	"withdrawn",
 ] as const;
 export type BalanceSuggestionStatus =
 	(typeof BALANCE_SUGGESTION_STATUSES)[number];
@@ -38,6 +43,14 @@ export const BALANCE_SUGGESTION_VIEWS = ["open", "passed", "decided"] as const;
 export type BalanceSuggestionView = (typeof BALANCE_SUGGESTION_VIEWS)[number];
 export const BALANCE_SUGGESTION_SORTS = ["new", "votes"] as const;
 export type BalanceSuggestionSort = (typeof BALANCE_SUGGESTION_SORTS)[number];
+
+/** A suggestion as it was before its last edit. */
+export interface BalanceSuggestionEdit {
+	after: BalanceAttribute[];
+	at: string;
+	before: BalanceAttribute[];
+	reason: string;
+}
 
 export interface BalanceSuggestion {
 	/** What staff put in the list instead; null when it went in as suggested. */
@@ -50,6 +63,10 @@ export interface BalanceSuggestion {
 	createdAt: string;
 	decidedAt: string | null;
 	downvotes: number;
+	/** Until when its creator can change it. */
+	editableUntil: string;
+	/** What the last edit replaced; null when it was never edited. */
+	edited: BalanceSuggestionEdit | null;
 	id: string;
 	list: BalanceListId;
 	myVote: VoteValue;
@@ -77,6 +94,37 @@ export interface BalanceLive {
 	/** Weapons that differ from the file since players voted for it. */
 	voted: string[];
 }
+
+/** `GET /api/balance/places`: how many more suggestions you can open. */
+export interface BalancePlaces {
+	/** null: no limit. */
+	max: number | null;
+	open: number;
+}
+
+/** Suggestions that can still be opened; null: as many as you like. */
+export const placesLeft = ({ max, open }: BalancePlaces): number | null =>
+	max === null ? null : Math.max(0, max - open);
+
+/** How many suggestions somebody can have open at a time; null: no limit. */
+export function openLimit(who: {
+	plus: boolean;
+	staff: boolean;
+}): number | null {
+	if (who.staff) {
+		return null;
+	}
+	return who.plus ? BALANCE_OPEN_MAX_PLUS : BALANCE_OPEN_MAX;
+}
+
+/** Whether its creator can change it now. */
+export const isEditable = (
+	{
+		editableUntil,
+		status,
+	}: Pick<BalanceSuggestion, "editableUntil" | "status">,
+	now: number = Date.now()
+): boolean => status === "open" && now < Date.parse(editableUntil);
 
 /** `PUT /api/balance/suggestions/:id/vote` */
 export type BalanceVoteResult = SetVoteResult;

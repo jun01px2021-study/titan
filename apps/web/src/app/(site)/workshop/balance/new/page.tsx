@@ -7,10 +7,15 @@ import {
 	isTextList,
 	listItem,
 } from "@hype/contracts/balance/lists";
-import type { BalanceLive } from "@hype/contracts/balance/suggestions";
+import {
+	type BalanceLive,
+	type BalancePlaces,
+	placesLeft,
+} from "@hype/contracts/balance/suggestions";
 import type { Metadata } from "next";
 
 import { BalanceBase } from "@/components/balance/balance-base";
+import { PlacesLeft } from "@/components/balance/suggestions/places-left";
 import { SuggestForm } from "@/components/balance/suggestions/suggest-form";
 import {
 	balanceListParam,
@@ -62,7 +67,10 @@ export default async function SuggestChangePage({
 			</PageContainer>
 		);
 	}
-	const live = await apiGet<BalanceLive>(`/api/balance/${list}`);
+	const [live, places] = await Promise.all([
+		apiGet<BalanceLive>(`/api/balance/${list}`),
+		apiGet<BalancePlaces>("/api/balance/places"),
+	]);
 	const { note } = BALANCE_LISTS[list];
 	return (
 		<PageContainer className="max-w-4xl">
@@ -71,9 +79,19 @@ export default async function SuggestChangePage({
 				description={`${howTo(list)} ${note ? `${note} ` : ""}Players vote on it, then staff decide.`}
 				title={`Suggest a ${listItem(list)} change`}
 			/>
-			<BalanceBase list={list}>
-				<SuggestForm key={list} list={list} live={live} weaponId={weaponId} />
-			</BalanceBase>
+			<div className="space-y-4">
+				<PlacesLeft places={places} />
+				{placesLeft(places) === 0 ? null : (
+					<BalanceBase list={list}>
+						<SuggestForm
+							key={list}
+							list={list}
+							live={live}
+							weaponId={weaponId}
+						/>
+					</BalanceBase>
+				)}
+			</div>
 		</PageContainer>
 	);
 }

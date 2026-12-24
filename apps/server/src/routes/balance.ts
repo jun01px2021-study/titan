@@ -1,10 +1,13 @@
 // Balance Workshop for players (titantf/titan#1706).
 //
-//   GET  /api/balance/:list                    the weapons as servers load them
-//   GET  /api/balance/:list/suggestions        suggested changes, 20 a page
-//   POST /api/balance/:list/suggestions        suggest a change of one weapon
-//   GET  /api/balance/suggestions/:id
-//   PUT  /api/balance/suggestions/:id/vote     { value: 1 | -1 | 0 }
+//   GET    /api/balance/:list                  the weapons as servers load them
+//   GET    /api/balance/:list/suggestions      suggested changes, 20 a page
+//   POST   /api/balance/:list/suggestions      suggest a change of one weapon
+//   GET    /api/balance/places                 how many more you can suggest
+//   GET    /api/balance/suggestions/:id
+//   PUT    /api/balance/suggestions/:id        change your own, for 24 hours
+//   DELETE /api/balance/suggestions/:id        take back your own
+//   PUT    /api/balance/suggestions/:id/vote   { value: 1 | -1 | 0 }
 //
 // Nothing here changes what servers load: staff accept a change that passed
 // its vote (./servers/admin/balance-suggestions.ts).
@@ -20,6 +23,12 @@ import { type AppEnv, rateLimit, requireUser, validate } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import {
+	BALANCE_EDIT_OVER,
+	BALANCE_NOT_YOURS,
+	editSuggestion,
+	withdrawSuggestion,
+} from "../services/balance/own-suggestion";
+import {
 	BALANCE_OPEN_LIMIT,
 	BALANCE_OWN,
 	BALANCE_SUGGESTED,
@@ -28,6 +37,7 @@ import {
 	createSuggestion,
 	listSuggestions,
 	suggestionDetail,
+	suggestionPlaces,
 	voteOnSuggestion,
 } from "../services/balance/suggestions";
 import { BALANCE_CHANGED, BALANCE_SAME } from "../services/balance/versions";
@@ -48,7 +58,24 @@ const suggestionsQuery = pageQuery.extend({
 	weapon: weaponId.optional(),
 });
 
+const reasonBody = text(BALANCE_REASON_MAX).pipe(
+	z.string().min(1, "Say why it should change")
+);
+
 export const balanceRoutes = new Hono<AppEnv>()
+	.get(
+		"/places",
+		describe({
+			response: z.object({
+				max: z.number().int().nullable(),
+				open: z.number().int(),
+			}),
+			summary:
+				"How many suggestions you have open to votes, and how many you can have (null: no limit)",
+		}),
+		requireUser,
+		async (c) => c.json(await suggestionPlaces(actorOf(c)))
+	)
 	.get(
 		"/suggestions/:id",
 		describe({
@@ -58,6 +85,56 @@ export const balanceRoutes = new Hono<AppEnv>()
 		validate("param", idParam),
 		async (c) =>
 			c.json(await suggestionDetail(c.req.valid("param").id, optionalActor(c)))
+	)
+	.put(
+		"/suggestions/:id",
+		describe({
+			errors: [
+				BALANCE_NOT_YOURS,
+				BALANCE_EDIT_OVER,
+				BALANCE_VOTE_OVER,
+				BALANCE_CHANGED,
+				BALANCE_SAME,
+				BALANCE_SUGGESTED,
+			],
+			response: suggestionResponse,
+			summary:
+				"Change your own suggestion in its first 24 hours; its vote starts again",
+		}),
+		requireUser,
+		rateLimit({ key: "balance.suggest", max: 10, windowMs: 60_000 }),
+		idempotent(),
+		validate("param", idParam),
+		validate(
+			"json",
+			z.object({
+				attributes: attributesBody,
+				base: versionNumber,
+				reason: reasonBody,
+			})
+		),
+		async (c) =>
+			c.json(
+				await editSuggestion(
+					actorOf(c),
+					c.req.valid("param").id,
+					c.req.valid("json")
+				)
+			)
+	)
+	.delete(
+		"/suggestions/:id",
+		describe({
+			errors: [BALANCE_NOT_YOURS, BALANCE_VOTE_OVER],
+			response: suggestionResponse,
+			summary: "Take back your own suggestion while its vote runs",
+		}),
+		requireUser,
+		rateLimit({ key: "balance.suggest", max: 10, windowMs: 60_000 }),
+		idempotent({ required: false }),
+		validate("param", idParam),
+		async (c) =>
+			c.json(await withdrawSuggestion(actorOf(c), c.req.valid("param").id))
 	)
 	.put(
 		"/suggestions/:id/vote",
@@ -140,9 +217,7 @@ export const balanceRoutes = new Hono<AppEnv>()
 				attributes: attributesBody,
 				base: versionNumber,
 				id: weaponId,
-				reason: text(BALANCE_REASON_MAX).pipe(
-					z.string().min(1, "Say why it should change")
-				),
+				reason: reasonBody,
 			})
 		),
 		async (c) =>

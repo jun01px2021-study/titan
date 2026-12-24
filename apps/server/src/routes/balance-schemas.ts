@@ -65,6 +65,15 @@ export const suggestionResponse = z.object({
 	createdAt: z.string(),
 	decidedAt: z.string().nullable(),
 	downvotes: z.number().int(),
+	editableUntil: z.string(),
+	edited: z
+		.object({
+			after: z.array(attribute),
+			at: z.string(),
+			before: z.array(attribute),
+			reason: z.string(),
+		})
+		.nullable(),
 	id: z.string(),
 	list: z.enum(BALANCE_LIST_IDS),
 	myVote: z.union([z.literal(-1), z.literal(0), z.literal(1)]),

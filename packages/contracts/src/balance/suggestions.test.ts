@@ -3,6 +3,9 @@ import { describe, expect, test } from "bun:test";
 
 import type { BalanceAttribute } from "./lists";
 import {
+	isEditable,
+	openLimit,
+	placesLeft,
 	suggestedChanges,
 	suggestionKey,
 	votePasses,
@@ -73,4 +76,26 @@ test("a vote needs enough votes and enough of them for it", () => {
 	expect(votePasses(6, 4)).toBe(true);
 	expect(votePasses(59, 41)).toBe(false);
 	expect(votePasses(0, 0)).toBe(false);
+});
+
+describe("places and edits", () => {
+	test("three, ten with Titan+, no limit for staff", () => {
+		expect(openLimit({ plus: false, staff: false })).toBe(3);
+		expect(openLimit({ plus: true, staff: false })).toBe(10);
+		expect(openLimit({ plus: true, staff: true })).toBeNull();
+		expect(placesLeft({ max: 3, open: 1 })).toBe(2);
+		// Titan+ ended with ten open.
+		expect(placesLeft({ max: 3, open: 10 })).toBe(0);
+		expect(placesLeft({ max: null, open: 40 })).toBeNull();
+	});
+
+	test("only while the vote runs and the time is not over", () => {
+		const editableUntil = "2026-12-24T12:00:00.000Z";
+		const end = Date.parse(editableUntil);
+		expect(isEditable({ editableUntil, status: "open" }, end - 1)).toBe(true);
+		expect(isEditable({ editableUntil, status: "open" }, end)).toBe(false);
+		expect(isEditable({ editableUntil, status: "passed" }, end - 1)).toBe(
+			false
+		);
+	});
 });

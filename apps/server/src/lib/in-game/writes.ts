@@ -10,6 +10,8 @@
 export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/advent/doors/:day/open",
 	"POST /api/balance/:list/suggestions",
+	"DELETE /api/balance/suggestions/:id",
+	"PUT /api/balance/suggestions/:id",
 	"PUT /api/balance/suggestions/:id/vote",
 	"POST /api/birthday-gifts/:id/open",
 	"POST /api/bulk-jobs/:id/seen",

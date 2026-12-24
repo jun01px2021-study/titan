@@ -1,3 +1,4 @@
+import { sameAttributes } from "@hype/contracts/balance/changes";
 import type { BalanceSuggestion } from "@hype/contracts/balance/suggestions";
 import { Badge } from "@hype/ui/components/badge";
 import type { ReactNode } from "react";
@@ -22,6 +23,7 @@ const STATUS: Record<
 	failed: { label: "Did not pass", variant: "outline" },
 	open: { label: "Voting", variant: "secondary" },
 	passed: { label: "Passed, waits for staff", variant: "default" },
+	withdrawn: { label: "Taken back", variant: "outline" },
 };
 
 export function SuggestionStatus({
@@ -29,6 +31,30 @@ export function SuggestionStatus({
 }: Pick<BalanceSuggestion, "status">) {
 	const { label, variant } = STATUS[status];
 	return <Badge variant={variant}>{label}</Badge>;
+}
+
+/** What the last edit replaced; nothing on one that was never edited. */
+export function SuggestionEdited({
+	suggestion: { after, edited, reason },
+}: {
+	suggestion: BalanceSuggestion;
+}) {
+	return edited ? (
+		<div className="grid gap-1 rounded-lg bg-tint p-3">
+			<h3 className="font-medium text-sm">
+				<RelativeTime date={edited.at} prefix="Edited" />
+			</h3>
+			<p className="text-muted-foreground text-xs">
+				The vote started again with this edit, and earlier votes were cleared.
+			</p>
+			{sameAttributes(edited.after, after) ? null : (
+				<AttributeChanges after={after} before={edited.after} />
+			)}
+			{edited.reason === reason ? null : (
+				<p className="break-words text-sm">Reason before: {edited.reason}</p>
+			)}
+		</div>
+	) : null;
 }
 
 /** The arrows while the vote runs, the result after it. */
@@ -79,7 +105,10 @@ export function SuggestionByline({
 			)}
 			{" · "}
 			{decidedAt ? (
-				<RelativeTime date={decidedAt} prefix="Decided" />
+				<RelativeTime
+					date={decidedAt}
+					prefix={status === "withdrawn" ? "Taken back" : "Decided"}
+				/>
 			) : (
 				<RelativeTime
 					date={closesAt}
@@ -130,6 +159,7 @@ export function SuggestionCard({
 					<div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
 						<h2 className="min-w-0 break-words font-medium">{title}</h2>
 						<SuggestionStatus status={suggestion.status} />
+						{suggestion.edited ? <Badge variant="outline">Edited</Badge> : null}
 					</div>
 				</div>
 				<SuggestionVotes suggestion={suggestion} viewerId={viewerId} />
