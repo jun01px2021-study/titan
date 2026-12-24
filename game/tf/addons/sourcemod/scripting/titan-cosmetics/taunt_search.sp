@@ -1,6 +1,8 @@
 // titan-cosmetics: `!taunt <name>` (titantf/titan#1915): one taunt plays at
 // once, several show a list with only those. Only the taunts !taunt lists for
 // the player's class: the game's (taunt_data.sp) and ours (custom_taunts.sp).
+// A whole name plays that taunt, whatever else fits. One of ours that the player
+// has to buy first opens in the shop, for every class and also while dead (#1972).
 
 /** A hit is a row of g_iTauntIds, or this plus the row of a custom taunt. */
 #define TAUNT_HIT_CUSTOM 1000
@@ -14,6 +16,12 @@ bool Taunt_Search(int client)
 		return false;
 	}
 	TFClassType class = TF2_GetPlayerClass(client);
+	int exact = Taunt_Exact(typed, class);
+	if (exact != -1)
+	{
+		Taunt_PlayHit(client, exact);
+		return true;
+	}
 	CosSearch_Begin(typed);
 	for (int i = 0; i < g_iCustomTaunts; i++)
 	{
@@ -46,8 +54,32 @@ bool Taunt_Search(int client)
 	return true;
 }
 
+/** The hit whose whole name or command was typed; -1 when there is none. */
+static int Taunt_Exact(const char[] typed, TFClassType class)
+{
+	for (int i = 0; i < g_iCustomTaunts; i++)
+	{
+		if (TitanSearch_Same(g_sCtSlug[i], typed) || TitanSearch_Same(g_sCtName[i], typed))
+		{
+			return TAUNT_HIT_CUSTOM + i;
+		}
+	}
+	for (int i = 0; i < sizeof(g_iTauntIds); i++)
+	{
+		if ((g_iTauntClasses[i] == 0 || g_iTauntClasses[i] == view_as<int>(class)) && TitanSearch_Same(g_sTauntNames[i], typed))
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
 static void Taunt_PlayHit(int client, int hit)
 {
+	if (hit >= TAUNT_HIT_CUSTOM && CustomTaunts_OpenShop(client, hit - TAUNT_HIT_CUSTOM))
+	{
+		return;
+	}
 	if (!IsPlayerAlive(client))
 	{
 		Cosmetics_Reply(client, "You must be alive to taunt.");

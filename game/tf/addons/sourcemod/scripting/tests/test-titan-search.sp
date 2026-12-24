@@ -23,6 +23,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-search");
 	Tests_Run("TitanSearch_Plain", Test_Plain);
 	Tests_Run("TitanSearch_Fit", Test_Fit);
+	Tests_Run("TitanSearch_Same", Test_Same);
 	Tests_Run("TitanSearch_Singular", Test_Singular);
 	Tests_Run("TitanSearch_Distance", Test_Distance);
 	Tests_Run("TitanSearch_Closeness", Test_Closeness);
@@ -50,6 +51,17 @@ void Test_Fit()
 	AssertEq("one word missing", TitanSearch_Fit("Rocket Launcher", "rocket jump"), TitanFit_None);
 	AssertEq("not over two names", TitanSearch_Fit("Trail|Hat", "trailhat"), TitanFit_None);
 	AssertEq("nothing typed", TitanSearch_Fit("Trail", " "), TitanFit_None);
+}
+
+void Test_Same()
+{
+	AssertTrue("the whole name", TitanSearch_Same("No", "no"));
+	AssertTrue("signs and case", TitanSearch_Same("*cheers*", "Cheers"));
+	AssertTrue("spaces", TitanSearch_Same("what's the matter", "whats the matter"));
+	AssertFalse("a part of a name", TitanSearch_Same("Nope", "no"));
+	AssertFalse("more than the name", TitanSearch_Same("No", "nope"));
+	AssertFalse("nothing typed", TitanSearch_Same("No", " "));
+	AssertFalse("nothing on both sides", TitanSearch_Same("!", "?"));
 }
 
 void Test_Singular()

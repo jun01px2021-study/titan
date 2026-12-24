@@ -1,6 +1,7 @@
 // titan-saysounds: !sounds, the list of every sound. The player's own come
 // first. Picking a sound they can play plays it; another one opens in the shop.
-// `!sounds <name>` lists the sounds that fit, or picks the only one (#1915).
+// `!sounds <name>` lists the sounds that fit, or picks the only one (#1915). A
+// whole word or name picks that sound, whatever else fits (#1972).
 
 static char s_sTyped[MAXPLAYERS + 1][TITAN_SEARCH_LEN]; // what the open list searches ("" = all sounds)
 
@@ -48,6 +49,12 @@ static void Menu_Search(int client)
 	s_sTyped[client][0] = '\0';
 	if (typed[0] != '\0')
 	{
+		int exact = Menu_Exact(typed);
+		if (exact != -1)
+		{
+			Menu_Pick(client, exact);
+			return;
+		}
 		int hits = 0, hit = -1;
 		for (int i = 0; i < g_iSounds && hits < 2; i++)
 		{
@@ -72,6 +79,24 @@ static void Menu_Search(int client)
 		}
 	}
 	Menu_Show(client, 0);
+}
+
+/** The sound with exactly this word, else with exactly this name; -1 when there is none. */
+static int Menu_Exact(const char[] typed)
+{
+	int named = -1;
+	for (int i = 0; i < g_iSounds; i++)
+	{
+		if (TitanSearch_Same(g_sWord[i], typed))
+		{
+			return i;
+		}
+		if (named == -1 && TitanSearch_Same(g_sName[i], typed))
+		{
+			named = i;
+		}
+	}
+	return named;
 }
 
 /** How well a sound fits what was typed, by its name and its word (TitanFit_*). */
@@ -108,7 +133,7 @@ static void Menu_Show(int client, int first)
  */
 static void Menu_AddSounds(Menu menu, int client, bool owned, int fit)
 {
-	char info[8], line[64], itemRef[32];
+	char info[8], line[64], itemRef[32], cost[24];
 	int price;
 	for (int i = 0; i < g_iSounds; i++)
 	{
@@ -122,7 +147,8 @@ static void Menu_AddSounds(Menu menu, int client, bool owned, int fit)
 		}
 		else if (Say_FindItem(i, itemRef, sizeof(itemRef), price))
 		{
-			FormatEx(line, sizeof(line), "%s - $%d.%02d", g_sWord[i], price / 100, price % 100);
+			Titan_FormatCredits(price, cost, sizeof(cost));
+			FormatEx(line, sizeof(line), "%s - %s", g_sWord[i], cost);
 		}
 		else
 		{
@@ -160,8 +186,9 @@ static bool Menu_Pick(int client, int sound)
 	if (!Play_MayUse(client, sound) && Owned_Known(client)
 		&& Say_FindItem(sound, itemRef, sizeof(itemRef), price) && TitanStore_InspectItem(client, itemRef))
 	{
+		LogMessage("shop page: \"%L\" %s", client, g_sSlug[sound]);
 		return false;
 	}
-	Play_Try(client, sound);
+	Play_Try(client, sound, true);
 	return true;
 }

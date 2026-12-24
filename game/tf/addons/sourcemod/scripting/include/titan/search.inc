@@ -131,6 +131,15 @@ stock int TitanSearch_Fit(const char[] text, const char[] typed)
 	return seen > 1 && least > whole ? least : whole;
 }
 
+/** What is typed is the whole name, not a part of it: "no" is "No!" and not "Nope". */
+stock bool TitanSearch_Same(const char[] name, const char[] typed)
+{
+	char a[TITAN_SEARCH_LEN], b[TITAN_SEARCH_LEN];
+	TitanSearch_Plain(name, a, sizeof(a));
+	TitanSearch_Plain(typed, b, sizeof(b));
+	return b[0] != '\0' && StrEqual(a, b);
+}
+
 /** What is typed without the "s" at its end ("hats" -> "hat"); false when there is none to take off. */
 stock bool TitanSearch_Singular(char[] typed)
 {

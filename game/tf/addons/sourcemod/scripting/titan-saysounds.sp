@@ -3,7 +3,8 @@
 //
 // Every sound is a "Say Sound" shop item (packages/contracts/src/say-sounds.ts).
 // With titan_saysounds_must_own 1 a player must own the item to play the sound;
-// a word they do not own tells them, and only them, what it costs. It is 0 until
+// a word they do not own tells them, and only them, what it costs and that
+// `!sounds <word>` opens its shop page (once per sound per map). It is 0 until
 // the sounds are on sale, and then everyone can play every sound.
 //
 // It replaces the third-party saysounds.smx. While that plugin still runs on a
@@ -32,6 +33,7 @@
 #include <ripext>
 #include <titan/api>
 #include <titan/common/chat>
+#include <titan/common/format>
 #include <titan/search>
 #include <titan/version>
 
@@ -120,6 +122,7 @@ public void OnMapStart()
 {
 	Sounds_Precache();
 	Play_ResetCounts();
+	Play_ResetTold();
 	CreateTimer(SAY_STATUS_DELAY, Timer_SayStatus, _, TIMER_FLAG_NO_MAPCHANGE);
 }
 

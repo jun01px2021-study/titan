@@ -5,10 +5,14 @@
 //
 // A player must own the item from the moment the shop sells it. Until then
 // everyone can play the taunt, so there is no switch to set on the servers.
+// `!floss` without the item says what it costs; `!taunt floss` and a pick in
+// `!taunt` open its shop page (#1972).
 //
 // The models are not in git: game/server/setup-taunts.sh puts them on the server and players get them from the FastDL.
 // Whoever can't be shown dancing, as a file is missing here or in their own game, does TF2's Kazotsky Kick instead
 // (#1907). One log line per played, plain and refused taunt, with the player and the reason.
+
+#include <titan/common/format>
 
 /** Seconds after a map start until the status line: the shop list has loaded by then. */
 #define CT_STATUS_DELAY 30.0
@@ -77,10 +81,11 @@ public Action Timer_CustomTauntStatus(Handle timer)
 	int ready = 0;
 	int sold = 0;
 	int price;
+	char itemRef[32];
 	for (int i = 0; i < g_iCustomTaunts; i++)
 	{
 		ready += s_bReady[i] ? 1 : 0;
-		sold += CustomTaunts_FindItem(i, price) ? 1 : 0;
+		sold += CustomTaunts_FindItem(i, itemRef, sizeof(itemRef), price) ? 1 : 0;
 	}
 	LogMessage("custom taunts: %d of %d ready, %d in the shop", ready, g_iCustomTaunts, sold);
 	return Plugin_Stop;
@@ -147,10 +152,27 @@ bool CustomTaunts_OnMenu(int client, const char[] info)
 		return false;
 	}
 	int taunt = StringToInt(info[CT_MENU_PREFIX_LEN]);
-	if (taunt >= 0 && taunt < g_iCustomTaunts)
+	if (taunt >= 0 && taunt < g_iCustomTaunts && !CustomTaunts_OpenShop(client, taunt))
 	{
 		CustomTaunts_Try(client, taunt);
 	}
+	return true;
+}
+
+/** Opens the taunt's shop page for a player who has to buy it first; false when there is nothing to buy. */
+bool CustomTaunts_OpenShop(int client, int taunt)
+{
+	char itemRef[32];
+	int price;
+	if (!TauntOwned_Known(client) || TauntOwned_Has(client, taunt)
+		|| !CustomTaunts_FindItem(taunt, itemRef, sizeof(itemRef), price)
+		|| GetFeatureStatus(FeatureType_Native, "TitanStore_InspectItem") != FeatureStatus_Available
+		|| !TitanStore_InspectItem(client, itemRef))
+	{
+		return false;
+	}
+	LogMessage("custom taunts: shop page: \"%L\" %s", client, g_sCtSlug[taunt]);
+	TauntOwned_Refresh(client);
 	return true;
 }
 
@@ -220,8 +242,9 @@ static void CustomTaunts_Try(int client, int taunt)
 /** Owns it, or the shop does not sell it yet (`free`). Tells the player what it costs. */
 static bool CustomTaunts_MayUse(int client, int taunt, bool &free)
 {
+	char itemRef[32], cost[24];
 	int price;
-	bool inShop = CustomTaunts_FindItem(taunt, price);
+	bool inShop = CustomTaunts_FindItem(taunt, itemRef, sizeof(itemRef), price);
 	free = !inShop && !s_bSold[taunt];
 	if (free || (TauntOwned_Known(client) && TauntOwned_Has(client, taunt)))
 	{
@@ -234,8 +257,9 @@ static bool CustomTaunts_MayUse(int client, int taunt, bool &free)
 	}
 	else if (inShop)
 	{
-		Cosmetics_Reply(client, "You don't own the %s taunt. It costs $%d.%02d: type !shop to buy it.",
-			g_sCtName[taunt], price / 100, price % 100);
+		Titan_FormatCredits(price, cost, sizeof(cost));
+		Cosmetics_Reply(client, "You don't own the %s taunt. It costs %s in credits. Type !taunt %s to buy it.",
+			g_sCtName[taunt], cost, g_sCtSlug[taunt]);
 		CustomTaunts_LogRefused(client, taunt, "not owned");
 	}
 	else
@@ -247,12 +271,11 @@ static bool CustomTaunts_MayUse(int client, int taunt, bool &free)
 	return false;
 }
 
-/** The shop sells it now: its price in cents. */
-static bool CustomTaunts_FindItem(int taunt, int &price)
+/** The shop sells it now: the item's id and its price in cents. */
+static bool CustomTaunts_FindItem(int taunt, char[] itemRef, int maxlen, int &price)
 {
-	char itemRef[32];
 	if (GetFeatureStatus(FeatureType_Native, "TitanStore_FindItem") != FeatureStatus_Available
-		|| !TitanStore_FindItem(CT_ITEM_TYPE, g_sCtSlug[taunt], itemRef, sizeof(itemRef), price))
+		|| !TitanStore_FindItem(CT_ITEM_TYPE, g_sCtSlug[taunt], itemRef, maxlen, price))
 	{
 		return false;
 	}
