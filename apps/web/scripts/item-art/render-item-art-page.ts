@@ -101,6 +101,7 @@ import {
 } from "./ragdoll-scene.js";
 import { redPacket } from "./red-packet-scene.js";
 import { robotHeads } from "./robot-heads-scene.js";
+import { showdown } from "./showdown-scene.js";
 import { simonSays } from "./simon-says-scene.js";
 import { slenderDisc } from "./slender-disc-scene.js";
 import {
@@ -227,6 +228,7 @@ const items: Record<string, ItemArt> = {
 	"same-rtd": sameRtd,
 	"saxton-hale-egg": saxtonHaleEgg,
 	shield,
+	showdown,
 	"simon-says": simonSays,
 	"slender-disc": slenderDisc,
 	"spell-caller": spellCaller,
