@@ -100,3 +100,12 @@ Rule since 13 Dec 2026: no add-on or SourceMod change goes live before it ran at
 
 Compile the plugin with the pinned compiler (`spcomp64 game/tests/soak/titan-soak.sp -i<sourcemod include> -E -O2 -o titan-soak.smx`), put `titan-soak.smx` in `addons/sourcemod/plugins/` of the throwaway server, restart it, then run `soak.sh`. Local bots only and nothing on any client, so nothing can trip VAC. Run each change on its own and then combined with whatever ships with it.
 
+## Super Zombie Fortress maps (by hand, throwaway server)
+
+`.github/workflows/szf-maps.yml` loads Workshop maps on a GitHub-hosted runner before they go in the map cycle. The map's name loads `szf_.cfg` and the plugin as on a live server, 12 fake players start a round, then a frenzy and a tank come. A crash, a plugin error, a map that does not load, a plugin that stays off or a round that never begins fails the run; missing content is only listed. The fake players stand still, so somebody still has to play the map once.
+
+```sh
+gh workflow run szf-maps.yml -f maps="2936066992 2880167405 3380093008" -f plugin=installed
+```
+
+`plugin=installed` builds the version the live servers have (4.4.0.483); `plugin=newest` takes upstream's release, for a map that needs it. Steps: `game/tests/szf/szf-maps.sh`.

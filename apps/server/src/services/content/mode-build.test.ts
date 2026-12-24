@@ -146,6 +146,11 @@ describe("MODE_PACKS", () => {
 		]);
 		expect(() => selectModePacks("mode-nope")).toThrow("mode-nope");
 	});
+	test("mode-szf leaves out the map the game cannot load (#708)", () => {
+		expect(selectModePacks("mode-szf")[0]?.leaveOutMaps).toContain(
+			"szf_toyfortressnight_v10"
+		);
+	});
 });
 
 describe("buildModeFiles", () => {

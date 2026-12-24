@@ -145,6 +145,8 @@ export const MODE_PACKS: readonly ModePack[] = [
 			"Super Zombie Fortress maps from Titan's map library, with the infected models and the music.",
 		excludePacks: SHARED_PACKS,
 		key: "mode-szf",
+		// The game cannot load this file (titantf/titan#708)
+		leaveOutMaps: ["szf_toyfortressnight_v10"],
 		mapConfigs: ["superzombiefortress/szf_.cfg"],
 		mapPrefixes: ["szf_"],
 		name: "Super Zombie Fortress",
