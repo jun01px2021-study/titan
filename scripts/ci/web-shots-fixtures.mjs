@@ -7,7 +7,7 @@
 // Any other write is blocked by the script.
 
 import { age } from "./web-shots-age.mjs";
-import { safeTry, wallet } from "./web-shots-balances.mjs";
+import { safeTry, tickets, wallet } from "./web-shots-balances.mjs";
 import { bank } from "./web-shots-bank.mjs";
 import { weaponKits } from "./web-shots-blueprints.mjs";
 import { chemistry } from "./web-shots-chemistry.mjs";
@@ -408,6 +408,7 @@ export const FIXTURES = {
 	"theme-designer-ended": designer(TEST_VIEWER, { plus: false }),
 	"theme-designer-five": designer(TEST_VIEWER, { count: 5 }),
 	"theme-mixed": theme(TEST_VIEWER, inventory, MIXED_LOOK),
+	tickets: tickets(TEST_VIEWER),
 	"unusual-types": unusualTypes(TEST_VIEWER, inventory),
 	"unusual-gravestone": unusualGravestone(TEST_VIEWER, inventory),
 	wallet: wallet(TEST_VIEWER),
