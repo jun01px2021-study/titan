@@ -19,11 +19,12 @@ import { countLabel } from "@/lib/format";
 import { listHref } from "@/lib/search-query";
 
 import { formatRaceTime } from "./format";
+import { MISSIONS_PATH, missionPath } from "./mission-path";
 
 const LEADING_ZERO = /^0/;
 
 /** The MvM records page (#1443). */
-export const MISSION_TIMES_PATH = "/leaderboards/missions";
+export const MISSION_TIMES_PATH = MISSIONS_PATH;
 
 /** The missions of a map with their records; `!times` in the game opens it. */
 export const missionMapHref = (map: string): Route =>
@@ -48,7 +49,7 @@ export const missionTimesHref = (
 	id: string,
 	{ extended, invalid, season, team, version, x1000 }: MissionChoice = {}
 ): Route =>
-	listHref(`${MISSION_TIMES_PATH}/${encodeURIComponent(id)}`, {
+	listHref(missionPath(id), {
 		season,
 		team,
 		x1000: x1000 === undefined ? null : Number(x1000),

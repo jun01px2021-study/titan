@@ -11,7 +11,7 @@ import Link from "next/link";
 
 import { MapPicture } from "@/components/servers/map-picture";
 import { mapHref } from "@/components/servers/rotation-model";
-import { missionTimesHref } from "@/components/stats/mission-times";
+import { missionPath } from "@/components/stats/mission-path";
 
 import { itemPreviewHandle } from "./preview/handle";
 
@@ -79,7 +79,7 @@ function missionPage(id: string | null | undefined): Route | null {
 	if (!id) {
 		return null;
 	}
-	return missionTimesHref(id);
+	return missionPath(id);
 }
 
 /** A name that leads to its page, or the name alone without one. */

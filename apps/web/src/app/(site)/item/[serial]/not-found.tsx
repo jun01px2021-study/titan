@@ -1,7 +1,7 @@
 import { buttonVariants } from "@hype/ui/components/button";
 import Link from "next/link";
 
-import { SerialLookup } from "@/components/items/history/serial-lookup";
+import { SerialLookupLazy } from "@/components/items/history/serial-lookup-lazy";
 import { PageContainer } from "@/components/site/page-header";
 
 /**
@@ -25,7 +25,7 @@ export default function ItemNotFound() {
 				</p>
 			</div>
 			<div className="w-full max-w-sm rounded-3xl bg-card p-4 text-left sm:p-6">
-				<SerialLookup />
+				<SerialLookupLazy />
 			</div>
 			<Link
 				className={buttonVariants({ size: "sm", variant: "outline" })}

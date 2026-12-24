@@ -3,6 +3,7 @@
 import { catalogHref } from "@hype/contracts/item-catalog";
 import type { HistoryEvent, ItemHistory } from "@hype/contracts/item-history";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 
 import { useCursorList } from "@/components/market/use-cursor-list";
@@ -12,12 +13,16 @@ import { ITEM_DESCRIPTION_CLASS } from "@/lib/item-description";
 import { ItemDetailsBlock } from "../item-details";
 import { previewDescription } from "../preview/preview-data";
 import { ITEMS_KEY } from "../query-keys";
-import { ShareHistoryButton } from "../share/share-history";
 import { HistoryTimeline } from "./history-timeline";
 import { ItemPapers } from "./item-papers";
 import { PastOwners } from "./past-owners";
 import { RecentMoves } from "./recent-moves";
-import { SerialLookup } from "./serial-lookup";
+import { SerialLookupLazy } from "./serial-lookup-lazy";
+
+// Only who may share the copy sees the button: its code comes after the page.
+const ShareHistoryButton = dynamic(() =>
+	import("../share/share-history").then((module) => module.ShareHistoryButton)
+);
 
 /**
  * The page of one copy (`/item/<serial>`): its papers, its events newest
@@ -87,7 +92,7 @@ export function ItemHistoryView({ initial }: { initial: ItemHistory }) {
 						<RecentMoves item={initial.item} serial={initial.serial} />
 					) : null}
 					<section className="rounded-3xl bg-card p-4 sm:p-6">
-						<SerialLookup example={initial.serial} />
+						<SerialLookupLazy example={initial.serial} />
 					</section>
 				</div>
 			</div>
