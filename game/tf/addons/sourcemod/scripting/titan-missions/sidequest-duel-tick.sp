@@ -159,7 +159,7 @@ static int SideQuestDuel_TickNpcs(bool timeUp, char[] status, int maxlen, char[]
 		"no Civilian got there in time", why, whyLen);
 }
 
-/** Last stand: each team's marked player; one who left is replaced, one who died loses it. */
+/** Last stand: each team's marked player; one who left or went AFK (#1957) is replaced, one who died loses it. */
 static int SideQuestDuel_TickStand(bool timeUp, char[] status, int maxlen, char[] why, int whyLen)
 {
 	bool down[4];
@@ -172,6 +172,14 @@ static int SideQuestDuel_TickStand(bool timeUp, char[] status, int maxlen, char[
 		if (client == 0 && !g_bSqDuelDied[team] && SideQuestDuel_Mark(team))
 		{
 			client = SideQuestDuel_Marked(team);
+		}
+		else if (client != 0 && !g_bSqDuelDied[team] && SideQuestRole_Leaves(client) && SideQuestDuel_Mark(team, client))
+		{
+			int next = SideQuestDuel_Marked(team);
+			LogMessage("Team contract laststand: %N went AFK, %N is marked now", client, next);
+			SideQuestDuel_Glow(client, false);
+			SideQuestRole_TellMarked(next);
+			client = next;
 		}
 		down[team] = g_bSqDuelDied[team] || client == 0 || !IsPlayerAlive(client);
 		if (down[team])

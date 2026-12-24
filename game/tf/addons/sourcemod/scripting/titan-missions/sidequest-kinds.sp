@@ -134,7 +134,7 @@ int SideQuestKinds_TargetClass()
 	int enemy = SideQuest_Enemy(g_iSqTeam);
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (IsClientInGame(client) && !g_bSqBot[client] && GetClientTeam(client) == enemy)
+		if (IsClientInGame(client) && !g_bSqBot[client] && GetClientTeam(client) == enemy && !TitanAfk_Is(client))
 		{
 			int cls = view_as<int>(TF2_GetPlayerClass(client));
 			if (cls > 0 && cls < 10)
@@ -419,7 +419,6 @@ void SideQuestKinds_Init()
 	SideQuestTank_Init();
 	SideQuestSniper_Init();
 	SideQuestSupply_Init();
-	SideQuestLastStand_Init();
 	SideQuestFort_Init();
 	SideQuestQuick_Init();
 }

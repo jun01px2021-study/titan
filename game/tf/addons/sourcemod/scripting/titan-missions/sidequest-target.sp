@@ -2,7 +2,8 @@
 // a team is the target, with an outline through walls and a marker; the first
 // team to kill the other team's target wins, and the killer and the assister
 // are paid. A suicide or a fall changes nothing. A target who leaves the
-// server or the team is replaced by a teammate; with nobody left it fails, as
+// server or the team, or goes AFK (#1957: not within SQ_ROLE_HURT seconds of
+// taking damage), is replaced by a teammate; with nobody left it fails, as
 // it does when the clock (titan_sidequests_target_seconds) runs out.
 
 static int s_iSqTargetUserId[4];                      // by team (2 RED, 3 BLU)
@@ -17,39 +18,17 @@ void SideQuestTarget_Reset()
 	}
 }
 
-/** A random human of `team`, one who is alive first; 0 when the team has none. */
-static int SideQuestTarget_Pick(int team)
+/** A random human of `team` who is not AFK, never `skip`, one who is alive first; 0 when the team has none. */
+static int SideQuestTarget_Pick(int team, int skip)
 {
-	int alive[MAXPLAYERS + 1];
-	int dead[MAXPLAYERS + 1];
-	int aliveCount = 0;
-	int deadCount = 0;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!QL_IsHuman(client) || g_bSqBot[client] || GetClientTeam(client) != team)
-		{
-			continue;
-		}
-		if (IsPlayerAlive(client))
-		{
-			alive[aliveCount++] = client;
-		}
-		else
-		{
-			dead[deadCount++] = client;
-		}
-	}
-	if (aliveCount > 0)
-	{
-		return alive[GetRandomInt(0, aliveCount - 1)];
-	}
-	return deadCount > 0 ? dead[GetRandomInt(0, deadCount - 1)] : 0;
+	int client = SideQuestRole_Pick(team, skip, true);
+	return client != 0 ? client : SideQuestRole_Pick(team, skip, false);
 }
 
-/** Makes a player of `team` its target. False when nobody is left on it. */
-static bool SideQuestTarget_Set(int team)
+/** Makes a player of `team` its target, never `skip`. False when nobody is left on it. */
+static bool SideQuestTarget_Set(int team, int skip = 0)
 {
-	int client = SideQuestTarget_Pick(team);
+	int client = SideQuestTarget_Pick(team, skip);
 	if (client == 0)
 	{
 		return false;
@@ -71,7 +50,7 @@ static bool SideQuestTarget_Set(int team)
 }
 
 /** The target of `team`, 0 when they left the server or the team. */
-static int SideQuestTarget_Get(int team)
+int SideQuestTarget_Get(int team)
 {
 	int client = GetClientOfUserId(s_iSqTargetUserId[team]);
 	return client != 0 && QL_IsHuman(client) && GetClientTeam(client) == team ? client : 0;
@@ -100,6 +79,12 @@ int SideQuestTarget_Tick(bool timeUp, char[] status, int maxlen, char[] why, int
 		int client = SideQuestTarget_Get(team);
 		if (client != 0)
 		{
+			if (SideQuestRole_Leaves(client) && SideQuestTarget_Set(team, client))
+			{
+				LogMessage("Team contract target: %N went AFK, %s is the target now", client, s_sSqTargetName[team]);
+				SideQuestKills_Glow(client, false);
+				continue;
+			}
 			if (IsPlayerAlive(client))
 			{
 				SideQuestKills_Glow(client, true); // a respawn can clear it

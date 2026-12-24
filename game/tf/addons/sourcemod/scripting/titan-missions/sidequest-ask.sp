@@ -93,7 +93,7 @@ bool SideQuestAsk_Tick()
 		{
 			continue;
 		}
-		done = false;
+		done = done && TitanAfk_Is(client); // #1957: nobody waits for an AFK player's answer
 		// Never 0 seconds: that is a menu without an end.
 		if (s_hSqAsk != null && left > 0 && GetClientMenu(client) == MenuSource_None)
 		{

@@ -4,7 +4,9 @@
 // King wins; its killer, the assister and the winners' guards (alive within
 // SQ_NEAR of their own King, the King too) are paid. A King who dies by a
 // suicide or a fall with no enemy to credit, leaves or changes team hands the
-// crown to another living teammate (or the next one to spawn). The clock
+// crown to another living teammate (or the next one to spawn). So does a King
+// who goes AFK, but not within SQ_ROLE_HURT seconds of taking damage (#1957);
+// an AFK player is never crowned (sidequest-afk.sp). The clock
 // (titan_sidequests_king_seconds, 180 s) running out with both Kings
 // standing fails the race; so does a team left with no humans.
 
@@ -14,21 +16,6 @@ void SideQuestKing_Reset()
 {
 	s_iSqKingUserId[SQ_TEAM_RED] = 0;
 	s_iSqKingUserId[SQ_TEAM_BLU] = 0;
-}
-
-/** A random living human of `team`, 0 when none lives. */
-static int SideQuestKing_Pick(int team)
-{
-	int choices[MAXPLAYERS + 1];
-	int count = 0;
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (QL_IsHuman(client) && !g_bSqBot[client] && GetClientTeam(client) == team && IsPlayerAlive(client))
-		{
-			choices[count++] = client;
-		}
-	}
-	return count == 0 ? 0 : choices[GetRandomInt(0, count - 1)];
 }
 
 /** Crowns `client` King of `team`; `again` tells everyone (the last King is gone). */
@@ -48,7 +35,7 @@ static void SideQuestKing_Crown(int team, int client, bool again)
 }
 
 /** The King of `team`, 0 while there is none (gone, changed team, or down without an enemy kill). */
-static int SideQuestKing_Get(int team)
+int SideQuestKing_Get(int team)
 {
 	int client = GetClientOfUserId(s_iSqKingUserId[team]);
 	if (client == 0 || !QL_IsHuman(client) || GetClientTeam(client) != team)
@@ -63,7 +50,7 @@ bool SideQuestKing_Setup(char[] why, int maxlen)
 	SideQuestKing_Reset();
 	for (int team = SQ_TEAM_RED; team <= SQ_TEAM_BLU; team++)
 	{
-		int client = SideQuestKing_Pick(team);
+		int client = SideQuestRole_Pick(team, 0, true);
 		if (client != 0)
 		{
 			SideQuestKing_Crown(team, client, false);
@@ -83,7 +70,7 @@ static bool SideQuestKing_Keep(int team, char[] part, int maxlen)
 {
 	char label[8];
 	SideQuest_TeamLabel(team, label, sizeof(label));
-	if (SideQuest_CountTeam(team) == 0)
+	if (SideQuestRole_Humans(team) == 0)
 	{
 		return false;
 	}
@@ -96,10 +83,21 @@ static bool SideQuestKing_Keep(int team, char[] part, int maxlen)
 			SideQuestKills_Glow(gone, false);
 		}
 		s_iSqKingUserId[team] = 0;
-		king = SideQuestKing_Pick(team);
+		king = SideQuestRole_Pick(team, 0, true);
 		if (king != 0)
 		{
 			SideQuestKing_Crown(team, king, true);
+		}
+	}
+	else if (SideQuestRole_Leaves(king))
+	{
+		int next = SideQuestRole_Pick(team, king, true);
+		if (next != 0)
+		{
+			LogMessage("Team contract king: %N went AFK, %N is the %s King now", king, next, label);
+			SideQuestKills_Glow(king, false);
+			SideQuestKing_Crown(team, next, true);
+			king = next;
 		}
 	}
 	if (king == 0 || !IsPlayerAlive(king))

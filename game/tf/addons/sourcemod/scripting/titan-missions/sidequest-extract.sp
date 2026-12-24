@@ -13,7 +13,7 @@ static float SideQuestExtract_Nearest(const float spot[3])
 	float nearest = -1.0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!QL_IsHuman(client) || GetClientTeam(client) != g_iSqTeam || !IsPlayerAlive(client))
+		if (!QL_IsHuman(client) || GetClientTeam(client) != g_iSqTeam || !IsPlayerAlive(client) || TitanAfk_Is(client))
 		{
 			continue;
 		}
@@ -81,7 +81,8 @@ static bool SideQuestExtract_Inside(int client)
 
 /**
  * Living humans of the quest team (`alive`) and how many of them stand in
- * the zone (`inside`; they become contributors). The dead do not block it.
+ * the zone (`inside`; they become contributors). The dead and the
+ * AFK (#1957) do not block it.
  */
 void SideQuestExtract_Count(int &inside, int &alive)
 {
@@ -89,7 +90,7 @@ void SideQuestExtract_Count(int &inside, int &alive)
 	alive = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!QL_IsHuman(client) || GetClientTeam(client) != g_iSqTeam || !IsPlayerAlive(client))
+		if (!QL_IsHuman(client) || GetClientTeam(client) != g_iSqTeam || !IsPlayerAlive(client) || TitanAfk_Is(client))
 		{
 			continue;
 		}

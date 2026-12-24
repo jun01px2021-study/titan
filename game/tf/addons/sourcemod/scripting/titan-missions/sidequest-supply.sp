@@ -261,7 +261,7 @@ static int SideQuestSupply_Picker()
 	float pos[3];
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!QL_IsHuman(client) || g_bSqBot[client])
+		if (SideQuestRole_Rank(client) == SQ_ROLE_NEVER)
 		{
 			continue;
 		}
@@ -301,7 +301,12 @@ int SideQuestSupply_Tick(bool timeUp, char[] status, int maxlen, char[] why, int
 {
 	SideQuestZone_RingFor(g_bSqRace ? 0 : g_iSqTeam, s_flSqSupplyDropped > 0.0);
 	int carrier = SideQuestSupply_Carrier();
-	if (carrier == 0 && s_iSqSupplyUser != 0)
+	if (carrier != 0 && SideQuestRole_Leaves(carrier))
+	{
+		SideQuestSupply_Drop("the carrier went AFK"); // #1957
+		carrier = 0;
+	}
+	else if (carrier == 0 && s_iSqSupplyUser != 0)
 	{
 		// Left, changed team or died unseen: it falls where they were last.
 		SideQuestSupply_Drop("the carrier is gone");

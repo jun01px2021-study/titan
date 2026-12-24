@@ -87,12 +87,12 @@ int SideQuestDuel_Result(int winner, const char[] fail, char[] why, int whyLen)
 }
 
 /** Last stand: marks a random active living human of `team`; false when it has none. */
-bool SideQuestDuel_Mark(int team)
+bool SideQuestDuel_Mark(int team, int skip = 0)
 {
 	int candidates[MAXPLAYERS + 1];
 	int owner = g_iSqTeam;
 	g_iSqTeam = team;
-	int count = SideQuestLastStand_Candidates(candidates, 0);
+	int count = SideQuestLastStand_Candidates(candidates, skip);
 	g_iSqTeam = owner;
 	int client = SideQuest_LastStandPick(candidates, count, GetRandomInt(0, 9999));
 	if (client == 0)

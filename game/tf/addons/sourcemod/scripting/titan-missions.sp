@@ -39,7 +39,7 @@
 // one-team kind is a RED and BLU race too and boss quests are co-op (#1274).
 // Modules: sidequest-rules (pure, tested; -rules-race for the races,
 // -rules-duel for the PvP races of #1274, -quick-rules for the quiz and the
-// quick kinds), -weights, -state (settings), -zones (spots, ring),
+// quick kinds), -weights, -state (settings), -afk (#1957: who may hold a role, -afk-rules pure), -zones (spots, ring),
 // -npc (fake clients), -escort (nav path walk), -extract (trip spot), -line
 // (the line, crossings), -hud, -last-robots, -bossbar (objective health on TF2's boss bar),
 // -crits, -noupgrades, -mvm (robots, waves), -mvm-credits (credit packs),
@@ -83,6 +83,7 @@
 #include <titan/revives>
 #include <titan/chat>
 #include <titan/stafftest>
+#include <titan/afk>
 
 #include "titan-quests-law/shared.sp"
 #include "titan-missions/globals.sp"
@@ -107,11 +108,13 @@
 #include "titan-missions/sidequest-fort-rules.sp"
 #include "titan-missions/sidequest-rules-race.sp"
 #include "titan-missions/sidequest-rules-duel.sp"
+#include "titan-missions/sidequest-afk-rules.sp"
 #include "titan-missions/sidequest-quick-rules.sp"
 #include "titan-missions/sidequest-capture-rules.sp"
 #include "titan-missions/sidequest-point-sound-rules.sp"
 #include "titan-missions/sidequest-kills-pure.sp"
 #include "titan-missions/sidequest-state.sp"
+#include "titan-missions/sidequest-afk.sp"
 #include "titan-missions/sidequest-zones.sp"
 #include "titan-missions/sidequest-look.sp"
 #include "titan-missions/sidequest-npc.sp"

@@ -6,6 +6,8 @@
 // runs out first, and pays whoever stayed near them. A suicide or a fall
 // keeps the bounty on them. If they leave the server or their team, the
 // bounty moves on to the next top fragger; with nobody left the race fails.
+// An AFK player never gets it, and one who goes AFK passes it to a teammate,
+// not within SQ_ROLE_HURT seconds of taking damage (#1957, sidequest-afk.sp).
 
 static int s_iSqWantedUserId;
 static int s_iSqWantedTeam;
@@ -18,30 +20,41 @@ void SideQuestWanted_Reset()
 	s_sSqWantedName[0] = '\0';
 }
 
-/** The top fragger (a human on RED or BLU), never the player with `skipUserId`; 0 when none. */
-static int SideQuestWanted_Pick(int skipUserId)
+/**
+ * The top fragger (a human on RED or BLU, or only on `side`) who is not AFK,
+ * never the player with `skipUserId`; 0 when none. Players with fresh input
+ * go before those without.
+ */
+static int SideQuestWanted_Pick(int skipUserId, int side = 0)
 {
-	int frags[MAXPLAYERS + 1];
-	bool eligible[MAXPLAYERS + 1];
-	for (int client = 1; client <= MaxClients; client++)
+	for (int least = SQ_ROLE_READY; least >= SQ_ROLE_QUIET; least--)
 	{
-		if (!QL_IsHuman(client) || g_bSqBot[client] || GetClientUserId(client) == skipUserId)
+		int frags[MAXPLAYERS + 1];
+		bool eligible[MAXPLAYERS + 1];
+		for (int client = 1; client <= MaxClients; client++)
 		{
-			continue;
+			if (SideQuestRole_Rank(client) < least || GetClientUserId(client) == skipUserId)
+			{
+				continue;
+			}
+			int team = GetClientTeam(client);
+			if (side == 0 ? (team == SQ_TEAM_RED || team == SQ_TEAM_BLU) : team == side)
+			{
+				eligible[client] = true;
+				frags[client] = GetClientFrags(client);
+			}
 		}
-		int team = GetClientTeam(client);
-		if (team == SQ_TEAM_RED || team == SQ_TEAM_BLU)
+		int best = SideQuest_TopFragger(frags, eligible, MaxClients + 1, GetRandomInt(0, 9999));
+		if (best > 0)
 		{
-			eligible[client] = true;
-			frags[client] = GetClientFrags(client);
+			return best;
 		}
 	}
-	int best = SideQuest_TopFragger(frags, eligible, MaxClients + 1, GetRandomInt(0, 9999));
-	return best > 0 ? best : 0;
+	return 0;
 }
 
-/** Puts the bounty on `client`; `moved` says so in chat (the last one left). */
-static void SideQuestWanted_Set(int client, bool moved)
+/** Puts the bounty on `client`; `moved` says in chat what the last one did ("left"), "" for the first. */
+static void SideQuestWanted_Set(int client, const char[] moved)
 {
 	s_iSqWantedUserId = GetClientUserId(client);
 	s_iSqWantedTeam = GetClientTeam(client);
@@ -52,11 +65,11 @@ static void SideQuestWanted_Set(int client, bool moved)
 	SideQuest_TeamLabel(s_iSqWantedTeam, label, sizeof(label));
 	SideQuest_TeamLabel(SideQuest_Enemy(s_iSqWantedTeam), enemy, sizeof(enemy));
 	Titan_PrintPlain(client, "%sYou are WANTED\x01: %s wins if they kill you. Stay alive until the clock runs out.", QL_COLOR_MYTHIC, enemy);
-	if (moved)
+	if (moved[0] != '\0')
 	{
 		char name[TITAN_CHAT_NAME_BYTES];
 		QL_FormatName(client, name, sizeof(name));
-		Titan_PrintNamed(0, "%sTEAM CONTRACT\x01: the WANTED player left. The bounty moves on to %s\x01 (%s).", QL_COLOR_MYTHIC, name, label);
+		Titan_PrintNamed(0, "%sTEAM CONTRACT\x01: the WANTED player %s. The bounty moves on to %s\x01 (%s).", QL_COLOR_MYTHIC, moved, name, label);
 	}
 }
 
@@ -68,13 +81,13 @@ bool SideQuestWanted_Setup(char[] why, int maxlen)
 		strcopy(why, maxlen, "nobody on RED or BLU to put a bounty on");
 		return false;
 	}
-	SideQuestWanted_Set(client, false);
+	SideQuestWanted_Set(client, "");
 	strcopy(g_sSqGoal, SQ_GOAL_LEN, "Kill the WANTED top fragger, or keep them alive if they are yours");
 	return true;
 }
 
 /** The wanted player, 0 when they left the server or their team. */
-static int SideQuestWanted_Get()
+int SideQuestWanted_Get()
 {
 	int client = GetClientOfUserId(s_iSqWantedUserId);
 	if (client == 0 || !QL_IsHuman(client) || GetClientTeam(client) != s_iSqWantedTeam)
@@ -104,7 +117,18 @@ int SideQuestWanted_Tick(bool timeUp, char[] status, int maxlen, char[] why, int
 			strcopy(why, whyLen, "the WANTED player left and nobody is left to carry the bounty");
 			return -1;
 		}
-		SideQuestWanted_Set(client, true);
+		SideQuestWanted_Set(client, "left");
+	}
+	else if (SideQuestRole_Leaves(client))
+	{
+		int next = SideQuestWanted_Pick(s_iSqWantedUserId, s_iSqWantedTeam);
+		if (next != 0)
+		{
+			LogMessage("Team contract wanted: %N went AFK, the bounty is on %N now", client, next);
+			SideQuestKills_Glow(client, false);
+			SideQuestWanted_Set(next, "went AFK");
+			client = next;
+		}
 	}
 	bool alive = IsPlayerAlive(client);
 	if (alive)

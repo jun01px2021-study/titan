@@ -18,11 +18,12 @@ void Run_Init()
 /**
  * May the scheduler start a goal contract now? titan_missions_interval counts
  * from the END of the last one, so the server's 30 minutes between two paid
- * ones have always passed.
+ * ones have always passed. AFK players do not count (#1957).
  */
 bool Run_GoalDue()
 {
-	return g_hPool.Length > 0 && !QL_IsFarm() && QL_CountHumans() >= g_cvMinPlayers.IntValue
+	int afk;
+	return g_hPool.Length > 0 && !QL_IsFarm() && TitanAfk_Count(afk) >= g_cvMinPlayers.IntValue
 		&& GetEngineTime() - g_flGoalEnded >= g_cvInterval.FloatValue;
 }
 
@@ -417,6 +418,13 @@ public Action Timer_MissionTick(Handle timer)
 	{
 		Hud_CenterAll("C O N T R A C T   E X P I R E D");
 		Run_Fail("time ran out", false);
+		return Plugin_Continue;
+	}
+	int afk;
+	if (TitanAfk_Count(afk) == 0 && afk > 0)
+	{
+		Titan_PrintPlainAll("TEAM CONTRACT called off: every player is AFK. It counts as a loss for nobody.");
+		Run_Fail("called off, every player is AFK", true); // #1957
 		return Plugin_Continue;
 	}
 	Scale_Tick();

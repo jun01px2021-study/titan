@@ -138,13 +138,13 @@ int SideQuest_Enemy(int team)
 	return team == view_as<int>(TFTeam_Red) ? view_as<int>(TFTeam_Blue) : view_as<int>(TFTeam_Red);
 }
 
-/** Humans on RED or BLU (the random draws' head-count). */
+/** Humans on RED or BLU who are not AFK (the random draws' head-count, #1957). */
 int SideQuest_CountPlaying()
 {
 	int count = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (QL_IsHuman(client) && GetClientTeam(client) > view_as<int>(TFTeam_Spectator))
+		if (QL_IsHuman(client) && GetClientTeam(client) > view_as<int>(TFTeam_Spectator) && !TitanAfk_Is(client))
 		{
 			count++;
 		}
@@ -152,13 +152,13 @@ int SideQuest_CountPlaying()
 	return count;
 }
 
-/** Humans on `team`. */
+/** Humans on `team` who are not AFK (#1957). */
 int SideQuest_CountTeam(int team)
 {
 	int count = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (QL_IsHuman(client) && GetClientTeam(client) == team)
+		if (QL_IsHuman(client) && GetClientTeam(client) == team && !TitanAfk_Is(client))
 		{
 			count++;
 		}

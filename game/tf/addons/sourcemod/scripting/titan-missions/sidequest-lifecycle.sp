@@ -23,6 +23,7 @@ void SideQuest_Init()
 	HookEvent("teamplay_round_stalemate", SideQuest_OnRoundEnd);
 	SideQuestNoUpgrades_Init();
 	SideQuestMvM_Init();
+	SideQuestRole_Init();
 	SideQuestKinds_Init();
 	LogMessage("Team contract questions: either team can answer, in the menu or in chat, and the menu comes back after another one (#1588)");
 }
@@ -45,6 +46,7 @@ void SideQuest_OnMapStart()
 	SideQuestBar_OnMapStart();
 	SideQuestEscort_Reset();
 	SideQuestMvM_OnMapStart();
+	SideQuestRole_OnMapStart();
 	SideQuestKinds_OnMapStart();
 	CreateTimer(SQ_DRAW_CHECK, SideQuest_DrawTimer, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -78,6 +80,7 @@ void SideQuest_OnClientDisconnect(int client)
 {
 	SideQuestHeist_OnClientDisconnect(client); // a leaving carrier drops the briefcase first
 	SideQuestAsk_OnClientDisconnect(client);
+	SideQuestRole_OnClientDisconnect(client);
 	g_bSqContributor[client] = false;
 	g_bSqCritGiven[client] = false;
 	g_bSqBot[client] = false;
@@ -108,7 +111,7 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 	g_iSqTargetClass = 0;
 	g_bSqBarWarned = false;
 	SideQuestMvM_Reset();
-	bool ready = SideQuestKinds_Setup(why, maxlen);
+	bool ready = !SideQuestRole_AllAfk(false, why, maxlen) && SideQuestKinds_Setup(why, maxlen); // #1957
 	g_iSqPick = 0;
 	if (!ready)
 	{
@@ -143,7 +146,8 @@ bool SideQuest_Begin(int kind, int team, char[] why, int maxlen)
 }
 
 /**
- * Ends the running side quest: `result` > 0 won, else failed (`why`).
+ * Ends the running side quest: `result` > 0 won, SQ_RESULT_OFF called off
+ * (#1957: a team is all AFK; nobody is paid and nobody lost), else failed (`why`).
  * `silent` skips the chat (map end). The API gets the end either way.
  */
 void SideQuest_Finish(int result, const char[] why, bool silent)
@@ -153,9 +157,10 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 		return;
 	}
 	bool won = result > 0;
+	bool off = result == SQ_RESULT_OFF;
 	int contributors[MAXPLAYERS + 1];
 	int count = 0;
-	for (int client = 1; client <= MaxClients && count < 64; client++)
+	for (int client = 1; !off && client <= MaxClients && count < 64; client++)
 	{
 		// A won race pays the winning team (g_iSqTeam); a failed one lists both teams' helpers.
 		// A co-op boss quest (#1274) pays every helper of both teams.
@@ -166,7 +171,11 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 			contributors[count++] = client;
 		}
 	}
-	if (!silent)
+	if (off)
+	{
+		SideQuestHud_AnnounceOff(why);
+	}
+	else if (!silent)
 	{
 		SideQuestHud_AnnounceEnd(won, why, contributors, count);
 	}
@@ -188,6 +197,10 @@ void SideQuest_Finish(int result, const char[] why, bool silent)
 		LogMessage("Team contract %s won, paying %d XP each to %d contributors (run %s): %s", g_sSqKindIds[g_iSqKind],
 			TitanTeamContract_Xp(g_sSqKindIds[g_iSqKind]), count, g_sSqRunKey, why);
 	}
+	else if (off)
+	{
+		LogMessage("Team contract %s called off (run %s): %s", g_sSqKindIds[g_iSqKind], g_sSqRunKey, why);
+	}
 	else
 	{
 		LogMessage("Team contract %s failed (%d contributors, run %s): %s", g_sSqKindIds[g_iSqKind], count, g_sSqRunKey, why);
@@ -208,6 +221,11 @@ public Action SideQuest_TickTimer(Handle timer)
 	}
 	char status[160];
 	char why[96];
+	if (g_iSqSettled == 0 && g_iSqKillsWinner == 0 && SideQuestRole_AllAfk(true, why, sizeof(why)))
+	{
+		SideQuest_Finish(SQ_RESULT_OFF, why, false);
+		return Plugin_Continue;
+	}
 	bool timeUp = GetGameTime() >= g_flSqEndsAt;
 	int result = SideQuestKinds_Tick(timeUp, status, sizeof(status), why, sizeof(why));
 	if (result != 0)

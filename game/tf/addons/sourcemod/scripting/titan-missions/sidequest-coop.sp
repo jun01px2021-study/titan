@@ -28,11 +28,26 @@ static int SideQuestCoop_Done()
 	return done;
 }
 
+/** Players it waits for: everyone who did it and everyone else who is not AFK (#1957). */
+static int SideQuestCoop_Players()
+{
+	int players = SideQuestCoop_Done();
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (QL_IsHuman(client) && !g_bSqContributor[client] && GetClientTeam(client) > view_as<int>(TFTeam_Spectator)
+			&& !TitanAfk_Is(client))
+		{
+			players++;
+		}
+	}
+	return players;
+}
+
 /** 1 won (`why` says how many did it), -1 nobody did it by the end (`over`), 0 running. */
 int SideQuestCoop_Decide(bool over, char[] why, int whyLen)
 {
 	int done = SideQuestCoop_Done();
-	int players = SideQuest_CountPlaying();
+	int players = SideQuestCoop_Players();
 	int result = SideQuest_CoopResult(done, players, over);
 	if (result > 0)
 	{
@@ -44,7 +59,7 @@ int SideQuestCoop_Decide(bool over, char[] why, int whyLen)
 /** Adds the team's progress under the task: "2 of 5 right". */
 void SideQuestCoop_Progress(char[] status, int maxlen)
 {
-	Format(status, maxlen, "%s\n \n%d of %d %s", status, SideQuestCoop_Done(), SideQuest_CountPlaying(),
+	Format(status, maxlen, "%s\n \n%d of %d %s", status, SideQuestCoop_Done(), SideQuestCoop_Players(),
 		SideQuest_IsMenuKind(g_iSqKind) ? "right" : "done");
 }
 

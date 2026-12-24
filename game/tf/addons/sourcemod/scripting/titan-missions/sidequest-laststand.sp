@@ -5,60 +5,22 @@
 //           when the team wins the wave (sidequest-lifecycle.sp asks
 //           SideQuestLastStand_Standing)
 //   failed  the marked player died
-// Never marks a player who is AFK (no buttons or aim change for
-// SQ_LASTSTAND_IDLE seconds, sampled once a second) or in a spawn room; picks
-// again when the marked player leaves or changes team. Quest team humans near
+// Never marks a player who is AFK, one without input for SQ_ROLE_IDLE seconds
+// (sidequest-afk.sp) or one in a spawn room; picks again when the marked player
+// leaves, changes team or goes AFK (not within SQ_ROLE_HURT seconds of taking
+// damage, #1957). Quest team humans near
 // the marked player contribute, and the marked player too on a win. The rules
 // are in sidequest-laststand-rules.sp.
 
-#define SQ_LASTSTAND_IDLE 30.0 // no input this long: AFK
 #define SQ_LASTSTAND_NEAR 600.0 // a teammate this close helps
 
 static int s_iSqStandUser;   // userid of the marked player, 0 none
 static bool s_bSqStandDied;
-static float s_flSqStandActive[MAXPLAYERS + 1]; // game time of the last input seen, 0 unseen
-static int s_iSqStandButtons[MAXPLAYERS + 1];
-static float s_flSqStandAngles[MAXPLAYERS + 1][3];
-
-void SideQuestLastStand_Init()
-{
-	CreateTimer(1.0, SideQuestLastStand_ActivityTimer, _, TIMER_REPEAT);
-}
 
 void SideQuestLastStand_OnMapStart()
 {
 	s_iSqStandUser = 0;
 	s_bSqStandDied = false;
-	for (int client = 0; client <= MaxClients; client++)
-	{
-		s_flSqStandActive[client] = 0.0;
-		s_iSqStandButtons[client] = 0;
-	}
-}
-
-/** Once a second: a human whose buttons or aim changed is active now. */
-public Action SideQuestLastStand_ActivityTimer(Handle timer)
-{
-	float now = GetGameTime();
-	float angles[3];
-	for (int client = 1; client <= MaxClients; client++)
-	{
-		if (!QL_IsHuman(client))
-		{
-			s_flSqStandActive[client] = 0.0;
-			continue;
-		}
-		int buttons = GetClientButtons(client);
-		GetClientEyeAngles(client, angles);
-		if (s_flSqStandActive[client] <= 0.0 || s_flSqStandActive[client] > now || buttons != s_iSqStandButtons[client]
-			|| FloatAbs(angles[0] - s_flSqStandAngles[client][0]) > 0.5 || FloatAbs(angles[1] - s_flSqStandAngles[client][1]) > 0.5)
-		{
-			s_flSqStandActive[client] = now;
-		}
-		s_iSqStandButtons[client] = buttons;
-		s_flSqStandAngles[client] = angles;
-	}
-	return Plugin_Continue;
 }
 
 /** Inside any func_respawnroom's box. */
@@ -88,12 +50,10 @@ static bool SideQuestLastStand_InSpawn(int client)
 int SideQuestLastStand_Candidates(int[] out, int skip)
 {
 	int count = 0;
-	float now = GetGameTime();
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (client != skip && QL_IsHuman(client) && SideQuest_IsLiving(client, g_iSqTeam)
-			&& SideQuest_LastStandPickable(true, SideQuest_LastStandIdle(now, s_flSqStandActive[client], SQ_LASTSTAND_IDLE),
-				SideQuestLastStand_InSpawn(client)))
+		if (client != skip && SideQuest_IsLiving(client, g_iSqTeam)
+			&& SideQuest_LastStandPickable(true, SideQuestRole_Rank(client) != SQ_ROLE_READY, SideQuestLastStand_InSpawn(client)))
 		{
 			out[count++] = client;
 		}
@@ -102,7 +62,7 @@ int SideQuestLastStand_Candidates(int[] out, int skip)
 }
 
 /** The marked player while in game and on the quest team, else 0. */
-static int SideQuestLastStand_Marked()
+int SideQuestLastStand_Marked()
 {
 	int client = s_iSqStandUser > 0 ? GetClientOfUserId(s_iSqStandUser) : 0;
 	if (client <= 0 || !IsClientInGame(client) || GetClientTeam(client) != g_iSqTeam)
@@ -186,6 +146,20 @@ int SideQuestLastStand_Tick(bool timeUp, char[] status, int maxlen, char[] why, 
 		}
 		SideQuestLastStand_Mark(client);
 		LogMessage("Team contract laststand: the marked player left, %N is marked now", client);
+	}
+	else if (client != 0 && !s_bSqStandDied && SideQuestRole_Leaves(client))
+	{
+		int others[MAXPLAYERS + 1];
+		int count = SideQuestLastStand_Candidates(others, client);
+		int next = SideQuest_LastStandPick(others, count, GetRandomInt(0, 9999));
+		if (next != 0)
+		{
+			LogMessage("Team contract laststand: %N went AFK, %N is marked now", client, next);
+			SideQuestLastStand_Unmark();
+			SideQuestLastStand_Mark(next);
+			SideQuestRole_TellMarked(next);
+			client = next;
+		}
 	}
 	bool alive = client > 0 && IsPlayerAlive(client);
 	int result = SideQuest_LastStandResult(alive, s_bSqStandDied, timeUp);

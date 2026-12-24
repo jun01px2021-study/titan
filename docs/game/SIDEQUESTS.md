@@ -149,9 +149,9 @@ the match.
   within 20 s fails the quest. Boss bar: the carrier's health, the ground timer while dropped,
   else the clock. Carriers, teammates within 600 units and kills near the case contribute. A map
   with an `item_teamflag` (CTF, SD, PD) or a `ctf_` name never gets it.
-- Last stand (#1187): one living, active (moved in the last 30 s) teammate outside the spawn
-  room is marked with a glow, a marker and a center message; a new one is picked if they leave
-  or change team. Teammates within 600 units count as contributors, and their health is on the
+- Last stand (#1187): one living teammate outside the spawn room who is not AFK and moved in the
+  last 30 s is marked with a glow, a marker and a center message; a new one is picked if they
+  leave, change team or go AFK. Teammates within 600 units count as contributors, and their health is on the
   boss bar.
 
 ## Races (#941)
@@ -178,7 +178,7 @@ one-team quest.
   they are still unkilled when the clock runs out their own team wins. A suicide or fall keeps
   the bounty on them; if they leave or change team it moves to the next top fragger. Paid: the
   killer and the assister, or the WANTED player and teammates guarding them.
-- King's guard (item 10): one random living human per team is King, with an outline and a
+- King's guard (item 10): one random living human per team, never an AFK one, is King, with an outline and a
   marker with their health. The first team to kill the other King wins. A King who dies any
   other way (fall, suicide, own team) or leaves is replaced at once. Paid: the killer and the
   assister, and the King and teammates guarding them while alive.
@@ -282,6 +282,23 @@ co-op and pay every helper of both teams; the MvM-only kinds and MvM itself are 
 - Protect, escort and medic races need two free player slots and NPC slots (one NPC a team);
   with only one free the quest runs for one team instead.
 
+## AFK players (#1957)
+
+AFK is the shared state of `titan/afk.inc` (`TitanAfk_Is`), the one that puts `AFK | ` on a name.
+The rules are in `titan-missions/sidequest-afk.sp` and `sidequest-afk-rules.sp`.
+
+- No contract gives an AFK player a role: King, target, WANTED player, marked player of a last
+  stand, briefcase carrier (supply run and intel heist). Players with input in the last 30 s go
+  first; a last stand never marks anyone else.
+- A King, target, WANTED player or marked player who goes AFK hands the role to a teammate, and a
+  carrier drops the briefcase. Not within 10 s of taking damage, so nobody goes AFK to dodge a
+  loss. With no teammate to take it, the role stays where it is.
+- A team with only AFK players counts as having no players. A contract that needs it does not
+  start, and a running one is called off: nobody is paid and it is a loss for nobody. A race needs
+  both teams; a co-op contract and a goal contract stop only when every player is AFK.
+- AFK players do not count toward the players a contract needs, and nobody waits for their answer
+  or for them to reach the extraction point. The size of a goal contract's goal still counts them.
+
 ## Contributors and reward
 
 A player of the quest team contributes by being near the quest (escorting, guarding the
@@ -307,8 +324,8 @@ team's contributors are paid.
 | `titan_sidequests_chance` | `50` | Percent chance a draw starts a contract. |
 | `titan_missions_interval` | `2400` | Seconds from the end of a goal contract until the next one is due. |
 | `titan_missions_chance` | `40` | Percent chance that a draw takes the goal contract once one is due; else a kind below. |
-| `titan_missions_min_players` | `6` | Humans on the server needed for a goal contract. |
-| `titan_sidequests_min_players` | `2` | Humans on RED or BLU needed for a random quest. |
+| `titan_missions_min_players` | `6` | Humans on the server who are not AFK needed for a goal contract. |
+| `titan_sidequests_min_players` | `2` | Humans on RED or BLU who are not AFK needed for a random quest. |
 | `titan_sidequests_weights` | empty | How often each kind is drawn, as `quiz=200,math=0` (0 to 1000; 0 turns a kind off). A kind not named keeps its default: 100, each quick task 25, `crits` 0. The MvM kinds never start off MvM. Replaces `titan_sidequests_kinds` (#1588). |
 | `titan_sidequests_blocked` | fun modes | Mode names (a part of the name) and map prefixes (ending in `_`) where the kinds below never run. |
 | `titan_sidequests_seconds` | `240` | The quest clock (30 to 1800). |

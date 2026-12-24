@@ -223,6 +223,10 @@ static void SideQuestHeist_Loses(int client, char[] how, int maxlen)
 	{
 		strcopy(how, maxlen, "the carrier changed team");
 	}
+	else if (SideQuestRole_Leaves(client))
+	{
+		strcopy(how, maxlen, "the carrier went AFK"); // #1957
+	}
 	else if (SideQuestHeist_Blocked(client))
 	{
 		strcopy(how, maxlen, "no carrying while invulnerable or cloaked");
@@ -296,7 +300,7 @@ void SideQuestHeist_Fast()
 	float pos[3];
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (!IsClientInGame(client) || g_bSqBot[client] || !IsPlayerAlive(client))
+		if (!IsClientInGame(client) || g_bSqBot[client] || !IsPlayerAlive(client) || TitanAfk_Is(client))
 		{
 			continue;
 		}

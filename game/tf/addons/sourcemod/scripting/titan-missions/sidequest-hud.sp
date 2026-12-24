@@ -140,6 +140,15 @@ static void SideQuestHud_WonSound()
 	}
 }
 
+/** The end of a contract that was called off (#1957). */
+void SideQuestHud_AnnounceOff(const char[] why)
+{
+	char tag[48];
+	SideQuestHud_Tag(tag, sizeof(tag));
+	Titan_PrintPlainAll("%s called off: %s. It counts as a loss for nobody.", tag, why);
+	SideQuestHud_Sound(SQ_SOUND_LOW);
+}
+
 /**
  * The end line. Won: the contributors by styled name (the first two, then a
  * count); a race names the winning team and both scores first. Failed: `why`.
