@@ -7,6 +7,7 @@ import { CHEMISTRY_RULES } from "@hype/contracts/chemistry-rules";
 import { StoreItemModel } from "@hype/db";
 
 import { grantItems } from "../../../services/inventory/items";
+import { setShinyRollForTests } from "../../../services/inventory/shiny";
 import type { Seeder, SeedUser } from "../context";
 
 type Rarity = "Holy" | "Divine" | "Grand" | "Sacred";
@@ -52,6 +53,26 @@ async function grantSet(
 	return res.inventoryId;
 }
 
+/**
+ * Copies of the target as play gives them: history records them as drops. None
+ * of them may turn out Shiny: a set does not take a Shiny copy, so with 200
+ * copies one in three demo sites would miss one for a full set.
+ */
+async function grantPlainDrops(
+	owner: { steamId: string; userId: string },
+	target: string,
+	copies: number
+): Promise<void> {
+	setShinyRollForTests(null);
+	try {
+		await grantItems(owner, await itemId(target), copies, undefined, {
+			cause: { origin: "drop" },
+		});
+	} finally {
+		setShinyRollForTests();
+	}
+}
+
 export async function seedChemistry(s: Seeder): Promise<void> {
 	const user = s.user("u06");
 	const owner = { steamId: user.steamId, userId: user.id };
@@ -65,10 +86,7 @@ export async function seedChemistry(s: Seeder): Promise<void> {
 			{ key: `chemistry:start:${target}` }
 		);
 		if (copies > 0) {
-			// Copies of the target come from play: history records them as drops.
-			await grantItems(owner, await itemId(target), copies, undefined, {
-				cause: { origin: "drop" },
-			});
+			await grantPlainDrops(owner, target, copies);
 			await s.call(
 				user,
 				"POST",
