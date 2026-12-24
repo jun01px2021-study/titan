@@ -384,24 +384,25 @@ interface MvmTime {
 	x: number;
 }
 
-/** As in the game: the wave over the mission, each with its stars, PR and WR. */
+/** As in the game: the wave, a blank line and the mission, each with its stars, PR and WR. */
 const MVM_TIMES: readonly MvmTime[] = [
 	{ row: 0, text: "Wave 5", w: 28, x: 15 },
 	{ id: "mvmTimesStars", row: 0, text: "★★★★ 1:30", w: 61, x: 46 },
 	{ id: "mvmTimesPr", row: 1, text: "PR 2:31 (-1:26)", w: 92, x: 15 },
 	{ id: "mvmTimesWr", row: 2, text: "WR 2:05 (-1:00)", w: 92, x: 15 },
-	{ row: 3, text: "Mission", w: 28, x: 15 },
-	{ id: "mvmTimesStars", row: 3, text: "★★★★★ 36:00", w: 61, x: 46 },
-	{ id: "mvmTimesPr", row: 4, text: "PR 48:10 (-35:36)", w: 92, x: 15 },
-	{ id: "mvmTimesWr", row: 5, text: "WR 41:02 (-28:28)", w: 92, x: 15 },
+	{ row: 4, text: "Mission", w: 28, x: 15 },
+	{ id: "mvmTimesStars", row: 4, text: "★★★★★ 36:00", w: 61, x: 46 },
+	{ id: "mvmTimesPr", row: 5, text: "PR 48:10 (-35:36)", w: 92, x: 15 },
+	{ id: "mvmTimesWr", row: 6, text: "WR 41:02 (-28:28)", w: 92, x: 15 },
 ];
 
-const MVM_PANEL = { h: 68, w: 96, x: 12, y: 3 };
+const MVM_PANEL = { h: 76, w: 96, x: 12, y: 3 };
+const MVM_LINE = 10.5;
 
 /** The times to beat and the stars you still get: all, or one kind of them. */
 function MvmTimes({ id, on }: DrawingProps) {
 	const word = ({ row, text, x }: MvmTime) => (
-		<Word key={text} x={x} y={12.5 + row * 11}>
+		<Word key={text} x={x} y={12 + row * MVM_LINE}>
 			{text}
 		</Word>
 	);
@@ -425,7 +426,7 @@ function MvmTimes({ id, on }: DrawingProps) {
 						on={on}
 						w={line.w}
 						x={line.x - 2}
-						y={4.5 + line.row * 11}
+						y={4 + line.row * MVM_LINE}
 					>
 						{word(line)}
 					</Part>
