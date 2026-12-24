@@ -179,6 +179,8 @@ export function SiteThemeMockupPage() {
 	return (
 		<div
 			className={cn(
+				// Nobody scrolls in it, and a phone shows no scrollbars.
+				"[&_*]:[scrollbar-width:none]",
 				"flex h-dvh w-full overflow-hidden [--page-side:0.5rem] [--page-top:1.5rem] md:[--page-side:1rem] md:[--page-top:2.5rem]",
 				SHELL_MEASURES
 			)}
