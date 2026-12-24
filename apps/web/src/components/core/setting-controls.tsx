@@ -14,10 +14,16 @@ import type { ReactNode } from "react";
 
 import type { Option } from "./options";
 
+/** Takes all the room beside the control, which only grows on its own line. */
+const TEXT_SIDE = "sm:grow-999 sm:basis-56";
+
 /**
  * One settings line: label + description on the left, control on the right.
  * `id` lets the settings search jump to it; `preview` is the small drawing of
  * what the setting does (setting-preview/setting-preview.tsx).
+ *
+ * The text keeps at least 14rem beside the control. Where both do not fit (a
+ * slider on a tablet) the control goes on its own line and fills it.
  */
 export function SettingRow({
 	label,
@@ -37,7 +43,7 @@ export function SettingRow({
 	preview?: ReactNode;
 }) {
 	const text = (
-		<div className="min-w-0 space-y-0.5">
+		<div className={cn("min-w-0 space-y-0.5", !preview && TEXT_SIDE)}>
 			<div className="flex items-center gap-2 font-medium text-sm">
 				{label}
 				{badge}
@@ -50,20 +56,24 @@ export function SettingRow({
 	return (
 		<div
 			className={cn(
-				"flex scroll-mt-20 flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6",
+				"flex scroll-mt-20 flex-col gap-2 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2",
 				className
 			)}
 			id={id}
 		>
 			{preview ? (
-				<div className="flex min-w-0 items-center gap-3 sm:gap-4">
+				<div
+					className={cn("flex min-w-0 items-center gap-3 sm:gap-4", TEXT_SIDE)}
+				>
 					{preview}
 					{text}
 				</div>
 			) : (
 				text
 			)}
-			<div className="flex shrink-0 items-center gap-2">{children}</div>
+			<div className="flex max-w-full shrink-0 items-center gap-2 sm:grow">
+				{children}
+			</div>
 		</div>
 	);
 }

@@ -134,7 +134,7 @@ export function Upcoming() {
 							{QUARTERS.map((q) => (
 								<TabsTrigger key={q.id} title={q.months} value={q.id}>
 									{q.label}
-									<span className="hidden text-muted-foreground md:inline">
+									<span className="hidden text-muted-foreground lg:inline">
 										{q.months}
 									</span>
 								</TabsTrigger>

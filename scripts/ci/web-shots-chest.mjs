@@ -87,15 +87,21 @@ export function chestOpen(pulls = CHEST_PULLS, chest = TEST_CHEST) {
 					return {
 						job: openingJob(opened.length),
 						results: opened.map((chestId, index) => {
-							const item = pulls[index % pulls.length];
+							const pull = pulls[index % pulls.length];
+							// The site reads the copy's own level off the item.
+							const item = {
+								...pull,
+								level: pull.level ?? 87 - index * 9,
+								unusual: pull.unusual ?? null,
+							};
 							return {
 								chemistrySet: null,
 								chestId,
 								goldenKey: null,
 								inventoryId: `test-copy-${chestId}`,
 								item,
-								level: item.level ?? 87 - index * 9,
-								unusual: item.unusual ?? null,
+								level: item.level,
+								unusual: item.unusual,
 								upgraded: index === 0 && chest.function === "Chest",
 							};
 						}),

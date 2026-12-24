@@ -200,7 +200,13 @@ async function answerInBrowser(context, name) {
 				}
 				return;
 			}
-			const live = await route.fetch();
+			// The page can close while this read is on its way.
+			const live = await route.fetch().catch(() => null);
+			if (!live) {
+				console.log(`${name}: ${method} ${pathname} was not read`);
+				await route.abort().catch(() => undefined);
+				return;
+			}
 			await route.fulfill({ json: read(await live.json(), searchParams) });
 			console.log(`${name}: ${method} ${pathname} answered with test data`);
 			return;
