@@ -111,6 +111,9 @@ test("a weapon knows its Strange version and the other way round (#1870)", () =>
 			voted: false,
 		},
 	]);
-	expect(otherVersions(all, "209").map(({ name }) => name)).toEqual(["Pistol"]);
+	expect(otherVersions(all, "209").map(({ name }) => name)).toEqual([
+		"Pistol",
+		"Pistol (skins)",
+	]);
 	expect(otherVersions(all, "nothing")).toEqual([]);
 });
