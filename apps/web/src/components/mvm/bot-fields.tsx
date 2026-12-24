@@ -1,15 +1,14 @@
 "use client";
 
-// The robot builder of a TFBot (#919, #1303, #1618). First what most robots
-// need: name, health, size, skill, power and items. Behind Advanced the rest:
-// how it behaves, attributes, its class and template, and every other robot
-// setting in one search, Rafmod's included.
+// The robot builder of a TFBot (#919, #1303, #1618, #1951), a tab at a time:
+// name, health, size, skill and power; what it carries; and on Advanced how it
+// behaves, attributes, its class and template, and every other robot setting in
+// one search, Rafmod's included.
 
 import type { Bot } from "@/lib/mvm/mission";
 import { FLAG_GROUPS } from "@/lib/mvm/robot-flags";
 import { CLASS_IDS, classOf } from "@/lib/mvm/robots";
 
-import { Advanced } from "./advanced";
 import { AttributeRows } from "./attribute-rows";
 import {
 	BehaviorField,
@@ -28,6 +27,7 @@ import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
 import { NameField } from "./options/name-field";
 import { RobotUseProvider, robotUse } from "./options/robot-use";
+import { OnTab } from "./settings-tab";
 
 /** The robot settings that have a place above the search. */
 const OWN_KEYS: ReadonlySet<string> = new Set([
@@ -53,15 +53,14 @@ const ADVANCED_FLAGS: ReadonlySet<string> = new Set(
 );
 
 /**
- * How many settings behind Advanced are set. The class and template are what
- * the robot was picked as, so they do not count.
+ * How many settings on the Advanced tab are set. The class and template are
+ * what the robot was picked as, so they do not count.
  */
-const advancedCount = (bot: Bot, rest: Bot["extra"]): number =>
+export const advancedBot = (bot: Bot): number =>
 	[bot.behavior, bot.classIcon].filter(Boolean).length +
 	bot.attributes.filter((flag) => ADVANCED_FLAGS.has(flag)).length +
-	bot.itemAttributes.length +
 	bot.characterAttributes.length +
-	rest.length;
+	splitExtra(bot.extra).rest.length;
 
 export function BotFields({
 	bot,
@@ -78,56 +77,60 @@ export function BotFields({
 	return (
 		<RobotUseProvider value={robotUse(cls)}>
 			<div className="@container grid min-w-0 gap-6">
-				<div className={ROBOT_GRID}>
-					<TextField
-						group="name"
-						hint="Shown to players who aim at it."
-						label="Name"
-						onChange={(name) => set({ name })}
-						value={bot.name}
+				<OnTab tab="robot">
+					<div className={ROBOT_GRID}>
+						<TextField
+							group="name"
+							hint="Shown to players who aim at it."
+							label="Name"
+							onChange={(name) => set({ name })}
+							value={bot.name}
+						/>
+						<CheckedField field="health">
+							<NumberField
+								blank="Class default"
+								group="health"
+								label="Health"
+								onChange={(health) => set({ health })}
+								range={{ min: 1, step: 25 }}
+								slider={{ max: 10_000, min: 100, step: 100 }}
+								start={200}
+								value={bot.health}
+							/>
+						</CheckedField>
+						<CheckedField field="scale">
+							<NumberField
+								blank="Default"
+								group="size"
+								hint="Valve's giants are 1.75."
+								label="Size"
+								onChange={(scale) => set({ scale })}
+								range={{ min: 0.1, step: 0.05 }}
+								slider={{ max: 3, min: 0.5, step: 0.05 }}
+								start={1}
+								value={bot.scale}
+							/>
+						</CheckedField>
+					</div>
+					<BotChoices bot={bot} set={set} />
+					<FlagsField advanced={false} bot={bot} set={set} />
+				</OnTab>
+				<OnTab tab="items">
+					<ItemsField
+						cls={cls}
+						items={bot.items}
+						onChange={(items) => set({ items })}
 					/>
-					<CheckedField field="health">
-						<NumberField
-							blank="Class default"
-							group="health"
-							label="Health"
-							onChange={(health) => set({ health })}
-							range={{ min: 1, step: 25 }}
-							slider={{ max: 10_000, min: 100, step: 100 }}
-							start={200}
-							value={bot.health}
-						/>
-					</CheckedField>
-					<CheckedField field="scale">
-						<NumberField
-							blank="Default"
-							group="size"
-							hint="Valve's giants are 1.75."
-							label="Size"
-							onChange={(scale) => set({ scale })}
-							range={{ min: 0.1, step: 0.05 }}
-							slider={{ max: 3, min: 0.5, step: 0.05 }}
-							start={1}
-							value={bot.scale}
-						/>
-					</CheckedField>
-				</div>
-				<BotChoices bot={bot} set={set} />
-				<FlagsField advanced={false} bot={bot} set={set} />
-				<ItemsField
-					cls={cls}
-					items={bot.items}
-					onChange={(items) => set({ items })}
-				/>
-				<Advanced count={advancedCount(bot, rest)} kind="robot">
-					<BehaviorField bot={bot} set={set} />
-					<FlagsField advanced bot={bot} set={set} />
 					<ItemAttributesField
 						cls={cls}
 						entries={bot.itemAttributes}
 						items={bot.items}
 						onChange={(itemAttributes) => set({ itemAttributes })}
 					/>
+				</OnTab>
+				<OnTab tab="advanced">
+					<BehaviorField bot={bot} set={set} />
+					<FlagsField advanced bot={bot} set={set} />
 					<AttributeRows
 						group="attributes"
 						label="Robot attributes"
@@ -157,7 +160,7 @@ export function BotFields({
 						onChange={(template) => set({ template })}
 						value={bot.template}
 					/>
-				</Advanced>
+				</OnTab>
 			</div>
 		</RobotUseProvider>
 	);

@@ -68,12 +68,18 @@ export function FixButton({ check }: { check: Check }) {
 	) : null;
 }
 
-/**
- * The checks an open card shows by itself: those about all of it, and about
- * other keys, which are folded away.
- */
+/** What a check can be about that has no box of its own to stand under. */
+const NO_BOX: ReadonlySet<Check["field"]> = new Set<Check["field"]>([
+	undefined,
+	"extra",
+	"spawner",
+	"turns",
+	"waits",
+]);
+
+/** The checks that stand above the settings: the others are at their own. */
 export const looseChecks = (checks: readonly Check[]) =>
-	checks.filter(({ field }) => !field || field === "extra");
+	checks.filter(({ field }) => NO_BOX.has(field));
 
 const sentence = (text: string) =>
 	`${text.charAt(0).toUpperCase()}${text.slice(1)}`;

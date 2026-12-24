@@ -2,7 +2,8 @@
 
 // The Mission Maker's shortcuts on the window (#1618; lib/mvm/shortcuts says
 // which key does what). Text boxes and open dialogs keep their own keys, so a
-// box's own undo works as it does everywhere.
+// box's own undo works as it does everywhere. Only undo and redo reach the
+// mission from the settings of a squad (#1951).
 
 import { useEffect, useRef } from "react";
 
@@ -13,20 +14,33 @@ const TEXT_BOX =
 const OVERLAY =
 	"[role=dialog], [role=alertdialog], [role=menu], [role=listbox]";
 
+/** The dialog with settings of the mission: nothing in it is saved apart. */
+const SETTINGS = "[data-settings-dialog]";
+const IN_SETTINGS: ReadonlySet<EditAction> = new Set<EditAction>([
+	"redo",
+	"undo",
+]);
+
 /** Letters pick an option in one of these. */
 const TYPE_AHEAD = "[role=combobox]";
 
 export const isTextBox = (target: EventTarget | null): boolean =>
 	target instanceof HTMLElement && target.matches(TEXT_BOX);
 
-const overlayOpen = (): boolean =>
+const overlayOpen = (isPassed: (box: Element) => boolean): boolean =>
 	[...document.querySelectorAll(OVERLAY)].some(
-		(box) => box.getClientRects().length > 0
+		(box) => box.getClientRects().length > 0 && !isPassed(box)
 	);
 
 /** Whether an event on the window is the editor's to act on. */
-export const isForEditor = (event: Event): boolean =>
-	!(event.defaultPrevented || isTextBox(event.target) || overlayOpen());
+export const isForEditor = (event: Event, action?: EditAction): boolean =>
+	!(
+		event.defaultPrevented ||
+		isTextBox(event.target) ||
+		overlayOpen((box) =>
+			Boolean(action && IN_SETTINGS.has(action) && box.matches(SETTINGS))
+		)
+	);
 
 const isPicking = ({ ctrlKey, metaKey, target }: KeyboardEvent): boolean =>
 	!(ctrlKey || metaKey) &&
@@ -49,7 +63,7 @@ export function useEditKeys(
 		const onKey = (event: KeyboardEvent) => {
 			const shortcut = shortcutOf(event);
 			const run = shortcut ? live.current[shortcut.action] : undefined;
-			if (!(run && isForEditor(event)) || isPicking(event)) {
+			if (!(run && isForEditor(event, shortcut?.action)) || isPicking(event)) {
 				return;
 			}
 			// Held down, only a step goes on; the browser gets none of it either.

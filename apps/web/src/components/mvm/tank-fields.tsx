@@ -1,12 +1,11 @@
 "use client";
 
-// The settings of a tank (#919, #1303, #1618): health, speed and paint first,
-// its path, its name and every other tank setting behind Advanced.
+// The settings of a tank (#919, #1303, #1618, #1951): health, speed and paint,
+// and on the Advanced tab its path, its name and every other tank setting.
 
 import { spotsOf } from "@/lib/mvm/map-spots";
 import { newTank, type Tank } from "@/lib/mvm/mission";
 
-import { Advanced } from "./advanced";
 import {
 	ChoiceField,
 	type ChoiceOption,
@@ -19,6 +18,7 @@ import { NumberField } from "./number-field";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
 import { NameField } from "./options/name-field";
+import { OnTab } from "./settings-tab";
 
 /** The tank settings that have a place above the search. */
 const OWN_KEYS: ReadonlySet<string> = new Set([
@@ -55,14 +55,18 @@ const USUAL: ReadonlySet<string> = new Set(
 	NEW.extra.map((node) => JSON.stringify(node))
 );
 
-/** How many settings behind Advanced are not as a new tank has them. */
-const advancedCount = (
+/** How many settings on the Advanced tab are not as a new tank has them. */
+export function advancedTank(
 	{ extra, name, startNode }: Tank,
-	usual: string
-): number =>
-	(name && name !== NEW.name ? 1 : 0) +
-	(startNode && startNode !== usual ? 1 : 0) +
-	extra.filter((node) => !USUAL.has(JSON.stringify(node))).length;
+	map: string
+): number {
+	const usual = spotsOf(map).tanks[0] ?? NEW.startNode;
+	return (
+		(name && name !== NEW.name ? 1 : 0) +
+		(startNode && startNode !== usual ? 1 : 0) +
+		extra.filter((node) => !USUAL.has(JSON.stringify(node))).length
+	);
+}
 
 export function TankFields({
 	onChange,
@@ -75,44 +79,43 @@ export function TankFields({
 	const set = (patch: Partial<Tank>) => onChange({ ...tank, ...patch });
 	return (
 		<div className="@container grid min-w-0 gap-6">
-			{tanks.length === 0 ? (
-				<Hint>
-					This map has no path for tanks, so this one has nowhere to go. Pick
-					another map or a robot.
-				</Hint>
-			) : null}
-			<div className={ROBOT_GRID}>
-				<NumberField
-					group="health"
-					label="Health"
-					onChange={(health) => set({ health })}
-					range={{ min: 1, step: 500 }}
-					slider={{ max: 60_000, min: 1000, step: 500 }}
-					start={20_000}
-					value={tank.health}
+			<OnTab tab="robot">
+				{tanks.length === 0 ? (
+					<Hint>
+						This map has no path for tanks, so this one has nowhere to go. Pick
+						another map or a robot.
+					</Hint>
+				) : null}
+				<div className={ROBOT_GRID}>
+					<NumberField
+						group="health"
+						label="Health"
+						onChange={(health) => set({ health })}
+						range={{ min: 1, step: 500 }}
+						slider={{ max: 60_000, min: 1000, step: 500 }}
+						start={20_000}
+						value={tank.health}
+					/>
+					<NumberField
+						group="speed"
+						hint="Valve's tanks go at 75."
+						label="Speed"
+						onChange={(speed) => set({ speed })}
+						range={{ min: 0, step: 5 }}
+						slider={{ max: 300, min: 5, step: 5 }}
+						start={75}
+						value={tank.speed}
+					/>
+				</div>
+				<ChoiceField
+					group="look"
+					label="Look"
+					onChange={(skin) => set({ skin: skin === DEFAULT ? "" : skin })}
+					options={skinOptions(tank.skin)}
+					value={tank.skin || DEFAULT}
 				/>
-				<NumberField
-					group="speed"
-					hint="Valve's tanks go at 75."
-					label="Speed"
-					onChange={(speed) => set({ speed })}
-					range={{ min: 0, step: 5 }}
-					slider={{ max: 300, min: 5, step: 5 }}
-					start={75}
-					value={tank.speed}
-				/>
-			</div>
-			<ChoiceField
-				group="look"
-				label="Look"
-				onChange={(skin) => set({ skin: skin === DEFAULT ? "" : skin })}
-				options={skinOptions(tank.skin)}
-				value={tank.skin || DEFAULT}
-			/>
-			<Advanced
-				count={advancedCount(tank, tanks[0] ?? NEW.startNode)}
-				kind="tank"
-			>
+			</OnTab>
+			<OnTab tab="advanced">
 				<div className={ROBOT_GRID}>
 					<NameField
 						group="spawn"
@@ -144,7 +147,7 @@ export function TankFields({
 						own={OWN_KEYS}
 					/>
 				</section>
-			</Advanced>
+			</OnTab>
 		</div>
 	);
 }

@@ -3,7 +3,10 @@
 
 import type { Bot, Mission, Spawner, WaveSpawn } from "./mission";
 
-/** The setting a check is about, as the editor names its fields. */
+/**
+ * The setting a check is about, as the editor names its fields. "waits" is the
+ * squads one waits for, "turns" the waves and times of a support mission.
+ */
 export type CheckField =
 	| "extra"
 	| "health"
@@ -14,8 +17,10 @@ export type CheckField =
 	| "spawner"
 	| "totalCount"
 	| "totalCurrency"
+	| "turns"
 	| "waitBeforeStarting"
 	| "waitBetweenSpawns"
+	| "waits"
 	| "waves"
 	| "where";
 

@@ -4,6 +4,7 @@
 // keys, and buttons that do the same for anyone who does neither.
 
 import { Button } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import {
 	ArrowDownIcon,
 	ArrowLeftIcon,
@@ -99,6 +100,7 @@ function Action({
 /** Move, copy, cut, duplicate and delete for one item of a list. */
 export function ListActions({
 	axis = "column",
+	className,
 	count,
 	index,
 	label,
@@ -108,6 +110,7 @@ export function ListActions({
 }: {
 	/** The way the list runs: a wave strip is a row. */
 	axis?: "column" | "row";
+	className?: string;
 	count: number;
 	index: number;
 	label: string;
@@ -119,7 +122,12 @@ export function ListActions({
 	const row = axis === "row";
 	const [back, on] = row ? ["left", "right"] : ["up", "down"];
 	return (
-		<div className="flex shrink-0 flex-wrap items-center justify-end gap-0.5 sm:pointer-coarse:max-w-34">
+		<div
+			className={cn(
+				"flex shrink-0 flex-wrap items-center justify-end gap-0.5 sm:pointer-coarse:max-w-34",
+				className
+			)}
+		>
 			<Action
 				disabled={index === 0}
 				icon={row ? ArrowLeftIcon : ArrowUpIcon}

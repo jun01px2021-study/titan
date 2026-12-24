@@ -58,7 +58,9 @@ export function checkAt(
 }
 
 const doubtsAt = (where: Where, doubts: readonly Doubt[]): Check[] =>
-	doubts.map(({ detail, fix }) => checkAt(where, "warning", detail, { fix }));
+	doubts.map(({ detail, field, fix }) =>
+		checkAt(where, "warning", detail, { field, fix })
+	);
 
 const missionError = (message: string, field: CheckField): Check => ({
 	detail: message,

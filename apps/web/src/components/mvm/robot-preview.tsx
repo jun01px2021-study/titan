@@ -26,6 +26,7 @@ import { useMissionScene } from "./mission-scene";
 import { OptionIcon } from "./options/look";
 import { Tip } from "./options/tip";
 import { RobotIcon } from "./robot-face";
+import { useSettingsTab } from "./settings-tab";
 import { TraitIcons } from "./trait-icons";
 import { useItemLook, useSlotOf } from "./use-item-look";
 
@@ -173,7 +174,10 @@ function NamedStats({
 	) : null;
 }
 
-/** The picture, the facts and what stands under them. */
+/**
+ * The picture, the facts and what stands under them. With no room beside the
+ * settings it is on the first tab only.
+ */
 function PreviewCard({
 	action,
 	children,
@@ -186,10 +190,14 @@ function PreviewCard({
 	stage: ReactNode;
 	title: string;
 }) {
+	const tab = useSettingsTab();
 	return (
 		<section
 			aria-label={`Preview of ${title}`}
-			className="@3xl:sticky @3xl:top-20 @3xl:order-last flex @3xl:grid min-w-0 items-start gap-3 rounded-xl bg-tint p-2.5"
+			className={cn(
+				"@3xl:sticky @3xl:top-0 @3xl:order-last flex @3xl:grid min-w-0 items-start gap-3 rounded-xl bg-tint p-2.5",
+				tab !== "robot" && "@max-3xl:hidden"
+			)}
 			data-robot-preview=""
 		>
 			{stage}

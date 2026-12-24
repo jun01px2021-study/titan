@@ -2,8 +2,8 @@
 
 // What a squad or a support mission sends (#919, #1303, #1618): one robot or
 // tank, a group sent together or picked by chance, or something that is no
-// robot. Everything in a group is an icon to tap, and the open one has its
-// settings below.
+// robot. Everything in a group is an icon to tap, on every tab about the robots,
+// and the open one has its settings of that tab below (#1951).
 
 import { Button } from "@hype/ui/components/button";
 import { CopyIcon, PlusIcon, Trash2Icon } from "lucide-react";
@@ -38,12 +38,13 @@ import {
 	setMember,
 } from "@/lib/mvm/squad";
 
-import { BotFields } from "./bot-fields";
-import { ChoiceField, Fold, KvField } from "./fields";
+import { advancedBot, BotFields } from "./bot-fields";
+import { ChoiceField, Fold, Hint, KvField } from "./fields";
 import { useMissionScene } from "./mission-scene";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
 import { BotPreview, TankPreview } from "./robot-preview";
+import { OnTab } from "./settings-tab";
 import {
 	BlockFields,
 	PartButton,
@@ -51,8 +52,24 @@ import {
 	type Sends,
 	SwapButton,
 } from "./spawner-parts";
-import { TankFields } from "./tank-fields";
+import { advancedTank, TankFields } from "./tank-fields";
 import { TOUCH_ICON } from "./touch";
+
+/** How many settings on the Advanced tab are set, for all it sends. */
+export function advancedIn(spawner: Spawner | null, map: string): number {
+	if (!spawner) {
+		return 0;
+	}
+	if (spawner.kind === "raw") {
+		return partsOf(spawner).reduce(
+			(sum, { robot }) => sum + advancedIn(robot, map),
+			0
+		);
+	}
+	return spawner.kind === "bot"
+		? advancedBot(spawner)
+		: advancedTank(spawner, map);
+}
 
 type SendMode = GroupKind | "one";
 
@@ -138,6 +155,10 @@ function GroupFields({
 	const labelOf = (robot: Spawner) =>
 		robot.kind === "raw" ? groupLabel(robot) : faceOf(robot, templates).label;
 	const label = open ? labelOf(open.robot) : "";
+	const hasItems =
+		!open ||
+		open.robot.kind === "bot" ||
+		(open.robot.kind === "raw" && isGroup(open.robot));
 	return (
 		<div className="grid min-w-0 gap-5">
 			<div className="flex flex-wrap items-center gap-1.5">
@@ -206,40 +227,47 @@ function GroupFields({
 					spawner={open.robot}
 				/>
 			) : null}
-			<section className="grid gap-2">
-				<FieldLabel
-					group="players"
-					hint="What holds for the whole group."
-					label="Group settings"
-				/>
-				<KeyFields
-					block={block}
-					nodes={nodes.filter(isSetting)}
-					onChange={(next) =>
-						onChange({
-							...raw,
-							node: {
-								...raw.node,
-								value: replaceMatching(nodes, isSetting, next),
-							},
-						})
-					}
-				/>
-			</section>
-			<Fold title="Group as text">
-				<KvField
-					hint="The whole block as the .pop file has it."
-					label={groupLabel(raw)}
-					nodes={[raw.node]}
-					onChange={([node]) => {
-						const typed = node && readSpawner(node);
-						if (typed) {
-							onChange({ ...typed, id: raw.id });
+			{hasItems ? null : (
+				<OnTab tab="items">
+					<Hint>{label} carries no items.</Hint>
+				</OnTab>
+			)}
+			<OnTab tab="advanced">
+				<section className="grid gap-2">
+					<FieldLabel
+						group="players"
+						hint="What holds for the whole group."
+						label="Group settings"
+					/>
+					<KeyFields
+						block={block}
+						nodes={nodes.filter(isSetting)}
+						onChange={(next) =>
+							onChange({
+								...raw,
+								node: {
+									...raw.node,
+									value: replaceMatching(nodes, isSetting, next),
+								},
+							})
 						}
-					}}
-					rows={8}
-				/>
-			</Fold>
+					/>
+				</section>
+				<Fold title="Group as text">
+					<KvField
+						hint="The whole block as the .pop file has it."
+						label={groupLabel(raw)}
+						nodes={[raw.node]}
+						onChange={([node]) => {
+							const typed = node && readSpawner(node);
+							if (typed) {
+								onChange({ ...typed, id: raw.id });
+							}
+						}}
+						rows={8}
+					/>
+				</Fold>
+			</OnTab>
 		</div>
 	);
 }
@@ -283,27 +311,31 @@ function OneSpawner({
 }) {
 	if (spawner.kind === "raw" && !isGroup(spawner)) {
 		return (
-			<BlockFields
-				block={blockOf(spawner)}
-				label={groupLabel(spawner)}
-				node={spawner.node}
-				onChange={(node) => onChange({ ...spawner, node })}
-				onPick={onChange}
-				sends={sends}
-			/>
+			<OnTab tab="robot">
+				<BlockFields
+					block={blockOf(spawner)}
+					label={groupLabel(spawner)}
+					node={spawner.node}
+					onChange={(node) => onChange({ ...spawner, node })}
+					onPick={onChange}
+					sends={sends}
+				/>
+			</OnTab>
 		);
 	}
 	const mode = nested && spawner.kind !== "raw" ? null : modeOf(spawner);
 	return (
 		<div className="grid min-w-0 gap-5">
 			{mode ? (
-				<ChoiceField
-					group="spawn"
-					label="What comes"
-					onChange={(next) => onChange(sendAs(spawner, next))}
-					options={modeOptions(modesFor(spawner))}
-					value={mode}
-				/>
+				<OnTab tab="robot">
+					<ChoiceField
+						group="spawn"
+						label="What comes"
+						onChange={(next) => onChange(sendAs(spawner, next))}
+						options={modeOptions(modesFor(spawner))}
+						value={mode}
+					/>
+				</OnTab>
 			) : null}
 			{spawner.kind === "raw" ? (
 				<GroupFields
@@ -361,18 +393,20 @@ export function SpawnerFields({
 	});
 	return (
 		<div className="grid min-w-0 gap-5">
-			{sent.map(({ at, info, node }) => (
-				<BlockFields
-					block={info.block ?? ""}
-					key={`${at}-${info.key}`}
-					label={info.label}
-					node={node}
-					onChange={(next) => onChange({ extra: put(at, next) })}
-					onPick={(robot) => onChange({ extra: without(at), spawner: robot })}
-					rafmod={info.rafmod}
-					sends={sendsAt(at)}
-				/>
-			))}
+			<OnTab tab="robot">
+				{sent.map(({ at, info, node }) => (
+					<BlockFields
+						block={info.block ?? ""}
+						key={`${at}-${info.key}`}
+						label={info.label}
+						node={node}
+						onChange={(next) => onChange({ extra: put(at, next) })}
+						onPick={(robot) => onChange({ extra: without(at), spawner: robot })}
+						rafmod={info.rafmod}
+						sends={sendsAt(at)}
+					/>
+				))}
+			</OnTab>
 			{spawner ? (
 				<OneSpawner
 					onChange={(next) => onChange({ spawner: next })}
@@ -381,15 +415,17 @@ export function SpawnerFields({
 				/>
 			) : null}
 			{spawner || sent.length > 0 ? null : (
-				<div>
-					<PickButton
-						icon={<PlusIcon data-icon="inline-start" />}
-						label="Pick what comes"
-						onPick={(robot) => onChange({ spawner: robot })}
-						sends={sendsAt(null)}
-						title="Pick what comes"
-					/>
-				</div>
+				<OnTab tab="robot">
+					<div>
+						<PickButton
+							icon={<PlusIcon data-icon="inline-start" />}
+							label="Pick what comes"
+							onPick={(robot) => onChange({ spawner: robot })}
+							sends={sendsAt(null)}
+							title="Pick what comes"
+						/>
+					</div>
+				</OnTab>
 			)}
 		</div>
 	);

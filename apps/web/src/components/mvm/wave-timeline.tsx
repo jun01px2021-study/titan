@@ -5,10 +5,9 @@
 // and the credits. A tap on a row opens that squad.
 
 import { Button } from "@hype/ui/components/button";
-import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon } from "lucide-react";
-import { type ReactNode, useId, useMemo, useRef } from "react";
+import { type ReactNode, useId, useMemo } from "react";
 import { useStoredValue } from "@/hooks/use-stored-value";
 
 import type { Wave, WaveSpawn } from "@/lib/mvm/mission";
@@ -149,7 +148,7 @@ function Row({
 	wave,
 }: {
 	length: number;
-	onOpen: (row: TimelineRow) => void;
+	onOpen: (spawnId: string) => void;
 	open: boolean;
 	row: TimelineRow;
 	spawn: WaveSpawn;
@@ -163,11 +162,12 @@ function Row({
 	const wait = rowWait(row);
 	return (
 		<button
+			aria-haspopup="dialog"
 			className={cn(
 				"grid min-h-11 w-full min-w-0 gap-1.5 rounded-lg p-2 text-left text-sm transition-colors hover:bg-tint focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring",
 				open && "bg-tint"
 			)}
-			onClick={() => onOpen(row)}
+			onClick={() => onOpen(row.id)}
 			type="button"
 		>
 			<span className="flex min-w-0 items-center gap-2">
@@ -279,7 +279,7 @@ function Lanes({
 	timeline,
 	wave,
 }: {
-	onOpen: (row: TimelineRow) => void;
+	onOpen: (spawnId: string) => void;
 	openId: string | null;
 	timeline: Timeline;
 	wave: Wave;
@@ -326,8 +326,6 @@ export function WaveTimeline({
 }) {
 	const { templates } = useMissionScene();
 	const [hidden, setHidden] = useStoredValue(HIDDEN);
-	const phone = useIsMobile();
-	const root = useRef<HTMLElement>(null);
 	const bodyId = useId();
 	const timeline = useMemo(
 		() => waveTimeline(wave, templates),
@@ -336,23 +334,6 @@ export function WaveTimeline({
 	if (wave.spawns.length === 0) {
 		return null;
 	}
-	const open = (row: TimelineRow) => {
-		onOpen(row.id);
-		// A phone shows the squad in a drawer. A wide screen unfolds its card,
-		// which can be far down.
-		if (phone) {
-			return;
-		}
-		const cards = root.current
-			?.closest("[data-wave-panel]")
-			?.querySelectorAll("[data-squad-card]");
-		window.requestAnimationFrame(() => {
-			const line =
-				cards?.[row.index]?.querySelector<HTMLElement>("[aria-expanded]");
-			line?.scrollIntoView({ block: "center" });
-			line?.focus({ preventScroll: true });
-		});
-	};
 	const shown = hidden === null;
 	const { length, peak, steps } = timeline;
 	return (
@@ -360,7 +341,6 @@ export function WaveTimeline({
 			aria-label="Timeline"
 			className="grid min-w-0 gap-3 rounded-xl bg-muted/50 p-2"
 			data-wave-timeline=""
-			ref={root}
 		>
 			<div className="flex flex-wrap items-center gap-x-2">
 				<Button
@@ -383,7 +363,12 @@ export function WaveTimeline({
 			</div>
 			<div className="grid min-w-0 gap-4" hidden={!shown} id={bodyId}>
 				{length > 0 ? <Axis length={length} /> : null}
-				<Lanes onOpen={open} openId={openId} timeline={timeline} wave={wave} />
+				<Lanes
+					onOpen={onOpen}
+					openId={openId}
+					timeline={timeline}
+					wave={wave}
+				/>
 				<StepChart
 					className="text-teal-600 dark:text-teal-400"
 					height={({ alive }) => alive}

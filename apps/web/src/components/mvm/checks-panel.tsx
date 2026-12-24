@@ -11,6 +11,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
+import { cn } from "@hype/ui/lib/utils";
 import { CircleCheckIcon, DownloadIcon } from "lucide-react";
 import { useMemo } from "react";
 
@@ -24,6 +25,7 @@ import { exportPop } from "@/lib/mvm/pop-export";
 
 import { CheckIcon, FixButton } from "./check-notes";
 import { useMissionScene } from "./mission-scene";
+import { useOpenSettings } from "./settings-dialog";
 import { TOUCH_ROW } from "./touch";
 
 const toNumber = (text: string) => {
@@ -66,6 +68,7 @@ function WaveTotals({ mission }: { mission: Mission }) {
 
 function CheckList() {
 	const scene = useMissionScene();
+	const { show } = useOpenSettings();
 	// The same message can come up twice, so each row is keyed by its place.
 	const checks = useMemo(
 		() =>
@@ -94,6 +97,16 @@ function CheckList() {
 						<CheckIcon className="mt-0.5" level={check.level} />
 						<span className="wrap-anywhere min-w-0">{check.message}</span>
 					</span>
+					{check.waveId || check.entryId ? (
+						<Button
+							className={cn("shrink-0", TOUCH_ROW)}
+							onClick={() => show(check)}
+							size="sm"
+							variant="ghost"
+						>
+							Show me
+						</Button>
+					) : null}
 					<FixButton check={check} />
 				</li>
 			))}

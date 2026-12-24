@@ -1,9 +1,11 @@
 "use client";
 
 // The mission's own templates (#1618): each a robot, a tank or a squad with
-// its picture, to add, name, copy, delete and set up like one in a wave.
+// its picture, to add, name, copy, delete and set up like one in a wave, in a
+// dialog of the same kind (#1951).
 
 import { Button } from "@hype/ui/components/button";
+import { Dialog } from "@hype/ui/components/dialog";
 import { PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -14,6 +16,7 @@ import { settingsOf, withSettings } from "@/lib/mvm/other-spawns";
 import { spawnerNodes } from "@/lib/mvm/pop-export";
 import { readSpawner } from "@/lib/mvm/pop-import";
 import { insertAfter } from "@/lib/mvm/reorder";
+import { type SettingsTab, tabsOf } from "@/lib/mvm/settings-tabs";
 import type { Single } from "@/lib/mvm/squad";
 import {
 	freshName,
@@ -34,10 +37,12 @@ import {
 import { Fold, KvField } from "./fields";
 import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
-import { NamedRow } from "./options/named-row";
+import { NameBox, NamedActions, NamedLine } from "./options/named-row";
 import { RobotIcon } from "./robot-face";
 import { RobotGridDialog } from "./robot-grid";
-import { SingleFields, SpawnerFields } from "./spawner-fields";
+import { SettingsPanel, useShown } from "./settings-dialog";
+import { OnTab, useSettingsTab } from "./settings-tab";
+import { advancedIn, SingleFields, SpawnerFields } from "./spawner-fields";
 import type { Sends } from "./spawner-parts";
 import { TOUCH_ROW } from "./touch";
 
@@ -62,6 +67,18 @@ function noteOf(node: KvNode, uses: number): string {
 	return `${kind}, used ${uses === 1 ? "once" : `${uses} times`}`;
 }
 
+const OWN_TAB = { advanced: false, label: "Squad" };
+
+/** What a template sends; null for a squad without robots, or plain text. */
+function sentBy(node: KvNode, id: string) {
+	const robot = templateRobot(node, id);
+	if (robot) {
+		return robot;
+	}
+	const sent = nodesOf(node).find(isSpawner);
+	return sent ? spawnerAt(sent, id) : null;
+}
+
 /** The settings of a squad and what it sends. */
 function SquadTemplate({
 	id,
@@ -72,6 +89,7 @@ function SquadTemplate({
 	node: KvNode;
 	onChange: (value: KvNode[]) => void;
 }) {
+	const tab = useSettingsTab();
 	const nodes = nodesOf(node);
 	const sent = nodes.find(isSpawner);
 	const isOther = (one: KvNode) => one !== sent;
@@ -80,32 +98,36 @@ function SquadTemplate({
 		replaceMatching(nodes, isOther, next);
 	return (
 		<>
-			<SpawnerFields
-				allowTank
-				block="waveSpawn"
-				extra={extra}
-				onChange={(patch) => {
-					const next = setExtra(patch.extra ?? extra);
-					onChange(
-						patch.spawner === undefined
-							? next
-							: replaceMatching(
-									next,
-									(one) => one === sent,
-									spawnerNodes(patch.spawner)
-								)
-					);
-				}}
-				spawner={sent ? spawnerAt(sent, id) : null}
-			/>
-			<section className="grid min-w-0 gap-2">
-				<FieldLabel group="other" label="Squad settings" />
-				<KeyFields
+			<div className="min-w-0" hidden={tab === "squad"}>
+				<SpawnerFields
+					allowTank
 					block="waveSpawn"
-					nodes={settingsOf(extra)}
-					onChange={(next) => onChange(setExtra(withSettings(extra, next)))}
+					extra={extra}
+					onChange={(patch) => {
+						const next = setExtra(patch.extra ?? extra);
+						onChange(
+							patch.spawner === undefined
+								? next
+								: replaceMatching(
+										next,
+										(one) => one === sent,
+										spawnerNodes(patch.spawner)
+									)
+						);
+					}}
+					spawner={sent ? spawnerAt(sent, id) : null}
 				/>
-			</section>
+			</div>
+			<OnTab tab="squad">
+				<section className="grid min-w-0 gap-2">
+					<FieldLabel group="other" label="Squad settings" />
+					<KeyFields
+						block="waveSpawn"
+						nodes={settingsOf(extra)}
+						onChange={(next) => onChange(setExtra(withSettings(extra, next)))}
+					/>
+				</section>
+			</OnTab>
 		</>
 	);
 }
@@ -154,6 +176,105 @@ function TemplateFields({
 	);
 }
 
+interface TemplateItem {
+	id: string;
+	node: KvNode;
+}
+
+interface OpenTemplate {
+	id: string | null;
+	tab: SettingsTab;
+}
+
+/** The open template's settings, with the ones before and after it. */
+function TemplateSettings({
+	items,
+	mission,
+	onChange,
+	onDuplicate,
+	onOpen,
+	onRemove,
+	onRename,
+	opened,
+	uses,
+}: {
+	items: readonly TemplateItem[];
+	mission: Mission;
+	onChange: (at: number, node: KvNode) => void;
+	onDuplicate: (at: number) => void;
+	onOpen: (id: string | null, tab?: SettingsTab) => void;
+	onRemove: (at: number) => void;
+	onRename: (at: number, name: string) => void;
+	opened: OpenTemplate;
+	uses: ReadonlyMap<string, number>;
+}) {
+	const { index, item, open } = useShown(items, opened.id, () => onOpen(null));
+	if (!item) {
+		return null;
+	}
+	const { id, node } = item;
+	const sent = sentBy(node, id);
+	const isSquad = Array.isArray(node.value) && !templateRobot(node, id);
+	const count = Math.max(items.length, index + 1);
+	return (
+		<Dialog
+			onOpenChange={(next) => {
+				if (!next) {
+					onOpen(null);
+				}
+			}}
+			open={open}
+		>
+			<SettingsPanel
+				actions={
+					<NamedActions
+						name={node.key}
+						onDuplicate={() => onDuplicate(index)}
+						onRemove={() => onRemove(index)}
+					/>
+				}
+				advanced={advancedIn(sent, mission.map)}
+				count={count}
+				id={id}
+				index={index}
+				line={() =>
+					document.querySelector<HTMLElement>(`[data-template="${id}"] button`)
+				}
+				onStep={(to) => onOpen(items[to]?.id ?? id, opened.tab)}
+				onTab={(tab) => onOpen(id, tab)}
+				place={`Template ${index + 1} of ${count}. ${noteOf(
+					node,
+					uses.get(node.key.toLowerCase()) ?? 0
+				)}`}
+				tab={opened.tab}
+				tabs={tabsOf(sent, isSquad ? OWN_TAB : undefined)}
+				title={node.key}
+				what="template"
+			>
+				<OnTab tab="robot">
+					<div className="grid min-w-0 gap-2">
+						<FieldLabel group="name" label="Template name" />
+						<NameBox
+							isTaken={(name) =>
+								items.some(
+									(other) => other.id !== id && sameName(other.node.key, name)
+								)
+							}
+							name={node.key}
+							onChange={(name) => onRename(index, name)}
+						/>
+					</div>
+				</OnTab>
+				<TemplateFields
+					id={id}
+					node={node}
+					onChange={(next) => onChange(index, next)}
+				/>
+			</SettingsPanel>
+		</Dialog>
+	);
+}
+
 export function TemplatesField({
 	mission,
 	onChange,
@@ -162,20 +283,36 @@ export function TemplatesField({
 	onChange: (mission: Mission) => void;
 }) {
 	const { templates } = mission;
-	const [openAt, setOpenAt] = useState<number | null>(null);
+	const [opened, setOpened] = useState<OpenTemplate>({
+		id: null,
+		tab: "robot",
+	});
 	const [adding, setAdding] = useState(false);
 	const uses = useMemo(() => templateUses(mission), [mission]);
+	// A template has no id of its own, only its place.
+	const items = useMemo(
+		() => templates.map((node, at) => ({ id: `template-${at}`, node })),
+		[templates]
+	);
+	const open = (id: string | null, tab?: SettingsTab) =>
+		setOpened((old) => ({
+			id,
+			tab: tab ?? (id === null ? old.tab : "robot"),
+		}));
 	const names = templates.map(({ key }) => key);
 	const set = (next: KvNode[]) => onChange({ ...mission, templates: next });
 	const add = (robot: Single) => {
 		set([...templates, newTemplate(robot, names)]);
-		setOpenAt(templates.length);
+		open(`template-${templates.length}`);
 	};
-	const duplicate = (node: KvNode, at: number) => {
-		set(
-			insertAfter(templates, at, { ...node, key: freshName(names, node.key) })
-		);
-		setOpenAt(at + 1);
+	const duplicate = (at: number) => {
+		const node = templates[at];
+		if (node) {
+			set(
+				insertAfter(templates, at, { ...node, key: freshName(names, node.key) })
+			);
+			open(`template-${at + 1}`);
+		}
 	};
 	return (
 		<section className="grid min-w-0 gap-3" data-templates="">
@@ -186,41 +323,22 @@ export function TemplatesField({
 			/>
 			{templates.length > 0 ? (
 				<ul className="grid min-w-0 gap-1.5">
-					{templates.map((node, at) => {
-						const isTaken = (name: string) =>
-							templates.some(
-								(other, i) => i !== at && sameName(other.key, name)
-							);
-						return (
-							// biome-ignore lint/suspicious/noArrayIndexKey: the place is all a template has
-							<li className="min-w-0" key={at}>
-								<NamedRow
-									icon={<RobotIcon face={templateFace(node, templates)} />}
-									isTaken={isTaken}
-									name={node.key}
-									note={noteOf(node, uses.get(node.key.toLowerCase()) ?? 0)}
-									onDuplicate={() => duplicate(node, at)}
-									onOpenChange={(open) => setOpenAt(open ? at : null)}
-									onRemove={() => {
-										set(templates.filter((_, i) => i !== at));
-										setOpenAt(null);
-									}}
-									onRename={(name) =>
-										onChange(renameTemplate(mission, at, name))
-									}
-									open={openAt === at}
-								>
-									<TemplateFields
-										id={`template-${at}`}
-										node={node}
-										onChange={(next) =>
-											set(templates.map((old, i) => (i === at ? next : old)))
-										}
-									/>
-								</NamedRow>
-							</li>
-						);
-					})}
+					{items.map(({ id, node }) => (
+						<li
+							className="grid min-w-0 rounded-xl bg-tint p-1.5"
+							data-template={id}
+							key={id}
+						>
+							<NamedLine
+								dialog
+								icon={<RobotIcon face={templateFace(node, templates)} />}
+								name={node.key}
+								note={noteOf(node, uses.get(node.key.toLowerCase()) ?? 0)}
+								onClick={() => open(id)}
+								open={opened.id === id}
+							/>
+						</li>
+					))}
 				</ul>
 			) : null}
 			<div>
@@ -233,6 +351,22 @@ export function TemplatesField({
 					Add a template
 				</Button>
 			</div>
+			<TemplateSettings
+				items={items}
+				mission={mission}
+				onChange={(at, next) =>
+					set(templates.map((old, i) => (i === at ? next : old)))
+				}
+				onDuplicate={duplicate}
+				onOpen={open}
+				onRemove={(at) => {
+					set(templates.filter((_, i) => i !== at));
+					open(null);
+				}}
+				onRename={(at, name) => onChange(renameTemplate(mission, at, name))}
+				opened={opened}
+				uses={uses}
+			/>
 			<RobotGridDialog
 				onOpenChange={setAdding}
 				onPick={add}
@@ -247,7 +381,7 @@ export function TemplatesField({
 					nodes={templates}
 					onChange={(next) => {
 						set(next);
-						setOpenAt(null);
+						open(null);
 					}}
 					rows={8}
 				/>

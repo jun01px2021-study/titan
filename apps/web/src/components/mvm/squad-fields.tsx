@@ -1,8 +1,9 @@
 "use client";
 
-// The settings of one squad of a wave (#919, #1303, #1618), a WaveSpawn in the
-// .pop file: what comes, how many, where, when and for how many credits. What
-// it waits for and every other squad setting is behind Advanced.
+// The settings of one squad of a wave (#919, #1303, #1618, #1951), a WaveSpawn
+// in the .pop file. What comes has its own tabs; the Squad tab has how many,
+// where, when, what it waits for and for how many credits; its name and every
+// other squad setting are on Advanced.
 
 import type { SupportMode, Wave, WaveSpawn } from "@/lib/mvm/mission";
 import {
@@ -19,7 +20,6 @@ import {
 	waitPicks,
 } from "@/lib/mvm/squad-waits";
 
-import { Advanced } from "./advanced";
 import { CheckedField, CheckPlaceProvider } from "./check-notes";
 import {
 	ChoiceField,
@@ -35,6 +35,7 @@ import { FieldLabel } from "./options/field-label";
 import { KeyFields } from "./options/key-fields";
 import { SpawnField } from "./options/spawn-field";
 import { RobotIcon } from "./robot-face";
+import { OnTab, useSettingsTab } from "./settings-tab";
 import { SpawnerFields } from "./spawner-fields";
 
 /** The squad settings that have a place above the search. */
@@ -77,14 +78,9 @@ const SUPPORT_OPTIONS = [
 
 const NOBODY = ":nobody";
 
-/** How many settings behind Advanced are set. */
-const advancedCount = (spawn: WaveSpawn): number =>
-	[
-		spawn.afterDeath,
-		spawn.name.trim(),
-		spawn.waitForAllDead,
-		spawn.waitForAllSpawned,
-	].filter(Boolean).length + settingsOf(spawn.extra).length;
+/** How many of the squad's own settings on the Advanced tab are set. */
+export const advancedSquad = ({ extra, name }: WaveSpawn): number =>
+	(name.trim() ? 1 : 0) + settingsOf(extra).length;
 
 type SetSquad = (patch: Partial<WaveSpawn>) => void;
 
@@ -154,11 +150,13 @@ export function SquadFields({
 	wave: Wave;
 }) {
 	const { mission } = useMissionScene();
+	const tab = useSettingsTab();
 	const set: SetSquad = (patch) => onChange({ ...spawn, ...patch });
 	return (
 		<CheckPlaceProvider value={{ spawnId: spawn.id, waveId: wave.id }}>
 			<div className="grid min-w-0 gap-7">
-				<CheckedField field="spawner">
+				{/* Kept while the Squad tab is open, so a group keeps its open robot. */}
+				<div className="min-w-0" hidden={tab === "squad"}>
 					<SpawnerFields
 						allowTank
 						block="waveSpawn"
@@ -168,87 +166,90 @@ export function SquadFields({
 						}
 						spawner={spawn.spawner}
 					/>
-				</CheckedField>
-				<div className={FIELD_GRID}>
-					<CheckedField field="totalCount">
-						<NumberField
-							group="count"
-							label="How many"
-							onChange={(totalCount) => set({ totalCount })}
-							range={{ min: 1 }}
-							slider={{ max: 100, min: 1, step: 1 }}
-							start={1}
-							value={spawn.totalCount}
-						/>
-					</CheckedField>
-					<CheckedField field="maxActive">
-						<NumberField
-							group="players"
-							label="Alive at once"
-							onChange={(maxActive) => set({ maxActive })}
-							range={{ min: 1 }}
-							slider={{ max: 22, min: 1, step: 1 }}
-							start={1}
-							value={spawn.maxActive}
-						/>
-					</CheckedField>
-					<CheckedField field="spawnCount">
-						<NumberField
-							group="spawn"
-							label="Arrive together"
-							onChange={(spawnCount) => set({ spawnCount })}
-							range={{ min: 1 }}
-							slider={{ max: 22, min: 1, step: 1 }}
-							start={1}
-							value={spawn.spawnCount}
-						/>
-					</CheckedField>
-					<CheckedField field="totalCurrency">
-						<NumberField
-							group="money"
-							hint="For the whole squad."
-							label="Credits"
-							onChange={(totalCurrency) => set({ totalCurrency })}
-							range={{ min: 0, step: 10 }}
-							slider={{ max: 1000, min: 0, step: 10 }}
-							value={spawn.totalCurrency}
-						/>
-					</CheckedField>
-					<CheckedField field="waitBeforeStarting">
-						<NumberField
-							group="timer"
-							hint="Seconds from the start of the wave."
-							label="First wait"
-							onChange={(waitBeforeStarting) => set({ waitBeforeStarting })}
-							slider={{ max: 120, min: 0, step: 1 }}
-							value={spawn.waitBeforeStarting}
-						/>
-					</CheckedField>
-					<CheckedField field="waitBetweenSpawns">
-						<NumberField
-							group="timer"
-							hint="Seconds."
-							label="Wait between groups"
-							onChange={(waitBetweenSpawns) => set({ waitBetweenSpawns })}
-							slider={{ max: 60, min: 0, step: 1 }}
-							value={spawn.waitBetweenSpawns}
-						/>
-					</CheckedField>
 				</div>
-				<CheckedField field="where">
-					<SpawnField
-						onChange={(where) => set({ where })}
-						value={spawn.where}
+				<OnTab tab="squad">
+					<div className={FIELD_GRID}>
+						<CheckedField field="totalCount">
+							<NumberField
+								group="count"
+								label="How many"
+								onChange={(totalCount) => set({ totalCount })}
+								range={{ min: 1 }}
+								slider={{ max: 100, min: 1, step: 1 }}
+								start={1}
+								value={spawn.totalCount}
+							/>
+						</CheckedField>
+						<CheckedField field="maxActive">
+							<NumberField
+								group="players"
+								label="Alive at once"
+								onChange={(maxActive) => set({ maxActive })}
+								range={{ min: 1 }}
+								slider={{ max: 22, min: 1, step: 1 }}
+								start={1}
+								value={spawn.maxActive}
+							/>
+						</CheckedField>
+						<CheckedField field="spawnCount">
+							<NumberField
+								group="spawn"
+								label="Arrive together"
+								onChange={(spawnCount) => set({ spawnCount })}
+								range={{ min: 1 }}
+								slider={{ max: 22, min: 1, step: 1 }}
+								start={1}
+								value={spawn.spawnCount}
+							/>
+						</CheckedField>
+						<CheckedField field="totalCurrency">
+							<NumberField
+								group="money"
+								hint="For the whole squad."
+								label="Credits"
+								onChange={(totalCurrency) => set({ totalCurrency })}
+								range={{ min: 0, step: 10 }}
+								slider={{ max: 1000, min: 0, step: 10 }}
+								value={spawn.totalCurrency}
+							/>
+						</CheckedField>
+						<CheckedField field="waitBeforeStarting">
+							<NumberField
+								group="timer"
+								hint="Seconds from the start of the wave."
+								label="First wait"
+								onChange={(waitBeforeStarting) => set({ waitBeforeStarting })}
+								slider={{ max: 120, min: 0, step: 1 }}
+								value={spawn.waitBeforeStarting}
+							/>
+						</CheckedField>
+						<CheckedField field="waitBetweenSpawns">
+							<NumberField
+								group="timer"
+								hint="Seconds."
+								label="Wait between groups"
+								onChange={(waitBetweenSpawns) => set({ waitBetweenSpawns })}
+								slider={{ max: 60, min: 0, step: 1 }}
+								value={spawn.waitBetweenSpawns}
+							/>
+						</CheckedField>
+					</div>
+					<CheckedField field="where">
+						<SpawnField
+							onChange={(where) => set({ where })}
+							value={spawn.where}
+						/>
+					</CheckedField>
+					<ChoiceField
+						group="wave"
+						label="Counts as"
+						onChange={(support) => set({ support })}
+						options={SUPPORT_OPTIONS}
+						value={spawn.support}
 					/>
-				</CheckedField>
-				<ChoiceField
-					group="wave"
-					label="Counts as"
-					onChange={(support) => set({ support })}
-					options={SUPPORT_OPTIONS}
-					value={spawn.support}
-				/>
-				<Advanced count={advancedCount(spawn)} kind="squad">
+					<div className={FIELD_GRID}>
+						<WaitFields onWaveChange={onWaveChange} spawn={spawn} wave={wave} />
+					</div>
 					<ToggleField
 						checked={spawn.afterDeath}
 						group="death"
@@ -256,15 +257,16 @@ export function SquadFields({
 						label="Next group waits for the last to die"
 						onChange={(afterDeath) => set({ afterDeath })}
 					/>
+				</OnTab>
+				<OnTab tab="advanced">
 					<div className={FIELD_GRID}>
 						<TextField
 							group="name"
 							hint="Other squads wait for it by this name. It gets one by itself once you pick it there."
-							label="Name"
+							label="Squad name"
 							onChange={(name) => set({ name })}
 							value={spawn.name}
 						/>
-						<WaitFields onWaveChange={onWaveChange} spawn={spawn} wave={wave} />
 					</div>
 					<section className="grid gap-2">
 						<FieldLabel
@@ -281,7 +283,7 @@ export function SquadFields({
 							own={OWN_KEYS}
 						/>
 					</section>
-				</Advanced>
+				</OnTab>
 			</div>
 		</CheckPlaceProvider>
 	);

@@ -1,7 +1,7 @@
 "use client";
 
 // The open wave of the mission (#919, #1303): its squads as cards in order,
-// and its own settings.
+// and its own settings. A squad's settings open over it (#1951).
 
 import { Button } from "@hype/ui/components/button";
 import {
@@ -11,13 +11,13 @@ import {
 	CardTitle,
 } from "@hype/ui/components/card";
 import { PlusIcon } from "lucide-react";
-import { useState } from "react";
 
 import { placeSpawn } from "@/lib/mvm/map-spots";
 import { type Wave, type WaveSpawn, withNewIds } from "@/lib/mvm/mission";
 import { summarizeWave } from "@/lib/mvm/mission-checks";
 import { squadOf } from "@/lib/mvm/presets/pieces";
-import { insertAfter } from "@/lib/mvm/reorder";
+import { insertAfter, moveItem } from "@/lib/mvm/reorder";
+import { squadTitle } from "@/lib/mvm/squad-waits";
 
 import { CheckedField, CheckNotes, CheckPlaceProvider } from "./check-notes";
 import { ToggleField } from "./fields";
@@ -30,10 +30,12 @@ import { PieceProvider, pieceAttribute } from "./piece";
 import { AddPresetSquad } from "./preset-squads";
 import { WaveRafmodMark } from "./rafmod-status";
 import { RobotGridDialog } from "./robot-grid";
+import { useOpenSettings } from "./settings-dialog";
 import { SortList } from "./sort-list";
 import { SquadCard } from "./squad-card";
 import { useSquadCarryTools } from "./squad-carry";
 import { PickFrame, useSelected } from "./squad-select";
+import { SquadSettings } from "./squad-settings";
 import { TOUCH_ROW } from "./touch";
 import { WaveTimeline } from "./wave-timeline";
 
@@ -65,12 +67,38 @@ export function WavePanel({
 	onRemove: () => void;
 	wave: Wave;
 }) {
-	const { checks, mission } = useMissionScene();
+	const { checks, mission, templates } = useMissionScene();
 	const carry = useSquadCarryTools();
 	const selected = useSelected();
-	const [openId, setOpenId] = useState<string | null>(null);
+	const settings = useOpenSettings();
 	const set = (patch: Partial<Wave>) => onChange({ ...wave, ...patch });
 	const setSpawns = (spawns: WaveSpawn[]) => set({ spawns });
+	const setSpawn = (next: WaveSpawn) =>
+		setSpawns(
+			wave.spawns.map((other) => (other.id === next.id ? next : other))
+		);
+	const squadActions = (
+		spawn: WaveSpawn,
+		at: number,
+		onMoveSquad: (to: number) => void,
+		className?: string
+	) => (
+		<ListActions
+			className={className}
+			count={wave.spawns.length}
+			index={at}
+			label={squadTitle(wave, spawn, templates)}
+			onDuplicate={() => {
+				const copy = withNewIds(spawn);
+				setSpawns(insertAfter(wave.spawns, at, copy));
+				settings.open(copy.id);
+			}}
+			onMove={onMoveSquad}
+			onRemove={() =>
+				setSpawns(wave.spawns.filter((other) => other.id !== spawn.id))
+			}
+		/>
+	);
 	const summary = summarizeWave(wave);
 	const label = `Wave ${index + 1}`;
 	return (
@@ -110,38 +138,21 @@ export function WavePanel({
 							check.waveId === wave.id && !(check.spawnId || check.field)
 					)}
 				/>
-				<WaveTimeline onOpen={setOpenId} openId={openId} wave={wave} />
+				<WaveTimeline onOpen={settings.open} openId={settings.id} wave={wave} />
 				<SortList
 					card={(spawn, { index: at, onGrab, onMove: moveSpawn }) => (
 						<PickFrame id={spawn.id} label={`squad ${at + 1}`}>
 							<SquadCard
+								actions={squadActions(spawn, at, moveSpawn)}
 								count={wave.spawns.length}
 								index={at}
-								onChange={(next) =>
-									setSpawns(
-										wave.spawns.map((other) =>
-											other.id === spawn.id ? next : other
-										)
-									)
-								}
-								onDuplicate={() => {
-									const copy = withNewIds(spawn);
-									setSpawns(insertAfter(wave.spawns, at, copy));
-									setOpenId(copy.id);
-								}}
 								onGrab={(event) => {
 									carry?.grab(spawn.id, event);
 									onGrab(event);
 								}}
 								onMove={moveSpawn}
-								onOpenChange={(open) => setOpenId(open ? spawn.id : null)}
-								onRemove={() =>
-									setSpawns(
-										wave.spawns.filter((other) => other.id !== spawn.id)
-									)
-								}
-								onWaveChange={onChange}
-								open={openId === spawn.id}
+								onOpen={() => settings.open(spawn.id)}
+								open={settings.id === spawn.id}
 								spawn={spawn}
 								wave={wave}
 							/>
@@ -159,7 +170,7 @@ export function WavePanel({
 						Add robots
 					</Button>
 					<AddPresetSquad
-						onAdded={setOpenId}
+						onAdded={settings.open}
 						title={`Add to wave ${index + 1}`}
 						waveId={wave.id}
 					/>
@@ -209,6 +220,19 @@ export function WavePanel({
 					</CheckPlaceProvider>
 				</section>
 			</CardContent>
+			<SquadSettings
+				actions={(spawn, at) =>
+					squadActions(
+						spawn,
+						at,
+						(to) => setSpawns(moveItem(wave.spawns, at, to)),
+						"sm:pointer-coarse:max-w-none"
+					)
+				}
+				onChange={setSpawn}
+				onWaveChange={onChange}
+				wave={wave}
+			/>
 			<RobotGridDialog
 				onOpenChange={onAdding}
 				onPick={(robot) => {
@@ -217,7 +241,7 @@ export function WavePanel({
 						mission.map
 					);
 					setSpawns([...wave.spawns, squad]);
-					setOpenId(squad.id);
+					settings.open(squad.id);
 				}}
 				open={adding}
 				title={`Add to wave ${index + 1}`}
