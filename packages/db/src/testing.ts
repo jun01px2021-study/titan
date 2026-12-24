@@ -8,11 +8,13 @@
  *   database (and its indexes) is reused file after file.
  * - `resetTestDatabase()` gives a file a clean, fully indexed database:
  *   delete every document (keeps collections + indexes, ~0.1 s) and ensure
- *   every registered model's indexes (≈0.2 s when they exist, a few seconds
- *   the first time) — awaited, so no write races a background index build.
+ *   the indexes of every registered model whose collection is not exactly as
+ *   the last reset left it — awaited, so no write races a background index
+ *   build. The owner marker keeps what the last reset left.
  * - `sweepTestDatabases()` drops `_p<pid>` databases whose process has exited
  *   on this host (the last file of a run cannot know it is the last one).
  */
+import { createHash } from "node:crypto";
 import { hostname } from "node:os";
 import mongoose from "mongoose";
 
@@ -103,7 +105,61 @@ export async function clearTestDatabase(
 
 /** Anything with mongoose's `Model.createIndexes()`. */
 export interface IndexedModel {
+	collection?: { name: string };
 	createIndexes: () => Promise<unknown>;
+	modelName?: string;
+	schema?: { indexes: () => unknown };
+}
+
+interface OwnerMarker {
+	_id: string;
+	host?: string;
+	/** Model name → its declared indexes and those of its collection. */
+	indexed?: Record<string, string>;
+	pid?: number;
+}
+
+/**
+ * Model name → a hash of the indexes it declares and of the indexes its
+ * collection has now (one catalog read instead of one call per index), or
+ * null when the server cannot list its catalog. A dropped, added or replaced
+ * index, a dropped collection or another declaration changes the hash.
+ */
+async function indexState(
+	connection: mongoose.Connection,
+	models: readonly IndexedModel[]
+): Promise<Record<string, string> | null> {
+	const has = new Map<string, unknown>();
+	try {
+		const catalog = connection
+			.getClient()
+			.db("admin")
+			.aggregate<{ indexes?: unknown; name: string }>([
+				{ $listCatalog: {} },
+				{ $match: { db: connectionDb(connection).databaseName } },
+				{ $project: { indexes: "$md.indexes.spec", name: 1 } },
+			]);
+		for await (const { indexes, name } of catalog) {
+			has.set(name, indexes);
+		}
+	} catch {
+		return null;
+	}
+	const state: Record<string, string> = {};
+	for (const { collection, modelName, schema } of models) {
+		if (collection && modelName && schema) {
+			state[modelName] = createHash("sha256")
+				.update(
+					JSON.stringify([
+						collection.name,
+						schema.indexes(),
+						has.get(collection.name) ?? null,
+					])
+				)
+				.digest("base64url");
+		}
+	}
+	return state;
 }
 
 async function ensureIndexes(models: readonly IndexedModel[]) {
@@ -112,29 +168,42 @@ async function ensureIndexes(models: readonly IndexedModel[]) {
 
 /**
  * A clean database with every index of `models` (default: every registered
- * model) built and awaited. An index whose definition changed since the
- * database was last used makes `createIndexes` fail: the database is then
- * dropped and rebuilt.
+ * model) built and awaited. Models whose declared indexes and collection are
+ * as the last reset left them are skipped: ~640 `createIndexes` calls per test
+ * file otherwise. An index whose definition changed since the database was last
+ * used makes `createIndexes` fail: the database is then dropped and rebuilt.
  */
 export async function resetTestDatabase(
 	connection: mongoose.Connection = mongoose.connection,
 	models: readonly IndexedModel[] = Object.values(connection.models)
 ): Promise<void> {
 	const db = connectionDb(connection);
-	await clearTestDatabase(connection);
-	try {
-		await ensureIndexes(models);
-	} catch {
-		await db.dropDatabase();
-		await ensureIndexes(models);
+	const owner = db.collection<OwnerMarker>(TEST_DB_OWNER_COLLECTION);
+	const [marker, now] = await Promise.all([
+		owner.findOne({ _id: "owner" }),
+		indexState(connection, models),
+		clearTestDatabase(connection),
+	]);
+	let indexed = marker?.indexed ?? {};
+	const stale = models.filter(({ modelName }) => {
+		const state = modelName && now?.[modelName];
+		return !(state && state === indexed[modelName]);
+	});
+	if (stale.length > 0) {
+		try {
+			await ensureIndexes(stale);
+		} catch {
+			await db.dropDatabase();
+			indexed = {};
+			await ensureIndexes(models);
+		}
+		indexed = { ...indexed, ...(await indexState(connection, models)) };
 	}
-	await db
-		.collection<{ _id: string }>(TEST_DB_OWNER_COLLECTION)
-		.updateOne(
-			{ _id: "owner" },
-			{ $set: { host: hostname(), pid: process.pid, at: new Date() } },
-			{ upsert: true }
-		);
+	await owner.updateOne(
+		{ _id: "owner" },
+		{ $set: { at: new Date(), host: hostname(), indexed, pid: process.pid } },
+		{ upsert: true }
+	);
 }
 
 function processAlive(pid: number): boolean {

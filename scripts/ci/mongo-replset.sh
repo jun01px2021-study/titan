@@ -6,6 +6,8 @@
 #   scripts/ci/mongo-replset.sh --network hype     mongo:27017 on network hype
 #   scripts/ci/mongo-replset.sh --setParameter enableTestCommands=1
 # Arguments other than --network go to mongod.
+# Without --network the container uses the machine's own network, not a
+# published port: test groups take 14% less time (#991).
 # Every step is retried a bounded number of times, so a slow image pull or a
 # mongod that is late to answer on a GitHub-hosted runner does not fail the
 # job (titantf/titan#966); each failure says which step gave up.
@@ -36,7 +38,8 @@ if [ -n "$network" ]; then
 	docker run -d --name mongo --network "$network" "$image" --replSet rs0 --bind_ip_all "$@"
 	host="mongo:27017"
 else
-	docker run -d --name mongo -p 27017:27017 "$image" --replSet rs0 --bind_ip_all "$@"
+	docker run -d --name mongo --network host "$image" --replSet rs0 --bind_ip 127.0.0.1 \
+		--setParameter diagnosticDataCollectionEnabled=false "$@"
 	host="127.0.0.1:27017"
 fi
 

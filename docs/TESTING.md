@@ -471,9 +471,9 @@ package tasks never drop each other's data.
   (`apps/server/src/test-setup.ts`) points `DATABASE_URL` at
   `hype_test_server_p<pid>`. Under `--isolate` every file of the run reuses
   it: importing the app (`src/services.ts`) or calling `resetTestDatabase()`
-  deletes the documents and re-ensures every model's indexes (≈0.3 s; the
-  first file builds them, a few seconds) — awaited, so no write races a
-  background index build. Never `dropDatabase()` it (the hygiene check
+  deletes the documents and ensures the indexes of every model whose
+  collection changed since the last reset (the first file builds them all, a
+  few seconds) — awaited, so no write races a background index build. Never `dropDatabase()` it (the hygiene check
   refuses): only suites that tamper with indexes or the profiler (query
   plans, critical indexes, text search…) use their own scope and drop it.
 - **No background index builds in tests.** `createDb` under

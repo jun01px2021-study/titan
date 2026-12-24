@@ -96,6 +96,38 @@ describe("resetTestDatabase", () => {
 		expect(await indexNames(ProfileModel)).toHaveLength(declared);
 	}, 60_000);
 
+	test("ensures only the models whose collection changed since the last reset", async () => {
+		const ensured: string[] = [];
+		const models = MODELS.map((model) => ({
+			collection: model.collection,
+			createIndexes: () => {
+				ensured.push(model.modelName);
+				return model.createIndexes();
+			},
+			modelName: model.modelName,
+			schema: model.schema,
+		}));
+		const reset = async () => {
+			ensured.length = 0;
+			await resetTestDatabase(mongoose.connection, models);
+			return [...ensured];
+		};
+		await reset();
+		expect(await reset()).toEqual([]);
+
+		const name = LedgerEntryModel.modelName;
+		await LedgerEntryModel.collection.createIndex({ extra: 1 });
+		expect(await reset()).toEqual([name]);
+		await LedgerEntryModel.collection.drop();
+		expect(await reset()).toEqual([name]);
+		expect(await indexNames(LedgerEntryModel)).toHaveLength(
+			LedgerEntryModel.schema.indexes().length + 1
+		);
+		expect(await reset()).toEqual([]);
+		await mongoose.connection.dropDatabase();
+		expect(await reset()).toHaveLength(MODELS.length);
+	}, 60_000);
+
 	test("rebuilds the database when an index definition changed", async () => {
 		await resetTestDatabase(mongoose.connection, MODELS);
 		const [definition, options] =
