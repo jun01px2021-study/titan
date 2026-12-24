@@ -202,9 +202,10 @@ def report(listed, shop):
 
 
 def include_text(commit, merged):
-    """The table as titan-saysounds/sounds.sp has it. Not static: a static of an include is hidden from the plugin."""
+    """The table as titan-saysounds/sounds.sp has it. Not static: a static of an include is hidden from
+    the plugin. Not a bare const either: the compiler takes that for one number."""
     def table(name, rows):
-        return "const char %s[][] =\n{\n%s\n};\n" % (name, ",\n".join('\t"%s"' % "|".join(row) for row in rows))
+        return "stock const char %s[][] =\n{\n%s\n};\n" % (name, ",\n".join('\t"%s"' % "|".join(row) for row in rows))
 
     return "\n".join((
         "// Made by game/scripts/saysounds.py from titantf/Saysounds %s." % commit,
