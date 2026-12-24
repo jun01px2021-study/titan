@@ -18,6 +18,7 @@ import { checkMotdAccount } from "../core/motd";
 import type { ObjectId } from "../core/types";
 import { stripGameMarkup } from "../players-chat/util";
 import { achievementsMenu } from "./achievements";
+import { adventMenu } from "./advent";
 import { calendarMenu } from "./calendar";
 import { dailiesMenu } from "./dailies";
 import { giveawaysMenu } from "./giveaways";
@@ -36,6 +37,7 @@ export const PLAYER_MENU_PROVIDERS: Partial<
 	Record<PlayerMenuName, PlayerMenu>
 > = {
 	achievements: achievementsMenu,
+	advent: adventMenu,
 	calendar: calendarMenu,
 	dailies: dailiesMenu,
 	giveaways: giveawaysMenu,

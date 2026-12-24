@@ -37,6 +37,7 @@ static PlayerMenu g_PlayerMenus[] =
 	{ "sm_lottery sm_luck sm_lucky sm_lot", "lottery", "/arcade/lottery", "See the lottery and buy tickets (18+)." },
 	{ "sm_achievements sm_achievement", "achievements", "/u/<you>/achievements", "See your achievements and what comes next." },
 	{ "sm_referral sm_referrals", "referral", "/referrals", "See your code, who joined and your rewards." },
+	{ "sm_advent", "advent", "/advent", "Open today's door of the advent calendar." },
 	{ "sm_calendar sm_cal", "calendar", "/calendar", "See what is on now and next, and sign up for events." },
 	{ "sm_maps", "maps", "/maps", "Look up maps: ratings and records, and rate them." },
 	{ "sm_weaponvotes sm_weaponvote", "weaponvotes", "/workshop/balance", "Vote on weapon changes other players suggest." },

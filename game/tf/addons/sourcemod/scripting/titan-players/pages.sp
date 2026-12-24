@@ -39,7 +39,7 @@ enum struct SitePage
 
 static SitePage g_SitePages[] =
 {
-	{ "sm_advent", "/advent", "Advent calendar", "Open today's door of the advent calendar.", PageGroup_Season, 1201, 1225 },
+	{ "", "/advent", "Advent calendar", "", PageGroup_Season, 1201, 1225 },
 	{ "", "/secret-santa", "Secret Santa", "", PageGroup_Season, 1201, 123 },
 	{ "", "/calendar", "Calendar", "", PageGroup_Season, 0, 0 },
 

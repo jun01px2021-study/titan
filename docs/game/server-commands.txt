@@ -18,7 +18,6 @@
 !today|!td|Open the today menu|Profile, settings and stats
 !help [words]|!h, !helpmenu|Open the help menu, or look up a command: sm_help [words]|Profile, settings and stats
 !exchange|!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall|Gems and exchange information|Profile, settings and stats
-!advent||Open today's door of the advent calendar.|Profile, settings and stats
 !supply|!supplies|Open the Supply Store.|Profile, settings and stats
 !bank|!key, !keys|Open the bank: gems, credits, keys and withdrawals.|Profile, settings and stats
 !market|!bm, !ls, !listings|Open the market.|Profile, settings and stats
@@ -40,6 +39,7 @@
 !lottery|!luck, !lucky, !lot|See the lottery and buy tickets (18+).|Profile, settings and stats
 !achievements|!achievement|See your achievements and what comes next.|Profile, settings and stats
 !referral|!referrals|See your code, who joined and your rewards.|Profile, settings and stats
+!advent||Open today's door of the advent calendar.|Profile, settings and stats
 !calendar|!cal|See what is on now and next, and sign up for events.|Profile, settings and stats
 !maps||Look up maps: ratings and records, and rate them.|Profile, settings and stats
 !weaponvotes|!weaponvote|Vote on weapon changes other players suggest.|Profile, settings and stats

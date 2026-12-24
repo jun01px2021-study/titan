@@ -144,12 +144,6 @@
 		"description": "Gems and exchange information"
 	},
 	{
-		"alias": "",
-		"category": "Profile, settings and stats",
-		"command": "!advent",
-		"description": "Open today's door of the advent calendar."
-	},
-	{
 		"alias": "!supplies",
 		"category": "Profile, settings and stats",
 		"command": "!supply",
@@ -274,6 +268,12 @@
 		"category": "Profile, settings and stats",
 		"command": "!referral",
 		"description": "See your code, who joined and your rewards."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!advent",
+		"description": "Open today's door of the advent calendar."
 	},
 	{
 		"alias": "!cal",

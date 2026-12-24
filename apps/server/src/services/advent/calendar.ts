@@ -30,8 +30,10 @@ export type CalendarDoc = CalendarLike & {
 const SEASON = CHRISTMAS_2026;
 /** The year the default calendar is made for. */
 export const ADVENT_DEFAULT_YEAR = new Date(SEASON.from).getUTCFullYear();
-/** Door 1 of the default calendar. */
+/** Door 1 of the default calendar; a later year starts on the same day. */
 export const ADVENT_DEFAULT_FIRST_DATE = utcDayKey(new Date(SEASON.from));
+/** How long before door 1 the calendar is made: time for staff to edit it. */
+const MADE_AHEAD_DAYS = 30;
 
 /**
  * The calendar to show at `now`: the one whose keepsake wall is still up
@@ -92,13 +94,15 @@ export interface EnsureResult {
 	missingItems?: number[];
 	/** The month of Titan Plus was added to the last door of a stored calendar. */
 	plusAdded?: true;
-	reason?: "exists" | "over";
+	/** `early`: December is still more than `MADE_AHEAD_DAYS` away. */
+	reason?: "early" | "exists" | "over";
 	year: number;
 }
 
 /**
- * Create the 2026 calendar when it does not exist yet (the
- * `advent-ensure-calendar` job calls this; safe to call any number of times).
+ * Create this year's calendar when it does not exist yet, from
+ * `MADE_AHEAD_DAYS` before door 1 (the `advent-ensure-calendar` job calls
+ * this; safe to call any number of times).
  * It goes live at once, or on 1 December 00:00 UTC when created earlier, so
  * the doors that passed before it existed are the snowed-in ones. Nothing is
  * created once 25 December has passed.
@@ -106,9 +110,13 @@ export interface EnsureResult {
 export async function ensureDefaultCalendar(
 	now = new Date()
 ): Promise<EnsureResult> {
-	const year = ADVENT_DEFAULT_YEAR;
-	const first = dayStart(ADVENT_DEFAULT_FIRST_DATE);
-	const afterLast = dayStart(addDays(ADVENT_DEFAULT_FIRST_DATE, ADVENT_DOORS));
+	const year = Math.max(ADVENT_DEFAULT_YEAR, now.getUTCFullYear());
+	const firstDate = `${year}${ADVENT_DEFAULT_FIRST_DATE.slice(4)}`;
+	const first = dayStart(firstDate);
+	const afterLast = dayStart(addDays(firstDate, ADVENT_DOORS));
+	if (now < dayStart(addDays(firstDate, -MADE_AHEAD_DAYS))) {
+		return { created: false, reason: "early", year };
+	}
 	if (now.getTime() >= afterLast.getTime()) {
 		return { created: false, reason: "over", year };
 	}
@@ -122,12 +130,15 @@ export async function ensureDefaultCalendar(
 	try {
 		await AdventCalendarModel.create({
 			...calendarFields({
-				firstDate: ADVENT_DEFAULT_FIRST_DATE,
+				firstDate,
 				liveAt,
 				plan,
 				year,
 			}),
-			closesAt: new Date(SEASON.until),
+			// Only the 2026 season has its own end; later ones use the usual days.
+			...(year === ADVENT_DEFAULT_YEAR
+				? { closesAt: new Date(SEASON.until) }
+				: {}),
 			plusBonusAt: now,
 		});
 	} catch (error) {

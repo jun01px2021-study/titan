@@ -385,4 +385,25 @@ describe("the default 2026 calendar", () => {
 		});
 		expect(await AdventCalendarModel.countDocuments({})).toBe(0);
 	});
+
+	test("next December gets its own calendar, from a month before", async () => {
+		await AdventCalendarModel.deleteMany({});
+		expect(await ensureDefaultCalendar(at("2027-06-01T00:00:00Z"))).toEqual({
+			created: false,
+			reason: "early",
+			year: 2027,
+		});
+		const made = await ensureDefaultCalendar(at("2027-11-20T09:00:00Z"));
+		expect(made).toMatchObject({
+			created: true,
+			liveAt: "2027-12-01T00:00:00.000Z",
+			year: 2027,
+		});
+		const cal = await AdventCalendarModel.findOne({ year: 2027 }).lean();
+		expect(cal?.doors[0]?.date).toBe("2027-12-01");
+		expect(cal?.doors[24]?.date).toBe("2027-12-25");
+		expect(cal?.closesAt.getTime()).toBeGreaterThan(
+			at("2027-12-26T00:00:00Z").getTime()
+		);
+	});
 });

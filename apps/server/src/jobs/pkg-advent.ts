@@ -4,9 +4,9 @@ import { sendLastDoorReminder } from "../services/advent/reminder";
 import { defineJob, type Job } from "./types";
 
 /**
- * Creates the 2026 calendar when it is missing, so it goes live by itself
- * within ten minutes of the release that ships it (doors that passed before
- * that are the snowed-in ones). One indexed read when there is nothing to do.
+ * Creates the calendar of the coming December when it is missing, so it goes
+ * live by itself on door 1 (doors that passed before it was made are the
+ * snowed-in ones). One indexed read when there is nothing to do.
  */
 export const adventEnsureCalendarJob = defineJob({
 	name: "advent-ensure-calendar",
