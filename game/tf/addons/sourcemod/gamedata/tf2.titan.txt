@@ -226,24 +226,44 @@
 				}
 			}
 
-			// titan-mvm (#1675): a full refund asks for the same items of the loadout again after each upgrade step.
-			"CTFPlayer::GetLoadoutItem"
+			// titan-mvm (#1675): a full refund adds up what the player spent after each upgrade step.
+			"CUpgrades::ReportUpgrade"
 			{
-				"signature"	"CTFPlayer::GetLoadoutItem"
+				"signature"	"CUpgrades::ReportUpgrade"
 				"callconv"	"thiscall"
-				"return"	"int"
+				"return"	"void"
 				"this"		"entity"
 				"arguments"
 				{
-					"iClass"
+					"pTFPlayer"
+					{
+						"type"	"cbaseentity"
+					}
+					"nItemDef"
 					{
 						"type"	"int"
 					}
-					"iSlot"
+					"nAttributeDef"
 					{
 						"type"	"int"
 					}
-					"bReportWhitelistFails"
+					"nQuality"
+					{
+						"type"	"int"
+					}
+					"nCost"
+					{
+						"type"	"int"
+					}
+					"bDowngrade"
+					{
+						"type"	"bool"
+					}
+					"bIsFresh"
+					{
+						"type"	"bool"
+					}
+					"bIsBottle"
 					{
 						"type"	"bool"
 					}
@@ -469,6 +489,12 @@
 			{
 				"library"	"server"
 				"linux"		"@_ZN9CUpgrades24GrantOrRemoveAllUpgradesEP9CTFPlayerbb"
+			}
+
+			"CUpgrades::ReportUpgrade"
+			{
+				"library"	"server"
+				"linux"		"@_ZN9CUpgrades13ReportUpgradeEP9CTFPlayeriiiibbb"
 			}
 
 			"CTFPlayer::Regenerate"

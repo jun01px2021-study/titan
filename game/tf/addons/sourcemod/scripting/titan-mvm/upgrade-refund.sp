@@ -9,23 +9,21 @@
 // - the kit is held back, and given once in the next frame, when TF2 has emptied its record of what they bought;
 // - upgrades with an attribute that is on nothing the player has are marked as canteen upgrades, which TF2 skips.
 //   Of the same upgrade in several classes' lists one is left. The marks are gone when TF2 is done.
-// - each item of the loadout is looked up once. After every step TF2 asks for them again, and for a stock weapon it
-//   goes through all items of the game: 1.4 s for a player with 550 steps. The loadout does not change meanwhile.
+// - what the player spent is added up once. After every step TF2 goes over all they bought and looks for each in their
+//   loadout: 1.4 s for a player with 550 steps. The sum stays the same, because its record is emptied after the refund.
 // So a refund takes away the same, and what it pays back is counted elsewhere (CPopulationManager).
 //
 // On load it logs
 //   titan-mvm: a full refund gives the kit once (#1675)
 // and for each refund
-//   titan-mvm: full refund account=... looked at 12 of 234 upgrades, kits held back 31, 6.2 ms (#1675)
+//   titan-mvm: full refund account=... looked at 12 of 234 upgrades, kits held back 31, steps 31, 6.2 ms (#1675)
 // Without the gamedata (tf2.titan.txt) it logs an error and TF2 does it all. Without tf_econ_data it looks at all upgrades.
 
 #include <profiler>
 
 #define UPREFUND_ALL "CUpgrades::GrantOrRemoveAllUpgrades"
 #define UPREFUND_KIT "CTFPlayer::Regenerate"
-#define UPREFUND_ITEM "CTFPlayer::GetLoadoutItem"
-#define UPREFUND_CLASSES 12
-#define UPREFUND_SLOTS 24
+#define UPREFUND_REPORT "CUpgrades::ReportUpgrade"
 #define UPREFUND_MOST 1024
 /** CMannVsMachineUpgrades::nUIGroup of canteen upgrades. */
 #define UPREFUND_CANTEEN 2
@@ -50,11 +48,11 @@ enum struct UpRefundKind
 
 static DynamicDetour s_hUpRefundAll;
 static DynamicDetour s_hUpRefundKit;
-static DynamicDetour s_hUpRefundItem;            // on only while a refund runs
-static int s_iUpRefundItem[UPREFUND_CLASSES][UPREFUND_SLOTS]; // the item (an address), 0 not asked for yet
+static DynamicDetour s_hUpRefundReport;
 static Handle s_hUpRefundCall;
 static int s_iUpRefund;                          // whose refund runs now, 0 nobody's
 static int s_iUpRefundKits;
+static int s_iUpRefundReports;                   // steps for which TF2 wanted to add it all up
 static bool s_bUpRefundFill;                     // what TF2 asked for: health and ammo too?
 static int s_iUpRefundGroup[UPREFUND_MOST];      // the group of a marked upgrade, -1 not marked
 static int s_iUpRefundCount;
@@ -73,7 +71,7 @@ void UpRefund_Init()
 		s_hUpRefundCall = EndPrepSDKCall();
 		s_hUpRefundAll = DynamicDetour.FromConf(conf, UPREFUND_ALL);
 		s_hUpRefundKit = DynamicDetour.FromConf(conf, UPREFUND_KIT);
-		s_hUpRefundItem = DynamicDetour.FromConf(conf, UPREFUND_ITEM);
+		s_hUpRefundReport = DynamicDetour.FromConf(conf, UPREFUND_REPORT);
 		delete conf;
 	}
 	s_hUpRefundClock = new Profiler();
@@ -88,9 +86,9 @@ void UpRefund_Init()
 			s_hUpRefundCall != null, s_hUpRefundAll != null, s_hUpRefundKit != null);
 		return;
 	}
-	if (s_hUpRefundItem == null)
+	if (s_hUpRefundReport == null || !s_hUpRefundReport.Enable(Hook_Pre, UpRefund_OnReport))
 	{
-		LogError("titan-mvm: a full refund looks up the loadout after each step, which is slow (gamedata tf2.titan.txt) (#1675)");
+		LogError("titan-mvm: a full refund adds up all upgrades after each step, which is slow (gamedata tf2.titan.txt) (#1675)");
 	}
 	LogMessage("titan-mvm: a full refund gives the kit once (#1675)");
 }
@@ -108,9 +106,9 @@ public MRESReturn UpRefund_OnStart(int station, DHookParam params)
 		return MRES_Ignored;
 	}
 	s_hUpRefundClock.Start();
-	UpRefund_Items(true);
 	s_iUpRefund = client;
 	s_iUpRefundKits = 0;
+	s_iUpRefundReports = 0;
 	UpRefund_Mark(client);
 	return MRES_Ignored;
 }
@@ -126,6 +124,17 @@ public MRESReturn UpRefund_OnKit(int client, DHookParam params)
 	return MRES_Supercede;
 }
 
+/** The first one goes through, so TF2 has the sum; every other step would give the same. */
+public MRESReturn UpRefund_OnReport(int station, DHookParam params)
+{
+	if (s_iUpRefund == 0)
+	{
+		return MRES_Ignored;
+	}
+	s_iUpRefundReports++;
+	return s_iUpRefundReports == 1 ? MRES_Ignored : MRES_Supercede;
+}
+
 public MRESReturn UpRefund_OnDone(int station, DHookParam params)
 {
 	int client = s_iUpRefund;
@@ -134,7 +143,6 @@ public MRESReturn UpRefund_OnDone(int station, DHookParam params)
 		return MRES_Ignored;
 	}
 	s_iUpRefund = 0;
-	UpRefund_Items(false);
 	UpRefund_Unmark();
 	s_hUpRefundClock.Stop();
 	if (s_iUpRefundKits > 0)
@@ -144,8 +152,8 @@ public MRESReturn UpRefund_OnDone(int station, DHookParam params)
 		pack.WriteCell(s_bUpRefundFill);
 		RequestFrame(UpRefund_Kit, pack);
 	}
-	LogMessage("titan-mvm: full refund account=%d looked at %d of %d upgrades, kits held back %d, %.1f ms (#1675)", GetSteamAccountID(client, false),
-		s_iUpRefundLeft, s_iUpRefundCount, s_iUpRefundKits, s_hUpRefundClock.Time * 1000.0);
+	LogMessage("titan-mvm: full refund account=%d looked at %d of %d upgrades, kits held back %d, steps %d, %.1f ms (#1675)", GetSteamAccountID(client, false),
+		s_iUpRefundLeft, s_iUpRefundCount, s_iUpRefundKits, s_iUpRefundReports, s_hUpRefundClock.Time * 1000.0);
 	return MRES_Ignored;
 }
 
@@ -160,61 +168,6 @@ public void UpRefund_Kit(DataPack pack)
 	{
 		SDKCall(s_hUpRefundCall, client, fill);
 	}
-}
-
-/* ------------------------------ the loadout ------------------------------- */
-
-/** Starts with nothing looked up; off again when TF2 is done, so no other call pays for it. */
-static void UpRefund_Items(bool on)
-{
-	static bool s_bOn;
-	if (s_hUpRefundItem == null || on == s_bOn)
-	{
-		return;
-	}
-	if (on)
-	{
-		for (int class = 0; class < UPREFUND_CLASSES; class++)
-		{
-			for (int slot = 0; slot < UPREFUND_SLOTS; slot++)
-			{
-				s_iUpRefundItem[class][slot] = 0;
-			}
-		}
-		s_bOn = s_hUpRefundItem.Enable(Hook_Pre, UpRefund_OnItem) && s_hUpRefundItem.Enable(Hook_Post, UpRefund_OnItemDone);
-		return;
-	}
-	s_hUpRefundItem.Disable(Hook_Pre, UpRefund_OnItem);
-	s_hUpRefundItem.Disable(Hook_Post, UpRefund_OnItemDone);
-	s_bOn = false;
-}
-
-static bool UpRefund_IsItem(int client, int class, int slot)
-{
-	return s_iUpRefund != 0 && client == s_iUpRefund && class >= 0 && class < UPREFUND_CLASSES && slot >= 0 && slot < UPREFUND_SLOTS;
-}
-
-public MRESReturn UpRefund_OnItem(int client, DHookReturn result, DHookParam params)
-{
-	int class = params.Get(1);
-	int slot = params.Get(2);
-	if (!UpRefund_IsItem(client, class, slot) || s_iUpRefundItem[class][slot] == 0)
-	{
-		return MRES_Ignored;
-	}
-	result.Value = s_iUpRefundItem[class][slot];
-	return MRES_Supercede;
-}
-
-public MRESReturn UpRefund_OnItemDone(int client, DHookReturn result, DHookParam params)
-{
-	int class = params.Get(1);
-	int slot = params.Get(2);
-	if (UpRefund_IsItem(client, class, slot))
-	{
-		s_iUpRefundItem[class][slot] = result.Value;
-	}
-	return MRES_Ignored;
 }
 
 /* ------------------------------ the marks --------------------------------- */
