@@ -67,7 +67,7 @@ export function ForumMobileNav({
 		...categories.map((c) => ({ label: c.name, value: c.id })),
 	];
 	return (
-		<nav aria-label="Forum tags" className="flex gap-2 lg:hidden">
+		<nav aria-label="Forum tags" className="mb-4 flex gap-2 lg:hidden">
 			<div className="min-w-0 flex-1">
 				<OptionSelect
 					aria-label="Tag"

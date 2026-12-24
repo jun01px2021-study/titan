@@ -171,7 +171,7 @@ export function DataTable<T>({
 										{c.sort ? (
 											<button
 												className={cn(
-													"inline-flex items-center gap-1 hover:text-foreground",
+													"inline-flex h-7 items-center gap-1 hover:text-foreground",
 													active && "text-foreground"
 												)}
 												onClick={() => toggle(c.id)}

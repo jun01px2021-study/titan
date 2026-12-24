@@ -188,7 +188,7 @@ export function OptionSelect<T extends string>({
 									>
 										<span className="whitespace-normal">{option.label}</span>
 										{option.note ? (
-											<span className="text-xs">{option.note}</span>
+											<span className="self-center text-xs">{option.note}</span>
 										) : null}
 									</SelectItem>
 								))}

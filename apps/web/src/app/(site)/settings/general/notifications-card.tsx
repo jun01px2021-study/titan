@@ -33,9 +33,9 @@ const CATEGORY_TEXT: Record<PushCategory, string> = {
 
 function Heading({ children }: { children: ReactNode }) {
 	return (
-		<h3 className="pt-4 pb-2 font-medium text-muted-foreground text-xs">
+		<h2 className="pt-4 pb-2 font-medium text-muted-foreground text-xs">
 			{children}
-		</h3>
+		</h2>
 	);
 }
 

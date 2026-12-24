@@ -72,7 +72,7 @@ const StartServerPanel = dynamic(
 const RENOWN_URL = "https://renown.tf/";
 
 const footLink =
-	"rounded-sm font-medium text-muted-foreground text-sm hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+	"rounded-sm py-1 font-medium text-muted-foreground text-sm hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /**
  * The rest, in one quiet line at the bottom: the hop timer (random servers on
