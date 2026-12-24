@@ -48,6 +48,9 @@ export interface RhythmNotes {
 /** A whole number from `min` to `max`, both included. */
 type Pick = (min: number, max: number) => number;
 
+/** randomInt itself never gives its upper limit. */
+const pickRandom: Pick = (min, max) => randomInt(min, max + 1);
+
 /** Another lane than the last one, or the same a second time but no third. */
 function nextLane(lanes: readonly number[], pick: Pick): number {
 	const lane = pick(0, RHYTHM_LANES - 1);
@@ -58,7 +61,7 @@ function nextLane(lanes: readonly number[], pick: Pick): number {
 }
 
 /** New notes; the tests give their own `pick` to get the same ones again. */
-export function makeRhythmNotes(pick: Pick = randomInt): RhythmNotes {
+export function makeRhythmNotes(pick: Pick = pickRandom): RhythmNotes {
 	const bpm = RHYTHM_TEMPOS[pick(0, RHYTHM_TEMPOS.length - 1)] ?? 118;
 	const half = 30_000 / bpm;
 	const bars = Math.floor(RHYTHM_SONG_MS / (BAR * half));

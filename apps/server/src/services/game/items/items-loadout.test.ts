@@ -202,7 +202,8 @@ describe("loadout events", () => {
 
 	test("a preset tied to a server is used there, and only there (#169)", async () => {
 		const here = await createSimServer(app);
-		await joined(here, A);
+		here.connect(A, "Player", here.now() - 120);
+		await here.flush();
 		const [red, blue] = await Promise.all(
 			["Red", "Blue"].map(async (name) => {
 				const dye = await storeItem({ name, type: "Chat Dye" });
