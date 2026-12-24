@@ -5,6 +5,7 @@ import { scrollBehavior } from "@/lib/a11y";
 
 import {
 	campaignInView,
+	deepestIn,
 	PLACE_KEY,
 	type Place,
 	steadyIndex,
@@ -114,16 +115,20 @@ export function followCampaigns(stack: HTMLElement, on: Watcher): Follower {
 	};
 
 	const place = () => {
-		const slot = slots().find((s) => idOf(s) === landing?.id);
+		const all = slots();
+		const at = all.findIndex((s) => idOf(s) === landing?.id);
+		const slot = all[at];
 		if (!(landing && slot)) {
 			landing = null;
 			return;
 		}
 		// Steps shown by hand are folded again after Back: stay in the campaign.
-		const offset = Math.min(
-			landing.offset,
-			Math.max(0, slot.offsetHeight - window.innerHeight / 2)
+		const next = all[at + 1];
+		const deepest = deepestIn(
+			next ? topOf(next) - topOf(slot) : null,
+			landsAt(slot)
 		);
+		const offset = Math.min(landing.offset, Math.max(0, deepest));
 		const top = window.scrollY + topOf(slot) - landsAt(slot) + offset;
 		target = Math.min(lowest(), Math.max(0, top));
 		if (Math.abs(window.scrollY - target) >= 1) {

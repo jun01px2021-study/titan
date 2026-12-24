@@ -30,6 +30,14 @@ export function campaignInView(
 }
 
 /**
+ * How far over its place (`landsAt`) a campaign's top can be while it is still
+ * the one in view. `next`: how far under it the next one starts, null for the
+ * last one, which stays in view below the list.
+ */
+export const deepestIn = (next: number | null, landsAt: number): number =>
+	next === null ? Number.POSITIVE_INFINITY : next + landsAt - VIEW_LINE - 1;
+
+/**
  * The campaign that must not move while others get their steps: the first one
  * still on screen. One without its steps grows downwards, so it only counts
  * while it takes half of the screen. -1: all are over the screen, and what

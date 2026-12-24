@@ -148,8 +148,13 @@ for (const size of SIZES) {
 		await expect.poll(() => topOf(page, two), OPEN).toBeLessThanOrEqual(17);
 		await expect.poll(() => topOf(page, two)).toBeGreaterThanOrEqual(0);
 		await expectAt(page, two);
-		// The landing holds for a second, then the wheel is the viewer's.
-		await wheelTo(page, two, -180);
+		// The landing holds for a second, then the wheel is the viewer's. Its end
+		// is up the screen, with the next campaign under it.
+		const deep = await slot(page, two).evaluate((el) =>
+			Math.round(350 - el.getBoundingClientRect().height)
+		);
+		expect(deep).toBeLessThan(0);
+		await wheelTo(page, two, deep);
 		await page.waitForTimeout(400);
 		await page.evaluate(() => {
 			const { next } = window as unknown as {
@@ -161,14 +166,14 @@ for (const size of SIZES) {
 		await expect(page.locator("main h1").first()).toBeVisible();
 		await page.goBack();
 		await expect
-			.poll(async () => Math.abs((await topOf(page, two)) + 180), OPEN)
+			.poll(async () => Math.abs((await topOf(page, two)) - deep), OPEN)
 			.toBeLessThanOrEqual(4);
 		await expectAt(page, two);
 		await page.goForward();
 		await page.waitForURL((url) => url.pathname === "/leaderboards");
 		await page.goBack();
 		await expect
-			.poll(async () => Math.abs((await topOf(page, two)) + 180), OPEN)
+			.poll(async () => Math.abs((await topOf(page, two)) - deep), OPEN)
 			.toBeLessThanOrEqual(4);
 
 		// The same when the page loads anew and slowly, behind its samples.
@@ -178,7 +183,7 @@ for (const size of SIZES) {
 		await setSpeed(20_000);
 		await page.goBack({ waitUntil: "commit" });
 		await expect
-			.poll(async () => Math.abs((await topOf(page, two)) + 180), {
+			.poll(async () => Math.abs((await topOf(page, two)) - deep), {
 				timeout: 40_000,
 			})
 			.toBeLessThanOrEqual(4);

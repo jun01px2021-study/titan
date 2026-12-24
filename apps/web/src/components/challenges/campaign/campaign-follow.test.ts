@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	afterGone,
 	campaignInView,
+	deepestIn,
 	drawnFirst,
 	PLACE_KEY,
 	placeIn,
@@ -48,6 +49,23 @@ describe("the campaign in view (#1860)", () => {
 		const seen = [900, 700, 500, 400, 300, 200, 100, 0].map(end);
 		expect(seen).toEqual([...seen].sort((a, b) => a - b));
 		expect(seen).toContain(1);
+	});
+});
+
+describe("how deep in a campaign Back can land", () => {
+	const far = { height: 1300, left: 5000 };
+
+	test("anywhere it is still the one in view, on a tall screen too", () => {
+		// A card of 842 px with 24 px under it, which lands 16 px down.
+		const deepest = deepestIn(866, 16);
+		const tops = (offset: number) => [16 - offset, 16 - offset + 866];
+		expect(deepest).toBeGreaterThan(439);
+		expect(campaignInView(tops(deepest), far)).toBe(0);
+		expect(campaignInView(tops(deepest + 1), far)).toBe(1);
+	});
+
+	test("below the list it is still the last one", () => {
+		expect(deepestIn(null, 16)).toBe(Number.POSITIVE_INFINITY);
 	});
 });
 
