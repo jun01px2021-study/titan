@@ -315,7 +315,7 @@ No config file: set these in `server.cfg`.
 
 | Convar | Default | Bounds | Description |
 | --- | --- | --- | --- |
-| `titan_lost_points_max` | `100` | 0 … ∞ | Lost trail particles that all players without Titan+ share: with more wearers each shows fewer of their five points, at least one (0 = no limit) |
+| `titan_lost_points_max` | `100` | 0 … ∞ | Lost trail particles that all players without Titan+ share: with more wearers each shows fewer of their six points, at least one (0 = no limit) |
 | `titan_plus_trailgun` | `1` | 0 … 1 | Trail gun (#376): Titan+ players launch a random prop with right click and a melee weapon (0 off) |
 | `titan_plus_trailgun_cooldown` | `3.0` | 0.5 … 60 | Seconds between two trail gun props of one player |
 | `titan_plus_trailgun_player` | `3` | 1 … 10 | Most trail gun props of one player at once |

@@ -1572,7 +1572,7 @@
 		},
 		{
 			"default": "100",
-			"description": "Lost trail particles that all players without Titan+ share: with more wearers each shows fewer of their five points, at least one (0 = no limit)",
+			"description": "Lost trail particles that all players without Titan+ share: with more wearers each shows fewer of their six points, at least one (0 = no limit)",
 			"max": null,
 			"min": "0",
 			"name": "titan_lost_points_max",

@@ -1346,7 +1346,7 @@ Result:
 
 ### `plus.lostTrails.copy`
 
-Copy the five particle lost trails of another player present on the same server (legacy menu `Copy`). Without Titan+ the points with an unusual taunt effect are left as they are; `PLUS_REQUIRED` when that is all five.
+Copy the six particle lost trails of another player present on the same server (legacy menu `Copy`). Without Titan+ the points with an unusual taunt effect are left as they are; `PLUS_REQUIRED` when that is all six.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1403,6 +1403,10 @@ Result:
           "type": "string",
           "maxLength": 64
         },
+        "head": {
+          "type": "string",
+          "maxLength": 64
+        },
         "special": {
           "type": "string",
           "maxLength": 64
@@ -1414,6 +1418,7 @@ Result:
         "lHand",
         "rHand",
         "back",
+        "head",
         "special"
       ]
     }
@@ -1427,7 +1432,7 @@ Result:
 
 ### `plus.set`
 
-Set one customisation (tag, tag colour, chat prefix colour, custom trail type/colour, target HUD colour, a lost trail). Requires an active Titan+ (`PLUS_REQUIRED`), except for a lost trail that is an unusual hat effect, `Random` on a particle point or off; text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`.
+Set one customisation (tag, tag colour, chat prefix colour, custom trail type/colour, target HUD colour, a lost trail) or save, load or delete a preset of the lost trails. Requires an active Titan+ (`PLUS_REQUIRED`), except for a lost trail that is an unusual hat effect, `Random` on a particle point or off, and for presets; text is cleaned, colours are hex, particles allow-listed. Per-key last-write-wins against `Profile.plusUpdatedAt`. A preset is a copy of the stored lost trails under a cleaned name: the same name replaces it, `PRESET_EMPTY` without any lost trail, `PRESETS_FULL` at the limit, `PRESET_NOT_FOUND` for an unknown name. Loading one without Titan+ leaves the points with a Titan+ effect as they are; `PLUS_REQUIRED` when the preset has no other effect.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -1556,6 +1561,7 @@ Payload:
             "lHand",
             "rHand",
             "back",
+            "head",
             "special",
             "all"
           ]
@@ -1569,6 +1575,32 @@ Payload:
         "field",
         "point",
         "value"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "save",
+            "load",
+            "delete"
+          ]
+        },
+        "field": {
+          "type": "string",
+          "const": "lostPreset"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 96
+        }
+      },
+      "required": [
+        "action",
+        "field",
+        "name"
       ]
     }
   ]
@@ -1824,7 +1856,7 @@ Hot paths: none
 
 ### Section `plus` (public)
 
-Titan+ customisation: chat tag and colour (`customTitleRed`/`customTitleBlu` on that team, empty for the shared one), chat prefix colour, join message, custom trail type/colour, lost trails per attachment point, target HUD colour. Read by titan-chat (`plus.customTitle*`, `plus.joinMessage`) and titan-hud.
+Titan+ customisation: chat tag and colour (`customTitleRed`/`customTitleBlu` on that team, empty for the shared one), chat prefix colour, join message, custom trail type/colour, lost trails per attachment point and their saved presets, target HUD colour. Read by titan-chat (`plus.customTitle*`, `plus.joinMessage`) and titan-hud.
 
 Hot paths: none
 
@@ -1864,6 +1896,65 @@ Hot paths: none
       "type": "string",
       "maxLength": 64
     },
+    "lostPresets": {
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "trails": {
+            "type": "object",
+            "properties": {
+              "lFoot": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "rFoot": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "lHand": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "rHand": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "back": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "head": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "special": {
+                "type": "string",
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "lFoot",
+              "rFoot",
+              "lHand",
+              "rHand",
+              "back",
+              "head",
+              "special"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "trails"
+        ]
+      }
+    },
     "lostTrails": {
       "type": "object",
       "properties": {
@@ -1887,6 +1978,10 @@ Hot paths: none
           "type": "string",
           "maxLength": 64
         },
+        "head": {
+          "type": "string",
+          "maxLength": 64
+        },
         "special": {
           "type": "string",
           "maxLength": 64
@@ -1898,6 +1993,7 @@ Hot paths: none
         "lHand",
         "rHand",
         "back",
+        "head",
         "special"
       ]
     },
@@ -1924,6 +2020,7 @@ Hot paths: none
     "customTitleRed",
     "customTitleRedColor",
     "joinMessage",
+    "lostPresets",
     "lostTrails",
     "targetHudColor",
     "trailColor",

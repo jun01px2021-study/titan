@@ -23,14 +23,14 @@
 					"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
 					"moves": {"type":"object","properties":{"button":{"type":"string","enum":["lift","grow","glow","shine","press"]},"card":{"type":"string","enum":["lift","grow","glow","tilt","shine","edge"]},"entrance":{"type":"string","enum":["fade","rise","drop","slide","zoom","unfold","swing","focus"]}},"additionalProperties":false},
 					"night": {"type":"object","properties":{"bar":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"border":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"heading":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"link":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"quiet":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"],"additionalProperties":false},
-					"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}},"additionalProperties":false},
+					"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":200},"banner":{"type":"string","minLength":1,"maxLength":200},"effect":{"type":"string","minLength":1,"maxLength":200},"frame":{"type":"string","minLength":1,"maxLength":200},"nameStyle":{"type":"string","minLength":1,"maxLength":200},"nameplate":{"type":"string","minLength":1,"maxLength":200}},"additionalProperties":false},
 					"scene": {
 						"oneOf": [
 							{"type":"object","properties":{"angle":{"type":"number","minimum":0,"maximum":360},"day":{"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false},"kind":{"type":"string","const":"blend"},"night":{"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"],"additionalProperties":false}},"required":["angle","day","kind","night"],"additionalProperties":false},
 							{"type":"object","properties":{"desktop":{"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"],"additionalProperties":false},"kind":{"type":"string","const":"picture"},"phone":{"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"],"additionalProperties":false},"upload":{"type":"string","pattern":"^[0-9a-f]{32}$"},"url":{"type":"string"}},"required":["desktop","kind","phone","upload","url"],"additionalProperties":false},
-							{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"],"additionalProperties":false},
+							{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":200},"kind":{"type":"string","const":"ready"}},"required":["id","kind"],"additionalProperties":false},
 							{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"kind":{"type":"string","const":"drawn"}},"required":["id","kind"],"additionalProperties":false},
-							{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"],"additionalProperties":false}
+							{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":200}},"required":["kind","theme"],"additionalProperties":false}
 						]
 					}
 				},
@@ -12933,6 +12933,8 @@
 												"skipChestRoll": {"type":"boolean","description":"Skip the Chest Roll. Show what a chest held at once, without the reel. Used by: site."},
 												"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+												"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
+												"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
 												"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
 												"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
 												"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
@@ -13095,6 +13097,8 @@
 												"skipChestRoll",
 												"privateProfile",
 												"privateInventory",
+												"friendsList",
+												"privateMessages",
 												"tradeOffersTitan",
 												"tradeOffersSteam",
 												"feedRebirths",
@@ -13291,6 +13295,8 @@
 												"skipChestRoll": {"type":"boolean","description":"Skip the Chest Roll. Show what a chest held at once, without the reel. Used by: site."},
 												"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 												"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+												"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
+												"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
 												"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
 												"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
 												"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
@@ -13453,6 +13459,8 @@
 												"skipChestRoll",
 												"privateProfile",
 												"privateInventory",
+												"friendsList",
+												"privateMessages",
 												"tradeOffersTitan",
 												"tradeOffersSteam",
 												"feedRebirths",
@@ -13638,6 +13646,8 @@
 									"skipChestRoll": {"type":"boolean","description":"Skip the Chest Roll. Show what a chest held at once, without the reel. Used by: site."},
 									"privateProfile": {"type":"boolean","description":"Private Profile. Used by: site."},
 									"privateInventory": {"type":"boolean","description":"Private Inventory. Used by: site."},
+									"friendsList": {"type":"string","enum":["everyone","friends","private"],"description":"Who can see my friends and follows. Your friends, followers and following lists. A private profile hides them from everyone but you. Used by: site."},
+									"privateMessages": {"type":"string","enum":["everyone","friends","nobody"],"description":"Who can send me private messages. Players you blocked can never message you. Conversations you already have stay readable. Used by: site."},
 									"tradeOffersTitan": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Titan. Everyone and Friends only show Send trade offer on your profile. Unlisted: only players with your Titan trade URL. Private: nobody. Used by: site."},
 									"tradeOffersSteam": {"type":"string","enum":["everyone","friends","unlisted","private"],"description":"Who can send me offers on Steam. Everyone and Friends only show Send trade offer on your profile. Unlisted and Private: we show your Steam link to nobody. A link someone already has keeps working until you make a new one on Steam. Used by: site."},
 									"feedRebirths": {"type":"boolean","description":"Rebirths. Post when you are reborn. Used by: site."},
@@ -16611,7 +16621,7 @@
 				},
 				"tags": ["flair"],
 				"summary": "Buy a flair item from the shop with credits",
-				"parameters": [{"in":"path","name":"itemId","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"itemId","required":true,"schema":{"type":"string","minLength":1,"maxLength":200}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -16660,14 +16670,14 @@
 											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
 											"moves": {"type":"object","properties":{"button":{"type":"string","enum":["lift","grow","glow","shine","press"]},"card":{"type":"string","enum":["lift","grow","glow","tilt","shine","edge"]},"entrance":{"type":"string","enum":["fade","rise","drop","slide","zoom","unfold","swing","focus"]}}},
 											"night": {"type":"object","properties":{"bar":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"border":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"heading":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"link":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"quiet":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
-											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}}},
+											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":200},"banner":{"type":"string","minLength":1,"maxLength":200},"effect":{"type":"string","minLength":1,"maxLength":200},"frame":{"type":"string","minLength":1,"maxLength":200},"nameStyle":{"type":"string","minLength":1,"maxLength":200},"nameplate":{"type":"string","minLength":1,"maxLength":200}}},
 											"scene": {
 												"oneOf": [
 													{"type":"object","properties":{"angle":{"type":"number","minimum":0,"maximum":360},"day":{"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},"kind":{"type":"string","const":"blend"},"night":{"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}},"required":["angle","day","kind","night"]},
 													{"type":"object","properties":{"desktop":{"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},"kind":{"type":"string","const":"picture"},"phone":{"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},"upload":{"type":"string","pattern":"^[0-9a-f]{32}$"}},"required":["desktop","kind","phone","upload"]},
-													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
+													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":200},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
 													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"kind":{"type":"string","const":"drawn"}},"required":["id","kind"]},
-													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"]}
+													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":200}},"required":["kind","theme"]}
 												]
 											}
 										},
@@ -16745,14 +16755,14 @@
 											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
 											"moves": {"type":"object","properties":{"button":{"type":"string","enum":["lift","grow","glow","shine","press"]},"card":{"type":"string","enum":["lift","grow","glow","tilt","shine","edge"]},"entrance":{"type":"string","enum":["fade","rise","drop","slide","zoom","unfold","swing","focus"]}}},
 											"night": {"type":"object","properties":{"bar":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"border":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"heading":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"link":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"quiet":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
-											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}}},
+											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":200},"banner":{"type":"string","minLength":1,"maxLength":200},"effect":{"type":"string","minLength":1,"maxLength":200},"frame":{"type":"string","minLength":1,"maxLength":200},"nameStyle":{"type":"string","minLength":1,"maxLength":200},"nameplate":{"type":"string","minLength":1,"maxLength":200}}},
 											"scene": {
 												"oneOf": [
 													{"type":"object","properties":{"angle":{"type":"number","minimum":0,"maximum":360},"day":{"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},"kind":{"type":"string","const":"blend"},"night":{"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}},"required":["angle","day","kind","night"]},
 													{"type":"object","properties":{"desktop":{"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},"kind":{"type":"string","const":"picture"},"phone":{"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},"upload":{"type":"string","pattern":"^[0-9a-f]{32}$"}},"required":["desktop","kind","phone","upload"]},
-													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
+													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":200},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
 													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"kind":{"type":"string","const":"drawn"}},"required":["id","kind"]},
-													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"]}
+													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":200}},"required":["kind","theme"]}
 												]
 											}
 										},
@@ -16818,14 +16828,14 @@
 											"motion": {"type":"string","enum":["none","snow","sparks","fog","stars"]},
 											"moves": {"type":"object","properties":{"button":{"type":"string","enum":["lift","grow","glow","shine","press"]},"card":{"type":"string","enum":["lift","grow","glow","tilt","shine","edge"]},"entrance":{"type":"string","enum":["fade","rise","drop","slide","zoom","unfold","swing","focus"]}}},
 											"night": {"type":"object","properties":{"bar":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"border":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"button":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"card":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"heading":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"link":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"page":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"quiet":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"text":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["button","card","page","text"]},
-											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":64},"banner":{"type":"string","minLength":1,"maxLength":64},"effect":{"type":"string","minLength":1,"maxLength":64},"frame":{"type":"string","minLength":1,"maxLength":64},"nameStyle":{"type":"string","minLength":1,"maxLength":64},"nameplate":{"type":"string","minLength":1,"maxLength":64}}},
+											"pieces": {"type":"object","properties":{"backdrop":{"type":"string","minLength":1,"maxLength":200},"banner":{"type":"string","minLength":1,"maxLength":200},"effect":{"type":"string","minLength":1,"maxLength":200},"frame":{"type":"string","minLength":1,"maxLength":200},"nameStyle":{"type":"string","minLength":1,"maxLength":200},"nameplate":{"type":"string","minLength":1,"maxLength":200}}},
 											"scene": {
 												"oneOf": [
 													{"type":"object","properties":{"angle":{"type":"number","minimum":0,"maximum":360},"day":{"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]},"kind":{"type":"string","const":"blend"},"night":{"type":"object","properties":{"from":{"type":"string","pattern":"^#[0-9a-f]{6}$"},"mid":{"maxItems":3,"type":"array","items":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"to":{"type":"string","pattern":"^#[0-9a-f]{6}$"}},"required":["from","to"]}},"required":["angle","day","kind","night"]},
 													{"type":"object","properties":{"desktop":{"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},"kind":{"type":"string","const":"picture"},"phone":{"type":"object","properties":{"x":{"type":"number","minimum":0,"maximum":100},"y":{"type":"number","minimum":0,"maximum":100},"zoom":{"type":"number","minimum":1,"maximum":4}},"required":["x","y","zoom"]},"upload":{"type":"string","pattern":"^[0-9a-f]{32}$"}},"required":["desktop","kind","phone","upload"]},
-													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":64},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
+													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":200},"kind":{"type":"string","const":"ready"}},"required":["id","kind"]},
 													{"type":"object","properties":{"id":{"type":"string","minLength":1,"maxLength":24},"kind":{"type":"string","const":"drawn"}},"required":["id","kind"]},
-													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":64}},"required":["kind","theme"]}
+													{"type":"object","properties":{"kind":{"type":"string","const":"theme"},"theme":{"type":"string","minLength":1,"maxLength":200}},"required":["kind","theme"]}
 												]
 											}
 										},
@@ -16873,7 +16883,7 @@
 				},
 				"tags": ["flair"],
 				"summary": "Wear a flair item you own, or take one off",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"anyOf":[{"type":"string","minLength":1,"maxLength":64},{"type":"null"}]},"kind":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","badge"]}},"required":["itemId","kind"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"anyOf":[{"type":"string","minLength":1,"maxLength":200},{"type":"null"}]},"kind":{"type":"string","enum":["hat","frame","backdrop","nameplate","effect","banner","nameStyle","theme","siteTheme","badge"]}},"required":["itemId","kind"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -16890,7 +16900,7 @@
 				},
 				"tags": ["flair"],
 				"summary": "Wear a whole set of flair you own, or take it off",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemIds":{"minItems":1,"maxItems":10,"type":"array","items":{"type":"string","minLength":1,"maxLength":64}},"on":{"type":"boolean"}},"required":["itemIds","on"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemIds":{"minItems":1,"maxItems":10,"type":"array","items":{"type":"string","minLength":1,"maxLength":200}},"on":{"type":"boolean"}},"required":["itemIds","on"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -16932,7 +16942,8 @@
 															{"type":"object","properties":{"kind":{"type":"string","const":"season"},"label":{"type":"string"}},"required":["kind","label"],"additionalProperties":false},
 															{"type":"object","properties":{"kind":{"type":"string","const":"birthday"},"year":{"type":"number"}},"required":["kind","year"],"additionalProperties":false},
 															{"type":"object","properties":{"kind":{"type":"string","const":"event"},"label":{"type":"string"}},"required":["kind","label"],"additionalProperties":false},
-															{"type":"object","properties":{"kind":{"type":"string","const":"legacy"}},"required":["kind"],"additionalProperties":false}
+															{"type":"object","properties":{"kind":{"type":"string","const":"legacy"}},"required":["kind"],"additionalProperties":false},
+															{"type":"object","properties":{"kind":{"type":"string","const":"workshop"},"made":{"type":"boolean"}},"required":["kind","made"],"additionalProperties":false}
 														]
 													}
 												},
@@ -16955,6 +16966,86 @@
 				},
 				"tags": ["flair"],
 				"summary": "Flair catalogue with the items you own and wear",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/flair/pieces": {
+			"get": {
+				"operationId": "get_api_flair_pieces",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"limit":{"type":"number"},"pieces":{"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["nameplate","frame","nameStyle"]},"name":{"type":"string"},"piece":{"type":"string"},"updatedAt":{"type":"string"}},"required":["createdAt","id","kind","name","piece","updatedAt"],"additionalProperties":false}},"plus":{"type":"boolean"},"worn":{"type":"array","items":{"type":"string"}}},"required":["limit","pieces","plus","worn"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["flair"],
+				"summary": "Nameplates, avatar frames and name styles you designed",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_flair_pieces",
+				"responses": {
+					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"fixed":{"type":"boolean"},"piece":{"type":"object","properties":{"createdAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["nameplate","frame","nameStyle"]},"name":{"type":"string"},"piece":{"type":"string"},"updatedAt":{"type":"string"}},"required":["createdAt","id","kind","name","piece","updatedAt"],"additionalProperties":false}},"required":["fixed","piece"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`LOOK_PICTURE_TOO_SMALL`; `LOOK_PIECE_NOT_OFFERED`","x-error-codes":["LOOK_PICTURE_TOO_SMALL","LOOK_PIECE_NOT_OFFERED"]},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`LOOK_PICTURE_NOT_FOUND`","x-error-codes":["LOOK_PICTURE_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`LOOK_PIECE_LIMIT`","x-error-codes":["LOOK_PIECE_LIMIT"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["flair"],
+				"summary": "Keep a nameplate, frame or name style of your own (Titan+)",
+				"description": "A member keeps up to 5, all three kinds together. Colours that make a name hard to read are corrected.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":40},"piece":{"type":"string","maxLength":200}},"required":["name","piece"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/flair/pieces/{id}": {
+			"delete": {
+				"operationId": "delete_api_flair_pieces_id",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"deleted":{"type":"boolean","const":true}},"required":["deleted"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`LOOK_PIECE_NOT_FOUND`","x-error-codes":["LOOK_PIECE_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["flair"],
+				"summary": "Delete a design of your own, and take it off when it is worn",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_flair_pieces_id",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"fixed":{"type":"boolean"},"piece":{"type":"object","properties":{"createdAt":{"type":"string"},"id":{"type":"string"},"kind":{"type":"string","enum":["nameplate","frame","nameStyle"]},"name":{"type":"string"},"piece":{"type":"string"},"updatedAt":{"type":"string"}},"required":["createdAt","id","kind","name","piece","updatedAt"],"additionalProperties":false}},"required":["fixed","piece"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`LOOK_PICTURE_TOO_SMALL`; `LOOK_PIECE_NOT_OFFERED`; `LOOK_PIECE_WRONG_KIND`","x-error-codes":["LOOK_PICTURE_TOO_SMALL","LOOK_PIECE_NOT_OFFERED","LOOK_PIECE_WRONG_KIND"]},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`LOOK_PICTURE_NOT_FOUND`; `LOOK_PIECE_NOT_FOUND`","x-error-codes":["LOOK_PICTURE_NOT_FOUND","LOOK_PIECE_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["flair"],
+				"summary": "Change a design of your own (Titan+)",
+				"description": "A worn design changes for everyone at once.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":40},"piece":{"type":"string","maxLength":200}},"required":["name","piece"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/flair/pieces/{id}/wear": {
+			"post": {
+				"operationId": "post_api_flair_pieces_id_wear",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"equipped":{"$ref":"#/components/schemas/FlairLoadout"}},"required":["equipped"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`LOOK_PIECE_NOT_FOUND`","x-error-codes":["LOOK_PIECE_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["flair"],
+				"summary": "Wear a design of your own (Titan+)",
+				"description": "It goes in its slot; PUT /api/flair/equip with that kind and itemId null takes it off.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -22994,7 +23085,7 @@
 														"quality": {"type":"string","maxLength":16},
 														"description": {"type":"string","maxLength":2000},
 														"image": {"type":"string","maxLength":300},
-														"function": {"type":"string","maxLength":128},
+														"function": {"type":"string","maxLength":220},
 														"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 														"minLevel": {"type":"integer","minimum":0,"maximum":100},
 														"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -23045,7 +23136,7 @@
 									"quality": {"type":"string","maxLength":16},
 									"description": {"type":"string","maxLength":4000},
 									"image": {"type":"string","maxLength":300},
-									"function": {"type":"string","maxLength":128},
+									"function": {"type":"string","maxLength":220},
 									"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 									"minLevel": {"type":"integer","minimum":0,"maximum":100},
 									"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -23133,7 +23224,7 @@
 														"quality": {"type":"string","maxLength":16},
 														"description": {"type":"string","maxLength":2000},
 														"image": {"type":"string","maxLength":300},
-														"function": {"type":"string","maxLength":128},
+														"function": {"type":"string","maxLength":220},
 														"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 														"minLevel": {"type":"integer","minimum":0,"maximum":100},
 														"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -23204,7 +23295,7 @@
 														"quality": {"type":"string","maxLength":16},
 														"description": {"type":"string","maxLength":2000},
 														"image": {"type":"string","maxLength":300},
-														"function": {"type":"string","maxLength":128},
+														"function": {"type":"string","maxLength":220},
 														"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 														"minLevel": {"type":"integer","minimum":0,"maximum":100},
 														"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -23255,7 +23346,7 @@
 									"quality": {"type":"string","maxLength":16},
 									"description": {"type":"string","maxLength":4000},
 									"image": {"type":"string","maxLength":300},
-									"function": {"type":"string","maxLength":128},
+									"function": {"type":"string","maxLength":220},
 									"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 									"minLevel": {"type":"integer","minimum":0,"maximum":100},
 									"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -23317,7 +23408,7 @@
 														"quality": {"type":"string","maxLength":16},
 														"description": {"type":"string","maxLength":2000},
 														"image": {"type":"string","maxLength":300},
-														"function": {"type":"string","maxLength":128},
+														"function": {"type":"string","maxLength":220},
 														"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 														"minLevel": {"type":"integer","minimum":0,"maximum":100},
 														"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -23394,7 +23485,7 @@
 														"quality": {"type":"string","maxLength":16},
 														"description": {"type":"string","maxLength":2000},
 														"image": {"type":"string","maxLength":300},
-														"function": {"type":"string","maxLength":128},
+														"function": {"type":"string","maxLength":220},
 														"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 														"minLevel": {"type":"integer","minimum":0,"maximum":100},
 														"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -23466,7 +23557,7 @@
 														"quality": {"type":"string","maxLength":16},
 														"description": {"type":"string","maxLength":2000},
 														"image": {"type":"string","maxLength":300},
-														"function": {"type":"string","maxLength":128},
+														"function": {"type":"string","maxLength":220},
 														"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 														"minLevel": {"type":"integer","minimum":0,"maximum":100},
 														"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -23540,7 +23631,7 @@
 														"quality": {"type":"string","maxLength":16},
 														"description": {"type":"string","maxLength":2000},
 														"image": {"type":"string","maxLength":300},
-														"function": {"type":"string","maxLength":128},
+														"function": {"type":"string","maxLength":220},
 														"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 														"minLevel": {"type":"integer","minimum":0,"maximum":100},
 														"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -23618,7 +23709,7 @@
 												"quality": {"type":"string","maxLength":16},
 												"description": {"type":"string","maxLength":2000},
 												"image": {"type":"string","maxLength":300},
-												"function": {"type":"string","maxLength":128},
+												"function": {"type":"string","maxLength":220},
 												"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 												"minLevel": {"type":"integer","minimum":0,"maximum":100},
 												"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -23678,7 +23769,7 @@
 									"quality": {"type":"string","maxLength":16},
 									"description": {"type":"string","maxLength":4000},
 									"image": {"type":"string","maxLength":300},
-									"function": {"type":"string","maxLength":128},
+									"function": {"type":"string","maxLength":220},
 									"loadoutSlot": {"type":"integer","minimum":0,"maximum":59},
 									"minLevel": {"type":"integer","minimum":0,"maximum":100},
 									"maxLevel": {"type":"integer","minimum":0,"maximum":100},
@@ -33147,7 +33238,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","orders","workshop","votes","updates"]}},
+										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","messages","orders","workshop","votes","updates"]}},
 										"sections": {
 											"type": "array",
 											"items": {
@@ -33156,7 +33247,7 @@
 													"at": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 													"claim": {"type":"boolean"},
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
-													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","orders","workshop","votes","updates"]},
+													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","messages","orders","workshop","votes","updates"]},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}},
 													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","farm-check-in","farm-harvest","farm-water","fortune-check-in","guild-invite","guild-request","mission-changes","post-ending","santa-gift","titan-plus","trade-offer","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
 												},
@@ -33192,7 +33283,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","orders","workshop","votes","updates"]}},
+										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","messages","orders","workshop","votes","updates"]}},
 										"sections": {
 											"type": "array",
 											"items": {
@@ -33201,7 +33292,7 @@
 													"at": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 													"claim": {"type":"boolean"},
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
-													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","orders","workshop","votes","updates"]},
+													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","messages","orders","workshop","votes","updates"]},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}},
 													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","farm-check-in","farm-harvest","farm-water","fortune-check-in","guild-invite","guild-request","mission-changes","post-ending","santa-gift","titan-plus","trade-offer","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
 												},
@@ -33225,7 +33316,7 @@
 				"summary": "Mark a section as seen",
 				"description": "You saw a section as it was at the time its news carried (at). Clears its counter on every device; answers what is still new.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"at":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},"section":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","orders","workshop","votes","updates"]}},"required":["at","section"],"additionalProperties":false}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"at":{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},"section":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","messages","orders","workshop","votes","updates"]}},"required":["at","section"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -33240,7 +33331,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","orders","workshop","votes","updates"]}},
+										"off": {"type":"array","items":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","messages","orders","workshop","votes","updates"]}},
 										"sections": {
 											"type": "array",
 											"items": {
@@ -33249,7 +33340,7 @@
 													"at": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
 													"claim": {"type":"boolean"},
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
-													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","orders","workshop","votes","updates"]},
+													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","messages","orders","workshop","votes","updates"]},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}},
 													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","farm-check-in","farm-harvest","farm-water","fortune-check-in","guild-invite","guild-request","mission-changes","post-ending","santa-gift","titan-plus","trade-offer","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
 												},
@@ -33273,7 +33364,7 @@
 				"summary": "Turn a section's counter on or off",
 				"description": "Turns the counter of one section on or off, on every device. Answers what is new.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"section":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","orders","workshop","votes","updates"]},"shown":{"type":"boolean"}},"required":["section","shown"],"additionalProperties":false}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"section":{"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","messages","orders","workshop","votes","updates"]},"shown":{"type":"boolean"}},"required":["section","shown"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -33567,12 +33658,13 @@
 					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
 					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`MEDIA_FORBIDDEN`","x-error-codes":["MEDIA_FORBIDDEN"]},
 					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`MEDIA_NOT_FOUND`","x-error-codes":["MEDIA_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`MEDIA_IN_WORKSHOP`","x-error-codes":["MEDIA_IN_WORKSHOP"]},
 					"503": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`MEDIA_NOT_SET_UP`","x-error-codes":["MEDIA_NOT_SET_UP"]},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["media"],
 				"summary": "Remove an uploaded picture",
-				"description": "The uploader or staff (mod and up) can remove a picture. Staff removing another player's picture is logged.",
+				"description": "The uploader or staff (mod and up) can remove a picture. Staff removing another player's picture is logged. A picture shown in a Workshop look stays with it: its uploader gets MEDIA_IN_WORKSHOP, only staff can remove it.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{32}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -33589,6 +33681,124 @@
 				"tags": ["media"],
 				"summary": "Whether picture uploads are set up, and their limits",
 				"description": "enabled is false when the server has no media bucket or no limit for all pictures together: the site then offers the link box only."
+			}
+		},
+		"/api/oauth-apps": {
+			"get": {
+				"operationId": "get_api_oauth_apps",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"apps":{"type":"array","items":{"type":"object","properties":{"clientId":{"type":"string"},"createdAt":{"type":"string"},"disabled":{"type":"boolean"},"name":{"type":"string"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"redirectUris":{"type":"array","items":{"type":"string"}},"website":{"type":"string"}},"required":["clientId","createdAt","disabled","name","players","redirectUris","website"],"additionalProperties":false}},"max":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["apps","max"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["oauth-apps"],
+				"summary": "The apps you registered for Login with Titan",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_oauth_apps",
+				"responses": {
+					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"app":{"type":"object","properties":{"clientId":{"type":"string"},"createdAt":{"type":"string"},"disabled":{"type":"boolean"},"name":{"type":"string"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"redirectUris":{"type":"array","items":{"type":"string"}},"website":{"type":"string"}},"required":["clientId","createdAt","disabled","name","players","redirectUris","website"],"additionalProperties":false},"clientSecret":{"type":"string"}},"required":["app","clientSecret"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NAME_NOT_ALLOWED`","x-error-codes":["NAME_NOT_ALLOWED"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`TOO_MANY_APPS`","x-error-codes":["TOO_MANY_APPS"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["oauth-apps"],
+				"summary": "Register an app",
+				"description": "The answer holds the client secret once; only a hash is stored. A sign-in request must use one of `redirectUris` character for character.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","minLength":3,"maxLength":40},"redirectUris":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"string","maxLength":300,"format":"uri"}},"website":{"type":"string","maxLength":300,"format":"uri"}},"required":["name","redirectUris","website"],"additionalProperties":false}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/oauth-apps/{clientId}": {
+			"delete": {
+				"operationId": "delete_api_oauth_apps_clientId",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`APP_NOT_FOUND`","x-error-codes":["APP_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["oauth-apps"],
+				"summary": "Delete your app for good",
+				"description": "Nobody can sign in with it any more, and its tokens stop at once.",
+				"parameters": [{"in":"path","name":"clientId","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"patch": {
+				"operationId": "patch_api_oauth_apps_clientId",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"clientId":{"type":"string"},"createdAt":{"type":"string"},"disabled":{"type":"boolean"},"name":{"type":"string"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"redirectUris":{"type":"array","items":{"type":"string"}},"website":{"type":"string"}},"required":["clientId","createdAt","disabled","name","players","redirectUris","website"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NAME_NOT_ALLOWED`","x-error-codes":["NAME_NOT_ALLOWED"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`APP_NOT_FOUND`","x-error-codes":["APP_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["oauth-apps"],
+				"summary": "Change your app's name, website or redirect addresses",
+				"parameters": [{"in":"path","name":"clientId","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","minLength":3,"maxLength":40},"redirectUris":{"minItems":1,"maxItems":5,"type":"array","items":{"type":"string","maxLength":300,"format":"uri"}},"website":{"type":"string","maxLength":300,"format":"uri"}},"additionalProperties":false}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/oauth-apps/{clientId}/consent": {
+			"get": {
+				"operationId": "get_api_oauth_apps_clientId_consent",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"app":{"type":"object","properties":{"clientId":{"type":"string"},"name":{"type":"string"},"owner":{"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},"website":{"type":"string"}},"required":["clientId","name","owner","website"],"additionalProperties":false},"player":{"type":"object","properties":{"avatar":{"type":["string","null"]},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","steamId"],"additionalProperties":false}},"required":["app","player"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`APP_NOT_FOUND`","x-error-codes":["APP_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["oauth-apps"],
+				"summary": "What an app asks you to share",
+				"description": "For the page at titan.tf/connect/authorize: who made the app, and what it would receive about you. 404 when the app is gone, turned off or its owner is banned.",
+				"parameters": [{"in":"path","name":"clientId","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/oauth-apps/{clientId}/secret": {
+			"post": {
+				"operationId": "post_api_oauth_apps_clientId_secret",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"app":{"type":"object","properties":{"clientId":{"type":"string"},"createdAt":{"type":"string"},"disabled":{"type":"boolean"},"name":{"type":"string"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"redirectUris":{"type":"array","items":{"type":"string"}},"website":{"type":"string"}},"required":["clientId","createdAt","disabled","name","players","redirectUris","website"],"additionalProperties":false},"clientSecret":{"type":"string"}},"required":["app","clientSecret"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`APP_NOT_FOUND`","x-error-codes":["APP_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["oauth-apps"],
+				"summary": "Give your app a new secret",
+				"description": "The old secret and every token of the app stop at once. The answer holds the new secret once.",
+				"parameters": [{"in":"path","name":"clientId","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/oauth-apps/connected": {
+			"get": {
+				"operationId": "get_api_oauth_apps_connected",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"apps":{"type":"array","items":{"type":"object","properties":{"clientId":{"type":"string"},"connectedAt":{"type":"string"},"name":{"type":"string"},"sharesProfile":{"type":"boolean"},"website":{"type":"string"}},"required":["clientId","connectedAt","name","sharesProfile","website"],"additionalProperties":false}}},"required":["apps"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["oauth-apps"],
+				"summary": "The apps you signed in to with Titan",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/oauth-apps/connected/{clientId}": {
+			"delete": {
+				"operationId": "delete_api_oauth_apps_connected_clientId",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`APP_NOT_CONNECTED`","x-error-codes":["APP_NOT_CONNECTED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["oauth-apps"],
+				"summary": "Stop sharing with an app",
+				"description": "The app can read nothing about you from then on and has to ask again. It keeps what it already received.",
+				"parameters": [{"in":"path","name":"clientId","required":true,"schema":{"type":"string","minLength":1,"maxLength":64}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/openapi.json": {"get":{"operationId":"get_api_openapi_json","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["openapi.json"]}},
@@ -39674,11 +39884,33 @@
 			"get": {
 				"operationId": "get_api_servers_admin_map_pools_catalog",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"library":{"type":"array","items":{"type":"string"}},"missions":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"name":{"type":"string"},"tier":{"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["label","name","tier","waves"],"additionalProperties":false}}}},"required":["library","missions"],"additionalProperties":false}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"library":{"type":"array","items":{"type":"string"}},"missionCounts":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"missions":{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"array","items":{"type":"object","properties":{"label":{"type":"string"},"name":{"type":"string"},"tier":{"type":"string","enum":["666","normal","intermediate","advanced","expert","other"]},"waves":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["label","name","tier","waves"],"additionalProperties":false}}},"noNav":{"type":"array","items":{"type":"string"}}},
+									"required": ["library","missionCounts","missions","noNav"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["servers"],
-				"summary": "Maps of the library and missions of each MvM map",
+				"summary": "Maps of the library, missions of each MvM map, and what maps lack",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/map-pools/usage": {
+			"get": {
+				"operationId": "get_api_servers_admin_map_pools_usage",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"maps":{"type":"array","items":{"type":"string"}},"name":{"type":"string"},"servers":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","maps","name","servers"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["servers"],
+				"summary": "The maps of every pool, and how many servers play it",
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -42884,13 +43116,142 @@
 			"get": {
 				"operationId": "get_api_social_follows_steamId_counts",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followers":{"type":"integer","minimum":0,"maximum":9007199254740991},"following":{"type":"integer","minimum":0,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["followers","following","steamId"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followers":{"type":"integer","minimum":0,"maximum":9007199254740991},"following":{"type":"integer","minimum":0,"maximum":9007199254740991},"friends":{"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},"steamId":{"type":"string"}},"required":["followers","following","friends","steamId"],"additionalProperties":false}}},"description":"Success"},
 					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
 					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["social"],
-				"summary": "How many players follow a player, and how many they follow",
+				"summary": "How many players follow a player, how many they follow, and how many friends they have (null when not shown to you)",
 				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}]
+			}
+		},
+		"/api/social/friends/{steamId}": {
+			"delete": {
+				"operationId": "delete_api_social_friends_steamId",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CANNOT_FRIEND_SELF`","x-error-codes":["CANNOT_FRIEND_SELF"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Remove a friend: you stop following the player, who keeps following you",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"get": {
+				"operationId": "get_api_social_friends_steamId",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"following":{"type":"boolean"},"followsYou":{"type":"boolean"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"rebirths":{"type":"integer","minimum":1,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["avatar","level","name","steamId"],"additionalProperties":{}},"since":{"type":"string"}},"required":["following","followsYou","player","since"],"additionalProperties":false}},"nextCursor":{"type":["string","null"]},"total":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["items","nextCursor","total"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "A player's friends (players who follow each other), newest friendship first",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":30,"type":"integer","minimum":1,"maximum":100}}]
+			}
+		},
+		"/api/social/friends/{steamId}/accept": {
+			"post": {
+				"operationId": "post_api_social_friends_steamId_accept",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CANNOT_FRIEND_SELF`","x-error-codes":["CANNOT_FRIEND_SELF"]},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`BLOCKED`","x-error-codes":["BLOCKED"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`FOLLOW_LIMIT`; `NO_FRIEND_REQUEST`","x-error-codes":["FOLLOW_LIMIT","NO_FRIEND_REQUEST"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Accept a friend request by following the player back",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/friends/{steamId}/decline": {
+			"post": {
+				"operationId": "post_api_social_friends_steamId_decline",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CANNOT_FRIEND_SELF`","x-error-codes":["CANNOT_FRIEND_SELF"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Decline a friend request; the player is not told",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/friends/{steamId}/request": {
+			"delete": {
+				"operationId": "delete_api_social_friends_steamId_request",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CANNOT_FRIEND_SELF`","x-error-codes":["CANNOT_FRIEND_SELF"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Cancel your friend request; you keep following the player",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_social_friends_steamId_request",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CANNOT_FRIEND_SELF`","x-error-codes":["CANNOT_FRIEND_SELF"]},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`BLOCKED`","x-error-codes":["BLOCKED"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`FOLLOW_LIMIT`","x-error-codes":["FOLLOW_LIMIT"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Send a friend request: follows the player and asks them to follow back",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/friends/{steamId}/status": {
+			"get": {
+				"operationId": "get_api_social_friends_steamId_status",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"followedBy":{"type":"boolean"},"following":{"type":"boolean"},"mutualSince":{"type":["string","null"]},"steamId":{"type":"string"},"askedAt":{"type":["string","null"]},"state":{"type":"string","enum":["friends","none","received","sent"]}},"required":["followedBy","following","mutualSince","steamId","askedAt","state"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Whether you and a player are friends, or which request is open between you",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/friends/requests": {
+			"get": {
+				"operationId": "get_api_social_friends_requests",
+				"responses": {
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"following":{"type":"boolean"},"followsYou":{"type":"boolean"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"rebirths":{"type":"integer","minimum":1,"maximum":9007199254740991},"steamId":{"type":"string"}},"required":["avatar","level","name","steamId"],"additionalProperties":{}},"since":{"type":"string"}},"required":["following","followsYou","player","since"],"additionalProperties":false}},"nextCursor":{"type":["string","null"]},"total":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["items","nextCursor","total"],"additionalProperties":false}}},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Your open friend requests, received or sent, newest first",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":30,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"kind","required":false,"schema":{"default":"received","type":"string","enum":["received","sent"]}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/social/gifs": {
@@ -43217,6 +43578,93 @@
 				"summary": "Find a page to mention",
 				"description": "Pages to mention by name, grouped by kind. 18+ kinds are left out for a reader who has not confirmed it.",
 				"parameters": [{"in":"query","name":"kind","required":false,"schema":{"description":"Only this kind; an empty `q` then lists the first ones.","type":"string","enum":["giveaway","contract","shop","listing","event","server","map","trade","outpost","loadout","coinflip","jackpot","legends","guild","workshop","thread","post"]}},{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":64}}]
+			}
+		},
+		"/api/social/messages": {
+			"get": {
+				"operationId": "get_api_social_messages",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"last":{"type":"object","properties":{"at":{"type":"string"},"id":{"type":"string"},"mine":{"type":"boolean"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"}},"required":["at","id","mine","seq","text"],"additionalProperties":false},"player":{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},"unread":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["last","player","unread"],"additionalProperties":false}},"nextCursor":{"type":["string","null"]}},"required":["items","nextCursor"],"additionalProperties":false}}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Your private conversations, the latest message first",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":30,"type":"integer","minimum":1,"maximum":100}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/messages/{steamId}": {
+			"get": {
+				"operationId": "get_api_social_messages_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"id":{"type":"string"},"mine":{"type":"boolean"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"}},"required":["at","id","mine","seq","text"],"additionalProperties":false}},
+										"nextBefore": {"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]},
+										"player": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":{}},
+										"replyStop": {"anyOf":[{"type":"string","enum":["friends_only","nobody"]},{"type":"null"}]},
+										"stop": {"anyOf":[{"type":"string","enum":["blocked","blocking","friends_only","nobody"]},{"type":"null"}]},
+										"unread": {"type":"integer","minimum":0,"maximum":9007199254740991}
+									},
+									"required": ["items","nextBefore","player","replyStop","stop","unread"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CANNOT_MESSAGE_SELF`","x-error-codes":["CANNOT_MESSAGE_SELF"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Your private messages with a player, newest first, and whether you can write",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"in":"query","name":"before","required":false,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},{"in":"query","name":"limit","required":false,"schema":{"default":40,"type":"integer","minimum":1,"maximum":100}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_social_messages_steamId",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"at":{"type":"string"},"id":{"type":"string"},"mine":{"type":"boolean"},"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"text":{"type":"string"}},"required":["at","id","mine","seq","text"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CANNOT_MESSAGE_SELF`","x-error-codes":["CANNOT_MESSAGE_SELF"]},
+					"403": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`BLOCKED`; `MESSAGES_FRIENDS_ONLY`; `MESSAGES_OFF`","x-error-codes":["BLOCKED","MESSAGES_FRIENDS_ONLY","MESSAGES_OFF"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Send a player a private message",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"text":{"type":"string","minLength":1,"maxLength":1000}},"required":["text"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/social/messages/{steamId}/read": {
+			"put": {
+				"operationId": "put_api_social_messages_steamId_read",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"unread":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["unread"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`CANNOT_MESSAGE_SELF`","x-error-codes":["CANNOT_MESSAGE_SELF"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["social"],
+				"summary": "Mark your private messages with a player as read",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"seq":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}},"required":["seq"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/social/news/media/{id}": {"get":{"operationId":"get_api_social_news_media_id","responses":{"200":{"content":{"image/png":{"schema":{"type":"string"}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["social"],"summary":"A news bot's picture","description":"The bytes of a stored bot picture: PNG, JPEG or WebP.","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}]}},
@@ -46039,7 +46487,7 @@
 				"tags": ["support"],
 				"summary": "Player and content reports, newest first, with status, category and reporter filters",
 				"parameters": [
-					{"in":"query","name":"category","required":false,"schema":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme"]}},
+					{"in":"query","name":"category","required":false,"schema":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Message"]}},
 					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":25,"type":"integer","minimum":1,"maximum":100}},
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},
@@ -46060,7 +46508,7 @@
 				"tags": ["support"],
 				"summary": "Log a report for a player (staff log)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"default":"Player Report","type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme"]},"message":{"type":"string","minLength":1,"maxLength":8000},"player":{"default":"","type":"string","maxLength":64},"reporterId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"subject":{"type":"string","minLength":1,"maxLength":150}},"required":["message","reporterId","subject"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"default":"Player Report","type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Message"]},"message":{"type":"string","minLength":1,"maxLength":8000},"player":{"default":"","type":"string","maxLength":64},"reporterId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"subject":{"type":"string","minLength":1,"maxLength":150}},"required":["message","reporterId","subject"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -46131,7 +46579,7 @@
 															]
 														},
 														"otherOpenReports": {"type":"integer","minimum":0,"maximum":9007199254740991},
-														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme"]}
+														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","profile_look"]}
 													},
 													"required": ["item","otherOpenReports","type"],
 													"additionalProperties": false
@@ -46208,7 +46656,7 @@
 															]
 														},
 														"otherOpenReports": {"type":"integer","minimum":0,"maximum":9007199254740991},
-														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme"]}
+														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","profile_look"]}
 													},
 													"required": ["item","otherOpenReports","type"],
 													"additionalProperties": false
@@ -46231,7 +46679,7 @@
 				"tags": ["support"],
 				"summary": "Edit a report: subject, text, category, status (staff log)",
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme"]},"message":{"type":"string","minLength":1,"maxLength":8000},"status":{"type":"string","enum":["open","waiting","closed"]},"subject":{"type":"string","minLength":1,"maxLength":150}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Message"]},"message":{"type":"string","minLength":1,"maxLength":8000},"status":{"type":"string","enum":["open","waiting","closed"]},"subject":{"type":"string","minLength":1,"maxLength":150}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -47076,7 +47524,7 @@
 				"tags": ["support"],
 				"summary": "Report a post, comment or thread",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme"]}},"required":["reason","targetId","type"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","profile_look"]}},"required":["reason","targetId","type"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -47098,7 +47546,7 @@
 				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["support"],
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme"]}},"required":["reason","targetId","type"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","profile_look"]}},"required":["reason","targetId","type"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -52341,6 +52789,45 @@
 				"summary": "Every update's slug and last change (for the sitemap)"
 			}
 		},
+		"/api/v1/players/{steamId}": {
+			"get": {
+				"operationId": "get_api_v1_players_steamId",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"avatar":{"type":"string"},"country":{"type":["string","null"]},"joinedAt":{"type":["string","null"]},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"private":{"type":"boolean"},"steamId":{"type":"string"},"url":{"type":"string"}},"required":["avatar","country","joinedAt","level","name","private","steamId","url"],"additionalProperties":false}}},"description":"Success"},
+					"401": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`UNAUTHORIZED`","x-error-codes":["UNAUTHORIZED"]},
+					"404": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["public-api"],
+				"summary": "One player's public profile",
+				"description": "Needs an app token: `Authorization: Bearer titan_token_…`, from `POST /api/auth/oauth2/token` with `grant_type=client_credentials`. 120 requests a minute for each app. A private profile answers with name, avatar and level only.",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string"}}],
+				"security": [],
+				"x-required-role": "app"
+			}
+		},
+		"/api/v1/servers": {
+			"get": {
+				"operationId": "get_api_v1_servers",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {"type":"object","properties":{"servers":{"type":"array","items":{"type":"object","properties":{"address":{"type":"string"},"bots":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"map":{"type":"string"},"name":{"type":"string"},"locked":{"type":"boolean"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"region":{"type":"string"},"slots":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"status":{"type":"string","enum":["online","offline","unknown"]}},"required":["address","bots","id","map","name","locked","players","region","slots","status"],"additionalProperties":false}},"updatedAt":{"type":"string"}},"required":["servers","updatedAt"],"additionalProperties":false}
+							}
+						},
+						"description": "Success"
+					},
+					"401": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"`UNAUTHORIZED`","x-error-codes":["UNAUTHORIZED"]},
+					"default": {"content":{"application/json":{"schema":{"properties":{"error":{"properties":{"code":{"type":"string"},"details":{},"message":{"type":"string"}},"required":["code","message"],"type":"object"}},"required":["error"],"type":"object"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["public-api"],
+				"summary": "Every Titan server with its live state",
+				"description": "Needs an app token: `Authorization: Bearer titan_token_…`, from `POST /api/auth/oauth2/token` with `grant_type=client_credentials`. 120 requests a minute for each app. The answer is at most 5 seconds old.",
+				"security": [],
+				"x-required-role": "app"
+			}
+		},
 		"/api/version": {
 			"get": {
 				"operationId": "get_api_version",
@@ -52949,8 +53436,8 @@
 											"dyeBlu": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"dyeRed": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"gradient": {"type":"string","maxLength":100},
-											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music"]},
-											"look": {"type":"string","enum":["Ash","Burning","Decapitated","Dissolve","Electrocuted","Gibs","Gold","Ice","Launch","Random","Shatter"]},
+											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style"]},
+											"look": {"anyOf":[{"type":"string","enum":["Ash","Burning","Decapitated","Dissolve","Electrocuted","Gibs","Gold","Ice","Launch","Random","Shatter"]},{"type":"string","maxLength":200}]},
 											"tagAfterName": {"type":"boolean"},
 											"tagText": {"type":"string","maxLength":200},
 											"uploadId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
@@ -53025,8 +53512,8 @@
 											"dyeBlu": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"dyeRed": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"gradient": {"type":"string","maxLength":100},
-											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music"]},
-											"look": {"type":"string","enum":["Ash","Burning","Decapitated","Dissolve","Electrocuted","Gibs","Gold","Ice","Launch","Random","Shatter"]},
+											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style"]},
+											"look": {"anyOf":[{"type":"string","enum":["Ash","Burning","Decapitated","Dissolve","Electrocuted","Gibs","Gold","Ice","Launch","Random","Shatter"]},{"type":"string","maxLength":200}]},
 											"tagAfterName": {"type":"boolean"},
 											"tagText": {"type":"string","maxLength":200},
 											"uploadId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
@@ -53271,7 +53758,7 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"durationMs":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music"]},"sampleRate":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"sha256":{"type":"string"}},
+									"properties": {"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"durationMs":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style"]},"sampleRate":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"sha256":{"type":"string"}},
 									"required": ["bytes","durationMs","id","kind","sampleRate","sha256"],
 									"additionalProperties": false
 								}
@@ -53286,7 +53773,7 @@
 				"tags": ["workshop"],
 				"summary": "Upload a sound cut in the Item Designer (mono 16 bit PCM WAV, 44.1 or 22.05 kHz)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"file":{},"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music"]}},"required":["file","kind"]}}},"required":true},
+				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"file":{},"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style"]}},"required":["file","kind"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
