@@ -81,7 +81,7 @@ export default function NewThreadScreen() {
 	const [title, setTitle] = useState("");
 	const [message, setMessage] = useState("");
 	const [tagIds, setTagIds] = useState<string[]>([]);
-	const open = useRef(false);
+	const open = useRef<boolean>(false);
 	useEffect(() => {
 		open.current = true;
 		return () => {

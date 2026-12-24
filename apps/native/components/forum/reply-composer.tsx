@@ -26,7 +26,7 @@ export function ReplyComposer({
 	threadId: string;
 }) {
 	const muted = useThemeColor("muted");
-	const input = useRef<TextAreaRef>(null);
+	const input = useRef<TextAreaRef | null>(null);
 	const [text, setText] = useState("");
 	const content = text.trim();
 
