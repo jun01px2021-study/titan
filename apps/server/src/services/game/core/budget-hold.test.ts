@@ -128,6 +128,56 @@ describe("the credit limit of a busy x1000 hour (#1945)", () => {
 		).toBe(1);
 	});
 
+	test("many small rewards at the same moment that together go over the level give exactly one message", async () => {
+		const EACH = 10_000;
+		const HOUR_LEVEL = 4_000_000;
+		const DAY_LEVEL = 32_000_000;
+		const players = Array.from({ length: 8 }, (_, i) =>
+			String(76_561_198_300_000_000n + BigInt(i))
+		);
+		const sim = await createSimServer(app);
+		for (const steamId of [A, ...players]) {
+			sim.connect(steamId);
+		}
+		await sim.heartbeat();
+		await sim.drain();
+		await UserModel.updateOne({ steamId: A }, { $set: { role: "admin" } });
+		const type = "game.server.budgetWarning";
+
+		/** Messages sent when 8 players are paid in one batch after `spent`. */
+		const messages = async (spent: number, hoursAgo: number) => {
+			await GameServerBudgetModel.deleteMany({ serverId: sim.serverId });
+			await GameAlertModel.deleteMany({ serverId: sim.serverId });
+			await NotificationModel.deleteMany({ type });
+			await GameServerBudgetModel.create({
+				creditsOutCents: spent,
+				hour: new Date(hourOf(new Date()).getTime() - hoursAgo * HOUR),
+				serverId: sim.serverId,
+			});
+			const rows = players.map((id) =>
+				sim.emit("debug.testGrant", id, { cents: EACH })
+			);
+			const { results } = await sim.flush();
+			for (const { seq } of rows) {
+				expect(results.get(sim.eventId(seq))?.status).toBe("applied");
+			}
+			return await NotificationModel.countDocuments({ type });
+		};
+
+		// The 1st, 2nd … 8th reward to land is the one that reaches the level.
+		const hour: number[] = [];
+		const day: number[] = [];
+		for (let nth = 1; nth <= players.length; nth += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one batch at a time
+			hour.push(await messages(HOUR_LEVEL - nth * EACH, 0));
+			day.push(await messages(DAY_LEVEL - nth * EACH, 2));
+		}
+		expect(hour).toEqual(players.map(() => 1));
+		expect(day).toEqual(players.map(() => 1));
+		// One cent short of the level after all eight: no message.
+		expect(await messages(HOUR_LEVEL - players.length * EACH - 1, 0)).toBe(0);
+	}, 60_000);
+
 	test("a reward held under the old limit is paid once under the new one, in the same hour", async () => {
 		const sim = await capped(2_000_000);
 		await givenOut(sim, BUSY_HOUR);

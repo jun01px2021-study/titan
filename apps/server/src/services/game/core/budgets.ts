@@ -349,33 +349,44 @@ export async function releaseBudget(
 	);
 }
 
-/** Add an applied event's value flow to the server's hour (after commit). */
+/**
+ * Add an applied event's value flow to the server's hour (after commit).
+ * Returns the hour's totals of those fields right after this add, so of two
+ * events at the same moment exactly one sees a level crossed (`warnBudget`).
+ */
 export async function addBudgetUsage(
 	serverId: ObjectId,
 	flow: Partial<Record<BudgetField, number>>,
 	now: Date
-): Promise<void> {
+): Promise<Partial<ServerBudgets>> {
 	const inc: Record<string, number> = {};
+	const projection: Record<string, 1> = {};
 	for (const [k, v] of Object.entries(flow)) {
 		if (typeof v === "number" && v > 0) {
 			inc[k] = v;
+			projection[k] = 1;
 		}
 	}
 	if (Object.keys(inc).length === 0) {
-		return;
+		return {};
 	}
-	await GameServerBudgetModel.updateOne(
-		{ hour: hourOf(now), serverId },
-		{ $inc: inc },
-		{ upsert: true }
-	).catch(async (error: unknown) => {
-		if (isDuplicateKey(error)) {
-			await GameServerBudgetModel.updateOne(
-				{ hour: hourOf(now), serverId },
-				{ $inc: inc }
-			);
-			return;
-		}
-		throw error;
-	});
+	const filter = { hour: hourOf(now), serverId };
+	const update = { $inc: inc };
+	const options = { projection, returnDocument: "after" as const };
+	const doc = await GameServerBudgetModel.findOneAndUpdate(filter, update, {
+		...options,
+		upsert: true,
+	})
+		.lean<Partial<ServerBudgets>>()
+		.catch(async (error: unknown) => {
+			if (!isDuplicateKey(error)) {
+				throw error;
+			}
+			return await GameServerBudgetModel.findOneAndUpdate(
+				filter,
+				update,
+				options
+			).lean<Partial<ServerBudgets>>();
+		});
+	return doc ?? {};
 }

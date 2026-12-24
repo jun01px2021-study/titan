@@ -23,8 +23,9 @@ export async function runAfterCommit(
 	}
 	b.notices.push(...state.notices);
 	const work: Promise<unknown>[] = [
-		addBudgetUsage(b.server._id, state.meter.flow, b.receivedAt),
-		warnBudget(b.server, usage, state.meter.flow, b.receivedAt),
+		addBudgetUsage(b.server._id, state.meter.flow, b.receivedAt).then((hour) =>
+			warnBudget(b.server, usage, hour, state.meter.flow, b.receivedAt)
+		),
 	];
 	for (const [steamId, sections] of state.touched) {
 		const list = [...sections];

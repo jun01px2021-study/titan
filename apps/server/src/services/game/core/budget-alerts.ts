@@ -9,6 +9,7 @@ import {
 	BUDGET_DAILY_HOURS,
 	BUDGET_UNUSUAL,
 	BUDGET_WARN_FRACTION,
+	type ServerBudgets,
 } from "@hype/game-contract";
 
 import {
@@ -162,15 +163,19 @@ async function warnField(
 	field: BudgetField,
 	v: number,
 	usage: BudgetUsage,
+	hour: Partial<ServerBudgets>,
 	now: Date
 ): Promise<void> {
 	const hourly = server.budgets[field];
 	if (hourly <= 0) {
 		return;
 	}
+	const before = usage[field] ?? 0;
+	const hourTotal = hour[field] ?? before + v;
+	// The day: the earlier hours, which no longer change, plus this hour.
 	const after = {
-		day: (usage.daily?.[field] ?? 0) + v,
-		hour: (usage[field] ?? 0) + v,
+		day: (usage.daily?.[field] ?? 0) - before + hourTotal,
+		hour: hourTotal,
 	};
 	const usual = BUDGET_UNUSUAL[field];
 	if (usual !== undefined && usual < hourly * BUDGET_WARN_FRACTION) {
@@ -205,18 +210,21 @@ async function warnField(
 /**
  * After commit: alert admins (once per server, field and hour) when this
  * flow pushed a field past `BUDGET_WARN_FRACTION` of its hourly or daily
- * limit, or past its unusual level when that is lower.
+ * limit, or past its unusual level when that is lower. `hour`: what
+ * `addBudgetUsage` returned for this flow. `usage` was read before the event,
+ * so with it alone events at the same moment all miss the crossing.
  */
 export async function warnBudget(
 	server: GameServerCtx,
 	usage: BudgetUsage,
+	hour: Partial<ServerBudgets>,
 	flow: Partial<Record<BudgetField, number>>,
 	now: Date
 ): Promise<void> {
 	for (const [k, v] of Object.entries(flow)) {
 		if (typeof v === "number" && v > 0) {
 			// biome-ignore lint/performance/noAwaitInLoops: rare, one alert per crossed field
-			await warnField(server, k as BudgetField, v, usage, now);
+			await warnField(server, k as BudgetField, v, usage, hour, now);
 		}
 	}
 }
