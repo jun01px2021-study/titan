@@ -2,7 +2,8 @@
 // workflow, the sets "quick" (a hungry pet and things that wait), "quick-full"
 // (a full pet, things that wait) and "quick-none" (a full pet, nothing waits)
 // of web-shots-fixtures.mjs. The player and the pet are made up, the page is
-// the live site's. "refetch" first; then "Feed", "Check in" and "Water" work
+// the live site's: use /activity, the home page a visitor can open too.
+// "refetch" first; then "Feed", "Check in" and "Water" work
 // as on the server: the pet's bar, the farm and the "!" marks change with them.
 
 import { pets } from "./web-shots-pets.mjs";
@@ -13,6 +14,12 @@ const CHECK_IN = /^\/api\/farm\/check-in$/;
 const WATER = /^\/api\/farm\/water$/;
 const SEEN = /^\/api\/me\/news\/seen$/;
 const CHECK_IN_DRIPS = 20;
+/** The home panel's "nobody is signed in", as the server wrote it in the page. */
+const VISITOR = '\\"initial\\":null,\\"signedIn\\":false';
+
+/** The panel with what only a player who is signed in sees. */
+const playersPanel = (html) =>
+	html.replace(VISITOR, VISITOR.replace("false", "true"));
 
 const food = (key, name, fill, count) => ({
 	count,
@@ -145,6 +152,7 @@ export const quick =
 		};
 		return {
 			...set,
+			pages: [...set.pages, playersPanel],
 			reads: {
 				...set.reads,
 				"/api/farm": farm,
