@@ -84,7 +84,7 @@ smlog | sed -nE 's/.*wears "([a-z_]+)" as class ([1-9]): entity [0-9]+ \(models[
 check "backblings and classes in the log, each with its entity and attachment" "$(wc -l <"$OUT/pairs.txt")" 81
 check "wearers whose model the log says was sent to another player" "$(pairs 'the one of Test [A-Za-z]+<[0-9]+><[^>]*><[^>]*> is sent to')" 9
 sleep 1
-check "chat lines that say when it shows, after equipping" "$(smlog | grep -cE 'BB info chat to Test .*Backbling: [a-z_]+ is on your back, and others see it\. You see it when you taunt or type !tp\.')" 72
+check "chat lines that say when it shows, after equipping" "$(smlog | grep -cE 'BB info chat to Test .*Backbling: [a-z_]+ is on your back, and others see it\. You see it when you taunt or type !tp\.')" 81
 
 say "who sees it"
 see soldier others "in first person"

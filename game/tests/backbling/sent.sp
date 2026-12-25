@@ -94,6 +94,9 @@ bool Snapshots(int wearer)
 	return g_iLost == 0 && g_iSnaps[FRIEND] > 10 && g_iSnaps[ENEMY] > 10 && g_iSnaps[wearer] > 10;
 }
 
+/** The Soldier leans forward: his back, with a flat model on it, is up to 2 units in front of his feet. */
+#define LEAN 3.0
+
 /** bb_judge <name>: each wearer has the one of their slot on the back, and the two others were sent it since bb_watch. */
 Action Command_Judge(int args)
 {
@@ -124,7 +127,7 @@ Action Command_Judge(int args)
 		Place(bot, prop, flag, place);
 		bool drawn = (GetEntProp(prop, Prop_Send, "m_fEffects") & 32) == 0;
 		Judge(g_iProps[who] == 1 && StrEqual(model, g_sModels[row], false) && FileExists(g_sModels[row], true) && drawn && parent == bot && flag != 0 && at == flag
-			&& place[0] < 0.0 && place[0] > -45.0 && FloatAbs(place[1]) < 25.0 && place[2] > 15.0 && place[2] < 90.0
+			&& place[0] < LEAN && place[0] > -45.0 && FloatAbs(place[1]) < 25.0 && place[2] > 15.0 && place[2] < 90.0
 			&& Snapshots(who) && g_iSent[who][FRIEND] > 10 && g_iSent[who][ENEMY] > 10 && g_iSent[who][who] == 0,
 			"%s: %s on the %s: %d there, %s, in the game's files %d, drawn %d, on the player %d, attachment %d of %d, middle %.0f behind, %.0f aside, %.0f up; sent %d of %d to the friend, %d of %d to the enemy, %d of %d to the wearer",
 			name, g_sSlot[bot], g_sClasses[who + 1], g_iProps[who], model, FileExists(g_sModels[row], true), drawn, parent == bot, at, flag,

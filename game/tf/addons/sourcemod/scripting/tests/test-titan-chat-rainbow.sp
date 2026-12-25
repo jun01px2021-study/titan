@@ -8,9 +8,12 @@
 #pragma newdecls required
 
 #include <sourcemod>
+// The chat includes know titan-api, which this server does not run.
+#undef REQUIRE_PLUGIN
 #include <titan/common/string>
 #include <titan/common/chatsplit>
 #include <titan/common/shimmer>
+#define REQUIRE_PLUGIN
 
 #include "harness.sp"
 #include "../titan-chat/rainbow-pure.sp"

@@ -7,8 +7,11 @@
 #pragma newdecls required
 
 #include <sourcemod>
+// The chat includes know titan-api, which this server does not run.
+#undef REQUIRE_PLUGIN
 #include <titan/common/nametext>
 #include <titan/common/chatsplit>
+#define REQUIRE_PLUGIN
 
 #include "harness.sp"
 
