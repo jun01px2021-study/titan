@@ -47,7 +47,6 @@ const list = (listings: Block<Listing[]>, count: string | null) =>
 
 const STOPPED = "This item can't be traded any more.";
 const LISTING: Listing = {
-	attributes: null,
 	createdAt: "2026-12-01T00:00:00.000Z",
 	forItems: false,
 	id: "6b17c15cc0fdef37b62cd290",
@@ -56,7 +55,9 @@ const LISTING: Listing = {
 	price: 500,
 	seller: {
 		avatar: "",
+		legacyId: null,
 		name: "Seller",
+		nameColor: "",
 		steamId: "76561198000000001",
 		userId: "6b17c15cc0fdef37b62cd291",
 	},
