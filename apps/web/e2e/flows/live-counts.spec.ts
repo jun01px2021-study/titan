@@ -52,7 +52,10 @@ for (const size of SIZES) {
 		await page.getByRole("tab", { name: "Recent" }).click();
 		const card = page.locator(`main #post-${id}`);
 		const likes = card.locator("[data-like-count]");
-		await card.scrollIntoViewIfNeeded();
+		// The tab swaps the list for its own: the card found first can leave.
+		await expect(() => card.scrollIntoViewIfNeeded({ timeout: 2000 })).toPass({
+			timeout: 20_000,
+		});
 		await expect(likes).toHaveAttribute("title", "1 like");
 		await expect(card.getByRole("button", { name: "1 comment" })).toBeVisible();
 		await page
