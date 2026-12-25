@@ -84,7 +84,7 @@ describe("career titles", () => {
 		const below = await makePlayer({ score: xpForLevel(1200) });
 		const bronze = await makePlayer({ score: xpForLevel(1201) });
 		const phoenix = await makePlayer({
-			rebirth: { count: 12, spentXp: 1 },
+			rebirth: { at: new Date(), count: 12, spentXp: 1 },
 			score: xpForLevel(2250),
 		});
 		const first = await runRoleTitleSync();
