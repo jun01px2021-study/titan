@@ -11,12 +11,12 @@ import {
 } from "./prefs";
 
 describe("email switches", () => {
-	test("groups and categories start on, the digest starts off", () => {
+	test("groups and categories start on, the digest and news start off", () => {
 		const { categories, topics } = emailSwitches(null);
 		expect(categories).toEqual({
 			account: true,
 			digest: false,
-			news: true,
+			news: false,
 			recap: true,
 		});
 		expect(Object.values(topics).every(Boolean)).toBe(true);

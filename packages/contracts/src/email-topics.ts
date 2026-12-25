@@ -11,7 +11,10 @@ export const EMAIL_CATEGORIES = ["account", "recap", "news", "digest"] as const;
 export type EmailCategory = (typeof EMAIL_CATEGORIES)[number];
 
 /** Groups that stay off until the player turns them on. */
-export const OPT_IN_EMAIL_CATEGORIES: readonly EmailCategory[] = ["digest"];
+export const OPT_IN_EMAIL_CATEGORIES: readonly EmailCategory[] = [
+	"digest",
+	"news",
+];
 
 /** Notification categories, each with an email switch (default on). */
 export const EMAIL_TOPICS = PUSH_CATEGORIES;

@@ -67823,6 +67823,8 @@
 													"date": {"type":"string"},
 													"discord": {"type":"boolean"},
 													"discordAt": {"type":["string","null"]},
+													"email": {"type":"boolean"},
+													"emailAt": {"type":["string","null"]},
 													"gameUntil": {"type":["string","null"]},
 													"href": {"type":"string"},
 													"id": {"type":"string"},
@@ -67835,7 +67837,7 @@
 													"title": {"type":"string"},
 													"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
 												},
-												"required": ["body","cover","createdBy","date","discord","discordAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+												"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
 												"additionalProperties": false
 											}
 										},
@@ -67875,6 +67877,8 @@
 										"date": {"type":"string"},
 										"discord": {"type":"boolean"},
 										"discordAt": {"type":["string","null"]},
+										"email": {"type":"boolean"},
+										"emailAt": {"type":["string","null"]},
 										"gameUntil": {"type":["string","null"]},
 										"href": {"type":"string"},
 										"id": {"type":"string"},
@@ -67887,7 +67891,7 @@
 										"title": {"type":"string"},
 										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
 									},
-									"required": ["body","cover","createdBy","date","discord","discordAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
 									"additionalProperties": false
 								}
 							}
@@ -67898,7 +67902,7 @@
 				},
 				"tags": ["updates"],
 				"summary": "Write an update",
-				"description": "One post for every place. The games tell it in chat and Discord gets it by itself when its date comes.",
+				"description": "One post for every place. The games tell it in chat, and Discord and the news email get it by themselves when its date comes.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
@@ -67912,6 +67916,7 @@
 										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
 									},
 									"discord": {"default":false,"type":"boolean"},
+									"email": {"default":false,"type":"boolean"},
 									"gameUntil": {
 										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
 									},
@@ -67958,6 +67963,8 @@
 										"date": {"type":"string"},
 										"discord": {"type":"boolean"},
 										"discordAt": {"type":["string","null"]},
+										"email": {"type":"boolean"},
+										"emailAt": {"type":["string","null"]},
 										"gameUntil": {"type":["string","null"]},
 										"href": {"type":"string"},
 										"id": {"type":"string"},
@@ -67970,7 +67977,7 @@
 										"title": {"type":"string"},
 										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
 									},
-									"required": ["body","cover","createdBy","date","discord","discordAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
 									"additionalProperties": false
 								}
 							}
@@ -67994,6 +68001,7 @@
 										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
 									},
 									"discord": {"default":false,"type":"boolean"},
+									"email": {"default":false,"type":"boolean"},
 									"gameUntil": {
 										"anyOf": [{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"},{"type":"string","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z)|(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?)$","description":"Deprecated: zone-less = UTC"}]},{"type":"null"}]
 									},
@@ -68031,6 +68039,8 @@
 										"date": {"type":"string"},
 										"discord": {"type":"boolean"},
 										"discordAt": {"type":["string","null"]},
+										"email": {"type":"boolean"},
+										"emailAt": {"type":["string","null"]},
 										"gameUntil": {"type":["string","null"]},
 										"href": {"type":"string"},
 										"id": {"type":"string"},
@@ -68043,7 +68053,7 @@
 										"title": {"type":"string"},
 										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
 									},
-									"required": ["body","cover","createdBy","date","discord","discordAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
 									"additionalProperties": false
 								}
 							}
@@ -68076,6 +68086,8 @@
 										"date": {"type":"string"},
 										"discord": {"type":"boolean"},
 										"discordAt": {"type":["string","null"]},
+										"email": {"type":"boolean"},
+										"emailAt": {"type":["string","null"]},
 										"gameUntil": {"type":["string","null"]},
 										"href": {"type":"string"},
 										"id": {"type":"string"},
@@ -68088,7 +68100,7 @@
 										"title": {"type":"string"},
 										"type": {"type":"string","enum":["announcement","blog","patch","event","update","promo","new","fix"]}
 									},
-									"required": ["body","cover","createdBy","date","discord","discordAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
+									"required": ["body","cover","createdBy","date","discord","discordAt","email","emailAt","gameUntil","href","id","launcher","link","site","source","state","summary","title","type"],
 									"additionalProperties": false
 								}
 							}

@@ -1,12 +1,13 @@
 // Player email: send queued outbox rows through useSend, and queue the
-// birthday emails, Titan's birthday emails, season results, monthly recaps
-// and daily digests that are due (services/email).
+// birthday emails, Titan's birthday emails, season results, monthly recaps,
+// daily digests and news that are due (services/email, services/updates/email).
 import { sendBirthdayEmails } from "../services/email/birthdays";
 import { sendDailyDigests } from "../services/email/digest";
 import { sendMonthlyRecapEmails } from "../services/email/monthly-recap";
 import { dispatchEmails } from "../services/email/outbox";
 import { sendSeasonResultEmails } from "../services/email/season-result";
 import { sendTitanBirthdayEmails } from "../services/email/titan-birthday";
+import { emailUpdates } from "../services/updates/email";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -123,6 +124,24 @@ export const emailMonthlyRecap = defineJob({
 	timeoutMs: 10 * 60_000,
 });
 
+/**
+ * News: an update staff ticked email for, once its date comes, for every
+ * player who turned news mail on. A run that stops halfway goes on in the next
+ * one; nobody gets it twice.
+ */
+export const emailNews = defineJob({
+	name: "email-news",
+	async run(ctx) {
+		const stats = await emailUpdates({ signal: ctx.signal });
+		if (stats.queued > 0) {
+			ctx.log("news emails queued", { ...stats });
+		}
+		return stats;
+	},
+	schedule: "*/5 * * * *",
+	timeoutMs: 10 * 60_000,
+});
+
 export const emailJobs: Job[] = [
 	emailSend,
 	emailBirthdays,
@@ -130,4 +149,5 @@ export const emailJobs: Job[] = [
 	emailSeasonResult,
 	emailMonthlyRecap,
 	emailDigest,
+	emailNews,
 ];

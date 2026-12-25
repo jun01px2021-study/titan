@@ -81,6 +81,8 @@ const inputSchema = z.object({
 	/** When it goes out; null: now. An update that is out keeps its date. */
 	date: isoDateTimeSchema.nullable().default(null),
 	discord: z.boolean().default(false),
+	/** Mail it to the players who turned news mail on. */
+	email: z.boolean().default(false),
 	/** Show it in game until then; null: not in game. */
 	gameUntil: isoDateTimeSchema.nullable().default(null),
 	hidden: z.boolean().default(false),
@@ -106,6 +108,8 @@ const rowSchema = z.object({
 	date: z.string(),
 	discord: z.boolean(),
 	discordAt: z.string().nullable(),
+	email: z.boolean(),
+	emailAt: z.string().nullable(),
 	gameUntil: z.string().nullable(),
 	href: z.string(),
 	id: z.string(),
@@ -152,6 +156,7 @@ function places(row: StaffUpdateRow): string {
 		row.site ? "site" : "",
 		row.launcher ? "launcher" : "",
 		row.discord ? "Discord" : "",
+		row.email ? "news email" : "",
 		row.gameUntil ? `in game until ${row.gameUntil}` : "",
 	].filter(Boolean);
 	return shown.join(", ") || "nowhere";
@@ -213,7 +218,7 @@ export const updatesAdminRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			description:
-				"One post for every place. The games tell it in chat and Discord gets it by itself when its date comes.",
+				"One post for every place. The games tell it in chat, and Discord and the news email get it by themselves when its date comes.",
 			response: rowSchema,
 			status: 201,
 			summary: "Write an update",

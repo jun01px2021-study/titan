@@ -1,8 +1,8 @@
-// Who gets a recap mail (the season result and the monthly recap): players
-// with a confirmed address and recap mail on, who are not banned and have not
-// been sent this one yet. The outbox's unique key is what stops a second
-// mail; the check here only keeps the job from working on players it is done
-// with.
+// Who gets a mail to many players (the season result, the monthly recap and
+// the news): players with a confirmed address and that mail on, who are not
+// banned and have not been sent this one yet. The outbox's unique key is what
+// stops a second mail; the check here only keeps the job from working on
+// players it is done with.
 import {
 	EmailAddressModel,
 	EmailOutboxModel,
@@ -13,6 +13,7 @@ import { userMirrorBanned } from "@hype/db/lib/bans";
 
 import { BIRTHDAY_SEND_HOUR, localHour } from "./birthdays";
 import { emailTargetOn } from "./prefs";
+import type { EmailCategory } from "./types";
 
 /** No recap mail from this local hour on; it waits for the next morning. */
 const LAST_SEND_HOUR = 20;
@@ -45,10 +46,14 @@ export interface RecapPlayer {
 	userId: string;
 }
 
-/** The recap subscribers whose mail with the key `keyOf(userId)` is not queued yet. */
+/**
+ * The subscribers of a mail group (recaps, unless told otherwise) whose mail
+ * with the key `keyOf(userId)` is not queued yet.
+ */
 export async function openRecapPlayers(
 	keyOf: (userId: string) => string,
-	now: Date
+	now: Date,
+	group: EmailCategory = "recap"
 ): Promise<RecapPlayer[]> {
 	const subscribers = (
 		await EmailAddressModel.find({ verifiedAt: { $ne: null } })
@@ -56,7 +61,7 @@ export async function openRecapPlayers(
 			.sort({ _id: 1 })
 			.lean<Subscriber[]>()
 	)
-		.filter((s) => emailTargetOn(s, "recap"))
+		.filter((s) => emailTargetOn(s, group))
 		.map((s) => String(s.userId));
 	if (subscribers.length === 0) {
 		return [];

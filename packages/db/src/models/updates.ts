@@ -81,6 +81,7 @@ const updateGameSchema = new Schema(
 const updateShowsSchema = new Schema(
 	{
 		discord: { type: Boolean },
+		email: { type: Boolean },
 		launcher: { type: Boolean },
 		site: { type: Boolean },
 	},
@@ -115,6 +116,8 @@ const updateEntrySchema = new Schema(
 		discordAt: { type: Date },
 		/** Last edit at the source, when there was one. */
 		editedAt: { type: Date },
+		/** When its news mail was queued for everyone; unset: not yet. */
+		emailAt: { type: Date },
 		/** Activity post that carries its likes and comments. */
 		feedPostId: { ref: "Post", type: ObjectId },
 		game: { type: updateGameSchema },

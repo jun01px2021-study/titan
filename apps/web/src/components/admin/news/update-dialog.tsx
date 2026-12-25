@@ -58,7 +58,14 @@ export type UpdateEditor =
 	| { mode: "new" }
 	| { mode: "edit"; row: StaffUpdateRow };
 
-type SwitchKey = "dated" | "discord" | "game" | "hidden" | "launcher" | "site";
+type SwitchKey =
+	| "dated"
+	| "discord"
+	| "email"
+	| "game"
+	| "hidden"
+	| "launcher"
+	| "site";
 
 /** One switch with its words, and a line under it when that helps. */
 function SwitchRow({
@@ -280,6 +287,18 @@ function UpdateForm({
 						id={UPDATE_FIELD.discord}
 						label="On Discord"
 						onChange={flip("discord")}
+					/>
+					<SwitchRow
+						checked={values.email}
+						disabled={Boolean(stored?.emailAt)}
+						hint={
+							stored?.emailAt
+								? "It was sent already."
+								: "Sent once, when it goes out, to players who turned on news email. It can't be taken back."
+						}
+						id={UPDATE_FIELD.email}
+						label="By email"
+						onChange={flip("email")}
 					/>
 					<SwitchRow
 						checked={values.game}

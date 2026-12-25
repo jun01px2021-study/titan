@@ -160,10 +160,10 @@ const SECTIONS: LegalDocSection[] = [
 					before that is the code that confirms it. Receipts, ban and appeal
 					notices, sign-in links and codes you ask for, and the notice that your
 					account was deleted are always sent to it. Emails about gifts, trades,
-					market sales and support replies, recaps and birthday emails, and news
-					are on until you turn them off in{" "}
+					market sales, support replies, recaps and birthdays are on until you
+					turn them off in{" "}
 					<Link href="/settings/general">Settings, General</Link> or with the
-					link in the email. The daily digest is off until you turn it on.
+					link in the email. Digests and news are off until you turn them on.
 				</p>
 			</>
 		),
@@ -493,7 +493,7 @@ export default function PrivacyPage() {
 			}
 			sections={SECTIONS}
 			title="Privacy Policy"
-			updated="2026-12-25"
+			updated="2026-12-26"
 		/>
 	);
 }

@@ -183,7 +183,7 @@ export const REASONS = {
 	account: "account activity emails are on",
 	birthday: "you saved your birthday on titan.tf and recap emails are on",
 	digest: "you turned the daily digest on",
-	news: "news emails are on",
+	news: "you turned news emails on",
 	recap: "recap emails are on",
 } as const;
 

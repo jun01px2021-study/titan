@@ -1,7 +1,7 @@
 // The staff side of Updates (#1962): what the one form reads and writes. An
-// update is written once; its switches say where it shows. The chat line and
-// the Discord post go out by themselves when it is due
-// (services/servers/news-chat.ts, ./discord.ts).
+// update is written once; its switches say where it shows. The chat line, the
+// Discord post and the news email go out by themselves when it is due
+// (services/servers/news-chat.ts, ./discord.ts, ./email.ts).
 import type { PageResult } from "@hype/contracts/pagination";
 import type {
 	StaffUpdateCounts,
@@ -47,11 +47,13 @@ export interface StaffUpdateDoc {
 	createdBy?: mongoose.Types.ObjectId | null;
 	date: Date;
 	discordAt?: Date | null;
+	emailAt?: Date | null;
 	game?: GameWindow | null;
 	hidden?: boolean | null;
 	link?: string | null;
 	shows?: {
 		discord?: boolean | null;
+		email?: boolean | null;
 		launcher?: boolean | null;
 		site?: boolean | null;
 	} | null;
@@ -68,6 +70,7 @@ export interface StaffUpdateWrite {
 	cover: string;
 	date: Date | null;
 	discord: boolean;
+	email: boolean;
 	gameUntil: Date | null;
 	hidden: boolean;
 	launcher: boolean;
@@ -147,6 +150,8 @@ function toRow(
 		date: doc.date.toISOString(),
 		discord: Boolean(doc.shows?.discord),
 		discordAt: doc.discordAt ? doc.discordAt.toISOString() : null,
+		email: Boolean(doc.shows?.email),
+		emailAt: doc.emailAt ? doc.emailAt.toISOString() : null,
 		gameUntil: until && until > now ? until.toISOString() : null,
 		href: updatePath(doc.slug),
 		id: String(doc._id),
@@ -246,6 +251,7 @@ const fieldsOf = (input: StaffUpdateWrite) => ({
 	link: input.link || null,
 	shows: {
 		discord: input.discord,
+		email: input.email,
 		launcher: input.launcher,
 		site: input.site,
 	},

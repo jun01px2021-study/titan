@@ -41,6 +41,9 @@ export interface StaffUpdateRow {
 	/** Post it on Discord, and when that happened. */
 	discord: boolean;
 	discordAt: string | null;
+	/** Email it to players with news mail on, and when they all had it. */
+	email: boolean;
+	emailAt: string | null;
 	/** It shows in game until then; null: not in game (any more). */
 	gameUntil: string | null;
 	/** Its page on the site. */
@@ -69,6 +72,8 @@ export interface StaffUpdateInput {
 	/** When it goes out; null: now (an update that is out keeps its date). */
 	date: string | null;
 	discord: boolean;
+	/** Email it once to the players who turned news mail on. */
+	email: boolean;
 	/** Show it in game until then; null: not in game. */
 	gameUntil: string | null;
 	hidden: boolean;

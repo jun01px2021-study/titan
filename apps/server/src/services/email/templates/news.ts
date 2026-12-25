@@ -1,6 +1,7 @@
-// News mail (the news switch, on by default): staff-written plain text.
-// Nothing sends it yet (#486). Paragraphs are split on blank lines and escaped;
-// no Markdown or HTML from the body reaches the mail.
+// News mail (the news switch, off until the player turns it on): an update
+// staff ticked email for (services/updates/email.ts). Plain text: paragraphs
+// are split on blank lines and escaped; no Markdown or HTML from the body
+// reaches the mail.
 import { z } from "zod";
 
 import { button, hero, paragraph, REASONS, renderLayout } from "./layout";

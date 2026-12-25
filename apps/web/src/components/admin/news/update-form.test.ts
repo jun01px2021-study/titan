@@ -25,6 +25,8 @@ const row = (over: Partial<StaffUpdateRow> = {}): StaffUpdateRow => ({
 	date: "2026-11-13T18:30:15.000Z",
 	discord: false,
 	discordAt: null,
+	email: false,
+	emailAt: null,
 	gameUntil: null,
 	href: "/updates/double-xp",
 	id: "a".repeat(24),
@@ -58,6 +60,7 @@ describe("update form", () => {
 		expect(blankUpdate(NOW, SINGAPORE)).toMatchObject({
 			dated: false,
 			discord: false,
+			email: false,
 			game: true,
 			gameUntil: "2026-12-08T07:59",
 			launcher: true,
@@ -69,6 +72,7 @@ describe("update form", () => {
 			cover: "",
 			date: null,
 			discord: false,
+			email: false,
 			gameUntil: "2026-12-07T23:59:00.000Z",
 			hidden: false,
 			launcher: true,
@@ -106,6 +110,7 @@ describe("update form", () => {
 			cover: "",
 			date: null,
 			discord: false,
+			email: false,
 			gameUntil: null,
 			hidden: false,
 			launcher: true,
@@ -194,6 +199,10 @@ describe("update form", () => {
 		expect(
 			shownOn(row({ discord: true, gameUntil: "2026-12-12T10:00:00.000Z" }))
 		).toEqual(["Site", "Game", "Launcher", "Discord"]);
+		expect(shownOn(row({ email: true, launcher: false }))).toEqual([
+			"Site",
+			"Email",
+		]);
 		expect(shownOn(row({ state: "hidden" }))).toEqual([]);
 	});
 });

@@ -32,7 +32,7 @@ const WEEK_END = at("2027-11-17T00:00:00Z");
 const TODAY = at("2026-12-22T12:00:00Z");
 
 let seq = 0;
-async function player({ optOut = [] as string[], timezone = "UTC" } = {}) {
+async function player({ optIn = ["news"], timezone = "UTC" } = {}) {
 	seq += 1;
 	const address = `titan-birthday-${seq}@example.test`;
 	const userId = await makeUser(
@@ -46,7 +46,7 @@ async function player({ optOut = [] as string[], timezone = "UTC" } = {}) {
 	);
 	await EmailAddressModel.create({
 		address,
-		optOut,
+		optIn,
 		userId,
 		verifiedAt: new Date(),
 	});
@@ -154,7 +154,7 @@ describe("Titan birthday email job", () => {
 	});
 
 	test("news mail off: no mail and no hat from the job", async () => {
-		const p = await player({ optOut: ["news"] });
+		const p = await player({ optIn: [] });
 		expect(await sendTitanBirthdayEmails({ now: NINE_UTC })).toEqual(NONE);
 		expect(await mails()).toHaveLength(0);
 		expect(await hats(p.steamId)).toHaveLength(0);

@@ -23,6 +23,8 @@ export interface UpdateFormValues {
 	/** Off: it goes out when it is saved (one that is out keeps its date). */
 	dated: boolean;
 	discord: boolean;
+	/** Email it to the players who turned news mail on. */
+	email: boolean;
 	/** Show it in game. */
 	game: boolean;
 	/** `YYYY-MM-DDTHH:mm` in `zone`; read only while `game`. */
@@ -45,6 +47,7 @@ export const UPDATE_FIELD = {
 	date: "update-date",
 	dated: "update-dated",
 	discord: "update-discord",
+	email: "update-email",
 	game: "update-game",
 	gameUntil: "update-game-until",
 	hidden: "update-hidden",
@@ -79,6 +82,7 @@ export function blankUpdate(
 		date,
 		dated: false,
 		discord: false,
+		email: false,
 		game: true,
 		gameUntil: shiftInput(date, WEEK_MS),
 		hidden: false,
@@ -110,6 +114,7 @@ export function updateFromRow(
 			(row.state === "hidden" &&
 				(row.source !== "titan" || new Date(row.date) > now)),
 		discord: row.discord,
+		email: row.email,
 		game: row.gameUntil !== null,
 		gameUntil: row.gameUntil
 			? toViewerInput(row.gameUntil, zone)
@@ -174,7 +179,12 @@ export function updateFormErrors(
 ): Record<string, string | null> {
 	const cover = values.cover.trim();
 	const link = values.link.trim();
-	const shown = values.site || values.game || values.launcher || values.discord;
+	const shown =
+		values.site ||
+		values.game ||
+		values.launcher ||
+		values.discord ||
+		values.email;
 	return {
 		[UPDATE_FIELD.cover]:
 			cover && !COVER_RE.test(cover)
@@ -221,6 +231,7 @@ export function updateInput(
 		cover: values.cover.trim(),
 		date,
 		discord: values.discord,
+		email: values.email,
 		gameUntil,
 		hidden: values.hidden,
 		launcher: values.launcher,
@@ -234,11 +245,18 @@ export function updateInput(
 		: { ...input, type: values.type };
 }
 
-/** Where players see it, for the list: "Site", "Game", "Launcher", "Discord". */
+/** Where players see it, for the list: "Site", "Game", "Launcher", "Discord", "Email". */
 export function shownOn(
 	row: Pick<
 		StaffUpdateRow,
-		"discord" | "discordAt" | "gameUntil" | "launcher" | "site" | "state"
+		| "discord"
+		| "discordAt"
+		| "email"
+		| "emailAt"
+		| "gameUntil"
+		| "launcher"
+		| "site"
+		| "state"
 	>
 ): string[] {
 	if (row.state === "hidden") {
@@ -249,5 +267,6 @@ export function shownOn(
 		row.gameUntil ? "Game" : "",
 		row.launcher ? "Launcher" : "",
 		row.discord || row.discordAt ? "Discord" : "",
+		row.email || row.emailAt ? "Email" : "",
 	].filter(Boolean);
 }
