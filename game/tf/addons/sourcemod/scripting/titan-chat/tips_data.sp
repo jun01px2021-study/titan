@@ -197,6 +197,7 @@ char g_sTips[][] =
 	"{{cmd:sm_dd}}Type `/dd` to do the Default Dance.",
 	"{{cmd:sm_bhop_enabled}}Bunny hopping is your choice: type `/bhop` to turn it off or on, or set it in `/settings`.",
 	"{{cmd:sm_ctrail}}Titan+ members pick a trail with `/ctrail` and its colour with `/ctc (hex)`.",
+	"{{cmd:sm_hudstatus}}Titan+ members pick the status others see when they aim at them: type `/hudstatus`.",
 	"{{cmd:sm_propgun}}Titan+ members launch random props with a right click of their melee weapon. Type `/propgun` to turn it on or off.",
 	"%DISCORD%",
 	"Type `/discord` to join our Discord for updates, events and seed calls.",
