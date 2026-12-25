@@ -49,6 +49,7 @@ import {
 import { targetsOf } from "./challenge-target";
 import {
 	type GameServerAt,
+	isStepOnHold,
 	keepForServer,
 	STEP_IN_PLAY,
 	STEP_ON_HOLD,
@@ -143,6 +144,8 @@ async function activeRows(
 		if (
 			challenge &&
 			set &&
+			// Nobody can finish it: the game never lists it (#2000).
+			!isStepOnHold(challenge.filter) &&
 			unlockTime(challenge.unlockAt) <= now.getTime() &&
 			isLive(set, now) &&
 			countsOn(set, server.id)

@@ -19,22 +19,17 @@ import { CampaignChallenge } from "./campaign-challenge";
 import {
 	bonusEarned,
 	type Campaign,
+	endedEarly,
+	endWords,
 	hasBonus,
 	segmentsOf,
 	startWords,
-	timeLeft,
 	unlockPrice,
 	waitWords,
 } from "./campaign-model";
 import { LaterRewardTile, LaterUserChip } from "./later-pictures";
 import { SegmentBar } from "./segment-bar";
 import { UnlockBar } from "./unlock-bar";
-
-/** "Ends in 9 d", or "Ended" once past. */
-function endWords(at: string, nowMs: number): string {
-	const left = timeLeft(at, nowMs);
-	return left ? `Ends in ${left}` : "Ended";
-}
 
 /** When it starts or ends, with the date in the viewer's time in a tooltip. */
 function When({ at, words }: { at: string; words: string }) {
@@ -51,6 +46,21 @@ function When({ at, words }: { at: string; words: string }) {
 			<TooltipContent>{formatDateTime(at)}</TooltipContent>
 		</Tooltip>
 	);
+}
+
+/** When it ends, or that it is over when it has no date to tell. */
+function End({ nowMs, set }: { nowMs: number; set: Campaign["set"] }) {
+	if (endedEarly(set, nowMs)) {
+		return (
+			<span className="inline-flex items-center gap-1 text-muted-foreground text-sm">
+				<ClockIcon aria-hidden="true" className="size-3.5" />
+				Ended
+			</span>
+		);
+	}
+	return set.expiresAt ? (
+		<When at={set.expiresAt} words={endWords(set.expiresAt, nowMs)} />
+	) : null;
 }
 
 /** "3 of 8 steps", the bar with the bonus at its end, and what is left. */
@@ -156,9 +166,7 @@ export function CampaignHeader({
 			</div>
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 				{start ? <When at={start} words={startWords(start, nowMs)} /> : null}
-				{set.expiresAt ? (
-					<When at={set.expiresAt} words={endWords(set.expiresAt, nowMs)} />
-				) : null}
+				<End nowMs={nowMs} set={set} />
 				{set.event ? (
 					<Link
 						className="text-sm underline-offset-4 hover:underline"

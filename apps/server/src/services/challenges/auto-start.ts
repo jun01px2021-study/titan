@@ -21,6 +21,7 @@ import {
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
 import { syncRunningCampaigns } from "../events/campaign-dates";
+import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
 import { isEventSet, isLive, needsGems, startsOnItsOwn } from "./rules";
 
 type Id = mongoose.Types.ObjectId;
@@ -165,8 +166,9 @@ async function liveSets(now: Date): Promise<LiveSets | null> {
 			...requirements.map((r) => String(r.requiredSetId)),
 		]),
 	];
+	// A step on hold starts for nobody, and keeps no other set waiting.
 	const challenges = await ChallengeModel.find(
-		{ setId: { $in: watchedSetIds } },
+		{ ...STEP_IN_PLAY, setId: { $in: watchedSetIds } },
 		{ setId: 1 }
 	)
 		.sort({ _id: 1 })

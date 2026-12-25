@@ -141,10 +141,13 @@ export async function setLeaderboard(
 			message: "Campaign contract not found",
 		});
 	}
-	const [total, onHold] = await Promise.all([
+	const [inPlay, onHold] = await Promise.all([
 		ChallengeModel.countDocuments({ ...STEP_IN_PLAY, setId: set._id }),
 		ChallengeModel.distinct("_id", { ...STEP_ON_HOLD, setId: set._id }),
 	]);
+	// A campaign that ended keeps the board of the steps it had (#2000).
+	const total = inPlay || onHold.length;
+	const leftOut = inPlay > 0 ? onHold : [];
 	const target = setFinishTarget(set.rewardRequirement ?? 0, total);
 	// Legacy order (in progress first, then progress desc, started asc), done in
 	// Mongo before the cap so completed / top players are never cut off.
@@ -152,7 +155,7 @@ export async function setLeaderboard(
 		count: { n: number }[];
 		rows: { _id: Id; completed: number; receivedAt: Date }[];
 	}>([
-		{ $match: { challengeId: { $nin: onHold }, setId: set._id } },
+		{ $match: { challengeId: { $nin: leftOut }, setId: set._id } },
 		{
 			$group: {
 				_id: "$userId",

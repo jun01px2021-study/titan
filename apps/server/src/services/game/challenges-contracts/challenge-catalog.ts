@@ -1,9 +1,11 @@
-// `GET /challenges/catalog`: the enabled challenge categories and sets.
+// `GET /challenges/catalog`: the enabled challenge categories, and the sets
+// with a step to play (#2000).
 import { contractWords } from "@hype/contracts/law-words";
 import { compareStepNames } from "@hype/contracts/step-order";
 import { ChallengeCategoryModel, ChallengeSetModel } from "@hype/db";
 import type { ChallengeCatalog } from "@hype/game-contract";
 
+import { playableSetIds } from "../../challenges/campaign-steps";
 import { type GemGate, needsGems } from "../../challenges/rules";
 import { opensSoon } from "../../challenges/season-preview";
 
@@ -30,7 +32,7 @@ export async function challengeCatalog(): Promise<ChallengeCatalog> {
 		return catalogCache.body;
 	}
 	const now = new Date();
-	const [categories, sets] = await Promise.all([
+	const [categories, enabled] = await Promise.all([
 		ChallengeCategoryModel.find(
 			{ enabled: true },
 			{ description: 1, name: 1 }
@@ -48,6 +50,8 @@ export async function challengeCatalog(): Promise<ChallengeCatalog> {
 			}
 		).lean(),
 	]);
+	const playable = await playableSetIds(enabled.map((s) => s._id));
+	const sets = enabled.filter((s) => playable.has(String(s._id)));
 	const byName = <T extends { _id: unknown; name: string }>(a: T, b: T) =>
 		a.name.localeCompare(b.name) || String(a._id).localeCompare(String(b._id));
 	const byReading = (a: (typeof sets)[number], b: (typeof sets)[number]) =>

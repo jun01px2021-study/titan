@@ -11,6 +11,7 @@ import {
 	ServerCommandModel,
 } from "@hype/db";
 
+import { playableSetIds } from "../challenges/campaign-steps";
 import { isLive } from "../challenges/rules";
 import { catalogNames } from "../item-catalog";
 import { mapCardGroups } from "../maps/list";
@@ -35,7 +36,10 @@ async function maps(): Promise<NamedRow[]> {
 	}));
 }
 
-/** The campaigns open now; one behind an event code is not told. */
+/**
+ * The campaigns open now, with a step to play (#2000); one behind an event
+ * code is not told.
+ */
 async function campaigns(): Promise<NamedRow[]> {
 	const now = new Date();
 	const categories = await ChallengeCategoryModel.find({ enabled: true })
@@ -53,8 +57,9 @@ async function campaigns(): Promise<NamedRow[]> {
 		.sort({ unlockAt: -1 })
 		.lean();
 	const names = new Map(categories.map((c) => [String(c._id), c.name]));
+	const playable = await playableSetIds(sets.map((set) => set._id));
 	return sets
-		.filter((set) => isLive(set, now))
+		.filter((set) => isLive(set, now) && playable.has(String(set._id)))
 		.map((set) => ({
 			description: names.get(String(set.categoryId)),
 			href: `/contracts/campaign?set=${String(set._id)}`,

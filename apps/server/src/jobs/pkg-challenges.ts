@@ -3,6 +3,7 @@
 import { ensureAotPacks } from "../services/challenges/aot-packs";
 import { ARCADE_PACK } from "../services/challenges/arcade-pack";
 import { startLiveSets } from "../services/challenges/auto-start";
+import { bringChristmasBackOnce } from "../services/challenges/christmas-wonderland";
 import {
 	completeCommunityChallenge,
 	refreshCommunityChallenge,
@@ -291,6 +292,27 @@ const unlockPastPacksJob = defineJob({
 });
 
 /**
+ * Christmas Wonderland's five challenges count on Christmas and winter maps
+ * (#2000): a one-time step (services/challenges/christmas-wonderland.ts), a
+ * single marker read after that.
+ */
+const christmasWonderlandJob = defineJob({
+	name: "challenges-christmas-wonderland",
+	async run(ctx) {
+		const result = await bringChristmasBackOnce(ctx.startedAt);
+		if (result) {
+			ctx.log("christmas wonderland is back", {
+				changed: result.before.map(({ id }) => id),
+				left: result.left,
+			});
+		}
+		return result;
+	},
+	runOnStart: true,
+	schedule: "37 * * * *",
+});
+
+/**
  * The Tour of Destruction packs are unlocked with gems (#190, #751): a
  * one-time step at the first deploy (services/challenges/price-battle-pass.ts),
  * a single marker read after that. Who has a pack keeps it.
@@ -340,6 +362,7 @@ export const challengesJobs: Job[] = [
 	santaHatToPackJob,
 	ensureModeModulesJob,
 	unlockPastPacksJob,
+	christmasWonderlandJob,
 	priceBattlePassJob,
 	autoSidePanelsJob,
 	autoStartJob,

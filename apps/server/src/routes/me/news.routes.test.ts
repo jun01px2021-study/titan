@@ -25,6 +25,7 @@ process.env.JOBS_ENABLED = "false";
 
 const {
 	ChallengeCategoryModel,
+	ChallengeModel,
 	ChallengeSetModel,
 	mongoose,
 	PlayerContractModel,
@@ -208,7 +209,7 @@ describe("what counts as new", () => {
 		expect(await section(user, "contract-market")).toBeUndefined();
 	});
 
-	test("a new campaign is counted, one behind a code is not", async () => {
+	test("a new campaign is counted, one behind a code or without steps is not", async () => {
 		const user = await makeUser();
 		const category = await ChallengeCategoryModel.create({ name: "Winter" });
 		const pack = {
@@ -218,7 +219,20 @@ describe("what counts as new", () => {
 			unlockAt: new Date(),
 		};
 		const open = await ChallengeSetModel.create(pack);
-		await ChallengeSetModel.create({ ...pack, code: "SECRET", name: "Code" });
+		const coded = await ChallengeSetModel.create({
+			...pack,
+			code: "SECRET",
+			name: "Code",
+		});
+		await ChallengeSetModel.create({ ...pack, name: "Empty" });
+		await ChallengeModel.create(
+			[open, coded].map((set) => ({
+				name: "Play",
+				points: 1,
+				setId: set._id,
+				unlockAt: new Date(),
+			}))
+		);
 		const campaign = await section(user, "campaign");
 		expect(campaign?.ids).toEqual([String(open._id)]);
 	});

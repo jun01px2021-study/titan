@@ -3,6 +3,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import {
+	ChallengeCategoryModel,
+	ChallengeModel,
+	ChallengeSetModel,
 	EventModel,
 	GiveawayModel,
 	GuildModel,
@@ -20,6 +23,9 @@ import "./search-providers";
 
 const id = () => new mongoose.Types.ObjectId();
 const minor = id();
+const winter = id();
+const campaign = id();
+const paused = id();
 
 /** Rows as they are stored, without the fields a search never reads. */
 const put = (
@@ -54,6 +60,33 @@ beforeAll(async () => {
 		put(GiveawayModel, [
 			{ endsAt: soon, number: 4, status: "active", title: "Walrus giveaway" },
 		]),
+		put(ChallengeCategoryModel, [
+			{ _id: winter, enabled: true, name: "Winter" },
+		]),
+		put(
+			ChallengeSetModel,
+			[
+				{ _id: campaign, name: "Walrus week" },
+				{ _id: paused, name: "Walrus on hold" },
+				{ _id: id(), name: "Walrus without steps" },
+			].map((set) => ({
+				...set,
+				categoryId: winter,
+				code: "",
+				enabled: true,
+				expiresAt: null,
+				tournamentId: null,
+				unlockAt: new Date(0),
+			}))
+		),
+		put(ChallengeModel, [
+			{ name: "Play", setId: campaign },
+			{
+				filter: { gamemodes: { any: ["paused"] } },
+				name: "Play",
+				setId: paused,
+			},
+		]),
 		put(UserModel, [{ _id: minor, ageBracket: "under18", name: "Kid" }]),
 	]);
 	clearCache(SEARCH_NAMES_CACHE);
@@ -85,6 +118,8 @@ describe("sections found by name", () => {
 			(await found("walrus", key)).map((item) => item.title);
 		expect(await titles("events")).toEqual(["Walrus night"]);
 		expect(await titles("workshop")).toEqual(["Walrus hat"]);
+		// A campaign nobody can play (#2000).
+		expect(await titles("campaigns")).toEqual(["Walrus week"]);
 	});
 
 	test("two letters, a slip of the finger and another name all work", async () => {

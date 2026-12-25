@@ -13,6 +13,7 @@ import {
 	SupplyOfferModel,
 } from "@hype/db";
 
+import { playableSetIds } from "../challenges/campaign-steps";
 import { inShopFilter } from "../commerce/sale-window";
 import { stateFilter } from "../commerce/supply/offer-list";
 import { liveOfferGroups } from "../game/challenges-contracts/contract-offers";
@@ -105,7 +106,10 @@ export const newOnContractMarket = list("contract-market", async (now) =>
 	(await Promise.all([playerContracts(now), staffContracts(now)])).flat()
 );
 
-/** Campaigns and packs that opened, as the Campaigns page lists them. */
+/**
+ * Campaigns and packs that opened, as the Campaigns page lists them: with a
+ * step to play (#2000).
+ */
 export const newCampaigns = list("campaign", async (now) => {
 	const categories = await ChallengeCategoryModel.find(
 		{ enabled: true },
@@ -125,7 +129,10 @@ export const newCampaigns = list("campaign", async (now) => {
 		},
 		{ unlockAt: 1 }
 	).lean<{ _id: Id; unlockAt: Date }[]>();
-	return rows.map((row) => ({ at: row.unlockAt, id: String(row._id) }));
+	const playable = await playableSetIds(rows.map((row) => row._id));
+	return rows
+		.map((row) => ({ at: row.unlockAt, id: String(row._id) }))
+		.filter(({ id }) => playable.has(id));
 });
 
 /** Items that joined the shop's catalogue. */

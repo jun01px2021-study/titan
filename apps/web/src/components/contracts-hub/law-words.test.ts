@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { botTask } from "@hype/contracts/law-bots";
+import { WINTER_MAPS } from "@hype/contracts/law-notes";
 
 import { mapLabel, modeLabel, ruleNotes } from "./law-notes";
 import { contractWords, describeRule, weaponName } from "./law-words";
@@ -151,6 +152,19 @@ describe("ruleNotes", () => {
 				maps: { any: [{ match: "contains", pattern: "mvm_ma_ep10b_" }] },
 			})
 		).toEqual(["On Machine Attacks Episode 10B"]);
+	});
+
+	test("the winter map rules read as one kind of map (#2000)", () => {
+		const winter = WINTER_MAPS.map((pattern) => ({
+			match: "contains" as const,
+			pattern,
+		}));
+		expect(ruleNotes({ maps: { any: winter } })).toEqual([
+			"Christmas and winter maps",
+		]);
+		expect(ruleNotes({ maps: { any: winter.slice(0, 1) } })).toEqual([
+			"Snow maps",
+		]);
 	});
 
 	test("maps and modes read as players say them, not as file names", () => {

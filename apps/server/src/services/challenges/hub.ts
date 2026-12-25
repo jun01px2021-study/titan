@@ -1,7 +1,9 @@
 // Challenges hub read model (load_challenges.php): every enabled, unlocked set
 // grouped by enabled category, with the signed-in user's progress and the tab
 // buckets each set belongs to. A season pack shows a week before it opens,
-// locked and in no tab bucket, so the page can count down to it (#1684).
+// locked and in no tab bucket, so the page can count down to it (#1684). A set
+// without a step is left out; one whose steps are all on hold has ended
+// (./campaign-steps.ts, #2000).
 
 import type { RewardSpan } from "@hype/contracts/challenge-reward-limit";
 import type { Hub, HubChallenge, HubSet } from "@hype/contracts/challenges";
@@ -33,6 +35,7 @@ import { STEP_IN_PLAY } from "../game/challenges-contracts/game-fit";
 import { rewardAllowance } from "../game/challenges-contracts/reward-limit";
 import { dropSpent } from "../item-rewards/campaign";
 import { countActiveChallenges } from "./activation";
+import { shownSteps } from "./campaign-steps";
 import { fixedSetIds } from "./fixed-rewards";
 import { packArt } from "./mvm-pack-art";
 import {
@@ -223,6 +226,8 @@ interface EventDoc {
 
 interface HubContext {
 	challengesBySet: Map<string, ChallengeDoc[]>;
+	/** Sets none of whose steps can be played any more. */
+	ended: Set<string>;
 	events: Map<string, EventDoc>;
 	hosts: Map<string, UserView>;
 	lockedBy: Map<string, string[]>;
@@ -261,6 +266,7 @@ interface SetDoc {
 
 function setView(set: SetDoc, ctx: HubContext): HubSet {
 	const id = String(set._id);
+	const window = { ...set, ended: ctx.ended.has(id) };
 	const event = ctx.events.get(String(set.eventId));
 	const list = [...(ctx.challengesBySet.get(id) ?? [])].sort(
 		set.eventId ? comparePosition : compareName
@@ -287,7 +293,8 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 	const bonusRewards = rewards.length + (plusMonths > 0 ? 1 : 0);
 	const completed = statuses.filter((s) => s === "completed").length;
 	// A player who has the pack never sees a price.
-	const price = statuses.length === 0 && needsGems(set, ctx.now);
+	const price =
+		statuses.length === 0 && !window.ended && needsGems(set, ctx.now);
 	return {
 		bonusAvailable: setBonus(
 			set.rewardRequirement,
@@ -301,14 +308,14 @@ function setView(set: SetDoc, ctx: HubContext): HubSet {
 			statuses.length,
 			completed
 		),
-		buckets: setBuckets(set, statuses, ctx.now, list.length),
+		buckets: setBuckets(window, statuses, ctx.now, list.length),
 		categoryId: String(set.categoryId),
 		challenges,
 		description: contractWords(set.description ?? ""),
 		event: set.eventId
 			? { id: String(set.eventId), title: event?.title ?? "" }
 			: null,
-		expired: isExpired(set, ctx.now),
+		expired: isExpired(window, ctx.now),
 		expiresAt: set.expiresAt ? set.expiresAt.toISOString() : null,
 		...(price
 			? { freeAt: isoOrNull(set.freeAt), gemPrice: set.gemPrice ?? 0 }
@@ -337,17 +344,17 @@ export async function buildHub(
 	const categories = await ChallengeCategoryModel.find({ enabled: true })
 		.sort({ legacyId: 1, name: 1 })
 		.lean();
-	const sets = await ChallengeSetModel.find({
+	const enabled = await ChallengeSetModel.find({
 		categoryId: { $in: categories.map((c) => c._id) },
 		enabled: true,
 		...shownNow(now),
 	}).lean<SetDoc[]>();
-	const setIds = sets.map((s) => s._id);
+	const setIds = enabled.map((s) => s._id);
 
-	const [stored, rows, requirements, activeCount, hosts, events] =
+	const [allSteps, rows, requirements, activeCount, hosts, events] =
 		await Promise.all([
 			ChallengeModel.find(
-				{ ...STEP_IN_PLAY, setId: { $in: setIds } },
+				{ setId: { $in: setIds } },
 				{
 					...OBJECTIVE_FIELDS,
 					description: 1,
@@ -380,12 +387,29 @@ export async function buildHub(
 				{ requiredSetId: 1, setId: 1 }
 			).lean<RequirementDoc[]>(),
 			countActiveChallenges(userId, now),
-			userViews(sets.map((s) => s.authorId)),
+			userViews(enabled.map((s) => s.authorId)),
 			EventModel.find(
-				{ _id: { $in: sets.flatMap((s) => (s.eventId ? [s.eventId] : [])) } },
+				{
+					_id: {
+						$in: enabled.flatMap((s) => (s.eventId ? [s.eventId] : [])),
+					},
+				},
 				{ banner: 1, title: 1 }
 			).lean<EventDoc[]>(),
 		]);
+
+	const ended = new Set<string>();
+	const stored: ChallengeDoc[] = [];
+	const listed = new Set<string>();
+	for (const [setId, steps] of groupBy(allSteps, (c) => String(c.setId))) {
+		const shown = shownSteps(steps);
+		stored.push(...shown.steps);
+		listed.add(setId);
+		if (shown.ended) {
+			ended.add(setId);
+		}
+	}
+	const sets = enabled.filter((s) => listed.has(String(s._id)));
 
 	// Names and texts say who counts, as the game shows them (#1607).
 	const modules = await moduleCodes(stored.flatMap(lawModulesOf));
@@ -430,6 +454,7 @@ export async function buildHub(
 	);
 	const ctx: HubContext = {
 		challengesBySet: groupBy(challenges, (c) => String(c.setId)),
+		ended,
 		events: new Map(events.map((e) => [String(e._id), e])),
 		hosts,
 		lockedBy,

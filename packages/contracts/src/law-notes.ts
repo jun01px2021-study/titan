@@ -18,6 +18,21 @@ const MAP_KINDS: Record<string, string> = {
 	vsh_: "VS Saxton Hale maps",
 };
 
+/**
+ * What the Christmas and winter maps of our servers have in their names. The
+ * game reads at most eight map rules per task.
+ */
+export const WINTER_MAPS: readonly string[] = [
+	"snow",
+	"winter",
+	"frost",
+	"cold",
+	"xmas",
+	"arctic",
+	"chill",
+	"krampus",
+];
+
 const EPISODE = /^mvm_ma_ep(\d+(?:b\d?)?)_?$/;
 const MODE_PREFIX = /^(?:arena|cp|ctf|dr|koth|mvm|pl|plr|slender)_(?=.)/;
 /** The version a mapper left in the name: "rc1", "b4", "v2a". */
@@ -91,8 +106,20 @@ const MAP_FILE =
 export const plainMaps = (text: string): string =>
 	text.replace(MAP_FILE, (file) => mapLabel(file));
 
+const WINTER_LABELS = WINTER_MAPS.map(mapLabel);
+
+/** The labels of a rule's maps, with the winter ones said as one kind. */
+export const mapKinds = (labels: readonly string[]): readonly string[] =>
+	WINTER_LABELS.every((label) => labels.includes(label))
+		? [
+				"Christmas and winter maps",
+				...labels.filter((label) => !WINTER_LABELS.includes(label)),
+			]
+		: labels;
+
 /** Labels that name a kind of map read on their own; a name needs "On". */
-export const mapsNote = (labels: readonly string[]): string => {
+export const mapsNote = (maps: readonly string[]): string => {
+	const labels = mapKinds(maps);
 	const words = labels.join(" or ");
 	return MAPS_WORD.test(labels[0] ?? "") ? words : `On ${words}`;
 };

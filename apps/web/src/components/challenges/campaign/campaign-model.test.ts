@@ -7,6 +7,8 @@ import {
 	type CampaignGroup,
 	campaignOf,
 	campaignsOf,
+	endedEarly,
+	endWords,
 	hidesLinked,
 	inShow,
 	isWaiting,
@@ -298,4 +300,16 @@ describe("a campaign to unlock with gems (#190, #751)", () => {
 		expect(unlockPrice(mine)).toBeNull();
 		expect(isWaiting(mine)).toBe(false);
 	});
+});
+
+test("a campaign whose steps can't be played any more has ended (titan#2000)", () => {
+	const now = Date.parse("2026-12-25T00:00:00Z");
+	const past = "2026-12-24T00:00:00Z";
+	const next = "2026-12-27T00:00:00Z";
+	expect(endedEarly({ expired: true, expiresAt: null }, now)).toBe(true);
+	expect(endedEarly({ expired: true, expiresAt: next }, now)).toBe(true);
+	expect(endedEarly({ expired: true, expiresAt: past }, now)).toBe(false);
+	expect(endedEarly({ expired: false, expiresAt: null }, now)).toBe(false);
+	expect(endWords(past, now)).toBe("Ended");
+	expect(endWords(next, now)).toStartWith("Ends in ");
 });

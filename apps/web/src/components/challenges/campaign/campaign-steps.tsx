@@ -285,12 +285,9 @@ export function CampaignSteps({
 		? [0, steps.length]
 		: foldWindow(views.map((v) => v.state));
 	const folded = from;
+	// The server lists no campaign without steps (titan#2000).
 	if (steps.length === 0) {
-		return (
-			<p className="text-muted-foreground text-sm">
-				This campaign has no steps yet.
-			</p>
-		);
+		return null;
 	}
 	return (
 		<div style={ACCENT}>

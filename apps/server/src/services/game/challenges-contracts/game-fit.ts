@@ -63,9 +63,16 @@ export function serverModes(tags: readonly string[], map = ""): GameMode[] {
 /** The game mode the 17 Dec pause (#776) wrote: no server plays it. */
 export const PAUSED_GAMEMODE = "paused";
 
+/** Is a step with this stored rule on hold? */
+export function isStepOnHold(filter: unknown): boolean {
+	const modes = (filter as { gamemodes?: { any?: unknown } } | null | undefined)
+		?.gamemodes?.any;
+	return Array.isArray(modes) && modes.includes(PAUSED_GAMEMODE);
+}
+
 /** Is the task on hold? Nobody can finish it until its rule is put back. */
 export const isPausedRule = (filter: LawFilter): boolean =>
-	filter.gamemodes?.any?.includes(PAUSED_GAMEMODE) === true;
+	isStepOnHold(filter);
 
 /** The same as a query on the stored rule: pack steps that are on hold. */
 export const STEP_ON_HOLD = { "filter.gamemodes.any": PAUSED_GAMEMODE };

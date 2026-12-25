@@ -1,7 +1,12 @@
 // A campaign step's rules (titan#1329): the classes, maps, game modes and time
 // limit it counts under, as small pills under its task and as lines in the
 // step preview. The server reads them from the step's Titan Law filter.
-import { mapsNote, mapWords, modeLabel } from "@hype/contracts/law-notes";
+import {
+	mapKinds,
+	mapsNote,
+	mapWords,
+	modeLabel,
+} from "@hype/contracts/law-notes";
 import { className } from "@hype/contracts/law-words";
 import { cn } from "@hype/ui/lib/utils";
 import { TimerIcon } from "lucide-react";
@@ -54,8 +59,8 @@ const PILL =
 
 /**
  * The rules as pills under the step's task: class marks (named when there
- * are one or two), each map, each mode and the time limit. Spans only, as
- * the row is a button.
+ * are one or two), each map or kind of map, each mode and the time limit.
+ * Spans only, as the row is a button.
  */
 export function RuleChips({ rules }: { rules: HubStepRules | undefined }) {
 	if (!rules) {
@@ -75,9 +80,9 @@ export function RuleChips({ rules }: { rules: HubStepRules | undefined }) {
 					</span>
 				</span>
 			) : null}
-			{rules.maps.map((m) => (
-				<span className={PILL} key={`map:${m.match}:${m.pattern}:${m.wave}`}>
-					<span className="truncate">{mapWords(m)}</span>
+			{mapKinds([...new Set(rules.maps.map(mapWords))]).map((label) => (
+				<span className={PILL} key={`map:${label}`}>
+					<span className="truncate">{label}</span>
 				</span>
 			))}
 			{rules.modes.map((mode) => (

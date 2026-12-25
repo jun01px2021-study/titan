@@ -81,6 +81,8 @@ export const percent = (progress: number, target: number): number =>
 
 export interface SetWindow {
 	enabled: boolean;
+	/** None of its steps can be played any more (./campaign-steps.ts). */
+	ended?: boolean;
 	expiresAt?: Date | null;
 	/** Absent or null on 65 sets of the legacy import (no unlock date). */
 	unlockAt?: Date | null;
@@ -99,10 +101,14 @@ export const unlockTime = (unlockAt: Date | null | undefined): number =>
 export const isUnlocked = (set: SetWindow, now: Date): boolean =>
 	set.enabled && unlockTime(set.unlockAt) <= now.getTime();
 
-export const isExpired = (set: Pick<SetWindow, "expiresAt">, now: Date) =>
-	set.expiresAt !== null &&
-	set.expiresAt !== undefined &&
-	now.getTime() >= set.expiresAt.getTime();
+export const isExpired = (
+	set: Pick<SetWindow, "ended" | "expiresAt">,
+	now: Date
+): boolean =>
+	set.ended === true ||
+	(set.expiresAt !== null &&
+		set.expiresAt !== undefined &&
+		now.getTime() >= set.expiresAt.getTime());
 
 /** Visible in the Available/Active tabs: enabled, unlocked and not expired. */
 export type { SetBucket } from "@hype/contracts/challenges";

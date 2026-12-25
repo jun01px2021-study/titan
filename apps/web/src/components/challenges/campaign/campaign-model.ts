@@ -303,6 +303,19 @@ export function timeLeft(iso: string, nowMs: number): string | null {
 	return `${Math.max(1, Math.floor(ms / 60_000))} min`;
 }
 
+/** "Ends in 9 d", or "Ended" once past. */
+export function endWords(iso: string, nowMs: number): string {
+	const left = timeLeft(iso, nowMs);
+	return left ? `Ends in ${left}` : "Ended";
+}
+
+/** It is over with no end date in the past: its steps can't be played any more. */
+export const endedEarly = (
+	{ expired, expiresAt }: Pick<HubSet, "expired" | "expiresAt">,
+	nowMs: number
+): boolean =>
+	expired && (expiresAt === null || timeLeft(expiresAt, nowMs) !== null);
+
 /** "Starts in 6 d", for a campaign that is not open yet. */
 export function startWords(iso: string, nowMs: number): string {
 	const left = timeLeft(iso, nowMs);

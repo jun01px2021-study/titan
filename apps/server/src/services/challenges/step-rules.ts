@@ -5,6 +5,7 @@ import type { HubStepRules } from "@hype/contracts/challenges";
 import { namedModes } from "@hype/contracts/law-fit";
 import { isUnreadableFilter } from "@hype/game-contract";
 
+import { PAUSED_GAMEMODE } from "../game/challenges-contracts/game-fit";
 import { filterOf, type LawSource } from "../game/challenges-contracts/law";
 
 type MapRules = NonNullable<
@@ -33,7 +34,10 @@ export function stepRules(source: LawSource): HubStepRules | undefined {
 	const rules: HubStepRules = {
 		classes: [...(filter.self?.classes ?? [])],
 		maps: mapRules(filter.maps?.any),
-		modes: namedModes(filter.gamemodes?.any),
+		// The hold is no mode: a campaign that ended shows its steps (#2000).
+		modes: namedModes(filter.gamemodes?.any).filter(
+			(mode) => mode !== PAUSED_GAMEMODE
+		),
 		timeLimit: seconds > 0 ? { fromStart, seconds } : null,
 	};
 	const not = {
