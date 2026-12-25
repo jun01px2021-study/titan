@@ -9,7 +9,9 @@
 //     tf2.titan, without TF2Items (dance/look.sp);
 //   - the player's look is saved and put back (dance/look.sp): with an !mm skin the dancer was invisible, and a
 //     custom model (an !mm skin, an MvM robot) was lost when the dance ended;
-//   - bots dance after a kill by calling the dance, not by typing "/defaultdance" in chat.
+//   - bots dance after a kill by calling the dance, not by typing "/defaultdance" in chat;
+//   - a first join downloads only the models of the classes that danced here in the last days (titantf/titan#1690). A
+//     player of another class is told that the dance works from the next map on.
 // Built by setup.sh when TITAN_HUB_PLUGINS names default-dance; setup-addons.sh installs the models and music
 // (game/server/dances.sha256), the same files as the Titan Core pack and the FastDL.
 #pragma semicolon 1
@@ -20,6 +22,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <titan/version>
+#include <titan/common/used-lately>
 
 public Plugin myinfo =
 {
@@ -43,12 +46,15 @@ static const char g_ModelFiles[][] = { "dx90.vtx", "mdl", "phy", "vvd" };
 ConVar g_cvBots;
 Handle g_hStop[MAXPLAYERS + 1];
 bool g_bDancing[MAXPLAYERS + 1];
+/** This map's download list has the class's model. */
+bool g_bOffered[sizeof(g_ClassName)];
 
 #include "dance/look.sp"
 
 public void OnPluginStart()
 {
 	Dance_LoadGameData();
+	UsedLately_Load("default-dance");
 	g_cvBots = CreateConVar("sm_defaultdance_bots", "5", "Chance in percent that a bot dances after a kill, 0 for never.",
 		_, true, 0.0, true, 100.0);
 	RegConsoleCmd("sm_defaultdance", Command_Dance, "Does the Default Dance.");
@@ -73,10 +79,15 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
 	char path[PLATFORM_MAX_PATH];
-	AddFileToDownloadsTable("sound/" ... DANCE_MUSIC);
-	PrecacheSound(DANCE_MUSIC, true);
+	bool music;
 	for (int c = 1; c < sizeof(g_ClassName); c++)
 	{
+		g_bOffered[c] = UsedLately(g_ClassName[c]);
+		if (!g_bOffered[c])
+		{
+			continue;
+		}
+		music = true;
 		for (int f = 0; f < sizeof(g_ModelFiles); f++)
 		{
 			FormatEx(path, sizeof(path), "models/tf2_fdd/%s.%s", g_ClassName[c], g_ModelFiles[f]);
@@ -84,6 +95,11 @@ public void OnMapStart()
 		}
 		FormatEx(path, sizeof(path), "models/tf2_fdd/%s.mdl", g_ClassName[c]);
 		PrecacheModel(path, true);
+	}
+	if (music)
+	{
+		AddFileToDownloadsTable("sound/" ... DANCE_MUSIC);
+		PrecacheSound(DANCE_MUSIC, true);
 	}
 }
 
@@ -111,6 +127,18 @@ void Dance_Start(int client)
 	if (g_bDancing[client] || !IsPlayerAlive(client) || cls < 1 || cls >= sizeof(g_ClassName)
 		|| TF2_IsPlayerInCondition(client, TFCond_Taunting) || !(GetEntityFlags(client) & FL_ONGROUND))
 	{
+		return;
+	}
+	if (!IsFakeClient(client))
+	{
+		UsedLately_Mark(g_ClassName[cls]);
+	}
+	if (!g_bOffered[cls])
+	{
+		if (!IsFakeClient(client))
+		{
+			PrintToChat(client, "Nobody danced the Default Dance with this class here lately, so the others don't have it yet. You can dance it from the next map on.");
+		}
 		return;
 	}
 	char model[PLATFORM_MAX_PATH];

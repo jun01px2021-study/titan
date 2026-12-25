@@ -10,6 +10,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <titan/common/entity>
+#include <titan/common/used-lately>
 #undef REQUIRE_PLUGIN
 #include <titan/store>
 #include <titan/tf2loadout>
@@ -158,7 +159,16 @@ public void OnPluginStart()
 	RegServerCmd("taunt_look", Command_Look);
 }
 
-public void OnMapStart() { CustomTaunts_OnMapStart(); TauntLoadout_OnMapStart(); }
+public void OnMapStart()
+{
+	// As if all of them were danced here lately: only those are ready (#1690).
+	for (int i = 0; i < g_iCustomTaunts; i++)
+	{
+		UsedLately_Mark(g_sCtSlug[i]);
+	}
+	CustomTaunts_OnMapStart();
+	TauntLoadout_OnMapStart();
+}
 public void OnMapEnd() { Taunt_OnMapEnd(); }
 public void OnPluginEnd() { CustomTaunts_StopAll(); }
 public void OnClientPutInServer(int client) { CustomTaunts_OnClient(client); }

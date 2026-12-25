@@ -13,6 +13,7 @@ on:
       - game/tf/addons/sourcemod/scripting/titan-cosmetics/taunt.sp
       - game/server/taunt-files.txt
       - game/server/setup-taunts.sh
+      - game/tf/addons/sourcemod/scripting/include/titan/common/used-lately.inc
       - .github/workflows/custom-taunts.yml
 
 permissions:

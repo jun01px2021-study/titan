@@ -11,7 +11,7 @@
 // The models are not in git: game/server/setup-taunts.sh puts them on the server and players get them from the FastDL.
 // Whoever can't be shown dancing, as a file is missing here or in their own game, does TF2's Kazotsky Kick instead
 // (#1907). One log line per played, plain and refused taunt, with the player and the reason.
-
+#include <titan/common/used-lately>
 /** Seconds after a map start until the status line: the shop list has loaded by then. */
 #define CT_STATUS_DELAY 30.0
 /** Start of a custom taunt's entry in the !taunt menu, before its row. */
@@ -21,7 +21,7 @@
 /** The classes whose model is ready here, as in g_iCtClasses. */
 static int s_iReady[CT_MAX];
 /** The shop sold it at least once since the plugin started: owning it is needed from then on. */
-static bool s_bSold[CT_MAX];
+static bool s_bSold[CT_MAX]; static bool s_bSent[CT_MAX]; // sent: this map's download list has its models (#1690)
 
 void CustomTaunts_Init()
 {
@@ -41,6 +41,7 @@ void CustomTaunts_Init()
 	RegConsoleCmd("sm_dab", Command_CustomTaunt, "Sniper or Pyro: dance the Dab (a shop item)");
 	RegConsoleCmd("sm_ninjarun", Command_CustomTaunt, "Scout: dance the Ninja Run (a shop item)");
 	RegConsoleCmd("sm_fistpump", Command_CustomTaunt, "Soldier: dance the Fist Pump (a shop item)");
+	UsedLately_Load("taunts");
 	char command[CT_SLUG_LEN + 4];
 	for (int i = 0; i < g_iCustomTaunts; i++)
 	{
@@ -67,6 +68,7 @@ void CustomTaunts_OnMapStart()
 	for (int i = 0; i < g_iCustomTaunts; i++)
 	{
 		s_iReady[i] = 0;
+		s_bSent[i] = UsedLately(g_sCtSlug[i]);
 		for (int class = 1; class < sizeof(g_sClassKeys); class++)
 		{
 			if (CustomTaunts_ForClass(i, view_as<TFClassType>(class)) && CustomTaunts_Load(i, view_as<TFClassType>(class)))
@@ -78,12 +80,16 @@ void CustomTaunts_OnMapStart()
 	CreateTimer(CT_STATUS_DELAY, Timer_CustomTauntStatus, _, TIMER_FLAG_NO_MAPCHANGE);
 }
 
-/** The class's model of the taunt is on this server and ready to use. */
+/**
+ * The class's model of the taunt is on this server. Only one danced here lately is offered to the players and ready to
+ * use (#1690): the 57 files of all of them held up every first join. Another one is ready from the map after its first try.
+ */
 static bool CustomTaunts_Load(int taunt, TFClassType class)
 {
 	char model[PLATFORM_MAX_PATH];
 	CustomTaunts_Model(taunt, class, model, sizeof(model));
-	return CustomTaunts_Files(model, false) && PrecacheModel(model, true) > 0 && CustomTaunts_Files(model, true);
+	return CustomTaunts_Files(model, false)
+		&& (!s_bSent[taunt] || (PrecacheModel(model, true) > 0 && CustomTaunts_Files(model, true)));
 }
 
 /** All files of the model are on this server; `send` puts them in the downloads table. */
@@ -112,14 +118,16 @@ public Action Timer_CustomTauntStatus(Handle timer)
 {
 	int ready = 0;
 	int sold = 0;
+	int sent = 0;
 	int price;
 	char itemRef[32];
 	for (int i = 0; i < g_iCustomTaunts; i++)
 	{
 		ready += s_iReady[i] == g_iCtClasses[i] ? 1 : 0;
+		sent += s_bSent[i] ? 1 : 0;
 		sold += CustomTaunts_FindItem(i, itemRef, sizeof(itemRef), price) ? 1 : 0;
 	}
-	LogMessage("custom taunts: %d of %d ready, %d in the shop", ready, g_iCustomTaunts, sold);
+	LogMessage("custom taunts: %d of %d ready, %d in the shop, %d in the download list", ready, g_iCustomTaunts, sold, sent);
 	return Plugin_Stop;
 }
 
@@ -261,6 +269,14 @@ bool CustomTaunts_Try(int client, int taunt)
 		Cosmetics_Reply(client, "Your game does not download files from servers, so you do the Kazotsky Kick. To dance the %s, choose \"Allow all custom files\" in TF2's multiplayer options and join again.", g_sCtName[taunt]);
 		Taunt_Execute(client, CT_BASE_TAUNT);
 		CustomTaunts_LogPlain(client, taunt, "their game does not fetch our files");
+		return true;
+	}
+	UsedLately_Mark(g_sCtSlug[taunt]);
+	if (!s_bSent[taunt])
+	{
+		Cosmetics_Reply(client, "Nobody danced the %s here lately, so the others don't have it yet. You do the Kazotsky Kick now and can dance it from the next map on.", g_sCtName[taunt]);
+		Taunt_Execute(client, CT_BASE_TAUNT);
+		CustomTaunts_LogPlain(client, taunt, "in the download list from the next map on");
 		return true;
 	}
 	char model[PLATFORM_MAX_PATH];

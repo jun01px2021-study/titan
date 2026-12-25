@@ -77,6 +77,7 @@ printf '"Games"\n{\n\t"tf"\n\t{\n\t\t"Signatures"\n\t\t{\n\t\t\t"CreateInterface
 curl -fsSL --retry 3 -o $SM/plugins/tf_econ_data.smx https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.10/tf_econ_data.smx
 sha256sum -c <<<"80fc257d32165fd14fa71cb8616a66dcf2e233a0ee0155e78bc36be85180ca67  $SM/plugins/tf_econ_data.smx" || die "another tf_econ_data"
 mkdir -p $SM/logs $SM/data $TF/custom
+echo "$(date +%s) smug" >$SM/data/titan-used-smugdance.txt # danced here lately: else the dance waits for the next map
 (G=$ROOT/game; tf2_install() { install "$@"; }; . "$ROOT/game/server/setup-golden.sh") || die "no Golden skin"
 chown -R tf2:tf2 $TF/addons $TF/custom
 

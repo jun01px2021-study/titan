@@ -7,7 +7,9 @@
 //     hidden by entity reference and shown again with their own render settings.
 //   - the dancer can walk while the dance plays (#1109): the Kazotsky Kick is a moving taunt (taunt move speed 50,
 //     turn speed 50 in items_game), and the game's switch for moving during a taunt is kept on for the whole dance;
-//     attack or secondary attack ends the dance.
+//     attack or secondary attack ends the dance;
+//   - a first join downloads its files only when somebody danced it here in the last days (titantf/titan#1690). The
+//     first dancer is told that it works from the next map on.
 // Built by setup.sh when TITAN_HUB_PLUGINS names smugdance; setup-addons.sh installs the model, materials and music
 // (game/server/dances.sha256), the same files as the Titan Core pack and the FastDL.
 //
@@ -34,6 +36,7 @@
 #include <tf2>
 #include <tf2_stocks>
 #include <titan/version>
+#include <titan/common/used-lately>
 
 public Plugin myinfo =
 {
@@ -73,12 +76,15 @@ static const char g_Files[][] = {
 };
 
 bool g_bDancing[MAXPLAYERS + 1];
+/** This map's download list has the dance. */
+bool g_bOffered;
 
 #include "dance/look.sp"
 
 public void OnPluginStart()
 {
 	Dance_LoadGameData();
+	UsedLately_Load("smugdance");
 	RegConsoleCmd("sm_smug", Command_Smug, "Does the Smug Dance.");
 	HookEvent("player_spawn", Event_PlayerSpawn);
 	HookEvent("player_death", Event_PlayerDeath);
@@ -99,6 +105,11 @@ public void OnPluginEnd()
 
 public void OnMapStart()
 {
+	g_bOffered = UsedLately("smug");
+	if (!g_bOffered)
+	{
+		return;
+	}
 	for (int i = 0; i < sizeof(g_Files); i++)
 	{
 		AddFileToDownloadsTable(g_Files[i]);
@@ -121,6 +132,12 @@ public Action Command_Smug(int client, int args)
 	}
 	if (g_bDancing[client] || !IsPlayerAlive(client) || TF2_IsPlayerInCondition(client, TFCond_Taunting))
 	{
+		return Plugin_Handled;
+	}
+	UsedLately_Mark("smug");
+	if (!g_bOffered)
+	{
+		ReplyToCommand(client, "Nobody danced the Smug Dance here lately, so the others don't have it yet. You can dance it from the next map on.");
 		return Plugin_Handled;
 	}
 	g_bDancing[client] = true;   // before the taunt: its music message may go out while it starts
