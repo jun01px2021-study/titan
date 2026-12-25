@@ -7,7 +7,7 @@
  *   `bun test --isolate` every file of one run shares the pid, so a suite's
  *   database (and its indexes) is reused file after file.
  * - `resetTestDatabase()` gives a file a clean, fully indexed database:
- *   delete every document (keeps collections + indexes, ~0.1 s) and ensure
+ *   delete every document (keeps collections + indexes) and ensure
  *   the indexes of every registered model whose collection is not exactly as
  *   the last reset left it — awaited, so no write races a background index
  *   build. The owner marker keeps what the last reset left.
@@ -84,7 +84,11 @@ function connectionDb(connection: mongoose.Connection) {
 	return db;
 }
 
-/** Delete every document but keep collections and indexes. */
+/**
+ * Delete every document but keep collections and indexes. One command for all
+ * collections (MongoDB 8 `bulkWrite`), not one per collection: about 640 of
+ * them, before every test file (#991).
+ */
 export async function clearTestDatabase(
 	connection: mongoose.Connection = mongoose.connection
 ): Promise<void> {
@@ -92,15 +96,21 @@ export async function clearTestDatabase(
 	const collections = await db
 		.listCollections({ type: "collection" }, { nameOnly: true })
 		.toArray();
-	await Promise.all(
-		collections
-			// system.profile (suites that profile their queries) is not writable.
-			.filter(
-				(c) =>
-					!c.name.startsWith("system.") && c.name !== TEST_DB_OWNER_COLLECTION
-			)
-			.map((c) => db.collection(c.name).deleteMany({}))
-	);
+	const deletes = collections
+		// system.profile (suites that profile their queries) is not writable.
+		.filter(
+			(c) =>
+				!c.name.startsWith("system.") && c.name !== TEST_DB_OWNER_COLLECTION
+		)
+		.map((c) => ({
+			filter: {},
+			name: "deleteMany" as const,
+			namespace: `${db.databaseName}.${c.name}`,
+		}));
+	// The driver refuses an empty list (a new database has no collections).
+	if (deletes.length > 0) {
+		await connection.getClient().bulkWrite(deletes, { ordered: false });
+	}
 }
 
 /** Anything with mongoose's `Model.createIndexes()`. */
