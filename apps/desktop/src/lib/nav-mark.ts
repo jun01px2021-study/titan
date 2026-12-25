@@ -7,13 +7,18 @@ import type { NavItem } from "./sidebar-items";
 
 const COUNTED: ReadonlySet<string> = new Set(Object.values(NEWS_HREF));
 
+const pageOf = ({ counts, site }: NavItem) => counts ?? site;
+
 /** Whether titan.tf counts what is new on the item's page. */
-export const isCounted = ({ site }: NavItem) =>
-	site !== undefined && COUNTED.has(site);
+export function isCounted(item: NavItem) {
+	const page = pageOf(item);
+	return page !== undefined && COUNTED.has(page);
+}
 
 export function markOf(item: NavItem, marks: ReadonlyMap<string, Mark>): Mark {
-	const pages = [item, ...(item.children ?? [])].flatMap(({ site }) =>
-		site ? [{ href: site }] : []
-	);
+	const pages = [item, ...(item.children ?? [])].flatMap((row) => {
+		const href = pageOf(row);
+		return href ? [{ href }] : [];
+	});
 	return sumMarks(pages, marks);
 }

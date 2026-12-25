@@ -7,7 +7,7 @@ import { LIVE_SAFETY_POLL_MS } from "@hype/contracts/live";
 import type { QueryKey } from "@tanstack/react-query";
 
 import { ApiError, isUnauthorized, outcomeUncertain } from "@/lib/api-client";
-import { calmer } from "@/lib/calm-poll";
+import { calmer, pollsRest } from "@/lib/calm-poll";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { getLiveState } from "@/lib/live/status-store";
 import { liveCoversKey } from "@/lib/live/topics";
@@ -129,7 +129,7 @@ export function livePoll<TData>(
 ) {
 	return (query: PolledQuery<TData>): number | false => {
 		const interval = typeof base === "function" ? base(query.state.data) : base;
-		if (interval === false) {
+		if (interval === false || pollsRest()) {
 			return false;
 		}
 		if (liveCoversKey(getLiveState(), query.queryKey)) {

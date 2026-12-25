@@ -307,6 +307,109 @@ declare module "@hype/site/components/tf2/hud/use-font-files" {
 	}
 }
 
+declare module "@hype/site/lib/calm-poll" {
+	export function calmer(ms: number): number;
+	export function setPollsResting(rest: boolean): void;
+	export function pollsRest(): boolean;
+}
+
+declare module "@hype/site/lib/live/status-store" {
+	import type { LiveScope } from "@hype/contracts/live";
+
+	export interface LiveState {
+		scopes: readonly LiveScope[];
+		status: "connecting" | "fallback" | "open";
+	}
+
+	export function getLiveState(): LiveState;
+	export function setLiveState(next: LiveState): void;
+}
+
+declare module "@hype/site/lib/live/cache-sync" {
+	import type { LiveHint } from "@hype/contracts/live";
+	import type { LiveState } from "@hype/site/lib/live/status-store";
+	import type { QueryClient } from "@tanstack/react-query";
+
+	export interface LiveCacheSync {
+		hints: (hints: LiveHint[]) => void;
+		resync: () => void;
+		shown: () => void;
+		state: (state: LiveState) => void;
+	}
+
+	export function createLiveCacheSync(
+		client: QueryClient,
+		isHidden: () => boolean
+	): LiveCacheSync;
+}
+
+declare module "@hype/site/components/site/own-menu" {
+	import type { MouseEventHandler, Provider } from "react";
+
+	export interface OwnMenuRow {
+		danger?: boolean;
+		id: "copy" | "open" | "profile" | "reads" | "remove" | "report";
+		label: string;
+		run: () => void;
+	}
+
+	export type OwnMenu = (
+		rows: () => OwnMenuRow[],
+		title: string
+	) => MouseEventHandler;
+
+	export const OwnMenuProvider: Provider<OwnMenu | null>;
+}
+
+declare module "@hype/site/components/social/messages/inbox" {
+	import type { ComponentType, Ref } from "react";
+
+	export const Inbox: ComponentType<{
+		activeChat: string | null;
+		activePlayer: string | null;
+		q: string;
+		ref: Ref<HTMLElement>;
+	}>;
+}
+
+declare module "@hype/site/components/social/messages/conversation" {
+	import type { ComponentType } from "react";
+
+	export const ConversationPane: ComponentType<{ steamId: string }>;
+}
+
+declare module "@hype/site/components/social/messages/conversation-parts" {
+	import type { ComponentType } from "react";
+
+	export const ConversationError: ComponentType<{
+		error: unknown;
+		onRetry: () => void;
+	}>;
+}
+
+declare module "@hype/site/components/social/messages/message-queries" {
+	export const READ_CHAT_KEY: string;
+}
+
+declare module "@hype/site/components/social/messages/groups/group-queries" {
+	import type { GroupChat } from "@hype/contracts/group-chats";
+
+	/** Its senders are AuthorSummary; the launcher only hands it on. */
+	export type ChatView = GroupChat<object>;
+}
+
+declare module "@hype/site/components/social/messages/groups/group-pane" {
+	import type { ChatView } from "@hype/site/components/social/messages/groups/group-queries";
+	import type { ComponentType } from "react";
+
+	export const GroupPane: ComponentType<{
+		id: string | null;
+		initial: ChatView | null;
+		onGone?: () => void;
+	}>;
+	export const GroupSkeleton: ComponentType;
+}
+
 declare module "@hype/site/lib/platform" {
 	export type SiteFetch = (
 		path: string,
@@ -322,6 +425,7 @@ declare module "@hype/site/lib/platform" {
 		origin: () => string;
 		pushUrl: (href: string) => void;
 		signIn: (url: string) => void;
+		uploadProgress?: boolean;
 	}
 
 	export function platform(): Platform;

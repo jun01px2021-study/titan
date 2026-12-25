@@ -2,6 +2,9 @@
 
 // The chats of several players in the sidebar (#1964): invites first, then the
 // guild chat, then the groups, the latest message first.
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+
 import { MoreSkeleton } from "@/components/site/load-more";
 import { QueryError } from "@/components/site/query-state";
 
@@ -42,6 +45,7 @@ export function GroupChats({
 	/** Shows only the chats with this in their name. */
 	q: string;
 }) {
+	const router = useRouter();
 	const list = useGroupChats();
 	const { data } = list;
 	if (!data) {
@@ -91,6 +95,16 @@ export function GroupChats({
 									{row.kind === "guild" ? "Guild" : "Group"}
 								</span>
 							}
+							menu={{
+								rows: () => [
+									{
+										id: "open",
+										label: "Open chat",
+										run: () => router.push(chatAddress(row.ref) as Route),
+									},
+								],
+								title: row.name,
+							}}
 							muted={row.muted}
 							name={row.name}
 							preview={<Preview emotes={data.emotes} last={row.last} />}

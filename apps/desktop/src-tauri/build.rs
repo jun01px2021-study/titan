@@ -97,6 +97,7 @@ const COMMANDS: &[&str] = &[
     "site_view_close",
     "site_reachable",
     "site_api",
+    "site_upload",
     "get_nav_layout",
     "save_nav_layout",
     "take_notice_page",

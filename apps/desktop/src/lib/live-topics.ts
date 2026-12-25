@@ -1,6 +1,7 @@
 // What each live hint (`@hype/contracts/live`) makes stale in the desktop
 // UI. The desktop shows the server list, the signed-in account and the
-// sidebar's counters only.
+// sidebar's counters; what it draws with the website's components follows
+// the website's own table (site-live.ts).
 import type { LiveTopicTable } from "@hype/contracts/live-hints";
 import type { QueryKey } from "@tanstack/react-query";
 

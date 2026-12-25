@@ -125,6 +125,7 @@ function OpenChat({
 					emotes={emotesOf(pages)}
 					isRead={isRead}
 					label={`Messages in ${chat.name}`}
+					menu={tasks.menu}
 					messages={messages}
 					name=""
 					older={<OlderMessages query={query} />}
@@ -157,13 +158,11 @@ function OpenChat({
  * At the address of a chat the viewer is not in: the invite when they have
  * one, else why there is nothing. Nothing of the chat stays in this browser.
  */
-function NoChat({ id }: { id: string | null }) {
+function NoChat({ id }: { id: string }) {
 	const queryClient = useQueryClient();
 	useEffect(() => {
-		if (id) {
-			queryClient.removeQueries({ queryKey: groupChatKey(id) });
-			queryClient.removeQueries({ queryKey: groupTypingKey(id) });
-		}
+		queryClient.removeQueries({ queryKey: groupChatKey(id) });
+		queryClient.removeQueries({ queryKey: groupTypingKey(id) });
 		queryClient.invalidateQueries({ queryKey: GROUP_CHATS_KEY });
 	}, [id, queryClient]);
 	const list = useGroupChats();
@@ -234,11 +233,14 @@ function NoGuild() {
 export function GroupPane({
 	id,
 	initial,
+	onGone,
 }: {
 	/** The id in the address; null at /messages/guild. */
 	id: string | null;
 	/** The newest page, as the server page read it; null when not in it. */
 	initial: ChatView | null;
+	/** The viewer is not in the chat any more: drop what was read of it. */
+	onGone?: () => void;
 }) {
 	// Bound to what the server said: after an accepted invite the page is read
 	// again, and the new answer opens the chat.
@@ -248,13 +250,13 @@ export function GroupPane({
 			<OpenChat
 				initial={initial}
 				key={initial.chat.id}
-				onGone={() => setLeft(initial)}
+				onGone={() => {
+					setLeft(initial);
+					onGone?.();
+				}}
 			/>
 		);
 	}
-	return id || initial ? (
-		<NoChat id={id ?? initial?.chat.id ?? null} />
-	) : (
-		<NoGuild />
-	);
+	const gone = id ?? (initial ?? left)?.chat.id;
+	return gone ? <NoChat id={gone} /> : <NoGuild />;
 }

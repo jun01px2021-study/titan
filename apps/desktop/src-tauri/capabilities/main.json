@@ -119,6 +119,7 @@
     "allow-site-view-close",
     "allow-site-reachable",
     "allow-site-api",
+    "allow-site-upload",
     "allow-get-nav-layout",
     "allow-save-nav-layout",
     "allow-take-notice-page",

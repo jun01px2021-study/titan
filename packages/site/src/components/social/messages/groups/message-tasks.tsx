@@ -11,8 +11,9 @@ import { ActionsButton } from "@/components/core/actions-button";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { LazyMenu } from "@/components/core/lazy-menu";
+import type { OwnMenuRow } from "@/components/site/own-menu";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
-
+import { useMessageRows } from "../message-rows";
 import { TickIcon } from "../message-ticks";
 import { useRemoveMessage } from "./group-actions";
 import type { ChatMessageView, ChatPlace } from "./group-queries";
@@ -79,6 +80,7 @@ export function useMessageTasks(chat: ChatPlace) {
 		open: boolean;
 		task: MessageTask;
 	} | null>(null);
+	const messageRows = useMessageRows();
 	const pick = (id: string, task: MessageTask) =>
 		setPicked({ id, open: true, task });
 	return {
@@ -105,6 +107,23 @@ export function useMessageTasks(chat: ChatPlace) {
 				task={picked.task}
 			/>
 		) : null,
+		menu: (message: ChatMessageView): OwnMenuRow[] => {
+			const { canRemove, id, mine } = message;
+			const rows: OwnMenuRow[] = [
+				mine
+					? { id: "reads", label: "Read by", run: () => pick(id, "reads") }
+					: { id: "report", label: "Report", run: () => pick(id, "report") },
+			];
+			if (canRemove) {
+				rows.push({
+					danger: true,
+					id: "remove",
+					label: "Remove for everyone",
+					run: () => pick(id, "remove"),
+				});
+			}
+			return [...messageRows(message, message.sender), ...rows];
+		},
 		ticks: ({ id, readByAll }: ChatMessageView) => {
 			const label = readByAll ? "Read by everyone" : "Sent";
 			return (

@@ -11,11 +11,13 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import Link from "next/link";
+import { useState } from "react";
 
 import { AuthorAvatar, AuthorLine } from "@/components/social/author";
 import { UnblockButton } from "@/components/social/profile-follow";
 import { PlayerLink } from "@/components/social/profile-hover";
 import type { AuthorSummary } from "@/components/social/types";
+import { ReportContentDialog } from "@/components/support/report-content-dialog";
 
 import {
 	BackToInbox,
@@ -34,6 +36,7 @@ import {
 	useReadConversation,
 	useSendMessage,
 } from "./message-queries";
+import { useMessageRows } from "./message-rows";
 import { SAMPLE_MESSAGES, SAMPLE_PLAYER } from "./message-samples";
 import { MessageTicks } from "./message-ticks";
 import { ReportMessage } from "./report-message";
@@ -145,6 +148,9 @@ export function ConversationPane({
 	const query = useConversation(steamId, initial);
 	const view = query.data?.pages[0];
 	const messages = query.data?.pages.flatMap((page) => page.items) ?? [];
+	const messageRows = useMessageRows();
+	/** The message a report from the right-click menu is about. */
+	const [reported, setReported] = useState<string | null>(null);
 	useReadConversation(steamId, messages[0]?.seq, view?.unread ?? 0);
 
 	if (!view) {
@@ -164,6 +170,18 @@ export function ConversationPane({
 					emotes={emotesOf(query.data?.pages)}
 					isRead={isRead}
 					label={`Messages with ${view.player.name}`}
+					menu={(message) => [
+						...messageRows(message, view.player),
+						...(message.mine
+							? []
+							: [
+									{
+										id: "report" as const,
+										label: "Report",
+										run: () => setReported(message.id),
+									},
+								]),
+					]}
 					messages={messages}
 					name={view.player.name}
 					older={<OlderMessages query={query} />}
@@ -181,6 +199,14 @@ export function ConversationPane({
 				</Empty>
 			)}
 			<Foot view={view} />
+			{reported ? (
+				<ReportContentDialog
+					onOpenChange={(open) => (open ? undefined : setReported(null))}
+					open
+					targetId={reported}
+					type="private_message"
+				/>
+			) : null}
 		</div>
 	);
 }

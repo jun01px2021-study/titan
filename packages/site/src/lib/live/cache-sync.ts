@@ -4,8 +4,10 @@
  * refetches the queries it covered (their poll timers still run at the slow
  * safety interval; a fetch re-arms them at the fallback interval). A hidden
  * tab only marks queries stale and refetches them when it is shown again,
- * as polling did (TanStack does not poll hidden tabs).
+ * as polling did (TanStack does not poll hidden tabs). Used by the website's
+ * tabs and by Titan Desktop for the pages it shares with the website.
  */
+import type { LiveHint } from "@hype/contracts/live";
 import { hashKey, type Query, type QueryClient } from "@tanstack/react-query";
 import type { LiveState } from "@/lib/live/status-store";
 import {
@@ -14,11 +16,14 @@ import {
 	keysForHint,
 	liveCoversKey,
 } from "@/lib/live/topics";
-import type { LiveStreamSink } from "./connection";
 
-export interface LiveCacheSync extends LiveStreamSink {
+export interface LiveCacheSync {
+	hints: (hints: LiveHint[]) => void;
+	/** Hints may have been missed: refresh every live query. */
+	resync: () => void;
 	/** The tab was shown again: fetch what hints marked stale meanwhile. */
 	shown: () => void;
+	state: (state: LiveState) => void;
 }
 
 const ignore = () => undefined;

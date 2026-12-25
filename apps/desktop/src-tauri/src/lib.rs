@@ -23,6 +23,7 @@
 //! - `friendly` the plain sentence people read for every error (#1380)
 //! - `chat`     Titan chat (channels, messages, send)
 //! - `site_api` the site's API for pages drawn with its components (the feed)
+//! - `site_upload` a picture for a group or a post, sent to the site
 //! - `site_view` titan.tf pages inside the window (profiles)
 //! - `portable` the portable launcher: data next to the exe (#961)
 //! - `mac_name` macOS: the app folder takes the new name after an update
@@ -67,6 +68,7 @@ pub mod portable;
 pub mod rest;
 pub mod settings;
 pub mod site_api;
+pub mod site_upload;
 pub mod site_view;
 pub mod state;
 pub mod steam;
@@ -331,6 +333,7 @@ pub fn run() {
             site_view::site_view_close,
             site_view::site_reachable,
             site_api::site_api,
+            site_upload::site_upload,
             nav_layout::get_nav_layout,
             nav_layout::save_nav_layout,
             notices::take_notice_page,

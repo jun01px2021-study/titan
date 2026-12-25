@@ -4,6 +4,7 @@
 import { useHistorySearch } from "../../lib/nav-history";
 import { openSitePage } from "../../lib/site-pages";
 import { feedPathOf } from "../feed-address";
+import { SITE_PAGE_KEY, siteQueries } from "../queries";
 
 /** /activity, or the page of the feed's open tab. */
 export const usePathname = () => feedPathOf(useHistorySearch());
@@ -16,8 +17,12 @@ const router = {
 	forward: () => window.history.forward(),
 	prefetch: () => undefined,
 	push: (href: string) => openSitePage(href),
-	// The feed reads again through its queries; there is no server page.
-	refresh: () => undefined,
+	// What the website's server would read for the page (a group chat).
+	refresh: () => {
+		siteQueries
+			.invalidateQueries({ queryKey: SITE_PAGE_KEY })
+			.catch(() => undefined);
+	},
 	replace: (href: string) => openSitePage(href),
 };
 

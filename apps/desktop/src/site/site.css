@@ -57,3 +57,21 @@
 	padding-inline-start: 4px;
 	margin-inline-start: -4px;
 }
+
+/*
+ * The way back to the list of chats (#2034): the website shows it on phones,
+ * the launcher while its page is too narrow for both panes (pages/chat.tsx).
+ */
+@container (width < 560px) {
+	.site-chat [data-chat-back] {
+		display: block;
+	}
+	.site-chat a[data-chat-back] {
+		display: inline-flex;
+	}
+}
+@container (width >= 560px) {
+	.site-chat [data-chat-back] {
+		display: none;
+	}
+}

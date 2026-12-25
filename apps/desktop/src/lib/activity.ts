@@ -105,6 +105,9 @@ function subscribe(notify: () => void) {
 
 const snapshot = () => current;
 
+/** The same outside React; right while `useQuietPage` is mounted. */
+export const activityNow = snapshot;
+
 export const useActivity = (): Activity =>
 	useSyncExternalStore(subscribe, snapshot);
 

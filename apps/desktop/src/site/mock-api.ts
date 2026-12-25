@@ -4,13 +4,15 @@
 // `?mock=feed-pictures` adds posts with pictures on other hosts;
 // `?mock=worn-look` gives players a hat and a play streak;
 // `?mock=storm` has an Overcharge Storm on, `?mock=storm-next` one in 2 hours;
-// `?mock=news` has something new on titan.tf for the sidebar's counters.
+// `?mock=news` has something new on titan.tf for the sidebar's counters;
+// `?mock=messages` has private chats (mock-messages.ts).
 import {
 	cleanFeedChoice,
 	type FeedChoice,
 	feedChoiceOfKey,
 	NO_FILTER,
 } from "@hype/contracts/feed-kinds";
+import type { MediaUpload } from "@hype/contracts/media-uploads";
 import type { StormsAnswer } from "@hype/contracts/overcharge-storm";
 import {
 	PLAYER_SETTING_DEFAULTS,
@@ -26,35 +28,23 @@ import type { UpdatesPage } from "@hype/contracts/updates";
 import { NEWS_PATH, type News } from "@hype/contracts/whats-new";
 
 import type { SiteAnswer, SiteCall } from "./answer";
+import {
+	ago,
+	author,
+	json,
+	MEDIC,
+	mocked,
+	PUSHER,
+	signedIn,
+	VIEWER,
+} from "./mock-base";
 import HUD_DEFAULTS from "./mock-hud-defaults.txt?raw";
-
-const NOW = Date.parse("2026-12-16T12:00:00Z");
-const ago = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
+import { mockChats, unreadChats } from "./mock-messages";
 
 const LIKE_ROUTE = /^\/api\/social\/posts\/(\w+)\/like$/u;
 const COMMENTS_ROUTE = /^\/api\/social\/posts\/(\w+)\/comments$/u;
 
 const VIEWER_STEAM_ID = "76561198000000001";
-
-function author(n: number, name: string, level: number) {
-	return {
-		avatar: "",
-		badge: null,
-		id: `user-${n}`,
-		legacyId: null,
-		level,
-		name,
-		nameColor: "",
-		plus: false,
-		role: "user",
-		steamId: `7656119800000000${n}`,
-		username: null,
-	};
-}
-
-const VIEWER = author(1, "Scrap Baron", 42);
-const MEDIC = author(2, "Medic Main", 17);
-const PUSHER = author(3, "Payload Pusher", 88);
 
 const escapeHtml = (text: string) =>
 	text.replace(
@@ -118,12 +108,6 @@ function announcement(id: string, kind: string, minutes: number): Post {
 	};
 }
 type Comment = Record<string, unknown> & { id: string; postId: string };
-
-const mocked = (flag: string) =>
-	new URLSearchParams(window.location.search)
-		.get("mock")
-		?.split(",")
-		.includes(flag) ?? false;
 
 /** A post as players write them on titan.tf: Markdown pictures on any host. */
 function pictures(
@@ -207,8 +191,6 @@ let prefs: NotificationPreferences = {
 	voteResults: true,
 };
 
-const signedIn = () => mocked("signed-in");
-
 function viewer() {
 	return {
 		balances: {},
@@ -250,14 +232,6 @@ const settingsAnswer = (): PlayerSettingsResponse => ({
 	saved: [],
 	updatedAt: {},
 	values: playerSettings,
-});
-
-const json = (status: number, body: unknown): SiteAnswer => ({
-	body: JSON.stringify(body),
-	contentType: "application/json",
-	requestId: `mock-${nextId}`,
-	retryAfter: null,
-	status,
 });
 
 const textOf = (body: string | null) =>
@@ -339,6 +313,21 @@ const NEWS: News = {
 	],
 };
 
+/** With `?mock=messages` the chats with something unread, too. */
+function news(): News {
+	const count = signedIn() ? unreadChats() : 0;
+	const sections = mocked("news") ? NEWS.sections : [];
+	return {
+		...NEWS,
+		sections: count
+			? [
+					...sections,
+					{ at: ago(0), claim: false, count, id: "messages", ids: [] },
+				]
+			: sections,
+	};
+}
+
 /** What players wear, and the card of one of them. */
 function lookAnswer(route: string): SiteAnswer | null {
 	if (route === "/api/social/streaks") {
@@ -407,8 +396,8 @@ function read(route: string, query: URLSearchParams): SiteAnswer | null {
 	if (route === "/api/updates") {
 		return json(200, UPDATES);
 	}
-	if (route === NEWS_PATH && mocked("news")) {
-		return json(200, NEWS);
+	if (route === NEWS_PATH && (mocked("news") || mocked("messages"))) {
+		return json(200, news());
 	}
 	// TF2's own placement, as titan.tf reads it from the game's files.
 	if (route === "/api/hud/defaults") {
@@ -456,8 +445,23 @@ function read(route: string, query: URLSearchParams): SiteAnswer | null {
 export function mockSiteApi(request: SiteCall): Promise<SiteAnswer> {
 	const url = new URL(request.path, "https://titan.tf");
 	const answer =
-		request.method === "GET"
+		mockChats(request, url) ??
+		(request.method === "GET"
 			? read(url.pathname, url.searchParams)
-			: write(request, url.pathname);
+			: write(request, url.pathname));
 	return Promise.resolve(answer ?? json(404, { error: "Not in the mock." }));
+}
+
+/** A picture sent through `site_upload`: it stays in this page. */
+export function mockUpload(picture: Blob): Promise<SiteAnswer> {
+	const stored: MediaUpload = {
+		animated: false,
+		bytes: picture.size,
+		height: 128,
+		id: "0123456789abcdef0123456789abcdef",
+		type: "image/webp",
+		url: URL.createObjectURL(picture),
+		width: 128,
+	};
+	return Promise.resolve(json(200, stored));
 }

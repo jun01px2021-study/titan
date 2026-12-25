@@ -18,6 +18,7 @@ import {
 } from "./answer";
 import { feedAddress } from "./feed-address";
 import { siteHref, siteOrigin } from "./links";
+import { isUpload, sendUpload } from "./upload";
 
 async function siteApi(request: SiteCall): Promise<SiteAnswer> {
 	if (isTauri()) {
@@ -31,24 +32,27 @@ async function siteApi(request: SiteCall): Promise<SiteAnswer> {
 	throw new Error("Titan Launcher runs only in its app window.");
 }
 
+function send(path: string, init: RequestInit): Promise<SiteAnswer> {
+	const body = init.body ?? null;
+	const idempotencyKey = new Headers(init.headers).get("idempotency-key");
+	const method = (init.method ?? "GET").toUpperCase();
+	if (body instanceof FormData && isUpload(path, method)) {
+		return sendUpload(body, idempotencyKey);
+	}
+	if (body !== null && typeof body !== "string") {
+		throw new TypeError("The launcher sends JSON text and pictures only.");
+	}
+	return siteApi({ body, idempotencyKey, method, path });
+}
+
 /** The website's `fetch`, for a path on the site, through the launcher. */
 export async function launcherFetch(
 	path: string,
 	init: RequestInit = {}
 ): Promise<Response> {
-	const body = init.body ?? null;
-	if (body !== null && typeof body !== "string") {
-		throw new TypeError("The launcher sends JSON text only.");
-	}
-	const request: SiteCall = {
-		body,
-		idempotencyKey: new Headers(init.headers).get("idempotency-key"),
-		method: (init.method ?? "GET").toUpperCase(),
-		path,
-	};
 	let answer: SiteAnswer;
 	try {
-		answer = await abortable(siteApi(request), init.signal);
+		answer = await abortable(send(path, init), init.signal);
 	} catch (error) {
 		if (error instanceof DOMException && error.name === "AbortError") {
 			throw error;
@@ -85,5 +89,7 @@ export function installLauncherPlatform() {
 		origin: siteOrigin,
 		pushUrl: (page) => pushUrl(feedAddress(window.location.href, page)),
 		signIn,
+		// The bytes cross to Rust in one piece: there is no part of them to show.
+		uploadProgress: false,
 	});
 }

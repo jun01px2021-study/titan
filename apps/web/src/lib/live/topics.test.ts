@@ -61,6 +61,7 @@ const CONVERTED = [
 	"components/servers/server-detail.tsx",
 	"components/social/comment-query.ts",
 	"components/social/feed.tsx",
+	"components/social/messages/message-queries.ts",
 	"components/social/use-live-counts.ts",
 	"components/tradebot/admin/orders-tab.tsx",
 	"components/tradebot/admin/trade-cases-tab.tsx",

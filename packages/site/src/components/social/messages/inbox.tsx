@@ -5,7 +5,9 @@
 // the latest message first. A row opens the conversation at its own address.
 import { Button } from "@hype/ui/components/button";
 import { SettingsIcon, SquarePenIcon } from "lucide-react";
+import type { Route } from "next";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { ReactNode, Ref } from "react";
 
 import { PlayerName } from "@/components/flair/player-name";
@@ -30,6 +32,7 @@ function PlayerRow({
 	emotes: Record<string, string>;
 	row: InboxRow;
 }) {
+	const router = useRouter();
 	return (
 		<ChatRow
 			active={active}
@@ -37,6 +40,21 @@ function PlayerRow({
 			avatar={<AuthorAvatar author={player} className="size-11" size="lg" />}
 			href={`/messages/${player.steamId}`}
 			marks={<RoleMarks player={player} />}
+			menu={{
+				rows: () => [
+					{
+						id: "open",
+						label: "Open chat",
+						run: () => router.push(`/messages/${player.steamId}` as Route),
+					},
+					{
+						id: "profile",
+						label: "View profile",
+						run: () => router.push(`/u/${player.steamId}` as Route),
+					},
+				],
+				title: player.name,
+			}}
 			name={
 				<PlayerName
 					birthday={player.birthday}

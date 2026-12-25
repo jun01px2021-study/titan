@@ -1,7 +1,7 @@
 //! The site's own API calls for pages the launcher draws with the website's
 //! components (the Feed, #677; the player card, #1834), the sidebar's counters (#1559), the
-//! updates on Home (#1962), the Overcharge Storm with its reminder (#1973) and the chat
-//! prefix in Settings (#814). The webview can't reach the network (CSP) and
+//! updates on Home (#1962), the Overcharge Storm with its reminder (#1973), the chat
+//! prefix in Settings (#814) and the private chats (#2034; what they say is never logged). The webview can't reach the network (CSP) and
 //! never sees the session cookie, so each call comes here, and only to the
 //! parts of the API those pages use. The answer goes back whole, error
 //! statuses included: the website's client reads it like its own `fetch`.
@@ -9,7 +9,7 @@
 use std::time::Duration;
 
 use reqwest::header::{ACCEPT, CONTENT_TYPE, RETRY_AFTER};
-use reqwest::Method;
+use reqwest::{Method, Response};
 use serde::Serialize;
 use tauri::State;
 
@@ -21,7 +21,10 @@ use crate::state::AppState;
 const ALLOWED: &[&str] = &[
     "/api/social/",
     "/api/core/viewer",
+    "/api/core/search/users",
+    "/api/commerce/recipients",
     SETTINGS,
+    EMOTES,
     "/api/core/format/preview",
     "/api/core/client-errors",
     "/api/core/settings/notifications",
@@ -32,7 +35,19 @@ const ALLOWED: &[&str] = &[
     "/api/hud/defaults",
     "/api/updates",
     "/video-embeds/youtube/",
+    UPLOAD_STATUS,
+    UPLOADS,
 ];
+
+/// The emotes to pick from; also the start of an emote's own address.
+const EMOTES: &str = "/api/chat/emotes";
+/// Whether titan.tf takes pictures. Sending one is `site_upload`'s work.
+const UPLOAD_STATUS: &str = "/api/media/uploads/status";
+/// Under it, a picture that was sent: the launcher only takes it back.
+const UPLOADS: &str = "/api/media/uploads/";
+/// Under these stands the player or the group whose chat it is.
+const MESSAGES: &str = "/api/social/messages/";
+const GROUP_CHATS: &str = "/api/social/group-chats/";
 
 /// The player's settings: the launcher reads and changes them, nothing else.
 const SETTINGS: &str = "/api/core/player-settings";
@@ -53,6 +68,40 @@ pub struct SiteAnswer {
     retry_after: Option<String>,
 }
 
+/// A SteamID64.
+fn is_steam_id(id: &str) -> bool {
+    id.len() == 17 && id.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn is_lower_hex(id: &str, len: usize) -> bool {
+    id.len() == len && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// `/api/chat/emotes/<id>/favourite`: the one thing done with a single emote.
+fn is_favourite(route: &str) -> bool {
+    route
+        .strip_prefix(EMOTES)
+        .and_then(|rest| rest.strip_prefix('/'))
+        .and_then(|rest| rest.strip_suffix("/favourite"))
+        .is_some_and(|id| is_lower_hex(id, 24))
+}
+
+/// The ids in the address of a private chat and of a picture (#2034): one that
+/// can't be right is not sent. titan.tf decides who is in which chat.
+fn ids_fit(route: &str) -> bool {
+    if let Some(rest) = route.strip_prefix(MESSAGES) {
+        return is_steam_id(rest.split('/').next().unwrap_or(rest));
+    }
+    if let Some(rest) = route.strip_prefix(GROUP_CHATS) {
+        let chat = rest.split('/').next().unwrap_or(rest);
+        return chat == "guild" || is_lower_hex(chat, 24);
+    }
+    match route.strip_prefix(UPLOADS) {
+        Some(id) => route == UPLOAD_STATUS || is_lower_hex(id, 32),
+        None => true,
+    }
+}
+
 /// `path` when it is one of [`ALLOWED`] and can't climb out of it.
 fn checked_path(path: &str) -> AppResult<&str> {
     let refuse = || AppError::invalid("the launcher doesn't call this address");
@@ -70,8 +119,8 @@ fn checked_path(path: &str) -> AppResult<&str> {
         } else {
             route == *allowed
         }
-    });
-    if odd || !known {
+    }) || is_favourite(route);
+    if odd || !known || !ids_fit(route) {
         return Err(refuse());
     }
     Ok(path)
@@ -88,13 +137,43 @@ fn checked_method(method: &str) -> AppResult<Method> {
     }
 }
 
-/// The settings only take a read or a change; the other pages use every method.
+/// The settings only take a read or a change, the emotes and the state of the
+/// uploads a read, a sent picture a removal; the other pages use every method.
 fn checked_pair(method: &Method, path: &str) -> AppResult<()> {
     let route = path.split('?').next().unwrap_or(path);
-    if route == SETTINGS && method != Method::GET && method != Method::PATCH {
-        return Err(AppError::invalid("the launcher doesn't call this address"));
+    let fits = match route {
+        SETTINGS => method == Method::GET || method == Method::PATCH,
+        EMOTES | UPLOAD_STATUS => method == Method::GET,
+        _ => !route.starts_with(UPLOADS) || method == Method::DELETE,
+    };
+    if fits {
+        Ok(())
+    } else {
+        Err(AppError::invalid("the launcher doesn't call this address"))
     }
-    Ok(())
+}
+
+/// titan.tf's answer for the page, error statuses included.
+pub(crate) async fn answer_of(response: Response) -> AppResult<SiteAnswer> {
+    let header = |name: &str| {
+        response
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned)
+    };
+    let status = response.status().as_u16();
+    let content_type = header(CONTENT_TYPE.as_str());
+    let request_id = header(api::REQUEST_ID_HEADER);
+    let retry_after = header(RETRY_AFTER.as_str());
+    let body = api::read_text_limited(response, api::MAX_JSON_BYTES).await?;
+    Ok(SiteAnswer {
+        status,
+        body,
+        content_type,
+        request_id,
+        retry_after,
+    })
 }
 
 /// One call as the launcher's signed-in account. `body` is JSON text.
@@ -140,26 +219,7 @@ pub async fn site_api(
         state.offline.note(&sent);
         sent?
     };
-
-    let header = |name: &str| {
-        response
-            .headers()
-            .get(name)
-            .and_then(|value| value.to_str().ok())
-            .map(str::to_owned)
-    };
-    let status = response.status().as_u16();
-    let content_type = header(CONTENT_TYPE.as_str());
-    let request_id = header(api::REQUEST_ID_HEADER);
-    let retry_after = header(RETRY_AFTER.as_str());
-    let body = api::read_text_limited(response, api::MAX_JSON_BYTES).await?;
-    Ok(SiteAnswer {
-        status,
-        body,
-        content_type,
-        request_id,
-        retry_after,
-    })
+    answer_of(response).await
 }
 
 #[cfg(test)]
@@ -183,6 +243,19 @@ mod tests {
             "/api/hud/defaults",
             "/api/updates?place=launcher",
             "/video-embeds/youtube/dQw4w9WgXcQ",
+            "/api/core/search/users?limit=8&q=medic",
+            "/api/commerce/recipients?q=",
+            "/api/social/messages",
+            "/api/social/messages/76561198000000002?before=41",
+            "/api/social/messages/76561198000000002/read",
+            "/api/social/group-chats",
+            "/api/social/group-chats/guild/messages",
+            "/api/social/group-chats/65f0a1b2c3d4e5f6a7b8c9d0/members/76561198000000002/silenced",
+            "/api/social/group-chats/65f0a1b2c3d4e5f6a7b8c9d0/invite/decline",
+            "/api/chat/emotes",
+            "/api/chat/emotes/65f0a1b2c3d4e5f6a7b8c9d0/favourite",
+            "/api/media/uploads/status",
+            "/api/media/uploads/0123456789abcdef0123456789abcdef",
         ] {
             assert_eq!(checked_path(path).unwrap(), path);
         }
@@ -210,6 +283,22 @@ mod tests {
             "/api/hud/defaults/x",
             "/api/updates/admin",
             "/api/progression/seasons",
+            "/api/core/search",
+            "/api/social/messages/",
+            "/api/social/messages/1",
+            "/api/social/messages/7656119800000000a",
+            "/api/social/messages/765611980000000021/read",
+            "/api/social/group-chats/",
+            "/api/social/group-chats/guilds",
+            "/api/social/group-chats/65F0A1B2C3D4E5F6A7B8C9D0",
+            "/api/social/group-chats/65f0a1b2c3d4e5f6a7b8c9d/leave",
+            "/api/chat/emotes/65f0a1b2c3d4e5f6a7b8c9d0",
+            "/api/chat/emotes/65f0a1b2c3d4e5f6a7b8c9d0/approve",
+            "/api/chat/emotes/x/favourite",
+            "/api/chat/messages",
+            "/api/media/uploads",
+            "/api/media/uploads/",
+            "/api/media/uploads/x",
             "/api/social/../admin/users",
             "/api/social/./feed",
             "/api/social/%2e%2E/admin/users",
@@ -240,6 +329,20 @@ mod tests {
             }
         }
         assert!(checked_pair(&Method::DELETE, "/api/social/posts/1").is_ok());
+    }
+
+    #[test]
+    fn emotes_are_read_and_a_picture_only_taken_back() {
+        let sent = "/api/media/uploads/0123456789abcdef0123456789abcdef";
+        for path in ["/api/chat/emotes", "/api/media/uploads/status"] {
+            assert!(checked_pair(&Method::GET, path).is_ok(), "{path}");
+            assert!(checked_pair(&Method::POST, path).is_err(), "{path}");
+            assert!(checked_pair(&Method::DELETE, path).is_err(), "{path}");
+        }
+        assert!(checked_pair(&Method::DELETE, sent).is_ok());
+        assert!(checked_pair(&Method::GET, sent).is_err());
+        let favourite = "/api/chat/emotes/65f0a1b2c3d4e5f6a7b8c9d0/favourite";
+        assert!(checked_pair(&Method::POST, favourite).is_ok());
     }
 
     #[test]

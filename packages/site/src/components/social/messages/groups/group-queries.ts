@@ -30,9 +30,14 @@ import {
 	groupTypingKey,
 	NEWS_KEY,
 } from "@/lib/live/query-keys";
-import { pollInterval } from "@/lib/query-policy";
+import { livePoll, pollInterval } from "@/lib/query-policy";
 
-import { useReadOnView, useSendTo } from "../message-queries";
+import {
+	LIST_POLL_MS,
+	OPEN_POLL_MS,
+	useReadOnView,
+	useSendTo,
+} from "../message-queries";
 import { chatAddress, typingDue } from "./group-text";
 
 export type ChatCard = GroupChatCard;
@@ -56,6 +61,7 @@ export function useGroupChats() {
 	return useQuery({
 		queryFn: () => api.get<ChatListView>(GROUP_CHATS_PATH),
 		queryKey: GROUP_CHATS_KEY,
+		refetchInterval: livePoll(LIST_POLL_MS),
 	});
 }
 
@@ -69,6 +75,7 @@ export function useGroupChat(initial: ChatView) {
 		queryFn: ({ pageParam }) =>
 			api.get<ChatView>(chatPath(ref), { before: pageParam }),
 		queryKey: messagesKey(id),
+		refetchInterval: livePoll(OPEN_POLL_MS),
 		// A message, or being removed, while the page still loads has no
 		// listener yet, so the open page asks once itself.
 		refetchOnMount: "always",

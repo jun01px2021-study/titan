@@ -29,7 +29,7 @@ import {
 	parseApiResponse,
 } from "./api-client";
 import { PictureError } from "./picture-error";
-import { siteFetch } from "./platform";
+import { platform, siteFetch } from "./platform";
 
 export { PictureError } from "./picture-error";
 
@@ -152,9 +152,10 @@ async function sendPicture(
 	const body = new FormData();
 	body.set(MEDIA_UPLOAD_ATTEMPT_FIELD, attempt);
 	body.set(MEDIA_UPLOAD_FIELD, await fitPicture(file));
-	const send = onProgress
-		? (await import("./upload-request")).sendWithProgress(onProgress)
-		: siteFetch;
+	const send =
+		onProgress && platform().uploadProgress !== false
+			? (await import("./upload-request")).sendWithProgress(onProgress)
+			: siteFetch;
 	signal?.throwIfAborted();
 	const res = await fetchWithTimeout(
 		send,

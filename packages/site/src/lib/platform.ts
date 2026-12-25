@@ -37,6 +37,11 @@ export interface Platform {
 	pushUrl: (href: string) => void;
 	/** Goes to a sign-in address (`steamSignInUrl`). */
 	signIn: (url: string) => void;
+	/**
+	 * False where a request can't say how much of it was sent (Titan Desktop):
+	 * an upload then shows only that it is under way.
+	 */
+	uploadProgress?: boolean;
 }
 
 const site: Platform = {

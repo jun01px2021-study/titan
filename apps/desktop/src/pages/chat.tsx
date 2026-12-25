@@ -1,3 +1,4 @@
+import type { ChatChannel } from "@hype/contracts/chat";
 import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
 import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { Button } from "@hype/ui/components/button";
@@ -15,12 +16,17 @@ import { ChannelList } from "../components/chat-channel-list";
 import { Conversation } from "../components/chat-conversation";
 import { RetryButton } from "../components/load-error";
 import { PageBody } from "../components/page";
+import { PrivateConversation } from "../components/private-chat";
 import { SignInPrompt } from "../components/sign-in-prompt";
 import { pollEvery, useActivity } from "../lib/activity";
 import { readChatListWidth, writeChatListWidth } from "../lib/chat-list-width";
+import { chatPlaceOf } from "../lib/chat-place";
 import { failedMessages } from "../lib/chat-store";
+import { goTo } from "../lib/nav-history";
 import { keys, useAccount } from "../lib/queries";
+import { SIDEBAR_ITEMS } from "../lib/sidebar-items";
 import { call, errorMessage } from "../lib/tauri";
+import { useNavMarks } from "../lib/use-nav-marks";
 
 const CHANNELS_POLL_MS = 15_000;
 /** Out of focus while TF2 runs (lib/activity.ts, #1101). */
@@ -128,10 +134,85 @@ function Welcome({ onStart }: { onStart: () => void }) {
 	);
 }
 
-export function ChatPage() {
+/** Whether titan.tf has messages the player has not read. */
+function useUnread(): boolean {
+	const markOf = useNavMarks();
+	const row = SIDEBAR_ITEMS.find(({ id }) => id === "chat");
+	return row !== undefined && markOf(row).count > 0;
+}
+
+/** The list and what is open beside it. */
+function ChatPanes({
+	channels,
+	item,
+	me,
+}: {
+	channels: ChatChannel[];
+	/** The private chat in the address, if any. */
+	item: string | null;
+	/** Another account starts anew. */
+	me: string;
+}) {
+	const [selected, setSelected] = useState<string | null>(null);
+	const place = chatPlaceOf(item);
+	const unread = useUnread();
+	// A private chat has an address; a channel is only picked here. Whichever
+	// was opened last shows.
+	useEffect(() => {
+		if (item) {
+			setSelected(null);
+		}
+	}, [item]);
+	const openChannel = (id: string) => {
+		setSelected(id);
+		if (item) {
+			goTo("chat");
+		}
+	};
+	// A channel that went offline (or left the list) closes.
+	const current = place
+		? null
+		: (channels.find((c) => c.id === selected && c.joinable) ?? null);
+	let open = <Welcome onStart={() => openChannel(GLOBAL_CHANNEL)} />;
+	if (place) {
+		open = <PrivateConversation key={`${me} ${item}`} place={place} />;
+	} else if (current) {
+		open = (
+			<Conversation
+				channel={current}
+				key={current.id}
+				onBack={() => setSelected(null)}
+			/>
+		);
+	}
+	return (
+		<div className="flex h-full min-h-0 gap-3">
+			<ListPane className={current || place ? "hidden" : "block"}>
+				<ChannelList
+					atMessages={place !== null || unread}
+					channels={channels}
+					onSelect={openChannel}
+					place={place}
+					selected={current?.id ?? null}
+				/>
+			</ListPane>
+			<section
+				aria-label="Conversation"
+				className={cn(
+					"site-chat @min-[560px]:flex min-h-0 min-w-0 flex-1 flex-col",
+					current || place ? "flex" : "hidden"
+				)}
+			>
+				{open}
+			</section>
+		</div>
+	);
+}
+
+/** `item`: the private chat in the address (lib/chat-place.ts), if any. */
+export function ChatPage({ item }: { item: string | null }) {
 	const account = useAccount();
 	const me = account.data;
-	const [selected, setSelected] = useState<string | null>(null);
 	const channelsPoll = pollEvery(
 		useActivity(),
 		CHANNELS_POLL_MS,
@@ -188,36 +269,7 @@ export function ChatPage() {
 			</div>
 		);
 	} else if (list) {
-		// A channel that went offline (or left the list) closes.
-		const current = list.find((c) => c.id === selected && c.joinable) ?? null;
-		content = (
-			<div className="flex h-full min-h-0 gap-3">
-				<ListPane className={current ? "hidden" : "block"}>
-					<ChannelList
-						channels={list}
-						onSelect={setSelected}
-						selected={current?.id ?? null}
-					/>
-				</ListPane>
-				<section
-					aria-label="Conversation"
-					className={cn(
-						"@min-[560px]:flex min-h-0 min-w-0 flex-1 flex-col",
-						current ? "flex" : "hidden"
-					)}
-				>
-					{current ? (
-						<Conversation
-							channel={current}
-							key={current.id}
-							onBack={() => setSelected(null)}
-						/>
-					) : (
-						<Welcome onStart={() => setSelected(GLOBAL_CHANNEL)} />
-					)}
-				</section>
-			</div>
-		);
+		content = <ChatPanes channels={list} item={item} me={me.user.id} />;
 	} else {
 		content = <ChatSkeleton />;
 	}

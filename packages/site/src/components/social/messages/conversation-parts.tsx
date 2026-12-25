@@ -13,12 +13,16 @@ import { SampleSkeleton } from "@/components/site/skullet";
 
 export const FRAME = "flex min-h-0 flex-1 flex-col";
 
-/** Phones only: from `md` the list is beside the conversation. */
+/**
+ * Phones only: from `md` the list is beside the conversation. In the launcher
+ * its window decides (`data-chat-back`, apps/desktop/src/site/site.css).
+ */
 export function BackToInbox() {
 	return (
 		<Button
 			aria-label="Back to messages"
 			className="rounded-full md:hidden"
+			data-chat-back
 			nativeButton={false}
 			render={<Link href="/messages" />}
 			size="icon-lg"
@@ -73,7 +77,7 @@ export function ConversationNotice({ children }: { children: ReactNode }) {
 	return (
 		<div className={FRAME}>
 			<h1 className="sr-only">Messages</h1>
-			<div className="px-3 py-3 md:hidden">
+			<div className="px-3 py-3 md:hidden" data-chat-back>
 				<BackToInbox />
 			</div>
 			{children}

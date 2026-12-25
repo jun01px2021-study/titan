@@ -49,12 +49,16 @@ describe("the sidebar's counters (#1559)", () => {
 		});
 	});
 
-	test("the launcher's rows lead to no page with a counter (#1672)", () => {
-		const marks = marksFor(section("shop", 4), section("supply", 1));
+	test("of the launcher's rows only Chat has a counter: the messages (#2034)", () => {
+		const marks = marksFor(
+			section("shop", 4),
+			section("supply", 1),
+			section("messages", 3)
+		);
 		expect(isCounted(row("/shop"))).toBe(true);
 		for (const item of SIDEBAR_ITEMS) {
-			expect(isCounted(item)).toBe(false);
-			expect(markOf(item, marks).count).toBe(0);
+			expect(isCounted(item)).toBe(item.id === "chat");
+			expect(markOf(item, marks).count).toBe(item.id === "chat" ? 3 : 0);
 		}
 	});
 });

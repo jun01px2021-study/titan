@@ -2,7 +2,8 @@
 // mock-settings.ts. Scenarios:
 // - `notices-off`: this PC or titan.tf can't do them, so Settings has none;
 // - `notices-blocked`: Windows was told not to show the launcher's;
-// - `notice-clicked`: the window opens after a click on one.
+// - `notice-clicked`: the window opens after a click on one;
+// - `notice-message`: that one was a private message.
 import { type NoticeSettings, withNoticePatch } from "./notice-settings";
 import type { Commands } from "./types";
 
@@ -33,6 +34,9 @@ export function createNoticesMock(scenarios: ReadonlySet<string>) {
 		showPrivateText: false,
 	};
 	let page = scenarios.has("notice-clicked") ? "/tickets/12" : null;
+	if (scenarios.has("notice-message")) {
+		page = "/messages/76561198000000002";
+	}
 	const commands: NoticesCommands = {
 		get_notice_settings: () => settings,
 		save_notice_settings: ({ patch }) => {

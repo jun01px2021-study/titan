@@ -64,12 +64,20 @@ const StormBar = lazy(() =>
 
 /**
  * What the address shows: a page, one download (`downloads/<key>`), the HUD
- * builder (`huds/builder`) or a titan.tf page (`site/u/<steamId>`).
+ * builder (`huds/builder`), a private chat (`chat/messages/<steamId>`) or a
+ * titan.tf page (`site/u/<steamId>`).
  */
 interface Place {
 	item: string | null;
 	page: PageId;
 }
+
+const WITH_ITEM: ReadonlySet<PageId> = new Set([
+	"chat",
+	"downloads",
+	"huds",
+	"site",
+]);
 
 function placeOf(hash: string): Place | null {
 	const [head = "", ...rest] = hash.split("/");
@@ -81,10 +89,7 @@ function placeOf(hash: string): Place | null {
 	if (!isPage(page)) {
 		return null;
 	}
-	const item =
-		page === "downloads" || page === "huds" || page === "site"
-			? rest.join("/") || null
-			: null;
+	const item = WITH_ITEM.has(page) ? rest.join("/") || null : null;
 	return { item, page };
 }
 
@@ -118,7 +123,7 @@ function Page({
 			{page === "downloads" && <ContentPage item={item} onGo={go} />}
 			{page === "huds" && <HudsPage item={item} onGo={go} />}
 			{page === "custom" && <CustomPage />}
-			{page === "chat" && <ChatPage />}
+			{page === "chat" && <ChatPage item={item} />}
 			{page === "account" && <AccountPage />}
 			{page === "settings" && <SettingsPage />}
 			{page === "feed" && <FeedPage />}

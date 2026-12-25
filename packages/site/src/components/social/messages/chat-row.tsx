@@ -10,6 +10,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { EmoteText } from "@/components/chat/emote-text";
+import { type OwnMenuRow, useOwnMenu } from "@/components/site/own-menu";
 import { RelativeTime } from "@/components/site/relative-time";
 
 /** The start of the newest message, and who wrote it. */
@@ -37,6 +38,7 @@ export function ChatRow({
 	avatar,
 	href,
 	marks,
+	menu,
 	muted = false,
 	name,
 	preview,
@@ -49,6 +51,8 @@ export function ChatRow({
 	href: string;
 	/** Behind the name, never cut: a role, what kind of chat it is. */
 	marks?: ReactNode;
+	/** The app's own right-click menu: its title, and its rows. */
+	menu: { rows: () => OwnMenuRow[]; title: string };
 	/** The viewer turned its notifications off. */
 	muted?: boolean;
 	name: ReactNode;
@@ -56,6 +60,7 @@ export function ChatRow({
 	unread: number;
 }) {
 	const isNew = unread > 0;
+	const ownMenu = useOwnMenu();
 	return (
 		<li>
 			<Link
@@ -66,6 +71,7 @@ export function ChatRow({
 				)}
 				data-chat-player
 				href={href as Route}
+				onContextMenu={ownMenu?.(menu.rows, menu.title)}
 			>
 				{avatar}
 				<span className="min-w-0 flex-1">

@@ -21,6 +21,12 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { noteBanned } from "./ban";
 import { liveTargetKey, liveTopics } from "./live-topics";
+import {
+	siteHints,
+	siteLiveStatus,
+	siteResync,
+	useSiteRest,
+} from "./site-live";
 import { isTauri, onEvent } from "./tauri";
 
 /** Frames of the `live_stream` command's channel (`LiveFrame` in live.rs). */
@@ -73,8 +79,14 @@ const hints = createHintDispatcher({
 });
 
 export const liveConnection = createLiveConnection({
-	onHints: hints.hints,
-	onResync: hints.all,
+	onHints: (list) => {
+		hints.hints(list);
+		siteHints(list);
+	},
+	onResync: () => {
+		hints.all();
+		siteResync();
+	},
 	transport: tauriTransport,
 });
 
@@ -100,10 +112,13 @@ const followVisibility = () => {
  */
 export function useLiveUpdates() {
 	const client = useQueryClient();
+	useSiteRest();
 	useEffect(() => {
 		if (!isTauri()) {
 			return;
 		}
+		const tellSite = () => siteLiveStatus(liveConnection.getStatus());
+		const unfollow = liveConnection.subscribe(tellSite);
 		refresh = (keys) => {
 			for (const queryKey of keys) {
 				client.invalidateQueries({ queryKey }).catch(() => undefined);
@@ -123,6 +138,7 @@ export function useLiveUpdates() {
 		return () => {
 			disposed = true;
 			unlisten?.();
+			unfollow();
 			document.removeEventListener("visibilitychange", followVisibility);
 			liveConnection.stop();
 			hints.dispose();

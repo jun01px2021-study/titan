@@ -23,6 +23,8 @@ import {
 export interface NavItem {
 	/** What the player put under the item (#849): listed while it is open. */
 	children?: readonly NavItem[];
+	/** The titan.tf page whose news a page of the launcher's own counts. */
+	counts?: string;
 	icon: LucideIcon;
 	id: string;
 	label: string;
@@ -36,7 +38,12 @@ export interface NavItem {
 
 export const SIDEBAR_ITEMS: readonly NavItem[] = [
 	{ icon: HomeIcon, id: "home", label: "Home" },
-	{ icon: MessageSquareIcon, id: "chat", label: "Chat" },
+	{
+		counts: "/messages",
+		icon: MessageSquareIcon,
+		id: "chat",
+		label: "Chat",
+	},
 	{ icon: NewspaperIcon, id: "feed", label: "Feed" },
 	{ icon: DownloadIcon, id: "downloads", label: "Downloads" },
 	{ icon: CrosshairIcon, id: "huds", label: "HUDs" },

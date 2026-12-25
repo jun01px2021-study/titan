@@ -22,6 +22,7 @@ import { errorToast } from "@/components/social/feedback";
 import type { AuthorSummary } from "@/components/social/types";
 import { api } from "@/lib/api-client";
 import { MESSAGES_KEY, NEWS_KEY } from "@/lib/live/query-keys";
+import { livePoll } from "@/lib/query-policy";
 import { tellHere } from "@/lib/told-here";
 
 export type InboxPage = ConversationPage<AuthorSummary>;
@@ -29,6 +30,13 @@ export type InboxRow = InboxPage["items"][number];
 export type ConversationView = Conversation<AuthorSummary>;
 
 const PATH = "/api/social/messages";
+
+/**
+ * While the live connection is down: how often the open conversation and the
+ * lists beside it are read again.
+ */
+export const OPEN_POLL_MS = 10_000;
+export const LIST_POLL_MS = 30_000;
 const inboxKey = [...MESSAGES_KEY, "inbox"] as const;
 const conversationKey = (steamId: string) =>
 	[...MESSAGES_KEY, "with", steamId] as const;
@@ -41,6 +49,7 @@ export function useInbox(initial?: InboxPage) {
 		initialPageParam: undefined as string | undefined,
 		queryFn: ({ pageParam }) => api.get<InboxPage>(PATH, { cursor: pageParam }),
 		queryKey: inboxKey,
+		refetchInterval: livePoll(LIST_POLL_MS),
 	});
 }
 
@@ -53,6 +62,7 @@ export function useConversation(steamId: string, initial?: ConversationView) {
 		queryFn: ({ pageParam }) =>
 			api.get<ConversationView>(`${PATH}/${steamId}`, { before: pageParam }),
 		queryKey: conversationKey(steamId),
+		refetchInterval: livePoll(OPEN_POLL_MS),
 		// What changes while the page still loads has no listener yet, so the
 		// open page asks once itself.
 		refetchOnMount: "always",
@@ -153,6 +163,9 @@ export const useSendMessage = (steamId: string) =>
 		queryKey: conversationKey(steamId),
 	});
 
+/** Marks the change that made a chat read: other counts then follow it. */
+export const READ_CHAT_KEY = "read-chat";
+
 /**
  * Marks a conversation read up to its newest message, once the page is on
  * screen: a tab in the background leaves it unread. While it is open, no
@@ -178,6 +191,7 @@ export function useReadOnView({
 	const queryClient = useQueryClient();
 	const { mutate } = useMutation({
 		mutationFn: (seq: number) => api.put<unknown>(`${path}/read`, { seq }),
+		mutationKey: [READ_CHAT_KEY],
 		// A failure stays quiet: it is sent again with the next message or visit.
 		onSuccess: () => {
 			for (const queryKey of refresh) {

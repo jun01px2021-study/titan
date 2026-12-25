@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { MessageText } from "@/components/chat/message-text";
 import { PlayerName } from "@/components/flair/player-name";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { type OwnMenuRow, useOwnMenu } from "@/components/site/own-menu";
 import { AuthorAvatar } from "@/components/social/author";
 import { AuthorLevel } from "@/components/social/author-level";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -37,6 +38,8 @@ const GONE = "Deleted player";
 interface Slots<Message> {
 	/** The buttons beside a message; not on a removed one. */
 	actions?: (message: Message) => ReactNode;
+	/** The same, as rows of the app's own right-click menu. */
+	menu?: (message: Message) => OwnMenuRow[];
 	/** Beside the time under the viewer's own messages. */
 	ticks?: (message: Message) => ReactNode;
 }
@@ -143,11 +146,24 @@ function RunFoot({
 	);
 }
 
+/** The app's own right-click menu of a message; none on a removed one. */
+function useMessageMenu<Message extends ListMessage>(
+	message: Message,
+	title: string,
+	menu: Slots<Message>["menu"]
+) {
+	const ownMenu = useOwnMenu();
+	return message.removed
+		? undefined
+		: ownMenu?.(() => menu?.(message) ?? [], title);
+}
+
 function MessageRow<Message extends ListMessage>({
 	actions,
 	emotes,
 	first,
 	last,
+	menu,
 	message,
 	name,
 	ticks,
@@ -162,23 +178,28 @@ function MessageRow<Message extends ListMessage>({
 	/** Undefined in a conversation with one player, who is in the header. */
 	const other = mine ? undefined : sender;
 	const several = other !== undefined;
+	const from = several ? (other?.name ?? GONE) : name;
+	const onContextMenu = useMessageMenu(
+		message,
+		mine ? "Your message" : from,
+		menu
+	);
 	return (
+		// The app's right-click menu only repeats what the buttons of the row do.
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: see above
 		<li
 			className={cn(
 				"flex flex-col",
 				last ? "pb-3" : "pb-1",
 				several && "pl-10"
 			)}
+			onContextMenu={onContextMenu}
 		>
 			{first && several ? <SenderName sender={other} /> : null}
 			<div className={cn("flex items-center gap-1", mine && "justify-end")}>
 				{last && several ? <SenderPicture sender={other} /> : null}
 				{mine && !removed ? actions?.(message) : null}
-				<MessageBody
-					emotes={emotes}
-					from={several ? (other?.name ?? GONE) : name}
-					message={message}
-				/>
+				<MessageBody emotes={emotes} from={from} message={message} />
 				{mine || removed ? null : actions?.(message)}
 			</div>
 			{last ? (
@@ -199,6 +220,7 @@ export function MessageList<Message extends ListMessage>({
 	emotes,
 	isRead = never,
 	label,
+	menu,
 	messages,
 	name,
 	older,
@@ -239,6 +261,7 @@ export function MessageList<Message extends ListMessage>({
 									first={!before || endsRun(before, message, isRead)}
 									key={message.id}
 									last={endsRun(message, shown[i + 1], isRead)}
+									menu={menu}
 									message={message}
 									name={name}
 									ticks={ticks}
