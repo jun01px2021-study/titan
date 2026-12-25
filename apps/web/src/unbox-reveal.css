@@ -290,7 +290,7 @@
 			padding: 0.5rem;
 		}
 		.ir-landing .ir-card {
-			--ir-w: clamp(7rem, calc((50dvh - 12rem) * 5 / 7), var(--ir-widest));
+			--ir-w: clamp(7rem, calc((50dvh - 13rem) * 5 / 7), var(--ir-widest));
 		}
 	}
 
