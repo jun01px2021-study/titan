@@ -4,7 +4,8 @@
 // Mbit/s). No graphics card in either: the browser draws in software. Runs in
 // the Playwright image, no repo install.
 //
-// `SPEED_PAGES`: paths split by spaces. `SPEED_MODES`: the low performance
+// `SPEED_PAGES`: paths on titan.tf or full ma.titan.tf addresses, split by
+// spaces. `SPEED_MODES`: the low performance
 // mode to load them in, "off", "on" or both (#1646). Each number is the median
 // of `SPEED_RUNS` fresh loads. Prints a Markdown table and writes it to
 // `GITHUB_STEP_SUMMARY`.
@@ -13,8 +14,9 @@ import { appendFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const WORDS = /[\s,]+/;
-const PAGE = /^\/[\w\-/?=&.%]*$/;
+const PAGE = /^(?:https:\/\/ma\.titan\.tf)?\/[\w\-/?=&.%]*$/;
 const SITE = "https://titan.tf";
+const addressOf = (page) => (page.startsWith("/") ? `${SITE}${page}` : page);
 const wordsOf = (text) => (text ?? "").split(WORDS).filter(Boolean);
 
 const pages = wordsOf(process.env.SPEED_PAGES);
@@ -22,7 +24,9 @@ const modes = wordsOf(process.env.SPEED_MODES);
 const runs = Number(process.env.SPEED_RUNS || 3);
 
 if (pages.length === 0 || !pages.every((path) => PAGE.test(path))) {
-	console.error("SPEED_PAGES must be paths on titan.tf, such as / /shop");
+	console.error(
+		"SPEED_PAGES must be paths on titan.tf or ma.titan.tf addresses, such as / /shop https://ma.titan.tf/"
+	);
 	process.exit(64);
 }
 if (
@@ -154,7 +158,7 @@ async function load(browser, device, path, mode) {
 			bytes += event.encodedDataLength;
 			requests += 1;
 		});
-		await page.goto(`${SITE}${path}`, { timeout: 120_000, waitUntil: "load" });
+		await page.goto(addressOf(path), { timeout: 120_000, waitUntil: "load" });
 		await page.waitForTimeout(4000);
 		const still = await page.evaluate(countFrames, {
 			ms: WATCH_MS,

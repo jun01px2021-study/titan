@@ -1,16 +1,16 @@
-# Speed numbers of live titan.tf pages on a slow phone and a weak PC, signed
-# out (scripts/ci/web-speed.mjs), as a table in the run's summary: load, frame
-# rate, memory and download, with the low performance mode off, on or both
-# (#1646). Started by hand (gh workflow run web-speed.yml -f pages="/ /shop"),
-# so no speed test runs on anyone's own computer. Reads the public site only:
-# no secrets.
+# Speed numbers of live titan.tf and ma.titan.tf pages on a slow phone and a
+# weak PC, signed out (scripts/ci/web-speed.mjs), as a table in the run's
+# summary: load, frame rate, memory and download, with the low performance mode
+# off, on or both (#1646). Started by hand (gh workflow run web-speed.yml -f
+# pages="/ https://ma.titan.tf/"), so no speed test runs on anyone's own
+# computer. Reads the public sites only: no secrets.
 name: Web speed
 
 on:
   workflow_dispatch:
     inputs:
       pages:
-        description: "Paths on titan.tf, split by spaces"
+        description: "Paths on titan.tf or full https://ma.titan.tf/ addresses, split by spaces"
         required: true
         default: "/ /shop"
       modes:
