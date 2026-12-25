@@ -11,8 +11,8 @@
 // The files come from the live loadouts (Cache_Load), so nothing reads the
 // snapshot database at map start. They are kept in WORN_FILE without player
 // data: "since <unix time>", then "<unix time last worn> <path under tf/>" per
-// line. A file without the "since" line is filled once from the loadouts this
-// server has cached.
+// line. A list without the "since" line is filled once from the loadouts this
+// server has saved (TitanAPI_ReadSavedItems).
 //
 // Clients fetch the files from sv_downloadurl, which serves the whole pack; the
 // server needs no copy (as g_FastDlSounds in voice.sp). The log line counts
@@ -32,7 +32,7 @@ static StringMap s_WornFiles;
 /** "<kind>|<item function>" looked at on this map. */
 static StringMap s_WornSeen;
 static bool s_bWornDirty;
-/** Unix time from when on the list knows every item worn here. */
+/** Unix time from when on the list knows every item worn here; 0 until Worn_FillOnce. */
 static int s_iWornSince;
 
 static void Worn_DataFile(char[] path, int maxlen)
@@ -62,66 +62,44 @@ void Worn_Init()
 		}
 	}
 	delete file;
-	if (s_iWornSince == 0)
-	{
-		s_iWornSince = Worn_FromCache(now);
-		s_bWornDirty = true;
-		Worn_Save();
-		LogMessage("content-worn: %d files remembered from the cached loadouts, which go back %d days",
-			s_WornFiles.Size, (now - s_iWornSince) / 86400);
-	}
 }
 
 /**
- * Once per server: remembers the items of the loadouts titan-api has cached (table snapshot_cache of its
- * local database). Returns the unix time of the oldest one, or `now` when there is none.
+ * Once per server: remembers the items of the loadouts titan-api has saved, so the list covers the last days
+ * at once. Does nothing while titan-api cannot answer (it may load after this plugin).
  */
-static int Worn_FromCache(int now)
+void Worn_FillOnce()
 {
-	char error[256], query[512];
-	Database db = SQLite_UseDatabase("titan_local", error, sizeof(error));
-	if (db == null)
+	if (s_iWornSince > 0
+		|| GetFeatureStatus(FeatureType_Native, "TitanAPI_ReadSavedItems") != FeatureStatus_Available)
 	{
-		LogError("Cannot read the cached loadouts: %s", error);
-		return now;
+		return;
 	}
-	int since = now;
-	DBResultSet rows = SQL_Query(db, "SELECT MIN(fetched_at) FROM snapshot_cache WHERE section = 'loadout'");
-	if (rows != null && rows.FetchRow() && !rows.IsFieldNull(0))
+	int now = GetTime();
+	int since = TitanAPI_ReadSavedItems(Worn_OnSavedItem, now - WORN_DAYS * 86400);
+	s_WornSeen.Clear(); // these were not seen on this map
+	if (since <= 0)
 	{
-		since = rows.FetchInt(0);
+		return;
 	}
-	delete rows;
-	FormatEx(query, sizeof(query),
-		"SELECT v.path, v.value, MAX(c.fetched_at) FROM snapshot_cache c JOIN snapshot_values v ON v.steamid = c.steamid WHERE c.section = 'loadout' AND c.fetched_at > %d AND v.path LIKE 'loadout.slots.%%.function' GROUP BY v.path, v.value ORDER BY 3 DESC",
-		now - WORN_DAYS * 86400);
-	rows = SQL_Query(db, query);
-	if (rows == null)
-	{
-		SQL_GetError(db, error, sizeof(error));
-		LogError("Cannot read the cached loadouts: %s", error);
-		delete db;
-		return now;
-	}
-	char slot[PLATFORM_MAX_PATH], itemFunction[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	s_iWornSince = since;
+	s_bWornDirty = true;
+	Worn_Save();
+	LogMessage("content-worn: %d files remembered from the saved loadouts, which go back %d days",
+		s_WornFiles.Size, (now - since) / 86400);
+}
+
+static void Worn_OnSavedItem(const char[] path, const char[] itemFunction, int savedAt)
+{
+	char file[PLATFORM_MAX_PATH];
 	ArrayList files = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
-	while (rows.FetchRow())
+	Worn_SlotFiles(path[14], itemFunction, files); // behind "loadout.slots."
+	for (int i = 0; i < files.Length; i++)
 	{
-		rows.FetchString(0, slot, sizeof(slot));
-		rows.FetchString(1, itemFunction, sizeof(itemFunction));
-		files.Clear();
-		Worn_SlotFiles(slot[14], itemFunction, files); // behind "loadout.slots."
-		for (int i = 0; i < files.Length; i++)
-		{
-			files.GetString(i, path, sizeof(path));
-			Worn_Remember(path, rows.FetchInt(2));
-		}
+		files.GetString(i, file, sizeof(file));
+		Worn_Remember(file, savedAt);
 	}
 	delete files;
-	delete rows;
-	delete db;
-	s_WornSeen.Clear(); // these were not seen on this map
-	return since;
 }
 
 /** The files of the item in a loadout slot, "<slot>.function". */
@@ -162,7 +140,10 @@ void Worn_Save()
 		LogError("Cannot write %s: worn items are forgotten at the next restart", part);
 		return;
 	}
-	file.WriteLine("since %d", s_iWornSince);
+	if (s_iWornSince > 0)
+	{
+		file.WriteLine("since %d", s_iWornSince);
+	}
 	StringMapSnapshot keys = s_WornFiles.Snapshot();
 	int at;
 	for (int i = 0; i < keys.Length; i++)
@@ -211,6 +192,12 @@ void Worn_OnConfigsExecuted()
 	char path[PLATFORM_MAX_PATH];
 	int now = GetTime();
 	int at, listed, added, missing, resting;
+	Worn_FillOnce();
+	if (s_iWornSince == 0)
+	{
+		s_iWornSince = now; // no saved loadouts to read: the list starts to count now
+		s_bWornDirty = true;
+	}
 	StringMapSnapshot keys = s_WornFiles.Snapshot();
 	for (int i = 0; i < keys.Length; i++)
 	{

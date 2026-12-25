@@ -104,6 +104,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Natives_Register();
 	TitanSlender_MarkOptional();
 	MarkNativeAsOptional("TitanConsumables_TakeEncore");
+	MarkNativeAsOptional("TitanAPI_ReadSavedItems");
 	RegPluginLibrary(TITAN_EFFECTS_LIBRARY);
 	return APLRes_Success;
 }
@@ -138,6 +139,7 @@ public void OnAllPluginsLoaded()
 {
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bIdleSystem = LibraryExists("idlesystem");
+	Worn_FillOnce();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Cache_Reset(client);

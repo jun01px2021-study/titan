@@ -52,6 +52,7 @@
 #include "titan-api/sessions.sp"
 #include "titan-api/snapshot.sp"
 #include "titan-api/snapshot_cache.sp"
+#include "titan-api/saved_items.sp"
 #include "titan-api/load_state.sp"
 #include "titan-api/settings.sp"
 #include "titan-api/breaker.sp"
@@ -83,6 +84,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	Revs_RegisterNatives();
 	LoadState_RegisterNatives();
 	ContentOff_RegisterNatives();
+	SavedItems_RegisterNatives();
 	RegPluginLibrary(TITAN_API_LIBRARY);
 	return APLRes_Success;
 }

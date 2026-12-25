@@ -9,6 +9,28 @@ The titan-api reference has 2 pages: [part 1](/docs/developer/natives/api) · pa
 
 ## Convenience aliases (work-package brief names)
 
+### `TitanAPI_QueueEvent`
+
+TitanAPI\_QueueEvent(type, steamId64, payload): TitanAPI\_Emit for the in-game player with that SteamID64 (or a server-scoped event when steamId64 is ""). False when the player is not in game.
+
+```c
+native bool TitanAPI_QueueEvent(const char[] type, const char[] steamId64, JSONObject payload);
+```
+
+### `TitanAPI_GetSnapshot`
+
+TitanAPI\_GetSnapshot(client): refetch the player's snapshot; TitanAPI\_OnSnapshotReady fires with the sections object when it arrived (also after every full load).
+
+```c
+native bool TitanAPI_GetSnapshot(int client);
+```
+
+Example:
+
+```c
+bool ok = TitanAPI_GetSnapshot(client);
+```
+
 ### `TitanAPI_IsOnline`
 
 state == TitanApi\_Online

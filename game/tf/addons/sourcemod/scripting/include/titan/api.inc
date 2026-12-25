@@ -67,6 +67,10 @@ typeset TitanHttpCallback {
 	// body is owned by titan-api and only valid during the call (may be null)
 	function void (int httpStatus, JSON body, const char[] error, any data);
 };
+typeset TitanSavedItemCallback {
+	// path as in TitanAPI_GetString ("loadout.slots.trail.function"); savedAt: unix time of the newest loadout with it
+	function void (const char[] path, const char[] itemFunction, int savedAt);
+};
 
 // ---- state / time ----------------------------------------------------------
 native TitanApiState TitanAPI_GetState();
@@ -108,6 +112,13 @@ native void TitanAPI_SetSettingString(int client, const char[] key, const char[]
 // a client titan-api does not know. Newer than some titan-api builds: check GetFeatureStatus(FeatureType_Native,
 // "TitanAPI_SetContentOff") before the call.
 native bool TitanAPI_SetContentOff(int client, bool off);
+// ---- saved loadouts ----------------------------------------------------------
+// The items equipped in the loadouts this server saved after the unix time `since`, newest first, each slot
+// and item once and without its player (#1690). Runs inside the call and reads every saved loadout: call it
+// once, never per map or per player. Returns the unix time of the oldest saved loadout (now when none is
+// saved), or 0 when it could not be read; ask again later then. Newer than some titan-api builds: check
+// GetFeatureStatus(FeatureType_Native, "TitanAPI_ReadSavedItems") before the call.
+native int  TitanAPI_ReadSavedItems(TitanSavedItemCallback callback, int since);
 // ---- events ----------------------------------------------------------------
 // payload is serialized immediately; the caller still owns and must delete it.
 native bool TitanAPI_Emit(int client, const char[] type, JSONObject payload, TitanEmitFlags flags = TitanEmit_Default);
@@ -219,6 +230,7 @@ public void __pl_titan_api_SetNTVOptional()
 	MarkNativeAsOptional("TitanAPI_SetSetting");
 	MarkNativeAsOptional("TitanAPI_SetSettingString");
 	MarkNativeAsOptional("TitanAPI_SetContentOff");
+	MarkNativeAsOptional("TitanAPI_ReadSavedItems");
 	MarkNativeAsOptional("TitanAPI_Emit");
 	MarkNativeAsOptional("TitanAPI_EmitEx");
 	MarkNativeAsOptional("TitanAPI_EmitWithCallback");
