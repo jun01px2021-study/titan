@@ -4,7 +4,7 @@
 // days later the card goes back into play (./take-back.ts). Time our servers
 // were all away does not count, and when play time can't be read nothing
 // happens. After the hunt nobody loses a card any more.
-import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-run";
+import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-limits";
 import {
 	GamePlaytimeDayModel,
 	HuntCardModel,

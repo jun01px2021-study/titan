@@ -29,8 +29,6 @@ export const HUNT_RUN_DEFAULTS = {
 	warnDays: 4,
 } as const;
 
-/** This much play on our servers keeps a card. */
-export const HUNT_KEEP_MINUTES = 10;
 /** Staff hear of it when this many prizes are left. */
 export const HUNT_QUEUE_LOW = 2;
 

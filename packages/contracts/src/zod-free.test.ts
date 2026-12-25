@@ -36,6 +36,7 @@ describe("zod-free contract entry points", () => {
 		"blackjack-rules.ts",
 		"bot-exchange-limits.ts",
 		"chat-limits.ts",
+		"hunt-limits.ts",
 		"collector-levels.ts",
 		"colour-codes.ts",
 		"comeback-codes.ts",

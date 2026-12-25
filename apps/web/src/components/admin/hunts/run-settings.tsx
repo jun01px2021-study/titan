@@ -1,11 +1,8 @@
 "use client";
 
 import type { HuntItem, HuntRunView } from "@hype/contracts/hunt";
-import {
-	HUNT_KEEP_MINUTES,
-	HUNT_RUN_LIMITS,
-	type HuntSettings,
-} from "@hype/contracts/hunt-run";
+import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-limits";
+import { HUNT_RUN_LIMITS, type HuntSettings } from "@hype/contracts/hunt-run";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";

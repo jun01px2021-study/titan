@@ -6,7 +6,7 @@ import type {
 	HuntMine,
 	HuntView,
 } from "@hype/contracts/hunt";
-import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-run";
+import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-limits";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { AwardIcon, TrophyIcon } from "lucide-react";

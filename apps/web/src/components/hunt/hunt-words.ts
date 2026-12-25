@@ -5,7 +5,7 @@ import type {
 	HuntNow,
 	HuntView,
 } from "@hype/contracts/hunt";
-import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-run";
+import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-limits";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

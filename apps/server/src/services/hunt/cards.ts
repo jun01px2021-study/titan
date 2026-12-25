@@ -5,7 +5,7 @@ import {
 	HUNT_CARDS,
 	huntCardLegacyId,
 } from "@hype/contracts/hunt";
-import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-run";
+import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-limits";
 import { StoreItemModel } from "@hype/db";
 
 import { invalidateStoreCatalog } from "../inventory/catalog-cache";

@@ -2,7 +2,7 @@
 // when they linked it and let Titan message them. Both are written in the
 // caller's transaction, so nobody hears of something that did not happen.
 import { HUNT_PATH, huntCardName } from "@hype/contracts/hunt";
-import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-run";
+import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-limits";
 import { AccountModel, type mongoose, SupportRelayModel } from "@hype/db";
 
 import { notify } from "../core/notifications";
