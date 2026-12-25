@@ -248,7 +248,14 @@ test("every review page has the whole case and its buttons in the list", async (
 				for (const text of shows) {
 					await expect(card.getByText(text).first()).toBeVisible(SLOW);
 				}
-				for (const button of buttons) {
+				// The demo's admin gave this ban, and nobody votes on their own.
+				const own = role === "admin" && name === "ban-votes";
+				if (own) {
+					await expect(
+						card.getByText("you issued the ban").first()
+					).toBeVisible(SLOW);
+				}
+				for (const button of own ? [] : buttons) {
 					await expect(
 						card.getByRole("button", { exact: true, name: button }).first()
 					).toBeVisible(SLOW);

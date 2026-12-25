@@ -112,6 +112,8 @@ test("staff pages: one width, a heading and no sideways scrolling", async ({
 	test.setTimeout(35 * MINUTES);
 	mkdirSync(SHOTS, { recursive: true });
 	const { page } = await enter(browser, "root");
+	// Away from the menu, which opens under the mouse and moves the page.
+	await page.mouse.move(700, 400);
 	const all = staffPages();
 	const faults: string[] = [];
 	const edges: Edges[] = [];

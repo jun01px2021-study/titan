@@ -5,7 +5,7 @@ import { REPORTS_PATH } from "@hype/contracts/admin-reports";
 import { type mongoose, PlayerReportModel, ProfileModel } from "@hype/db";
 import { escapeRegex } from "@hype/db/lib/text";
 
-import { embedExcerpt } from "../support/discord";
+import { excerpt } from "../../lib/sanitize";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -59,7 +59,7 @@ export async function reportsAbout({
 		createdAt: r.createdAt.toISOString(),
 		href: `${REPORTS_PATH}/${r.number}`,
 		id: String(r._id),
-		text: embedExcerpt(r.message ?? "", EVIDENCE_TEXT),
+		text: excerpt(r.message ?? "", EVIDENCE_TEXT),
 		title: r.subject,
 	}));
 }

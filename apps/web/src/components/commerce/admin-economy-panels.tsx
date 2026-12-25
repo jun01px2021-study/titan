@@ -111,7 +111,7 @@ export function FlowsPanel({ overview }: { overview: EconomyOverview }) {
 				</ul>
 			)}
 			{flows.reasons.length === 0 ? null : (
-				<div className="-mx-4 overflow-x-auto md:-mx-5">
+				<div className="relative -mx-4 overflow-x-auto md:-mx-5">
 					<table className="w-full min-w-[36rem] text-sm">
 						<caption className="sr-only">
 							What moved the most {label.toLowerCase()}
@@ -185,7 +185,7 @@ export function CountriesPanel({
 				icon={GlobeIcon}
 				title="By country"
 			/>
-			<div className="overflow-x-auto">
+			<div className="relative overflow-x-auto">
 				<table className="w-full min-w-[36rem] text-sm">
 					<caption className="sr-only">Economy by country</caption>
 					<thead className="text-left text-muted-foreground text-xs">

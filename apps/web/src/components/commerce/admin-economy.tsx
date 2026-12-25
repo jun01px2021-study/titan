@@ -21,10 +21,10 @@ import {
 import { RefreshCwIcon, WalletIcon, XIcon } from "lucide-react";
 
 import { FilterBar, FilterChips } from "@/components/admin/kit/controls";
-import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Panel, PanelTitle, StatTile } from "@/components/admin/kit/surface";
 import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
@@ -189,14 +189,14 @@ export function EconomyDashboard() {
 								hint={
 									<>
 										{formatNumberFull(overview.players)} players. Balances read{" "}
-										<StaffTime date={overview.snapshotAt} />, plus every change
-										since.
+										<ViewerDate at={overview.snapshotAt} format="time" />, plus
+										every change since.
 									</>
 								}
 								icon={WalletIcon}
 								title={`Held now: ${place}`}
 							/>
-							<div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+							<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
 								{overview.holdings.map((h) => (
 									<button
 										aria-pressed={h.currency === currency}
@@ -212,6 +212,7 @@ export function EconomyDashboard() {
 											value={
 												<CurrencyAmount
 													amount={h.total}
+													className="text-xl xl:text-3xl"
 													currency={h.currency}
 												/>
 											}

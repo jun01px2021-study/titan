@@ -85,8 +85,15 @@ export const ACCOUNT_ADDRESSES: readonly AddressRule[] = [
 	{
 		from: PLAYER_LEDGER,
 		keys: ["view"],
-		to: (query, pathname) =>
-			query.get("view") === "items" ? `${pathname}/items` : pathname,
+		// Without `view` it is the page's own address: sent on to itself, it would
+		// never open.
+		to: (query, pathname) => {
+			const view = query.get("view");
+			if (view === null) {
+				return null;
+			}
+			return view === "items" ? `${pathname}/items` : pathname;
+		},
 	},
 	// `preview=1&view=` (the form as staff preview it) stay.
 	pageByKey("/apply", "position", {

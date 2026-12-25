@@ -136,6 +136,8 @@ describe("old account addresses (#1637)", () => {
 			"/admin/commerce/key-payments/trades?view=reversed",
 			"/admin/forum?author=a&state=removed",
 			"/admin/support/tickets?group=bans&status=all",
+			`/admin/commerce/ledger/${PLAYER}`,
+			`/admin/commerce/ledger/${PLAYER}?currency=credits`,
 		]) {
 			expect(movedTo(address), address).toBeNull();
 		}
