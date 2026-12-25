@@ -11,6 +11,9 @@
 //   2. PACKWARN_DELAY after the player entered it is asked again, because the launcher reports an
 //      update up to a minute late. Still outdated: the chat line, once per join.
 //   3. While it is off, every PACKWARN_AGAIN: not outdated any more turns it on again.
+// `currentPacks` in the same answer names the packs that are on and current. With Titan Core among them
+// the player's game has our model files (titan-cosmetics/skin_viewers.sp, #2074).
+//
 // A player with a report is also asked about on the next map, which may use other packs.
 //
 // One log line each, without names or Steam ids:
@@ -33,6 +36,8 @@ static StringMap s_PacksWarned;
 static int s_iPackUserId[MAXPLAYERS + 1];
 /** Outdated packs in the last answer, PACKS_NO_REPORT without a report. */
 static int s_iPackCount[MAXPLAYERS + 1];
+/** Titan Core was on and current in the last answer. */
+static bool s_bPackCore[MAXPLAYERS + 1];
 static char s_sPackSteam64[MAXPLAYERS + 1][32];
 static char s_sPackNames[MAXPLAYERS + 1][96];
 /** The map of the last answer, and of the last question. */
@@ -102,6 +107,7 @@ static bool PackWarn_Follows(int client, int userid)
 static void PackWarn_Read(int client, JSONObject answer)
 {
 	s_iPackCount[client] = PACKS_NO_REPORT;
+	s_bPackCore[client] = PackWarn_HasCore(answer);
 	Server_GetMapName(s_sPackMap[client], sizeof(s_sPackMap[]));
 	if (!answer.HasKey("outdatedPacks") || answer.IsNull("outdatedPacks"))
 	{
@@ -123,17 +129,33 @@ static void PackWarn_Read(int client, JSONObject answer)
 	delete packs;
 }
 
+/** An older API does not say: then the player's own settings decide (titan-cosmetics/custom_taunts_viewers.sp). */
+static bool PackWarn_HasCore(JSONObject answer)
+{
+	if (!answer.HasKey("currentPacks") || answer.IsNull("currentPacks"))
+	{
+		return false;
+	}
+	JSONArray packs = view_as<JSONArray>(answer.Get("currentPacks"));
+	bool core = false;
+	char key[64];
+	for (int i = 0; packs != null && i < packs.Length && !core; i++)
+	{
+		packs.GetString(i, key, sizeof(key));
+		core = StrEqual(key, "core");
+	}
+	delete packs;
+	return core;
+}
+
 /** The player is in the game and there is an answer, maybe of the last map. */
 static void PackWarn_Entered(int client)
 {
 	char map[PLATFORM_MAX_PATH];
 	Server_GetMapName(map, sizeof(map));
-	if (s_iPackCount[client] > 0)
-	{
-		// Next frame: every plugin has reset the slot by then.
-		RequestFrame(Frame_PackOff, s_iPackUserId[client]);
-	}
-	else if (StrEqual(map, s_sPackMap[client]))
+	// Next frame: every plugin has reset the slot by then.
+	RequestFrame(Frame_PackOff, s_iPackUserId[client]);
+	if (s_iPackCount[client] <= 0 && StrEqual(map, s_sPackMap[client]))
 	{
 		PackWarn_Act(client, map);
 		return;
@@ -144,7 +166,12 @@ static void PackWarn_Entered(int client)
 public void Frame_PackOff(any userid)
 {
 	int client = GetClientOfUserId(userid);
-	if (PackWarn_Follows(client, userid) && IsClientInGame(client) && s_iPackCount[client] > 0)
+	if (!PackWarn_Follows(client, userid) || !IsClientInGame(client))
+	{
+		return;
+	}
+	ContentOff_SetCore(client, s_bPackCore[client]);
+	if (s_iPackCount[client] > 0)
 	{
 		ContentOff_Set(client, true);
 	}
@@ -212,6 +239,7 @@ public void OnPackCheck(int httpStatus, JSON body, const char[] error, any useri
 /** Does what the last answer asks for on this map. */
 static void PackWarn_Act(int client, const char[] map)
 {
+	ContentOff_SetCore(client, s_bPackCore[client]);
 	switch (PackWarn_Step(s_iPackCount[client], ContentOff_Is(client), s_bPackWarned[client]))
 	{
 		case PackStep_None:

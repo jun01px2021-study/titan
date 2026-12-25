@@ -38,6 +38,60 @@ export async function saveLauncherPacks(
 	return { packs: stored, reportedAt: now.toISOString() };
 }
 
+/** Key and version of each pack that is on in the last report; null for no report or an old one. */
+async function reportedVersions(
+	userId: mongoose.Types.ObjectId,
+	now: Date
+): Promise<Map<string, string> | null> {
+	const report = await LauncherPacksModel.findOne({
+		reportedAt: { $gt: new Date(now.getTime() - REPORT_MAX_AGE_MS) },
+		userId,
+	}).lean();
+	if (!report) {
+		return null;
+	}
+	const versions = new Map<string, string>();
+	for (const { key, version } of report.packs) {
+		versions.set(key, version);
+	}
+	return versions;
+}
+
+/**
+ * The launcher goes by the files: the same ones under a new version number are
+ * no update.
+ */
+function isCurrent(
+	pack: { treeHash: string; version: string },
+	version: string
+): boolean {
+	return (
+		version === pack.version ||
+		version.endsWith(`-${pack.treeHash.slice(0, VERSION_HASH_LENGTH)}`)
+	);
+}
+
+/**
+ * Keys of the packs that are on in the player's TF2 and current, in the order of
+ * the pack list (#2074): their files are in the game. [] when nothing says so.
+ */
+export async function currentPacksOf(
+	userId: mongoose.Types.ObjectId,
+	now = new Date()
+): Promise<string[]> {
+	const versions = await reportedVersions(userId, now);
+	if (!versions || versions.size === 0) {
+		return [];
+	}
+	const offered = await listPacks();
+	return offered
+		.filter((pack) => {
+			const version = versions.get(pack.key);
+			return version !== undefined && isCurrent(pack, version);
+		})
+		.map((pack) => pack.key);
+}
+
 /**
  * Names of the player's packs that titan.tf has a newer version of, in the
  * order of the pack list; [] when all are current. Null when there is nothing
@@ -50,28 +104,14 @@ export async function outdatedPacksOf(
 	map = "",
 	now = new Date()
 ): Promise<string[] | null> {
-	const report = await LauncherPacksModel.findOne({
-		reportedAt: { $gt: new Date(now.getTime() - REPORT_MAX_AGE_MS) },
-		userId,
-	}).lean();
-	if (!report || report.packs.length === 0) {
+	const versions = await reportedVersions(userId, now);
+	if (!versions || versions.size === 0) {
 		return null;
-	}
-	const versions = new Map<string, string>();
-	for (const { key, version } of report.packs) {
-		versions.set(key, version);
 	}
 	const offered = await listPacks();
 	const outdated = offered.filter((pack) => {
 		const version = versions.get(pack.key);
-		// The launcher goes by the files: the same ones under a new version
-		// number are no update.
-		const sameFiles = `-${pack.treeHash.slice(0, VERSION_HASH_LENGTH)}`;
-		return (
-			version !== undefined &&
-			version !== pack.version &&
-			!version.endsWith(sameFiles)
-		);
+		return version !== undefined && !isCurrent(pack, version);
 	});
 	if (map === "" || outdated.length === 0) {
 		return outdated.map((pack) => pack.name);

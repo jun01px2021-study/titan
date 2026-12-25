@@ -85,6 +85,13 @@ public Action Timer_Disguise(Handle timer)
 	Titan_DisguiseTick();
 	for (int client = 1; client <= MaxClients; client++)
 	{
+		if (IsClientInGame(client))
+		{
+			SkinViewers_Read(client);
+		}
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
 		if (!IsClientInGame(client))
 		{
 			continue;
@@ -96,6 +103,7 @@ public Action Timer_Disguise(Handle timer)
 			DisguiseModel_Draw(client);
 		}
 		DisguiseModel_Check(client);
+		SkinViewers_Check(client);
 		SkinProp_Check(client);
 	}
 	return Plugin_Continue;

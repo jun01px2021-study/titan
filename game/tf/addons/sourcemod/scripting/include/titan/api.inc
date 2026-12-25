@@ -112,6 +112,10 @@ native void TitanAPI_SetSettingString(int client, const char[] key, const char[]
 // a client titan-api does not know. Newer than some titan-api builds: check GetFeatureStatus(FeatureType_Native,
 // "TitanAPI_SetContentOff") before the call.
 native bool TitanAPI_SetContentOff(int client, bool off);
+// The player's Titan Launcher has the current Titan Core pack on: our model files are in their game (#2074).
+// TitanAPI_GetSetting then answers `contentCore` 1. Never saved, forgotten on a map change, no forward.
+// titan-server owns it. Check GetFeatureStatus before the call, as above.
+native bool TitanAPI_SetContentCore(int client, bool core);
 // ---- saved loadouts ----------------------------------------------------------
 // The items equipped in the loadouts this server saved after the unix time `since`, newest first, each slot
 // and item once and without its player (#1690). Runs inside the call and reads every saved loadout: call it
@@ -230,6 +234,7 @@ public void __pl_titan_api_SetNTVOptional()
 	MarkNativeAsOptional("TitanAPI_SetSetting");
 	MarkNativeAsOptional("TitanAPI_SetSettingString");
 	MarkNativeAsOptional("TitanAPI_SetContentOff");
+	MarkNativeAsOptional("TitanAPI_SetContentCore");
 	MarkNativeAsOptional("TitanAPI_ReadSavedItems");
 	MarkNativeAsOptional("TitanAPI_Emit");
 	MarkNativeAsOptional("TitanAPI_EmitEx");

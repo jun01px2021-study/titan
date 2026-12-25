@@ -11,6 +11,9 @@
 // instead, and its soul is not drawn while it is gold. Those files are titan-cosmetics' (skin_statue.sp):
 // only when this map offers them to every player, so nobody downloads anything new.
 //
+// The robot's own model is one for everyone, and a game without our files would draw no robot. So while a player
+// here does not have them, no robot is gold: they keep TF2's model and the tint (titantf/titan#2074).
+//
 // The files: scripts/game/golden-models.py makes them, setup-golden.sh puts them on the server. They
 // are offered from a map start only: a player who is in the game already could not download them.
 
@@ -99,9 +102,15 @@ static bool Gold_MayOffer(const char[] path)
 	return true;
 }
 
-/** Puts the gold body on. True while the robot wears it, false for a robot that has none. */
+/** Puts the gold body on. True while the robot wears it, false for a robot that has none or may not have it now. */
 bool Gold_Dress(int client)
 {
+	if (Titan_AnyLacksSkinFiles())
+	{
+		Titan_GoldBodyShade(client, false);
+		Gold_Undress(client);
+		return false;
+	}
 	char model[PLATFORM_MAX_PATH];
 	GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
 	if (StrContains(model, TITAN_GOLD_ROBOT_DIR, false) == 0)

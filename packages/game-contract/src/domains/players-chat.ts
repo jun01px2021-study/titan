@@ -346,6 +346,12 @@ export type PlayerLauncherQuery = z.infer<typeof PlayerLauncherQuery>;
  * launcher sign-in. False says nothing about a launcher that is signed out.
  */
 export const PlayerLauncherResponse = z.object({
+	/**
+	 * Keys of the content packs that are turned on and current in the launcher's
+	 * last report (#2074), whatever the map: with "core" the player's game has
+	 * the server's model files. [] without a launcher or a report.
+	 */
+	currentPacks: z.array(z.string()),
 	launcher: z.boolean(),
 	/**
 	 * Names of the Titan content packs the player should update (#1442) and

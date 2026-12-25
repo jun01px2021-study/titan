@@ -25335,7 +25335,7 @@
 		"/api/game/v1/players/{steamId64}/launcher": {
 			"get": {
 				"operationId": "get_api_game_v1_players_steamId64_launcher",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"launcher":{"type":"boolean"},"outdatedPacks":{"anyOf":[{"type":"array","items":{"type":"string"}},{"type":"null"}]}},"required":["launcher","outdatedPacks"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"currentPacks":{"type":"array","items":{"type":"string"}},"launcher":{"type":"boolean"},"outdatedPacks":{"anyOf":[{"type":"array","items":{"type":"string"}},{"type":"null"}]}},"required":["currentPacks","launcher","outdatedPacks"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["game"],
 				"summary": "Whether a player has a live Titan launcher sign-in, and their outdated content packs",
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"query","name":"map","required":false,"schema":{"default":"","type":"string","maxLength":128}}],

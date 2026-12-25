@@ -120,7 +120,7 @@ public Plugin myinfo =
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
-	CreateNative("TitanSkin_GoldRobot", Native_GoldRobot);
+	SkinViewers_CreateNatives();
 	Globals_MarkOptional();
 	return APLRes_Success;
 }

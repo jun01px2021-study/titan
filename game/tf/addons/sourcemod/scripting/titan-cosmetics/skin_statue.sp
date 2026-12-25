@@ -196,6 +196,7 @@ void SkinStatue_Put(int client, int kind)
 		}
 	}
 	SkinStatue_Watch(client, kind);
+	SkinViewers_Check(client);
 }
 
 /** The colour of a body in the material of `kind`: white, only gold has a shade (titan/gold-body). */

@@ -23,7 +23,7 @@ out. Log lines start with `[Packs]` and hold no names or Steam ids.
 | Emotes over a head | yes, except the AFK sign | `titan-effects/visibility.sp` |
 | Custom sounds | yes | a sound hook leaves the player out |
 | Sounds played at a place in the world (ambient) | no | the engine sends them to everyone |
-| Skins | no | a skin hides the class model under it for everyone: without the skin the player would be invisible |
+| Skins | no | a skin hides the class model under it for everyone. A player whose game does not have our skin files (no download from the server, and no current Titan Core pack) sees the class model instead (`titan-cosmetics/skin_viewers.sp`) |
 | Custom models of buildings, bosses, projectiles and pickups | no | an enemy or a shot you can't see is worse than an old model |
 | Maps and their own files | no | the download list is the same for everyone |
 

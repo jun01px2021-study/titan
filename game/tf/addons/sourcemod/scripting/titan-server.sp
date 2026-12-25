@@ -148,6 +148,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("TitanAPI_Post");
 	// Newer than some titan-api builds: contentoff.sp checks it before the call.
 	MarkNativeAsOptional("TitanAPI_SetContentOff");
+	MarkNativeAsOptional("TitanAPI_SetContentCore");
 	return APLRes_Success;
 }
 

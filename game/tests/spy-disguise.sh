@@ -8,7 +8,8 @@
 # their own; an enemy and a friend of the Spy. Copies of the plugins are built for this test: in them a bot is a player,
 # and Test_Look gives a look that the website would give (spy-disguise/*.inc). What the engine sends to each of the
 # bots is read on every tick (spy-disguise-test.sp). What a client draws of it is not tested here.
-# Last come the dances on a player with a skin (titantf/titan#2075): nobody stays hidden with nothing over them.
+# Then come the dances on a player with a skin (titantf/titan#2075): nobody stays hidden with nothing over them.
+# Last, a skin whose files a player does not have (titantf/titan#2074): the class model is sent to them, not the skin.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
@@ -46,6 +47,10 @@ add cosmetics-statue "$SCRIPTING/titan-cosmetics/disguise_skin.sp"
 add cosmetics "$SCRIPTING/titan-cosmetics/disguise_model.sp"
 add tf2loadout "$SCRIPTING/titan-tf2loadout/fetch.sp"
 add pets "$PETS/pets_tf2/disguise.sp"
+# Of the skins of ours only the statues are on this server, and a disguise wears those another way: here the Soldier robot is one too.
+OURS='StrContains(model, "models/titan/", false) == 0'
+grep -qF "$OURS" "$SCRIPTING/titan-cosmetics/skin_viewers.sp" || die "which files are ours is said in another way now"
+sed -i "s#$OURS#(StrContains(model, \"models/bots/soldier/\", false) == 0 || $OURS)#" "$SCRIPTING/titan-cosmetics/skin_viewers.sp"
 SPCOMP=/tmp/sm/addons/sourcemod/scripting/spcomp64
 BAD=0
 for p in titan-api titan-hud titan-effects titan-plus titan-consumables titan-cosmetics titan-tf2loadout; do
@@ -113,6 +118,8 @@ wait_new 20 'DSG bots in' || die "the bots did not come in"
 for _ in {1..90}; do grep -q 'triggered "Round_Start"' $LOG && break; sleep 1; done
 grep -q 'triggered "Round_Start"' $LOG || die "no round started"
 sleep 5
+files() { send "dsg_files $1 $2"; } # who, 0 or 1: a bot can't answer what its game has
+for who in target spy enemy friend; do files $who 1; done
 send 'sm plugins list'
 
 say "the Spy as they are"
@@ -178,11 +185,24 @@ mark
 dance; send "dsg_dance_end target"; sleep 1; send 'dsg_body target skin "after the dance"'; sleep 1
 dance; send "dsg_class target 1"; send 'dsg_body target plain "a new class in the dance, at once"'; sleep 2; send 'dsg_body target plain "a new class in the dance"'; sleep 1
 dance; send "dsg_resupply target"; sleep 1; send "dsg_dance_end target"; sleep 1; send 'dsg_body target skin "a resupply in the dance"'; sleep 1
-dance; send "dsg_look target 0"; sleep 1; send "dsg_dance_end target"; send 'dsg_body target plain "the skin taken off in the dance, at once"'; sleep 2; send 'dsg_body target plain "the skin taken off in the dance"'; sleep 1
+dance; send "dsg_look target 0"; sleep 1; send "dsg_dance_end target"; sleep 0.3; send 'dsg_body target plain "the skin taken off in the dance, at once"'; sleep 2; send 'dsg_body target plain "the skin taken off in the dance"'; sleep 1
 if new | grep -qF "$NET"; then echo "FAIL: a dance left a body hidden, and the net had to show it"; else echo "ok: no dance left a body hidden"; fi | tee -a "$OUT/lines.txt"
 mark; send "dsg_fade target"; sleep 2; send 'dsg_body target plain "hidden with nothing over it"'; check "the log says so" "$NET"
 send "dsg_fade target tank"; sleep 2; send 'dsg_body target covered "a tank over it"'
 send "dsg_fade target untank"; sleep 2; send 'dsg_body target plain "the tank is gone"'; sleep 1
+
+say "a skin whose files a player does not have"
+sees() { send "dsg_sees $1 $2 $3 \"$4\""; }
+files enemy 0; fresh 4; sleep 1
+sees target enemy stand "Golden without the files"; sees target friend skin "Golden with the files"
+files enemy 1; sleep 1; sees target enemy skin "Golden, everyone has the files"; sees target friend skin "Golden, everyone has the files"
+files enemy 0; sleep 1; sees target enemy stand "Golden, the files are gone"
+send "dsg_look target 0"; sleep 1; sees target enemy plain "the skin is off"
+fresh; sleep 1; sees target enemy stand "a skin on the bones"; sees target friend skin "a skin on the bones"
+disguise; sleep 3; sees spy enemy stand "a disguise with that skin"; sees spy target skin "a disguise with that skin"; sees spy friend nostand "a disguise with that skin"
+send "dsg_end off"; sleep 1; sees spy enemy nostand "that disguise is off"; sleep 1
+send "dsg_end target-death"; sleep 1; sees target enemy nostand "the player is dead"; sleep 1
+files enemy 1
 
 say "the target leaves"
 fresh; disguise; sleep 2; mark; send "dsg_end target-leaves"; sleep 1; send "dsg_watch"; sleep 2

@@ -41,6 +41,7 @@ const GOLD_ITEMS = read("include", "titan", "gold-items.inc");
 const COPY = read("titan-cosmetics", "skin_copy.sp");
 const COVERS = read("titan-cosmetics", "skin_covers.sp");
 const ROBOT = read("titan-cosmetics", "skin_robot.sp");
+const VIEWERS = read("titan-cosmetics", "skin_viewers.sp");
 const MVM_LOOK = read("titan-mvm", "charge-look.sp");
 const numbers = (name: string): string[] =>
 	(new RegExp(`${name}\\[\\] = \\{([^}]*)\\}`, "u").exec(GOLD_ITEMS)?.[1] ?? "")
@@ -250,7 +251,8 @@ describe("an Australium robot's weapon (#1763)", () => {
 		expect(body(MVM_LOOK, "void Look_Clear(")).toContain(
 			"Titan_GoldRobotWeapon(client, false)"
 		);
-		expect(MAIN).toContain(
+		expect(MAIN).toContain("SkinViewers_CreateNatives();");
+		expect(body(VIEWERS, "void SkinViewers_CreateNatives(")).toContain(
 			'CreateNative("TitanSkin_GoldRobot", Native_GoldRobot)'
 		);
 	});

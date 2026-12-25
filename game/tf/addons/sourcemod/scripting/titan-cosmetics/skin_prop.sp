@@ -235,6 +235,7 @@ void SkinProp_OnDestroyed(int entity)
 /** The plugin goes: without its hook the prop would stand in the player's own view. */
 void SkinProp_OnPluginEnd(int client)
 {
+	SkinViewers_OnPluginEnd(client);
 	if (g_eSkinMode[client] == SkinMode_Prop && IsClientInGame(client))
 	{
 		SkinApply_Remove(client);

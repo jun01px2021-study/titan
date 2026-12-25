@@ -32,3 +32,15 @@ public void Test_Parts(int client, int own[40], int enemy[40], int friends[40])
 	enemy[2] = Test_StatueCopy(client);
 	friends[1] = s_iForFriends[client];
 }
+
+public void Test_Files(int client, bool files)
+{
+	TauntViewers_Set(client, files);
+}
+
+/** The skin over the hidden body, their own or a disguise's, and the class model for who has not its files. */
+public void Test_Skin(int client, int &skin, int &stand)
+{
+	skin = g_eSkinMode[client] == SkinMode_None ? DisguiseModel_Skin(client) : EntRefToEntIndex(g_iSkinWearable[client]);
+	stand = SkinViewers_Entity(client);
+}

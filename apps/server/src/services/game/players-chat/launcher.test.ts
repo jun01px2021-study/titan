@@ -148,6 +148,63 @@ test("names the packs of the last report that titan.tf has a newer version of", 
 	expect(await read()).toBeNull();
 });
 
+test("names the packs that are on and current, so the game has their files", async () => {
+	const sim = await createSimServer(app);
+	sim.connect(A, "Alpha");
+	await sim.heartbeat();
+	await sim.flush();
+	const read = async () => {
+		const res = await getJson<PlayerLauncherResponse>(
+			sim,
+			`/players/${A}/launcher?map=pl_upward`
+		);
+		expect(res.status).toBe(200);
+		return res.body.currentPacks;
+	};
+	const report = async (
+		packs: { key: string; version: string }[],
+		reportedAt = new Date()
+	) => {
+		const user = await UserModel.findOne({ steamId: A }).lean();
+		await LauncherPacksModel.updateOne(
+			{ userId: user?._id },
+			{ $set: { packs, reportedAt } },
+			{ upsert: true }
+		);
+	};
+	const pack = (key: string, hash: string, sort: number) => ({
+		key,
+		name: key,
+		sort,
+		treeHash: hash.repeat(64),
+		version: `2026.12.25-${hash.repeat(8)}`,
+	});
+	await ContentPackModel.create([
+		pack("core", "a", 1),
+		pack("maps-koth", "b", 2),
+	]);
+	const core = { key: "core", version: "2026.12.25-aaaaaaaa" };
+	const oldCore = { key: "core", version: "2026.12.24-00000000" };
+	const maps = { key: "maps-koth", version: "2026.12.25-bbbbbbbb" };
+
+	await signIn("browser", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)");
+	await report([core]);
+	expect(await read()).toEqual([]);
+	await signIn("launcher", "TitanDesktop/1.0.0");
+	expect(await read()).toEqual(["core"]);
+	// Whatever the map: maps-koth is not used on this one.
+	await report([maps, oldCore]);
+	expect(await read()).toEqual(["maps-koth"]);
+	// The same files under another date.
+	await report([{ key: "core", version: "2026.12.20-aaaaaaaa" }]);
+	expect(await read()).toEqual(["core"]);
+	// Core turned off, a pack that is not offered, or a report from long ago.
+	await report([{ key: "gone", version: "1" }]);
+	expect(await read()).toEqual([]);
+	await report([core], new Date(Date.now() - 31 * DAY_MS));
+	expect(await read()).toEqual([]);
+});
+
 test("names only the outdated packs that the server's map uses", async () => {
 	const sim = await createSimServer(app);
 	sim.connect(A, "Alpha");

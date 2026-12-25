@@ -8,14 +8,16 @@
 // (#1442). A signed-out launcher can't report an update, so its last report may
 // be wrong and is not used. The server sends its map, and only packs that map
 // uses are named; without a map (an older plugin) every outdated pack is.
+// `currentPacks` are the ones whose files the player's game has (#2074).
 import { SessionModel, UserModel } from "@hype/db";
 import type { PlayerLauncherResponse } from "@hype/game-contract";
 
-import { outdatedPacksOf } from "../../core/launcher-packs";
+import { currentPacksOf, outdatedPacksOf } from "../../core/launcher-packs";
 
 const LAUNCHER_UA = /^TitanDesktop\//;
 
 const NO_LAUNCHER: PlayerLauncherResponse = {
+	currentPacks: [],
 	launcher: false,
 	outdatedPacks: null,
 };
@@ -39,8 +41,9 @@ export async function playerLauncher(
 	if (session === null) {
 		return NO_LAUNCHER;
 	}
-	return {
-		launcher: true,
-		outdatedPacks: await outdatedPacksOf(user._id, map, now),
-	};
+	const [currentPacks, outdatedPacks] = await Promise.all([
+		currentPacksOf(user._id, now),
+		outdatedPacksOf(user._id, map, now),
+	]);
+	return { currentPacks, launcher: true, outdatedPacks };
 }

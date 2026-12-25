@@ -24,6 +24,9 @@
 // models, with their own hats, weapons, death and log lines: skin_statue.sp.
 // Silver (#1677) is one more, but its body falls like any other skin's.
 //
+// Those and the fitted models are files of ours: who does not have them sees
+// the class model instead (skin_viewers.sp, #2074).
+//
 // Death: a bone merged skin becomes the custom model for the ragdoll, so the
 // body looks like the skin; a Dead Ringer's fake death does the same, so it
 // cannot be told apart. The next spawn starts clean.
@@ -51,6 +54,7 @@ char g_sSkinLive[MAXPLAYERS + 1][SKIN_VALUE_MAX];
 
 void SkinApply_Reset(int client)
 {
+	SkinViewers_Reset(client);
 	SkinProp_Kill(client);
 	g_eSkinMode[client] = SkinMode_None;
 	g_iSkinWearable[client] = INVALID_ENT_REFERENCE;
@@ -208,6 +212,7 @@ void SkinApply_Put(int client)
 		// The body is hidden only once the wearable draws the skin in its place (#890).
 		SetEntProp(client, Prop_Send, "m_nRenderFX", SKIN_RENDERFX_HIDDEN);
 	}
+	SkinViewers_Check(client);
 }
 
 /** Gives the skin wearable (merged onto the player's bones) showing `modelIndex`; -1 when it cannot. */
@@ -313,6 +318,7 @@ void SkinApply_KillWearable(int client)
 	{
 		return;
 	}
+	SkinViewers_OnGone(client, wearable);
 	if (IsClientInGame(client) && GetEntPropEnt(wearable, Prop_Send, "m_hOwnerEntity") == client)
 	{
 		TF2_RemoveWearable(client, wearable);

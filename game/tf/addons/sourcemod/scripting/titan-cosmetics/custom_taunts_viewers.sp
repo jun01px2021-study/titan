@@ -3,6 +3,7 @@
 // The dancer's own model is the taunt's (custom_taunts_dance.sp). A game that does not fetch files from servers
 // (cl_allowdownload 0, or cl_downloadfilter mapsonly or none) has no such model and would show an error sign or
 // nobody. So every player is asked for both settings when they join, as the files come only then:
+// Titan Launcher's Titan Core pack has the files too, whatever those settings are (skin_viewers.sp asks for it).
 //   - a dancer without the files gets the game's own Kazotsky Kick (CustomTaunts_Try);
 //   - for a viewer without them the dancer and all they wear is not sent, and a stand-in is: the class's stock body
 //     with the same hats, doing the Kazotsky Kick on the same spot. Everyone else sees the dancer, not the stand-in.
@@ -20,6 +21,8 @@
 
 static int s_iFiles[MAXPLAYERS + 1];
 static int s_iAnswers[MAXPLAYERS + 1];
+/** The player's launcher put the files there. */
+static bool s_bCore[MAXPLAYERS + 1];
 static int s_iStand[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 static int s_iHats[MAXPLAYERS + 1][CT_STAND_HATS];
 static int s_iHatCount[MAXPLAYERS + 1];
@@ -30,8 +33,7 @@ static Handle s_hFollow;
 /** The player joined: which files their game fetches. Bots and SourceTV look at nothing. */
 void TauntViewers_Ask(int client)
 {
-	s_iFiles[client] = 0;
-	s_iAnswers[client] = 0;
+	TauntViewers_Forget(client);
 	if (IsFakeClient(client))
 	{
 		TauntViewers_Set(client, true);
@@ -75,19 +77,34 @@ public void TauntViewers_OnAnswer(QueryCookie cookie, int client, ConVarQueryRes
 /** The player's game has our files; false until it answered. */
 bool TauntViewers_Has(int client)
 {
-	return s_iFiles[client] == CT_FETCHES;
+	return s_bCore[client] || s_iFiles[client] == CT_FETCHES;
 }
 
-/** The player's game said that it does not fetch them. */
-static bool TauntViewers_Lacks(int client)
+/** The player's game said that it does not fetch them, and no launcher put them there. */
+bool TauntViewers_Lacks(int client)
 {
-	return s_iAnswers[client] >= CT_ANSWERS && s_iFiles[client] != CT_FETCHES;
+	return s_iAnswers[client] >= CT_ANSWERS && !TauntViewers_Has(client);
+}
+
+/** Asked again and again (skin_viewers.sp): the launcher's pack may be updated, or outdated, while the player is here. */
+stock void TauntViewers_SetCore(int client, bool core)
+{
+	if (s_bCore[client] == core)
+	{
+		return;
+	}
+	s_bCore[client] = core;
+	if (TauntViewers_Lacks(client))
+	{
+		TauntDance_CoverAll();
+	}
 }
 
 void TauntViewers_Forget(int client)
 {
 	s_iFiles[client] = 0;
 	s_iAnswers[client] = 0;
+	s_bCore[client] = false;
 }
 
 /** This viewer gets the stand-in of this dancer, and nothing of the dancer. */

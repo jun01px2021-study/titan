@@ -1,5 +1,6 @@
 // The gold weapon of an Australium robot (titantf/titan#1763). titan-mvm says
-// which robot is one, titan-cosmetics makes what it holds gold (skin_robot.sp).
+// which robot is one, titan-cosmetics makes what it holds gold (skin_robot.sp)
+// and knows who has the files of a gold body (#2074).
 #if defined _titan_gold_weapon_included
  #endinput
 #endif
@@ -11,6 +12,12 @@
  */
 native void TitanSkin_GoldRobot(int client, bool on);
 
+/**
+ * The game of this player does not have our model files and does not fetch them: a model of ours would draw nothing
+ * for them. False until their game answered (titan-cosmetics/custom_taunts_viewers.sp).
+ */
+native bool TitanSkin_LacksFiles(int client);
+
 /** TitanSkin_GoldRobot; does nothing without titan-cosmetics. */
 stock void Titan_GoldRobotWeapon(int client, bool on)
 {
@@ -18,6 +25,20 @@ stock void Titan_GoldRobotWeapon(int client, bool on)
 	{
 		TitanSkin_GoldRobot(client, on);
 	}
+}
+
+/** A player here does not have our model files, or nobody can say so (no titan-cosmetics). */
+stock bool Titan_AnyLacksSkinFiles()
+{
+	bool known = GetFeatureStatus(FeatureType_Native, "TitanSkin_LacksFiles") == FeatureStatus_Available;
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && !IsFakeClient(client) && (!known || TitanSkin_LacksFiles(client)))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 public SharedPlugin __pl_titan_gold_weapon =
@@ -30,4 +51,5 @@ public SharedPlugin __pl_titan_gold_weapon =
 public void __pl_titan_gold_weapon_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanSkin_GoldRobot");
+	MarkNativeAsOptional("TitanSkin_LacksFiles");
 }

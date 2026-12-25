@@ -10,6 +10,7 @@
 //   - for everyone else, the Spy with the paper mask, a prop on the same bones.
 // When one of the two is missing, cannot be made or goes away, the plain body
 // shows at once: the disguise looks like stock TF2 then, never like nothing.
+// An enemy whose game does not have the skin's files gets the class model (skin_viewers.sp).
 //
 // Not copied: a skin with its own skeleton on this class (the player's own model
 // changes for it, and a disguise has none), and any skin of a target who plays
@@ -21,6 +22,8 @@
 #define DISGUISE_MASK_SKINS 4
 /** EF_BONEMERGE | EF_NOSHADOW | EF_PARENT_ANIMATES */
 #define DISGUISE_PROP_MERGE 0x211
+
+#include "titan-cosmetics/skin_viewers.sp"
 
 /** The model the disguise copied, "" is none; kept until it ends, also when the target dies or leaves. */
 static char s_sModel[MAXPLAYERS + 1][SKIN_VALUE_MAX];
@@ -95,6 +98,7 @@ void DisguiseModel_Hide(int spy)
 	{
 		return;
 	}
+	SkinViewers_OnGone(spy, enemies);
 	if (IsClientInGame(spy) && GetEntPropEnt(enemies, Prop_Send, "m_hOwnerEntity") == spy)
 	{
 		TF2_RemoveWearable(spy, enemies);
@@ -143,6 +147,12 @@ bool DisguiseModel_Is(int spy, int entity)
 	return EntRefToEntIndex(s_iForEnemies[spy]) == entity;
 }
 
+/** The skin that the enemies of `spy` see, -1 for none. */
+int DisguiseModel_Skin(int spy)
+{
+	return EntRefToEntIndex(s_iForEnemies[spy]);
+}
+
 /** The disguise may show now: what is missing goes on, the rest stays as it is. */
 void DisguiseModel_Draw(int spy)
 {
@@ -172,6 +182,7 @@ void DisguiseModel_Draw(int spy)
 		return;
 	}
 	s_iForFriends[spy] = EntIndexToEntRef(friends);
+	SkinViewers_Check(spy);
 	// One frame later: the players have both bodies before the plain one goes.
 	RequestFrame(Frame_DisguiseModel, GetClientUserId(spy));
 }
