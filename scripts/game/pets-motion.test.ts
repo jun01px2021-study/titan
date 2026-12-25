@@ -29,6 +29,7 @@ const DAMAGE = /SDKHooks_TakeDamage|TF2_AddCondition|"solid", "[^0]"/;
 const WORD = /"(\w+)"/g;
 const MOST_MOMENTS = /#define ANIM_MOMENTS\s+(\d+)/;
 const NEW_ENTITY = /CreateEntityByName/g;
+const MERGE_ONLY = /^#define EF_MERGE\s+0x01$/m;
 const NAME = /^\w+$/;
 const THREE_NUMBERS = /^(-?\d+(\.\d+)?( |$)){3}/;
 const MOMENT = /^\w+(@0?\.\d+-(0?\.\d+|1(\.0+)?))?$/;
@@ -50,6 +51,13 @@ const pet = (number: number) =>
 const NUMBERS = ["move_rate", "jump_fall", "height_rest", "lift", "turn"];
 const ANIMATIONS = ["anim_idle", "anim_walk", "anim_jump"];
 const SETTINGS = [...NUMBERS, "motion", "idle_extra", "anim_kill"];
+
+describe("the parts of a pet", () => {
+	test("sit at its origin, also when they share no bone with it", () => {
+		// With EF_BONEMERGE_FASTCULL (0x80) the Rome tank's wheels hung above it (#2078).
+		expect(ACTS).toMatch(MERGE_ONLY);
+	});
+});
 
 describe("pets.cfg movement and animations", () => {
 	test("every pet has its three animations and no setting twice", () => {

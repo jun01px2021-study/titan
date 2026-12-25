@@ -37,7 +37,9 @@
 #define ACT_FLASH_SPRITE "sprites/light_glow03.vmt"
 #define ACT_PUFF         "ExplosionCore_sapperdestroyed"
 #define ACT_BANG         "ExplosionCore_MidAir"
-#define EF_MERGE         0x81 // the engine's EF_BONEMERGE | EF_BONEMERGE_FASTCULL
+// EF_BONEMERGE alone. EF_BONEMERGE_FASTCULL (0x80) puts a part in the middle of the pet instead of at its origin, and a
+// part that shares no bone with the pet is drawn there: the Rome tank's wheels hung above it, in its owner's view (#2078).
+#define EF_MERGE         0x01
 
 char g_ActWord[ACT_COUNT][] = { "pop", "roam", "spikes", "look", "flash", "mini", "build", "kick" };
 
