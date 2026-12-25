@@ -147,7 +147,7 @@ Keep colours readable. Chat still has to follow the [rules](/docs/rules).
 
 {/* generated:commands:start — bun run docs:gen (scripts/game/docs-gen.ts); do not edit by hand */}
 
-Every command the titan.tf server plugins register for players: 237 commands, 552 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
+Every command the titan.tf server plugins register for players: 238 commands, 552 names including aliases, grouped by feature. A `!name` command also works as `/name` (silent) or `sm_name` in the console; names without `!` are console commands. `<argument>` is required, `[argument]` optional.
 
 ### Profile, settings and stats
 
@@ -158,7 +158,8 @@ Every command the titan.tf server plugins register for players: 237 commands, 55
 | `!invites` | `!guildinvites` | See your open guild invites, and accept or decline them. |
 | `!inbox [words]` | `!mail`, `!noti`, `!notification`, `!notifications` | Read your notifications, or search them: sm_inbox [words] |
 | `!gifts` | `!gift`, `!send`, `!transfer` | Open the gifts waiting for you, or send one. |
-| `!settings [name]` | `!hud`, `!set`, `!setting`, `!titan` | Open the settings menu, or find a setting: sm_settings [name] |
+| `!hud [name]` |  | Open the HUD settings, or find a setting: sm_hud [name] |
+| `!settings [name]` | `!set`, `!setting`, `!titan` | Open the settings menu, or find a setting: sm_settings [name] |
 | `!fov <number>` |  | Set your field of view on every server: !fov \<number\>, 0 = your game's own |
 | `!bhop [on\|off]` | `!bunnyhop` | Turn bunny hopping on or off for you: !bhop [on\|off] |
 | `!profiles [name]` | `!p`, `!pro`, `!prof`, `!profile` | View player profiles: sm_profile [name] |
@@ -306,9 +307,9 @@ Every command the titan.tf server plugins register for players: 237 commands, 55
 
 | Command | Aliases | Description |
 | --- | --- | --- |
+| `!mycontracts [name]` | `!q`, `!quest`, `!quests` | Open your daily contracts, or find one: sm_quests [name] |
 | `!rq <message>` |  | Report the contract chosen in the !mycontracts menu: !rq \<message\> |
 | `!cqr` |  | Cancel the report of a contract you started in the !mycontracts menu. |
-| `!mycontracts [name]` | `!q`, `!quest`, `!quests` | Open your daily contracts, or find one: sm_quests [name] |
 
 ### In-game casino
 

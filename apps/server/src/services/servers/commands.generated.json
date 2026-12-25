@@ -54,7 +54,13 @@
 		"description": "Open the gifts waiting for you, or send one."
 	},
 	{
-		"alias": "!hud, !set, !setting, !titan",
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!hud [name]",
+		"description": "Open the HUD settings, or find a setting: sm_hud [name]"
+	},
+	{
+		"alias": "!set, !setting, !titan",
 		"category": "Profile, settings and stats",
 		"command": "!settings [name]",
 		"description": "Open the settings menu, or find a setting: sm_settings [name]"
@@ -864,6 +870,12 @@
 		"description": "Toggle printing of law events to your console. Staff only (admin flag b)."
 	},
 	{
+		"alias": "!q, !quest, !quests",
+		"category": "Your contracts (pool)",
+		"command": "!mycontracts [name]",
+		"description": "Open your daily contracts, or find one: sm_quests [name]"
+	},
+	{
 		"alias": "",
 		"category": "Your contracts (pool)",
 		"command": "!rq <message>",
@@ -874,12 +886,6 @@
 		"category": "Your contracts (pool)",
 		"command": "!cqr",
 		"description": "Cancel the report of a contract you started in the !mycontracts menu."
-	},
-	{
-		"alias": "!q, !quest, !quests",
-		"category": "Your contracts (pool)",
-		"command": "!mycontracts [name]",
-		"description": "Open your daily contracts, or find one: sm_quests [name]"
 	},
 	{
 		"alias": "!battlepasses",

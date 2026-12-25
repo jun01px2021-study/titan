@@ -3,7 +3,8 @@
 !invites|!guildinvites|See your open guild invites, and accept or decline them.|Profile, settings and stats
 !inbox [words]|!mail, !noti, !notification, !notifications|Read your notifications, or search them: sm_inbox [words]|Profile, settings and stats
 !gifts|!gift, !send, !transfer|Open the gifts waiting for you, or send one.|Profile, settings and stats
-!settings [name]|!hud, !set, !setting, !titan|Open the settings menu, or find a setting: sm_settings [name]|Profile, settings and stats
+!hud [name]||Open the HUD settings, or find a setting: sm_hud [name]|Profile, settings and stats
+!settings [name]|!set, !setting, !titan|Open the settings menu, or find a setting: sm_settings [name]|Profile, settings and stats
 !fov <number>||Set your field of view on every server: !fov <number>, 0 = your game's own|Profile, settings and stats
 !bhop [on/off]|!bunnyhop|Turn bunny hopping on or off for you: !bhop [on/off]|Profile, settings and stats
 !profiles [name]|!p, !pro, !prof, !profile|View player profiles: sm_profile [name]|Profile, settings and stats
@@ -117,9 +118,9 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !consumable [1-8]|!c, !con, !cons, !consum, !consume|Use a consumable: sm_c [1-8]|Consumables
 !light||Remove your glowing dust|Consumables
 !cheats||List your active cheat codes and the server's shared cheat code|Cheat codes
+!mycontracts [name]|!q, !quest, !quests|Open your daily contracts, or find one: sm_quests [name]|Your contracts (pool)
 !rq <message>||Report the contract chosen in the !mycontracts menu: !rq <message>|Your contracts (pool)
 !cqr||Cancel the report of a contract you started in the !mycontracts menu.|Your contracts (pool)
-!mycontracts [name]|!q, !quest, !quests|Open your daily contracts, or find one: sm_quests [name]|Your contracts (pool)
 !battlepass|!battlepasses|Show your battle pass.|Battle pass
 !challenges [name]|!cha, !challenge|Open your campaign contracts, or find one: sm_challenges [name]|Challenges
 !contracker [name]|!j, !jm, !job, !jobm, !jobmarket, !jobsmarket, !cont, !contract, !contracts, !jobs|Open the contracts menu, or find a contract: sm_contracts [name]|Contracts
