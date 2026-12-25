@@ -22,6 +22,7 @@ import { chromium } from "playwright-core";
 
 import { cards } from "./launcher-cards.mjs";
 import { customise } from "./launcher-customise.mjs";
+import { goalCard } from "./launcher-goal.mjs";
 import {
 	answerInWindow,
 	answersOf,
@@ -262,6 +263,7 @@ async function player(look, theme) {
 	};
 	await show(theme, "home");
 	await take("home");
+	await goalCard(main, `player-${look}-${theme}`, { shoot, size });
 	await main.getByRole("button", { name: ACCOUNT_BUTTON }).click();
 	await sleep(1500);
 	await take("menu");

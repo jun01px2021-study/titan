@@ -8,6 +8,8 @@ const ME = "76561199999999999";
 export const OTHER = "76561199999999998";
 const LEVEL = 42;
 const STREAK_DAYS = 12;
+/** The test player's part of the community goal that runs (#1113). */
+const GOAL_POINTS = 1250;
 const PORTRAIT =
 	"https://titan.tf/api/core/avatar/class/heavy/australium-gold.png";
 
@@ -204,6 +206,7 @@ export function answersOf(look) {
 			get_notifications: [],
 			list_sessions: { items: [], recommendedMax: 5 },
 		},
+		goalPoints: GOAL_POINTS,
 		site: {
 			"/api/social/levels": { levels: { [ME]: { flair, level: LEVEL } } },
 			"/api/social/streaks": { streaks: days ? { [ME]: days } : {} },
@@ -214,8 +217,9 @@ export function answersOf(look) {
 /**
  * Runs in the window before its own scripts. Commands travel as `fetch` calls
  * to ipc.localhost; the ones above are answered here, the rest go to Rust.
+ * What is live stays real, only the goal gets the test player's own points.
  */
-export function answerInWindow({ commands, rooms, site }) {
+export function answerInWindow({ commands, goalPoints, rooms, site }) {
 	const real = window.fetch.bind(window);
 	const reply = (body) =>
 		new Response(JSON.stringify(body), {
@@ -233,6 +237,16 @@ export function answerInWindow({ commands, rooms, site }) {
 		}
 		if (command in commands) {
 			return Promise.resolve(reply(commands[command]));
+		}
+		if (command === "live_events" && goalPoints) {
+			return real(input, init).then(async (response) => {
+				if (response.headers.get("Tauri-Response") !== "ok") {
+					return response;
+				}
+				const { goal, ...rest } = await response.json();
+				const mine = goal && { ...goal, yourPoints: goalPoints };
+				return reply({ ...rest, goal: mine });
+			});
 		}
 		if (command === "site_api") {
 			const { path } = JSON.parse(init.body);

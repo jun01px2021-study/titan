@@ -8,17 +8,9 @@ import { useState } from "react";
 
 import { useFavorites } from "../lib/favorites";
 import { bestServer } from "../lib/home";
-import type {
-	LiveGoal,
-	LiveLegend,
-	LiveNext,
-	LiveRaid,
-} from "../lib/live-events";
+import type { LiveLegend, LiveNext, LiveRaid } from "../lib/live-events";
 import {
 	atTitle,
-	countLabel,
-	endsLine,
-	goalShown,
 	LIVE_PATHS,
 	legendJoinServer,
 	liveCount,
@@ -34,9 +26,15 @@ import { openSitePage } from "../lib/site-pages";
 import { useTimeZone } from "../lib/time";
 import type { FavoriteServer, Server } from "../lib/types";
 import { useNow } from "../lib/use-now";
-import { CurrencyText } from "./currency-figure";
-import { LiveOvertime } from "./live-overtime";
-import { LiveReward } from "./live-reward";
+import {
+	BODY,
+	CHIP,
+	PRIMARY,
+	SECONDARY,
+	SHELL,
+	TITLE,
+} from "./live-card-styles";
+import { GoalCard } from "./live-goal";
 import { Picture } from "./picture";
 import "./home-live.css";
 
@@ -45,17 +43,6 @@ import "./home-live.css";
 // apps/web. Widths are the row's own (`@container`) instead of the window's:
 // one column under 40rem, two from 40rem (the legend over both when there
 // are three), the legend wider beside the others from 64rem.
-const SHELL = "relative flex flex-col overflow-hidden rounded-3xl bg-card p-4";
-const TITLE =
-	"truncate font-display font-extrabold text-lg uppercase leading-none";
-const CHIP =
-	"inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-bold text-[11px] uppercase leading-none";
-const PILL =
-	"inline-flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 font-semibold text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 @min-[40rem]:flex-none";
-const SECONDARY = `${PILL} bg-foreground/[0.08] hover:bg-foreground/[0.14]`;
-/** Join on the legend card: the row's one brand (cyan) button. */
-const PRIMARY = `${PILL} bg-brand text-brand-foreground hover:bg-brand/90`;
-const BODY = "text-muted-foreground text-xs";
 
 const COLUMNS: Record<number, string> = {
 	1: "grid-cols-1",
@@ -116,6 +103,7 @@ export function HomeLive() {
 				) : null}
 				{events.raid ? (
 					<RaidCard
+						beside={count > 1}
 						connecting={connect.isPending}
 						favorites={favorites}
 						now={now}
@@ -310,9 +298,11 @@ function LegendCard({
  * `under` picture lies below `src` and shows when that one does not load.
  */
 function Thumb({
+	className,
 	src,
 	under = null,
 }: {
+	className?: string;
 	src: string | null;
 	under?: string | null;
 }) {
@@ -320,7 +310,10 @@ function Thumb({
 	return (
 		<span
 			aria-hidden="true"
-			className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-center bg-cover bg-foreground/[0.06] text-muted-foreground"
+			className={cn(
+				"relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-center bg-cover bg-foreground/[0.06] text-muted-foreground",
+				className
+			)}
 			style={{ backgroundImage: layers.join(", ") || undefined }}
 		>
 			{layers.length > 0 ? null : <SwordsIcon className="size-5" />}
@@ -328,8 +321,13 @@ function Thumb({
 	);
 }
 
-/** 2. Daily raid: today's gamemode, its servers, when it ends, Join. */
+/**
+ * 2. Daily raid: today's gamemode, its servers, when it ends, Join. In a row
+ * with a taller card its picture lies on top and grows into the room that is
+ * left, so the card is never half empty.
+ */
 function RaidCard({
+	beside,
 	connecting,
 	favorites,
 	now,
@@ -338,6 +336,8 @@ function RaidCard({
 	servers,
 	zone,
 }: {
+	/** Another card stands in the same row. */
+	beside: boolean;
 	connecting: boolean;
 	favorites: readonly FavoriteServer[];
 	now: number;
@@ -350,11 +350,23 @@ function RaidCard({
 	const shown = best ?? servers[0] ?? null;
 	const thumb = shown ? serverArt(shown) : null;
 	const under = shown ? modeArt(shown) : null;
+	const tall = beside && Boolean(thumb ?? under);
 	const bonus = raid.multiplier ? ` ${raid.multiplier}X` : "";
 	return (
 		<article aria-label={`Daily raid: ${raid.gamemode}`} className={SHELL}>
+			{tall ? (
+				<Thumb
+					className="@min-[40rem]:mb-3 @min-[40rem]:grid hidden h-auto min-h-24 w-full flex-1"
+					src={thumb}
+					under={under}
+				/>
+			) : null}
 			<div className="flex gap-3">
-				<Thumb src={thumb} under={under} />
+				<Thumb
+					className={tall ? "@min-[40rem]:hidden" : undefined}
+					src={thumb}
+					under={under}
+				/>
 				<div className="min-w-0 flex-1">
 					<Badge className="bg-brand/20 text-foreground" variant="secondary">
 						Daily raid{bonus}
@@ -388,107 +400,6 @@ function RaidCard({
 						See servers
 					</button>
 				)}
-			</div>
-		</article>
-	);
-}
-
-/**
- * 3. Community goal: this week's challenge, everyone's progress, the reward,
- * the top contributors and Open goal.
- */
-function GoalCard({
-	goal,
-	now,
-	zone,
-}: {
-	goal: LiveGoal;
-	now: number;
-	zone: string;
-}) {
-	const shown = goalShown(goal.percent);
-	const reward = goal.rewardItem?.name ?? goal.reward;
-	// Two short lines beside the faces, so "ends in" is never cut off next to
-	// Open goal in a narrow window or the narrow third column (#944).
-	const players = countLabel(goal.participants, "player");
-	const ends = endsLine(goal.expiresAt, now);
-	return (
-		<article aria-label={`Community goal: ${goal.name}`} className={SHELL}>
-			<p>
-				<span className={cn(CHIP, "bg-foreground/[0.08] text-foreground")}>
-					Community goal
-				</span>
-			</p>
-			<h2 className={cn(TITLE, "mt-2")}>{goal.name}</h2>
-			<div
-				aria-label={`${goal.name}: community progress`}
-				aria-valuemax={100}
-				aria-valuemin={0}
-				aria-valuenow={shown}
-				aria-valuetext={`${shown}% done`}
-				className="mt-3 h-2.5 overflow-hidden rounded-full bg-foreground/10"
-				role="progressbar"
-			>
-				<span
-					className="ln-live-accent block h-full rounded-full transition-[width] duration-500"
-					style={{ width: `${shown}%` }}
-				/>
-			</div>
-			<p className="mt-1 flex justify-between gap-2 text-muted-foreground text-xs tabular-nums">
-				<span className="truncate">
-					{fullNumber(goal.progress)} of {fullNumber(goal.goal)}
-				</span>
-				<b className="text-foreground">{shown}%</b>
-			</p>
-			{goal.overtime ? <LiveOvertime overtime={goal.overtime} /> : null}
-			{reward ? (
-				<LiveReward
-					className="mt-3"
-					item={goal.rewardItem}
-					name={reward}
-					points={goal.yourPoints}
-				/>
-			) : null}
-			{goal.rewardTop ? (
-				<p className="mt-2 text-muted-foreground text-xs">
-					<CurrencyText>{goal.rewardTop}</CurrencyText>
-				</p>
-			) : null}
-			<div className="mt-auto flex items-center gap-3 pt-3">
-				<div className="flex min-w-0 flex-1 items-center gap-2">
-					{goal.avatars.length > 0 ? (
-						<span aria-hidden="true" className="flex shrink-0">
-							{goal.avatars.map((avatar) => (
-								<Picture
-									alt=""
-									className="-ml-1.5 size-5 rounded-full bg-foreground/10 ring-2 ring-card first:ml-0"
-									key={avatar}
-									referrerPolicy="no-referrer"
-									size={[20, 20]}
-									src={avatar}
-								/>
-							))}
-						</span>
-					) : null}
-					<span className="flex min-w-0 flex-col text-muted-foreground text-xs tabular-nums leading-tight">
-						<span className="truncate">{players}</span>
-						{ends ? (
-							<span
-								className="whitespace-nowrap"
-								title={atTitle("Ends", goal.expiresAt, zone, now)}
-							>
-								{ends}
-							</span>
-						) : null}
-					</span>
-				</div>
-				<button
-					className={SECONDARY}
-					onClick={() => openSitePage(LIVE_PATHS.goal)}
-					type="button"
-				>
-					Open goal
-				</button>
 			</div>
 		</article>
 	);

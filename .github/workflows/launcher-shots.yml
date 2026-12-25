@@ -136,6 +136,7 @@ jobs:
             scripts/ci/launcher-shots.mjs
             scripts/ci/launcher-player.mjs
             scripts/ci/launcher-cards.mjs
+            scripts/ci/launcher-goal.mjs
             scripts/ci/launcher-customise.mjs
             scripts/ci/launcher-cut-proxy.mjs
             scripts/ci/launcher-collections.mjs
