@@ -203,6 +203,12 @@ export interface CounterWindow {
 	) => number;
 	from: Date;
 	to: Date;
+	/**
+	 * The website checked the play itself and capped it per day (arcade
+	 * plays): its amounts are facts, so no pace limit applies. Never set for
+	 * what a game server sends.
+	 */
+	verified?: boolean;
 }
 
 export type CounterPrefixHandler = (

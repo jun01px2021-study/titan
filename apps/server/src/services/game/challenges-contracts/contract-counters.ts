@@ -46,6 +46,10 @@ interface RunProgress {
 	score: number;
 }
 
+/** A score contract pays CP for every hit: its hit rate always applies. */
+const paceOf = (info: ContractInfo, window: CounterWindow): CounterWindow =>
+	info.scoreGoal > 0 ? { ...window, verified: false } : window;
+
 /** Apply counter entries to the in-memory task progress / score (no writes). */
 function accumulate(
 	ctx: EventCtx,
@@ -58,6 +62,7 @@ function accumulate(
 	grow: (n: number) => number
 ): RunProgress {
 	const index = new Map(tasks.map((t, i) => [String(t._id), i]));
+	const pace = paceOf(info, window);
 	const out: RunProgress = {
 		changed: new Set(),
 		ignored: [],
@@ -90,9 +95,7 @@ function accumulate(
 			info.scoreGoal > 0
 				? scoreHitCap(module)
 				: goalCap(ctx.server, module, goal);
-		const n = grow(
-			clampDelta(ctx, entry.key, entry.delta, module, window, cap)
-		);
+		const n = grow(clampDelta(ctx, entry.key, entry.delta, module, pace, cap));
 		if (info.scoreGoal > 0) {
 			// Each qualifying hit is worth the task's CP (legacy: score += task points).
 			out.score = Math.min(info.scoreGoal, out.score + n * goal);

@@ -42,6 +42,7 @@ import { activeRuns } from "../game/challenges-contracts/contract-info";
 import { utcDay } from "../game/core/counters";
 import {
 	type CounterEntryInput,
+	type CounterWindow,
 	type EventCtx,
 	getCounterPrefixHandler,
 } from "../game/core/registry";
@@ -320,8 +321,13 @@ export async function countArcadeTasks(
 	if (amounts.size === 0) {
 		return;
 	}
-	// One play is one moment: no counter window beyond the module's burst.
-	const window = { from: ctx.occurredAt, to: ctx.occurredAt };
+	// One play is one moment, and its amounts are the server's own: the pace
+	// limits of game servers would cut a 40,000 point run to 120 (#2046).
+	const window: CounterWindow = {
+		from: ctx.occurredAt,
+		to: ctx.occurredAt,
+		verified: true,
+	};
 	const contract = getCounterPrefixHandler("contract");
 	if (contract) {
 		const entries = await contractEntries(userId, codes, amounts, ctx.session);

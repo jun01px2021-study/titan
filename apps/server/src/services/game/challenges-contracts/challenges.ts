@@ -38,7 +38,7 @@ import type {
 import type { ActiveRow } from "./active-row";
 import { challengeLaw } from "./bot-tasks";
 import { noteFirstPoints } from "./campaign-proof";
-import { clampDelta, goalCap, moduleCodes, unix } from "./caps";
+import { clampDelta, goalCap, isObjectId, moduleCodes, unix } from "./caps";
 import {
 	lawModulesOf,
 	OBJECTIVE_FIELDS,
@@ -85,17 +85,19 @@ const countsOn = (
  * The user's progressable challenges on this server, with its tags and map,
  * in snapshot order (name, then id). The snapshot and the counters both read
  * it for the same game session, so a counter's index is the one the server
- * was sent.
+ * was sent. A website play has no list: `only` names the rows it adds to, so
+ * that a player who holds more than the game takes still gets them (#2046).
  */
 async function activeRows(
 	userId: Id,
 	now: Date,
 	server: GameServerAt & { id: unknown },
-	session?: mongoose.ClientSession
+	session?: mongoose.ClientSession,
+	only?: readonly string[]
 ): Promise<ActiveRows> {
 	const opts = session ? { session } : {};
 	const rows = await UserChallengeModel.find(
-		{ status: "active", userId },
+		{ ...(only && { _id: { $in: only } }), status: "active", userId },
 		{ challengeId: 1, objectiveProgress: 1, pinned: 1, progress: 1, setId: 1 },
 		opts
 	).lean();
@@ -358,6 +360,12 @@ export async function completeChallenge(
 	});
 }
 
+/** The rows a website play adds to; undefined on a game server (`activeRows`). */
+const namedRows = (ctx: EventCtx, entries: readonly CounterEntryInput[]) =>
+	ctx.origin === "site"
+		? entries.map(({ parts }) => parts[0]).filter(isObjectId)
+		: undefined;
+
 /** `challenge:<userChallengeId>[:<objective>]` handler. */
 export async function applyChallengeCounters(
 	ctx: EventCtx,
@@ -371,7 +379,8 @@ export async function applyChallengeCounters(
 		userId,
 		ctx.occurredAt,
 		{ id: ctx.server._id, map, tags: ctx.server.tags },
-		ctx.session
+		ctx.session,
+		namedRows(ctx, entries)
 	);
 	const targetOf = targetsOf(active.rows, active.modules);
 	const paid = refuseIdleLaw(

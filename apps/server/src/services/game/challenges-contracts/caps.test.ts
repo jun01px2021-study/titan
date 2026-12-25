@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { LAW_PROGRESS_CAPS, progressCap } from "@hype/game-contract";
 
-import { GOAL_MINUTES, goalCap } from "./caps";
+import type { EventCtx } from "../core/registry";
+import { clampDelta, GOAL_MINUTES, goalCap } from "./caps";
 
 const official = { trust: "official" as const };
 
@@ -33,5 +34,27 @@ describe("goalCap", () => {
 		for (const module of ["kill", "play_time", "distance", "distance_air"]) {
 			expect(goalCap(official, module, 5_000_000)).toEqual(progressCap(module));
 		}
+	});
+});
+
+describe("clampDelta", () => {
+	const at = new Date("2026-12-25T10:00:00Z");
+	const code = "arcade_sleigh_score";
+	const clamp = (window: { verified?: boolean }) => {
+		const audits: unknown[] = [];
+		const ctx = {
+			audit: (a: unknown) => audits.push(a),
+		} as unknown as EventCtx;
+		const moment = { from: at, to: at, ...window };
+		const delta = clampDelta(ctx, "challenge:a", 14_555, code, moment);
+		return { audits: audits.length, delta };
+	};
+
+	it("cuts what a game server sends in one moment to the burst", () => {
+		expect(clamp({})).toEqual({ audits: 1, delta: progressCap(code).burst });
+	});
+
+	it("leaves a play the website checked itself whole (#2046)", () => {
+		expect(clamp({ verified: true })).toEqual({ audits: 0, delta: 14_555 });
 	});
 });

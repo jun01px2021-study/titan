@@ -34,11 +34,10 @@
 //   theme:<id>           a site theme on, launched or not (mann-co)
 //   smooth:<selector>    scroll its list, log the frames a second, how busy it was
 //   restyle:<selector>   grow the feed, log what one element added there costs
-//   frames:<ms>          log the frames a second while nothing is touched
+//   frames:<ms>          log the frames a second; profile:<ms> what the scripts do
 //   wide                 log what sticks out past the screen's right edge
 //   double:<selector>    a double click
-//   refetch              ask the API again for what the server rendered (stale
-//                        after 30 s, then a reconnect), so test data replaces it
+//   refetch              ask the API again, so test data replaces the server's
 //
 // `SHOT_OPTIONS`, split by spaces: save-data (navigator.connection.saveData),
 // reduced-motion, no-webgl, lite (low performance mode on), lite-auto (its
@@ -73,7 +72,7 @@ import {
 import { restyle } from "./web-shots-restyle.mjs";
 import { wearSiteTheme } from "./web-shots-site-theme.mjs";
 import { smooth } from "./web-shots-smooth.mjs";
-import { cpu, net, tap } from "./web-shots-speed.mjs";
+import { cpu, net, profile, tap } from "./web-shots-speed.mjs";
 import { testTune } from "./web-shots-tune.mjs";
 import { findWide } from "./web-shots-wide.mjs";
 import { hover, windowShot } from "./web-shots-window.mjs";
@@ -323,6 +322,7 @@ const STEPS = {
 	net,
 	press: (page, _name, target) =>
 		page.locator(target).first().press("Enter", { timeout: 10_000 }),
+	profile,
 	refetch: async (page, _name, _target, loadedAt) => {
 		const left = loadedAt + STALE_MS - Date.now();
 		await page.waitForTimeout(Math.max(0, left));

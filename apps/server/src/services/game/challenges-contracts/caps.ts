@@ -64,7 +64,7 @@ export function allowedDelta(
 /**
  * Clamp `delta` to the window cap and to the session-cumulative allowance
  * (one burst per session, never per event); marks the event clamped when it
- * had to.
+ * had to. A play the website checked itself (`window.verified`) has no pace.
  */
 export function clampDelta(
 	ctx: EventCtx,
@@ -74,6 +74,9 @@ export function clampDelta(
 	window: CounterWindow,
 	cap: ProgressCap = progressCap(module)
 ): number {
+	if (window.verified) {
+		return delta;
+	}
 	let allowed = Math.min(delta, allowedDelta(module, window, cap));
 	if (window.allow) {
 		allowed = window.allow(key, allowed, cap.perMinute, cap.burst);

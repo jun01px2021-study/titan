@@ -26,6 +26,7 @@ import { ensureSleighPack } from "../services/challenges/sleigh-pack";
 import { ensureTitlePacks } from "../services/challenges/title-packs";
 import { unlockPastPacksOnce } from "../services/challenges/unlock-past";
 import { resetSidePanelsOnce } from "../services/game/challenges-contracts/side-panel-backfill";
+import { repairSleighCampaignOnce } from "../services/sleigh/campaign-repair";
 import { defineJob, type Job } from "./types";
 
 /**
@@ -358,6 +359,32 @@ const autoSidePanelsJob = defineJob({
 	schedule: "47 * * * *",
 });
 
+/** A server that is on its way out has stopped long before this. */
+const DEPLOY_SECONDS = 15 * 60;
+
+/**
+ * Runs of Smissmas Sleigh Run that were flown while a play counted at most 120
+ * points for its campaign count in full (#2046,
+ * services/sleigh/campaign-repair.ts). At the deploy and every hour until
+ * nothing is left to raise, a single marker read after that.
+ */
+const sleighCampaignJob = defineJob({
+	name: "sleigh-campaign-repair",
+	async run(ctx) {
+		const report = await repairSleighCampaignOnce({
+			last: process.uptime() > DEPLOY_SECONDS,
+			now: ctx.startedAt,
+			signal: ctx.signal,
+		});
+		if (report && report.players > 0) {
+			ctx.log("sleigh campaign steps raised", { ...report });
+		}
+		return report;
+	},
+	runOnStart: true,
+	schedule: "21 * * * *",
+});
+
 export const challengesJobs: Job[] = [
 	communityChallengeRefresh,
 	communityChallengeComplete,
@@ -374,5 +401,6 @@ export const challengesJobs: Job[] = [
 	christmasWonderlandJob,
 	priceBattlePassJob,
 	autoSidePanelsJob,
+	sleighCampaignJob,
 	autoStartJob,
 ];
