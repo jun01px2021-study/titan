@@ -1,0 +1,61 @@
+# The Shortstop's extra health stays with the Shortstop, and how far the Force-A-Nature throws, on a real TF2 server with
+# the weapon list of the normal x1000 maps (titantf/titan#2080). The runner is the server: two bots, no players, gone when
+# the job ends. It downloads the whole game (about 14 GB), so it runs only when tf2x1000 changes, or by hand.
+# Steps: game/tests/x1000-fan.sh. The numbers are on the run's page.
+#
+#   gh workflow run x1000-fan.yml -f knockback="1000 1000 500 500"
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
+name: x1000 Force-A-Nature on a server
+
+on:
+  workflow_dispatch:
+    inputs:
+      knockback:
+        description: Other knockback numbers to try, pairs of look and z with a space between them
+        default: ""
+        type: string
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - game/tests/x1000-fan*
+      - game/server/plugins/tf2x1000.sp
+      - .github/workflows/x1000-fan.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: x1000-fan
+
+jobs:
+  server:
+    name: Two Scouts on a server
+    # Two game server tests at a time over all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-2, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: Two Scouts
+        env:
+          KNOCKBACK: ${{ inputs.knockback }}
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/x1000-fan.sh "$RUNNER_TEMP/x1000-fan" "$KNOCKBACK"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: x1000-fan
+          path: ${{ runner.temp }}/x1000-fan
+          retention-days: 14

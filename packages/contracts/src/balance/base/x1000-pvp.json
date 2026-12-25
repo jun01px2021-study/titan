@@ -38,7 +38,7 @@
   "Sandvich | 42,1002 | maxammo grenades1 increased=1000",
   "Killing Gloves of Boxing | 43 | critboost on kill=5000 | fire rate penalty=201 | damage bonus=390",
   "Sandman | 44 | max health additive penalty=-15000 | maxammo grenades1 increased=1000",
-  "Force-a-Nature | 45,1078 | fire rate bonus=-9 | bullets per shot bonus=21 | damage penalty=0.5 | clip size penalty=0.2 | apply z velocity on damage=3000 | apply look velocity on damage=3000",
+  "Force-a-Nature | 45,1078 | fire rate bonus=-9 | bullets per shot bonus=21 | damage penalty=0.5 | clip size penalty=0.2 | apply z velocity on damage=500 | apply look velocity on damage=500",
   "Bonk! | 46 | effect bar recharge rate increased=-61999",
   "Huntsman | 56,1005 | hidden primary max ammo bonus=500 | disable fancy class select anim=1 | damage bonus=950",
   "Razorback | 57 | crit kill will gib=1",

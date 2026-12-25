@@ -119,3 +119,13 @@ gh workflow run x1000-health.yml -f values="0 500 1000 2000" -f seconds=240
 ```
 
 Steps: `game/tests/x1000-health.sh`.
+
+## The Shortstop's health and the Force-A-Nature (throwaway server)
+
+`.github/workflows/x1000-fan.yml` puts two Scouts (bots) on a GitHub-hosted runner with the weapon list of the normal x1000 maps. One goes from the Shortstop to the Force-A-Nature in every way a player can: the Titan loadout, a weapon from the ground, a locker and a respawn. The Shortstop's extra health may not come along. Then it shoots the other one from 100 to 1,000 units, and a table says how fast, how high and how far that one flies. It runs when `tf2x1000.sp` changes; `knockback` tries other numbers than the list has, in pairs of look and z:
+
+```sh
+gh workflow run x1000-fan.yml -f knockback="1000 1000 500 500"
+```
+
+tf2x1000 gives stats to people only, so the test builds it with bots counted as people. Steps: `game/tests/x1000-fan.sh`.

@@ -1,4 +1,4 @@
-// The weapon list of the normal x1000 maps (titantf/titan#1924, #2072): tf2x1000.sp can read it, reskins act like
+// The weapon list of the normal x1000 maps (titantf/titan#1924, #2072, #2080): tf2x1000.sp can read it, reskins act like
 // the weapon they copy, and no other mode or server gets it. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -172,6 +172,16 @@ describe("the weapon list of the normal x1000 maps", () => {
 			const { bestSecond } = damage(row, attributes);
 			expect(bestSecond, weapon).toBeLessThanOrEqual(most);
 			expect(bestSecond, weapon).toBeGreaterThan(200);
+		}
+	});
+
+	test("the Force-A-Nature throws a hit player less far and is the same gun", () => {
+		for (const weapon of ["45", "1078"]) {
+			expect(Object.fromEntries(pvp.get(weapon) ?? []), weapon).toEqual({
+				...Object.fromEntries(base.get(weapon) ?? []),
+				"apply look velocity on damage": "500",
+				"apply z velocity on damage": "500",
+			});
 		}
 	});
 
