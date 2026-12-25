@@ -172,6 +172,13 @@ function StatHeader({ label, stat }: { label: string; stat: SeasonStatKey }) {
 	);
 }
 
+/**
+ * Rows drawn at first and with each step down. The board has up to 97 of them
+ * and they are most of the page: drawn at once, each change of its styles
+ * costs twice as much (#1459).
+ */
+const ROWS_AT_ONCE = 25;
+
 /** The rows of a season board under its podium (global or one country). */
 export function SeasonTable({
 	rows,
@@ -290,7 +297,8 @@ export function SeasonTable({
 			defaultSort={{ id: "rank" }}
 			empty={seasonEmptyLine(stat)}
 			name="season"
-			pageSize={100}
+			noun="players below the podium"
+			pageSize={ROWS_AT_ONCE}
 			rowClassName={(r) =>
 				r.player.steamId === highlight ? "bg-muted/60" : undefined
 			}

@@ -15,6 +15,7 @@ import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import { type ReactNode, useMemo, useState } from "react";
 import { RevealEnd, useReveal } from "@/components/site/reveal-end";
+import { useListRestore } from "@/components/site/use-list-restore";
 import { formatNumber } from "@/lib/format";
 
 import { LinkedRow } from "./linked-row";
@@ -134,6 +135,18 @@ export function DataTable<T>({
 		`${query}|${sort?.id}|${sort?.desc}`
 	);
 	const visible = filtered.slice(0, reveal.shown);
+	// Back and Forward: as many rows as before, and the same spot.
+	useListRestore(
+		{
+			data: {
+				pages: Array.from({ length: Math.ceil(reveal.shown / pageSize) }),
+			},
+			fetchNextPage: reveal.more,
+			hasNextPage: reveal.hasMore,
+			isFetchingNextPage: false,
+		},
+		{ enabled: rows.length > pageSize, id: `table-${name}` }
+	);
 
 	return (
 		<div className="space-y-2" {...pending}>
