@@ -28,7 +28,7 @@ for n in $NAMES; do
 done
 
 tf2_server
-for a in metamod sourcemod; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
+for a in metamod sourcemod ripext; do bash "$ROOT/game/scripts/vendor.sh" fetch $a $TF; done
 rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
 mkdir -p $SM/logs $SM/plugins/disabled
 cp /tmp/tests/*.smx $SM/plugins/disabled/
