@@ -6,6 +6,7 @@ import { type ReactNode, useRef } from "react";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches } from "@/components/site/list-search-states";
 
+import type { BoardCampaign } from "./campaign-leaderboard";
 import { CampaignList, CampaignStrip } from "./campaign-list";
 import {
 	type Campaign,
@@ -59,7 +60,7 @@ export function CampaignView({
 	words: readonly string[];
 	nowMs: number;
 	/** Opens the leaderboard of a whole campaign. */
-	onLeaderboard: (id: string) => void;
+	onLeaderboard: (campaign: BoardCampaign) => void;
 	/** The questions, under both columns. */
 	faq: ReactNode;
 }) {

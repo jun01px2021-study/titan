@@ -9,7 +9,7 @@
 // POST   /sets/:id/unlock { gems }         unlock a set for the gems shown on the page (#190)
 // POST   /redeem { code }                   redeem an event code (challenges.php ?code=)
 // GET    /leaderboards/challenge/:id        the players who completed a challenge (?page=)
-// GET    /leaderboards/set/:id              per-set progress of every player (load_challenge_leaderboards.php)
+// GET    /leaderboards/set/:id              the players who completed a campaign (?page=)
 // GET    /law-modules                       Titan LAW modules (law_modules.php)
 // GET    /community                         current week + recent weeks + reward chests + your part
 // GET    /community/weeks/:week             one week (for feed posts)
@@ -53,7 +53,6 @@ import { buildHub } from "../services/challenges/hub";
 import {
 	CHALLENGE_BOARD_PAGE,
 	challengeLeaderboard,
-	LEADERBOARD_MAX_ROWS,
 	setLeaderboard,
 } from "../services/challenges/leaderboards";
 import { RETIRED_MODULES } from "../services/challenges/mode-modules";
@@ -62,6 +61,9 @@ import { factoryRoutes } from "./challenges/factory";
 
 const TAGS = ["challenges"];
 const idParam = z.object({ id: objectId });
+const pageQuery = z.object({
+	page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
 
 /** `ActivationResult` (@hype/contracts/challenges). */
 const activationResponse = z.object({
@@ -157,12 +159,7 @@ export const challengesRoutes = new Hono<AppEnv>()
 			tags: TAGS,
 		}),
 		validate("param", idParam),
-		validate(
-			"query",
-			z.object({
-				page: z.coerce.number().int().min(1).max(10_000).default(1),
-			})
-		),
+		validate("query", pageQuery),
 		async (c) => {
 			const { id } = c.req.valid("param");
 			const { page } = c.req.valid("query");
@@ -174,13 +171,15 @@ export const challengesRoutes = new Hono<AppEnv>()
 	.get(
 		"/leaderboards/set/:id",
 		describe({
-			summary: `Per-set progress of every player (top ${LEADERBOARD_MAX_ROWS})`,
+			summary: `Players who completed a campaign, first one first (${CHALLENGE_BOARD_PAGE} per page)`,
 			tags: TAGS,
 		}),
 		validate("param", idParam),
+		validate("query", pageQuery),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			const board = await setLeaderboard(id);
+			const { page } = c.req.valid("query");
+			const board = await setLeaderboard(id, { page });
 			cacheFor(c, 2, { staleWhileRevalidate: 0 });
 			return c.json(board);
 		}

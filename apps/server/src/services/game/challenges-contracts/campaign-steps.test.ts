@@ -132,9 +132,13 @@ describe("lists of campaigns", () => {
 		// No "Mode: Paused" under a step.
 		expect(over?.challenges.flatMap((c) => c.rules?.modes ?? [])).toEqual([]);
 		expect(await gameItems()).toEqual([]);
-		const board = await setLeaderboard(set._id);
-		expect(board.rows).toHaveLength(1);
-		expect(JSON.stringify(board)).toContain('"total":2');
+		// Its board still counts both steps: one of two is not enough.
+		expect((await setLeaderboard(set._id)).rows).toEqual([]);
+		await UserChallengeModel.updateMany(
+			{ setId: set._id, status: "active" },
+			{ completedAt: SINCE, status: "completed" }
+		);
+		expect((await setLeaderboard(set._id)).rows).toHaveLength(1);
 	});
 
 	test("somebody new sees it as ended too, and it starts for nobody", async () => {

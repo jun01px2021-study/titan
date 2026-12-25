@@ -32,7 +32,6 @@ const CONVERTED = [
 	"components/casino/roulette/use-roulette.ts",
 	"components/casino/safe-game.tsx",
 	"components/challenges/challenges-hub.tsx",
-	"components/challenges/leaderboard-dialog.tsx",
 	"components/coinflip/coinflip-lobby.tsx",
 	"components/coinflip/coinflip-view.tsx",
 	"components/coinflip/jackpot-view.tsx",

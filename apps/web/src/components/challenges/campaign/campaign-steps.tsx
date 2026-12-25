@@ -37,8 +37,8 @@ import { PlusTile, RewardWords, StepReward, TrophyMark } from "./step-reward";
 import { RuleChips, stepRuleNotes } from "./step-rules";
 
 /* A chunk of its own, loaded when a step first opens. */
-const StepLeaderboard = dynamic(
-	() => import("./step-leaderboard").then((m) => m.StepLeaderboard),
+const FinishersList = dynamic(
+	() => import("./finishers-list").then((m) => m.FinishersList),
 	{ loading: () => <Skeleton className="h-10" />, ssr: false }
 );
 
@@ -343,7 +343,7 @@ export function CampaignSteps({
 					// A step that is not open yet has no leaderboard.
 					const step = steps[index]?.challenge;
 					return step && !(step.locked || startsAt(set)) ? (
-						<StepLeaderboard id={step.id} />
+						<FinishersList id={step.id} type="challenge" />
 					) : null;
 				}}
 				nowMs={nowMs}

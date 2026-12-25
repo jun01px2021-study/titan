@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TicketIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { RememberedList } from "@/components/site/remembered-list";
@@ -27,6 +27,7 @@ import {
 	REMEMBERED_PARAMS,
 	readFilters,
 } from "./campaign/campaign-filters";
+import type { BoardCampaign } from "./campaign/campaign-leaderboard";
 import { campaignsOf, playableFirst } from "./campaign/campaign-model";
 import { CampaignView } from "./campaign/campaign-view";
 import { RewardLimitNote } from "./campaign/reward-limit-note";
@@ -34,13 +35,16 @@ import { ChallengesFaq } from "./faq";
 import type { ActivationResult, Hub } from "./types";
 import { errorMessage } from "./utils";
 
-/* Both dialogs are chunks of their own, loaded on first open. */
+/* The dialog and the sheet are chunks of their own, loaded on first open. */
 const EventCodeDialog = dynamic(
 	() => import("./event-code-dialog").then((m) => m.EventCodeDialog),
 	{ ssr: false }
 );
-const LeaderboardDialog = dynamic(
-	() => import("./leaderboard-dialog").then((m) => m.LeaderboardDialog),
+const CampaignLeaderboard = dynamic(
+	() =>
+		import("./campaign/campaign-leaderboard").then(
+			(m) => m.CampaignLeaderboard
+		),
 	{ ssr: false }
 );
 
@@ -105,10 +109,14 @@ export function ChallengesHub({
 		() => ({ id: setId, query: address }),
 		[address, setId]
 	);
-	/** The campaign whose leaderboard is open. */
-	const [leaderboard, setLeaderboard] = useState<string | null>(null);
+	/** The campaign whose leaderboard opened last. */
+	const [board, setBoard] = useState<BoardCampaign | null>(null);
+	const [boardOpen, setBoardOpen] = useState(false);
+	const openBoard = useCallback((campaign: BoardCampaign) => {
+		setBoard(campaign);
+		setBoardOpen(true);
+	}, []);
 	const [codeOpen, setCodeOpen] = useState(false);
-	const boardOpened = useOpenedOnce(leaderboard !== null);
 	const codeOpened = useOpenedOnce(codeOpen);
 
 	const refresh = () =>
@@ -205,7 +213,7 @@ export function ChallengesHub({
 						groups={groups}
 						newIds={newIds}
 						nowMs={nowMs}
-						onLeaderboard={setLeaderboard}
+						onLeaderboard={openBoard}
 						query={query}
 						show={show}
 						words={words}
@@ -213,10 +221,11 @@ export function ChallengesHub({
 				</div>
 			</RememberedList>
 
-			{boardOpened ? (
-				<LeaderboardDialog
-					onClose={() => setLeaderboard(null)}
-					setId={leaderboard}
+			{board ? (
+				<CampaignLeaderboard
+					campaign={board}
+					onClose={() => setBoardOpen(false)}
+					open={boardOpen}
 				/>
 			) : null}
 			{codeOpened ? (

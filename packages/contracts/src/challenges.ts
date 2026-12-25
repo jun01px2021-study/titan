@@ -57,7 +57,7 @@ export interface ActivationResult {
 	status: "accepted" | "reenabled" | "disabled" | "redeemed" | "unlocked";
 }
 
-/** A player who completed the step (#1740). */
+/** A player who completed the step (#1740) or the whole campaign (#2020). */
 export interface ChallengeLeaderboardRow {
 	/** null: completed before the date was kept. */
 	completedAt: string | null;
@@ -68,33 +68,20 @@ export interface ChallengeLeaderboardRow {
 	user: UserView | null;
 }
 
-export interface SetLeaderboardRow {
-	completed: number;
-	percent: number;
-	receivedAt: string;
-	status: "in_progress" | "completed";
-	total: number;
-	user: UserView | null;
-}
-
 interface LeaderboardBase {
 	description: string;
 	id: string;
 	name: string;
-	/**
-	 * Players who completed this challenge, or have progress on this set (may
-	 * exceed `rows.length`).
-	 */
+	/** Players who completed it, over all pages. */
 	participants: number;
+	rows: ChallengeLeaderboardRow[];
 }
 
 export interface ChallengeLeaderboard extends LeaderboardBase {
-	rows: ChallengeLeaderboardRow[];
 	type: "challenge";
 }
 
 export interface SetLeaderboard extends LeaderboardBase {
-	rows: SetLeaderboardRow[];
 	type: "set";
 }
 

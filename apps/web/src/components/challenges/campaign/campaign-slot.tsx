@@ -5,6 +5,7 @@ import { memo, type RefObject, useEffect, useRef, useState } from "react";
 import { CampaignBar } from "./campaign-bar";
 import { BAR_PX, reservedHeight } from "./campaign-follow";
 import { CampaignHeader } from "./campaign-header";
+import type { BoardCampaign } from "./campaign-leaderboard";
 import type { Campaign, Show } from "./campaign-model";
 import { CampaignSteps } from "./campaign-steps";
 
@@ -37,7 +38,7 @@ function CampaignBody({
 	campaign: Campaign;
 	lane: Show;
 	nowMs: number;
-	onLeaderboard: (id: string) => void;
+	onLeaderboard: (campaign: BoardCampaign) => void;
 }) {
 	const head = useRef<HTMLDivElement>(null);
 	const past = useScrolledPast(head);
@@ -49,7 +50,7 @@ function CampaignBody({
 					<CampaignHeader
 						campaign={campaign}
 						nowMs={nowMs}
-						onLeaderboard={() => onLeaderboard(campaign.set.id)}
+						onLeaderboard={() => onLeaderboard(campaign.set)}
 					/>
 				</div>
 				<CampaignSteps campaign={campaign} nowMs={nowMs} />
@@ -72,7 +73,7 @@ function Slot({
 	drawn: boolean;
 	lane: Show;
 	nowMs: number;
-	onLeaderboard: (id: string) => void;
+	onLeaderboard: (campaign: BoardCampaign) => void;
 }) {
 	const { id, name } = campaign.set;
 	return (

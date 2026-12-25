@@ -130,53 +130,86 @@ describe("leaderboards", () => {
 		expect(board).toMatchObject({ participants: 0, rows: [] });
 	});
 
-	test("set rows are ordered in the database before the row cap", async () => {
-		const { challenges, set } = await makeSet({ challenges: 2 });
-		const now = Date.now();
-		const docs = Array.from({ length: 6 }, (_, i) => {
-			const u = newUser(600 + i);
-			// i < 3: nothing completed; i >= 3: one of two completed.
-			return challenges.map((ch, j) => ({
-				challengeId: ch._id,
-				progress: 0,
-				receivedAt: new Date(now - (i + 1) * HOUR),
-				setId: set._id,
-				status: i >= 3 && j === 0 ? "completed" : "active",
-				steamId: u.steamId,
-				userId: u.userId,
-			}));
-		}).flat();
-		await UserChallengeModel.insertMany(docs);
-		const board = await setLeaderboard(set._id, { limit: 3 });
-		expect(board.participants).toBe(6);
-		expect(board.rows.map((r) => r.completed)).toEqual([1, 1, 1]);
-		// Ties broken by start time ascending.
-		const started = board.rows.map((r) => r.receivedAt);
-		expect([...started].sort()).toEqual(started);
+	/** One player's rows of a set: when each step was done; undefined: not. */
+	const playerRows = (
+		{ challenges, set }: Awaited<ReturnType<typeof makeSet>>,
+		n: number,
+		receivedAt: Date,
+		done: (Date | null | undefined)[]
+	) => {
+		const u = newUser(n);
+		return challenges.map((ch, j) => ({
+			challengeId: ch._id,
+			completedAt: done[j] ?? null,
+			progress: 0,
+			receivedAt,
+			setId: set._id,
+			status: done[j] === undefined ? "active" : "completed",
+			steamId: u.steamId,
+			userId: u.userId,
+		}));
+	};
+
+	test("a campaign lists only who completed it all, ranked over the pages", async () => {
+		const made = await makeSet({ challenges: 2 });
+		const start = new Date(Date.now() - 20 * HOUR);
+		const at = (hours: number) => new Date(start.getTime() + hours * HOUR);
+		await UserChallengeModel.insertMany([
+			// Finished with the later of the two steps, in either order.
+			...playerRows(made, 600, start, [at(1), at(9)]),
+			...playerRows(made, 601, start, [at(6), at(2)]),
+			// An old import without dates comes last.
+			...playerRows(made, 602, start, [null, null]),
+			...playerRows(made, 603, start, [at(4), at(3)]),
+			// Started, and one of two done: not on the board.
+			...playerRows(made, 604, start, []),
+			...playerRows(made, 605, start, [at(1)]),
+		]);
+		const first = await setLeaderboard(made.set._id, { limit: 3 });
+		expect(first.participants).toBe(4);
+		expect(first.rows.map((r) => r.rank)).toEqual([1, 2, 3]);
+		expect(first.rows.map((r) => r.completedAt)).toEqual(
+			[4, 6, 9].map((hours) => at(hours).toISOString())
+		);
+		expect(first.rows.map((r) => r.timeTakenSeconds)).toEqual(
+			[4, 6, 9].map((hours) => (hours * HOUR) / 1000)
+		);
+		const second = await setLeaderboard(made.set._id, { limit: 3, page: 2 });
+		expect(second.participants).toBe(4);
+		expect(second.rows).toMatchObject([
+			{ completedAt: null, rank: 4, timeTakenSeconds: null },
+		]);
 	});
 
-	test("an any-N-of-M set row is completed at its requirement", async () => {
-		const { challenges, set } = await makeSet({ challenges: 4 });
+	test("an any-N-of-M campaign is completed at its Nth step", async () => {
+		const made = await makeSet({ challenges: 4 });
 		await ChallengeSetModel.updateOne(
-			{ _id: set._id },
+			{ _id: made.set._id },
 			{ rewardRequirement: 3 }
 		);
-		const u = newUser(700);
-		await UserChallengeModel.insertMany(
-			challenges.map((ch, j) => ({
-				challengeId: ch._id,
-				progress: 0,
-				receivedAt: new Date(),
-				setId: set._id,
-				status: j < 3 ? "completed" : "active",
-				steamId: u.steamId,
-				userId: u.userId,
-			}))
+		const start = new Date(Date.now() - 20 * HOUR);
+		const at = (hours: number) => new Date(start.getTime() + hours * HOUR);
+		await UserChallengeModel.insertMany([
+			// All four done: the third one counts, not the last.
+			...playerRows(made, 700, start, [at(9), at(1), at(5), at(2)]),
+			...playerRows(made, 701, start, [at(1), at(2), at(3)]),
+			...playerRows(made, 702, start, [at(1), at(2)]),
+		]);
+		const board = await setLeaderboard(made.set._id);
+		expect(board.participants).toBe(2);
+		expect(board.rows.map((r) => r.completedAt)).toEqual(
+			[3, 5].map((hours) => at(hours).toISOString())
 		);
-		const board = await setLeaderboard(set._id);
-		expect(board.rows).toHaveLength(1);
-		expect(board.rows[0]?.completed).toBe(3);
-		expect(board.rows[0]?.total).toBe(4);
-		expect(board.rows[0]?.status).toBe("completed");
+	});
+
+	test("a campaign nobody completed has an empty board", async () => {
+		const made = await makeSet({ challenges: 2 });
+		await UserChallengeModel.insertMany(
+			playerRows(made, 720, new Date(), [new Date()])
+		);
+		const none = { participants: 0, rows: [] };
+		expect(await setLeaderboard(made.set._id)).toMatchObject(none);
+		const empty = await makeSet({ challenges: 0 });
+		expect(await setLeaderboard(empty.set._id)).toMatchObject(none);
 	});
 });

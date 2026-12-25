@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChallengeLeaderboard } from "@hype/contracts/challenges";
+import type { Leaderboard } from "@hype/contracts/challenges";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -17,14 +17,23 @@ import { formatDateTime, formatDuration } from "../utils";
 /** "0d 0h 12m 4s" without the empty parts in front. */
 const EMPTY_PARTS = /^(0[dhm] )+/;
 
+/** What each board is about, in the words of the page. */
+const WORDS = { challenge: "step", set: "campaign" } as const;
+
 /**
- * The players who completed one step, first one first, inside the step sheet
- * (#1740). The server leaves everyone else out, so the places, the count and
- * the pages agree.
+ * The players who completed one step (#1740) or a whole campaign (#2020),
+ * first one first, inside a sheet. The server leaves everyone else out, so
+ * the places, the count and the pages agree.
  */
-export function StepLeaderboard({ id }: { id: string }) {
+export function FinishersList({
+	id,
+	type,
+}: {
+	id: string;
+	type: Leaderboard["type"];
+}) {
 	const board = useInfiniteQuery({
-		getNextPageParam: (last: ChallengeLeaderboard, pages) => {
+		getNextPageParam: (last: Leaderboard, pages) => {
 			const loaded = pages.reduce((sum, page) => sum + page.rows.length, 0);
 			return last.rows.length > 0 && loaded < last.participants
 				? pages.length + 1
@@ -34,11 +43,10 @@ export function StepLeaderboard({ id }: { id: string }) {
 		// The list stays as it was opened: rows never move while it is read.
 		meta: LIVE_PAUSED_META,
 		queryFn: ({ pageParam }) =>
-			api.get<ChallengeLeaderboard>(
-				`/api/challenges/leaderboards/challenge/${id}`,
-				{ page: pageParam }
-			),
-		queryKey: challengeBoardKey("challenge", id),
+			api.get<Leaderboard>(`/api/challenges/leaderboards/${type}/${id}`, {
+				page: pageParam,
+			}),
+		queryKey: challengeBoardKey(type, id),
 	});
 	if (board.isPending) {
 		return (
@@ -63,7 +71,7 @@ export function StepLeaderboard({ id }: { id: string }) {
 	if (rows.length === 0) {
 		return (
 			<p className="py-2 text-muted-foreground">
-				Nobody has completed this step yet.
+				Nobody has completed this {WORDS[type]} yet.
 			</p>
 		);
 	}
@@ -71,7 +79,7 @@ export function StepLeaderboard({ id }: { id: string }) {
 		<div className="space-y-2">
 			<p className="text-muted-foreground text-xs">
 				<Num value={total} /> {total === 1 ? "player" : "players"} completed
-				this step
+				this {WORDS[type]}
 			</p>
 			<ol>
 				{rows.map((row) => (

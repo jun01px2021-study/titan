@@ -2,16 +2,13 @@
 
 import { Button } from "@hype/ui/components/button";
 import {
-	Sheet,
-	SheetContent,
 	SheetDescription,
 	SheetFooter,
 	SheetHeader,
 	SheetTitle,
 } from "@hype/ui/components/sheet";
-import { useIsMobile } from "@hype/ui/hooks/use-mobile";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { type CSSProperties, type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
 
 import { LocalTime } from "@/components/contracts-hub/hub-clock";
 import { FillBar } from "@/components/contracts-hub/task-bar";
@@ -20,6 +17,7 @@ import { formatNumberFull } from "@/lib/format";
 
 import { StepMarker } from "./step-marker";
 import { STATE_WORDS, type StepView } from "./step-model";
+import { StepSheet } from "./step-sheet";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
@@ -137,8 +135,7 @@ function StepBody({
  * One step up close: what to do, its map, class and mode rules, the time
  * rule and what it pays. Previous and next walk the other steps, locked ones
  * too, so a player can read ahead. The step's leaderboard is under its
- * reward (#1955). A 420 px sheet from the right on wide screens, a bottom
- * drawer on phones (titan#1329).
+ * reward (#1955).
  */
 export function StepPreview({
 	action,
@@ -166,66 +163,51 @@ export function StepPreview({
 	/** The leaderboard of a step; null when it has none. */
 	leaderboard?: (index: number) => ReactNode;
 }) {
-	const phone = useIsMobile();
-	const popupRef = useRef<HTMLDivElement>(null);
 	const step = index === null ? null : (steps[index] ?? null);
 	const n = (index ?? 0) + 1;
 	const total = steps.length;
 	const board = index === null ? null : leaderboard?.(index);
 	const place = ordered ? `Step ${n} of ${total}` : `${n} of ${total}`;
 	return (
-		<Sheet
-			onOpenChange={(open) => {
-				if (!open) {
-					onIndex(null);
-				}
-			}}
+		<StepSheet
+			accent={accent}
+			onClose={() => onIndex(null)}
 			open={step !== null}
 		>
-			<SheetContent
-				className="gap-0 outline-none data-[side=right]:w-[calc(100%-2*var(--sheet-gap))] data-[side=right]:sm:max-w-[420px]"
-				// Focus the sheet itself. The first control inside is the reward,
-				// and focus opens its item card over the whole step.
-				initialFocus={popupRef}
-				ref={popupRef}
-				side={phone ? "bottom" : "right"}
-				style={{ "--kind": accent, "--step": accent } as CSSProperties}
-			>
-				{step ? (
-					<StepHead heading={heading} n={n} place={place} step={step} />
-				) : null}
-				{step ? (
-					<>
-						{/* A step of its own: it starts at the top, with its own board. */}
-						<StepBody key={step.id} limit={limit} nowMs={nowMs} step={step}>
-							{board ? <Section title="Leaderboard">{board}</Section> : null}
-						</StepBody>
-						<SheetFooter className="mt-0">
-							{index === null ? null : action?.(index)}
-							<div className="flex justify-between gap-2">
-								<Button
-									disabled={n <= 1}
-									onClick={() => onIndex(n - 2)}
-									variant="outline"
-								>
-									<ChevronLeftIcon aria-hidden="true" />
-									Previous
-									<span className="sr-only"> step</span>
-								</Button>
-								<Button
-									disabled={n >= total}
-									onClick={() => onIndex(n)}
-									variant="outline"
-								>
-									Next
-									<span className="sr-only"> step</span>
-									<ChevronRightIcon aria-hidden="true" />
-								</Button>
-							</div>
-						</SheetFooter>
-					</>
-				) : null}
-			</SheetContent>
-		</Sheet>
+			{step ? (
+				<StepHead heading={heading} n={n} place={place} step={step} />
+			) : null}
+			{step ? (
+				<>
+					{/* A step of its own: it starts at the top, with its own board. */}
+					<StepBody key={step.id} limit={limit} nowMs={nowMs} step={step}>
+						{board ? <Section title="Leaderboard">{board}</Section> : null}
+					</StepBody>
+					<SheetFooter className="mt-0">
+						{index === null ? null : action?.(index)}
+						<div className="flex justify-between gap-2">
+							<Button
+								disabled={n <= 1}
+								onClick={() => onIndex(n - 2)}
+								variant="outline"
+							>
+								<ChevronLeftIcon aria-hidden="true" />
+								Previous
+								<span className="sr-only"> step</span>
+							</Button>
+							<Button
+								disabled={n >= total}
+								onClick={() => onIndex(n)}
+								variant="outline"
+							>
+								Next
+								<span className="sr-only"> step</span>
+								<ChevronRightIcon aria-hidden="true" />
+							</Button>
+						</div>
+					</SheetFooter>
+				</>
+			) : null}
+		</StepSheet>
 	);
 }
