@@ -74,8 +74,9 @@ export function RunMarks({
 function Run({ me, run }: { me: string | null; run: MissionRunItem }) {
 	const { mission, mode, players, seconds, server, stars, status } = run;
 	const why = unrankedText(run);
+	const map = prettyMap(mission.map);
 	const facts = [
-		prettyMap(mission.map),
+		map === mission.name ? null : map,
 		mission.tier === "other" ? null : MISSION_TIER_LABELS[mission.tier],
 		mode === "normal" ? null : modeLabel(mode),
 		server?.name,

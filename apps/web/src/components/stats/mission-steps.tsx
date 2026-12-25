@@ -4,8 +4,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { prettyMap } from "@/components/servers/rotation-model";
-
+import { mapThenMission } from "./mission-name";
 import { missionSteps } from "./mission-runs";
 import { LinkSelect } from "./mission-select";
 import { bestTime, missionTimesHref } from "./mission-times";
@@ -22,7 +21,7 @@ function Step({
 	if (!mission) {
 		return null;
 	}
-	const name = `${label}: ${mission.name}, ${prettyMap(mission.map)}`;
+	const name = `${label}, ${mapThenMission(mission)}`;
 	return (
 		<Link
 			aria-label={name}
@@ -63,7 +62,7 @@ export function MissionStepper({
 					label="Go to a mission"
 					options={list.map((other) => {
 						const best = bestTime(other);
-						const name = `${prettyMap(other.map)}: ${other.name}`;
+						const name = mapThenMission(other);
 						return {
 							label: best ? `${name}, ${best}` : name,
 							value: missionTimesHref(other.id),
