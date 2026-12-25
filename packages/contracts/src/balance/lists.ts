@@ -61,7 +61,7 @@ export const BALANCE_LISTS: Record<
 	"x1000-mvm": { label: "x1000 MvM", where: "x1000 MvM servers" },
 	"x1000-pvp": {
 		label: "x1000",
-		note: "The Frying Pan, Ham Shank and other melee weapons that every class can use have the stats of their owner's Bat, Shovel, Bottle, Fire Axe, Kukri or Bonesaw.",
+		note: "The Frying Pan, Ham Shank and other melee weapons that every class can use have the damage and speed of the Shovel, and you take no fall damage while you hold one.",
 		where: "x1000 servers",
 	},
 };

@@ -1,4 +1,4 @@
-// The weapon list of the normal x1000 maps (titantf/titan#1924): tf2x1000.sp can read it, reskins act like
+// The weapon list of the normal x1000 maps (titantf/titan#1924, #2072): tf2x1000.sp can read it, reskins act like
 // the weapon they copy, and no other mode or server gets it. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -20,7 +20,7 @@ const text = list("pvp");
 const pvp = byKey(text);
 const base = byKey(list("default"));
 
-/** Every class can carry these: they are left out and take the entry of their class. */
+/** Every class can carry these: the Shovel's damage and speed, and no fall damage. */
 const ALL_CLASS = [
 	"264",
 	"423",
@@ -43,7 +43,7 @@ const COPIES: readonly (readonly [string, readonly string[]])[] = [
 	["tf_weapon_bottle", ["191", "609"]],
 	["tf_weapon_fireaxe", ["192", "739"]],
 	["tf_weapon_fists", ["195", "587"]],
-	["tf_weapon_flamethrower", ["208", "741", "15005", "30474"]],
+	["tf_weapon_flamethrower", ["208", "15005", "30474"]],
 	["tf_weapon_invis", ["212", "297", "947"]],
 	["tf_weapon_knife", ["194", "638", "727"]],
 	["tf_weapon_minigun", ["202", "15004"]],
@@ -55,7 +55,6 @@ const COPIES: readonly (readonly [string, readonly string[]])[] = [
 	["132", ["266", "482", "1082"]],
 	["140", ["1086", "30668"]],
 	["141", ["1004"]],
-	["153", ["466"]],
 	["225", ["574"]],
 	["239", ["1084", "1100"]],
 	["305", ["1079"]],
@@ -67,22 +66,29 @@ const COPIES: readonly (readonly [string, readonly string[]])[] = [
 ];
 /** Changed for what the kills or the calculation said, and the most damage a second they do now. */
 const CHANGED: readonly (readonly [string, number])[] = [
-	["9", 1000],
 	["38", 1000],
 	["41", 1000],
 	["132", 1000],
 	["406", 1000],
 	["424", 1000],
-	["425", 1000],
-	["448", 1500],
 	["449", 1000],
 	["751", 1000],
-	["1150", 1000],
-	["tf_weapon_bat", 1000],
+	["1150", 2500],
 	["tf_weapon_fists", 1000],
+	["tf_weapon_knife", 1600],
 	["tf_weapon_shovel", 1000],
 	["tf_weapon_smg", 1000],
 ];
+/** Too few kills and no one-hit kill: these keep the values of the default list (#2072). */
+const AS_BEFORE = [
+	"9",
+	"220",
+	"425",
+	"448",
+	"741",
+	"1141",
+	"tf_weapon_bat",
+] as const;
 const COMMENT = /\/\/.*$/gmu;
 const LIST_NAME = /^"pvp"$/mu;
 /** A value with its tab before it, at the end of its line. */
@@ -119,9 +125,27 @@ describe("the weapon list of the normal x1000 maps", () => {
 		}
 	});
 
-	test("it has every weapon of the default list, but the melee of every class", () => {
-		const missing = [...base.keys()].filter((weapon) => !pvp.has(weapon));
-		expect(missing.sort()).toEqual([...ALL_CLASS].sort());
+	test("it has every weapon of the default list", () => {
+		expect([...base.keys()].filter((weapon) => !pvp.has(weapon))).toEqual([]);
+	});
+
+	test("the melee of every class stops fall damage and hits like the Shovel", () => {
+		const shovel = pvp.get("tf_weapon_shovel");
+		for (const weapon of ALL_CLASS) {
+			const attributes = pvp.get(weapon);
+			expect(attributes?.get("cancel falling damage"), weapon).toBe("1");
+			for (const name of ["damage bonus", "fire rate bonus"]) {
+				expect(attributes?.get(name), weapon).toBe(shovel?.get(name) ?? "");
+			}
+		}
+	});
+
+	test("a weapon that was not too strong has its old values", () => {
+		for (const weapon of AS_BEFORE) {
+			expect([...(pvp.get(weapon) ?? [])], weapon).toEqual([
+				...(base.get(weapon) ?? [["missing", weapon]]),
+			]);
+		}
 	});
 
 	test("a reskin acts like the weapon it copies", () => {

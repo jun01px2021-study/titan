@@ -1,11 +1,14 @@
-// TF2x1000 on the normal x1000 maps of the hub servers (titantf/titan#1924). map-cfg/load_base.cfg of
+// TF2x1000 on the normal x1000 maps of the hub servers (titantf/titan#1924, #2072). map-cfg/load_base.cfg of
 // the hub picks this list with tf2x1000_list "pvp" and map-cfg/unload_gamemodes.cfg puts it back.
 // Mann vs. Machine keeps x1000.mvm.txt, and Deathrun and every other server keep x1000.default.txt.
 //
 // This is a whole list, not only the changed weapons: a weapon that is not here by its id takes the
 // block of its class. The melee reskins that every class can carry (Frying Pan, Ham Shank, Saxxy and
-// so on) are left out for that reason, so each one is its owner's Bat, Shovel, Wrench or Knife.
+// so on) all have the damage and speed of the Shovel, and no fall damage while they are held.
 // Every other reskin has the values of the weapon it copies; change them together.
+//
+// Weaker than x1000.default.txt is only what made 2% or more of all kills by people, or killed an
+// overhealed Heavy (450 health) with one normal hit. Everything else keeps its old values.
 //
 // No more than 16 attributes a weapon, and values are cut at 7 characters. The website shows this
 // list: run `bun run balance:base` after a change. Checks: scripts/game/x1000-pvp-list.test.ts.
@@ -13,18 +16,18 @@
 {
 	"tf_weapon_bat" //Bat
 	{
-		"fire rate bonus"	"0.6"
-		"damage bonus"	"7"
+		"fire rate bonus"	"0.4"
+		"damage bonus"	"11"
 	}
 	"190" //Strange Bat
 	{
-		"fire rate bonus"	"0.6"
-		"damage bonus"	"7"
+		"fire rate bonus"	"0.4"
+		"damage bonus"	"11"
 	}
 	"660" //Festive Bat
 	{
-		"fire rate bonus"	"0.6"
-		"damage bonus"	"7"
+		"fire rate bonus"	"0.4"
+		"damage bonus"	"11"
 	}
 	"tf_weapon_bottle" //Bottle
 	{
@@ -66,47 +69,47 @@
 	}
 	"tf_weapon_knife" //Knife
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"194" //Strange Knife
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"665" //Festive Knife
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"794" //Silver Botkiller Knife Mk.I
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"803" //Gold Botkiller Knife Mk.I
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"883" //Rust Botkiller Knife Mk.I
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"892" //Blood Botkiller Knife Mk.I
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"901" //Carbonado Botkiller Knife Mk.I
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"910" //Diamond Botkiller Knife Mk.I
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"959" //Silver Botkiller Knife Mk.II
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"968" //Gold Botkiller Knife Mk.II
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"tf_weapon_fists" //Fists
 	{
@@ -196,40 +199,40 @@
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"10" //(Soldier) Shotgun
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"11" //(Heavy) Shotgun
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"12" //(Pyro) Shotgun
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"199" //Strange Engineer Shotgun
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"tf_weapon_scattergun" //Scattergun
@@ -996,7 +999,7 @@
 	"220" //Shortstop
 	{
 		"reload time increased hidden"	"1"
-		"max health additive bonus"	"25000"
+		"max health additive bonus"	"250000"
 		"damage force increase hidden"	"300"
 		"airblast vulnerability multiplier hidden"	"300"
 		"SET BONUS: calling card on kill"	"1"
@@ -1057,6 +1060,17 @@
 		"move speed bonus"	"301"
 		"damage penalty"	"0"
 		"attach particle effect static"	"2"
+	}
+	"264" //Stock Melee Reskin, Frying Pan
+	{
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"attach particle effect static"	"77"
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"SET BONUS: special dsp"	"38"
+		"fire retardant"	"1"
+		"airblast vulnerability multiplier"	"0"
 	}
 	"265" //Sticky Jumper
 	{
@@ -1286,6 +1300,13 @@
 		"melee range multiplier"	"1001"
 		"fire rate penalty"	"201"
 	}
+	"423" //Stock Melee Reskin, Saxxy
+	{
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+	}
 	"424" //Tomislav
 	{
 		"minigun spinup time decreased"	"0"
@@ -1297,7 +1318,7 @@
 	{
 		"damage penalty"	"0.7"
 		"clip size bonus"	"81"
-		"fire rate bonus"	"0.1"
+		"fire rate bonus"	"-149"
 	}
 	"426" //Eviction Notice
 	{
@@ -1335,9 +1356,9 @@
 	"448" //Soda Popper
 	{
 		"Reload time decreased"	"-49"
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"-99"
 		"clip size penalty"	"0.2"
-		"damage bonus"	"2.5"
+		"damage bonus"	"3"
 	}
 	"449" //Winger
 	{
@@ -1383,6 +1404,14 @@
 		"dmg penalty vs players"	"0"
 		"provide on active"	"1"
 		"SET BONUS: dmg from sentry reduced"	"0"
+		"damage applies to sappers"	"1"
+	}
+	"474" //Stock Melee Reskin, Conscientious Objector
+	{
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
 	}
 	"482" //Nessie's Nine Iron
 	{
@@ -1423,8 +1452,8 @@
 	}
 	"572" //Unarmed Combat
 	{
-		"fire rate bonus"	"0.6"
-		"damage bonus"	"7"
+		"fire rate bonus"	"0.4"
+		"damage bonus"	"11"
 	}
 	"574" //Wanga Prick
 	{
@@ -1488,7 +1517,7 @@
 	}
 	"638" //Sharp Dresser
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"642" //Cozy Camper
 	{
@@ -1512,7 +1541,7 @@
 	}
 	"727" //Black Rose
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"730" //Beggar's Bazooka
 	{
@@ -1550,9 +1579,9 @@
 	}
 	"741" //Rainblower
 	{
-		"airblast cost decreased"	"0.1"
-		"mult airblast refire time"	"0.1"
-		"airblast vertical pushback scale"	"1000"
+		"airblast cost decreased"	"0.001"
+		"mult airblast refire time"	"0.02"
+		"airblast_destroy_projectile"	"1"
 	}
 	"751" //Cleaner's Carbine
 	{
@@ -1640,14 +1669,35 @@
 	{
 		"maxammo grenades1 increased"	"1000"
 	}
+	"880" //Stock Melee Reskin, Freedom Staff
+	{
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+	}
 	"933" //The Ap-Sap
 	{
 		"sapper damage penalty hidden"	"316"
+	}
+	"939" //Stock Melee Reskin, Bat Outta Hell
+	{
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
 	}
 	"947" //The Quackenbirdt
 	{
 		"mult decloak rate"	".01"
 		"mult cloak rate"	"-.99"
+	}
+	"954" //Stock Melee Reskin, Memory Maker
+	{
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
 	}
 	"996" //The Loose Cannon
 	{
@@ -1715,6 +1765,23 @@
 		"damage penalty on bodyshot"	"0"
 		"fire rate penalty"	"41"
 		"damage penalty"	"1"
+	}
+	"1013" //Stock Melee Reskin, The Ham Shank
+	{
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"SET BONUS: chance of hunger decrease"	"11"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"attach particle effect static"	"75"
+	}
+	"1071" //Stock Melee Reskin, The Golden Frying Pan
+	{
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"attach particle effect static"	"17"
 	}
 	"1078" //Festive Force-a-Nature FaN
 	{
@@ -1825,12 +1892,27 @@
 	{
 		"effect bar recharge rate increased"	"-899"
 	}
+	"1123" //Stock Melee Reskin, The Necro Smasher
+	{
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"attach particle effect static"	"81"
+	}
+	"1127" //Stock Melee Reskin, Crossing Guard
+	{
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+	}
 	"1141" //Festive Shotgun
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"1142" //Festive Revolver
@@ -1873,7 +1955,7 @@
 	"1150" //The Quickiebomb Launcher
 	{
 		"sticky arm time bonus"	"-1.6"
-		"stickybomb_charge_damage_increase"	"4"
+		"stickybomb_charge_damage_increase"	"25"
 		"stickybomb charge rate"	"0.2"
 		"clip size penalty"	"0.1"
 	}
@@ -1913,8 +1995,8 @@
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"15004" //Minigun Reskin, King Of The Jungle
@@ -1990,8 +2072,8 @@
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"15017" //Flame Thrower Reskin, Barn Burner
@@ -2159,8 +2241,8 @@
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"15045" //Stickybomb Launcher Reskin, Liquid Asset
@@ -2179,8 +2261,8 @@
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"15048" //Stickybomb Launcher Reskin, Pink Elephant
@@ -2385,7 +2467,7 @@
 	}
 	"15080" //Knife Reskin, Boneyard
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"15081" //Rocket Launcher Reskin, Autumn
 	{
@@ -2416,8 +2498,8 @@
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"15086" //Minigun Reskin, Macabre Web
@@ -2473,15 +2555,15 @@
 	}
 	"15094" //Knife Reskin, Blue Mew
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"15095" //Knife Reskin, Brain Candy
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"15096" //Knife Reskin, Stabbed To Hell
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"15097" //Medi Gun Reskin, Flower Power
 	{
@@ -2555,8 +2637,8 @@
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"15110" //SMG Reskin, Blue Mew
@@ -2621,11 +2703,11 @@
 	}
 	"15118" //Knife Reskin, Dressed To Kill
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"15119" //Knife Reskin, Top Shelf
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"15120" //Medi Gun Reskin, Coffin Nail
 	{
@@ -2697,16 +2779,16 @@
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"15133" //Shotgun Reskin, Dressed To Kill
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"15134" //SMG Reskin, High Roller
@@ -2769,11 +2851,11 @@
 	}
 	"15143" //Knife Reskin, Blitzkrieg
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"15144" //Knife Reskin, Air Wolf
 	{
-		"fire rate bonus"	"0.5"
+		"fire rate bonus"	"0.25"
 	}
 	"15145" //Medi Gun Reskin, Blitzkrieg
 	{
@@ -2817,8 +2899,8 @@
 	{
 		"Reload time decreased"	"0.1"
 		"weapon spread bonus"	"0.5"
-		"fire rate bonus"	"0.2"
-		"damage bonus"	"2"
+		"fire rate bonus"	"0.1"
+		"damage bonus"	"3"
 		"maxammo secondary increased"	"1000"
 	}
 	"15153" //SMG Reskin, Blitzkrieg
@@ -2880,12 +2962,21 @@
 	}
 	"30667" //Batsaber
 	{
-		"fire rate bonus"	"0.6"
-		"damage bonus"	"7"
+		"fire rate bonus"	"0.4"
+		"damage bonus"	"11"
 	}
 	"30668" //The Giger Counter
 	{
 		"SET BONUS: special dsp"	"134"
+	}
+	"30758" //Stock Melee Reskin, Prinny Machete
+	{
+		"fire rate bonus"	"0.5"
+		"damage bonus"	"4"
+		"crit kill will gib"	"1"
+		"cancel falling damage"	"1"
+		"attach particle effect static"	"98"
+		"SET BONUS: special dsp"	"130"
 	}
 	"1178" //The Dragon's Fury
 	{
@@ -2925,12 +3016,12 @@
 	}
 	"221" //Holy Mackerel
 	{
-		"fire rate bonus"	"0.6"
-		"damage bonus"	"7"
+		"fire rate bonus"	"0.4"
+		"damage bonus"	"11"
 	}
 	"999" //Festive Holy Mackerel
 	{
-		"fire rate bonus"	"0.6"
-		"damage bonus"	"7"
+		"fire rate bonus"	"0.4"
+		"damage bonus"	"11"
 	}
 }
