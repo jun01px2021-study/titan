@@ -37,6 +37,7 @@ import { oneCopy } from "./web-shots-one-copy.mjs";
 import { outpostOwn } from "./web-shots-outpost.mjs";
 import { youOwn } from "./web-shots-owned.mjs";
 import { paint } from "./web-shots-paint.mjs";
+import { pets } from "./web-shots-pets.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
 import { roleMarks } from "./web-shots-role-marks.mjs";
 import { roundMusic } from "./web-shots-round-music.mjs";
@@ -405,6 +406,7 @@ export const FIXTURES = {
 	"outpost-own-paused": outpostOwn(TEST_VIEWER, { plus: false }),
 	owned: youOwn(TEST_VIEWER),
 	paint: paint(TEST_VIEWER, inventory),
+	pets: pets(TEST_VIEWER, inventory),
 	"plus-settings": plusSettings(TEST_VIEWER),
 	"post-edit": postEdit(TEST_VIEWER),
 	"role-marks": roleMarks(TEST_VIEWER),
