@@ -66,7 +66,7 @@ export function AdminServerList({
 					<TableHeader>
 						<TableRow>
 							<TableHead className="w-16">#</TableHead>
-							<TableHead>Server</TableHead>
+							<TableHead className="w-full sm:w-auto">Server</TableHead>
 							<TableHead className="hidden md:table-cell">Sponsor</TableHead>
 							<TableHead className="hidden sm:table-cell">Plan</TableHead>
 							<TableHead className="hidden sm:table-cell">
@@ -86,7 +86,7 @@ export function AdminServerList({
 									>
 										{s.gamemode}
 									</Link>
-									<span className="text-muted-foreground text-xs">
+									<span className="block truncate text-muted-foreground text-xs">
 										{s.hostname || "No hostname"} · {s.region}
 										{s.live?.online
 											? ` · ${s.live.players}/${s.live.maxPlayers} on ${s.live.map}`

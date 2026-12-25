@@ -6,7 +6,11 @@ import { SectionTabs } from "./section-tabs";
 // `cqw`: with the sidebar open an iPad's page is narrower than its window says,
 // and "Leaderboards" would split.
 const TITLE =
-	"text-balance font-display font-extrabold text-[clamp(1.75rem,min(8.6vw,11cqw),2.5rem)] uppercase leading-[0.95]";
+	"text-balance font-display font-extrabold uppercase leading-[0.95]";
+const TITLE_SIZE = "text-[clamp(1.75rem,min(8.6vw,11cqw),2.5rem)]";
+/** A word like "Announcements" is wider than a phone at the usual size. */
+const LONG_WORD = /\S{13}/;
+const LONG_WORD_SIZE = "text-[clamp(1.5rem,min(7.4vw,9.4cqw),2.5rem)]";
 
 /**
  * Standard page title row (title, optional description and actions). The
@@ -32,6 +36,8 @@ export function PageHeader({
 	/** The page it stands for, where it is only a picture of one (#1891). */
 	path?: string;
 }) {
+	const long = typeof title === "string" && LONG_WORD.test(title);
+	const titleClass = cn(long ? LONG_WORD_SIZE : TITLE_SIZE, TITLE);
 	return (
 		<>
 			<SectionTabs path={path} />
@@ -45,13 +51,13 @@ export function PageHeader({
 					<div className="min-w-0 space-y-1.5">
 						{badge ? (
 							<div className="flex flex-wrap items-center gap-2">
-								<h1 className={TITLE} data-slot="page-title">
+								<h1 className={titleClass} data-slot="page-title">
 									{title}
 								</h1>
 								{badge}
 							</div>
 						) : (
-							<h1 className={TITLE} data-slot="page-title">
+							<h1 className={titleClass} data-slot="page-title">
 								{title}
 							</h1>
 						)}
