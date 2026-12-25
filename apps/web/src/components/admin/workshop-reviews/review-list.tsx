@@ -23,6 +23,7 @@ import {
 import { EmptyState } from "@/components/admin/kit/surface";
 import {
 	IN_PLACE,
+	useNothingHidden,
 	useUrlFilters,
 } from "@/components/admin/kit/use-url-filters";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
@@ -69,7 +70,7 @@ const EMPTY = {
 
 /** Open votes (oldest first) or the latest decided ones, for every staff member. */
 export function WorkshopReviewList() {
-	const [filters, setFilters] = useUrlFilters(DEFAULTS, IN_PLACE);
+	const [filters, setFilters, memory] = useUrlFilters(DEFAULTS, IN_PLACE);
 	const status =
 		STAFF_VOTE_STATUSES.find((s) => s === filters.status) ?? "open";
 	const kind = WORKSHOP_REVIEW_KINDS.find((k) => k === filters.kind);
@@ -91,6 +92,7 @@ export function WorkshopReviewList() {
 		queryKey: [...WORKSHOP_REVIEWS_KEY, "list", status, kind, q, sort],
 	});
 	const items = query.data?.items ?? [];
+	useNothingHidden(memory, query.isSuccess && items.length === 0);
 	const empty = EMPTY[q || kind ? "filtered" : status];
 	return (
 		<div className="space-y-3">
