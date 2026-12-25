@@ -3,10 +3,10 @@
 import type { CSSProperties } from "react";
 
 import { ModeToggle } from "@/components/mode-toggle";
+import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useT } from "@/i18n/provider";
 import { HelpMenu } from "./account-links";
 import { RailPlay } from "./rail-play";
-import { SteamSignInButton } from "./steam-sign-in-button";
 import { TeamPicker } from "./team-picker";
 
 /** The footer's labels fade in with the last rows of the menu. */
