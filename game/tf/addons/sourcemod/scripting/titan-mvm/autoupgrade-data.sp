@@ -7,6 +7,9 @@
 /** Stands for a file name where each player has their own list. */
 #define AUTO_POOL_PATH "each player's own lists"
 
+#include "autoupgrade-lists.sp"
+#include "autoupgrade-steps.sp"
+
 enum struct AutoEntry
 {
 	char attr[AUTO_ATTR_LEN];
@@ -14,9 +17,6 @@ enum struct AutoEntry
 	int group;
 	int lists;   // the lists that have it, one bit each (upgrade-lists.sp)
 }
-
-#include "autoupgrade-lists.sp"
-#include "autoupgrade-steps.sp"
 
 ArrayList g_hAutoList;          // the station's list: AutoEntry, in TF2's order (the upgrade index)
 int g_iAutoListGen;             // goes up whenever g_hAutoList is read again

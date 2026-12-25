@@ -337,6 +337,7 @@ void Test_MoreOrder()
 				continue;
 			}
 			picked++;
+			AssertFalse("is listed once", AutoOrder_Again(all, s));
 			AutoOrder_Read("", order);
 			AutoOrder_Toggle(order, AutoOrder_StepId(step));
 			plan = AutoOrder_Make(class, order);

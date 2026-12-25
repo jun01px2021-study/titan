@@ -42,7 +42,7 @@ ArrayList AutoOrder_Steps(int class)
 {
 	ArrayList steps = g_hAutoPlans[class].Clone();
 	int planned = steps.Length, charges = sizeof(s_OrderCharges);
-	if (view_as<TFClassType>(class) != TFClass_Engineer)
+	if (!StrEqual(g_AutoClassNames[class], "engineer"))
 	{
 		charges--;
 	}
