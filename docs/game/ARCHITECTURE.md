@@ -1670,7 +1670,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `bounty` | casino | private | `openCents` |
 | `arcade` | casino | private | `adult, answer, enabled`: the in-game casino gate (linked account 18+); include/titan/arcade.inc refuses without it. `answer` is the stored 18+ answer (`none`, `under18`, `18plus`): only `none` gets the in-game question (#1447). `enabled` is always true since #1377 (kept for older plugins, not read). A server with only one of `value` and `casino` also gets `chests` (`open`, `confirm`, `under18`, `off`): whether the player can open chests there (#1670, include/titan/chests.inc) |
 | `roles` | server-admin | private | `flags, immunity, group, expiresAt, siteRole` |
-| `bans` | server-admin | private | `active{reason, expiresAt, permanent}` or `null` |
+| `bans`, `shadowBan` | server-admin | private | `bans`: `active{reason, expiresAt, permanent}` or `null`. `shadowBan` (#261): `active, expiresAt`, on official servers only (every other server reads `active: false`); titan-admin acts on a live answer only, never on a cached one |
 | `cheats` | store | private | `items[{key, expiresAt}]` (active personal cheat codes, unix seconds, sorted by key) |
 | `spells` | store | private | `items[{function, kind}]` (#1681: the Halloween spells that are on, one per kind, sorted by function; a spell ends when the player has been on none of our servers for more than 600 s) |
 | `cosmetics` | presentation-gamemodes | public | `skins{scout…spy}, bodyColor{r,g,b}, respawnEffect` |

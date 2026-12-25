@@ -31,6 +31,7 @@ const MOVE_ONLY_BLOCKERS = [
 	"key-offers",
 	"key-orders",
 	"pending-deletion",
+	"shadow-banned",
 	"trade-banned",
 	"trade-posts",
 ] as const;
@@ -61,6 +62,7 @@ export const ACCOUNT_MOVE_BLOCKER_TEXT: Record<AccountMoveBlocker, string> = {
 	"market-listings": "Has items on the market.",
 	"mystery-boxes": "Has bundles on sale.",
 	"pending-deletion": "Is waiting to be deleted.",
+	"shadow-banned": "Has an active shadow ban.",
 	"staff-role": "Has a staff role. Remove it first.",
 	"trade-banned": "Has an active trade ban.",
 	"trade-offers": "Has pending trade offers.",

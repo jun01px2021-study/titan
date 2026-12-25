@@ -294,6 +294,23 @@ export const bansSection = defineSection({
 	visibility: "private",
 });
 
+export const ShadowBanSection = z
+	.object({
+		active: z.boolean(),
+		/** When it ends; the plugin stops by itself at that time. */
+		expiresAt: UnixSeconds.nullable(),
+	})
+	.strict();
+
+export const shadowBanSection = defineSection({
+	description:
+		"Whether the player has a shadow ban (#261) and until when. Official servers only: any other server always reads `active: false`. `titan-admin` acts on a live answer alone, never on a cached one, and shows nothing about it in game.",
+	domain: "server-admin",
+	name: "shadowBan",
+	schema: ShadowBanSection,
+	visibility: "private",
+});
+
 export const ServerInfoSection = z
 	.object({
 		address: z.string(),

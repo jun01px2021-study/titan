@@ -10,6 +10,7 @@ import {
 	ipBansSection,
 	rolesSection,
 	serverInfoSection,
+	shadowBanSection,
 	sponsorSection,
 	versionSection,
 	welcomeSection,
@@ -33,6 +34,7 @@ import {
 	welcomeSectionBody,
 } from "./reads";
 import { loadRoles } from "./roles";
+import { loadShadowBan } from "./shadow-ban";
 
 const str = (v: unknown): string | undefined =>
 	v === null || v === undefined ? undefined : String(v);
@@ -45,6 +47,10 @@ export function registerServerAdminSections(): void {
 	});
 	registerSnapshotSection(bansSection.name as "bans", {
 		load: ({ server, steamId }) => loadBans(steamId, new Date(), server),
+		visibility: "private",
+	});
+	registerSnapshotSection(shadowBanSection.name as "shadowBan", {
+		load: ({ server, steamId }) => loadShadowBan(steamId, new Date(), server),
 		visibility: "private",
 	});
 
@@ -99,5 +105,10 @@ export function registerServerAdminSections(): void {
 		collection: "bans",
 		keyOf: (doc) => ({ steamId: str(doc.steamId) }),
 		sections: ["bans"],
+	});
+	registerRevWatch({
+		collection: "shadow_bans",
+		keyOf: (doc) => ({ steamId: str(doc.steamId) }),
+		sections: ["shadowBan"],
 	});
 }

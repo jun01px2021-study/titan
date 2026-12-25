@@ -49,6 +49,7 @@ import {
 	StaffActivityPanel,
 } from "./people/user-detail-sections";
 import { RoleLevelsPanel } from "./role-levels-panel";
+import { ShadowBanPanel } from "./shadow-bans/shadow-ban-panel";
 import { TradeBanPanel } from "./trade-bans/trade-ban-panel";
 
 interface TabProps {
@@ -142,6 +143,7 @@ function TabBody({ data, name, tab, viewer }: TabProps & { tab: PlayerTab }) {
 						userId={user.id}
 					/>
 					<TradeBanPanel name={name} userId={user.id} />
+					<ShadowBanPanel name={name} userId={user.id} />
 					<BanHistoryPanel data={data} />
 				</>
 			);

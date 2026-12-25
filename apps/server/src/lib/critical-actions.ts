@@ -62,6 +62,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	// One player at a time.
 	"DELETE /api/admin/users/:id/creator/:platform",
 	"PATCH /api/admin/users/:id/creator",
+	"POST /api/admin/shadow-bans/:id/lift",
 	"POST /api/admin/strikes/:id/confirm",
 	"POST /api/admin/strikes/:id/remove",
 	"POST /api/admin/trade-bans/:id/appeal",
@@ -70,6 +71,7 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/admin/users/:id/ban",
 	"POST /api/admin/users/:id/revoke-sessions",
 	"POST /api/admin/users/:id/season-excluded",
+	"POST /api/admin/users/:id/shadow-bans",
 	"POST /api/admin/users/:id/strikes",
 	"POST /api/admin/users/:id/trade-bans",
 	"POST /api/admin/users/:id/unban",

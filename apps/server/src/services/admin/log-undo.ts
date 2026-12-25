@@ -24,6 +24,7 @@ import {
 	type searchLogs,
 	toServerLogDto,
 } from "./logs";
+import { liftShadowBan } from "./shadow-bans";
 import { ownerOnly, saveStaffAccess } from "./staff-access";
 import { liftTradeBan } from "./trade-bans";
 
@@ -125,6 +126,9 @@ async function reverse(actor: UndoActor, undo: LogUndo, reason: string) {
 			return;
 		case "reply":
 			await staffRestoreReply(actor, undo.id, reason);
+			return;
+		case "shadow-ban":
+			await liftShadowBan(actor, undo.id, reason);
 			return;
 		case "thread":
 			await staffRestoreThread(actor, undo.id, reason);

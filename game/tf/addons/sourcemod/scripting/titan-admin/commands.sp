@@ -3,7 +3,8 @@
 // Spawn/supply/boss/mission/quick-challenge commands of titan/admin/command.sp
 // live in their domains' plugins; `sm_reload` (reload the old monolith),
 // `sm_setpitch` (titan/misc/pitch.sp, dropped) and the never-registered
-// `sm_shadowban` (titan/admin/shadowban.sp) are dropped. `sm_fh` /
+// `sm_shadowban` (titan/admin/shadowban.sp) are dropped: shadow bans are given
+// on titan.tf only (shadowban.sp). `sm_fh` /
 // `titan_force_holiday` (titan/admin/holiday.sp) belong to titan-seasonal.
 
 void AdminCommands_Init()

@@ -57,7 +57,10 @@ export type LogUndo =
 	| { key: string; kind: "access"; role: string }
 	| { enabled: boolean; key: string; kind: "flag" }
 	| { content: StaffContentKind; id: string; kind: "content" }
-	| { id: string; kind: "ip-ban" | "reply" | "thread" | "trade-ban" }
+	| {
+			id: string;
+			kind: "ip-ban" | "reply" | "shadow-ban" | "thread" | "trade-ban";
+	  }
 	| { id: string; kind: "thread-update"; patch: StaffThreadPatch };
 
 /**

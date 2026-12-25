@@ -204,6 +204,7 @@ export * from "./servers/server-theme-presets";
 export * from "./servers/server-themes";
 export * from "./servers-heartbeat";
 export * from "./servers-registry";
+export * from "./shadow-bans";
 export * from "./social";
 export * from "./social-blocks";
 // Community writers and their posts before staff publish them (#232).

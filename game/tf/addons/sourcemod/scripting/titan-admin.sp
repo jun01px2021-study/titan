@@ -26,7 +26,9 @@
 // - `sm_forcertd` cannot force an RTD perk listed in `sm_rtd2_disabled` (#728),
 //   also when the query finds it by a tag or id (RTD2_CanForcePerk, #135);
 // - a refused Titan+ command says where to get Titan+, a refused staff command
-//   that it is for admins (#1762, refusal.sp).
+//   that it is for admins (#1762, refusal.sp);
+// - shadow bans given on titan.tf: no damage to players, more damage taken,
+//   and nothing in game says so (#261, shadowban.sp).
 //
 // Persistence only through titan-api (snapshot sections + events). No SQL.
 #pragma semicolon 1
@@ -37,6 +39,7 @@
 #include <titan/chat>
 #define REQUIRE_PLUGIN
 #include <sdktools>
+#include <sdkhooks>
 #include <tf2>
 #include <tf2_stocks>
 #include <ripext>
@@ -46,6 +49,7 @@
 #include <titan/events/server-admin>
 #include <titan/common/chat>
 #include <titan/common/entity>
+#include <titan/common/tf2>
 #include <titan/common/motd>
 
 #undef REQUIRE_PLUGIN
@@ -72,6 +76,7 @@
 #include "titan-admin/presence.sp"
 #include "titan-admin/rtdguard.sp"
 #include "titan-admin/refusal.sp"
+#include "titan-admin/shadowban.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>
 #include "titan-admin/livetest.sp"
@@ -107,6 +112,7 @@ public void OnPluginStart()
 	Presence_Init();
 	RtdGuard_Init();
 	Refusal_Init();
+	ShadowBan_Init();
 #if defined TITAN_LIVETEST
 	LiveTest_Init();
 #endif
@@ -127,6 +133,7 @@ public void OnAllPluginsLoaded()
 			Roles_Apply(client);
 			Bans_Check(client, false);
 			IpBans_Check(client);
+			ShadowBan_Read(client);
 		}
 	}
 }
@@ -157,6 +164,7 @@ public void OnLibraryRemoved(const char[] name)
 	if (StrEqual(name, TITAN_API_LIBRARY))
 	{
 		g_bApi = false;
+		ShadowBan_ResetAll();
 	}
 	else if (StrEqual(name, SBPP_LIBRARY))
 	{
@@ -178,6 +186,7 @@ public void OnClientConnected(int client)
 	Bans_Reset(client);
 	Presence_Reset(client);
 	Strike_Reset(client);
+	ShadowBan_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -186,6 +195,22 @@ public void OnClientDisconnect(int client)
 	Bans_Reset(client);
 	Presence_Reset(client);
 	Strike_Reset(client);
+	ShadowBan_Reset(client);
+}
+
+public void OnClientPutInServer(int client)
+{
+	ShadowBan_OnClientPutInServer(client);
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	ShadowBan_OnEntityCreated(entity, classname);
+}
+
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
+{
+	return ShadowBan_OnPlayerRunCmd(client, buttons);
 }
 
 public void OnClientPostAdminCheck(int client)
@@ -228,6 +253,7 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	Roles_OnPlayerLoaded(client);
+	ShadowBan_Read(client);
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
@@ -239,5 +265,9 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 	else if (StrEqual(section, "bans"))
 	{
 		Bans_Check(client, false);
+	}
+	else if (StrEqual(section, SHADOWBAN_SECTION))
+	{
+		ShadowBan_Read(client);
 	}
 }

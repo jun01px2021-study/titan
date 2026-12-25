@@ -22,6 +22,7 @@ export const SERVER_ADMIN_MODELS = [
 	"RoleGrant",
 	"ServerCommand",
 	"ServerLog",
+	"ShadowBan",
 	"StartupOrder",
 	"Strike",
 ] as const;

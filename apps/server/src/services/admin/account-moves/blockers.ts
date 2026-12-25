@@ -12,6 +12,7 @@ import {
 	KeyTradeOfferModel,
 	type mongoose,
 	RoleGrantModel,
+	ShadowBanModel,
 	Tf2TradePostModel,
 	TradeBanModel,
 	TradeBotDonationModel,
@@ -20,6 +21,7 @@ import { activeBanFilter, userMirrorBanned } from "@hype/db/lib/bans";
 
 import { getBlockers } from "../../core/account-data/blockers";
 import { pendingDeletionOf } from "../../core/account-data/requests";
+import { activeShadowBanFilter } from "../../core/shadow-bans";
 import type { Parties, Party } from "./parties";
 
 type Session = mongoose.ClientSession;
@@ -60,6 +62,10 @@ export async function banBlockers(
 		$and: [stillOn(now), { $or: [{ userId: user._id }, { steamId }] }],
 		liftedAt: null,
 	}).session(session);
+	const shadowBans = await ShadowBanModel.countDocuments({
+		...activeShadowBanFilter(now),
+		$or: [{ userId: user._id }, { steamId }],
+	}).session(session);
 	const ipBans = await IpBanModel.countDocuments({
 		...stillOn(now),
 		revokedAt: null,
@@ -75,6 +81,7 @@ export async function banBlockers(
 			["already-moved", moves + (user.movedAt ? 1 : 0)],
 			["banned", bans || (mirror ? 1 : 0)],
 			["trade-banned", tradeBans],
+			["shadow-banned", shadowBans],
 			["ip-banned", ipBans],
 		],
 		side

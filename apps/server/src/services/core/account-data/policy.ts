@@ -86,6 +86,7 @@ export const KEEP_COLLECTIONS = new Set<string>([
 	"secret_santa_bans",
 	"gallery_submit_bans",
 	"trade_bans",
+	"shadow_bans",
 	// Append-only item histories; their hooks refuse deletes.
 	"item_changes",
 	"item_history",
@@ -182,6 +183,8 @@ export const EXPORT_SKIP = new Set<string>([
 	"account_exports",
 	// Names the staff member and a second Steam account.
 	"account_moves",
+	// Staff only (#261): it stops working when the player reads it.
+	"shadow_bans",
 	// Live updates of chats, gone after a minute (#1964).
 	"group_chat_signals",
 	"idempotency_records",

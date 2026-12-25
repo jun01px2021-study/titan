@@ -426,6 +426,7 @@ describe("policy", () => {
 		const mode = new Map(accountPlans().map((p) => [p.collection, p.mode]));
 		expect(mode.get("ledger_entries")).toBe("keep");
 		expect(mode.get("bans")).toBe("keep");
+		expect(mode.get("shadow_bans")).toBe("keep");
 		expect(mode.get("account_deletions")).toBe("keep");
 		expect(mode.get("notifications")).toBe("delete");
 		expect(mode.get("forum_threads")).toBe("anonymise");
@@ -435,6 +436,10 @@ describe("policy", () => {
 	test("the export leaves out its own bookkeeping", () => {
 		expect(EXPORT_SKIP.has("account_exports")).toBe(true);
 		expect(EXPORT_SKIP.has("account_deletions")).toBe(true);
+	});
+
+	test("the export never tells a player about a shadow ban (#261)", () => {
+		expect(EXPORT_SKIP.has("shadow_bans")).toBe(true);
 	});
 });
 

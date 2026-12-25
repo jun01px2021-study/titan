@@ -129,6 +129,19 @@ for every server takes a player out of them.
 - Only bans for every server and the ones whose scope covers the calling server are returned.
 - The plugin kicks with the reason and end time, adding "on this server" when `servers` is not `["*"]`.
 
+`shadowBan` (#261), for official servers; any other server always reads `active: false`:
+
+```json
+{ "active": true, "expiresAt": 1765900000 }
+```
+
+- The player keeps playing, deals no damage to other players, half damage to MvM robots and the
+  tank, and takes double damage from others (`titan-admin/shadowban.sp`). Staff give and lift it on
+  the player's staff page, with a reason and an end date; there is no command in game.
+- It works only while the player does not know. No reason is sent to the server, and nothing in
+  game, in a public log or on a page outside the staff console may mention it.
+- It fails open: only a live answer counts, never the copy titan-api cached.
+
 Renown's flat `GET /api/game/staff` list maps one to one: `admins[]` = `roles` per player
 (`flags`, `immunity`, `role` = `siteRole`, `servers`), `bans[]` = `bans.active` per player
 (`reason`, `expiresAt`, `servers`).
@@ -186,5 +199,7 @@ in words ("on mode mvm", "on server #12"). Unbans are logged with their reason.
 ## Plugin safety
 
 titan-admin only uses SourceMod's admin API (`CreateAdmin`, `SetAdminFlag`,
-`OnClientPreAdminCheck`, `NotifyPostAdminCheck`) and `KickClient`. No hooks into movement,
-damage, client memory or anything anti-cheat related.
+`OnClientPreAdminCheck`, `NotifyPostAdminCheck`) and `KickClient`. The one exception is
+`shadowban.sp`: it hooks damage with SDKHooks and takes single buttons away in
+`OnPlayerRunCmd`, both only acting on a shadow banned player. No hooks into client memory or
+anything anti-cheat related.

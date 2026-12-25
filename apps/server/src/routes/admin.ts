@@ -26,6 +26,7 @@
 //   /ban-appeals/*                        mod     ban appeals and their decision (#1629), see ./admin/ban-appeals.ts
 //   /users/:id/strikes, /strikes/*        mod     strikes for players and staff (#221), see ./admin/strikes.ts
 //   /users/:id/trade-bans, /trade-bans/*  mod     trade bans and their appeals (#1695), see ./admin/trade-bans.ts
+//   /users/:id/shadow-bans, /shadow-bans/*  mod  shadow bans, staff only (#261), see ./admin/shadow-bans.ts
 //   /trade-ratings/:id/remove  mod     take a trade rating out of the score (#1695), see ./admin/trade-ratings.ts
 //   /mission-runs/:id/valid               mod     mark an MvM run invalid or valid again (#1831), see ./admin/mission-runs.ts
 //   /ip-bans/*                            mod     IP bans on the game servers, see ./admin/ip-bans.ts
@@ -110,6 +111,7 @@ import { queuesRoutes } from "./admin/queues";
 import { roleLevelRoutes } from "./admin/role-levels";
 import { adminSearchRoutes } from "./admin/search";
 import { seasonalEventsAdminRoutes } from "./admin/seasonal-events";
+import { shadowBanRoutes } from "./admin/shadow-bans";
 import { isRoot } from "./admin/shared";
 import { sponsorLinesAdminRoutes } from "./admin/sponsor-lines";
 import { sponsorshipAdminRoutes } from "./admin/sponsorships";
@@ -184,6 +186,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", communityVoteRoutes)
 	.route("/", strikeRoutes)
 	.route("/", tradeBanRoutes)
+	.route("/", shadowBanRoutes)
 	.route("/", tradeRatingRoutes)
 	.route("/", missionRunRoutes)
 	.route("/", adminXpRoutes)

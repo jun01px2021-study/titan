@@ -95,6 +95,7 @@ export const SNAPSHOT_SECTIONS = {
 		visibility: "public",
 	},
 	settings: { hotPaths: [], owner: "foundation", visibility: "private" },
+	shadowBan: { hotPaths: [], owner: "server-admin", visibility: "private" },
 	social: {
 		hotPaths: ["social.weeklyHours"],
 		owner: "players-chat",
