@@ -21,6 +21,7 @@ import {
 	useState,
 } from "react";
 
+import { SoundVolumeControl } from "@/components/items/preview/sound-volume";
 import { announce } from "@/lib/a11y";
 import { pickWindow } from "@/lib/audio/energy";
 import type { CutSettings } from "@/lib/audio/process";
@@ -278,6 +279,7 @@ function CutEditor({
 					{player.playing ? <SquareIcon /> : <PlayIcon />}
 					{player.playing ? "Stop" : "Play the cut"}
 				</Button>
+				<SoundVolumeControl />
 				<Button
 					onClick={() => change(autoPick(selection.length))}
 					type="button"

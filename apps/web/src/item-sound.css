@@ -1,0 +1,280 @@
+/*
+ * The sound player of a sound item (sound-preview.tsx), the play button on its
+ * tile (item-sound-chip.tsx) and the volume of every sound preview, a Workshop
+ * sound's too (sound-volume.tsx). The player is drawn on the game's dark panel
+ * in both site themes. Imported by index.css, after item-preview.css, which
+ * has the game's font.
+ */
+
+@layer components {
+	.item-sound {
+		padding: 8px 10px;
+		font-family: "TF2 Secondary", var(--font-hanken), sans-serif;
+		color: #ebe2ca;
+		background: rgb(0 0 0 / 0.35);
+		border-radius: 6px;
+	}
+	.item-sound-button {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		color: #ebe2ca;
+		background: #776b5f;
+		border-radius: 4px;
+		transition: background-color 120ms;
+	}
+	.item-sound-button:hover {
+		background: #8c7f71;
+	}
+	.item-sound-button:focus-visible {
+		outline: 2px solid #99ccff;
+		outline-offset: 2px;
+	}
+	.item-sound-button:disabled {
+		opacity: 0.5;
+	}
+	.item-sound[data-playing] .item-sound-button {
+		background: #b8383b;
+	}
+	.item-sound-wave {
+		display: flex;
+		flex: 1;
+		gap: 1.5px;
+		align-items: center;
+		min-width: 0;
+		height: 28px;
+	}
+	.item-sound-wave > span {
+		flex: 1;
+		min-height: 2px;
+		background: rgb(235 226 202 / 0.32);
+		border-radius: 1px;
+		transition: height 300ms ease-out;
+	}
+	/* The waveform as the timeline (sound-scrubber.tsx): press or drag to jump. */
+	.item-sound-scrub {
+		position: relative;
+		display: flex;
+		flex: 1;
+		align-items: center;
+		min-width: 0;
+		/* A sideways drag scrubs on touch screens; up and down still scroll. */
+		touch-action: pan-y;
+		cursor: pointer;
+		user-select: none;
+		outline: none;
+		border-radius: 3px;
+	}
+	.item-sound-scrub:focus-visible {
+		outline: 2px solid #99ccff;
+		outline-offset: 2px;
+	}
+	.item-sound-scrub[aria-disabled="true"] {
+		cursor: default;
+	}
+	.item-sound-scrub[data-dragging] {
+		cursor: grabbing;
+	}
+	.item-sound-head {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		width: 2px;
+		margin-left: -1px;
+		pointer-events: none;
+		background: #ebe2ca;
+		border-radius: 1px;
+		box-shadow: 0 0 2px rgb(0 0 0 / 0.6);
+	}
+	.item-sound-time {
+		flex: none;
+		min-width: 3.2em;
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		color: #a49a8a;
+		text-align: right;
+	}
+
+	/* Voice packs: one button per class, and which line plays next. */
+	.item-sound-lines {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 10px;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 8px;
+	}
+	.item-sound-classes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+	.item-sound-class {
+		min-height: 24px;
+		padding: 2px 7px;
+		font-size: 12px;
+		color: #ebe2ca;
+		background: rgb(119 107 95 / 0.55);
+		border-radius: 3px;
+		transition: background-color 120ms;
+	}
+	.item-sound-class:hover {
+		background: #8c7f71;
+	}
+	.item-sound-class[aria-pressed="true"] {
+		color: #2b2620;
+		background: #ebe2ca;
+	}
+	.item-sound-class:focus-visible {
+		outline: 2px solid #99ccff;
+		outline-offset: 1px;
+	}
+	.item-sound-line {
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		color: #a49a8a;
+	}
+
+	/*
+	 * The volume of every preview (sound-volume.tsx): in the site's colours
+	 * beside a Workshop sound's play button, in the game's on its dark panel.
+	 */
+	.item-sound-volume {
+		--sound-ink: var(--foreground);
+		--sound-quiet: var(--muted-foreground);
+		--sound-hover: color-mix(in srgb, var(--foreground) 10%, transparent);
+		--sound-focus: var(--ring);
+		display: flex;
+		flex: 1 1 170px;
+		gap: 8px;
+		align-items: center;
+		min-width: 0;
+		max-width: 280px;
+	}
+	.item-sound .item-sound-volume {
+		--sound-ink: #ebe2ca;
+		--sound-quiet: #a49a8a;
+		--sound-hover: rgb(119 107 95 / 0.55);
+		--sound-focus: #99ccff;
+		margin-top: 6px;
+	}
+	.item-sound-mute {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		width: 28px;
+		height: 28px;
+		color: var(--sound-quiet);
+		border-radius: 4px;
+		transition:
+			background-color 120ms,
+			color 120ms;
+	}
+	.item-sound-mute:hover {
+		color: var(--sound-ink);
+		background: var(--sound-hover);
+	}
+	.item-sound-mute[aria-pressed="true"] {
+		color: var(--sound-ink);
+	}
+	.item-sound-mute:focus-visible {
+		outline: 2px solid var(--sound-focus);
+		outline-offset: 1px;
+	}
+	.item-sound-slider {
+		flex: 1;
+		min-width: 0;
+		max-width: 160px;
+	}
+	.item-sound-level {
+		flex: none;
+		min-width: 3em;
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		color: var(--sound-quiet);
+	}
+	@media (pointer: coarse) {
+		.item-sound-mute {
+			width: 36px;
+			height: 36px;
+		}
+	}
+
+	/*
+	 * The play button on a sound item's tile (item-sound-chip.tsx): over the
+	 * corner of the picture, always shown so phones can use it too.
+	 */
+	.item-sound-chip {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 32px;
+		height: 32px;
+		color: #ebe2ca;
+		background: rgb(43 38 32 / 0.82);
+		border: 1px solid rgb(235 226 202 / 0.22);
+		border-radius: 9999px;
+		box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+		transition:
+			background-color 120ms,
+			transform 120ms;
+	}
+	.item-sound-chip:hover {
+		background: rgb(119 107 95 / 0.95);
+	}
+	.item-sound-chip:active {
+		transform: scale(0.94);
+	}
+	.item-sound-chip[data-playing] {
+		background: #b8383b;
+		border-color: transparent;
+	}
+	.item-sound-chip:focus-visible {
+		outline: 2px solid var(--ring, #99ccff);
+		outline-offset: 2px;
+	}
+	.item-sound-chip[data-failed] {
+		opacity: 0.6;
+	}
+	/* A bigger target on touch screens. */
+	@media (pointer: coarse) {
+		.item-sound-chip {
+			width: 36px;
+			height: 36px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.item-sound-wave > span,
+		.item-sound-class,
+		.item-sound-mute,
+		.item-sound-chip {
+			transition: none;
+		}
+	}
+}
+
+/*
+ * The volume slider is the site's Slider (@hype/ui); on the game's panel its
+ * track and fill take the panel's colours. Outside the layer, so they win
+ * over the Slider's own utility classes.
+ */
+.item-sound .item-sound-slider [data-slot="slider-track"] {
+	background: rgb(235 226 202 / 0.25);
+}
+.item-sound .item-sound-slider [data-slot="slider-range"] {
+	background: #ebe2ca;
+}
+/* A finger may land anywhere on a 40px tall strip, not only on the thumb. */
+@media (pointer: coarse) {
+	.item-sound-slider {
+		padding-block: 0;
+	}
+	.item-sound-slider > * {
+		min-height: 40px;
+	}
+}

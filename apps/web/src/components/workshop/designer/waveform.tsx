@@ -10,6 +10,7 @@ import {
 	useState,
 } from "react";
 
+import type { useScrub } from "@/components/items/preview/use-scrub";
 import { prefersReducedMotion } from "@/lib/a11y";
 import type { Peaks } from "@/lib/audio/peaks";
 import {
@@ -58,7 +59,8 @@ const REDUCED_MOTION_STEP_MS = 250;
 /**
  * The waveform of a sound. With `cut`, the cut window can be dragged, its
  * edges resized, and moved with the arrow keys (50 ms, with shift 500 ms):
- * it is exposed to assistive tech as a slider of the window's start.
+ * it is exposed to assistive tech as a slider of the window's start. With
+ * `scrub`, a press or drag jumps the sound there instead.
  */
 export function Waveform({
 	className,
@@ -66,10 +68,12 @@ export function Waveform({
 	getPlayhead,
 	height = 132,
 	label,
+	mark = null,
 	onTogglePlay,
 	peaks,
 	playing = false,
 	sampleRate,
+	scrub,
 	view,
 }: {
 	className?: string;
@@ -78,11 +82,14 @@ export function Waveform({
 	getPlayhead?: () => number | null;
 	height?: number;
 	label: string;
+	/** Sample the position line is held at (a drag, a jump while stopped). */
+	mark?: number | null;
 	/** Space on the focused waveform. */
 	onTogglePlay?: () => void;
 	peaks: Peaks;
 	playing?: boolean;
 	sampleRate: number;
+	scrub?: ReturnType<typeof useScrub>["props"];
 	view: View;
 }) {
 	const wrapper = useRef<HTMLDivElement>(null);
@@ -125,7 +132,7 @@ export function Waveform({
 				fadeOut: cut?.fadeOut ?? 0,
 				height,
 				peaks,
-				playhead: playing ? (getPlayhead?.() ?? null) : null,
+				playhead: mark ?? (playing ? (getPlayhead?.() ?? null) : null),
 				selection,
 				view,
 				width,
@@ -148,6 +155,7 @@ export function Waveform({
 		cut?.fadeOut,
 		getPlayhead,
 		height,
+		mark,
 		peaks,
 		playing,
 		resolvedTheme,
@@ -262,13 +270,14 @@ export function Waveform({
 			}
 		: { role: "img" };
 	// Both roles take a name; it goes with the role it names.
-	const named = { "aria-label": label, ...slider };
+	const named = scrub ?? { "aria-label": label, ...slider };
 
 	return (
 		<div
 			className={cn(
 				"relative w-full select-none rounded-xl bg-tint outline-none focus-visible:ring-3 focus-visible:ring-ring",
 				cut && "cursor-grab touch-pan-y active:cursor-grabbing",
+				scrub && "cursor-pointer touch-pan-y",
 				className
 			)}
 			ref={wrapper}

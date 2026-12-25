@@ -29,28 +29,11 @@ import {
 	type SoundClipUrls,
 } from "@/lib/item-sounds";
 
-import { clock, SoundScrubber } from "./sound-scrubber";
+import { SoundScrubber } from "./sound-scrubber";
 import { SoundVolumeControl } from "./sound-volume";
 import { useMissingSound } from "./use-missing-sound";
-
-/** Seconds into the sound that plays now, redrawn every frame. */
-function usePlayhead(playing: boolean, duration: number): number {
-	const [seconds, setSeconds] = useState(0);
-	useEffect(() => {
-		if (!(playing && duration > 0)) {
-			setSeconds(0);
-			return;
-		}
-		let frame = 0;
-		const tick = () => {
-			setSeconds(Math.min(duration, playerTime()));
-			frame = requestAnimationFrame(tick);
-		};
-		frame = requestAnimationFrame(tick);
-		return () => cancelAnimationFrame(frame);
-	}, [playing, duration]);
-	return seconds;
-}
+import { usePlayhead } from "./use-playhead";
+import { clock } from "./use-scrub";
 
 /** Where a paused line stopped, to go on from there. */
 interface Cursor {

@@ -6,20 +6,27 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { DownloadIcon, PlayIcon, SquareIcon, Trash2Icon } from "lucide-react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { DownloadStatus, fileClick } from "@/components/core/file-download";
 import { Num } from "@/components/core/num";
 import { ReasonDialog } from "@/components/core/reason-dialog";
+import { SoundVolumeControl } from "@/components/items/preview/sound-volume";
+import { usePlayhead } from "@/components/items/preview/use-playhead";
+import { useScrub } from "@/components/items/preview/use-scrub";
 import { QueryError } from "@/components/site/query-state";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
 import { api, parseApiResponse } from "@/lib/api-client";
+import { seekSound } from "@/lib/audio/item-sound-player";
 import { computePeaks } from "@/lib/audio/peaks";
 import { readDesignerWav } from "@/lib/audio/wav-read";
 import { toast } from "@/lib/toast";
 import { errorMessage } from "../client";
 import { useClipPlayer } from "./use-audio";
 import { Waveform } from "./waveform";
+
+/** How far Left and Right jump, in seconds: these sounds are short. */
+const SEEK_STEP = 0.5;
 
 const audioUrl = (id: string) => `/api/workshop/uploads/${id}/audio`;
 
@@ -56,6 +63,37 @@ function Player({ audio }: { audio: DesignAudioView }) {
 		[sound.data]
 	);
 
+	/** Seconds in a key jumped to while stopped: play starts there. */
+	const [cursor, setCursor] = useState<number | null>(null);
+	const duration = (sound.data?.samples.length ?? 0) / sampleRate;
+	const playhead = usePlayhead(player.playing, duration);
+	const start = (from: number) => {
+		setCursor(null);
+		if (sound.data) {
+			player.play(sound.data.samples, sampleRate, false, from);
+		}
+	};
+	const toggle = () => (player.playing ? player.stop() : start(cursor ?? 0));
+	/** A press or drag plays from there; a key while stopped moves the start. */
+	const seek = (seconds: number, via: "key" | "pointer") => {
+		if (player.playing) {
+			seekSound(seconds);
+		} else if (via === "pointer") {
+			start(seconds);
+		} else {
+			setCursor(seconds);
+		}
+	};
+	const scrub = useScrub({
+		duration,
+		label: "Position in the sound",
+		onSeek: seek,
+		onTogglePlay: toggle,
+		position: player.playing ? playhead : cursor,
+		step: SEEK_STEP,
+	});
+	const held = scrub.dragAt ?? (player.playing ? null : cursor);
+
 	if (sound.isPending) {
 		return <Skeleton className="h-[132px] w-full rounded-xl" />;
 	}
@@ -68,31 +106,34 @@ function Player({ audio }: { audio: DesignAudioView }) {
 			/>
 		);
 	}
-	const { peaks, samples } = sound.data;
-	const toggle = () =>
-		player.playing ? player.stop() : player.play(samples, sampleRate, false);
 	return (
 		<div className="space-y-3">
 			<Waveform
 				getPlayhead={getPlayhead}
 				label="Waveform of the sound"
-				peaks={peaks}
+				mark={held === null ? null : held * sampleRate}
+				peaks={sound.data.peaks}
 				playing={player.playing}
 				sampleRate={sampleRate}
+				scrub={scrub.props}
 				view={view}
 			/>
-			<Button onClick={toggle} type="button">
-				{player.playing ? <SquareIcon /> : <PlayIcon />}
-				{player.playing ? "Stop" : "Play"}
-			</Button>
+			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+				<Button onClick={toggle} type="button">
+					{player.playing ? <SquareIcon /> : <PlayIcon />}
+					{player.playing ? "Stop" : "Play"}
+				</Button>
+				<SoundVolumeControl />
+			</div>
 		</div>
 	);
 }
 
 /**
- * The sound of a submission: its waveform, play and stop, its length, and
- * for the author and staff a download. Signed-out visitors are asked to
- * sign in; a sound staff removed says so.
+ * The sound of a submission: its waveform (press or drag it to jump), play
+ * and stop, the volume of every sound preview on the site, its length, and
+ * for the author and staff a download. Signed-out visitors are asked to sign
+ * in; a sound staff removed says so.
  */
 export function AudioBlock({
 	audio,

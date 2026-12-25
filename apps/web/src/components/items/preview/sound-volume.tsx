@@ -1,8 +1,8 @@
 "use client";
 
 // The sound player's volume (issue #974): a mute button and a slider. The
-// level is one for every sound item preview on the site, tile chips too,
-// and is kept on this device (lib/audio/item-sound-volume.ts).
+// level is one for every sound item preview on the site, tile chips and the
+// Workshop's sounds (#2018) too, and is kept on this device (lib/audio/item-sound-volume.ts).
 import { Slider } from "@hype/ui/components/slider";
 import { Volume1Icon, Volume2Icon, VolumeXIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";

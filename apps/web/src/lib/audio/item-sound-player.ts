@@ -1,5 +1,6 @@
-// The one player behind every sound item preview: a page plays at most one
-// item sound at a time, so pressing play on a second item stops the first.
+// The one player behind every sound item preview and every Workshop sound
+// (workshop/designer/use-audio.ts, #2018): a page plays at most one of them
+// at a time, so pressing play on a second one stops the first.
 // Sounds are fetched once, decoded with Web Audio (duration and waveform come
 // from the decoded samples) and kept for the rest of the visit. Everything
 // plays through one gain node at the saved preview volume
@@ -18,7 +19,7 @@ export interface LoadedSound {
 export interface PlayerState {
 	/** Seconds into the sound it started from at `startedAt`. */
 	offset: number;
-	/** URL of the sound that plays now, else null. */
+	/** URL (or a clip's own key) of the sound that plays now, else null. */
 	playing: string | null;
 	/** `AudioContext.currentTime` when it started, or last jumped. */
 	startedAt: number;
@@ -33,22 +34,23 @@ const IDLE: PlayerState = { offset: 0, playing: null, startedAt: 0 };
 let state: PlayerState = IDLE;
 /** Bumped by every stop: a play that finishes loading late checks it. */
 let ticket = 0;
+/** The sound last asked for: it plays, or is about to. */
+let wanted: string | null = null;
 const listeners = new Set<() => void>();
 const loads = new Map<string, Promise<LoadedSound>>();
 
 type AudioContextCtor = new () => AudioContext;
 
-function audioContext(): AudioContext | null {
+/** One AudioContext for the page (browsers cap how many a tab may open). */
+export function audioContext(): AudioContext | null {
 	if (context) {
 		return context;
 	}
-	if (typeof window === "undefined") {
-		return null;
-	}
-	const Ctor: AudioContextCtor | undefined =
-		window.AudioContext ??
-		(window as unknown as { webkitAudioContext?: AudioContextCtor })
-			.webkitAudioContext;
+	const scope = globalThis as unknown as {
+		AudioContext?: AudioContextCtor;
+		webkitAudioContext?: AudioContextCtor;
+	};
+	const Ctor = scope.AudioContext ?? scope.webkitAudioContext;
 	context = Ctor ? new Ctor() : null;
 	return context;
 }
@@ -83,9 +85,15 @@ export function clampTime(seconds: number, duration: number): number {
 export const timeAt = (now: number, playing: PlayerState): number =>
 	playing.playing ? playing.offset + Math.max(0, now - playing.startedAt) : 0;
 
-/** Seconds into the sound that plays now. */
-export const playerTime = (): number =>
-	context ? timeAt(context.currentTime, state) : 0;
+/** Seconds into the sound that plays now (a loop starts over). */
+export function playerTime(): number {
+	const at = context ? timeAt(context.currentTime, state) : 0;
+	const length = source?.buffer?.duration;
+	if (!length) {
+		return at;
+	}
+	return source?.loop ? at % length : Math.min(at, length);
+}
 
 /** The one gain node every sound plays through, at the saved volume. */
 function outputOf(ctx: AudioContext): AudioNode {
@@ -206,10 +214,12 @@ function startSource(
 	ctx: AudioContext,
 	url: string,
 	buffer: AudioBuffer,
-	from: number
+	from: number,
+	loop = false
 ): void {
 	const node = ctx.createBufferSource();
 	node.buffer = buffer;
+	node.loop = loop;
 	node.connect(outputOf(ctx));
 	node.onended = () => {
 		if (source === node) {
@@ -223,9 +233,13 @@ function startSource(
 	setState({ offset, playing: url, startedAt: ctx.currentTime });
 }
 
-/** Stops whatever item sound plays. */
-export function stopSound(): void {
+/** Stops whatever sound plays; with `only`, just that one. */
+export function stopSound(only?: string): void {
+	if (only !== undefined && wanted !== only) {
+		return;
+	}
 	ticket += 1;
+	wanted = null;
 	releaseSource();
 	if (state.playing) {
 		setState(IDLE);
@@ -244,8 +258,9 @@ export function seekSound(seconds: number): void {
 	if (!(ctx && buffer && url)) {
 		return;
 	}
+	const loop = source?.loop;
 	releaseSource();
-	startSource(ctx, url, buffer, seconds);
+	startSource(ctx, url, buffer, seconds, loop);
 }
 
 /**
@@ -260,6 +275,7 @@ export async function playSound(url: string, from = 0): Promise<void> {
 	}
 	// Resume inside the click, before the load, so Safari allows it.
 	const resumed = ctx.state === "suspended" ? ctx.resume() : null;
+	wanted = url;
 	const mine = ticket;
 	const sound = await loadSound(url);
 	await resumed;
@@ -267,4 +283,32 @@ export async function playSound(url: string, from = 0): Promise<void> {
 		return; // stopped, or another sound was asked for, while this loaded
 	}
 	startSource(ctx, url, sound.buffer, from);
+}
+
+/**
+ * Plays samples the page already has (a Workshop sound, a cut in the Item
+ * Designer), stopping any other sound first. `key` names it in the player's
+ * state, as the URL does for an item sound.
+ */
+export async function playClip(
+	key: string,
+	{ sampleRate, samples }: { sampleRate: number; samples: Float32Array },
+	{ from = 0, loop = false }: { from?: number; loop?: boolean } = {}
+): Promise<void> {
+	stopSound();
+	const ctx = audioContext();
+	if (!ctx || samples.length === 0) {
+		return;
+	}
+	wanted = key;
+	const mine = ticket;
+	if (ctx.state === "suspended") {
+		await ctx.resume();
+	}
+	if (mine !== ticket) {
+		return; // stopped, or another sound was asked for, meanwhile
+	}
+	const buffer = ctx.createBuffer(1, samples.length, sampleRate);
+	buffer.getChannelData(0).set(samples);
+	startSource(ctx, key, buffer, from, loop);
 }

@@ -5,9 +5,25 @@
  * play a cut. Nothing here uploads anything: the file stays in the tab.
  */
 import { SOURCE_FILE_MAX_BYTES } from "@hype/contracts/workshop-designer";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
 
 import { type Envelope, emptyEnvelope, fillEnvelope } from "@/lib/audio/energy";
+import {
+	audioContext,
+	playClip,
+	playerServerSnapshot,
+	playerSnapshot,
+	playerTime,
+	stopSound,
+	subscribePlayer,
+} from "@/lib/audio/item-sound-player";
 import {
 	analyseChunked,
 	CHUNK_SAMPLES,
@@ -15,27 +31,6 @@ import {
 	type Peaks,
 	yieldToBrowser,
 } from "@/lib/audio/peaks";
-
-type ContextClass = typeof AudioContext;
-
-let shared: AudioContext | null = null;
-
-/** One AudioContext for the page (browsers cap how many a tab may open). */
-export function audioContext(): AudioContext | null {
-	if (shared) {
-		return shared;
-	}
-	const scope = globalThis as unknown as {
-		AudioContext?: ContextClass;
-		webkitAudioContext?: ContextClass;
-	};
-	const Context = scope.AudioContext ?? scope.webkitAudioContext;
-	if (!Context) {
-		return null;
-	}
-	shared = new Context();
-	return shared;
-}
 
 /** A decoded file, ready to cut. */
 export interface AudioSource {
@@ -150,67 +145,32 @@ export function useAudioSource() {
 	return { clear, load, state };
 }
 
-/** Plays one clip at a time, optionally looping. */
+/**
+ * Plays one clip, optionally looping, through the site's one sound player
+ * (lib/audio/item-sound-player.ts): at the saved preview volume, and it stops
+ * any other sound, as any other sound stops it.
+ */
 export function useClipPlayer() {
-	const node = useRef<AudioBufferSourceNode | null>(null);
-	const startedAt = useRef(0);
-	const length = useRef(0);
-	const [playing, setPlaying] = useState(false);
+	const key = `clip:${useId()}`;
+	const playing =
+		useSyncExternalStore(subscribePlayer, playerSnapshot, playerServerSnapshot)
+			.playing === key;
 
-	const stop = useCallback(() => {
-		const { current } = node;
-		node.current = null;
-		if (current) {
-			current.onended = null;
-			try {
-				current.stop();
-			} catch {
-				// Already stopped.
-			}
-		}
-		setPlaying(false);
-	}, []);
+	const stop = useCallback(() => stopSound(key), [key]);
 
+	/** From `from` seconds in. */
 	const play = useCallback(
-		async (samples: Float32Array, sampleRate: number, loop: boolean) => {
-			const context = audioContext();
-			if (!context || samples.length === 0) {
-				return;
-			}
-			stop();
-			await context.resume();
-			const buffer = context.createBuffer(1, samples.length, sampleRate);
-			buffer.getChannelData(0).set(samples);
-			const source = context.createBufferSource();
-			source.buffer = buffer;
-			source.loop = loop;
-			source.connect(context.destination);
-			source.onended = () => {
-				if (node.current === source) {
-					node.current = null;
-					setPlaying(false);
-				}
-			};
-			node.current = source;
-			length.current = samples.length / sampleRate;
-			startedAt.current = context.currentTime;
-			source.start();
-			setPlaying(true);
-		},
-		[stop]
+		(samples: Float32Array, sampleRate: number, loop: boolean, from = 0) =>
+			playClip(key, { sampleRate, samples }, { from, loop }),
+		[key]
 	);
 
 	/** Seconds into the clip right now (wraps while looping), or null when stopped. */
-	const position = useCallback((): number | null => {
-		const context = audioContext();
-		if (!(context && node.current) || length.current === 0) {
-			return null;
-		}
-		const elapsed = context.currentTime - startedAt.current;
-		return node.current.loop
-			? elapsed % length.current
-			: Math.min(elapsed, length.current);
-	}, []);
+	const position = useCallback(
+		(): number | null =>
+			playerSnapshot().playing === key ? playerTime() : null,
+		[key]
+	);
 
 	useEffect(() => stop, [stop]);
 
