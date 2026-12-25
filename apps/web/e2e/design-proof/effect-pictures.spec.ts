@@ -124,7 +124,7 @@ for (const [width, size] of [
 		await page.goto("/outpost?kind=tf2");
 		await pick(effectField(page), "outpost-search", "Scorching Flames");
 
-		await page.goto("/outpost/post?kind=tf2");
+		await page.goto("/outpost/new?kind=tf2");
 		const items = page.getByRole("dialog", { name: "What you want" });
 		await clickUntil(
 			page.getByRole("button", { name: "Add something you want" }).first(),
