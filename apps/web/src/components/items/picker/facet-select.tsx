@@ -30,8 +30,8 @@ export function FacetSelect({
 	display = (v) => v,
 	colorOf,
 }: {
-	/** The colour of a value, for its dot (a rarity); null is an empty ring,
-	 * as "All rarities" has it. */
+	/** The colour of a value, for its dot (a rarity); null is a soft grey
+	 * dot, as "All rarities" has it. */
 	colorOf?: (value: string) => string | null;
 	/** The name players read for a stored value (item types were renamed). */
 	display?: (value: string) => string;

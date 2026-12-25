@@ -1,7 +1,7 @@
 // A dropdown that picks a TF2 quality or a rarity shows a dot in its colour
 // before each name, in the list and on the button; "Any quality" and "All
-// rarities" have an empty ring (#2008). One of each: the Outpost's search and
-// the auctions.
+// rarities" have a soft grey dot (#2008). No dot has an edge. One of each: the
+// Outpost's search and the auctions.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { clickUntil } from "../flows/helpers";
@@ -10,8 +10,15 @@ import { SLOW } from "../social-proof/kit";
 import { enter } from "./kit";
 
 const DOT = "[data-slot=option-dot]";
-/** A dot has its own colour; the ring of "any" has none. */
+/** A dot has its own colour; the grey dot of "any" has the theme's. */
 const COLOURED = /background-color/u;
+const NOTHING = "rgba(0, 0, 0, 0)";
+
+/** A filled dot without an edge. */
+async function expectPlain(dot: Locator) {
+	await expect(dot).toHaveCSS("border-top-width", "0px");
+	await expect(dot).not.toHaveCSS("background-color", NOTHING);
+}
 
 /** Picks an option of the dropdown and sees its dot; the first is "any". */
 async function pickWithDot(
@@ -33,6 +40,8 @@ async function pickWithDot(
 	await expect(rows.locator(DOT)).toHaveCount(await rows.count());
 	await expect(row(any).locator(DOT)).not.toHaveAttribute("style", COLOURED);
 	await expect(row(pick).locator(DOT)).toHaveAttribute("style", COLOURED);
+	await expectPlain(row(any).locator(DOT));
+	await expectPlain(row(pick).locator(DOT));
 	await take("list");
 
 	await row(pick).click();

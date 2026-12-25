@@ -22,17 +22,20 @@ describe("an option of a dropdown (#2008)", () => {
 		expect(html).toContain('alt=""');
 	});
 
-	test("shows a dot in its colour, and an empty ring for any", () => {
+	test("shows a plain dot in its colour, and a soft grey one for any", () => {
 		const dot = renderToStaticMarkup(
 			<OptionRow mark={{ color: "#8650AC" }} name="Unusual" />
 		);
 		expect(dot).toContain("background-color:#8650AC");
 		expect(dot).toContain("Unusual");
-		const ring = renderToStaticMarkup(
+		expect(dot).not.toContain("border");
+		const any = renderToStaticMarkup(
 			<OptionRow mark={{ color: null }} name="Any quality" />
 		);
-		expect(ring).toContain('data-slot="option-dot"');
-		expect(ring).not.toContain("background-color");
+		expect(any).toContain('data-slot="option-dot"');
+		expect(any).toContain("bg-muted-foreground/40");
+		expect(any).not.toContain("background-color");
+		expect(any).not.toContain("border");
 	});
 
 	test("without a mark is its name alone", () => {

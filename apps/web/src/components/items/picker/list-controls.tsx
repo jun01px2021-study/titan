@@ -20,7 +20,7 @@ import type { FilterValue } from "./model";
 export interface ListFilter {
 	/** What "" is called ("All rarities"). */
 	anyLabel: string;
-	/** A dot in this colour before each value; null is an empty ring. */
+	/** A dot in this colour before each value; null is a soft grey dot. */
 	colorOf?: (value: string) => string | null;
 	display?: (value: string) => string;
 	facets: readonly FilterValue[];

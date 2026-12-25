@@ -9,7 +9,7 @@ import { cn } from "cn";
 import { useState } from "react";
 
 export type OptionMark =
-	/** Any CSS colour; null is an empty ring, for "Any quality". */
+	/** Any CSS colour; null is a soft grey dot, for "Any quality". */
 	| { color: string | null }
 	/** The address of a see-through picture drawn for a dark background. */
 	| { picture: string };
@@ -66,9 +66,8 @@ export function OptionSign({
 		<span
 			aria-hidden
 			className={cn(
-				"size-3 shrink-0 self-center rounded-full border",
-				// A thin edge, so a pale colour can be seen in light mode.
-				mark.color ? "border-foreground/35" : "border-muted-foreground"
+				"size-3 shrink-0 self-center rounded-full",
+				!mark.color && "bg-muted-foreground/40"
 			)}
 			data-slot="option-dot"
 			style={mark.color ? { backgroundColor: mark.color } : undefined}

@@ -58,7 +58,7 @@ describe("OptionSelect", () => {
 		expect(html).not.toContain('data-icon="a"');
 	});
 
-	test("shows the dot of the picked option, and an empty ring for none", () => {
+	test("shows the dot of the picked option, and a grey dot for none", () => {
 		const html = (value: string) =>
 			renderToStaticMarkup(
 				<OptionSelect

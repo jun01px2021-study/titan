@@ -6,7 +6,7 @@ import { QUALITIES, QUALITY_COLOR } from "@hype/contracts/tf2-trading";
 import { QUALITY_OPTIONS } from "./qualities";
 
 describe("QUALITY_OPTIONS", () => {
-	test("any quality comes first, with an empty ring", () => {
+	test("any quality comes first, with a grey dot", () => {
 		expect(QUALITY_OPTIONS[0]).toEqual({
 			label: "Any quality",
 			mark: { color: null },

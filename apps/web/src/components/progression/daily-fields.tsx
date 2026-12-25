@@ -52,7 +52,7 @@ const RARITIES = DAILY_RARITIES.map((rarity): PickOption<Difficulty> => {
 	};
 });
 
-/** Both in one list: an empty ring keeps the names lined up. */
+/** Both in one list: a soft grey dot keeps the names lined up. */
 const DIFFICULTIES_AND_RARITIES = [
 	...DIFFICULTIES.map((option) => ({ ...option, mark: { color: null } })),
 	...RARITIES,

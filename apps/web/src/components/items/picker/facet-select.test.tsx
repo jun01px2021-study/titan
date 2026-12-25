@@ -29,7 +29,7 @@ describe("FacetSelect", () => {
 		expect(name).toBeGreaterThan(dot);
 	});
 
-	test("shows an empty ring for all of them", () => {
+	test("shows a grey dot for all of them", () => {
 		const html = button("", qualityColor);
 		expect(html).toContain("option-dot");
 		expect(html).not.toContain("background-color");
