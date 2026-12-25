@@ -16,6 +16,7 @@ import {
 	paintColour,
 	paintGradient,
 } from "@hype/contracts/item-paint";
+import { isMiniHatSlot } from "@hype/contracts/mini-hats";
 import {
 	formatTitleGradient,
 	parseTitleGradient,
@@ -41,12 +42,9 @@ import {
 } from "@hype/game-contract";
 
 import { isCollectableTier, withEffectFunctions } from "../../inventory";
+import { wornInSlot } from "../../inventory/pets/pet-slot";
 import { hasStyle } from "../../inventory/style-view";
-import {
-	CHANGED_COPY,
-	type WornCandidate,
-	wornCopyOf,
-} from "../../inventory/worn-copy";
+import { CHANGED_COPY, type WornCandidate } from "../../inventory/worn-copy";
 import { NOT_WRAPPED, wrappedOnlyDefs } from "../../inventory/wrapped";
 import { titleItemColour } from "../../titles/equipped";
 import type { SectionLoadCtx } from "../core/registry";
@@ -298,13 +296,19 @@ async function copiesByDef(
 	return Map.groupBy(rows, (row) => String(row.itemId));
 }
 
-/** A slot with one item in it, in the look of the copy that is worn. */
+/**
+ * A slot with one item in it, in the look of the copy that is worn. A mini hat
+ * is one exact copy (#1998): without it there is no hat, so null.
+ */
 function wornView(
+	row: { inventoryId?: unknown; slot: number },
 	def: ItemDefLike,
-	copies: HeldCopy[] = [],
-	picked?: unknown
-): LoadoutSlotView {
-	const worn = wornCopyOf(copies, picked);
+	copies: HeldCopy[] = []
+): LoadoutSlotView | null {
+	const worn = wornInSlot(row.slot, copies, row.inventoryId);
+	if (!worn && isMiniHatSlot(row.slot)) {
+		return null;
+	}
 	return marked(
 		{ ...itemFields(def), random: false },
 		worn && marksOfRow(worn)
@@ -375,9 +379,9 @@ export async function loadLoadoutSection(
 				defById.get(String(row.itemId)),
 				LOADOUT_SLOTS[key]?.category === "Consumable"
 			);
-			if (def) {
-				const copies = copiesOf.get(String(def._id));
-				bySlot.set(key, wornView(def, copies, row.inventoryId));
+			const view = def && wornView(row, def, copiesOf.get(String(def._id)));
+			if (view) {
+				bySlot.set(key, view);
 			}
 			continue;
 		}

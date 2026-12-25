@@ -3,6 +3,7 @@
 // unequip_all.php and the active preset (loadout.php POST loadout_preset).
 
 import type { ItemCopyView } from "@hype/contracts/item-copy";
+import { isMiniHatSlot, MINI_HAT_SLOT_IDS } from "@hype/contracts/mini-hats";
 import { otherNameTagSlot } from "@hype/contracts/name-tags";
 import { PET_SLOT_ID, PETS_PUBLIC } from "@hype/contracts/pets";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
@@ -39,7 +40,12 @@ import { inventoryCopies, withCopy } from "./item-copies";
 import { assertEquippableEffect } from "./item-text";
 import type { Owner } from "./items";
 import { randomSlotDetails } from "./loadout-random";
-import { assertRealPet, takeOffLostPets, wornInSlot } from "./pets/pet-slot";
+import {
+	assertRealPet,
+	isExactCopySlot,
+	takeOffLostCopies,
+	wornInSlot,
+} from "./pets/pet-slot";
 import { takeOffLostPetTitles } from "./pets/title-slot";
 import type { WornCandidate } from "./worn-copy";
 import { NOT_WRAPPED, refuseIfWrapped } from "./wrapped";
@@ -55,7 +61,7 @@ type Id = string | ObjectId;
  * checked; without, every equipped slot of the user is re-validated.
  * Returns the number of slots cleared. A look worn on the website whose last
  * copy left comes off as well (../flair/lost-look.ts, ../wardrobe/equip.ts),
- * and so does every pet whose own copy left (./pets/pet-slot.ts). A pet title
+ * and so does every pet and hat whose own copy left (./pets/pet-slot.ts). A pet title
  * comes off a pet that left (./pets/title-slot.ts).
  */
 export async function pruneLoadout(
@@ -64,7 +70,7 @@ export async function pruneLoadout(
 ): Promise<number> {
 	await takeOffLostLook(userId, session);
 	await takeOffLostWardrobe(userId, session);
-	const pets = await takeOffLostPets(userId, session);
+	const exact = await takeOffLostCopies(userId, session);
 	await takeOffLostPetTitles(userId, session);
 	const candidates = itemIds
 		? [...new Set(itemIds.map(String))]
@@ -76,7 +82,7 @@ export async function pruneLoadout(
 				)
 			).map(String);
 	if (candidates.length === 0) {
-		return pets;
+		return exact;
 	}
 	const owned = new Set(
 		// A wrapped present (#1351) does not keep its definition worn.
@@ -90,7 +96,7 @@ export async function pruneLoadout(
 	);
 	const gone = candidates.filter((id) => !owned.has(id));
 	if (gone.length === 0) {
-		return pets;
+		return exact;
 	}
 	const wornTitle = await LoadoutSlotModel.exists({
 		itemId: { $in: gone },
@@ -104,7 +110,7 @@ export async function pruneLoadout(
 	if (wornTitle) {
 		forgetEquippedTitle(userId);
 	}
-	return pets + res.deletedCount;
+	return exact + res.deletedCount;
 }
 
 function assertSlot(preset: number, slot: number): LoadoutSlotDef {
@@ -180,9 +186,9 @@ export function equipItem(
 		// A wrapped present (#1351) is never worn: ITEM_WRAPPED.
 		const row = await InventoryItemModel.findOneAndUpdate(
 			{ _id: inventoryId, userId: owner.userId, ...NOT_WRAPPED },
-			// A pet remembers no slot: it has only one, and a remembered slot
-			// stays when it is taken off and keeps a copy out of every gift.
-			{ $set: { loadoutSlot: slot === PET_SLOT_ID ? null : slot } },
+			// A pet or a mini hat remembers no slot: a remembered slot stays when
+			// it is taken off and keeps a copy out of every gift.
+			{ $set: { loadoutSlot: isExactCopySlot(slot) ? null : slot } },
 			{ returnDocument: "after", session }
 		).lean();
 		if (!row) {
@@ -225,7 +231,7 @@ export function equipItem(
 			owner,
 			preset,
 			slot,
-			item._id,
+			row,
 			session
 		);
 		await upsertSlot(owner, preset, slot, row, session);
@@ -242,7 +248,7 @@ export function equipItem(
 			...def,
 			favourite: Boolean(favourite),
 			item: withCopy(toItemDefView(item), copies.get(String(row._id))),
-			/** The other name tag slot this item was taken out of, or null. */
+			/** The other name tag or hat slot this was taken out of, or null. */
 			movedFrom,
 			poolSize: null,
 			random: false,
@@ -252,23 +258,33 @@ export function equipItem(
 }
 
 /**
- * One name tag is never worn in both name tag slots: equipping it into one
- * takes it out of the other (same preset), in the same transaction. Returns
- * the slot it was taken from, or null.
+ * One name tag is never worn in both name tag slots, and one mini hat copy
+ * (#1998) never in two of the six hat slots: equipping it into one takes it out
+ * of the other (same preset), in the same transaction. Returns the slot it was
+ * taken from, or null.
  */
 async function moveFromPartnerSlot(
 	owner: Owner,
 	preset: number,
 	slot: number,
-	itemId: ObjectId,
+	copy: { _id: ObjectId; itemId: ObjectId },
 	session: ClientSession
 ): Promise<number | null> {
+	const inPreset = { preset, userId: owner.userId };
+	if (isMiniHatSlot(slot)) {
+		const others = MINI_HAT_SLOT_IDS.filter((one) => one !== slot);
+		const taken = await LoadoutSlotModel.findOneAndDelete(
+			{ ...inPreset, inventoryId: copy._id, slot: { $in: others } },
+			{ session }
+		).lean();
+		return taken?.slot ?? null;
+	}
 	const other = otherNameTagSlot(slot);
 	if (other === null) {
 		return null;
 	}
 	const res = await LoadoutSlotModel.deleteOne(
-		{ itemId, preset, slot: other, userId: owner.userId },
+		{ ...inPreset, itemId: copy.itemId, slot: other },
 		{ session }
 	);
 	return res.deletedCount > 0 ? other : null;

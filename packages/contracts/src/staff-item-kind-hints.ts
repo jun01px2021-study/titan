@@ -29,6 +29,7 @@ export const ITEM_KIND_HINT: Readonly<Record<ItemKindId, string>> = {
 	expPack: "Adds this much EXP when used. EXP packs are priced in gems.",
 	giftCard: "Adds this many dollars of credits to the wallet when used.",
 	medicCry: "Played when the player calls for a Medic.",
+	miniHat: "The hat on the owner's pet or buildings.",
 	nameDye: "The colour of the player's name on RED and on BLU.",
 	nameTag:
 		'The colour of the tag in chat. The tag text is the item name after "Name Tag: ".',

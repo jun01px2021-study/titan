@@ -1,4 +1,5 @@
 import type { TfClass } from "@/lib/class-avatar";
+import type { HatStand } from "./hat-place";
 
 /** One cosmetic a player wore, as the API stores it (numbers only). */
 export interface WornItem {
@@ -68,6 +69,11 @@ export interface WornModels {
 	 * that is already drawn, without loading the models again.
 	 */
 	effects?: AttachedEffect[];
+	/**
+	 * A mini hat (#1998): `player` is then the pet or building it stands on
+	 * (engine-hat.ts), and `effect` plays around the hat.
+	 */
+	hat?: { fit: number; stand: HatStand; url: string };
 	/** Holds the clip at this share of its length (0 to 1): a stance. */
 	hold?: number;
 	items: { paint?: string; url: string }[];

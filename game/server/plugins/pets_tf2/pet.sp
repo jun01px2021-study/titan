@@ -57,6 +57,7 @@ void SpawnPet(int client, bool quiet = false)
 		strcopy(g_Name[client], sizeof g_Name[], UNNAMED);
 
 	g_PetHidden[client] = false; // the new entities are drawn
+	Hats_Keep(client);
 	if (Copy_Type(client) == 0)
 		Mood(client, pet, quiet);
 
@@ -142,6 +143,7 @@ static void PetHide(int client, int pet, bool hide)
 	if (hide)
 		Title_Unsee(client);
 	Acts_Hide(client, hide);
+	Hats_Hide(client, hide);
 }
 
 /**
@@ -425,6 +427,7 @@ void KillPet(int client, bool effect, bool ending = false)
 {
 	int pet = PetEntity(client);
 	Acts_Remove(client);
+	Hats_Remove(client);
 	if (pet > MaxClients)
 	{
 		if (effect && !g_PetHidden[client])
@@ -447,6 +450,7 @@ void ForgetPet(int client)
 	g_State[client] = STATE_NONE;
 	g_PetHidden[client] = false;
 	Title_Forget(client);
+	Hats_Forget(client);
 	Npc_Forget(client);
 	Acts_Forget(client);
 }

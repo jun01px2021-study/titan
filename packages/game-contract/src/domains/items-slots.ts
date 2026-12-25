@@ -129,6 +129,9 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 		same("medal", 86, "Medal"),
 		// Worn on the back (@hype/contracts/backblings, #332).
 		same("backbling", 97, "Backbling"),
+		// On the pet and on the buildings (@hype/contracts/mini-hats, #1998).
+		...numbered("pethat", "Pet Hat", "Mini Hat", [101, 102, 103]),
+		...numbered("buildinghat", "Building Hat", "Mini Hat", [104, 105, 106]),
 		// Sounds of the owner's entrance and sprays
 		// (@hype/contracts/entrance-spray-sounds, #303, #306).
 		same("entrancetheme", 87, "Entrance Theme"),

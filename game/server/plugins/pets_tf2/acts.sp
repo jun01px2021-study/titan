@@ -180,6 +180,7 @@ void Acts_Wear(int client, int pet, const char[] model)
 	SetEntityModel(pet, model);
 	Move_Poses(pet);
 	Anim_Again(client);
+	Hats_Move(client, pet); // its head may be another attachment
 }
 
 void Acts_Sound(int entity, const char[] sound, float volume, int pitch = SNDPITCH_NORMAL)

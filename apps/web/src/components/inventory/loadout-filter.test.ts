@@ -1,6 +1,11 @@
 /// <reference types="bun" />
 // Finding a loadout slot by its name, its item or what is in it (#1771).
 import { describe, expect, test } from "bun:test";
+import {
+	BUILDING_HAT_SLOT_LABEL,
+	MINI_HAT_ITEM_TYPE,
+	PET_HAT_SLOT_LABEL,
+} from "@hype/contracts/mini-hats";
 
 import {
 	type ClassSlot,
@@ -57,6 +62,27 @@ describe("loadout slots", () => {
 		expect(find(" ")).toHaveLength(SLOTS.length);
 		expect(isFiltering({ search: " ", show: "" })).toBe(false);
 	});
+});
+
+test("the mini hat slots are found by slot, group and hat (#1998)", () => {
+	const hats = [PET_HAT_SLOT_LABEL, BUILDING_HAT_SLOT_LABEL].flatMap((label) =>
+		[1, 2, 3].map((n) =>
+			slot(`${label} ${n}`, {
+				category: MINI_HAT_ITEM_TYPE,
+				group: `${label}s`,
+				item: n === 1 ? item(`Mini Hat: ${label} Dueler`) : null,
+			})
+		)
+	);
+	const at = (search: string, show: "" | "empty" | "filled" = "") =>
+		matchingSlots([...SLOTS, ...hats], { search, show }).map((s) => s.label);
+	expect(at("pet hats")).toEqual(["Pet Hat 1", "Pet Hat 2", "Pet Hat 3"]);
+	expect(at("building hat 2")).toEqual(["Building Hat 2"]);
+	expect(at("dueler")).toEqual(["Pet Hat 1", "Building Hat 1"]);
+	expect(at("building hats", "empty")).toEqual([
+		"Building Hat 2",
+		"Building Hat 3",
+	]);
 });
 
 describe("the TF2 slots of a class", () => {

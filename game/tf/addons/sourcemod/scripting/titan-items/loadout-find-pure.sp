@@ -40,6 +40,8 @@ stock const char g_LoadoutWords[][][] =
 	{ "medal", "0", "level" },
 	{ "trail", "0", "trails|particles" },
 	{ "afksprite", "0", "away|icon" },
+	{ "pethat", "0", "hats|cosmetic" },
+	{ "buildinghat", "0", "hats|sentry|dispenser|teleporter|engineer" },
 	{ "ragdoll", "0", "body|corpse|dead|death" },
 	{ "killragdoll", "0", "body|corpse|dead|death" },
 	{ "nametag", "1", "tags|prefix|before" },

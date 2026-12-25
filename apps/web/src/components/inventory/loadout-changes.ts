@@ -9,6 +9,7 @@ import type {
 	OwnedWearablesResponse,
 } from "@hype/contracts/inventory";
 import type { SetServerPresetResponse } from "@hype/contracts/loadout-presets";
+import { isMiniHatSlot } from "@hype/contracts/mini-hats";
 
 /** One slot to change: what is sent, and what is shown meanwhile. */
 export interface SlotChange {
@@ -20,6 +21,8 @@ export interface SlotChange {
 	itemId?: string;
 	/** Random: how many favourites fit, when known. */
 	poolSize?: number | null;
+	/** The serial of the copy going in, where it is known. */
+	serial?: number | null;
 	slot: LoadoutSlotDef;
 }
 
@@ -27,6 +30,9 @@ export interface SlotChanges {
 	changes: SlotChange[];
 	preset: number;
 }
+
+/** A saved slot, with the slot of the same preset its item was taken out of. */
+export type SlotAnswer = LoadoutSlotView & { movedFrom?: number | null };
 
 /** The slot with nothing in it. */
 export const emptied = (view: LoadoutSlotView): LoadoutSlotView => ({
@@ -62,6 +68,19 @@ export const editPreset = (
 	),
 });
 
+/**
+ * Does the copy in this slot move to another one? One mini hat copy is in one
+ * of the hat slots at most (#1998); two of the same hat are two copies.
+ */
+const movesAway = (view: LoadoutSlotView, changes: SlotChange[]): boolean => {
+	const serial = view.item?.serial;
+	return (
+		isMiniHatSlot(view.slot) &&
+		Boolean(serial) &&
+		changes.some((c) => isMiniHatSlot(c.slot.slot) && c.serial === serial)
+	);
+};
+
 /** The loadout with the changes in their slots. */
 export const showSlots = (
 	data: LoadoutResponse,
@@ -69,20 +88,30 @@ export const showSlots = (
 ): LoadoutResponse =>
 	editPreset(data, preset, (view) => {
 		const change = changes.find((c) => c.slot.slot === view.slot);
-		return change ? changed(view, change) : view;
+		if (change) {
+			return changed(view, change);
+		}
+		return movesAway(view, changes) ? emptied(view) : view;
 	});
 
-/** The loadout with the slots as the server answered them. */
+/**
+ * The loadout with the slots as the server answered them. What moved to one of
+ * them is out of its old slot.
+ */
 export const showAnswers = (
 	data: LoadoutResponse,
 	{ preset }: SlotChanges,
-	answers: LoadoutSlotView[]
+	answers: SlotAnswer[]
 ): LoadoutResponse =>
-	editPreset(
-		data,
-		preset,
-		(view) => answers.find((a) => a.slot === view.slot) ?? view
-	);
+	editPreset(data, preset, (view) => {
+		const answer = answers.find((a) => a.slot === view.slot);
+		if (answer) {
+			return answer;
+		}
+		return answers.some((a) => a.movedFrom === view.slot)
+			? emptied(view)
+			: view;
+	});
 
 /** The loadout with a server's preset (#169) set, or taken off with null. */
 export function showServerPreset(

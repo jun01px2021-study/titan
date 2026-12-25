@@ -6,6 +6,7 @@
 import { isAfkSprite, isAfkSpriteItemType } from "@hype/contracts/afk-sprites";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
+import { isMiniHatType, miniHatOf } from "@hype/contracts/mini-hats";
 import { isTitleItemType } from "@hype/contracts/player-titles";
 import { robotHeadLookOf } from "@hype/contracts/robot-heads";
 import { isSiteLookType, siteItemOfFunction } from "@hype/contracts/site-items";
@@ -42,6 +43,7 @@ import { isChatItem } from "./chat-lines";
  * - `weapon`: a weapon kept in MvM in its class's hands, in 3D. Which weapon it
  *   is belongs to the copy, so only a copy with a serial has one.
  * - `taunt`: a custom taunt danced by its class, in 3D (#1696).
+ * - `hat`: a mini hat on a pet or a building, in 3D (#1998).
  * - `none`: the normal picture only.
  */
 export type ItemPreviewKind =
@@ -57,6 +59,7 @@ export type ItemPreviewKind =
 	| "model"
 	| "weapon"
 	| "taunt"
+	| "hat"
 	| "none";
 
 export interface PreviewSubject {
@@ -155,6 +158,9 @@ function ownPreviewKind(
 	if (isAfkSpriteItemType(type)) {
 		return isAfkSprite(fn) ? "afk" : "none";
 	}
+	if (isMiniHatType(type)) {
+		return miniHatOf(fn) ? "hat" : "none";
+	}
 	if (type === ROBOT_HEAD_TYPE) {
 		return robotHeadLookOf(item.image) ? "model" : "none";
 	}
@@ -210,6 +216,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		isAfkSpriteItemType(t) ||
 		t === KEPT_WEAPON ||
 		t === TAUNT_ITEM_TYPE ||
+		isMiniHatType(t) ||
 		t === "Chat Dye" ||
 		t === "Name Dye" ||
 		t === "Trail" ||

@@ -48,17 +48,18 @@ static void LowPerf_Set(int client, bool low)
 		LowPerf_HookRef(g_ParticleRef[i]);
 		for (int n = 0; n < ACT_PARTS; n++)
 			LowPerf_HookRef(g_Act[i].part[n]);
+		Hats_LowPerf(i);
 	}
 }
 
-/** Every new pet, part and particle. */
+/** Every new pet, part, hat and particle. */
 void LowPerf_Hook(int entity)
 {
 	if (s_LowCount > 0)
 		SDKHook(entity, SDKHook_SetTransmit, Hook_PetTransmit);
 }
 
-static void LowPerf_HookRef(int ref)
+void LowPerf_HookRef(int ref)
 {
 	int entity = ref == 0 || ref == INVALID_ENT_REFERENCE ? -1 : EntRefToEntIndex(ref);
 	if (entity <= MaxClients)

@@ -37,8 +37,7 @@ function EquipStep({ item, onDone }: { item: EquipItem; onDone: () => void }) {
 	}
 	return (
 		<EquipPanel
-			copyId={owned.id}
-			itemId={item.itemId}
+			copy={{ id: owned.id, itemId: item.itemId }}
 			onDone={onDone}
 			slots={all.filter((s) => owned.slots.includes(s.slot))}
 		/>

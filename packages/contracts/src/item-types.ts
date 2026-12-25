@@ -94,6 +94,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Naming Tag": staff("What it does when used is built into the site."),
 	"Paint Can": made("looks", "paint-can"),
 	Passive: staff("What it does while worn is built into the game."),
+	"Mini Hat": staff("A model of TF2 itself, so it needs no new file."),
 	"Pet Egg": staff("What hatches from it is built into the site."),
 	"Pet Food": staff("How it feeds a pet is built into the site."),
 	"Pet Title": staff("The words are written by staff."),

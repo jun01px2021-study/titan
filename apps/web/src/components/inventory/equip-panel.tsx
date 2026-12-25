@@ -8,13 +8,14 @@ import { toast } from "@/lib/toast";
 import { LoadoutChoice, SlotChoice } from "./equip-target";
 import {
 	equipLabel,
+	holdsItem,
 	type InGameUse,
 	inGameUse,
 	loadoutName,
 	suggestSlots,
 } from "./equip-words";
 import { copyToClipboard } from "./hooks";
-import type { LoadoutSlotDef } from "./types";
+import type { InventoryRow, LoadoutSlotDef } from "./types";
 import { useLoadout, useSaveSlots } from "./use-loadout";
 
 /** How to use a chat bubble, emote or battle cry in game. */
@@ -48,31 +49,34 @@ export function InGameHint({ use }: { use: InGameUse }) {
  * done on the tap: the item's Equip button shows it, and the save follows.
  */
 export function EquipPanel({
-	copyId,
+	copy,
 	framed = false,
-	itemId,
 	onDone,
 	slots,
 }: {
-	/** The owned copy that is equipped (inventory item id). */
-	copyId: string;
+	/** The owned copy that is equipped. */
+	copy: Pick<InventoryRow, "id" | "itemId" | "serial">;
 	framed?: boolean;
-	itemId: string;
 	onDone: () => void;
 	slots: LoadoutSlotDef[];
 }) {
+	const { id, itemId, serial } = copy;
 	const loadout = useLoadout();
 	const active = loadout.data?.activePreset ?? 0;
 	const [pickedPreset, setPreset] = useState<number | null>(null);
 	const [pickedSlots, setSlots] = useState<number[] | null>(null);
 	const preset = pickedPreset ?? active;
 	const views = loadout.data?.presets.find((p) => p.preset === preset)?.slots;
-	const target = pickedSlots ?? suggestSlots(slots, views, itemId);
+	const target = pickedSlots ?? suggestSlots(slots, views, itemId, serial);
 	const picked = slots.filter((s) => target.includes(s.slot));
 	const already =
 		picked.length > 0 &&
-		picked.every(
-			({ slot }) => views?.find((v) => v.slot === slot)?.item?.itemId === itemId
+		picked.every(({ slot }) =>
+			holdsItem(
+				views?.find((v) => v.slot === slot),
+				itemId,
+				serial
+			)
 		);
 	const use = inGameUse(slots, target[0]);
 	const save = useSaveSlots((_answers, vars) => {
@@ -89,9 +93,9 @@ export function EquipPanel({
 		);
 	});
 	const equip = () => {
-		const body = { inventoryId: copyId };
+		const body = { inventoryId: id };
 		save.mutate({
-			changes: picked.map((slot) => ({ body, itemId, slot })),
+			changes: picked.map((slot) => ({ body, itemId, serial, slot })),
 			preset,
 		});
 		onDone();

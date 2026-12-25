@@ -263,9 +263,8 @@ function ItemBody({
 			{actions ? <GiftWrapPanel item={item} present={present} /> : null}
 			{actions && equipping ? (
 				<EquipPanel
-					copyId={item.id}
+					copy={item}
 					framed
-					itemId={item.itemId}
 					onDone={onDone}
 					slots={actions.equipSlots}
 				/>

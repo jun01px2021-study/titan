@@ -135,6 +135,7 @@ void Acts_Remove(int client)
 void Acts_DropIfLow()
 {
 	int room = FreeEdicts() - (g_MvM ? PET_REMOVE_MVM : PET_REMOVE);
+	Hats_DropIfLow(room);
 	if (room <= 2 * ACT_ROOM)
 		DropEffects();
 	if (room > ACT_ROOM)

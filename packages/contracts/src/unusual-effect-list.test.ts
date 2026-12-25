@@ -89,6 +89,7 @@ describe("the chest roll (#1725)", () => {
 		];
 		expect(kinds("Emote")).toEqual(["hat"]);
 		expect(kinds("AFK Sprite")).toEqual(["hat"]);
+		expect(kinds("Mini Hat")).toEqual(["hat"]);
 		expect(kinds("Taunt")).toEqual(["taunt"]);
 		// Summer Wave plays at the feet: right for a dancer, not for a title.
 		expect(unusualRollEffects("Taunt").map(({ id }) => id)).toContain(3201);
@@ -137,7 +138,7 @@ describe("unusualByName", () => {
 });
 
 describe("Unusual items", () => {
-	test("the seven types only (#1727, #1949)", () => {
+	test("the eight types only (#1727, #1949, #1998)", () => {
 		expect(canBeUnusual("Player Title")).toBe(true);
 		expect(canBeUnusual("Building Title")).toBe(true);
 		expect(canBeUnusual("Pet Title")).toBe(true);
@@ -145,9 +146,10 @@ describe("Unusual items", () => {
 		expect(canBeUnusual("Limited Building Title")).toBe(true);
 		expect(canBeUnusual("Emote")).toBe(true);
 		expect(canBeUnusual("Limited AFK Sprite")).toBe(true);
+		expect(canBeUnusual("Mini Hat")).toBe(true);
 		expect(canBeUnusual("Taunt")).toBe(true);
 		expect(unusualTypeWords()).toBe(
-			"title, building title, pet title, gravestone, emote, AFK sprite or custom taunt"
+			"title, building title, pet title, gravestone, emote, AFK sprite, mini hat or custom taunt"
 		);
 		for (const type of [
 			"Hud Title",

@@ -77,6 +77,7 @@ const SOURCES: Record<ItemKindId, { example: string; source: string }> = {
 	expPack: { example: "Item_EXPPack1000", source: "services/inventory/use.ts" },
 	giftCard: { example: "Item_Gift10", source: "services/inventory/use.ts" },
 	medicCry: { example: "749", source: "titan-effects/mediccry.sp" },
+	miniHat: { example: "ghostly_gibus", source: "include/titan/minihats.inc" },
 	nameDye: { example: "B8383B,5885A2", source: "titan-chat/cache.sp" },
 	nameTag: { example: "E7B53B", source: "titan-chat/cache.sp" },
 	other: { example: "Item_Refund", source: "services/inventory/use.ts" },

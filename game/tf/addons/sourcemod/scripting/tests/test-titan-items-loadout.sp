@@ -72,6 +72,7 @@ void Test_Words()
 	AssertEq("color", Fit("chatdye", "Chat Paint", "color"), TitanFit_Word);
 	AssertEq("old name", Fit("battlecall2", "Battle Cry 2", "battle call"), TitanFit_Word);
 	AssertEq("song", Fit("taunt", "Taunt Music", "song"), TitanFit_Word);
+	AssertEq("sentry hat", Fit("buildinghat1", "Building Hat 1", "sentry"), TitanFit_Word);
 	AssertEq("a trail is no song", Fit("trail", "Trail", "song"), TitanFit_None);
 	char typed[TITAN_SEARCH_LEN] = "badges";
 	AssertEq("more than one", Fit("badge", "Badge", typed), TitanFit_None);
@@ -97,6 +98,8 @@ void Test_Group()
 	AssertEq("name tag", LoadoutFind_Group("nametag"), LoadoutGroup_Names);
 	AssertEq("numbered", LoadoutFind_Group("rem7"), LoadoutGroup_Sounds);
 	AssertEq("spray", LoadoutFind_Group("spray1"), LoadoutGroup_Use);
+	AssertEq("a hat of the pet", LoadoutFind_Group("pethat2"), LoadoutGroup_Looks);
+	AssertEq("a hat of the buildings", LoadoutFind_Group("buildinghat3"), LoadoutGroup_Looks);
 	AssertEq("a slot of a newer type", LoadoutFind_Group("joinlocation"), LoadoutGroup_Messages);
 	char name[64];
 	LoadoutFind_GroupName(LoadoutGroup_Sounds, name, sizeof(name));

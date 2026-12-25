@@ -77,6 +77,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 		"A general item. Some can be used or opened from your inventory.",
 	"Name Dye": "Equip it to colour your name in chat in game.",
 	"Name Tag": "Equip it to show its tag in front of your name in chat in game.",
+	"Mini Hat":
+		"Equip it to put it on your pet or on your Engineer buildings in game. Three hats fit on your pet and three on each building, on top of each other.",
 	"Naming Tag":
 		"Use it on an item you own to give it a name of your own. Naming it again replaces the name, and you can remove it.",
 	"Paint Can":

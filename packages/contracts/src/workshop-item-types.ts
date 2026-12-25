@@ -123,6 +123,9 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	"Naming Tag": closed("What it does when used is built into the site."),
 	"Paint Can": DESIGNER,
 	Passive: closed("What it does while worn is built into the game."),
+	"Mini Hat": closed(
+		"Its size is measured for the game plugins, one TF2 hat at a time."
+	),
 	"Pet Egg": closed("What hatches from it is built into the site."),
 	"Pet Food": closed("How it feeds a pet is built into the site."),
 	"Pet Title": closed(

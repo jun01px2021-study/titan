@@ -120,7 +120,7 @@ export const PLAYER_SETTINGS = [
 		},
 		flag("buildingHats", "Building Hats", true, {
 			description:
-				"Your buildings wear hats, on the servers that have building hats. In game: !buildinghats.",
+				"Your buildings wear your Mini Hats, or a random free hat, on the servers that have building hats. In game: !buildinghats.",
 		}),
 		...AFK_SETTINGS,
 	]),

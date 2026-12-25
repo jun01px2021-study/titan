@@ -384,6 +384,7 @@ const NEEDS_FUNCTION = new Set([
 	"backbling",
 	"color",
 	"material",
+	"miniHat",
 	"paint",
 	"ragdoll",
 	"sound",

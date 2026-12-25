@@ -53,6 +53,7 @@ export const STRANGEABLE_TYPES: ReadonlySet<string> = new Set([
 	"Emote",
 	"Entrance Theme",
 	"Medic Cry",
+	"Mini Hat",
 	"Name Dye",
 	"REM",
 	"Round Music",

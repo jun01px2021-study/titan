@@ -3,8 +3,10 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
+import { isMiniHatType, MINI_HAT_SLOT_IDS } from "@hype/contracts/mini-hats";
 import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { petLines } from "@hype/contracts/pets/words";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 import { WORN_MEDAL_SLOT_ID } from "@hype/contracts/worn-medals";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -23,9 +25,16 @@ import type { InventoryRow, LoadoutSlotView } from "./types";
 import { useSaveSlots } from "./use-loadout";
 
 /** Slots that take the one copy you pick, never a random favourite. */
-const PICKED_SLOTS: readonly number[] = [PET_SLOT_ID, WORN_MEDAL_SLOT_ID];
+const PICKED_SLOTS: readonly number[] = [
+	PET_SLOT_ID,
+	WORN_MEDAL_SLOT_ID,
+	...MINI_HAT_SLOT_IDS,
+];
 
-/** Empty slot and Random item (not for a medal or a pet), above the search like the items' own tiles. */
+/**
+ * Empty slot and Random item (not in PICKED_SLOTS), above the search like the
+ * items' own tiles.
+ */
 function SlotChoices({
 	noFavourites,
 	onChange,
@@ -70,6 +79,8 @@ const lineOf = (row: InventoryRow): string | null =>
 	[
 		row.level ? `Level ${row.level}` : "",
 		...(row.pet ? petLines(row.pet) : []),
+		// Each hat is a copy of its own, and only its effect tells two apart.
+		row.unusual && isMiniHatType(row.type) ? unusualLine(row.unusual) : "",
 		row.favourite ? "Favourite" : "",
 	]
 		.filter(Boolean)
@@ -170,6 +181,7 @@ export function SlotPicker({
 					body: { inventoryId: row.id },
 					item: row,
 					itemId: row.itemId,
+					serial: row.serial,
 				})
 			}
 			open={Boolean(target)}

@@ -1,5 +1,5 @@
 // Unusual titles (#1449), gravestones (#1722), emotes, AFK sprites, custom
-// taunts (#1727) and pet titles (#1949): one of them from a chest has a small
+// taunts (#1727), pet titles (#1949) and mini hats (#1998): one of them from a chest has a small
 // chance to come out with a TF2 Unusual effect. The effect belongs to that copy
 // (`InventoryItem.unusual`, an effect id) and stays with it when it changes hands.
 //
@@ -8,6 +8,7 @@
 // native import this file.
 import { AFK_SPRITE_ITEM_TYPE } from "./afk-sprites";
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
+import { MINI_HAT_ITEM_TYPE } from "./mini-hats";
 import { PET_TITLE_ITEM_TYPE } from "./pets/title-item";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { TAUNT_ITEM_TYPE } from "./taunt-type";
@@ -28,7 +29,7 @@ export interface UnusualItemType {
 
 /**
  * Every item type that can come out of a chest Unusual. A picture over the head
- * takes a hat's effects and a custom taunt a taunt's: TF2 made them for that
+ * or a mini hat takes a hat's effects and a custom taunt a taunt's: TF2 made them for that
  * place, and the game shows no other kind on a taunt. The roll, the odds and the
  * snapshot all follow this list: a new type is one line here, and then its
  * effect in game. Also as "Limited ..." and "Signature ...".
@@ -40,6 +41,7 @@ export const UNUSUAL_ITEM_TYPES: readonly UnusualItemType[] = [
 	{ draws: "any", type: "Gravestone Message", words: "gravestone" },
 	{ draws: "hat", type: "Emote", words: "emote" },
 	{ draws: "hat", type: AFK_SPRITE_ITEM_TYPE, words: "AFK sprite" },
+	{ draws: "hat", type: MINI_HAT_ITEM_TYPE, words: "mini hat" },
 	{ draws: "taunt", type: TAUNT_ITEM_TYPE, words: "custom taunt" },
 ];
 

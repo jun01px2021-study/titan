@@ -19,13 +19,12 @@ import {
 	Scene,
 	ShaderMaterial,
 	SRGBColorSpace,
-	TextureLoader,
 	Vector2,
 	Vector3,
 	type WebGLRenderer,
 	WebGLRenderTarget,
 } from "three";
-import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type { Effect } from "@/components/worn-look/fx-player";
 import { borrowClips } from "./engine-clip";
 import { createFigureEffects } from "./engine-effects";
@@ -36,11 +35,12 @@ import {
 	withFeetEffect,
 } from "./engine-fit";
 import { aimHead, VIEW_FOV } from "./engine-head";
+import { figureLoader } from "./engine-loader";
 import { isMesh, type Owned, prepare } from "./engine-materials";
 import { bestStillTime, bonemerge, findBone } from "./engine-rig";
 import { openSurface } from "./engine-shared";
 import { createTurn } from "./engine-turn";
-import { type AttachedEffect, FEET } from "./look";
+import { type AttachedEffect, FEET, type WornModels } from "./look";
 
 export interface ViewerOptions {
 	/** Plays the standing loop and the idle turn. Off: one still moment. */
@@ -56,6 +56,8 @@ export interface ViewerOptions {
 	 * even empty, the figure can take effects later (Viewer.setEffects).
 	 */
 	effects?: AttachedEffect[];
+	/** A mini hat, on `player` (look.ts). */
+	hat?: WornModels["hat"];
 	/** Holds the clip at this share of its length (0 to 1): a stance. */
 	hold?: number;
 	/** Cosmetics worn on it. `paint` is "rrggbb". */
@@ -99,18 +101,19 @@ export interface Viewer {
 	setRunning: (on: boolean) => void;
 }
 
-/** Loads the class model and its cosmetics, dressed and bound to its bones. */
+/**
+ * Loads the class model and its cosmetics, dressed and bound to its bones. The
+ * worn effect plays at `anchor`.
+ */
 async function loadFigure(
 	options: ViewerOptions,
 	owned: Owned
-): Promise<{ group: Group; player: GLTF }> {
-	const loader = new GLTFLoader();
-	// Textures inside the model files load as <img> (img-src allows blob:),
-	// not through fetch (connect-src is 'self' only).
-	loader.register((parser) => {
-		parser.textureLoader = new TextureLoader(parser.options.manager);
-		return { name: "TITAN_img_textures" };
-	});
+): Promise<{ anchor: Object3D; group: Group; player: GLTF }> {
+	if (options.hat) {
+		const { loadHatFigure } = await import("./engine-hat");
+		return loadHatFigure(options.hat, options.player, owned);
+	}
+	const loader = figureLoader();
 	const team = options.team === "blu" ? 1 : 0;
 	const [player, motion, ...items] = await Promise.all([
 		loader.loadAsync(options.player),
@@ -146,7 +149,8 @@ async function loadFigure(
 			bonemerge(player.scene, item.scene);
 		}
 	}
-	return { group, player };
+	const anchor = findBone(player.scene, "bip_head") ?? group;
+	return { anchor, group, player };
 }
 
 /** Gives back the GPU side of a model loaded only for its animations. */
@@ -195,7 +199,7 @@ function aimCamera(
 const EFFECT_WARM = 4;
 
 /**
- * The worn unusual effect on the head bone. The player is a chunk of its
+ * The worn unusual effect on the head bone, or on the mini hat. The player is a chunk of its
  * own, loaded only here. An effect that fails to load is left off.
  */
 async function loadWornEffect(
@@ -396,7 +400,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 	};
 
 	try {
-		const { group, player } = await loadFigure(options, owned);
+		const { anchor, group, player } = await loadFigure(options, owned);
 		framed = group;
 		scene.add(group);
 		const { duration, moveTo } = startClip(options, player);
@@ -414,12 +418,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 		}
 		fit();
 		const effect = options.effect
-			? await loadWornEffect(
-					options.effect,
-					scene,
-					findBone(player.scene, "bip_head") ?? group,
-					owned
-				)
+			? await loadWornEffect(options.effect, scene, anchor, owned)
 			: null;
 		const attached = options.effects
 			? createFigureEffects(scene, player, options.animate, () => turn.redraw())

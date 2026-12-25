@@ -7,7 +7,13 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LoadoutChoice, SlotChoice } from "./equip-target";
-import { equipLabel, inGameUse, suggestSlots, wornText } from "./equip-words";
+import {
+	equipLabel,
+	holdsItem,
+	inGameUse,
+	suggestSlots,
+	wornText,
+} from "./equip-words";
 import type { ItemDef, LoadoutSlotDef, LoadoutSlotView } from "./types";
 
 const def = (
@@ -128,6 +134,32 @@ describe("the slot picked at first", () => {
 		expect(suggestSlots(fits, [view(one), view(two, ITEM)], "conga")).toEqual([
 			18,
 		]);
+	});
+});
+
+describe("two copies of one mini hat (#1998)", () => {
+	const HATS = [101, 102, 103].map((id, i) =>
+		def(id, `Pet Hat ${i + 1}`, "Pet Hats", "Mini Hat")
+	);
+	const [first, second] = HATS as [LoadoutSlotDef, LoadoutSlotDef];
+	const worn = view(first);
+	worn.item = { ...ITEM, serial: 7 };
+	const views = [worn, view(second)];
+
+	test("the copy that is worn stays where it is", () => {
+		expect(holdsItem(worn, "conga", 7)).toBe(true);
+		expect(suggestSlots(HATS, views, "conga", 7)).toEqual([101]);
+	});
+
+	test("the other copy goes in the next free slot", () => {
+		expect(holdsItem(worn, "conga", 8)).toBe(false);
+		expect(suggestSlots(HATS, views, "conga", 8)).toEqual([102]);
+	});
+
+	test("any copy counts when its serial is not known, or in another slot", () => {
+		expect(holdsItem(worn, "conga")).toBe(true);
+		expect(holdsItem({ ...worn, slot: 2 }, "conga", 8)).toBe(true);
+		expect(holdsItem(worn, "wave", 7)).toBe(false);
 	});
 });
 

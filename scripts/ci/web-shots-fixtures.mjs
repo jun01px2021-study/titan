@@ -32,6 +32,7 @@ import { loadout } from "./web-shots-loadout.mjs";
 import { lookDesigner } from "./web-shots-look-pieces.mjs";
 import { marketBuy } from "./web-shots-market-buy.mjs";
 import { marks } from "./web-shots-marks.mjs";
+import { miniHats } from "./web-shots-mini-hats.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
 import { outpostOwn } from "./web-shots-outpost.mjs";
@@ -400,6 +401,7 @@ export const FIXTURES = {
 	"look-designer-five": lookDesigner(TEST_VIEWER, { count: 5 }),
 	"market-buy": marketBuy(TEST_VIEWER),
 	marks: marks(TEST_VIEWER),
+	"mini-hats": miniHats(TEST_VIEWER, inventory, chestOpen),
 	notifications: notifications(TEST_VIEWER),
 	"one-copy": oneCopy(TEST_VIEWER, inventory, chestOpen),
 	"outpost-own": outpostOwn(TEST_VIEWER),

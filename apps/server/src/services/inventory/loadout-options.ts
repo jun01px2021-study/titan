@@ -1,10 +1,12 @@
 // What the loadout's pickers and the tool items offer
 // (load_inventory_items_for_loadout.php): the player's own copies of one kind
 // of item. Copies that differ (a level, an effect, a paint, wear) are a tile
-// each, copies that are alike share one with their count (#1621).
+// each, copies that are alike share one with their count (#1621). Mini hats are
+// a tile each: two alike can be worn on each other (#1998).
 import { copyKey } from "@hype/contracts/copy-key";
 import type { ItemCopyView } from "@hype/contracts/item-copy";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
+import { MINI_HAT_ITEM_TYPE } from "@hype/contracts/mini-hats";
 import { PET_ITEM_TYPE } from "@hype/contracts/pets";
 import { TITLE_ITEM_TYPE } from "@hype/contracts/player-titles";
 import {
@@ -115,7 +117,10 @@ export async function loadoutOptions(
 	for (const [i, row] of rows.entries()) {
 		const item = itemOf.get(String(row.itemId));
 		const view = views[i] ?? {};
-		const key = `${String(row.itemId)} ${copyKey(view)}`;
+		const key =
+			category === MINI_HAT_ITEM_TYPE
+				? String(row._id)
+				: `${String(row.itemId)} ${copyKey(view)}`;
 		const tile = tiles.get(key);
 		if (tile) {
 			tiles.set(key, stacked(tile, row));

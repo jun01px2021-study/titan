@@ -7,15 +7,24 @@
 //     obj_dispenser) and a builder in game, and the hat skin comes from the building's own team.
 //   - The hat list no longer grows by a copy of the config on every map, an empty config puts no hat on,
 //     and the effect name is copied with its real size.
+//   - #1998: hats are items too. A player's equipped ones, up to three, are on all their buildings instead of the
+//     random hat, with their Unusual effects (buildinghats/sets.sp). A player without any keeps the random one.
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #include <sdktools>
+#include <sdkhooks>
 #include <clientprefs>
 #include <titan/common/tag>
+#include <titan/common/entity>
+#include <titan/common/particle>
+#undef REQUIRE_PLUGIN
+#include <titan/api> // optional: what the player has equipped for their buildings (#1998)
+#include <titan/lowperf>
+#define REQUIRE_PLUGIN
 
-#define PLUGIN_VERSION "2.0.1"
+#define PLUGIN_VERSION "2.1.0"
 #define MAX_BUILDINGS 2049
 #define EFFECT_LENGTH 36
 
@@ -23,7 +32,8 @@ enum HatKind
 {
 	Hat_None = 0,
 	Hat_Sentry,
-	Hat_Dispenser
+	Hat_Dispenser,
+	Hat_Teleporter // the player's own hats only (sets.sp)
 };
 
 int g_ModelIndex[MAX_BUILDINGS] = {INVALID_STRING_INDEX, ...};
@@ -130,6 +140,7 @@ public void OnPluginStart()
 	RegAdminCmd("sm_buildinghateffect", Command_ChooseBuildingEffect, ADMFLAG_CHEATS);
 
 	AutoExecConfig(true);
+	Set_Init();
 
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -145,6 +156,7 @@ public void OnConfigsExecuted()
 	g_hCvarVersion.SetString(PLUGIN_VERSION);
 	ReadConVars();
 	ParseConfigurations();
+	Set_MapReady();
 
 	delete g_hParticleMenu;
 	g_hParticleMenu = new Menu(Menu_SetEffect);
@@ -301,6 +313,7 @@ int SpawnParticle(int building, HatKind kind, const char[] effect)
 	AddLevelOffset(building, kind, pos);
 	SetEntPropVector(particle, Prop_Send, "m_vecOrigin", pos);
 	AcceptEntityInput(particle, "start");
+	Sight_Hook(particle, true);
 	return EntIndexToEntRef(particle);
 }
 
@@ -333,7 +346,7 @@ public int Menu_SetEffect(Menu menu, MenuAction action, int param1, int param2)
 	while ((building = FindEntityByClassname(building, "obj_*")) != -1)
 	{
 		HatKind kind = GetHatKind(building);
-		if (kind == Hat_None || !IsPlacedBy(building, param1))
+		if (kind == Hat_None || Set_Has(building) || !IsPlacedBy(building, param1))
 		{
 			continue;
 		}
@@ -357,6 +370,11 @@ public Action Command_RerollHats(int client, int args)
 	if (!CheckCommandAccess(client, "sm_buildinghats_access", 0))
 	{
 		ReplyToCommand(client, TITAN_TAG_PLAIN ... "You do not have access to this command.");
+		return Plugin_Handled;
+	}
+	if (Set_Wanted(client))
+	{
+		ReplyToCommand(client, TITAN_TAG_PLAIN ... "Your buildings wear the hats of your Loadout. Take them off to get random ones.");
 		return Plugin_Handled;
 	}
 	if (g_RollCooldown[client] >= GetTickedTime())
@@ -399,7 +417,7 @@ public Action Command_iDontWantHatsOnMyThings(int client, int args)
 	{
 		g_hClientCookie.Set(client, "1");
 		g_bWantsTheH[client] = true;
-		PrintToChat(client, TITAN_TAG ... "Building Hats: on");
+		PrintToChat(client, TITAN_TAG ... "Building Hats: on"); // sets.sp puts their own hats on again
 		return Plugin_Handled;
 	}
 
@@ -440,6 +458,7 @@ public void Event_PickupObject(Event event, const char[] name, bool dontBroadcas
 		return;
 	}
 	int building = event.GetInt("index");
+	Set_Soon(building);
 	if (GetHatKind(building) == Hat_None)
 	{
 		return;
@@ -466,6 +485,7 @@ public void Event_DropObject(Event event, const char[] name, bool dontBroadcast)
 		return;
 	}
 	int building = event.GetInt("index");
+	Set_Soon(building);
 	HatKind kind = GetHatKind(building);
 	if (kind == Hat_None)
 	{
@@ -494,6 +514,7 @@ public void Event_UpgradeObject(Event event, const char[] name, bool dontBroadca
 		return;
 	}
 	int building = event.GetInt("index");
+	Set_Upgraded(building);
 	HatKind kind = GetHatKind(building);
 	if (kind == Hat_None)
 	{
@@ -504,7 +525,7 @@ public void Event_UpgradeObject(Event event, const char[] name, bool dontBroadca
 	{
 		return;
 	}
-	if (kind == Hat_Sentry || GetEntProp(building, Prop_Send, "m_iUpgradeLevel") == 2)
+	if (!Set_Wanted(builder) && (kind == Hat_Sentry || GetEntProp(building, Prop_Send, "m_iUpgradeLevel") == 2))
 	{
 		KillHat(building);
 		KillParticle(building);
@@ -525,9 +546,9 @@ public Action Timer_ReHat(Handle timer, int ref)
 		return Plugin_Stop;	// gone, or it has a hat again already
 	}
 	int builder = GetBuilder(building);
-	if (builder == 0)
+	if (builder == 0 || Set_Wanted(builder))
 	{
-		return Plugin_Stop;	// the builder left
+		return Plugin_Stop;	// the builder left, or has hats of their own
 	}
 
 	char strPath[PLATFORM_MAX_PATH], strAnima[128];
@@ -551,6 +572,7 @@ public void Event_PlayerBuiltObject(Event event, const char[] name, bool dontBro
 		return;
 	}
 	int building = event.GetInt("index");
+	Set_Soon(building);
 	HatKind kind = GetHatKind(building);
 	if (kind == Hat_None || GetEntProp(building, Prop_Send, "m_bCarryDeploy"))
 	{
@@ -567,7 +589,8 @@ public void Event_PlayerBuiltObject(Event event, const char[] name, bool dontBro
 
 	char strPath[PLATFORM_MAX_PATH], strAnima[128];
 	float offset, scale;
-	if (!PickHat(strPath, sizeof(strPath), offset, scale, strAnima, sizeof(strAnima)))
+	bool own = Set_Wanted(client); // its hats are sets.sp's
+	if (!own && !PickHat(strPath, sizeof(strPath), offset, scale, strAnima, sizeof(strAnima)))
 	{
 		return;
 	}
@@ -577,7 +600,10 @@ public void Event_PlayerBuiltObject(Event event, const char[] name, bool dontBro
 		AcceptEntityInput(building, "SetBodyGroup");
 		CreateTimer(3.0, Timer_TurnTheLightsOff, EntIndexToEntRef(building));
 	}
-	ParentHatEntity(building, client, kind, strPath, offset, scale, strAnima);
+	if (!own)
+	{
+		ParentHatEntity(building, client, kind, strPath, offset, scale, strAnima);
+	}
 }
 
 public Action Timer_TurnTheLightsOff(Handle timer, int ref)
@@ -667,6 +693,7 @@ void ParentHatEntity(int entity, int builder, HatKind kind, const char[] smodel,
 	SetEntPropVector(prop, Prop_Send, "m_angRotation", pAng);
 
 	g_hatEnt[entity] = EntIndexToEntRef(prop);
+	Sight_Hook(prop, false);
 	if (g_flZOffset[entity] == 0.0)
 	{
 		g_flZOffset[entity] = flZOffset;
@@ -741,3 +768,11 @@ void ParseConfigurations()
 	}
 	delete kv;
 }
+
+// How Unusual effects are read and where they play is titan-hud's (#1449).
+#include <../titan-hud/unusual_data.sp>
+#include <../titan-hud/unusual-pure.sp>
+#include <titan/minihats-worn>
+#include "buildinghats/stands.sp"
+#include "buildinghats/sets.sp"
+#include "buildinghats/sight.sp"

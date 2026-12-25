@@ -111,6 +111,7 @@ describe("the Workshop's decision for each item type", () => {
 			"Event Coin",
 			"Join Location",
 			"Limited Name Tag",
+			"Mini Hat",
 			"Miscellaneous",
 			"Naming Tag",
 			"Passive",

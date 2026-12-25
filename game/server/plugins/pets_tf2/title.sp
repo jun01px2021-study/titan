@@ -7,6 +7,7 @@
 // - Who is sent them is worked out four times a second, and the transmit hook only reads it. A hidden pet shows
 //   neither. A player with Low Performance Mode sees neither, one who hides particle effects only the titles, and
 //   nobody more than the nearest TITLES_NEAR and EFFECTS_NEAR.
+// - The effects of its hats (hats.sp, #1998) are sent to whom its own is, and its title is above the hats.
 // - A copied pet on a disguise has neither (disguise.sp).
 
 #define TITLE_RANGE   1000.0 // units from the eyes of a player
@@ -92,7 +93,7 @@ static void MakeEffect(int client, int pet)
 			g_Item[client].onTitle ? Title_Text(top, size) : 0.0);
 		s_EffectHigh[client] = Effect_High(high, lift < 0.0 ? -lift : 0.0);
 	}
-	Hook(effect, client);
+	Title_Hook(effect, client);
 }
 
 static void MakeTitle(int client, int pet)
@@ -104,7 +105,7 @@ static void MakeTitle(int client, int pet)
 		colour[i] = g_Item[client].titleColour[i];
 	s_TitleHigh[client] = Title_High(top, size);
 	GetEntPropVector(pet, Prop_Data, "m_vecOrigin", pos);
-	pos[2] += s_TitleHigh[client];
+	pos[2] += s_TitleHigh[client] + Rise(client);
 	int title = Titan_CreateWorldTextAt(pos, g_Item[client].title, Title_Text(top, size), colour);
 	if (title == 0)
 		return;
@@ -116,20 +117,31 @@ static void MakeTitle(int client, int pet)
 	}
 	s_Title[client] = EntIndexToEntRef(title);
 	s_TitleAt[client] = pos;
-	Hook(title, -client);
+	Title_Hook(title, -client);
 }
 
-static void Hook(int entity, int owner)
+/** Who is sent this effect is worked out here: over the pet of `owner`, or on a hat of it. Below 0: it is the title. */
+void Title_Hook(int entity, int owner)
 {
 	s_Owner[entity] = owner;
 	SDKHook(entity, SDKHook_SetTransmit, Hook_TitleTransmit);
 	Titan_LetHookDecide(entity);
 }
 
+/** How much higher the title is over a pet with hats (hats.sp), so they do not cover it. */
+static float Rise(int client)
+{
+	float over = Hats_Over(client);
+	if (over <= 0.0)
+		return 0.0;
+	over += Title_Text(Space_PetTop(PetType(client)), Pet_Size(client)) * 0.6 - s_TitleHigh[client];
+	return over > 0.0 ? over : 0.0;
+}
+
 /** MoveParticle: from the place of the pet to the place of its effect. */
 void Title_EffectAt(int client, float pos[3], float ang[3])
 {
-	pos[2] += s_EffectHigh[client];
+	pos[2] += s_EffectHigh[client] + (g_Item[client].onTitle ? Rise(client) : 0.0);
 	if (s_Unusual[client])
 	{
 		ang[0] = 0.0;
@@ -145,7 +157,7 @@ void Title_Move(int client, const float pos[3])
 		return;
 	float at[3];
 	at = pos;
-	at[2] += s_TitleHigh[client];
+	at[2] += s_TitleHigh[client] + Rise(client);
 	if (GetVectorDistance(at, s_TitleAt[client], true) < 0.01) // a pet that rests sends nothing
 		return;
 	s_TitleAt[client] = at;
@@ -190,14 +202,15 @@ public Action Timer_Titles(Handle timer)
 	for (int owner = 1; owner <= MaxClients; owner++)
 	{
 		int title = Extra(s_Title[owner]), effect = s_Effect[owner] ? Extra(g_ParticleRef[owner]) : -1;
-		int pet = title > MaxClients || effect > MaxClients ? PetEntity(owner) : -1;
+		bool hats = Hats_Shining(owner);
+		int pet = title > MaxClients || effect > MaxClients || hats ? PetEntity(owner) : -1;
 		if (pet == -1 || PetIsHidden(owner))
 			continue;
 		titled[count] = title > MaxClients;
-		shines[count] = effect > MaxClients;
+		shines[count] = effect > MaxClients || hats;
 		if (titled[count])
 			Titan_LetHookDecide(title); // the game may have set it again
-		if (shines[count])
+		if (effect > MaxClients)
 			Titan_LetHookDecide(effect);
 		GetEntPropVector(pet, Prop_Data, "m_vecOrigin", at[count]);
 		owners[count++] = owner;

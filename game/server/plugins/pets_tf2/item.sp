@@ -53,6 +53,7 @@ void Item_Reset(int client)
 	g_CopyItem[client] = none;
 	g_HopFrom[client] = 0.0;
 	s_Read[client] = false;
+	Hats_Reset(client);
 }
 
 bool Item_Filled(int client)
@@ -83,12 +84,13 @@ void Item_ReadAll()
 	}
 }
 
-/** Reads the Pet slot. A pet that looks different now is put out again, unless `show` is false. */
+/** Reads the Pet slot and the hats (hats.sp). A pet that looks different now is put out again, unless `show` is false. */
 void Item_Read(int client, bool show = true)
 {
 	if (!g_Api || !IsClientConnected(client) || IsFakeClient(client) || !TitanAPI_IsPlayerLoaded(client))
 		return;
 	s_Read[client] = true;
+	bool hats = Hats_Read(client);
 	PetItem now, old;
 	ReadSlot(client, now);
 	old = g_Item[client];
@@ -100,6 +102,8 @@ void Item_Read(int client, bool show = true)
 		return;
 	if (Item_Same(now, old))
 	{
+		if (hats)
+			Hats_Keep(client);
 		if (!sameExtras) // the pet stays where it is, with another title or effect
 			Title_Redo(client);
 		return;

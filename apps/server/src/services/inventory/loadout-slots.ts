@@ -29,6 +29,14 @@ import {
 import { ITEM_EFFECT_SLOTS, itemEffectOf } from "@hype/contracts/item-effects";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import {
+	BUILDING_HAT_SLOT_IDS,
+	BUILDING_HAT_SLOT_LABEL,
+	isMiniHatSlot,
+	MINI_HAT_ITEM_TYPE,
+	PET_HAT_SLOT_IDS,
+	PET_HAT_SLOT_LABEL,
+} from "@hype/contracts/mini-hats";
+import {
 	PET_ITEM_TYPE,
 	PET_SLOT_ID,
 	PET_SLOT_LABEL,
@@ -66,7 +74,7 @@ const multi = (
 	group: string,
 	label: string,
 	category: string,
-	slots: number[]
+	slots: readonly number[]
 ): LoadoutSlotDef[] =>
 	slots.map((slot, i) => ({
 		category,
@@ -176,6 +184,19 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		label: BACKBLING_ITEM_TYPE,
 		slot: BACKBLING_SLOT_ID,
 	},
+	// Up to three on the pet and three on each building (#1998): exact copies.
+	...multi(
+		"Pet Hats",
+		PET_HAT_SLOT_LABEL,
+		MINI_HAT_ITEM_TYPE,
+		PET_HAT_SLOT_IDS
+	),
+	...multi(
+		"Building Hats",
+		BUILDING_HAT_SLOT_LABEL,
+		MINI_HAT_ITEM_TYPE,
+		BUILDING_HAT_SLOT_IDS
+	),
 	// Sounds of the owner's entrance (#303) and sprays (#306).
 	{
 		category: ENTRANCE_THEME_ITEM_TYPE,
@@ -257,14 +278,18 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 	})),
 ];
 
-/** The slots the website shows: without the Pet slot until pets are out (#1608). */
+/** The slots the website shows: without those of pets until pets are out (#1608). */
 export const SHOWN_LOADOUT_SLOTS: LoadoutSlotDef[] = LOADOUT_SLOTS.filter(
-	({ slot }) => PETS_PUBLIC || slot !== PET_SLOT_ID
+	({ category, slot }) =>
+		PETS_PUBLIC || (slot !== PET_SLOT_ID && category !== MINI_HAT_ITEM_TYPE)
 );
 
-/** Whether a slot may be set to "Random Item": not the title, the medal or the pet. */
+/** Whether a slot may be set to "Random Item": not the title, the medal, the pet or a hat. */
 export const canRandomizeSlot = (slot: number): boolean =>
-	slot !== TITLE_SLOT_ID && slot !== WORN_MEDAL_SLOT_ID && slot !== PET_SLOT_ID;
+	slot !== TITLE_SLOT_ID &&
+	slot !== WORN_MEDAL_SLOT_ID &&
+	slot !== PET_SLOT_ID &&
+	!isMiniHatSlot(slot);
 
 export const LOADOUT_SLOT_BY_ID = new Map(
 	LOADOUT_SLOTS.map((s) => [s.slot, s])
@@ -295,6 +320,7 @@ const EQUIPPABLE_TYPES = new Set([
 	PET_ITEM_TYPE,
 	MEDAL_ITEM_TYPE,
 	BACKBLING_ITEM_TYPE,
+	MINI_HAT_ITEM_TYPE,
 	ENTRANCE_THEME_ITEM_TYPE,
 	SPRAY_SOUND_ITEM_TYPE,
 	ROUND_START_MUSIC_ITEM_TYPE,

@@ -5,7 +5,8 @@
 // player, the chat box, the text item in its game spot, a merc running with
 // the trail or wearing the emote or AFK sprite, a title above your character,
 // a robot head's own model, a kept weapon in its class's hands, a custom taunt
-// danced by its class, or an Unusual copy's effect, as itemPreviewKind decides.
+// danced by its class, a mini hat on a pet or a building, or an Unusual copy's
+// effect, as itemPreviewKind decides.
 // Kinds with no preview render nothing, and their places show the normal
 // picture and no Preview button.
 import {
@@ -68,6 +69,20 @@ const TauntPreview = dynamic(
 const RobotHeadStage = dynamic(
 	() => import("./robot-head-stage").then((m) => m.RobotHeadStage),
 	{ loading: () => <div className="tf2-skin-stage" />, ssr: false }
+);
+
+// The hat on a pet or a building in 3D, with its switch under it: the same.
+const MiniHatStage = dynamic(
+	() => import("./mini-hat-stage").then((m) => m.MiniHatStage),
+	{
+		loading: () => (
+			<div className="grid gap-2">
+				<div className="tf2-skin-stage" />
+				<div className="h-7" />
+			</div>
+		),
+		ssr: false,
+	}
 );
 
 /** The game's dark panel the full previews sit on, in both site themes. */
@@ -274,6 +289,32 @@ function DancePreview({
 	);
 }
 
+/**
+ * A mini hat on a pet or a building. The hover card keeps to the picture, with
+ * the effect of an Unusual copy, as a custom taunt does.
+ */
+function HatPreview({
+	item,
+	compact,
+	className,
+}: {
+	item: PreviewItem;
+	compact: boolean;
+	className?: string;
+}) {
+	return compact ? (
+		<UnusualPreview item={item} />
+	) : (
+		<MiniHatStage
+			className={className}
+			image={item.image}
+			name={plainText(item.name)}
+			slug={item.function}
+			unusual={item.unusual?.id}
+		/>
+	);
+}
+
 /** A sound item's player, with the line that says when it plays in game. */
 function SoundItemPreview({
 	item,
@@ -372,6 +413,9 @@ export function ItemPreview({
 	}
 	if (kind === "taunt") {
 		return <DancePreview className={className} compact={compact} item={item} />;
+	}
+	if (kind === "hat") {
+		return <HatPreview className={className} compact={compact} item={item} />;
 	}
 	if (kind === "unusual") {
 		return <UnusualPreview className={className} item={item} />;

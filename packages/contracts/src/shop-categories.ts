@@ -78,6 +78,8 @@ export const SHOP_CATEGORIES = [
 	"AFK Sprite",
 	// Worn on the back in game (./backblings, #332).
 	"Backbling",
+	// Worn by the owner's pet and buildings (./mini-hats, #1998).
+	"Mini Hat",
 	// What a pet hatches from and what it eats (./pets, #1608). Pets themselves
 	// are never sold.
 	"Pet Egg",
@@ -159,6 +161,7 @@ export const SHOP_CATEGORY_GROUPS: readonly ShopCategoryGroup[] = [
 			"Emote",
 			"Taunt",
 			"Backbling",
+			"Mini Hat",
 			"AFK Sprite",
 			"Death Ragdoll",
 		],

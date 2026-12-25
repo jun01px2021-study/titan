@@ -10,6 +10,7 @@ import { ITEM_TYPE_EXPLANATIONS } from "./item-schema";
 import { itemFilterType, itemTypeName } from "./item-type-names";
 import { SHOP_ITEM_TYPES } from "./item-types";
 import { MEDAL_ITEM_TYPE } from "./medal-items";
+import { MINI_HAT_ITEM_TYPE } from "./mini-hats";
 import { PET_ITEM_TYPES, PETS_PUBLIC } from "./pets";
 import { PET_TITLE_ITEM_TYPE } from "./pets/title-item";
 import { TITLE_ITEM_TYPE } from "./player-titles";
@@ -109,6 +110,7 @@ describe("every item type has an inventory filter (#1547)", () => {
 				BUILDING_TITLE_ITEM_TYPE,
 				DEATH_RAGDOLL_ITEM_TYPE,
 				MEDAL_ITEM_TYPE,
+				MINI_HAT_ITEM_TYPE,
 				...PET_ITEM_TYPES,
 				PET_TITLE_ITEM_TYPE,
 				SITE_ITEM_TYPE,

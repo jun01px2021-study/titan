@@ -41,6 +41,8 @@
 //   - #1949: such a pet can have a title over it and one Unusual effect, its own or its title's (pets_tf2/title.sp,
 //     title-menu.sp). They hide with the pet, a player who hides effects sees none, and nobody sees more than the
 //     nearest few. Both are in the line "[pets] pet item: ...".
+//   - #1998: up to three hats, which are items too, on whichever pet is out (pets_tf2/hats.sp, include/titan/minihats.inc).
+//     One line per change: "[pets] hats: <player>, 3 hats on <pet> (...), 1 with an effect".
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -140,6 +142,11 @@ enum struct PetInfo
 	bool hidden;
 	bool missing; // the server does not have the model: not offered, not spawned (#48)
 	float modelScale;
+	float hat[4];             // where hats stand (hats.sp): units of the model from its origin, and how wide; 0 = nowhere
+	float hatTurn;            // which way they look there
+	char hatOn[NAME_LEN];     // the attachment of a head that moves, "" = none
+	float hatOnAt[3];         // and where they stand and look, measured from it
+	float hatOnTurn[3];
 	int sizeMin; // the smallest and biggest an item of it can be, percent of modelScale (item.sp)
 	int sizeMax;
 }
@@ -277,6 +284,7 @@ public void OnMapStart()
 			PrecacheSound(g_Pet[i].soundJump);
 	}
 	Acts_MapStart();
+	MiniHat_Precache();
 }
 
 public void OnConfigsExecuted()
@@ -409,7 +417,10 @@ public Action Timer_Missing(Handle timer)
 		if (IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
 			SpawnPet(i);
 		else
-			Title_Keep(i); // it could not have its effect or title before
+		{
+			Hats_Keep(i); // it could not have its hats, effect or title before
+			Title_Keep(i);
+		}
 	}
 	return Plugin_Continue;
 }
@@ -446,6 +457,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/acts.sp"
 #include "pets_tf2/space.sp"
 #include "pets_tf2/lowperf.sp"
+#include "pets_tf2/hats.sp"
 #include "pets_tf2/title.sp"
 #include "pets_tf2/parts.sp"
 #include "pets_tf2/stages.sp"

@@ -89,6 +89,7 @@ void LoadConfig()
 		g_Pet[i].heightCustom = kv.GetNum("height_custom");
 		g_Pet[i].skin = kv.GetNum("skin");
 		g_Pet[i].modelScale = kv.GetFloat("modelscale");
+		ReadHat(kv, i);
 		g_Pet[i].sizeMin = kv.GetNum("size_min", SIZE_MIN);
 		g_Pet[i].sizeMax = kv.GetNum("size_max", SIZE_MAX);
 		kv.GoBack();
@@ -111,6 +112,26 @@ void LoadConfig()
 		count, missing, missing > 0 ? ", pet " : "", missingNames);
 	LogMessage("pets_tf2 %s: %d free pets, %d Titan+ pets, %d staff pets on this server", TITAN_VERSION,
 		groups[GROUP_FREE], groups[GROUP_PLUS], groups[GROUP_STAFF]);
+}
+
+/** Where its hats stand (hats.sp, #1998): "hat" "x y z width turn", and "hat_on" "attachment x y z pitch yaw roll". */
+static void ReadHat(KeyValues kv, int type)
+{
+	char value[128], words[7][NAME_LEN];
+	kv.GetString("hat", value, sizeof value);
+	int count = ExplodeString(value, " ", words, sizeof words, sizeof words[]);
+	for (int i = 0; i < 4; i++)
+		g_Pet[type].hat[i] = count >= 4 ? StringToFloat(words[i]) : 0.0;
+	g_Pet[type].hatTurn = count >= 5 ? StringToFloat(words[4]) : 0.0;
+
+	kv.GetString("hat_on", value, sizeof value);
+	count = ExplodeString(value, " ", words, sizeof words, sizeof words[]);
+	strcopy(g_Pet[type].hatOn, NAME_LEN, count == 7 ? words[0] : "");
+	for (int i = 0; i < 3; i++)
+	{
+		g_Pet[type].hatOnAt[i] = count == 7 ? StringToFloat(words[1 + i]) : 0.0;
+		g_Pet[type].hatOnTurn[i] = count == 7 ? StringToFloat(words[4 + i]) : 0.0;
+	}
 }
 
 /** What a pet does and the other models it has for it (acts.sp, #1605); none of these keys = nothing. */

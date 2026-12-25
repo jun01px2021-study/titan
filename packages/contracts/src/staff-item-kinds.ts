@@ -16,11 +16,13 @@ import { AFK_SPRITE_FUNCTION_FORMAT } from "./afk-sprites";
 import { BACKBLING_FUNCTION_FORMAT } from "./backblings";
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { DEATH_RAGDOLL_FUNCTION_FORMAT } from "./death-ragdolls";
+import { MINI_HAT_FUNCTION_FORMAT } from "./mini-hats";
 import { PET_TITLE_ITEM_TYPE } from "./pets/title-item";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { AFK_SPRITE_ITEM_KIND } from "./staff-item-kind-afk";
 import { BACKBLING_ITEM_KIND } from "./staff-item-kind-backbling";
 import { CURRENCY_ITEM_KINDS } from "./staff-item-kind-currency";
+import { MINI_HAT_ITEM_KIND } from "./staff-item-kind-mini-hat";
 import { MUSIC_ITEM_KINDS } from "./staff-item-kind-music";
 import {
 	PAINT_CAN_ITEM_KIND,
@@ -68,6 +70,7 @@ export const ITEM_KIND_IDS = [
 	"deathRagdoll",
 	"afkSprite",
 	"backbling",
+	"miniHat",
 	"paintCan",
 	"taunt",
 	"trail",
@@ -107,6 +110,7 @@ export type ItemKindInput =
 	| "ragdoll"
 	| "afkSprite"
 	| "backbling"
+	| "miniHat"
 	| "paint"
 	| "petFood"
 	| "consumable"
@@ -159,6 +163,7 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	DEATH_RAGDOLL_ITEM_KIND,
 	AFK_SPRITE_ITEM_KIND,
 	BACKBLING_ITEM_KIND,
+	MINI_HAT_ITEM_KIND,
 	PAINT_CAN_ITEM_KIND,
 	TAUNT_ITEM_KIND,
 	{
@@ -230,6 +235,7 @@ export const ITEM_FUNCTION_FORMATS: Record<ItemKindInput, RegExp | null> = {
 	expPack: /^Item_EXPPack([1-9]\d{0,6})$/,
 	giftCard: /^Item_Gift([1-9]\d{0,3})$/,
 	material: /^(?!.*\.\.)[A-Za-z0-9_\-/.]{1,120}\.vmt$/,
+	miniHat: MINI_HAT_FUNCTION_FORMAT,
 	paint: PAINT_FUNCTION_FORMAT,
 	petFood: PET_FOOD_FUNCTION_FORMAT,
 	ragdoll: DEATH_RAGDOLL_FUNCTION_FORMAT,
@@ -310,6 +316,7 @@ const COSMETIC_TYPES: readonly string[] = [
 	...DEATH_RAGDOLL_ITEM_KIND.types,
 	...AFK_SPRITE_ITEM_KIND.types,
 	...BACKBLING_ITEM_KIND.types,
+	...MINI_HAT_ITEM_KIND.types,
 	...PAINT_CAN_ITEM_KIND.types,
 	...TAUNT_ITEM_KIND.types,
 ];

@@ -4,6 +4,7 @@ import {
 	KILL_RAGDOLL_SLOT_ID,
 } from "@hype/contracts/death-ragdolls";
 import type { WornSlot } from "@hype/contracts/inventory";
+import { isMiniHatSlot } from "@hype/contracts/mini-hats";
 import { PRESETS } from "./constants";
 import type { LoadoutSlotDef, LoadoutSlotView } from "./types";
 
@@ -19,6 +20,22 @@ const isFree = (view: LoadoutSlotView | undefined): boolean =>
 	Boolean(view && !(view.item || view.random));
 
 /**
+ * Is this item in the slot? In a mini hat slot (#1998) it is the very copy,
+ * when its serial is known: another copy of the hat can go beside it.
+ */
+export const holdsItem = (
+	view: LoadoutSlotView | undefined,
+	itemId: string,
+	serial?: number | null
+): boolean => {
+	if (!view?.item || view.item.itemId !== itemId) {
+		return false;
+	}
+	const held = view.item.serial;
+	return !(isMiniHatSlot(view.slot) && serial && held) || held === serial;
+};
+
+/**
  * The slot picked at first: where the item already is, the only one, a
  * ragdoll's own body, or else the first free slot of its first group. None
  * when that group is full: then the player picks what to replace.
@@ -26,10 +43,11 @@ const isFree = (view: LoadoutSlotView | undefined): boolean =>
 export function suggestSlots(
 	slots: LoadoutSlotDef[],
 	views: LoadoutSlotView[] | undefined,
-	itemId: string
+	itemId: string,
+	serial?: number | null
 ): number[] {
 	const viewOf = (slot: number) => views?.find((v) => v.slot === slot);
-	const here = slots.find((s) => viewOf(s.slot)?.item?.itemId === itemId);
+	const here = slots.find((s) => holdsItem(viewOf(s.slot), itemId, serial));
 	if (here) {
 		return [here.slot];
 	}

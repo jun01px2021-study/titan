@@ -238,6 +238,7 @@ bool Npc_Swap(int client, int old, int type, bool walk)
 	}
 	if (pet == -1)
 		return false;
+	Hats_Move(client, pet); // before the old one goes, and what is on it too
 	AcceptEntityInput(old, "Kill");
 	g_PetRef[client] = EntIndexToEntRef(pet);
 	if (!walk)

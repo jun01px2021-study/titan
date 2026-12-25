@@ -73,6 +73,7 @@ describe("Unusual copies (#1727)", () => {
 	for (const [type, effect] of [
 		["Emote", 13],
 		["AFK Sprite", 13],
+		["Mini Hat", 13],
 		["Taunt", 3252],
 	] as const) {
 		test(`a copy of type ${type} keeps its effect in a trade`, async () => {

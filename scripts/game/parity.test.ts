@@ -25,7 +25,7 @@ const read = (rel: string) => readFileSync(join(SCRIPTING, rel), "utf8");
 
 /** The server's own plugins (game/server/plugins) that use the Titan API. */
 const SERVER_PLUGINS = join(ROOT, "game/server/plugins");
-const SERVER_API_PLUGINS = ["achievement_strange", "pets_tf2"];
+const SERVER_API_PLUGINS = ["achievement_strange", "buildinghats", "pets_tf2"];
 
 /** Sources of a plugin: `<name>.sp` plus every `.sp` of its module directory. */
 function pluginSource(name: string): string {

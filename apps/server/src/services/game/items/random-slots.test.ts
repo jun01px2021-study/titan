@@ -13,6 +13,7 @@ import type {
 	LoadoutResponse,
 	LoadoutSlotResponse,
 } from "@hype/contracts/inventory";
+import { isMiniHatSlot } from "@hype/contracts/mini-hats";
 import { NAME_TAG_SLOT_KEY } from "@hype/contracts/name-tags";
 import { PET_SLOT_KEY } from "@hype/contracts/pets";
 import {
@@ -334,10 +335,11 @@ describe("slot categories", () => {
 		const secondTag = (await own(A, tagCategory)).ref;
 		// items.equip allows 60 per player and minute, fewer than the slots:
 		// each chunk of 60 starts a fresh minute window. The title (#945; tested
-		// below), the medal (medal-slot.test.ts) and the pet are never random.
+		// below), the medal (medal-slot.test.ts), the pet and the mini hats
+		// (mini-hats.test.ts) are never random.
 		const neverRandom = [TITLE_SLOT_KEY, WORN_MEDAL_SLOT_KEY, PET_SLOT_KEY];
 		const slots = Object.entries(LOADOUT_SLOTS).filter(
-			([key]) => !neverRandom.includes(key)
+			([key, { id }]) => !(neverRandom.includes(key) || isMiniHatSlot(id))
 		);
 		for (let at = 0; at < slots.length; at += EQUIP_PER_MINUTE) {
 			for (const [key, spec] of slots.slice(at, at + EQUIP_PER_MINUTE)) {
