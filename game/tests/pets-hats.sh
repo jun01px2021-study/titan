@@ -137,12 +137,12 @@ sees() { # what, regex, seconds to get there (0: it must be so now)
 }
 asked() { # person: the game has what they wear now
 	local rev end=$((SECONDS + 40))
-	rev=$(python3 -c 'import sys, zlib; print("r%08x" % zlib.crc32(open(sys.argv[1], "rb").read()))' "$API/$1.txt")
+	rev=$(python3 -c 'import os, sys; print("%019d" % os.stat(sys.argv[1]).st_mtime_ns)' "$API/$1.txt")
 	while ((SECONDS < end)); do
 		grep -q "^GET /players/7656119800000000$1/snapshot 200 $rev" $API/requests.log && return 0
 		sleep 1
 	done
-	die "titan-api did not ask for the new loadout of Person $1"
+	fail "titan-api asks for the new loadout of Person $1"
 }
 cd $SRV
 setsid script -qfc "setpriv --reuid=tf2 --regid=tf2 --init-groups env HOME=$T LD_LIBRARY_PATH=.:bin ./srcds_linux -game tf -console -norestart -insecure -nohltv -port 27015 +ip 0.0.0.0 +sv_lan 1 +maxplayers 32 +map $MAP" /dev/null <$FIFO >>$LOG 2>&1 &
@@ -160,11 +160,17 @@ HATS=("pethat1 dueler" "pethat2 bmoc hat superrare_burning1" "pethat3 wiki_cap")
 
 say "a pet"
 wears 2 "${HATS[@]}"
+rounds() { tr -d '\r' <$LOG | grep -ac 'World triggered "Round_Start"' || true; }
+before=$(rounds)
 for person in "1 3" "2 9"; do # a Soldier and an Engineer
 	send "ph_join $person"
 	wait_after 0 20 "PH Person ${person% *} is in" || die "Person ${person% *} did not come in"
 	asked "${person% *}"
 done
+# Half a minute after the first player the round starts and everybody spawns again, so the pet is away for a second.
+for _ in {1..60}; do (($(rounds) > before)) && break; sleep 1; done
+(($(rounds) > before)) || die "the round did not start"
+sleep 3
 sees "a pet without hats is out; someone with hats and no pet shows none" "look: 1 pets, $NONE"
 
 say "three hats, one of them Unusual"

@@ -30,7 +30,9 @@ def worn(person):
 
 
 def rev(person):
-    return f"r{zlib.crc32(worn(person).encode()):08x}"
+    """When the file was written, in digits of one length: the game asks again only for a higher rev, as on the website."""
+    path = DIR / f"{person}.txt"
+    return f"{path.stat().st_mtime_ns if path.exists() else 0:019d}"
 
 
 def loadout(person):
