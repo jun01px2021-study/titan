@@ -406,8 +406,11 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-report-${{ matrix.part }}
+          # These folders start with a dot. Demo accounts only.
+          include-hidden-files: true
           path: |
             apps/web/e2e/.report
+            apps/web/e2e/.output
             apps/web/e2e/.results/crawl-results.json
           retention-days: 5
 

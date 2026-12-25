@@ -7,7 +7,13 @@
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
 import { quietNetwork } from "../quiet-network";
-import { clearRewards, openSession, runId, type Session } from "./helpers";
+import {
+	clearRewards,
+	clickUntil,
+	openSession,
+	runId,
+	type Session,
+} from "./helpers";
 
 const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
@@ -173,9 +179,10 @@ test("a player edits their suggestion and takes it back (#1825)", async ({
 	await expect(takeBack).toBeVisible();
 	await look(page, info, "suggestion-own");
 
-	await page.getByRole("link", { exact: true, name: "Edit" }).click();
+	const why = page.getByLabel("Why should it change?");
+	await clickUntil(page.getByRole("link", { exact: true, name: "Edit" }), why);
 	const reason = `Still too strong ${runId()}`;
-	await page.getByLabel("Why should it change?").fill(reason);
+	await why.fill(reason);
 	await look(page, info, "suggestion-edit");
 	await page.getByRole("button", { name: "Save the edit" }).click();
 	await expect(page.getByText(EDITED).first()).toBeVisible();

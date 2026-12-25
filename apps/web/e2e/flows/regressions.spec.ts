@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 import { BASE_URL } from "../env";
 import { forceTheme } from "../fixtures";
 import { loadSeedIds } from "../routes";
-import { openSession } from "./helpers";
+import { clickUntil, openSession } from "./helpers";
 
 const ids = () => loadSeedIds().routes;
 
@@ -119,12 +119,12 @@ test("world map: the countries are in the HTML, its shapes a file of our own; th
 	expect(shapes.body.features.length).toBeGreaterThan(100);
 	await page.goto("/worldmap");
 	const range = page.getByRole("navigation", { name: "Time range" });
-	await range.getByRole("link", { name: /^24H/ }).click();
-	await expect(page).toHaveURL(/view=24h/);
-	await expect(range.getByRole("link", { name: /^24H/ })).toHaveAttribute(
-		"aria-current",
-		"page"
+	// The globe keeps a test machine without a graphics card busy for seconds.
+	await clickUntil(
+		range.getByRole("link", { name: /^24H/ }),
+		range.locator('a[aria-current="page"]', { hasText: /^24H/ })
 	);
+	await expect(page).toHaveURL(/view=24h/);
 });
 
 test("retired Novus MvM pages redirect to renown.tf", async ({ request }) => {
