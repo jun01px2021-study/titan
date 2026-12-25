@@ -108,7 +108,17 @@ export function useSleighStage(): SleighStage {
 		if (!(painter && box)) {
 			return;
 		}
-		const fit = () => painter.frame(box.clientWidth, box.clientHeight);
+		let now = "";
+		const fit = () => {
+			const { clientHeight, clientWidth } = box;
+			const size = `${clientWidth} ${clientHeight}`;
+			// The observer calls once at the start too, and a canvas that is
+			// given its own size again goes blank.
+			if (size !== now) {
+				now = size;
+				painter.frame(clientWidth, clientHeight);
+			}
+		};
 		fit();
 		const watch = new ResizeObserver(fit);
 		watch.observe(box);

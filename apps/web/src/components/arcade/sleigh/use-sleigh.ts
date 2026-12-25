@@ -158,7 +158,15 @@ export function useSleigh(
 		let raf = 0;
 		let last = 0;
 		let seen = true;
-		let drawn = false;
+		/** The last picture; a canvas that changes its size loses it. */
+		let drawn: { own: SleighFlight; size: string } | null = null;
+		/** Is this flight on the canvas already, at this size? */
+		const isDrawn = (own: SleighFlight) => {
+			const size = `${node.width} ${node.height}`;
+			const there = drawn?.own === own && drawn.size === size;
+			drawn = { own, size };
+			return there;
+		};
 		const demo = () => {
 			const next = newFlight(DEMO_SEED, true);
 			for (let k = 0; k < DEMO_TICKS; k += 6) {
@@ -166,8 +174,15 @@ export function useSleigh(
 			}
 			return next;
 		};
-		/** One picture of the player's own flight. */
+		/** What one picture means: the demo starts again, a run tells its news. */
 		const show = (own: SleighFlight, shot: SleighShot, at: number) => {
+			if (own.pilot) {
+				flight.current = isShown(own) ? demo() : own;
+				return;
+			}
+			if (now.current.screen !== "flying") {
+				return;
+			}
 			tell(own, shot.events, at);
 			if (shot.game.phase === "over") {
 				setEnded((end) => end ?? finishedOf(own));
@@ -183,19 +198,13 @@ export function useSleigh(
 			last = at;
 			flight.current ??= demo();
 			const own = flight.current;
-			const resting = own.pilot ? still && drawn : now.current.paused;
-			if (!seen || resting) {
+			const resting = own.pilot ? still : now.current.paused;
+			if (!seen || (resting && isDrawn(own))) {
 				return;
 			}
-			drawn = own.pilot;
-			const shot = advance(own, seconds);
+			const shot = advance(own, resting ? 0 : seconds);
 			painter.paint(shot);
-			if (!own.pilot && now.current.screen === "flying") {
-				show(own, shot, at);
-			}
-			if (own.pilot && isShown(own)) {
-				flight.current = demo();
-			}
+			show(own, shot, at);
 		};
 		const watch = new IntersectionObserver(([entry]) => {
 			seen = entry?.isIntersecting ?? true;
