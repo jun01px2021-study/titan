@@ -13,6 +13,7 @@
     "challenges:held-steps": "bun src/scripts/held-steps.ts",
     "check-types": "GOMEMLIMIT=9GiB tsc --noEmit --checkers 2",
     "compile": "bun build --compile --no-compile-autoload-dotenv --minify --sourcemap --bytecode ./src/index.ts --outfile server",
+    "contracts:pay-refused": "bun src/scripts/pay-refused-contracts.ts",
     "contracts:seed-ranks": "bun src/scripts/seed-rank-contracts.ts",
     "db:sync-indexes": "bun src/scripts/sync-indexes.ts",
     "dev": "bun run --hot src/index.ts",

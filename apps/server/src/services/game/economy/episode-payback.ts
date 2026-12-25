@@ -143,16 +143,19 @@ interface PaidFinish {
 
 const NOTHING: PaidFinish = { cents: 0, levels: 0, medal: false, xp: 0 };
 
-/** The usual reward of every level between `from` and `to`. */
-async function payLevels(
+/** The usual reward of every level between `from` and `to`; `ref` is what paid the XP. */
+export async function payLevels(
 	user: { rebirths: number; steamId: string; userId: ObjectId },
-	{ from, key, to }: { from: number; key: string; to: number },
+	{
+		from,
+		ref,
+		to,
+	}: { from: number; ref: { id: string; type: string }; to: number },
 	chests: ChestIds,
 	session: mongoose.ClientSession
 ): Promise<number> {
 	const { rebirths, steamId, userId } = user;
 	const pays = levelUpPays(from, to, rebirthPerks(rebirths));
-	const ref = { id: key, type: REF_TYPE };
 	let cents = 0;
 	for (const pay of pays) {
 		const amount = rebirthCents(pay.cents, rebirths, "levelUp");
@@ -236,7 +239,11 @@ const payFinish = (
 				steamId: finish.steamId,
 				userId,
 			},
-			{ from: career.from, key, to: career.level },
+			{
+				from: career.from,
+				ref: { id: key, type: REF_TYPE },
+				to: career.level,
+			},
 			chests,
 			session
 		);

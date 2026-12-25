@@ -47,6 +47,8 @@ export default defineConfig({
 	// at once (#1701, rerunnable, dry run by default);
 	// pay-episode-bonus pays the bonus XP won Machine Attacks episodes did not get
 	// (#1789, rerunnable, dry run by default);
+	// pay-refused-contracts pays 14 won team contracts the website refused (#1990,
+	// rerunnable, dry run by default);
 	// give-item gives one player one free copy of an item, once (#1485, dry run
 	// by default);
 	// old-comments-to-pages copies old event, vote, workshop and trade comments
@@ -87,6 +89,7 @@ export default defineConfig({
 		"old-comments-to-pages": "./src/scripts/old-comments-to-pages.ts",
 		"pay-episode-bonus": "./src/scripts/pay-episode-bonus.ts",
 		"pay-missed-levels": "./src/scripts/pay-missed-levels.ts",
+		"pay-refused-contracts": "./src/scripts/pay-refused-contracts.ts",
 		"redraw-painted-avatars": "./src/scripts/redraw-painted-avatars.ts",
 		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",
