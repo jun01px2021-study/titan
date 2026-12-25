@@ -139,24 +139,18 @@ export function PodiumMerc({
 		standee
 	);
 
-	if (!look) {
-		// In the merc's own box from the start, so nothing moves when he comes.
-		return (
-			<span className="podium-merc" ref={box}>
-				<PodiumFigureSlot rank={rank}>
-					<span className="podium-merc-stage">
-						<span className="podium-merc-wait">{linked}</span>
-					</span>
-				</PodiumFigureSlot>
-			</span>
-		);
-	}
 	const gaveUp = state === "failed" && tries >= AUTO_TRIES;
+	// The stage is there from the start, so nothing moves when he comes, and the
+	// picture stays the same element: one that is made anew is painted again.
 	return (
-		<span className="podium-merc" data-state={state} ref={box}>
+		<span
+			className="podium-merc"
+			data-state={look ? state : undefined}
+			ref={box}
+		>
 			<PodiumFigureSlot rank={rank}>
-				<span className="podium-merc-stage" data-team={look.team}>
-					{hold || !usable ? null : (
+				<span className="podium-merc-stage" data-team={look?.team}>
+					{look && usable && !hold ? (
 						<MercTry
 							key={tries}
 							look={look}
@@ -164,11 +158,11 @@ export function PodiumMerc({
 							onState={onState}
 							wardrobe={worn.data?.wardrobe}
 						/>
-					)}
+					) : null}
 					{state === "ready" && !hold ? null : (
-						<span className="podium-merc-wait">{standee}</span>
+						<span className="podium-merc-wait">{linked}</span>
 					)}
-					{offer ? (
+					{look && offer ? (
 						<ShowIn3dButton
 							className="inset-x-0 top-auto bottom-1"
 							compact
