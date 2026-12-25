@@ -1,0 +1,283 @@
+// `!cards` (titantf/titan#1954): the Trading cards page in game: the sets,
+// what is missing, and crafting full sets. A craft is the website's saved
+// "Auto craft" job. Card art and Chemistry Sets stay on the website.
+import { randomBytes } from "node:crypto";
+
+import {
+	BULK_DROPS_PAGE,
+	BULK_MAX,
+	type BulkDrop,
+	type BulkJob,
+} from "@hype/contracts/bulk-jobs";
+import { fullNumber } from "@hype/contracts/number-format";
+
+import { notFound, tooManyRequests } from "../../../lib/errors";
+import { hitMongo } from "../../../lib/rate-limit";
+import { startCardsJob } from "../../bulk-jobs/start";
+import { getBulkJob, listBulkDrops, listBulkJobs } from "../../bulk-jobs/views";
+import { listCardSeries } from "../../inventory/card-list";
+import { SUPPLY_CRATE_ROLLS } from "../../inventory/catalog";
+import { copyName } from "../../inventory/copy-words";
+import { cardSetsOf } from "../../medals/progress";
+import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
+
+const SITE = "/inventory/cards";
+const TITLE = "Trading cards";
+
+/** The website's limit (routes/inventory), on the same counter. */
+const CRAFT_LIMIT = { key: "inventory.craft", max: 20, windowMs: 60_000 };
+
+/** Under the 60 rows of a menu, with a button above them. */
+const DROPS_SHOWN = Math.min(BULK_DROPS_PAGE, 50);
+const NONCE_BYTES = 8;
+
+const SET_PAGE = /^s:([1-9]\d{0,2})$/;
+const JOB_PAGE = /^j:([0-9a-f]{24})$/;
+/** Series, how many sets, and a random part that makes it one craft. */
+const CRAFT_ACTION = /^craft:([1-9]\d{0,2}):([1-9]\d{0,5}):[0-9a-f]{16}$/;
+
+const SERIES_NAME = /^Series \d+: /;
+const CARD_NAME = /^Trading Card Series \d+: /;
+
+type CardSet = Awaited<ReturnType<typeof listCardSeries>>[number];
+type Card = CardSet["cards"][number];
+
+const setsText = (count: number) =>
+	`${fullNumber(count)} ${count === 1 ? "set" : "sets"}`;
+
+/** "Titan Maps": a row has no room for "Series 2: Titan Maps". */
+const shortTitle = ({ title }: CardSet) => title.replace(SERIES_NAME, "");
+
+/** How many full sets the cards make: as many as the card owned least. */
+const fullSets = ({ cards }: CardSet): number =>
+	cards.length === 0 ? 0 : Math.min(...cards.map(({ count }) => count));
+
+const running = ({ status }: BulkJob) => status === "running";
+
+/** The newest craft that runs, or that the player did not see on the website. */
+async function lastCraft({ userId }: MenuPlayer): Promise<BulkJob | undefined> {
+	const { jobs } = await listBulkJobs(String(userId));
+	return jobs.find(({ kind }) => kind === "cards");
+}
+
+const craftRow = (job: BulkJob): MenuRow => ({
+	gap: true,
+	id: `j:${job.id}`,
+	kind: "page",
+	text: running(job)
+		? `Crafting: ${job.done} of ${job.total} done`
+		: `Your last craft: ${setsText(job.done)}`,
+});
+
+/* ---------------------------------- pages --------------------------------- */
+
+function setRow(set: CardSet): MenuRow {
+	const sets = fullSets(set);
+	const ready = sets > 1 ? `Ready x${sets}` : "Ready";
+	const state = sets > 0 ? ready : `${set.owned} of ${set.total}`;
+	return {
+		id: `s:${set.id}`,
+		kind: "page",
+		text: `${state}: ${shortTitle(set)}`,
+	};
+}
+
+async function firstPage(player: MenuPlayer): Promise<MenuScreen> {
+	const [all, job] = await Promise.all([
+		listCardSeries(player.userId),
+		lastCraft(player),
+	]);
+	const sets = all.filter(({ total }) => total > 0);
+	const ready = sets.filter((set) => fullSets(set) > 0);
+	const rest = sets.filter((set) => fullSets(set) === 0);
+	const none = sets.every(({ owned }) => owned === 0);
+	return {
+		page: "",
+		rows: [...(job ? [craftRow(job)] : []), ...[...ready, ...rest].map(setRow)],
+		site: SITE,
+		text: [
+			none ? "You do not have any trading cards." : "",
+			"Craft a full set to get a supply crate.",
+			"Cards come from supply drops, supply chests, playing and trading.",
+		],
+		title: TITLE,
+	};
+}
+
+function cardRow({ count, itemId, name, quality }: Card): MenuRow {
+	const state = count > 0 ? `${fullNumber(count)}x` : "Missing:";
+	return {
+		id: `c:${itemId}`,
+		kind: "info",
+		text: `${state} ${quality} ${name.replace(CARD_NAME, "")}`,
+	};
+}
+
+function confirmText({ title, total }: CardSet, count: number): string {
+	const many = count > 1;
+	return [
+		`Uses up ${many ? `${fullNumber(count)} of each` : "one of each"} of the ${total} cards of ${title}, for good.`,
+		`You get ${many ? `${fullNumber(count)} supply crates` : "a supply crate"}`,
+		`with ${SUPPLY_CRATE_ROLLS.length} random rewards${many ? " each" : ""}.`,
+		"It costs no credits.",
+	].join(" ");
+}
+
+/** The random part is the craft's key: one confirm can craft only once. */
+const craftAction = (set: CardSet, count: number): MenuRow => ({
+	confirm: confirmText(set, count),
+	id: `craft:${set.id}:${count}:${randomBytes(NONCE_BYTES).toString("hex")}`,
+	kind: "act",
+	text: count === 1 ? "Craft one set" : `Craft ${setsText(count)}`,
+	yes: count === 1 ? "Craft one set" : `Craft ${setsText(count)}`,
+});
+
+function craftRows(set: CardSet, busy: boolean): MenuRow[] {
+	const sets = Math.min(fullSets(set), BULK_MAX);
+	if (sets === 0 || busy) {
+		const off: MenuRow = {
+			gap: true,
+			id: "craft",
+			kind: "info",
+			text: "Craft one set",
+		};
+		return [off];
+	}
+	const counts = sets > 1 ? [1, sets] : [1];
+	return counts.map((count, at) => ({
+		...craftAction(set, count),
+		gap: at === counts.length - 1,
+	}));
+}
+
+async function setPage(player: MenuPlayer, id: number): Promise<MenuScreen> {
+	const [all, crafted, job] = await Promise.all([
+		listCardSeries(player.userId),
+		cardSetsOf(player.userId),
+		lastCraft(player),
+	]);
+	const set = all.find((one) => one.id === id && one.total > 0);
+	if (!set) {
+		throw notFound("This set does not exist.");
+	}
+	const busy = job !== undefined && running(job);
+	const sets = fullSets(set);
+	const before = crafted.find(({ series }) => series === id)?.crafted ?? 0;
+	// What is missing first, then in the order of the set.
+	const missing = set.cards.filter(({ count }) => count === 0);
+	const owned = set.cards.filter(({ count }) => count > 0);
+	return {
+		rows: [...craftRows(set, busy), ...[...missing, ...owned].map(cardRow)],
+		site: SITE,
+		text: [
+			sets > 0
+				? `Your cards make ${setsText(sets)}.`
+				: `You have ${set.owned} of ${set.total} cards.`,
+			before > 0 ? `Crafted so far: ${setsText(before)}.` : "",
+			busy ? "A craft is running. Wait until it is done." : "",
+		],
+		title: `${TITLE} -> ${set.title}`,
+	};
+}
+
+const dropRow = ({ count, item, key, unusual }: BulkDrop): MenuRow => ({
+	id: `g:${key}`.slice(0, 63),
+	kind: "info",
+	text: `${fullNumber(count)}x ${item.quality} ${copyName({ ...item, unusual })}`,
+});
+
+function jobText(job: BulkJob): string {
+	const progress = `${job.done} of ${setsText(job.total)}`;
+	if (running(job)) {
+		return job.retrying
+			? `${progress} done. This takes longer than usual, it goes on by itself.`
+			: `${progress} done. Look again in a moment.`;
+	}
+	return job.done < job.total
+		? `Crafted ${progress}. The other cards were not used.`
+		: `Crafted ${setsText(job.done)}.`;
+}
+
+/** One craft and what it gave, best first. */
+async function jobPage(player: MenuPlayer, id: string): Promise<MenuScreen> {
+	const userId = String(player.userId);
+	const { job } = await getBulkJob(userId, id);
+	if (job.kind !== "cards") {
+		throw notFound();
+	}
+	const { items, total } = await listBulkDrops(userId, id, {
+		limit: DROPS_SHOWN,
+		page: 1,
+	});
+	const again: MenuRow = {
+		gap: true,
+		id: `j:${id}`,
+		kind: "page",
+		text: "Look again",
+	};
+	return {
+		rows: [...(running(job) ? [again] : []), ...items.map(dropRow)],
+		site: SITE,
+		text: [
+			job.label ?? "",
+			jobText(job),
+			items.length > 0 ? "In your inventory now:" : "",
+			total > items.length
+				? `The best ${items.length} of ${fullNumber(total)} different items.`
+				: "",
+		],
+		title: `${TITLE} -> Craft`,
+	};
+}
+
+/* ---------------------------------- craft --------------------------------- */
+
+async function countHit({ actor }: MenuPlayer): Promise<void> {
+	const { count } = await hitMongo(
+		`${CRAFT_LIMIT.key}:u:${actor.id}`,
+		CRAFT_LIMIT.windowMs
+	);
+	if (count > CRAFT_LIMIT.max) {
+		throw tooManyRequests("You are too fast. Try again in a minute.");
+	}
+}
+
+const act: PlayerMenu["act"] = async (player, { action }) => {
+	const [, series, count] = CRAFT_ACTION.exec(action) ?? [];
+	if (!(series && count)) {
+		throw notFound("That is no longer there.");
+	}
+	await countHit(player);
+	const { steamId, userId } = player;
+	const { job, started } = await startCardsJob(
+		{ steamId, userId },
+		// Unique per player: the same confirm again answers the craft it made.
+		{ count: Number(count), key: `menu:${action}`, series: Number(series) }
+	);
+	const page = `j:${job.id}`;
+	if (started) {
+		const message = `Crafting ${setsText(job.total)} of ${job.label ?? "cards"}. Look again in a moment for your rewards.`;
+		return { message, page };
+	}
+	const message = running(job)
+		? "A craft is running already. No other cards are used."
+		: "This was crafted already. No other cards were used.";
+	return { message, page };
+};
+
+const screen: PlayerMenu["screen"] = async (player, page) => {
+	if (page === "") {
+		return await firstPage(player);
+	}
+	const [, series] = SET_PAGE.exec(page) ?? [];
+	if (series) {
+		return await setPage(player, Number(series));
+	}
+	const [, job] = JOB_PAGE.exec(page) ?? [];
+	if (job) {
+		return await jobPage(player, job);
+	}
+	throw notFound();
+};
+
+export const cardsMenu: PlayerMenu = { act, screen };

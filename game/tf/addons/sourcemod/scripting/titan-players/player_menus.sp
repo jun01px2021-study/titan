@@ -41,6 +41,14 @@ PlayerMenu g_PlayerMenus[] =
 	{ "sm_calendar sm_cal", "calendar", "/calendar", "See what is on now and next, and sign up for events." },
 	{ "sm_maps", "maps", "/maps", "Look up maps: ratings and records, and rate them." },
 	{ "sm_weaponvotes sm_weaponvote", "weaponvotes", "/workshop/balance", "Vote on weapon changes other players suggest." },
+	{ "sm_bank sm_key sm_keys", "bank", "/bank", "See your credits, gems and keys, and what each one is for." },
+	{ "sm_supply sm_supplies", "supply", "/supply", "See what the Supply Store sells and order it." },
+	{ "sm_market sm_bm sm_ls sm_listings", "market", "/market", "Look for items on the market, buy them, and see your listings." },
+	{ "sm_promo sm_promotions sm_prom sm_promotion", "promo", "/promotions", "Use a promo code: type it after the command." },
+	{ "sm_crafting sm_craft sm_blueprint sm_blueprints", "crafting", "/blueprints", "Craft new items out of items you own." },
+	{ "sm_collection sm_collections", "collection", "/collection", "See your collection book and add items to it." },
+	{ "sm_cards sm_card", "cards", "/inventory/cards", "See your trading cards and craft full sets." },
+	{ "sm_drops", "drops", "/drops", "See what players found on our servers." },
 	{ "sm_support sm_sup", "support", "/support", "See your tickets, answer staff or open a new one." },
 	{ "sm_rules sm_rule sm_tos", "rules", "/rules", "Read the rules." }
 };

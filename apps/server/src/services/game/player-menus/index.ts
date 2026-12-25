@@ -19,15 +19,23 @@ import type { ObjectId } from "../core/types";
 import { stripGameMarkup } from "../players-chat/util";
 import { achievementsMenu } from "./achievements";
 import { adventMenu } from "./advent";
+import { bankMenu } from "./bank";
 import { calendarMenu } from "./calendar";
+import { cardsMenu } from "./cards";
+import { collectionMenu } from "./collection";
+import { craftingMenu } from "./crafting";
 import { dailiesMenu } from "./dailies";
+import { dropsMenu } from "./drops";
 import { giveawaysMenu } from "./giveaways";
 import { lotteryMenu } from "./lottery";
 import { mapsMenu } from "./maps";
+import { marketMenu } from "./market";
+import { promoMenu } from "./promo";
 import { referralMenu } from "./referral";
 import { rulesMenu } from "./rules";
 import { santaMenu } from "./santa";
 import { fitScreen } from "./screen";
+import { supplyMenu } from "./supply";
 import { supportMenu } from "./support";
 import type { MenuPlayer, PlayerMenu } from "./types";
 import { weaponvotesMenu } from "./weaponvotes";
@@ -38,14 +46,22 @@ export const PLAYER_MENU_PROVIDERS: Partial<
 > = {
 	achievements: achievementsMenu,
 	advent: adventMenu,
+	bank: bankMenu,
 	calendar: calendarMenu,
+	cards: cardsMenu,
+	collection: collectionMenu,
+	crafting: craftingMenu,
 	dailies: dailiesMenu,
+	drops: dropsMenu,
 	giveaways: giveawaysMenu,
 	lottery: lotteryMenu,
 	maps: mapsMenu,
+	market: marketMenu,
+	promo: promoMenu,
 	referral: referralMenu,
 	rules: rulesMenu,
 	santa: santaMenu,
+	supply: supplyMenu,
 	support: supportMenu,
 	weaponvotes: weaponvotesMenu,
 };

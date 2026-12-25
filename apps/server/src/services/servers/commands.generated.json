@@ -144,54 +144,6 @@
 		"description": "Gems and exchange information"
 	},
 	{
-		"alias": "!supplies",
-		"category": "Profile, settings and stats",
-		"command": "!supply",
-		"description": "Open the Supply Store."
-	},
-	{
-		"alias": "!key, !keys",
-		"category": "Profile, settings and stats",
-		"command": "!bank",
-		"description": "Open the bank: gems, credits, keys and withdrawals."
-	},
-	{
-		"alias": "!bm, !ls, !listings",
-		"category": "Profile, settings and stats",
-		"command": "!market",
-		"description": "Open the market."
-	},
-	{
-		"alias": "!card",
-		"category": "Profile, settings and stats",
-		"command": "!cards",
-		"description": "Open your trading cards."
-	},
-	{
-		"alias": "!collections",
-		"category": "Profile, settings and stats",
-		"command": "!collection",
-		"description": "Open your collection."
-	},
-	{
-		"alias": "!prom, !promo, !promotion",
-		"category": "Profile, settings and stats",
-		"command": "!promotions",
-		"description": "Use a promo code."
-	},
-	{
-		"alias": "",
-		"category": "Profile, settings and stats",
-		"command": "!drops",
-		"description": "See what players found on our servers."
-	},
-	{
-		"alias": "!craft, !blueprint, !blueprints",
-		"category": "Profile, settings and stats",
-		"command": "!crafting",
-		"description": "Craft new items out of items you own."
-	},
-	{
 		"alias": "",
 		"category": "Profile, settings and stats",
 		"command": "!worldmap",
@@ -292,6 +244,54 @@
 		"category": "Profile, settings and stats",
 		"command": "!weaponvotes",
 		"description": "Vote on weapon changes other players suggest."
+	},
+	{
+		"alias": "!key, !keys",
+		"category": "Profile, settings and stats",
+		"command": "!bank",
+		"description": "See your credits, gems and keys, and what each one is for."
+	},
+	{
+		"alias": "!supplies",
+		"category": "Profile, settings and stats",
+		"command": "!supply",
+		"description": "See what the Supply Store sells and order it."
+	},
+	{
+		"alias": "!bm, !ls, !listings",
+		"category": "Profile, settings and stats",
+		"command": "!market",
+		"description": "Look for items on the market, buy them, and see your listings."
+	},
+	{
+		"alias": "!promotions, !prom, !promotion",
+		"category": "Profile, settings and stats",
+		"command": "!promo",
+		"description": "Use a promo code: type it after the command."
+	},
+	{
+		"alias": "!craft, !blueprint, !blueprints",
+		"category": "Profile, settings and stats",
+		"command": "!crafting",
+		"description": "Craft new items out of items you own."
+	},
+	{
+		"alias": "!collections",
+		"category": "Profile, settings and stats",
+		"command": "!collection",
+		"description": "See your collection book and add items to it."
+	},
+	{
+		"alias": "!card",
+		"category": "Profile, settings and stats",
+		"command": "!cards",
+		"description": "See your trading cards and craft full sets."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!drops",
+		"description": "See what players found on our servers."
 	},
 	{
 		"alias": "!sup",
