@@ -2,17 +2,25 @@
 # real TF2 server with bots. The runner is the server: no players, gone when the job ends. It downloads the whole game
 # (about 14 GB), so it runs by hand. Steps: game/tests/pets-walk.sh.
 #
+# "part" hats is another, short test: the Mini Hats a player puts on a pet and on a building (#1998), up to three, one
+# Unusual, and gone with the pet. Steps: game/tests/pets-hats.sh.
+#
 # To try a change before it goes to the servers, give it as a patch: git diff | gzip -9 | base64 -w0
 name: Pets walk on a server
 
 on:
   workflow_dispatch:
     inputs:
+      part:
+        description: What to test
+        type: choice
+        options: [walk, hats]
+        default: walk
       patch:
         description: A patch to test on top of main (base64 of a gzipped diff)
         default: ""
       before:
-        description: Also run the pets of this commit, to compare
+        description: Also run the pets of this commit, to compare (part walk)
         default: ""
 
 permissions:
@@ -47,7 +55,11 @@ jobs:
             base64 -d <<<"$PATCH" | gunzip | git apply --verbose
             git diff --stat
           fi
+      - name: Hats on pets and buildings on a server
+        if: inputs.part == 'hats'
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/pets-hats.sh "$RUNNER_TEMP/pets-walk"
       - name: Bots with pets on a server
+        if: inputs.part != 'hats'
         run: |
           before=; [[ ! -d $RUNNER_TEMP/before/game ]] || before=$RUNNER_TEMP/before
           sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/pets-walk.sh "$RUNNER_TEMP/pets-walk" "$before"
