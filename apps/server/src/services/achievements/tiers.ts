@@ -10,8 +10,8 @@
 // The first look at a player, or at an achievement that is new, notes what is
 // there without a word: they had it already.
 import {
-	type Achievement,
 	ACHIEVEMENTS,
+	type Achievement,
 	type AchievementState,
 	achievementStates,
 	COIN_METALS,

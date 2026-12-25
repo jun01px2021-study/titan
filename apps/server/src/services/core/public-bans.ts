@@ -227,9 +227,9 @@ async function searchedSteamIds(q: string): Promise<string[] | null> {
 }
 
 interface Asked {
+	status: PublicBanFilter;
 	/** The players it is about; null for everyone. */
 	steamIds: string[] | null;
-	status: PublicBanFilter;
 	type: PublicBanTypeFilter;
 }
 

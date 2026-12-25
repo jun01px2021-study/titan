@@ -39,13 +39,7 @@ const AMOUNT = "safe-bonus-amount";
 const REASON = "safe-bonus-reason";
 const RANGE = { max: SAFE_BONUS_MAX / 100, min: 0, whole: true };
 
-function BonusForm({
-	onClose,
-	safe,
-}: {
-	onClose: () => void;
-	safe: SafeInfo;
-}) {
+function BonusForm({ onClose, safe }: { onClose: () => void; safe: SafeInfo }) {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
 	const form = useFormErrors();

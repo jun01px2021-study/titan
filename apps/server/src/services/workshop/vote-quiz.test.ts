@@ -21,13 +21,7 @@ import {
 import type { Actor } from "./common";
 import { player, type SeededVote, staffer } from "./vote-bet.fixtures";
 import { getVoteDetail, listMyVotes, listVotes } from "./vote-queries";
-import {
-	pick,
-	quizRow,
-	root,
-	seedQuiz,
-	voteInput,
-} from "./vote-quiz.fixtures";
+import { pick, quizRow, root, seedQuiz, voteInput } from "./vote-quiz.fixtures";
 import { createVote, updateVote, type VoteInput } from "./votes";
 
 setupTestDb("vote-quiz");

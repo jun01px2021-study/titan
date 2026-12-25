@@ -34,8 +34,7 @@ const TYPES = new Map<number | null, PublicCommType>([
 const LIFTED = new Set<unknown>(["U", "D"]);
 
 /** IPv4 and email addresses; the archive had them removed already. */
-const ADDRESS_RE =
-	/\b(?:\d{1,3}\.){3}\d{1,3}\b|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gu;
+const ADDRESS_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gu;
 
 /** Why a row of the archive is left out. */
 export const COMM_PROBLEMS = [

@@ -70,8 +70,8 @@ function NoBans({ view, total }: { view: BanBoardView; total: number }) {
 				<EmptyHeader>
 					<EmptyTitle>No bans for this player</EmptyTitle>
 					<EmptyDescription>
-						This player has never been banned on Titan, and has no mutes or
-						gags from the old SourceBans.
+						This player has never been banned on Titan, and has no mutes or gags
+						from the old SourceBans.
 					</EmptyDescription>
 				</EmptyHeader>
 			</Empty>

@@ -245,9 +245,10 @@ describe("in game", () => {
 			await syncAchievementTiers(player.userId);
 			expect(await toldOf(player)).toEqual(["body-count:0"]);
 		}
-		const lines = await GamePlayerPushModel.find().lean<
-			{ notice: { data: { text: string } }; steamId: string }[]
-		>();
+		const lines =
+			await GamePlayerPushModel.find().lean<
+				{ notice: { data: { text: string } }; steamId: string }[]
+			>();
 		expect(lines).toHaveLength(1);
 		expect(lines[0]?.steamId).toBe(here.steamId);
 		expect(lines[0]?.notice.data.text).toBe(

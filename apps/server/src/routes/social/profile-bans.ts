@@ -8,8 +8,8 @@
 // Session-free (PUBLIC_READS): the same for every viewer, so it never reads
 // the user and counts its rate limit per address.
 import {
-	playerBanHistorySchema,
 	PUBLIC_BAN_TYPE_FILTERS,
+	playerBanHistorySchema,
 } from "@hype/contracts/public-bans";
 import { Hono } from "hono";
 import { z } from "zod";
