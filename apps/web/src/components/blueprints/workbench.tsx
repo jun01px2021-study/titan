@@ -194,6 +194,7 @@ export function Workbench({
 					<BlueprintSheet
 						activeKey={editing && signedIn ? (active?.key ?? null) : null}
 						blueprint={blueprint}
+						fee={fee}
 						gone={gone}
 						issues={editing ? check.issues : {}}
 						limit={limit}

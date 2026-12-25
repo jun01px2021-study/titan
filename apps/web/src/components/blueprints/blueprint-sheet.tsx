@@ -10,6 +10,7 @@ import {
 import type { Blueprint, CraftRecord } from "@hype/contracts/blueprints";
 import type { ReactNode } from "react";
 
+import { Credits } from "@/components/core/num";
 import { QualityTag } from "@/components/items/item-image";
 import { countLabel } from "@/lib/format";
 
@@ -34,6 +35,14 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
 	);
 }
 
+/** What a craft costs on top of the items: a trade-up can ask a difference. */
+function Cost({ fee, open }: { fee: number; open: boolean }) {
+	if (fee > 0) {
+		return <Credits cents={fee} />;
+	}
+	return open ? "The difference in value, in credits" : "No credits, no gems";
+}
+
 /**
  * The blueprint as a sheet of drawing paper: the input slots under their
  * dimension lines, an arrow, the output drawing, and the title block with
@@ -44,6 +53,7 @@ export function BlueprintSheet({
 	blueprint,
 	picks,
 	issues,
+	fee,
 	gone = {},
 	activeKey,
 	phase,
@@ -55,6 +65,8 @@ export function BlueprintSheet({
 	blueprint: Blueprint;
 	picks: Picks;
 	issues: Record<string, SlotIssue>;
+	/** What the picked items cost to craft in cents, or 0. */
+	fee: number;
 	/** Why a picked item is gone, by inventory row id (from the server). */
 	gone?: Record<string, GoneReason>;
 	activeKey: string | null;
@@ -161,7 +173,14 @@ export function BlueprintSheet({
 						</span>
 					)}
 				</Cell>
-				<Cell label="Costs">No credits, no gems</Cell>
+				<Cell label="Costs">
+					<Cost
+						fee={fee}
+						open={
+							blueprint.output.kind === "pool" && !(ready && phase === "edit")
+						}
+					/>
+				</Cell>
 				<Cell label="Today">
 					{limit === null
 						? "No daily limit"
