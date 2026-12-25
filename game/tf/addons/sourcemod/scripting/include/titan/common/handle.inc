@@ -18,6 +18,7 @@ stock void Titan_ClearTimer(Handle &timer)
 /** Menu handler that only frees the menu (informational menus). */
 stock int Titan_MenuHandler_Close(Menu menu, MenuAction action, int param1, int param2)
 {
+	#pragma unused param1, param2
 	if (action == MenuAction_End)
 	{
 		delete menu;

@@ -30,6 +30,12 @@ char g_sCardSearch[MAXPLAYERS + 1][128];
 char g_sCardOpen[MAXPLAYERS + 1][32];
 int g_iCardFirst[MAXPLAYERS + 1];
 
+/** The open card is gone: the next reload shows the list. */
+void CardsMenu_ForgetCard(int client)
+{
+	g_sCardOpen[client][0] = '\0';
+}
+
 void CardsMenu_ResetClient(int client)
 {
 	delete g_hCardList[client];

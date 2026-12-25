@@ -125,7 +125,7 @@ public void CardsAction_OnDeleted(TitanEventStatus status, const char[] eventId,
 	if (client > 0)
 	{
 		Titan_PrintToChat(client, "Your challenge card is deleted. Players who started it can finish it.");
-		g_sCardOpen[client][0] = '\0';
+		CardsMenu_ForgetCard(client);
 		CardsMenu_Reload(client); // the list it was picked in, on the same page
 	}
 	else
