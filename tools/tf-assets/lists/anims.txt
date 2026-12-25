@@ -52,7 +52,7 @@ loser               pose     loop  competitive_loserstate_idle   | Loser
 # Stock weapon taunts (taunt01, taunt02, ..., taunt01_Alt, taunt11_howl), the
 # replay taunt and the kill taunts among them
 {seq}               taunt    once  taunt[0-9]*
-replay              taunt    once  taunt_replay,{class}_replay_taunt  | Replay
+replay              taunt    once  taunt_replay,{class}_replay_taunt,pyro_taunt_replay2,{class}_taunt_replay  | Replay
 
 # Taunts every class has
 schadenfreude       taunt    once  taunt_laugh              | Schadenfreude

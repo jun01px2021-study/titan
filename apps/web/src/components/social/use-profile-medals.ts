@@ -10,6 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import type { MedalSources } from "@/components/inventory/medals/medal-catalog";
+import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
 
 import { profileMedalSources } from "./profile-medals-model";
@@ -35,9 +36,13 @@ function useRead<T>(key: readonly unknown[], path: string, enabled: boolean) {
  * profile that shows them: the Medals card, the header's badge row and its
  * picker (#1430). `sources` is null until the reads are in, and stays null
  * when the medals can't be read (`failed`; private). `levelOf` is the level
- * the player shows on a medal, if any (#1678).
+ * the player shows on a medal, if any (#1678). Neither `sources` nor `failed`
+ * is set until the caller has hydrated: a card in a chunk of its own hydrates
+ * after another card has the answer, and would draw what the server did not
+ * (#1931).
  */
 export function useProfileMedals(steamId: string, enabled = true) {
+	const hydrated = useHydrated();
 	const medals = useRead<PlayerMedals>(
 		["medals", "players", steamId],
 		`/api/medals/players/${enc(steamId)}`,
@@ -59,6 +64,7 @@ export function useProfileMedals(steamId: string, enabled = true) {
 		enabled
 	);
 	const ready =
+		hydrated &&
 		medals.isSuccess &&
 		!levels.isPending &&
 		!seasons.isPending &&
@@ -82,7 +88,7 @@ export function useProfileMedals(steamId: string, enabled = true) {
 		[styleLevels]
 	);
 	return {
-		failed: medals.isError,
+		failed: hydrated && medals.isError,
 		levelOf,
 		refetch: () => medals.refetch(),
 		sources,

@@ -123,6 +123,17 @@ class ClipListTest(unittest.TestCase):
         [clip], missing = expand(parse("yeti_smash taunt game taunt_yeti\n"), "soldier", sequences)
         self.assertEqual((clip["anim"], clip["loop"], missing), ("Yeti_Motion", True, []))
 
+    def test_an_empty_taunt_plays_its_longest_layer(self):
+        sequences = {
+            "taunt_guitar": {**sequence("taunt_guitar", empty=True), "layers": ["in", "middle", "out", "blend"]},
+            "in": sequence("in", seconds=0.0),
+            "middle": sequence("middle", seconds=3.9),
+            "out": sequence("out", seconds=0.0),
+            "blend": sequence("blend", delta=True, seconds=9.0),
+        }
+        [clip], _missing = expand(parse("guitar taunt once taunt_guitar\n"), "soldier", sequences)
+        self.assertEqual(clip["anim"], "middle")
+
 
 if __name__ == "__main__":
     unittest.main()
