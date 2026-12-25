@@ -3,7 +3,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { forceTheme, type Theme } from "../fixtures";
-import { openSession } from "./helpers";
+import { clickUntil, openSession } from "./helpers";
 
 const PATH = "/contracts/campaign";
 /** Draws the 3D merchant without a graphics card first, which takes seconds. */
@@ -49,7 +49,12 @@ for (const size of SIZES) {
 			await expectOn(page, "In Progress");
 			await shoot("progress");
 
-			await chip(page, "All").click();
+			// A click before the page's own code runs does nothing.
+			await clickUntil(
+				chip(page, "All"),
+				chip(page, "All").and(page.locator('[aria-pressed="true"]')),
+				60_000
+			);
 			await expectOn(page, "All");
 			await chip(page, "All").click();
 			await expectOn(page, "All");

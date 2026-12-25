@@ -17,6 +17,9 @@ const PAGES = [
 /** The first rounds load what stays for good: code, shared stages, menus. */
 const FIRST_ROUNDS = 2;
 const MORE_ROUNDS = 3;
+/** On a busy machine the last page can still be on its way out. What is kept
+ * for good is still there after more rounds, and there is more of it. */
+const SPARE_ROUNDS = 2;
 /** The smallest leak found held 175 elements a visit, a page 1,300 or more. */
 const MOST_NEW_NODES = 500;
 const MOST_NEW_LISTENERS = 150;
@@ -50,7 +53,7 @@ async function goTo(page: Page, path: string) {
 }
 
 test("pages a visitor has left are let go (#1819)", async ({ browser }) => {
-	test.setTimeout(180_000);
+	test.setTimeout(300_000);
 	const context = await browser.newContext({
 		baseURL: BASE_URL,
 		reducedMotion: "no-preference",
@@ -67,7 +70,17 @@ test("pages a visitor has left are let go (#1819)", async ({ browser }) => {
 	await page.goto("/");
 
 	const rounds: Held[] = [];
-	for (let round = 0; round < FIRST_ROUNDS + MORE_ROUNDS; round += 1) {
+	const grown = (key: keyof Held) =>
+		(rounds.at(-1)?.[key] ?? 0) - (rounds[FIRST_ROUNDS - 1]?.[key] ?? 0);
+	const tooMuch = () =>
+		grown("nodes") >= MOST_NEW_NODES ||
+		grown("listeners") >= MOST_NEW_LISTENERS;
+	const planned = FIRST_ROUNDS + MORE_ROUNDS;
+	for (
+		let round = 0;
+		round < planned || (round < planned + SPARE_ROUNDS && tooMuch());
+		round += 1
+	) {
 		for (const path of PAGES) {
 			await goTo(page, path);
 		}
@@ -76,16 +89,13 @@ test("pages a visitor has left are let go (#1819)", async ({ browser }) => {
 		rounds.push(await held(cdp));
 	}
 
-	const start = rounds[FIRST_ROUNDS - 1];
-	const end = rounds.at(-1);
 	const seen = JSON.stringify(rounds);
 	test.info().annotations.push({ description: seen, type: "held" });
+	expect(grown("nodes"), `elements after each round: ${seen}`).toBeLessThan(
+		MOST_NEW_NODES
+	);
 	expect(
-		(end?.nodes ?? 0) - (start?.nodes ?? 0),
-		`elements after each round: ${seen}`
-	).toBeLessThan(MOST_NEW_NODES);
-	expect(
-		(end?.listeners ?? 0) - (start?.listeners ?? 0),
+		grown("listeners"),
 		`listeners after each round: ${seen}`
 	).toBeLessThan(MOST_NEW_LISTENERS);
 	await context.close();

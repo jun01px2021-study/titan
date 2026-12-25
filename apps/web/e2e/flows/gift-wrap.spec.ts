@@ -166,7 +166,8 @@ for (const { size, theme } of VIEWS) {
 		const other = friend.page;
 		await other.goto(`/inventory/me?inspect=${inventoryId}`);
 		const asked = other.getByRole("dialog").filter({ hasText: PRESENT });
-		await expect(asked).toBeVisible();
+		// It asks for the present once the page's own code runs.
+		await expect(asked).toBeVisible({ timeout: 30_000 });
 		await expect(other).not.toHaveURL(/inspect=/);
 
 		await other.goto(NEWEST);
