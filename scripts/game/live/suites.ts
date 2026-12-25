@@ -239,20 +239,20 @@ export const SUITES: Suite[] = [
 				"server.heartbeat events reach the database",
 				`${applied()} applied`
 			);
-			const ping = db.heartbeats.latest;
+			const { live } = db;
 			check(
 				ctx,
 				"api",
-				ping?.map === ctx.cfg.map,
-				"a heartbeat ping with the current map is stored",
-				`${db.heartbeats.count} ping(s), latest map ${ping?.map ?? "none"}`
+				live?.map === ctx.cfg.map,
+				"the live state has the current map",
+				`map ${live?.map ?? "none"}`
 			);
 			check(
 				ctx,
 				"api",
-				Boolean(ping?.smVersion && ping.pluginVersion),
-				"the heartbeat ping carries the SourceMod and plugin versions",
-				`sm "${ping?.smVersion ?? ""}", plugin "${ping?.pluginVersion ?? ""}"`
+				Boolean(live?.smVersion && live.pluginVersion),
+				"the live state has the SourceMod and plugin versions",
+				`sm "${live?.smVersion ?? ""}", plugin "${live?.pluginVersion ?? ""}"`
 			);
 			// titan-server keeps queueing heartbeats, so the outbox is empty
 			// between sends, not at every moment: wait for one empty reading.

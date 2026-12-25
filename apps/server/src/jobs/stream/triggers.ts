@@ -1,6 +1,6 @@
 // Event triggers: jobs that run because a row was inserted (a notification
-// to push, an activity to mirror, a seed request, a bulk opening) or because a
-// heartbeat moved a server into the seeding state. A trigger does not run the
+// to push, an activity to mirror, a seed request, a bulk opening) or because the
+// live state of a server moved into the seeding state. A trigger does not run the
 // job itself: it asks the delayed job queue for a run within `delayMs`
 // (`triggerJobs`, one row per job), so a burst of events is one run, a run
 // in progress is followed by one more, and a scheduler restart loses nothing.
@@ -12,19 +12,19 @@ import {
 	BulkJobModel,
 	CalendarPostModel,
 	EventModel,
-	GameServerModel,
 	GlobalLineModel,
-	HeartbeatPingModel,
 	HeartbeatSeedModel,
 	MapAddModel,
 	type mongoose,
 	NotificationModel,
 	SecretSantaEventModel,
+	ServerLiveModel,
 	WorkshopPublishModel,
 } from "@hype/db";
 
 import type { ChangeEvent } from "../../lib/change-stream";
 import { isSeedingAlertState } from "../../services/push/alerts";
+import { liveRows } from "../../services/servers/live-state/read";
 import { BRIDGED_ACTIVITY_TYPES } from "../../services/social/activity-bridge";
 import { bulkJobs } from "../pkg-bulk-jobs";
 import { pushDispatch, pushSeedingAlerts } from "../pkg-push";
@@ -103,35 +103,37 @@ const seeds: TriggerRule = {
 };
 
 /**
- * Seeding alerts: a heartbeat (`recordHeartbeat` sets `lastPingId` last)
- * moved a server INTO the seeding state. Servers heartbeat every minute, so
- * firing on every beat would run the job far more often than its old
- * schedule; the last state per server is kept in memory instead (a restart
- * fires once for servers seeding at that moment: the job's per favourite
- * debounce makes that harmless).
+ * Seeding alerts: the live document of a server moved INTO the seeding state.
+ * Its people come and go all the time, so firing on every change would run the
+ * job far more often than its schedule; the last state per server is kept in
+ * memory instead (a restart fires once for servers seeding at that moment: the
+ * job's per favourite debounce makes that harmless).
  */
 export function seedingTransitions() {
 	const seeding = new Map<string, boolean>();
 	return async (changes: ChangeEvent[]): Promise<boolean> => {
-		const pingIds = changes.flatMap((change) => {
-			const id = change.updateDescription?.updatedFields?.lastPingId;
+		const ids = changes.flatMap((change) => {
+			const id = change.documentKey?._id;
 			return id ? [id as mongoose.Types.ObjectId] : [];
 		});
-		if (pingIds.length === 0) {
+		if (ids.length === 0) {
 			return false;
 		}
-		const pings = await HeartbeatPingModel.find({ _id: { $in: pingIds } })
-			.select({ locked: 1, map: 1, players: 1, serverId: 1, time: 1 })
-			.sort({ time: 1 })
-			.lean();
+		// The state now, not the one of each change: it is what the job reads.
+		const changed = await ServerLiveModel.find(
+			{ _id: { $in: ids } },
+			{ serverId: 1 }
+		).lean();
+		const rows = await liveRows(
+			new Date(),
+			changed.map((doc) => doc.serverId)
+		);
+		const up = new Map(rows.map((row) => [String(row.serverId), row]));
 		let fire = false;
-		for (const ping of pings) {
-			const server = String(ping.serverId);
-			const state = isSeedingAlertState({
-				locked: ping.locked ?? false,
-				map: ping.map ?? "",
-				players: ping.players ?? 0,
-			});
+		for (const { serverId } of changed) {
+			const server = String(serverId);
+			const row = up.get(server);
+			const state = row ? isSeedingAlertState(row) : false;
 			if (state && seeding.get(server) !== true) {
 				fire = true;
 			}
@@ -142,12 +144,12 @@ export function seedingTransitions() {
 }
 
 const seedingAlerts: TriggerRule = {
-	collection: collectionOf(GameServerModel),
+	collection: collectionOf(ServerLiveModel),
 	delayMs: 2000,
-	fields: ["lastPingId"],
+	fields: ["locked", "map", "online", "players"],
 	fires: seedingTransitions(),
 	job: pushSeedingAlerts,
-	operations: ["update"],
+	operations: ["insert", "update"],
 };
 
 /**

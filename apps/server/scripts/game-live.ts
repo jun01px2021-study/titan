@@ -8,7 +8,7 @@
 //                                      prints what the plugins left in the
 //                                      database: the server row, its
 //                                      GameEvents by type and status, and its
-//                                      heartbeat pings (count and latest)
+//                                      live state
 //   bun scripts/game-live.ts idle <port>
 //                                      like prepare, but an official server
 //                                      with the tag of an Idle server
@@ -23,10 +23,10 @@ import {
 	FarmPerkTimeModel,
 	GameEventModel,
 	GameServerModel,
-	HeartbeatPingModel,
 	LedgerEntryModel,
 	mongoose,
 	ProfileModel,
+	ServerLiveModel,
 } from "@hype/db";
 import { applyDeltas } from "@hype/db/lib/wallet";
 
@@ -60,10 +60,8 @@ async function prepare(port: string, idle: boolean) {
 async function inspect(serverId: string) {
 	const id = new mongoose.Types.ObjectId(serverId);
 	const server = await GameServerModel.findById(id).lean();
-	const pings = await HeartbeatPingModel.countDocuments({ serverId: id });
-	const latest = await HeartbeatPingModel.findOne({ serverId: id })
-		.sort({ time: -1 })
-		.select({ _id: 0, map: 1, pluginVersion: 1, smVersion: 1, time: 1 })
+	const live = await ServerLiveModel.findOne({ serverId: id })
+		.select({ _id: 0, lastSeenAt: 1, map: 1, pluginVersion: 1, smVersion: 1 })
 		.lean();
 	const events = await GameEventModel.aggregate<{
 		_id: { status: string; type: string };
@@ -78,7 +76,7 @@ async function inspect(serverId: string) {
 			status: e._id.status,
 			type: e._id.type,
 		})),
-		heartbeats: { count: pings, latest },
+		live,
 		server,
 	};
 }

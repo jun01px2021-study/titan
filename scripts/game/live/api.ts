@@ -22,15 +22,13 @@ export interface Registration {
 
 export interface Inspection {
 	events: { n: number; status: string; type: string }[];
-	heartbeats: {
-		count: number;
-		latest: {
-			map: string;
-			pluginVersion: string;
-			smVersion: string;
-			time: string;
-		} | null;
-	};
+	/** What the heartbeats made of the server's live state. */
+	live: {
+		lastSeenAt: string | null;
+		map: string;
+		pluginVersion: string;
+		smVersion: string;
+	} | null;
 	server: Record<string, unknown> | null;
 }
 

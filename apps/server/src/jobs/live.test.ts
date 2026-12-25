@@ -17,11 +17,11 @@ import {
 	EventModel,
 	GameRevCursorModel,
 	GiveawayModel,
-	HeartbeatPingModel,
 	InventoryItemModel,
 	JobRunModel,
 	mongoose,
 	NotificationModel,
+	ServerLiveModel,
 } from "@hype/db";
 
 import { createGiveaway } from "../services/casino/giveaway";
@@ -32,6 +32,7 @@ import {
 	makeUser,
 	setupTestDb,
 } from "../services/casino/test-helpers";
+import { seedLive } from "../services/servers/live-state/testing";
 import { job as drawGiveaways } from "./draw-giveaways";
 import { type LiveJobs, startLiveJobs } from "./live";
 import { QUEUE_SAFETY_WAKE_MS } from "./queue/dispatcher";
@@ -236,36 +237,36 @@ describe("event triggers", () => {
 	test("seeding alerts fire on the transition into the seeding state only", async () => {
 		const fires = seedingTransitions();
 		const serverId = new mongoose.Types.ObjectId();
-		const ping = async (players: number) =>
-			(
-				await HeartbeatPingModel.create({
-					bots: 0,
-					locked: false,
-					map: "pl_upward",
-					players,
-					serverId,
-					time: new Date(),
-				})
-			)._id;
-		const beat = async (players: number) =>
-			fires([
-				{
-					_id: { t: players },
-					documentKey: { _id: serverId },
-					ns: { coll: "game_servers" },
-					operationType: "update",
-					updateDescription: {
-						updatedFields: { lastPingId: await ping(players) },
-					},
-				},
-			]);
+		const beat = async (players: number, locked = false) => {
+			await seedLive(serverId, { locked, map: "pl_upward", players });
+			const doc = await ServerLiveModel.findOne({ serverId }).lean();
+			return fires([{ _id: { t: players }, documentKey: { _id: doc?._id } }]);
+		};
 		// Seeding = 2 to 4 humans on a non-MvM map (isSeedingAlertState).
 		expect(await beat(0)).toBe(false);
 		expect(await beat(2)).toBe(true);
-		// Still seeding: no new run per heartbeat.
+		// Still seeding: no new run per change.
 		expect(await beat(3)).toBe(false);
 		// Filled up, then seeding again: fires again.
 		expect(await beat(24)).toBe(false);
 		expect(await beat(4)).toBe(true);
+		// Nobody can join a locked server; open again, it is worth an alert.
+		expect(await beat(4, true)).toBe(false);
+		expect(await beat(4)).toBe(true);
 	});
+
+	test("a heartbeat that starts to fill a server runs push-seeding-alerts (no cron)", async () => {
+		const runs = async () =>
+			(await JobRunModel.findOne({ name: "push-seeding-alerts" }).lean())
+				?.runCount ?? 0;
+		const before = await runs();
+		const serverId = new mongoose.Types.ObjectId();
+		await seedLive(serverId, { map: "pl_upward", players: 0 });
+		await seedLive(serverId, { map: "pl_upward", players: 3 });
+		await until(
+			async () => (await runs()) > before,
+			10_000,
+			"push-seeding-alerts"
+		);
+	}, 20_000);
 });
