@@ -76,7 +76,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Epic",
 		slug: "moonwalk",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -89,7 +88,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Epic",
 		slug: "guitar",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -102,7 +100,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Rare",
 		slug: "drums",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -115,7 +112,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Rare",
 		slug: "jacks",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -128,7 +124,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Rare",
 		slug: "burpees",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -141,7 +136,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Epic",
 		slug: "charleston",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -154,7 +148,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Rare",
 		slug: "bodyroll",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -167,7 +160,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Rare",
 		slug: "armpump",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -180,7 +172,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Rare",
 		slug: "disco",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -193,7 +184,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Rare",
 		slug: "twostep",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -206,7 +196,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Epic",
 		slug: "dab",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -219,7 +208,6 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Rare",
 		slug: "ninjarun",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 	{
 		author: "Mesh2Motion",
@@ -232,6 +220,5 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		quality: "Rare",
 		slug: "fistpump",
 		source: MESH2MOTION,
-		waiting: true,
 	},
 ];
