@@ -17,7 +17,7 @@ const LookMotion = dynamic(
  * (a Steam avatar or a worn still), else the icon of the class they play, else
  * the placeholder silhouette (picked from the name). A Titan 3D avatar in a
  * pose that moves plays on the card (#1996). Decorative: the plaque carries the
- * words.
+ * words. It is the largest picture of its page, so it loads before the code.
  */
 export function PodiumStandee({
 	avatarUrl,
@@ -53,7 +53,14 @@ function Print({ src }: { src: string }) {
 	const look = titanLook(src);
 	const still = (
 		// biome-ignore lint/performance/noImgElement: a remote avatar or worn still at a fixed size; next/image adds nothing here.
-		<img alt="" decoding="async" height={184} src={src} width={184} />
+		<img
+			alt=""
+			decoding="async"
+			fetchPriority="high"
+			height={184}
+			src={src}
+			width={184}
+		/>
 	);
 	return look?.motion ? (
 		<span className="podium-print">
