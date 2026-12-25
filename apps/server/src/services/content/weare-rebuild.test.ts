@@ -19,9 +19,8 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 
-const { ContentPackModel, GalleryImageModel, mongoose } = await import(
-	"@hype/db"
-);
+const { ContentPackModel, createDb, GalleryImageModel, mongoose } =
+	await import("@hype/db");
 const { getManifest, publishPack, unpublishPack } = await import("./store");
 const { WEARE_PACK, weareOriginalUrl, wearePackFiles, wearePackInput } =
 	await import("./weare-pack");
@@ -80,6 +79,7 @@ const packed = async () =>
 const pathOf = (n: number) => `2019/2019-05-04 ${keyOf(n)}.jpg`;
 
 beforeAll(async () => {
+	await createDb({ DATABASE_URL: SERVER_TEST_DB_URL, NODE_ENV: "test" });
 	await resetTestDatabase();
 }, 60_000);
 
