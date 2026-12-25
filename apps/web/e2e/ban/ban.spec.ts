@@ -1,27 +1,42 @@
 // The ban lockout (#835), as a banned demo player sees it, on a desktop and on
 // a phone: staff ban a player who is signed in, every page of that open
-// session turns into the ban page, the appeal goes out and reaches the staff,
-// and the lifted ban opens the site again without a new sign-in. It leaves
-// demo players with a ban record, so it runs alone and is no part of a full
-// run.
+// session turns into the ban page, the appeal goes out, the staff ask and the
+// player answers, somebody else's appeal stays closed to them (#1629), and the
+// lifted ban opens the site again without a new sign-in. Pictures in dark and
+// light. It leaves demo players with a ban record, so it runs alone and is no
+// part of a full run.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { BASE_URL, ROLE_USERS, SCREENSHOT_DIR } from "../env";
-import { forceTheme } from "../fixtures";
+import { forceTheme, routeDemoCdn } from "../fixtures";
 import { type Api, me, openSession } from "../flows/helpers";
 import { loadSeedIds } from "../routes";
 
 const SHOTS = join(SCREENSHOT_DIR, "ban");
 const WALKS = [
-	{ name: "desktop", role: "user", size: { height: 900, width: 1440 } },
-	{ name: "phone", role: "user2", size: { height: 844, width: 390 } },
+	{
+		name: "desktop",
+		role: "user",
+		size: { height: 900, width: 1440 },
+		stranger: "u08",
+	},
+	{
+		name: "phone",
+		role: "user2",
+		size: { height: 844, width: 390 },
+		stranger: "u09",
+	},
 ] as const;
 const REASON = "Wallhack, seen by two staff members";
 const APPEAL =
 	"I was spectating the whole round and called what I saw. Please check the demo.";
+const QUESTION = "Which round was it? Please send the time in the demo.";
+const REPLY = "Round four, from about 12:30 to 14:00.";
+const STRANGER_APPEAL =
+	"My brother played on this account that evening, I was not at home.";
 const TITLE = "You Are Banned From this Website";
 const APPEAL_TITLE = /^Your appeal #\d+$/;
 const BANNED_URL = /\/banned$/;
@@ -52,6 +67,51 @@ async function answers(api: Api): Promise<string[]> {
 	);
 }
 
+function personOf(key: string) {
+	const person = loadSeedIds().people.find((one) => one.key === key);
+	if (!person) {
+		throw new Error(`the demo player ${key} is missing`);
+	}
+	return person;
+}
+
+/** The page once more in light, in a tab of its own: the first keeps dark. */
+async function shootLight(
+	page: Page,
+	file: string,
+	see: (tab: Page) => Locator
+) {
+	const tab = await page.context().newPage();
+	await routeDemoCdn(tab);
+	const size = page.viewportSize();
+	if (size) {
+		await tab.setViewportSize(size);
+	}
+	await forceTheme(tab, "light");
+	await tab.goto(page.url());
+	await expect(tab.locator("html")).toHaveClass(/\blight\b/);
+	await see(tab).scrollIntoViewIfNeeded({ timeout: 30_000 });
+	await tab.waitForTimeout(600);
+	await tab.screenshot({ animations: "disabled", path: join(SHOTS, file) });
+	await tab.close();
+}
+
+/** Bans another demo player and adds their appeal; answers its number. */
+async function appealOfSomebodyElse(staff: Api, id: string, steamId: string) {
+	const ban = await staff.send("POST", `/api/admin/users/${id}/ban`, {
+		expiresInDays: 3,
+		reason: REASON,
+	});
+	expect(ban.status, JSON.stringify(ban.body)).toBe(200);
+	const added = await staff.send<{ number: number }>(
+		"POST",
+		"/api/admin/ban-appeals",
+		{ message: STRANGER_APPEAL, steamId }
+	);
+	expect(added.status, JSON.stringify(added.body)).toBe(201);
+	return added.body.number;
+}
+
 const same = (text: string) => REFUSED.map(() => text);
 
 test.beforeAll(() => {
@@ -60,19 +120,15 @@ test.beforeAll(() => {
 
 test.describe.configure({ mode: "default" });
 
-for (const { name, role, size } of WALKS) {
+for (const { name, role, size, stranger } of WALKS) {
 	test(`a ban locks an open session until it is lifted (#835, ${name})`, async ({
 		browser,
 	}) => {
 		test.setTimeout(240_000);
 		// Nothing here may ever touch a real player: a local site, a seeded one.
 		expect(["127.0.0.1", "localhost"]).toContain(new URL(BASE_URL).hostname);
-		const player = loadSeedIds().people.find(
-			(person) => person.key === ROLE_USERS[role]
-		);
-		if (!player) {
-			throw new Error("the demo player is missing");
-		}
+		const player = personOf(ROLE_USERS[role]);
+		const other = personOf(stranger);
 		const touch = size.width < 768;
 		const staff = await openSession(browser, "mod");
 		const { api, context, page } = await openSession(browser, role, { touch });
@@ -85,6 +141,7 @@ for (const { name, role, size } of WALKS) {
 			});
 		};
 		await page.setViewportSize(size);
+		await staff.page.setViewportSize(size);
 		await forceTheme(page, "dark");
 		expect((await me(api)).profile.steamId).toBe(player.steamId);
 		expect(await answers(api)).toEqual(same("200"));
@@ -115,6 +172,9 @@ for (const { name, role, size } of WALKS) {
 		await expect(page.getByText(REASON)).toBeVisible();
 		await expect(page.getByText("Expires")).toBeVisible();
 		await shoot("01-banned");
+		await shootLight(page, `01-banned-${name}-light.png`, (tab) =>
+			tab.getByRole("heading", { name: TITLE })
+		);
 
 		// 4. The rules stay open.
 		await page.goto("/rules");
@@ -134,7 +194,51 @@ for (const { name, role, size } of WALKS) {
 		await shoot("04-appeal-sent");
 		const number = (await sent.textContent())?.split("#").at(1);
 
-		// 6. The staff see it whole in the list, with the decision in place.
+		// 6. Staff ask something, and the player answers on their own appeal.
+		const asked = await staff.api.send(
+			"POST",
+			`/api/admin/ban-appeals/${number}/replies`,
+			{ message: QUESTION }
+		);
+		expect(asked.status, JSON.stringify(asked.body)).toBe(201);
+		await page.goto(`/banned/${number}`);
+		await expect(page.getByText(QUESTION)).toBeVisible({ timeout: 30_000 });
+		await page.getByLabel("Reply to staff").fill(REPLY);
+		await press(page.getByRole("button", { name: "Send reply" }));
+		// The box empties, and the answer stands in the conversation.
+		const answered = page.getByRole("listitem").filter({ hasText: REPLY });
+		await expect(answered).toBeVisible({ timeout: 30_000 });
+		await answered.scrollIntoViewIfNeeded();
+		await shoot("05-player-answered");
+		await shootLight(page, `05-player-answered-${name}-light.png`, (tab) =>
+			tab.getByRole("listitem").filter({ hasText: REPLY })
+		);
+
+		// 7. Somebody else's appeal: not to be read, and not to be answered.
+		const foreign = await appealOfSomebodyElse(
+			staff.api,
+			other.id,
+			other.steamId
+		);
+		const read = await api.get<{ appeal: unknown }>(
+			`/api/core/bans/appeal?number=${foreign}`
+		);
+		expect(read.status).toBe(200);
+		expect(read.body.appeal).toBeNull();
+		expect(JSON.stringify(read.body)).not.toContain(STRANGER_APPEAL);
+		const refused = await api.send("POST", "/api/core/bans/appeal/replies", {
+			message: REPLY,
+			number: foreign,
+		});
+		expect(refused.status, JSON.stringify(refused.body)).toBe(404);
+		await page.goto(`/banned/${foreign}`);
+		await expect(title).toBeVisible();
+		await expect(page.getByText(`Appeal #${number}`)).toBeVisible();
+		await expect(page.getByText(STRANGER_APPEAL)).toBeHidden();
+		await expect(page.getByLabel("Reply to staff")).toBeHidden();
+		await shoot("06-somebody-elses-appeal");
+
+		// 8. The staff see it whole in the list, with the decision in place.
 		await forceTheme(staff.page, "dark");
 		await staff.page.goto("/admin/ban-appeals");
 		const card = staff.page
@@ -151,18 +255,29 @@ for (const { name, role, size } of WALKS) {
 		await staff.page.waitForTimeout(600);
 		await staff.page.screenshot({
 			animations: "disabled",
-			path: join(SHOTS, `05-staff-list-${name}.png`),
+			path: join(SHOTS, `07-staff-list-${name}.png`),
 		});
-		// Links lead to its own page, which shows the same.
+		await shootLight(staff.page, `07-staff-list-${name}-light.png`, (tab) =>
+			tab
+				.getByRole("listitem")
+				.filter({ has: tab.locator(`h2 a[href$="/${number}"]`) })
+		);
+		// Links lead to its own page, with the whole conversation.
 		await staff.page.goto(`/admin/ban-appeals/${number}`);
 		await expect(staff.page.getByText(APPEAL).first()).toBeVisible();
+		await expect(staff.page.getByText(REPLY).first()).toBeVisible();
 		await staff.page.waitForTimeout(600);
 		await staff.page.screenshot({
 			animations: "disabled",
-			path: join(SHOTS, `05-staff-see-the-appeal-${name}.png`),
+			path: join(SHOTS, `08-staff-see-the-appeal-${name}.png`),
 		});
+		await shootLight(
+			staff.page,
+			`08-staff-see-the-appeal-${name}-light.png`,
+			(tab) => tab.getByText(APPEAL).first()
+		);
 
-		// 7. The ban is lifted: the same session works again, no new sign-in.
+		// 9. The ban is lifted: the same session works again, no new sign-in.
 		const lift = await staff.api.send<{ pending: boolean }>(
 			"POST",
 			`/api/admin/users/${player.id}/unban`,
@@ -176,7 +291,14 @@ for (const { name, role, size } of WALKS) {
 		await page.goto("/inventory");
 		await expect(page).toHaveURL(/\/inventory/);
 		await expect(title).toBeHidden();
-		await shoot("06-open-again");
+		await shoot("09-open-again");
+
+		const freed = await staff.api.send(
+			"POST",
+			`/api/admin/users/${other.id}/unban`,
+			{ reason: "It was somebody else" }
+		);
+		expect(freed.status, JSON.stringify(freed.body)).toBe(200);
 
 		await context.close();
 		await staff.context.close();
