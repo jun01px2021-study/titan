@@ -1,0 +1,48 @@
+# Loads the Fox Tail (titantf/titan#368) with the TF2 client's own model, material and drawing parts and draws it on the
+# nine stock class models, before players get the files: the parts come from the free dedicated server, so no Steam
+# account and no installed game are needed. Steps: scripts/game/model-check/run.sh. Valve's files stay on the runner;
+# only the result and a picture sheet are kept.
+#
+#   gh workflow run model-check.yml --repo titantf/titan
+# `patch` tests a change that is not pushed yet (scripts/ci/apply-patch.sh): -f patch=<base commit>:<blob>
+name: Model check in the TF2 client's parts
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: A change to test, as base commit:blob (scripts/ci/apply-patch.sh)
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Load and draw
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
+      - name: Load and draw
+        run: bash scripts/game/model-check/run.sh "$RUNNER_TEMP/result"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: model-check
+          path: ${{ runner.temp }}/result
+          retention-days: 14
