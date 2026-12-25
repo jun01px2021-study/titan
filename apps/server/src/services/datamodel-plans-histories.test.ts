@@ -13,6 +13,7 @@ import { safeHistory } from "./casino/safe-reads";
 import { getHistory } from "./coinflip/coinflip-queries";
 import { getJackpotHistory } from "./coinflip/jackpot-queries";
 import { N, setupPlanDatabase, user } from "./datamodel-plans.fixtures";
+import { loadPlayNumbers } from "./maps/detail-play";
 import { listOffers } from "./market/trade-views";
 import {
 	queryRecentDisconnects,
@@ -55,6 +56,23 @@ describe("public logs and round histories sort from {…, _id} indexes", () => {
 	test("server_connects keeps a {createdAt, _id} index", () => {
 		const keys = ServerConnectModel.schema.indexes().map(([k]) => k);
 		expect(keys).toContainEqual({ _id: -1, createdAt: -1 });
+	});
+
+	test("the joins of a map page come from the index alone", async () => {
+		const now = new Date();
+		await ServerConnectModel.collection.insertMany(
+			Array.from({ length: 60 }, (_, i) => ({
+				createdAt: new Date(now.getTime() - i * 1000),
+				map: "pl_plan_joins",
+				steamId: `s${i % 20}`,
+			}))
+		);
+		const ops = await profiledReads(async () => {
+			const play = await loadPlayNumbers("pl_plan_joins", now);
+			expect(play.allTime.sessions).toBe(60);
+			expect(play.allTime.uniquePlayers).toBe(20);
+		});
+		expectIndexed(ops, "server_connects", 0);
 	});
 
 	test("coinflip and jackpot history pages (first and next)", async () => {

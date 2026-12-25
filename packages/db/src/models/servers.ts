@@ -97,7 +97,8 @@ serverConnectSchema.plugin(legacyPlugin);
 // Recent-first lists sort {createdAt, _id}: the index ends in _id too.
 serverConnectSchema.index({ createdAt: -1, _id: -1 });
 serverConnectSchema.index({ steamId: 1, createdAt: -1 });
-serverConnectSchema.index({ map: 1, createdAt: -1 }); // joins per map: /api/maps
+// Joins per map (/api/maps): steamId makes the map page read only the index.
+serverConnectSchema.index({ map: 1, createdAt: -1, steamId: 1 });
 
 export const ServerConnectModel = defineModel(
 	"ServerConnect",

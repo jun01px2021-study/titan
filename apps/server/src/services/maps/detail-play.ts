@@ -92,6 +92,8 @@ async function readJoins(map: MapMatch, since30: Date, since90: Date) {
 		last30: JoinTotals[];
 	}>([
 		{ $match: { map } },
+		// Only fields of the {map, createdAt, steamId} index: no row is opened.
+		{ $project: { _id: 0, createdAt: 1, steamId: 1 } },
 		{
 			$facet: {
 				allTime: JOIN_TOTALS,
