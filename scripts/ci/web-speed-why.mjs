@@ -1,12 +1,14 @@
 // Why a page is slow: the second half of the Web speed workflow
-// (web-speed.mjs, `SPEED_WHY=1`). One more load of each page, watched by the
-// browser's own profiler. Says what the long tasks were spent on (scripts,
+// (web-speed.mjs, `SPEED_WHY=1`). Two more loads of each page, watched by the
+// browser's own profiler. The first says what the long tasks were spent on (scripts,
 // styles, layout, paint), which functions took the most time and where they
 // are in the built files, which code made the browser work out styles and
 // layout, what changed on the page's outermost parts (each such change can
 // style the whole page once more), what the largest paint was, and what moved
-// when the layout shifted. What it downloaded comes from web-speed-net.mjs,
-// and why the styles were worked out again from web-speed-restyle.mjs.
+// when the layout shifted, and what it downloaded (web-speed-net.mjs). The
+// second says why the styles were worked out again (web-speed-restyle.mjs).
+// Noting that makes every element that comes or goes many times as slow, so it
+// has a load of its own and the times of the first stay true.
 import { downloads, watchRequests } from "./web-speed-net.mjs";
 import { RESTYLE_CATEGORY, restyleLines } from "./web-speed-restyle.mjs";
 
@@ -14,7 +16,6 @@ const CATEGORIES = [
 	"devtools.timeline",
 	"disabled-by-default-devtools.timeline",
 	"disabled-by-default-devtools.timeline.stack",
-	RESTYLE_CATEGORY,
 ];
 /** A task of the page longer than this blocks it, in microseconds. */
 const LONG_TASK = 50_000;
@@ -317,7 +318,6 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 				({ at, by, count, ms, what }) =>
 					`| ${at.toFixed(1)} s | ${what} | ${by} | ${count} | ${ms.toFixed(0)} ms |`
 			),
-		...restyleLines(traceEvents, pageEvents(traceEvents)),
 		"",
 		"| Changed at | On the page's outermost parts |",
 		"| --- | --- |",
@@ -346,4 +346,15 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 		...moved,
 		...downloads(requests(), paints.at(-1)?.url),
 	];
+}
+
+/** Watches one more load only for why styles were worked out again. */
+export async function watchStyles({ browser, page, visit }) {
+	await browser.startTracing(page, {
+		categories: ["devtools.timeline", RESTYLE_CATEGORY],
+	});
+	await visit();
+	const trace = await browser.stopTracing();
+	const { traceEvents } = JSON.parse(trace.toString());
+	return restyleLines(traceEvents, pageEvents(traceEvents));
 }

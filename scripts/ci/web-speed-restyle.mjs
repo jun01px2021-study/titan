@@ -4,7 +4,10 @@
 // attribute or state that changed. A mark high up on the page (its outermost
 // parts are named first) styles everything inside it once more.
 
-/** The browser says why it marks an element only when asked for this. */
+/**
+ * The browser says why it marks an element only when asked for this. It is slow
+ * then, so the times here only compare with each other.
+ */
 export const RESTYLE_CATEGORY =
 	"disabled-by-default-devtools.timeline.invalidationTracking";
 

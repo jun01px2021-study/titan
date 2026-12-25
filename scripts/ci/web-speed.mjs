@@ -16,7 +16,7 @@ import { appendFileSync } from "node:fs";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
 
-import { watchLoad } from "./web-speed-why.mjs";
+import { watchLoad, watchStyles } from "./web-speed-why.mjs";
 
 const WORDS = /[\s,]+/;
 const PAGE = /^(?:https:\/\/ma\.titan\.tf)?\/[\w\-/?=&.%]*$/;
@@ -225,8 +225,8 @@ const load = (browser, device, path, mode) =>
 	});
 
 /** What kept the page busy, as Markdown lines. */
-const why = (browser, device, path, mode) =>
-	onDevice(browser, device, mode, (page, cdp) =>
+const why = async (browser, device, path, mode) => {
+	const watched = await onDevice(browser, device, mode, (page, cdp) =>
 		watchLoad({
 			browser,
 			cdp,
@@ -235,6 +235,11 @@ const why = (browser, device, path, mode) =>
 			visit: () => visit(page, path),
 		})
 	);
+	const styles = await onDevice(browser, device, mode, (page) =>
+		watchStyles({ browser, page, visit: () => visit(page, path) })
+	);
+	return [...watched, ...styles];
+};
 
 const COLUMNS = [
 	["Largest paint", "lcp", (v) => `${(v / 1000).toFixed(1)} s`],

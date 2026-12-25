@@ -22,7 +22,7 @@ on:
         required: false
         default: "3"
       why:
-        description: "Also say what kept each page busy (one more load per page)"
+        description: "Also say what kept each page busy (two more loads per page)"
         required: false
         type: boolean
         default: false
