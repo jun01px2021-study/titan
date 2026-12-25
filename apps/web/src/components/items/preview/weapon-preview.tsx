@@ -49,7 +49,7 @@ function HeldWeapon({
 		return <NoModel className={className} />;
 	}
 	return (
-		<figure className={cn("group m-0 grid gap-1.5", className)}>
+		<figure className={cn("m-0 grid gap-1.5", className)}>
 			<WeaponMerc
 				body={body}
 				className={HEIGHT}
@@ -60,12 +60,12 @@ function HeldWeapon({
 				slot={slot}
 			/>
 			{/* Only with the 3D player: the still holds no weapon. */}
-			<figcaption className="invisible text-muted-foreground text-xs group-has-[[data-merc=ready]]:visible">
-				<span className="group-has-[[data-figure=robot]]:hidden">
+			<figcaption className="invisible text-muted-foreground text-xs [[data-merc=ready]~&]:visible">
+				<span className="[[data-figure=robot]~*>&]:hidden">
 					On the {cls.name}. Drag to turn. Its stats don't change how it looks
 					here.
 				</span>
-				<span className="hidden group-has-[[data-figure=robot]]:inline">
+				<span className="hidden [[data-figure=robot]~*>&]:inline">
 					You look like this with it in your hands. Drag to turn.
 				</span>
 			</figcaption>

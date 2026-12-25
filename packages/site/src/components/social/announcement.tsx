@@ -166,7 +166,7 @@ export function AnnouncementBanner({
 	post: FeedPost;
 	style: AnnouncementStyle;
 }) {
-	const { event } = post;
+	const { author, event } = post;
 	if (!event) {
 		return null;
 	}
@@ -182,6 +182,7 @@ export function AnnouncementBanner({
 		<div
 			className="ann"
 			data-item={item ? "" : undefined}
+			data-no-author={author ? undefined : ""}
 			data-picture={banner ? "" : undefined}
 			data-theme={style.theme}
 			data-tier={style.tier}

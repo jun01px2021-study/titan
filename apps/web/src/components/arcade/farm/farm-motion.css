@@ -393,7 +393,7 @@
 		translate: 0 -1.8rem;
 	}
 }
-.tf-wallet:has(.tf-float-credits) .tf-wallet-amount {
+.tf-wallet[data-gained] .tf-wallet-amount {
 	animation: tf-tick 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 1.2s both;
 }
 @keyframes tf-tick {

@@ -96,7 +96,7 @@
 			0 0 1rem color-mix(in oklab, var(--q) 55%, transparent);
 	}
 	/* No player: the item takes that place too. */
-	.ann[data-tier="strip"]:not(:has(.ann-who)) .ann-item {
+	.ann[data-tier="strip"][data-no-author] .ann-item {
 		grid-column: icon-start / item-end;
 	}
 	@container ann (max-width: 27rem) {

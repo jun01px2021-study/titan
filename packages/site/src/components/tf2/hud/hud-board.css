@@ -93,7 +93,7 @@
 	outline-offset: -1px;
 }
 
-.hb-board:has(.hb-pick) .is-outline,
+.hb-board.is-picked .is-outline,
 .hb-board:not(.is-still):hover .is-outline {
 	outline-color: rgb(255 255 255 / 0.32);
 }
@@ -212,6 +212,6 @@
 }
 
 .hb-board:hover .hb-board__guide,
-.hb-board:has(.hb-pick) .hb-board__guide {
+.hb-board.is-picked .hb-board__guide {
 	visibility: visible;
 }

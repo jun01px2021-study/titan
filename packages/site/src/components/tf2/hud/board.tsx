@@ -180,6 +180,7 @@ export function HudBoard({
 			className={cn(
 				"hb-board",
 				grid && "has-grid",
+				picked && "is-picked",
 				still && "is-still",
 				className
 			)}

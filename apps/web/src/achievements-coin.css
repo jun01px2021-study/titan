@@ -174,7 +174,7 @@
 		);
 		stroke-width: 2.25;
 	}
-	.ach-coin-face:has(.ach-coin-pips) > svg {
+	.ach-coin-face[data-pips] > svg {
 		translate: 0 -9%;
 	}
 	.ach-coin-pips {

@@ -71,7 +71,7 @@
 	.look-motion[data-playing] + [data-slot="avatar-fallback"] {
 		visibility: hidden;
 	}
-	.flair-unusual:has(canvas) img {
+	.flair-unusual img:has(~ canvas, ~ * canvas) {
 		visibility: hidden;
 	}
 	/* In a list the shared film of the effect plays (#1996). Its edges already

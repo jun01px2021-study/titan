@@ -52,17 +52,14 @@ export function RespawnStage({
 	const models = lobbyModels({ class: look.tfClass, items: [], team });
 	const label = `Respawn effect on the ${classTitle(look.tfClass)}`;
 	return (
-		<figure
-			aria-label={label}
-			className="tf2-skin-stage tf2-effect-stage group"
-		>
+		<figure aria-label={label} className="tf2-skin-stage tf2-effect-stage">
 			{models ? (
 				<WornStageScene
 					bar={
 						still ? null : (
 							// Only once the figure is drawn: before that nothing plays.
 							<button
-								className="worn-chip hidden items-center gap-1.5 group-has-[.worn-look[data-state=ready]]:inline-flex"
+								className="worn-chip hidden items-center gap-1.5 [.worn-look[data-state=ready]~*_&]:inline-flex"
 								onClick={onReplay}
 								type="button"
 							>

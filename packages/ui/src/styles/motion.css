@@ -422,15 +422,25 @@
 /*
  * Once the tab bar has its sliding marker, the tabs stop drawing their own
  * active fill and underline (they keep them until then, so the server's
- * first paint already shows the active tab). Outside the layers, so it wins
- * over the utilities in tabs.tsx.
+ * first paint already shows the active tab). The marker comes first in the bar.
+ * Outside the layers, so it wins over the utilities in tabs.tsx.
  */
-[data-slot="tabs-list"]:has(> [data-slot="tabs-indicator"])
+[data-slot="tabs-list"]
+	> [data-slot="tabs-indicator"]
+	~ [data-slot="tabs-trigger"],
+[data-slot="tabs-list"]
+	> [data-slot="tabs-indicator"]
+	~ *
 	[data-slot="tabs-trigger"] {
 	--tw-shadow: 0 0 #0000;
 	background-color: transparent;
 }
-[data-slot="tabs-list"]:has(> [data-slot="tabs-indicator"])
+[data-slot="tabs-list"]
+	> [data-slot="tabs-indicator"]
+	~ [data-slot="tabs-trigger"]::after,
+[data-slot="tabs-list"]
+	> [data-slot="tabs-indicator"]
+	~ *
 	[data-slot="tabs-trigger"]::after {
 	content: none;
 }

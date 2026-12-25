@@ -95,7 +95,7 @@
 		   keeps it. */
 		.drawer-on-phone > [data-slot$="-header"] {
 			position: sticky;
-			top: 1.5rem;
+			top: 0;
 			z-index: 11;
 			flex-shrink: 0;
 			background-color: inherit;
@@ -103,14 +103,16 @@
 				-1rem 0 0 var(--popover),
 				1rem 0 0 var(--popover);
 		}
-		.drawer-on-phone:not(:has(> .drawer-grip)) > [data-slot$="-header"] {
-			top: 0;
+		/* The handle, where there is one, is the drawer's first part. */
+		.drawer-on-phone > .drawer-grip ~ [data-slot$="-header"] {
+			top: 1.5rem;
 		}
 		/* At the top of the content nothing is under the header, so it has no
 		   colour there: a hat, a glow or a flame on the first picture stands
 		   out over it whole (#2005). drawer-grip.tsx sets `data-scrolled`. */
-		.drawer-on-phone:has(> .drawer-grip):not([data-scrolled])
-			> [data-slot$="-header"] {
+		.drawer-on-phone:not([data-scrolled])
+			> .drawer-grip
+			~ [data-slot$="-header"] {
 			background-color: transparent;
 			box-shadow: none;
 		}

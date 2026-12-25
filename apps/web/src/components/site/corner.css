@@ -14,6 +14,11 @@
  * too narrow to have room beside it. A bar with more than one row says how tall
  * it is in `--bottom-bar` (casino/tables/slip-bar.tsx). An open reply bar hides
  * them there.
+ *
+ * What is on the page is asked for once, on :root, which passes it down as a
+ * number: `:root:has(x) .corner-pill` would make every element that is added
+ * to the page restyle all of it (#2004, scripts/hygiene/has-rules.test.ts).
+ * `--bar` is 1 beside a bar and unset without one.
  */
 :root {
 	--above-bar: calc(6.5rem + env(safe-area-inset-bottom));
@@ -22,6 +27,20 @@
 :root:has([data-post-button]) {
 	--post-room: 3.75rem;
 	--corner-lift: 3.75rem;
+}
+:root:has([data-post-button], [data-panel-button]) {
+	--pill-lift: 0.25rem;
+	--page-end: 3.25rem;
+}
+:root:has([data-floating-composer], [data-bottom-bar]) {
+	--bar: 1;
+}
+/* The banner of a Storm stands above the pill, or above the panel's button. */
+:root:has([data-announcement-float]) {
+	--storm-lift: 3.5rem;
+}
+:root:has([data-panel-button]) {
+	--storm-lift: 3.75rem;
 }
 /* The panel has a column from `xl`; the quiet look has none, on any width. */
 @media (width < 80rem) {
@@ -44,34 +63,51 @@ html[data-quiet]:has([data-panel-button]) {
 	}
 }
 /* The pill is lower than the buttons: this centres it beside them. */
-:root:has([data-post-button], [data-panel-button]) .corner-pill {
-	margin-bottom: 0.25rem;
+.corner-pill {
+	margin-bottom: var(--pill-lift, 0);
 }
 
 @media (width < 48rem) {
 	/* Alone in the corner, a wide pill also clears the raised Play button. */
-	:root:not(:has([data-post-button], [data-panel-button])) .corner-pill {
-		margin-bottom: 1rem;
+	.corner-pill {
+		margin-bottom: var(--pill-lift, 1rem);
 	}
-	:root:has([data-floating-composer], [data-bottom-bar]) .corner-float {
+	.corner-storm {
+		margin-bottom: var(--storm-lift, 0);
+	}
+	.corner-float {
 		bottom: calc(
-			var(--composer-bottom, var(--above-bar)) +
-			var(--bottom-bar, 4rem)
+			(1 - var(--bar, 0)) *
+			(5.75rem + env(safe-area-inset-bottom)) +
+			var(--bar, 0) *
+			(var(--composer-bottom, var(--above-bar)) + var(--bottom-bar, 4rem))
 		);
 	}
 	/* Scrolled to its end, a page stops above the buttons: its last button, often
 	   the one that saves a form, would else sit under the pill (#399). */
-	:root:has([data-post-button], [data-panel-button]) [data-page]:last-child {
-		margin-bottom: 3.25rem;
+	[data-page]:last-child {
+		margin-bottom: var(--page-end, 0);
 	}
 }
 @media (48rem <= width < 80rem) {
-	:root:has([data-floating-composer], [data-bottom-bar]) .corner-float {
-		bottom: calc(1.5rem + var(--bottom-bar, 4rem));
+	.corner-float {
+		bottom: calc(1rem + var(--bar, 0) * (0.5rem + var(--bottom-bar, 4rem)));
 	}
 }
 @media (width < 80rem) {
-	:root:has([data-floating-composer][data-open]) .corner-float {
-		display: none;
+	:root:has([data-floating-composer][data-open]) {
+		--corner-show: hidden;
+	}
+	.corner-float {
+		visibility: var(--corner-show, inherit);
+	}
+}
+/* The right column shows the announcements itself (SiteAlertRail). */
+@media (width >= 80rem) {
+	:root:has([data-announcement-rail]) {
+		--pill-show: hidden;
+	}
+	.corner-pill {
+		visibility: var(--pill-show, inherit);
 	}
 }

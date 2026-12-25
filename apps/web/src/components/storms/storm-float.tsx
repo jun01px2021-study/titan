@@ -29,7 +29,7 @@ export function StormFloat() {
 					Join<span className="max-md:sr-only">&nbsp;a server</span>
 				</Link>
 			}
-			className="corner-float pointer-events-none fixed left-3 z-30 max-w-[calc(100vw-5.5rem)] rounded-full shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] md:left-1/2 md:max-w-md md:-translate-x-1/2 print:hidden max-md:[:root:has([data-announcement-float])_&]:mb-14 max-md:[:root:has([data-panel-button])_&]:mb-15"
+			className="corner-float corner-storm pointer-events-none fixed left-3 z-30 max-w-[calc(100vw-5.5rem)] rounded-full shadow-[0_8px_24px_-8px_rgb(0_0_0/0.5)] md:left-1/2 md:max-w-md md:-translate-x-1/2 print:hidden"
 		/>
 	);
 }

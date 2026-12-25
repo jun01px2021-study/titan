@@ -32,17 +32,19 @@
  * look place it themselves.
  */
 @media (min-width: 90rem) {
-	[data-nav-dock]:not([data-full-width], [data-quiet])
-		[data-slot="sidebar-wrapper"]:not(:has([data-shell-wide])) {
+	/* The rail's room looks for the wide page itself, and only with this look
+	   on. A :has() on a box around the page would make every element that is
+	   added restyle the whole page (#2004). */
+	.rail-room:is([data-nav-dock]:not([data-full-width], [data-quiet]) *):not(
+		:has(~ [data-shell] [data-shell-wide])
+	) {
 		--dock-rail: calc(1rem + var(--rail-chosen, 17rem));
+		--rail-pad: 1rem;
+		--rail-edge: var(--dock-rail);
+		width: var(--dock-rail);
+		margin-left: max(0px, (100% - var(--page-max) - var(--dock-rail)) / 2);
+		transition: none;
 
-		.rail-room {
-			--rail-pad: 1rem;
-			--rail-edge: var(--dock-rail);
-			width: var(--dock-rail);
-			margin-left: max(0px, (100% - var(--page-max) - var(--dock-rail)) / 2);
-			transition: none;
-		}
 		/* No `left`: a fixed box then stays where its room is. */
 		.rail {
 			--rail-stays: 1;
@@ -52,6 +54,9 @@
 		.rail:not(:has([data-rail-menu][data-popup-open])) {
 			--rail-open: 1;
 		}
+	}
+	/* A wide page has neither a balance nor a margin already. */
+	[data-nav-dock]:not([data-full-width], [data-quiet]) {
 		.rail-balance {
 			width: 0;
 			transition: none;
@@ -134,8 +139,11 @@ html[data-quiet] {
 	transition: none;
 }
 @media (min-width: 80rem) {
-	[data-quiet] [data-shell]:not(:has([data-shell-wide])) ~ .rail-balance {
-		width: calc(var(--rail-pad) + var(--rail-chosen, var(--quiet-rail)));
+	[data-quiet] .rail-balance {
+		width: calc(
+			var(--shell-balance, 1) *
+			(var(--rail-pad) + var(--rail-chosen, var(--quiet-rail)))
+		);
 	}
 }
 

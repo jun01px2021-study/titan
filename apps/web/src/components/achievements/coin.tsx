@@ -81,6 +81,7 @@ export function AchievementCoin({
 	const metal = COIN_METALS[tier];
 	const Emblem = EMBLEMS[achievement.emblem];
 	const px = typeof size === "number" ? size : SIZES[size];
+	const pips = metal !== undefined && px >= SIZES.md;
 	return (
 		<span
 			aria-label={
@@ -99,9 +100,13 @@ export function AchievementCoin({
 				} as CSSProperties
 			}
 		>
-			<span aria-hidden="true" className="ach-coin-face">
+			<span
+				aria-hidden="true"
+				className="ach-coin-face"
+				data-pips={pips ? "" : undefined}
+			>
 				<Emblem />
-				{metal && px >= SIZES.md ? (
+				{pips ? (
 					<span className="ach-coin-pips">
 						{COIN_METALS.map((m, i) => (
 							<i data-on={i <= tier ? "" : undefined} key={m.id} />

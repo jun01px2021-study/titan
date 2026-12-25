@@ -62,7 +62,11 @@ export function FarmWallet({
 }) {
 	const gained = useGain(credits);
 	return (
-		<div className="tf-wallet" data-wallet="">
+		<div
+			className="tf-wallet"
+			data-gained={gained.runs > 0 ? "" : undefined}
+			data-wallet=""
+		>
 			<CreditsIcon className="tf-wallet-icon" />
 			<p className="tf-wallet-amount font-display font-extrabold tabular-nums">
 				<span className="sr-only">Credits </span>

@@ -145,9 +145,15 @@
 	&[data-theme-parts~="banner-full"] {
 		--banner: min(68svh, 34rem);
 	}
-	/* A round frame, once worn, keeps the picture round. */
+	/* A round frame, once worn, keeps the picture round. The face looks for
+	   the frame and passes the answer down in variables: a rule that starts at
+	   the :has() and ends inside the face makes every element that is added
+	   restyle much of the page (#2004). */
 	&[data-theme-parts*="shape-"]
 		[data-slot="profile-face"]:not(:has(.flair-frame)) {
+		--shaped-corners: var(--face-corners, 0);
+		--shaped-clip: var(--face, none);
+		--shaped-line: transparent;
 		background: none;
 		border-radius: 0;
 		isolation: isolate;
@@ -160,12 +166,14 @@
 			border-radius: var(--face-corners, 0);
 			clip-path: var(--face, none);
 		}
+	}
+	&[data-theme-parts*="shape-"] [data-slot="profile-face"] {
 		:is([data-slot="avatar-image"], [data-slot="avatar-fallback"]) {
-			border-radius: var(--face-corners, 0);
-			clip-path: var(--face, none);
+			border-radius: var(--shaped-corners, 9999px);
+			clip-path: var(--shaped-clip, none);
 		}
 		[data-slot="avatar"]::after {
-			border-color: transparent;
+			border-color: var(--shaped-line, var(--border));
 		}
 	}
 	&[data-theme-parts~="shape-rounded"] {

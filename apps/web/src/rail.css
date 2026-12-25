@@ -76,19 +76,24 @@
 			--rail-grab: 12px;
 		}
 	}
+	/* A page that takes the whole window (`data-shell-wide`) needs no balance.
+	   :root passes it down as a number: a rule that starts at the shell would
+	   make every element that is added restyle the whole page (#2004). */
+	:root:has([data-shell-wide]) {
+		--shell-balance: 0;
+	}
 	.rail-balance {
 		flex: none;
-		width: clamp(
-			0px,
-			100% -
-			var(--page-max, 72rem) -
-			var(--rail-width),
-			var(--rail-width)
+		width: calc(
+			var(--shell-balance, 1) *
+			clamp(
+				0px,
+				100% -
+				var(--page-max, 72rem) -
+				var(--rail-width),
+				var(--rail-width)
+			)
 		);
-	}
-	/* A page that takes the whole window (`data-shell-wide`) needs no balance. */
-	[data-shell]:has([data-shell-wide]) ~ .rail-balance {
-		width: 0;
 	}
 
 	/* The room and the balance follow the rail inside the room, and the rail

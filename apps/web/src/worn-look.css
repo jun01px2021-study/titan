@@ -128,6 +128,7 @@
 		position: absolute;
 		top: 1rem;
 		right: 1rem;
+		display: var(--hint, block);
 		padding: 0.3rem 0.75rem;
 		font-size: 0.75rem;
 		font-weight: 600;
@@ -165,8 +166,8 @@
 		right: 3.25rem;
 	}
 	/* Nothing to drag while the still picture stands in (low performance). */
-	.worn-stage:has([data-show-3d]) .worn-stage-hint {
-		display: none;
+	.worn-stage:has([data-show-3d]) {
+		--hint: none;
 	}
 	.worn-stage-fill .worn-look {
 		inset: 0;
@@ -363,7 +364,7 @@
 		);
 	}
 	html:has(.worn-render[data-bg="transparent"]),
-	html:has(.worn-render[data-bg="transparent"]) body {
+	body:has(.worn-render[data-bg="transparent"]) {
 		background: transparent;
 	}
 
