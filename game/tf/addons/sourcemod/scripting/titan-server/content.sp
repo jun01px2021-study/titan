@@ -276,9 +276,20 @@ static void Content_ApplyList(ArrayList list)
 	}
 }
 
+/**
+ * Files that the website's old list still names, but that another plugin offers only while they are used here:
+ * the Seals (pets_tf2) and the files of items (titan-effects). Offered from here, every first join waited for them (#1690).
+ */
+static bool Content_IsOfferedElsewhere(const char[] path)
+{
+	return StrContains(path, "models/props_selbyen/seal", false) != -1
+		|| StrContains(path, "/Content/Items/") != -1
+		|| StrContains(path, "/Content/Misc/AFK") != -1;
+}
+
 static void Content_ApplyEntry(ContentFile entry)
 {
-	if (entry.download)
+	if (entry.download && !Content_IsOfferedElsewhere(entry.path))
 	{
 		AddFileToDownloadsTable(entry.path);
 	}

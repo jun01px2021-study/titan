@@ -386,6 +386,27 @@ describe("an item equipped after the list was made (#1848)", () => {
 		);
 	});
 
+	test("the website's old list does not put the Seals and item files back (#1690)", () => {
+		const content = read(
+			"game/tf/addons/sourcemod/scripting/titan-server/content.sp"
+		);
+		const apply = content.slice(
+			content.indexOf("static void Content_ApplyEntry(")
+		);
+		expect(apply).toContain(
+			"if (entry.download && !Content_IsOfferedElsewhere(entry.path))"
+		);
+		const at = content.indexOf("static bool Content_IsOfferedElsewhere(");
+		const elsewhere = content.slice(at, content.indexOf("\n}", at));
+		for (const part of [
+			"models/props_selbyen/seal",
+			"/Content/Items/",
+			"/Content/Misc/AFK",
+		]) {
+			expect(elsewhere).toContain(`"${part}"`);
+		}
+	});
+
 	test("a server that remembers fewer kinds of items reads its saved loadouts again (#1690)", () => {
 		expect(worn).toContain('file.WriteLine("kinds %d", s_iWornKinds);');
 		const fill = worn.slice(worn.indexOf("void Worn_FillOnce()"));
