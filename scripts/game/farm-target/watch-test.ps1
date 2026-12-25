@@ -113,7 +113,7 @@ public static class Stand {
 '@
 $folder = Join-Path $env:RUNNER_TEMP 'farm'
 $steam = Join-Path $env:RUNNER_TEMP 'steam'
-New-Item -ItemType Directory -Force $folder, "$steam\steamapps" | Out-Null
+New-Item -ItemType Directory -Force "$folder\state", "$steam\steamapps" | Out-Null
 $sleep = 'System.Threading.Thread.Sleep(600000);'
 Add-Type -OutputType ConsoleApplication -OutputAssembly "$steam\tf_win64.exe" -TypeDefinition "class G { static void Main() { $sleep } }"
 Add-Type -OutputType ConsoleApplication -OutputAssembly "$steam\steam.exe" -TypeDefinition @"
@@ -134,9 +134,9 @@ function Wait-For([string] $what, [int] $seconds, [scriptblock] $test) {
 		if (& $test) { Assert-That "$what ($([int] $clock.Elapsed.TotalSeconds) s)" $true; return }
 		Start-Sleep -Milliseconds 300
 	}
-	Assert-That $what $false (Get-Content "$folder\watch.log" -Raw)
+	Assert-That $what $false (Get-Content "$folder\state\watch.log" -Raw)
 }
-function Get-Status { try { Get-Content "$folder\status.json" -Raw | ConvertFrom-Json } catch { } }
+function Get-Status { try { Get-Content "$folder\state\status.json" -Raw | ConvertFrom-Json } catch { } }
 function Test-Game { @(Get-Process tf_win64 -ErrorAction SilentlyContinue).Count -gt 0 }
 
 $watcher = Start-Process powershell -PassThru -NoNewWindow -ArgumentList @(
@@ -160,12 +160,14 @@ try {
 	Wait-For 'a yes starts it again' 20 { Test-Game }
 	[Stand]::Status = 500
 	Wait-For 'no answer from the website closes the game' 35 { -not (Test-Game) }
-	Assert-That 'no name and no address in the files' (-not (Select-String -Quiet 'Our Target|127\.0\.0\.1' "$folder\watch.log", "$folder\status.json"))
-	Set-Content "$folder\STOPPED" 'test'
+	Assert-That 'no name and no address in the files' (-not (Select-String -Quiet 'Our Target|127\.0\.0\.1' "$folder\state\watch.log", "$folder\state\status.json"))
+	Set-Content "$folder\state\STOPPED" 'test'
 	Wait-For 'STOPPED stops it' 15 { (Get-Status).stopped }
 	Assert-That 'the watcher still runs' (-not $watcher.HasExited)
+	$there = (Get-ChildItem $folder | Sort-Object Name).Name -join ' '
+	Assert-That 'it writes only in state' ($there -eq 'ON settings.json state') $there
 } finally {
-	Get-Content "$folder\watch.log"
+	Get-Content "$folder\state\watch.log"
 	Stop-Process -Id $watcher.Id -Force -ErrorAction SilentlyContinue
 	Get-Process steam, tf_win64 -ErrorAction SilentlyContinue | Stop-Process -Force
 }

@@ -145,8 +145,8 @@ so nobody is the target and `!farmshop` says that there is none.
   when the server has at least 8 free slots, and at most twice in 10 minutes. It only starts and closes programs: no key
   presses, no mouse, nothing in the game's memory or files.
 - The watcher is off until a person makes the file `ON` in its folder; without it TF2 is closed. After 5 faults in an hour,
-  or when Steam waits for a sign-in, it writes `STOPPED` with the reason and waits for a person. `status.json` says what
-  it does now. `farm-watch.yml` tests it on Windows with stand-ins for Steam and the game.
+  or when Steam waits for a sign-in, it writes `state/STOPPED` with the reason and waits for a person. `state/status.json`
+  says what it does now. Only an administrator may change the scripts and the folder, except `state`. `farm-watch.yml` tests it on Windows with stand-ins for Steam and the game.
 
 ## Turn a server into an idle server
 

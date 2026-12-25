@@ -4,12 +4,12 @@
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File watch.ps1 -Folder C:\farm
 #
-# The folder:
-#   settings.json  { "server": "host:port", "name": "the account's name in the game" }, only on the machine
-#   ON             the switch, any content. Without this file TF2 is closed and stays closed. A person makes it
-#   STOPPED        the watcher gave up, with the reason. A person looks, then deletes it
-#   status.json    what it does now, written every 5 seconds. Older than a minute: the watcher is not running
-#   watch.log      each change, without names or addresses
+# The folder. Only an administrator may change it and the scripts, except `state`, where the desktop's user writes:
+#   settings.json      { "server": "host:port", "name": "the account's name in the game" }, only on the machine
+#   ON                 the switch, any content. Without this file TF2 is closed and stays closed. A person makes it
+#   state\STOPPED      the watcher gave up, with the reason. A person looks, then deletes it
+#   state\status.json  what it does now, written every 5 seconds. Older than a minute: the watcher is not running
+#   state\watch.log    each change, without names or addresses
 param(
 	[Parameter(Mandatory)] [string] $Folder,
 	[string] $Url = 'https://titan.tf/api/tradebot/farm-target',
@@ -19,6 +19,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'rules.ps1')
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
+$state = Join-Path $Folder 'state'
 $settings = Get-Content (Join-Path $Folder 'settings.json') -Raw | ConvertFrom-Json
 $minFree = if ($settings.minFree) { [int] $settings.minFree } else { 8 }
 $gameNames = 'tf_win64', 'tf', 'hl2'
@@ -28,7 +29,7 @@ $one = New-Object Threading.Mutex($false, 'Global\TitanFarmTarget')
 if (-not $one.WaitOne(0)) { throw 'The watcher runs already.' }
 
 function Write-Line([string] $text) {
-	$log = Join-Path $Folder 'watch.log'
+	$log = Join-Path $state 'watch.log'
 	if ((Test-Path $log) -and (Get-Item $log).Length -gt 1MB) { Move-Item $log "$log.old" -Force }
 	Add-Content $log ('{0:yyyy-MM-dd HH:mm:ss} UTC {1}' -f [DateTime]::UtcNow, $text) -Encoding UTF8
 }
@@ -90,17 +91,17 @@ function Get-Steam {
 	$key = Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue
 	$now = Get-ItemProperty 'HKCU:\Software\Valve\Steam\ActiveProcess' -ErrorAction SilentlyContinue
 	$file = if ($key.SteamPath) { Join-Path $key.SteamPath 'steamapps\appmanifest_440.acf' }
-	$state = if ($file -and (Test-Path $file)) { [regex]::Match((Get-Content $file -Raw), '"StateFlags"\s+"(\d+)"').Groups[1].Value }
+	$install = if ($file -and (Test-Path $file)) { [regex]::Match((Get-Content $file -Raw), '"StateFlags"\s+"(\d+)"').Groups[1].Value }
 	@{
 		exe = $key.SteamExe
 		runs = @(Get-Process -Name 'steam' -ErrorAction SilentlyContinue).Count -gt 0
 		signedIn = [bool] $now.ActiveUser
-		updating = $state -ne '4' # 4 = installed, nothing to do
+		updating = $install -ne '4' # 4 = installed, nothing to do
 	}
 }
 
 $memory = New-FarmMemory
-$stopped = Join-Path $Folder 'STOPPED'
+$stopped = Join-Path $state 'STOPPED'
 $said = ''
 $yesAt = $null
 $server = @{ free = $null; listed = $null }
@@ -143,7 +144,7 @@ try {
 		@{
 			at = [DateTime]::UtcNow.ToString('o'); do = $step.do; why = $step.why; stopped = $memory.stopped
 			game = $see.game; listed = $see.listed; wanted = $see.wanted; lostLastHour = @($memory.lost).Count
-		} | ConvertTo-Json | Set-Content (Join-Path $Folder 'status.json') -Encoding ASCII
+		} | ConvertTo-Json | Set-Content (Join-Path $state 'status.json') -Encoding ASCII
 		Start-Sleep -Seconds $Every
 	}
 } finally {
