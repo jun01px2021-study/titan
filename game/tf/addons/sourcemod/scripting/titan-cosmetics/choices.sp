@@ -13,8 +13,8 @@
 // !buildinghats) goes to the account within CHOICES_POLL seconds. The footprints and killstreak
 // plugins are replaced by footprints.sp and killstreak.sp, which own their commands. The pet
 // of pets_tf2 is kept the same way by pets.sp (#419). The sizes and the glow had no saved
-// value at all: resize.sp and glow.sp (#1376). Trade chat, Engineer pads, hints, the Amplifier,
-// the zombie skin and the voice pitch: server_choices.sp (#1828).
+// value at all: resize.sp and glow.sp (#1376). Trade chat, Engineer pads, hints, the trail
+// gun, the Amplifier, the zombie skin and the voice pitch: server_choices.sp (#1828).
 //
 // Carry-over, once per player and server (cookie titan_choices, see CARRIED_*): what a player had already
 // chosen here goes to the account with the time they chose it, so the newest choice of all
@@ -51,6 +51,7 @@ enum OldChoice
 	Old_TradeChat,
 	Old_EngineerPads,
 	Old_MaHints,
+	Old_TrailGun,
 	OLD_CHOICES
 }
 
@@ -58,7 +59,7 @@ static const char s_sOldCookies[OLD_CHOICES][] = {
 	"BuildingHats", "saysoundsplay", "saysoundschatmsg", "preventnsfw",
 	"footprints", "footprintsRandom", "killstreak_kstoggle", "killstreak_ksamount",
 	"sm_pets_type", "sm_pets_skin", "sm_pets_color", "sm_pets_name",
-	"tradechat", "engipads_toggle", "titan_mvm_guide_off"
+	"tradechat", "engipads_toggle", "titan_mvm_guide_off", "titan_trailgun"
 };
 
 // The first four rows of OldChoice: kept the same as the account.

@@ -32,6 +32,7 @@ const DEFAULTS = GameSettingsSchema.parse({
 	chatPrefix: "",
 	installed: false,
 	levelTiers: PLAYER_SETTING_DEFAULTS.chatPrefix,
+	ownWeapons: 0,
 	petDye: 0,
 	petName: "",
 	petSkin: 0,

@@ -1,47 +1,25 @@
 // The player's chat prefix (#814): what shows in front of their name in game
 // chat. It lives on the titan.tf account with their other settings, so the
 // website, the game (!prefix) and this launcher change the same choice.
-import {
-	fetchWithTimeout,
-	MUTATION_TIMEOUT_MS,
-	parseApiResponse,
-} from "@hype/contracts/http-client";
-import {
-	IDEMPOTENCY_HEADER,
-	newIdempotencyKey,
-} from "@hype/contracts/idempotency";
 import type { PlayerSettingsResponse } from "@hype/contracts/player-settings";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { launcherFetch } from "../site/platform";
 import type { ChatPrefix } from "./chat-prefix";
 import { keys } from "./keys";
+import { readPlayerSettings, savePlayerSettings } from "./player-settings";
 import { useAccount } from "./queries";
 import { errorMessage } from "./tauri";
 
-const PATH = "/api/core/player-settings";
 const FRESH_MS = 60_000;
 
-async function answerOf(response: Response): Promise<ChatPrefix> {
-	const { lockedOptions, values } =
-		await parseApiResponse<PlayerSettingsResponse>(response);
-	return { locked: lockedOptions.chatPrefix ?? [], value: values.chatPrefix };
-}
-
-const savePrefix = async (chatPrefix: number) =>
-	answerOf(
-		await fetchWithTimeout(
-			launcherFetch,
-			PATH,
-			{
-				body: JSON.stringify({ chatPrefix }),
-				headers: { [IDEMPOTENCY_HEADER]: newIdempotencyKey() },
-				method: "PATCH",
-			},
-			MUTATION_TIMEOUT_MS
-		)
-	);
+const prefixOf = ({
+	lockedOptions,
+	values,
+}: PlayerSettingsResponse): ChatPrefix => ({
+	locked: lockedOptions.chatPrefix ?? [],
+	value: values.chatPrefix,
+});
 
 /** `prefix` is undefined signed out, and until titan.tf has answered. */
 export function useChatPrefix() {
@@ -50,13 +28,14 @@ export function useChatPrefix() {
 	const queryKey = [...keys.chatPrefix, account];
 	const { data } = useQuery({
 		enabled: account !== undefined,
-		queryFn: async () => answerOf(await launcherFetch(PATH)),
+		queryFn: async () => prefixOf(await readPlayerSettings()),
 		queryKey,
 		retry: false,
 		staleTime: FRESH_MS,
 	});
 	const save = useMutation({
-		mutationFn: savePrefix,
+		mutationFn: async (chatPrefix: number) =>
+			prefixOf(await savePlayerSettings({ chatPrefix })),
 		onError: (error) => {
 			toast.error(errorMessage(error));
 			return client.invalidateQueries({ queryKey });

@@ -5,6 +5,8 @@
 // - a pad whose icon particle was refused or gone kept entity 0, the world, as its icon ("m_bActive not found"
 //   every frame, and a Kill on the world): Pad_GetParticle() only gives a real particle;
 // - what is known of a pad is forgotten when its entity goes, so the next one in that slot starts clean;
+// - a pick in !pads goes to the player's titan.tf account at once (setting `engineerPads`, #668); the cookie is
+//   this server's copy, which titan-cosmetics keeps the same as the account (#1828);
 // - More Colors and the old core's include are not needed; the chat tag is Titan's.
 #include <sourcemod>
 #include <sdktools>
@@ -15,6 +17,7 @@
 #include <titan/common/tag>
 #undef REQUIRE_PLUGIN
 #include <titan/law>
+#include <titan/common/setting>
 #define REQUIRE_PLUGIN
 
 #pragma semicolon 1
@@ -23,7 +26,7 @@
 //Define version number in a needlessly complex way
 #define MAJOR	"1"
 #define MINOR	"1"
-#define PATCH	"1"
+#define PATCH	"2"
 #define PLUGIN_VERSION	MAJOR..."."...MINOR..."."...PATCH
 
 //Debug "Mode"

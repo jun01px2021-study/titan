@@ -34,6 +34,7 @@
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>
+#include <titan/common/setting>
 #include <titan/common/tag>
 #include <titan/common/zone>
 #include <titan/menu>
@@ -48,7 +49,7 @@
 #include <titan/chat>
 #include <titan/modes>
 #define REQUIRE_PLUGIN
-// Only for the on/off choice of the trail gun (trailgun.sp).
+// Only for this server's copy of the trail gun's on/off choice (trailgun.sp).
 #undef REQUIRE_EXTENSIONS
 #include <clientprefs>
 #define REQUIRE_EXTENSIONS

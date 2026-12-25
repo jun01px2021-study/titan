@@ -29,6 +29,7 @@ import {
 } from "../components/settings-rows";
 import { useSettingsSearch } from "../components/settings-search";
 import { ThemePill } from "../components/theme-choice";
+import { useChooseFlair } from "../lib/account-flair";
 import { keepOnPc } from "../lib/account-settings";
 import { setLite, useLiteMode } from "../lib/lite";
 import { setCustomising } from "../lib/nav-layout-store";
@@ -38,7 +39,7 @@ import {
 	noticesHere,
 } from "../lib/notice-settings";
 import { useNoticeSettings } from "../lib/notices";
-import { setOthersFlair, useOthersFlair } from "../lib/others-flair";
+import { useOthersFlair } from "../lib/others-flair";
 import {
 	keys,
 	useAccount,
@@ -76,6 +77,7 @@ export function SettingsPage() {
 	const updates = useUpdateStatus();
 	const effects = useSeasonalEffects();
 	const othersFlair = useOthersFlair();
+	const chooseFlair = useChooseFlair();
 	const [launchOptions, setLaunchOptions] = useState("");
 	const s = settings.data;
 	const g = game.data;
@@ -303,7 +305,7 @@ export function SettingsPage() {
 							aria-labelledby={rowIds("others-flair").label}
 							checked={othersFlair}
 							id="others-flair"
-							onCheckedChange={setOthersFlair}
+							onCheckedChange={chooseFlair}
 						/>
 					</Row>
 					<Separator />

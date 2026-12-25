@@ -79,6 +79,7 @@ public void OnPluginStart()
 	Tests_Run("use my own TF2 weapon", Test_OwnChoice);
 	Tests_Run("who fills a slot", Test_OwnFill);
 	Tests_Run("a weapon taken off on the site", Test_OwnSite);
+	Tests_Run("your own weapon follows the account", Test_OwnAccount);
 	Tests_Run("no one-shot the stock weapon has not", Test_PvpOneShot);
 	Tests_Run("the kinds are titan-mvm's", Test_KindNames);
 	Tests_Run("the drop chance of each kind", Test_KindChances);

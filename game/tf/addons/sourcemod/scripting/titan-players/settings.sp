@@ -186,7 +186,7 @@ static bool Settings_IsServed(int client, int def)
 		"sidePanel", "buildingHats", "footprints", "killstreakAmount", "killstreakSheen", "killstreakEffect", "saySounds", "saySoundsChat",
 		"skinWeapons", "glow", "bodySize", "headSize", "torsoSize", "handSize", "tradeAds", "seasonalMusic", "entranceThemes", "roundStartMusic", "music", "tradeChat", "zombieSkin", "voicePitch",
 		"afkAutoplay", "afkServerOffer", "autoSeed", "lowPerformance", "strangeHud", "contractSummary", "levelHudX", "levelHudY",
-		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars", "maHints", "engineerPads", "amplifier"
+		"mvmTimer", "mvmTimerClock", "mvmTimes", "mvmTimesPr", "mvmTimesWr", "mvmTimesStars", "maHints", "engineerPads", "amplifier", "trailGun"
 	};
 	for (int i = 0; i < sizeof(keys); i++)
 	{

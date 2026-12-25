@@ -189,8 +189,9 @@ static void Own_Choose(int client, int classType, int slot, bool own)
 		Titan_PrintPlain(client, "There is no room for a weapon on the ground right now. Try again in a moment.");
 		return;
 	}
-	Titan_PrintPlain(client, "%s of your %s: you use \x05your own TF2 weapon\x01 %s. This server remembers it until you change it in " ... OWN_WHERE ... ".",
-		slotName, className, IsPlayerAlive(client) ? "now" : "from your next spawn");
+	Titan_PrintPlain(client, "%s of your %s: you use \x05your own TF2 weapon\x01 %s. %s it until you change it in " ... OWN_WHERE ... ".",
+		slotName, className, IsPlayerAlive(client) ? "now" : "from your next spawn",
+		Own_IsOnAccount(client) ? "Every titan.tf server remembers" : "This server remembers");
 }
 
 /** The entity of our own or titan-tf2loadout's weapon in the slot, 0 for one worn there (boots, a shield), -1 for none of them. */

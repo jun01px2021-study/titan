@@ -1,6 +1,6 @@
 /**
  * Choices that plugins of the game servers kept for themselves, on one server or
- * until the player left (#1828). titan-cosmetics keeps them on the account
+ * until the player left (#1828, #668). titan-cosmetics keeps them on the account
  * (server_choices.sp, zombie.sp); the Amplifier plugin reads its own. Rows of
  * `./player-settings`.
  */
@@ -38,6 +38,17 @@ export const SERVER_CHOICE_SETTINGS = [
 				"Play as a zombie of your class, with its Halloween voice. In game: !zombie.",
 		}),
 	]),
+	...rows(
+		"items",
+		GAME,
+		[
+			flag("trailGun", "Trail Gun", true, {
+				description:
+					"Launch a random prop with a right click of your melee weapon. In game: !propgun.",
+			}),
+		],
+		"plus"
+	),
 	...rows("sounds", GAME, [
 		{
 			default: 100,

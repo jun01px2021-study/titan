@@ -8,6 +8,8 @@
 // waves, with nobody active, and when the stall watch (stall.sp) says that no robots come.
 // After a load in the middle of a round the step is not known: no help until the next round.
 
+#include <titan/common/setting>
+
 #define GUIDE_TICK 1.0
 #define GUIDE_CLOSER 600.0        // units nearer to the goal that count as progress: not a walk around a room
 
@@ -481,6 +483,7 @@ void Guide_SetOff(int client, bool off)
 	{
 		s_hGuideOff.Set(client, off ? "1" : "0");
 	}
+	Titan_SaveSetting(client, "maHints", !off);
 }
 
 bool Guide_Plays(int client)

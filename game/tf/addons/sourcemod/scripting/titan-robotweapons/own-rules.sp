@@ -48,6 +48,29 @@ int Own_SlotsOf(int choice, int classType)
 }
 
 /**
+ * The choice of a player whose account just came (setting `ownWeapons`, #668).
+ * `here` is what this server has, `moved`: that went to the account before. Then
+ * the account is right. The first time both count, so no slot chosen on a server
+ * before is lost.
+ */
+int Own_Merge(int here, int account, bool moved)
+{
+	return (moved ? account : here | account) & OWN_ALL;
+}
+
+/** The choice as the cookie keeps it: "<number> a" when the account has it, "<number>" when not yet. */
+void Own_ToCookie(int choice, bool moved, char[] value, int maxlen)
+{
+	FormatEx(value, maxlen, moved ? "%d a" : "%d", choice & OWN_ALL);
+}
+
+/** The choice in this cookie is on the account. */
+bool Own_IsMoved(const char[] value)
+{
+	return StrContains(value, " a") != -1;
+}
+
+/**
  * Who fills a slot. `own`: the player wants their own weapon there, so neither
  * the site's pick nor the TF2 loadout counts. A robot weapon they took from the
  * ground after that does: they chose it last.

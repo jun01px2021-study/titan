@@ -36,6 +36,26 @@ void Test_OwnChoice()
 	AssertEq("the cookie holds every choice", StringToInt(value), OWN_ALL);
 }
 
+/** The choice moves from the cookie of a server to the account (#668). */
+void Test_OwnAccount()
+{
+	AssertEq("the first visit: both count", Own_Merge(5, 2, false), 7);
+	AssertEq("the first visit without a choice here", Own_Merge(0, 2, false), 2);
+	AssertEq("after that the account is right", Own_Merge(5, 2, true), 2);
+	AssertEq("also when it has none", Own_Merge(5, 0, true), 0);
+	AssertEq("no bits that are no slot", Own_Merge(0, -1, true), OWN_ALL);
+
+	char value[16];
+	Own_ToCookie(OWN_ALL, true, value, sizeof(value));
+	AssertEq("the longest one fits", StringToInt(value), OWN_ALL);
+	AssertTrue("on the account", Own_IsMoved(value));
+	Own_ToCookie(5, false, value, sizeof(value));
+	AssertEq("not sent yet", StringToInt(value), 5);
+	AssertFalse("so it goes there later", Own_IsMoved(value));
+	AssertFalse("a cookie from before #668", Own_IsMoved("134217727"));
+	AssertFalse("no choice yet", Own_IsMoved(""));
+}
+
 void Test_OwnFill()
 {
 	AssertEq("nothing", view_as<int>(Own_FillOf(false, false, false, false)), view_as<int>(OwnFill_Own));

@@ -79,7 +79,7 @@ function sizesOf(
 	};
 }
 
-/** The choices the servers' own plugins kept before (#1828): theirs until the player chooses. */
+/** The choices the servers' own plugins kept before (#1828, #668): theirs until the player chooses. */
 function serverChoicesOf(
 	stored: Awaited<ReturnType<typeof loadSettings>>["gameSettings"]
 ) {
@@ -87,7 +87,9 @@ function serverChoicesOf(
 		amplifier: stored?.amplifier ?? false,
 		engineerPads: stored?.engineerPads ?? false,
 		maHints: stored?.maHints ?? true,
+		ownWeapons: stored?.ownWeapons ?? 0,
 		tradeChat: stored?.tradeChat ?? true,
+		trailGun: stored?.trailGun ?? true,
 		voicePitch: stored?.voicePitch ?? 100,
 		zombieSkin: stored?.zombieSkin ?? false,
 	};

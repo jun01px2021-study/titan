@@ -1,7 +1,9 @@
 // Browser mock of the settings (src-tauri/src/settings.rs and
 // account_settings.rs), split out of mock.ts. Scenario: `settings-on-site`
-// (the theme and launch options were changed on titan.tf). TF2's own settings
-// are in mock-game-settings.ts.
+// (the theme and launch options were changed on titan.tf). There, a window
+// event `mock:account` with `{ appearance }` is the player changing the theme on
+// titan.tf, and coming back to the launcher. TF2's own settings are in
+// mock-game-settings.ts.
 import { createGameSettingsMock } from "./mock-game-settings";
 import { createNoticesMock } from "./mock-notices";
 import type { Commands, Settings } from "./types";
@@ -25,15 +27,23 @@ export function createSettingsMock(
 	settings: Settings,
 	emit: (event: "settings://changed", settings: Settings) => void
 ) {
+	const synced = scenarios.has("settings-on-site");
+	const account = { ...ON_SITE };
 	/** A sync: the account's values, except the ones kept on this PC. */
 	const pull = () => {
-		settings.appearance = ON_SITE.appearance;
+		settings.appearance = account.appearance;
 		if (!settings.thisPcOnly?.includes("launchOptions")) {
-			settings.launchOptions = ON_SITE.launchOptions;
+			settings.launchOptions = account.launchOptions;
 		}
 		emit("settings://changed", structuredClone(settings));
 	};
-	let asked = !scenarios.has("settings-on-site");
+	let asked = !synced;
+	if (synced) {
+		window.addEventListener("mock:account", (event) => {
+			Object.assign(account, (event as CustomEvent<typeof account>).detail);
+			pull();
+		});
+	}
 
 	/** Same validation as `Settings::apply` (siteUrl is not patchable). */
 	const checkOptions = (options: string) => {
@@ -47,6 +57,17 @@ export function createSettingsMock(
 			);
 		}
 		return options.trim();
+	};
+
+	const pickTheme = ({
+		appearance,
+		localAppearance,
+	}: Commands["update_settings"]["args"]["patch"]) => {
+		// As Rust: a pick here goes to the account, or the next sync undoes it.
+		if (appearance) {
+			account.appearance = appearance;
+		}
+		settings.appearance = appearance ?? settings.appearance ?? localAppearance;
 	};
 
 	const commands: SettingsCommands = {
@@ -83,11 +104,10 @@ export function createSettingsMock(
 				tf2Path === undefined ? null : { tf2Path },
 				windowsNotifications === undefined ? null : { windowsNotifications }
 			);
-			settings.appearance =
-				patch.appearance ?? settings.appearance ?? patch.localAppearance;
+			pickTheme(patch);
 			if (patch.thisPcOnly !== undefined) {
 				settings.thisPcOnly = patch.thisPcOnly;
-				if (scenarios.has("settings-on-site")) {
+				if (synced) {
 					setTimeout(pull, 200);
 				}
 			}

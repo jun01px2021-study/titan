@@ -231,6 +231,7 @@ export const gameSettingsSchema = z
 		engineerPads: z.boolean(),
 		maHints: z.boolean(),
 		tradeChat: z.boolean(),
+		trailGun: z.boolean(),
 		voicePitch: z.number().int().min(1).max(255),
 		zombieSkin: z.boolean(),
 	})

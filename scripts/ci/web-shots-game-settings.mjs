@@ -26,7 +26,7 @@ othersFlair questNotifications roundNotifications
 roundStartMusic saySounds saySoundsChat
 seasonalMusic siteMusic siteSnow siteSounds skinWeapons snow strangeHud
 supplyFaucets tankNotifications targetHud targetHudSpawn tips tradeAds
-tradeChat unreadNotifications voiceChat waveNotifications`;
+tradeChat trailGun unreadNotifications voiceChat waveNotifications`;
 
 const OFF = `amplifier autoConvert autoSeed chatRainbowMessage chatRainbowName
 chatRainbowTag engineerPads fullWidth glow hideAdminLevel hideChat

@@ -32,6 +32,8 @@ export const keys = {
 	/** Refreshed with the notifications. */
 	noticeSettings: ["notifications", "settings"],
 	notifications: ["notifications"],
+	/** Whether hats and frames of others show, as the account says (#668). */
+	othersFlair: ["others-flair"],
 	pings: ["pings"],
 	servers: ["servers"],
 	sessions: ["sessions"],

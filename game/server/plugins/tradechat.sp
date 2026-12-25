@@ -1,6 +1,7 @@
 // Trade Chat: /tc <text> sends a trade offer to everybody who has not hidden the trade chat (/togglechat).
 // Luki's plugin (1.5.1) from the old Hub in new syntax, with its chat lines through titan-chattag (#1729): the
-// tag, the colours and the trader's name loadout. Same commands, cvars, cookies and phrases.
+// tag, the colours and the trader's name loadout. Same commands, cvars, cookies and phrases. /togglechat is the
+// setting `tradeChat` of the player's account (#1828).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -8,9 +9,12 @@
 #include <clientprefs>
 #include <titan/common/tag>
 #undef REQUIRE_PLUGIN
+#undef REQUIRE_EXTENSIONS
 #include <titan/chat>
+#include <titan/common/setting>
 #include <basecomm>
 #define REQUIRE_PLUGIN
+#define REQUIRE_EXTENSIONS
 
 #define ADVERTS 4
 #define MESSAGE 256
@@ -39,7 +43,7 @@ public Plugin myinfo =
 	name = "Trade Chat",
 	author = "Luki",
 	description = "A chat for trade offers that players can hide",
-	version = "1.6.1",
+	version = "1.6.2",
 	url = "http://luki.net.pl"
 };
 
@@ -178,6 +182,7 @@ public Action Command_Toggle(int client, int args)
 	}
 	g_bHidden[client] = !g_bHidden[client];
 	g_hHidden.Set(client, g_bHidden[client] ? "on" : "off");
+	Titan_SaveSetting(client, "tradeChat", !g_bHidden[client]);
 	SayPhrase(client, g_bHidden[client] ? "HideChatOn" : "HideChatOff");
 	LogToFile(g_sLog, "%L turned the trade chat %s.", client, g_bHidden[client] ? "off" : "on");
 	return Plugin_Handled;

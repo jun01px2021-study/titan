@@ -1,7 +1,8 @@
 // titan-plus: the trail gun (#376). A Titan+ player who right clicks with a
 // melee weapon launches a random TF2 prop. `!propgun` turns it off and on for a
-// player (kept in a client cookie when clientprefs runs); sm_trailgun is
-// taken by the admin menu of a third-party plugin.
+// player: the setting `trailGun` of their account (#668), with a copy in the
+// cookie titan_trailgun that titan-cosmetics (server_choices.sp) keeps the same;
+// sm_trailgun is taken by the admin menu of a third-party plugin.
 //
 // Right click keeps its job where it has one (TrailGun_RightClickIsFree): Spy,
 // Demoman, the bats that launch a ball, the Heavy's fists, and an Engineer next
@@ -125,6 +126,12 @@ void TrailGun_ResetClient(int client)
 	s_Choice[client] = TrailGun_Unknown;
 }
 
+/** The cookie is there, or titan-cosmetics put the account's choice in it: the next look reads it again. */
+public void OnClientCookiesCached(int client)
+{
+	s_Choice[client] = TrailGun_Unknown;
+}
+
 void TrailGun_RemoveAll()
 {
 	for (int i = 0; i < TRAILGUN_MAX; i++)
@@ -162,6 +169,7 @@ public Action Command_PropGun(int client, int args)
 	}
 	bool on = TrailGun_Choice(client) == TrailGun_Off;
 	TrailGun_SetChoice(client, on ? TrailGun_On : TrailGun_Off);
+	Titan_SaveSetting(client, "trailGun", on);
 	if (!on)
 	{
 		Plus_Reply(client, "Your trail gun is off. Type !propgun to turn it on again.");

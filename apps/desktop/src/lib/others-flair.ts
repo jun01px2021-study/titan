@@ -1,15 +1,22 @@
 // The "Show other players' flair" setting (pages/settings.tsx), as on titan.tf
 // (Settings, Customization): off, hats, frames and streak fire of others are
-// not drawn, your own stay. Kept in this window's storage, like the theme: the
-// website saves it per device too. The rule that hides them is the website's
-// own (`othersOffRule`), drawn by components/others-flair-style.tsx.
+// not drawn, your own stay. It follows the player's account (account-flair.ts),
+// with a copy in this window's storage, like the theme. The rule that hides them
+// is the website's own (`othersOffRule`), drawn by
+// components/others-flair-style.tsx.
 import { useSyncExternalStore } from "react";
 
 const STORAGE_KEY = "others-flair";
+/** Turned off in this launcher; the account does not know yet. */
+const OFF_HERE = "off";
+/** Turned off on the account. */
+const OFF_ACCOUNT = "off:account";
+
+const stored = () => localStorage.getItem(STORAGE_KEY);
 
 function readShown(): boolean {
 	try {
-		return localStorage.getItem(STORAGE_KEY) !== "off";
+		return ![OFF_HERE, OFF_ACCOUNT].includes(stored() ?? "");
 	} catch {
 		return true;
 	}
@@ -29,13 +36,13 @@ function apply() {
 /** Before the first render, so nothing shows for a moment. */
 export const startOthersFlair = apply;
 
-export function setOthersFlair(next: boolean) {
+function keep(next: boolean, off: string) {
 	shown = next;
 	try {
 		if (next) {
 			localStorage.removeItem(STORAGE_KEY);
 		} else {
-			localStorage.setItem(STORAGE_KEY, "off");
+			localStorage.setItem(STORAGE_KEY, off);
 		}
 	} catch {
 		// Not saved (storage unavailable); still applied.
@@ -43,6 +50,21 @@ export function setOthersFlair(next: boolean) {
 	apply();
 	for (const fn of subscribers) {
 		fn();
+	}
+}
+
+/** The player's pick in this launcher. */
+export const setOthersFlair = (next: boolean) => keep(next, OFF_HERE);
+
+/** What the player's account says. */
+export const followOthersFlair = (next: boolean) => keep(next, OFF_ACCOUNT);
+
+/** Turned off here, while the account may not know. */
+export function flairPickedHere(): boolean {
+	try {
+		return stored() === OFF_HERE;
+	} catch {
+		return false;
 	}
 }
 

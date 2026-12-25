@@ -307,6 +307,7 @@ export const NO_PREVIEW: Readonly<Record<string, string>> = {
 	saySounds: SOUND,
 	seasonalMusic: SOUND,
 	torsoSize: IN_GAME,
+	trailGun: PLAY,
 	voicePitch: SOUND,
 	volume: SOUND,
 	zombieSkin: IN_GAME,

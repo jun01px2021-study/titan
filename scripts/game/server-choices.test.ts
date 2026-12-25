@@ -1,5 +1,5 @@
-// Six choices that game servers kept for themselves follow the account (issue
-// #1828, game/tf/addons/sourcemod/scripting/titan-cosmetics/server_choices.sp):
+// Seven choices that game servers kept for themselves follow the account (issues
+// #1828 and #668, game/tf/addons/sourcemod/scripting/titan-cosmetics/server_choices.sp):
 // the plugins' own cookies mean what this file says, an old choice of a server
 // goes to the account before the account may overwrite it, and `!pitch` uses the
 // steps of the one settings list. Source pins. `bun run game:test`.
@@ -59,16 +59,25 @@ describe("choices of game servers on the account (#1828)", () => {
 		}
 	});
 
+	test("the trail gun is a Titan+ setting, on until it is turned off (#668)", () => {
+		expect(setting("trailGun")).toMatchObject({
+			access: "plus",
+			default: true,
+			section: "items",
+		});
+	});
+
 	test("the saved values are the ones the plugins write", () => {
 		expect(row("s_sServerKeys")).toEqual([
 			"tradeChat",
 			"engineerPads",
 			"maHints",
+			"trailGun",
 		]);
-		expect(row("s_sServerOn")).toEqual(["off", "1", "0"]);
-		expect(row("s_sServerOff")).toEqual(["on", "0", "1"]);
+		expect(row("s_sServerOn")).toEqual(["off", "1", "0", "on"]);
+		expect(row("s_sServerOff")).toEqual(["on", "0", "1", "off"]);
 		expect(CHOICES).toContain(
-			'"tradechat", "engipads_toggle", "titan_mvm_guide_off"'
+			'"tradechat", "engipads_toggle", "titan_mvm_guide_off", "titan_trailgun"'
 		);
 		const chat = read("server", "plugins", "tradechat.sp");
 		expect(chat).toContain('new Cookie("tradechat"');
@@ -79,6 +88,64 @@ describe("choices of game servers on the account (#1828)", () => {
 		const guide = scripting("titan-mvm", "guide.sp");
 		expect(guide).toContain('new Cookie("titan_mvm_guide_off"');
 		expect(guide).toContain('s_hGuideOff.Set(client, off ? "1" : "0")');
+		const gun = scripting("titan-plus", "trailgun.sp");
+		expect(gun).toContain('new Cookie("titan_trailgun"');
+		expect(gun).toContain('choice == TrailGun_Off ? "off" : "on"');
+	});
+
+	test("the first launch of the trail gun does not count as a choice (#668)", () => {
+		expect(body(SERVER, "static int ServerChoices_Old(")).toContain(
+			"saved = !on || s_iServerOld[row] != Old_TrailGun;"
+		);
+	});
+
+	test("a pick is saved at once, for a player who leaves right after it (#668)", () => {
+		const save = body(
+			scripting("include", "titan", "common", "setting.inc"),
+			"stock void Titan_SaveSetting("
+		);
+		// An API without the setting, or an account that is not loaded, gets nothing.
+		expect(
+			save.indexOf("TitanAPI_GetSetting(client, key, saved)")
+		).toBeLessThan(
+			save.indexOf("TitanAPI_SetSetting(client, key, on ? 1 : 0)")
+		);
+		const picks = [
+			[
+				read("server", "plugins", "engipads", "util.sp"),
+				'Titan_SaveSetting(iClient, "engineerPads", bEnabled)',
+			],
+			[
+				read("server", "plugins", "tradechat.sp"),
+				'Titan_SaveSetting(client, "tradeChat", !g_bHidden[client])',
+			],
+			[
+				scripting("titan-mvm", "guide.sp"),
+				'Titan_SaveSetting(client, "maHints", !off)',
+			],
+			[
+				scripting("titan-plus", "trailgun.sp"),
+				'Titan_SaveSetting(client, "trailGun", on)',
+			],
+		];
+		for (const [plugin, call] of picks) {
+			expect(plugin).toContain(call ?? "");
+		}
+	});
+
+	test("the plugins read a value from the account without a restart", () => {
+		expect(row("s_sServerPlugins")).toEqual([
+			"tradechat.smx",
+			"",
+			"titan-mvm.smx",
+			"titan-plus.smx",
+		]);
+		expect(
+			body(
+				scripting("titan-plus", "trailgun.sp"),
+				"public void OnClientCookiesCached("
+			)
+		).toContain("s_Choice[client] = TrailGun_Unknown");
 	});
 
 	test("an old choice is sent before the account may overwrite it", () => {

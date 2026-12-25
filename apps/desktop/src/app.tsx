@@ -29,6 +29,7 @@ import {
 	SitePage,
 	SoundWindow,
 } from "./late-parts";
+import { useAccountFlair } from "./lib/account-flair";
 import { useAccountSettings } from "./lib/account-settings";
 import { useQuietPage } from "./lib/activity";
 import { needsAge } from "./lib/age";
@@ -141,6 +142,7 @@ export function App() {
 	useContentProgressListener();
 	useFavoritesListener();
 	useAccountSettings();
+	useAccountFlair();
 	useSiteTheme();
 	useLiveUpdates();
 	useConnectionWatch();

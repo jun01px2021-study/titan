@@ -92,6 +92,8 @@ export const GAME_SETTINGS_SHAPE = {
 	mvmTimesStars: flag,
 	mvmTimesWr: flag,
 	mvmUpgradeOrder: z.string().max(480),
+	/** A bit per class and weapon slot (titan-robotweapons/own-rules.sp OWN_ALL). */
+	ownWeapons: z.number().int().min(0).max(134_217_727),
 	panelInterval: small,
 	panelMode: small,
 	petDye: z.number().int().min(0).max(12),
@@ -126,6 +128,7 @@ export const GAME_SETTINGS_SHAPE = {
 	torsoSize: z.number().int().min(0).max(4),
 	tradeAds: flag,
 	tradeChat: flag,
+	trailGun: flag,
 	unreadNotifications: flag,
 	voiceChat: flag,
 	voicePitch: z.number().int().min(1).max(255),

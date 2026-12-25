@@ -8,7 +8,7 @@ export const gameSettingsSchema = new Schema(
 	{
 		afkAutoplay: { type: Boolean }, // (new) a bot plays for the AFK player on servers that have it, on unless turned off (#1417)
 		afkServerOffer: { type: Boolean }, // (new) a busier server is offered to an AFK player, on unless turned off (#181)
-		// No default for the choices of #1828 (amplifier, engineerPads, maHints, tradeChat, voicePitch, zombieSkin) either.
+		// No default for the choices of #1828 (amplifier, engineerPads, maHints, tradeChat, voicePitch, zombieSkin) and #668 (trailGun) either.
 		amplifier: { type: Boolean }, // (new) an Engineer builds an Amplifier in place of a Dispenser, off unless turned on
 		autoConvert: { default: false, type: Boolean }, // autoconvert
 		autoSeed: { type: Boolean }, // (new) move to a server that needs players while AFK, off unless turned on (#1691)
@@ -73,6 +73,7 @@ export const gameSettingsSchema = new Schema(
 		mvmTimesStars: { type: Boolean }, // (new) their line of the stars
 		mvmTimesWr: { type: Boolean }, // (new) their line of the best on Titan
 		mvmUpgradeOrder: { type: String }, // (new) what MvM auto-upgrade buys first, per class; its form: contracts/src/mvm-upgrade-order.ts (#1327)
+		ownWeapons: { max: 134_217_727, min: 0, type: Number }, // (new) "Use my own TF2 weapon": a bit per class and weapon slot; no row in the list, no default (#668)
 		panelInterval: { default: 8, type: Number }, // (new) seconds per page of the rotating side panel (#1413)
 		panelMode: { default: 0, type: Number }, // (new) side panel: 0 rotates its pages, 1 shows all at once (#1413)
 		// The pet picked with !pets (#419): no row in the list, no default, so only a choice is stored.
@@ -109,6 +110,7 @@ export const gameSettingsSchema = new Schema(
 		torsoSize: { max: 4, min: 0, type: Number }, // (new) Titan+ torso size, 0 normal
 		tradeAds: { type: Boolean }, // (new) Titan+ trade ads in chat, on unless turned off
 		tradeChat: { type: Boolean }, // (new) trade chat shown, on unless turned off
+		trailGun: { type: Boolean }, // (new) Titan+ trail gun, on unless turned off (#668)
 		unreadNotifications: { default: true, type: Boolean }, // unreadnotifications
 		voiceChat: { default: true, type: Boolean }, // (new) teammates' voice commands in chat
 		voicePitch: { max: 255, min: 1, type: Number }, // (new) pitch of the player's voice lines in percent, 100 normal

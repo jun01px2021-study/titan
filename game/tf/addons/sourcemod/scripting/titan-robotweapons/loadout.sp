@@ -105,13 +105,18 @@ public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)
 {
 	if (!fromCache)
 	{
+		Own_OnAccount(client);
 		Loadout_Fetch(client);
 	}
 }
 
 public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 {
-	if (StrEqual(section, "loadout") || StrEqual(section, "inventory"))
+	if (StrEqual(section, "settings"))
+	{
+		Own_OnAccount(client);
+	}
+	else if (StrEqual(section, "loadout") || StrEqual(section, "inventory"))
 	{
 		Loadout_Fetch(client);
 	}

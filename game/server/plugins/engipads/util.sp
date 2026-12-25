@@ -219,6 +219,7 @@ stock void SetClientPadsEnabled(int iClient, bool bEnabled)
 	char szToggle[3];
 	IntToString(view_as<int>(bEnabled), szToggle, sizeof(szToggle));
 	SetClientCookie(iClient, g_hPadCookie, szToggle);
+	Titan_SaveSetting(iClient, "engineerPads", bEnabled);
 }
 
 stock bool IsValidClient(int iClient)

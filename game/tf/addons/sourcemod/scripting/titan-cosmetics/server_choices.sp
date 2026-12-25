@@ -1,35 +1,39 @@
-// titan-cosmetics: six more choices that follow the player's account (titantf/titan#1828).
+// titan-cosmetics: more choices that follow the player's account (titantf/titan#1828, #668).
 //
-// Three were saved per server by the plugin that uses them. It keeps its command, and this file
+// Four were saved per server by the plugin that uses them. It keeps its command, and this file
 // keeps its saved value (clientprefs cookie) the same as the account's, as choices.sp does:
 //
 //   account setting   plugin      its own saved value
 //   tradeChat         tradechat   tradechat "on" hides the trade chat, "off" or empty shows it
 //   engineerPads      engipads    engipads_toggle "1" / "0", empty is off
 //   maHints           titan-mvm   titan_mvm_guide_off "1" is off, "0" or empty is on
+//   trailGun          titan-plus  titan_trailgun "off" is off, "on" or empty is on
+//
+// Each of them also sends a pick to the account itself (titan/common/setting), so that it is not lost
+// when the player leaves before the next look here.
 //
 // Carry-over, once per player, server and choice (cookie titan_choices_server, a bit per row above):
 // a value saved here goes to the account with the time it was made, so the newest choice of all
 // servers wins. Until that is done the account never overwrites the value saved here: the API may be
 // older than the setting, or the plugin may come later.
 //
-// The other three were forgotten when the player left:
+// Three others were forgotten when the player left:
 //   voicePitch   here: the voicepitch plugin, which has no source, still changes the voice. Its own
 //                command does it, and !pitch now opens the list or picks the closest step.
 //   zombieSkin   zombie.sp
 //   amplifier    the Amplifier plugin reads and saves it (game/server/plugins/Amplifier/account.sp)
 
-#define SERVER_COOKIES 3
+#define SERVER_COOKIES 4
 #define PITCH_KEY "voicePitch"
 #define PITCH_NORMAL 100
 
-static const OldChoice s_iServerOld[SERVER_COOKIES] = { Old_TradeChat, Old_EngineerPads, Old_MaHints };
-static const char s_sServerKeys[SERVER_COOKIES][] = { "tradeChat", "engineerPads", "maHints" };
-static const char s_sServerOn[SERVER_COOKIES][] = { "off", "1", "0" };
-static const char s_sServerOff[SERVER_COOKIES][] = { "on", "0", "1" };
-static const int s_iServerDefault[SERVER_COOKIES] = { 1, 0, 1 };
+static const OldChoice s_iServerOld[SERVER_COOKIES] = { Old_TradeChat, Old_EngineerPads, Old_MaHints, Old_TrailGun };
+static const char s_sServerKeys[SERVER_COOKIES][] = { "tradeChat", "engineerPads", "maHints", "trailGun" };
+static const char s_sServerOn[SERVER_COOKIES][] = { "off", "1", "0", "on" };
+static const char s_sServerOff[SERVER_COOKIES][] = { "on", "0", "1", "off" };
+static const int s_iServerDefault[SERVER_COOKIES] = { 1, 0, 1, 1 };
 // These keep the value in memory; engipads reads its cookie at each building.
-static const char s_sServerPlugins[SERVER_COOKIES][] = { "tradechat.smx", "", "titan-mvm.smx" };
+static const char s_sServerPlugins[SERVER_COOKIES][] = { "tradechat.smx", "", "titan-mvm.smx", "titan-plus.smx" };
 
 static Cookie s_hServerCarried;
 /** The choices that were carried over from this server, a bit per row. */
@@ -74,8 +78,10 @@ static int ServerChoices_Old(int client, int row, bool &saved)
 	}
 	if (StrEqual(value, s_sServerOn[row]) || StrEqual(value, s_sServerOff[row]))
 	{
-		saved = true;
-		return StrEqual(value, s_sServerOn[row]) ? 1 : 0;
+		bool on = StrEqual(value, s_sServerOn[row]);
+		// The first launch of the trail gun writes "on" too: that must not undo an "off" of another server.
+		saved = !on || s_iServerOld[row] != Old_TrailGun;
+		return on ? 1 : 0;
 	}
 	return s_iServerDefault[row];
 }
@@ -148,7 +154,7 @@ void ServerChoices_Sync(int client)
 	}
 }
 
-/** For the "loaded from the account" log line. False when all six are as nobody chose them. */
+/** For the "loaded from the account" log line. False when all are as nobody chose them. */
 bool ServerChoices_Describe(int client, char[] text, int maxlen)
 {
 	int chat = 1, pads, hints = 1, amplifier, zombie, pitch = PITCH_NORMAL;
