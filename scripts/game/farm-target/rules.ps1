@@ -54,7 +54,8 @@ function Get-FarmStep([double] $Now, [hashtable] $See, [hashtable] $Memory, [int
 		# No answer from the server is a map change or a restart: the game joins again by itself.
 		if ($See.listed -ne $false) { $m.away = $null; return & $step 'none' 'running' }
 		if ($null -eq $m.away) { $m.away = $Now }
-		if ($Now - $m.running -lt 300 -or $Now - $m.away -lt 120) { return & $step 'none' 'joining' }
+		# Quick, as the website takes a game that no server knows for somebody else's after 3 minutes.
+		if ($Now - $m.running -lt 300 -or $Now - $m.away -lt 60) { return & $step 'none' 'joining' }
 		# The server sends it off when players need the slot. That is no fault, so it does not count.
 		$full = $null -ne $See.free -and $See.free -lt $MinFree
 		if ($full) { $m.wait = $Now + 600; return & $end 'players need the slot' }

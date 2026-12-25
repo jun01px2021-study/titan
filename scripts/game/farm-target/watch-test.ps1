@@ -52,9 +52,9 @@ Assert-Step 'closes the game when it shows up' $m 20 @{ wanted = $false; game = 
 $m = New-FarmMemory
 [void] (Step $m 0); [void] (Step $m 100 @{ game = $true; listed = $true })
 Assert-Step 'sent off for players' $m 400 @{ game = $true; free = 3 } 'none: joining'
-Assert-Step 'it closes' $m 521 @{ game = $true; free = 3 } 'close: players need the slot'
-Assert-Step 'it waits 10 minutes' $m 1100 @{} 'none: waiting'
-Assert-Step 'then it starts' $m 1122 @{} 'start: wanted'
+Assert-Step 'it closes within a minute' $m 461 @{ game = $true; free = 3 } 'close: players need the slot'
+Assert-Step 'it waits 10 minutes' $m 1060 @{} 'none: waiting'
+Assert-Step 'then it starts' $m 1062 @{} 'start: wanted'
 Assert-That 'a full server is no fault' ($m.lost.Count -eq 0)
 
 $m = New-FarmMemory
