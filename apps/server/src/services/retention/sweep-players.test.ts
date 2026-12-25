@@ -7,6 +7,7 @@ import {
 	beforeEach,
 	describe,
 	expect,
+	setSystemTime,
 	test,
 } from "bun:test";
 import {
@@ -230,6 +231,7 @@ describe("notifications, 6 months", () => {
 });
 
 describe("device list, 90 days", () => {
+	const hoursAhead = (hours: number) => daysAgo(-hours / 24);
 	const session = async (userId: mongoose.Types.ObjectId, expiresAt: Date) => {
 		const _id = new mongoose.Types.ObjectId();
 		await SessionModel.collection.insertOne({
@@ -246,7 +248,9 @@ describe("device list, 90 days", () => {
 	test("deletes old imported rows and rows of ended sessions, never a valid session's", async () => {
 		const player = await insertUser();
 		const live = await session(player.id, daysAgo(-3));
-		const ended = await session(player.id, daysAgo(1));
+		// Over for the sweep, which runs two hours from now, but not yet for the
+		// database: it deletes a session itself in the minute after its end.
+		const ended = await session(player.id, hoursAhead(1));
 		const device = (extra = {}) => ({
 			ip: "203.0.113.9",
 			steamId: player.steamId,
@@ -273,7 +277,12 @@ describe("device list, 90 days", () => {
 			daysAgo(150),
 			device({ sessionId: ended })
 		);
-		await sweep();
+		setSystemTime(hoursAhead(2));
+		try {
+			await sweep();
+		} finally {
+			setSystemTime();
+		}
 		expect(await stillThere(DeviceSessionModel, legacy)).toBe(false);
 		expect(await stillThere(DeviceSessionModel, ofEnded)).toBe(false);
 		expect(await stillThere(DeviceSessionModel, youngLegacy)).toBe(true);
