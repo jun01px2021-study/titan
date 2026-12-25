@@ -4,6 +4,7 @@
 import type { TfClass } from "@hype/tf-equipped";
 
 import type { ActClips } from "./act-clip";
+import type { BackItem } from "./back";
 import type { StageItem } from "./dress";
 import type { MercPose } from "./merc-build";
 import type { TeamId } from "./team";
@@ -32,6 +33,9 @@ export interface MercSpec {
 	 * played, or held at a moment. His hands are empty where TF2's are. A
 	 * class without it stands in his pose. */
 	act?: ActClips;
+	/** A thing on his back, as titan.tf's Backblings. Left out in the "head"
+	 * view, and on a robot whose model has no place for it. */
+	back?: BackItem;
 	cls: TfClass;
 	/** Items to put on, by TF2 model path or with paint and body groups. */
 	items?: readonly (string | StageItem)[];

@@ -5,11 +5,16 @@
 import { wardrobeArt } from "./wardrobe-art";
 
 /**
- * Fallback image for items without one. The legacy folder has both
- * `unknown.gif` (a 2.5 MB 480x480 animation) and `unknown.png` (610 B,
- * 128x128); tiles show it at 96-128 px, so the PNG is the one to serve.
+ * The default picture (titan#2021): of an item without one, and of one whose
+ * picture does not load. The same everywhere on the site.
  */
-export const ITEM_IMAGE_UNKNOWN = "/assets/images/items/unknown.png";
+export const ITEM_IMAGE_UNKNOWN = "/art/items/no-picture.webp";
+/**
+ * What an item without a picture has stored: the default picture, or the "?"
+ * of the old site. Empty and unset count too; look for those yourself.
+ */
+export const NO_ITEM_PICTURE =
+	/^\/*(?:art\/items\/no-picture\.webp|(?:assets\/)?images\/items\/unknown\.(?:png|gif))$/i;
 /** Image for the "random from favourites" loadout entry (legacy 'random'). */
 export const ITEM_IMAGE_RANDOM = "/assets/images/items/random.png";
 
@@ -32,11 +37,14 @@ const SITE_PREFIXES = [ART_PREFIX, WARDROBE_PREFIX, SITE_LOOK_PREFIX];
 const REDRAWN_ITEM_ART: Readonly<Record<string, string>> = {
 	// Juggernaut Disc (titan#946), apps/web/scripts/item-art.
 	"images/items/consumables/juggernaut.png": "/art/items/juggernaut-disc.webp",
+	// The "?" of the old site for an item without a picture.
+	"images/items/unknown.gif": ITEM_IMAGE_UNKNOWN,
+	"images/items/unknown.png": ITEM_IMAGE_UNKNOWN,
 };
 
 /**
  * Legacy asset path → site URL.
- * - empty → unknown.png, `random` → random.png
+ * - empty → the default picture, `random` → random.png
  * - `http(s)://…` is kept as-is
  * - anything else is served from `/assets/` (leading slashes stripped, so a
  *   protocol-relative `//host/x` can never escape the asset origin)

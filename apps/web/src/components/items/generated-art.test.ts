@@ -14,7 +14,7 @@ describe("paintedArt", () => {
 		);
 	});
 
-	test("the server's ? placeholder counts as no picture (#1041)", () => {
+	test("the default picture counts as no picture (#1041)", () => {
 		expect(paintedArt(ITEM_IMAGE_UNKNOWN, "Kick Yourself")).toBe(
 			"/art/items/kick-yourself.webp"
 		);

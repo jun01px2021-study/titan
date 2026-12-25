@@ -85,6 +85,7 @@ describe("acceptedItemImage", () => {
 		for (const current of [
 			thumbnail,
 			"/assets/images/items/unknown.png",
+			"/art/items/no-picture.webp",
 			"",
 			null,
 		]) {

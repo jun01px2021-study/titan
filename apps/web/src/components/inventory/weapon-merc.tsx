@@ -36,6 +36,20 @@ const robotName = ({ giant }: MercRobot, cls: WeaponClass) =>
 const LABEL =
 	"absolute rounded-md bg-background/85 px-1.5 py-0.5 text-foreground text-xs";
 
+/** What the picture shows, for screen readers; a robot wears no Backbling. */
+function mercLabel(
+	cls: WeaponClass,
+	robot: MercRobot | null | undefined,
+	holding: string,
+	backName: string | undefined
+): string {
+	if (robot) {
+		return `${robotName(robot, cls)} holding ${holding}`;
+	}
+	const wears = backName ? `, ${backName} on the back` : "";
+	return `${cls.name} holding ${holding}${wears}`;
+}
+
 /** Which robot the stage shows, and how big. */
 function RobotLabel({ cls, robot }: { cls: WeaponClass; robot: MercRobot }) {
 	const size = Math.round(robot.scale * 100) / 100;
@@ -48,6 +62,8 @@ function RobotLabel({ cls, robot }: { cls: WeaponClass; robot: MercRobot }) {
 }
 
 export function WeaponMerc({
+	back,
+	backName,
 	body,
 	className,
 	cls,
@@ -57,6 +73,8 @@ export function WeaponMerc({
 	kit,
 	slot,
 }: Omit<MercWeapons, "cls" | "items"> & {
+	/** The name of what is on their back, for screen readers. */
+	backName?: string;
 	className?: string;
 	cls: WeaponClass;
 	/** The name of the weapon in their hands, for screen readers. */
@@ -74,6 +92,7 @@ export function WeaponMerc({
 		catalog && items
 			? JSON.stringify(
 					weaponMercSpec(catalog, {
+						back,
 						body,
 						cls: cls.id,
 						items,
@@ -141,7 +160,7 @@ export function WeaponMerc({
 						"absolute inset-0 size-full cursor-grab touch-pan-y active:cursor-grabbing",
 						ready || "opacity-0"
 					)}
-					label={`${robot ? robotName(robot, cls) : cls.name} holding ${holding}`}
+					label={mercLabel(cls, robot, holding, back && backName)}
 					onFigure={setFigure}
 					onState={onState}
 					spec={spec}

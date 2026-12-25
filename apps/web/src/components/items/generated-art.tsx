@@ -418,11 +418,12 @@ const ITEM_ART_BY_IMAGE: Record<string, string> = {
 };
 
 /**
- * The "?" placeholder for an item with no picture. The server resolves an
- * empty picture to it before sending the item (itemImageUrl), so it counts
+ * The default picture, and the old site's "?" for an item with no picture. The
+ * server resolves an empty picture to the first before sending the item (itemImageUrl), so it counts
  * as no picture here: the painted art by name still applies (#1041).
  */
 const NO_PICTURE = new Set([
+	"art/items/no-picture.webp",
 	"images/items/unknown.gif",
 	"images/items/unknown.png",
 ]);

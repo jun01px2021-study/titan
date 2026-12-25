@@ -4,6 +4,7 @@
 
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { BACK_MARK, type BackItem, wearBack } from "./back";
 import type { Vec3 } from "./camera";
 import { clipMoments, clipReach } from "./clip-reach";
 import {
@@ -75,7 +76,8 @@ export interface BuiltMerc {
 	seconds: () => number;
 	/** Shows one second of the clip he plays; nothing in a stand pose. */
 	seek: (seconds: number) => void;
-	/** Runs the sheen of the weapon in his hands without moving him. */
+	/** Runs the sheen of the weapon in his hands, and the paint of what is on
+	 * his back, without moving him. */
 	shine: (seconds: number) => void;
 	/** How far his soles reach from under his hips, any way he turns, in
 	 * model units (soleReach); null when the model has no foot bones. */
@@ -89,6 +91,8 @@ export interface BuiltMerc {
 interface BuildInput {
 	/** Plays this in place of the pose. */
 	act?: MercAct | null;
+	/** What he wears on his back. */
+	back?: BackItem;
 	base: string;
 	gltf: GLTF;
 	items: readonly StageItem[];
@@ -133,8 +137,9 @@ function showHeld(root: Three.Object3D, show: boolean) {
 }
 
 /** Bounds of the body as posed now, of everything shown, and of what he
- * stands on: everything shown but the weapon in his hands, which may dip
- * below his soles without lifting him off the floor. */
+ * stands on: everything shown but the weapon in his hands and what hangs on
+ * his back, which may dip below his soles without lifting him off the
+ * floor. */
 function posedBounds(THREE: typeof Three, root: Three.Object3D) {
 	root.updateMatrixWorld(true);
 	const body = new THREE.Box3();
@@ -149,7 +154,7 @@ function posedBounds(THREE: typeof Three, root: Three.Object3D) {
 		}
 		if (mesh.visible) {
 			all.union(box);
-			if (!mesh.userData[HELD_MARK]) {
+			if (!(mesh.userData[HELD_MARK] || mesh.userData[BACK_MARK])) {
 				worn.union(box);
 			}
 		}
@@ -197,8 +202,15 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		input.items,
 		input.skin
 	);
+	const back = input.back
+		? await wearBack(THREE, input.load, root, input.back)
+		: null;
 	tameMetal(root);
 
+	const shine = (seconds: number) => {
+		dressed.shine(seconds);
+		back?.shine(seconds);
+	};
 	let mixer: Three.AnimationMixer | null = null;
 	let playing: Three.AnimationAction | null = null;
 	let breath: Breath | null = null;
@@ -208,7 +220,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			if (reducedMotion) {
 				return;
 			}
-			dressed.shine(seconds);
+			shine(seconds);
 			mixer?.update(delta);
 			breath?.step(seconds);
 		},
@@ -217,7 +229,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		gaze,
 		head: root.getObjectByName("bip_head") ?? null,
 		height: 0,
-		shine: dressed.shine,
+		shine,
 		soles: null,
 		streak: null,
 		pose(pose, act) {
@@ -275,6 +287,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			mixer?.stopAllAction();
 			root.removeFromParent();
 			dressed.undress();
+			back?.takeOff();
 		},
 		root,
 		seconds: () => (playing?.paused ? 0 : (playing?.getClip().duration ?? 0)),

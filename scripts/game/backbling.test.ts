@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+	BACKBLING_BACK,
 	BACKBLING_ITEM_TYPE,
 	BACKBLING_SLOT_ID,
 	BACKBLINGS,
@@ -25,7 +26,7 @@ const read = (rel: string) =>
 	readFileSync(join(SCRIPTING, rel), "utf8").replaceAll("\r\n", "\n");
 
 const ROW = /^\t\{ "([^"]+)", "([^"]+)", ([^}]+) \},?$/gm;
-const CLASS_ROW = /^\t-?\d+\.\d,? +\/\/ (.+)$/gm;
+const CLASS_ROW = /^\t(-?\d+\.\d),? +\/\/ (.+)$/gm;
 const HIDDEN_TEXT = /_TEXT "([^"]+)"/g;
 const NAME_LENGTH = /BACKBLING_NAME_LEN (\d+)/;
 const SLUG_LENGTH = 24;
@@ -44,15 +45,36 @@ const main = read("titan-effects.sp");
 describe("the backblings in the plugin", () => {
 	const rows = [...own.matchAll(ROW)];
 
-	test("are those of the shop, each with a place on the back", () => {
+	test("are those of the shop", () => {
 		expect(rows.map(([, slug, model]) => ({ model, slug }))).toEqual(
 			BACKBLINGS.map(({ model, slug }) => ({ model, slug }))
 		);
-		for (const [, slug, , place] of rows) {
-			const numbers = (place ?? "").split(", ").map(Number);
-			expect([slug, numbers.length]).toEqual([slug, 6]);
-			expect([slug, numbers.every(Number.isFinite)]).toEqual([slug, true]);
-		}
+	});
+
+	// What the site shows in 3D (#2021) is what a player gets.
+	test("sit where the site shows them", () => {
+		const inGame = rows.map(([, slug, , place]) => [
+			slug,
+			...(place ?? "").split(", ").map(Number),
+		]);
+		expect(inGame).toEqual(
+			BACKBLINGS.map(({ place: { pitch, scale, x, y, yaw, z }, slug }) => [
+				slug,
+				scale,
+				pitch,
+				yaw,
+				x,
+				y,
+				z,
+			])
+		);
+	});
+
+	test("sit as deep on each class as on the site", () => {
+		const depths = [...own.matchAll(CLASS_ROW)]
+			.map(([, depth, name]) => [name?.toLowerCase(), Number(depth)])
+			.filter(([name]) => name !== "none");
+		expect(Object.fromEntries(depths)).toEqual(BACKBLING_BACK);
 	});
 
 	test("fit the plugin's buffers", () => {
@@ -65,7 +87,7 @@ describe("the backblings in the plugin", () => {
 	});
 
 	test("have the back of all nine classes, in the order of TFClassType", () => {
-		expect([...own.matchAll(CLASS_ROW)].map((match) => match[1])).toEqual([
+		expect([...own.matchAll(CLASS_ROW)].map((match) => match[2])).toEqual([
 			"none",
 			"Scout",
 			"Sniper",

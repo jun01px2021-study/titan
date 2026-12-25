@@ -88,6 +88,22 @@ describe("itemGapFix", () => {
 		});
 	});
 
+	test("a Backbling with the shared package gets its own picture", () => {
+		const lantern = {
+			description: "Worn on your back.",
+			function: "lantern",
+			image: "art/tf2/store-package.webp",
+			name: "Backbling: Lantern",
+			type: "Backbling",
+		};
+		expect(itemGapFix(lantern)).toEqual({
+			image: "art/items/backbling-lantern.webp",
+		});
+		const uploaded = "https://media.titan.tf/uploads/lantern.webp";
+		expect(itemGapFix({ ...lantern, image: uploaded })).toBeNull();
+		expect(itemGapFix({ ...lantern, type: "Display" })).toBeNull();
+	});
+
 	test("an uploaded picture and a written text are kept", () => {
 		expect(
 			itemGapFix({
@@ -117,6 +133,14 @@ describe("fillItemGaps", () => {
 			},
 			{ name: "Jun", type: "Name Tag" },
 			{
+				description: "Worn on your back.",
+				function: "gargoyle",
+				image: "art/tf2/store-package.webp",
+				name: "Backbling: Gargoyle",
+				price: 14_999,
+				type: "Backbling",
+			},
+			{
 				description: "",
 				image: "images/items/purpleorb.png",
 				name: "Battle Pass XP",
@@ -129,7 +153,7 @@ describe("fillItemGaps", () => {
 				type: "Miscellaneous",
 			},
 		]);
-		expect(await fillItemGaps()).toEqual({ updated: 3 });
+		expect(await fillItemGaps()).toEqual({ updated: 4 });
 		const read = async (name: string) => {
 			const item = await StoreItemModel.findOne({ name }).lean();
 			return { description: item?.description, image: item?.image };
@@ -142,6 +166,10 @@ describe("fillItemGaps", () => {
 			description:
 				'Shows "Jun" next to your name in game chat and on the site.',
 			image: "images/items/name_tag.png",
+		});
+		expect(await read("Backbling: Gargoyle")).toEqual({
+			description: "Worn on your back.",
+			image: "art/items/backbling-gargoyle.webp",
 		});
 		expect(await read("Battle Pass XP")).toEqual({
 			description: "Used to level up your battle pass.",

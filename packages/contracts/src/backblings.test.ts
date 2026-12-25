@@ -2,10 +2,14 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	BACKBLING_BACK,
 	BACKBLING_FUNCTION_FORMAT,
 	BACKBLING_ITEM_TYPE,
 	BACKBLING_NAMES,
 	BACKBLINGS,
+	backblingModelFile,
+	backblingOf,
+	backblingPicture,
 } from "./backblings";
 import {
 	ITEM_GROUP_TYPES,
@@ -13,6 +17,7 @@ import {
 	itemKindOf,
 } from "./staff-item-kinds";
 import { isStrangeableItemType } from "./strange-tools";
+import { WEAPON_CLASSES } from "./weapon-loadout";
 
 const SLUG = /^[a-z][a-z_]{2,22}$/;
 const MODEL = /^models\/[a-z0-9_/]+\.mdl$/;
@@ -37,6 +42,33 @@ describe("backblings", () => {
 		}
 		for (const slug of ["", "nope", "lantern2", "../lantern"]) {
 			expect(BACKBLING_FUNCTION_FORMAT.test(slug)).toBe(false);
+		}
+	});
+
+	test("is found by its function, and by nothing else", () => {
+		expect(backblingOf(" lantern ")?.name).toBe("Lantern");
+		for (const slug of ["", "nope", null, undefined]) {
+			expect(backblingOf(slug)).toBeUndefined();
+		}
+	});
+
+	test("names its own picture and its 3D model", () => {
+		expect(backblingPicture("jack_o_lantern")).toBe(
+			"art/items/backbling-jack-o-lantern.webp"
+		);
+		const lantern = backblingOf("lantern");
+		expect(lantern && backblingModelFile(lantern)).toBe(
+			"/assets/tf2/backblings/models__props_2fort__lantern001_off.glb"
+		);
+	});
+
+	test("has a place on the back of every class", () => {
+		expect(Object.keys(BACKBLING_BACK).sort()).toEqual(
+			WEAPON_CLASSES.map(({ id }) => id).sort()
+		);
+		for (const { place, turn } of BACKBLINGS) {
+			expect(place.scale).toBeGreaterThan(0);
+			expect(Math.hypot(...(turn ?? [1]))).toBe(1);
 		}
 	});
 

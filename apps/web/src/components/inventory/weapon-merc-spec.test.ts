@@ -4,6 +4,8 @@ import { describe, expect, test } from "bun:test";
 import type { EquippedItem } from "@hype/contracts/tf2-steam";
 import type { ClassCatalog } from "@hype/tf-stage";
 
+import { backblingWorn } from "@/lib/backbling-worn";
+
 import {
 	hasWeaponModel,
 	type MercWeapons,
@@ -148,6 +150,15 @@ describe("the player of the loadout page", () => {
 			expect.objectContaining({ model: "scout_hat" })
 		);
 		expect(scout({ body: null }).robot).toBeUndefined();
+	});
+
+	test("wears the Backbling on their back, a robot none", () => {
+		const back = backblingWorn("lantern", "scout", null) ?? undefined;
+		expect(back?.url).toContain("lantern001_off");
+		expect(scout({ back }).back).toEqual(back);
+		expect(scout({}).back).toBeUndefined();
+		const body = { giant: true, scale: 1.75 };
+		expect(scout({ back, body }).back).toBeUndefined();
 	});
 
 	test("knows which kept weapons have a 3D model in their slot", () => {

@@ -83,8 +83,13 @@ describe("quality helpers", () => {
 });
 
 describe("ITEM_IMAGE_UNKNOWN", () => {
-	test("is the small static placeholder, never the 2.5 MB unknown.gif", () => {
-		expect(ITEM_IMAGE_UNKNOWN).toBe("/assets/images/items/unknown.png");
-		expect(ITEM_IMAGE_UNKNOWN.endsWith(".gif")).toBe(false);
+	test("takes the place of the old site's ? picture too", () => {
+		for (const path of [
+			"images/items/unknown.gif",
+			"/assets/images/items/unknown.png",
+			"/art/items/no-picture.webp",
+		]) {
+			expect(itemImageUrl(path)).toBe(ITEM_IMAGE_UNKNOWN);
+		}
 	});
 });

@@ -5,8 +5,10 @@
 // builder; a weapon slot also takes a weapon kept in MvM, which goes first in
 // game. A slot left empty is the player's own Steam item. The game server
 // gives the picks on spawn. The player stands next to the slots in 3D and
-// holds the weapon of the chosen one (#1642).
+// holds the weapon of the chosen one (#1642), with their Backbling on their
+// back (#332).
 
+import { plainText } from "@hype/contracts/colour-codes";
 import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { PresetLoadouts } from "@hype/contracts/tf2-creations/index";
 import type { EquippedItem, EquippedPosition } from "@hype/contracts/tf2-steam";
@@ -49,6 +51,7 @@ import {
 import { useWeaponCounts } from "@/components/tf2/loadouts/use-weapon-counts";
 import { rankedName, strangeLook } from "@/components/tf2/strange-pick";
 import { useKitCatalog } from "@/components/tf2/use-kit-catalog";
+import { backblingWorn } from "@/lib/backbling-worn";
 
 import { classWears, filledClasses, keptIn, wornBy } from "./class-wear";
 import { PRESETS } from "./constants";
@@ -62,6 +65,7 @@ import { keptStandIn, ownStandIn } from "./loadout-stand-ins";
 import { positionOf, useOwnTf2Weapons } from "./own-tf2-weapons";
 import { PlayingClass } from "./playing-class";
 import { othersIn } from "./spread/spread-item";
+import type { LoadoutSlotView } from "./types";
 import { useSetWeapon, useWeaponLoadout } from "./use-weapon-loadout";
 import { WeaponMerc } from "./weapon-merc";
 import { ownCosmetics } from "./weapon-merc-spec";
@@ -229,6 +233,7 @@ function WhenLoaded({
 function ClassItems({
 	activePreset,
 	at,
+	backbling,
 	data,
 	onCls,
 	preset,
@@ -236,6 +241,7 @@ function ClassItems({
 	activePreset: number;
 	/** The class to show, and the slot the filter found. */
 	at: { cls: WeaponClass; slot: SlotId | null };
+	backbling: LoadoutSlotView["item"];
 	data: WeaponLoadoutData;
 	onCls: (cls: WeaponClassId) => void;
 	preset: number;
@@ -286,6 +292,12 @@ function ClassItems({
 	return (
 		<div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
 			<WeaponMerc
+				back={backblingWorn(
+					backbling?.function,
+					cls.id,
+					backbling?.paint?.spec
+				)}
+				backName={backbling ? plainText(backbling.name) : undefined}
 				body={inUse(held)?.body}
 				className="h-64 md:sticky md:top-20 md:h-[28rem] md:self-start"
 				cls={cls}
@@ -401,6 +413,7 @@ const firstClass = (
 /** The TF2 items of a preset, or `none` when the filter leaves no slot. */
 export function WeaponLoadout({
 	activePreset,
+	backbling,
 	cls,
 	filter,
 	none = null,
@@ -409,6 +422,8 @@ export function WeaponLoadout({
 }: {
 	/** The preset used in game. */
 	activePreset: number;
+	/** The Backbling this preset wears, on every class. */
+	backbling: LoadoutSlotView["item"];
 	/** The class to show, "" for one that has something. */
 	cls: WeaponClassId | "";
 	filter: SlotFilter;
@@ -470,6 +485,7 @@ export function WeaponLoadout({
 				<ClassItems
 					activePreset={activePreset}
 					at={at}
+					backbling={backbling}
 					data={data}
 					onCls={onCls}
 					preset={preset}

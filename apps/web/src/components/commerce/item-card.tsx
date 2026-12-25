@@ -82,7 +82,6 @@ export function ItemCard({
 								/>
 							) : null
 						}
-						iconClassName="size-8"
 						item={item}
 						priority={priority}
 						size={128}

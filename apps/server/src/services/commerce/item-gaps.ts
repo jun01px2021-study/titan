@@ -7,6 +7,8 @@
 //     picture, which the site draws in the item's own words and colour;
 //   - an item with painted art under its name gets that art
 //     (contracts/named-item-art.ts);
+//   - a Backbling that still has the store package it was made with gets the
+//     picture of its own model (contracts/backblings.ts, #2021);
 //   - an empty description of a name tag, a Chemistry Set or Battle Pass XP
 //     says what the item does.
 // A picture staff uploaded and a description staff wrote are kept, and an
@@ -14,11 +16,17 @@
 // are made; the rest (a name tag staff added without a picture) get them on
 // the next run (jobs/pkg-core.ts, every 15 minutes). Idempotent.
 import {
+	BACKBLING_ITEM_TYPE,
+	backblingOf,
+	backblingPicture,
+} from "@hype/contracts/backblings";
+import {
 	CHEMISTRY_RARITIES,
 	CHEMISTRY_SET_TYPE,
 	chemistrySetDescription,
 	chemistrySetName,
 } from "@hype/contracts/chemistry-rules";
+import { NO_ITEM_PICTURE } from "@hype/contracts/items";
 import { medalItemImage } from "@hype/contracts/medal-items";
 import { tagFromItem } from "@hype/contracts/name-tags";
 import { NAMED_ITEM_ART } from "@hype/contracts/named-item-art";
@@ -29,14 +37,14 @@ import { invalidateItemCaches } from "../inventory/staff-items/audit";
 
 type ObjectId = mongoose.Types.ObjectId;
 
-/** No picture: the "?" placeholder of the old site (or none at all). */
-const NO_PICTURE = /^\/*(?:assets\/)?images\/items\/unknown\.(?:png|gif)$/i;
-
 const NAME_TAG_TYPES = new Set([
 	"Limited Name Tag",
 	"Name Tag",
 	"Signature Name Tag",
 ]);
+
+/** The picture all Backblings shared before each had its own. */
+const BACKBLING_STAND_IN = "art/tf2/store-package.webp";
 
 export interface ItemGapRow {
 	description?: string | null;
@@ -53,7 +61,20 @@ export interface ItemGapFix {
 	image?: string;
 }
 
+function hasNoPicture({ image, type }: ItemGapRow): boolean {
+	const path = image?.trim() ?? "";
+	return (
+		!path ||
+		NO_ITEM_PICTURE.test(path) ||
+		(type === BACKBLING_ITEM_TYPE && path === BACKBLING_STAND_IN)
+	);
+}
+
 function pictureOf(row: ItemGapRow): string | null {
+	if (row.type === BACKBLING_ITEM_TYPE) {
+		const backbling = backblingOf(row.function);
+		return backbling ? backblingPicture(backbling.slug) : null;
+	}
 	if (row.medalKey) {
 		return medalItemImage(row.medalKey);
 	}
@@ -93,8 +114,7 @@ function descriptionOf(row: ItemGapRow): string | null {
 /** What an item is missing and a rule can fill, null when nothing. */
 export function itemGapFix(row: ItemGapRow): ItemGapFix | null {
 	const fix: ItemGapFix = {};
-	const image = row.image?.trim() ?? "";
-	const picture = !image || NO_PICTURE.test(image) ? pictureOf(row) : null;
+	const picture = hasNoPicture(row) ? pictureOf(row) : null;
 	if (picture) {
 		fix.image = picture;
 	}
@@ -112,7 +132,8 @@ export async function fillItemGaps(): Promise<{ updated: number }> {
 			$or: [
 				{ image: null },
 				{ image: "" },
-				{ image: NO_PICTURE },
+				{ image: NO_ITEM_PICTURE },
+				{ image: BACKBLING_STAND_IN, type: BACKBLING_ITEM_TYPE },
 				{ description: null },
 				{ description: "" },
 			],

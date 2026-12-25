@@ -73,6 +73,7 @@ const render = (data: WeaponLoadoutData, preset = 0, worn = NOTHING) => {
 		<QueryClientProvider client={client}>
 			<WeaponLoadout
 				activePreset={0}
+				backbling={null}
 				cls=""
 				filter={{ search: "", show: "" }}
 				onCls={() => undefined}

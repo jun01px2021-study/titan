@@ -29,7 +29,7 @@ const trail = {
 };
 const backbling = {
 	function: "lantern",
-	image: "art/tf2/store-package.webp",
+	image: "art/items/backbling-lantern.webp",
 	type: "Backbling",
 };
 const painted = (spec) => ({

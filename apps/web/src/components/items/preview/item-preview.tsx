@@ -5,8 +5,8 @@
 // player, the chat box, the text item in its game spot, a merc running with
 // the trail or wearing the emote or AFK sprite, a title above your character,
 // a robot head's own model, a kept weapon in its class's hands, a custom taunt
-// danced by its class, a mini hat on a pet or a building, or an Unusual copy's
-// effect, as itemPreviewKind decides.
+// danced by its class, a mini hat on a pet or a building, a Backbling on the
+// back of a class, or an Unusual copy's effect, as itemPreviewKind decides.
 // Kinds with no preview render nothing, and their places show the normal
 // picture and no Preview button.
 import {
@@ -83,6 +83,12 @@ const MiniHatStage = dynamic(
 		),
 		ssr: false,
 	}
+);
+
+// The Backbling on a class's back in 3D, the same.
+const BackblingStage = dynamic(
+	() => import("./backbling-stage").then((m) => m.BackblingStage),
+	{ loading: () => <div className="h-72 w-full" /> }
 );
 
 /** The game's dark panel the full previews sit on, in both site themes. */
@@ -315,6 +321,33 @@ function HatPreview({
 	);
 }
 
+/**
+ * A Backbling on the back of a class. The hover card keeps to the picture, with
+ * the effect of an Unusual copy, as a custom taunt does.
+ */
+function BackPreview({
+	item,
+	compact,
+	className,
+}: {
+	item: PreviewItem;
+	compact: boolean;
+	className?: string;
+}) {
+	return compact ? (
+		<UnusualPreview item={item} />
+	) : (
+		<BackblingStage
+			className={className}
+			image={item.image}
+			name={plainText(item.name)}
+			paint={item.paint?.spec}
+			slug={item.function}
+			unusual={item.unusual?.id}
+		/>
+	);
+}
+
 /** A sound item's player, with the line that says when it plays in game. */
 function SoundItemPreview({
 	item,
@@ -416,6 +449,9 @@ export function ItemPreview({
 	}
 	if (kind === "hat") {
 		return <HatPreview className={className} compact={compact} item={item} />;
+	}
+	if (kind === "back") {
+		return <BackPreview className={className} compact={compact} item={item} />;
 	}
 	if (kind === "unusual") {
 		return <UnusualPreview className={className} item={item} />;

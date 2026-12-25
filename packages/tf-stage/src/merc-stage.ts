@@ -16,12 +16,7 @@ import { eyesOf } from "./killstreaks";
 import type { LightId } from "./lighting";
 import { actOf } from "./merc-act";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
-import {
-	createMercCamera,
-	FOV,
-	FRAME_HEIGHT,
-	TAUNT_HEIGHT,
-} from "./merc-camera";
+import { createMercCamera, FOV, FRAME_HEIGHT, roomOf } from "./merc-camera";
 import { loadJump, type MercJump, startJump } from "./merc-jump";
 import { createMercParts } from "./merc-parts";
 import type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
@@ -343,11 +338,6 @@ export async function createMercStage(
 		entry.built.release();
 	}
 
-	/** The height the picture leaves for him, before an effect adds to it. */
-	function roomOf(spec: MercSpec) {
-		return spec.act?.taunt ? TAUNT_HEIGHT : FRAME_HEIGHT;
-	}
-
 	/** How far a taunt takes him from his spot; null when he stays on it. */
 	function reachOf(built: BuiltMerc, spec: MercSpec, robot: MercRobot | null) {
 		return spec.act?.taunt
@@ -374,7 +364,7 @@ export async function createMercStage(
 			pose: spec.act ? "idle" : (spec.pose ?? "primary"),
 			reach: head ? null : reachOf(built, spec, robot),
 			robot,
-			room: roomOf(spec),
+			room: roomOf(spec.act?.taunt),
 			unusual: false,
 		};
 		place();
@@ -419,6 +409,7 @@ export async function createMercStage(
 			);
 			const built = await buildMerc({
 				act: actOf(spec.act, act, reducedMotion),
+				back: spec.view === "head" ? undefined : spec.back,
 				base,
 				gltf,
 				items,

@@ -3,13 +3,14 @@
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon, PackageIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QualityTag } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
 import { ItemPicture } from "@/components/items/item-picture";
+import { noPicture } from "@/components/items/no-picture";
 import { atLimit, linesLabel } from "@/components/supply/format";
 import { StockBar } from "@/components/supply/offer-card";
 import { SectionTitle } from "@/components/supply/section-title";
@@ -100,11 +101,11 @@ function DropTile({
 						size={176}
 					/>
 				) : (
-					<PackageIcon
-						aria-label={offer.title}
-						className="size-1/3 text-muted-foreground"
-						role="img"
-					/>
+					noPicture({
+						alt: offer.title,
+						className: "@md:max-h-44 max-h-36",
+						size: 176,
+					})
 				)}
 				{/* An offer of several items says it per item in the order window. */}
 				{main && rest.length === 0 ? <OwnedBadge itemId={main.id} /> : null}

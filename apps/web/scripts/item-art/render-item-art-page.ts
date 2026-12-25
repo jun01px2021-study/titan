@@ -5,6 +5,7 @@
 // fetches its real model or renders first (titan#1130); one with draw() is
 // made of finished 2D renders and goes through composeItem(); one with a glow
 // (the Legend Eggs) is drawn on its own stage by renderGlowItem().
+import { backblings } from "./backblings-scene.js";
 import {
 	horsemannEgg,
 	saxtonHaleEgg,
@@ -79,6 +80,7 @@ import {
 	teamMessage,
 } from "./message-prop-scenes.js";
 import { mvmCashPack } from "./mvm-cash-pack-scene.js";
+import { noPicture } from "./no-picture-scene.js";
 import { partyPack } from "./party-pack-scene.js";
 import { partyPopper } from "./party-popper-scene.js";
 import { petEgg } from "./pet-egg-scene.js";
@@ -215,6 +217,7 @@ const items: Record<string, ItemArt> = {
 	"mvm-cash-trolley": mvmCashTrolley,
 	"mvm-tour-ticket": mvmTourTicket,
 	"necro-smash-everyone": necroSmashEveryone,
+	"no-picture": noPicture,
 	"party-pack": partyPack,
 	"party-popper": partyPopper,
 	"pet-egg": petEgg,
@@ -260,6 +263,7 @@ const items: Record<string, ItemArt> = {
 	"weapon-repair-kit-blueprint-bulk": weaponRepairKitBlueprintBulk,
 	"weather-machine": weatherMachine,
 	"zombie-horde-egg": zombieHordeEgg,
+	...backblings,
 	...robotHeads,
 	...halloweenSpells,
 	...tauntDancers,

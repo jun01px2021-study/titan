@@ -2,6 +2,7 @@
 
 /** The Backbling shop items (#332). */
 import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import {
 	BACKBLING_ITEM_TYPE,
 	BACKBLING_SLOT_ID,
@@ -30,6 +31,19 @@ describe("Backbling items", () => {
 		for (const { name, price } of BACKBLING_ITEMS) {
 			expect(name.startsWith(`${BACKBLING_ITEM_TYPE}: `)).toBe(true);
 			expect(price).toBeGreaterThan(0);
+		}
+	});
+
+	// A new Backbling needs its own picture: a scene in
+	// apps/web/scripts/item-art/backblings-scene.js draws every row.
+	test("a picture of its own, in both sizes", () => {
+		const pictures = new Set(BACKBLING_ITEMS.map(({ image }) => image));
+		expect(pictures.size).toBe(BACKBLINGS.length);
+		const art = new URL("../../../../web/public/", import.meta.url);
+		for (const image of pictures) {
+			for (const file of [image, image.replace("items/", "items-256/")]) {
+				expect([file, existsSync(new URL(file, art))]).toEqual([file, true]);
+			}
 		}
 	});
 

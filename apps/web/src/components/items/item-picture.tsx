@@ -23,7 +23,6 @@ export function ItemPicture({
 	count,
 	drawn,
 	extra,
-	iconClassName,
 	item,
 	preview = true,
 	priority,
@@ -42,7 +41,6 @@ export function ItemPicture({
 	drawn?: ReactElement | null;
 	/** Something the place adds under the item in the card (a price). */
 	extra?: ReactNode;
-	iconClassName?: string;
 	item: SiteItem;
 	/** Off where the item is already shown in full next to the picture. */
 	preview?: boolean;
@@ -67,7 +65,6 @@ export function ItemPicture({
 			}
 			drawn={drawn}
 			effect={{ fn: drawnSpec(shown), head: shown.head, type: shown.type }}
-			iconClassName={iconClassName}
 			image={shown.image}
 			preview={
 				preview

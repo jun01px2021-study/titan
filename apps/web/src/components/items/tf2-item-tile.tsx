@@ -10,12 +10,13 @@
 
 import { DEFAULT_ASSET_BASE, iconUrl, type TeamId } from "@hype/tf-stage";
 import { cn } from "@hype/ui/lib/utils";
-import { GhostIcon, PackageIcon, ZapIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { GhostIcon, ZapIcon } from "lucide-react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { useIsSample } from "@/components/site/skullet";
 import { paintCan, paintCss, teamPaint } from "@/components/tf2/paints";
 
+import { noPicture } from "./no-picture";
 import { ItemHover } from "./preview/item-hover";
 import type { Tf2Look } from "./preview/tf2-lines";
 
@@ -23,26 +24,35 @@ import type { Tf2Look } from "./preview/tf2-lines";
 export const TF2_UNIQUE = "#e7b53b";
 
 /**
- * The picture; a box while it is looked up, or when the item has none. An
- * element, not a component: the preview card puts its handlers on it.
+ * The picture; the default one while it is looked up, when the item has none
+ * and when it does not load. An element, not a component: the preview card puts
+ * its handlers on it.
  */
-function tf2Picture(src: string) {
+function tf2Picture(src: string, onError: () => void) {
 	if (!src) {
-		return (
-			<PackageIcon aria-hidden className="size-1/2 text-muted-foreground" />
-		);
+		return noPicture({ alt: "", size: 96 });
 	}
 	return (
 		// biome-ignore lint/performance/noImgElement: TF2 pictures are static and served as they are, from /assets or Steam's own CDN (no next/image loader)
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event (default picture), not a user interaction
 		<img
 			alt=""
 			className="size-full object-contain"
 			decoding="async"
 			height={96}
 			loading="lazy"
+			onError={onError}
 			src={src}
 			width={96}
 		/>
+	);
+}
+
+/** The picture of `address`, and the default one once that does not load. */
+function useTf2Picture(address: string) {
+	const [broken, setBroken] = useState("");
+	return tf2Picture(address === broken ? "" : address, () =>
+		setBroken(address)
 	);
 }
 
@@ -138,7 +148,8 @@ export function Tf2ItemTile({
 	const worn =
 		paint === undefined || team === undefined ? paint : teamPaint(paint, team);
 	const address = src ?? (icon ? iconUrl(DEFAULT_ASSET_BASE, icon) : "");
-	const picture = sample ? null : tf2Picture(address);
+	const drawn = useTf2Picture(address);
+	const picture = sample ? null : drawn;
 	const opens = Boolean(picture && icon && name);
 	return (
 		<span

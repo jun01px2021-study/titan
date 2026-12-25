@@ -37,6 +37,7 @@ export {
 	skinTextureUrl,
 	stanceUrl,
 } from "./assets";
+export type { BackItem, BackPaint } from "./back";
 export { coverFit } from "./backdrop";
 export {
 	CAMERA_PRESETS,
@@ -77,7 +78,7 @@ export {
 	fetchClipList,
 	holdsWeapon,
 } from "./clips";
-export type { StageItem } from "./dress";
+export { putOn, type StageItem } from "./dress";
 export { type VideoMethod, videoMethods } from "./export";
 export { dropFlyaways } from "./flyaways";
 export { FRAME_SAFE, keepInFrame } from "./framing";

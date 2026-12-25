@@ -1,6 +1,6 @@
 // The player of the loadout page as the 3D stage draws them (#1642): the TF2
 // items they picked (#1726), their own TF2 items in the slots left empty, and
-// the weapon of the chosen slot in their hands.
+// the weapon of the chosen slot in their hands, their Backbling on their back.
 
 import type { WeaponBody } from "@hype/contracts/item-details";
 import type { EquippedItem } from "@hype/contracts/tf2-steam";
@@ -9,6 +9,7 @@ import {
 	type WeaponClassId,
 } from "@hype/contracts/weapon-loadout";
 import {
+	type BackItem,
 	type ClassCatalog,
 	catalogItem,
 	type ItemPick,
@@ -33,6 +34,8 @@ import { positionOf } from "./own-tf2-weapons";
 const SAPPER = 735;
 
 export interface MercWeapons {
+	/** The Backbling (#332) on their back; a robot wears none. */
+	back?: BackItem;
 	/** The robot's body the weapon in their hands gives them, an Exotic's. */
 	body?: WeaponBody | null;
 	cls: WeaponClassId;
@@ -150,7 +153,7 @@ export function weaponMercSpec(
 	catalog: ClassCatalog,
 	weapons: MercWeapons
 ): MercSpec {
-	const { body, items } = weapons;
+	const { back, body, items } = weapons;
 	// A robot wears no hats, neither the player's own nor the picked ones.
 	const kit = body ? {} : (weapons.kit ?? {});
 	const own = body
@@ -167,6 +170,7 @@ export function weaponMercSpec(
 		positionOf(weapons.cls, weapons.slot)
 	);
 	return {
+		...(back && !body ? { back } : {}),
 		cls: weapons.cls,
 		items: outfit.items,
 		pose: outfit.pose ?? "idle",

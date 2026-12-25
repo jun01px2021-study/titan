@@ -4,6 +4,7 @@
 // (item-preview-kind.test.ts). A kind without a preview shows its normal
 // picture and no Preview button.
 import { isAfkSprite, isAfkSpriteItemType } from "@hype/contracts/afk-sprites";
+import { BACKBLING_ITEM_TYPE, backblingOf } from "@hype/contracts/backblings";
 import { itemEffectOf } from "@hype/contracts/item-effects";
 import { itemTypeExplanation } from "@hype/contracts/item-schema";
 import { MINI_HAT_FUNCTION_FORMAT } from "@hype/contracts/mini-hat-names";
@@ -45,6 +46,7 @@ import { isChatItem } from "./chat-lines";
  *   is belongs to the copy, so only a copy with a serial has one.
  * - `taunt`: a custom taunt danced by its class, in 3D (#1696).
  * - `hat`: a mini hat on a pet or a building, in 3D (#1998).
+ * - `back`: a Backbling on the back of a class, in 3D (#2021).
  * - `none`: the normal picture only.
  */
 export type ItemPreviewKind =
@@ -61,6 +63,7 @@ export type ItemPreviewKind =
 	| "weapon"
 	| "taunt"
 	| "hat"
+	| "back"
 	| "none";
 
 export interface PreviewSubject {
@@ -147,6 +150,21 @@ export function itemPreviewKind(item: PreviewSubject): ItemPreviewKind {
 	return kind === "none" && item.unusual ? "unusual" : kind;
 }
 
+/** The preview of the types that are one of the game's models. */
+function modelPreviewKind(
+	item: PreviewSubject,
+	type: string,
+	fn: string
+): ItemPreviewKind | null {
+	if (type === BACKBLING_ITEM_TYPE) {
+		return backblingOf(fn) ? "back" : "none";
+	}
+	if (type === ROBOT_HEAD_TYPE) {
+		return robotHeadLookOf(item.image) ? "model" : "none";
+	}
+	return null;
+}
+
 /** The preview of a type that has exactly one kind; null for any other type. */
 function ownPreviewKind(
 	item: PreviewSubject,
@@ -162,8 +180,9 @@ function ownPreviewKind(
 	if (isMiniHatType(type)) {
 		return MINI_HAT_FUNCTION_FORMAT.test(fn) ? "hat" : "none";
 	}
-	if (type === ROBOT_HEAD_TYPE) {
-		return robotHeadLookOf(item.image) ? "model" : "none";
+	const model = modelPreviewKind(item, type, fn);
+	if (model) {
+		return model;
 	}
 	if (type === KEPT_WEAPON) {
 		return item.serial ? "weapon" : "none";
@@ -218,6 +237,7 @@ export function typeMayPreview(type: string | null | undefined): boolean {
 		t === KEPT_WEAPON ||
 		t === TAUNT_ITEM_TYPE ||
 		isMiniHatType(t) ||
+		t === BACKBLING_ITEM_TYPE ||
 		t === "Chat Dye" ||
 		t === "Name Dye" ||
 		t === "Trail" ||

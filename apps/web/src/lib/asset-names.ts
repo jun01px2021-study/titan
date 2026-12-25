@@ -1,12 +1,13 @@
 // Every asset file the web app names in its own code (not through an index):
 // the stage's class files and indexes under /assets/tf, the Climb's props and
 // maps, Titan Farm's and Farm defence's models, the lobby's stock class models, the test
-// conversion's looks, and the Titan+ skin models, the robot heads, and the lost
+// conversion's looks, and the Titan+ skin models, the robot heads, the Backblings, and the lost
 // trail and respawn effects and the killstreakers under /assets/tf2. asset-names.test.ts holds them
 // against the asset tool's served manifest
 // (tools/tf-assets/served-manifest.json), so a renamed or missing file fails a
 // test before it fails a page; scripts/check-assets.ts requests them, and
 // everything the indexes name, from a live origin.
+import { BACKBLINGS, backblingModelFile } from "@hype/contracts/backblings";
 import { ZONES } from "@hype/contracts/climb-engine";
 import { robotHeadModelFiles } from "@hype/contracts/robot-heads";
 import { KILLSTREAKERS } from "@hype/contracts/tf2-creations/loadout-item";
@@ -82,6 +83,7 @@ export function namedAssets(): NamedAssets {
 		...looks.flatMap(lookFiles),
 		...plusSkinFiles(),
 		...robotHeadModelFiles(),
+		...BACKBLINGS.map(backblingModelFile),
 		...[...LOST_EFFECTS, ...RESPAWN_EFFECTS].map(
 			([id]) => `${LOST_FX_BASE}fx/${id}.json`
 		),

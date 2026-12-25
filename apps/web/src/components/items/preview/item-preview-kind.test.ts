@@ -50,7 +50,8 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Spray Sound", "banana_slip", "Spray Sound: Banana Slip", "none"],
 	["Round Start Music", "conga", "Round Start Music: Conga", "none"],
 	["Round Music", "more_gun", "Round Music: More Gun", "none"],
-	["Backbling", "lantern", "Backbling: Lantern", "none"],
+	["Backbling", "lantern", "Backbling: Lantern", "back"],
+	["Backbling", "no_such_thing", "Backbling: Nothing", "none"],
 	["Taunt", "floss", "Taunt: Floss", "taunt"],
 	["Taunt", "", "Taunt: Floss", "none"],
 	["Mini Hat", "dueler", "Mini Hat: Dueler", "hat"],
@@ -211,7 +212,6 @@ describe("an Unusual copy (#1727)", () => {
 		for (const [type, fn] of [
 			["Building Title", "E7B53B"],
 			["Pet Title", "E7B53B"],
-			["Backbling", "lantern"],
 			["Emote", "smile"],
 		] as const) {
 			const item = { function: fn, name: "x", type };
@@ -223,6 +223,7 @@ describe("an Unusual copy (#1727)", () => {
 	test("keeps the preview its kind has", () => {
 		for (const [type, fn, kind] of [
 			["Player Title", "E7B53B", "title"],
+			["Backbling", "lantern", "back"],
 			["Gravestone Message", "#FFFFFF|Told you so", "effect"],
 			["AFK Sprite", "Sandvich", "afk"],
 			["Taunt", "floss", "taunt"],

@@ -29,6 +29,11 @@ export const TAUNT_HEIGHT = 1.35;
 /** The same for a cut-out, with room for raised arms and kicks. */
 const CUTOUT_HEIGHT = 1.65;
 
+/** The height the picture leaves for him, before an effect adds to it. */
+export function roomOf(taunt?: boolean): number {
+	return taunt ? TAUNT_HEIGHT : FRAME_HEIGHT;
+}
+
 /** Who the camera looks at. */
 export interface MercSubject {
 	built: Pick<BuiltMerc, "foot" | "height" | "soles" | "width">;

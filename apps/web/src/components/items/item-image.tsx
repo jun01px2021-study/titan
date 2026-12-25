@@ -9,7 +9,6 @@ import { siteFlairOfImage } from "@hype/contracts/site-items";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import { tf2WardrobeOfImage } from "@hype/contracts/wardrobe-tf2";
 import { cn } from "@hype/ui/lib/utils";
-import { PackageIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import {
 	type CSSProperties,
@@ -41,6 +40,7 @@ import {
 	generatedArtKind,
 	paintedArt,
 } from "./generated-art";
+import { noPicture } from "./no-picture";
 import { PaintCanArt } from "./paint-can-art";
 import { InItemHover, ItemHover } from "./preview/item-hover";
 import type { ShownItem } from "./preview/preview-data";
@@ -76,8 +76,8 @@ const PaintTint = lazy(() =>
 );
 
 /**
- * Item art with a placeholder icon when the image is missing or fails to
- * load. `image` may be a raw legacy path or an already-resolved URL.
+ * Item art, with the default picture (no-picture.tsx) when the image is missing
+ * or fails to load. `image` may be a raw legacy path or an already-resolved URL.
  * Item types that shared one generic picture on the old site (titles, dyes,
  * calls, songs) are drawn from the item's own name and colour instead
  * (generated-art.tsx), and items that had no picture get the new painted art.
@@ -98,7 +98,6 @@ export function ItemImg({
 	image,
 	alt,
 	className,
-	iconClassName,
 	size = 96,
 	sizes,
 	priority = false,
@@ -112,7 +111,6 @@ export function ItemImg({
 	image: string | null | undefined;
 	alt: string;
 	className?: string;
-	iconClassName?: string;
 	size?: number;
 	/**
 	 * How wide the picture is drawn when that is not `size` CSS pixels (a
@@ -151,7 +149,6 @@ export function ItemImg({
 		color: color ?? (preview ? tagColours(preview) : undefined),
 		drawn,
 		effect: effect ?? previewEffect(preview),
-		iconClassName,
 		image,
 		priority,
 		quality,
@@ -223,21 +220,11 @@ function ownArt(
 /** Drawn art whose colour is the item's function. */
 const COLOURED_ART = new Set<string>(["chat-dye", "name-dye", "tag"]);
 
-/** Stands in for art that does not load; decoration when it has no words. */
-function MissingArt({ alt, className }: { alt: string; className: string }) {
-	return alt ? (
-		<PackageIcon aria-label={alt} className={className} role="img" />
-	) : (
-		<PackageIcon className={className} />
-	);
-}
-
 /** The picture element itself (a hook: it remembers a failed load). */
 function useItemArt({
 	image,
 	alt,
 	className,
-	iconClassName,
 	size,
 	sizes,
 	priority,
@@ -250,7 +237,6 @@ function useItemArt({
 	image: string | null | undefined;
 	alt: string;
 	className?: string;
-	iconClassName?: string;
 	size: number;
 	sizes?: string;
 	priority: boolean;
@@ -275,7 +261,7 @@ function useItemArt({
 	const tagColor = color ?? (ownColour ? effect?.fn : null);
 	const src = paintedArt(image, alt) ?? itemImageUrl(image);
 	// Legacy art comes resized to WebP (lib/art-src.ts); when that fails the
-	// original loads, and when that fails too the placeholder icon shows.
+	// original loads, and when that fails too the default picture shows.
 	const [failed, setFailed] = useState<{ src: string; times: number } | null>(
 		null
 	);
@@ -320,12 +306,7 @@ function useItemArt({
 		);
 	}
 	if (tries >= (artSources(src, size, sizes) ? 2 : 1)) {
-		return (
-			<MissingArt
-				alt={alt}
-				className={cn("size-1/3 text-muted-foreground", iconClassName)}
-			/>
-		);
+		return noPicture({ alt, className, size });
 	}
 	const onError = () => setFailed({ src, times: tries + 1 });
 	const shown = resized?.src ?? src;
@@ -386,7 +367,7 @@ function itemPhoto({
 	const coin = coin3dOf(src);
 	const picture = (
 		// biome-ignore lint/performance/noImgElement: legacy item art is static and served as-is from /assets (no next/image loader)
-		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event (fallback icon), not a user interaction
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event (default picture), not a user interaction
 		<img
 			alt={alt}
 			className={cn("size-full object-contain", !coin && className)}

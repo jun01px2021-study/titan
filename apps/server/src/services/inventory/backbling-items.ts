@@ -5,6 +5,7 @@ import {
 	BACKBLING_ITEM_TYPE,
 	BACKBLINGS,
 	type BackblingQuality,
+	backblingPicture,
 } from "@hype/contracts/backblings";
 
 import { type CatalogItemDef, ensureReleasedItems } from "./released-items";
@@ -26,8 +27,7 @@ export const BACKBLING_ITEMS: readonly CatalogItemDef[] = BACKBLINGS.map(
 		description:
 			"Worn on your back on every class. It hides while you are cloaked or disguised.",
 		function: slug,
-		// TF2's store package, until each one has its own picture.
-		image: "art/tf2/store-package.webp",
+		image: backblingPicture(slug),
 		legacyId: BACKBLING_FIRST_ID + row,
 		name: `${BACKBLING_ITEM_TYPE}: ${name}`,
 		price: PRICE[quality],

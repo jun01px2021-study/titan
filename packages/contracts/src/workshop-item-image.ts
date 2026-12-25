@@ -20,6 +20,7 @@ import {
 	isDeathRagdollLook,
 } from "./death-ragdolls";
 import { itemEffectOf } from "./item-effects";
+import { NO_ITEM_PICTURE } from "./items";
 import { siteFlairImage, siteItemOfFunction } from "./site-items";
 import { designerKindForItemType } from "./workshop-designer";
 
@@ -88,9 +89,6 @@ export function workshopItemImage(
 	};
 }
 
-/** The "?" placeholder of the old site: no picture. */
-const PLACEHOLDER = /^\/*(?:assets\/)?images\/items\/unknown\.(?:png|gif)$/i;
-
 /**
  * The picture an accepted item has to show, given the one it has or staff set
  * (`current`). That one stays, unless it came from the submission
@@ -104,7 +102,7 @@ export function acceptedItemImage(
 	fn?: string | null
 ): WorkshopItemImage {
 	const shown = (current ?? "").trim();
-	const isMissing = shown === "" || PLACEHOLDER.test(shown);
+	const isMissing = shown === "" || NO_ITEM_PICTURE.test(shown);
 	if (isMissing || isSubmissionPicture(type, shown, submission, fn)) {
 		return workshopItemImage(type, submission.itemImage, fn);
 	}

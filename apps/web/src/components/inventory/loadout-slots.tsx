@@ -1,5 +1,6 @@
 "use client";
 
+import { BACKBLING_SLOT_ID } from "@hype/contracts/backblings";
 import { TITLE_SLOT_ID } from "@hype/contracts/player-titles";
 import { WEAPON_CLASSES } from "@hype/contracts/weapon-loadout";
 import { ListReset } from "@hype/ui/components/list-reset";
@@ -86,6 +87,7 @@ export function LoadoutSlots({
 		memory.set({ show: "" });
 	};
 
+	const back = slots.find((s) => s.slot === BACKBLING_SLOT_ID);
 	const nameGroup = slots.find((s) => s.slot === NAME_TAG_SLOT.front)?.group;
 	const nameSlots = nameGroup && !filtering ? groups.get(nameGroup) : undefined;
 	if (nameSlots && nameGroup) {
@@ -169,6 +171,7 @@ export function LoadoutSlots({
 			<div className="grid gap-4 md:grid-cols-2">
 				<WeaponLoadout
 					activePreset={activePreset}
+					backbling={(back?.random ? back.rolled : back?.item) ?? null}
 					cls={cls}
 					filter={filter}
 					none={
