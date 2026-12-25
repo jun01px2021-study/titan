@@ -130,6 +130,8 @@ const details = ({ level, wear = null }, facts) => ({
 	...facts,
 });
 
+/** The held copy's window reads its details with the copy. */
+const HELD_WINDOW = "/api/inventory/items/one-copy-held";
 /** What a hold stops, and how the server words it (market/item-hold.ts). */
 const HOLD_BLOCKS = ["gift", "market", "trade"];
 const heldDetails = () => {
@@ -383,10 +385,12 @@ export const oneCopy = (viewer, inventory, chestOpen) => () => {
 	const chests = chestOpen(
 		COPIES.map((copy) => ({ ...row("", copy), id: undefined }))
 	);
+	const own = inventory(OWNED).reads;
 	return {
 		reads: {
-			...inventory(OWNED).reads,
+			...own,
 			...chests.reads,
+			[HELD_WINDOW]: () => ({ ...own[HELD_WINDOW](), details: heldDetails() }),
 			"/api/core/notifications": () => ({ items: notes(), nextCursor: null }),
 			"/api/core/viewer": () => ({
 				...viewer,

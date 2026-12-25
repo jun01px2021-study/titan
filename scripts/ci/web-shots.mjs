@@ -19,6 +19,7 @@
 //   type:<text>          type into the field that was clicked last
 //   tune:<selector>      give a file field a 40 s made-up tune (test-tune.wav)
 //   drag:<a> -> <b>      drag a past b, by mouse or, on a phone, by finger
+//   tap:<a> -> <css>     click a, log the ms until the css selector is on screen
 //   picture:<selector>   give a file field a picture of a map
 //   reload               load the page again
 //   cpu:<times>          a slower processor (4: a mid-range phone, 1: its own speed)
@@ -45,7 +46,6 @@
 // machine with a graphics card, for the pace of a 3D scene).
 //
 // `SHOT_ZONE`: the time zone of the browser ("Asia/Singapore"); empty is UTC.
-//
 // The option fill: `shot:` lays the `SHOT_SELECTOR` element over the window.
 //
 // `SHOT_FIXTURES`: names from web-shots-fixtures.mjs, split by spaces. Those
@@ -71,7 +71,7 @@ import {
 import { restyle } from "./web-shots-restyle.mjs";
 import { wearSiteTheme } from "./web-shots-site-theme.mjs";
 import { smooth } from "./web-shots-smooth.mjs";
-import { cpu, net } from "./web-shots-speed.mjs";
+import { cpu, net, tap } from "./web-shots-speed.mjs";
 import { testTune } from "./web-shots-tune.mjs";
 import { findWide } from "./web-shots-wide.mjs";
 import { hover, windowShot } from "./web-shots-window.mjs";
@@ -151,7 +151,6 @@ const STALE_MS = 31_000;
 
 let missing = 0;
 let leaked = 0;
-
 /** In the page, before its own code: what the browser says about itself. */
 function setUpPage({ asPlayer, cutOff, saveData, theme }) {
 	if (asPlayer) {
@@ -217,7 +216,7 @@ async function answerInBrowser(context, name) {
 			const match = write.method === method && write.path.exec(pathname);
 			if (match) {
 				await route.fulfill({
-					json: write.answer(match, sentBy(request)),
+					json: await write.answer(match, sentBy(request)),
 					status: write.status ?? 200,
 				});
 				console.log(`${name}: ${method} ${pathname} answered with test data`);
@@ -356,6 +355,7 @@ const STEPS = {
 		page.evaluate(([key, ...value]) => {
 			localStorage.setItem(key, value.join("="));
 		}, pair.split("=")),
+	tap,
 	theme: wearSiteTheme,
 	tune: (page, _name, target) =>
 		page

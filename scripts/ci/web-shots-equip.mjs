@@ -3,6 +3,8 @@
 // items. "refetch" first, then on /shop?category=Emote&search=Angry+Pepe
 // (or Chat Bubble and Calculated, or Trail and 8 Bit Mushroom) press Equip
 // or buy it, or check out all three on /cart. No write reaches titan.tf.
+// "loadout equip-slow" is for /loadout: a slot's picker offers the emote, and
+// each save takes SLOW_MS (#1533).
 
 const range = (from) => Array.from({ length: 8 }, (_, i) => from + i);
 const slots = (group, label, ids) =>
@@ -106,6 +108,8 @@ const EQUIP = /^\/api\/inventory\/loadout\/(\d)\/(\d+)$/;
 const BUY = /^\/api\/commerce\/shop\/buy$/;
 const CHECKOUT = /^\/api\/commerce\/cart\/checkout$/;
 
+const SLOW_MS = 6000;
+
 /** The set for one signed-in test player. */
 export const equip = (viewer) => () => {
 	let inCart = ITEMS;
@@ -181,5 +185,34 @@ export const equip = (viewer) => () => {
 				path: CHECKOUT,
 			},
 		],
+	};
+};
+
+/** The same player, whose slot picker offers the emote and whose saves are slow. */
+export const equipSlow = (viewer) => () => {
+	const { reads, writes } = equip(viewer)();
+	return {
+		reads: {
+			...reads,
+			"/api/inventory/loadout/options": () => ({
+				items: [
+					{
+						...toDef(EMOTE),
+						count: 1,
+						favourite: false,
+						id: `test-copy-${EMOTE.id}`,
+						level: 87,
+						serial: 900_010,
+					},
+				],
+			}),
+		},
+		writes: writes.map((write) => ({
+			...write,
+			answer: async (...sent) => {
+				await new Promise((resolve) => setTimeout(resolve, SLOW_MS));
+				return write.answer(...sent);
+			},
+		})),
 	};
 };

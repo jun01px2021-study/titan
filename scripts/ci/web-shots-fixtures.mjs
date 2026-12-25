@@ -19,7 +19,7 @@ import { CHEST_PULLS, chestOpen } from "./web-shots-chest.mjs";
 import { climbHat } from "./web-shots-climb.mjs";
 import { coinflipSettles } from "./web-shots-coinflip.mjs";
 import { contractsEmpty } from "./web-shots-contracts.mjs";
-import { equip } from "./web-shots-equip.mjs";
+import { equip, equipSlow } from "./web-shots-equip.mjs";
 import { eventHost } from "./web-shots-event-host.mjs";
 import { farmDefence } from "./web-shots-farm-defence.mjs";
 import { gameSettings, plusSettings } from "./web-shots-game-settings.mjs";
@@ -388,6 +388,7 @@ export const FIXTURES = {
 	"contract-item": contractItem,
 	"contracts-empty": contractsEmpty(TEST_VIEWER),
 	equip: equip(TEST_VIEWER),
+	"equip-slow": equipSlow(TEST_VIEWER),
 	"event-host": eventHost,
 	"farm-defence": farmDefence(TEST_VIEWER),
 	"game-settings": gameSettings(TEST_VIEWER),
