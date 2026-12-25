@@ -1,9 +1,13 @@
 "use client";
 
 import { Skeleton } from "@hype/ui/components/skeleton";
+import dynamic from "next/dynamic";
 
 import { PlayerSettingRow } from "@/components/core/player-setting-rows";
-import { SettingsCard } from "@/components/core/setting-controls";
+import {
+	SettingsCard,
+	SettingsSkeleton,
+} from "@/components/core/setting-controls";
 import {
 	usePlayerSettings,
 	useSavePlayerSettings,
@@ -13,7 +17,11 @@ import { PageBackgroundRow } from "@/components/tf2/backdrop/page-background-row
 import { patchOf, sentenceLabel, settingOf } from "@/lib/player-settings";
 import { SETTING_NOTES } from "@/lib/settings-index";
 
-import { PlusSettings } from "./plus-settings";
+/** Below the look and all its forms, so it loads after the page. */
+const PlusSettings = dynamic(
+	() => import("./plus-settings").then((module) => module.PlusSettings),
+	{ loading: () => <SettingsSkeleton rows={2} />, ssr: false }
+);
 
 const LEATHER = settingOf("walletLeather");
 
