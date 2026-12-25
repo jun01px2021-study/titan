@@ -11,7 +11,8 @@
 	position: relative;
 	isolation: isolate;
 	width: 100%;
-	max-height: max(24rem, calc(100dvh - 11rem));
+	/* The page's own head is 12.5rem: a run fits the window under it. */
+	max-height: max(24rem, calc(100dvh - 13.5rem));
 	aspect-ratio: 4 / 5;
 	overflow: hidden;
 	color: #fff;

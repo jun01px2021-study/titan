@@ -199,7 +199,7 @@ export function SleighGame() {
 			) : null}
 
 			{screen === "over" && result ? (
-				<div className="sleigh-layer grid items-end overflow-y-auto sm:place-items-center">
+				<div className="sleigh-layer grid items-end overflow-y-auto sm:place-items-center lg:justify-items-end">
 					<div className="sleigh-panel relative w-full max-w-md space-y-4 p-4 sm:p-5">
 						<Button
 							aria-label="Close"
