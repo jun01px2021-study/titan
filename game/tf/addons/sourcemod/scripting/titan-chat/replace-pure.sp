@@ -281,7 +281,7 @@ bool Replace_Rule(char[] text, char[] kept, int mode, const char[] pattern, cons
 	strcopy(text, REPLACE_LINE_SIZE, out);
 	for (int n = 0; n < REPLACE_LINE_SIZE; n++)
 	{
-		kept[n] = n < w ? marks[n] : 0;
+		kept[n] = n < w ? marks[n] : '\0';
 	}
 	return true;
 }
