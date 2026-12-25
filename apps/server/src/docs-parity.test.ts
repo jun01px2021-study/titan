@@ -409,7 +409,7 @@ describe("the /commands seed", () => {
 			});
 			expect(parsed.success, line).toBe(true);
 		}
-		expect(text).toContain("!settings [name]|!hud, !set, !setting, !titan|");
+		expect(text).toContain("!settings [name]|!set, !setting, !titan|");
 		expect(text).not.toContain("!rainbow");
 	});
 });
