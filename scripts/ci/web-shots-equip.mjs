@@ -4,7 +4,7 @@
 // (or Chat Bubble and Calculated, or Trail and 8 Bit Mushroom) press Equip
 // or buy it, or check out all three on /cart. No write reaches titan.tf.
 // "loadout equip-slow" is for /loadout: a slot's picker offers the emote, and
-// each save takes SLOW_MS (#1533).
+// each save takes SLOW_MS (#1533). With "equip-fail" no save gets through.
 
 const range = (from) => Array.from({ length: 8 }, (_, i) => from + i);
 const slots = (group, label, ids) =>
@@ -188,8 +188,14 @@ export const equip = (viewer) => () => {
 	};
 };
 
+/** The same player, whose saves all fail: the script blocks them. */
+const equipFail = (viewer) => () => ({
+	reads: equip(viewer)().reads,
+	writes: [],
+});
+
 /** The same player, whose slot picker offers the emote and whose saves are slow. */
-export const equipSlow = (viewer) => () => {
+const equipSlow = (viewer) => () => {
 	const { reads, writes } = equip(viewer)();
 	return {
 		reads: {
@@ -216,3 +222,10 @@ export const equipSlow = (viewer) => () => {
 		})),
 	};
 };
+
+/** Its sets, by the name `SHOT_FIXTURES` gives. */
+export const equipSets = (viewer) => ({
+	equip: equip(viewer),
+	"equip-fail": equipFail(viewer),
+	"equip-slow": equipSlow(viewer),
+});

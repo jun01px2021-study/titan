@@ -129,7 +129,7 @@ function LoadoutEquip({
 	owned: OwnedWearable;
 }) {
 	const where = wornText(owned.worn, activePreset);
-	const { busy, equip } = useQuickEquip();
+	const { busy, equip, ready } = useQuickEquip();
 	const { id, itemId, slots } = owned;
 	const press = () => {
 		if (where) {
@@ -143,6 +143,8 @@ function LoadoutEquip({
 			busy={busy}
 			className={cn("min-w-0", className)}
 			onClick={press}
+			onFocus={where ? undefined : ready}
+			onPointerEnter={where ? undefined : ready}
 			title={where ? `Equipped · ${where}` : undefined}
 			{...look}
 		>

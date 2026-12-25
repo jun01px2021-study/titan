@@ -63,6 +63,12 @@ export function undoOf({ before, save }: QuickChange): SlotChanges | null {
 	return change && { changes: [change], preset: save.preset };
 }
 
+const CURRENT_LOADOUT = {
+	queryFn: () => api.get<LoadoutResponse>("/api/inventory/loadout"),
+	queryKey: LOADOUT_KEY,
+	staleTime: 30_000,
+};
+
 /** Presses take turns: the second emote goes in the slot after the first. */
 let turn: Promise<unknown> = Promise.resolve();
 
@@ -82,11 +88,7 @@ export function useQuickEquip() {
 		onAsk: () => void,
 		onSent?: () => void
 	) => {
-		const loadout = await client.fetchQuery({
-			queryFn: () => api.get<LoadoutResponse>("/api/inventory/loadout"),
-			queryKey: LOADOUT_KEY,
-			staleTime: 30_000,
-		});
+		const loadout = await client.fetchQuery(CURRENT_LOADOUT);
 		const change = quickChange(copy, fitting, loadout);
 		if (!change) {
 			onAsk();
@@ -123,5 +125,7 @@ export function useQuickEquip() {
 			.catch(toastError)
 			.finally(() => setBusy(false));
 	};
-	return { busy, equip };
+	/** The press needs the loadout: asked for as the pointer or focus arrives. */
+	const ready = () => client.prefetchQuery(CURRENT_LOADOUT);
+	return { busy, equip, ready };
 }
