@@ -32,7 +32,7 @@ bun src/scripts/test-session.ts --user u06 --format storage-state \
 	--origin http://localhost:3101 --out "$PROOF_DIR/receiver.json" > /dev/null
 bun src/scripts/test-session.ts --user u07 --format storage-state \
 	--origin http://localhost:3101 --out "$PROOF_DIR/sender.json" > /dev/null
-# In the guild of the receiver.
-bun src/scripts/test-session.ts --user u10 --format storage-state \
+# In the guild of the receiver (seed-demo/sections/guilds.ts).
+bun src/scripts/test-session.ts --user u15 --format storage-state \
 	--origin http://localhost:3101 --out "$PROOF_DIR/mate.json" > /dev/null
 echo "The site is up, three demo players are signed in."

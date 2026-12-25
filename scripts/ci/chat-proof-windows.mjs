@@ -129,6 +129,11 @@ async function pictures(tab, name) {
 		await tab.send("Emulation.setEmulatedMedia", {
 			features: [{ name: "prefers-color-scheme", value: theme }],
 		});
+		await until(`the ${theme} theme`, () =>
+			tab.evaluate(
+				`document.documentElement.classList.contains(${JSON.stringify(theme)})`
+			)
+		);
 		for (const [size, width, height] of [
 			["small", 900, 600],
 			["large", 1440, 900],
@@ -374,7 +379,11 @@ await prove(async () => {
 	// only goes to a player who doesn't.
 	await call(receiver, "PATCH", settings, { privateMessages: "nobody" });
 	await call(sender, "POST", groups, { name: "Proof crew", players: [me] });
-	await call(receiver, "PATCH", settings, { privateMessages: "everyone" });
+	// The launcher shows the account's theme: "system" lets the pictures pick.
+	await call(receiver, "PATCH", settings, {
+		appearance: "system",
+		privateMessages: "everyone",
+	});
 	const { groups: made } = await call(sender, "GET", groups);
 	const group = made.find(({ name }) => name === "Proof crew")?.id;
 	if (!group) {
@@ -382,9 +391,22 @@ await prove(async () => {
 	}
 	const app = await startLauncher();
 	const launcher = await connect((await app.pages())[0]);
-	try {
+	// Every part runs, so one run shows all that is wrong.
+	const failed = [];
+	const part = async (name, run) => {
+		try {
+			await run();
+		} catch (error) {
+			failed.push(name);
+			console.error(`FAILED  ${name}: ${error.message}`);
+			await shot(`chats-failed-${name}`).catch(() => undefined);
+		}
+	};
+	await part("servers", async () => {
 		await go(launcher, "#chat");
 		await servers(launcher);
+	});
+	await part("invite", async () => {
 		await press(
 			launcher,
 			"the invite",
@@ -394,18 +416,20 @@ await prove(async () => {
 			launcher.evaluate(`Boolean(${row("Proof crew")})`)
 		);
 		proven("an invite is accepted in the launcher");
-		await counts(launcher, chrome, me, group);
-		await bothWays(launcher, chrome, me, other);
-		await losing(launcher, me, other, group);
-		launcher.close();
-		await notice(app, other, me);
+	});
+	await part("counts", () => counts(launcher, chrome, me, group));
+	await part("both-ways", () => bothWays(launcher, chrome, me, other));
+	await part("losing", () => losing(launcher, me, other, group));
+	launcher.close();
+	await part("notice", () => notice(app, other, me));
+	await part("files", () => {
 		const files = written();
 		if (files.length > 0) {
 			throw new Error(`messages are in files: ${files.join(", ")}`);
 		}
 		proven("no message is in a file of the launcher");
-	} catch (error) {
-		await shot("chats-failed").catch(() => undefined);
-		throw error;
+	});
+	if (failed.length > 0) {
+		throw new Error(`these parts: ${failed.join(", ")}`);
 	}
 });
