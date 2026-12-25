@@ -121,6 +121,12 @@ describe("site items", () => {
 		expect(siteItemLegacyId({ id: "hat-sleigh-2026", source: "flair" })).toBe(
 			10_157
 		);
+		expect(siteItemLegacyId({ id: "theme-eyeaduct", source: "flair" })).toBe(
+			10_167
+		);
+		expect(siteItemLegacyId({ id: "theme-helltower", source: "flair" })).toBe(
+			10_173
+		);
 	});
 	test("a full first block goes on in the second, on nobody else's ids", () => {
 		expect(siteLegacyIdAt("flair", 199)).toBe(4499);

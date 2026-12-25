@@ -4,7 +4,7 @@
 // website, not the profile.
 //
 // The list is made from SITE_THEMES. A theme comes out by its `launched` there
-// and its item id at the end of SITE_FLAIR_IDS (./site-items). Its words are in
+// and its item id at the end of SITE_FLAIR_IDS (./site-flair-ids). Its words are in
 // ./flair-words, its picture in apps/web/public/site-themes.
 import { type FlairItem, flairItem } from "./flair-item";
 import { SITE_THEMES, type SiteTheme, siteThemeItemId } from "./site-themes";

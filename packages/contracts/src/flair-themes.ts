@@ -164,6 +164,20 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"Shelves full of crates under old lamps that swing at night. Now and then a lid flies up, and a hat jumps out for a look around.",
 		{ animated: true, quality: "Legendary" }
 	),
+	flairItem(
+		"theme",
+		"theme-eyeaduct",
+		"Monoculus over Eyeaduct",
+		"The giant eye hangs over the bridge and looks around. When it loses its temper, it shoots an eye of its own across the sky. By day it nods off in the mist.",
+		{ animated: true, quality: "Mythic" }
+	),
+	flairItem(
+		"theme",
+		"theme-helltower",
+		"Helltower at Midnight",
+		"Two carts climb past the old clock tower. When it strikes twelve, green light breaks the ground and the skeletons climb out.",
+		{ animated: true, quality: "Mythic" }
+	),
 ];
 
 /**
@@ -173,22 +187,7 @@ export const THEME_FLAIR: readonly FlairItem[] = [
  * and comes out by moving to THEME_FLAIR without it, and its set getting store
  * ids in ./site-items.
  */
-export const COMING_THEMES: readonly FlairItem[] = [
-	flairItem(
-		"theme",
-		"theme-eyeaduct",
-		"Monoculus over Eyeaduct",
-		"The giant eye hangs over the bridge and looks around. When it loses its temper, it shoots an eye of its own across the sky. By day it nods off in the mist.",
-		{ animated: true, event: "Not out yet", quality: "Mythic" }
-	),
-	flairItem(
-		"theme",
-		"theme-helltower",
-		"Helltower at Midnight",
-		"Two carts climb past the old clock tower. When it strikes twelve, green light breaks the ground and the skeletons climb out.",
-		{ animated: true, event: "Not out yet", quality: "Mythic" }
-	),
-];
+export const COMING_THEMES: readonly FlairItem[] = [];
 
 /** Every theme the site can draw. */
 export const DRAWN_THEMES: readonly FlairItem[] = [

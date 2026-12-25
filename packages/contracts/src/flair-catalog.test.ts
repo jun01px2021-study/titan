@@ -51,7 +51,7 @@ import { ITEM_QUALITIES } from "./items";
 const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 /** Flair files, the lists of what a player wears on the site (#1781) and own themes (#1783), the site themes (#1784) and TF2's own looks (#1888). */
 const FLAIR_FILE_RE =
-	/^\.\/(?:flair-[a-z-]+|poses|site-items|site-look-kinds|site-themes|site-wardrobe-ids|theme-lettering|theme-look|theme-parts|theme-scenery|wardrobe-tf2)$/;
+	/^\.\/(?:flair-[a-z-]+|poses|site-flair-ids|site-items|site-look-kinds|site-themes|site-wardrobe-ids|theme-lettering|theme-look|theme-parts|theme-scenery|wardrobe-tf2)$/;
 /** Only its type: the module itself would bring the titles into every page. */
 const TITLE_TYPE = 'import type { TitleGradientMode } from "./title-gradient";';
 
@@ -77,24 +77,24 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (339 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 10 sleigh caps, 3 medals, 5 birthday hats)", () => {
+	test("counts per kind (351 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 10 sleigh caps, 3 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
 		expect(counts).toEqual({
-			backdrop: 51,
-			banner: 61,
+			backdrop: 53,
+			banner: 63,
 			effect: 30,
-			frame: 51,
+			frame: 53,
 			badge: 3,
 			hat: 52,
-			nameStyle: 45,
-			nameplate: 51,
+			nameStyle: 47,
+			nameplate: 53,
 			siteTheme: 5,
-			theme: 21,
+			theme: 23,
 		});
-		expect(FLAIR).toHaveLength(370);
-		expect(FLAIR.filter(regular)).toHaveLength(339);
+		expect(FLAIR).toHaveLength(382);
+		expect(FLAIR.filter(regular)).toHaveLength(351);
 	});
 
 	test("items are spread over every source", () => {
@@ -111,7 +111,7 @@ describe("flair catalogue", () => {
 			// None since #438: those are sold now.
 			playtime: 0,
 			season: 1,
-			shop: 307,
+			shop: 319,
 			// Players' own designs are in no list (flair-piece.test.ts).
 			workshop: 0,
 		});
@@ -464,6 +464,7 @@ describe("flair catalogue", () => {
 			"./flair-themes.ts",
 			"./flair-titan-birthday.ts",
 			"./poses.ts",
+			"./site-flair-ids.ts",
 			"./site-items.ts",
 			"./site-look-kinds.ts",
 			"./site-themes.ts",
