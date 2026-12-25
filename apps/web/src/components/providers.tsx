@@ -8,6 +8,7 @@ import {
 	QueryCache,
 	QueryClient,
 	QueryClientProvider,
+	timeoutManager,
 } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -25,6 +26,7 @@ import {
 	queryRetryDelay,
 	shouldRetryQuery,
 } from "@/lib/query-policy";
+import { sharedTimers } from "@/lib/query-timers";
 import { toastSignedOut } from "@/lib/signed-out";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
@@ -36,6 +38,12 @@ import { FlairViewerStyle } from "./flair/viewer-style";
 import { LiveProvider } from "./live/live-provider";
 import { ThemeProvider } from "./theme-provider";
 import { ViewerZoneSync } from "./viewer-zone-sync";
+
+// The timers of every query on the page, shared (#1459). Set before the first
+// query client is made; the server keeps its own.
+if (typeof window !== "undefined") {
+	timeoutManager.setTimeoutProvider(sharedTimers());
+}
 
 /*
  * Sonner is a chunk of its own, mounted after hydration: an empty, fixed

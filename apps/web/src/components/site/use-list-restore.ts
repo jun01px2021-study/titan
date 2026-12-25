@@ -171,6 +171,15 @@ export function useListRestore(
 		}
 		const key = storeKey(id);
 		const saved = read(key);
-		write(key, { pages, y: saved?.y ?? Math.round(window.scrollY) });
+		if (saved) {
+			write(key, { pages, y: saved.y });
+			return;
+		}
+		// A new list: its place is read with the next frame, because reading it
+		// here makes the browser lay the fresh page out one more time (#1459).
+		const frame = window.requestAnimationFrame(() =>
+			write(key, { pages, y: Math.round(window.scrollY) })
+		);
+		return () => window.cancelAnimationFrame(frame);
 	}, [enabled, id, pages]);
 }

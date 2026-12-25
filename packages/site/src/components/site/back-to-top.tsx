@@ -42,11 +42,22 @@ export function BackToTop() {
 		if (owner !== id) {
 			return;
 		}
-		const check = () =>
+		// Once a frame, when the browser lays the page out anyway: reading the
+		// scroll place at mount made it do that one more time (#1459).
+		let frame = 0;
+		const check = () => {
+			frame = 0;
 			setShown(window.scrollY > window.innerHeight * SCREENS_DOWN);
-		check();
-		window.addEventListener("scroll", check, { passive: true });
-		return () => window.removeEventListener("scroll", check);
+		};
+		const ask = () => {
+			frame ||= window.requestAnimationFrame(check);
+		};
+		ask();
+		window.addEventListener("scroll", ask, { passive: true });
+		return () => {
+			window.cancelAnimationFrame(frame);
+			window.removeEventListener("scroll", ask);
+		};
 	}, [id, owner]);
 	if (owner !== id || !shown) {
 		return null;

@@ -253,9 +253,11 @@ export function BottomSheet({
 	const viewport = useViewport(open);
 	const [stop, setStop] = useState<SheetStop>("half");
 	const typing = (viewport?.keyboard ?? 0) > KEYBOARD_MIN;
+	// A closed sheet does not ask: reading the window's height makes the browser
+	// lay the whole page out, in the middle of the render (#1459).
 	const screen =
 		viewport?.height ??
-		(typeof window === "undefined" ? 0 : window.innerHeight);
+		(open && typeof window !== "undefined" ? window.innerHeight : 0);
 	const heights = sheetHeights(screen);
 	// With the keyboard up the sheet takes all the room that is left.
 	const rest = typing ? sheetTypingHeight(screen) : heights[stop];

@@ -10,14 +10,23 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { CheckIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
+import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 
 import { dropWords } from "./hub-words";
-import { ReportQuestDialog } from "./report-quest-dialog";
 import type { HubActions, HubContract } from "./types";
+
+/* The report form is a chunk of its own, loaded when its button is pointed at. */
+const loadReportDialog = () => import("./report-quest-dialog");
+const preloadReportDialog = preloadChunk(loadReportDialog);
+const ReportQuestDialog = dynamic(
+	() => loadReportDialog().then((m) => m.ReportQuestDialog),
+	{ ssr: false }
+);
 
 /** Give a contract up: the dialog says what it costs before it happens. */
 export function DropAction({
@@ -93,6 +102,7 @@ export function ReportAction({
 	onReport: HubActions["onReport"];
 }) {
 	const [open, setOpen] = useState(false);
+	const mounted = useOpenedOnce(open);
 	if (contract.reportedByMe) {
 		return (
 			<span className="inline-flex h-7 items-center gap-1 px-2.5 text-muted-foreground text-xs">
@@ -105,18 +115,22 @@ export function ReportAction({
 			<Button
 				className="text-muted-foreground"
 				onClick={() => setOpen(true)}
+				onFocus={preloadReportDialog}
+				onPointerEnter={preloadReportDialog}
 				size="sm"
 				variant="ghost"
 			>
 				Report a problem
 			</Button>
-			<ReportQuestDialog
-				contract={contract}
-				onOpenChange={setOpen}
-				onReport={onReport}
-				open={open}
-				title={title}
-			/>
+			{mounted ? (
+				<ReportQuestDialog
+					contract={contract}
+					onOpenChange={setOpen}
+					onReport={onReport}
+					open={open}
+					title={title}
+				/>
+			) : null}
 		</>
 	);
 }

@@ -11,15 +11,22 @@
 // skeleton a page draws: a page that draws none never downloads it, and a
 // skeleton in the server HTML is already drawn by Skullet's inline script
 // before the chunk arrives (the chunk is preloaded and hydrates it after).
+// Content that was there from the start is drawn without the engine, see
+// SkeletonOf.
 // Import skeletons from here, never from `skullet/react`.
 
+import { cn } from "@hype/ui/lib/utils";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import type { ComponentProps, ReactNode } from "react";
-import { Suspense, useContext } from "react";
+import { Suspense, useContext, useEffect, useState } from "react";
 import type { SkeletonBox } from "skullet/react";
 
-import type { LoadingPartProps, SkeletonOfProps } from "./skullet-context";
+import type {
+	EngineSkeletonOfProps,
+	LoadingPartProps,
+	SkeletonOfProps,
+} from "./skullet-context";
 import { SampleContext, SkulletNonce } from "./skullet-context";
 
 export type { LoadingPartProps, SkeletonOfProps } from "./skullet-context";
@@ -56,13 +63,35 @@ export function useIsSample(): boolean {
 const loadEngine = () => import("./skullet-engine");
 const EngineSkeletonOf = dynamic(() =>
 	loadEngine().then((m) => m.EngineSkeletonOf)
-) as <T>(props: SkeletonOfProps<T>) => ReactNode;
+) as <T>(props: EngineSkeletonOfProps<T>) => ReactNode;
 const EngineLoadingPart = dynamic(() =>
 	loadEngine().then((m) => m.EngineLoadingPart)
 );
 const EngineLoadingBox = dynamic(() =>
 	loadEngine().then((m) => m.EngineLoadingBox)
 );
+
+let engineAsked = false;
+
+/** Loads the engine in a quiet moment, for a part that may load again later. */
+function useEngineLater(needed: boolean) {
+	useEffect(() => {
+		if (!needed || engineAsked) {
+			return;
+		}
+		const load = () => {
+			engineAsked = true;
+			loadEngine().catch(() => undefined);
+		};
+		// Safari has no requestIdleCallback.
+		if (!("requestIdleCallback" in window)) {
+			const timer = setTimeout(load, 2500);
+			return () => clearTimeout(timer);
+		}
+		const idle = window.requestIdleCallback(load, { timeout: 5000 });
+		return () => window.cancelIdleCallback(idle);
+	}, [needed]);
+}
 
 /** Content, or its unseen layout, until the engine's chunk has loaded. */
 function Waiting({
@@ -92,16 +121,44 @@ function Waiting({
 /**
  * Skullet's skeleton over what `children` draws from `data`; while `data` is
  * empty it is measured from `sample`, which is never shown.
+ *
+ * Data that is there from the start is drawn as it is, in the same two boxes
+ * the engine would put around it. Through the engine the server wrote a long
+ * list twice (once as the fallback, once as the content) and a phone ran the
+ * engine for a skeleton nobody saw (#1459). The engine takes over for good the
+ * first time the part loads or fails; that skeleton is laid out from the last
+ * data shown, as the engine does itself.
  */
 export function SkeletonOf<T>(props: SkeletonOfProps<T>) {
 	const { children, className, data, error, label, sample } = props;
 	const failed = error !== null && error !== undefined;
 	const busy = !failed && (data === null || data === undefined);
+	const [plain, setPlain] = useState(!(busy || failed));
+	const [last, setLast] = useState(busy || failed ? null : { data: data as T });
+	if (plain && (busy || failed)) {
+		setPlain(false);
+	}
+	if (plain && !(busy || failed) && !Object.is(last?.data, data)) {
+		setLast({ data: data as T });
+	}
+	useEngineLater(plain);
+	if (plain && !(busy || failed)) {
+		const value = data as T;
+		return (
+			<div className={cn("relative", className)}>
+				<div>
+					<SampleContext.Provider value={value === sample}>
+						{children(value, value === sample)}
+					</SampleContext.Provider>
+				</div>
+			</div>
+		);
+	}
 	let waiting: ReactNode = error;
 	if (!failed) {
 		waiting = (
 			<SampleContext.Provider value={busy}>
-				{children(data ?? sample, busy)}
+				{children(data ?? last?.data ?? sample, busy)}
 			</SampleContext.Provider>
 		);
 	}
@@ -113,13 +170,16 @@ export function SkeletonOf<T>(props: SkeletonOfProps<T>) {
 				</Waiting>
 			}
 		>
-			<EngineSkeletonOf {...props} />
+			<EngineSkeletonOf {...props} last={last?.data} />
 		</Suspense>
 	);
 }
 
 /** Skullet's skeleton over `children` while `loading`; its engine loads on first use. */
-function EnginePart(props: LoadingPartProps) {
+function EnginePart({
+	wholePage = false,
+	...props
+}: LoadingPartProps & { wholePage?: boolean }) {
 	return (
 		<Suspense
 			fallback={
@@ -128,7 +188,7 @@ function EnginePart(props: LoadingPartProps) {
 					className={props.className}
 					label={props.label}
 				>
-					{props.children}
+					{wholePage ? <div className="min-h-dvh" /> : props.children}
 				</Waiting>
 			}
 		>
@@ -169,6 +229,7 @@ export function SampleSkeleton({
 	className,
 	id,
 	label,
+	wholePage,
 }: {
 	children: ReactNode;
 	className?: string;
@@ -176,9 +237,21 @@ export function SampleSkeleton({
 	id: string;
 	/** Read to screen readers while loading. */
 	label: string;
+	/**
+	 * Nothing but the footer stands under it: an empty screen holds the place
+	 * until the engine is in. The server otherwise writes the sample twice, the
+	 * first time only to hold that place (#1459).
+	 */
+	wholePage?: boolean;
 }) {
 	return (
-		<EnginePart className={className} id={id} label={label} loading>
+		<EnginePart
+			className={className}
+			id={id}
+			label={label}
+			loading
+			wholePage={wholePage}
+		>
 			<SampleContext.Provider value={true}>
 				<QueryClientProvider client={sampleQueryClient()}>
 					{children}

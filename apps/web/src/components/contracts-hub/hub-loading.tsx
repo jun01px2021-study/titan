@@ -27,7 +27,11 @@ export function HubLoading({ tab }: { tab: ContractsTab }) {
 		isOpen(displayState(c, SAMPLE_NOW))
 	);
 	return (
-		<SampleSkeleton id={`contracts-${tab}`} label="Loading your contracts">
+		<SampleSkeleton
+			id={`contracts-${tab}`}
+			label="Loading your contracts"
+			wholePage
+		>
 			<ContractsHubPage
 				initial={{ ...sample, contracts: open.slice(0, 4) }}
 				initialView={DEFAULT_VIEW}

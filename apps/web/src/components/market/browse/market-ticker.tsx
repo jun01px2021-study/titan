@@ -12,6 +12,7 @@ import { type CSSProperties, useState } from "react";
 import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useIsSample } from "@/components/site/skullet";
 
 import { itemHref } from "./market-card";
 
@@ -81,6 +82,7 @@ function TapeEntries({
  */
 export function MarketTicker({ sales }: { sales: PulseSale[] }) {
 	const [paused, setPaused] = useState(false);
+	const sample = useIsSample();
 	if (sales.length === 0) {
 		return null;
 	}
@@ -88,7 +90,11 @@ export function MarketTicker({ sales }: { sales: PulseSale[] }) {
 	// than the page, so the loop never shows a gap. Only the first list is
 	// read out and reachable by keyboard.
 	const repeats = Math.ceil(MIN_ENTRIES_PER_PASS / sales.length);
-	const passes = Array.from({ length: repeats * 2 }, (_, i) => `pass-${i}`);
+	// A loading screen stands still, so it needs no loop: enough to fill the row.
+	const passes = Array.from(
+		{ length: sample ? repeats : repeats * 2 },
+		(_, i) => `pass-${i}`
+	);
 	const style = {
 		"--tape-seconds": `${sales.length * repeats * SECONDS_PER_SALE}s`,
 	} as CSSProperties;

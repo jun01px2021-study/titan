@@ -27,7 +27,7 @@ const LOADING_PULSE = {
  */
 export default function MarketLoading() {
 	return (
-		<SampleSkeleton id="market" label="Loading the marketplace">
+		<SampleSkeleton id="market" label="Loading the marketplace" wholePage>
 			<MarketBrowser
 				initialPage={LOADING_PAGE}
 				initialPulse={LOADING_PULSE}

@@ -21,6 +21,11 @@ export interface SkeletonOfProps<T> {
 	sample: T;
 }
 
+export interface EngineSkeletonOfProps<T> extends SkeletonOfProps<T> {
+	/** What stood here before the engine took over: its first skeleton's layout. */
+	last?: T;
+}
+
 export interface LoadingPartProps {
 	children: ReactNode;
 	className?: string;

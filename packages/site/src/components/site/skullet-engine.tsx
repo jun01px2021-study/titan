@@ -10,7 +10,10 @@ import type { ReactNode } from "react";
 import { createContext, useContext } from "react";
 import { Skeleton, SkeletonBox, SkulletProvider } from "skullet/react";
 
-import type { LoadingPartProps, SkeletonOfProps } from "./skullet-context";
+import type {
+	EngineSkeletonOfProps,
+	LoadingPartProps,
+} from "./skullet-context";
 import { SampleContext, SkulletNonce } from "./skullet-context";
 
 const Provided = createContext(false);
@@ -34,8 +37,12 @@ export function EngineSkeletonOf<T>({
 	data,
 	error,
 	label,
+	last,
 	sample,
-}: SkeletonOfProps<T>) {
+}: EngineSkeletonOfProps<T>) {
+	const empty = data === null || data === undefined;
+	/** Layout only, never real: the last data may come back as the real one. */
+	const isLayout = (value: T) => value === sample || (empty && value === last);
 	return (
 		<Engine>
 			<Skeleton
@@ -43,11 +50,11 @@ export function EngineSkeletonOf<T>({
 				data={data}
 				error={error}
 				label={label}
-				sample={sample}
+				sample={last ?? sample}
 			>
 				{(value) => (
-					<SampleContext.Provider value={value === sample}>
-						{children(value, value === sample)}
+					<SampleContext.Provider value={isLayout(value)}>
+						{children(value, isLayout(value))}
 					</SampleContext.Provider>
 				)}
 			</Skeleton>
