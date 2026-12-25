@@ -81,10 +81,19 @@ describe("the question and the opening share one check", () => {
 		}
 	});
 
-	test("level-ups, supply chests and supply drops ask through titan-items", () => {
-		expect(fn(levelreward, "LevelUp_PanelHandler")).toContain(
-			"TitanItems_OfferChest(client, g_sLevelUpChest[client], true);"
+	test("the level-up panel opens the chest itself, Later leaves it (#2029)", () => {
+		const panel = fn(levelreward, "LevelUp_PanelHandler");
+		expect(panel).toContain("action == MenuAction_Select && key == 1 &&");
+		expect(panel).toContain(
+			"!TitanItems_OpenOfferedChest(client, g_sLevelUpChest[client])"
 		);
+		const native = fn(offer, "Native_OpenOfferedChest");
+		expect(native.indexOf("!ChestOffer_CanOffer(client, name)")).toBeLessThan(
+			native.indexOf("ChestOffer_Open(client);")
+		);
+	});
+
+	test("supply chests and supply drops ask through titan-items", () => {
 		expect(fn(loot, "Loot_OfferChest")).toContain(
 			"TitanItems_OfferChest(client, name);"
 		);

@@ -5,7 +5,9 @@
 //   Item_Create (titan/item/function/item.sp), for plugins that show a grant
 //   the server made (loot, contract rewards, unboxing). It never grants.
 // - TitanItems_OfferChest: the "Open your chest now?" prompt after a chest was
-//   earned (level-up reward, supply chest or drop, #141).
+//   earned (supply chest or drop, #141).
+// - TitanItems_OpenOfferedChest: "Open it now" of the level-up panel, the same
+//   as Yes on that prompt (#2029).
 // - TitanItems_CanOfferChest: whether that prompt would be shown, i.e. whether
 //   the player can open the chest on this server (#1670).
 // - TitanItems_OnItemUse: the inventory's "Use" button for item types owned by
@@ -58,6 +60,16 @@ native void TitanItems_OfferChest(int client, const char[] name, bool levelUp = 
  * @return       true when the prompt may be shown.
  */
 native bool TitanItems_CanOfferChest(int client, const char[] name);
+
+/**
+ * Open the chest of a level-up at once, the same as Yes on the prompt of
+ * TitanItems_OfferChest: the 18+ question still comes first where it is due.
+ *
+ * @param client Receiver (a human).
+ * @param name   Item name as granted, e.g. "Rare Chest".
+ * @return       false when the player can't open it on this server.
+ */
+native bool TitanItems_OpenOfferedChest(int client, const char[] name);
 
 /**
  * The player pressed "Use" on an inventory item that titan-items does not use
@@ -129,6 +141,7 @@ public void __pl_titan_items_SetNTVOptional()
 	MarkNativeAsOptional("TitanItems_AnnounceItem");
 	MarkNativeAsOptional("TitanItems_OfferChest");
 	MarkNativeAsOptional("TitanItems_CanOfferChest");
+	MarkNativeAsOptional("TitanItems_OpenOfferedChest");
 	MarkNativeAsOptional("TitanItems_GetUsedItem");
 }
 #endif

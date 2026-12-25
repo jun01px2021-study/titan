@@ -1,6 +1,7 @@
-// titan-items: "Open your chest now?" (#141). titan-economy asks after the
-// level-up panel's Continue, titan-supply after a supply chest or supply drop
-// fragment (or a found chest) arrives, through TitanItems_OfferChest. Yes opens
+// titan-items: "Open your chest now?" (#141). titan-supply asks after a supply
+// chest or supply drop fragment (or a found chest) arrives, through
+// TitanItems_OfferChest. The level-up panel of titan-economy has "Open it now"
+// itself: TitanItems_OpenOfferedChest is that Yes, no second question (#2029). Yes opens
 // that chest or fragment at once and shows what was inside (chestopen.sp,
 // #2028); No closes. After a No (or a prompt left to close) the same item is not
 // offered again for a minute, so the fragments of one supply drop ask once.
@@ -41,6 +42,22 @@ public any Native_CanOfferChest(Handle plugin, int numParams)
 	char name[ITEM_NAME_LEN];
 	GetNativeString(2, name, sizeof(name));
 	return ChestOffer_CanOffer(client, name);
+}
+
+/** "Open it now" of the level-up panel: the same as Yes on the question. */
+public any Native_OpenOfferedChest(Handle plugin, int numParams)
+{
+	int client = GetNativeCell(1);
+	char name[ITEM_NAME_LEN];
+	GetNativeString(2, name, sizeof(name));
+	if (!ChestOffer_CanOffer(client, name))
+	{
+		return false;
+	}
+	strcopy(g_sChestOfferName[client], sizeof(g_sChestOfferName[]), name);
+	g_bChestOfferLevelUp[client] = true;
+	ChestOffer_Open(client);
+	return true;
 }
 
 void ChestOffer_OnClientDisconnect(int client)

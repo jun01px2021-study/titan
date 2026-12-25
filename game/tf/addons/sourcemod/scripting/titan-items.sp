@@ -101,6 +101,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanItems_AnnounceItem", Native_AnnounceItem);
 	CreateNative("TitanItems_OfferChest", Native_OfferChest);
 	CreateNative("TitanItems_CanOfferChest", Native_CanOfferChest);
+	CreateNative("TitanItems_OpenOfferedChest", Native_OpenOfferedChest);
 	CreateNative("TitanItems_GetUsedItem", Native_GetUsedItem);
 	TitanOwnWeapon_MarkOptional();
 	RegPluginLibrary(TITAN_ITEMS_LIBRARY);
