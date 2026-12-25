@@ -240,6 +240,20 @@ export const launcherNotifications = z.object({
 		.describe("Of the `shown` ids: read or deleted since"),
 });
 
+export const mentionSoundResponse = z.object({
+	mention: z
+		.string()
+		.nullable()
+		.describe("The newest mention, null without one in the last 15 seconds"),
+	sound: z
+		.object({
+			file: z.string().describe("/item-sounds/107/<file>.mp3"),
+			volume: z.number().int().describe("10 to 100"),
+		})
+		.nullable()
+		.describe("What the player hears for it, null with Mention Sounds off"),
+});
+
 export const updatedResponse = z.object({ updated: z.number().int() });
 
 export const notificationSummary = z.object({

@@ -10,6 +10,7 @@ void Natives_Register()
 	CreateNative("TitanEffects_SetRoyaleEmote", Native_SetRoyaleEmote);
 	CreateNative("TitanEffects_GetRoyaleEmote", Native_GetRoyaleEmote);
 	CreateNative("TitanEffects_PlayEntranceTheme", Native_PlayEntranceTheme);
+	CreateNative("TitanEffects_PlayMentionSound", Native_PlayMentionSound);
 	Music_CreateForward();
 }
 
@@ -68,6 +69,11 @@ public any Native_GetRoyaleEmote(Handle plugin, int numParams)
 public any Native_PlayEntranceTheme(Handle plugin, int numParams)
 {
 	return Entrance_Play(Native_Client(1));
+}
+
+public any Native_PlayMentionSound(Handle plugin, int numParams)
+{
+	return MentionSound_Play(Native_Client(1));
 }
 
 public any Native_HeadSprite(Handle plugin, int numParams)

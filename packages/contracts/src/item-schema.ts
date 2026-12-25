@@ -73,6 +73,8 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	"Leave Message":
 		"Equip it to say goodbye with its message when you leave a server in game.",
 	"Medic Cry": "Equip it to play its sound when you call for a medic in game.",
+	"Mention Sound":
+		"Equip it to hear its sound when somebody mentions you, in game and on titan.tf.",
 	Miscellaneous:
 		"A general item. Some can be used or opened from your inventory.",
 	"Name Dye": "Equip it to colour your name in chat in game.",

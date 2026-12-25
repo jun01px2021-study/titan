@@ -48,6 +48,7 @@ const FREE_TYPES: readonly string[] = [
 	"Leave Message",
 	"Limited Name Tag",
 	"Medic Cry",
+	"Mention Sound",
 	"Mini Hat",
 	"Miscellaneous",
 	"Name Dye",

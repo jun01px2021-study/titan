@@ -62,6 +62,7 @@ stock const char g_LoadoutWords[][][] =
 	{ "ubercharge", "2", "song|medic|reaction" },
 	{ "charge", "2", "medic|sound" },
 	{ "mediccry", "2", "medic cry|voice|sound" },
+	{ "mentionsound", "2", "ping|chat|voice|sound" },
 	{ "deathcry", "2", "die|dying|scream|voice|sound" },
 	{ "battlecall", "2", "battle call|voice|sound" },
 	{ "rem", "2", "round end music|mvp|anthem|song" },

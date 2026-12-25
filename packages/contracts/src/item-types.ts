@@ -88,6 +88,7 @@ export const ITEM_TYPES: Readonly<Record<ShopItemType, ItemTypeEntry>> = {
 	"Leave Message": made("chat", "leave-message"),
 	"Limited Name Tag": staff("A Name Tag staff release in a limited number."),
 	"Medic Cry": made("sounds", "medic-cry"),
+	"Mention Sound": made("sounds", "mention-sound"),
 	Miscellaneous: staff("What it does when used is built into the game."),
 	"Name Dye": made("chat", "name-dye"),
 	"Name Tag": made("chat", "name-tag"),

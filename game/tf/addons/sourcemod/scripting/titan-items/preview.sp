@@ -392,6 +392,14 @@ void Preview_Item(int client, const char[] type, const char[] itemFn, const char
 			Preview_Sound(client, sound);
 		}
 	}
+	else if (StrEqual(type, "Mention Sound"))
+	{
+		if (Preview_IsSafeName(itemFn))
+		{
+			Format(sound, sizeof(sound), "Titan2.1/Content/Items/107/%s.mp3", itemFn);
+			Preview_Sound(client, sound);
+		}
+	}
 	else if (StrContains(type, "Taunt Reaction") != -1 || StrContains(type, "Ubercharge Reaction") != -1 || StrContains(type, "REM") != -1)
 	{
 		if (Preview_IsSafeName(itemFn))

@@ -78,6 +78,7 @@ char g_sTips[][] =
 	"{{MVM}}{{cmd:sm_mission}}Want something different? Pick Escort, Raid, Demolition or Civilian in `/mission` where the map allows it.",
 	"{{MINI}}Want another minigame or mode? `/hop` lists every Titan server by mode and region.",
 	"{{cmd:sm_sounds}}Type a say sound's word in chat and everyone on the server hears it. `/sounds` lists every sound.",
+	"Pick the sound you hear when somebody mentions you with `@`: open the Mention Sound slot of your loadout at `titan.tf`.",
 	"{{cmd:sm_floss}}Play Scout? Type `/floss` to dance the Floss. Press your taunt key to stop.",
 	"{{cmd:sm_hidechat}}Want a quiet game? Type `/hidechat` to hide other players' chat, and again to show it.",
 	"You get a new daily contract every 3 hours, up to 5 at once. Type `/quests` to see them.",

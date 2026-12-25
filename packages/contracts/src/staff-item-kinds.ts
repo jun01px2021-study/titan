@@ -78,6 +78,7 @@ export const ITEM_KIND_IDS = [
 	"battleCall",
 	"deathCry",
 	"medicCry",
+	"mentionSound",
 	"tauntReaction",
 	"uberchargeReaction",
 	"chargeReaction",

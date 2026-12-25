@@ -2,7 +2,7 @@
 // Item effects that other plugins trigger: the inventory's "Use"
 // button (titan-items), the spray consumable, the Encore Ticket's REM check
 // and the Emote Enlarger (titan-consumables), the Entrance Theme of a joining
-// player (titan-players). titan-hud plays the effect of an Unusual emote or AFK sprite around it.
+// player (titan-players) and the sound of a mentioned one (titan-chat). titan-hud plays the effect of an Unusual emote or AFK sprite around it.
 // Optional dependency: include with REQUIRE_PLUGIN undefined and guard calls
 // with LibraryExists(TITAN_EFFECTS_LIBRARY).
 #if defined _titan_effects_included
@@ -71,6 +71,13 @@ native int TitanEffects_GetRoyaleEmote(int client);
  */
 native bool TitanEffects_PlayEntranceTheme(int client);
 
+/**
+ * Play the client's mention sound (titantf/titan#2013) to the client alone:
+ * titan-chat calls it for a mentioned player, who does not block or mute the
+ * author, at most once every 2 seconds. Returns false when they hear none.
+ */
+native bool TitanEffects_PlayMentionSound(int client);
+
 public SharedPlugin __pl_titan_effects =
 {
 	name = TITAN_EFFECTS_LIBRARY,
@@ -93,5 +100,6 @@ public void __pl_titan_effects_SetNTVOptional()
 	MarkNativeAsOptional("TitanEffects_SetRoyaleEmote");
 	MarkNativeAsOptional("TitanEffects_GetRoyaleEmote");
 	MarkNativeAsOptional("TitanEffects_PlayEntranceTheme");
+	MarkNativeAsOptional("TitanEffects_PlayMentionSound");
 }
 #endif

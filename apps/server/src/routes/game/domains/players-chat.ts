@@ -122,6 +122,8 @@ const CHAT_LONG_POLLS_PER_SERVER = 4;
 const playerParam = validate("param", z.object({ steamId64: SteamId64 }));
 /** A line this server is about to print, and the players it matched itself. */
 const ChatMentionsBody = z.object({
+	/** Who wrote the line: `hear` leaves out the players who blocked them. */
+	author: SteamId64.optional(),
 	/** Bytes the server prints in front of the line (the tag of a !gc line). */
 	before: z.number().int().min(0).max(200).default(0),
 	message: z.string().min(1).max(CHAT_MESSAGE_MAX),
@@ -133,6 +135,8 @@ const ChatMentionsBody = z.object({
 	teamOnly: z.boolean().default(false),
 });
 const ChatMentionsResponse = z.object({
+	/** SteamID64s of the `players` who hear their mention sound (#2013). */
+	hear: z.array(z.string()),
 	/** SteamID64s of the mentioned players, in order. */
 	mentions: z.array(z.string()),
 	/** The line to print, colour codes only. */

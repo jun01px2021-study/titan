@@ -101,6 +101,9 @@ function soundsOf(
 ) {
 	return {
 		entranceThemes: stored?.entranceThemes ?? true,
+		mentionSound: stored?.mentionSound ?? 0,
+		mentionSounds: stored?.mentionSounds ?? true,
+		mentionSoundVolume: stored?.mentionSoundVolume ?? 100,
 		music: stored?.music ?? true,
 		roundStartMusic: stored?.roundStartMusic ?? true,
 		saySounds: stored?.saySounds ?? true,

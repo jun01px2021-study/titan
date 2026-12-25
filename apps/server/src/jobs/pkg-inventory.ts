@@ -32,6 +32,7 @@ import { ensureItemTagItems } from "../services/inventory/item-tag-items";
 import { fixLegendEggTexts } from "../services/inventory/legend-egg-text";
 import { fixMegaHulkText } from "../services/inventory/mega-hulk-text";
 import { ensureMemeSoundItems } from "../services/inventory/meme-sounds";
+import { ensureMentionSoundItems } from "../services/inventory/mention-sound-items";
 import { ensureMiniHatItems } from "../services/inventory/mini-hat-items";
 import { setMusicCovers } from "../services/inventory/music-covers";
 import { ensureMusicItems } from "../services/inventory/music-items";
@@ -135,6 +136,7 @@ export const ensureCardSeriesJob = defineJob({
  * given during the festival. The building titles (#1346), the Gravestone
  * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the
  * Say Sounds (#1697), the Entrance Themes and Spray Sounds (#303, #306), the
+ * Mention Sounds (#2013), the
  * Round Start Music and Round Music (#305), the Backblings (#332), the Mini Hats (#1998), the custom
  * Taunts (#1696), the Title Resizer (#1676), the Naming and Description Tags
  * (#1358) and the AFK Sprites (#1435, two of them with a Supply Store offer)
@@ -164,6 +166,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await releasePetItems()) +
 			(await ensureSaySoundItems()) +
 			(await ensureEntranceSprayItems()) +
+			(await ensureMentionSoundItems()) +
 			(await ensureRoundMusicItems()) +
 			(await ensureTitleResizerItem()) +
 			(await ensureItemTagItems()) +

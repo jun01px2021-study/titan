@@ -36,7 +36,10 @@ describe("!volume (#738)", () => {
 		expect(VOLUME).toContain(
 			"g_Settings[client].volume = float(percent) / 100.0;"
 		);
-		expect(CACHE).toContain('TitanAPI_GetSetting(client, "volume", volume)');
+		expect(CACHE).toContain(
+			'g_Settings[client].volume = Cache_Volume(client, "volume");'
+		);
+		expect(CACHE).toContain("TitanAPI_GetSetting(client, key, volume)");
 	});
 
 	test("clamps to the registry's 0-100 range", () => {

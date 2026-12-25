@@ -40,6 +40,8 @@ export const SHOP_CATEGORIES = [
 	// (./entrance-spray-sounds, #303, #306).
 	"Entrance Theme",
 	"Spray Sound",
+	// What you hear when somebody mentions you (./mention-sounds, #2013).
+	"Mention Sound",
 	// TF2's own music, for everyone when a round starts and for the owner while
 	// it runs (./round-music, #305).
 	"Round Start Music",
@@ -127,6 +129,7 @@ export const SHOP_CATEGORY_GROUPS: readonly ShopCategoryGroup[] = [
 			"REM",
 			"Entrance Theme",
 			"Spray Sound",
+			"Mention Sound",
 		],
 		label: "Sounds and music",
 	},

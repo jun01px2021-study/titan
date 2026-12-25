@@ -23,10 +23,11 @@ import {
 import { describe } from "../../lib/route-meta";
 import { shownRole } from "../../lib/staff-buttons";
 import { heldPrefixesOf } from "../../services/core/chat-prefixes";
+import { getFlags } from "../../services/core/flags";
+import type { SettingsViewer } from "../../services/core/player-setting-options";
 import {
 	assertMayChange,
 	playerSettingsView,
-	type SettingsViewer,
 	savePlayerSettings,
 } from "../../services/core/player-settings";
 import { isPlus } from "../../services/core/settings";
@@ -129,8 +130,13 @@ const answerSchema = z.object({
 async function viewerOf(c: Context<AppEnv>): Promise<SettingsViewer> {
 	const { role } = currentUser(c);
 	const profile = currentProfile(c);
+	const [flags, held] = await Promise.all([
+		getFlags(),
+		heldPrefixesOf(profile),
+	]);
 	return {
-		held: await heldPrefixesOf(profile),
+		flags,
+		held,
 		plus: isPlus(profile, shownRole(role)),
 		role,
 	};

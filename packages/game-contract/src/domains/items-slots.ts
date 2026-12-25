@@ -136,6 +136,8 @@ export const LOADOUT_SLOTS: Readonly<Record<string, LoadoutSlotSpec>> =
 		// (@hype/contracts/entrance-spray-sounds, #303, #306).
 		same("entrancetheme", 87, "Entrance Theme"),
 		same("spraysound", 88, "Spray Sound"),
+		// Heard when somebody mentions the owner (@hype/contracts/mention-sounds, #2013).
+		same("mentionsound", 107, "Mention Sound"),
 		...numbered(
 			"battlecall",
 			"Battle Cry",

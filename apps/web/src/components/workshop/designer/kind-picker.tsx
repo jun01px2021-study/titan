@@ -4,6 +4,7 @@ import type { DesignerKindId } from "@hype/contracts/workshop-designer";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
+	AtSignIcon,
 	AudioLinesIcon,
 	AwardIcon,
 	BadgeIcon,
@@ -66,6 +67,7 @@ const KIND_ICON: Record<DesignerKindId, LucideIcon> = {
 	"join-team-message": DoorOpenIcon,
 	"leave-message": LogOutIcon,
 	"medic-cry": ZapIcon,
+	"mention-sound": AtSignIcon,
 	"name-dye": PaletteIcon,
 	"name-style": TypeIcon,
 	"name-tag": TagIcon,

@@ -30,7 +30,8 @@ import { GamePlayerSocialModel } from "@hype/db";
 
 import { logEvent } from "../../lib/request-log";
 import { chatPrefixTexts } from "../core/chat-prefixes";
-import { chatPrefixOf, mayUse } from "../core/player-settings";
+import { mayUse } from "../core/player-setting-options";
+import { chatPrefixOf } from "../core/player-settings";
 import { isPlus } from "../core/settings";
 import { isPlusActive } from "../core/user-cards";
 import type { GameProfile } from "../game/core/types";

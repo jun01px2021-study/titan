@@ -18,6 +18,7 @@ import {
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { toNotificationDto } from "../../services/core/dto";
+import { newMentionSound } from "../../services/core/mention-sound";
 import { loadNotificationRewards } from "../../services/core/notification-rewards";
 import {
 	linkFor,
@@ -30,6 +31,7 @@ import { launcherFeed, readOrGone } from "../../services/push/launcher-feed";
 import { quoteLikedPosts } from "../../services/social/like-quotes";
 import {
 	launcherNotifications,
+	mentionSoundResponse,
 	notificationPage,
 	notificationSummary,
 	readStateResponse,
@@ -227,6 +229,19 @@ export const notificationsRoutes = new Hono<AppEnv>()
 				)
 			);
 		}
+	)
+	/**
+	 * GET /api/core/notifications/mention-sound → { mention, sound }: the
+	 * viewer's newest mention and what they hear for it (#2013).
+	 */
+	.get(
+		"/mention-sound",
+		describe({
+			response: mentionSoundResponse,
+			summary: "The sound of a new mention",
+		}),
+		requireUser,
+		async (c) => c.json(await newMentionSound(String(currentUser(c).id)))
 	)
 	/** GET /api/core/notifications/read-state?ids=<ids> → { read }: those read or gone. */
 	.get(

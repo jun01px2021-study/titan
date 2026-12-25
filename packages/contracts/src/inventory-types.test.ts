@@ -61,6 +61,7 @@ const LIVE_TYPES = [
 	"Limited Name Tag",
 	"Medal",
 	"Medic Cry",
+	"Mention Sound",
 	"Miscellaneous",
 	"Name Dye",
 	"Name Tag",

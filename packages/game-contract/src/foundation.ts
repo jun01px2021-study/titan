@@ -79,6 +79,10 @@ export const GAME_SETTINGS_SHAPE = {
 	lootSounds: flag,
 	lowPerformance: flag,
 	maHints: flag,
+	/** A free mention sound: its place in `FREE_MENTION_SOUNDS` (#2013). */
+	mentionSound: z.number().int().min(0).max(9),
+	mentionSoundVolume: z.number().int().min(10).max(100),
+	mentionSounds: flag,
 	missionProgress: flag,
 	missionStats: flag,
 	missions: flag,

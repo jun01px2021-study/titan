@@ -38,6 +38,7 @@ const cases: [string, string, string, ItemPreviewKind][] = [
 	["Battle Call", "charge_now", "Charge", "sound"],
 	["Death Cry", "wilhelm", "Wilhelm", "sound"],
 	["Medic Cry", "help_me", "Help", "sound"],
+	["Mention Sound", "wood_knock", "Wood Knock", "sound"],
 	["Taunt Reaction", "laugh", "Laugh", "sound"],
 	["Ubercharge Reaction", "power_up", "Power", "sound"],
 	["REM", "victory", "Victory", "sound"],

@@ -3,6 +3,11 @@
 // name of its file (titan-effects/voice.sp). The looped music is in
 // ./staff-item-kind-music.
 
+import {
+	MENTION_SOUND_FOLDER,
+	MENTION_SOUND_FUNCTION_FORMAT,
+	MENTION_SOUND_ITEM_TYPE,
+} from "./mention-sounds";
 import type { ItemKindDef } from "./staff-item-kinds";
 
 export const SOUND_ITEM_KINDS: readonly ItemKindDef[] = [
@@ -29,6 +34,15 @@ export const SOUND_ITEM_KINDS: readonly ItemKindDef[] = [
 		label: "Medic call",
 		soundDir: 7,
 		types: ["Medic Cry"],
+	},
+	{
+		functionFormat: MENTION_SOUND_FUNCTION_FORMAT,
+		group: "sound",
+		id: "mentionSound",
+		input: "sound",
+		label: "Mention sound",
+		soundDir: MENTION_SOUND_FOLDER,
+		types: [MENTION_SOUND_ITEM_TYPE],
 	},
 	{
 		group: "sound",

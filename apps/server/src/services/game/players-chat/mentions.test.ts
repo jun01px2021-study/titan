@@ -120,7 +120,11 @@ async function ownLine(
 		...extra,
 	});
 	expect(res.status).toBe(200);
-	return (await res.json()) as { mentions: string[]; styled: string };
+	return (await res.json()) as {
+		hear: string[];
+		mentions: string[];
+		styled: string;
+	};
 }
 
 /** B wears a Titan+ title and the name tag "Sir". */
@@ -156,6 +160,7 @@ describe("a mention shows the player's name and look in game (#1568)", () => {
 		const { one, two } = await twoServers();
 		await dress(two);
 		expect(await ownLine(one, "hi @kiwi!")).toEqual({
+			hear: [],
 			mentions: [B],
 			styled: drawn(`hi ${DRESSED}!`),
 		});
@@ -191,6 +196,7 @@ describe("a mention shows the player's name and look in game (#1568)", () => {
 	test("a team line names nobody on another server", async () => {
 		const { one } = await twoServers();
 		expect(await ownLine(one, "hi @kiwi!", { teamOnly: true })).toEqual({
+			hear: [],
 			mentions: [],
 			styled: drawn("hi @kiwi!"),
 		});
@@ -209,6 +215,33 @@ describe("a mention shows the player's name and look in game (#1568)", () => {
 		const tagged = await ownLine(one, short, { before: 30 });
 		expect(byteLength(tagged.styled)).toBeLessThanOrEqual(222);
 		expect(tagged.styled).toContain("Kiwi");
+	});
+});
+
+describe("who hears a mention sound (#2013)", () => {
+	test("the players the server matched, never one who blocked the author", async () => {
+		const one = await createSimServer(app, { name: "Titan.TF | One" });
+		await join(one, A, "Alpha");
+		await join(one, B, "Kiwi");
+		await join(one, C, "Mango");
+		const players = [
+			{ steamId: B, typed: "kiwi" },
+			{ steamId: C, typed: "mango" },
+			{ steamId: B, typed: "kiwi" },
+		];
+		const hear = async (extra: Record<string, unknown>) =>
+			(await ownLine(one, "@kiwi @mango @kiwi", { players, ...extra })).hear;
+		expect(await hear({ author: A })).toEqual([B, C]);
+		// Their own name in their own line is not a mention.
+		expect(await hear({ author: B })).toEqual([C]);
+		// A server that does not say who wrote it plays nothing.
+		expect(await hear({})).toEqual([]);
+		const kiwi = await ProfileModel.findOne({ steamId: B }).lean();
+		if (!kiwi?.userId) {
+			throw new Error("no profile");
+		}
+		await setBlock(kiwi.userId, A, true);
+		expect(await hear({ author: A })).toEqual([C]);
 	});
 });
 

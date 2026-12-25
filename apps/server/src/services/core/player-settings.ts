@@ -6,11 +6,9 @@
 // Every write also stamps the key, because the game API is last-write-wins per
 // key (docs/game/ARCHITECTURE.md §9.3): `gameSettingsUpdatedAt` and
 // `plusUpdatedAt` are the game's maps, `settingsUpdatedAt` holds the rest.
-import { hasRole } from "@hype/auth";
 import { DomainError } from "@hype/contracts/errors";
 import { FEED_SETTING_KEYS } from "@hype/contracts/feed-settings";
 import {
-	type ChatPrefixNeed,
 	PLAYER_SETTING_DEFAULTS,
 	PLAYER_SETTINGS,
 	type PlayerSetting,
@@ -18,25 +16,21 @@ import {
 	type PlayerSettingsPatch,
 	type PlayerSettingsResponse,
 	type PlayerSettingValues,
-	type SettingAccess,
-	type SettingOption,
 } from "@hype/contracts/player-settings";
 import { SITE_CHOICE_KEYS } from "@hype/contracts/site-choice-settings";
 import { type mongoose, ProfileModel } from "@hype/db";
 
 import { switchedOff, withdrawMoments } from "../social/moment-posts";
 import { assertJoinMessage } from "./join-message";
+import {
+	lockedOptionsOf,
+	mayUse,
+	type SettingsViewer,
+	shownValue,
+} from "./player-setting-options";
 
 /** The fields of a lean Profile this module reads. */
 export type SettingsProfile = object;
-
-/** What decides which settings a player may use. `plus` already counts staff (`isPlus`). */
-export interface SettingsViewer {
-	/** What they have for the chat prefixes with a `needs` (chat-prefixes.ts); none when left out. */
-	held?: ReadonlySet<ChatPrefixNeed>;
-	plus: boolean;
-	role: string | null | undefined;
-}
 
 type StampMap = "gameSettingsUpdatedAt" | "plusUpdatedAt" | "settingsUpdatedAt";
 
@@ -302,32 +296,6 @@ function currentValue(
 	);
 }
 
-/** May this player use a setting or option with this access? */
-export const mayUse = (
-	access: SettingAccess | undefined,
-	viewer: SettingsViewer
-): boolean => {
-	if (access === undefined || access === "everyone") {
-		return true;
-	}
-	return access === "plus" ? viewer.plus : hasRole(viewer.role, access);
-};
-
-/** May this player pick this option: its access, and what it shows of them (#814). */
-const mayPick = (
-	{ access, needs }: SettingOption,
-	viewer: SettingsViewer
-): boolean =>
-	mayUse(access, viewer) &&
-	(needs === undefined || viewer.held?.has(needs) === true);
-
-const lockedOptionsOf = (setting: PlayerSetting, viewer: SettingsViewer) =>
-	setting.type === "choice"
-		? setting.options
-				.filter((option) => !mayPick(option, viewer))
-				.map((option) => option.value)
-		: [];
-
 /** Does this chat prefix show something only some players have? Then `held` counts. */
 export const prefixNeeds = (value: number): boolean =>
 	CHAT_PREFIX?.type === "choice" &&
@@ -363,7 +331,7 @@ export function playerSettingsView(
 	};
 	for (const setting of LIST) {
 		const { key } = setting;
-		const value = currentValue(profile, setting);
+		const value = shownValue(setting, currentValue(profile, setting), viewer);
 		values[key] = value;
 		const stamps = [...placeOf(key).stamps];
 		if (key === "chatPrefix") {

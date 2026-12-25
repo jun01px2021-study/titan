@@ -235,6 +235,7 @@ void Worn_Note(int client)
 		Worn_Material(g_sTrail[client], files);
 	}
 	Worn_Sound("medic", g_sMedicCry[client], MEDICCRY_DIR_FORMAT, files);
+	Worn_Sound("mention", g_sMentionSound[client], MENTION_DIR_FORMAT, files);
 	Worn_Sound("death", g_sDeathCry[client], DEATHCRY_DIR_FORMAT, files);
 	Worn_Sound("taunt", g_sTaunt[client], TAUNT_DIR_FORMAT, files);
 	Worn_Sound("uber", g_sUbercharge[client], UBER_DIR_FORMAT, files);

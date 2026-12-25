@@ -3,6 +3,7 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
+import { MENTION_SOUND_SLOT_ID } from "@hype/contracts/mention-sounds";
 import {
 	isMiniHatType,
 	MINI_HAT_SLOT_IDS,
@@ -24,6 +25,7 @@ import { PRESETS } from "./constants";
 import { INVENTORY_KEY } from "./hooks";
 import type { SlotChange } from "./loadout-changes";
 import { EMPTY_POOL_WARNING } from "./loadout-slot-tile";
+import { MentionSoundChoices } from "./mention-sound-choices";
 import type { InventoryRow, LoadoutSlotView } from "./types";
 import { useSaveSlots } from "./use-loadout";
 
@@ -144,6 +146,10 @@ export function SlotPicker({
 		}
 	};
 	const kind = itemTypeName(category);
+	const holds = Boolean(target?.slot.item || target?.slot.random);
+	/** A free sound plays while the slot is empty. */
+	const pickFreeSound = () =>
+		holds ? apply({ body: null, poolSize: favourites }) : onClose();
 
 	return (
 		<ItemPickerDialog
@@ -192,12 +198,17 @@ export function SlotPicker({
 			remember="loadout-item"
 			title="Select item to equip"
 			toolbar={
-				<SlotChoices
-					noFavourites={favourites === 0}
-					onChange={(body) => apply({ body, poolSize: favourites })}
-					random={target ? !PICKED_SLOTS.includes(target.slot.slot) : true}
-					tip={target?.tip}
-				/>
+				<>
+					{target?.slot.slot === MENTION_SOUND_SLOT_ID ? (
+						<MentionSoundChoices inUse={!holds} onPick={pickFreeSound} />
+					) : null}
+					<SlotChoices
+						noFavourites={favourites === 0}
+						onChange={(body) => apply({ body, poolSize: favourites })}
+						random={target ? !PICKED_SLOTS.includes(target.slot.slot) : true}
+						tip={target?.tip}
+					/>
+				</>
 			}
 		/>
 	);

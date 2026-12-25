@@ -31,6 +31,7 @@ const entryLines = (text: string) =>
 const EFFECTS = "game/tf/addons/sourcemod/scripting/titan-effects";
 const EMOTES = "materials/Titan2/Content/Items/emote/";
 const TRAILS = "materials/Titan2/Content/Items/trail/";
+const MENTION_SOUNDS = "sound/Titan2.1/Content/Items/107/";
 const SHA_LINE = /^[0-9a-f]{64} {2}(?:materials|sound)\/[A-Za-z0-9_./-]+$/;
 const TOTAL = /^\/\/ (\d+) files, (\d+) bytes/m;
 const DIR_FORMAT = /#define \w+_DIR_FORMAT "([^"]+)\/%s\.mp3"/g;
@@ -186,6 +187,7 @@ describe("committed content-defaults.txt", () => {
 			"sound/Titan2.1/Content/Items/24/",
 			"sound/Titan2.1/Content/Items/78/", // spawn music: only its owner hears it
 			"sound/Titan2.1/Content/Items/81/", // upgrade station music: the same
+			MENTION_SOUNDS, // only its owner hears it; voice.sp offers our own files (#2013)
 		];
 		for (const dir of optional) {
 			expect(dirs).toContain(dir);
@@ -335,11 +337,13 @@ describe("an item equipped after the list was made (#1848)", () => {
 		expect(tableFiles.filter((path) => !pack.has(path))).toEqual([]);
 	});
 
-	test("remembers files of the default item folders only, never the big music", () => {
+	test("remembers files of the default item folders and the mention sounds only, never the big music", () => {
 		const items = DEFAULT_FOLDERS.map((folder) => folder.prefix).filter(
 			(prefix) => prefix.includes("/Content/Items/")
 		);
-		expect([...folders].sort(comparePaths)).toEqual(items.sort(comparePaths));
+		expect([...folders].sort(comparePaths)).toEqual(
+			[...items, MENTION_SOUNDS].sort(comparePaths)
+		);
 	});
 
 	test("looks at each loadout that loads, offers the files after the default list and keeps them on disk", () => {

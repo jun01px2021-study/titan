@@ -14,6 +14,8 @@ void Cache_Reset(int client)
 	g_Settings[client].entranceThemes = false; // the same
 	g_Settings[client].roundStartMusic = false; // the same
 	g_Settings[client].music = false; // the same (#218)
+	g_Settings[client].mentionSounds = false; // the same (#2013)
+	g_Settings[client].mentionVolume = 1.0;
 	g_Settings[client].volume = 1.0;
 	for (int i = 0; i < EFFECT_SLOTS; i++)
 	{
@@ -28,6 +30,7 @@ void Cache_Reset(int client)
 		g_sRemQuality[client][i][0] = '\0';
 	}
 	g_sMedicCry[client][0] = '\0';
+	g_sMentionSound[client][0] = '\0';
 	g_sTaunt[client][0] = '\0';
 	g_sUbercharge[client][0] = '\0';
 	g_sDeathCry[client][0] = '\0';
@@ -85,7 +88,7 @@ static void Cache_StockSound(int client, const char[] key, char[] file, float &l
 }
 
 /** `loadout.slots.<key>.<field>`; "" when the slot is empty (legacy "None"). */
-static bool Cache_SlotString(int client, const char[] key, const char[] field, char[] out, int maxlen)
+bool Cache_SlotString(int client, const char[] key, const char[] field, char[] out, int maxlen)
 {
 	char path[96];
 	Format(path, sizeof(path), "loadout.slots.%s.%s", key, field);
@@ -112,6 +115,17 @@ static bool Cache_Setting(int client, const char[] key, bool fallback)
 	return TitanAPI_GetSetting(client, key, value) ? value != 0 : fallback;
 }
 
+/** A volume setting in percent, as 0.0 to 1.0; full when it is not set. */
+static float Cache_Volume(int client, const char[] key)
+{
+	int volume;
+	if (!TitanAPI_GetSetting(client, key, volume) || volume > 100)
+	{
+		return 1.0;
+	}
+	return volume < 0 ? 0.0 : float(volume) / 100.0;
+}
+
 void Cache_Load(int client)
 {
 	if (!g_bApi || !Effects_IsHuman(client))
@@ -130,11 +144,9 @@ void Cache_Load(int client)
 	g_Settings[client].entranceThemes = Cache_Setting(client, "entranceThemes", true);
 	g_Settings[client].roundStartMusic = Cache_Setting(client, "roundStartMusic", true);
 	g_Settings[client].music = Cache_Setting(client, "music", true);
-	int volume = 100;
-	if (TitanAPI_GetSetting(client, "volume", volume))
-	{
-		g_Settings[client].volume = float(volume < 0 ? 0 : (volume > 100 ? 100 : volume)) / 100.0;
-	}
+	g_Settings[client].mentionSounds = Cache_Setting(client, "mentionSounds", true);
+	g_Settings[client].mentionVolume = Cache_Volume(client, "mentionSoundVolume");
+	g_Settings[client].volume = Cache_Volume(client, "volume");
 
 	char key[32];
 	for (int i = 0; i < EFFECT_SLOTS; i++)
@@ -162,6 +174,7 @@ void Cache_Load(int client)
 		}
 	}
 	Cache_SlotString(client, "mediccry", "function", g_sMedicCry[client], EFFECT_FN_LEN);
+	MentionSound_Load(client);
 	Cache_SlotString(client, "taunt", "function", g_sTaunt[client], EFFECT_FN_LEN);
 	Cache_SlotString(client, "ubercharge", "function", g_sUbercharge[client], EFFECT_FN_LEN);
 	Cache_SlotString(client, "deathcry", "function", g_sDeathCry[client], EFFECT_FN_LEN);

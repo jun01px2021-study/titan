@@ -217,6 +217,16 @@ stock const TitanSettingOption g_TitanSettingOptions[] =
 	{ 2, "Titanic", TitanAccess_Everyone, "" },
 	{ 3, "Titanium", TitanAccess_Everyone, "" },
 	{ 4, "Titanest", TitanAccess_Everyone, "" },
+	{ 0, "Titan", TitanAccess_Everyone, "" },
+	{ 1, "Skype", TitanAccess_Everyone, "" },
+	{ 2, "Microsoft Teams", TitanAccess_Everyone, "" },
+	{ 3, "Discord", TitanAccess_Everyone, "" },
+	{ 4, "WhatsApp", TitanAccess_Everyone, "" },
+	{ 5, "Telegram", TitanAccess_Everyone, "" },
+	{ 6, "Slack", TitanAccess_Everyone, "" },
+	{ 7, "MSN Messenger", TitanAccess_Everyone, "" },
+	{ 8, "ICQ", TitanAccess_Everyone, "" },
+	{ 9, "Steam", TitanAccess_Everyone, "" },
 	{ 50, "Lowest", TitanAccess_Everyone, "" },
 	{ 70, "Low", TitanAccess_Everyone, "" },
 	{ 85, "Slightly Low", TitanAccess_Everyone, "" },
@@ -333,9 +343,12 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "saySounds", "Say Sounds", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "saySoundsChat", "Say Sound Messages", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "entranceThemes", "Entrance Themes", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "mentionSounds", "Mention Sounds", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "mentionSoundVolume", "Mention Sound Volume", 7, TitanSetting_Integer, TitanAccess_Everyone, 100, false, 10, 100, 10, "%", 0, 0, "mentionSounds", 1 },
+	{ "mentionSound", "Free Mention Sound", 7, TitanSetting_Choice, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 140, 10, "mentionSounds", 1 },
 	{ "roundStartMusic", "Round Start Music", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "seasonalMusic", "Seasonal Spawn Music", 7, TitanSetting_Boolean, TitanAccess_Everyone, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
-	{ "voicePitch", "Voice Pitch", 7, TitanSetting_Choice, TitanAccess_Everyone, 100, false, 0, 0, 0, "", 140, 8, "", 0 },
+	{ "voicePitch", "Voice Pitch", 7, TitanSetting_Choice, TitanAccess_Everyone, 100, false, 0, 0, 0, "", 150, 8, "", 0 },
 	{ "customTitle", "Custom Title", 8, TitanSetting_Text, TitanAccess_Plus, 0, false, 0, 32, 0, "", 0, 0, "", 0 },
 	{ "customTitleColor", "Custom Title Colour", 8, TitanSetting_Colour, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "customTitleRed", "RED Custom Title", 8, TitanSetting_Text, TitanAccess_Plus, 0, false, 0, 32, 0, "", 0, 0, "", 0 },
@@ -347,10 +360,10 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "chatRainbowName", "Rainbow Chat Name", 8, TitanSetting_Boolean, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "chatRainbowMessage", "Rainbow Chat Message", 8, TitanSetting_Boolean, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "chatPrefixColor", "Chat Prefix Colour", 8, TitanSetting_Colour, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
-	{ "trailType", "Trail", 8, TitanSetting_Choice, TitanAccess_Plus, 0, false, 0, 0, 0, "", 148, 4, "", 0 },
+	{ "trailType", "Trail", 8, TitanSetting_Choice, TitanAccess_Plus, 0, false, 0, 0, 0, "", 158, 4, "", 0 },
 	{ "trailColor", "Trail Colour", 8, TitanSetting_Colour, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "targetHudColor", "Target Hud Colour", 8, TitanSetting_Colour, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
-	{ "targetHudStatus", "Target Hud Status", 8, TitanSetting_Choice, TitanAccess_Plus, 0, false, 0, 0, 0, "", 152, 4, "", 0 }
+	{ "targetHudStatus", "Target Hud Status", 8, TitanSetting_Choice, TitanAccess_Plus, 0, false, 0, 0, 0, "", 162, 4, "", 0 }
 };
 #pragma unused g_TitanSettings
 

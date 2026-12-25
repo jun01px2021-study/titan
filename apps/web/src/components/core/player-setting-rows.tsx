@@ -163,8 +163,8 @@ type OnMoving = (value: number | null) => void;
 
 /**
  * Every option of a choice; locked ones say why. One the player still has to
- * earn (a guild tag, a season badge) is left out until they have it, unless it
- * is the saved one.
+ * earn (a guild tag, a season badge) is left out until they have it, and one
+ * staff switched off for everyone too, unless it is the saved one.
  */
 function optionsOf(
 	setting: Extract<ListedSetting, { type: "choice" }>,
@@ -173,8 +173,8 @@ function optionsOf(
 ) {
 	return setting.options
 		.filter(
-			({ needs, value }) =>
-				!(needs && lockedOptions.includes(value)) || value === current
+			({ flag, needs, value }) =>
+				!((flag || needs) && lockedOptions.includes(value)) || value === current
 		)
 		.map(({ access, label, needs, value }) =>
 			lockedOptions.includes(value)

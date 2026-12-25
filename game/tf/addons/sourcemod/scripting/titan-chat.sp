@@ -53,6 +53,7 @@
 
 #undef REQUIRE_PLUGIN
 #include <basecomm>
+#include <titan/effects>
 #define REQUIRE_PLUGIN
 
 #include "titan-chat/globals.sp"
@@ -69,6 +70,7 @@
 #include "titan-chat/custom-tag.sp"
 #include "titan-chat/format.sp"
 #include "titan-chat/capture.sp"
+#include "titan-chat/mention-sound.sp"
 #include "titan-chat/mentions.sp"
 #include "titan-chat/replace.sp"
 #include "titan-chat/say.sp"

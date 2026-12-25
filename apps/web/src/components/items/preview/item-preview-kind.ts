@@ -297,6 +297,10 @@ export const SOUND_WHEN: Readonly<
 		lead: "Loops",
 	},
 	"Medic Cry": { clause: "when you call for a medic in game", lead: "Plays" },
+	"Mention Sound": {
+		clause: "when somebody mentions you, in game and on titan.tf",
+		lead: "Plays for you",
+	},
 	REM: {
 		clause: "when your team wins a round",
 		lead: "Can play as the round end music for everyone",

@@ -1,5 +1,6 @@
 import { DomainError } from "@hype/contracts/errors";
 import { LANGUAGE_CODES } from "@hype/contracts/languages";
+import { FREE_MENTION_SOUNDS } from "@hype/contracts/mention-sounds";
 import { ProfileModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { z } from "zod";
@@ -171,6 +172,10 @@ export const gameSettingsSchema = z
 		lootSounds: z.boolean(),
 		// Heavy effects hidden on the game servers (#1646)
 		lowPerformance: z.boolean(),
+		// Heard when somebody mentions the player: on or off, volume, free sound (#2013)
+		mentionSounds: z.boolean(),
+		mentionSoundVolume: z.number().int().min(10).max(100).multipleOf(10),
+		mentionSound: zeroTo(FREE_MENTION_SOUNDS.length - 1),
 		missionProgress: z.boolean(),
 		missionStats: z.boolean(),
 		missions: z.boolean(),

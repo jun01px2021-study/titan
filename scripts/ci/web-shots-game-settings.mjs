@@ -20,7 +20,7 @@ feedMedals feedMissions feedPacks feedPlaytime feedPurchases feedRebirths
 feedReputation feedSanta feedScreenshots feedSeasons feedThreads feedTitles
 feedTrades feedUnusuals feedWeapons feedWeddings feedWorkshop globalChat
 gravestones helpMenu itemNotifications jobProgress jobStats levelHudTitle
-levelUpSounds logo lootSounds maHints missionProgress missionStats missions
+levelUpSounds logo lootSounds maHints mentionSounds missionProgress missionStats missions
 mvmAutoUpgrade mvmTimer mvmTimes mvmTimesPr mvmTimesStars mvmTimesWr
 othersFlair questNotifications roundNotifications
 roundStartMusic saySounds saySoundsChat
@@ -68,6 +68,8 @@ const VALUES = {
 	levelHudY: 6,
 	levelUpNotifications: 1,
 	loadoutPreset: 0,
+	mentionSound: 0,
+	mentionSoundVolume: 100,
 	mvmTimerClock: 0,
 	mvmUpgradeOrder: "",
 	nameColor: "",

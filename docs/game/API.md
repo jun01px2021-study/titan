@@ -908,6 +908,31 @@ Payload:
             }
           ]
         },
+        "mentionSound": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "mentionSoundVolume": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 100
+        },
+        "mentionSounds": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
         "missionProgress": {
           "anyOf": [
             {
@@ -2276,6 +2301,19 @@ Hot paths: none
     "maHints": {
       "type": "boolean"
     },
+    "mentionSound": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
+    },
+    "mentionSoundVolume": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 100
+    },
+    "mentionSounds": {
+      "type": "boolean"
+    },
     "missionProgress": {
       "type": "boolean"
     },
@@ -2525,6 +2563,9 @@ Hot paths: none
     "lootSounds",
     "lowPerformance",
     "maHints",
+    "mentionSound",
+    "mentionSoundVolume",
+    "mentionSounds",
     "missionProgress",
     "missionStats",
     "missions",

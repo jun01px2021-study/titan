@@ -38,22 +38,24 @@ static int g_iMentionsWaitId;
 /**
  * "<author> has mentioned you." in the centre of the player's screen, with the
  * server the line came from when it is another one. At most once every
- * MENTIONS_TELL_SECONDS, so a wall of mentions does not hold the screen.
+ * MENTIONS_TELL_SECONDS, so a wall of mentions does not hold the screen; false
+ * when it is too soon.
  */
-void Mentions_Tell(int client, const char[] author, const char[] server = "")
+bool Mentions_Tell(int client, const char[] author, const char[] server = "")
 {
 	float now = GetEngineTime();
 	if (g_fMentionTold[client] > 0.0 && now - g_fMentionTold[client] < MENTIONS_TELL_SECONDS)
 	{
-		return;
+		return false;
 	}
 	g_fMentionTold[client] = now;
 	if (server[0] != '\0')
 	{
 		PrintCenterText(client, "%s has mentioned you. (%s)", author, server);
-		return;
+		return true;
 	}
 	PrintCenterText(client, "%s has mentioned you.", author);
+	return true;
 }
 
 /** A new player in the slot has not been told anything yet; the last line of the old one still goes out. */
@@ -61,6 +63,7 @@ void Mentions_OnDisconnect(int client)
 {
 	Mentions_Finish(client);
 	g_fMentionTold[client] = 0.0;
+	Mentions_ForgetPlayer(client);
 }
 
 /** The player's own name: no colour tags, and not the idle handler's "AFK | ". */
@@ -324,6 +327,11 @@ bool Mentions_Ask(int client, const char[] original, const char[] styled, const 
 	body.SetString("message", message);
 	body.SetString("styled", styled);
 	body.SetBool("teamOnly", team != -1);
+	char author[32];
+	if (TitanAPI_GetSteamId64(client, author, sizeof(author)))
+	{
+		body.SetString("author", author);
+	}
 	body.SetInt("before", globalServer[0] != '\0' ? strlen(globalServer) + MENTIONS_GLOBAL_TAG_BYTES : 0);
 	body.Set("players", players);
 	delete players;
@@ -360,6 +368,7 @@ public void Mentions_OnDrawn(int status, JSON body, const char[] error, any id)
 	{
 		return;
 	}
+	bool global = g_MentionsWait[client].global;
 	char styled[CHAT_MAX_FORMATTED];
 	if (status == 200 && body != null && view_as<JSONObject>(body).GetString("styled", styled, sizeof(styled)))
 	{
@@ -374,6 +383,10 @@ public void Mentions_OnDrawn(int status, JSON body, const char[] error, any id)
 		LogMessage("The API did not draw the names of a mention (HTTP %d %s).", status, error);
 	}
 	Mentions_Finish(client);
+	if (status == 200 && body != null)
+	{
+		Mentions_PlaySounds(client, global, view_as<JSONObject>(body));
+	}
 }
 
 public Action Timer_MentionsLate(Handle timer, any id)
@@ -441,6 +454,7 @@ static void Mentions_Name(int target, char[] out, int maxlen)
 void Mentions_Apply(int client, char[] message, int maxlen, bool teamOnly)
 {
 	bool told[MAXPLAYERS + 1];
+	Mentions_ForgetSounds(client);
 	int from = 0;
 	while (from < maxlen && message[from] != '\0')
 	{
@@ -464,7 +478,7 @@ void Mentions_Apply(int client, char[] message, int maxlen, bool teamOnly)
 			told[target] = true;
 			char author[MAX_NAME_LENGTH];
 			Mentions_PlainName(client, author, sizeof(author));
-			Mentions_Tell(target, author);
+			g_bMentionSound[client][target] = Mentions_Tell(target, author);
 		}
 		char replacement[CHAT_MAX_NAME], rest[CHAT_MAX_FORMATTED];
 		Mentions_Name(target, replacement, sizeof(replacement));

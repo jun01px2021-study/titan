@@ -21,6 +21,15 @@ export const FEATURE_FLAG_DEFAULTS = {
 	poker: false,
 	crash: false,
 	rhythm: false,
+	mentionSoundSkype: true,
+	mentionSoundTeams: true,
+	mentionSoundDiscord: true,
+	mentionSoundWhatsapp: true,
+	mentionSoundTelegram: true,
+	mentionSoundSlack: true,
+	mentionSoundMsn: true,
+	mentionSoundIcq: true,
+	mentionSoundSteam: true,
 } as const satisfies Record<string, boolean>;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAG_DEFAULTS;

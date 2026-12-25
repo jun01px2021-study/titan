@@ -41,6 +41,7 @@ import {
 	type StoredBirthday,
 } from "../../services/core/birthday";
 import { heldPrefixesOf } from "../../services/core/chat-prefixes";
+import { getFlags } from "../../services/core/flags";
 import {
 	assertMayChange,
 	savePlayerSettings,
@@ -303,6 +304,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 			const patch =
 				levelTiers === undefined ? rest : { ...rest, chatPrefix: levelTiers };
 			assertMayChange(patch, {
+				flags: await getFlags(),
 				held: await heldPrefixesOf(profile),
 				plus: isPlus(profile, shownRole(user.role)),
 				role: user.role,

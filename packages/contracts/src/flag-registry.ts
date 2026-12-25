@@ -35,6 +35,12 @@ export interface FeatureFlagDefinition {
 	plugin?: string;
 }
 
+/** A free mention sound named after an app (./mention-sounds, #2013). */
+const appSound = (key: FeatureFlagKey, app: string): FeatureFlagDefinition => ({
+	default: FEATURE_FLAG_DEFAULTS[key],
+	description: `The free ${app} mention sound: in the Mention Sound slot, on the site and in game. Off takes it away from everyone at once; who picked it hears Titan's own sound.`,
+});
+
 export const FEATURE_FLAGS = {
 	challengeNow: {
 		default: FEATURE_FLAG_DEFAULTS.challengeNow,
@@ -112,6 +118,15 @@ export const FEATURE_FLAGS = {
 		description:
 			"Hold the Beat on /arcade/rhythm (18+): a rhythm game of 40 seconds, played with Lucky Coins, and free to practise. Off hides the pages and refuses new rounds; a round that runs can still be finished and is paid.",
 	},
+	mentionSoundSkype: appSound("mentionSoundSkype", "Skype"),
+	mentionSoundTeams: appSound("mentionSoundTeams", "Microsoft Teams"),
+	mentionSoundDiscord: appSound("mentionSoundDiscord", "Discord"),
+	mentionSoundWhatsapp: appSound("mentionSoundWhatsapp", "WhatsApp"),
+	mentionSoundTelegram: appSound("mentionSoundTelegram", "Telegram"),
+	mentionSoundSlack: appSound("mentionSoundSlack", "Slack"),
+	mentionSoundMsn: appSound("mentionSoundMsn", "MSN Messenger"),
+	mentionSoundIcq: appSound("mentionSoundIcq", "ICQ"),
+	mentionSoundSteam: appSound("mentionSoundSteam", "Steam"),
 } as const satisfies Record<FeatureFlagKey, FeatureFlagDefinition>;
 
 /**

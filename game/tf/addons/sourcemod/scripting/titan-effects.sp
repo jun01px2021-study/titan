@@ -5,7 +5,7 @@
 // taunt / ubercharge reactions, death cries, round-end music (REM), trails,
 // dispenser themes, spawn music, round start music and round music (#305),
 // upgrade station music (#1448), entrance
-// themes (#303), spray sounds (#306) and backblings (#332). A weapon
+// themes (#303), spray sounds (#306), mention sounds (#2013) and backblings (#332). A weapon
 // item is a custom weapon, given by titan-robotweapons (#1650). Replaces
 // titan/item/type/{emote,spray,battlecall,mediccry,taunt,ubercharge,deathcry,
 // rem,trail,dispenser,weapon,function}.sp and the cosmetic hooks of
@@ -72,6 +72,7 @@
 #include "titan-effects/spray.sp"
 #include "titan-effects/battlecall.sp"
 #include "titan-effects/mediccry.sp"
+#include "titan-effects/mentionsound.sp"
 #include "titan-effects/reactions.sp"
 #include "titan-effects/deathcry.sp"
 #include "titan-effects/rem.sp"
@@ -93,7 +94,7 @@ public Plugin myinfo =
 {
 	name = "Titan Effects",
 	author = "Titan",
-	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, round start music, round music, upgrade station music, entrance themes, spray sounds, backblings",
+	description = "Item effects: emotes, sprays, voice items, reactions, REM, trails, dispenser themes, spawn music, round start music, round music, upgrade station music, entrance themes, spray sounds, mention sounds, backblings",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };

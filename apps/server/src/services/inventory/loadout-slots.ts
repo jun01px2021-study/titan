@@ -29,6 +29,10 @@ import {
 import { ITEM_EFFECT_SLOTS, itemEffectOf } from "@hype/contracts/item-effects";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
 import {
+	MENTION_SOUND_ITEM_TYPE,
+	MENTION_SOUND_SLOT_ID,
+} from "@hype/contracts/mention-sounds";
+import {
 	BUILDING_HAT_SLOT_IDS,
 	BUILDING_HAT_SLOT_LABEL,
 	isMiniHatSlot,
@@ -210,6 +214,13 @@ export const LOADOUT_SLOTS: LoadoutSlotDef[] = [
 		label: SPRAY_SOUND_ITEM_TYPE,
 		slot: SPRAY_SOUND_SLOT_ID,
 	},
+	// What the owner hears when somebody mentions them (#2013).
+	{
+		category: MENTION_SOUND_ITEM_TYPE,
+		group: "Reactions",
+		label: MENTION_SOUND_ITEM_TYPE,
+		slot: MENTION_SOUND_SLOT_ID,
+	},
 	{
 		category: "Taunt Reaction",
 		group: "Reactions",
@@ -323,6 +334,7 @@ const EQUIPPABLE_TYPES = new Set([
 	MINI_HAT_ITEM_TYPE,
 	ENTRANCE_THEME_ITEM_TYPE,
 	SPRAY_SOUND_ITEM_TYPE,
+	MENTION_SOUND_ITEM_TYPE,
 	ROUND_START_MUSIC_ITEM_TYPE,
 	ROUND_MUSIC_ITEM_TYPE,
 ]);
@@ -391,6 +403,7 @@ const PREVIEW_TYPES = new Set([
 	"REM",
 	"Dispenser Theme",
 	"Charge Reaction",
+	MENTION_SOUND_ITEM_TYPE,
 ]);
 export const isPreviewableType = (type: string): boolean =>
 	PREVIEW_TYPES.has(type) || type.includes("Name Tag");

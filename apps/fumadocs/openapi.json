@@ -2533,7 +2533,19 @@
 			"get": {
 				"operationId": "get_api_admin_flags",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","houseAuctions","bingo","roulette","blackjack","poker","crash","rhythm"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"items":{"type":"array","items":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","houseAuctions","bingo","roulette","blackjack","poker","crash","rhythm","mentionSoundSkype","mentionSoundTeams","mentionSoundDiscord","mentionSoundWhatsapp","mentionSoundTelegram","mentionSoundSlack","mentionSoundMsn","mentionSoundIcq","mentionSoundSteam"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["admin"],
@@ -2545,10 +2557,13 @@
 		"/api/admin/flags/{key}": {
 			"put": {
 				"operationId": "put_api_admin_flags_key",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","houseAuctions","bingo","roulette","blackjack","poker","crash","rhythm"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"default":{"type":"boolean"},"description":{"type":"string"},"enabled":{"type":"boolean"},"key":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","houseAuctions","bingo","roulette","blackjack","poker","crash","rhythm","mentionSoundSkype","mentionSoundTeams","mentionSoundDiscord","mentionSoundWhatsapp","mentionSoundTelegram","mentionSoundSlack","mentionSoundMsn","mentionSoundIcq","mentionSoundSteam"]},"updatedAt":{"type":["string","null"]},"updatedBy":{"type":["string","null"]}},"required":["default","description","enabled","key","updatedAt","updatedBy"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["admin"],
 				"summary": "Turn a feature flag on or off",
-				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","houseAuctions","bingo","roulette","blackjack","poker","crash","rhythm"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","houseAuctions","bingo","roulette","blackjack","poker","crash","rhythm","mentionSoundSkype","mentionSoundTeams","mentionSoundDiscord","mentionSoundWhatsapp","mentionSoundTelegram","mentionSoundSlack","mentionSoundMsn","mentionSoundIcq","mentionSoundSteam"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}},"required":["enabled"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
@@ -14846,6 +14861,7 @@
 								"Say Sound",
 								"Entrance Theme",
 								"Spray Sound",
+								"Mention Sound",
 								"Round Start Music",
 								"Round Music",
 								"Taunt",
@@ -16049,7 +16065,22 @@
 		"/api/core/flags": {
 			"get": {
 				"operationId": "get_api_core_flags",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","propertyNames":{"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","houseAuctions","bingo","roulette","blackjack","poker","crash","rhythm"]},"additionalProperties":{"type":"boolean"},"required":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","houseAuctions","bingo","roulette","blackjack","poker","crash","rhythm"]}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"propertyNames": {"type":"string","enum":["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","houseAuctions","bingo","roulette","blackjack","poker","crash","rhythm","mentionSoundSkype","mentionSoundTeams","mentionSoundDiscord","mentionSoundWhatsapp","mentionSoundTelegram","mentionSoundSlack","mentionSoundMsn","mentionSoundIcq","mentionSoundSteam"]},
+									"additionalProperties": {"type":"boolean"},
+									"required": ["challengeNow","crossServerChat","botOrders","botWithdrawals","wearLoadouts","mine","fishing","auctions","houseAuctions","bingo","roulette","blackjack","poker","crash","rhythm","mentionSoundSkype","mentionSoundTeams","mentionSoundDiscord","mentionSoundWhatsapp","mentionSoundTelegram","mentionSoundSlack","mentionSoundMsn","mentionSoundIcq","mentionSoundSteam"]
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["core"],
 				"summary": "Feature flags (every registered flag, on or off)"
 			}
@@ -16288,6 +16319,19 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/core/notifications/mention-sound": {
+			"get": {
+				"operationId": "get_api_core_notifications_mention_sound",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"mention":{"description":"The newest mention, null without one in the last 15 seconds","type":["string","null"]},"sound":{"anyOf":[{"type":"object","properties":{"file":{"type":"string","description":"/item-sounds/107/<file>.mp3"},"volume":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"10 to 100"}},"required":["file","volume"],"additionalProperties":false},{"type":"null"}],"description":"What the player hears for it, null with Mention Sounds off"}},"required":["mention","sound"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["core"],
+				"summary": "The sound of a new mention",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/core/notifications/read": {
 			"post": {
 				"operationId": "post_api_core_notifications_read",
@@ -16439,6 +16483,9 @@
 												"saySounds": {"type":"boolean","description":"Say Sounds. Hear the sounds players start from chat. Used by: game."},
 												"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
 												"entranceThemes": {"type":"boolean","description":"Entrance Themes. Hear the themes of players who join. Used by: game."},
+												"mentionSounds": {"type":"boolean","description":"Mention Sounds. Hear a sound when somebody mentions you, in game and on titan.tf. Used by: game, site."},
+												"mentionSoundVolume": {"type":"integer","minimum":10,"maximum":100,"multipleOf":10,"description":"Mention Sound Volume. Used by: game, site."},
+												"mentionSound": {"type":"number","enum":[0,1,2,3,4,5,6,7,8,9],"description":"Free Mention Sound. A Mention Sound item in your loadout plays instead. Used by: game, site."},
 												"roundStartMusic": {"type":"boolean","description":"Round Start Music. Hear the music of a random player when a round starts. Used by: game."},
 												"seasonalMusic": {"type":"boolean","description":"Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."},
 												"customTitle": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."},
@@ -16620,6 +16667,9 @@
 												"saySounds",
 												"saySoundsChat",
 												"entranceThemes",
+												"mentionSounds",
+												"mentionSoundVolume",
+												"mentionSound",
 												"roundStartMusic",
 												"seasonalMusic",
 												"customTitle",
@@ -16835,6 +16885,9 @@
 												"saySounds": {"type":"boolean","description":"Say Sounds. Hear the sounds players start from chat. Used by: game."},
 												"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
 												"entranceThemes": {"type":"boolean","description":"Entrance Themes. Hear the themes of players who join. Used by: game."},
+												"mentionSounds": {"type":"boolean","description":"Mention Sounds. Hear a sound when somebody mentions you, in game and on titan.tf. Used by: game, site."},
+												"mentionSoundVolume": {"type":"integer","minimum":10,"maximum":100,"multipleOf":10,"description":"Mention Sound Volume. Used by: game, site."},
+												"mentionSound": {"type":"number","enum":[0,1,2,3,4,5,6,7,8,9],"description":"Free Mention Sound. A Mention Sound item in your loadout plays instead. Used by: game, site."},
 												"roundStartMusic": {"type":"boolean","description":"Round Start Music. Hear the music of a random player when a round starts. Used by: game."},
 												"seasonalMusic": {"type":"boolean","description":"Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."},
 												"customTitle": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."},
@@ -17016,6 +17069,9 @@
 												"saySounds",
 												"saySoundsChat",
 												"entranceThemes",
+												"mentionSounds",
+												"mentionSoundVolume",
+												"mentionSound",
 												"roundStartMusic",
 												"seasonalMusic",
 												"customTitle",
@@ -17220,6 +17276,9 @@
 									"saySounds": {"type":"boolean","description":"Say Sounds. Hear the sounds players start from chat. Used by: game."},
 									"saySoundsChat": {"type":"boolean","description":"Say Sound Messages. Used by: game."},
 									"entranceThemes": {"type":"boolean","description":"Entrance Themes. Hear the themes of players who join. Used by: game."},
+									"mentionSounds": {"type":"boolean","description":"Mention Sounds. Hear a sound when somebody mentions you, in game and on titan.tf. Used by: game, site."},
+									"mentionSoundVolume": {"type":"integer","minimum":10,"maximum":100,"multipleOf":10,"description":"Mention Sound Volume. Used by: game, site."},
+									"mentionSound": {"type":"number","enum":[0,1,2,3,4,5,6,7,8,9],"description":"Free Mention Sound. A Mention Sound item in your loadout plays instead. Used by: game, site."},
 									"roundStartMusic": {"type":"boolean","description":"Round Start Music. Hear the music of a random player when a round starts. Used by: game."},
 									"seasonalMusic": {"type":"boolean","description":"Seasonal Spawn Music. TF2's own holiday music in your spawn room. Only during seasonal events. Used by: game."},
 									"customTitle": {"type":"string","maxLength":32,"pattern":"^[^\\p{Cc}\\u2028\\u2029]*$","description":"Custom Title. Shown in front of your name in game chat. Used by: game, site. Needs Titan+ to change."},
@@ -17577,6 +17636,9 @@
 									"logo": {"type":"boolean"},
 									"lootSounds": {"type":"boolean"},
 									"lowPerformance": {"type":"boolean"},
+									"mentionSounds": {"type":"boolean"},
+									"mentionSoundVolume": {"type":"integer","minimum":10,"maximum":100,"multipleOf":10},
+									"mentionSound": {"type":"integer","minimum":0,"maximum":9},
 									"missionProgress": {"type":"boolean"},
 									"missionStats": {"type":"boolean"},
 									"missions": {"type":"boolean"},
@@ -23941,10 +24003,10 @@
 		"/api/game/v1/chat/mentions": {
 			"post": {
 				"operationId": "post_api_game_v1_chat_mentions",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"mentions":{"type":"array","items":{"type":"string"}},"styled":{"type":"string"}},"required":["mentions","styled"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"hear":{"type":"array","items":{"type":"string"}},"mentions":{"type":"array","items":{"type":"string"}},"styled":{"type":"string"}},"required":["hear","mentions","styled"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["game"],
 				"summary": "A chat line with the players it mentions drawn by name",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"before":{"default":0,"type":"integer","minimum":0,"maximum":200},"message":{"type":"string","minLength":1,"maxLength":255},"players":{"default":[],"maxItems":5,"type":"array","items":{"type":"object","properties":{"steamId":{"type":"string"},"typed":{"type":"string","minLength":1,"maxLength":128}},"required":["steamId","typed"]}},"styled":{"type":"string","maxLength":2048},"teamOnly":{"default":false,"type":"boolean"}},"required":["message"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"author":{"type":"string"},"before":{"default":0,"type":"integer","minimum":0,"maximum":200},"message":{"type":"string","minLength":1,"maxLength":255},"players":{"default":[],"maxItems":5,"type":"array","items":{"type":"object","properties":{"steamId":{"type":"string"},"typed":{"type":"string","minLength":1,"maxLength":128}},"required":["steamId","typed"]}},"styled":{"type":"string","maxLength":2048},"teamOnly":{"default":false,"type":"boolean"}},"required":["message"]}}},"required":true},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -30860,12 +30922,12 @@
 		"/api/inventory/loadout": {"get":{"operationId":"get_api_inventory_loadout","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout/{preset}": {"delete":{"operationId":"delete_api_inventory_loadout_preset","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}}],"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/inventory/loadout/{preset}/{slot}": {
-			"delete": {"operationId":"delete_api_inventory_loadout_preset_slot","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":106}}],"security":[{"session":[]}],"x-required-role":"user"},
+			"delete": {"operationId":"delete_api_inventory_loadout_preset_slot","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":107}}],"security":[{"session":[]}],"x-required-role":"user"},
 			"put": {
 				"operationId": "put_api_inventory_loadout_preset_slot",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["inventory"],
-				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":106}}],
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":107}}],
 				"requestBody": {"content":{"application/json":{"schema":{"anyOf":[{"type":"object","properties":{"inventoryId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["inventoryId"]},{"type":"object","properties":{"random":{"type":"boolean","const":true}},"required":["random"]}]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
@@ -67552,7 +67614,7 @@
 				},
 				"tags": ["workshop"],
 				"summary": "Fill an Item Designer draft from a short idea (nothing is saved)",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},"prompt":{"type":"string","minLength":3,"maxLength":300}},"required":["kind","prompt"],"additionalProperties":false}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","mention-sound","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},"prompt":{"type":"string","minLength":3,"maxLength":300}},"required":["kind","prompt"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -67719,7 +67781,7 @@
 											"dyeBlu": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"dyeRed": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"gradient": {"type":"string","maxLength":100},
-											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},
+											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","mention-sound","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},
 											"look": {"anyOf":[{"type":"string","enum":["Ash","Burning","Decapitated","Dissolve","Electrocuted","Gibs","Gold","Ice","Launch","Random","Shatter"]},{"type":"string","maxLength":200}]},
 											"picture": {"type":"string","pattern":"^[0-9a-f]{32}$"},
 											"tagAfterName": {"type":"boolean"},
@@ -67796,7 +67858,7 @@
 											"dyeBlu": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"dyeRed": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"gradient": {"type":"string","maxLength":100},
-											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},
+											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","mention-sound","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},
 											"look": {"anyOf":[{"type":"string","enum":["Ash","Burning","Decapitated","Dissolve","Electrocuted","Gibs","Gold","Ice","Launch","Random","Shatter"]},{"type":"string","maxLength":200}]},
 											"picture": {"type":"string","pattern":"^[0-9a-f]{32}$"},
 											"tagAfterName": {"type":"boolean"},
@@ -68022,7 +68084,7 @@
 										"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"durationMs": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"id": {"type":"string"},
-										"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},
+										"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","mention-sound","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},
 										"sampleRate": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"sha256": {"type":"string"}
 									},
@@ -68040,7 +68102,7 @@
 				"tags": ["workshop"],
 				"summary": "Upload a sound cut in the Item Designer (mono 16 bit PCM WAV, 44.1 or 22.05 kHz)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"file":{},"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]}},"required":["file","kind"]}}},"required":true},
+				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"file":{},"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","mention-sound","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]}},"required":["file","kind"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

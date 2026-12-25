@@ -110,6 +110,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/core/legacy/:kind/:legacyId",
 	"GET /api/core/me",
 	"GET /api/core/notifications",
+	"GET /api/core/notifications/mention-sound",
 	"GET /api/core/notifications/read-state",
 	"GET /api/core/notifications/summary",
 	"GET /api/core/player-settings",

@@ -8,7 +8,8 @@
  * The folders of the items other players see or hear (DEFAULT_FOLDERS of
  * scripts/game/content-defaults.ts). Dispenser (22), round-end (24), spawn (78)
  * and upgrade station music (81) stay optional: those files are big. The AFK
- * sprites are always on the default list.
+ * sprites are always on the default list. Mention sounds (107) are heard by their
+ * owner only, but a short one a creator made has no other way to them (#2013).
  */
 static const char s_sWornFolders[][] =
 {
@@ -19,6 +20,7 @@ static const char s_sWornFolders[][] =
 	"sound/Titan2.1/Content/Items/8/",
 	"sound/Titan2.1/Content/Items/9/",
 	"sound/Titan2.1/Content/Items/15/",
+	"sound/Titan2.1/Content/Items/107/",
 };
 
 /** Only a plain path in an item folder: never a file of the game itself ("sound/vo/...") or "..". */

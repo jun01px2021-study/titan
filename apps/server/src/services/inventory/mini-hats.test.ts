@@ -39,6 +39,8 @@ setupHistoryDb();
 
 const [PET_1, PET_2] = PET_HAT_SLOT_IDS;
 const [BUILDING_1] = BUILDING_HAT_SLOT_IDS;
+/** No loadout slot has this number. */
+const NO_SLOT = 9999;
 /** An effect a hat of TF2 has, and what the game reads of it. */
 const BURNING = { id: 13, read: "hat superrare_burning1" };
 
@@ -99,8 +101,7 @@ describe("equipping", () => {
 			type: MINI_HAT_ITEM_TYPE,
 		});
 		const { id } = await giveCopy(player, item._id);
-		const last = Math.max(...MINI_HAT_SLOT_IDS);
-		await expect(equipItem(player, id, 0, last + 1)).rejects.toMatchObject({
+		await expect(equipItem(player, id, 0, NO_SLOT)).rejects.toMatchObject({
 			code: "INVALID_SLOT",
 		});
 		expect(MINI_HAT_SLOT_IDS).toHaveLength(2 * MINI_HAT_LIMIT);

@@ -89,6 +89,7 @@
 !cr||Backpack items of one type: Charge Reaction|Backpack and loadout
 !wep||Backpack items of one type: Weapon|Backpack and loadout
 !allbubbles||Backpack items of one type: Chat Bubble|Backpack and loadout
+!mentionsounds||Backpack items of one type: Mention Sound|Backpack and loadout
 !joinlocations||Backpack items of one type: Join Location|Backpack and loadout
 !voicemessages||Backpack items of one type: Voice Line Message|Backpack and loadout
 !inventory [name]|!bp, !backpack, !in, !inv, !item, !items, !sell|Open your backpack: sm_bp [name]|Backpack and loadout

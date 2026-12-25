@@ -20,7 +20,7 @@ void Sound_Precache(const char[] sound)
 	}
 }
 
-/** Only to `client` (REM, previews, entrance themes), at `scale` of their volume. */
+/** Only to `client` (REM, previews, entrance themes, mention sounds), at `scale` of their volume. */
 void Sound_ToClient(const char[] sound, int client, const char[] fallback = "", float scale = 1.0)
 {
 	if (!Effects_IsHuman(client))

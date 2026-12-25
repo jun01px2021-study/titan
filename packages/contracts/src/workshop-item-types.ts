@@ -104,6 +104,7 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 		"Staff release these in a limited number. Make a Name Tag instead."
 	),
 	"Medic Cry": DESIGNER,
+	"Mention Sound": DESIGNER,
 	// Also currency: gift cards, EXP packs, tickets and Titan Plus gifts.
 	Miscellaneous: closed(
 		"These are tickets, gift cards and other items worth credits, or they do something built into the site."

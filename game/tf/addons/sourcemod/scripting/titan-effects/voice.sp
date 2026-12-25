@@ -147,7 +147,8 @@ static const char g_VoiceTable[][] =
  * Item sounds that are on FastDL but not yet in the Titan Core pack (so not in
  * configs/titan/content-defaults.txt): the meme Medic Calls and Battle Cries
  * of #1267 and #1341 (game/custom/meme-sounds/CREDITS.md) and the Christmas
- * spawn and dispenser music of #305 and #932 (game/custom/christmas-music/CREDITS.md).
+ * spawn and dispenser music of #305 and #932 (game/custom/christmas-music/CREDITS.md)
+ * and the mention sounds of #2013 (game/custom/mention-sounds/CREDITS.md).
  * Clients fetch them from sv_downloadurl on join; the server needs no copy.
  * Drop a line once the Core pack carries the file.
  */
@@ -176,6 +177,24 @@ static const char g_FastDlSounds[][] =
 	"sound/Titan2.1/Content/Items/78/xmas_o_christmas_tree.mp3",
 	"sound/Titan2.1/Content/Items/78/xmas_first_noel.mp3",
 	"sound/Titan2.1/Content/Items/78/xmas_god_rest_ye.mp3",
+	"sound/Titan2.1/Content/Items/107/free_titan.mp3",
+	"sound/Titan2.1/Content/Items/107/free_skype.mp3",
+	"sound/Titan2.1/Content/Items/107/free_teams.mp3",
+	"sound/Titan2.1/Content/Items/107/free_discord.mp3",
+	"sound/Titan2.1/Content/Items/107/free_whatsapp.mp3",
+	"sound/Titan2.1/Content/Items/107/free_telegram.mp3",
+	"sound/Titan2.1/Content/Items/107/free_slack.mp3",
+	"sound/Titan2.1/Content/Items/107/free_msn.mp3",
+	"sound/Titan2.1/Content/Items/107/free_icq.mp3",
+	"sound/Titan2.1/Content/Items/107/free_steam.mp3",
+	"sound/Titan2.1/Content/Items/107/wood_knock.mp3",
+	"sound/Titan2.1/Content/Items/107/water_drop.mp3",
+	"sound/Titan2.1/Content/Items/107/marimba.mp3",
+	"sound/Titan2.1/Content/Items/107/arcade_coin.mp3",
+	"sound/Titan2.1/Content/Items/107/music_box.mp3",
+	"sound/Titan2.1/Content/Items/107/sonar.mp3",
+	"sound/Titan2.1/Content/Items/107/crystal_glasses.mp3",
+	"sound/Titan2.1/Content/Items/107/golden_fanfare.mp3",
 };
 
 /** Map start: offer the FastDL-only item sounds for download. */

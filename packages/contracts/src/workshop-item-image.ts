@@ -34,6 +34,7 @@ export const DRAWN_ITEM_IMAGES: Readonly<Record<string, string>> = {
 	"Dispenser Theme": "images/items/dispenser_music_2.png",
 	"Limited Name Tag": "images/items/name_tag.png",
 	"Medic Cry": "images/items/medic_call.png",
+	"Mention Sound": "images/items/battle_cry.png",
 	"Name Dye": "images/items/name_paint.png",
 	"Name Tag": "images/items/name_tag.png",
 	"Paint Can": "images/items/name_paint.png",

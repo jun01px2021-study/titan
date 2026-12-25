@@ -26,6 +26,7 @@ export const ITEM_TYPE_COMMANDS: Readonly<
 	Emote: ["em", "emote", "emotes"],
 	"Join Location": ["joinlocations"],
 	"Medic Cry": ["mc"],
+	"Mention Sound": ["mentionsounds"],
 	Miscellaneous: ["misc", "miscellaneous"],
 	"Name Dye": ["nd"],
 	"Name Tag": ["nt"],

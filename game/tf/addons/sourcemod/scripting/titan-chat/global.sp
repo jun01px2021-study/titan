@@ -285,7 +285,11 @@ static void Global_TellMentioned(JSONObject line, const char[] name, const char[
 		int target = TitanAPI_FindClientBySteamId64(steamId);
 		if (Chat_IsHuman(target) && g_Cache[target].globalChat && !g_Cache[target].hideChat)
 		{
-			Mentions_Tell(target, name, server);
+			// The API lists nobody who blocked the author.
+			if (Mentions_Tell(target, name, server))
+			{
+				Mentions_Sound(target);
+			}
 		}
 	}
 	delete mentions;

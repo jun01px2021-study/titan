@@ -686,6 +686,12 @@
 	{
 		"alias": "",
 		"category": "Backpack and loadout",
+		"command": "!mentionsounds",
+		"description": "Backpack items of one type: Mention Sound"
+	},
+	{
+		"alias": "",
+		"category": "Backpack and loadout",
 		"command": "!joinlocations",
 		"description": "Backpack items of one type: Join Location"
 	},

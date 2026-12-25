@@ -37,6 +37,8 @@ enum struct ViewerSettings
 	bool entranceThemes;      // hears the themes of players who join (#303)
 	bool roundStartMusic;     // hears a random player's music when a round starts (#305)
 	bool music;               // Server Music: every track Titan plays (#218)
+	bool mentionSounds;       // hears a sound when somebody mentions them (#2013)
+	float mentionVolume;      // of that sound, on top of `volume`
 	float volume;
 }
 
@@ -53,6 +55,8 @@ char g_sRem[MAXPLAYERS + 1][EFFECT_SLOTS][EFFECT_FN_LEN];
 char g_sRemName[MAXPLAYERS + 1][EFFECT_SLOTS][EFFECT_NAME_LEN];
 char g_sRemQuality[MAXPLAYERS + 1][EFFECT_SLOTS][32];
 char g_sMedicCry[MAXPLAYERS + 1][EFFECT_FN_LEN];
+/** File name of the mention sound (mentionsound.sp), "" until the settings are here. */
+char g_sMentionSound[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sTaunt[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sUbercharge[MAXPLAYERS + 1][EFFECT_FN_LEN];
 char g_sDeathCry[MAXPLAYERS + 1][EFFECT_FN_LEN];

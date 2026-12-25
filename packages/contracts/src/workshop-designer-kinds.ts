@@ -23,15 +23,20 @@ import type { PieceKind } from "./flair-piece-id";
 import { ITEM_EFFECTS, type ItemEffectSpec } from "./item-effects";
 import { PAINT_CAN_TYPE } from "./item-paint";
 import {
+	MENTION_SOUND_ITEM_TYPE,
+	MENTION_SOUND_MAX_SECONDS,
+	MENTION_SOUND_SLOT_ID,
+} from "./mention-sounds";
+import {
 	TITLE_ITEM_TYPE,
 	TITLE_NAME_PREFIX,
 	TITLE_SLOT_ID,
 } from "./player-titles";
-import { SITE_ITEM_TYPE } from "./site-items";
 import {
 	type DesignerPicture,
 	PICTURE_DESIGNER_KINDS,
 } from "./workshop-picture-kinds";
+import { PIECE_DESIGNER_KINDS } from "./workshop-piece-kinds";
 
 export const DESIGNER_KIND_IDS = [
 	"name-tag",
@@ -54,6 +59,7 @@ export const DESIGNER_KIND_IDS = [
 	"battle-call",
 	"death-cry",
 	"medic-cry",
+	"mention-sound",
 	"taunt-reaction",
 	"ubercharge-reaction",
 	"charge-reaction",
@@ -208,9 +214,6 @@ const TEXT_KINDS: DesignerKind[] = ITEM_EFFECTS.flatMap((spec) => {
 	];
 });
 
-const PIECE_GAME =
-	'Worn on the website, not in the game. The function is "Site_Flair:" and the design itself, so the item needs no files.';
-
 /**
  * Maximum lengths come from how the game plays each sound and from the
  * files in the content pack (`titantf/Titan-DLC`, read 1 Dec 2026; length
@@ -351,6 +354,19 @@ export const DESIGNER_KINDS: readonly DesignerKind[] = [
 	},
 	{
 		art: "sound",
+		blurb: "Plays for you when somebody mentions you.",
+		game: "The function is the sound's file name. Played for the mentioned player only, in game and on titan.tf.",
+		id: "mention-sound",
+		itemType: MENTION_SOUND_ITEM_TYPE,
+		label: MENTION_SOUND_ITEM_TYPE,
+		limitReason: "It can play every 2 seconds in a busy chat.",
+		maxSeconds: MENTION_SOUND_MAX_SECONDS,
+		minSeconds: 0.3,
+		needs: "sound",
+		slot: MENTION_SOUND_SLOT_ID,
+	},
+	{
+		art: "sound",
 		blurb: "Replaces the guitar of the Shred Alert taunt.",
 		game: "The function is the sound's file name. Replaces player/brutal_legend_taunt.wav while the player taunts.",
 		id: "taunt-reaction",
@@ -450,38 +466,6 @@ export const DESIGNER_KINDS: readonly DesignerKind[] = [
 		needs: "sound",
 		slot: 81,
 	},
-	{
-		art: "site-look",
-		blurb: "The strip behind your name in lists and chat, on the website.",
-		game: PIECE_GAME,
-		id: "nameplate",
-		itemType: SITE_ITEM_TYPE,
-		label: "Nameplate",
-		needs: "piece",
-		piece: "nameplate",
-		slot: null,
-	},
-	{
-		art: "site-look",
-		blurb: "A frame around your avatar on the website.",
-		game: PIECE_GAME,
-		id: "avatar-frame",
-		itemType: SITE_ITEM_TYPE,
-		label: "Avatar Frame",
-		needs: "piece",
-		piece: "frame",
-		slot: null,
-	},
-	{
-		art: "site-look",
-		blurb: "The font and colours of your name on the website.",
-		game: PIECE_GAME,
-		id: "name-style",
-		itemType: SITE_ITEM_TYPE,
-		label: "Name Style",
-		needs: "piece",
-		piece: "nameStyle",
-		slot: null,
-	},
+	...PIECE_DESIGNER_KINDS,
 	...PICTURE_DESIGNER_KINDS,
 ];

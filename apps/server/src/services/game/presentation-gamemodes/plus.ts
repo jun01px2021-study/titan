@@ -28,7 +28,7 @@ import {
 } from "@hype/game-contract";
 
 import { shownJoinMessage } from "../../core/join-message";
-import { mayUse } from "../../core/player-settings";
+import { mayUse } from "../../core/player-setting-options";
 import type { EventCtx } from "../core/registry";
 import type { GameProfile } from "../core/types";
 import {

@@ -81,6 +81,7 @@ import {
 	storedServerName,
 } from "../../chat/server-names";
 import { loadProfileCards } from "../../core/user-cards";
+import { blockersAmong } from "../../social/block-checks";
 import { registerEvent } from "../core/registry";
 import type { GameServerCtx } from "../core/types";
 import { relaysEverywhere } from "./cross-chat";
@@ -224,6 +225,8 @@ async function styledOf(
 
 /** A line on a game server's own chat, before the server prints it. */
 export interface OwnChatLine {
+	/** Who wrote it; without it nobody hears a mention sound. */
+	author?: string;
 	/** Bytes the server prints in front of `styled`. */
 	before: number;
 	message: string;
@@ -233,20 +236,48 @@ export interface OwnChatLine {
 	teamOnly: boolean;
 }
 
+/**
+ * Which of the players a server matched hear their mention sound (#2013):
+ * nobody hears one for a line of a player they blocked.
+ */
+async function hearers(
+	author: string | undefined,
+	players: readonly string[]
+): Promise<string[]> {
+	const heard = [...new Set(players)].filter((id) => id !== author);
+	if (!author || heard.length === 0) {
+		return [];
+	}
+	const cards = await loadProfileCards([author, ...heard], { by: "steamId" });
+	const userOf = (steamId: string) => cards.get(steamId)?.userId;
+	const blockers = await blockersAmong(
+		userOf(author),
+		heard.flatMap((id) => userOf(id) ?? [])
+	);
+	return heard.filter((id) => !blockers.has(String(userOf(id))));
+}
+
 /** The line with its mentions drawn as names, for the sender's own server. */
 export async function drawOwnLine(
 	server: GameServerCtx,
 	line: OwnChatLine
-): Promise<{ mentions: string[]; styled: string }> {
-	const { before, message, players, styled, teamOnly } = line;
-	const mentions = await ownLineMentions({
-		channel: server.address,
-		found: players.map((p) => ({ names: [p.typed], steamId: p.steamId })),
-		message,
-		teamOnly,
-	});
+): Promise<{ hear: string[]; mentions: string[]; styled: string }> {
+	const { author, before, message, players, styled, teamOnly } = line;
+	const [hear, mentions] = await Promise.all([
+		hearers(
+			author,
+			players.map((p) => p.steamId)
+		),
+		ownLineMentions({
+			channel: server.address,
+			found: players.map((p) => ({ names: [p.typed], steamId: p.steamId })),
+			message,
+			teamOnly,
+		}),
+	]);
 	const drawn = await drawLine({ before, mentions, message, styled });
 	return {
+		hear,
 		mentions: [...new Set(mentions.map((m) => m.steamId))],
 		styled: cleanStyledText(drawn, CHAT_STYLED_MAX),
 	};

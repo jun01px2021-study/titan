@@ -1,5 +1,9 @@
 // `player.settings.set` (per-key last-write-wins, ARCHITECTURE.md §9.3 item 9)
 // and the foundation `settings` snapshot section.
+import {
+	FREE_MENTION_SOUNDS,
+	freeMentionSound,
+} from "@hype/contracts/mention-sounds";
 import { PLAYER_SETTING_DEFAULTS } from "@hype/contracts/player-settings";
 import { ProfileModel, UserModel } from "@hype/db";
 import {
@@ -11,12 +15,13 @@ import {
 } from "@hype/game-contract";
 
 import { heldPrefixesOf, type PrefixPlayer } from "../../core/chat-prefixes";
+import { getFlags } from "../../core/flags";
+import type { SettingsViewer } from "../../core/player-setting-options";
 import {
 	chatPrefixOf,
 	isFilledIn,
 	mayPickChatPrefix,
 	prefixNeeds,
-	type SettingsViewer,
 } from "../../core/player-settings";
 import { isPlus } from "../../core/settings";
 import {
@@ -40,13 +45,23 @@ const DEFAULTS = GameSettingsSchema.parse({
 	sprayRulesSeen: false,
 } satisfies GameSettings);
 
+/** A free mention sound staff switched off for everyone (#2013). */
+const isMentionSoundOff = (
+	choice: unknown,
+	flags: Readonly<Partial<Record<string, boolean>>>
+): boolean =>
+	typeof choice === "number" &&
+	freeMentionSound(choice, flags) !== FREE_MENTION_SOUNDS[choice];
+
 /**
  * Stored settings → section body (every key, defaults filled, schema-shaped).
  * The chat prefix is the player's newest choice, from the game or the website,
  * in both of its fields; `levelTiers` cannot say "None" (-1), `chatPrefix` can.
+ * A mention sound staff switched off is sent as Titan's own (#2013).
  */
 export function settingsBody(
-	profile: { gameSettings?: unknown } | null
+	profile: { gameSettings?: unknown } | null,
+	flags: Readonly<Partial<Record<string, boolean>>> = {}
 ): GameSettings {
 	const stored = profile?.gameSettings as Record<string, unknown> | undefined;
 	const out: Record<string, unknown> = {};
@@ -59,6 +74,9 @@ export function settingsBody(
 	const prefix = chatPrefixOf(profile);
 	out.chatPrefix = String(prefix);
 	out.levelTiers = prefix < 0 ? DEFAULTS.levelTiers : prefix;
+	if (isMentionSoundOff(out.mentionSound, flags)) {
+		out.mentionSound = DEFAULTS.mentionSound;
+	}
 	return out as GameSettings;
 }
 
@@ -110,6 +128,20 @@ async function prefixViewer(
 	};
 }
 
+/** May the player have this value: a chat prefix they hold, a mention sound that is on? */
+function mayStore(
+	key: string,
+	value: unknown,
+	viewer: SettingsViewer | null,
+	flags: Readonly<Partial<Record<string, boolean>>>
+): boolean {
+	if (key === "mentionSound") {
+		return !isMentionSoundOff(value, flags);
+	}
+	const prefix = prefixIn(key, value);
+	return !viewer || prefix === null || mayPickChatPrefix(prefix, viewer);
+}
+
 export function registerSettings(): void {
 	registerEvent(playerSettingsSet, async (ctx, payload, session) => {
 		if (!ctx.userId) {
@@ -146,6 +178,7 @@ export function registerSettings(): void {
 			prefixes.length > 0
 				? await prefixViewer(ctx.userId, profile, prefixes, session)
 				: null;
+		const flags = await getFlags();
 		const applied: string[] = [];
 		const ignored: string[] = [];
 		const $set: Record<string, unknown> = {};
@@ -156,8 +189,7 @@ export function registerSettings(): void {
 				ignored.push(key);
 				continue;
 			}
-			const prefix = prefixIn(key, value);
-			if (viewer && prefix !== null && !mayPickChatPrefix(prefix, viewer)) {
+			if (!mayStore(key, value, viewer, flags)) {
 				ignored.push(key);
 				continue;
 			}
@@ -177,7 +209,7 @@ export function registerSettings(): void {
 	});
 
 	registerSnapshotSection("settings", {
-		load: ({ profile }) => Promise.resolve(settingsBody(profile)),
+		load: async ({ profile }) => settingsBody(profile, await getFlags()),
 	});
 
 	// A change on the website or in the launcher reaches a connected player too.

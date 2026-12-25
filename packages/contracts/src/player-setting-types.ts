@@ -44,6 +44,8 @@ export type ChatPrefixNeed =
 export interface SettingOption<V extends number | string = number | string> {
 	/** Left out when everyone may pick it. */
 	access?: SettingAccess;
+	/** The feature flag staff switch this option off with, for everyone (#2013). */
+	flag?: string;
 	label: string;
 	/** Only a player who has this may pick it. */
 	needs?: ChatPrefixNeed;
