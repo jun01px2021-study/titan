@@ -78,17 +78,19 @@ export default function ServersScreen() {
 		});
 	};
 
+	// A section's key goes in front of its rows' keys, so a server that is in
+	// both has two, and a row keeps its own when the order changes.
 	const sections = [
 		...(favoriteRows.length > 0
-			? [{ data: favoriteRows, title: "Favourites" }]
+			? [{ data: favoriteRows, key: "favourites", title: "Favourites" }]
 			: []),
-		{ data: servers.map(toRow), title: "All servers" },
+		{ data: servers.map(toRow), key: "all", title: "All servers" },
 	];
 
 	return (
 		<SectionList
 			className="flex-1 bg-background"
-			keyExtractor={(item, index) => `${item.serverId}:${index}`}
+			keyExtractor={(item) => item.serverId}
 			ListEmptyComponent={
 				<StateView
 					empty={{ icon: "server-outline", title: "No servers" }}

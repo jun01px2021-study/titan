@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
+import { Button } from "heroui-native/button";
 import { useEffect, useRef, useState } from "react";
 import { FlatList, Text, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";

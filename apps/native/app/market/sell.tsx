@@ -8,7 +8,9 @@ import {
 } from "@hype/contracts/market";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, cn, Input } from "heroui-native";
+import { Button } from "heroui-native/button";
+import { Input } from "heroui-native/input";
+import { cn } from "heroui-native/utils";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { CurrencyAmount, CurrencyIcon } from "@/components/currency-amount";

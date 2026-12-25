@@ -1,7 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import type { FavoriteServerList } from "@hype/contracts/push";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, useThemeColor } from "heroui-native";
+import { Button } from "heroui-native/button";
+import { useThemeColor } from "heroui-native/hooks";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import {

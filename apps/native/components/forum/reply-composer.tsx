@@ -1,10 +1,7 @@
-import { Ionicons } from "@expo/vector-icons";
-import {
-	Button,
-	TextArea,
-	type TextAreaRef,
-	useThemeColor,
-} from "heroui-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Button } from "heroui-native/button";
+import { useThemeColor } from "heroui-native/hooks";
+import { TextArea, type TextAreaRef } from "heroui-native/text-area";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 

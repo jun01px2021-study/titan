@@ -1,7 +1,8 @@
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { Items, ListingGroup } from "@hype/contracts/market";
-import { router } from "expo-router";
-import { Button, Input } from "heroui-native";
+import { router, useIsFocused } from "expo-router";
+import { Button } from "heroui-native/button";
+import { Input } from "heroui-native/input";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 
@@ -55,7 +56,9 @@ function ListingRow({ group }: { group: ListingGroup }) {
 export default function MarketScreen() {
 	const userId = useUserId();
 	const [search, setSearch] = useState("");
-	const listings = useApi<Items<ListingGroup>>(paths.listings);
+	const listings = useApi<Items<ListingGroup>>(paths.listings, undefined, {
+		subscribed: useIsFocused(),
+	});
 	const needle = search.trim().toLowerCase();
 	const items = (listings.data?.items ?? []).filter(
 		(group) => !needle || group.item.name.toLowerCase().includes(needle)

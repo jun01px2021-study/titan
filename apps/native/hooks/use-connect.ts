@@ -1,5 +1,5 @@
 import * as Clipboard from "expo-clipboard";
-import { useToast } from "heroui-native";
+import { useToast } from "heroui-native/toast";
 import { Linking } from "react-native";
 
 import {

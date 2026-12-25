@@ -1,10 +1,10 @@
 // Expo push notifications: permission, Android channel, token registration
 // with the API (`/api/core/push-tokens`) and local event reminders.
-import {
+import type {
 	PUSH_ANDROID_CHANNEL,
-	type PushPlatform,
-	type RegisterPushTokenRequest,
-	type RegisterPushTokenResponse,
+	PushPlatform,
+	RegisterPushTokenRequest,
+	RegisterPushTokenResponse,
 } from "@hype/contracts/push";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
@@ -24,6 +24,13 @@ import {
 } from "@/lib/push-state";
 import { paths } from "@/lib/query-keys";
 import { createSerialQueue } from "@/lib/serial";
+
+/**
+ * The contract's channel, written out: this file runs before the first screen,
+ * and importing the value would run the contract's zod schemas there too. Its
+ * type fails the type check when the contract changes.
+ */
+const ANDROID_CHANNEL: typeof PUSH_ANDROID_CHANNEL = "default";
 
 const TOKEN_KEY = "hype.push.token";
 /** Server id of this device's row (to recognise "this phone" in the list). */
@@ -59,7 +66,7 @@ export async function ensureAndroidChannel(): Promise<void> {
 	if (Platform.OS !== "android") {
 		return;
 	}
-	await Notifications.setNotificationChannelAsync(PUSH_ANDROID_CHANNEL, {
+	await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL, {
 		importance: Notifications.AndroidImportance.DEFAULT,
 		name: "titan.tf",
 		showBadge: true,
@@ -346,7 +353,7 @@ async function scheduleReminderNow(
 			title: event.title,
 		},
 		trigger: {
-			channelId: PUSH_ANDROID_CHANNEL,
+			channelId: ANDROID_CHANNEL,
 			date: at,
 			type: Notifications.SchedulableTriggerInputTypes.DATE,
 		},

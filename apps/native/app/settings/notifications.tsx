@@ -6,7 +6,8 @@ import {
 	type UpdateNotificationPreferencesRequest,
 } from "@hype/contracts/push";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native/button";
+import { useToast } from "heroui-native/toast";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	AppState,
@@ -91,9 +92,8 @@ function useUpdatePrefs() {
 }
 
 /**
- * Remove a device. Removing this phone also turns push off here for good
- * (until the user turns it back on), or the next start would register it
- * again.
+ * Remove a device. Removing this phone also turns push off here until the
+ * user turns it back on, or the next start would register it again.
  */
 function useRemoveDevice(onThisDeviceRemoved: () => void) {
 	const queryClient = useQueryClient();

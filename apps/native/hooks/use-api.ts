@@ -92,6 +92,8 @@ export interface UseInfiniteApiOptions<P> {
 	 * accepting the older `{ page, hasMore }` feeds (`nextPageParam`).
 	 */
 	nextPage?: NextPage<P>;
+	/** False: stop listening (and refetching) while the screen is not focused. */
+	subscribed?: boolean;
 }
 
 /**
@@ -132,6 +134,7 @@ export function useInfiniteApi<
 				signal,
 			}),
 		queryKey,
+		subscribed: options.subscribed,
 	});
 	const { refetch } = result;
 	const pull = usePullToRefresh(

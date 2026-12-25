@@ -1,6 +1,7 @@
 import type { BuyTicketsResult, LotteryView } from "@hype/contracts/casino";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Input } from "heroui-native";
+import { Button } from "heroui-native/button";
+import { Input } from "heroui-native/input";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 

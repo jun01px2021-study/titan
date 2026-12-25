@@ -1,4 +1,4 @@
-import { cn } from "heroui-native";
+import { cn } from "heroui-native/utils";
 import { Pressable, Text, View } from "react-native";
 
 import { Avatar } from "@/components/ui";

@@ -8,7 +8,7 @@ import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { strangeLine, strangePrefix } from "@hype/contracts/strange";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
+import { Button } from "heroui-native/button";
 import { ScrollView, Text, View } from "react-native";
 
 import { CurrencyAmount, CurrencyIcon } from "@/components/currency-amount";

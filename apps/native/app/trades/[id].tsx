@@ -1,7 +1,7 @@
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { OfferSide, TradeOffer } from "@hype/contracts/market";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
+import { Button } from "heroui-native/button";
 import { ScrollView, Text, View } from "react-native";
 
 import { CurrencyAmount } from "@/components/currency-amount";

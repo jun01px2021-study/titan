@@ -28,7 +28,8 @@ export function r3Findings() {
 	}) => {
 		const images: string[] = [];
 		page.on("request", (r) => {
-			if (/\/images\/items\//.test(r.url())) {
+			// `items-256`: the small copies of the same art.
+			if (/\/images\/items(?:-256)?\//.test(r.url())) {
 				images.push(r.url());
 			}
 		});
@@ -36,7 +37,7 @@ export function r3Findings() {
 		await expect(seen(page, MARKET_ROW)).toBeVisible();
 		await expect.poll(() => images.length).toBeGreaterThan(0);
 		expect(
-			images.filter((u) => !u.includes("/assets/images/items/")),
+			images.filter((u) => !/\/assets\/images\/items(?:-256)?\//.test(u)),
 			"item images outside /assets/"
 		).toEqual([]);
 	});

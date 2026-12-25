@@ -1,10 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import type { InventoryPage, InventoryRow } from "@hype/contracts/inventory";
 import { styledName } from "@hype/contracts/item-styles";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { strangePrefix } from "@hype/contracts/strange";
 import { router } from "expo-router";
-import { Input, useThemeColor } from "heroui-native";
+import { useThemeColor } from "heroui-native/hooks";
+import { Input } from "heroui-native/input";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 

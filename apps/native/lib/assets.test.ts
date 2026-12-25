@@ -1,7 +1,14 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-import { itemThumbUrl, resolveAssetUrl } from "./assets";
+import {
+	avatarSource,
+	itemSource,
+	itemThumbUrl,
+	resolveAssetUrl,
+} from "./assets";
 
 const SITE = "https://hype.example";
 
@@ -39,5 +46,69 @@ describe("itemThumbUrl", () => {
 			"https://hype.example/assets/images/items/random.png"
 		);
 		expect(itemThumbUrl(null, SITE)).toBeNull();
+	});
+});
+
+describe("avatarSource", () => {
+	const FULL = "https://avatars.steamstatic.com/0a1b2c_full.jpg";
+
+	test("small places take Steam's 64 px picture, larger ones the full one", () => {
+		expect(avatarSource(FULL, 32, SITE)).toEqual({
+			original: FULL,
+			small: "https://avatars.steamstatic.com/0a1b2c_medium.jpg",
+		});
+		expect(avatarSource(FULL, 36, SITE)).toEqual({
+			original: FULL,
+			small: null,
+		});
+	});
+
+	test("other pictures are kept", () => {
+		expect(avatarSource("/avatars/a.png", 16, SITE)).toEqual({
+			original: "https://hype.example/avatars/a.png",
+			small: null,
+		});
+		expect(avatarSource(null, 16, SITE)).toBeNull();
+	});
+});
+
+describe("itemSource", () => {
+	const small = (image: string, size = 48) =>
+		itemSource(image, size, SITE)?.small;
+
+	test("item art takes its ready-made 256 px copy and keeps the original", () => {
+		expect(itemSource("images/items/hats/a.b.png", 48, SITE)).toEqual({
+			original: "https://hype.example/assets/images/items/hats/a.b.png",
+			small: "https://hype.example/assets/images/items-256/hats/a.b.webp",
+		});
+		expect(small("/art/items/gift-box.webp")).toBe(
+			"https://hype.example/art/items-256/gift-box.webp"
+		);
+	});
+
+	test("other legacy art is resized by the site", () => {
+		expect(small("images/cards/scout.png")).toBe(
+			"https://hype.example/img/v1/256/images/cards/scout.png.webp"
+		);
+	});
+
+	test("no small copy: animated item art, other sites, big views", () => {
+		expect(small("images/items/spin.gif")).toBeNull();
+		expect(small("https://cdn.example/images/items/x.png")).toBeNull();
+		expect(small("images/items/x.png", 200)).toBeNull();
+		expect(itemSource(null, 48, SITE)).toBeNull();
+	});
+});
+
+describe("the website's rules", () => {
+	test("the copies the app asks for are the ones the website serves", () => {
+		const read = (path: string) =>
+			readFileSync(join(import.meta.dir, "../../..", path), "utf8");
+		const art = read("apps/web/src/lib/art-src.ts");
+		expect(art).toContain('ART_VERSION = "v1"');
+		expect(art).toContain("items-256/");
+		expect(read("packages/site/src/lib/avatar.ts")).toContain(
+			'"$1_medium.jpg"'
+		);
 	});
 });

@@ -45,22 +45,29 @@ function followAppState(state: AppStateStatus) {
 /**
  * Mount once (AppBridge): the stream runs while the app is in the
  * foreground, resumes from its last event on return, and reconnects when
- * the signed-in user changes (own-data hints follow the session).
+ * the signed-in user changes (own-data hints follow the session). It waits
+ * until the session is known (`undefined`: not yet), so a start opens one
+ * stream instead of a signed-out one first.
  */
-export function useLiveStream(userId: string | null) {
+export function useLiveStream(userId: string | null | undefined) {
+	const known = userId !== undefined;
 	useEffect(() => {
+		if (!known) {
+			return;
+		}
 		followAppState(AppState.currentState);
 		const sub = AppState.addEventListener("change", followAppState);
 		return () => {
 			sub.remove();
 			liveConnection.stop();
 		};
-	}, []);
+	}, [known]);
 
 	const previous = useRef(userId);
 	useEffect(() => {
-		if (previous.current !== userId) {
-			previous.current = userId;
+		const before = previous.current;
+		previous.current = userId;
+		if (before !== undefined && userId !== undefined && before !== userId) {
 			liveConnection.restart();
 		}
 	}, [userId]);

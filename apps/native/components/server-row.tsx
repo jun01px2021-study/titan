@@ -1,6 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { useThemeColor } from "heroui-native";
+import { useThemeColor } from "heroui-native/hooks";
 import { Pressable, Text, View } from "react-native";
 
 import { useConnect } from "@/hooks/use-connect";

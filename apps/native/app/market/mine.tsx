@@ -1,7 +1,7 @@
 import type { Listing, RemoveListingResult } from "@hype/contracts/market";
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
-import { Button } from "heroui-native";
+import { Button } from "heroui-native/button";
 import { FlatList, Text, View } from "react-native";
 
 import { CurrencyAmount } from "@/components/currency-amount";

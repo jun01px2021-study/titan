@@ -1,7 +1,9 @@
 import type { OfferCounts } from "@hype/contracts/market";
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Button, Spinner, useToast } from "heroui-native";
+import { Button } from "heroui-native/button";
+import { Spinner } from "heroui-native/spinner";
+import { useToast } from "heroui-native/toast";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -68,7 +70,11 @@ function SignedOut() {
 export default function MeScreen() {
 	const me = useMe();
 	const { toast } = useToast();
-	const counts = useApi<OfferCounts>(me.signedIn ? paths.tradeCounts : null);
+	const counts = useApi<OfferCounts>(
+		me.signedIn ? paths.tradeCounts : null,
+		undefined,
+		{ subscribed: useIsFocused() }
+	);
 	const pull = usePullToRefresh(me.refresh, counts.refresh);
 	const [signingOut, setSigningOut] = useState(false);
 

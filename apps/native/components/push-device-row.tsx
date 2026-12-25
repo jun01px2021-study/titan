@@ -1,5 +1,5 @@
 import type { PushTokenDto } from "@hype/contracts/push";
-import { Button } from "heroui-native";
+import { Button } from "heroui-native/button";
 import { Text, View } from "react-native";
 
 import { timeAgo } from "@/lib/format";

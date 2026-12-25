@@ -1,6 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import { useThemeColor } from "heroui-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router, useIsFocused } from "expo-router";
+import { useThemeColor } from "heroui-native/hooks";
 import { FlatList, Pressable, Text, View } from "react-native";
 
 import { Avatar, LoadMore, Refresh, StateView } from "@/components/ui";
@@ -81,7 +81,7 @@ export default function ForumScreen() {
 	const feed = useInfiniteApi<ThreadListItem, ThreadFeedPage>(
 		"/api/forum/threads",
 		FEED_QUERY,
-		{ nextPage: nextPageParam }
+		{ nextPage: nextPageParam, subscribed: useIsFocused() }
 	);
 
 	return (

@@ -3,7 +3,7 @@ import {
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
-import { useToast } from "heroui-native";
+import { useToast } from "heroui-native/toast";
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo } from "react-native";
 

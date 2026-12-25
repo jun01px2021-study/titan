@@ -86,6 +86,21 @@ export const liveTopics: LiveTopicTable<LiveTarget> = {
 	trades: { targets: () => [below(paths.trades)] },
 };
 
+/** Data this new when the stream first opens is not asked for again. */
+export const JUST_LOADED_MS = 10_000;
+
+/**
+ * True for a read that the screens of this start are loading or have just
+ * loaded: the first `ready` of a run comes a moment after them, and without
+ * this it would fetch every one of them a second time.
+ */
+export const justLoaded = (
+	state: { dataUpdatedAt: number; fetchStatus: string; isInvalidated: boolean },
+	now: number
+): boolean =>
+	state.fetchStatus === "fetching" ||
+	(!state.isInvalidated && now - state.dataUpdatedAt < JUST_LOADED_MS);
+
 /** Identity of a target (de-duplication). */
 export const liveTargetKey = (target: LiveTarget): string =>
 	`${target.below ? "below" : "exact"}:${target.path}`;

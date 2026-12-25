@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
 import { FlatList, Text, View } from "react-native";
 
 import { Stat } from "@/components/stat";
@@ -12,6 +12,7 @@ import {
 import { UpdateNotice } from "@/components/update-notice";
 import { useApi } from "@/hooks/use-api";
 import { formatCompact, formatNumber, humanize, timeAgo } from "@/lib/format";
+import { paths } from "@/lib/query-keys";
 import type { ActivityItem, HomeResponse, PlayerCount } from "@/lib/types";
 
 // A crash in this screen keeps the header / tab bar and offers "Go home".
@@ -51,8 +52,14 @@ function ActivityRow({ item }: { item: ActivityItem }) {
 }
 
 export default function HomeScreen() {
-	const home = useApi<HomeResponse>("/api/core/home");
-	const count = useApi<PlayerCount>("/api/servers/playercount");
+	// A visited tab stays mounted: hidden, it does not refetch.
+	const subscribed = useIsFocused();
+	const home = useApi<HomeResponse>("/api/core/home", undefined, {
+		subscribed,
+	});
+	const count = useApi<PlayerCount>(paths.playerCount, undefined, {
+		subscribed,
+	});
 	const refresh = async () => {
 		await Promise.all([home.refresh(), count.refresh()]);
 	};

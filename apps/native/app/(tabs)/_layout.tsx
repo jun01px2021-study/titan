@@ -1,6 +1,6 @@
-import { Ionicons } from "@expo/vector-icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, Tabs } from "expo-router";
-import { useThemeColor } from "heroui-native";
+import { useThemeColor } from "heroui-native/hooks";
 import type { ComponentProps } from "react";
 import { type ColorValue, Pressable, View } from "react-native";
 import { withUniwind } from "uniwind";

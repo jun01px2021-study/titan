@@ -1,6 +1,9 @@
 import type { Items } from "@hype/contracts/market";
 import { router } from "expo-router";
-import { Button, cn, Input, TextArea } from "heroui-native";
+import { Button } from "heroui-native/button";
+import { Input } from "heroui-native/input";
+import { TextArea } from "heroui-native/text-area";
+import { cn } from "heroui-native/utils";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";

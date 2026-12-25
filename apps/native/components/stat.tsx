@@ -1,4 +1,4 @@
-import { cn } from "heroui-native";
+import { cn } from "heroui-native/utils";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 

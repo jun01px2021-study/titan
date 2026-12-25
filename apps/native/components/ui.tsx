@@ -1,9 +1,12 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Button, cn, Spinner, Switch, useThemeColor } from "heroui-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Button } from "heroui-native/button";
+import { useThemeColor } from "heroui-native/hooks";
+import { Spinner } from "heroui-native/spinner";
+import { Switch } from "heroui-native/switch";
+import { cn } from "heroui-native/utils";
 import { type ComponentProps, type ReactNode, useEffect } from "react";
 import {
 	AccessibilityInfo,
-	Image,
 	Platform,
 	Pressable,
 	RefreshControl,
@@ -12,9 +15,10 @@ import {
 	View,
 } from "react-native";
 
+import { LightImage } from "@/components/light-image";
 import { SteamSignInButton } from "@/components/steam-sign-in";
 import { useSessionStatus } from "@/hooks/use-me";
-import { assetUrl, isUnauthorized, itemAssetUrl } from "@/lib/api";
+import { avatarArt, isUnauthorized, itemArt } from "@/lib/api";
 import { progressRatio } from "@/lib/format";
 import {
 	isOfflineError,
@@ -140,7 +144,7 @@ export function Avatar({
 	size?: number;
 	uri: string | null | undefined;
 }) {
-	const src = assetUrl(uri);
+	const art = avatarArt(uri, size);
 	return (
 		<View
 			className={cn(
@@ -149,12 +153,8 @@ export function Avatar({
 			)}
 			style={{ height: size, width: size }}
 		>
-			{src ? (
-				<Image
-					accessibilityIgnoresInvertColors
-					source={{ uri: src }}
-					style={{ height: size, width: size }}
-				/>
+			{art ? (
+				<LightImage art={art} style={{ height: size, width: size }} />
 			) : null}
 		</View>
 	);
@@ -236,18 +236,17 @@ export function ItemThumb({
 	size?: number;
 	uri: string | null | undefined;
 }) {
-	const src = itemAssetUrl(uri);
+	const art = itemArt(uri, size);
 	const inner = Math.round(size * 0.83);
 	return (
 		<View
 			className="items-center justify-center rounded-md border border-border bg-surface"
 			style={{ height: size, width: size }}
 		>
-			{src ? (
-				<Image
-					accessibilityIgnoresInvertColors
+			{art ? (
+				<LightImage
+					art={art}
 					resizeMode="contain"
-					source={{ uri: src }}
 					style={{ height: inner, width: inner }}
 				/>
 			) : null}

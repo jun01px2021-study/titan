@@ -1,4 +1,4 @@
-import { cn } from "heroui-native";
+import { cn } from "heroui-native/utils";
 import { Image, Text, View } from "react-native";
 
 import { assetUrl } from "@/lib/api";
@@ -39,7 +39,8 @@ export function CurrencyIcon({
 			accessibilityIgnoresInvertColors
 			accessible={false}
 			resizeMode="contain"
-			source={{ uri: src }}
+			// The site sends these icons without a cache time, so iOS would ask again each time.
+			source={{ cache: "force-cache", uri: src }}
 			style={{ height: size, width: size }}
 		/>
 	) : null;

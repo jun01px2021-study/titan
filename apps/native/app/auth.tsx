@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Spinner } from "heroui-native";
+import { Spinner } from "heroui-native/spinner";
 import { useEffect } from "react";
 import { View } from "react-native";
 

@@ -8,6 +8,8 @@ import {
 } from "@hype/contracts/live";
 
 import {
+	JUST_LOADED_MS,
+	justLoaded,
 	type LiveTarget,
 	liveTargetKey,
 	liveTopics,
@@ -109,5 +111,33 @@ describe("native live topic table", () => {
 		expect(liveTargetKey({ path: "/a" })).not.toBe(
 			liveTargetKey({ below: true, path: "/a" })
 		);
+	});
+});
+
+describe("justLoaded (the first resync of a start)", () => {
+	const now = 1_000_000;
+	const state = (over: Partial<Parameters<typeof justLoaded>[0]>) => ({
+		dataUpdatedAt: now - 500,
+		fetchStatus: "idle",
+		isInvalidated: false,
+		...over,
+	});
+
+	test("reads of this start are not fetched twice", () => {
+		expect(justLoaded(state({}), now)).toBe(true);
+		expect(
+			justLoaded(state({ dataUpdatedAt: 0, fetchStatus: "fetching" }), now)
+		).toBe(true);
+	});
+
+	test("older, never loaded, waiting and outdated reads are refreshed", () => {
+		for (const over of [
+			{ dataUpdatedAt: now - JUST_LOADED_MS },
+			{ dataUpdatedAt: 0 },
+			{ dataUpdatedAt: 0, fetchStatus: "paused" },
+			{ isInvalidated: true },
+		]) {
+			expect(justLoaded(state(over), now)).toBe(false);
+		}
 	});
 });

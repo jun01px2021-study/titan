@@ -1,6 +1,7 @@
 import type { EventDetail, RsvpResponse } from "@hype/contracts/events";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, useToast } from "heroui-native";
+import { Button } from "heroui-native/button";
+import { useToast } from "heroui-native/toast";
 import { useEffect, useState } from "react";
 import { Image, Linking, Platform, ScrollView, Text, View } from "react-native";
 

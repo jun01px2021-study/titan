@@ -6,7 +6,7 @@ import {
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 
-import { itemThumbUrl, resolveAssetUrl } from "@/lib/assets";
+import { avatarSource, itemSource, resolveAssetUrl } from "@/lib/assets";
 import { appOrigin, sessionCookie } from "@/lib/auth-client";
 import { clientErrorReport, createReportGate } from "@/lib/client-errors";
 import {
@@ -97,9 +97,13 @@ export async function apiFetch<T>(
 export const assetUrl = (path: string | null | undefined): string | null =>
 	resolveAssetUrl(path, ENV.EXPO_PUBLIC_SITE_URL);
 
-/** Item image (stored legacy path or `/assets/…` URL) → absolute URL. */
-export const itemAssetUrl = (image: string | null | undefined): string | null =>
-	itemThumbUrl(image, ENV.EXPO_PUBLIC_SITE_URL);
+/** A player's picture for a place `size` points wide. */
+export const avatarArt = (uri: string | null | undefined, size: number) =>
+	avatarSource(uri, size, ENV.EXPO_PUBLIC_SITE_URL);
+
+/** Item art (stored legacy path or `/assets/…` URL) for a place `size` points wide. */
+export const itemArt = (image: string | null | undefined, size: number) =>
+	itemSource(image, size, ENV.EXPO_PUBLIC_SITE_URL);
 
 /** Absolute URL of a page on the website. */
 export const siteUrl = (path: string): string =>

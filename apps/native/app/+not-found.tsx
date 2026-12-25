@@ -1,5 +1,5 @@
 import { router, Stack } from "expo-router";
-import { Button } from "heroui-native";
+import { Button } from "heroui-native/button";
 import { View } from "react-native";
 
 import { StateView } from "@/components/ui";

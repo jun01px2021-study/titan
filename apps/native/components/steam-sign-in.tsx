@@ -1,5 +1,8 @@
-import { Ionicons } from "@expo/vector-icons";
-import { Button, Spinner, useThemeColor, useToast } from "heroui-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Button } from "heroui-native/button";
+import { useThemeColor } from "heroui-native/hooks";
+import { Spinner } from "heroui-native/spinner";
+import { useToast } from "heroui-native/toast";
 import { useState } from "react";
 
 import { signInWithSteam } from "@/lib/auth-client";

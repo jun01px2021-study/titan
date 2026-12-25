@@ -7,6 +7,7 @@ import { Platform } from "react-native";
 
 import { apiUrl, clientSessionHeaders } from "@/lib/api";
 import {
+	justLoaded,
 	type LiveTarget,
 	liveTargetKey,
 	liveTopics,
@@ -15,11 +16,16 @@ import {
 import { createXhrTransport } from "@/lib/live-xhr";
 import { queryClient } from "@/lib/query-client";
 
+/** False until the stream's first `ready` of this run was handled. */
+let synced = false;
+
 const refresh = (targets: LiveTarget[]) => {
+	const now = Date.now();
 	queryClient
 		.invalidateQueries({
 			predicate: (query) =>
-				targets.some((target) => matchesLiveTarget(query.queryKey, target)),
+				targets.some((target) => matchesLiveTarget(query.queryKey, target)) &&
+				(synced || !justLoaded(query.state, now)),
 		})
 		.catch(() => undefined);
 };
@@ -32,7 +38,10 @@ const hints = createHintDispatcher({
 
 export const liveConnection = createLiveConnection({
 	onHints: hints.hints,
-	onResync: hints.all,
+	onResync: () => {
+		hints.all();
+		synced = true;
+	},
 	transport: createXhrTransport({
 		createXhr: () => new XMLHttpRequest(),
 		headers: clientSessionHeaders,
