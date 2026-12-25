@@ -21,8 +21,9 @@ import { SAMPLE_CHANNEL_NAME } from "./chat-samples";
 
 /**
  * The open conversation's header, like X's: the round avatar, the name in
- * bold with the region beside it, the map under it where X shows the handle,
- * and icon buttons on the right (players, details). Phones get "Back to channels" first.
+ * bold with the region beside it where it fits, the map under it where X shows
+ * the handle, and icon buttons on the right (players, details). Phones get
+ * "Back to channels" first.
  */
 export function ChannelHeader({
 	channel,
@@ -54,8 +55,9 @@ export function ChannelHeader({
 			<div className="min-w-0 flex-1">
 				{/* A `?channel=` link opens before the list has the name. */}
 				<LoadingPart label="Loading the channel name" loading={!name}>
-					<div className="flex items-baseline gap-1.5">
-						<h2 className="truncate font-bold text-[17px] leading-tight">
+					{/* One line high: a region with no room beside the name wraps out of sight, so phones keep the whole name. */}
+					<div className="flex h-[1lh] flex-wrap items-baseline gap-1.5 overflow-hidden text-[17px] leading-tight">
+						<h2 className="max-w-full truncate font-bold">
 							{name || SAMPLE_CHANNEL_NAME}
 						</h2>
 						<ChannelRegion channel={channel} />
