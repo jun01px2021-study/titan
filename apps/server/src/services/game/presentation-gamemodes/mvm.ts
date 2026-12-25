@@ -35,6 +35,7 @@ import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { dropMissionArt } from "../economy/art-drops";
 import { dropMissionBlueprints } from "../economy/blueprint-drops";
+import { settleLostWave, settleMissionWon } from "../win-run/missions";
 import { forNobody, judged } from "./mvm-invalid";
 import { paidPlayers, payRating, rateMission } from "./mvm-rating";
 import { payRecords } from "./mvm-record-rewards";
@@ -197,6 +198,15 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 		wave: p.wave,
 	}));
 	await NovusWaveModel.insertMany(rows, { session: ctx.session });
+	// Too many lost waves are a loss in a win run (#213).
+	const winRuns =
+		p.success || p.unranked !== ""
+			? []
+			: await settleLostWave(ctx, {
+					map: p.map,
+					present: [...seen].filter((steamId) => !away.has(steamId)),
+					sessionId,
+				});
 	ctx.audit({
 		...(afk.length > 0 ? { afk } : {}),
 		invalid: counts.invalid,
@@ -204,6 +214,7 @@ export async function applyMvmWave(ctx: EventCtx, payload: WavePayload) {
 		sessionKey: p.sessionKey,
 		stars,
 		wave: p.wave,
+		...(winRuns.length > 0 ? { winRuns } : {}),
 	});
 	return {
 		...toldBest(best),
@@ -311,6 +322,13 @@ export async function applyMvmMissionComplete(
 	const lucky = rating.short ? [] : [...paid.keys()];
 	const blueprints = await dropMissionBlueprints(ctx, lucky);
 	const art = await dropMissionArt(ctx, lucky);
+	const winRuns = await settleMissionWon(ctx, {
+		due: rewarded,
+		map: p.map,
+		present: present.length,
+		seconds,
+		sessionId,
+	});
 	const firstTimers = await newToMission(ctx, p, present);
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({
@@ -368,6 +386,7 @@ export async function applyMvmMissionComplete(
 		...(rating.short ? { short: true } : {}),
 		stars: rating.stars,
 		waves: p.waves,
+		...(winRuns.length > 0 ? { winRuns } : {}),
 	});
 	return {
 		...toldBest(best),

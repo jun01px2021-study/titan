@@ -4,6 +4,7 @@
 // hub and events browser, the lines about open votes and the menu to vote, the help menu, MOTD pages with game sign-in
 // (one-time links), website notification reminders, the first join, the
 // weekly playtime rewards display, party invites from the website (party.sp),
+// the line after a game of a win run (winrun.sp),
 // guild invites with an accept / decline menu (invites.sp), the website
 // notifications as a menu (inbox.sp), the gifts waiting for a player (gifts.sp),
 // the `playtime:*` counters (AFK aware), the name-change sync,
@@ -76,6 +77,7 @@
 #include "titan-players/discord.sp"
 #include "titan-players/weekly.sp"
 #include "titan-players/party.sp"
+#include "titan-players/winrun.sp"
 #include "titan-players/invites_pure.sp"
 #include "titan-players/invites.sp"
 #include "titan-players/inbox.sp"
@@ -320,5 +322,9 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	else if (client > 0 && StrEqual(kind, "party.invite"))
 	{
 		Party_OnInvite(client, data);
+	}
+	else if (client > 0 && StrEqual(kind, "winrun.result"))
+	{
+		WinRun_OnResult(client, data);
 	}
 }

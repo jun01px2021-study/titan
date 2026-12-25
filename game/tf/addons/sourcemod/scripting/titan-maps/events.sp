@@ -126,12 +126,27 @@ JSONObject Payload_RoundPlayer(const char[] steamId, int team, int bestLife)
 	return row;
 }
 
+/** `left`: gone, away or on another team when the round ended. Only sent when true. */
+JSONObject Payload_RoundPlayed(const char[] steamId, int team, int seconds, bool left)
+{
+	JSONObject row = new JSONObject();
+	if (left)
+	{
+		row.SetBool("left", true);
+	}
+	row.SetInt("seconds", seconds);
+	row.SetString("steamId", steamId);
+	row.SetInt("team", team);
+	return row;
+}
+
 /** winner: MAPS_TEAM_RED, MAPS_TEAM_BLU or 0 (stalemate). */
-JSONObject Payload_RoundEnd(int winner, int seconds, int humans, JSONArray players)
+JSONObject Payload_RoundEnd(int winner, int seconds, int humans, JSONArray players, JSONArray played)
 {
 	JSONObject payload = new JSONObject();
 	payload.SetInt("humans", humans);
 	payload.SetString("map", g_sMap);
+	payload.Set("played", played);
 	payload.Set("players", players);
 	payload.SetInt("seconds", seconds < 0 ? 0 : seconds);
 	payload.SetString("winner", winner == MAPS_TEAM_RED ? "red" : (winner == MAPS_TEAM_BLU ? "blu" : "stalemate"));
@@ -288,8 +303,10 @@ void Events_RoundEnd(int winner, int seconds)
 			delete row;
 		}
 	}
-	JSONObject payload = Payload_RoundEnd(winner, seconds, humans, players);
+	JSONArray played = RoundTime_Rows();
+	JSONObject payload = Payload_RoundEnd(winner, seconds, humans, players, played);
 	TitanAPI_Emit(0, TITAN_EV_MAPS_ROUND_END, payload, TITAN_EV_MAPS_ROUND_END_FLAGS);
 	delete payload;
+	delete played;
 	delete players;
 }

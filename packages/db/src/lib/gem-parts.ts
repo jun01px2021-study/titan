@@ -48,6 +48,7 @@ const WITHDRAWABLE: ReadonlySet<string> = new Set([
 	"game:bossDefeated",
 	"game:challenges.completed",
 	"game:challenges.quick.win",
+	"game:challenges.winRun",
 	"game:contracts.turnIn",
 	"game:legends.loot",
 	"game:levelUp",
@@ -63,6 +64,7 @@ const WITHDRAWABLE: ReadonlySet<string> = new Set([
 	"game:teamcontracts.complete",
 	"legends.loot",
 	"season.reward",
+	"site:challenges.winRun",
 	"site:groupquests.completed",
 	// Demo data only.
 	"seed.demo",

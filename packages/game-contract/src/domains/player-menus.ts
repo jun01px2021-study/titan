@@ -29,6 +29,7 @@ export const PLAYER_MENUS = [
 	"supply",
 	"support",
 	"weaponvotes",
+	"winrun",
 ] as const;
 export const PlayerMenuName = z.enum(PLAYER_MENUS);
 export type PlayerMenuName = z.infer<typeof PlayerMenuName>;

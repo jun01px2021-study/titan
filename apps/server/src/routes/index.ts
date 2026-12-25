@@ -90,6 +90,7 @@ import { tugOfWarRoutes } from "./tug-of-war";
 import { updatesRoutes } from "./updates";
 import { versionRoutes } from "./version";
 import { wardrobeRoutes } from "./wardrobe";
+import { winRunRoutes } from "./win-run";
 import { workshopRoutes } from "./workshop";
 import { wornLookRoutes } from "./worn-look";
 
@@ -200,6 +201,7 @@ export const apiRoutes = new Hono<AppEnv>()
 	// The build the site runs (commit, build number), for deploy checks.
 	.route("/version", versionRoutes)
 	.route("/wardrobe", wardrobeRoutes)
+	.route("/win-run", winRunRoutes)
 	.route("/worn-look", wornLookRoutes)
 	.route("/hud", tf2HudRoutes)
 	.route("/page-background", pageBackgroundRoutes)

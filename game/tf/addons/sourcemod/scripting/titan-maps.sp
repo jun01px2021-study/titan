@@ -18,7 +18,7 @@
 // `!rate` opens it, `!rating` prints the score.
 //
 // Modules (titan-maps/*.sp): globals, bsp (`maps.loaded`), playtime, combat, objectives, rounds,
-// events (payloads), api (rating requests), rating (menu and commands),
+// roundtime (who really played the round, #213), events (payloads), api (rating requests), rating (menu and commands),
 // feedback (`!feedback`, #421).
 #pragma semicolon 1
 #pragma newdecls required
@@ -35,6 +35,7 @@
 #include <titan/events/maps>
 #include <titan/nopay>
 #undef REQUIRE_PLUGIN
+#include <titan/afk>
 #include <titan/autoplay>
 #include <titan/tf2loadout>
 #define REQUIRE_PLUGIN
@@ -45,6 +46,7 @@
 #include "titan-maps/combat.sp"
 #include "titan-maps/objectives.sp"
 #include "titan-maps/rounds.sp"
+#include "titan-maps/roundtime.sp"
 #include "titan-maps/events.sp"
 #include "titan-maps/api.sp"
 #include "titan-maps/rating.sp"
@@ -68,6 +70,7 @@ public void OnPluginStart()
 	Combat_Init();
 	Objectives_Init();
 	Rounds_Init();
+	RoundTime_Init();
 	Rating_Init();
 	Feedback_Init();
 	for (int client = 1; client <= MaxClients; client++)
@@ -132,6 +135,7 @@ public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)
 		Combat_Flush();
 	}
 	Combat_EndLife(client);
+	RoundTime_OnLeave(client);
 	PlayTime_OnLeave(client);
 }
 
@@ -155,5 +159,6 @@ void Maps_ResetClient(int client)
 {
 	PlayTime_ResetClient(client);
 	Combat_ResetClient(client);
+	RoundTime_ResetClient(client);
 	Rating_ResetClient(client);
 }

@@ -3,7 +3,7 @@
 // teamplay_round_stalemate. Rounds in waiting for players, on MvM (titan-mvm
 // sends its waves) and rounds with no human on RED or BLU are not sent. At
 // round end, in order: the buffered kills, the round (with every human's
-// best life), every human's play time; then the rating check (rating.sp).
+// best life and who really played it, roundtime.sp), every human's play time; then the rating check (rating.sp).
 
 bool g_bRoundActive;
 float g_flRoundStart;
@@ -19,6 +19,7 @@ void Rounds_Init()
 void Rounds_OnMapStart()
 {
 	g_bRoundActive = false;
+	RoundTime_Reset();
 }
 
 public void Event_RoundActive(Event event, const char[] name, bool dontBroadcast)
@@ -26,6 +27,7 @@ public void Event_RoundActive(Event event, const char[] name, bool dontBroadcast
 	g_bRoundActive = Maps_RoundsCount();
 	g_flRoundStart = GetEngineTime();
 	Combat_OnRoundStart();
+	RoundTime_Reset();
 }
 
 public void Event_RoundWin(Event event, const char[] name, bool dontBroadcast)

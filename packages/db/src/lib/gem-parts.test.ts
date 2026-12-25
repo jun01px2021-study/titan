@@ -120,6 +120,8 @@ describe("where gems come from", () => {
 			"game:loot:boss",
 			"game:playtime",
 			"season.reward",
+			"game:challenges.winRun",
+			"site:challenges.winRun",
 		]) {
 			expect([reason, isWithdrawableSource(reason)]).toEqual([reason, true]);
 		}

@@ -50,7 +50,8 @@ PlayerMenu g_PlayerMenus[] =
 	{ "sm_cards sm_card", "cards", "/inventory/cards", "See your trading cards and craft full sets." },
 	{ "sm_drops", "drops", "/drops", "See what players found on our servers." },
 	{ "sm_support sm_sup", "support", "/support", "See your tickets, answer staff or open a new one." },
-	{ "sm_rules sm_rule sm_tos", "rules", "/rules", "Read the rules." }
+	{ "sm_rules sm_rule sm_tos", "rules", "/rules", "Read the rules." },
+	{ "sm_winrun sm_winruns", "winrun", "/win-run", "Start a win run: win games and climb its rewards." }
 };
 
 /** One page on the way to the one on the screen. */

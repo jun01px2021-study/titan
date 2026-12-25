@@ -127,6 +127,21 @@ export const MapRoundPlayer = z.object({
 	team: MapTeam,
 });
 
+/**
+ * How long one player really played a round, for the win runs of
+ * titantf/titan#213. Seconds the player was away or the server played for them
+ * are left out.
+ */
+export const MapRoundPlayed = z.object({
+	/** Gone, away, played for by the server or on another team when the round ended. */
+	left: z.boolean().default(false),
+	/** Seconds on `team`. */
+	seconds: z.number().int().min(0).max(86_400),
+	steamId: SteamId64,
+	/** The team they played longest on. */
+	team: MapTeam,
+});
+
 export const MAP_ROUND_WINNERS = ["red", "blu", "stalemate"] as const;
 export const MAP_OBJECTIVE_KINDS = ["point", "flag", "payload"] as const;
 export const MAP_PROMPT_CHOICES = ["ask", "later", "never"] as const;
@@ -194,7 +209,7 @@ export const mapsPlaytime = defineEvent({
 export const mapsRoundEnd = defineEvent({
 	class: "progress",
 	description:
-		"A round ended (`teamplay_round_win`, or a stalemate): winner, length in seconds, the human players at the end and the humans on RED and BLU with the most kills each made in one life. Counts the round, the team win, every listed player's round (and win), and the records: fastest and longest round (rounds with at least `MAP_RECORD_MIN_HUMANS` humans; fastest only from `MAP_RECORD_MIN_ROUND_SECONDS`) and most kills in one life. Not sent on MvM maps (waves are `mvm.wave`) or for the pre-game waiting round.",
+		"A round ended (`teamplay_round_win`, or a stalemate): winner, length in seconds, the human players at the end and the humans on RED and BLU with the most kills each made in one life. Counts the round, the team win, every listed player's round (and win), and the records: fastest and longest round (rounds with at least `MAP_RECORD_MIN_HUMANS` humans; fastest only from `MAP_RECORD_MIN_ROUND_SECONDS`) and most kills in one life. `played` lists how long everyone really played, also those who left before the end: a round of at least 2 minutes with 4 of them on each team for at least half of it counts in their win runs (not on idle servers), and each player in one gets a `winrun.result` notice. Not sent on MvM maps (waves are `mvm.wave`) or for the pre-game waiting round.",
 	domain: "maps",
 	emitters: ["titan-maps"],
 	limits: { perServerPerMinute: 20 },
@@ -202,6 +217,13 @@ export const mapsRoundEnd = defineEvent({
 		/** Human players on the server at round end (any team). */
 		humans: z.number().int().min(0).max(101),
 		map: MapName,
+		/**
+		 * Everyone who played the round, also those who left before its end.
+		 * Older plugin builds do not send it. Not in `referencedPlayers`: the
+		 * session of someone who left may be closed, and that must not refuse
+		 * the round of everyone else.
+		 */
+		played: z.array(MapRoundPlayed).max(MAP_ROUND_PLAYERS_MAX).default([]),
 		players: z.array(MapRoundPlayer).max(MAP_ROUND_PLAYERS_MAX).default([]),
 		seconds: z.number().int().min(0).max(86_400),
 		winner: z.enum(MAP_ROUND_WINNERS),

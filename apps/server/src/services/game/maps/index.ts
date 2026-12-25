@@ -33,6 +33,7 @@ import { rateMap, ratingStatus, setRatePrompt } from "../../maps/rating";
 import { playPaysNothing } from "../core/idle-server";
 import { type EventCtx, registerEvent } from "../core/registry";
 import { dropRoundArt } from "../economy/art-drops";
+import { settleRound } from "../win-run/rounds";
 import { countLoadoutKills } from "./loadout-kills";
 import { countStrangeKills } from "./strange-kills";
 
@@ -94,11 +95,13 @@ export function register(): void {
 		);
 		// Art pieces (#301), not on idle servers.
 		const art = playPaysNothing(ctx.server) ? [] : await dropRoundArt(ctx, p);
+		const winRuns = await settleRound(ctx, p);
 		ctx.audit({
 			...(art.length > 0 ? { art } : {}),
 			map: p.map,
 			records: result.records,
 			winner: p.winner,
+			...(winRuns.length > 0 ? { winRuns } : {}),
 		});
 		return result;
 	});

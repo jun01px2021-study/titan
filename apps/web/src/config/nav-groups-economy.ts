@@ -36,6 +36,7 @@ import {
 	SwordsIcon,
 	TicketIcon,
 	TimerIcon,
+	TrophyIcon,
 	TruckIcon,
 	UsersIcon,
 	WalletCardsIcon,
@@ -176,6 +177,17 @@ export const economyNavGroup: NavGroup = {
 					keywords: ["team contracts", "red vs blu", "running now"],
 					longTitle: "Team contracts",
 					title: "Team",
+				},
+				{
+					href: "/win-run",
+					icon: TrophyIcon,
+					keywords: [
+						"win streak",
+						"streak",
+						"challenge run",
+						"wins and losses",
+					],
+					title: "Win run",
 				},
 				{
 					href: "/hire",

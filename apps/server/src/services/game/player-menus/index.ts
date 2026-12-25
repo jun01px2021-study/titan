@@ -39,6 +39,7 @@ import { supplyMenu } from "./supply";
 import { supportMenu } from "./support";
 import type { MenuPlayer, PlayerMenu } from "./types";
 import { weaponvotesMenu } from "./weaponvotes";
+import { winrunMenu } from "./winrun";
 
 /** A name without a menu here answers 404, and the game opens the website. */
 export const PLAYER_MENU_PROVIDERS: Partial<
@@ -64,6 +65,7 @@ export const PLAYER_MENU_PROVIDERS: Partial<
 	supply: supplyMenu,
 	support: supportMenu,
 	weaponvotes: weaponvotesMenu,
+	winrun: winrunMenu,
 };
 
 const FIND = "find:";

@@ -180,6 +180,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "rewards",
 		text: "Quick challenge won",
 	},
+	"game:challenges.winRun": { group: "rewards", text: "Win run reward" },
 	"game:contracts.abandon": {
 		group: "rewards",
 		text: "Contract abandoned",
@@ -282,6 +283,8 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"shop.gift.giftcard": { group: "gifts", text: "Sent a gift card" },
 	"shop.gift.plus": { group: "gifts", text: "Sent a Titan+ pass" },
 	"shop.purchase": { group: "shop", text: "Bought from the shop" },
+	// The player ended the run.
+	"site:challenges.winRun": { group: "rewards", text: "Win run reward" },
 	// Given later by the website: a run that counts again, the places of a week.
 	"site:mvmRating": { group: "rewards", text: "MvM mission rating bonus" },
 	"site:mvmRecord": { group: "rewards", text: "MvM record bonus" },

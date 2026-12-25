@@ -82,6 +82,7 @@ char g_sTips[][] =
 	"{{cmd:sm_hidechat}}Want a quiet game? Type `/hidechat` to hide other players' chat, and again to show it.",
 	"You get a new daily contract every 3 hours, up to 5 at once. Type `/quests` to see them.",
 	"Contract rewards also level up your `/battlepass`. There is nothing to buy.",
+	"{{cmd:sm_winrun}}Type `/winrun` to start a win run: win rounds or MvM missions to climb its rewards. After 3 losses it ends and pays out. 3 runs a week.",
 	"{{date:1201-1225}}{{cmd:sm_advent}}Play 30 minutes today on any Titan server, then open today's advent calendar door with `/advent`. Door 25 holds a month of Titan+.",
 	"{{date:1201-1223}}{{cmd:sm_santa}}Give a gift and get one: type `/santa` to join Secret Santa. Joining closes on 24 December.",
 	"{{cmd:sm_exchange}}Type `/exchange` to turn your gems into credits, or to have new gems turned into credits on their own.",

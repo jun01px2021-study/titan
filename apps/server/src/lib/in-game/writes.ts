@@ -353,6 +353,8 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/tug-of-war/side",
 	"POST /api/wardrobe/:itemId/unlock",
 	"PUT /api/wardrobe/equip",
+	"POST /api/win-run",
+	"POST /api/win-run/:id/end",
 	"POST /api/workshop/collections",
 	"DELETE /api/workshop/collections/:id",
 	"PATCH /api/workshop/collections/:id",

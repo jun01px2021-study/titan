@@ -148,6 +148,7 @@ const OWN_KEYS = new Set([
 	"components/tradebot/panel/donate-card.tsx",
 	"components/tradebot/panel/use-bot-config.ts",
 	"components/tug-of-war/use-tug.ts",
+	"components/win-run/use-win-run.ts",
 	"components/workshop/publish-panel.tsx",
 	"components/xmas/advent/advent-calendar.tsx",
 ]);

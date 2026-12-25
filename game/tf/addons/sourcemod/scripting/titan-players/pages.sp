@@ -61,6 +61,7 @@ static SitePage g_SitePages[] =
 
 	{ "", "/dailies", "Daily tasks", "", PageGroup_Play, 0, 0 },
 	{ "", "/battlepass", "Battle pass", "", PageGroup_Play, 0, 0 },
+	{ "", "/win-run", "Win run", "", PageGroup_Play, 0, 0 },
 	{ "", "/arcade/lottery", "Lottery", "", PageGroup_Play, 0, 0 },
 	{ "", "/arcade/giveaways", "Giveaways", "", PageGroup_Play, 0, 0 },
 	{ "", "/servers", "Servers", "", PageGroup_Play, 0, 0 },

@@ -6,6 +6,7 @@ import {
 	LIMITS,
 	MAP_KILLS_PER_EVENT,
 	MAP_PLAYTIME_MAX_SECONDS,
+	MAP_ROUND_PLAYERS_MAX,
 	mapsKills,
 	mapsObjective,
 	mapsPlaytime,
@@ -164,6 +165,45 @@ describe("maps domain", () => {
 			mapsRoundEnd.payload.safeParse({ ...p, map: "workshop/cp_x.ugc1" })
 				.success
 		).toBe(false);
+	});
+
+	test("round end: a full event stays under the payload limit", () => {
+		const sent = {
+			humans: 101,
+			map: "p".repeat(128),
+			played: Array.from({ length: MAP_ROUND_PLAYERS_MAX }, () => ({
+				seconds: 12_345,
+				steamId: A,
+				team: 2,
+			})),
+			players: Array.from({ length: MAP_ROUND_PLAYERS_MAX }, () => ({
+				bestLife: 10,
+				steamId: A,
+				team: 2,
+			})),
+			seconds: 12_345,
+			winner: "stalemate",
+		};
+		expect(mapsRoundEnd.payload.parse(sent).played[0]?.left).toBe(false);
+		expect(new TextEncoder().encode(JSON.stringify(sent)).length).toBeLessThan(
+			LIMITS.maxPayloadBytes
+		);
+	});
+
+	test("round end: who left is told, but not referenced", () => {
+		const round = {
+			humans: 1,
+			map: "cp_badlands",
+			seconds: 420,
+			winner: "red",
+		};
+		const p = mapsRoundEnd.payload.parse({
+			...round,
+			played: [{ left: true, seconds: 300, steamId: B, team: 3 }],
+		});
+		expect(mapsRoundEnd.referencedPlayers?.(p)).toEqual([]);
+		// A plugin from before the list.
+		expect(mapsRoundEnd.payload.parse(round).played).toEqual([]);
 	});
 
 	test("ratings are whole stars from 1 to 5", () => {
