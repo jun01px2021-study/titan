@@ -66,6 +66,7 @@ actions.
 | Art contests (`/admin/contests`): set up, change and delete a contest, take out an entry, confirm the winner | (new) | mod; confirming the winner: **admin** | taking out an entry needs a reason, sent to the player; confirming puts the art on the home page or in the shop, so it asks for the sign-in check again; nobody confirms their own entry; every step is logged |
 | Titan+ members (`/admin/subscribers`): who has Titan Plus, since when, until when | – | admin | no payment amounts in the list; ending Titan+ early needs a reason |
 | Give, extend or end a player's Titan+ (`/admin/users/:id`) | – | admin | free of charge: 7 or 30 days, until a date, or for life; needs a reason, goes in the staff log, and the player is told |
+| Try a casino table before players get it: `/arcade/roulette`, `/arcade/blackjack` and `/arcade/poker` while their switch on `/admin/flags` is off | (new) | **admin** | they play with their own Lucky Coins, and age, stakes and limits are the ones of players; there is no menu entry or Arcade card, and everybody else gets a 404. Switching poker off gives all coins back at a table with a player on it; a table with only admins stays open (`requireFlagOrStaff`, #848) |
 
 The player-facing comparison on `/apply` (moderator vs admin) is
 `apps/web/src/components/apply/staff-roles.ts`; change it with this table.

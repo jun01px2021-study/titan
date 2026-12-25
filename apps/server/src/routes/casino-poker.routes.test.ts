@@ -1,6 +1,7 @@
-// Poker over HTTP (#848): hidden while its flag is off, but for the way out; a
-// repeated request takes the coins or makes the move once; and the cards of a
-// player, the deck and the seed are in no answer to anybody else.
+// Poker over HTTP (#848): hidden from all but admins while its flag is off, but
+// for the way out; a repeated request takes the coins or makes the move once;
+// and the cards of a player, the deck and the seed are in no answer to anybody
+// else.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import type {
@@ -14,6 +15,7 @@ import { CasinoTableRoundModel, mongoose } from "@hype/db";
 import { buildTestClient, errorCode } from "../services/casino/test-app";
 import {
 	clearCollections,
+	giveRole,
 	makeUser,
 	setupTestDb,
 	type TestUser,
@@ -24,8 +26,16 @@ import { clearCache } from "../services/stats/cache";
 process.env.DATABASE_URL = testDbUrl("routes_poker");
 process.env.JOBS_ENABLED = "false";
 const { casinoPokerRoutes } = await import("./casino-poker");
-const { coinsOf, fixDeck, headsUp, moveInput, OPEN, seatPlayers, stackOf } =
-	await import("../services/casino/poker-test-table");
+const {
+	coinsOf,
+	fixDeck,
+	headsUp,
+	moveInput,
+	OPEN,
+	seatPlayers,
+	stackOf,
+	timeUp,
+} = await import("../services/casino/poker-test-table");
 const { setFlag } = await import("../services/core/flags");
 const { get, post } = await buildTestClient("/api/casino/poker", (app) => {
 	app.route("/api/casino/poker", casinoPokerRoutes);
@@ -75,6 +85,49 @@ describe("the flag", () => {
 		}
 		expect((await post("/leave", user, { table: "scrap" })).status).toBe(200);
 		expect(a && (await coinsOf(a))).toBe(200);
+	});
+
+	test("while it is off a moderator and a visitor get the 404 too", async () => {
+		await setPoker(false);
+		const mod = await makeUser({ luckycoins: 200 });
+		await giveRole(mod, "mod");
+		const reads = ["", "/cards", "/history", "/mine", `/verify?hash=${HASH}`];
+		for (const path of reads) {
+			for (const viewer of [mod.id, undefined]) {
+				// biome-ignore lint/performance/noAwaitInLoops: sequential reads
+				expect((await get(path, viewer)).status).toBe(404);
+			}
+		}
+		expect((await post("/sit", mod.id, chair(0))).status).toBe(404);
+		expect(await coinsOf(mod)).toBe(200);
+	});
+
+	test("while it is off two admins play a hand", async () => {
+		await setPoker(false);
+		const [a, b] = [
+			await makeUser({ luckycoins: 200 }),
+			await makeUser({ luckycoins: 200 }),
+		];
+		for (const [place, admin] of [a, b].entries()) {
+			// biome-ignore lint/performance/noAwaitInLoops: one chair after the other
+			await giveRole(admin, "admin");
+			expect((await post("/sit", admin.id, chair(place))).status).toBe(200);
+		}
+		await timeUp();
+		const { round } = await json<PokerView>(TABLE, a.id);
+		expect(round.playing).toBe(true);
+		const own = await json<PokerCards>(`/cards${TABLE}`, a.id);
+		expect(own.cards).toHaveLength(2);
+		const fold = await moveInput("fold");
+		expect((await post("/moves", a.id, fold)).status).toBe(200);
+		expect([await stackOf(a), await stackOf(b)]).toEqual([99, 101]);
+		const checks = [`/verify?hash=${round.hash}`, "/history", "/mine"];
+		for (const path of checks) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential reads
+			const res = await get(path, a.id);
+			expect(res.status).toBe(200);
+			expect(res.headers.get("cache-control")).toBe("private, no-store");
+		}
 	});
 });
 

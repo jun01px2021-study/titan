@@ -3,8 +3,8 @@ import { Button } from "@hype/ui/components/button";
 import { Slider } from "@hype/ui/components/slider";
 import { useState } from "react";
 
-import { CurrencyAmount } from "@/components/core/currency-amount";
 import { TurnPart } from "../tables/turn-part";
+import { Coins, useCoinName } from "./coins";
 import { raiseSteps, slideTo } from "./table-state";
 import { raiseLabel } from "./words";
 
@@ -32,6 +32,7 @@ export function RaisePanel({
 	step: number;
 }) {
 	const [to, setTo] = useState(options.min);
+	const coins = useCoinName();
 	return (
 		<TurnPart asked label={high === 0 ? "Your bet" : "Your raise"}>
 			<div className="grid grid-cols-4 gap-1">
@@ -58,7 +59,7 @@ export function RaisePanel({
 					setTo(slideTo(value, options, step));
 				}}
 				step={step}
-				thumbLabel={high === 0 ? "Bet in lucky coins" : "Raise to lucky coins"}
+				thumbLabel={high === 0 ? `Bet in ${coins}` : `Raise to ${coins}`}
 				value={[to]}
 			/>
 			<div className="flex gap-2">
@@ -78,8 +79,7 @@ export function RaisePanel({
 					onClick={() => onRaise(to)}
 					size="lg"
 				>
-					{raiseLabel(to, options, high)}{" "}
-					<CurrencyAmount amount={to} currency="luckycoins" />
+					{raiseLabel(to, options, high)} <Coins amount={to} />
 				</Button>
 			</div>
 		</TurnPart>

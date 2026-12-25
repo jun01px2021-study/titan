@@ -1,6 +1,7 @@
 "use client";
 
-import type { PokerView } from "@hype/contracts/poker";
+import type { PokerSeat, PokerView } from "@hype/contracts/poker";
+import type { PokerOptions } from "@hype/contracts/poker-rules";
 
 import { useMe } from "@/hooks/use-me";
 import { playSfx } from "@/lib/sfx";
@@ -11,13 +12,13 @@ import { chairId } from "./poker-seat";
 import { SeatButtons } from "./seat-buttons";
 import { isLive, ownOptions, seatAt } from "./table-state";
 import { TurnButtons } from "./turn-buttons";
-import { useSitDown } from "./use-poker";
+import { useMakeMove, useSitDown } from "./use-poker";
 import { visitorWords, worthOf } from "./words";
 
 const none = () => undefined;
 
 /** The viewer's cards again, where the thumb is; the table has them for all. */
-function HandLine({
+export function HandLine({
 	board,
 	cards,
 }: {
@@ -38,6 +39,35 @@ function HandLine({
 			/>
 			<span className="font-medium">{worthOf(cards, board)}</span>
 		</div>
+	);
+}
+
+/** The viewer's turn, played on the server. Mounted anew for each turn. */
+function LiveTurn({
+	clockOffset,
+	options,
+	seat,
+	view,
+}: {
+	clockOffset: number;
+	options: PokerOptions;
+	seat: PokerSeat;
+	view: PokerView;
+}) {
+	const move = useMakeMove();
+	const { round, table } = view;
+	const { number, step } = round;
+	return (
+		<TurnButtons
+			clockOffset={clockOffset}
+			onMove={(next, to) =>
+				move.mutate({ move: next, round: number, step, table, to })
+			}
+			options={options}
+			seat={seat}
+			sent={move.isPending ? move.variables?.move : undefined}
+			view={view}
+		/>
 	);
 }
 
@@ -145,7 +175,7 @@ export function ActionBar({
 				<HandLine board={round.board} cards={cards} />
 			) : null}
 			{options ? (
-				<TurnButtons
+				<LiveTurn
 					clockOffset={clockOffset}
 					key={`${round.number}-${round.step}`}
 					options={options}

@@ -2,47 +2,18 @@
 
 import type { PokerView } from "@hype/contracts/poker";
 import { POKER_LIMITS, POKER_SEATS } from "@hype/contracts/poker-rules";
-import { Card, CardContent } from "@hype/ui/components/card";
 import type { Route } from "next";
 import Link from "next/link";
-import { type CSSProperties, useState } from "react";
+import { useState } from "react";
 
 import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { useMe } from "@/hooks/use-me";
 import { formatNumber } from "@/lib/format";
 import { TableRoundPanel } from "../tables/round-panel";
 import { ActionBar } from "./action-bar";
-import { PokerBoard } from "./poker-board";
-import { Chair } from "./poker-seat";
-import {
-	potsAt,
-	type ShownTable,
-	shownTable,
-	slotOf,
-	winningCards,
-} from "./table-state";
+import { potsAt, shownTable } from "./table-state";
+import { TableSurface } from "./table-surface";
 import { useLostChair, useOwnCards, useTableNews } from "./use-poker";
-
-/** Between two cards that come to the table together, in seconds. */
-const BOARD_PACE = 0.25;
-
-/**
- * How many cards of the board were there before the last ones came. Everything
- * that is on the table at the first look lies there without a delay.
- */
-function useDealtBefore({ board, number }: ShownTable): number {
-	const [dealt, setDealt] = useState({
-		from: board.length,
-		length: board.length,
-		number,
-	});
-	if (dealt.number === number && dealt.length === board.length) {
-		return dealt.from;
-	}
-	const from = dealt.number === number ? dealt.length : 0;
-	setDealt({ from, length: board.length, number });
-	return from;
-}
 
 function TableHead({ view }: { view: PokerView }) {
 	const { big, max, min, small } = POKER_LIMITS[view.table];
@@ -75,7 +46,7 @@ export function PokerTableView({
 	const { mine, round, table } = view;
 	const me = useMe();
 	const shown = shownTable(view);
-	const { board, chairs, ended, number } = shown;
+	const { chairs, number } = shown;
 	const cards = useOwnCards({
 		number,
 		playing: round.playing,
@@ -88,55 +59,19 @@ export function PokerTableView({
 	if (mine !== null && picked !== null) {
 		setPicked(null);
 	}
-	const from = useDealtBefore(shown);
-	const late = Math.max(0, board.length - from) * BOARD_PACE;
-	const win = ended ? winningCards(ended) : null;
 	const canSit = Boolean(me.data) && mine === null;
-	const places = chairs
-		.map((seat, place) => ({ place, seat }))
-		.sort((a, b) => slotOf(a.place, mine) - slotOf(b.place, mine));
 	return (
 		<div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 			<div className="min-w-0 space-y-4">
-				<Card>
-					<CardContent
-						className="space-y-4"
-						style={{ "--late": `${late}s` } as CSSProperties}
-					>
-						<TableHead view={view} />
-						<div className="poker-room">
-							<div className="poker-table">
-								<PokerBoard
-									clockOffset={clockOffset}
-									delayOf={(at) => Math.max(0, at - from) * BOARD_PACE}
-									shown={shown}
-									view={view}
-									win={win}
-								/>
-								<ul aria-label="Chairs" className="poker-chairs">
-									{places.map(({ place, seat }) => (
-										<Chair
-											board={board}
-											button={shown.button === place}
-											clockOffset={clockOffset}
-											key={place}
-											late={late}
-											number={number}
-											onPick={canSit ? setPicked : null}
-											over={ended !== null}
-											ownCards={cards}
-											picked={picked === place}
-											place={place}
-											seat={seat}
-											view={view}
-											win={win}
-										/>
-									))}
-								</ul>
-							</div>
-						</div>
-					</CardContent>
-				</Card>
+				<TableSurface
+					cards={cards}
+					clockOffset={clockOffset}
+					head={<TableHead view={view} />}
+					onPick={canSit ? setPicked : null}
+					picked={picked}
+					shown={shown}
+					view={view}
+				/>
 				<ActionBar
 					cards={cards}
 					clockOffset={clockOffset}
@@ -162,7 +97,13 @@ export function PokerTableView({
 				<p className="text-muted-foreground">
 					{round.seats.length === 0
 						? "Nobody sits at this table yet."
-						: `${round.seats.length} of ${POKER_SEATS} chairs taken.`}
+						: `${round.seats.length} of ${POKER_SEATS} chairs taken.`}{" "}
+					<Link
+						className="underline underline-offset-2"
+						href={"/arcade/poker/practice" as Route}
+					>
+						Practice against bots
+					</Link>
 				</p>
 			</TableRoundPanel>
 		</div>

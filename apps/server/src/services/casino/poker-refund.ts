@@ -1,14 +1,16 @@
 // Closing the poker tables (#848), also in the middle of a hand: every coin in
 // the stacks and in the pots goes back to whoever brought it there, and all
 // chairs are free. For the weekly Lucky Coins reset
-// (../coinflip/return-held-coins.ts) and while the flag `poker` is off
-// (../../jobs/poker-play.ts).
+// (../coinflip/return-held-coins.ts) and, but for the tables staff try the game
+// at, while the flag `poker` is off (../../jobs/poker-play.ts).
+import { adminRoleQuery } from "@hype/auth/role-rank";
 import { POKER_TABLES, type PokerTable } from "@hype/contracts/poker-rules";
 import {
 	CasinoTableRoundModel,
 	CasinoTableSeatModel,
 	CasinoTableStackModel,
 	NotificationModel,
+	UserModel,
 } from "@hype/db";
 
 import { returnCoins } from "../coinflip/escrow";
@@ -39,11 +41,28 @@ function owedTo(
 	return [...owed.values()].filter(({ coins }) => coins > 0);
 }
 
-/** False when nobody was at the table. */
+/** Asked in the transaction that would close the table: true leaves it open. */
+type Keep = (users: ObjectId[], session: Session) => Promise<boolean>;
+
+/**
+ * A table of admins and nobody else, who can still play while the flag is off
+ * (`requireFlagOrStaff`). One player with coins on it, and it is not.
+ */
+export const isStaffTable: Keep = async (users, session) => {
+	const ids = [...new Map(users.map((id) => [String(id), id])).values()];
+	const staff = await UserModel.countDocuments(
+		{ _id: { $in: ids }, role: adminRoleQuery() },
+		{ session }
+	);
+	return staff === ids.length;
+};
+
+/** False when nobody was at the table, or `keep` left it open. */
 async function closeTable(
 	table: PokerTable,
 	now: Date,
 	message: string,
+	keep: Keep | undefined,
 	session: Session
 ): Promise<boolean> {
 	const loaded = await load({ table }, session);
@@ -52,6 +71,10 @@ async function closeTable(
 	}
 	const { round, seats, stacks } = loaded;
 	if (seats.length + stacks.length === 0) {
+		return false;
+	}
+	const users = [...stacks, ...seats].map(({ userId }) => userId);
+	if (await keep?.(users, session)) {
 		return false;
 	}
 	// The stacks first: they are what the coins of a player are booked on.
@@ -96,15 +119,19 @@ async function closeTable(
 	return true;
 }
 
-/** Give every coin at the poker tables back; how many tables were closed. */
+/**
+ * Give every coin at the poker tables back; how many tables were closed.
+ * Without `keep` that is every table.
+ */
 export async function refundPokerTables(
 	now: Date,
-	message: string
+	message: string,
+	keep?: Keep
 ): Promise<number> {
 	let closed = 0;
 	for (const table of POKER_TABLES) {
 		// biome-ignore lint/performance/noAwaitInLoops: one transaction per table
-		if (await step((s) => closeTable(table, now, message, s))) {
+		if (await step((s) => closeTable(table, now, message, keep, s))) {
 			closed += 1;
 		}
 	}

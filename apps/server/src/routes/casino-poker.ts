@@ -1,7 +1,8 @@
 // Work package: casino. Poker (#848), mounted at /api/casino/poker before
 // /api/casino, behind the 18+ gate of every /api/casino route. Behind the flag
-// `poker`: while it is off every route here answers 404, but for the one that
-// leaves a table with the coins on it. The rules are in
+// `poker`: while it is off every route here answers 404, but for admins, who try
+// the game out, and for the one that leaves a table with the coins on it. The
+// rules are in
 // @hype/contracts/poker-rules, the money in ../services/casino/poker-chairs.ts
 // and poker-stacks.ts.
 //
@@ -25,7 +26,7 @@ import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
-import { documentFlag, requireFlag } from "../lib/flags";
+import { documentFlag, requireFlagOrStaff } from "../lib/flags";
 import {
 	type AppEnv,
 	cacheFor,
@@ -104,7 +105,7 @@ export const casinoPokerRoutes = new Hono<AppEnv>()
 			return c.json(await getTable(input.table, id));
 		}
 	)
-	.use("*", requireFlag("poker"))
+	.use("*", requireFlagOrStaff("poker"))
 	.get(
 		"/",
 		describe({

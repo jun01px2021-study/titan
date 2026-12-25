@@ -7,13 +7,12 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { type ReactNode, useState } from "react";
 
-import { CurrencyAmount } from "@/components/core/currency-amount";
 import { playSfx } from "@/lib/sfx";
 import { TurnPart } from "../tables/turn-part";
 import { useTimeUp } from "../tables/use-round-clock";
+import { Coins } from "./coins";
 import { RaisePanel } from "./raise-panel";
 import { potsAt } from "./table-state";
-import { useMakeMove } from "./use-poker";
 
 const MOVE_BUTTON = "h-12 min-w-0 flex-1 flex-col gap-0 px-1";
 
@@ -23,11 +22,7 @@ function MoveText({ children, coins }: { children: ReactNode; coins: number }) {
 		<>
 			<span>{children}</span>
 			{coins > 0 ? (
-				<CurrencyAmount
-					amount={coins}
-					className="font-normal text-xs"
-					currency="luckycoins"
-				/>
+				<Coins amount={coins} className="font-normal text-xs" />
 			) : null}
 		</>
 	);
@@ -43,29 +38,32 @@ const callWords = (call: number, stack: number): string => {
 /** Fold, check or call, and raise. Mounted anew for each turn. */
 export function TurnButtons({
 	clockOffset,
+	onMove,
 	options,
 	seat,
+	sent,
 	view,
 }: {
 	clockOffset: number;
+	/** `to` comes with a raise: the whole bet of this betting round. */
+	onMove: (move: PokerPlay, to?: number) => void;
 	options: PokerOptions;
 	/** The viewer's chair. */
 	seat: PokerSeat;
+	/** The move that is on its way to the server. */
+	sent?: PokerPlay;
 	view: PokerView;
 }) {
 	const { round, table } = view;
 	const [raises, setRaises] = useState(false);
 	const [back, setBack] = useState(false);
-	const move = useMakeMove();
 	const timeUp = useTimeUp(round.endsAt, clockOffset);
-	const locked = timeUp || move.isPending;
-	const sent = move.isPending ? move.variables?.move : undefined;
+	const locked = timeUp || sent !== undefined;
 	const send = (next: PokerPlay, to?: number) => {
 		if (next === "call" || next === "raise") {
 			playSfx("coin");
 		}
-		const { number, step } = round;
-		move.mutate({ move: next, round: number, step, table, to });
+		onMove(next, to);
 	};
 	if (raises) {
 		return (

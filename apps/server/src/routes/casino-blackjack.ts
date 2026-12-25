@@ -1,8 +1,8 @@
 // Work package: casino. Blackjack (#848), mounted at /api/casino/blackjack
 // before /api/casino, behind the 18+ gate of every /api/casino route. Behind
-// the flag `blackjack`: while it is off every route here answers 404. The rules
-// are in @hype/contracts/blackjack-rules, the money in
-// ../services/casino/blackjack.ts.
+// the flag `blackjack`: while it is off every route here answers 404, but for
+// admins, who try the game out. The rules are in
+// @hype/contracts/blackjack-rules, the money in ../services/casino/blackjack.ts.
 import {
 	blackjackHistorySchema,
 	blackjackMoveSchema,
@@ -16,7 +16,7 @@ import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { requireFlag } from "../lib/flags";
+import { requireFlagOrStaff } from "../lib/flags";
 import {
 	type AppEnv,
 	cacheFor,
@@ -60,7 +60,7 @@ const moveLimit = rateLimit({
 });
 
 export const casinoBlackjackRoutes = new Hono<AppEnv>()
-	.use("*", requireFlag("blackjack"))
+	.use("*", requireFlagOrStaff("blackjack"))
 	.get(
 		"/",
 		describe({

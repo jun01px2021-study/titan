@@ -1,7 +1,8 @@
 // Work package: casino. Roulette (#848), mounted at /api/casino/roulette before
 // /api/casino, behind the 18+ gate of every /api/casino route. Behind the flag
-// `roulette`: while it is off every route here answers 404. The rules are in
-// @hype/contracts/roulette-rules, the money in ../services/casino/roulette.ts.
+// `roulette`: while it is off every route here answers 404, but for admins, who
+// try the game out. The rules are in @hype/contracts/roulette-rules, the money
+// in ../services/casino/roulette.ts.
 import {
 	placeRouletteBetsSchema,
 	rouletteHistorySchema,
@@ -14,7 +15,7 @@ import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { requireFlag } from "../lib/flags";
+import { requireFlagOrStaff } from "../lib/flags";
 import {
 	type AppEnv,
 	cacheFor,
@@ -53,7 +54,7 @@ const betLimit = rateLimit({
 });
 
 export const casinoRouletteRoutes = new Hono<AppEnv>()
-	.use("*", requireFlag("roulette"))
+	.use("*", requireFlagOrStaff("roulette"))
 	.get(
 		"/",
 		describe({

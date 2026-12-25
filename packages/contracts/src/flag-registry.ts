@@ -96,17 +96,17 @@ export const FEATURE_FLAGS = {
 	roulette: {
 		default: FEATURE_FLAG_DEFAULTS.roulette,
 		description:
-			"Roulette on /arcade/roulette (18+): three tables with one shared round each, played with Lucky Coins. Off hides the pages and refuses new bets; a round with bets in it is still spun and paid.",
+			"Roulette on /arcade/roulette (18+): three tables with one shared round each, played with Lucky Coins. Off hides the pages and refuses new bets; a round with bets in it is still spun and paid. While it is off, admins can still open /arcade/roulette and play with their own Lucky Coins to try it out.",
 	},
 	blackjack: {
 		default: FEATURE_FLAG_DEFAULTS.blackjack,
 		description:
-			"Blackjack on /arcade/blackjack (18+): three tables with up to seven players each against the dealer, played with Lucky Coins. Off hides the pages and refuses new bets and moves; a round with bets in it is still played to its end and paid.",
+			"Blackjack on /arcade/blackjack (18+): three tables with up to seven players each against the dealer, played with Lucky Coins. Off hides the pages and refuses new bets and moves; a round with bets in it is still played to its end and paid. While it is off, admins can still open /arcade/blackjack and play with their own Lucky Coins to try it out.",
 	},
 	poker: {
 		default: FEATURE_FLAG_DEFAULTS.poker,
 		description:
-			"Poker on /arcade/poker (18+): No Limit Texas Hold'em at three tables with six seats each, played between players with Lucky Coins. The house takes nothing. Off hides the pages and gives every coin on the tables back; a player can also still leave a table.",
+			"Poker on /arcade/poker (18+): No Limit Texas Hold'em at three tables with six seats each, played between players with Lucky Coins. The house takes nothing. Off hides the pages and gives every coin back at each table a player sits at; a player can also still leave a table. While it is off, admins can still open /arcade/poker and play with their own Lucky Coins to try it out, and a table with only admins stays open.",
 	},
 	crash: {
 		default: FEATURE_FLAG_DEFAULTS.crash,

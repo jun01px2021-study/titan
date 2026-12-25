@@ -13,6 +13,7 @@ import {
 } from "@hype/contracts/poker-rules";
 
 import { currencyWords } from "@/components/core/currency-words";
+import { formatNumber } from "@/lib/format";
 import {
 	isLive,
 	ownOptions,
@@ -22,7 +23,14 @@ import {
 	winnersOf,
 } from "./table-state";
 
-const coinWords = (coins: number) => currencyWords("luckycoins", coins);
+/** An amount in words: "120 lucky coins". */
+export type CoinWords = (coins: number) => string;
+
+const luckyCoinWords: CoinWords = (coins) => currencyWords("luckycoins", coins);
+
+/** "1 practice coin", "1,000 practice coins": the free ones, worth nothing. */
+export const practiceCoinWords: CoinWords = (coins) =>
+	`${formatNumber(coins)} practice ${coins === 1 ? "coin" : "coins"}`;
 
 /** "Scrap hand 12". */
 export const handName = (table: PokerTable, number: number): string =>
@@ -157,7 +165,11 @@ export function visitorWords(
 export const winnerWords = ({ rank }: PokerWinner): string =>
 	rank ? rankText(rank) : "Everybody else folded";
 
-function endNews(ended: PokerEnded, mine: PokerSeat | null): string {
+function endNews(
+	ended: PokerEnded,
+	mine: PokerSeat | null,
+	coinWords: CoinWords
+): string {
 	const own = mine?.user?.id;
 	return winnersOf(ended)
 		.map((winner) => {
@@ -174,7 +186,11 @@ function endNews(ended: PokerEnded, mine: PokerSeat | null): string {
 /* ------------------------------ screen readers ---------------------------- */
 
 /** What the player who had the turn did, from the two answers around it. */
-function playNews({ round: before }: PokerView, { round }: PokerView): string {
+function playNews(
+	{ round: before }: PokerView,
+	{ round }: PokerView,
+	coinWords: CoinWords
+): string {
 	const old = seatAt(before.seats, before.turn);
 	const now = seatAt(round.seats, before.turn);
 	if (!(old?.hand && now?.hand) || old.hand.folded) {
@@ -195,7 +211,11 @@ function playNews({ round: before }: PokerView, { round }: PokerView): string {
 	return `${who} calls ${coinWords(added)}.`;
 }
 
-function turnNews(view: PokerView, cards: readonly string[]): string {
+function turnNews(
+	view: PokerView,
+	cards: readonly string[],
+	coinWords: CoinWords
+): string {
 	const { mine, round } = view;
 	if (round.turn === null) {
 		return "";
@@ -211,16 +231,17 @@ function turnNews(view: PokerView, cards: readonly string[]): string {
 
 /**
  * What changed between two answers, for a screen reader; "" when nothing did.
- * `cards` are the viewer's own two cards, or empty.
+ * `cards` are the viewer's own two cards, or empty; `coinWords` says an amount.
  */
 export function tableNews(
 	before: PokerView,
 	after: PokerView,
-	cards: readonly string[]
+	cards: readonly string[],
+	coinWords: CoinWords = luckyCoinWords
 ): string {
 	const { last, mine, round } = after;
 	if (last && last.number !== before.last?.number) {
-		return endNews(last, seatAt(last.seats, mine ?? before.mine));
+		return endNews(last, seatAt(last.seats, mine ?? before.mine), coinWords);
 	}
 	const goesOn = before.round.playing && round.number === before.round.number;
 	if (!round.playing || (goesOn && round.step === before.round.step)) {
@@ -229,7 +250,7 @@ export function tableNews(
 	const parts: string[] = [];
 	if (goesOn) {
 		if (before.round.turn !== before.mine) {
-			parts.push(playNews(before, after));
+			parts.push(playNews(before, after, coinWords));
 		}
 		if (round.board.length > before.round.board.length) {
 			parts.push(`On the table: ${spoken(round.board)}.`);
@@ -237,6 +258,6 @@ export function tableNews(
 	} else {
 		parts.push("The cards are dealt.");
 	}
-	parts.push(turnNews(after, cards));
+	parts.push(turnNews(after, cards, coinWords));
 	return parts.filter(Boolean).join(" ");
 }

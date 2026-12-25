@@ -1,8 +1,8 @@
 import type { PokerView } from "@hype/contracts/poker";
 import { cn } from "@hype/ui/lib/utils";
 
-import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useSecondsLeft } from "../tables/use-round-clock";
+import { Coins } from "./coins";
 import { PokerCardRow, type WinningCards } from "./poker-cards";
 import { potsAt, type ShownTable, winnersOf } from "./table-state";
 import { nameOf, statusWords, winnerWords } from "./words";
@@ -53,11 +53,7 @@ function Winners({ shown }: { shown: ShownTable }) {
 			{winnersOf(shown.ended).map((winner) => (
 				<li key={winner.seat.place}>
 					<span className="font-semibold">{nameOf(winner.seat)}</span> wins{" "}
-					<CurrencyAmount
-						amount={winner.payout}
-						className="font-semibold"
-						currency="luckycoins"
-					/>
+					<Coins amount={winner.payout} className="font-semibold" />
 					<span className="block text-sm">{winnerWords(winner)}</span>
 				</li>
 			))}
@@ -74,14 +70,13 @@ function Pots({ shown }: { shown: ShownTable }) {
 	return (
 		<div className="poker-pill">
 			<p className="font-semibold">
-				Pot <CurrencyAmount amount={total} currency="luckycoins" />
+				Pot <Coins amount={total} />
 			</p>
 			{parts.length > 0 ? (
 				<ul className="flex flex-wrap justify-center gap-x-3 text-xs">
 					{parts.map(({ coins, places }, at) => (
 						<li key={places.join("-")}>
-							{at === 0 ? "Main" : `Side ${at}`}{" "}
-							<CurrencyAmount amount={coins} currency="luckycoins" />
+							{at === 0 ? "Main" : `Side ${at}`} <Coins amount={coins} />
 						</li>
 					))}
 				</ul>
@@ -93,9 +88,11 @@ function Pots({ shown }: { shown: ShownTable }) {
 /** Whose turn it is and how long it lasts, or what the table waits for. */
 function StatusLine({
 	clockOffset,
+	status,
 	view,
 }: {
 	clockOffset: number;
+	status: string | undefined;
 	view: PokerView;
 }) {
 	const left = useSecondsLeft(view.round.endsAt, clockOffset);
@@ -108,7 +105,7 @@ function StatusLine({
 			)}
 			suppressHydrationWarning
 		>
-			{statusWords(view, left)}
+			{status ?? statusWords(view, left)}
 		</p>
 	);
 }
@@ -118,12 +115,15 @@ export function PokerBoard({
 	clockOffset,
 	delayOf,
 	shown,
+	status,
 	view,
 	win,
 }: {
 	clockOffset: number;
 	delayOf: (at: number) => number;
 	shown: ShownTable;
+	/** Instead of the clock, at a table without one. */
+	status?: string;
 	view: PokerView;
 	win: WinningCards;
 }) {
@@ -133,7 +133,7 @@ export function PokerBoard({
 				<Pots shown={shown} />
 				<BoardCards delayOf={delayOf} shown={shown} win={win} />
 				<Winners shown={shown} />
-				<StatusLine clockOffset={clockOffset} view={view} />
+				<StatusLine clockOffset={clockOffset} status={status} view={view} />
 			</div>
 		</div>
 	);

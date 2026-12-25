@@ -1,6 +1,6 @@
-// Roulette over HTTP (#848): hidden while its flag is off, a repeated bet
-// request takes the coins once, and the pocket and the seed of an open round
-// are in no answer.
+// Roulette over HTTP (#848): hidden from all but admins while its flag is off,
+// a repeated bet request takes the coins once, and the pocket and the seed of
+// an open round are in no answer.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import type {
@@ -12,6 +12,7 @@ import { CasinoTableRoundModel, mongoose } from "@hype/db";
 import { buildTestClient, errorCode } from "../services/casino/test-app";
 import {
 	clearCollections,
+	giveRole,
 	makeUser,
 	profileOf,
 	setupTestDb,
@@ -49,12 +50,59 @@ describe("the flag", () => {
 	test("while it is off every route answers 404", async () => {
 		await setRoulette(false);
 		const user = await makeUser({ luckycoins: 100 });
-		for (const path of ["", "/history", "/mine"]) {
-			// biome-ignore lint/performance/noAwaitInLoops: sequential reads
-			expect((await get(path, user.id)).status).toBe(404);
+		const mod = await makeUser({ luckycoins: 100 });
+		await giveRole(mod, "mod");
+		const paths = ["", "/history", "/mine", `/verify?hash=${"a".repeat(64)}`];
+		for (const path of paths) {
+			for (const viewer of [user.id, mod.id, undefined]) {
+				// biome-ignore lint/performance/noAwaitInLoops: sequential reads
+				const res = await get(path, viewer);
+				expect(res.status).toBe(404);
+				expect(await errorCode(res)).toBe("NOT_FOUND");
+			}
 		}
-		expect((await post("/bets", user.id, red(1))).status).toBe(404);
-		expect((await profileOf(user.id))?.luckycoins).toBe(100);
+		for (const { id } of [user, mod]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential writes
+			expect((await post("/bets", id, red(1))).status).toBe(404);
+			expect((await profileOf(id))?.luckycoins).toBe(100);
+		}
+	});
+
+	test("while it is off an admin plays a round, and it is paid", async () => {
+		await setRoulette(false);
+		const admin = await makeUser({ luckycoins: 100 });
+		await giveRole(admin, "admin");
+		const { round } = await table(admin.id);
+		// Every pocket is covered once, so the round pays 36 whatever it is.
+		const bets = Array.from({ length: 37 }, (_, pocket) => ({
+			coins: 1,
+			spot: `straight-${pocket}`,
+		}));
+		const bet = { bets, round: round.number, table: "scrap" };
+		expect((await post("/bets", admin.id, bet)).status).toBe(200);
+		expect((await profileOf(admin.id))?.luckycoins).toBe(63);
+		// The limits of the table are the ones of players.
+		const over = await post("/bets", admin.id, red(round.number, 51));
+		expect(await errorCode(over)).toBe("BET_LIMIT");
+
+		// They lose the role with the round still open: no page, but the coins.
+		await giveRole(admin, "user");
+		expect((await get("?table=scrap", admin.id)).status).toBe(404);
+		await settleDueRounds(new Date(Date.now() + 60_000));
+		expect((await profileOf(admin.id))?.luckycoins).toBe(99);
+
+		await giveRole(admin, "admin");
+		for (const path of ["/history?table=scrap", "/mine"]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential reads
+			expect((await get(path, admin.id)).status).toBe(200);
+		}
+		// Public once the game is out; in a trial no shared cache may keep it.
+		const check = await get(`/verify?hash=${round.hash}`, admin.id);
+		expect(check.status).toBe(200);
+		expect(check.headers.get("cache-control")).toBe("private, no-store");
+		await setRoulette(true);
+		const open = await get(`/verify?hash=${round.hash}`);
+		expect(open.headers.get("cache-control")).toContain("public");
 	});
 });
 

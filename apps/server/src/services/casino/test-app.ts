@@ -1,6 +1,7 @@
 // Test harness for the coinflip / casino routers: a Hono app with a fake
-// session (x-test-user header → user + profile) and the real global onError.
-import { ProfileModel } from "@hype/db";
+// session (x-test-user header → user + profile; the role is the one stored on
+// the user, `giveRole` in ./test-helpers.ts sets it) and the real global onError.
+import { ProfileModel, UserModel } from "@hype/db";
 import { Hono } from "hono";
 
 import type { AppEnv } from "../../lib/http";
@@ -26,13 +27,16 @@ export async function buildTestClient(
 		const profile = id
 			? await ProfileModel.findOne({ userId: id }).lean()
 			: null;
+		const account = id
+			? await UserModel.findById(id).select({ role: 1 }).lean()
+			: null;
 		c.set(
 			"user",
 			id
 				? ({
 						id,
 						name: profile?.name ?? "",
-						role: "user",
+						role: account?.role ?? "user",
 						steamId: profile?.steamId,
 					} as unknown as NonNullable<AppEnv["Variables"]["user"]>)
 				: null

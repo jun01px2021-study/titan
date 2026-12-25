@@ -2,6 +2,7 @@
 // that does not exist (`404 NOT_FOUND`) while the flag is off. A flag that is
 // off by default also keeps its routes out of /api/openapi.json, so a hidden
 // feature is not listed in the API reference before it ships.
+import { hasRole } from "@hype/auth/role-rank";
 import {
 	FEATURE_FLAGS,
 	type FeatureFlagKey,
@@ -20,6 +21,35 @@ export const requireFlag = (key: FeatureFlagKey): MiddlewareHandler<AppEnv> =>
 				throw notFound();
 			}
 			await next();
+		},
+		{ kind: "flag", listed: FEATURE_FLAGS[key].default }
+	);
+
+/**
+ * `requireFlag` for a feature staff try out before players get it (#848): while
+ * the flag is off, a signed-in admin still gets every route behind it, and
+ * everybody else the same 404 as before. The session gives the role, so an
+ * expired grant, a sign-in without its second step and the in-game browser do
+ * not count as staff. What staff may do is not changed: age, limits and coins
+ * are checked behind this as for every player. The website asks the same
+ * question for the pages (apps/web lib/staff-trial.ts).
+ */
+export const requireFlagOrStaff = (
+	key: FeatureFlagKey
+): MiddlewareHandler<AppEnv> =>
+	tagRoute<MiddlewareHandler<AppEnv>>(
+		async (c, next) => {
+			if (await isFlagEnabled(key)) {
+				await next();
+				return;
+			}
+			if (!hasRole(c.get("user")?.role, "admin")) {
+				throw notFound();
+			}
+			await next();
+			// Some answers are public for a feature that is on (the fairness check):
+			// no shared cache may hand one of a trial to somebody else.
+			c.res.headers.set("Cache-Control", "private, no-store");
 		},
 		{ kind: "flag", listed: FEATURE_FLAGS[key].default }
 	);

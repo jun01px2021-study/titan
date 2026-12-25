@@ -5,9 +5,10 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArmchairIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
-import { CurrencyAmount } from "@/components/core/currency-amount";
+import { PlayerPicture } from "@/components/player/player-picture";
 import { useSecondsLeft } from "../tables/use-round-clock";
 import { UserChip } from "../user-chip";
+import { Coins } from "./coins";
 import { CardBacks, PokerCardRow, type WinningCards } from "./poker-cards";
 import { blindOf, isLive, slotOf } from "./table-state";
 import { nameOf, seatWords, worthOf } from "./words";
@@ -23,6 +24,19 @@ function DealerButton() {
 		<span className="poker-button" title="Dealer button">
 			<span aria-hidden="true">D</span>
 			<span className="sr-only">Dealer button</span>
+		</span>
+	);
+}
+
+/** A bot of the practice table, or a guest there: no profile to open. */
+function BotChip({ user }: { user: NonNullable<PokerSeat["user"]> }) {
+	return (
+		<span className="inline-flex min-w-0 max-w-full items-center gap-2">
+			<PlayerPicture
+				className="size-5"
+				player={{ avatar: user.avatar, name: user.name }}
+			/>
+			<span className="truncate font-medium">{user.name}</span>
 		</span>
 	);
 }
@@ -110,7 +124,7 @@ function EndLines(chair: TakenProps) {
 		<div className="blackjack-late">
 			{payout > 0 ? (
 				<p className="font-medium text-success">
-					Won <CurrencyAmount amount={payout} currency="luckycoins" />
+					Won <Coins amount={payout} />
 				</p>
 			) : null}
 			{worth ? <p className="text-muted-foreground">{worth}</p> : null}
@@ -133,11 +147,7 @@ function PlayLines(chair: TakenProps) {
 			{bet > 0 ? (
 				<p>
 					{blindOf(view.round, seat, view.table) ?? "Bet"}{" "}
-					<CurrencyAmount
-						amount={bet}
-						className="font-semibold"
-						currency="luckycoins"
-					/>
+					<Coins amount={bet} className="font-semibold" />
 				</p>
 			) : null}
 			{state ? <p className="text-muted-foreground">{state}</p> : null}
@@ -164,19 +174,23 @@ function TakenChair(chair: TakenProps) {
 		>
 			<div className="flex items-center justify-between gap-1">
 				{own ? <span className="sr-only">Your chair:</span> : null}
-				<UserChip marks={false} user={seat.user} />
+				{seat.user && !seat.user.steamId ? (
+					<BotChip user={seat.user} />
+				) : (
+					<UserChip marks={false} user={seat.user} />
+				)}
 				{button ? <DealerButton /> : null}
 			</div>
 			<div className="flex min-h-14 items-center gap-2">
 				<SeatCards key={number} {...chair} />
 				<div className="min-w-0 text-xs">
 					<p className="font-semibold text-base">
-						<CurrencyAmount amount={seat.stack} currency="luckycoins" />
+						<Coins amount={seat.stack} />
 					</p>
 					<Lines {...chair} />
 				</div>
 			</div>
-			{turn ? (
+			{turn && round.endsAt !== null ? (
 				<TurnClock clockOffset={clockOffset} endsAt={round.endsAt} />
 			) : null}
 		</li>

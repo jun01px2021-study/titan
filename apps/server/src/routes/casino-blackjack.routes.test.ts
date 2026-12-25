@@ -1,6 +1,6 @@
-// Blackjack over HTTP (#848): hidden while its flag is off, a repeated bet or
-// move takes the coins once, and the hidden card of the dealer, the deck and
-// the seed of an open round are in no answer.
+// Blackjack over HTTP (#848): hidden from all but admins while its flag is off,
+// a repeated bet or move takes the coins once, and the hidden card of the
+// dealer, the deck and the seed of an open round are in no answer.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 import type {
@@ -13,6 +13,7 @@ import { stackDeck } from "../services/casino/blackjack-test-deck";
 import { buildTestClient, errorCode } from "../services/casino/test-app";
 import {
 	clearCollections,
+	giveRole,
 	makeUser,
 	profileOf,
 	setupTestDb,
@@ -50,9 +51,13 @@ const minutesFromNow = (minutes: number) =>
 	new Date(Date.now() + minutes * 60_000);
 
 /** A player with 100 coins and 10 on the round, which is dealt these cards. */
-async function seated(cards: Parameters<typeof stackDeck>[0]) {
+async function seated(
+	cards: Parameters<typeof stackDeck>[0],
+	role: "admin" | "user" = "user"
+) {
 	const user = await makeUser({ luckycoins: 100 });
-	const { round } = await table();
+	await giveRole(user, role);
+	const { round } = await table(user.id);
 	expect((await post("/bets", user.id, bet(round.number))).status).toBe(200);
 	await CasinoTableRoundModel.updateOne(OPEN, {
 		$set: {
@@ -68,14 +73,56 @@ describe("the flag", () => {
 	test("while it is off every route answers 404", async () => {
 		await setBlackjack(false);
 		const user = await makeUser({ luckycoins: 100 });
-		for (const path of ["", "/history", "/mine"]) {
-			// biome-ignore lint/performance/noAwaitInLoops: sequential reads
-			expect((await get(path, user.id)).status).toBe(404);
+		const mod = await makeUser({ luckycoins: 100 });
+		await giveRole(mod, "mod");
+		const paths = ["", "/history", "/mine", `/verify?hash=${"a".repeat(64)}`];
+		for (const path of paths) {
+			for (const viewer of [user.id, mod.id, undefined]) {
+				// biome-ignore lint/performance/noAwaitInLoops: sequential reads
+				const res = await get(path, viewer);
+				expect(res.status).toBe(404);
+				expect(await errorCode(res)).toBe("NOT_FOUND");
+			}
 		}
-		expect((await post("/bets", user.id, bet(1))).status).toBe(404);
 		const move = { move: "stand", round: 1, step: 1, table: "scrap" };
-		expect((await post("/moves", user.id, move)).status).toBe(404);
-		expect((await profileOf(user.id))?.luckycoins).toBe(100);
+		for (const { id } of [user, mod]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential writes
+			expect((await post("/bets", id, bet(1))).status).toBe(404);
+			expect((await post("/moves", id, move)).status).toBe(404);
+			expect((await profileOf(id))?.luckycoins).toBe(100);
+		}
+	});
+
+	const CARDS = { dealer: "Ts 7c", seats: ["Th 9h"] };
+
+	test("while it is off an admin plays a round, and it is paid", async () => {
+		await setBlackjack(false);
+		const admin = await seated(CARDS, "admin");
+		const { round } = await table(admin.id);
+		const move = { move: "stand", round: round.number, table: "scrap" };
+		const stand = { ...move, step: round.step };
+		expect((await post("/moves", admin.id, stand)).status).toBe(200);
+		// 19 against 17.
+		expect((await profileOf(admin.id))?.luckycoins).toBe(110);
+		const paths = ["/history?table=scrap", "/mine"];
+		for (const path of [...paths, `/verify?hash=${round.hash}`]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential reads
+			const res = await get(path, admin.id);
+			expect(res.status).toBe(200);
+			expect(res.headers.get("cache-control")).toBe("private, no-store");
+		}
+	});
+
+	test("a round staff left open is played to its end and paid", async () => {
+		await setBlackjack(false);
+		const admin = await seated(CARDS, "admin");
+		await giveRole(admin, "user");
+		expect((await get("?table=scrap", admin.id)).status).toBe(404);
+		for (const minutes of [1, 2, 3]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one step after the other
+			await playDueRounds(minutesFromNow(minutes));
+		}
+		expect((await profileOf(admin.id))?.luckycoins).toBe(110);
 	});
 });
 

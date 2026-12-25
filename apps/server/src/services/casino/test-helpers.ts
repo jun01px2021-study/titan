@@ -38,6 +38,7 @@ import {
 	SafeAttemptModel,
 	SafeModel,
 	StoreItemModel,
+	UserModel,
 	VoteBetModel,
 	VoteBetPoolModel,
 	VoteModel,
@@ -148,6 +149,20 @@ export async function makeUser(
 	await ProfileModel.create({ ...balances, name: display, steamId, userId });
 	return { id: String(userId), name: display, steamId, userId };
 }
+
+/** Store a site role for `user` (`makeUser` alone makes a player without one). */
+export const giveRole = (
+	{ name, steamId, userId }: TestUser,
+	role: "admin" | "mod" | "root" | "user"
+) =>
+	UserModel.updateOne(
+		{ _id: userId },
+		{
+			$set: { role },
+			$setOnInsert: { email: `${steamId}@steam.invalid`, name, steamId },
+		},
+		{ upsert: true }
+	);
 
 /**
  * Inventory items (one store item each, priced in cents) owned by `user`,

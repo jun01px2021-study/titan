@@ -48,6 +48,7 @@ import {
 import {
 	clearCollections,
 	codeOf,
+	giveRole,
 	makeUser,
 	setupTestDb,
 } from "./test-helpers";
@@ -195,6 +196,85 @@ describe("given back", () => {
 		expect(await Promise.all(users.map(coinsOf))).toEqual([200, 200]);
 		expect(await CasinoTableStackModel.countDocuments()).toBe(0);
 		expect((await openRow()).closesAt).toBeUndefined();
+	});
+});
+
+describe("the trial of staff, with the flag off", () => {
+	const refunds = () =>
+		NotificationModel.countDocuments({ type: "poker.refunded" });
+
+	test("a table of admins is not cleared, and its hand goes on", async () => {
+		const [a, b] = await headsUp();
+		await giveRole(a, "admin");
+		await giveRole(b, "root");
+		await setPoker(false);
+		await moveNow(a, "raise", 20);
+		await fireTogether(playPokerJob);
+		expect((await openRow()).phase).toBe("playing");
+		expect(await stackOf(a)).toBe(80);
+		// The time of the other one runs out: the job folds, as always.
+		await endTime();
+		await fireTogether(playPokerJob);
+		expect([await stackOf(a), await stackOf(b)]).toEqual([102, 98]);
+		expect(await allCoins([a, b])).toBe(400);
+		expect(await refunds()).toBe(0);
+	});
+
+	test("one player at the table, and everybody gets the coins back once", async () => {
+		const [a, b] = await headsUp();
+		await giveRole(a, "admin");
+		await moveNow(a, "raise", 20);
+		await setPoker(false);
+		await fireTogether(playPokerJob);
+		expect([await coinsOf(a), await coinsOf(b)]).toEqual([200, 200]);
+		expect(await CasinoTableStackModel.countDocuments()).toBe(0);
+		expect(await refunds()).toBe(2);
+	});
+
+	test("a moderator is a player here", async () => {
+		const [a, b] = await headsUp();
+		await giveRole(a, "admin");
+		await giveRole(b, "mod");
+		await setPoker(false);
+		await fireTogether(playPokerJob);
+		expect([await coinsOf(a), await coinsOf(b)]).toEqual([200, 200]);
+	});
+
+	test("coins a player left in the pot close the table too", async () => {
+		const users = await seatPlayers(100, 100, 100);
+		await timeUp();
+		const [a, b, c] = users;
+		if (!(a && b && c)) {
+			throw new Error("Three players expected");
+		}
+		await giveRole(a, "admin");
+		await giveRole(b, "admin");
+		await leave(c.id, { table: TABLE });
+		await setPoker(false);
+		await fireTogether(playPokerJob);
+		expect(await Promise.all(users.map(coinsOf))).toEqual([200, 200, 200]);
+	});
+
+	test("who loses the role gets the coins back on the next run", async () => {
+		const [a, b] = await headsUp();
+		await giveRole(a, "admin");
+		await giveRole(b, "admin");
+		await setPoker(false);
+		await fireTogether(playPokerJob);
+		expect(await CasinoTableStackModel.countDocuments()).toBe(2);
+		await giveRole(b, "user");
+		await fireTogether(playPokerJob);
+		expect([await coinsOf(a), await coinsOf(b)]).toEqual([200, 200]);
+	});
+
+	test("the weekly reset clears a table of admins like any other", async () => {
+		const [a, b] = await headsUp();
+		await giveRole(a, "admin");
+		await giveRole(b, "admin");
+		await setPoker(false);
+		await returnHeldCoins();
+		expect([await coinsOf(a), await coinsOf(b)]).toEqual([200, 200]);
+		expect(await CasinoTableStackModel.countDocuments()).toBe(0);
 	});
 });
 

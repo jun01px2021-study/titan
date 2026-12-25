@@ -26,7 +26,7 @@ import { toast } from "@/lib/toast";
 import { useRoundClock } from "../tables/use-round-clock";
 import { POKER_API } from "./paths";
 import { newerView, winnersOf } from "./table-state";
-import { tableNews } from "./words";
+import { type CoinWords, tableNews } from "./words";
 
 const NO_CARDS: readonly string[] = [];
 
@@ -152,7 +152,12 @@ export const useLeaveTable = () =>
 /* ---------------------------------- news ---------------------------------- */
 
 /** Says and plays what changed at the table, never the first view. */
-export function useTableNews(view: PokerView, cards: readonly string[]): void {
+export function useTableNews(
+	view: PokerView,
+	cards: readonly string[],
+	/** How an amount is said, where the coins are not lucky coins. */
+	coinWords?: CoinWords
+): void {
 	const told = useRef(view);
 	useEffect(() => {
 		const before = told.current;
@@ -160,7 +165,7 @@ export function useTableNews(view: PokerView, cards: readonly string[]): void {
 			return;
 		}
 		told.current = view;
-		const news = tableNews(before, view, cards);
+		const news = tableNews(before, view, cards, coinWords);
 		if (!news) {
 			return;
 		}
@@ -172,7 +177,7 @@ export function useTableNews(view: PokerView, cards: readonly string[]): void {
 		} else if (mine !== null && round.turn === mine) {
 			playSfx("tick");
 		}
-	}, [cards, view]);
+	}, [cards, coinWords, view]);
 }
 
 /**

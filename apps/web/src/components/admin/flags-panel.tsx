@@ -84,7 +84,7 @@ export function FlagsPanel() {
 
 	return (
 		<SettingsCard
-			description="Switching one off hides it for everyone: its pages answer not found and its links leave the menus."
+			description="Switching one off hides it for players: its pages answer not found and its links leave the menus. A feature that staff can still try says so."
 			title="Site features"
 		>
 			<QueryView
