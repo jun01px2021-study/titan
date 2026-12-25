@@ -179,7 +179,8 @@ test.describe("the board", () => {
 		test(`contracts are taken, pinned, given up and claimed, ${at} (#1667)`, async ({
 			browser,
 		}, info) => {
-			test.setTimeout(SHOTS ? 420_000 : 240_000);
+			// Some thirty pages, and a busy computer needs up to ten seconds for one.
+			test.setTimeout(420_000);
 			const { user } = ROLE_USERS;
 			const touch = size.width < 768;
 			const id = `${runId()} ${at}`;

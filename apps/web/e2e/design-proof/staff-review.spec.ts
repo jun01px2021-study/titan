@@ -53,7 +53,7 @@ const SENDERS = ["u12", "u13", "u18", "u19"];
 
 /** Waiting demo items with files: a title, and its name in a picture. */
 const DEMO_ITEMS = [
-	["Golden Wrench Trail", "item"],
+	["Golden Wrench AFK Sprite", "item"],
 	["The Tankbreaker (rocket launcher)", "weapon"],
 	["mvm_ironworks", "map"],
 ] as const;

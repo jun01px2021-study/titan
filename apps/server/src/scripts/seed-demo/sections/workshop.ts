@@ -9,12 +9,12 @@ import { staffVote } from "./staff-vote";
 type SubmissionType = "Item" | "Weapon" | "Map" | "Other";
 
 const SUBMISSIONS: [string, SubmissionType, string][] = [
-	["Neon Trail Pack", "Item", "u06"],
+	["Neon AFK Sprite", "Item", "u06"],
 	["The Tankbreaker (rocket launcher)", "Weapon", "u07"],
 	["mvm_frostbite", "Map", "u11"],
 	["mvm_ironworks", "Map", "u14"],
 	["Medic voice line pack", "Other", "u18"],
-	["Golden Wrench Trail", "Item", "u20"],
+	["Golden Wrench AFK Sprite", "Item", "u20"],
 	["koth_sunset_v2", "Map", "u23"],
 ];
 
@@ -32,14 +32,15 @@ export async function seedWorkshop(s: Seeder): Promise<void> {
 			type,
 		};
 		if (type === "Item") {
+			// A type the normal form takes: trails, emotes and badges need the Item Designer.
 			Object.assign(body, {
 				file: s.asset("items/trail.svg"),
-				itemDescription: "Leaves a glowing neon streak behind you.",
+				itemDescription: "Glows over your head while you are away.",
 				itemImage: s.asset("items/trail.svg"),
 				itemName: title,
 				itemPrice: 900,
 				itemRarity: "Epic",
-				itemType: "Trail",
+				itemType: "AFK Sprite",
 			});
 		}
 		if (type === "Weapon") {

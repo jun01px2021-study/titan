@@ -126,11 +126,10 @@ test("a progress toast keeps its width while it counts (#2048 toasts)", async ({
 	const widths = new Set<number>();
 	const counts = new Set<string>();
 	await expect(async () => {
-		widths.add(Math.round((await measure(front(page))).width));
+		// Its layout width: the entrance scales the box that is painted.
+		widths.add(await front(page).evaluate((el: HTMLElement) => el.offsetWidth));
 		counts.add(await front(page).innerText());
 		expect(counts.size).toBeGreaterThan(2);
 	}).toPass({ timeout: 10_000 });
-	// Its entrance scales it up to the full width; after that it stays there.
-	expect(Math.max(...widths)).toBe(MAX);
-	expect(widths.size).toBeLessThanOrEqual(2);
+	expect([...widths]).toEqual([MAX]);
 });

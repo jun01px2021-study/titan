@@ -60,7 +60,8 @@ const LEGACY_ASSETS_CONFIGURED = Boolean(
  * crawl visits pages of one account in parallel (recorded, not counted),
  * /assets/*, game fonts and item files that are 404 when the run has no legacy
  * art and game data configured, the player's own TF2 loadout without a Steam
- * key, and redirects the browser moves to https.
+ * key, the visitor counter when its own server does not answer, and redirects
+ * the browser moves to https.
  */
 function expectedReason(
 	issue: { failure?: string; status: number; url: string },
@@ -114,6 +115,11 @@ function expectedReason(
 	) {
 		return "https-upgrade-on-localhost";
 	}
+	// The visitor counter's script comes from another server. The page works
+	// without it, and that server is not what this crawl tests.
+	if (issue.failure && new URL(issue.url).hostname === "data.amajor.ai") {
+		return "visitor-counter-unreachable";
+	}
 	return null;
 }
 
@@ -128,9 +134,15 @@ const RESOURCE_STATUS_RE =
 
 /**
  * Runs in the page: puts every fade and slide at its end. axe read the colours
- * of a speech bubble that was still fading in. Endless animations keep running.
+ * of a speech bubble that was still fading in. One that comes while axe looks
+ * is there at once. Endless animations keep running.
  */
 function endAnimations() {
+	const atOnce = new CSSStyleSheet();
+	atOnce.replaceSync(
+		'[class*="animate-in"] { animation-duration: 1ms !important; animation-delay: 0s !important; }'
+	);
+	document.adoptedStyleSheets.push(atOnce);
 	for (const animation of document.getAnimations()) {
 		if (
 			animation.timeline instanceof DocumentTimeline &&

@@ -189,6 +189,9 @@ test("notifications bell: the unread count is in its name; unread rows say so", 
 	const bell = page.getByRole("button", { exact: true, name });
 	await expect(bell).toBeVisible();
 	if (unread > 0) {
+		// The bell stands at the edge of the open side menu, which opens under a
+		// moving mouse.
+		await page.locator("[data-rail-account]").hover();
 		await bell.click();
 		await expect(page.getByLabel(/^Unread: /u).first()).toBeAttached();
 	}

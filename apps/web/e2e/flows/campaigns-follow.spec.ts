@@ -53,7 +53,8 @@ async function wheelTo(
 		await page.mouse.wheel(0, await off());
 		await page.waitForTimeout(250);
 		expect(Math.abs(await off())).toBeLessThanOrEqual(3);
-	}).toPass({ timeout: 15_000 });
+		// The first drawing of the 3D merchant can hold the page for this long.
+	}).toPass({ timeout: 40_000 });
 }
 
 /** Where a campaign's top has to be for its full head to be gone. */
@@ -100,7 +101,7 @@ for (const size of SIZES) {
 	test(`campaigns follow each other in one scroll (${size.width})`, async ({
 		browser,
 	}, info) => {
-		test.setTimeout(240_000);
+		test.setTimeout(360_000);
 		const { api, page } = await openSession(browser, "user");
 		await clearRewards(api);
 		await page.setViewportSize(size);
@@ -167,7 +168,7 @@ for (const size of SIZES) {
 			next.router.push("/leaderboards/career");
 		});
 		await page.waitForURL((url) => url.pathname === "/leaderboards/career");
-		await expect(page.locator("main h1").first()).toBeVisible();
+		await expect(page.locator("main h1").first()).toBeVisible(OPEN);
 		await page.goBack();
 		await expect
 			.poll(async () => Math.abs((await topOf(page, two)) - deep), OPEN)
