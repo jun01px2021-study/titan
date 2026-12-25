@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { Settled } from "@/components/site/settled";
+import { mapSrc } from "@/lib/art-src";
 import type { TfClass } from "@/lib/class-avatar";
 import { countLabel } from "@/lib/format";
 import { SEASON_QUERY } from "@/lib/seasonal-theme";
@@ -98,8 +99,8 @@ function MenuImage({ backdrop }: { backdrop: MenuBackdrop }) {
 	);
 }
 
-/** Another picture of the map (a staff thumbnail, the Harvest render). */
-function MapImage({ src }: { src: string }) {
+/** One file of a map's picture. */
+function MapFile({ first, src }: { first: boolean; src: string }) {
 	const { onLoad, ref, up } = useShown();
 	return (
 		<picture>
@@ -109,7 +110,7 @@ function MapImage({ src }: { src: string }) {
 				className="lobby-backdrop"
 				data-up={up}
 				decoding="async"
-				fetchPriority="high"
+				fetchPriority={first ? "high" : "low"}
 				height={720}
 				onLoad={onLoad}
 				ref={ref}
@@ -117,6 +118,21 @@ function MapImage({ src }: { src: string }) {
 				width={1280}
 			/>
 		</picture>
+	);
+}
+
+/**
+ * Another picture of the map (a staff thumbnail, the Harvest render). It is up
+ * to 2560px wide and 660 KB, seconds on a slow phone (#1459): a small copy
+ * (about 50 KB) comes first, the full picture covers it once it is here.
+ */
+function MapImage({ src }: { src: string }) {
+	const small = mapSrc(src, 1024);
+	return (
+		<>
+			{small === src ? null : <MapFile first src={small} />}
+			<MapFile first={small === src} src={src} />
+		</>
 	);
 }
 

@@ -2,10 +2,17 @@
 
 import { useEffect } from "react";
 
-import { pacedEasing } from "./paint-pace";
+import { movesAlone, pacedEasing } from "./paint-pace";
 
 /** Set on an element whose endless animation is out of sight (rest-off-screen.css). */
 const MARK = "data-off-screen";
+/**
+ * How an element rests. "held": its animation is paused. "bare": it has no
+ * animation meanwhile, and starts again from the beginning. A paused one keeps
+ * its layer, and a board of 100 players had one for every ring, plate and bulb
+ * in it, all put together again for every picture of the page (#1459).
+ */
+type Rest = "bare" | "held";
 /** They start again a little before they scroll into view. */
 const MARGIN = "200px";
 
@@ -40,6 +47,29 @@ function pace(effect: KeyframeEffect) {
 		effect.updateTiming({ easing: paced });
 	}
 }
+
+/** Nothing on the element plays once: that would play again when it is back. */
+const onlyEndless = (el: Element): boolean =>
+	[undefined, "::before", "::after"].every((part) => {
+		const { animationIterationCount, animationName } = getComputedStyle(
+			el,
+			part
+		);
+		return (
+			animationName === "none" ||
+			animationIterationCount
+				.split(",")
+				.every((count) => count.trim() === "infinite")
+		);
+	});
+
+/** Only what the graphics card moves goes: the rest could move the page. */
+const restOf = (el: Element, endless: readonly KeyframeEffect[]): Rest =>
+	endless.every((effect) =>
+		movesAlone(effect.getKeyframes().flatMap((frame) => Object.keys(frame)))
+	) && onlyEndless(el)
+		? "bare"
+		: "held";
 
 /** An <svg> inside another has no box of its own on the page. */
 function outerSvg(el: Element): Element {
@@ -80,6 +110,7 @@ function boxOf(el: Element): Element | null {
 function restOffScreen(): () => void {
 	const boxes = new WeakMap<Element, Element>();
 	const away = new WeakSet<Element>();
+	const rests = new WeakMap<Element, Rest>();
 
 	// All boxes that left at once: asking for the animations makes the browser
 	// work out the styles again after every mark, so it is asked one time.
@@ -88,7 +119,7 @@ function restOffScreen(): () => void {
 			const el = effect instanceof KeyframeEffect ? effect.target : null;
 			const box = el && boxes.get(el);
 			if (box && left.has(box)) {
-				el.setAttribute(MARK, "");
+				el.setAttribute(MARK, rests.get(el) ?? "held");
 			}
 		}
 	};
@@ -121,6 +152,9 @@ function restOffScreen(): () => void {
 		for (const effect of endless) {
 			pace(effect);
 		}
+		if (endless.length > 0) {
+			rests.set(el, restOf(el, endless));
+		}
 		if (boxes.has(el) || endless.length === 0) {
 			return;
 		}
@@ -130,7 +164,7 @@ function restOffScreen(): () => void {
 		}
 		boxes.set(el, box);
 		if (away.has(box)) {
-			el.setAttribute(MARK, "");
+			el.setAttribute(MARK, rests.get(el) ?? "held");
 		}
 		observer.observe(box);
 	};

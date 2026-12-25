@@ -2,10 +2,23 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { pacedEasing } from "@/components/site/paint-pace";
+import { movesAlone, pacedEasing } from "@/components/site/paint-pace";
 
 /** What `getKeyframes()` puts on every keyframe, besides the properties. */
 const ABOUT = ["offset", "computedOffset", "easing", "composite"];
+
+describe("movesAlone: what may lose its animation off screen (#1459)", () => {
+	test("transform and opacity do", () => {
+		expect(movesAlone([...ABOUT, "transform", "opacity"])).toBe(true);
+		expect(movesAlone([...ABOUT, "rotate", "filter"])).toBe(true);
+	});
+
+	test("a colour, a size or a variable beside them does not", () => {
+		for (const key of ["color", "width", "marginTop", "--shine"]) {
+			expect(movesAlone([...ABOUT, "transform", key])).toBe(false);
+		}
+	});
+});
 
 describe("pacedEasing: endless animations the page paints itself (#1459)", () => {
 	test("the graphics card's own are left alone", () => {

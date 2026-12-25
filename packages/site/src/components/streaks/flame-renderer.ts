@@ -206,6 +206,35 @@ function drawCpu(flame: Flame, now: number) {
 	);
 }
 
+/** What the shader drew last, on a plain canvas (`readSheet`). */
+let sheetCopy: CanvasRenderingContext2D | null = null;
+
+/**
+ * The sheet the shader just drew, for `copies` flames to take their picture
+ * from. Taking a picture off a WebGL canvas waits for the shader, each time
+ * anew on a device without a graphics card (#1459): with more than one flame
+ * the whole sheet is taken once, and the flames copy that.
+ */
+function readSheet(
+	source: HTMLCanvasElement,
+	copies: number
+): HTMLCanvasElement {
+	if (copies > 1) {
+		sheetCopy ??= document.createElement("canvas").getContext("2d");
+	}
+	if (!sheetCopy || copies <= 1) {
+		return source;
+	}
+	const { canvas } = sheetCopy;
+	if (canvas.width !== source.width || canvas.height !== source.height) {
+		canvas.width = source.width;
+		canvas.height = source.height;
+	}
+	sheetCopy.clearRect(0, 0, canvas.width, canvas.height);
+	sheetCopy.drawImage(source, 0, 0);
+	return canvas;
+}
+
 /** Put the picture at `x`, `y` of `source` on a flame's own canvas. */
 function show(
 	{ canvas, ctx }: Flame,
@@ -264,9 +293,14 @@ function drawGpu(
 			setRefused(true);
 			return false;
 		}
+		const copies = sheet.cells.reduce(
+			(sum, { item }) => sum + item.all.length,
+			0
+		);
+		const source = readSheet(target.canvas, copies);
 		for (const { item, x, y } of sheet.cells) {
 			for (const flame of item.all) {
-				show(flame, target.canvas, x, y);
+				show(flame, source, x, y);
 			}
 			settle(item, now);
 		}
@@ -314,7 +348,8 @@ function tick(now: number) {
 		if (refused) {
 			tickCpu(wanted, now);
 		} else {
-			draw(wanted, now);
+			// While they hold still, a flame that comes into sight is drawn alone.
+			draw(pace.holds() ? wanted.filter((f) => !f.settled) : wanted, now);
 		}
 		costs = [costs[1], performance.now() - start];
 	}

@@ -2,7 +2,7 @@
 
 import { linkTargetProps } from "@hype/contracts/own-site";
 import Link from "next/link";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, startTransition, useState } from "react";
 
 import { isLite } from "@/lib/a11y";
 
@@ -30,7 +30,9 @@ export function IntentLink({
 			{...(typeof props.href === "string" ? linkTargetProps(props.href) : {})}
 			{...props}
 			onFocus={(event) => {
-				mean();
+				// The key press shows first (the ring, the rail that opens), then
+				// the page is loaded ahead (#1459).
+				startTransition(mean);
 				onFocus?.(event);
 			}}
 			onMouseEnter={(event) => {

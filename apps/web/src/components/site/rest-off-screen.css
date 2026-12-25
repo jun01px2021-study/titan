@@ -7,3 +7,10 @@
 [data-off-screen]::after {
 	animation-play-state: paused !important;
 }
+
+/* A paused transform or opacity still has a layer of its own (#1459). */
+[data-off-screen="bare"],
+[data-off-screen="bare"]::before,
+[data-off-screen="bare"]::after {
+	animation: none !important;
+}
