@@ -18,6 +18,15 @@ import type { ReactNode } from "react";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import {
+	ReviewAnswer,
+	ReviewChanged,
+	ReviewFacts,
+} from "@/components/admin/workshop-reviews/review-body";
+import {
+	ReviewLoaded,
+	useReview,
+} from "@/components/admin/workshop-reviews/review-query";
 import { CopyButton } from "@/components/core/copy-button";
 import {
 	REVIEW_STATUS,
@@ -234,6 +243,35 @@ export function SubmissionFacts({ detail }: DetailProps) {
 	);
 }
 
+/** The staff vote on it, and what else staff can do with it. */
+function DecisionPanel({
+	detail: { id, staffReviewId },
+	onChanged,
+}: DetailProps & { onChanged: () => void }) {
+	const review = useReview(staffReviewId);
+	return (
+		<Panel className="grid gap-4">
+			<PanelTitle title="Decision" />
+			{staffReviewId ? (
+				<ReviewLoaded query={review}>
+					{(vote) => (
+						<>
+							<ReviewChanged review={vote} />
+							<ReviewFacts review={vote} />
+							<ReviewAnswer review={vote} votesOpen />
+						</>
+					)}
+				</ReviewLoaded>
+			) : null}
+			<MissionReviewActions
+				onChanged={onChanged}
+				submissionId={id}
+				voteHere={staffReviewId !== null}
+			/>
+		</Panel>
+	);
+}
+
 export function SubmissionDetail({
 	initial,
 }: {
@@ -259,13 +297,7 @@ export function SubmissionDetail({
 			<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
 				<SubmissionFacts detail={detail} />
 				<div className="grid min-w-0 gap-5">
-					<Panel className="grid gap-4">
-						<PanelTitle title="Decision" />
-						<MissionReviewActions
-							onChanged={() => query.refetch()}
-							submissionId={detail.id}
-						/>
-					</Panel>
+					<DecisionPanel detail={detail} onChanged={() => query.refetch()} />
 					<ServersPanel detail={detail} />
 					{detail.tests.length > 0 ? <TestsPanel detail={detail} /> : null}
 				</div>

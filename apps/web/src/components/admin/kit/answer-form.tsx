@@ -1,98 +1,127 @@
 "use client";
 
-// Accept or decline with a reason, where the thing itself is shown: the two
-// buttons are there at once, and pressing one opens its reason below them.
+// Answer with a reason, where the thing itself is shown: the buttons are there
+// at once, and pressing one opens what it asks below them.
 import { STAFF_VOTE_LIMITS } from "@hype/contracts/staff-votes";
 import { Button } from "@hype/ui/components/button";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Textarea } from "@hype/ui/components/textarea";
-import { CheckIcon, XIcon } from "lucide-react";
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { cn } from "@hype/ui/lib/utils";
+import { CheckIcon, type LucideIcon, XIcon } from "lucide-react";
+import {
+	type FormEvent,
+	type ReactNode,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 
 const MAX = 1000;
 const MIN = STAFF_VOTE_LIMITS.minReason;
 
-export type Answer = "accept" | "decline";
+export interface AnswerChoice<T extends string> {
+	button: string;
+	/** Not allowed now; the others still are. */
+	disabled?: boolean;
+	icon: LucideIcon;
+	/** What this answer asks before its reason. */
+	questions?: ReactNode;
+	/** The questions are answered (true when there are none). */
+	ready?: boolean;
+	/** What happens after it. */
+	says: string;
+	/** `main` stands out from the start, `danger` turns red when picked. */
+	tone?: "danger" | "main";
+	value: T;
+}
 
-export interface AnswerText {
-	/** What happens after "Accept". */
-	accept: string;
+export interface ChoiceText {
 	busy: string;
-	/** What happens after "Decline". */
-	decline: string;
 	/** Who sees the answer, and whether it can change. */
 	hint: string;
-	/** What the two buttons are for, over them. */
+	/** What the buttons are for, over them. */
 	label: string;
 	submit: string;
 }
 
-export function AnswerForm({
-	blocked,
+function variantOf(tone: "danger" | "main" | undefined, on: boolean) {
+	if (on) {
+		return tone === "danger" ? "destructive" : "default";
+	}
+	return "outline";
+}
+
+/** Two or three answers, each with a reason. */
+export function ChoiceForm<T extends string>({
+	choices,
 	onAnswer,
 	pending,
 	text,
 }: {
-	/** Why it can't be accepted now; it can still be declined. */
-	blocked: string | null;
-	onAnswer: (choice: Answer, reason: string) => void;
+	choices: readonly AnswerChoice<T>[];
+	onAnswer: (choice: T, reason: string) => void;
 	pending: boolean;
-	text: AnswerText;
+	text: ChoiceText;
 }) {
 	const id = useId();
 	const field = useRef<HTMLTextAreaElement>(null);
-	const [picked, setPicked] = useState<Answer | null>(null);
+	const [picked, setPicked] = useState<T | null>(null);
 	const [reason, setReason] = useState("");
 	const trimmed = reason.trim();
 	// It can get blocked while the form is open.
-	const choice = blocked && picked === "accept" ? null : picked;
+	const choice = choices.find((c) => c.value === picked && !c.disabled);
+	const value = choice?.value ?? null;
+	// The questions come first when there are any.
+	const writes = choice !== undefined && !choice.questions;
 	useEffect(() => {
-		if (choice) {
+		if (value && writes) {
 			field.current?.focus();
 		}
-	}, [choice]);
+	}, [value, writes]);
+	const ready = choice?.ready !== false && trimmed.length >= MIN;
 	const submit = (event: FormEvent) => {
 		event.preventDefault();
-		if (choice && trimmed.length >= MIN) {
-			onAnswer(choice, trimmed);
+		if (value && ready) {
+			onAnswer(value, trimmed);
 		}
 	};
-	const pick = (next: Answer) => setPicked(choice === next ? null : next);
+	const three = choices.length > 2;
 	return (
-		<form className="grid gap-3" onSubmit={submit}>
+		<form className="grid min-w-0 gap-3" onSubmit={submit}>
 			<p className="font-medium text-sm" id={`${id}-label`}>
 				{text.label}
 			</p>
-			{/* biome-ignore lint/a11y/useSemanticElements: two buttons, not the fields of a form */}
+			{/* biome-ignore lint/a11y/useSemanticElements: a few buttons, not the fields of a form */}
 			<div
 				aria-labelledby={`${id}-label`}
-				className="grid grid-cols-2 gap-2"
+				className={cn("grid gap-2", three ? "grid-cols-3" : "grid-cols-2")}
 				role="group"
 			>
-				<Button
-					aria-pressed={choice === "accept"}
-					disabled={blocked !== null || pending}
-					onClick={() => pick("accept")}
-					size="lg"
-					variant={choice === "decline" ? "outline" : "default"}
-				>
-					<CheckIcon aria-hidden />
-					Accept
-				</Button>
-				<Button
-					aria-pressed={choice === "decline"}
-					disabled={pending}
-					onClick={() => pick("decline")}
-					size="lg"
-					variant={choice === "decline" ? "destructive" : "outline"}
-				>
-					<XIcon aria-hidden />
-					Decline
-				</Button>
+				{choices.map(
+					({ button, disabled = false, icon: Icon, tone, value: own }) => (
+						<Button
+							aria-pressed={value === own}
+							className={cn("h-11 sm:h-9", three && "px-1.5")}
+							disabled={disabled || pending}
+							key={own}
+							onClick={() => setPicked(value === own ? null : own)}
+							size="lg"
+							variant={variantOf(
+								tone,
+								value === own || (value === null && tone === "main")
+							)}
+						>
+							<Icon aria-hidden />
+							{button}
+						</Button>
+					)
+				)}
 			</div>
 			{choice ? (
 				<>
-					<p className="text-sm">{text[choice]}</p>
+					<p className="text-sm">{choice.says}</p>
+					{choice.questions}
 					<Field>
 						<FieldLabel htmlFor={`${id}-reason`}>Reason</FieldLabel>
 						<Textarea
@@ -111,7 +140,8 @@ export function AnswerForm({
 					</Field>
 					<Button
 						busy={pending}
-						disabled={trimmed.length < MIN}
+						className="h-11 sm:h-9"
+						disabled={!ready}
 						size="lg"
 						type="submit"
 					>
@@ -120,5 +150,53 @@ export function AnswerForm({
 				</>
 			) : null}
 		</form>
+	);
+}
+
+export type Answer = "accept" | "decline";
+
+export interface AnswerText extends ChoiceText {
+	/** What happens after "Accept". */
+	accept: string;
+	/** What happens after "Decline". */
+	decline: string;
+}
+
+/** Accept or decline. */
+export function AnswerForm({
+	blocked,
+	onAnswer,
+	pending,
+	text,
+}: {
+	/** Why it can't be accepted now; it can still be declined. */
+	blocked: string | null;
+	onAnswer: (choice: Answer, reason: string) => void;
+	pending: boolean;
+	text: AnswerText;
+}) {
+	return (
+		<ChoiceForm<Answer>
+			choices={[
+				{
+					button: "Accept",
+					disabled: blocked !== null,
+					icon: CheckIcon,
+					says: text.accept,
+					tone: "main",
+					value: "accept",
+				},
+				{
+					button: "Decline",
+					icon: XIcon,
+					says: text.decline,
+					tone: "danger",
+					value: "decline",
+				},
+			]}
+			onAnswer={onAnswer}
+			pending={pending}
+			text={text}
+		/>
 	);
 }

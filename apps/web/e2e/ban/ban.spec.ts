@@ -134,8 +134,26 @@ for (const { name, role, size } of WALKS) {
 		await shoot("04-appeal-sent");
 		const number = (await sent.textContent())?.split("#").at(1);
 
-		// 6. The staff see it.
+		// 6. The staff see it whole in the list, with the decision in place.
 		await forceTheme(staff.page, "dark");
+		await staff.page.goto("/admin/ban-appeals");
+		const card = staff.page
+			.getByRole("listitem")
+			.filter({ has: staff.page.locator(`h2 a[href$="/${number}"]`) });
+		await card.scrollIntoViewIfNeeded({ timeout: 30_000 });
+		await expect(card.getByText(APPEAL)).toBeVisible({ timeout: 30_000 });
+		await expect(card.getByText(REASON).first()).toBeVisible();
+		for (const answer of ["Accept", "Shorten", "Deny"]) {
+			await expect(
+				card.getByRole("button", { exact: true, name: answer })
+			).toBeVisible();
+		}
+		await staff.page.waitForTimeout(600);
+		await staff.page.screenshot({
+			animations: "disabled",
+			path: join(SHOTS, `05-staff-list-${name}.png`),
+		});
+		// Links lead to its own page, which shows the same.
 		await staff.page.goto(`/admin/ban-appeals/${number}`);
 		await expect(staff.page.getByText(APPEAL).first()).toBeVisible();
 		await staff.page.waitForTimeout(600);

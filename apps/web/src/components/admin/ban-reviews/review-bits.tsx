@@ -19,7 +19,7 @@ const OUTCOME_TONE: Record<string, Tone> = {
 };
 
 /** "Long ban", "Appeal" or "Unban request". */
-export function KindPill({ kind }: { kind: BanReviewSummary["kind"] }) {
+function KindPill({ kind }: { kind: BanReviewSummary["kind"] }) {
 	return (
 		<StatusPill tone={kind === "appeal" ? "accent" : "neutral"}>
 			{BAN_REVIEW_KIND_TEXT[kind]}
@@ -28,7 +28,7 @@ export function KindPill({ kind }: { kind: BanReviewSummary["kind"] }) {
 }
 
 /** Where the case stands: waiting for votes, or how it ended. */
-export function CasePill({ review }: { review: BanReviewSummary }) {
+function CasePill({ review }: { review: BanReviewSummary }) {
 	if (review.status === "open") {
 		return (
 			<StatusPill dot tone="wait">
@@ -46,7 +46,7 @@ export function CasePill({ review }: { review: BanReviewSummary }) {
 }
 
 /** "Your vote: lift", "Your vote needed" or nothing. */
-export function MyVotePill({ review }: { review: BanReviewSummary }) {
+function MyVotePill({ review }: { review: BanReviewSummary }) {
 	if (review.myVote) {
 		return (
 			<StatusPill tone="neutral">
@@ -61,7 +61,18 @@ export function MyVotePill({ review }: { review: BanReviewSummary }) {
 	) : null;
 }
 
-/** The ban under review in one line: reason and how long it runs. */
+/** What kind of case it is, where it stands, and the viewer's part in it. */
+export function ReviewPills({ review }: { review: BanReviewSummary }) {
+	return (
+		<span className="flex flex-wrap items-center gap-2">
+			<KindPill kind={review.kind} />
+			<CasePill review={review} />
+			<MyVotePill review={review} />
+		</span>
+	);
+}
+
+/** How long the ban under review runs. */
 export function banLength(ban: BanReviewSummary["ban"]): string {
 	if (ban.permanent) {
 		return "Permanent";

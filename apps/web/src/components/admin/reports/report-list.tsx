@@ -1,7 +1,8 @@
 "use client";
 
 // The list of /admin/reports (#1629): players, posts, comments, threads,
-// contracts and trades that were reported, newest first, endless. Filters
+// contracts and trades that were reported, newest first, endless. One that is
+// not closed is a card to read and answer in place (#2002). Filters
 // stay in the address bar; on a phone they open in a sheet from the bottom.
 import type { ReportRow } from "@hype/contracts/admin-reports";
 import type { BugReportPerson } from "@hype/contracts/bug-reports";
@@ -28,11 +29,13 @@ import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState } from "@/components/admin/kit/surface";
+import { useNothingHidden } from "@/components/admin/kit/use-url-filters";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
+import { ReportCard } from "./report-card";
 import {
 	aboutWords,
 	CATEGORY_OPTIONS,
@@ -127,11 +130,12 @@ const COLUMNS =
 
 const quiet = "text-muted-foreground";
 
+/** A closed report: a line that opens its page. */
 function Row({ row }: { row: ReportRow }) {
 	const about = aboutWords(row.about);
 	return (
 		<Link
-			className={`flex flex-col gap-2 rounded-xl px-3 py-3 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring ${COLUMNS}`}
+			className={`flex flex-col gap-2 rounded-xl bg-card px-4 py-3 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring ${COLUMNS}`}
 			href={reportHref(row.number)}
 		>
 			<span className="grid min-w-0 gap-0.5">
@@ -159,12 +163,13 @@ function Row({ row }: { row: ReportRow }) {
 }
 
 /** Player and content reports with their filters, newest first. */
-export function ReportList() {
-	const [filters, setFilters] = useReportFilters();
+export function ReportList({ viewerId }: { viewerId: string }) {
+	const [filters, setFilters, memory] = useReportFilters();
 	const [search, setSearch] = useSearchText(filters.q ?? "", (next) =>
 		setFilters({ q: next })
 	);
 	const { items, query, reporter } = useReportList(filters);
+	useNothingHidden(memory, query.isSuccess && items.length === 0);
 	const filtered = Boolean(filters.q) || activeFilters(filters) > 0;
 	const controls = { filters, reporter, setFilters };
 	return (
@@ -197,18 +202,16 @@ export function ReportList() {
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}
-				skeleton={<SkeletonList className="h-16" count={6} />}
+				skeleton={<SkeletonList className="h-96" count={2} />}
 			>
-				<div aria-hidden className={`hidden px-3 text-xs ${quiet} ${COLUMNS}`}>
-					<span>Report</span>
-					<span>Reporter</span>
-					<span>About</span>
-					<span>Status</span>
-				</div>
-				<ul className="grid gap-1">
+				<ul className="grid gap-3">
 					{items.map((row) => (
 						<li key={row.number}>
-							<Row row={row} />
+							{row.status === 0 ? (
+								<Row row={row} />
+							) : (
+								<ReportCard row={row} viewerId={viewerId} />
+							)}
 						</li>
 					))}
 				</ul>

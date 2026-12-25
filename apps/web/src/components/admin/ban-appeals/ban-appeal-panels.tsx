@@ -1,27 +1,26 @@
 "use client";
 
-// What staff check before they decide a ban appeal (/admin/ban-appeals/:number,
-// #1629): the ban, the player's other bans and appeals, reports against them
-// and the staff vote.
+// What staff check before they decide a ban appeal (/admin/ban-appeals,
+// #1629): the ban, and the player's other bans and appeals.
 import type {
 	AdminBanAppealDetail,
 	AppealBan,
-	BanAppealVote,
 } from "@hype/contracts/admin-ban-appeals";
 import { BAN_APPEAL_STATUS_TEXT } from "@hype/contracts/ban-appeal";
-import { buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import {
+	CASE_LINK,
+	CaseSection,
+	FoldSection,
+} from "@/components/admin/kit/case-card";
+import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
-import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ViewerDate } from "@/components/core/viewer-date";
 
 import { STATUS_TONE } from "./ban-appeal-text";
-
-const LINK =
-	"rounded-md font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring";
 
 export function Fact({
 	label,
@@ -54,32 +53,41 @@ function BanEnds({ ban }: { ban: AppealBan }) {
 }
 
 /** The ban the appeal is about, and the one that holds now if it changed. */
-export function BanPanel({ appeal }: { appeal: AdminBanAppealDetail }) {
-	const { currentBan } = appeal;
+export function TheBan({ appeal }: { appeal: AdminBanAppealDetail }) {
+	const { currentBan, player } = appeal;
+	const who = (
+		<Person
+			avatar={player.avatar}
+			id={player.id}
+			name={player.name}
+			steamId={player.steamId}
+			sub={player.steamId}
+		/>
+	);
 	const ban = appeal.ban ?? currentBan;
 	if (!ban) {
 		return (
-			<Panel>
-				<PanelTitle
-					hint="The player is not banned, and the ban was not recorded with the appeal."
-					title="Ban"
-				/>
-			</Panel>
+			<CaseSection
+				hint="The player is not banned, and the ban was not recorded with the appeal."
+				title="The ban"
+			>
+				{who}
+			</CaseSection>
 		);
 	}
 	const changed =
 		currentBan !== null &&
 		(currentBan.id !== ban.id || currentBan.expiresAt !== ban.expiresAt);
 	return (
-		<Panel className="grid gap-4">
-			<PanelTitle
-				actions={
-					<StatusPill tone={currentBan ? "bad" : "good"}>
-						{currentBan ? "Banned now" : "Not banned now"}
-					</StatusPill>
-				}
-				title="Ban"
-			/>
+		<CaseSection
+			actions={
+				<StatusPill tone={currentBan ? "bad" : "good"}>
+					{currentBan ? "Banned now" : "Not banned now"}
+				</StatusPill>
+			}
+			title="The ban"
+		>
+			{who}
 			<dl className="grid gap-3 text-sm">
 				<Fact label="Reason">{ban.reason || "No reason given"}</Fact>
 				<Fact label="Length">{ban.length}</Fact>
@@ -100,63 +108,26 @@ export function BanPanel({ appeal }: { appeal: AdminBanAppealDetail }) {
 					</Fact>
 				) : null}
 			</dl>
-		</Panel>
-	);
-}
-
-/** Reports against the player that staff have on record. */
-export function EvidencePanel({ appeal }: { appeal: AdminBanAppealDetail }) {
-	return (
-		<Panel className="grid gap-3">
-			<PanelTitle title="Evidence" />
-			{appeal.evidence.length === 0 ? (
-				<p className="text-muted-foreground text-sm">
-					No reports against this player.
-				</p>
-			) : (
-				<ul className="grid gap-3 text-sm">
-					{appeal.evidence.map((e) => (
-						<li className="min-w-0" key={e.id}>
-							<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-								<Link className={LINK} href={e.href as Route}>
-									{e.title}
-								</Link>
-								<ViewerDate
-									at={e.createdAt}
-									className="text-muted-foreground text-xs"
-								/>
-							</div>
-							{e.text ? (
-								<p className="line-clamp-4 whitespace-pre-wrap break-words text-muted-foreground">
-									{e.text}
-								</p>
-							) : null}
-						</li>
-					))}
-				</ul>
-			)}
-		</Panel>
+		</CaseSection>
 	);
 }
 
 /** The player's other appeals and every ban they had. */
-export function HistoryPanel({ appeal }: { appeal: AdminBanAppealDetail }) {
+export function PlayerHistory({ appeal }: { appeal: AdminBanAppealDetail }) {
 	return (
-		<Panel className="grid gap-4">
-			<PanelTitle title="History" />
-			<section className="grid gap-2 text-sm">
-				<h3 className="font-medium">Other appeals</h3>
+		<div className="grid min-w-0 gap-1">
+			<FoldSection title={`Other appeals (${appeal.earlier.length})`}>
 				{appeal.earlier.length === 0 ? (
-					<p className="text-muted-foreground">None</p>
+					<p className="text-muted-foreground text-sm">None</p>
 				) : (
-					<ul className="grid gap-2">
+					<ul className="grid gap-2 text-sm">
 						{appeal.earlier.map((a) => (
 							<li
 								className="flex flex-wrap items-center gap-x-3 gap-y-1"
 								key={a.number}
 							>
 								<Link
-									className={LINK}
+									className={`${CASE_LINK} font-medium`}
 									href={`/admin/ban-appeals/${a.number}` as Route}
 								>
 									Appeal #{a.number}
@@ -172,13 +143,12 @@ export function HistoryPanel({ appeal }: { appeal: AdminBanAppealDetail }) {
 						))}
 					</ul>
 				)}
-			</section>
-			<section className="grid gap-2 text-sm">
-				<h3 className="font-medium">Bans</h3>
+			</FoldSection>
+			<FoldSection title={`Every ban (${appeal.bans.length})`}>
 				{appeal.bans.length === 0 ? (
-					<p className="text-muted-foreground">None on record</p>
+					<p className="text-muted-foreground text-sm">None on record</p>
 				) : (
-					<ul className="grid gap-3">
+					<ul className="grid gap-3 text-sm">
 						{appeal.bans.map((ban, i) => (
 							<li className="min-w-0" key={ban.id ?? `old-${i}`}>
 								<p className="break-words">{ban.reason || "No reason given"}</p>
@@ -201,54 +171,7 @@ export function HistoryPanel({ appeal }: { appeal: AdminBanAppealDetail }) {
 						))}
 					</ul>
 				)}
-			</section>
-		</Panel>
-	);
-}
-
-const voteCount = (vote: BanAppealVote) =>
-	`${vote.lift} to lift, ${vote.uphold} to keep. ${
-		vote.required > 0
-			? `${vote.required} on one side decide it.`
-			: "Root decides."
-	}`;
-
-/** The staff vote on the ban, with a link to vote. */
-export function VotePanel({ vote }: { vote: BanAppealVote }) {
-	return (
-		<Panel className="grid gap-3">
-			<PanelTitle
-				actions={
-					<Link
-						className={buttonVariants({
-							size: "sm",
-							variant: vote.open ? "default" : "secondary",
-						})}
-						href={`/admin/ban-reviews/${vote.id}` as Route}
-					>
-						Open vote
-					</Link>
-				}
-				hint={voteCount(vote)}
-				title={vote.open ? "Staff vote is running" : "Staff vote ended"}
-			/>
-			{vote.votes.length > 0 ? (
-				<ul className="grid gap-3 text-sm">
-					{vote.votes.map((v) => (
-						<li className="min-w-0" key={`${v.voter}-${v.createdAt}`}>
-							<p className="flex flex-wrap items-center gap-2">
-								<span className="font-medium">{v.voter}</span>
-								<StatusPill tone={v.choice === "lift" ? "good" : "bad"}>
-									{v.choice === "lift" ? "Lift" : "Keep"}
-								</StatusPill>
-							</p>
-							<p className="whitespace-pre-wrap break-words text-muted-foreground">
-								{v.reason}
-							</p>
-						</li>
-					))}
-				</ul>
-			) : null}
-		</Panel>
+			</FoldSection>
+		</div>
 	);
 }

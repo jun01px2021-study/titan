@@ -1,3 +1,4 @@
+import { hasRole } from "@hype/auth/role-rank";
 import type { Metadata } from "next";
 
 import { AddBanAppealButton } from "@/components/admin/ban-appeals/ban-appeal-editor";
@@ -12,14 +13,14 @@ export const metadata: Metadata = { title: "Ban appeals" };
  * where the appeal stands. They are no longer support tickets.
  */
 export default async function BanAppealsPage() {
-	await requireAdminRole("mod", "/admin/ban-appeals");
+	const me = await requireAdminRole("mod", "/admin/ban-appeals");
 	return (
 		<StaffPage
 			actions={<AddBanAppealButton />}
 			description="Banned players asking to be let back in."
 			title="Ban appeals"
 		>
-			<BanAppealList />
+			<BanAppealList root={hasRole(me.user.role, "root")} />
 		</StaffPage>
 	);
 }

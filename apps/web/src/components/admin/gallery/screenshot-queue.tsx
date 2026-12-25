@@ -7,7 +7,11 @@ import { ImageIcon, ImageOffIcon } from "lucide-react";
 import { useStaffQueues } from "@/components/admin/admin-sidebar";
 import { FilterBar, FilterChips } from "@/components/admin/kit/controls";
 import { EmptyState } from "@/components/admin/kit/surface";
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	type FilterMemory,
+	useNothingHidden,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { submissionsStatusQuery } from "@/components/gallery/submit/submissions";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
@@ -38,9 +42,22 @@ const EMPTY: Record<ScreenshotTab, { hint: string; title: string }> = {
 	},
 };
 
-function Shots({ tab }: { tab: ScreenshotTab }) {
+function Shots({
+	memory,
+	tab,
+	waiting,
+}: {
+	memory: FilterMemory;
+	tab: ScreenshotTab;
+	/** How many still wait for an answer. */
+	waiting: number;
+}) {
 	const query = useScreenshots(tab);
 	const shots = query.data?.pages.flatMap((page) => page.items) ?? [];
+	useNothingHidden(
+		memory,
+		waiting > 0 && query.isSuccess && shots.length === 0
+	);
 	return (
 		<QueryState
 			empty={<EmptyState {...EMPTY[tab]} icon={ImageIcon} />}
@@ -83,7 +100,7 @@ function Shots({ tab }: { tab: ScreenshotTab }) {
 
 /** /admin/gallery: what players sent in, what was decided, who may not send. */
 export function ScreenshotQueue() {
-	const [{ show }, setFilters] = useUrlFilters(DEFAULTS);
+	const [{ show }, setFilters, memory] = useUrlFilters(DEFAULTS);
 	const view = TABS.find((tab) => tab.value === show)?.value ?? "pending";
 	const { data: queues } = useStaffQueues();
 	const { data: status } = useQuery(submissionsStatusQuery);
@@ -109,7 +126,11 @@ export function ScreenshotQueue() {
 					value={view}
 				/>
 			</FilterBar>
-			{view === "banned" ? <BannedPlayers /> : <Shots key={view} tab={view} />}
+			{view === "banned" ? (
+				<BannedPlayers />
+			) : (
+				<Shots key={view} memory={memory} tab={view} waiting={waiting ?? 0} />
+			)}
 		</div>
 	);
 }

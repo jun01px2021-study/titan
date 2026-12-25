@@ -42,6 +42,7 @@ import {
 	summarizeTally,
 	type TallyRow,
 	voteStatusLabel,
+	voteText,
 } from "./vote-rules";
 
 /** The Voting Board shows at most this many votes (most viewed first). */
@@ -73,14 +74,18 @@ export const canEditVote = (vote: { userId: unknown }, actor: Actor | null) =>
 export async function optionsByVote(voteIds: ObjectId[]) {
 	const options = await VoteOptionModel.find(
 		{ voteId: { $in: voteIds } },
-		{ position: 1, text: 1, voteId: 1 }
+		{ legacyId: 1, position: 1, text: 1, voteId: 1 }
 	)
 		.sort("position _id")
 		.lean();
 	const map = new Map<string, OptionRow[]>();
 	for (const o of options) {
 		const list = map.get(String(o.voteId)) ?? [];
-		list.push({ id: String(o._id), position: o.position ?? 0, text: o.text });
+		list.push({
+			id: String(o._id),
+			position: o.position ?? 0,
+			text: voteText(o, o.text),
+		});
 		map.set(String(o.voteId), list);
 	}
 	return map;
@@ -207,7 +212,7 @@ export async function listVotes(
 			result,
 			statusLabel: voteStatusLabel(result, expired),
 			tags: v.tags ?? [],
-			title: v.title,
+			title: voteText(v, v.title),
 			views: v.views ?? 0,
 			votes: t.votes,
 			votingTickets: t.tickets,
@@ -243,7 +248,7 @@ export async function listMyVotes(
 			id: String(v._id),
 			result: (v.result ?? "pending") as ReviewResult,
 			tags: v.tags ?? [],
-			title: v.title,
+			title: voteText(v, v.title),
 			views: v.views ?? 0,
 		})),
 		nextCursor: page.nextCursor,
@@ -254,6 +259,7 @@ export async function listMyVotes(
 
 /** Public fields of a vote document. */
 function voteView(vote: LeanVote, author: AuthorView) {
+	const description = voteText(vote, vote.description);
 	return {
 		allowMultiple: Boolean(vote.allowMultiple),
 		allowVotingTickets: Boolean(vote.allowVotingTickets),
@@ -262,8 +268,8 @@ function voteView(vote: LeanVote, author: AuthorView) {
 		category: categoryOf(vote),
 		createdAt: vote.createdAt,
 		deleted: Boolean(vote.deleted),
-		description: vote.description ?? "",
-		descriptionHtml: renderContentMarkdown(vote.description ?? ""),
+		description,
+		descriptionHtml: renderContentMarkdown(description),
 		endsAt: vote.endsAt ?? null,
 		id: String(vote._id),
 		maxReward: vote.maxReward ?? 0,
@@ -274,7 +280,7 @@ function voteView(vote: LeanVote, author: AuthorView) {
 		repeatInterval: vote.repeatInterval ?? "0",
 		result: (vote.result ?? "pending") as ReviewResult,
 		tags: vote.tags ?? [],
-		title: vote.title,
+		title: voteText(vote, vote.title),
 	};
 }
 

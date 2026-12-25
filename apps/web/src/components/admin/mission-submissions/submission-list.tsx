@@ -11,16 +11,16 @@ import { SwordsIcon } from "lucide-react";
 import Link from "next/link";
 
 import { FilterBar, FilterChips } from "@/components/admin/kit/controls";
-import { Person } from "@/components/admin/kit/person";
-import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
-import { REVIEW_STATUS } from "@/components/mvm/mission-review-text";
+import {
+	useNothingHidden,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
-import { RelativeTime } from "@/components/site/relative-time";
-import { countLabel } from "@/lib/format";
 
+import { MissionHead, MissionMaker } from "./mission-head";
+import { PendingMission } from "./pending-mission";
 import { useSubmissionList } from "./submission-queries";
 import {
 	EMPTY_TEXT,
@@ -32,39 +32,22 @@ import {
 /** Address-bar filter (`?status`); the default stays out of it. */
 const DEFAULTS = { status: "pending" };
 
-/** One mission: stacked on a phone, one row from `md` up. */
+/** A card's height while it loads: one that waits shows the whole mission. */
+const cardHeight = (status: MissionSubmissionResult) =>
+	status === "pending" ? "h-96 rounded-xl" : "h-28 rounded-xl";
+
+/**
+ * One mission. A pending one is read and answered right here; for the others
+ * it is a row, stacked on a phone, one line from `md` up.
+ */
 export function SubmissionRow({ row }: { row: MissionSubmissionRow }) {
-	const { label, tone } = REVIEW_STATUS[row.result];
+	if (row.result === "pending") {
+		return <PendingMission row={row} />;
+	}
 	return (
 		<Panel className="grid gap-4 md:grid-cols-[minmax(0,1fr)_14rem_auto] md:items-center">
-			<div className="grid min-w-0 gap-1.5">
-				<div className="flex flex-wrap items-center gap-2">
-					<StatusPill tone={tone}>{label}</StatusPill>
-					{row.needsRafmod ? (
-						<StatusPill tone="accent">Needs rafmod</StatusPill>
-					) : null}
-					{row.version > 1 ? (
-						<StatusPill>Version {row.version}</StatusPill>
-					) : null}
-					{row.tests.length > 0 ? <StatusPill>Tested</StatusPill> : null}
-				</div>
-				<p className="wrap-anywhere font-medium">{row.title}</p>
-				<p className="wrap-anywhere text-muted-foreground text-sm">
-					{row.map} · {countLabel(row.waves, "wave")} ·{" "}
-					<RelativeTime
-						date={row.decidedAt ?? row.submittedAt}
-						prefix={row.decidedAt ? "Decided" : "Sent"}
-						withTitle
-					/>
-				</p>
-			</div>
-			<Person
-				avatar={row.maker.avatar}
-				id={row.maker.id}
-				name={row.maker.name}
-				size="sm"
-				steamId={row.maker.steamId}
-			/>
+			<MissionHead row={row} />
+			<MissionMaker row={row} />
 			<Button
 				className="w-full md:w-auto"
 				nativeButton={false}
@@ -104,7 +87,12 @@ export function SubmissionRows({
 			isEmpty={items.length === 0}
 			loading={loading}
 			onRetry={onRetry}
-			skeleton={<SkeletonList className="h-28 rounded-xl" count={4} />}
+			skeleton={
+				<SkeletonList
+					className={cardHeight(status)}
+					count={status === "pending" ? 2 : 4}
+				/>
+			}
 		>
 			<ul className="grid gap-3">
 				{items.map((row) => (
@@ -118,9 +106,13 @@ export function SubmissionRows({
 }
 
 export function SubmissionList() {
-	const [filters, setFilters] = useUrlFilters(DEFAULTS);
+	const [filters, setFilters, memory] = useUrlFilters(DEFAULTS);
 	const status = readStatus(filters.status);
 	const { items, pending, query } = useSubmissionList(status);
+	useNothingHidden(
+		memory,
+		(pending ?? 0) > 0 && !query.isPlaceholderData && items.length === 0
+	);
 	const chips = STATUS_CHIPS.map((chip) =>
 		chip.value === "pending" ? { ...chip, count: pending } : chip
 	);
@@ -145,7 +137,7 @@ export function SubmissionList() {
 				count={items.length}
 				noun="missions"
 				query={query}
-				skeletonClassName="h-28 rounded-xl"
+				skeletonClassName={cardHeight(status)}
 			/>
 		</div>
 	);

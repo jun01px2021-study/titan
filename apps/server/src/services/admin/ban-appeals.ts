@@ -8,23 +8,14 @@ import {
 	type AdminBanAppealRow,
 	BAN_APPEAL_DATE_DAYS,
 	type BanAppealDateFilter,
-	type BanAppealEvidence,
 	type BanAppealStatusFilter,
 } from "@hype/contracts/admin-ban-appeals";
-import { REPORTS_PATH } from "@hype/contracts/admin-reports";
 import {
 	isOpenBanAppeal,
 	OPEN_BAN_APPEAL_STATUSES,
 } from "@hype/contracts/ban-appeal";
-import {
-	BanAppealModel,
-	BanReviewModel,
-	type mongoose,
-	PlayerReportModel,
-	ProfileModel,
-} from "@hype/db";
+import { BanAppealModel, BanReviewModel, type mongoose } from "@hype/db";
 import { cursorFilter, encodeCursor } from "@hype/db/lib/pagination";
-import { escapeRegex } from "@hype/db/lib/text";
 
 import {
 	allOf,
@@ -39,7 +30,6 @@ import {
 	appealConversation,
 	appealMessages,
 } from "../support/ban-appeal-store";
-import { embedExcerpt } from "../support/discord";
 import { loadPeople } from "../support/people";
 import { type AppealViewer, appealPowers } from "./ban-appeal-powers";
 import {
@@ -56,15 +46,12 @@ import {
 import { activeBanRows, findOpenReview, longestBan } from "./ban-review-cases";
 import { banHistory } from "./bans";
 import { AdminError } from "./errors";
+import { reportsAbout } from "./player-evidence";
 
 type Id = string | mongoose.Types.ObjectId;
-type ObjectId = mongoose.Types.ObjectId;
 
 const DAY_MS = 86_400_000;
 const EARLIER_MAX = 50;
-const EVIDENCE_MAX = 20;
-const EVIDENCE_TEXT = 300;
-const PLAYER_REPORT_CATEGORY = "Player Report";
 
 export interface BanAppealListQuery {
 	cursor?: string;
@@ -174,51 +161,6 @@ export async function loadAppeal(
 		);
 	}
 	return appeal;
-}
-
-/** Player reports that name the player or their SteamID. */
-async function reportsAbout(appeal: AppealRow): Promise<BanAppealEvidence[]> {
-	const profile = await ProfileModel.findOne(
-		{ userId: appeal.userId },
-		{ nickname: 1 }
-	).lean<{ nickname?: string | null }>();
-	const names = [profile?.nickname, appeal.playerName].flatMap((name) => {
-		const clean = name?.trim().toLowerCase();
-		return clean ? [clean] : [];
-	});
-	const or = [
-		...(names.length > 0
-			? [{ "ref.id": { $in: names }, "ref.type": "player" as const }]
-			: []),
-		...(appeal.steamId
-			? [{ message: { $regex: escapeRegex(appeal.steamId) } }]
-			: []),
-	];
-	if (or.length === 0) {
-		return [];
-	}
-	const rows = await PlayerReportModel.find(
-		{ $or: or, category: PLAYER_REPORT_CATEGORY },
-		{ createdAt: 1, message: 1, number: 1, subject: 1 }
-	)
-		.sort({ number: -1 })
-		.limit(EVIDENCE_MAX)
-		.lean<
-			{
-				_id: ObjectId;
-				createdAt: Date;
-				message?: string;
-				number: number;
-				subject: string;
-			}[]
-		>();
-	return rows.map((r) => ({
-		createdAt: r.createdAt.toISOString(),
-		href: `${REPORTS_PATH}/${r.number}`,
-		id: String(r._id),
-		text: embedExcerpt(r.message ?? "", EVIDENCE_TEXT),
-		title: r.subject,
-	}));
 }
 
 /** GET /api/admin/ban-appeals/:number */

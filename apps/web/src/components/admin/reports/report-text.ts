@@ -70,6 +70,10 @@ const ABOUT_WORDS: Record<ContentReportType, string> = {
 	trade_rating: "A trade rating",
 };
 
+/** About a private message: the staff log says who read it. */
+export const isMessageReport = (about: ReportRow["about"]): boolean =>
+	about?.type === "private_message" || about?.type === "group_message";
+
 /** What was reported, in a few words: a player by name, or the kind. */
 export function aboutWords(about: ReportRow["about"]): string | null {
 	if (!about) {

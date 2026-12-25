@@ -2,6 +2,7 @@
 // percentages and the winner of a tally.
 import type { ReviewResult, VoteCategory } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
+import { cleanLegacyText, isLegacyDoc } from "@hype/db/lib/legacy-content";
 
 /**
  * Legacy payout: mt_rand(min_reward*10, max_reward*10) / 10 dollars — uniform
@@ -22,6 +23,15 @@ export function rollPayout(
 	}
 	return rng(lo, hi + 1) * 10;
 }
+
+/**
+ * Text of a vote or an answer. One from the old site still holds the escapes
+ * it was stored with (`\r\n`, `\'`); they become what they stand for.
+ */
+export const voteText = (
+	doc: { legacyId?: unknown },
+	text: string | null | undefined
+): string => (isLegacyDoc(doc) ? cleanLegacyText(text ?? "") : (text ?? ""));
 
 /** Ended (legacy: end > 0 AND end < now). */
 export const isExpired = (

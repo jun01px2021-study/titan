@@ -12,14 +12,14 @@ export const metadata: Metadata = { title: "Player reports" };
  * in Support tickets.
  */
 export default async function ReportsPage() {
-	await requireAdminRole("mod", "/admin/reports");
+	const me = await requireAdminRole("mod", "/admin/reports");
 	return (
 		<StaffPage
 			actions={<AddReportButton />}
-			description="Players, posts and trades that were reported. Replies reach the player who reported it."
+			description="Players, posts and trades that were reported. Read and answer each one right here. Replies reach the player who reported it."
 			title="Player reports"
 		>
-			<ReportList />
+			<ReportList viewerId={me.user.id} />
 		</StaffPage>
 	);
 }

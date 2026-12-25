@@ -1,20 +1,14 @@
 "use client";
 
-import {
-	AlertDialog,
-	AlertDialogAction,
-	AlertDialogCancel,
-	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
-	AlertDialogTrigger,
-} from "@hype/ui/components/alert-dialog";
 import { Button } from "@hype/ui/components/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
+import {
+	CloseTicketButton,
+	type TicketMode,
+	ticketPath,
+} from "@/components/support/close-ticket";
 import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
 
@@ -25,39 +19,38 @@ import { api } from "@/lib/api-client";
 export function TicketReplyBox({
 	name = "ticket",
 	number,
+	onChanged,
 	status,
 	mode,
 }: {
 	/** What is replied to, on pages that are not about tickets. */
 	name?: string;
 	number: number;
+	/** Reloads what the page itself does not, such as a card in a list. */
+	onChanged?: () => void;
 	status: number;
-	mode: "user" | "staff";
+	mode: TicketMode;
 }) {
 	const router = useRouter();
 	const [message, setMessage] = useState("");
-	const base =
-		mode === "staff"
-			? `/api/support/admin/tickets/${number}`
-			: `/api/support/tickets/${number}`;
+	const changed = () => {
+		onChanged?.();
+		router.refresh();
+	};
 	const reply = useSubmit(
 		(body: { close?: boolean }) =>
-			api.post(`${base}/replies`, {
+			api.post(`${ticketPath(mode, number)}/replies`, {
 				message,
 				...(mode === "staff" && body.close ? { close: true } : {}),
 			}),
 		{
 			onSuccess: () => {
 				setMessage("");
-				router.refresh();
+				changed();
 			},
 			success: "Your reply has been posted.",
 		}
 	);
-	const close = useSubmit(() => api.post(`${base}/close`), {
-		onSuccess: () => router.refresh(),
-		success: `The ${name} has been closed.`,
-	});
 	const empty = message.trim().length === 0;
 
 	return (
@@ -73,35 +66,13 @@ export function TicketReplyBox({
 			/>
 			<div className="flex flex-wrap items-center justify-end gap-2">
 				{status === 0 ? null : (
-					<AlertDialog>
-						<AlertDialogTrigger
-							render={
-								<Button
-									busy={close.isPending}
-									className="mr-auto"
-									variant="ghost"
-								/>
-							}
-						>
-							Close {name}
-						</AlertDialogTrigger>
-						<AlertDialogContent>
-							<AlertDialogHeader>
-								<AlertDialogTitle>
-									Close {name} #{number}?
-								</AlertDialogTitle>
-								<AlertDialogDescription>
-									It can be reopened at any time by adding a reply.
-								</AlertDialogDescription>
-							</AlertDialogHeader>
-							<AlertDialogFooter>
-								<AlertDialogCancel>Cancel</AlertDialogCancel>
-								<AlertDialogAction onClick={() => close.mutate(undefined)}>
-									Close {name}
-								</AlertDialogAction>
-							</AlertDialogFooter>
-						</AlertDialogContent>
-					</AlertDialog>
+					<CloseTicketButton
+						className="mr-auto"
+						mode={mode}
+						name={name}
+						number={number}
+						onClosed={changed}
+					/>
 				)}
 				{mode === "staff" ? (
 					<Button

@@ -16,6 +16,7 @@ import { escapeRegex } from "@hype/db/lib/text";
 import { loadPeople, type PersonSummary } from "../support/people";
 import { BAN_VOTE } from "./ban-review-cases";
 import { tally } from "./ban-review-notify";
+import { reportsAbout } from "./player-evidence";
 import { countMyOpenVotes, voteMissing } from "./staff-vote";
 import { maybeVotePerson, stillToVote, votePerson } from "./staff-vote-people";
 import { profileQuery } from "./user-query";
@@ -44,6 +45,7 @@ interface Row {
 	requestReason?: string | null;
 	required: number;
 	status: BanReviewStatus;
+	steamId?: string | null;
 	ticketNumber?: number | null;
 	userId: ObjectId;
 	votes: {
@@ -170,11 +172,15 @@ export async function getBanReview(
 	if (!row) {
 		throw voteMissing();
 	}
-	const people = await loadPeople(idsOf([row], true));
+	const [people, evidence] = await Promise.all([
+		loadPeople(idsOf([row], true)),
+		reportsAbout(row),
+	]);
 	return {
 		...summary(row, people, String(viewerId)),
 		closingNote: row.closingNote ?? null,
 		decidedBy: maybeVotePerson(people, row.decidedById),
+		evidence,
 		requestedBy: maybeVotePerson(people, row.requestedById),
 		requestReason: row.requestReason ?? null,
 		ticketNumber: row.ticketNumber ?? null,

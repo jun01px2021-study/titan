@@ -17,10 +17,13 @@ const isCommentReport = (type: string | undefined) =>
  */
 export function ReportedCommentPanel({
 	number,
+	onChanged,
 	refType,
 	status,
 }: {
 	number: number;
+	/** Reloads what the page itself does not, such as a card in a list. */
+	onChanged?: () => void;
 	refType: string | undefined;
 	status: number;
 }) {
@@ -28,7 +31,10 @@ export function ReportedCommentPanel({
 	const restore = useSubmit(
 		() => api.post(`/api/support/admin/tickets/${number}/report/restore`),
 		{
-			onSuccess: () => router.refresh(),
+			onSuccess: () => {
+				onChanged?.();
+				router.refresh();
+			},
 			success: "Report closed. The comment shows again for everyone.",
 		}
 	);

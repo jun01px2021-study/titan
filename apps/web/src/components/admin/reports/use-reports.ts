@@ -17,7 +17,10 @@ import {
 } from "@tanstack/react-query";
 
 import { useReportWrite } from "@/components/admin/bug-reports/use-bug-reports";
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	type FilterMemory,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { nextPageParam, uniqueItems } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 
@@ -35,10 +38,14 @@ export type SetReportFilters = (
 	patch: Partial<Record<ReportFilterKey, string>>
 ) => void;
 
-/** The list's filters from the address bar (checked), and their setter. */
-export function useReportFilters(): [ReportFilters, SetReportFilters] {
-	const [raw, setFilters] = useUrlFilters(REPORT_FILTER_DEFAULTS);
-	return [readReportFilters(raw), setFilters];
+/** The list's filters (checked), their setter, and where they came from. */
+export function useReportFilters(): [
+	ReportFilters,
+	SetReportFilters,
+	FilterMemory,
+] {
+	const [raw, setFilters, memory] = useUrlFilters(REPORT_FILTER_DEFAULTS);
+	return [readReportFilters(raw), setFilters, memory];
 }
 
 /** Every report that matches, a cursor page at a time. */
@@ -66,7 +73,7 @@ export function useReportList(filters: ReportFilters) {
 const detailKey = (number: number) => [...REPORTS_KEY, "one", number] as const;
 
 /** One report; `initial` is the copy the page loaded on the server. */
-export function useReport(number: number, initial: ReportDetail) {
+export function useReport(number: number, initial?: ReportDetail) {
 	return useQuery({
 		initialData: initial,
 		queryFn: () => api.get<ReportDetail>(`${PATH}/${number}`),

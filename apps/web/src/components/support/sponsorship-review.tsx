@@ -30,7 +30,8 @@ import { formatDate } from "@/components/admin/shared";
 import { errorMessage, useSubmit } from "@/components/support/use-submit";
 import { ApiError, api } from "@/lib/api-client";
 
-const reviewKey = (n: number) => ["support", "sponsorship", n] as const;
+export const sponsorshipReviewKey = (n: number) =>
+	["support", "sponsorship", n] as const;
 
 function ApproveDialog({
 	number,
@@ -154,10 +155,13 @@ function Status({ review }: { review: SponsorshipReview }) {
  * /admin/sponsorships, which refreshes itself through `onApproved`.
  */
 export function SponsorshipReviewPanel({
+	actions,
 	number,
 	owner,
 	onApproved,
 }: {
+	/** Beside Approve: how else to decide it. */
+	actions?: ReactNode;
 	number: number;
 	owner: string;
 	onApproved?: () => void;
@@ -169,7 +173,7 @@ export function SponsorshipReviewPanel({
 			api.get<SponsorshipReview>(
 				`/api/support/admin/tickets/${number}/sponsorship`
 			),
-		queryKey: reviewKey(number),
+		queryKey: sponsorshipReviewKey(number),
 		retry: false,
 	});
 	if (query.isPending) {
@@ -179,11 +183,14 @@ export function SponsorshipReviewPanel({
 		const missing =
 			query.error instanceof ApiError && query.error.status === 404;
 		return (
-			<p className="rounded-lg bg-tint p-3 text-muted-foreground text-sm">
-				{missing
-					? "No sponsorship request is linked to this ticket."
-					: errorMessage(query.error)}
-			</p>
+			<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tint p-3">
+				<p className="text-muted-foreground text-sm">
+					{missing
+						? "No sponsorship request is linked to this ticket."
+						: errorMessage(query.error)}
+				</p>
+				{actions}
+			</div>
 		);
 	}
 	const review = query.data;
@@ -197,16 +204,19 @@ export function SponsorshipReviewPanel({
 						{SPONSORSHIP_STATUS_TEXT[review.status]}
 					</Badge>
 				</div>
-				{approved ? null : (
-					<Button
-						disabled={!review.steamId}
-						onClick={() => setOpen(true)}
-						size="sm"
-					>
-						<BadgeCheckIcon />
-						Approve sponsorship
-					</Button>
-				)}
+				<div className="flex flex-wrap items-center gap-2">
+					{actions}
+					{approved ? null : (
+						<Button
+							disabled={!review.steamId}
+							onClick={() => setOpen(true)}
+							size="sm"
+						>
+							<BadgeCheckIcon />
+							Approve sponsorship
+						</Button>
+					)}
+				</div>
 			</div>
 			<dl className="grid gap-2 text-sm">
 				<Row label="Video">
@@ -240,7 +250,7 @@ export function SponsorshipReviewPanel({
 				<ApproveDialog
 					number={number}
 					onApproved={(r) => {
-						client.setQueryData(reviewKey(number), r);
+						client.setQueryData(sponsorshipReviewKey(number), r);
 						onApproved?.();
 					}}
 					onOpenChange={setOpen}

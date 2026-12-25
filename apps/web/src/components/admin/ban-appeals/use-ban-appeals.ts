@@ -1,8 +1,7 @@
 "use client";
 
 // Data of /admin/ban-appeals (#1629): the list's filters, its endless query,
-// one appeal, and the staff writes. The markup lives in ./ban-appeal-list.tsx,
-// ./ban-appeal-detail.tsx, ./ban-appeal-decide.tsx and ./ban-appeal-editor.tsx.
+// one appeal, and the staff writes.
 import {
 	type AdminBanAppealDetail,
 	type AdminBanAppealListResponse,
@@ -12,6 +11,7 @@ import {
 	type BanAppealDateFilter,
 	type BanAppealDecideInput,
 	type BanAppealDecideResponse,
+	type BanAppealOutcome,
 	type BanAppealStatusFilter,
 	type BanAppealUpdateInput,
 } from "@hype/contracts/admin-ban-appeals";
@@ -26,19 +26,21 @@ import {
 
 import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
 import { BAN_REVIEWS_KEY } from "@/components/admin/ban-reviews/review-bits";
-import { useSavedUrlFilters } from "@/components/admin/kit/use-saved-url-filters";
+import {
+	type FilterMemory,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { toastError } from "@/components/commerce/use-api-error";
 import { nextPageParam, uniqueItems } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 
-const BAN_APPEALS_KEY = ["admin", "ban-appeals"] as const;
+/** Query keys of the ban appeals: the lists and every appeal. */
+export const BAN_APPEALS_KEY = ["admin", "ban-appeals"] as const;
 const PATH = "/api/admin/ban-appeals";
 
 /** Address-bar filters; defaults stay out of the address. */
 const DEFAULTS = { date: "all", q: "", status: "all" };
-/** Remembered in this browser; the search text is not. */
-const SAVED = ["date", "status"] as const;
 
 export interface BanAppealFilters {
 	date: BanAppealDateFilter;
@@ -53,19 +55,19 @@ export type SetBanAppealFilters = (
 const pick = <T extends string>(value: string, values: readonly T[], or: T) =>
 	values.find((v) => v === value) ?? or;
 
-/** The list's filters and their setter. */
-export function useBanAppealFilters(): [BanAppealFilters, SetBanAppealFilters] {
-	const [raw, setFilters] = useSavedUrlFilters<keyof BanAppealFilters>(
-		"admin-ban-appeals-filters",
-		DEFAULTS,
-		SAVED
-	);
+/** The list's filters, their setter, and what this browser remembers. */
+export function useBanAppealFilters(): [
+	BanAppealFilters,
+	SetBanAppealFilters,
+	FilterMemory,
+] {
+	const [raw, setFilters, memory] = useUrlFilters(DEFAULTS);
 	const filters: BanAppealFilters = {
 		date: pick(raw.date, BAN_APPEAL_DATE_FILTERS, "all"),
 		q: raw.q.trim(),
 		status: pick(raw.status, BAN_APPEAL_STATUS_FILTERS, "all"),
 	};
-	return [filters, setFilters];
+	return [filters, setFilters, memory];
 }
 
 /** Filters that are on, for "Filters (2)" (the search is apart). */
@@ -95,16 +97,15 @@ export function useBanAppealList(filters: BanAppealFilters) {
 	return { items, query };
 }
 
-const detailKey = (number: number) =>
-	[...BAN_APPEALS_KEY, "one", number] as const;
+/** One appeal; the lists, its own page and its staff vote share the copy. */
+export const banAppealQuery = (number: number) => ({
+	queryFn: () => api.get<AdminBanAppealDetail>(`${PATH}/${number}`),
+	queryKey: [...BAN_APPEALS_KEY, "one", number],
+});
 
 /** One appeal; `initial` is the copy the page loaded on the server. */
 export function useBanAppeal(initial: AdminBanAppealDetail) {
-	return useQuery({
-		initialData: initial,
-		queryFn: () => api.get<AdminBanAppealDetail>(`${PATH}/${initial.number}`),
-		queryKey: detailKey(initial.number),
-	});
+	return useQuery({ ...banAppealQuery(initial.number), initialData: initial });
 }
 
 /**
@@ -113,7 +114,7 @@ export function useBanAppeal(initial: AdminBanAppealDetail) {
  */
 function useWrite<I, O>(
 	send: (input: I, key: string) => Promise<O>,
-	onDone: (out: O, client: QueryClient) => void
+	onDone: (out: O, client: QueryClient, input: I) => void
 ) {
 	const client = useQueryClient();
 	const attempt = useAttemptKey();
@@ -122,10 +123,12 @@ function useWrite<I, O>(
 		onError: (error) => {
 			attempt.settle(error);
 			toastError(error);
+			// Somebody else may have answered since it was read.
+			client.invalidateQueries({ queryKey: BAN_APPEALS_KEY });
 		},
-		onSuccess: (out) => {
+		onSuccess: (out, input) => {
 			attempt.reset();
-			onDone(out, client);
+			onDone(out, client, input);
 			client.invalidateQueries({ queryKey: [...BAN_APPEALS_KEY, "list"] });
 			client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
 		},
@@ -138,7 +141,7 @@ const useDetailWrite = <I>(
 	onDone: () => void
 ) =>
 	useWrite(send, (saved, client) => {
-		client.setQueryData(detailKey(saved.number), saved);
+		client.setQueryData(banAppealQuery(saved.number).queryKey, saved);
 		onDone();
 	});
 
@@ -181,18 +184,18 @@ export const useAddAppealNote = (number: number, onDone: () => void) =>
 /** Accept, shorten or deny; the ban changes in the same step. */
 export const useDecideBanAppeal = (
 	number: number,
-	onDone: (out: BanAppealDecideResponse) => void
+	onDone: (out: BanAppealDecideResponse, outcome: BanAppealOutcome) => void
 ) =>
 	useWrite(
 		(input: BanAppealDecideInput, key) =>
 			api.post<BanAppealDecideResponse>(`${PATH}/${number}/decide`, input, {
 				idempotencyKey: key,
 			}),
-		(out, client) => {
-			client.setQueryData(detailKey(number), out.appeal);
+		(out, client, { outcome }) => {
+			client.setQueryData(banAppealQuery(number).queryKey, out.appeal);
 			// A decision can open or end a staff vote.
 			client.invalidateQueries({ queryKey: BAN_REVIEWS_KEY });
-			onDone(out);
+			onDone(out, outcome);
 		}
 	);
 

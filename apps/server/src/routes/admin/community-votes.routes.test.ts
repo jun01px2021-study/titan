@@ -172,6 +172,25 @@ describe("the question and the answers", () => {
 		expect(vote?.results?.map((r) => r.winner)).toEqual([true, false]);
 	});
 
+	test("a vote of the old site shows no escapes; a new one stays as written", async () => {
+		const old = await seedVote("Don\\'t close it", 2, {
+			description: "It\\'s fun.\\r\\nKeep it.",
+			legacyId: 7,
+		});
+		await VoteOptionModel.create({
+			legacyId: 8,
+			text: "I don\\'t mind",
+			voteId: old,
+		});
+		await seedVote("C:\\new and \\'quoted\\'", 1);
+		const [first, second] = (await list()).items;
+		expect(first?.title).toBe("Don't close it");
+		expect(first?.descriptionHtml).not.toContain("\\");
+		expect(first?.descriptionHtml).toContain("Keep it.");
+		expect(first?.options.map((o) => o.text)).toEqual(["I don't mind"]);
+		expect(second?.title).toBe("C:\\new and \\'quoted\\'");
+	});
+
 	test("the results stay hidden while players bet on them", async () => {
 		const id = await seedAnswered();
 		await VoteBetPoolModel.collection.insertOne({

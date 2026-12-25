@@ -30,10 +30,14 @@ import { toast } from "@/lib/toast";
 
 import type { PoolResult } from "./submission-text";
 
-const KEY = ["admin", "mission-submissions"] as const;
+/** The list, each submission and the places they can go. */
+export const MISSION_SUBMISSIONS_KEY = [
+	"admin",
+	"mission-submissions",
+] as const;
 /** Its Workshop page shows the same status. */
 const WORKSHOP_KEY = ["workshop"] as const;
-const oneKey = (id: string) => [...KEY, "one", id] as const;
+const oneKey = (id: string) => [...MISSION_SUBMISSIONS_KEY, "one", id] as const;
 
 /** Pending ones come oldest first, the others newest first. */
 export function useSubmissionList(result: MissionSubmissionResult) {
@@ -48,7 +52,7 @@ export function useSubmissionList(result: MissionSubmissionResult) {
 				cursor: pageParam,
 				result,
 			}),
-		queryKey: [...KEY, "list", result],
+		queryKey: [...MISSION_SUBMISSIONS_KEY, "list", result],
 	});
 	return {
 		items: uniqueItems(query.data?.pages, (row) => row.id),
@@ -58,8 +62,13 @@ export function useSubmissionList(result: MissionSubmissionResult) {
 }
 
 /** One submission; `initial` is the copy a page loaded on the server. */
-export const useSubmission = (id: string, initial?: MissionSubmissionDetail) =>
+export const useSubmission = (
+	id: string,
+	initial?: MissionSubmissionDetail,
+	enabled = true
+) =>
 	useQuery({
+		enabled,
 		initialData: initial,
 		queryFn: () =>
 			api.get<MissionSubmissionDetail>(
@@ -78,7 +87,7 @@ export const useMissionTargets = (enabled: boolean) =>
 			);
 			return items;
 		},
-		queryKey: [...KEY, "targets"],
+		queryKey: [...MISSION_SUBMISSIONS_KEY, "targets"],
 	});
 
 /** After a refusal somebody else decided, or a newer version came: show it. */
@@ -88,8 +97,9 @@ function useRefusal() {
 		toastError(error);
 		if (error instanceof ApiError && error.status < 500) {
 			await Promise.all([
-				client.invalidateQueries({ queryKey: KEY }),
+				client.invalidateQueries({ queryKey: MISSION_SUBMISSIONS_KEY }),
 				client.invalidateQueries({ queryKey: WORKSHOP_KEY }),
+				client.invalidateQueries({ queryKey: WORKSHOP_REVIEWS_KEY }),
 			]);
 		}
 	};
@@ -114,8 +124,12 @@ function useDecision<B, O>(
 			onDone(out);
 			await Promise.all([
 				client.invalidateQueries({ queryKey: WORKSHOP_KEY }),
-				client.invalidateQueries({ queryKey: [...KEY, "list"] }),
-				client.invalidateQueries({ queryKey: [...KEY, "targets"] }),
+				client.invalidateQueries({
+					queryKey: [...MISSION_SUBMISSIONS_KEY, "list"],
+				}),
+				client.invalidateQueries({
+					queryKey: [...MISSION_SUBMISSIONS_KEY, "targets"],
+				}),
 				client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY }),
 				// Asking for changes ends the staff vote.
 				client.invalidateQueries({ queryKey: WORKSHOP_REVIEWS_KEY }),

@@ -12,6 +12,7 @@ import {
 	isExpired,
 	resultRows,
 	summarizeTally,
+	voteText,
 } from "./vote-rules";
 
 /** Not reviewed yet; the oldest votes may have no result stored. */
@@ -75,13 +76,13 @@ export async function listPendingVotes({
 				},
 				category: categoryOf(v),
 				createdAt: v.createdAt.toISOString(),
-				descriptionHtml: renderContentMarkdown(v.description ?? ""),
+				descriptionHtml: renderContentMarkdown(voteText(v, v.description)),
 				endsAt: v.endsAt?.toISOString() ?? null,
 				expired,
 				id,
 				options: opts.map((o) => ({ id: o.id, text: o.text })),
 				results: betsOpen.has(id) && !expired ? null : resultRows(opts, tally),
-				title: v.title,
+				title: voteText(v, v.title),
 				votes: tally.votes,
 			};
 		}),

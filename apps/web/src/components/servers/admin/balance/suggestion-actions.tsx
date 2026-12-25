@@ -1,8 +1,8 @@
 "use client";
 
 // What staff do with a suggested change (#1706). Mods take one off the player
-// vote. A passed one is for the staff vote (#1824); admins may give it other
-// values, which starts that vote again.
+// vote. A passed one has the staff vote on it (#1824, #2002); admins may give
+// it other values, which starts that vote again.
 import { attributesOf, sameAttributes } from "@hype/contracts/balance/changes";
 import {
 	BALANCE_NOTE_MAX,
@@ -27,16 +27,14 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Input } from "@hype/ui/components/input";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useId, useState } from "react";
 
-import { WORKSHOP_REVIEWS_NAV_ITEM } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { AttributeChanges } from "@/components/balance/attribute-changes-lazy";
 
 import { useDialogTarget } from "../staff-list-parts";
 import { useDeclineSuggestion, useProposeValues } from "./balance-queries";
+import { SuggestionStaffVote } from "./suggestion-staff-vote";
 
 const BalanceEditor = dynamic(
 	() =>
@@ -213,54 +211,43 @@ function DeclineDialog({
 	);
 }
 
-/** The open staff votes on suggestions for this weapon. */
-const staffVoteHref = (weapon: string) =>
-	`${WORKSHOP_REVIEWS_NAV_ITEM.href}?${new URLSearchParams({ kind: "suggestion", q: weapon })}` as Route;
-
-export function SuggestionActions({
-	canPropose,
-	live,
-	suggestion,
-}: {
+interface ActionsProps {
 	/** Admins, and never the one who suggested it. */
 	canPropose: boolean;
 	live: BalanceLive;
 	suggestion: BalanceSuggestion;
-}) {
-	const values = useDialogTarget<true>();
-	const decline = useDialogTarget<true>();
-	const { list, status, weapon } = suggestion;
-	if (status !== "open" && status !== "passed") {
-		return null;
+}
+
+export function SuggestionActions({ suggestion, ...rest }: ActionsProps) {
+	const { list, status } = suggestion;
+	if (status === "open") {
+		return <OpenActions suggestion={suggestion} />;
 	}
-	return (
-		<div className="flex flex-wrap gap-2">
-			{status === "passed" ? (
-				<Button
-					className="max-sm:h-11"
-					nativeButton={false}
-					render={<Link href={staffVoteHref(weapon.name)} />}
-				>
-					Staff vote
-				</Button>
-			) : (
-				<Button
-					className="max-sm:h-11"
-					onClick={() => decline.show(true)}
-					variant="outline"
-				>
-					Take off the vote
-				</Button>
-			)}
-			{canPropose && status === "passed" && !isBanList(list) ? (
-				<Button
-					className="max-sm:h-11"
-					onClick={() => values.show(true)}
-					variant="outline"
-				>
-					{isTextList(list) ? "Change text" : "Change values"}
-				</Button>
+	return status === "passed" ? (
+		<>
+			<SuggestionStaffVote suggestion={suggestion} />
+			{rest.canPropose && !isBanList(list) ? (
+				<ValuesAction live={rest.live} suggestion={suggestion} />
 			) : null}
+		</>
+	) : null;
+}
+
+/** Other values than players voted for. */
+function ValuesAction({
+	live,
+	suggestion,
+}: Pick<ActionsProps, "live" | "suggestion">) {
+	const values = useDialogTarget<true>();
+	return (
+		<>
+			<Button
+				className="w-fit max-sm:h-11 max-sm:w-full"
+				onClick={() => values.show(true)}
+				variant="outline"
+			>
+				{isTextList(suggestion.list) ? "Change text" : "Change values"}
+			</Button>
 			{values.target ? (
 				<ValuesDialog
 					key={`values-${values.id}`}
@@ -270,6 +257,22 @@ export function SuggestionActions({
 					suggestion={suggestion}
 				/>
 			) : null}
+		</>
+	);
+}
+
+/** Players still vote: mods can end that. */
+function OpenActions({ suggestion }: Pick<ActionsProps, "suggestion">) {
+	const decline = useDialogTarget<true>();
+	return (
+		<>
+			<Button
+				className="w-fit max-sm:h-11"
+				onClick={() => decline.show(true)}
+				variant="outline"
+			>
+				Take off the vote
+			</Button>
 			{decline.target ? (
 				<DeclineDialog
 					key={`decline-${decline.id}`}
@@ -278,6 +281,6 @@ export function SuggestionActions({
 					suggestion={suggestion}
 				/>
 			) : null}
-		</div>
+		</>
 	);
 }

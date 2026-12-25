@@ -1,25 +1,18 @@
 "use client";
 
 // One staff vote in full: what goes live, where the vote stands and the
-// buttons. The list and the page of one vote show the same thing (#2002).
+// buttons. The list and the page of one vote show the same thing (#2002). A
+// page that shows what goes live itself takes only the answer.
 import type {
 	WorkshopReviewDetail,
 	WorkshopReviewLine,
 } from "@hype/contracts/workshop-reviews";
-import { Button } from "@hype/ui/components/button";
-import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@hype/ui/components/collapsible";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { ChevronDownIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 
+import { CaseColumns } from "@/components/admin/kit/case-card";
+import { CastVotes, ClosingNote } from "@/components/admin/kit/cast-votes";
 import { Person } from "@/components/admin/kit/person";
-import { StaffTime } from "@/components/admin/kit/staff-time";
-import { StillToVote } from "@/components/admin/kit/staff-vote";
-import { StatusPill } from "@/components/admin/kit/status-pill";
 import { formatDateTime } from "@/lib/format";
 
 import { VoteProgress } from "./review-bits";
@@ -40,41 +33,68 @@ export function ReviewBody({
 	votesOpen?: boolean;
 }) {
 	return (
-		<div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
-			<div className="grid min-w-0 content-start gap-5">
-				{review.changedAt ? (
-					<p className="break-words rounded-lg bg-tint px-3 py-2 text-sm">
-						Changed {formatDateTime(review.changedAt)}, which cleared the
-						earlier votes.{review.changeNote ? ` ${review.changeNote}` : ""}
-					</p>
-				) : null}
-				<ReviewPreview review={review} />
-				{review.note ? (
-					<p className="whitespace-pre-wrap break-words rounded-lg bg-tint p-3 text-sm">
-						{review.note}
-					</p>
-				) : null}
-			</div>
-			<div className="grid min-w-0 content-start gap-4 lg:sticky lg:top-20 lg:self-start">
-				<Facts review={review} />
-				<VoteProgress review={review} />
-				{review.closingNote ? (
-					<p className="break-words text-sm">
-						<span className="text-muted-foreground">
-							{review.decidedBy ? `${review.decidedBy.name}: ` : ""}
-						</span>
-						{review.closingNote}
-					</p>
-				) : null}
-				<YourAnswer review={review} />
-				<Votes open={votesOpen} review={review} />
-			</div>
-		</div>
+		<CaseColumns
+			aside={
+				<>
+					<ReviewFacts review={review} />
+					<ReviewAnswer review={review} votesOpen={votesOpen} />
+				</>
+			}
+		>
+			<ReviewChanged review={review} />
+			<ReviewPreview review={review} />
+			{review.note ? (
+				<p className="whitespace-pre-wrap break-words rounded-lg bg-tint p-3 text-sm">
+					{review.note}
+				</p>
+			) : null}
+		</CaseColumns>
+	);
+}
+
+/** That it changed since the first votes, and how. */
+export function ReviewChanged({
+	review: { changedAt, changeNote },
+}: {
+	review: WorkshopReviewDetail;
+}) {
+	return changedAt ? (
+		<p className="break-words rounded-lg bg-tint px-3 py-2 text-sm">
+			Changed {formatDateTime(changedAt)}, which cleared the earlier votes.
+			{changeNote ? ` ${changeNote}` : ""}
+		</p>
+	) : null;
+}
+
+/** Where the vote stands, the viewer's own answer, and every reason. */
+export function ReviewAnswer({
+	review,
+	votesOpen = false,
+}: {
+	review: WorkshopReviewDetail;
+	/** The votes and reasons stand open from the start. */
+	votesOpen?: boolean;
+}) {
+	return (
+		<>
+			<VoteProgress review={review} />
+			<ClosingNote by={review.decidedBy} note={review.closingNote} />
+			<YourAnswer review={review} />
+			<CastVotes
+				open={votesOpen}
+				votes={review.votes.map((vote) => ({
+					...vote,
+					choice: vote.choice === "accept" ? "Accept" : "Decline",
+					tone: vote.choice === "accept" ? "good" : "bad",
+				}))}
+				waitingOn={review.waitingOn}
+			/>
+		</>
 	);
 }
 
 /** What the picture does not say: price, place, and what players think. */
-function Facts({ review }: { review: WorkshopReviewDetail }) {
+export function ReviewFacts({ review }: { review: WorkshopReviewDetail }) {
 	const { creator, edits, lines, playerVote, proposedBy } = review;
 	return (
 		<>
@@ -149,63 +169,5 @@ function YourAnswer({ review }: { review: WorkshopReviewDetail }) {
 				<DecideForm key={`decide-${revision}`} review={review} />
 			) : null}
 		</>
-	);
-}
-
-/** Every vote with its reason, and who still has to vote. */
-function Votes({
-	open,
-	review: { votes, waitingOn },
-}: {
-	open: boolean;
-	review: WorkshopReviewDetail;
-}) {
-	return (
-		<Collapsible defaultOpen={open}>
-			<CollapsibleTrigger
-				render={
-					<Button className="group -ml-2.5 w-fit" size="sm" variant="ghost" />
-				}
-			>
-				Votes and reasons ({votes.length})
-				<ChevronDownIcon
-					aria-hidden
-					className="transition-transform group-data-[panel-open]:rotate-180 motion-reduce:transition-none"
-				/>
-			</CollapsibleTrigger>
-			<CollapsibleContent>
-				{votes.length === 0 ? (
-					<p className="mt-2 text-muted-foreground text-sm">No votes yet.</p>
-				) : (
-					<ul className="mt-2 grid gap-3">
-						{votes.map(({ choice, createdAt, reason, voter }) => (
-							<li className="grid gap-2 rounded-lg bg-tint p-3" key={voter.id}>
-								<Person
-									avatar={voter.avatar}
-									id={voter.id}
-									name={voter.name}
-									size="sm"
-									steamId={voter.steamId}
-								/>
-								<span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-									<StatusPill tone={choice === "accept" ? "good" : "bad"}>
-										{choice === "accept" ? "Accept" : "Decline"}
-									</StatusPill>
-									<StaffTime
-										className="text-muted-foreground text-xs"
-										date={createdAt}
-										relative={false}
-									/>
-								</span>
-								<p className="whitespace-pre-wrap break-words text-sm">
-									{reason}
-								</p>
-							</li>
-						))}
-					</ul>
-				)}
-				<StillToVote people={waitingOn} />
-			</CollapsibleContent>
-		</Collapsible>
 	);
 }

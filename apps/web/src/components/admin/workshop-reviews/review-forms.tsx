@@ -5,17 +5,13 @@ import type {
 	WorkshopReviewDetail,
 	WorkshopReviewVoteInput,
 } from "@hype/contracts/workshop-reviews";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
 import {
 	AnswerForm,
 	type AnswerText,
 } from "@/components/admin/kit/answer-form";
-import { toastError } from "@/components/commerce/use-api-error";
-import { api } from "@/lib/api-client";
-import { useAttemptKey } from "@/lib/attempt-keys";
-import { toast } from "@/lib/toast";
+import { useStaffAnswer } from "@/components/admin/kit/use-staff-answer";
+import { MISSION_SUBMISSIONS_KEY } from "@/components/admin/mission-submissions/submission-queries";
 
 import { WORKSHOP_REVIEWS_KEY } from "./review-bits";
 
@@ -27,31 +23,15 @@ function useAnswer<
 	path: "decide" | "vote",
 	done: (next: WorkshopReviewDetail) => string
 ) {
-	const queryClient = useQueryClient();
-	const attempt = useAttemptKey();
-	const detailKey = [...WORKSHOP_REVIEWS_KEY, "detail", review.id];
-	return useMutation({
-		mutationFn: (body: Body) =>
-			api.post<WorkshopReviewDetail>(
-				`/api/admin/workshop-reviews/${review.id}/${path}`,
-				body,
-				{ idempotencyKey: attempt.keyFor(body) }
-			),
-		onError: (error) => {
-			attempt.settle(error);
-			toastError(error);
-			// It may have changed or closed since the page was read.
-			queryClient.invalidateQueries({ queryKey: detailKey });
-		},
-		onSuccess: (next) => {
-			attempt.reset();
-			queryClient.setQueryData(detailKey, next);
-			queryClient.invalidateQueries({
-				queryKey: [...WORKSHOP_REVIEWS_KEY, "list"],
-			});
-			queryClient.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
-			toast.success(done(next));
-		},
+	return useStaffAnswer<Body, WorkshopReviewDetail>({
+		detailKey: [...WORKSHOP_REVIEWS_KEY, "detail", review.id],
+		done,
+		path: `/api/admin/workshop-reviews/${review.id}/${path}`,
+		refresh: [
+			[...WORKSHOP_REVIEWS_KEY, "list"],
+			// A decided mission leaves the pending ones of Mission reviews.
+			...(review.kind === "mission" ? [MISSION_SUBMISSIONS_KEY] : []),
+		],
 	});
 }
 

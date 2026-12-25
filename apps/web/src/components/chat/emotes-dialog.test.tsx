@@ -7,6 +7,8 @@ import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { SAMPLE_EMOTES } from "./chat-samples";
 import { EmotesPanel } from "./emotes-dialog";
 
+const LONG = "For the end of a good match. ".repeat(12).trim();
+
 const draw = (
 	quota: EmotesResponse["quota"],
 	{ role, waiting = [] }: Partial<EmotesResponse> & { role?: string } = {}
@@ -41,6 +43,7 @@ describe("EmotesPanel", () => {
 	test("a player sees what waits, staff can decide on it (#529)", () => {
 		const waiting = SAMPLE_EMOTES.slice(0, 1).map((e) => ({
 			...e,
+			description: LONG,
 			name: "fresh",
 		}));
 		const quota = { limit: 5, used: 1 };
@@ -51,5 +54,12 @@ describe("EmotesPanel", () => {
 		const staff = draw(quota, { role: "mod", waiting });
 		expect(staff).toContain('aria-label="Approve fresh"');
 		expect(staff).toContain('aria-label="Reject fresh"');
+		// All they decide on, not cut off as in a list (#2002).
+		expect(staff).toContain(LONG);
+		const card = staff.slice(
+			staff.indexOf("Waiting for approval"),
+			staff.indexOf('aria-label="Reject fresh"')
+		);
+		expect(card).not.toContain("line-clamp");
 	});
 });

@@ -17,7 +17,7 @@ export default async function SponsorshipsPage() {
 	return (
 		<StaffPage
 			actions={<AddSponsorshipButton />}
-			description="Videos creators made on our servers. Approving one gives the creator the YouTuber tag."
+			description="Videos creators made on our servers. Watch and answer each one right here. Approving one gives the creator the YouTuber tag."
 			title="Creator videos"
 		>
 			<SponsorshipList />

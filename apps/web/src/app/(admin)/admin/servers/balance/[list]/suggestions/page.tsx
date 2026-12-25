@@ -23,7 +23,7 @@ import { apiGet } from "@/lib/api";
 export const metadata: Metadata = { title: "Weapon votes · Weapon balance" };
 
 /**
- * Changes players voted for. Staff vote on the passed ones in Workshop reviews;
+ * Changes players voted for. Staff vote on the passed ones on their cards;
  * admins may change the values first, like the API.
  */
 export default async function Page({

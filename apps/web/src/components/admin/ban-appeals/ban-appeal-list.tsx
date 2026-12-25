@@ -1,28 +1,29 @@
 "use client";
 
-// The list of /admin/ban-appeals (#1629): player, ban, date and status,
-// newest first, endless. Filters stay in the address bar and are remembered in
-// this browser; on a phone they open in a sheet from the bottom.
-import type { AdminBanAppealRow } from "@hype/contracts/admin-ban-appeals";
-import { BAN_APPEAL_STATUS_TEXT } from "@hype/contracts/ban-appeal";
+// The list of /admin/ban-appeals (#1629): every appeal in full, to answer in
+// place (#2002), newest first, endless. Filters stay in the address bar and
+// are remembered in this browser; on a phone they open in a sheet from the
+// bottom.
+import { Button } from "@hype/ui/components/button";
 import { GavelIcon } from "lucide-react";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useState } from "react";
 
 import { useSearchText } from "@/components/admin/content/use-search-text";
-import { FilterChips, SearchField } from "@/components/admin/kit/controls";
-import { Person } from "@/components/admin/kit/person";
-import { StatusPill } from "@/components/admin/kit/status-pill";
+import {
+	FilterChips,
+	FilterReset,
+	SearchField,
+} from "@/components/admin/kit/controls";
 import { EmptyState } from "@/components/admin/kit/surface";
+import { useNothingHidden } from "@/components/admin/kit/use-url-filters";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
-import { formatDate } from "@/lib/format";
 
-import { DATE_OPTIONS, STATUS_OPTIONS, STATUS_TONE } from "./ban-appeal-text";
+import { AppealCard } from "./ban-appeal-card";
+import { DATE_OPTIONS, STATUS_OPTIONS } from "./ban-appeal-text";
 import {
 	activeFilters,
 	type BanAppealFilters,
@@ -90,66 +91,20 @@ function PhoneFilters({ filters, setFilters }: FilterProps) {
 	);
 }
 
-const COLUMNS =
-	"sm:grid sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.8fr)_minmax(0,0.8fr)_11rem] sm:items-center sm:gap-4";
-
-/**
- * The player opens their profile card; the rest of the row opens the appeal
- * (no link inside a link).
- */
-function Row({ row }: { row: AdminBanAppealRow }) {
-	const { ban, player } = row;
-	return (
-		<div
-			className={`flex flex-col gap-2 rounded-xl px-3 py-3 transition-colors hover:bg-tint ${COLUMNS}`}
-		>
-			<Person
-				avatar={player.avatar}
-				id={player.id}
-				name={player.name}
-				steamId={player.steamId}
-				sub={`#${row.number}`}
-			/>
-			<Link
-				aria-label={`Ban appeal #${row.number} of ${player.name}`}
-				className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:col-span-3 sm:grid sm:grid-cols-subgrid"
-				href={`/admin/ban-appeals/${row.number}` as Route}
-			>
-				<span className="w-full min-w-0 sm:w-auto">
-					<span className="block truncate font-medium">
-						{ban ? ban.reason || "No reason given" : "Ban not recorded"}
-					</span>
-					{ban ? (
-						<span className="block truncate text-muted-foreground text-xs">
-							{ban.length}
-							{ban.bannedBy ? ` · by ${ban.bannedBy.name}` : null}
-						</span>
-					) : null}
-				</span>
-				<span className="text-muted-foreground">
-					{formatDate(row.createdAt)}
-				</span>
-				<span className="flex flex-wrap gap-1.5">
-					<StatusPill tone={STATUS_TONE[row.status]}>
-						{BAN_APPEAL_STATUS_TEXT[row.status]}
-					</StatusPill>
-					{row.waiting ? (
-						<StatusPill dot tone="wait">
-							Needs answer
-						</StatusPill>
-					) : null}
-				</span>
-			</Link>
-		</div>
-	);
-}
-
 /** Ban appeals, newest first. */
-export function BanAppealList() {
-	const [filters, setFilters] = useBanAppealFilters();
+export function BanAppealList({ root }: { root: boolean }) {
+	const [filters, setFilters, memory] = useBanAppealFilters();
 	const [q, setQ] = useSearchText(filters.q, (next) => setFilters({ q: next }));
 	const { items, query } = useBanAppealList(filters);
+	useNothingHidden(
+		memory,
+		query.isSuccess && !query.isPlaceholderData && items.length === 0
+	);
 	const filtered = Boolean(filters.q) || activeFilters(filters) > 0;
+	const showAll = () => {
+		setQ("");
+		setFilters({ date: "all", q: "", status: "all" });
+	};
 	return (
 		<div className="min-w-0 space-y-3">
 			<div className="flex items-center gap-2">
@@ -161,15 +116,23 @@ export function BanAppealList() {
 				/>
 				<PhoneFilters filters={filters} setFilters={setFilters} />
 			</div>
-			<div className="hidden sm:block">
+			<div className="hidden flex-wrap items-end gap-x-3 gap-y-2 sm:flex">
 				<FilterControls filters={filters} setFilters={setFilters} />
+				<FilterReset />
 			</div>
 			<QueryState
 				empty={
 					<EmptyState
+						action={
+							filtered ? (
+								<Button onClick={showAll} variant="outline">
+									Show all appeals
+								</Button>
+							) : undefined
+						}
 						hint={
 							filtered
-								? "Clear a filter to see more."
+								? "Try another name, number, status or date."
 								: "Appeals from the ban page and the ones staff add show up here."
 						}
 						icon={GavelIcon}
@@ -180,21 +143,12 @@ export function BanAppealList() {
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}
-				skeleton={<SkeletonList className="h-16" count={6} />}
+				skeleton={<SkeletonList className="h-96" count={2} />}
 			>
-				<div
-					aria-hidden
-					className={`hidden px-3 text-muted-foreground text-xs ${COLUMNS}`}
-				>
-					<span>Player</span>
-					<span>Ban</span>
-					<span>Sent</span>
-					<span>Status</span>
-				</div>
-				<ul className="grid gap-1">
+				<ul className="grid gap-3">
 					{items.map((row) => (
 						<li key={row.id}>
-							<Row row={row} />
+							<AppealCard root={root} row={row} />
 						</li>
 					))}
 				</ul>
@@ -203,7 +157,7 @@ export function BanAppealList() {
 				count={items.length}
 				noun="appeals"
 				query={query}
-				skeletonClassName="h-16 rounded-xl"
+				skeletonClassName="h-96 rounded-xl"
 			/>
 		</div>
 	);

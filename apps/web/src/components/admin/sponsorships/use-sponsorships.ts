@@ -22,7 +22,10 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
+import {
+	type FilterMemory,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
 import { toastError } from "@/components/commerce/use-api-error";
 import { nextPageParam, uniqueItems } from "@/components/site/infinite-list";
 import { api } from "@/lib/api-client";
@@ -51,12 +54,13 @@ export interface SponsorshipFilters {
 const pick = <T extends string>(value: string, values: readonly T[], or: T) =>
 	values.find((v) => v === value) ?? or;
 
-/** The list's filters from the address bar, and their setter. */
+/** The list's filters, their setter, and where they came from. */
 export function useSponsorshipFilters(): [
 	SponsorshipFilters,
 	(patch: Partial<Record<keyof SponsorshipFilters, string>>) => void,
+	FilterMemory,
 ] {
-	const [raw, setFilters] = useUrlFilters(DEFAULTS);
+	const [raw, setFilters, memory] = useUrlFilters(DEFAULTS);
 	const filters: SponsorshipFilters = {
 		amount: pick(raw.amount, SPONSORSHIP_AMOUNT_FILTERS, "all"),
 		period: SPONSORSHIP_PERIOD_RE.test(raw.period) ? raw.period : "",
@@ -64,7 +68,7 @@ export function useSponsorshipFilters(): [
 		sponsor: raw.sponsor.trim(),
 		status: pick(raw.status, SPONSORSHIP_STATUS_FILTERS, "all"),
 	};
-	return [filters, setFilters];
+	return [filters, setFilters, memory];
 }
 
 /** Filters that are on, for "Filters (2)" (the sponsor search is apart). */
@@ -98,7 +102,7 @@ export function useSponsorshipList(filters: SponsorshipFilters) {
 const detailKey = (id: string) => [...SPONSORSHIPS_KEY, "one", id] as const;
 
 /** One sponsorship; `initial` is the copy the page loaded on the server. */
-export function useSponsorship(id: string, initial: SponsorshipDetail) {
+export function useSponsorship(id: string, initial?: SponsorshipDetail) {
 	return useQuery({
 		initialData: initial,
 		queryFn: () => api.get<SponsorshipDetail>(`${PATH}/${id}`),

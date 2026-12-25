@@ -143,7 +143,10 @@ function offerPrice({ placement, resolved }: WorkshopListingPlan["plan"]) {
 	];
 }
 
-/** The store item it becomes, and what staff changed from what was sent in. */
+/**
+ * The store item it becomes, and what differs from what was sent in: staff's
+ * changes, and the quality of the chest it goes to.
+ */
 function itemLines(
 	{ input, plan, submitted }: WorkshopListingPlan,
 	fromStaff: StaffItemSaveInput | null
@@ -152,7 +155,7 @@ function itemLines(
 		? checkNewStaffItem({ isRoot: true }, input).after
 		: plan.values;
 	const changed = new Map(
-		fromStaff && submitted
+		submitted
 			? diffStaffItem({ ...submitted, price: plan.values.price }, made).map(
 					({ before, field }) => [field, formatStaffItemValue(field, before)]
 				)

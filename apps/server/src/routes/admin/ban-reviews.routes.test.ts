@@ -9,7 +9,9 @@ import {
 	BanAppealModel,
 	BanReviewModel,
 	BanReviewSettingsModel,
+	mongoose,
 	NotificationModel,
+	PlayerReportModel,
 	StrikeModel,
 	UserModel,
 } from "@hype/db";
@@ -32,6 +34,7 @@ const VOTE = "I checked the demo and the chat log of the match.";
 interface Detail {
 	canVote: boolean;
 	eligible: number;
+	evidence: { href: string; text: string; title: string }[];
 	falseBan: boolean | null;
 	id: string;
 	kind: string;
@@ -141,6 +144,31 @@ describe("opening a case", () => {
 			);
 		expect((await queues(staff.admin)).banReviews).toBeGreaterThan(0);
 		expect((await queues(staff.mod)).banReviews).toBe(0);
+	});
+});
+
+describe("what voters read", () => {
+	test("a case lists the reports about the player, and no others", async () => {
+		const player = await makeUser("user");
+		const other = await makeUser("user");
+		const report = (number: number, steamId: string, subject: string) => ({
+			category: "Player Report",
+			message: `Aimbot on Dustbowl: ${steamId}`,
+			number,
+			subject,
+			userId: new mongoose.Types.ObjectId(other.id),
+		});
+		await PlayerReportModel.create([
+			report(9901, player.steamId, "Aims through walls"),
+			report(9902, other.steamId, "Somebody else"),
+		]);
+		const id = await ban(staff.mod, player);
+		expect((await detail(id as string)).evidence).toMatchObject([
+			{
+				text: `Aimbot on Dustbowl: ${player.steamId}`,
+				title: "Aims through walls",
+			},
+		]);
 	});
 });
 

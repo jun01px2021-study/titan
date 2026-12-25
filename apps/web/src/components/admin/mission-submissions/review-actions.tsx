@@ -88,6 +88,10 @@ export function ReviewActions({
 				Open the staff vote
 			</Button>
 		) : null;
+	if (own && voteHere) {
+		// The vote says so itself.
+		return null;
+	}
 	if (own) {
 		return (
 			<div className="grid gap-2">

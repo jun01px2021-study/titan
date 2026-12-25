@@ -15,14 +15,15 @@ export const metadata: Metadata = { title: "Ban votes" };
  */
 export default async function BanReviewsPage() {
 	const me = await requireAdminRole("mod", "/admin/ban-reviews");
+	const root = hasRole(me.user.role, "root");
 	return (
 		<StaffPage
 			description="Staff vote on long bans, appeals and unbans. The whole team sees every vote and reason."
 			title="Ban votes"
 		>
-			<BanReviewList />
-			<BanReviewSettingsForm canEdit={hasRole(me.user.role, "root")} />
-			<StrikeSettingsForm canEdit={hasRole(me.user.role, "root")} />
+			<BanReviewList root={root} />
+			<BanReviewSettingsForm canEdit={root} />
+			<StrikeSettingsForm canEdit={root} />
 		</StaffPage>
 	);
 }

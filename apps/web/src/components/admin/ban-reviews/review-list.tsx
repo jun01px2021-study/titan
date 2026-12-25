@@ -7,12 +7,10 @@ import {
 	BAN_REVIEW_STATUSES,
 	type BanReviewListResponse,
 	type BanReviewSort,
-	type BanReviewSummary,
 } from "@hype/contracts/ban-reviews";
+import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { ScaleIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 
 import { useSearchText } from "@/components/admin/content/use-search-text";
 import {
@@ -21,22 +19,16 @@ import {
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
-import { Person } from "@/components/admin/kit/person";
-import { EmptyState, Panel } from "@/components/admin/kit/surface";
-import { useUrlFilters } from "@/components/admin/kit/use-url-filters";
-import { QueryState, SkeletonList } from "@/components/site/query-state";
-import { RelativeTime } from "@/components/site/relative-time";
-import { api } from "@/lib/api-client";
-import { formatDate } from "@/lib/format";
-
+import { EmptyState } from "@/components/admin/kit/surface";
 import {
-	BAN_REVIEWS_KEY,
-	banLength,
-	CasePill,
-	KindPill,
-	MyVotePill,
-	VoteProgress,
-} from "./review-bits";
+	useNothingHidden,
+	useUrlFilters,
+} from "@/components/admin/kit/use-url-filters";
+import { QueryState, SkeletonList } from "@/components/site/query-state";
+import { api } from "@/lib/api-client";
+
+import { BAN_REVIEWS_KEY } from "./review-bits";
+import { ReviewCard } from "./review-card";
 
 const FILTERS = [
 	{ label: "Open", value: "open" },
@@ -62,11 +54,9 @@ const DEFAULTS = { kind: "all", q: "", sort: "", status: "open" };
 const pick = <T extends string>(value: string, values: readonly T[], or: T) =>
 	values.find((v) => v === value) ?? or;
 
-export const reviewHref = (id: string) => `/admin/ban-reviews/${id}` as Route;
-
 /** Open cases (oldest first) or the latest decided ones, for every staff member. */
-export function BanReviewList() {
-	const [filters, setFilters] = useUrlFilters(DEFAULTS);
+export function BanReviewList({ root }: { root: boolean }) {
+	const [filters, setFilters, memory] = useUrlFilters(DEFAULTS);
 	const status = pick(filters.status, BAN_REVIEW_STATUSES, "open");
 	const kind = BAN_REVIEW_KINDS.find((k) => k === filters.kind);
 	// Open cases wait longest first; decided ones show the latest first.
@@ -87,7 +77,12 @@ export function BanReviewList() {
 		queryKey: [...BAN_REVIEWS_KEY, "list", status, kind, q, sort],
 	});
 	const items = query.data?.items ?? [];
+	useNothingHidden(memory, query.isSuccess && items.length === 0);
 	const filtered = Boolean(q || kind);
+	const showAll = () => {
+		setSearch("");
+		setFilters({ kind: "all", q: "" });
+	};
 	return (
 		<div className="space-y-3">
 			<FilterBar>
@@ -119,6 +114,13 @@ export function BanReviewList() {
 			<QueryState
 				empty={
 					<EmptyState
+						action={
+							filtered ? (
+								<Button onClick={showAll} variant="outline">
+									Show all cases
+								</Button>
+							) : undefined
+						}
 						hint={emptyHint(status, filtered)}
 						icon={ScaleIcon}
 						title={emptyTitle(status, filtered)}
@@ -128,12 +130,12 @@ export function BanReviewList() {
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}
-				skeleton={<SkeletonList className="h-28" count={3} />}
+				skeleton={<SkeletonList className="h-96" count={2} />}
 			>
 				<ul className="grid gap-3">
 					{items.map((r) => (
 						<li key={r.id}>
-							<ReviewRow review={r} />
+							<ReviewCard review={r} root={root} />
 						</li>
 					))}
 				</ul>
@@ -156,63 +158,4 @@ function emptyTitle(status: string, filtered: boolean) {
 		return "No case matches";
 	}
 	return status === "open" ? "No open cases" : "No decided cases yet";
-}
-
-function ReviewRow({ review }: { review: BanReviewSummary }) {
-	const open = review.status === "open";
-	return (
-		<Panel className="grid gap-4 md:grid-cols-[minmax(0,1fr)_16rem] md:items-start">
-			<div className="grid min-w-0 gap-3">
-				<div className="flex flex-wrap items-center gap-2">
-					<KindPill kind={review.kind} />
-					<CasePill review={review} />
-					<MyVotePill review={review} />
-				</div>
-				<Person
-					avatar={review.player.avatar}
-					id={review.player.id}
-					name={review.player.name}
-					steamId={review.player.steamId}
-					sub={
-						review.ban.issuedBy
-							? `Banned by ${review.ban.issuedBy.name}`
-							: "Ban issuer unknown"
-					}
-				/>
-				<p className="line-clamp-2 text-sm">
-					<span className="text-muted-foreground">
-						{banLength(review.ban)}:{" "}
-					</span>
-					{review.ban.reason || "No reason given"}
-				</p>
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
-					<RelativeTime date={review.createdAt} prefix="Opened" withTitle />
-					{open ? (
-						<span>Goes to root after {formatDate(review.dueAt)}</span>
-					) : (
-						<RelativeTime
-							date={review.decidedAt ?? review.createdAt}
-							prefix="Decided"
-							withTitle
-						/>
-					)}
-				</div>
-			</div>
-			<div className="grid gap-3">
-				{open ? (
-					<VoteProgress review={review} />
-				) : (
-					<p className="text-muted-foreground text-sm tabular-nums">
-						{review.lift} to lift, {review.uphold} to keep
-					</p>
-				)}
-				<Link
-					className="w-fit rounded-md font-medium text-brand-text text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-					href={reviewHref(review.id)}
-				>
-					{review.canVote ? "Open and vote" : "Open case"}
-				</Link>
-			</div>
-		</Panel>
-	);
 }

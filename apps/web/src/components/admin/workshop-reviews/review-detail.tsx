@@ -10,7 +10,7 @@ import { formatDate } from "@/lib/format";
 
 import { ReviewPills } from "./review-bits";
 import { ReviewBody } from "./review-body";
-import { reviewQuery } from "./review-card";
+import { reviewQuery } from "./review-query";
 
 /** One vote on its own page, where links and notifications lead. */
 export function WorkshopReviewDetailView({

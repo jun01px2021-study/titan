@@ -1,7 +1,8 @@
 "use client";
 
 // The list of /admin/sponsorships (#1363): sponsor, server, amount, period
-// and status, newest first, endless. Filters stay in the address bar; on a
+// and status, newest first, endless. One that waits is a card to watch and
+// answer in place (#2002). Filters stay in the address bar; on a
 // phone they open in a sheet from the bottom.
 import {
 	SPONSORSHIP_STATUS_TEXT,
@@ -20,12 +21,14 @@ import { FilterChips, SearchField } from "@/components/admin/kit/controls";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState } from "@/components/admin/kit/surface";
+import { useNothingHidden } from "@/components/admin/kit/use-url-filters";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { FiltersButton } from "@/components/site/filters-button";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 
+import { SponsorshipCard } from "./sponsorship-card";
 import { periodText, STATUS_TONE } from "./sponsorship-text";
 import {
 	activeFilters,
@@ -146,10 +149,11 @@ function PhoneFilters({
 const COLUMNS =
 	"sm:grid sm:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_6rem_6.5rem] sm:items-center sm:gap-4";
 
+/** One that is decided: a line that opens its page. */
 function Row({ row }: { row: SponsorshipRow }) {
 	return (
 		<Link
-			className={`flex flex-col gap-2 rounded-xl px-3 py-3 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring ${COLUMNS}`}
+			className={`flex flex-col gap-2 rounded-xl bg-card px-4 py-3 outline-none transition-colors hover:bg-tint focus-visible:ring-2 focus-visible:ring-ring ${COLUMNS}`}
 			href={`/admin/sponsorships/${row.id}` as Route}
 		>
 			<Person
@@ -189,11 +193,12 @@ function Row({ row }: { row: SponsorshipRow }) {
 
 /** Creator sponsorships, newest first, with the issue's five filters. */
 export function SponsorshipList() {
-	const [filters, setFilters] = useSponsorshipFilters();
+	const [filters, setFilters, memory] = useSponsorshipFilters();
 	const [sponsor, setSponsor] = useSearchText(filters.sponsor, (next) =>
 		setFilters({ sponsor: next })
 	);
 	const { items, query } = useSponsorshipList(filters);
+	useNothingHidden(memory, query.isSuccess && items.length === 0);
 	const filtered = Boolean(filters.sponsor) || activeFilters(filters) > 0;
 	return (
 		<div className="space-y-3">
@@ -225,22 +230,16 @@ export function SponsorshipList() {
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}
-				skeleton={<SkeletonList className="h-16" count={6} />}
+				skeleton={<SkeletonList className="h-96" count={2} />}
 			>
-				<div
-					aria-hidden
-					className={`hidden px-3 text-muted-foreground text-xs ${COLUMNS}`}
-				>
-					<span>Sponsor</span>
-					<span>Server</span>
-					<span>Amount</span>
-					<span>Period</span>
-					<span>Status</span>
-				</div>
-				<ul className="grid gap-1">
+				<ul className="grid gap-3">
 					{items.map((row) => (
 						<li key={row.id}>
-							<Row row={row} />
+							{row.status === "pending" ? (
+								<SponsorshipCard row={row} />
+							) : (
+								<Row row={row} />
+							)}
 						</li>
 					))}
 				</ul>

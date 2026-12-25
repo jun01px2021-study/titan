@@ -58,7 +58,7 @@ export function ReportDetailView({
 	canDelete: boolean;
 	viewerId: string;
 }) {
-	const { data: r } = useReport(initial.number, initial);
+	const { data: r = initial } = useReport(initial.number, initial);
 	return (
 		<>
 			<Panel className="grid gap-4">

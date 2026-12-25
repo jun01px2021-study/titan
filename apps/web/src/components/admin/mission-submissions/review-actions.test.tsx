@@ -92,6 +92,20 @@ describe("ReviewActions", () => {
 		expect(page).toContain("Ask for changes");
 	});
 
+	test("beside its vote its maker reads that only once", () => {
+		const page = html(
+			<ReviewActions
+				admin
+				detail={DETAIL}
+				onChanged={nothing}
+				onSaved={nothing}
+				own
+				voteHere
+			/>
+		);
+		expect(page).toBe("");
+	});
+
 	test("nobody accepts or declines it here: the staff vote does", () => {
 		const page = actions(true, {});
 		expect(page).not.toContain("Accept");
@@ -140,6 +154,14 @@ describe("SubmissionRow", () => {
 		expect(page).toContain(`href="/admin/mission-submissions/${DETAIL.id}"`);
 		expect(page).toContain("Pending");
 		expect(page).not.toMatch(VERSION);
+	});
+
+	test("only a decided mission has a button to its page (#2002)", () => {
+		const open = `aria-label="Open ${DETAIL.title}"`;
+		expect(html(<SubmissionRow row={DETAIL} />)).not.toContain(open);
+		expect(
+			html(<SubmissionRow row={{ ...DETAIL, result: "accepted" }} />)
+		).toContain(open);
 	});
 
 	test("marks a new version, rafmod and a test", () => {

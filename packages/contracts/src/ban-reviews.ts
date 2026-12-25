@@ -5,6 +5,7 @@
 // (/admin/ban-reviews).
 import { z } from "zod";
 
+import { banAppealEvidenceSchema } from "./admin-ban-appeals";
 import {
 	staffVotePerson as person,
 	staffVoteReason as reason,
@@ -181,6 +182,8 @@ export const banReviewDetailSchema = banReviewSummarySchema.extend({
 	/** Root's or the system's note on how it ended. */
 	closingNote: z.string().nullable(),
 	decidedBy: person.nullable(),
+	/** Reports about the player, newest first. */
+	evidence: z.array(banAppealEvidenceSchema),
 	requestedBy: person.nullable(),
 	/** Why the case was opened (the unban request's or the appeal's text). */
 	requestReason: z.string().nullable(),

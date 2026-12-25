@@ -70,23 +70,22 @@ function useSaved(list: BalanceListId) {
 	};
 }
 
-/** To the staff vote that a change was put to. */
-function useToVote() {
+/** Says that staff vote on a change now, and reloads the staff votes. */
+function useVoteStarted() {
 	const queryClient = useQueryClient();
-	const router = useRouter();
-	return (reviewId: string, text: string) => {
+	return (text: string) => {
 		for (const queryKey of [WORKSHOP_REVIEWS_KEY, STAFF_QUEUES_KEY]) {
 			queryClient.invalidateQueries({ queryKey }).catch(() => undefined);
 		}
 		toast.success(text);
-		router.push(workshopReviewHref(reviewId));
 	};
 }
 
 /** Puts a draft to the staff vote; the list changes when they accept it. */
 export function useProposeBalance(list: BalanceListId) {
+	const router = useRouter();
 	const { reload } = useSaved(list);
-	const toVote = useToVote();
+	const started = useVoteStarted();
 	return useMutation({
 		mutationFn: (body: {
 			base: number;
@@ -97,8 +96,10 @@ export function useProposeBalance(list: BalanceListId) {
 			toast.error(errorMessage(error, "Could not start the vote"));
 			reload();
 		},
-		onSuccess: ({ reviewId }) =>
-			toVote(reviewId, "Staff vote on this change now"),
+		onSuccess: ({ reviewId }) => {
+			started("Staff vote on this change now");
+			router.push(workshopReviewHref(reviewId));
+		},
 	});
 }
 
@@ -125,7 +126,7 @@ const suggestionApi = (id: string) =>
 /** Other values for a change players voted for; staff vote on them again. */
 export function useProposeValues() {
 	const router = useRouter();
-	const toVote = useToVote();
+	const started = useVoteStarted();
 	return useMutation({
 		mutationFn: ({
 			id,
@@ -140,8 +141,8 @@ export function useProposeValues() {
 			toast.error(errorMessage(error, "Could not set the new values"));
 			router.refresh();
 		},
-		onSuccess: ({ reviewId }) =>
-			toVote(reviewId, "Staff vote on the new values now"),
+		// The vote is on the card the values were changed from.
+		onSuccess: () => started("Staff vote on the new values now"),
 	});
 }
 

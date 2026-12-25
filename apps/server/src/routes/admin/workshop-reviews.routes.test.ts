@@ -5,9 +5,11 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import type { WorkshopReviewDetail } from "@hype/contracts/workshop-reviews";
 import {
+	mongoose,
 	NotificationModel,
 	StoreItemChangeModel,
 	StoreItemModel,
+	WorkshopPlacementModel,
 	WorkshopReviewModel,
 	WorkshopReviewSettingsModel,
 	WorkshopSubmissionModel,
@@ -104,6 +106,33 @@ const waitingFor = async (user: SessionUser) =>
 			await call("GET", "/api/admin/queues", { user })
 		)
 	).workshopReviews;
+
+describe("what they read", () => {
+	test("an item for a chest shows the quality it was sent in with", async () => {
+		const { id, review } = await submitted();
+		const chest = new mongoose.Types.ObjectId();
+		await StoreItemModel.collection.insertOne({
+			_id: chest,
+			function: "Chest",
+			name: "Chest",
+			quality: "Legendary",
+			retiredAt: null,
+		});
+		const quality = async () =>
+			(await detail(review)).lines.find((l) => l.label === "Quality");
+		expect(await quality()).toMatchObject({ before: null, value: "Rare" });
+		await WorkshopPlacementModel.create({
+			currency: "credits",
+			destination: `chest:${chest}`,
+			price: 10_000,
+			submissionId: id,
+		});
+		expect(await quality()).toMatchObject({
+			before: "Rare",
+			value: "Legendary",
+		});
+	});
+});
 
 describe("the vote", () => {
 	test("one vote is not enough, two put the item in the shop", async () => {

@@ -926,13 +926,14 @@
 										"uphold": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"closingNote": {"type":["string","null"]},
 										"decidedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+										"evidence": {"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"href":{"type":"string"},"id":{"type":"string"},"text":{"type":"string"},"title":{"type":"string"}},"required":["createdAt","href","id","text","title"],"additionalProperties":false}},
 										"requestedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
 										"requestReason": {"type":["string","null"]},
 										"ticketNumber": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 										"votes": {"type":"array","items":{"type":"object","properties":{"choice":{"type":"string","enum":["uphold","lift"]},"createdAt":{"type":"string"},"falseBan":{"type":["boolean","null"]},"reason":{"type":"string"},"voter":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}},"required":["choice","createdAt","falseBan","reason","voter"],"additionalProperties":false}},
 										"waitingOn": {"type":"array","items":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}}
 									},
-									"required": ["ban","canVote","createdAt","decidedAt","dueAt","eligible","falseBan","id","kind","lift","myVote","outcome","override","player","required","status","uphold","closingNote","decidedBy","requestedBy","requestReason","ticketNumber","votes","waitingOn"],
+									"required": ["ban","canVote","createdAt","decidedAt","dueAt","eligible","falseBan","id","kind","lift","myVote","outcome","override","player","required","status","uphold","closingNote","decidedBy","evidence","requestedBy","requestReason","ticketNumber","votes","waitingOn"],
 									"additionalProperties": false
 								}
 							}
@@ -978,13 +979,14 @@
 										"uphold": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"closingNote": {"type":["string","null"]},
 										"decidedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+										"evidence": {"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"href":{"type":"string"},"id":{"type":"string"},"text":{"type":"string"},"title":{"type":"string"}},"required":["createdAt","href","id","text","title"],"additionalProperties":false}},
 										"requestedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
 										"requestReason": {"type":["string","null"]},
 										"ticketNumber": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 										"votes": {"type":"array","items":{"type":"object","properties":{"choice":{"type":"string","enum":["uphold","lift"]},"createdAt":{"type":"string"},"falseBan":{"type":["boolean","null"]},"reason":{"type":"string"},"voter":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}},"required":["choice","createdAt","falseBan","reason","voter"],"additionalProperties":false}},
 										"waitingOn": {"type":"array","items":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}}
 									},
-									"required": ["ban","canVote","createdAt","decidedAt","dueAt","eligible","falseBan","id","kind","lift","myVote","outcome","override","player","required","status","uphold","closingNote","decidedBy","requestedBy","requestReason","ticketNumber","votes","waitingOn"],
+									"required": ["ban","canVote","createdAt","decidedAt","dueAt","eligible","falseBan","id","kind","lift","myVote","outcome","override","player","required","status","uphold","closingNote","decidedBy","evidence","requestedBy","requestReason","ticketNumber","votes","waitingOn"],
 									"additionalProperties": false
 								}
 							}
@@ -1032,13 +1034,14 @@
 										"uphold": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"closingNote": {"type":["string","null"]},
 										"decidedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+										"evidence": {"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"href":{"type":"string"},"id":{"type":"string"},"text":{"type":"string"},"title":{"type":"string"}},"required":["createdAt","href","id","text","title"],"additionalProperties":false}},
 										"requestedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
 										"requestReason": {"type":["string","null"]},
 										"ticketNumber": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 										"votes": {"type":"array","items":{"type":"object","properties":{"choice":{"type":"string","enum":["uphold","lift"]},"createdAt":{"type":"string"},"falseBan":{"type":["boolean","null"]},"reason":{"type":"string"},"voter":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}},"required":["choice","createdAt","falseBan","reason","voter"],"additionalProperties":false}},
 										"waitingOn": {"type":"array","items":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}}
 									},
-									"required": ["ban","canVote","createdAt","decidedAt","dueAt","eligible","falseBan","id","kind","lift","myVote","outcome","override","player","required","status","uphold","closingNote","decidedBy","requestedBy","requestReason","ticketNumber","votes","waitingOn"],
+									"required": ["ban","canVote","createdAt","decidedAt","dueAt","eligible","falseBan","id","kind","lift","myVote","outcome","override","player","required","status","uphold","closingNote","decidedBy","evidence","requestedBy","requestReason","ticketNumber","votes","waitingOn"],
 									"additionalProperties": false
 								}
 							}

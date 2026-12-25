@@ -12,32 +12,23 @@ import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+
+import { Fact } from "@/components/admin/bug-reports/bug-report-detail";
 import { Person } from "@/components/admin/kit/person";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel } from "@/components/admin/kit/surface";
-import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ReasonDialog } from "@/components/core/reason-dialog";
-import { RelativeTime } from "@/components/site/relative-time";
-import { SponsorshipReviewPanel } from "@/components/support/sponsorship-review";
 import { toast } from "@/lib/toast";
 
+import { SponsorshipDecision } from "./sponsorship-decision";
 import { EditSponsorshipButton } from "./sponsorship-editor";
-import { periodText, STATUS_TONE } from "./sponsorship-text";
+import { SponsorshipFacts, SponsorshipVideo } from "./sponsorship-facts";
+import { STATUS_TONE } from "./sponsorship-text";
 import {
 	useDeleteSponsorship,
 	useRefreshSponsorships,
 	useSponsorship,
 } from "./use-sponsorships";
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-	return (
-		<div className="grid gap-0.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4">
-			<dt className="text-muted-foreground">{label}</dt>
-			<dd className="min-w-0 break-words">{children}</dd>
-		</div>
-	);
-}
 
 function DeleteButton({ sponsorship }: { sponsorship: Detail }) {
 	const router = useRouter();
@@ -98,7 +89,7 @@ export function SponsorshipDetailView({
 	/** Only the owner opens sponsored server orders. */
 	isOwner: boolean;
 }) {
-	const { data: s } = useSponsorship(id, initial);
+	const { data: s = initial } = useSponsorship(id, initial);
 	const refresh = useRefreshSponsorships();
 	return (
 		<div className="grid gap-4">
@@ -119,54 +110,16 @@ export function SponsorshipDetailView({
 						{canDelete ? <DeleteButton sponsorship={s} /> : null}
 					</div>
 				</div>
-				<dl className="grid gap-3 text-sm">
-					<Fact label="Server">
-						{s.server || <span className="text-muted-foreground">Not set</span>}
-					</Fact>
-					<Fact label="Amount">
-						{s.rewardGems === null ? (
-							"Not paid"
-						) : (
-							<CurrencyAmount amount={s.rewardGems} currency="gems" />
-						)}
-					</Fact>
-					<Fact label="Period">{periodText(s.period)}</Fact>
-					<Fact label="Video">
-						<a
-							className="text-primary underline-offset-4 hover:underline"
-							href={s.link}
-							rel="noopener noreferrer"
-							target="_blank"
-						>
-							{s.link}
-						</a>
-					</Fact>
-					<Fact label="YouTube channel">
-						{s.youtubeHandle ? `@${s.youtubeHandle}` : "Not given"}
-					</Fact>
-					<Fact label="Description">
-						{s.description || (
-							<span className="text-muted-foreground">None</span>
-						)}
-					</Fact>
-					<Fact label="Requested">
-						<RelativeTime date={s.createdAt} withTitle />
-						{s.addedBy ? ` · added by ${s.addedBy.name}` : " · by the sponsor"}
-					</Fact>
+				<SponsorshipVideo link={s.link} />
+				<SponsorshipFacts sponsorship={s}>
 					{isOwner ? (
 						<Fact label="Sponsored servers">
 							<SponsoredServers servers={s.sponsoredServers} />
 						</Fact>
 					) : null}
-				</dl>
+				</SponsorshipFacts>
 			</Panel>
-			{s.ticketNumber === null ? null : (
-				<SponsorshipReviewPanel
-					number={s.ticketNumber}
-					onApproved={refresh}
-					owner={s.sponsor.name}
-				/>
-			)}
+			<SponsorshipDecision onDecided={refresh} sponsorship={s} />
 		</div>
 	);
 }
