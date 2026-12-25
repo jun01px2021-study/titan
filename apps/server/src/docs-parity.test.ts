@@ -410,7 +410,8 @@ describe("the /commands seed", () => {
 			expect(parsed.success, line).toBe(true);
 		}
 		expect(text).toContain("!settings [name]|!set, !setting, !titan|");
-		expect(text).not.toContain("!rainbow");
+		// titan-cosmetics answers it itself on an Idle server (#1816).
+		expect(text).toContain("!glow|!rainbow|");
 	});
 });
 
