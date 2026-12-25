@@ -5,6 +5,8 @@
 //
 // A player whose Titan content is outdated is not sent them either, until Titan Launcher has
 // updated it (titantf/titan#1442): the setting `contentOff`, which titan-api answers itself.
+// Effects made only of TF2's own files, such as the firework shows, look right with any content and
+// ask Titan_ChoseLowPerformance instead (#1768).
 #if defined _titan_lowperf_included
  #endinput
 #endif
@@ -23,6 +25,13 @@ stock bool Titan_IsLowPerformance(int client)
 {
 	int on;
 	return Titan_IsContentOff(client) || (TitanAPI_GetSetting(client, "lowPerformance", on) && on != 0);
+}
+
+/** Whether the player turned Low Performance Mode on, whatever their content: for effects made only of TF2's own files. */
+stock bool Titan_ChoseLowPerformance(int client)
+{
+	int on;
+	return TitanAPI_GetSetting(client, "lowPerformance", on) && on != 0;
 }
 
 /** Whether custom content is off for the player: theirs is outdated. Only with titan-api loaded; cache it too. */

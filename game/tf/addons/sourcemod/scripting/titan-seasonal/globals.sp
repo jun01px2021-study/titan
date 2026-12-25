@@ -14,12 +14,14 @@ Handle g_hSDKUpdateObjectiveResource;
 Handle g_hSDKEquipWearable;
 
 bool g_bSnowSetting[MAXPLAYERS + 1];
-bool g_bLowPerformance[MAXPLAYERS + 1]; // no fireworks and confetti for this player (titan/lowperf.inc)
+bool g_bLowPerformance[MAXPLAYERS + 1]; // no snow and fog for this player (titan/lowperf.inc)
+bool g_bNoFireworks[MAXPLAYERS + 1];    // nor fireworks and confetti: only by their own Low Performance Mode, not for outdated content
 
 void Seasonal_ResetClient(int client)
 {
 	g_bSnowSetting[client] = true;
 	g_bLowPerformance[client] = false;
+	g_bNoFireworks[client] = false;
 	RickMay_ResetClient(client);
 }
 
@@ -35,6 +37,7 @@ void Seasonal_LoadSettings(int client)
 		return;
 	}
 	g_bLowPerformance[client] = Titan_IsLowPerformance(client);
+	g_bNoFireworks[client] = Titan_ChoseLowPerformance(client);
 	int value = 1;
 	bool snow = !TitanAPI_GetSetting(client, "snow", value) || value != 0;
 	if (snow != g_bSnowSetting[client])

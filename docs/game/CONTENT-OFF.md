@@ -19,7 +19,8 @@ out. Log lines start with `[Packs]` and hold no names or Steam ids.
 
 | Content | Off for that player | How |
 | --- | --- | --- |
-| Trails, pets, robot, title and respawn effects, fireworks, snow | yes | the plugins read `contentOff` from titan-api, as for Low Performance Mode (`include/titan/lowperf.inc`) |
+| Trails, pets, robot, title and respawn effects, snow | yes | the plugins read `contentOff` from titan-api, as for Low Performance Mode (`include/titan/lowperf.inc`) |
+| Fireworks and confetti (New Year, MvM victory, the consumable) | no | they use only TF2's own effects and sounds, so they look right with any content; Low Performance Mode still turns them off |
 | Emotes over a head | yes, except the AFK sign | `titan-effects/visibility.sp` |
 | Custom sounds | yes | a sound hook leaves the player out |
 | Sounds played at a place in the world (ambient) | no | the engine sends them to everyone |

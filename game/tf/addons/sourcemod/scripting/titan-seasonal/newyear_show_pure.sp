@@ -103,6 +103,8 @@ bool NY_IsNews(bool &told, bool running)
 
 /**
  * The shows are for this player: a human who is not in Low Performance Mode.
+ * Outdated Titan content does not count: the shows need none of it, so give
+ * them only TF2's own effects and sounds.
  * A living bot stands in for them only in an admin's `test` with none of the
  * `humans` on the server (#1768), so a test on an empty one shows all of it.
  */

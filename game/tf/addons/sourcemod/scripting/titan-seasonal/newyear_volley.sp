@@ -49,7 +49,7 @@ void Volley_Reset()
 	Near_Reset();
 }
 
-/** A player the shows are for: in Low Performance Mode they get none of it, effects or sounds (titan/lowperf.inc). Bots only in a test on an empty server (NY_Watches). */
+/** A player the shows are for: in Low Performance Mode they get none of it, effects or sounds (titan/lowperf.inc). With outdated content they get all of it: every effect and sound is TF2's own. Bots only in a test on an empty server (NY_Watches). */
 bool Volley_Watches(int client)
 {
 	if (client <= 0 || client > MaxClients || !IsClientInGame(client))
@@ -58,7 +58,7 @@ bool Volley_Watches(int client)
 	}
 	bool human = !IsFakeClient(client);
 	bool test = !human && (Fireworks_Testing() || NYShow_Testing());
-	return NY_Watches(human, g_bLowPerformance[client], test && !IsClientSourceTV(client) && IsPlayerAlive(client), test, test ? Volley_Humans() : 0);
+	return NY_Watches(human, g_bNoFireworks[client], test && !IsClientSourceTV(client) && IsPlayerAlive(client), test, test ? Volley_Humans() : 0);
 }
 
 /** The humans on the server, the ones still joining too. */
