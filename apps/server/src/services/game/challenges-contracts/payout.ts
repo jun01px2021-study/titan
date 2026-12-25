@@ -3,8 +3,9 @@
 // services/item-rewards/campaign.ts). A pot that has run out pays nothing,
 // never a part of a share, and the player is told.
 //
-// A season look (Santa Hat 2026, #1628) is owned once: a player who has it
-// gets no second copy, whatever campaign pays it. So is a title with a key
+// A look of a season (Santa Hat 2026, #1628) or of an event (the caps of
+// Smissmas Sleigh Run, #2046) is owned once: a player who has it gets no
+// second copy, whatever campaign pays it. So is a title with a key
 // (#1715): the title grants give it, one per player, and a retried payout
 // finds it held.
 import { findFlairItem } from "@hype/contracts/flair-catalog";
@@ -50,15 +51,14 @@ interface Player {
 	userId: Id;
 }
 
-/** The season look a reward is, if it is one. */
+/** The look of a season or an event a reward is, if it is one. */
 function seasonLook({ item }: ResolvedReward): string | null {
 	const { legacyId } = item;
 	const look = siteItemOfLegacyId(
 		typeof legacyId === "number" ? legacyId : null
 	);
-	return look?.source === "flair" && findFlairItem(look.id)?.season
-		? look.id
-		: null;
+	const flair = look?.source === "flair" ? findFlairItem(look.id) : undefined;
+	return flair?.season || flair?.event ? flair.id : null;
 }
 
 /** A season look into the inventory; false when the player already has it. */

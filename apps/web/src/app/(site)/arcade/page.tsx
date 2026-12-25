@@ -27,6 +27,7 @@ import { FarmTeaser } from "@/components/arcade/farm/farm-teaser";
 import {
 	AllGameCards,
 	OpenGameCards,
+	SleighCard,
 } from "@/components/arcade/hub/game-cards";
 import { ArcadeOverviewProvider } from "@/components/arcade/hub/overview-provider";
 import type { CasinoLeaderboardRow } from "@/components/casino/types";
@@ -77,6 +78,7 @@ export default async function ArcadePage() {
 				<SectionVisit section="arcade">
 					<ArcadeOverviewProvider initial={overview}>
 						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+							{overview?.sleigh ? <SleighCard /> : null}
 							<OpenGameCards flags={flags} />
 						</div>
 					</ArcadeOverviewProvider>
@@ -106,6 +108,7 @@ export default async function ArcadePage() {
 			<SectionVisit section="arcade">
 				<ArcadeOverviewProvider initial={overview}>
 					<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+						{overview?.sleigh ? <SleighCard /> : null}
 						<AllGameCards flags={flags} />
 					</div>
 				</ArcadeOverviewProvider>

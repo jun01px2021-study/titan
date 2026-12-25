@@ -1,6 +1,6 @@
 // Every asset file the web app names in its own code (not through an index):
 // the stage's class files and indexes under /assets/tf, the Climb's props and
-// maps, Titan Farm's and Farm defence's models, the lobby's stock class models, the test
+// maps, Titan Farm's, Farm defence's and Smissmas Sleigh Run's models, the lobby's stock class models, the test
 // conversion's looks, and the Titan+ skin models, the robot heads, the Backblings, and the lost
 // trail and respawn effects and the killstreakers under /assets/tf2. asset-names.test.ts holds them
 // against the asset tool's served manifest
@@ -23,6 +23,7 @@ import {
 import { CLIMB_MODELS } from "@/components/arcade/climb/models";
 import { defenceModels } from "@/components/arcade/farm/defence/defence-3d-spec";
 import { farmModels } from "@/components/arcade/farm/farm-3d-spec";
+import { sleighModels } from "@/components/arcade/sleigh/sleigh-3d-spec";
 import { LOST_FX_BASE } from "@/components/commerce/plus-lost";
 import { LOST_EFFECTS } from "@/components/commerce/plus-lost-effects";
 import { RESPAWN_EFFECTS } from "@/components/commerce/plus-respawn-effects";
@@ -37,11 +38,16 @@ import {
 
 const TEAMS = ["red", "blu"] as const;
 
-/** Titan Farm's models in the folders the served manifest lists; the weapon
- * models (the rocket, the Sandvich, the cornbread) sit in models/weapons/,
- * which only the item index names. */
-const FARM_MANIFEST_MODELS = [...farmModels(), ...defenceModels()].filter(
-	(model) => !model.startsWith("weapons/")
+/** The models of Titan Farm and the Sleigh Run in the folders the served
+ * manifest lists; the weapon models (the rocket, the Sandvich, the cornbread)
+ * and the players' cosmetics sit in models/weapons/ and models/player/, which
+ * only the item index names. */
+const GAME_MANIFEST_MODELS = [
+	...farmModels(),
+	...defenceModels(),
+	...sleighModels(),
+].filter(
+	(model) => !(model.startsWith("weapons/") || model.startsWith("player/"))
 );
 
 /** The model files, and the effect files, of a worn look. */
@@ -79,7 +85,7 @@ export function namedAssets(): NamedAssets {
 		...TF_CLASSES.flatMap((cls) => classFiles(base, cls)),
 		...indexFiles(base),
 		...CLIMB_MODELS.map((model) => itemModelUrl(base, model)),
-		...FARM_MANIFEST_MODELS.map((model) => itemModelUrl(base, model)),
+		...GAME_MANIFEST_MODELS.map((model) => itemModelUrl(base, model)),
 		...looks.flatMap(lookFiles),
 		...plusSkinFiles(),
 		...robotHeadModelFiles(),

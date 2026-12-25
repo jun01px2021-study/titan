@@ -23,6 +23,7 @@ describe("arcade back link", () => {
 			"crash",
 			"rhythm",
 			"giveaways",
+			"sleigh",
 		]) {
 			expect(arcadeParent(`/arcade/${game}`)).toEqual({
 				href: "/arcade",

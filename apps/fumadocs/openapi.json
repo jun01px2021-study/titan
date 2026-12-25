@@ -8017,7 +8017,7 @@
 													"id": {"type":"string"},
 													"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
 													"label": {"type":["string","null"]},
-													"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+													"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 													"reel": {"type":"boolean"},
 													"retrying": {"type":"boolean"},
 													"seen": {"type":"boolean"},
@@ -8259,7 +8259,7 @@
 												"id": {"type":"string"},
 												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
-												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
 												"retrying": {"type":"boolean"},
 												"seen": {"type":"boolean"},
@@ -8420,7 +8420,7 @@
 										"id": {"type":"string"},
 										"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
 										"label": {"type":["string","null"]},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"reel": {"type":"boolean"},
 										"retrying": {"type":"boolean"},
 										"seen": {"type":"boolean"},
@@ -8505,7 +8505,7 @@
 										"id": {"type":"string"},
 										"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
 										"label": {"type":["string","null"]},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"reel": {"type":"boolean"},
 										"retrying": {"type":"boolean"},
 										"seen": {"type":"boolean"},
@@ -10382,7 +10382,7 @@
 										"death": {"anyOf":[{"type":"string","enum":["fall","time"]},{"type":"null"}]},
 										"floor": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"newBest": {"type":"boolean"},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]}
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]}
 									},
 									"required": ["allTime","coins","daily","death","floor","newBest"],
 									"additionalProperties": false
@@ -15875,7 +15875,7 @@
 				"summary": "Feature flags (every registered flag, on or off)"
 			}
 		},
-		"/api/core/flags/switches": {"get":{"operationId":"get_api_core_flags_switches","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"factions":{"type":"boolean"},"hud":{"type":"boolean"},"servers":{"type":"boolean"},"withdraw":{"type":"boolean"}},"required":["factions","hud","servers","withdraw"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Feature switches (factions, HUD builder, server list, item withdrawals; on or off)"}},
+		"/api/core/flags/switches": {"get":{"operationId":"get_api_core_flags_switches","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"factions":{"type":"boolean"},"hud":{"type":"boolean"},"servers":{"type":"boolean"},"sleigh":{"type":"boolean"},"withdraw":{"type":"boolean"}},"required":["factions","hud","servers","sleigh","withdraw"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"summary":"Feature switches (factions, HUD builder, server list, Sleigh Run, item withdrawals; on or off)"}},
 		"/api/core/format/preview": {"post":{"operationId":"post_api_core_format_preview","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"content":{"type":"string","maxLength":20000},"flavor":{"default":"rich","type":"string","enum":["rich","markdown"]}},"required":["content"]}}},"required":true}}},
 		"/api/core/helpers": {
 			"get": {
@@ -19952,7 +19952,7 @@
 									"type": "object",
 									"properties": {
 										"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"seed": {"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},
 										"state": {
 											"type": "object",
@@ -20080,7 +20080,7 @@
 										"destroyed": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"goals": {"type":"object","properties":{"cappedCents":{"type":"integer","minimum":0,"maximum":9007199254740991},"creditsCents":{"type":"integer","minimum":0,"maximum":9007199254740991},"reached":{"type":"integer","minimum":0,"maximum":9007199254740991},"seeds":{"type":"array","items":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]}}},"required":["cappedCents","creditsCents","reached","seeds"],"additionalProperties":false},
 										"newBest": {"type":"boolean"},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"waves": {"type":"integer","minimum":0,"maximum":9007199254740991}
 									},
 									"required": ["allTime","daily","destroyed","goals","newBest","waves"],
@@ -20167,7 +20167,7 @@
 									"type": "object",
 									"properties": {
 										"friend": {"type":"object","properties":{"avatar":{"type":"string"},"crop":{"anyOf":[{"type":"object","properties":{"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"stageName":{"type":"string"}},"required":["id","name","progress","stage","stageName"],"additionalProperties":false},{"type":"null"}]},"eligibleAt":{"type":["string","null"]},"growing":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"steamId":{"type":"string"},"wateredToday":{"type":"boolean"}},"required":["avatar","crop","eligibleAt","growing","name","steamId","wateredToday"],"additionalProperties":false},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"poured": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"state": {
 											"type": "object",
@@ -20241,7 +20241,7 @@
 									"type": "object",
 									"properties": {
 										"harvest": {"type":"object","properties":{"cropId":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"cappedCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"creditsCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"item":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"seedBack":{"type":"boolean"},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cropId","cappedCents","creditsCents","item","seedBack","xp"],"additionalProperties":false},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"state": {
 											"type": "object",
 											"properties": {
@@ -20449,7 +20449,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"state": {
 											"type": "object",
 											"properties": {
@@ -20661,7 +20661,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"poured": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"state": {
 											"type": "object",
@@ -21254,7 +21254,7 @@
 										"coinsWon": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"damagedAfter": {"type":"boolean"},
 										"landmarkId": {"type":"string"},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"shieldsLeft": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
 										"stageAfter": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"starsEarned": {"type":"integer","minimum":0,"maximum":9007199254740991},
@@ -21479,7 +21479,7 @@
 										"landmarkId": {"type":"string"},
 										"mapComplete": {"type":"boolean"},
 										"nextMapId": {"type":["string","null"]},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"reward": {"anyOf":[{"type":"object","properties":{"cappedCents":{"type":"integer","minimum":0,"maximum":9007199254740991},"creditsCents":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cappedCents","creditsCents","xp"],"additionalProperties":false},{"type":"null"}]},
 										"spentCoins": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"stage": {"type":"integer","minimum":0,"maximum":9007199254740991},
@@ -21586,7 +21586,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"spins": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"state": {
 											"type": "object",
@@ -21854,7 +21854,7 @@
 										"coins": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"done": {"type":"boolean"},
 										"picksLeft": {"type":"integer","minimum":0,"maximum":9007199254740991},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"revealed": {"anyOf":[{"type":"array","items":{"type":"object","properties":{"coins":{"type":"integer","minimum":0,"maximum":9007199254740991},"spot":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["coins","spot"],"additionalProperties":false}},{"type":"null"}]},
 										"spot": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"state": {
@@ -21962,7 +21962,7 @@
 										"landmarkId": {"type":"string"},
 										"mapComplete": {"type":"boolean"},
 										"nextMapId": {"type":["string","null"]},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"reward": {"anyOf":[{"type":"object","properties":{"cappedCents":{"type":"integer","minimum":0,"maximum":9007199254740991},"creditsCents":{"type":"integer","minimum":0,"maximum":9007199254740991},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["cappedCents","creditsCents","xp"],"additionalProperties":false},{"type":"null"}]},
 										"spentCoins": {"type":"integer","minimum":0,"maximum":9007199254740991},
 										"stage": {"type":"integer","minimum":0,"maximum":9007199254740991},
@@ -22082,7 +22082,7 @@
 											]
 										},
 										"paylines": {"type":"array","items":{"type":"integer","minimum":0,"maximum":2}},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 										"reels": {"type":"array","prefixItems":[{"type":"string","enum":["coin","australium","rocket","knife","uber","sandvich"]},{"type":"string","enum":["coin","australium","rocket","knife","uber","sandvich"]},{"type":"string","enum":["coin","australium","rocket","knife","uber","sandvich"]}],"items":false,"minItems":3,"maxItems":3},
 										"spinId": {"type":"string","minLength":1},
 										"starsEarned": {"type":"integer","minimum":0,"maximum":9007199254740991},
@@ -29184,7 +29184,7 @@
 												"id": {"type":"string"},
 												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
-												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
 												"retrying": {"type":"boolean"},
 												"seen": {"type":"boolean"},
@@ -29339,7 +29339,7 @@
 												"id": {"type":"string"},
 												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
-												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
 												"retrying": {"type":"boolean"},
 												"seen": {"type":"boolean"},
@@ -29564,7 +29564,7 @@
 												"id": {"type":"string"},
 												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
-												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
 												"retrying": {"type":"boolean"},
 												"seen": {"type":"boolean"},
@@ -29781,7 +29781,7 @@
 												"id": {"type":"string"},
 												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
-												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
 												"retrying": {"type":"boolean"},
 												"seen": {"type":"boolean"},
@@ -40776,7 +40776,7 @@
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","guild-contracts","guild-posts","messages","orders","workshop","votes","weapon-votes","updates","withdrawals"]},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}},
-													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","farm-check-in","farm-harvest","farm-water","fortune-check-in","guild-invite","guild-request","item-offer","mission-changes","post-ending","santa-gift","titan-plus","trade-offer","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
+													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","farm-check-in","farm-harvest","farm-water","fortune-check-in","guild-invite","guild-request","item-offer","mission-changes","post-ending","santa-gift","sleigh-route","titan-plus","trade-offer","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
 												},
 												"required": ["at","claim","count","id","ids"],
 												"additionalProperties": false
@@ -40821,7 +40821,7 @@
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","guild-contracts","guild-posts","messages","orders","workshop","votes","weapon-votes","updates","withdrawals"]},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}},
-													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","farm-check-in","farm-harvest","farm-water","fortune-check-in","guild-invite","guild-request","item-offer","mission-changes","post-ending","santa-gift","titan-plus","trade-offer","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
+													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","farm-check-in","farm-harvest","farm-water","fortune-check-in","guild-invite","guild-request","item-offer","mission-changes","post-ending","santa-gift","sleigh-route","titan-plus","trade-offer","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
 												},
 												"required": ["at","claim","count","id","ids"],
 												"additionalProperties": false
@@ -40872,7 +40872,7 @@
 													"count": {"type":"integer","minimum":0,"maximum":9007199254740991},
 													"id": {"type":"string","enum":["daily","campaign","contract-market","shop","supply","tickets","offers","answers","bought","sold","outpost","battlepass","arcade","lottery","giveaways","events","advent","santa","dailies","guilds","guild-contracts","guild-posts","messages","orders","workshop","votes","weapon-votes","updates","withdrawals"]},
 													"ids": {"maxItems":100,"type":"array","items":{"type":"string"}},
-													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","farm-check-in","farm-harvest","farm-water","fortune-check-in","guild-invite","guild-request","item-offer","mission-changes","post-ending","santa-gift","titan-plus","trade-offer","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
+													"todo": {"maxItems":100,"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["advent-door","contract-reward","daily-reward","farm-check-in","farm-harvest","farm-water","fortune-check-in","guild-invite","guild-request","item-offer","mission-changes","post-ending","santa-gift","sleigh-route","titan-plus","trade-offer","weekly-reward"]}},"required":["id","kind"],"additionalProperties":false}}
 												},
 												"required": ["at","claim","count","id","ids"],
 												"additionalProperties": false
@@ -41969,7 +41969,7 @@
 												"id": {"type":"string"},
 												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
-												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
 												"retrying": {"type":"boolean"},
 												"seen": {"type":"boolean"},
@@ -45419,7 +45419,7 @@
 												"id": {"type":"string"},
 												"kind": {"type":"string","enum":["chests","cards","collection","contracts","eggs","lottery","safe","takeout"]},
 												"label": {"type":["string","null"]},
-												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+												"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
 												"reel": {"type":"boolean"},
 												"retrying": {"type":"boolean"},
 												"seen": {"type":"boolean"},
@@ -52542,6 +52542,121 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"commit":{"default":"","type":"string","maxLength":64},"name":{"default":"","type":"string","maxLength":64},"patchno":{"type":"string","pattern":"^\\d+\\.\\d+\\.\\d+\\.\\d+$"},"required":{"anyOf":[{"type":"boolean"},{"type":"string","enum":["0","1"]}]}},"required":["patchno","required"]}}},"required":true},
 				"security": [{"bearer":[]}],
 				"x-required-role": "ci"
+			}
+		},
+		"/api/sleigh/leaderboard": {
+			"get": {
+				"operationId": "get_api_sleigh_leaderboard",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"champions": {"type":"array","items":{"type":"object","properties":{"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"score":{"type":"number"},"year":{"type":"number"}},"required":["player","score","year"],"additionalProperties":false}},
+										"closesAt": {"type":"string"},
+										"day": {"type":"number"},
+										"open": {"type":"boolean"},
+										"opensAt": {"type":"string"},
+										"season": {
+											"type": "object",
+											"properties": {
+												"me": {"anyOf":[{"type":"object","properties":{"delivered":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false},{"type":"null"}]},
+												"rows": {"type":"array","items":{"type":"object","properties":{"delivered":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false}}
+											},
+											"required": ["me","rows"],
+											"additionalProperties": false
+										},
+										"today": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"me": {"anyOf":[{"type":"object","properties":{"delivered":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false},{"type":"null"}]},
+														"rows": {"type":"array","items":{"type":"object","properties":{"delivered":{"type":"number"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},"rank":{"type":"number"},"score":{"type":"number"}},"required":["delivered","player","rank","score"],"additionalProperties":false}}
+													},
+													"required": ["me","rows"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"year": {"type":"number"},
+										"years": {"type":"array","items":{"type":"number"}}
+									},
+									"required": ["champions","closesAt","day","open","opensAt","season","today","year","years"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sleigh"],
+				"summary": "Smissmas Sleigh Run bests of today's route and of a December",
+				"parameters": [{"in":"query","name":"year","required":false,"schema":{"type":"integer","minimum":2026,"maximum":9999}}]
+			}
+		},
+		"/api/sleigh/runs": {
+			"post": {
+				"operationId": "post_api_sleigh_runs",
+				"responses": {
+					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"day":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]},"id":{"type":"string"},"mode":{"type":"string","enum":["daily","free"]},"seed":{"type":"integer","minimum":0,"maximum":9007199254740991},"startedAt":{"type":"string"},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["day","id","mode","seed","startedAt","year"],"additionalProperties":false}}},"description":"Success"},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SLEIGH_SEASON_CLOSED`; `SLEIGH_DAY_CLOSED`","x-error-codes":["SLEIGH_SEASON_CLOSED","SLEIGH_DAY_CLOSED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sleigh"],
+				"summary": "Start a Smissmas Sleigh Run on today's or a fresh route",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"oneOf":[{"type":"object","properties":{"day":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"mode":{"type":"string","const":"daily"}},"required":["day","mode"]},{"type":"object","properties":{"mode":{"type":"string","const":"free"}},"required":["mode"]}]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/sleigh/runs/{id}/finish": {
+			"post": {
+				"operationId": "post_api_sleigh_runs_id_finish",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"combo": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"dailyBest": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},
+										"delivered": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"finished": {"type":"boolean"},
+										"newBest": {"type":"boolean"},
+										"perfect": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"place": {"type":"object","properties":{"season":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]},"today":{"anyOf":[{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},{"type":"null"}]}},"required":["season","today"],"additionalProperties":false},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"score": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"seasonBest": {"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]}
+									},
+									"required": ["combo","dailyBest","delivered","finished","newBest","perfect","place","score","seasonBest"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SLEIGH_RUN_NOT_YOURS`","x-error-codes":["SLEIGH_RUN_NOT_YOURS"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SLEIGH_RUN_NOT_FOUND`","x-error-codes":["SLEIGH_RUN_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SLEIGH_RUN_FINISHED`","x-error-codes":["SLEIGH_RUN_FINISHED"]},
+					"410": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SLEIGH_RUN_EXPIRED`","x-error-codes":["SLEIGH_RUN_EXPIRED"]},
+					"413": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PAYLOAD_TOO_LARGE`","x-error-codes":["PAYLOAD_TOO_LARGE"]},
+					"422": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SLEIGH_REPLAY_REJECTED`","x-error-codes":["SLEIGH_REPLAY_REJECTED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["sleigh"],
+				"summary": "Finish a Smissmas Sleigh Run: the server flies it again",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"steers":{"maxItems":16800,"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"throws":{"maxItems":1800,"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"ticks":{"type":"integer","minimum":0,"maximum":10800}},"required":["steers","throws","ticks"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/social/blocks": {

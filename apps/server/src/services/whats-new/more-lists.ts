@@ -1,5 +1,6 @@
 // What is new for everybody in the Battle Passes, the arcade, the events and
 // the updates (#1559): the same kind of lists as ./lists.ts.
+import { sleighSeason } from "@hype/contracts/sleigh-season";
 import {
 	CampaignModel,
 	EventModel,
@@ -24,6 +25,22 @@ const ARCADE_GAMES: readonly NewItem[] = [
 	{ at: new Date("2026-12-17T00:00:00.000Z"), id: "/arcade/fortune" },
 ];
 
+/** The day Smissmas Sleigh Run was first flown: its first December began late. */
+const FIRST_FLIGHT = new Date("2026-12-25T00:00:00.000Z");
+
+/** The Christmas game is new every December, on the day it opens. */
+export function sleighOpening(now: Date): NewItem[] {
+	const { open, opensAt } = sleighSeason(now);
+	return open
+		? [
+				{
+					at: opensAt > FIRST_FLIGHT ? opensAt : FIRST_FLIGHT,
+					id: "/arcade/sleigh",
+				},
+			]
+		: [];
+}
+
 /**
  * Passes that opened and still run. Their rewards are paid when a tier is
  * reached, so there is never one to claim.
@@ -41,14 +58,15 @@ export const newBattlepasses = list("battlepass", async (now) => {
 });
 
 /** Games that opened, and the lottery round that is on. */
-export const newInArcade = list("arcade", async () => {
+export const newInArcade = list("arcade", async (now) => {
+	const games = [...ARCADE_GAMES, ...sleighOpening(now)];
 	const round = await LotteryModel.findOne(
 		{ status: "open" },
 		{ startedAt: 1 }
 	).lean<{ startedAt?: Date | null } | null>();
 	return round?.startedAt
-		? [...ARCADE_GAMES, { at: round.startedAt, id: "/arcade/lottery" }]
-		: [...ARCADE_GAMES];
+		? [...games, { at: round.startedAt, id: "/arcade/lottery" }]
+		: games;
 });
 
 /** Giveaways a player can still join. */

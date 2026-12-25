@@ -51,6 +51,7 @@ import { santaHat } from "./web-shots-santa-hat.mjs";
 import { shiny } from "./web-shots-shiny.mjs";
 import { PARTY_HAT, shopBuy } from "./web-shots-shop.mjs";
 import { siteThemesMine } from "./web-shots-site-theme-mine.mjs";
+import { sleigh } from "./web-shots-sleigh.mjs";
 import { stocking } from "./web-shots-stocking.mjs";
 import { styles } from "./web-shots-styles.mjs";
 import { MIXED_LOOK, theme } from "./web-shots-theme.mjs";
@@ -439,6 +440,7 @@ export const FIXTURES = {
 	"site-own": designer(TEST_VIEWER, { inventory, site: 0 }),
 	"site-own-mint": designer(TEST_VIEWER, { inventory, site: 1 }),
 	"site-themes-mine": siteThemesMine(TEST_VIEWER, inventory),
+	sleigh,
 	stocking: stocking(TEST_VIEWER, inventory, chestOpen),
 	styles: styles(TEST_VIEWER, inventory),
 	theme: theme(TEST_VIEWER, inventory),

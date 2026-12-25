@@ -116,6 +116,16 @@ describe("looks a player earns (#438)", () => {
 		expect(waysOf("hat-titan-2027", inWeek).ways[0]?.state).toBe("now");
 		expect(waysOf("hat-titan-2027", later).ways[0]?.state).toBe("past");
 	});
+
+	test("the cap of Smissmas Sleigh Run comes from its campaign, in December", () => {
+		const cap = (time: string) => waysOf("hat-sleigh-2026", new Date(time));
+		expect(cap("2026-12-20T12:00:00Z").ways[0]).toMatchObject({
+			href: "/contracts/campaign",
+			state: "now",
+		});
+		expect(cap("2027-01-01T00:00:00Z").ways[0]?.state).toBe("past");
+		expect(cap("2027-12-20T12:00:00Z").ways[0]?.state).toBe("past");
+	});
 });
 
 test("a pass is named once as a battle pass", () => {

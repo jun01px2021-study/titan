@@ -263,6 +263,8 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/servers/interested",
 	"POST /api/servers/interested/leave",
 	"POST /api/servers/maps/requests",
+	"POST /api/sleigh/runs",
+	"POST /api/sleigh/runs/:id/finish",
 	"PUT /api/social/blocks/:steamId",
 	"POST /api/social/blog/:id/view",
 	"POST /api/social/blog-drafts",

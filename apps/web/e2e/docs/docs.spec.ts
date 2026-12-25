@@ -39,6 +39,7 @@ const SWITCHES = {
 	factions: true,
 	hud: true,
 	servers: true,
+	sleigh: true,
 	withdraw: true,
 };
 

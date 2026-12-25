@@ -122,6 +122,7 @@ export const NEWS_TODO_KINDS = [
 	"mission-changes",
 	"post-ending",
 	"santa-gift",
+	"sleigh-route",
 	"titan-plus",
 	"trade-offer",
 	"weekly-reward",
@@ -172,6 +173,10 @@ export const NEWS_TODO: Record<NewsTodoKind, { href: string; text: string }> = {
 	"santa-gift": {
 		href: "/secret-santa",
 		text: "Your Secret Santa gift is ready to open",
+	},
+	"sleigh-route": {
+		href: "/arcade/sleigh",
+		text: "Today's sleigh route is waiting for you",
 	},
 	"titan-plus": {
 		href: "/inventory/tickets",

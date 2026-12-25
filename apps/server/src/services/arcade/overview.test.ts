@@ -95,7 +95,7 @@ describe("the arcade page's live status", () => {
 		);
 		expect(
 			sent.filter(
-				(game) => !["climb", "farm", "fishing", "mine"].includes(game)
+				(game) => !["climb", "farm", "fishing", "mine", "sleigh"].includes(game)
 			)
 		).toEqual([]);
 		expect(sent).toContain("climb");

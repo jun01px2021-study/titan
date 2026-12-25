@@ -5,8 +5,8 @@
  * transaction (apps/server services/arcade/arcade-tasks.ts); no game server
  * sends them.
  *
- * Skill games only: Titan Farm harvests, finished Fort Fortune landmarks and
- * floors of The Climb. Luck and gambling never count: no spins, raids or
+ * Skill games only: Titan Farm harvests, finished Fort Fortune landmarks,
+ * floors of The Climb and, in December, Smissmas Sleigh Run. Luck and gambling never count: no spins, raids or
  * chests, and no coinflips, jackpot, lottery or safe.
  * Each code that adds up has a daily cap (UTC day) on what plays may add, so
  * a task can't be farmed by spamming one action; a "reach" code keeps the
@@ -19,6 +19,9 @@ export const ARCADE_TASK_CODES = [
 	"arcade_landmark",
 	"arcade_climb_floor",
 	"arcade_climb_reach",
+	"arcade_sleigh_present",
+	"arcade_sleigh_tree",
+	"arcade_sleigh_score",
 ] as const;
 export type ArcadeTaskCode = (typeof ARCADE_TASK_CODES)[number];
 
@@ -52,6 +55,21 @@ export const ARCADE_TASK_RULES: Record<ArcadeTaskCode, ArcadeTaskRule> = {
 		description: "Finish Fort Fortune landmarks",
 		reach: false,
 	},
+	arcade_sleigh_present: {
+		dailyMax: 300,
+		description: "Deliver presents in Smissmas Sleigh Run",
+		reach: false,
+	},
+	arcade_sleigh_score: {
+		dailyMax: null,
+		description: "Reach a score in one run of Smissmas Sleigh Run",
+		reach: true,
+	},
+	arcade_sleigh_tree: {
+		dailyMax: 10,
+		description: "Reach the tree in Smissmas Sleigh Run",
+		reach: false,
+	},
 };
 
 export const isArcadeTaskCode = (code: string): code is ArcadeTaskCode =>
@@ -60,10 +78,14 @@ export const isArcadeTaskCode = (code: string): code is ArcadeTaskCode =>
 /** One play as the task counter sees it (the server-validated play). */
 export interface ArcadeTaskPlay {
 	action: string;
+	/** Smissmas Sleigh Run: the sleigh reached the tree. */
+	finished?: boolean;
 	game: ArcadePlayGame;
 	/** Fort Fortune: landmarks this build finished (top stage reached). */
 	landmarks?: number;
-	/** Floors climbed in the run; default 1. */
+	/** Smissmas Sleigh Run: the score of the run. */
+	score?: number;
+	/** Floors climbed or presents delivered in the run; default 1. */
 	units?: number;
 }
 
@@ -93,6 +115,11 @@ export function arcadeTaskEvents(play: ArcadeTaskPlay): ArcadeTaskEvent[] {
 		const floors = whole(play.units, 1);
 		add("arcade_climb_floor", floors);
 		add("arcade_climb_reach", floors);
+	}
+	if (play.game === "sleigh" && play.action === "delivery") {
+		add("arcade_sleigh_present", whole(play.units, 1));
+		add("arcade_sleigh_tree", play.finished ? 1 : 0);
+		add("arcade_sleigh_score", whole(play.score, 0));
 	}
 	return out;
 }

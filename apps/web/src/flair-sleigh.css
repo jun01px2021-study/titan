@@ -1,0 +1,33 @@
+/*
+ * The Sleigh Pilot Cap (components/flair/hats-sleigh.tsx), one a December from
+ * the arcade's Smissmas Sleigh Run. Every year wears the same colours: brown
+ * leather, dark straps, brass and a red nose light. They sit on the avatar
+ * picture, not the page, so one set works in light and dark. Moving parts are
+ * `.flair-part` (paused in lists until hovered, stilled for reduced motion by
+ * the rules in flair.css). Motion is transform and opacity only.
+ */
+@layer components {
+	[class*="flair-hat--sleigh-"] {
+		--hat-a: oklch(0.47 0.07 48);
+		--hat-b: oklch(0.27 0.03 45);
+		--hat-c: oklch(0.83 0.13 88);
+		--hat-d: oklch(0.6 0.23 27);
+	}
+
+	/* The nose light blinks, as on the reindeer in front. */
+	.flair-sleigh-nose {
+		transform-origin: 20px 19.6px;
+		transform-box: view-box;
+		animation: flair-sleigh-nose 1.6s ease-in-out infinite alternate;
+	}
+	@keyframes flair-sleigh-nose {
+		from {
+			opacity: 0.1;
+			transform: scale(0.7);
+		}
+		to {
+			opacity: 0.55;
+			transform: scale(1.1);
+		}
+	}
+}

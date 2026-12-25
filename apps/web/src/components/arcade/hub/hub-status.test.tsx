@@ -43,6 +43,7 @@ const QUIET: ArcadeOverview = {
 	rhythm: { best: null, leader: null },
 	roulette: null,
 	safe: { attemptCount: 1309, number: 136, pot: 1500, startedAt: at(-60) },
+	sleigh: { best: null, closesAt: FAR, mine: null },
 };
 
 const TAGS = /<[^>]*>/g;
@@ -60,6 +61,27 @@ describe("the live part of a game's card", () => {
 		expect(seen("jackpot")).toContain("Put in the first coins.");
 		expect(seen("giveaways")).toContain("Host one.");
 		expect(seen("climb")).toContain("Be the first.");
+	});
+
+	test("the Christmas game shows the score to beat and the time left", () => {
+		const leader = { name: "Ann", score: 98_150, you: false };
+		const closesAt = at(3600);
+		expect(seen("sleigh")).toContain("Be the first.");
+		const visitor = seen("sleigh", {
+			sleigh: { best: leader, closesAt, mine: null },
+		});
+		expect(visitor).toContain("98,150");
+		expect(visitor).toContain("to beat today");
+		const flown = seen("sleigh", {
+			sleigh: { best: leader, closesAt, mine: 70_200 },
+		});
+		expect(flown).toContain("70,200");
+		expect(flown).toContain("Ann leads with 98,150");
+		expect(
+			seen("sleigh", {
+				sleigh: { best: { ...leader, you: true }, closesAt, mine: 98_150 },
+			})
+		).toContain("you lead today");
 	});
 
 	test("a game that could not be read says so", () => {

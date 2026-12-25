@@ -8,7 +8,7 @@
  *
  * Reference points: a server kill is 30 XP and a won round 500 XP, a quest
  * 250 XP and 5 or 10 battle-pass XP, a Farm harvest 50 to 780 XP. A full day
- * of arcade play (all six caps) is worth about six won rounds.
+ * of arcade play (all seven caps) is worth about seven won rounds.
  */
 import { z } from "zod";
 
@@ -19,6 +19,7 @@ export const ARCADE_PLAY_GAMES = [
 	"chests",
 	"mine",
 	"fishing",
+	"sleigh",
 ] as const;
 export type ArcadePlayGame = (typeof ARCADE_PLAY_GAMES)[number];
 
@@ -72,6 +73,13 @@ export const ARCADE_PLAY_RULES = {
 		actions: { smelt: 5 },
 		dailyXp: 500,
 		label: "Australium Mine",
+	},
+	sleigh: {
+		/** XP per delivery of a replayed run, up to `maxRun`. December only. */
+		actions: { delivery: 3 },
+		dailyXp: 500,
+		label: "Smissmas Sleigh Run",
+		maxRun: 150,
 	},
 } as const;
 

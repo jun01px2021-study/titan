@@ -4,10 +4,12 @@
  * page, so one set of colours works in light and dark. Shade and shine are
  * the shared tones every rack hat uses for depth. The yearly birthday hats
  * use them too and keep their colours in ./flair-birthday.css, and so do
- * Titan's own birthday hats (./flair-titan-birthday.css).
+ * Titan's own birthday hats (./flair-titan-birthday.css) and the caps of
+ * Smissmas Sleigh Run (./flair-sleigh.css).
  */
 @import "./flair-birthday.css";
 @import "./flair-titan-birthday.css";
+@import "./flair-sleigh.css";
 
 @layer components {
 	.flair-hat {

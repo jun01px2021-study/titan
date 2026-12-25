@@ -20,6 +20,7 @@ const deadlines = ({
 	jackpot,
 	lottery,
 	roulette,
+	sleigh,
 }: ArcadeOverview) => [
 	bingo?.startsAt,
 	climb?.nextAt,
@@ -31,6 +32,7 @@ const deadlines = ({
 	jackpot?.drawAt,
 	lottery?.drawAt,
 	roulette?.spinsAt,
+	sleigh?.closesAt,
 ];
 
 /**

@@ -289,6 +289,7 @@ describe("sections that are switched off", () => {
 			factions: false,
 			hud: false,
 			servers: false,
+			sleigh: false,
 			withdraw: false,
 		};
 		expect(sitemapPaths(switches, off).filter(isHeld)).toEqual([]);

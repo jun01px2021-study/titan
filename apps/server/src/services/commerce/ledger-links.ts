@@ -82,6 +82,7 @@ const OWN_PAGES: Record<string, string> = {
 	Rhythm: "/arcade/rhythm/history",
 	Roulette: "/arcade/roulette/history",
 	Safe: "/arcade/breakthesafe/history",
+	SleighRun: "/arcade/sleigh",
 	SupplyOrder: "/supply/orders",
 	TradeOffer: "/trading/history",
 	WardrobeUnlock: "/loadout/website",

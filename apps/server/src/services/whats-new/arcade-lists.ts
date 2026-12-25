@@ -1,9 +1,10 @@
 // What waits for one player in the arcade and in Secret Santa (#1869): the
-// farm, Fort Fortune's daily bonus, the lotteries they had tickets in and the
+// farm, Fort Fortune's daily bonus, today's sleigh route, the lotteries they had tickets in and the
 // gift they can open. Reads only the player's own rows, and never makes a
 // farm or a fort for somebody who does not play them.
 import { isAdult } from "@hype/contracts/age";
 import { dripsAt, FARM_RULES, farmDay } from "@hype/contracts/farm-catalog";
+import { sleighDay, sleighSeason } from "@hype/contracts/sleigh-season";
 import { utcDay } from "@hype/contracts/utc-day";
 import type { NewsTodo } from "@hype/contracts/whats-new";
 import {
@@ -13,6 +14,7 @@ import {
 	LotteryTicketModel,
 	type mongoose,
 	SecretSantaParcelModel,
+	SleighBestModel,
 } from "@hype/db";
 
 import { ageChecksOn } from "../../lib/age-checks";
@@ -20,6 +22,7 @@ import { BED_FIELDS, type Beds, cropsOf, isRipe } from "../farm/crops";
 import { clockOf, type Plot } from "../farm/plot";
 import { currentEvent } from "../secret-santa/schedule";
 import { revealed } from "../secret-santa/views";
+import { SEASON } from "../sleigh/board";
 import { cached } from "../stats/cache";
 import { list, type NewList, oldestNews } from "./lists";
 import { newInArcade } from "./more-lists";
@@ -29,6 +32,7 @@ type Id = mongoose.Types.ObjectId;
 
 const FARM = "/arcade/farm";
 const FORTUNE = "/arcade/fortune";
+const SLEIGH = "/arcade/sleigh";
 /** The pages in the arcade's list that are for 18 and over. */
 const CHANCE_PAGES = ["/arcade/daily", FORTUNE, "/arcade/lottery"];
 
@@ -82,21 +86,41 @@ async function fortuneTodo(player: NewsPlayer, now: Date): Promise<NewsTodo[]> {
 	return waits ? [{ id: FORTUNE, kind: "fortune-check-in" }] : [];
 }
 
+/** Today's sleigh route, for who flies this December and has not flown it. */
+export async function sleighTodo(
+	{ id }: Pick<NewsPlayer, "id">,
+	now: Date
+): Promise<NewsTodo[]> {
+	const { open, year } = sleighSeason(now);
+	if (!open) {
+		return [];
+	}
+	const day = sleighDay(now);
+	const flown = await SleighBestModel.find(
+		{ day: { $in: [SEASON, day] }, userId: userObjectId(id), year },
+		{ day: 1 }
+	).lean<{ day: number }[]>();
+	return flown.length > 0 && flown.every((best) => best.day !== day)
+		? [{ id: SLEIGH, kind: "sleigh-route" }]
+		: [];
+}
+
 /** New games and rounds, and what waits in the games the player plays. */
 export async function arcadeNews(player: NewsPlayer): Promise<NewList> {
 	const now = new Date();
 	const chance = playsChance(player);
-	const [games, farm, fortune] = await Promise.all([
+	const [games, farm, fortune, sleigh] = await Promise.all([
 		newInArcade(),
 		farmTodo(player, now),
 		chance ? fortuneTodo(player, now) : [],
+		sleighTodo(player, now),
 	]);
 	return {
 		asOf: games.asOf,
 		items: chance
 			? games.items
 			: games.items.filter(({ id }) => !CHANCE_PAGES.includes(id)),
-		todo: [...farm, ...fortune],
+		todo: [...farm, ...fortune, ...sleigh],
 	};
 }
 

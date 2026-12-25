@@ -40,6 +40,7 @@ import {
 	LEGEND_CREST_BANNER_ID,
 	LEGENDS_HUNT_EVENT,
 } from "./flair-legends";
+import { SLEIGH_HAT_FLAIR, sleighEvent } from "./flair-sleigh";
 import {
 	TITAN_BIRTHDAY_FLAIR,
 	titanBirthdayEvent,
@@ -76,7 +77,7 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (339 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 3 medals, 5 birthday hats)", () => {
+	test("counts per kind (339 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 10 sleigh caps, 3 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
@@ -86,13 +87,13 @@ describe("flair catalogue", () => {
 			effect: 30,
 			frame: 51,
 			badge: 3,
-			hat: 42,
+			hat: 52,
 			nameStyle: 45,
 			nameplate: 51,
 			siteTheme: 5,
 			theme: 21,
 		});
-		expect(FLAIR).toHaveLength(360);
+		expect(FLAIR).toHaveLength(370);
 		expect(FLAIR.filter(regular)).toHaveLength(339);
 	});
 
@@ -105,7 +106,7 @@ describe("flair catalogue", () => {
 			battlepass: 11,
 			birthday: 5,
 			contract: 9,
-			event: 12,
+			event: 22,
 			legacy: 3,
 			// None since #438: those are sold now.
 			playtime: 0,
@@ -231,12 +232,19 @@ describe("flair catalogue", () => {
 			...LEGEND_BANNER_IDS,
 			LEGEND_CREST_BANNER_ID,
 			...TITAN_BIRTHDAY_FLAIR.map((i) => i.id),
+			...SLEIGH_HAT_FLAIR.map((i) => i.id),
 		]);
 		const titan = new Set(TITAN_BIRTHDAY_FLAIR.map((i) => i.id));
+		const caps = new Set(SLEIGH_HAT_FLAIR.map((i) => i.id));
+		const eventOf = (id: string) => {
+			const year = Number(id.slice(-4));
+			if (titan.has(id)) {
+				return titanBirthdayEvent(year);
+			}
+			return caps.has(id) ? sleighEvent(year) : LEGENDS_HUNT_EVENT;
+		};
 		for (const i of events) {
-			const label = titan.has(i.id)
-				? titanBirthdayEvent(Number(i.id.slice(-4)))
-				: LEGENDS_HUNT_EVENT;
+			const label = eventOf(i.id);
 			expect(i.source).toEqual({ kind: "event", label });
 			expect(i.event).toBe(label);
 			expect(flairPriceCents(i)).toBeNull();
@@ -451,6 +459,7 @@ describe("flair catalogue", () => {
 			"./flair-piece-id.ts",
 			"./flair-piece.ts",
 			"./flair-site-themes.ts",
+			"./flair-sleigh.ts",
 			"./flair-source.ts",
 			"./flair-themes.ts",
 			"./flair-titan-birthday.ts",

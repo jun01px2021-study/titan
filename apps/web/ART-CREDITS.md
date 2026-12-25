@@ -139,6 +139,30 @@ crop bar are taken of the same models in the player's browser.
 | Scrap and grenades | `models/items/currencypack_medium.mdl`, `models/weapons/w_models/w_grenade_grenadelauncher.mdl` |
 | Sounds | Named one by one in `src/lib/tf2-sounds.ts` |
 
+## Smissmas Sleigh Run (`/arcade/sleigh`, its card on `/arcade`, its campaign)
+
+The town is built of TF2's own models, most of them from the Christmas maps
+that come with the game. Nothing of it is in this repo: the models are served
+from the TF2 asset host as `/assets/tf/models/<path>.glb` and
+`/assets/tf/robots/`, converted as Titan Farm's are, and the list is
+`sleighModels()` in `src/components/arcade/sleigh/sleigh-3d-spec.ts`. The two
+pictures in `public/arcade/sleigh/` are taken of the game itself.
+
+| What | Source in the TF2 game files |
+| --- | --- |
+| Houses and barns | `models/props_xmas/house01.mdl`, `house02.mdl`, `barn02.mdl`, `barn03.mdl` and `barn05.mdl`, in `pl_wutville_event` |
+| Sleigh | `models/props_trainyard/sled_cart_base_separate.mdl`, in `pd_snowville_event` |
+| The two that pull it | `models/bots/scout/bot_scout.mdl` with `models/player/items/all_class/xms_antlers_scout.mdl` |
+| Presents | `models/props_christmas/present_small.mdl`, in `ctf_turbine_winter`; the sacks are `models/items/tf_gift.mdl` |
+| Smissmas tree | `models/props_christmas/christmastree_large.mdl`, in `ctf_turbine_winter` |
+| Snowman | `models/props_doublecross_snowy/snowman001.mdl`, in `ctf_doublecross_snowy` |
+| Chimneys, pines and water towers | `models/props_medieval/chimney001.mdl`, `models/props_foliage/tree_pine_huge_snow.mdl`, `models/props_urban/urban_watertower01.mdl` |
+| Sentries and rockets | `models/buildables/sentry3.mdl`, `models/weapons/w_models/w_rocket.mdl` |
+| Flying robots | `models/bots/pyro/bot_pyro.mdl` with `models/weapons/c_models/c_rocketpack/c_rocketpack.mdl`, and the pieces they break into from `models/bots/gibs/` |
+| Sounds | Named one by one in `src/lib/tf2-sounds.ts` |
+
+The Sleigh Pilot Caps, the lights, the snow and the night sky are drawn in code.
+
 ## Australium Mine (`/arcade/mine`, its card on `/arcade`)
 
 All files sit in `public/arcade/mine/tf2/`. They are Team Fortress 2's own

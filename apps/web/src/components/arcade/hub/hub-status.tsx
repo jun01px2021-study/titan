@@ -27,6 +27,7 @@ import {
 	fishingStatus,
 	fortuneStatus,
 	mineStatus,
+	sleighStatus,
 } from "./status-open";
 import type { GameStatus } from "./status-parts";
 
@@ -54,6 +55,7 @@ const STATUS: StatusOf = {
 	rhythm: rhythmStatus,
 	roulette: rouletteStatus,
 	safe: safeStatus,
+	sleigh: sleighStatus,
 };
 
 /** A game's status in words; a game without one says so. */

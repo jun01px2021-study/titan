@@ -29,15 +29,18 @@ const OFF: FeatureSwitches = {
 	factions: false,
 	hud: false,
 	servers: false,
+	sleigh: false,
 	withdraw: false,
 };
 const ON: FeatureSwitches = {
 	factions: true,
 	hud: true,
 	servers: true,
+	sleigh: true,
 	withdraw: true,
 };
-const SWITCHED = /^\/(bank\/withdraw|factions|studio\/hud)(\/|$)/;
+const SWITCHED =
+	/^\/(arcade\/sleigh|bank\/withdraw|factions|studio\/hud)(\/|$)/;
 /** Sections with no switch: shown whatever the API answers. */
 const ALWAYS = [
 	"/guilds",
@@ -88,6 +91,7 @@ describe("switchesFrom", () => {
 			factions: false,
 			hud: true,
 			servers: true,
+			sleigh: false,
 			withdraw: true,
 		});
 		expect(reads).toEqual([FEATURE_SWITCHES_PATH]);
@@ -113,6 +117,7 @@ describe("switches off", () => {
 	test("the nav and the footer have no entry to a switched section", async () => {
 		const switches = await readSwitches();
 		for (const href of [
+			"/arcade/sleigh",
 			"/bank/withdraw",
 			"/factions",
 			"/factions/RED",
@@ -163,6 +168,10 @@ describe("switches on", () => {
 		expect(navShows("/drops", switches)).toBe(true);
 		expect(navHrefs()).toContain("/studio/hud");
 		expect(sitemapPaths(switches)).toContain("/drops");
+		// In December the Christmas game is in the menu, the search and the sitemap.
+		expect(navShows("/arcade/sleigh", switches)).toBe(true);
+		expect(navHrefs()).toContain("/arcade/sleigh");
+		expect(sitemapPaths(switches)).toContain("/arcade/sleigh");
 	});
 
 	test("the faction tag links to its page", async () => {

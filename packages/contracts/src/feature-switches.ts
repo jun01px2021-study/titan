@@ -3,10 +3,11 @@
 // the server has TF2's HUD files (TF2_HUD_BASE_DIR, the HUD builder at
 // /studio/hud); `servers` follows the data: it is on once at least one game
 // server is registered (apps/server services/servers/servers-live.ts);
+// `sleigh` is on in December, while Smissmas Sleigh Run can be played (#2046);
 // `withdraw` is on while the trade bot takes orders of picked TF2 items. While
 // one is off no client may link there: /factions and /studio/hud are hidden,
-// /servers opens only on its "no game server is up" lobby and /bank/withdraw
-// says why it takes no order.
+// /servers opens only on its "no game server is up" lobby, /bank/withdraw says
+// why it takes no order and /arcade/sleigh when the game opens again.
 // `GET /api/core/flags/switches` reports them as on/off booleans and nothing
 // else; zod-free, for client bundles (the schema is in ./flags).
 
@@ -18,12 +19,13 @@ export const FEATURE_SWITCH_KEYS = [
 	"factions",
 	"hud",
 	"servers",
+	"sleigh",
 	"withdraw",
 ] as const;
 
 export type FeatureSwitchKey = (typeof FEATURE_SWITCH_KEYS)[number];
 
-/** `GET /api/core/flags/switches` → `{ factions, hud, servers, withdraw }`, each on or off. */
+/** `GET /api/core/flags/switches` → `{ factions, hud, servers, sleigh, withdraw }`, each on or off. */
 export type FeatureSwitches = Record<FeatureSwitchKey, boolean>;
 
 /** The site sections each switch holds off: each page and everything below it. */
@@ -35,6 +37,8 @@ export const FEATURE_SWITCH_PATHS: Readonly<
 	hud: ["/studio/hud"],
 	// The server list, one server's page, random join and disconnects.
 	servers: ["/servers"],
+	// The Christmas game of the arcade.
+	sleigh: ["/arcade/sleigh"],
 	// The Bank's TF2 items for gems (#1734).
 	withdraw: ["/bank/withdraw"],
 };

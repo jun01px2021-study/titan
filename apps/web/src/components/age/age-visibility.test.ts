@@ -1,6 +1,7 @@
 // Games of chance and chests are 18+ on the web: for a player who said they
 // are under 18 (useFlags reads `minor` from useIsMinor) the menu shows the
-// Arcade with only Titan Farm, The Climb, the Australium Mine and The Old Pond (#1753), without
+// Arcade with only Titan Farm, The Climb, the Australium Mine, The Old Pond and,
+// in December, Smissmas Sleigh Run (#1753), without
 // Giveaways, and the landing leaves out its "Risk it" chapter. The pages of each game of
 // chance 404 through ChanceGames in the layout of its folder.
 import { describe, expect, test } from "bun:test";
@@ -19,7 +20,7 @@ const arcadeEntry = entry("/arcade");
 const giveawaysEntry = entry("/arcade/giveaways");
 const ARCADE_PAGES = join(import.meta.dir, "../../app/(site)/arcade");
 /** Neither a stake nor a draw: open to every player. */
-const OPEN_GAMES = ["climb", "farm", "fishing", "mine"];
+const OPEN_GAMES = ["climb", "farm", "fishing", "mine", "sleigh"];
 const isGated = (folder: string) => {
 	const layout = join(ARCADE_PAGES, folder, "layout.tsx");
 	return (
@@ -42,6 +43,7 @@ describe("arcade 18+ rule on the web", () => {
 			poker: true,
 			rhythm: true,
 			roulette: true,
+			sleigh: true,
 		};
 		const minor = { ...adult, minor: true };
 		const games = arcadeEntry?.children ?? [];
@@ -54,6 +56,7 @@ describe("arcade 18+ rule on the web", () => {
 					.filter((game) => isNavVisible(game, viewer, minor))
 					.map((game) => game.href)
 			).toEqual([
+				"/arcade/sleigh",
 				"/arcade/farm",
 				"/arcade/climb",
 				"/arcade/mine",
@@ -61,6 +64,14 @@ describe("arcade 18+ rule on the web", () => {
 			]);
 		}
 		expect(games.every((game) => isNavVisible(game, null, adult))).toBe(true);
+		// Smissmas Sleigh Run is only in the menu in December (#2046).
+		expect(
+			games
+				.filter(
+					(game) => !isNavVisible(game, null, { ...adult, sleigh: false })
+				)
+				.map((game) => game.href)
+		).toEqual(["/arcade/sleigh"]);
 	});
 
 	test("every game folder but the open games has the 18+ gate", () => {

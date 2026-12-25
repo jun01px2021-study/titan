@@ -24,6 +24,7 @@ import {
 	mineBarPrice,
 	mineBarsFor,
 } from "@hype/contracts/mine-rules";
+import { sleighDay, sleighSeason } from "@hype/contracts/sleigh-season";
 import { nextUtcDay } from "@hype/contracts/utc-day";
 import { ClimbBestModel, FishingBestModel } from "@hype/db";
 
@@ -34,6 +35,7 @@ import { peekAngler } from "../fishing/store";
 import { coreOf, peekBoard } from "../fortune/board";
 import { fortuneError } from "../fortune/errors";
 import { getMine } from "../mine/mine";
+import { bestOf, leaderOf } from "../sleigh/board";
 import { playerRef, profilesByUserIds } from "../stats/player-ref";
 import { type OverviewViewer, shared } from "./overview-part";
 
@@ -72,6 +74,28 @@ export async function farmStatus(viewer: Viewer): Part<"farm"> {
 			nextNeeds: needs.length > 0 ? Math.min(...needs) : null,
 			ready: crops.length - needs.length,
 		},
+	};
+}
+
+/** The Christmas game: only read while it can be played. */
+export async function sleighStatus(
+	viewer: Viewer,
+	now = new Date()
+): Part<"sleigh"> {
+	const day = sleighDay(now);
+	const { closesAt, year } = sleighSeason(now);
+	const [leader, mine] = await Promise.all([
+		shared(`sleigh:${year}:${day}`, () => leaderOf(year, day)),
+		viewer ? bestOf(year, day, viewer.id) : null,
+	]);
+	return {
+		best: leader && {
+			name: leader.player.name,
+			score: leader.score,
+			you: leader.userId === viewer?.id,
+		},
+		closesAt: closesAt.toISOString(),
+		mine,
 	};
 }
 

@@ -74,6 +74,7 @@ import { publicApiV1Routes } from "./public-api";
 import { secretSantaRoutes } from "./secret-santa";
 import { seoRoutes } from "./seo";
 import { serversRoutes } from "./servers";
+import { sleighRoutes } from "./sleigh";
 import { socialRoutes } from "./social";
 import { sponsoredQuestRoutes } from "./sponsored-quests";
 import { statsRoutes } from "./stats";
@@ -101,8 +102,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/admin", adminRoutes)
 	// Games of chance and chests: the stored 18+ answer for every play, open and
 	// buy (lib/age-gate.ts). Real-money card checkouts need the 18+ answer too.
-	// Titan Farm, The Climb, the Australium Mine and The Old Pond are open to every player
-	// (#1753).
+	// Titan Farm, The Climb, the Australium Mine, The Old Pond and Smissmas Sleigh Run are
+	// open to every player (#1753).
 	.use("/inventory/chests", arcadeGate)
 	.use("/inventory/chests/*", arcadeGate)
 	.route("/inventory", inventoryRoutes)
@@ -153,6 +154,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/blueprints", blueprintRoutes)
 	.route("/chemistry", chemistryRoutes)
 	.route("/climb", climbRoutes)
+	// Smissmas Sleigh Run, open in December only (#2046).
+	.route("/sleigh", sleighRoutes)
 	.route("/discord", discordRoutes)
 	.route("/github", githubRoutes)
 	.route("/partner/v1", partnerRoutes)

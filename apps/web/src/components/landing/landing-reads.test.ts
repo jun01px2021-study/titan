@@ -15,6 +15,7 @@ const SWITCHES: FeatureSwitches = {
 	factions: false,
 	hud: true,
 	servers: true,
+	sleigh: true,
 	withdraw: false,
 };
 const HOME = { stats: { totalUsers: 42 } } as HomeResponse;

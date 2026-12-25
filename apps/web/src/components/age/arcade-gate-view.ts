@@ -27,13 +27,13 @@ export function arcadeGateView(me: Viewer, pathname: string): ArcadeGateView {
 }
 
 /**
- * What the Arcade landing shows. It is open to everyone, because Titan Farm
- * and The Climb are (#1753):
+ * What the Arcade landing shows. It is open to everyone, because Titan Farm,
+ * The Climb and the other games without a stake are (#1753):
  * - `all`: every game, for a confirmed player;
  * - `sign-in`: every game, with the "Sign in with Steam to confirm you're 18+"
  *   card (the in-game message sends players to titan.tf/arcade to confirm);
  * - `question`: every game, with the 18+ question;
- * - `open-games`: only Titan Farm and The Climb, for an under-18 player.
+ * - `open-games`: only the games without a stake, for an under-18 player.
  */
 export type ArcadeLandingView = "all" | "open-games" | "question" | "sign-in";
 

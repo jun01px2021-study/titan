@@ -22,6 +22,7 @@ import {
 	ensureSeasonPack,
 	SEASON_PACKS,
 } from "../services/challenges/season-pack";
+import { ensureSleighPack } from "../services/challenges/sleigh-pack";
 import { ensureTitlePacks } from "../services/challenges/title-packs";
 import { unlockPastPacksOnce } from "../services/challenges/unlock-past";
 import { resetSidePanelsOnce } from "../services/game/challenges-contracts/side-panel-backfill";
@@ -111,7 +112,8 @@ export const CODE_PACKS = [...SEASON_PACKS, ARCADE_PACK];
 /**
  * Puts the code-defined challenge packs in place (Smissmas: all five pay a
  * year of Titan Plus and Santa Hat 2026; Slender Fortress, #361; the Arcade
- * Campaign, #989) once each one is on. A no-op for a pack that exists.
+ * Campaign, #989) once each one is on. A no-op for a pack that exists. Every
+ * December the campaign of Smissmas Sleigh Run (#2046) is made too.
  */
 const ensureSeasonPackJob = defineJob({
 	name: "challenges-ensure-season-pack",
@@ -129,6 +131,13 @@ const ensureSeasonPackJob = defineJob({
 				ctx.log("season pack", result);
 			}
 			results.push(result);
+		}
+		const sleigh = await ensureSleighPack();
+		if (sleigh) {
+			if (sleigh.created || sleigh.reason !== "exists") {
+				ctx.log("season pack", sleigh);
+			}
+			results.push(sleigh);
 		}
 		return results;
 	},

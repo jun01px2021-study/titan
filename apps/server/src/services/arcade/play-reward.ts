@@ -34,11 +34,15 @@ type Session = mongoose.ClientSession;
 
 export interface ArcadePlay<G extends ArcadePlayGame = ArcadePlayGame> {
 	action: ArcadePlayAction<G>;
+	/** Smissmas Sleigh Run: the sleigh reached the tree (arcade tasks). */
+	finished?: boolean;
 	game: G;
 	/** Fort Fortune build: landmarks it finished (arcade tasks). */
 	landmarks?: number;
 	/** The document the play is about (ledger ref of the grant). */
 	ref: { id: mongoose.Types.ObjectId | string; type: string };
+	/** Smissmas Sleigh Run: the score of the run (arcade tasks). */
+	score?: number;
 	/** How many of the action (floors climbed, chests opened); default 1. */
 	units?: number;
 }

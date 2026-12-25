@@ -86,6 +86,7 @@ describe("/drops", () => {
 			factions: false,
 			hud: false,
 			servers: false,
+			sleigh: false,
 			withdraw: false,
 		};
 		expect(isHeldOffHref("/drops", off)).toBe(false);

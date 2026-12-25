@@ -99,6 +99,7 @@ const OWN_KEYS = new Set([
 	"components/arcade/climb/use-climb-board.ts",
 	"components/arcade/farm/defence/use-defence-board.ts",
 	"components/arcade/fishing/use-fishing.ts",
+	"components/arcade/sleigh/use-sleigh-board.ts",
 	"components/arcade/hub/overview-provider.tsx",
 	"components/chat/use-sponsor-line.ts",
 	"components/commerce/auto-exchange/use-auto-exchange.ts",

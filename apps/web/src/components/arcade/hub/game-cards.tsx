@@ -24,6 +24,7 @@ const CARD_TODO = [
 	"farm-harvest",
 	"farm-water",
 	"fortune-check-in",
+	"sleigh-route",
 ] as const;
 
 /** A game on the arcade page: what it is, and how it stands now (#2044). */
@@ -73,6 +74,19 @@ function GameCard({
 				</CardContent>
 			</Card>
 		</Link>
+	);
+}
+
+/** The Christmas game, first of all cards; only while it is December. */
+export function SleighCard() {
+	return (
+		<GameCard
+			art="/arcade/sleigh/sleigh.webp"
+			description="Drop presents down the chimneys and dodge the rockets. A new route every day in December. No stakes."
+			game="sleigh"
+			href="/arcade/sleigh"
+			title="Smissmas Sleigh Run"
+		/>
 	);
 }
 

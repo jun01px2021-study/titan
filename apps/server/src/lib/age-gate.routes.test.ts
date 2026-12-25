@@ -91,6 +91,7 @@ const OPEN_PREFIXES = [
 	"/api/climb/",
 	"/api/mine/",
 	"/api/fishing/",
+	"/api/sleigh/",
 ];
 const CHECKOUTS = ["/api/commerce/checkout", "/api/commerce/exchange/tf2"];
 

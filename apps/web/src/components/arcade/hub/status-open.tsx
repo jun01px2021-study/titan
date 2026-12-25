@@ -5,6 +5,7 @@ import { formatGrams } from "@hype/contracts/fishing-rules";
 
 import { oreText } from "@/components/arcade/mine/mine-text";
 import { Num } from "@/components/core/num";
+import { formatNumberFull } from "@/lib/format";
 
 import { Count, type GameStatus, Unit, Until } from "./status-parts";
 
@@ -140,6 +141,40 @@ export function climbStatus({ best, leader, nextAt }: Of<"climb">): GameStatus {
 					</span>
 				) : null}
 				{next}
+			</>
+		),
+	};
+}
+
+export function sleighStatus({
+	best,
+	closesAt,
+	mine,
+}: Of<"sleigh">): GameStatus {
+	const ends = (
+		<Until before="ends in" ended="closed until 1 December" to={closesAt} />
+	);
+	if (!best) {
+		return {
+			hint: "Nobody has flown today's route. Be the first.",
+			line: ends,
+		};
+	}
+	return {
+		big: (
+			<>
+				{formatNumberFull(mine ?? best.score)}
+				<Unit>{mine === null ? "to beat today" : "your best today"}</Unit>
+			</>
+		),
+		line: (
+			<>
+				<span>
+					{best.you
+						? "you lead today"
+						: `${best.name} leads${mine === null ? "" : ` with ${formatNumberFull(best.score)}`}`}
+				</span>
+				{ends}
 			</>
 		),
 	};

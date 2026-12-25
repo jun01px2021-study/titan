@@ -355,6 +355,7 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	...livingTheme("gray-mann-factory"),
 	...livingTheme("dovecote-surgery"),
 	...livingTheme("mann-co-warehouse"),
+	...Array.from({ length: 10 }, (_, i) => `hat-sleigh-${2026 + i}`),
 ];
 
 interface LegacyIdBlock {

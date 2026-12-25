@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { ArcadeOverview } from "@hype/contracts/arcade-overview";
 import type { JackpotCurrent } from "@hype/contracts/coinflip";
 import type { FarmState } from "@hype/contracts/farm";
+import { sleighSeason } from "@hype/contracts/sleigh-season";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import { BASE_URL, ROLE_USERS, SCREENSHOT_DIR } from "../env";
@@ -80,11 +81,12 @@ test("arcade cards: a player's own numbers and the open rounds", async ({
 	expect(put.status).toBeLessThan(300);
 	await api.send("POST", "/api/farm/plant", { bed: 0, cropId: "pumpkin" });
 
-	// No game that is on fails to answer.
+	// No game that is on fails to answer. The sleigh run is on in December only.
+	const off = sleighSeason(new Date()).open ? [] : ["sleigh"];
 	const seen = await api.get<ArcadeOverview>("/api/casino/overview");
 	expect(
 		Object.entries(seen.body).flatMap(([game, part]) => (part ? [] : [game]))
-	).toEqual([]);
+	).toEqual(off);
 	await page.goto("/arcade");
 	await expect(card(page, "coinflips")).toContainText("to join", SLOW);
 	await expect(card(page, "jackpot")).toContainText("you are in", SLOW);

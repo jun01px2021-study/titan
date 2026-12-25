@@ -8,7 +8,7 @@ import { PlayRewardPop } from "@/components/arcade/play-reward";
  * spot, rendered once here: a game goes back to the Arcade, a game's history,
  * fairness or round page back to the game. The Arcade itself shows none.
  * The 18+ rule is per game: each game of chance has a layout with ChanceGames
- * (components/age); the Arcade, Titan Farm and The Climb are open to every
+ * (components/age); the Arcade and the games without a stake are open to every
  * player (#1753).
  * PlayRewardPop shows what each play paid in XP (#989).
  */

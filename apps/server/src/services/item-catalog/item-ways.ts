@@ -20,6 +20,7 @@ import {
 } from "@hype/contracts/chemistry-rules";
 import { findFlairItem, seasonOpen } from "@hype/contracts/flair-catalog";
 import type { FlairItem } from "@hype/contracts/flair-item";
+import { SLEIGH_HAT_FLAIR, sleighEvent } from "@hype/contracts/flair-sleigh";
 import { flairSourceText } from "@hype/contracts/flair-source";
 import {
 	TITAN_BIRTHDAY_FLAIR,
@@ -29,6 +30,7 @@ import {
 import { HUNT_CARD_TYPE, HUNT_PATH } from "@hype/contracts/hunt";
 import type { CatalogWay } from "@hype/contracts/item-catalog-schemas";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
+import { sleighSeason } from "@hype/contracts/sleigh-season";
 import { titleKeyLabel } from "@hype/contracts/title-keys";
 import { WEAPON_KITS } from "@hype/contracts/weapon-kits";
 import {
@@ -372,6 +374,19 @@ function birthdayWays(year: number, now: Date): ItemWays {
 	);
 }
 
+/** A cap of Smissmas Sleigh Run: the campaign contract of its December. */
+function sleighWays(item: FlairItem, now: Date): ItemWays {
+	const { open, year } = sleighSeason(now);
+	return given(
+		open && item.event === sleighEvent(year)
+			? makeWay("campaign", `${item.event} campaign contract`, {
+					detail: flairSourceText(item.source),
+					href: "/contracts/campaign",
+				})
+			: makeWay("campaign", `Was a ${item.event} reward`, { state: "past" })
+	);
+}
+
 /**
  * A look from a site event. It is in the item list only once a player has it
  * (../inventory/site-items.ts), so its page tells nobody about a later event.
@@ -379,6 +394,9 @@ function birthdayWays(year: number, now: Date): ItemWays {
 function eventWays(item: FlairItem, now: Date): ItemWays {
 	const name = item.event ?? "a site event";
 	const detail = flairSourceText(item.source);
+	if (SLEIGH_HAT_FLAIR.some(({ id }) => id === item.id)) {
+		return sleighWays(item, now);
+	}
 	if (!TITAN_BIRTHDAY_FLAIR.some(({ id }) => id === item.id)) {
 		return given(
 			makeWay("event", name, { detail, href: "/return-of-the-legends" })

@@ -1,0 +1,230 @@
+/*
+ * Smissmas Sleigh Run (/arcade/sleigh): the stage the run is flown on. It is
+ * always night over the roofs, so everything on it has its own colours; the
+ * page around it follows the theme.
+ */
+.sleigh-stage {
+	--sleigh-red: #b8383b;
+	--sleigh-red-deep: #7c2124;
+	--sleigh-gold: #f2c14e;
+	--sleigh-panel: rgb(10 18 44 / 0.72);
+	position: relative;
+	isolation: isolate;
+	width: 100%;
+	max-height: max(24rem, calc(100dvh - 11rem));
+	aspect-ratio: 4 / 5;
+	overflow: hidden;
+	color: #fff;
+	-webkit-user-select: none;
+	user-select: none;
+	background: #0e1738;
+	border-radius: 1.25rem;
+	outline: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+@media (min-width: 40rem) {
+	.sleigh-stage {
+		aspect-ratio: 16 / 10;
+	}
+}
+@media (min-width: 64rem) {
+	.sleigh-stage {
+		aspect-ratio: 16 / 9;
+	}
+}
+
+/* .flair-hat sits over an avatar (absolute, raised); the cap in the rewards
+   strip stands on its own, so it goes back into the flow. */
+.sleigh-cap .flair-hat {
+	position: relative;
+	inset: auto;
+	display: block;
+	width: 100%;
+}
+
+/* On a phone or a tablet a run fills the screen, over everything else. */
+.sleigh-stage[popover] {
+	position: fixed;
+	inset: 0;
+	display: block;
+	width: 100%;
+	max-width: none;
+	height: 100dvh;
+	max-height: none;
+	aspect-ratio: auto;
+	padding: 0;
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+}
+.sleigh-canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+.sleigh-surface {
+	position: absolute;
+	inset: 0;
+	touch-action: none;
+	cursor: crosshair;
+}
+.sleigh-layer {
+	position: absolute;
+	inset: 0;
+	padding: max(0.75rem, env(safe-area-inset-top))
+		max(0.75rem, env(safe-area-inset-right))
+		max(0.75rem, env(safe-area-inset-bottom))
+		max(0.75rem, env(safe-area-inset-left));
+	pointer-events: none;
+}
+@media (min-width: 40rem) {
+	.sleigh-layer {
+		padding: 1.25rem;
+	}
+}
+.sleigh-ink {
+	text-shadow:
+		0 0.1em 0 rgb(6 12 34 / 0.55),
+		0 0 0.5em rgb(6 12 34 / 0.55);
+}
+.sleigh-chip {
+	display: inline-flex;
+	gap: 0.4rem;
+	align-items: center;
+	padding: 0.3rem 0.7rem;
+	font-weight: 700;
+	background: var(--sleigh-panel);
+	border-radius: 999px;
+}
+
+/* The way to the tree. */
+.sleigh-way {
+	position: relative;
+	height: 0.4rem;
+	background: rgb(255 255 255 / 0.22);
+	border-radius: 999px;
+}
+.sleigh-way > i {
+	position: absolute;
+	inset: 0;
+	background: #fff;
+	border-radius: inherit;
+	transform-origin: left;
+}
+
+/* What just happened. */
+.sleigh-pop {
+	font-family: var(--font-display);
+	font-size: clamp(1.4rem, 5vw, 2.25rem);
+	font-weight: 800;
+	line-height: 1.05;
+	text-align: center;
+	text-wrap: balance;
+	animation: sleigh-pop 1.1s ease-out both;
+}
+.sleigh-pop[data-tone="great"] {
+	color: #ffe08a;
+}
+.sleigh-pop[data-tone="bad"] {
+	color: #ffb3a8;
+}
+@keyframes sleigh-pop {
+	0% {
+		opacity: 0;
+		transform: translateY(0.5rem) scale(0.8);
+	}
+	14% {
+		opacity: 1;
+		transform: scale(1.06);
+	}
+	24%,
+	70% {
+		opacity: 1;
+		transform: none;
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-0.75rem);
+	}
+}
+
+/* The two buttons for a thumb. */
+.sleigh-throw {
+	display: none;
+	flex-direction: column;
+	gap: 0.15rem;
+	align-items: center;
+	justify-content: center;
+	font-size: 0.75rem;
+	font-weight: 800;
+	color: #fff;
+	pointer-events: auto;
+	touch-action: none;
+	border-radius: 999px;
+	box-shadow: inset 0 0 0 0.16rem rgb(255 255 255 / 0.55);
+}
+.sleigh-throw:active {
+	transform: scale(0.94);
+}
+@media (any-pointer: coarse) {
+	.sleigh-throw {
+		display: flex;
+	}
+}
+.sleigh-throw[data-load="present"] {
+	width: 5.75rem;
+	height: 5.75rem;
+	background: rgb(184 56 59 / 0.82);
+}
+.sleigh-throw[data-load="coal"] {
+	width: 4.5rem;
+	height: 4.5rem;
+	background: rgb(20 24 40 / 0.82);
+}
+
+/* The panels: start, pause and result. */
+.sleigh-panel {
+	pointer-events: auto;
+	background: var(--sleigh-panel);
+	border-radius: 1.1rem;
+	backdrop-filter: blur(6px);
+}
+.sleigh-button {
+	height: 2.9rem;
+	padding-inline: 1.2rem;
+	font-weight: 700;
+	color: #fff;
+	background: rgb(255 255 255 / 0.16);
+}
+.sleigh-button:hover {
+	color: #fff;
+	background: rgb(255 255 255 / 0.26);
+}
+.sleigh-button-main,
+.sleigh-button-main:hover {
+	background: var(--sleigh-red);
+	box-shadow: 0 0.2rem 0 var(--sleigh-red-deep);
+}
+.sleigh-button-main:hover {
+	filter: brightness(1.1);
+}
+@media (prefers-reduced-motion: reduce) {
+	.sleigh-pop {
+		animation: none;
+	}
+}
+:root[data-lite] .sleigh-panel {
+	backdrop-filter: none;
+}
+
+/* January to November: the sleigh is parked under a winter night. */
+.sleigh-closed {
+	padding: clamp(1.75rem, 6vw, 4rem) clamp(1.25rem, 5vw, 3.5rem);
+	color: #fff;
+	background:
+		radial-gradient(90% 120% at 85% 0%, rgb(64 110 160 / 0.55), transparent 60%),
+		linear-gradient(170deg, #0d1730, #1c3358 70%, #35557f);
+	border-radius: 1.1rem;
+}

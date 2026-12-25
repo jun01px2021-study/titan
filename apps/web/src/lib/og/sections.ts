@@ -76,6 +76,13 @@ export const SECTION_CARDS = {
 		stage: true,
 		title: "Giveaways",
 	},
+	"arcade/sleigh": {
+		alt: "Smissmas Sleigh Run: a sleigh full of presents over snowy TF2 rooftops",
+		kind: "Arcade",
+		line: "Fly over snowy TF2 rooftops and drop presents down the chimneys. A new route every day in December.",
+		picture: "/arcade/sleigh/campaign.webp",
+		title: "Smissmas Sleigh Run",
+	},
 	battlepass: {
 		alt: "Every Titan battle pass and its rewards",
 		kind: "Battle pass",

@@ -1,5 +1,5 @@
 // The Team Fortress 2 sounds the site plays in its own games: Fort Fortune, the
-// jackpot draw, Farm defence and Hold the Beat. They are Valve's files, so they are not in the repository.
+// jackpot draw, Farm defence, Smissmas Sleigh Run and Hold the Beat. They are Valve's files, so they are not in the repository.
 // FastDL keeps an .mp3 copy of each, and the site's /tf2-sounds route
 // (app/tf2-sounds) passes on these names and no others.
 import { FASTDL_BASE } from "./item-sounds";
@@ -19,6 +19,8 @@ export const TF2_SOUND_VOLUMES = {
 	"bonus-spins": 1.6,
 	/** weapons/wrench_hit_build_success1.wav */
 	build: 0.9,
+	/** items/powerup_pickup_resistance.wav */
+	"bubble-shield": 0.7,
 	/** mvm/mvm_money_pickup.wav */
 	coins: 0.9,
 	/** ui/itemcrate_smash_common.wav */
@@ -29,6 +31,8 @@ export const TF2_SOUND_VOLUMES = {
 	"crop-hit": 0.35,
 	/** passtime/crowd_cheer.wav */
 	"crowd-cheer": 0.8,
+	/** items/powerup_pickup_crits.wav */
+	"double-score": 0.7,
 	/** weapons/explode1.wav */
 	explosion: 0.7,
 	/** weapons/flame_thrower_loop.wav */
@@ -37,12 +41,30 @@ export const TF2_SOUND_VOLUMES = {
 	"giant-break": 0.7,
 	/** mvm/giant_heavy/giant_heavy_entrance.wav */
 	"giant-enter": 0.7,
+	/** items/gift_drop.wav */
+	"gift-drop": 0.8,
+	/** items/gift_pickup.wav */
+	"gift-pickup": 0.8,
+	/** ui/item_gift_wrap_use.wav */
+	"gift-wrap": 0.4,
 	/** weapons/grenade_launcher_shoot.wav */
 	"grenade-shot": 0.5,
+	/** ui/item_open_holiday_crate.wav */
+	"holiday-crate": 0.8,
 	/** weapons/jar_explode.wav */
 	"jar-splash": 0.6,
 	/** weapons/jar_single.wav */
 	"jar-throw": 2,
+	/** misc/jingle_bells/jingle_bells_nm_01.wav */
+	"jingle-1": 0.8,
+	/** misc/jingle_bells/jingle_bells_nm_02.wav */
+	"jingle-2": 0.8,
+	/** misc/jingle_bells/jingle_bells_nm_03.wav */
+	"jingle-3": 0.8,
+	/** misc/jingle_bells/jingle_bells_nm_04.wav */
+	"jingle-4": 0.8,
+	/** misc/jingle_bells/jingle_bells_nm_05.wav */
+	"jingle-5": 0.8,
 	/** misc/your_team_won.mp3 */
 	"map-finished": 0.75,
 	/** weapons/minigun_shoot.wav */
@@ -75,8 +97,16 @@ export const TF2_SOUND_VOLUMES = {
 	shield: 0.6,
 	/** player/spy_shield_break.wav */
 	"shield-break": 0.7,
+	/** player/sleigh_bells/tf_xmas_sleigh_bells_01.wav */
+	"sleigh-bells-1": 0.7,
+	/** player/sleigh_bells/tf_xmas_sleigh_bells_05.wav */
+	"sleigh-bells-2": 0.7,
+	/** player/sleigh_bells/tf_xmas_sleigh_bells_12.wav */
+	"sleigh-bells-3": 0.7,
 	/** weapons/sniper_shoot.wav */
 	"sniper-shot": 0.5,
+	/** items/powerup_pickup_haste.wav */
+	"speed-boost": 0.7,
 	/** weapons/syringegun_shoot.wav */
 	"syringe-shot": 0.5,
 	/** mvm/mvm_bought_upgrade.wav */
@@ -87,6 +117,10 @@ export const TF2_SOUND_VOLUMES = {
 	"wave-lost": 0.6,
 	/** music/mvm_start_wave.wav */
 	"wave-start": 0.5,
+	/** ambient/wind_gust1.wav */
+	"wind-gust": 0.5,
+	/** ambient/windwinter.wav */
+	"winter-wind": 0.4,
 } as const;
 
 export type Tf2Sound = keyof typeof TF2_SOUND_VOLUMES;

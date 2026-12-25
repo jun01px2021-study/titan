@@ -8,6 +8,7 @@ import { ART, OWN_SIZE } from "./art";
 import { flairSlug, isAnimated } from "./flair-model";
 import { BIRTHDAY_HAT_SHAPES } from "./hats-birthday";
 import { RACK_HAT_SHAPES } from "./hats-rack";
+import { SLEIGH_HAT_SHAPES } from "./hats-sleigh";
 import { TITAN_HAT_SHAPES } from "./hats-titan";
 
 const HAT_SHAPES: Record<string, ReactNode> = {
@@ -132,7 +133,8 @@ export function HatArt({ id }: { id: string }) {
 		HAT_SHAPES[slug] ??
 		RACK_HAT_SHAPES[slug] ??
 		BIRTHDAY_HAT_SHAPES[slug] ??
-		TITAN_HAT_SHAPES[slug];
+		TITAN_HAT_SHAPES[slug] ??
+		SLEIGH_HAT_SHAPES[slug];
 	if (!shape) {
 		return null;
 	}

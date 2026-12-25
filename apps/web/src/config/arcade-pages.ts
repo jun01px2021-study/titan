@@ -5,6 +5,7 @@ import {
 	ClubIcon,
 	CoinsIcon,
 	FishIcon,
+	GiftIcon,
 	Grid3x3Icon,
 	LoaderPinwheelIcon,
 	MountainIcon,
@@ -22,10 +23,17 @@ import type { NavChild } from "./nav-types";
 /**
  * The games of the Arcade, in the order of the menu (nav-groups-economy.ts).
  * Games of chance are 18+: hidden for under-18 players. Titan Farm, The
- * Climb, the Australium Mine and The Old Pond are open to everyone, and so is
- * the Arcade page (#1753).
+ * Climb, the Australium Mine, The Old Pond and Smissmas Sleigh Run are open to
+ * everyone, and so is the Arcade page (#1753). Smissmas Sleigh Run stands first
+ * in December and nowhere in the other months (the `sleigh` switch, #2046).
  */
 export const ARCADE_CHILDREN: NavChild[] = [
+	{
+		href: "/arcade/sleigh",
+		icon: GiftIcon,
+		keywords: ["christmas game", "santa", "presents", "sleigh", "daily game"],
+		title: "Smissmas Sleigh Run",
+	},
 	{
 		href: "/arcade/farm",
 		icon: SproutIcon,

@@ -27,16 +27,18 @@ const flagKeySchema = z.enum(
 export const featureFlagsResponseSchema = z.record(flagKeySchema, z.boolean());
 
 /**
- * `GET /api/core/flags/switches` → `{ factions, hud, servers, withdraw }`: the
- * env switch the API holds factions off with, whether this server has TF2's
- * HUD files, whether any game server is registered and whether the trade bot
- * takes orders of TF2 items, as on/off booleans only.
+ * `GET /api/core/flags/switches` → `{ factions, hud, servers, sleigh, withdraw }`:
+ * the env switch the API holds factions off with, whether this server has
+ * TF2's HUD files, whether any game server is registered, whether it is
+ * December (Smissmas Sleigh Run) and whether the trade bot takes orders of TF2
+ * items, as on/off booleans only.
  */
 export const featureSwitchesResponseSchema = z
 	.object({
 		factions: z.boolean(),
 		hud: z.boolean(),
 		servers: z.boolean(),
+		sleigh: z.boolean(),
 		withdraw: z.boolean(),
 	})
 	.strict() satisfies z.ZodType<FeatureSwitches>;

@@ -18,6 +18,7 @@ export const TODO_ORDER = [
 	"daily-reward",
 	"fortune-check-in",
 	"farm-check-in",
+	"sleigh-route",
 	"farm-harvest",
 	"farm-water",
 	"contract-reward",

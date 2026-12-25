@@ -7,6 +7,7 @@ import type {
 	ArcadeOverviewGame,
 } from "@hype/contracts/arcade-overview";
 import type { FeatureFlagKey } from "@hype/contracts/flag-registry";
+import { isSleighOpen } from "@hype/contracts/sleigh-season";
 
 import { getFlags } from "../core/flags";
 import {
@@ -29,6 +30,7 @@ import {
 	fishingStatus,
 	fortuneStatus,
 	mineStatus,
+	sleighStatus,
 } from "./overview-open";
 import { type OverviewViewer, part } from "./overview-part";
 
@@ -70,6 +72,7 @@ export async function arcadeOverview(
 		rhythm,
 		roulette,
 		safe,
+		sleigh,
 	] = await Promise.all([
 		adult("bingo", bingoStatus, "bingo"),
 		adult("blackjack", blackjackStatus, "blackjack"),
@@ -88,6 +91,9 @@ export async function arcadeOverview(
 		adult("rhythm", rhythmStatus, "rhythm"),
 		adult("roulette", rouletteStatus, "roulette"),
 		adult("safe", safeStatus),
+		isSleighOpen(new Date())
+			? open("sleigh", sleighStatus)
+			: Promise.resolve(null),
 	]);
 	return {
 		bingo,
@@ -107,5 +113,6 @@ export async function arcadeOverview(
 		rhythm,
 		roulette,
 		safe,
+		sleigh,
 	};
 }

@@ -152,6 +152,13 @@ export async function ensureSiteItems(now = new Date()): Promise<number> {
 	);
 }
 
+/**
+ * Adds one flair look to the item list before anyone has it: a campaign that
+ * pays an event look needs its item (../challenges/sleigh-pack.ts).
+ */
+export const ensureSiteLook = async (id: string): Promise<number> =>
+	await ensureReleasedItems(flairDef(id));
+
 /** Matches the functions of the Workshop's looks of one kind. */
 const madeFunctions = (kind: SiteItemKind): RegExp[] => {
 	const prefix = madeFunctionPrefix(kind);

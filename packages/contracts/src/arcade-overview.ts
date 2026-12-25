@@ -133,6 +133,14 @@ export interface ArcadeOverview {
 		pot: number;
 		startedAt: string;
 	} | null;
+	/** Smissmas Sleigh Run; null outside December. */
+	sleigh: {
+		/** Best score on today's route. */
+		best: (ArcadeLeader & { score: number }) | null;
+		closesAt: string;
+		/** The viewer's best score on today's route. */
+		mine: number | null;
+	} | null;
 }
 
 export type ArcadeOverviewGame = keyof ArcadeOverview;

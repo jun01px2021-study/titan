@@ -218,6 +218,7 @@ export const NAV_MESSAGES: readonly string[] = [
 	"Sign out",
 	"Site theme",
 	"Skip to content",
+	"Smissmas Sleigh Run",
 	"Snow",
 	"Sponsored servers",
 	"Staff Console",

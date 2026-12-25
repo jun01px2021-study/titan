@@ -330,6 +330,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/servers/stats",
 	"GET /api/servers/top",
 	"GET /api/servers/version",
+	"GET /api/sleigh/leaderboard",
 	"GET /api/social/blocks",
 	"GET /api/social/blocks/:steamId",
 	"GET /api/social/blog",

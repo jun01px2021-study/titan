@@ -3,6 +3,7 @@
 // a game server is registered, reported signed out as on/off booleans and
 // nothing else. Factions is unset here as in production, and this suite runs
 // without TF2_HUD_BASE_DIR or the trade bot, so all three answer off.
+// `sleigh` is on in December and in no other month.
 // `servers` follows the game server registry (services/servers/servers-live.ts).
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 
@@ -15,6 +16,7 @@ delete process.env.FACTIONS_API_ENABLED;
 
 const { GameServerModel, mongoose } = await import("@hype/db");
 const { featureSwitchesResponseSchema } = await import("@hype/contracts/flags");
+const { isSleighOpen } = await import("@hype/contracts/sleigh-season");
 const { createApp } = await import("../../app");
 const { featureOn } = await import("../../lib/feature-gate");
 const { clearServersLive } = await import(
@@ -50,12 +52,14 @@ describe("GET /api/core/flags/switches", () => {
 			factions: featureOn("FACTIONS_API_ENABLED"),
 			hud: serverHudBase.ready(),
 			servers: false,
+			sleigh: isSleighOpen(new Date()),
 			withdraw: false,
 		});
 		expect(body).toEqual({
 			factions: false,
 			hud: false,
 			servers: false,
+			sleigh: new Date().getUTCMonth() === 11,
 			withdraw: false,
 		});
 	});
@@ -66,6 +70,7 @@ describe("GET /api/core/flags/switches", () => {
 			"factions",
 			"hud",
 			"servers",
+			"sleigh",
 			"withdraw",
 		]);
 		expect(featureSwitchesResponseSchema.safeParse(body).success).toBe(true);
