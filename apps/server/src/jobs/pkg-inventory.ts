@@ -75,6 +75,7 @@ import {
 	fixWeaponKitPictures,
 } from "../services/inventory/weapon-kit-items";
 import { fixWeatherMachineText } from "../services/inventory/weather-machine-text";
+import { adoptedPetsJob } from "./adopted-pets";
 import { dropRanksJob } from "./drop-ranks";
 import {
 	playtimeLooksJob,
@@ -462,6 +463,7 @@ export const inventoryJobs: Job[] = [
 	switchItemsOnJob,
 	playtimeLooksJob,
 	starterBlueprintsJob,
+	adoptedPetsJob,
 	starredNameTagsJob,
 	themeSetsJob,
 ];

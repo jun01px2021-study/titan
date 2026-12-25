@@ -3,6 +3,7 @@
 // with an Unusual effect and one without. These slots go by the copy its owner
 // picked (`inventoryId`) and by nothing else: another copy of the same item
 // never takes its place.
+import { LOADOUT_PRESETS } from "@hype/contracts/loadout-presets";
 import { MINI_HAT_SLOT_IDS } from "@hype/contracts/mini-hats";
 import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { InventoryItemModel, LoadoutSlotModel, type mongoose } from "@hype/db";
@@ -35,6 +36,42 @@ export function assertRealPet(copy: { pet?: unknown }): void {
 	if (!copy.pet) {
 		throw new InventoryError(400, "WRONG_SLOT", "This item is not a pet.");
 	}
+}
+
+/**
+ * Put a pet in the Pet slot of every preset that has none (#2012). A slot with
+ * a pet in it is left alone, also when it was filled this very moment: the
+ * unique key of the slot then stops the caller's transaction. Returns how many.
+ */
+export async function wearWhereEmpty(
+	owner: { steamId: string; userId: mongoose.Types.ObjectId },
+	pet: { _id: mongoose.Types.ObjectId; itemId: mongoose.Types.ObjectId },
+	session: mongoose.ClientSession
+): Promise<number> {
+	const rows = await LoadoutSlotModel.find(
+		{ slot: PET_SLOT_ID, userId: owner.userId },
+		{ preset: 1 },
+		{ session }
+	).lean();
+	const taken = new Set(rows.map((row) => row.preset));
+	const empty = Array.from(
+		{ length: LOADOUT_PRESETS },
+		(_, preset) => preset
+	).filter((preset) => !taken.has(preset));
+	if (empty.length > 0) {
+		await LoadoutSlotModel.insertMany(
+			empty.map((preset) => ({
+				inventoryId: pet._id,
+				itemId: pet.itemId,
+				preset,
+				slot: PET_SLOT_ID,
+				steamId: owner.steamId,
+				userId: owner.userId,
+			})),
+			{ session }
+		);
+	}
+	return empty.length;
 }
 
 /**

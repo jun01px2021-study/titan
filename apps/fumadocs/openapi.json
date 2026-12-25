@@ -30271,7 +30271,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -31583,7 +31583,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -31721,7 +31721,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -31864,7 +31864,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -32080,7 +32080,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["adopted-pet","advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}

@@ -13,27 +13,39 @@ import { invalidateItemCaches } from "../staff-items/audit";
 export const petKey = (species: number, rarity: PetRarity): string =>
 	`${species}:${rarity}`;
 
+/** The key of the item of an adopted pet (#2012), one per species. */
+export const ADOPTED_PET_KEY = /^\d+:Common:adopted$/;
+const adoptedPetKey = (species: number): string =>
+	`${petKey(species, "Common")}:adopted`;
+
 export interface PetDef {
 	_id: mongoose.Types.ObjectId;
 	name: string;
 	quality: string;
 }
 
+/** What differs between the items: the key, and whether it may leave its owner. */
+interface PetDefFields {
+	description: string;
+	mayLeave: boolean;
+	petKey: string;
+	rarity: PetRarity;
+}
+
 /**
- * The item of a species and rarity, made on its first pet, in the caller's
- * transaction (an aborted one leaves no item behind). Two first pets racing on
- * the unique key conflict as transactions: the loser runs again and finds the
- * item of the winner. Price 0: the shop never sells or buys a pet.
+ * The item with this key, made on its first pet, in the caller's transaction
+ * (an aborted one leaves no item behind). Two first pets racing on the unique
+ * key conflict as transactions: the loser runs again and finds the item of the
+ * winner. Price 0: the shop never sells or buys a pet.
  */
-export async function ensurePetDef(
+async function findOrMakeDef(
 	species: PetSpecies,
-	rarity: PetRarity,
+	fields: PetDefFields,
 	session: mongoose.ClientSession
 ): Promise<PetDef> {
-	const key = petKey(species.id, rarity);
 	const existing = await StoreItemModel.findOne(
 		// `$type` as in the partial unique index, so the query can use it.
-		{ petKey: { $eq: key, $type: "string" } },
+		{ petKey: { $eq: fields.petKey, $type: "string" } },
 		{ _id: 1, name: 1, quality: 1 },
 		{ session }
 	).lean<PetDef>();
@@ -43,23 +55,61 @@ export async function ensurePetDef(
 	const [doc] = await StoreItemModel.create(
 		[
 			{
-				description: "A pet that follows you in game.",
+				description: fields.description,
 				image: petPicture(species),
-				isGiftable: true,
-				isMarketable: true,
-				isTradable: true,
+				isGiftable: fields.mayLeave,
+				isMarketable: fields.mayLeave,
+				isTradable: fields.mayLeave,
 				name: species.name,
-				petKey: key,
+				petKey: fields.petKey,
 				price: 0,
-				quality: rarity,
+				quality: fields.rarity,
 				type: PET_ITEM_TYPE,
 			},
 		],
 		{ session }
 	);
 	if (!doc) {
-		throw new Error(`pet item ${key} was not created`);
+		throw new Error(`pet item ${fields.petKey} was not created`);
 	}
 	invalidateItemCaches();
 	return { _id: doc._id, name: doc.name, quality: doc.quality };
 }
+
+/** The item of a species and rarity. */
+export const ensurePetDef = (
+	species: PetSpecies,
+	rarity: PetRarity,
+	session: mongoose.ClientSession
+): Promise<PetDef> =>
+	findOrMakeDef(
+		species,
+		{
+			description: "A pet that follows you in game.",
+			mayLeave: true,
+			petKey: petKey(species.id, rarity),
+			rarity,
+		},
+		session
+	);
+
+/**
+ * The item of a pet adopted before pets were items (#2012): Common, and it
+ * stays with its owner. Whether an item may be traded is on the item, so it is
+ * not the Common one that eggs give.
+ */
+export const ensureAdoptedPetDef = (
+	species: PetSpecies,
+	session: mongoose.ClientSession
+): Promise<PetDef> =>
+	findOrMakeDef(
+		species,
+		{
+			description:
+				"A pet that follows you in game. You adopted it before pets were items, so it can't be traded or sold.",
+			mayLeave: false,
+			petKey: adoptedPetKey(species.id),
+			rarity: "Common",
+		},
+		session
+	);

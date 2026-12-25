@@ -6,6 +6,7 @@
 
 /** Everything a player can do that hands them an item. */
 export const ITEM_SOURCE_KINDS = [
+	"adopted-pet",
 	"advent",
 	"agent-tag",
 	"armageddon",
@@ -131,6 +132,7 @@ const CAMPAIGN_PATH = "/contracts/campaign?set=";
 
 /** The one wording of every kind. A kind without a line does not compile. */
 const SOURCE_TEXT: Readonly<Record<ItemSourceKind, SourceText>> = {
+	"adopted-pet": { line: always("Adopted before pets were items") },
 	advent: {
 		href: always("/advent"),
 		line: ({ numbers }) =>

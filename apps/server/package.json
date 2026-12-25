@@ -39,6 +39,7 @@
     "maps:stills": "bun src/scripts/map-stills.ts",
     "name-tags:release": "bun run scripts/name-tags-release.ts",
     "openapi:export": "UPDATE_OPENAPI_DOCS=1 bun src/scripts/test-run.ts bun test --isolate --timeout 30000 src/openapi-snapshot.test.ts",
+    "pets:move-adopted": "bun src/scripts/move-adopted-pets.ts",
     "plus:backfill-loyalty": "bun src/scripts/backfill-plus-loyalty.ts",
     "quests:settle-full": "bun src/scripts/settle-full-quests.ts",
     "retention:count": "bun src/scripts/retention-count.ts",

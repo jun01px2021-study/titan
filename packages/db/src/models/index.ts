@@ -8,6 +8,8 @@ export * from "./ad-earnings";
 export * from "./admin";
 // Admin XP ledger (#1164).
 export * from "./admin-xp";
+// The pets players had adopted before pets were items (#2012).
+export * from "./adopted-pets";
 export * from "./advent";
 // Art contests (#404): contests, entries and votes.
 export * from "./art-contests";
