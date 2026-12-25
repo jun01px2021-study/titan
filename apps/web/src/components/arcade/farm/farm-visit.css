@@ -110,6 +110,8 @@
 	/* A long name needs the row for itself: the facts go under it. */
 	.tf-name.tf-visit-name {
 		display: grid;
+		/* The plate shares out its row; here the facts fill it. */
+		justify-content: stretch;
 	}
 	.tf-name.tf-visit-name,
 	.tf-visit-owner {
