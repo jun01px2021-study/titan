@@ -6,7 +6,7 @@
 // which writes the item history in the same transaction.
 import type { SellResult } from "@hype/contracts/inventory";
 import type { ItemPaint } from "@hype/contracts/item-paint";
-import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { isKeepsakeItem } from "@hype/contracts/item-schema";
 import type { PetCopy } from "@hype/contracts/pets";
 import {
 	InventoryItemModel,
@@ -281,8 +281,8 @@ export function sellItem(owner: Owner, inventoryId: Id): Promise<SellResult> {
 
 /**
  * delete_item.php: permanently trash an unfavourited item. A badge, a medal,
- * a bounty head (#1469) or a pet (#1608) is never deleted, favourited or not:
- * NOT_DELETABLE.
+ * a bounty head (#1469), a pet (#1608) or an awarded title (#2019) is never
+ * deleted, favourited or not: NOT_DELETABLE.
  */
 export function deleteItem(
 	owner: Owner,
@@ -290,12 +290,8 @@ export function deleteItem(
 ): Promise<{ item: SellResult["item"] }> {
 	return withTransaction(async (session) => {
 		const { item, row } = await loadOwned(owner, inventoryId, session);
-		if (isKeepsakeItemType(item.type)) {
-			throw new InventoryError(
-				400,
-				"NOT_DELETABLE",
-				notDeletableMessage(item.type)
-			);
+		if (isKeepsakeItem(item)) {
+			throw new InventoryError(400, "NOT_DELETABLE", notDeletableMessage(item));
 		}
 		if (row.favourite) {
 			throw new InventoryError(

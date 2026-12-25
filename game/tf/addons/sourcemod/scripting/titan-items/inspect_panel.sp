@@ -47,10 +47,10 @@ static void Inspect_Key(Panel panel, int client, int &key, const char[] label, I
 	}
 }
 
-/** The Delete key; a badge or a medal has none, it can never be deleted (#1469). */
+/** The Delete key; a badge, a medal (#1469) or an awarded title (#2019) has none: the server says so. */
 static void Inspect_DeleteKey(Panel panel, int client, int &key)
 {
-	if (!Inspect_TypeContains(client, "Badge") && !Inspect_TypeContains(client, "Medal"))
+	if (!g_Selected[client].keepsake)
 	{
 		Inspect_Key(panel, client, key, "Delete", Action_Delete);
 	}

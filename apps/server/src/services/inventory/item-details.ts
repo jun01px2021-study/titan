@@ -16,7 +16,7 @@ import type {
 } from "@hype/contracts/item-details";
 import type { ItemHold } from "@hype/contracts/item-hold";
 import { paintName } from "@hype/contracts/item-paint";
-import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { isKeepsakeItem } from "@hype/contracts/item-schema";
 import type { ItemSource } from "@hype/contracts/item-source";
 import { tf2Stat, tf2StatRange } from "@hype/contracts/stats/item-stats";
 import { unusualView } from "@hype/contracts/unusual-effect-list";
@@ -167,10 +167,7 @@ function defUses(def: StoreItemLike): ItemUse[] {
 			kind: "craft",
 			note: craft ?? "No recipe uses it.",
 		},
-		refusable(
-			"delete",
-			isKeepsakeItemType(def.type) ? notDeletableMessage(def.type) : null
-		),
+		refusable("delete", isKeepsakeItem(def) ? notDeletableMessage(def) : null),
 	];
 }
 

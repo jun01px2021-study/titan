@@ -6,7 +6,7 @@ import type {
 	InventoryFacet,
 	InventoryFacets,
 } from "@hype/contracts/inventory";
-import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { isKeepsakeItem } from "@hype/contracts/item-schema";
 import { itemSearchMatcher } from "@hype/contracts/item-search";
 import {
 	itemFilterKeys,
@@ -112,8 +112,8 @@ function filterTests(filters: PageFilters) {
 	return {
 		base: (item: CatalogItem) =>
 			(!priced || item.price > 0) &&
-			// Badges, medals and bounty heads are never deleted (#1469).
-			!(deleting && isKeepsakeItemType(item.type)) &&
+			// Keepsakes are never deleted (#1469, #2019).
+			!(deleting && isKeepsakeItem(item)) &&
 			(!only || isItem(item, only)) &&
 			found(item.searchName),
 		book: (item: CatalogItem) => !book || bookSide(item, ownBook) === book,

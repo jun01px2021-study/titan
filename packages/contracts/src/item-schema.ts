@@ -176,10 +176,18 @@ export function itemTypeExplanation(
 
 const KEEPSAKE_TYPE = /\b(badge|bounty head|medal)s?\b/i;
 
+/** What decides if an item is a keepsake. */
+export interface KeepsakeFields {
+	/** Only on a title that is awarded (./title-keys.ts). */
+	titleKey?: string | null;
+	type?: string | null;
+}
+
 /**
  * Badges, medals and bounty heads (#52) are keepsakes: their owner can never
- * delete one (#1469). So are pets (#1608).
+ * delete one (#1469). So are pets (#1608) and awarded titles (#2019): a title
+ * without a title key can be deleted.
  * It goes by the item type, so every new badge and medal is covered.
  */
-export const isKeepsakeItemType = (type: string | null | undefined): boolean =>
-	KEEPSAKE_TYPE.test(type ?? "") || isPetType(type);
+export const isKeepsakeItem = ({ titleKey, type }: KeepsakeFields): boolean =>
+	KEEPSAKE_TYPE.test(type ?? "") || isPetType(type) || Boolean(titleKey);

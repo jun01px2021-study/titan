@@ -1,7 +1,7 @@
 "use client";
 
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
-import { isKeepsakeItemType } from "@hype/contracts/item-schema";
+import { isKeepsakeItem } from "@hype/contracts/item-schema";
 import { isPetType } from "@hype/contracts/pets";
 import {
 	AlertDialog,
@@ -459,7 +459,7 @@ function ActionBar({
 			>
 				{item.favourite ? <HeartOffIcon /> : <HeartIcon />}
 			</Button>
-			{protectedItem || isKeepsakeItemType(item.type) ? null : (
+			{protectedItem || isKeepsakeItem(item) ? null : (
 				<Button
 					busy={action.isPending}
 					onClick={() => setConfirmDelete(true)}

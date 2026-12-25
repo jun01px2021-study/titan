@@ -39,7 +39,7 @@ const MODES: {
 		mode: "sell",
 	},
 	{
-		hint: "Quick delete mode: click on an item to instantly and permanently delete it. Badges, medals and bounty heads can't be deleted",
+		hint: "Quick delete mode: click on an item to instantly and permanently delete it. Badges, medals, bounty heads, pets and awarded titles can't be deleted",
 		icon: Trash2Icon,
 		mode: "delete",
 	},

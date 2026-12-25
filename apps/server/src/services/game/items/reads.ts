@@ -13,7 +13,10 @@ import {
 } from "@hype/contracts/gift-wrap";
 import { giftMarkText } from "@hype/contracts/item-origin";
 import { paintLine } from "@hype/contracts/item-paint";
-import { itemTypeExplanation } from "@hype/contracts/item-schema";
+import {
+	isKeepsakeItem,
+	itemTypeExplanation,
+} from "@hype/contracts/item-schema";
 import { namedOr, quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemXpLine } from "@hype/contracts/item-xp-rules";
 import { shinyName } from "@hype/contracts/shiny";
@@ -76,7 +79,13 @@ interface ItemDoc extends ItemDefLike {
 	loadoutSlot?: number | null;
 	price?: number | null;
 	sale?: number | null;
+	/** Of an awarded title: it can't be deleted (#2019). */
+	titleKey?: string | null;
 }
+
+/** Said of an item that can never be deleted: the menu has no Delete key then. */
+const keepsakeMark = (item: ItemDoc) =>
+	isKeepsakeItem(item) ? { keepsake: true } : {};
 
 export async function playerOf(steamId: string) {
 	return await ProfileModel.findOne(
@@ -134,6 +143,7 @@ const rowItem = (
 ) => ({
 	...withEffect(itemFields(item), copy),
 	...tauntSystemOf(copy.unusual),
+	...keepsakeMark(item),
 });
 
 /** What a backpack row stands for, in the order of the list. */
@@ -451,6 +461,7 @@ export async function inventoryDetail(
 		),
 		favourite: Boolean(row.favourite),
 		inventoryId: String(row._id),
+		...keepsakeMark(item),
 		level,
 		preset,
 		priceCents: Math.trunc(item.price ?? 0),

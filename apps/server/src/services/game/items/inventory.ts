@@ -39,7 +39,7 @@ export function registerInventoryEvents(): void {
 		const item = row
 			? await StoreItemModel.findById(row.itemId, null, { session }).lean()
 			: null;
-		// deleteItem re-checks ownership, badges and medals, and favourites atomically.
+		// deleteItem re-checks ownership, keepsakes and favourites atomically.
 		await deleteItem(owner, p.inventoryId);
 		ctx.budget("itemsDestroyed", 1);
 		ctx.touch(owner.steamId, "inventory", "loadout");

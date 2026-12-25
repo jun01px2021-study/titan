@@ -281,6 +281,25 @@ describe("details of a copy", () => {
 		});
 	});
 
+	test("an awarded title cannot be deleted, another title can (#2019)", async () => {
+		const owner = await makePlayer("Owner");
+		const deleteUse = async (fields: { titleKey?: string }) => {
+			const item = await makeStoreItem({ ...fields, type: "Player Title" });
+			const { serial } = await giveCopy(owner, item._id);
+			return use(await detailsOfSerial(serial, null), "delete");
+		};
+		expect(await deleteUse({ titleKey: "contributor.5" })).toEqual({
+			allowed: false,
+			kind: "delete",
+			note: "Awarded titles can't be deleted.",
+		});
+		expect(await deleteUse({})).toEqual({
+			allowed: true,
+			kind: "delete",
+			note: null,
+		});
+	});
+
 	test("says nothing about a wrapped present", async () => {
 		const { serial, set, viewer } = await setUp();
 		await set({ wrap: { at: new Date(), by: null, self: false } });

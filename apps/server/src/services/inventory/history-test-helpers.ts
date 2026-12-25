@@ -72,6 +72,7 @@ export function makeStoreItem(
 		name?: string;
 		price?: number;
 		quality?: string;
+		titleKey?: string;
 		type?: string;
 	} = {}
 ) {

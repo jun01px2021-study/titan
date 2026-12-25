@@ -251,6 +251,31 @@ describe("quick delete", () => {
 		expect(await typesIn("delete")).toEqual(["Trail"]);
 		expect(await typesIn("sell")).toEqual(["Badge", "Medal", "Trail"]);
 	});
+
+	test("leaves out an awarded title, not one without a title key (#2019)", async () => {
+		const holder = new mongoose.Types.ObjectId();
+		const titles = await StoreItemModel.create(
+			[
+				{ name: "Title: Architect", titleKey: "contributor.5" },
+				{ name: "Title: Boss" },
+			].map((title) => ({
+				...title,
+				price: 100,
+				quality: "Common",
+				type: "Player Title",
+			}))
+		);
+		await InventoryItemModel.insertMany(
+			titles.map((item) => ({ itemId: item._id, userId: holder }))
+		);
+		const page = await listInventory(holder, {
+			limit: 50,
+			mode: "delete",
+			order: 1,
+			page: 1,
+		});
+		expect(page.items.map((item) => item.name)).toEqual(["Title: Boss"]);
+	});
 });
 
 describe("filters and their counts (#1547)", () => {

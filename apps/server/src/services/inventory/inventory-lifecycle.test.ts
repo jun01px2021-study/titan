@@ -200,6 +200,25 @@ describe("delete", () => {
 		}
 		expect(await InventoryItemModel.countDocuments()).toBe(2);
 	});
+
+	test("an awarded title is never deleted, a title without a title key is (#2019)", async () => {
+		const title = { price: 0, type: "Player Title" };
+		const awarded = await makeItem({ ...title, titleKey: "contributor.5" });
+		const plain = await makeItem(title);
+		const [kept] = await grantItems(owner, awarded._id);
+		const [gone] = await grantItems(owner, plain._id);
+		const refused = () =>
+			expect(deleteItem(owner, String(kept))).rejects.toMatchObject({
+				code: "NOT_DELETABLE",
+				message: "Awarded titles can't be deleted.",
+			});
+		await refused();
+		await setFavourite(owner, String(kept), true);
+		await refused();
+		await deleteItem(owner, String(gone));
+		const left = await InventoryItemModel.find().lean();
+		expect(left.map((row) => String(row._id))).toEqual([String(kept)]);
+	});
 });
 
 /* ------------------------------- collection ------------------------------ */

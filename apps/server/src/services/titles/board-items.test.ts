@@ -48,7 +48,9 @@ const { markCopiesSeen, newCopyCount } = await import(
 	"../inventory/new-copies"
 );
 const { getItemHistory } = await import("../inventory/history-views");
+const { endCopy } = await import("../inventory/item-gateway");
 const { deleteItem } = await import("../inventory/items");
+const { withTransaction } = await import("@hype/db/lib/tx");
 const { revokeTitle } = await import("./revoke");
 const t = await import("./testing");
 
@@ -355,11 +357,28 @@ describe("one item for every holder (#843)", () => {
 		]);
 	});
 
-	test("a holder who deleted it does not end the item", async () => {
+	test("a holder cannot delete it (#2019)", async () => {
+		const [a] = await t.makePlayers(1);
+		await award(0, a);
+		const first = await copyOf(a);
+		await expect(deleteItem(a, first.id)).rejects.toMatchObject({
+			code: "NOT_DELETABLE",
+		});
+		expect(await copyOf(a)).toEqual(first);
+		expect(await steps(first.serial)).toEqual(["created"]);
+	});
+
+	test("a copy deleted before that rule does not end the item", async () => {
 		const [a, b] = await t.makePlayers(2);
 		await award(0, a);
 		const first = await copyOf(a);
-		await deleteItem(a, first.id);
+		await withTransaction((session) =>
+			endCopy(
+				{ _id: first.id, userId: a.userId },
+				{ event: "destroyed", via: "deleted" },
+				session
+			)
+		);
 		await award(1, b);
 		expect(await copyOf(b)).toEqual(first);
 		expect(await steps(first.serial)).toEqual([

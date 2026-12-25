@@ -4,12 +4,13 @@ import { GIFT_WRAP_FUNCTION } from "./gift-wrap";
 import {
 	ITEM_LEVEL_MAX,
 	ITEM_TYPE_EXPLANATIONS,
-	isKeepsakeItemType,
+	isKeepsakeItem,
 	itemLevelLabel,
 	itemLevelRange,
 	itemLevelRangeLabel,
 	itemTypeExplanation,
 } from "./item-schema";
+import { TITLE_ITEM_TYPE } from "./player-titles";
 import { SITE_LOOK_TYPES } from "./site-items";
 
 /** The map entry itself, failing loudly when the key is missing. */
@@ -21,7 +22,7 @@ function entry(key: string): string {
 	return text;
 }
 
-describe("isKeepsakeItemType", () => {
+describe("isKeepsakeItem", () => {
 	test("badges, medals and bounty heads, new kinds of them too", () => {
 		for (const type of [
 			"Badge",
@@ -30,19 +31,27 @@ describe("isKeepsakeItemType", () => {
 			" Medal ",
 			"Limited Badge",
 		]) {
-			expect(isKeepsakeItemType(type)).toBe(true);
+			expect(isKeepsakeItem({ type })).toBe(true);
 		}
 	});
 
 	test("a pet, but not what it eats or hatches from", () => {
-		expect(isKeepsakeItemType("Pet")).toBe(true);
-		expect(isKeepsakeItemType("Pet Egg")).toBe(false);
-		expect(isKeepsakeItemType("Pet Food")).toBe(false);
+		expect(isKeepsakeItem({ type: "Pet" })).toBe(true);
+		expect(isKeepsakeItem({ type: "Pet Egg" })).toBe(false);
+		expect(isKeepsakeItem({ type: "Pet Food" })).toBe(false);
+	});
+
+	test("an awarded title, but not one without a title key (#2019)", () => {
+		const type = TITLE_ITEM_TYPE;
+		expect(isKeepsakeItem({ titleKey: "contributor.5", type })).toBe(true);
+		for (const titleKey of ["", null, undefined]) {
+			expect(isKeepsakeItem({ titleKey, type })).toBe(false);
+		}
 	});
 
 	test("no other type", () => {
 		for (const type of ["Emote", "Event Coin", "Trash", "", null, undefined]) {
-			expect(isKeepsakeItemType(type)).toBe(false);
+			expect(isKeepsakeItem({ type })).toBe(false);
 		}
 	});
 });

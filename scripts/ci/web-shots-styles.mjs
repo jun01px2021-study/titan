@@ -1,7 +1,8 @@
 // Test data of the item styles (#1678) for the Web shots workflow, the set
-// "styles" of web-shots-fixtures.mjs: a made-up player owns one title and one
-// medal with a level, and a badge (badges and medals have no bin icon, #1469). "refetch" first, on /inventory/me: open one and pick
-// "Show level" under Style. The answers have the shape of the live API.
+// "styles" of web-shots-fixtures.mjs: a made-up player owns an awarded title and
+// a medal with a level, a badge, and a title from a chest. Only the last one
+// has a bin icon (#1469, #2019). "refetch" first, on /inventory/me: open one and
+// pick "Show level" under Style. The answers have the shape of the live API.
 
 const LEVEL = 5;
 
@@ -33,6 +34,14 @@ export const styles = (viewer, inventory) => () => {
 			image: "images/items/name_tag.png",
 			name: "Title: Architect",
 			titleKey: "contributor.5",
+			type: "Player Title",
+		}),
+		copy("plain-title", {
+			function: "FF7A45",
+			image: "images/items/name_tag.png",
+			name: "Title: Boss",
+			quality: "Rare",
+			styles: undefined,
 			type: "Player Title",
 		}),
 		copy("styled-medal", {

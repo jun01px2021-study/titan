@@ -71,6 +71,7 @@ enum struct SelectedItem
 	char equippedSlot[SLOT_KEY_LEN];
 	bool equippable;
 	bool favourite;
+	bool keepsake; // can never be deleted (#2019), as the server says
 	bool sellable;
 	int sellPriceCents;
 	int priceCents;

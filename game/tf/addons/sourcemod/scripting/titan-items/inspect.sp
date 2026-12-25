@@ -101,6 +101,7 @@ static bool Inspect_FromCache(int client, const char[] inventoryId, SelectedItem
 	row.GetString("type", item.type, sizeof(item.type));
 	row.GetString("function", item.itemFn, sizeof(item.itemFn));
 	item.favourite = row.GetBool("favourite");
+	item.keepsake = row.HasKey("keepsake") && row.GetBool("keepsake");
 	item.count = row.GetInt("count");
 	bool worn = row.GetBool("equipped");
 	delete row;
@@ -128,6 +129,7 @@ static void Inspect_Fill(JSONObject obj, SelectedItem item)
 	obj.GetString("function", item.itemFn, sizeof(item.itemFn));
 	obj.GetString("description", item.description, sizeof(item.description));
 	item.favourite = obj.GetBool("favourite");
+	item.keepsake = obj.HasKey("keepsake") && obj.GetBool("keepsake");
 	item.sellable = obj.GetBool("sellable");
 	item.sellPriceCents = obj.GetInt("sellPriceCents");
 	item.priceCents = obj.GetInt("priceCents");
@@ -156,7 +158,7 @@ static void Inspect_Fill(JSONObject obj, SelectedItem item)
 /** What the panel shows of an item (a redraw only when it changed). */
 static int Inspect_Sig(SelectedItem item)
 {
-	int sig = 17 + item.level * 31 + item.count * 7 + (item.favourite ? 1 : 0) + (item.equippable ? 2 : 0);
+	int sig = 17 + item.level * 31 + item.count * 7 + (item.favourite ? 1 : 0) + (item.equippable ? 2 : 0) + (item.keepsake ? 4 : 0);
 	sig = Items_Hash(sig, item.name);
 	sig = Items_Hash(sig, item.quality);
 	sig = Items_Hash(sig, item.type);

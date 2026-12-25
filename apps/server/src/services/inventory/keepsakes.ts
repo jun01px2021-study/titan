@@ -1,8 +1,13 @@
-// Items their owner can never delete (isKeepsakeItemType,
+// Items their owner can never delete (isKeepsakeItem,
 // @hype/contracts/item-schema): what the refusal says.
+import type { KeepsakeFields } from "@hype/contracts/item-schema";
 import { isPetType } from "@hype/contracts/pets";
 
-export const notDeletableMessage = (type: string | null | undefined): string =>
-	isPetType(type)
-		? "Pets can't be deleted."
+export function notDeletableMessage(item: KeepsakeFields): string {
+	if (isPetType(item.type)) {
+		return "Pets can't be deleted.";
+	}
+	return item.titleKey
+		? "Awarded titles can't be deleted."
 		: "Badges, medals and bounty heads can't be deleted.";
+}
