@@ -128,6 +128,7 @@ ConVar cvarFeignDeathDuration;
 #include "tf2x1000/balance.sp"
 
 bool hasBaseHealth[MAXPLAYERS + 1]; // the player carries the health of tf2x1000_basehealth
+float weaponHealth[MAXPLAYERS + 1]; // extra health of the weapons that the player's health was last filled or cut for
 
 /** The default list is under every other one; the MvM or the normal x1000 list plays when tf2x1000_list names it. */
 bool Balance_Plays(int slot)
@@ -364,6 +365,7 @@ public void OnConVarChanged(Handle convar, const char[] oldValue, const char[] n
 				if(IsValidClient(client))
 				{
 					ResetVariables(client);
+					SDKHook(client, SDKHook_WeaponEquipPost, OnWeaponEquipPost);
 					SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
 					SDKHook(client, SDKHook_OnTakeDamagePost, OnTakeDamagePost);
 					SDKHook(client, SDKHook_WeaponSwitch, OnWeaponSwitch);
@@ -416,6 +418,7 @@ public void OnConVarChanged(Handle convar, const char[] oldValue, const char[] n
 				{
 					ResetVariables(client);
 					RemoveBaseHealth(client);
+					SDKUnhook(client, SDKHook_WeaponEquipPost, OnWeaponEquipPost);
 					SDKUnhook(client, SDKHook_OnTakeDamage, OnTakeDamage);
 					SDKUnhook(client, SDKHook_OnTakeDamagePost, OnTakeDamagePost);
 					SDKUnhook(client, SDKHook_GetMaxHealth, OnGetMaxHealth);
@@ -809,9 +812,11 @@ Player Connect/Disconnect & Round End
 public void OnClientPutInServer(int client)
 {
 	hasBaseHealth[client] = false;
+	weaponHealth[client] = 0.0;
 	if(cvarEnabled.BoolValue)
 	{
 		ResetVariables(client);
+		SDKHook(client, SDKHook_WeaponEquipPost, OnWeaponEquipPost);
 		SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
 		SDKHook(client, SDKHook_OnTakeDamagePost, OnTakeDamagePost);
 		SDKHook(client, SDKHook_PreThink, OnPreThink);
@@ -824,6 +829,7 @@ public void OnClientDisconnect(int client)
 	if(cvarEnabled.BoolValue)
 	{
 		ResetVariables(client);
+		SDKUnhook(client, SDKHook_WeaponEquipPost, OnWeaponEquipPost);
 		SDKUnhook(client, SDKHook_OnTakeDamage, OnTakeDamage);
 		SDKUnhook(client, SDKHook_OnTakeDamagePost, OnTakeDamagePost);
 		SDKUnhook(client, SDKHook_PreThink, OnPreThink);
@@ -2206,6 +2212,55 @@ void RemoveBaseHealth(int client)
 	}
 }
 
+/**
+ * The extra health of a weapon goes with the weapon (titantf/titan#2080). A spawn and a locker fill the health up for
+ * the weapons of that moment. A weapon that comes later, from the Titan loadout or from the ground, does not change the
+ * health, so the 250,000 of the Shortstop stayed on a Scout with a Force-A-Nature. Normal x1000 maps only.
+ */
+public void OnWeaponEquipPost(int client, int weapon)
+{
+	if(cvarEnabled.BoolValue && StrEqual(selectedMod, BALANCE_OTHER_FILE))
+	{
+		// By then the old weapon is gone, the new one has its stats and the game has counted the most health again
+		CreateTimer(0.3, Timer_CutWeaponHealth, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+	}
+}
+
+public Action Timer_CutWeaponHealth(Handle timer, any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(!cvarEnabled.BoolValue || !IsValidClient(client) || !IsPlayerAlive(client))
+	{
+		return Plugin_Stop;
+	}
+	float health = GetWeaponHealth(client);
+	if(health < weaponHealth[client])
+	{
+		int most = GetEntProp(GetPlayerResourceEntity(), Prop_Send, "m_iMaxHealth", _, client);
+		if(most > 0 && GetClientHealth(client) > most)
+		{
+			TF2_SetHealth(client, most);
+		}
+	}
+	weaponHealth[client] = health;
+	return Plugin_Stop;
+}
+
+float GetWeaponHealth(int client)
+{
+	float health;
+	for(int slot; slot <= 5; slot++)
+	{
+		int weapon = GetPlayerWeaponSlot(client, slot);
+		Address stat = weapon > MaxClients ? TF2Attrib_GetByName(weapon, "max health additive bonus") : Address_Null;
+		if(stat != Address_Null)
+		{
+			health += TF2Attrib_GetValue(stat);
+		}
+	}
+	return health;
+}
+
 void ApplyItemStats(int client, int entityIndex)
 {
 	if(!HasEntProp(entityIndex, Prop_Send, "m_iItemDefinitionIndex"))
@@ -2569,6 +2624,7 @@ public Action OnPostInventoryApplication(Handle event, const char[] name, bool d
 	{
 		ApplyAllItemStats(owner);
 		ApplyBaseHealth(owner);
+		weaponHealth[owner] = GetWeaponHealth(owner);
 	}
 	float delay;
 	if(FindConVar("tf2items_rnd_enabled"))
