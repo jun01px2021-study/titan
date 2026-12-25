@@ -145,6 +145,7 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 	["/exchange", "/bank"],
 	["/exchange/:path*", "/bank"],
 	["/countries", "/leaderboards/countries"],
+	["/leaderboards/overall", "/leaderboards/career"],
 	["/dbl", "/leaderboards/dodgeball"],
 	// Couples is one of the leaderboards (Dec 2026); Next adds the
 	// old page's own query (search, order, page) to the destination's.

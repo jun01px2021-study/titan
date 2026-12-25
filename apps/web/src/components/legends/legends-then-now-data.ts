@@ -40,7 +40,7 @@ export const THEN_NOW: readonly ThenNowPair[] = [
 		note: "The Black Market is now the Market, with buy orders and a price chart.",
 	},
 	{
-		href: "/leaderboards",
+		href: "/leaderboards/career",
 		id: "leaderboards",
 		label: "Leaderboards",
 		note: "Rebuilt, with a board for every region.",

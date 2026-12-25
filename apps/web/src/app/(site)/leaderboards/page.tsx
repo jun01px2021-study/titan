@@ -7,10 +7,13 @@ import { NOINDEX } from "@/lib/seo";
 
 export const metadata = NOINDEX;
 
-/** Without an answer it opens Career, never an error page. */
+/**
+ * `current` is also the last season, frozen, until the next one opens. Without
+ * an answer it opens Career, never an error page.
+ */
 const seasonRuns = () =>
 	apiGetPublic<SeasonsResponse>("/api/progression/seasons").then(
-		({ current }) => Boolean(current),
+		({ current }) => current?.status === "active",
 		() => false
 	);
 
