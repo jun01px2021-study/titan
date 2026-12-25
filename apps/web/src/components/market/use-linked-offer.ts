@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 
@@ -30,7 +31,7 @@ export function useLinkedOffer(
 		if (ids.includes(id)) {
 			document.getElementById(anchor)?.scrollIntoView({ block: "center" });
 		} else if (answered) {
-			router.replace(`${TRADING_PAGES.history.path}${hash}`);
+			router.replace(`${TRADING_PAGES.history.path}${hash}` as Route);
 		}
 	}, [answered, ids, loaded, router]);
 }
