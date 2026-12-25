@@ -142,7 +142,7 @@ export function ItemListings({
 						? null
 						: `${listings.length}${query.hasNextPage ? "+" : ""}`
 				}
-				extra={extra}
+				extra={first?.stopped ? undefined : extra}
 				item={item}
 				listFooter={<LoadMore query={query} />}
 				listings={listingsBlock}
@@ -173,6 +173,7 @@ export function ItemListings({
 					viewerState: market.viewer.data,
 				}}
 				onBuy={(listing) => buy.mutate(listing.id)}
+				stopped={first?.stopped}
 				viewer={
 					me ? { credits: me.balances.credits, userId: me.user.id } : null
 				}

@@ -32,6 +32,7 @@ import {
 	type ObjectId,
 	toObjectId,
 } from "./common";
+import { loadMoveRefusals } from "./item-refusals";
 import { listingCopies } from "./listing-copies";
 import {
 	bucketize,
@@ -84,7 +85,7 @@ async function salePoints(itemId: Id, since: number): Promise<SalePoint[]> {
 
 async function readSummary(itemId: string): Promise<MarketSummary> {
 	const now = Date.now();
-	const [points, lowest, book] = await Promise.all([
+	const [points, lowest, book, refusals] = await Promise.all([
 		salePoints(itemId, now - 14 * DAY_MS),
 		MarketListingModel.findOne(
 			{
@@ -97,10 +98,13 @@ async function readSummary(itemId: string): Promise<MarketSummary> {
 			.sort({ price: 1, _id: 1 })
 			.lean<{ price: number }>(),
 		orderBook(itemId),
+		loadMoveRefusals([itemId]),
 	]);
+	// Switched off since: nobody can buy what is still listed.
+	const forSale = !refusals.get(itemId)?.market;
 	return {
 		...summarizeSales(points, now),
-		lowestListing: lowest?.price ?? null,
+		lowestListing: forSale ? (lowest?.price ?? null) : null,
 		orderCount: book.orders,
 		ordersWanted: book.wanted,
 		topOrder: book.levels[0]?.price ?? null,

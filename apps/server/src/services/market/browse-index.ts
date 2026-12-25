@@ -9,6 +9,7 @@ import { MarketListingModel } from "@hype/db";
 
 import { cached } from "../stats/cache";
 import { type ItemView, loadItemViews, type ObjectId } from "./common";
+import { loadMoveRefusals } from "./item-refusals";
 
 /**
  * Starts with "market:overview": every listing write of the market package
@@ -71,9 +72,17 @@ async function readBrowseIndex(): Promise<BrowseEntry[]> {
 		{ $sort: { count: -1, _id: 1 } },
 		{ $limit: BROWSE_MAX_GROUPS },
 	]);
-	const items = await loadItemViews(groups.map((g) => g._id));
+	const ids = groups.map((g) => g._id);
+	const [items, refusals] = await Promise.all([
+		loadItemViews(ids),
+		loadMoveRefusals(ids),
+	]);
 	return groups.flatMap((g) => {
 		const item = items.get(String(g._id));
+		// Switched off since: nobody can buy what is still listed.
+		if (refusals.get(String(g._id))?.market) {
+			return [];
+		}
 		// Pets stay off the list until their release (#1608).
 		if (!(item && isShownItemType(item.type))) {
 			return [];

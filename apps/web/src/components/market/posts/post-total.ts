@@ -32,10 +32,24 @@ function totalOf(
 	};
 }
 
-/** The Has side; an item that left the poster's inventory does not count. */
+/** Nothing on the Has side can be traded: every item is gone or switched off. */
+export const allStopped = ({
+	credits,
+	gems,
+	items,
+}: TradePost["has"]): boolean =>
+	credits === 0 &&
+	gems === 0 &&
+	items.some((entry) => entry.stopped) &&
+	items.every((entry) => entry.gone || Boolean(entry.stopped));
+
+/**
+ * The Has side; an item that left the poster's inventory or can't be traded
+ * any more does not count.
+ */
 export const hasTotal = (has: TradePost["has"]): PostTotal | null =>
 	totalOf(
-		has.items.filter((entry) => !entry.gone),
+		has.items.filter((entry) => !(entry.gone || entry.stopped)),
 		has.credits,
 		has.gems
 	);

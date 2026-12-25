@@ -29,6 +29,18 @@ import { qualityColor } from "@/lib/items";
 import { BuyButton } from "./buy-button";
 import type { MarketViewer } from "./types";
 
+/** Nothing to buy: right now, or not any more with the reason under it. */
+function NotForSale({ stopped }: { stopped?: string }) {
+	return (
+		<>
+			<p className="font-display font-extrabold text-2xl uppercase leading-none">
+				{stopped ? "Not for sale any more" : "Not for sale right now"}
+			</p>
+			{stopped ? <p className="mt-1.5 text-sm">{stopped}</p> : null}
+		</>
+	);
+}
+
 /**
  * Top of the item page: the shared detail hero in the item's quality
  * colour, the item beside its name and its in-game preview, the lowest
@@ -37,6 +49,8 @@ import type { MarketViewer } from "./types";
  * `count` is null while the listings are unknown (their read failed): the
  * hero then claims neither a price nor "not for sale".
  * `sellNow` is the highest buy order the viewer could sell a copy into.
+ * `stopped` says why the item can't be sold any more; the listings that are
+ * still open are then no offer, so they are not counted.
  */
 export function ItemHero({
 	item,
@@ -49,6 +63,7 @@ export function ItemHero({
 	sellNow,
 	onSellNow,
 	copyId,
+	stopped,
 }: {
 	item: MarketItem;
 	cheapest: Listing | undefined;
@@ -63,7 +78,9 @@ export function ItemHero({
 	onSellNow?: () => void;
 	/** The viewer's copy that "List yours" puts on the market. */
 	copyId?: string | null;
+	stopped?: string;
 }) {
+	const listed = stopped ? null : count;
 	// The item's in-game preview (the same one the shop dialog and the
 	// inspect window show); nothing for items without one. A kept weapon's
 	// preview needs one copy: the cheapest on sale stands for the rest.
@@ -87,13 +104,11 @@ export function ItemHero({
 							</>
 						) : null}
 						{cheapest || count === null ? null : (
-							<p className="font-display font-extrabold text-2xl uppercase leading-none">
-								Not for sale right now
-							</p>
+							<NotForSale stopped={stopped} />
 						)}
 						<p className="mt-1.5 text-muted-foreground text-xs empty:hidden">
-							{count === null ? null : `${count} listed`}
-							{count !== null && item.price > 0 ? ", " : null}
+							{listed === null ? null : `${listed} listed`}
+							{listed !== null && item.price > 0 ? ", " : null}
 							{item.price > 0 ? (
 								<>
 									shop price{" "}

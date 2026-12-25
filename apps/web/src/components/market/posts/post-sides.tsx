@@ -47,23 +47,46 @@ export function OffersChip() {
 	);
 }
 
+const GONE = {
+	label: ", no longer has this item",
+	line: "No longer has this item.",
+	tag: "Gone",
+};
+const STOPPED = {
+	label: ", can't be traded any more",
+	line: "Can't be traded any more.",
+	tag: "No trade",
+};
+
+/** Why the item is not on offer any more, or null while it is. */
+function offReason(gone: boolean, stopped: boolean) {
+	if (gone) {
+		return GONE;
+	}
+	return stopped ? STOPPED : null;
+}
+
 /**
  * One item in its quality frame, with the name, quality and description on
- * hover or focus. `gone` dims the tile and says so in words (never by colour
- * alone): the item has left the poster's inventory.
+ * hover or focus. `gone` (the item has left the poster's inventory) and
+ * `stopped` (it was switched off for trading) dim the tile and say so in words,
+ * never by colour alone.
  */
 export function PostItemTile({
 	item,
 	gone = false,
 	price,
 	size = "md",
+	stopped = false,
 }: {
 	item: MarketItem | null;
 	gone?: boolean;
 	/** What it is worth on the Market; no tag while nobody knows. */
 	price?: MarketPrice;
 	size?: "md" | "lg";
+	stopped?: boolean;
 }) {
+	const off = offReason(gone, stopped);
 	const name = item
 		? `${item.quality} ${plainText(item.name)}`
 		: "Unknown item";
@@ -77,29 +100,27 @@ export function PostItemTile({
 				)}
 			>
 				<ItemTile
-					className={gone ? "opacity-35 grayscale" : undefined}
+					className={off ? "opacity-35 grayscale" : undefined}
 					extra={
-						gone || price ? (
+						off || price ? (
 							<>
-								{gone ? (
-									<p className="text-xs">No longer has this item.</p>
-								) : null}
+								{off ? <p className="text-xs">{off.line}</p> : null}
 								{price ? <MarketPriceNote price={price} /> : null}
 							</>
 						) : undefined
 					}
 					item={item}
-					label={`${name}${worth}${gone ? ", no longer has this item" : ""}`}
+					label={`${name}${worth}${off?.label ?? ""}`}
 					size="fill"
 					sizes="5rem"
 				/>
-				{gone ? (
+				{off ? (
 					<span className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-md bg-background/85 py-0.5 text-center font-medium text-[10px] text-muted-foreground uppercase">
-						Gone
+						{off.tag}
 					</span>
 				) : null}
 				{/* A gift's badge has the same corner. */}
-				{gone || item?.gift ? null : <KindMark kind="titan" />}
+				{off || item?.gift ? null : <KindMark kind="titan" />}
 			</div>
 			{price ? (
 				// The tile's own words say the price.
@@ -164,6 +185,24 @@ function More({ count }: { count: number }) {
 	) : null;
 }
 
+/** Says in words which items of the post can't be traded any more. */
+function StoppedLine({ items }: { items: TradePost["has"]["items"] }) {
+	const stopped = items.filter((entry) => entry.stopped);
+	if (stopped.length === 0) {
+		return null;
+	}
+	const names = stopped
+		.map(({ item }) => (item ? plainText(item.name) : "Unknown item"))
+		.join(", ");
+	return (
+		<p className="w-full text-sm">
+			{items.length === 1
+				? stopped[0]?.stopped
+				: `Can't be traded any more: ${names}.`}
+		</p>
+	);
+}
+
 export function HasContents({
 	has,
 	all = false,
@@ -184,11 +223,13 @@ export function HasContents({
 					key={entry.inventoryItemId}
 					price={entry.marketPrice}
 					size={size}
+					stopped={Boolean(entry.stopped)}
 				/>
 			))}
 			<More count={has.items.length - shown.length} />
 			{has.credits > 0 ? <CreditsChip cents={has.credits} /> : null}
 			{has.gems > 0 ? <GemsChip gems={has.gems} /> : null}
+			<StoppedLine items={has.items} />
 		</>
 	);
 }

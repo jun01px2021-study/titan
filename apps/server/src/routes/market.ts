@@ -46,6 +46,10 @@ import { describe } from "../lib/route-meta";
 import { cleanText } from "../lib/sanitize";
 import { parseDollars } from "../services/market/common";
 import {
+	loadMoveRefusals,
+	stoppedListing,
+} from "../services/market/item-refusals";
+import {
 	buyListingEffect,
 	createListingEffect,
 	listingOverviewEffect,
@@ -142,14 +146,16 @@ export const marketRoutes = new Hono<AppEnv>()
 				throw notFound("Unknown item");
 			}
 			const { cursor, limit } = c.req.valid("query");
-			const page = await runEffect(
-				c,
-				listingsForItemEffect(item.id, cursor, limit)
-			);
+			const [page, refusals] = await Promise.all([
+				runEffect(c, listingsForItemEffect(item.id, cursor, limit)),
+				loadMoveRefusals([item.id]),
+			]);
+			const stopped = stoppedListing(refusals.get(item.id));
 			return c.json({
 				item,
 				listings: page.items,
 				nextCursor: page.nextCursor,
+				...(stopped ? { stopped } : {}),
 			});
 		}
 	)

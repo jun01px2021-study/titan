@@ -43,6 +43,10 @@ const BLOCKED: Record<
 		text: "Trade offers are tied to your Steam account.",
 		title: "Sign in to make an offer",
 	},
+	stopped: {
+		text: "Look for another post on the board.",
+		title: "This post's items can't be traded any more",
+	},
 };
 
 function Blocked({

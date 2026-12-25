@@ -162,6 +162,8 @@ export const tradePostHasItemSchema = z.object({
 	item: marketItemSchema.nullable(),
 	/** Left out when it neither sold nor is listed. */
 	marketPrice: marketPriceSchema.optional(),
+	/** Why it can't be traded any more, in one line (absent: it can). */
+	stopped: z.string().optional(),
 });
 export type TradePostHasItem = z.infer<typeof tradePostHasItemSchema>;
 
@@ -226,6 +228,7 @@ export const TRADE_POST_OFFER_STATES = [
 	"closed",
 	"offers_off",
 	"pending",
+	"stopped",
 ] as const;
 export type TradePostOfferState = (typeof TRADE_POST_OFFER_STATES)[number];
 

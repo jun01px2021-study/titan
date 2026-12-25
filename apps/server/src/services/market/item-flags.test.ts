@@ -20,9 +20,11 @@ import {
 } from "../inventory";
 import { wrapInParcel } from "../inventory/item-gateway-parcel";
 import { clearCache } from "../stats/cache";
+import { browseIndex } from "./browse-index";
 import { itemViewerState } from "./buy-order-views";
 import { type Actor, type Id, loadItemViews } from "./common";
-import { moveRefusals } from "./item-refusals";
+import { moveRefusals, stoppedListing, stoppedPostItem } from "./item-refusals";
+import { listingOverview, listingsForItem } from "./listing-views";
 import { buyListing, createListing, removeListing } from "./listings";
 import {
 	giveItem,
@@ -111,6 +113,57 @@ describe("the switches, without a database", () => {
 		expect(holdMove("Mysterybox")).toBe("market");
 		expect(holdMove("Auction")).toBe("market");
 		expect(holdMove("Coinflip")).toBe("trade");
+	});
+});
+
+describe("what is still open of a switched-off item (#2019)", () => {
+	const refused = (def: Parameters<typeof moveRefusals>[0]) =>
+		moveRefusals(def);
+
+	test("the line names the trade before the sale", () => {
+		const both = refused({ isMarketable: false, isTradable: false });
+		expect(stoppedListing(both)).toBe("This item can't be traded any more.");
+		expect(stoppedListing(refused({ isMarketable: false }))).toBe(
+			"This item can't be sold on the Marketplace any more."
+		);
+		const noTrade = refused({ isTradable: false });
+		expect(stoppedListing(noTrade)).toBeUndefined();
+		expect(stoppedListing(noTrade, true)).toBe(stoppedPostItem(noTrade));
+		expect(stoppedPostItem(refused({ isMarketable: false }))).toBeUndefined();
+	});
+
+	test("its listing says so and leaves the lists; the seller keeps it", async () => {
+		const seller = await makeTrader("seller");
+		const buyer = await makeTrader("buyer", { credits: 1000 });
+		const item = await makeItem();
+		const copy = await giveItem(seller, item._id);
+		await createListing(seller, copy._id, 500);
+		const seen = async () => {
+			clearCache();
+			const [index, overview, { items }] = await Promise.all([
+				browseIndex(),
+				listingOverview(),
+				listingsForItem(item._id, undefined, 5, { viewerId: buyer.userId }),
+			]);
+			const [listing] = items;
+			return {
+				canBuy: listing?.viewerCanFulfil,
+				inLists: [index.length, overview.length],
+				stopped: listing?.stopped,
+			};
+		};
+		expect(await seen()).toEqual({
+			canBuy: true,
+			inLists: [1, 1],
+			stopped: undefined,
+		});
+		await setFlag(item._id, "isMarketable", false);
+		await setFlag(item._id, "isTradable", false);
+		expect(await seen()).toEqual({
+			canBuy: false,
+			inLists: [0, 0],
+			stopped: "This item can't be traded any more.",
+		});
 	});
 });
 

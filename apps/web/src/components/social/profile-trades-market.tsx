@@ -76,6 +76,9 @@ export function TradesSection({
 
 /** What a listing asks: credits, items, or items with credits on top. */
 function AskedPrice({ listing }: { listing: Listing }) {
+	if (listing.stopped) {
+		return <span className="truncate">Not for sale</span>;
+	}
 	if (listing.forItems) {
 		return (
 			<span className="truncate">
@@ -108,7 +111,7 @@ function ListingCard({ listing }: { listing: Listing }) {
 			aria-label={[
 				name,
 				item?.unusual ? unusualLine(item.unusual) : null,
-				"for sale",
+				listing.stopped ? "not for sale any more" : "for sale",
 			]
 				.filter(Boolean)
 				.join(", ")}
@@ -152,7 +155,9 @@ function ListingCard({ listing }: { listing: Listing }) {
 					<AskedPrice listing={listing} />
 				</p>
 				<p className="pt-1 text-muted-foreground text-xs">
-					<RelativeTime date={listing.createdAt} prefix="Listed" />
+					{listing.stopped ?? (
+						<RelativeTime date={listing.createdAt} prefix="Listed" />
+					)}
 				</p>
 			</div>
 		</Link>

@@ -180,6 +180,8 @@ export const listingSchema = z.object({
 	seller: marketUserSchema,
 	/** Serial of the listed copy: links to `/item/<serial>`. */
 	serial: z.number().nullable().optional(),
+	/** Why nobody can buy it any more, in one line (absent: it is for sale). */
+	stopped: z.string().optional(),
 	/**
 	 * The signed-in viewer could close the deal now: the credits, and every
 	 * wanted item. False when signed out and on the viewer's own listing.
@@ -195,6 +197,8 @@ export const itemListingsSchema = z.object({
 	item: marketItemSchema,
 	listings: z.array(listingSchema),
 	nextCursor: z.string().nullable(),
+	/** Why the item can't be sold any more, in one line (absent: it can). */
+	stopped: z.string().optional(),
 });
 export type ItemListings = z.infer<typeof itemListingsSchema>;
 

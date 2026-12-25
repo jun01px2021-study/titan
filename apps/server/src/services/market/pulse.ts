@@ -21,6 +21,7 @@ import { createdIsoOf } from "@hype/db/lib/created-at";
 import { cached } from "../stats/cache";
 import { browseIndex } from "./browse-index";
 import { asCopy, type ItemView, loadItemViews, type ObjectId } from "./common";
+import { loadMoveRefusals } from "./item-refusals";
 import { listingCopies } from "./listing-copies";
 import { DAY_MS, median } from "./price-math";
 
@@ -198,13 +199,14 @@ async function readPulse(): Promise<MarketPulse> {
 		...wantedRows.map((w) => String(w._id)),
 		...listed.map((l) => String(l.itemId)),
 	].filter((id) => !known.has(id));
-	const [views, copies] = await Promise.all([
+	const [views, copies, refusals] = await Promise.all([
 		loadItemViews(missing),
 		// Shown to everybody, so as nobody in particular sees them.
 		listingCopies(
 			[...tickerRows.map((s) => s.listingId), ...listed.map((l) => l._id)],
 			null
 		),
+		loadMoveRefusals(listed.map((l) => l.itemId)),
 	]);
 	for (const [id, item] of views) {
 		known.set(id, item);
@@ -222,7 +224,8 @@ async function readPulse(): Promise<MarketPulse> {
 	return {
 		facts: { forSale, items: index.length, openOrders, sold24h },
 		justListed: withItem(
-			listed,
+			// Not what was switched off since: nobody can buy it.
+			listed.filter((l) => !refusals.get(String(l.itemId))?.market),
 			(l) => String(l.itemId),
 			(l, item) => ({
 				createdAt: createdIsoOf(l),

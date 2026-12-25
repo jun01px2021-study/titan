@@ -45,6 +45,26 @@ const list = (listings: Block<Listing[]>, count: string | null) =>
 		null
 	);
 
+const STOPPED = "This item can't be traded any more.";
+const LISTING: Listing = {
+	attributes: null,
+	createdAt: "2026-12-01T00:00:00.000Z",
+	forItems: false,
+	id: "6b17c15cc0fdef37b62cd290",
+	item: ITEM,
+	legacyId: null,
+	price: 500,
+	seller: {
+		avatar: "",
+		name: "Seller",
+		steamId: "76561198000000001",
+		userId: "6b17c15cc0fdef37b62cd291",
+	},
+	stopped: STOPPED,
+	viewerCanFulfil: false,
+	wants: [],
+};
+
 const hero = (count: string | null) =>
 	renderWithSwitches(
 		<ItemHero
@@ -78,6 +98,50 @@ describe("For sale panel", () => {
 		const html = list(empty, "0");
 		expect(html).toContain("Nobody is selling this item right now.");
 		expect(html).toContain("0 listed");
+	});
+});
+
+describe("an item that was switched off since (#2019)", () => {
+	const line = "This item can&#x27;t be traded any more.";
+
+	test("the panel says why and no row has a button", () => {
+		const panel = (stopped?: string) =>
+			renderWithSwitches(
+				<ForSaleList
+					count="1"
+					item={ITEM}
+					listings={{ data: [LISTING], error: null, retry: noop }}
+					onBuy={noop}
+					pending={false}
+					stopped={stopped}
+					viewer={null}
+				/>,
+				null
+			);
+		expect(panel()).toContain("Sign in");
+		const html = panel(STOPPED);
+		expect(html).toContain(line);
+		expect(html).toContain("Seller");
+		expect(html).not.toContain("Sign in");
+		expect(html).not.toContain("Buy");
+	});
+
+	test("the hero says why and counts no listings", () => {
+		const html = renderWithSwitches(
+			<ItemHero
+				cheapest={undefined}
+				count="2"
+				item={ITEM}
+				onBuy={noop}
+				pending={false}
+				stopped={STOPPED}
+				viewer={null}
+			/>,
+			null
+		);
+		expect(html).toContain("Not for sale any more");
+		expect(html).toContain(line);
+		expect(html).not.toContain("listed");
 	});
 });
 

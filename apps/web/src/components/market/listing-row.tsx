@@ -123,7 +123,8 @@ export function ListingRow({
 	const own = viewer?.userId === listing.seller.userId;
 	// What the viewer brings to another player's listing.
 	const buyer = own ? null : viewer;
-	const reason = buyer ? blockedReason(listing, buyer, forItems) : null;
+	const reason =
+		listing.stopped ?? (buyer ? blockedReason(listing, buyer, forItems) : null);
 	const href = (item ? `/market/${item.id}` : "/market") as Route;
 	const label = item
 		? shinyName(

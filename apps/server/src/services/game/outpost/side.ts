@@ -185,9 +185,9 @@ export function titanSides(post: TradePost): Sides {
 			.reduce((sum, want) => sum + (want.amount ?? 0), 0);
 	return {
 		has: titanSide(
-			// An item that was sold since is not on offer any more.
-			post.has.items.flatMap(({ gone, item, marketPrice }) =>
-				gone ? [] : [{ cents: marketPrice?.cents, item }]
+			// An item that was sold or switched off since is not on offer any more.
+			post.has.items.flatMap(({ gone, item, marketPrice, stopped }) =>
+				gone || stopped ? [] : [{ cents: marketPrice?.cents, item }]
 			),
 			{ credits: post.has.credits, gems: post.has.gems, offers: false }
 		),

@@ -108,6 +108,7 @@ const OFFER_COPY: Record<
 	pending:
 		"You have a pending offer on this post. Cancel it in your sent trade offers to send a different one.",
 	signed_out: "Sign in to make an offer.",
+	stopped: "This post's items can't be traded any more.",
 };
 
 /** "Make an offer", or why it cannot be made, for everyone but the owner. */

@@ -18,7 +18,8 @@ import type { Block, MarketViewer } from "./types";
  * Every listing of the item, cheapest first, each with its own Buy button.
  * While the first page loads it shows skeleton rows; a failed read shows its
  * own error with Retry. `wide` lays the rows out in columns (the page without
- * a chart).
+ * a chart). `stopped` is the line of an item that can't be sold any more: it
+ * stands on top, and no row has a button.
  */
 export function ForSaleList({
 	item,
@@ -30,6 +31,7 @@ export function ForSaleList({
 	footer,
 	listRef,
 	wide = false,
+	stopped,
 }: {
 	item: MarketItem;
 	listings: Block<Listing[]>;
@@ -43,11 +45,12 @@ export function ForSaleList({
 	/** Focus lands here when the bought listing leaves the list. */
 	listRef?: Ref<HTMLUListElement>;
 	wide?: boolean;
+	stopped?: string;
 }) {
 	const rows = listings.data ?? [];
 	const cheapest = rows.find((l) => l.seller.userId !== viewer?.userId);
 	const short =
-		viewer && cheapest && viewer.credits < cheapest.price
+		viewer && cheapest && !stopped && viewer.credits < cheapest.price
 			? cheapest.price - viewer.credits
 			: 0;
 	return (
@@ -56,6 +59,11 @@ export function ForSaleList({
 			id="for-sale"
 			title="For sale"
 		>
+			{stopped ? (
+				<p className="mx-2 mb-1 rounded-xl bg-muted px-3 py-2 text-muted-foreground text-xs">
+					{stopped}
+				</p>
+			) : null}
 			<BlockBody block={listings} what="the listings">
 				{(data) => (
 					<ForSaleRows
@@ -64,6 +72,7 @@ export function ForSaleList({
 						listRef={listRef}
 						onBuy={onBuy}
 						pending={pending}
+						stopped={Boolean(stopped)}
 						viewer={viewer}
 						wide={wide}
 					/>
@@ -88,6 +97,7 @@ function ForSaleRows({
 	onBuy,
 	listRef,
 	wide,
+	stopped,
 }: {
 	item: MarketItem;
 	listings: Listing[];
@@ -96,6 +106,7 @@ function ForSaleRows({
 	onBuy: (listing: Listing) => void;
 	listRef?: Ref<HTMLUListElement>;
 	wide: boolean;
+	stopped: boolean;
 }) {
 	return listings.length === 0 ? (
 		<p className="px-4 py-8 text-center text-muted-foreground text-sm">
@@ -134,13 +145,15 @@ function ForSaleRows({
 							serial={listing.serial}
 						/>
 					</div>
-					<BuyButton
-						item={item}
-						listing={listing}
-						onBuy={onBuy}
-						pending={pending}
-						viewer={viewer}
-					/>
+					{stopped ? null : (
+						<BuyButton
+							item={item}
+							listing={listing}
+							onBuy={onBuy}
+							pending={pending}
+							viewer={viewer}
+						/>
+					)}
 				</li>
 			))}
 		</ul>

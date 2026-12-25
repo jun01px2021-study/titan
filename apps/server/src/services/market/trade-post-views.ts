@@ -26,6 +26,7 @@ import {
 	toObjectId,
 } from "./common";
 import { marketPrices } from "./item-prices";
+import { loadMoveRefusals, stoppedPostItem } from "./item-refusals";
 
 export const BUMP_COOLDOWN_MS = TRADE_POST_BUMP_MINUTES * 60_000;
 
@@ -141,19 +142,21 @@ export async function toPostViews(
 		...p.has.map((h) => h.itemId),
 		...p.wants.flatMap((w) => (w.itemId ? [w.itemId] : [])),
 	]);
-	const [items, cards, gone, offers, copies, prices] = await Promise.all([
-		loadItemViews(itemIds),
-		loadUserCards(posts.map((p) => p.userId)),
-		goneItems(posts),
-		pendingOfferCounts(posts, viewerId),
-		// Each copy as it is (#1621): a present shows as one unless the viewer
-		// wrapped it (#1351).
-		inventoryCopies(
-			posts.flatMap((p) => p.has.map((h) => h.inventoryItemId)),
-			viewerId
-		),
-		marketPrices(itemIds),
-	]);
+	const [items, cards, gone, offers, copies, prices, refusals] =
+		await Promise.all([
+			loadItemViews(itemIds),
+			loadUserCards(posts.map((p) => p.userId)),
+			goneItems(posts),
+			pendingOfferCounts(posts, viewerId),
+			// Each copy as it is (#1621): a present shows as one unless the viewer
+			// wrapped it (#1351).
+			inventoryCopies(
+				posts.flatMap((p) => p.has.map((h) => h.inventoryItemId)),
+				viewerId
+			),
+			marketPrices(itemIds),
+			loadMoveRefusals(posts.flatMap((p) => p.has.map((h) => h.itemId))),
+		]);
 	/** The item's Market price as a field, left out when nobody knows one. */
 	const priced = (itemId: ObjectId | null | undefined) => {
 		const marketPrice = itemId ? prices.get(String(itemId)) : undefined;
@@ -180,12 +183,20 @@ export async function toPostViews(
 				items: p.has.map((h) => {
 					const inventoryItemId = String(h.inventoryItemId);
 					const copy = copies.get(inventoryItemId);
+					const isGone = gone.has(`${id}:${inventoryItemId}`);
+					// A present's price (or that it can't be traded) would tell
+					// what is in it.
+					const hidden = hidesItem(copy?.wrap);
+					const stopped =
+						p.status !== "open" || isGone || hidden
+							? undefined
+							: stoppedPostItem(refusals.get(String(h.itemId)));
 					return {
-						gone: gone.has(`${id}:${inventoryItemId}`),
+						gone: isGone,
 						inventoryItemId,
 						item: asCopy(items.get(String(h.itemId)), copy),
-						// A present's price would tell what is in it.
-						...(hidesItem(copy?.wrap) ? {} : priced(h.itemId)),
+						...(hidden || stopped ? {} : priced(h.itemId)),
+						...(stopped ? { stopped } : {}),
 					};
 				}),
 			},

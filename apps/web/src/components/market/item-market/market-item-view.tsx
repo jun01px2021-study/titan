@@ -70,6 +70,7 @@ export function MarketItemView({
 	listRef,
 	market,
 	extra,
+	stopped,
 }: {
 	item: MarketItem;
 	/** Active credit listings, cheapest first (a block: it can fail alone). */
@@ -84,21 +85,23 @@ export function MarketItemView({
 	market: ItemMarketProps;
 	/** More about the item under the panels (trade posts that want it). */
 	extra?: ReactNode;
+	/** Why the item can't be sold any more: the line instead of every button. */
+	stopped?: string;
 }) {
 	const [orderOpen, setOrderOpen] = useState(false);
 	const [trading, setTrading] = useState<Listing | null>(null);
 	const { summary, history, sales, book, viewerState } = market;
-	const cheapest = (listings.data ?? []).find(
-		(l) => l.seller.userId !== viewer?.userId
-	);
+	const cheapest = stopped
+		? undefined
+		: (listings.data ?? []).find((l) => l.seller.userId !== viewer?.userId);
 	const myOrder = viewerState?.myOrder ?? null;
 	// No two pets are the same (#1608): nobody orders one unseen.
 	const pet = isPetType(item.type);
 	const openOrder =
-		viewer && viewerState && !(myOrder || pet)
+		viewer && viewerState && !(myOrder || pet || stopped)
 			? () => setOrderOpen(true)
 			: undefined;
-	const copy = viewerState?.sellInventoryItemId ?? null;
+	const copy = stopped ? null : (viewerState?.sellInventoryItemId ?? null);
 	const sellNow = copy ? (viewerState?.sellNow ?? null) : null;
 	const neverSold = sales.data?.items.length === 0;
 
@@ -117,6 +120,7 @@ export function MarketItemView({
 				}
 				pending={buyPending || market.pending}
 				sellNow={sellNow}
+				stopped={stopped}
 				viewer={viewer}
 			/>
 			{item.type === PET_EGG_ITEM_TYPE ? (
@@ -141,6 +145,7 @@ export function MarketItemView({
 						listRef={listRef}
 						onBuy={onBuy}
 						pending={buyPending}
+						stopped={stopped}
 						viewer={viewer}
 					/>
 					<ForTradeList
@@ -158,6 +163,7 @@ export function MarketItemView({
 							onPlace={openOrder}
 							pending={market.pending}
 							signedIn={Boolean(viewer)}
+							stopped={Boolean(stopped)}
 						/>
 					)}
 				</div>

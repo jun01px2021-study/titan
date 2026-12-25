@@ -4,7 +4,12 @@
 //   bun test apps/server/src/services/game/outpost/outpost.test.ts
 import { describe, expect, test } from "bun:test";
 import type { ItemPrice } from "@hype/contracts/tf2-trading/item-price";
-import { InventoryItemModel, ProfileModel, Tf2ListingModel } from "@hype/db";
+import {
+	InventoryItemModel,
+	ProfileModel,
+	StoreItemModel,
+	Tf2ListingModel,
+} from "@hype/db";
 import {
 	OutpostListingResponse,
 	OutpostListResponse,
@@ -176,6 +181,18 @@ describe("GET /outpost", () => {
 			].map((path) => sim.request("GET", path))
 		);
 		expect(answers.map((res) => res.status)).toEqual([404, 404, 404, 404]);
+	});
+
+	test("a post whose item can't be traded any more is left out (#2019)", async () => {
+		const sim = await serverWithPlayers(site());
+		const post = await titanPost(SELLER, 5);
+		expect(idsOf(await list(sim))).toEqual([post.id]);
+		const copy = await InventoryItemModel.findById(post.itemId).lean();
+		await StoreItemModel.updateOne(
+			{ _id: copy?.itemId },
+			{ $set: { isTradable: false } }
+		);
+		expect(idsOf(await list(sim))).toEqual([]);
 	});
 
 	test("needs a game server token, a real cursor and a SteamID64", async () => {

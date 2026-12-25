@@ -301,7 +301,9 @@ function wantText(want: TradePostWant): string | null {
 /** What the poster puts up: the items still in their inventory, then credits and gems. */
 export function tradePostHas(post: TradePost): string[] {
 	const items = post.has.items.flatMap((entry) =>
-		entry.item && !entry.gone ? [plainText(entry.item.name)] : []
+		entry.item && !(entry.gone || entry.stopped)
+			? [plainText(entry.item.name)]
+			: []
 	);
 	return [
 		...items,

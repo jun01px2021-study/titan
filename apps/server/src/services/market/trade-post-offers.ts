@@ -42,6 +42,7 @@ import {
 	unknownUser,
 } from "./common";
 import { requireOfferPartner } from "./gift-partner";
+import { loadMoveRefusals } from "./item-refusals";
 import { shareTradePost } from "./trade-post-news";
 import type { PostLean } from "./trade-post-views";
 import { tradeTaxPercent } from "./trade-tax";
@@ -81,6 +82,15 @@ const pendingOffersOf = (postId: ObjectId, senderId: Id) =>
 		status: "pending",
 	});
 
+/** Only items on the post, and every one of them was switched off since. */
+async function nothingToTrade(post: PostLean): Promise<boolean> {
+	if (post.has.length === 0 || post.hasCredits > 0 || post.hasGems > 0) {
+		return false;
+	}
+	const refusals = await loadMoveRefusals(post.has.map((h) => h.itemId));
+	return post.has.every((h) => Boolean(refusals.get(String(h.itemId))?.trade));
+}
+
 /** Why `viewerId` can or cannot open an offer from `post`. */
 export async function offerStateOf(
 	post: PostLean,
@@ -94,6 +104,9 @@ export async function offerStateOf(
 	}
 	if (String(post.userId) === String(viewerId)) {
 		return "self";
+	}
+	if (await nothingToTrade(post)) {
+		return "stopped";
 	}
 	if (post.allowOffers === false) {
 		return "offers_off";
@@ -118,6 +131,11 @@ const STATE_ERRORS: Record<
 		"You already have a pending offer on this post. Cancel it before sending another.",
 	],
 	self: [400, "SELF", "You cannot trade with yourself."],
+	stopped: [
+		409,
+		"NOT_TRADABLE",
+		"The items of this trade post can't be traded any more.",
+	],
 };
 
 /**
@@ -218,18 +236,20 @@ export async function postOfferContext(
 		).lean(),
 	]);
 	const open = state === "ok";
-	const [items, copies] = await Promise.all([
+	const [items, copies, refusals] = await Promise.all([
 		loadItemViews(rows.map((r) => r.itemId)),
 		inventoryCopies(
 			rows.map((r) => r._id),
 			viewerId
 		),
+		loadMoveRefusals(rows.map((r) => r.itemId)),
 	]);
 	const owned = new Map(rows.map((r) => [String(r._id), r]));
 	return {
 		canRequestCredits: open && post.hasCredits > 0,
 		canRequestGems: open && post.hasGems > 0,
-		// Post order; only what the poster still owns, and nothing unless open.
+		// Post order; only what the poster still owns and may trade, and nothing
+		// unless open.
 		items: open
 			? post.has.flatMap((h) => {
 					const row = owned.get(String(h.inventoryItemId));
@@ -237,7 +257,7 @@ export async function postOfferContext(
 					const item = row
 						? asCopy(items.get(String(row.itemId)), copies.get(String(row._id)))
 						: null;
-					return row && item
+					return row && item && !refusals.get(String(row.itemId))?.trade
 						? [
 								{
 									favourite: Boolean(row.favourite),

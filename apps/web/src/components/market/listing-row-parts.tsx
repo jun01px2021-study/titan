@@ -247,7 +247,7 @@ export function OwnActions({
 }) {
 	return (
 		<>
-			{onChangePrice && !forItems ? (
+			{onChangePrice && !(forItems || listing.stopped) ? (
 				<Button
 					busy={pending}
 					onClick={() => onChangePrice(listing)}
@@ -302,6 +302,9 @@ export function DealAction({
 	onBuy?: ListingHandler;
 	onTrade?: ListingHandler;
 }) {
+	if (listing.stopped) {
+		return null;
+	}
 	if (!signedIn) {
 		return (
 			<a

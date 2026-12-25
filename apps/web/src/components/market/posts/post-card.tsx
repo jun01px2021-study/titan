@@ -16,7 +16,7 @@ import { countLabel } from "@/lib/format";
 
 import { PostSideTotal } from "./post-price";
 import { HasContents, PostSide, WantsContents } from "./post-sides";
-import { hasTotal, wantsTotal } from "./post-total";
+import { allStopped, hasTotal, wantsTotal } from "./post-total";
 import {
 	postHref,
 	postOfferHref,
@@ -125,7 +125,11 @@ export function PostCard({
 	/** Replaces the default "Make an offer" / "View post" links. */
 	actions?: ReactNode;
 }) {
-	const canOffer = post.status === "open" && post.allowOffers && !post.isOwner;
+	const canOffer =
+		post.status === "open" &&
+		post.allowOffers &&
+		!post.isOwner &&
+		!allStopped(post.has);
 	return (
 		<article
 			aria-label={`Trade post by ${post.user.name}`}

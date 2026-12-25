@@ -9,6 +9,7 @@ import {
 	MarketListingModel,
 	ProfileModel,
 	RateLimitModel,
+	StoreItemModel,
 	UserModel,
 	WelcomeBoostModel,
 } from "@hype/db";
@@ -221,6 +222,27 @@ describe("the pages", () => {
 			[`l:${own}`, "$6.00: Yours"],
 			[`l:${dear}`, "$7.00: from Player 0102"],
 		]);
+	});
+
+	test("an item that was switched off: no buy row, the seller takes it down (#2019)", async () => {
+		const hat = await newItem();
+		const theirs = await list(hat, 500);
+		const own = await list(hat, 600, { steamId: A });
+		await StoreItemModel.updateOne(
+			{ _id: hat },
+			{ $set: { isMarketable: false, isTradable: false } }
+		);
+		clearCache("market:");
+		const line = "This item can't be traded any more.";
+		expect((await read()).text).toContain("Nothing is for sale right now.");
+		const item = await read(`i:${hat}`);
+		expect(item.text).toContain(line);
+		expect(linesOf(item)).toEqual([[`l:${own}`, "$6.00: Yours"]]);
+		const other = await read(`l:${theirs}`);
+		expect(other.rows).toEqual([]);
+		expect(other.text).toContain(line);
+		expect(other.text).not.toContain("Price:");
+		expect((await rowOf(own)).id).toBe(`take:${own}`);
 	});
 
 	test("a listing: price, seller and the exact confirm", async () => {

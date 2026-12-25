@@ -11,6 +11,7 @@ import {
 	mongoose,
 	PostModel,
 	ProfileModel,
+	StoreItemModel,
 	TradeOfferModel,
 	TradePostModel,
 } from "@hype/db";
@@ -136,6 +137,37 @@ describe("offers made from a post", () => {
 			})
 		).rejects.toMatchObject({ code: "NOT_FOUND" });
 		expect(await TradeOfferModel.countDocuments({})).toBe(1);
+	});
+
+	test("an item that was switched off is marked and takes no offers (#2019)", async () => {
+		const poster = await makeUser("poster");
+		const sender = await makeUser("sender", { credits: 5000 });
+		const badge = await ownItem(poster, "Old Badge");
+		const hat = await ownItem(poster, "Fine Hat");
+		const [alone, mixed] = [
+			await createPost(poster, input({ hasItems: [badge.inv] })),
+			await createPost(poster, input({ hasItems: [badge.inv, hat.inv] })),
+		];
+		await StoreItemModel.updateOne(
+			{ _id: badge.item },
+			{ $set: { isTradable: false } }
+		);
+		const viewer = { id: sender.userId, isStaff: false };
+		const detail = await getPostDetail(alone.id, viewer);
+		expect(detail.offerState).toBe("stopped");
+		expect(detail.post.has.items[0]?.stopped).toBe(
+			"This item can't be traded any more."
+		);
+		await expect(
+			offerFrom(sender, alone.id, { theirItems: [badge.inv] })
+		).rejects.toMatchObject({ code: "NOT_TRADABLE" });
+		// The rest of a post stays on offer.
+		const context = await postOfferContext(
+			await requirePost(mixed.id),
+			sender.userId
+		);
+		expect(context.state).toBe("ok");
+		expect(context.items.map((i) => i.inventoryItemId)).toEqual([hat.inv]);
 	});
 
 	test("a post offer works for a poster with a private inventory, and shows only the post's items", async () => {

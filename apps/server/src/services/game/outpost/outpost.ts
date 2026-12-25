@@ -69,9 +69,13 @@ export const tf2Head = (listing: Listing) => ({
 	trader: { name: oneLine(listing.owner.name), steamId: listing.owner.steamId },
 });
 
-/** Every item it listed was sold since: its sweep closes it within minutes. */
+/**
+ * Every item it listed was sold since (its sweep closes it within minutes) or
+ * can't be traded any more.
+ */
 export const soldOut = ({ has }: TradePost): boolean =>
-	has.items.length > 0 && has.items.every(({ gone }) => gone);
+	has.items.length > 0 &&
+	has.items.every(({ gone, stopped }) => gone || Boolean(stopped));
 
 /** SteamID64s of the players with an open session on this server. */
 export async function playersOn(serverId: ObjectId): Promise<string[]> {

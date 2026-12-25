@@ -27,10 +27,12 @@ import {
 	StaffClose,
 } from "./post-actions";
 import { PostCard, PostHalves, PostState } from "./post-card";
+import { allStopped } from "./post-total";
 import {
 	POSTS_KEY,
 	type TradePost,
 	type TradePostDetail,
+	type TradePostHasItem,
 	type TradePostOffer,
 } from "./types";
 
@@ -42,6 +44,14 @@ const OFFER_STATUS: Record<TradeStatus, string> = {
 	invalid: "No longer valid",
 	pending: "Waiting for your answer",
 };
+
+/** Why an item of the Has side is not on offer any more, behind its name. */
+function offNote({ gone, stopped }: TradePostHasItem): string {
+	if (gone) {
+		return " (no longer has this item)";
+	}
+	return stopped ? " (can't be traded any more)" : "";
+}
 
 /** The names behind the tiles, as text (tiles alone need a hover). */
 function ItemNames({ post }: { post: TradePost }) {
@@ -56,7 +66,11 @@ function ItemNames({ post }: { post: TradePost }) {
 				<ul aria-label="Items on the Has side" className="space-y-0.5">
 					{has.map((entry) => (
 						<li
-							className={entry.gone ? "text-muted-foreground" : undefined}
+							className={
+								entry.gone || entry.stopped
+									? "text-muted-foreground"
+									: undefined
+							}
 							key={entry.inventoryItemId}
 						>
 							{entry.item
@@ -68,7 +82,7 @@ function ItemNames({ post }: { post: TradePost }) {
 									{itemTypeName(entry.item.type)}
 								</span>
 							) : null}
-							{entry.gone ? " (no longer has this item)" : ""}
+							{offNote(entry)}
 						</li>
 					))}
 				</ul>
@@ -164,6 +178,15 @@ function OpenChip() {
 	);
 }
 
+function statusLine(open: boolean, stopped: boolean): string {
+	if (!open) {
+		return "This post is no longer on the board.";
+	}
+	return stopped
+		? "Nothing on this post can be traded any more."
+		: "Open to offers. Nothing on this post is held: items and currency only move when the poster accepts a trade offer.";
+}
+
 /**
  * One trade post: the two halves in full, the notes, what the viewer can do
  * (make an offer, share, report; bump, edit, close and the offers for the
@@ -184,17 +207,14 @@ export function PostDetail({
 	});
 	const { post } = data;
 	const open = post.status === "open";
+	const stopped = open && allStopped(post.has);
 	return (
 		<PageContainer className="space-y-4">
 			<BackLink href={BOARD_HREF as Route}>The Outpost</BackLink>
 			<PageHeader
-				badge={open ? <OpenChip /> : <PostState post={post} />}
+				badge={open && !stopped ? <OpenChip /> : <PostState post={post} />}
 				className="pb-0"
-				description={
-					open
-						? "Open to offers. Nothing on this post is held: items and currency only move when the poster accepts a trade offer."
-						: "This post is no longer on the board."
-				}
+				description={statusLine(open, stopped)}
 				title="Trade post"
 			/>
 			{data.staffReason ? (
@@ -232,7 +252,10 @@ export function PostDetail({
 					{post.isOwner ? (
 						<OwnerActions post={post} />
 					) : (
-						<OfferAction post={post} state={data.offerState} />
+						<OfferAction
+							post={post}
+							state={stopped ? "stopped" : data.offerState}
+						/>
 					)}
 					<ShareLink post={post} />
 					<div className="flex flex-wrap items-center gap-2">

@@ -255,7 +255,9 @@ export interface PostBroadcast {
 }
 
 const itemNameOf = (view: TradePost["has"]["items"][number]): string[] =>
-	view.item && !view.gone ? [`${view.item.quality} ${view.item.name}`] : [];
+	view.item && !(view.gone || view.stopped)
+		? [`${view.item.quality} ${view.item.name}`]
+		: [];
 
 /**
  * The player's top open post (most recently posted or bumped) as short
@@ -273,7 +275,9 @@ export async function postBroadcastOf(
 	const views = await toPostViews(posts, null);
 	const view = views.find(
 		(v) =>
-			v.has.items.some((i) => !i.gone) || v.has.credits > 0 || v.has.gems > 0
+			v.has.items.some((i) => !(i.gone || i.stopped)) ||
+			v.has.credits > 0 ||
+			v.has.gems > 0
 	);
 	if (!view) {
 		return null;

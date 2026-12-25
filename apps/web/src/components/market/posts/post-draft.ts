@@ -79,7 +79,7 @@ export function draftFromPost(post: TradePost): PostDraft {
 		hasCredits: dollars(post.has.credits),
 		hasGems: post.has.gems > 0 ? String(post.has.gems) : "",
 		hasItems: post.has.items
-			.filter((entry) => !entry.gone)
+			.filter((entry) => !(entry.gone || entry.stopped))
 			.map((entry) => entry.inventoryItemId),
 		notes: post.notes,
 		shareToFeed: true,

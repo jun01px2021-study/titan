@@ -20,7 +20,9 @@ const STRIP_POSTS = 3;
 
 /** One post in a strip: who, the first tiles of each side, a link to the post. */
 function StripRow({ post }: { post: TradePost }) {
-	const has = post.has.items.filter((entry) => !entry.gone).slice(0, 3);
+	const has = post.has.items
+		.filter((entry) => !(entry.gone || entry.stopped))
+		.slice(0, 3);
 	const wants = post.wants.filter((w) => w.kind === "item").slice(0, 3);
 	const open = post.wants.some((w) => w.kind !== "item");
 	return (

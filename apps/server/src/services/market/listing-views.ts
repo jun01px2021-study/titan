@@ -40,6 +40,7 @@ import {
 	toObjectId,
 	unknownUser,
 } from "./common";
+import { loadMoveRefusals, stoppedListing } from "./item-refusals";
 import { listingAttributes } from "./listing-attributes";
 import { volume24hByItem } from "./sales";
 
@@ -120,7 +121,7 @@ export const toListingViewsEffect = Effect.fnUntraced(function* (
 	docs: ListingLean[],
 	viewerId?: Id | null
 ) {
-	const [items, users, means, briefs, copies] = yield* Effect.all(
+	const [items, users, means, briefs, copies, refusals] = yield* Effect.all(
 		[
 			loadItemViewsEffect(
 				docs.flatMap((d) => [d.itemId, ...(d.wants ?? []).map((w) => w.itemId)])
@@ -129,6 +130,7 @@ export const toListingViewsEffect = Effect.fnUntraced(function* (
 			viewerMeans(viewerId, docs),
 			fromPromise(() => historyBriefs(docs.map(serialOf))),
 			fromPromise(() => copyViews(docs.map(listedCopy), viewerId ?? null)),
+			fromPromise(() => loadMoveRefusals(docs.map((d) => d.itemId))),
 		],
 		{ concurrency: "unbounded" }
 	);
@@ -146,6 +148,10 @@ export const toListingViewsEffect = Effect.fnUntraced(function* (
 				: [];
 		});
 		const own = viewerId ? String(d.sellerId) === String(viewerId) : false;
+		const stopped = stoppedListing(
+			refusals.get(String(d.itemId)),
+			Boolean(d.forItems)
+		);
 		return {
 			attributes: listingAttributes(d.snapshot),
 			createdAt: createdIsoOf(d),
@@ -157,8 +163,10 @@ export const toListingViewsEffect = Effect.fnUntraced(function* (
 			price: d.price,
 			seller: users.get(String(d.sellerId)) ?? unknownUser(d.sellerId),
 			serial: serialOf(d),
+			...(stopped ? { stopped } : {}),
 			viewerCanFulfil:
 				Boolean(viewerId) &&
+				!stopped &&
 				!own &&
 				means.credits >= d.price &&
 				wants.length === (d.wants ?? []).length &&
@@ -204,17 +212,19 @@ const readListingOverview = Effect.gen(function* () {
 		])
 	);
 	const ids = groups.map((g) => g._id);
-	const [items, topOrders, volumes] = yield* Effect.all(
+	const [items, topOrders, volumes, refusals] = yield* Effect.all(
 		[
 			loadItemViewsEffect(ids),
 			fromPromise(() => topOrderByItem(ids)),
 			fromPromise(() => volume24hByItem(ids)),
+			fromPromise(() => loadMoveRefusals(ids)),
 		],
 		{ concurrency: "unbounded" }
 	);
 	return groups.flatMap((g): ListingGroup[] => {
 		const item = items.get(String(g._id));
-		if (!item) {
+		// Switched off since: nobody can buy what is still listed.
+		if (!item || refusals.get(String(g._id))?.market) {
 			return [];
 		}
 		const topOrder = topOrders.get(String(g._id));

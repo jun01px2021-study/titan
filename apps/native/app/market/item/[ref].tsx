@@ -143,6 +143,11 @@ export default function ItemListingsScreen() {
 							</Text>
 						) : null}
 						<SectionTitle>Listings · cheapest first</SectionTitle>
+						{page.data?.stopped ? (
+							<Text className="px-4 pb-2 text-muted text-sm">
+								{page.data.stopped}
+							</Text>
+						) : null}
 					</View>
 				) : null
 			}
@@ -163,12 +168,14 @@ export default function ItemListingsScreen() {
 								Listed {timeAgo(listing.createdAt)}
 							</Text>
 						</View>
-						<CurrencyAmount
-							amount={listing.price}
-							className="font-mono text-foreground text-sm"
-							currency="credits"
-						/>
-						{me.signedIn && !own ? (
+						{listing.stopped ? null : (
+							<CurrencyAmount
+								amount={listing.price}
+								className="font-mono text-foreground text-sm"
+								currency="credits"
+							/>
+						)}
+						{me.signedIn && !own && !listing.stopped ? (
 							<Button
 								accessibilityLabel={`Buy for ${formatCredits(listing.price)} credits from ${listing.seller.name}`}
 								isDisabled={buy.isPending}

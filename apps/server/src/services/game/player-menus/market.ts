@@ -184,10 +184,14 @@ async function itemPage(player: MenuPlayer, id: string): Promise<MenuScreen> {
 	if (!item) {
 		throw notFound("That item is no longer there.");
 	}
-	const rows = items.map((listing) => offerRow(listing, player));
+	// Switched off since: only the seller has something to do here.
+	const stopped = items[0]?.stopped;
+	const shown = stopped ? items.filter((one) => isOwn(one, player)) : items;
+	const rows = shown.map((listing) => offerRow(listing, player));
 	const text = [
 		itemLabel(item),
 		`You have ${plainCredits(credits)}.`,
+		stopped ?? "",
 		items.length === 0 ? "Nobody sells this for credits right now." : "",
 		nextCursor ? `The ${LISTINGS_SIZE} cheapest. More on the website.` : "",
 	];
@@ -241,6 +245,24 @@ async function buyPart(player: MenuPlayer, listing: Listing, price: number) {
 	return { row, text: `You have ${plainCredits(credits)}. ${refusal}`.trim() };
 }
 
+/** What the player can do with a listing: take their own down, or buy it. */
+async function listingPart(
+	player: MenuPlayer,
+	listing: Listing
+): Promise<{ rows: MenuRow[]; text: string }> {
+	const { stopped = "" } = listing;
+	const price = creditPrice(listing);
+	if (price === null || isOwn(listing, player)) {
+		const text = `This is your listing. ${stopped}`.trim();
+		return { rows: [takeRow(listing)], text };
+	}
+	if (stopped) {
+		return { rows: [], text: stopped };
+	}
+	const { row, text } = await buyPart(player, listing, price);
+	return { rows: [row], text };
+}
+
 async function listingPage(player: MenuPlayer, id: string) {
 	const stored = await listingOf(id);
 	const active = stored?.status === "active" ? [stored] : [];
@@ -250,19 +272,16 @@ async function listingPage(player: MenuPlayer, id: string) {
 	if (!(listing && (own || price !== null))) {
 		throw notFound("That listing is gone.");
 	}
-	const { row, text } =
-		own || price === null
-			? { row: takeRow(listing), text: "This is your listing." }
-			: await buyPart(player, listing, price);
+	const { rows, text } = await listingPart(player, listing);
 	const quantity = listing.attributes?.quantity ?? 1;
 	const listed = formatSpan(Date.now() - Date.parse(listing.createdAt));
 	return below(
 		listing.item?.name ?? "Listing",
-		[row],
+		rows,
 		[
 			copyLabel(listing.item),
 			quantity > 1 ? `A stack of ${fullNumber(quantity)}.` : "",
-			`Price: ${priceText(listing)}`,
+			listing.stopped && !own ? "" : `Price: ${priceText(listing)}`,
 			text,
 			own ? "" : `Seller: ${listing.seller.name}`,
 			`Listed ${listed} ago.`,

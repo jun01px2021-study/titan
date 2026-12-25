@@ -57,6 +57,67 @@ export function WantTile({
 	);
 }
 
+/** "Trade for it", or the way to sign in. */
+function TradeButton({
+	listing,
+	viewer,
+	pending,
+	onTrade,
+}: {
+	listing: Listing;
+	viewer: MarketViewer | null;
+	pending: boolean;
+	onTrade: (listing: Listing) => void;
+}) {
+	if (!viewer) {
+		return (
+			<Link className={buttonVariants({ size: "sm" })} href="/login">
+				Sign in to trade
+			</Link>
+		);
+	}
+	const own = viewer.userId === listing.seller.userId;
+	return (
+		<Button
+			busy={pending}
+			disabled={own || !listing.viewerCanFulfil}
+			onClick={() => onTrade(listing)}
+			size="sm"
+		>
+			Trade for it
+		</Button>
+	);
+}
+
+/** Why the viewer can't take the listing; nothing on a listing they can. */
+function TradeNote({
+	listing,
+	viewer,
+}: {
+	listing: Listing;
+	viewer: MarketViewer | null;
+}) {
+	const className = "text-muted-foreground text-xs";
+	if (listing.stopped) {
+		return <p className={className}>{listing.stopped}</p>;
+	}
+	const own = viewer?.userId === listing.seller.userId;
+	if (!viewer || own || listing.viewerCanFulfil) {
+		return null;
+	}
+	return (
+		<p className={className}>
+			{viewer.credits < listing.price ? (
+				<>
+					You need <Credits cents={listing.price - viewer.credits} /> more.
+				</>
+			) : (
+				"You do not have everything this seller asks for."
+			)}
+		</p>
+	);
+}
+
 /**
  * Listings of the item that ask for items instead of credits. Each row shows
  * what the seller wants as tiles, the credits on top if any, and "Trade for
@@ -127,37 +188,16 @@ export function ForTradeList({
 												"No credits on top"
 											)}
 										</span>
-										{viewer ? (
-											<Button
-												busy={pending}
-												disabled={own || !listing.viewerCanFulfil}
-												onClick={() => onTrade(listing)}
-												size="sm"
-											>
-												Trade for it
-											</Button>
-										) : (
-											<Link
-												className={buttonVariants({ size: "sm" })}
-												href="/login"
-											>
-												Sign in to trade
-											</Link>
+										{listing.stopped ? null : (
+											<TradeButton
+												listing={listing}
+												onTrade={onTrade}
+												pending={pending}
+												viewer={viewer}
+											/>
 										)}
 									</div>
-									{viewer && !own && !listing.viewerCanFulfil ? (
-										<p className="text-muted-foreground text-xs">
-											{viewer.credits < listing.price ? (
-												<>
-													You need{" "}
-													<Credits cents={listing.price - viewer.credits} />{" "}
-													more.
-												</>
-											) : (
-												"You do not have everything this seller asks for."
-											)}
-										</p>
-									) : null}
+									<TradeNote listing={listing} viewer={viewer} />
 								</li>
 							);
 						})}

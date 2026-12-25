@@ -72,6 +72,7 @@ export function BuyOrders({
 	onPlace,
 	onCancel,
 	pending = false,
+	stopped = false,
 }: {
 	book: Block<BuyOrderBook>;
 	mine?: BuyOrder | null;
@@ -80,6 +81,8 @@ export function BuyOrders({
 	onPlace?: () => void;
 	onCancel: (order: BuyOrder) => void;
 	pending?: boolean;
+	/** The item can't be sold any more: nobody is asked to place an order. */
+	stopped?: boolean;
 }) {
 	const wanted = book.data?.wanted ?? 0;
 	return (
@@ -103,8 +106,9 @@ export function BuyOrders({
 					const peak = Math.max(1, ...levels.map((l) => l.quantity));
 					return levels.length === 0 ? (
 						<p className="px-4 py-8 text-center text-muted-foreground text-sm">
-							No buy orders. Place one and the item is yours as soon as someone
-							sells at your price.
+							{stopped
+								? "No buy orders."
+								: "No buy orders. Place one and the item is yours as soon as someone sells at your price."}
 						</p>
 					) : (
 						<table className="w-full text-sm">
@@ -152,7 +156,8 @@ export function BuyOrders({
 					>
 						All your orders and held credits
 					</Link>
-				) : (
+				) : null}
+				{signedIn || stopped ? null : (
 					<>
 						<span>Sign in to place a buy order.</span>
 						<Link
