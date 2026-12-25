@@ -2,7 +2,7 @@
 
 import { Skeleton } from "@hype/ui/components/skeleton";
 
-import { SettingSelect } from "@/components/core/player-setting-rows";
+import { SettingSelect } from "@/components/core/player-setting-controls";
 import {
 	usePlayerSettings,
 	useSavePlayerSettings,

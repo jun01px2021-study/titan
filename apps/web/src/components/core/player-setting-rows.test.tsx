@@ -13,15 +13,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { isColour, opacityOf, withOpacity } from "@/lib/hex-colour";
 import { type SettingValue, settingOf } from "@/lib/player-settings";
 
 import { GameSettingRow } from "./game-setting-row";
-import {
-	isColour,
-	opacityOf,
-	SaveNote,
-	withOpacity,
-} from "./player-setting-rows";
+import { SaveNote } from "./player-setting-rows";
 import { withPending } from "./use-player-settings";
 
 const html = (node: ReactNode) =>

@@ -5,6 +5,7 @@
 import { REPORTS_PATH, type ReportDetail } from "@hype/contracts/admin-reports";
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 
 import {
@@ -22,10 +23,22 @@ import { Panel } from "@/components/admin/kit/surface";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { toast } from "@/lib/toast";
 
-import { EditReportButton } from "./report-editor";
 import { aboutWords } from "./report-text";
 import { ReportedContentPanel } from "./reported-content";
 import { useDeleteReport, useReport } from "./use-reports";
+
+/** The Edit button brings its whole form, so it loads after the page. */
+const EditReportButton = dynamic(
+	() => import("./report-editor").then((module) => module.EditReportButton),
+	{
+		loading: () => (
+			<Button disabled variant="secondary">
+				Edit
+			</Button>
+		),
+		ssr: false,
+	}
+);
 
 function DeleteButton({ number }: { number: number }) {
 	const router = useRouter();

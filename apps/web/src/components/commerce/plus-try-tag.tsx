@@ -8,11 +8,11 @@ import type { PlayerSettingsPatch } from "@hype/contracts/player-settings";
 import { Button } from "@hype/ui/components/button";
 import { useEffect, useRef } from "react";
 
-import { isColour } from "@/components/core/player-setting-rows";
 import {
 	usePlayerSettings,
 	useSavePlayerSettings,
 } from "@/components/core/use-player-settings";
+import { isColour } from "@/lib/hex-colour";
 import { toast } from "@/lib/toast";
 
 export interface TagLook {

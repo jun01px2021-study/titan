@@ -8,7 +8,7 @@ import { Label } from "@hype/ui/components/label";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { ColourInput } from "@/components/core/player-setting-rows";
+import { ColourInput } from "@/components/core/player-setting-controls";
 import { PAINTS, paintCss } from "@/components/tf2/paints";
 import {
 	ITEM_METHODS,

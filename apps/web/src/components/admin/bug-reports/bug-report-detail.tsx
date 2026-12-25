@@ -10,6 +10,7 @@ import {
 } from "@hype/contracts/bug-reports";
 import { Button } from "@hype/ui/components/button";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -21,9 +22,22 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { useCloseDialog } from "@/components/site/route-dialog/context";
 import { toast } from "@/lib/toast";
 
-import { EditBugReportButton } from "./bug-report-editor";
 import { SEVERITY_TONE, statusTone, statusWords } from "./bug-report-text";
 import { useBugReport, useDeleteBugReport } from "./use-bug-reports";
+
+/** The Edit button brings its whole form, so it loads after the page. */
+const EditBugReportButton = dynamic(
+	() =>
+		import("./bug-report-editor").then((module) => module.EditBugReportButton),
+	{
+		loading: () => (
+			<Button disabled variant="secondary">
+				Edit
+			</Button>
+		),
+		ssr: false,
+	}
+);
 
 /** Where a report came from, in words. */
 export const SOURCE_TEXT: Record<string, string> = {

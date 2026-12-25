@@ -18,7 +18,6 @@ import Link from "next/link";
 import { type FormEvent, useState } from "react";
 
 import { PictureField } from "@/components/core/picture-field";
-import { colourStyle } from "@/components/core/player-setting-rows";
 import {
 	SettingRow,
 	SettingsCard,
@@ -33,6 +32,7 @@ import { errorMessage, useSaveSettings } from "@/components/core/use-settings";
 import { QueryError } from "@/components/site/query-state";
 import { useT } from "@/i18n/provider";
 import { formatDate } from "@/lib/format";
+import { colourStyle } from "@/lib/hex-colour";
 import { patchOf, type SettingValue } from "@/lib/player-settings";
 import { toast } from "@/lib/toast";
 

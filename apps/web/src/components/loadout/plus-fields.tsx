@@ -13,12 +13,12 @@ import type { ReactNode } from "react";
 
 import {
 	ColourInput,
-	isColour,
 	LockBadge,
 	SettingSelect,
-} from "@/components/core/player-setting-rows";
+} from "@/components/core/player-setting-controls";
 import { SettingRow } from "@/components/core/setting-controls";
 import { useT } from "@/i18n/provider";
+import { isColour } from "@/lib/hex-colour";
 import {
 	type ListedSetting,
 	type SettingValue,
