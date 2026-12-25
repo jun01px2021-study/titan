@@ -48,7 +48,10 @@ const noop = () => undefined;
 /** `node` for a Titan+ member with these saved designs. */
 function render(node: ReactNode, saved: { id: string; name: string }[] = []) {
 	const client = new QueryClient();
-	client.setQueryData(ME_QUERY_KEY, { plus: true } as unknown as Me);
+	client.setQueryData(ME_QUERY_KEY, {
+		plus: true,
+		user: { id: "u1", steamId: SELF.steamId },
+	} as unknown as Me);
 	client.setQueryData(FLAIR_QUERY_KEY, {
 		equipped: {},
 		owned: [],
