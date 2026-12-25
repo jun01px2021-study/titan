@@ -5,6 +5,8 @@ export const keys = {
 	account: ["account"],
 	backups: ["backups"],
 	chatChannels: ["chat", "channels"],
+	/** What shows before the name in game chat (#814). */
+	chatPrefix: ["chat-prefix"],
 	content: ["content"],
 	/** The server TF2 is on (#1319). */
 	currentGame: ["current-game"],

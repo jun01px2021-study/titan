@@ -1,6 +1,7 @@
 //! The site's own API calls for pages the launcher draws with the website's
 //! components (the Feed, #677; the player card, #1834), the sidebar's counters (#1559), the
-//! updates on Home (#1962) and the Overcharge Storm with its reminder (#1973). The webview can't reach the network (CSP) and
+//! updates on Home (#1962), the Overcharge Storm with its reminder (#1973) and the chat
+//! prefix in Settings (#814). The webview can't reach the network (CSP) and
 //! never sees the session cookie, so each call comes here, and only to the
 //! parts of the API those pages use. The answer goes back whole, error
 //! statuses included: the website's client reads it like its own `fetch`.
@@ -20,6 +21,7 @@ use crate::state::AppState;
 const ALLOWED: &[&str] = &[
     "/api/social/",
     "/api/core/viewer",
+    SETTINGS,
     "/api/core/format/preview",
     "/api/core/client-errors",
     "/api/core/settings/notifications",
@@ -31,6 +33,9 @@ const ALLOWED: &[&str] = &[
     "/api/updates",
     "/video-embeds/youtube/",
 ];
+
+/// The player's settings: the launcher reads and changes them, nothing else.
+const SETTINGS: &str = "/api/core/player-settings";
 
 const MAX_PATH: usize = 2048;
 /// Far above the longest post; the API has its own limits.
@@ -83,6 +88,15 @@ fn checked_method(method: &str) -> AppResult<Method> {
     }
 }
 
+/// The settings only take a read or a change; the other pages use every method.
+fn checked_pair(method: &Method, path: &str) -> AppResult<()> {
+    let route = path.split('?').next().unwrap_or(path);
+    if route == SETTINGS && method != Method::GET && method != Method::PATCH {
+        return Err(AppError::invalid("the launcher doesn't call this address"));
+    }
+    Ok(())
+}
+
 /// One call as the launcher's signed-in account. `body` is JSON text.
 #[tauri::command]
 pub async fn site_api(
@@ -94,6 +108,7 @@ pub async fn site_api(
 ) -> AppResult<SiteAnswer> {
     let method = checked_method(&method)?;
     let path = checked_path(&path)?;
+    checked_pair(&method, path)?;
     if body.as_ref().is_some_and(|text| text.len() > MAX_BODY) {
         return Err(AppError::invalid("That is too much to send at once."));
     }
@@ -149,7 +164,8 @@ pub async fn site_api(
 
 #[cfg(test)]
 mod tests {
-    use super::{checked_method, checked_path, MAX_PATH};
+    use super::{checked_method, checked_pair, checked_path, MAX_PATH, SETTINGS};
+    use reqwest::Method;
 
     #[test]
     fn the_feeds_calls_pass() {
@@ -157,6 +173,7 @@ mod tests {
             "/api/social/feed?limit=25&scope=all",
             "/api/social/posts/65f0a1b2c3d4e5f6a7b8c9d0/comments",
             "/api/core/viewer",
+            "/api/core/player-settings",
             "/api/core/format/preview",
             "/api/core/settings/notifications",
             "/api/events/storms",
@@ -182,6 +199,7 @@ mod tests {
             "/api/auth/sign-out",
             "/api/core/viewer/else",
             "/api/core/viewers",
+            "/api/core/player-settings/else",
             "/api/core/settings",
             "/api/core/settings/notifications/x",
             "/api/events",
@@ -208,6 +226,20 @@ mod tests {
             assert!(checked_path(path).is_err(), "{path:?}");
         }
         assert!(checked_path(&format!("/api/social/{}", "a".repeat(MAX_PATH))).is_err());
+    }
+
+    #[test]
+    fn the_settings_are_only_read_and_changed() {
+        let asked = format!("{SETTINGS}?x=1");
+        for path in [SETTINGS, asked.as_str()] {
+            for method in [Method::GET, Method::PATCH] {
+                assert!(checked_pair(&method, path).is_ok(), "{method} {path}");
+            }
+            for method in [Method::POST, Method::PUT, Method::DELETE] {
+                assert!(checked_pair(&method, path).is_err(), "{method} {path}");
+            }
+        }
+        assert!(checked_pair(&Method::DELETE, "/api/social/posts/1").is_ok());
     }
 
     #[test]

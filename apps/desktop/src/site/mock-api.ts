@@ -13,6 +13,11 @@ import {
 } from "@hype/contracts/feed-kinds";
 import type { StormsAnswer } from "@hype/contracts/overcharge-storm";
 import {
+	PLAYER_SETTING_DEFAULTS,
+	type PlayerSettingsPatch,
+	type PlayerSettingsResponse,
+} from "@hype/contracts/player-settings";
+import {
 	type NotificationPreferences,
 	PUSH_CATEGORIES,
 	type PushCategory,
@@ -236,6 +241,17 @@ function viewer() {
 	};
 }
 
+/** The account's settings (#814): no Titan+, no staff, no guild. */
+const SETTINGS_PATH = "/api/core/player-settings";
+let playerSettings = { ...PLAYER_SETTING_DEFAULTS };
+const settingsAnswer = (): PlayerSettingsResponse => ({
+	lockedOptions: { chatPrefix: [21, 22, 23, 24, 25, 30, 31] },
+	lockedSettings: [],
+	saved: [],
+	updatedAt: {},
+	values: playerSettings,
+});
+
 const json = (status: number, body: unknown): SiteAnswer => ({
 	body: JSON.stringify(body),
 	contentType: "application/json",
@@ -265,6 +281,11 @@ function write(request: SiteCall, route: string): SiteAnswer | null {
 	if (request.method === "PATCH" && route === PREFS_PATH) {
 		prefs = { ...prefs, ...JSON.parse(request.body ?? "{}") };
 		return json(200, prefs);
+	}
+	if (request.method === "PATCH" && route === SETTINGS_PATH) {
+		const patch = JSON.parse(request.body ?? "{}") as PlayerSettingsPatch;
+		playerSettings = { ...playerSettings, ...patch };
+		return json(200, settingsAnswer());
 	}
 	const like = route.match(LIKE_ROUTE);
 	const target = posts.find((p) => p.id === like?.[1]);
@@ -368,6 +389,20 @@ const UPDATES: UpdatesPage = {
 	total: 3,
 };
 
+/** The account's own answers: who it is, its reminders and its settings. */
+function accountAnswer(route: string): SiteAnswer | null {
+	if (route === "/api/core/viewer") {
+		return json(200, signedIn() ? viewer() : null);
+	}
+	if (route !== PREFS_PATH && route !== SETTINGS_PATH) {
+		return null;
+	}
+	if (!signedIn()) {
+		return json(401, { error: "Sign in first." });
+	}
+	return json(200, route === PREFS_PATH ? prefs : settingsAnswer());
+}
+
 function read(route: string, query: URLSearchParams): SiteAnswer | null {
 	if (route === "/api/updates") {
 		return json(200, UPDATES);
@@ -382,17 +417,9 @@ function read(route: string, query: URLSearchParams): SiteAnswer | null {
 	if (route === STORMS_PATH) {
 		return json(200, storms());
 	}
-	if (route === PREFS_PATH) {
-		return signedIn()
-			? json(200, prefs)
-			: json(401, { error: "Sign in first." });
-	}
-	const look = lookAnswer(route);
-	if (look) {
-		return look;
-	}
-	if (route === "/api/core/viewer") {
-		return json(200, signedIn() ? viewer() : null);
+	const known = accountAnswer(route) ?? lookAnswer(route);
+	if (known) {
+		return known;
 	}
 	if (route === FILTER_PATH) {
 		return json(200, savedFilter);

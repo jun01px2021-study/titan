@@ -45,6 +45,13 @@ export const SETTINGS = {
 		words:
 			"afk auto seed xp minimized quiet low resources priority background server join",
 	},
+	"chat-prefix": {
+		description:
+			"What shows in front of your name in game chat. Saved to your titan.tf account.",
+		group: "Game",
+		label: "Chat prefix",
+		words: "tag title season career national rank level guild badge",
+	},
 	"auto-update": {
 		description: "Keep Titan packs up to date whenever TF2 is closed.",
 		group: "Downloads",

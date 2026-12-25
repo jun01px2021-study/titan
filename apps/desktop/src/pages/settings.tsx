@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 
 import { AccountNote } from "../components/account-note";
+import { ChatPrefixRow } from "../components/chat-prefix-row";
 import { IdleModeRow } from "../components/idle-mode";
 import { LicensesDialog } from "../components/licenses-dialog";
 import { NoticeSettingsSection } from "../components/notice-settings";
@@ -51,6 +52,7 @@ import { SETTINGS, type SettingKey } from "../lib/settings-index";
 import { errorMessage, pickFolder } from "../lib/tauri";
 import type { PcSetting } from "../lib/types";
 import { updateDescription, useUpdateStatus } from "../lib/updates";
+import { useChatPrefix } from "../lib/use-chat-prefix";
 
 /**
  * One column up to 64rem of page width; beyond it Game to Notifications sit on
@@ -90,7 +92,14 @@ export function SettingsPage() {
 	const portable = Boolean(info.data?.portable);
 	const notices = useNoticeSettings();
 	const here = noticesHere(portable, s?.windowsNotifications);
-	const search = useShownSearch(twoInstalls, portable, notices, here);
+	const chatPrefix = useChatPrefix();
+	const search = useShownSearch({
+		here,
+		notices,
+		portable,
+		prefix: chatPrefix.prefix !== undefined,
+		twoInstalls,
+	});
 
 	const accountNote = (key: PcSetting, label: string) =>
 		s && signedIn ? (
@@ -204,6 +213,7 @@ export function SettingsPage() {
 					<Separator />
 					<IdleModeRow />
 					<Separator />
+					<ChatPrefixRow {...chatPrefix} />
 
 					<SectionTitle className="mt-6" id="settings-content">
 						Downloads
@@ -405,18 +415,26 @@ function FolderNote({
 }
 
 /** The settings search, without rows this launcher does not have. */
-function useShownSearch(
-	twoInstalls: boolean,
-	portable: boolean,
-	notices: NoticeSettings | undefined,
-	here: boolean | null
-) {
+function useShownSearch({
+	here,
+	notices,
+	portable,
+	prefix,
+	twoInstalls,
+}: {
+	here: boolean | null;
+	notices: NoticeSettings | undefined;
+	portable: boolean;
+	prefix: boolean;
+	twoInstalls: boolean;
+}) {
 	const shown = useCallback(
 		(key: SettingKey) =>
 			(key !== "tf2-install" || twoInstalls) &&
 			(key !== "link-handler" || portable) &&
+			(key !== "chat-prefix" || prefix) &&
 			noticeRowShown(key, notices, here),
-		[twoInstalls, portable, notices, here]
+		[twoInstalls, portable, prefix, notices, here]
 	);
 	return useSettingsSearch(shown);
 }

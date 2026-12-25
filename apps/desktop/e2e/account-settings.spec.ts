@@ -56,9 +56,25 @@ test("signed out, settings stay on this PC without a word about accounts", async
 		page.getByRole("textbox", { name: "Launch options" })
 	).toHaveValue("-novid -high +exec autoexec");
 	await expect(page.getByText("titan.tf account")).toHaveCount(0);
+	await expect(page.getByText("Chat prefix")).toHaveCount(0);
 	await page.getByRole("button", { exact: true, name: "Light" }).click();
 	await expect(page.locator("html")).toHaveClass(/light/u);
 	await page.reload();
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 	await expect(page.locator("html")).toHaveClass(/light/u);
+});
+
+test("the chat prefix is picked here, with the choices the account has", async ({
+	page,
+}) => {
+	await open(page, "settings", ["signed-in", "no-auto-update"]);
+	const prefix = page.getByRole("combobox", { name: "Chat prefix" });
+	await expect(prefix).toHaveText("Level Tier");
+	await prefix.click();
+	await expect(page.getByRole("option", { name: "Guild Tag" })).toHaveCount(0);
+	await expect(page.getByRole("option", { name: /^Titan\+/u })).toBeDisabled();
+	await page.getByRole("option", { name: "Season Rank" }).click();
+	await expect(page.getByText("Chat prefix saved")).toBeVisible();
+	await expect(prefix).toHaveText("Season Rank");
+	expect(await seriousViolations(page)).toEqual([]);
 });
