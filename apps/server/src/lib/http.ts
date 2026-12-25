@@ -8,6 +8,7 @@ import {
 	highestRole,
 	type Role,
 } from "@hype/auth";
+import { MAP_PARTS_PATH } from "@hype/contracts/staff-map-adds";
 import {
 	type mongoose,
 	type Profile,
@@ -355,6 +356,9 @@ export const EMAIL_UNSUBSCRIBE_PATH = "/api/core/email/unsubscribe";
 /** GitHub's webhook (routes/github.ts): no origin, signed body. */
 export const GITHUB_WEBHOOK_PATH = "/api/github/webhook";
 const ALLOWED_CONTENT_TYPES = ["application/json", "multipart/form-data"];
+/** Routes that take one part of a big file as the body itself. */
+const FILE_PART_PATHS = new Set<string>([MAP_PARTS_PATH]);
+const FILE_PART_TYPE = "application/octet-stream";
 
 /** See `csrfOriginsFor`: web origins exact, our own native apps by scheme. */
 const csrfOrigins = csrfOriginsFor(ENV);
@@ -363,7 +367,8 @@ const csrfOrigins = csrfOriginsFor(ENV);
  * CSRF protection for state-changing requests (applied to /api/* except
  * /api/auth/*, which Better Auth protects itself):
  * - Origin (or Referer, or Better Auth's `expo-origin`) must be a trusted origin;
- * - a body content-type, when present, must be JSON or multipart.
+ * - a body content-type, when present, must be JSON or multipart, or plain
+ *   bytes on the routes of `FILE_PART_PATHS`. No web form can send those.
  * Requests with no cookies that authenticate with `Authorization: Bearer`
  * (server-to-server, e.g. jobs) are exempt, and so are game server routes
  * (`isGameServerRoute`) carrying a game server token — nothing else under
@@ -406,10 +411,13 @@ export const csrf = createMiddleware<AppEnv>((c, next) => {
 	if (!(origin && csrfOrigins.has(origin))) {
 		throw new HttpError(403, "CSRF", "Untrusted origin");
 	}
-	const contentType = headers.get("content-type");
+	const contentType = headers.get("content-type")?.toLowerCase();
+	const filePart =
+		contentType === FILE_PART_TYPE && FILE_PART_PATHS.has(c.req.path);
 	if (
 		contentType &&
-		!ALLOWED_CONTENT_TYPES.some((t) => contentType.toLowerCase().startsWith(t))
+		!filePart &&
+		!ALLOWED_CONTENT_TYPES.some((t) => contentType.startsWith(t))
 	) {
 		throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "Use application/json");
 	}

@@ -3,6 +3,7 @@
 // client IP, body limits, cache headers and OpenAPI.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
+import { MAP_PARTS_PATH } from "@hype/contracts/staff-map-adds";
 import { Hono } from "hono";
 
 import type { AppEnv } from "./lib/http";
@@ -306,6 +307,29 @@ describe("request guards", () => {
 			method: "POST",
 		});
 		expect(form.status).toBe(415);
+	});
+
+	test("plain bytes pass only on the routes that take parts of a file", async () => {
+		const send = async (path: string, origin: string) =>
+			errorCode(
+				await app.request(path, {
+					body: new Uint8Array([1, 2, 3]),
+					headers: {
+						"content-type": "application/octet-stream",
+						cookie: viewer.cookie,
+						origin,
+					},
+					method: "POST",
+				})
+			);
+		// A player gets past the body check and is stopped at the staff check.
+		expect(["CSRF", "UNSUPPORTED_MEDIA_TYPE"]).not.toContain(
+			await send(MAP_PARTS_PATH, ORIGIN)
+		);
+		expect(await send(MAP_PARTS_PATH, "https://evil.example")).toBe("CSRF");
+		expect(await send("/api/core/notifications/read", ORIGIN)).toBe(
+			"UNSUPPORTED_MEDIA_TYPE"
+		);
 	});
 
 	test("csrf trusts the native apps' own origins", async () => {
