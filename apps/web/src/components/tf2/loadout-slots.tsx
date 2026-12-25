@@ -151,7 +151,10 @@ function SlotGrid({
 	return (
 		<fieldset
 			aria-label={label}
-			className={cn("grid min-w-0 gap-1", columns[slots.length])}
+			className={cn(
+				"grid min-w-0 gap-1",
+				columns[slots.length] ?? "grid-cols-4"
+			)}
 		>
 			{slots.map(({ id, name }) => (
 				<SlotButton
@@ -174,7 +177,7 @@ function SlotGrid({
 }
 
 /** An item as its slot shows it. */
-interface SlotItem {
+export interface SlotItem {
 	/** Its class with it on, for the card. */
 	figure: WornFigure | undefined;
 	/** Its full name, for the card. */
@@ -188,7 +191,7 @@ interface SlotItem {
 /** The item of a slot: a skinned weapon by its skin and a picked quality in
  * front, "Strange Night Owl Scattergun", with the skin's picture when there
  * is one. */
-function useSlotItem(
+export function useSlotItem(
 	catalog: ClassCatalog | null,
 	slot: SlotId,
 	pick: KitItem | undefined,

@@ -26,7 +26,8 @@ const isUndoKey = (event: KeyboardEvent): boolean =>
 	keyOf(event) === "z";
 
 export function useRollKeys(on: {
-	roll: () => void;
+	/** Left out where a roll is saved at once. */
+	roll?: () => void;
 	/** Left out in a tool whose own Ctrl+Z does it. */
 	undo?: () => void;
 }) {

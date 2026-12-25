@@ -24,11 +24,19 @@ import type { SteamLoadout } from "./use-steam-loadout";
 /** As wide as the phone, so nothing beside it squeezes it. */
 const BUTTON = "w-full sm:w-auto";
 
+interface Words {
+	/** Said once the items are on; null where the message is enough. */
+	hint?: string | null;
+	/** What came of a class with nothing equipped. */
+	none?: string;
+}
+
 export function FetchLoadout({
 	backTo,
 	cls,
 	steam,
-}: {
+	...words
+}: Words & {
 	/** This loadout's address, for the way back from Steam sign-in. */
 	backTo: string;
 	/** The class on screen. */
@@ -60,12 +68,17 @@ export function FetchLoadout({
 				{steam.fetching ? <Spinner /> : <SteamIcon className="size-4" />}
 				Fetch my loadout
 			</Button>
-			<Outcome cls={cls} steam={steam} />
+			<Outcome cls={cls} steam={steam} {...words} />
 		</div>
 	);
 }
 
-function Outcome({ cls, steam }: { cls: TfClass; steam: SteamLoadout }) {
+function Outcome({
+	cls,
+	hint = "Pick another class to see what you have equipped on it.",
+	none = "so it wears stock",
+	steam,
+}: Words & { cls: TfClass; steam: SteamLoadout }) {
 	const { equipped, trouble } = steam;
 	if (trouble) {
 		const { link, text, title }: Trouble = PROBLEMS[trouble];
@@ -86,14 +99,16 @@ function Outcome({ cls, steam }: { cls: TfClass; steam: SteamLoadout }) {
 			</Notice>
 		);
 	}
-	return (
+	const said =
+		equipped.classes[cls].length > 0
+			? hint
+			: `You have nothing equipped on ${classTitle(cls)}, ${none}.`;
+	return said === null ? null : (
 		<p
 			className="min-w-0 flex-1 basis-60 text-pretty text-muted-foreground text-sm"
 			role="status"
 		>
-			{equipped.classes[cls].length > 0
-				? "Pick another class to see what you have equipped on it."
-				: `You have nothing equipped on ${classTitle(cls)}, so it wears stock.`}
+			{said}
 		</p>
 	);
 }

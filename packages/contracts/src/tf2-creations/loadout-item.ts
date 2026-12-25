@@ -13,6 +13,7 @@ import { KILLSTREAK_EFFECTS, KILLSTREAK_SHEENS } from "../player-setting-types";
 import { MAX_STRANGE_PARTS, strangePart } from "../strange-parts";
 import { skinSchema, wearSchema } from "../tf2-items/skin";
 import { qualitySchema } from "../tf2-trading/item-spec";
+import type { TfClass } from "./common";
 import { MAX_ITEM_SPELLS, SPELL_IDS, spellProblem } from "./spells";
 
 /** Item slots as the item catalog names them, and the taunt (taunts.json). A
@@ -29,6 +30,17 @@ export const LOADOUT_SLOTS = [
 ] as const;
 export const loadoutSlotSchema = z.enum(LOADOUT_SLOTS);
 export type LoadoutSlot = z.infer<typeof loadoutSlotSchema>;
+
+const KEPT_SLOTS = ["primary", "secondary", "melee"] as const;
+const SPY_KEPT_SLOTS = ["secondary", "building", "melee"] as const;
+
+/** The slot a weapon kept in MvM takes, from its place 0 to 2: the Spy's
+ * revolver is his secondary, and his sapper a building. */
+export const keptWeaponSlot = (
+	tfClass: TfClass,
+	place: number
+): LoadoutSlot | undefined =>
+	(tfClass === "spy" ? SPY_KEPT_SLOTS : KEPT_SLOTS)[place];
 
 /** Slots that can hold an Australium or Festive weapon. */
 export const WEAPON_SLOTS: readonly LoadoutSlot[] = [

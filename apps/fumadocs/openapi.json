@@ -61653,9 +61653,10 @@
 																	},
 																	"required": ["class","held","items","schemaVersion"],
 																	"additionalProperties": false
-																}
+																},
+																"saved": {"anyOf":[{"type":"object","properties":{"changed":{"type":"boolean"},"name":{"type":"string","minLength":1,"maxLength":80},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"},"visibility":{"type":"string","enum":["public","unlisted","private"]}},"required":["changed","name","slug","visibility"],"additionalProperties":false},{"type":"null"}]}
 															},
-															"required": ["class","name","slug","payload"],
+															"required": ["class","name","slug","payload","saved"],
 															"additionalProperties": false
 														}
 													},
@@ -61808,9 +61809,10 @@
 														},
 														"required": ["class","held","items","schemaVersion"],
 														"additionalProperties": false
-													}
+													},
+													"saved": {"anyOf":[{"type":"object","properties":{"changed":{"type":"boolean"},"name":{"type":"string","minLength":1,"maxLength":80},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"},"visibility":{"type":"string","enum":["public","unlisted","private"]}},"required":["changed","name","slug","visibility"],"additionalProperties":false},{"type":"null"}]}
 												},
-												"required": ["class","name","slug","payload"],
+												"required": ["class","name","slug","payload","saved"],
 												"additionalProperties": false
 											}
 										}
@@ -61884,9 +61886,10 @@
 														},
 														"required": ["class","held","items","schemaVersion"],
 														"additionalProperties": false
-													}
+													},
+													"saved": {"anyOf":[{"type":"object","properties":{"changed":{"type":"boolean"},"name":{"type":"string","minLength":1,"maxLength":80},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"},"visibility":{"type":"string","enum":["public","unlisted","private"]}},"required":["changed","name","slug","visibility"],"additionalProperties":false},{"type":"null"}]}
 												},
-												"required": ["class","name","slug","payload"],
+												"required": ["class","name","slug","payload","saved"],
 												"additionalProperties": false
 											}
 										}
@@ -61905,7 +61908,7 @@
 				},
 				"tags": ["tf2-creations"],
 				"summary": "Change what I wear on a class in a preset",
-				"description": "The items of one class (`class`) in a preset: saved as my own private loadout and worn from the next spawn. A loadout I share, or wear in another preset too, stays as it is and I get a copy.",
+				"description": "The items of one class (`class`) in a preset: kept in a private draft and worn from the next spawn. A loadout I saved, or wear in another preset too, stays as it is: `saved` names it and says whether the class wears other items by now.",
 				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {
 					"content": {
@@ -61945,6 +61948,161 @@
 									"schemaVersion": {"type":"number","const":1}
 								},
 								"required": ["class","held","items","schemaVersion"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tf2/creations/loadouts/active/presets/{preset}/wear": {
+			"put": {
+				"operationId": "put_api_tf2_creations_loadouts_active_presets_preset_wear",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"enabled": {"type":"boolean"},
+										"loadouts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+													"name": {"type":"string","minLength":1,"maxLength":80},
+													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+													"payload": {
+														"type": "object",
+														"properties": {
+															"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+															"held": {"type":"string","enum":["primary","secondary","melee"]},
+															"items": {
+																"maxItems": 17,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"australium": {"type":"boolean"},
+																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																		"place": {"type":"integer","minimum":2,"maximum":8},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																		"style": {"type":"integer","minimum":0,"maximum":64},
+																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
+																	},
+																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"schemaVersion": {"type":"number","const":1}
+														},
+														"required": ["class","held","items","schemaVersion"],
+														"additionalProperties": false
+													},
+													"saved": {"anyOf":[{"type":"object","properties":{"changed":{"type":"boolean"},"name":{"type":"string","minLength":1,"maxLength":80},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"},"visibility":{"type":"string","enum":["public","unlisted","private"]}},"required":["changed","name","slug","visibility"],"additionalProperties":false},{"type":"null"}]}
+												},
+												"required": ["class","name","slug","payload","saved"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["enabled","loadouts"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`LOADOUT_ITEMS_INVALID`; `NAME_NOT_ALLOWED`; `WRONG_SLOT`","x-error-codes":["LOADOUT_ITEMS_INVALID","NAME_NOT_ALLOWED","WRONG_SLOT"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`; `ITEM_NOT_FOUND`","x-error-codes":["NOT_FOUND","ITEM_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CREATION_QUOTA_EXCEEDED`; `WRONG_CLASS`","x-error-codes":["CREATION_QUOTA_EXCEEDED","WRONG_CLASS"]},
+					"413": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PAYLOAD_TOO_LARGE`","x-error-codes":["PAYLOAD_TOO_LARGE"]},
+					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TF2_CATALOG_UNAVAILABLE`","x-error-codes":["TF2_CATALOG_UNAVAILABLE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Wear saved or shared loadouts in a preset",
+				"description": "Puts loadouts on up to nine classes of a preset at once: one of my own, a copy of one I can open, items from a link, or my Steam items again (`slug` null). All of them or, when one is refused, none. Unsaved picks a class had go into my list of loadouts; an Undo sends their `slug` back with `from`, the `saved` loadout they began with. A weapon kept in MvM leaves a slot the loadout has a weapon for, unless `kept` says otherwise.",
+				"parameters": [{"in":"path","name":"preset","required":true,"schema":{"type":"integer","minimum":0,"maximum":7}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"wears": {
+										"minItems": 1,
+										"maxItems": 9,
+										"type": "array",
+										"items": {
+											"anyOf": [
+												{"type":"object","properties":{"class":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},"from":{"anyOf":[{"type":"string","pattern":"^[0-9A-Za-z]{10}$"},{"type":"null"}]},"kept":{"maxItems":3,"type":"array","items":{"type":"object","properties":{"inventoryId":{"anyOf":[{"type":"string","pattern":"^[a-f\\d]{24}$"},{"type":"null"}]},"slot":{"type":"integer","minimum":0,"maximum":2}},"required":["inventoryId","slot"],"additionalProperties":false}},"slug":{"anyOf":[{"type":"string","pattern":"^[0-9A-Za-z]{10}$"},{"type":"null"}]}},"required":["class","slug"],"additionalProperties":false},
+												{
+													"type": "object",
+													"properties": {
+														"kept": {"maxItems":3,"type":"array","items":{"type":"object","properties":{"inventoryId":{"anyOf":[{"type":"string","pattern":"^[a-f\\d]{24}$"},{"type":"null"}]},"slot":{"type":"integer","minimum":0,"maximum":2}},"required":["inventoryId","slot"],"additionalProperties":false}},
+														"name": {"type":"string","minLength":1,"maxLength":80},
+														"payload": {
+															"type": "object",
+															"properties": {
+																"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																"held": {"type":"string","enum":["primary","secondary","melee"]},
+																"items": {
+																	"maxItems": 17,
+																	"type": "array",
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"australium": {"type":"boolean"},
+																			"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																			"festive": {"type":"boolean"},
+																			"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																			"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																			"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																			"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																			"place": {"type":"integer","minimum":2,"maximum":8},
+																			"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																			"sheen": {"type":"integer","minimum":1,"maximum":7},
+																			"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																			"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																			"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																			"style": {"type":"integer","minimum":0,"maximum":64},
+																			"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																			"wear": {"type":"number","enum":[1,2,3,4,5]}
+																		},
+																		"required": ["defindex","slot"],
+																		"additionalProperties": false
+																	}
+																},
+																"schemaVersion": {"type":"number","const":1}
+															},
+															"required": ["class","held","items","schemaVersion"],
+															"additionalProperties": false
+														}
+													},
+													"required": ["payload"],
+													"additionalProperties": false
+												}
+											]
+										}
+									}
+								},
+								"required": ["wears"],
 								"additionalProperties": false
 							}
 						}
@@ -62035,7 +62193,7 @@
 				},
 				"tags": ["tf2-creations"],
 				"summary": "My own loadouts, last edited first",
-				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":24,"type":"integer","minimum":1,"maximum":48}}],
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":24,"type":"integer","minimum":1,"maximum":48}},{"in":"query","name":"class","required":false,"schema":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -62120,7 +62278,7 @@
 				},
 				"tags": ["tf2-creations"],
 				"summary": "Other people's loadouts I saved, last saved first",
-				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":24,"type":"integer","minimum":1,"maximum":48}}],
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":24,"type":"integer","minimum":1,"maximum":48}},{"in":"query","name":"class","required":false,"schema":{"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -62593,6 +62751,822 @@
 				},
 				"tags": ["tf2-creations"],
 				"summary": "Other people's missions I saved, last saved first",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":24,"type":"integer","minimum":1,"maximum":48}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tf2/creations/presets": {
+			"get": {
+				"operationId": "get_api_tf2_creations_presets",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+													"forkedFrom": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},"required":["name","slug"],"additionalProperties":false},{"type":"null"}]},
+													"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
+													"kind": {"type":"string","const":"preset"},
+													"name": {"type":"string"},
+													"owner": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"name":{"type":["string","null"]},"steamId":{"anyOf":[{"type":"string","pattern":"^7656119\\d{10}$"},{"type":"null"}]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},
+													"saveCount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+													"updatedAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+													"visibility": {"type":"string","enum":["public","unlisted","private"]},
+													"payload": {
+														"type": "object",
+														"properties": {
+															"loadouts": {
+																"minItems": 1,
+																"maxItems": 9,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																		"held": {"type":"string","enum":["primary","secondary","melee"]},
+																		"items": {
+																			"maxItems": 17,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"schemaVersion": {"type":"number","const":1}
+																	},
+																	"required": ["class","held","items","schemaVersion"],
+																	"additionalProperties": false
+																}
+															},
+															"schemaVersion": {"type":"number","const":1}
+														},
+														"required": ["loadouts","schemaVersion"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["createdAt","forkedFrom","id","kind","name","owner","saveCount","slug","updatedAt","visibility","payload"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Public presets, newest or most saved first",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":24,"type":"integer","minimum":1,"maximum":48}},{"in":"query","name":"sort","required":false,"schema":{"default":"new","type":"string","enum":["new","saves"]}}]
+			},
+			"post": {
+				"operationId": "post_api_tf2_creations_presets",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"createdAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+										"forkedFrom": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},"required":["name","slug"],"additionalProperties":false},{"type":"null"}]},
+										"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
+										"kind": {"type":"string","const":"preset"},
+										"name": {"type":"string"},
+										"owner": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"name":{"type":["string","null"]},"steamId":{"anyOf":[{"type":"string","pattern":"^7656119\\d{10}$"},{"type":"null"}]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},
+										"saveCount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+										"updatedAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+										"visibility": {"type":"string","enum":["public","unlisted","private"]},
+										"payload": {
+											"type": "object",
+											"properties": {
+												"loadouts": {
+													"minItems": 1,
+													"maxItems": 9,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+															"held": {"type":"string","enum":["primary","secondary","melee"]},
+															"items": {
+																"maxItems": 17,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"australium": {"type":"boolean"},
+																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																		"place": {"type":"integer","minimum":2,"maximum":8},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																		"style": {"type":"integer","minimum":0,"maximum":64},
+																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
+																	},
+																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"schemaVersion": {"type":"number","const":1}
+														},
+														"required": ["class","held","items","schemaVersion"],
+														"additionalProperties": false
+													}
+												},
+												"schemaVersion": {"type":"number","const":1}
+											},
+											"required": ["loadouts","schemaVersion"],
+											"additionalProperties": false
+										},
+										"savedByMe": {"type":"boolean"}
+									},
+									"required": ["createdAt","forkedFrom","id","kind","name","owner","saveCount","slug","updatedAt","visibility","payload","savedByMe"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NAME_NOT_ALLOWED`; `LOADOUT_ITEMS_INVALID`","x-error-codes":["NAME_NOT_ALLOWED","LOADOUT_ITEMS_INVALID"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CREATION_QUOTA_EXCEEDED`","x-error-codes":["CREATION_QUOTA_EXCEEDED"]},
+					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TF2_CATALOG_UNAVAILABLE`","x-error-codes":["TF2_CATALOG_UNAVAILABLE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Save a new one of my presets",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {"type":"string","minLength":1,"maxLength":80},
+									"payload": {
+										"type": "object",
+										"properties": {
+											"loadouts": {
+												"minItems": 1,
+												"maxItems": 9,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+														"held": {"type":"string","enum":["primary","secondary","melee"]},
+														"items": {
+															"maxItems": 17,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"australium": {"type":"boolean"},
+																	"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																	"festive": {"type":"boolean"},
+																	"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																	"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																	"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																	"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																	"place": {"type":"integer","minimum":2,"maximum":8},
+																	"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																	"sheen": {"type":"integer","minimum":1,"maximum":7},
+																	"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																	"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																	"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																	"style": {"type":"integer","minimum":0,"maximum":64},
+																	"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																	"wear": {"type":"number","enum":[1,2,3,4,5]}
+																},
+																"required": ["defindex","slot"],
+																"additionalProperties": false
+															}
+														},
+														"schemaVersion": {"type":"number","const":1}
+													},
+													"required": ["class","held","items","schemaVersion"],
+													"additionalProperties": false
+												}
+											},
+											"schemaVersion": {"type":"number","const":1}
+										},
+										"required": ["loadouts","schemaVersion"],
+										"additionalProperties": false
+									},
+									"visibility": {"default":"private","type":"string","enum":["public","unlisted","private"]}
+								},
+								"required": ["name","payload"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tf2/creations/presets/{slug}": {
+			"delete": {
+				"operationId": "delete_api_tf2_creations_presets_slug",
+				"responses": {"204":{"content":{"application/json":{"schema":{}}},"description":"Success"},"403":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["tf2-creations"],
+				"summary": "Delete my creation and every save of it",
+				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"get": {
+				"operationId": "get_api_tf2_creations_presets_slug",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"createdAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+										"forkedFrom": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},"required":["name","slug"],"additionalProperties":false},{"type":"null"}]},
+										"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
+										"kind": {"type":"string","const":"preset"},
+										"name": {"type":"string"},
+										"owner": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"name":{"type":["string","null"]},"steamId":{"anyOf":[{"type":"string","pattern":"^7656119\\d{10}$"},{"type":"null"}]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},
+										"saveCount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+										"updatedAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+										"visibility": {"type":"string","enum":["public","unlisted","private"]},
+										"payload": {
+											"type": "object",
+											"properties": {
+												"loadouts": {
+													"minItems": 1,
+													"maxItems": 9,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+															"held": {"type":"string","enum":["primary","secondary","melee"]},
+															"items": {
+																"maxItems": 17,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"australium": {"type":"boolean"},
+																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																		"place": {"type":"integer","minimum":2,"maximum":8},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																		"style": {"type":"integer","minimum":0,"maximum":64},
+																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
+																	},
+																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"schemaVersion": {"type":"number","const":1}
+														},
+														"required": ["class","held","items","schemaVersion"],
+														"additionalProperties": false
+													}
+												},
+												"schemaVersion": {"type":"number","const":1}
+											},
+											"required": ["loadouts","schemaVersion"],
+											"additionalProperties": false
+										},
+										"savedByMe": {"type":"boolean"}
+									},
+									"required": ["createdAt","forkedFrom","id","kind","name","owner","saveCount","slug","updatedAt","visibility","payload","savedByMe"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "One creation by its share slug (a private one only for its owner)",
+				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}}]
+			},
+			"patch": {
+				"operationId": "patch_api_tf2_creations_presets_slug",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"createdAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+										"forkedFrom": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},"required":["name","slug"],"additionalProperties":false},{"type":"null"}]},
+										"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
+										"kind": {"type":"string","const":"preset"},
+										"name": {"type":"string"},
+										"owner": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"name":{"type":["string","null"]},"steamId":{"anyOf":[{"type":"string","pattern":"^7656119\\d{10}$"},{"type":"null"}]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},
+										"saveCount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+										"updatedAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+										"visibility": {"type":"string","enum":["public","unlisted","private"]},
+										"payload": {
+											"type": "object",
+											"properties": {
+												"loadouts": {
+													"minItems": 1,
+													"maxItems": 9,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+															"held": {"type":"string","enum":["primary","secondary","melee"]},
+															"items": {
+																"maxItems": 17,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"australium": {"type":"boolean"},
+																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																		"place": {"type":"integer","minimum":2,"maximum":8},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																		"style": {"type":"integer","minimum":0,"maximum":64},
+																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
+																	},
+																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"schemaVersion": {"type":"number","const":1}
+														},
+														"required": ["class","held","items","schemaVersion"],
+														"additionalProperties": false
+													}
+												},
+												"schemaVersion": {"type":"number","const":1}
+											},
+											"required": ["loadouts","schemaVersion"],
+											"additionalProperties": false
+										},
+										"savedByMe": {"type":"boolean"}
+									},
+									"required": ["createdAt","forkedFrom","id","kind","name","owner","saveCount","slug","updatedAt","visibility","payload","savedByMe"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NAME_NOT_ALLOWED`; `LOADOUT_ITEMS_INVALID`","x-error-codes":["NAME_NOT_ALLOWED","LOADOUT_ITEMS_INVALID"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`TF2_CATALOG_UNAVAILABLE`","x-error-codes":["TF2_CATALOG_UNAVAILABLE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Rename my creation, change it, or change who can see it",
+				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {"type":"string","minLength":1,"maxLength":80},
+									"payload": {
+										"type": "object",
+										"properties": {
+											"loadouts": {
+												"minItems": 1,
+												"maxItems": 9,
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+														"held": {"type":"string","enum":["primary","secondary","melee"]},
+														"items": {
+															"maxItems": 17,
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"australium": {"type":"boolean"},
+																	"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																	"festive": {"type":"boolean"},
+																	"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																	"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																	"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																	"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																	"place": {"type":"integer","minimum":2,"maximum":8},
+																	"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																	"sheen": {"type":"integer","minimum":1,"maximum":7},
+																	"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																	"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																	"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																	"style": {"type":"integer","minimum":0,"maximum":64},
+																	"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																	"wear": {"type":"number","enum":[1,2,3,4,5]}
+																},
+																"required": ["defindex","slot"],
+																"additionalProperties": false
+															}
+														},
+														"schemaVersion": {"type":"number","const":1}
+													},
+													"required": ["class","held","items","schemaVersion"],
+													"additionalProperties": false
+												}
+											},
+											"schemaVersion": {"type":"number","const":1}
+										},
+										"required": ["loadouts","schemaVersion"],
+										"additionalProperties": false
+									},
+									"visibility": {"type":"string","enum":["public","unlisted","private"]}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tf2/creations/presets/{slug}/fork": {
+			"post": {
+				"operationId": "post_api_tf2_creations_presets_slug_fork",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"createdAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+										"forkedFrom": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},"required":["name","slug"],"additionalProperties":false},{"type":"null"}]},
+										"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
+										"kind": {"type":"string","const":"preset"},
+										"name": {"type":"string"},
+										"owner": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"name":{"type":["string","null"]},"steamId":{"anyOf":[{"type":"string","pattern":"^7656119\\d{10}$"},{"type":"null"}]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},
+										"saveCount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+										"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+										"updatedAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+										"visibility": {"type":"string","enum":["public","unlisted","private"]},
+										"payload": {
+											"type": "object",
+											"properties": {
+												"loadouts": {
+													"minItems": 1,
+													"maxItems": 9,
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+															"held": {"type":"string","enum":["primary","secondary","melee"]},
+															"items": {
+																"maxItems": 17,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"australium": {"type":"boolean"},
+																		"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																		"festive": {"type":"boolean"},
+																		"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																		"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																		"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																		"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																		"place": {"type":"integer","minimum":2,"maximum":8},
+																		"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																		"sheen": {"type":"integer","minimum":1,"maximum":7},
+																		"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																		"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																		"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																		"style": {"type":"integer","minimum":0,"maximum":64},
+																		"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																		"wear": {"type":"number","enum":[1,2,3,4,5]}
+																	},
+																	"required": ["defindex","slot"],
+																	"additionalProperties": false
+																}
+															},
+															"schemaVersion": {"type":"number","const":1}
+														},
+														"required": ["class","held","items","schemaVersion"],
+														"additionalProperties": false
+													}
+												},
+												"schemaVersion": {"type":"number","const":1}
+											},
+											"required": ["loadouts","schemaVersion"],
+											"additionalProperties": false
+										},
+										"savedByMe": {"type":"boolean"}
+									},
+									"required": ["createdAt","forkedFrom","id","kind","name","owner","saveCount","slug","updatedAt","visibility","payload","savedByMe"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NAME_NOT_ALLOWED`","x-error-codes":["NAME_NOT_ALLOWED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CREATION_QUOTA_EXCEEDED`","x-error-codes":["CREATION_QUOTA_EXCEEDED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Copy a creation I can read into my own",
+				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string","minLength":1,"maxLength":80},"visibility":{"default":"private","type":"string","enum":["public","unlisted","private"]}},"additionalProperties":false}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tf2/creations/presets/{slug}/save": {
+			"delete": {
+				"operationId": "delete_api_tf2_creations_presets_slug_save",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"saveCount":{"type":"integer","minimum":0,"maximum":9007199254740991},"saved":{"type":"boolean"}},"required":["saveCount","saved"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["tf2-creations"],
+				"summary": "Take a creation off my saved list",
+				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_tf2_creations_presets_slug_save",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"saveCount":{"type":"integer","minimum":0,"maximum":9007199254740991},"saved":{"type":"boolean"}},"required":["saveCount","saved"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`OWN_CREATION`","x-error-codes":["OWN_CREATION"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SAVED_LIST_FULL`","x-error-codes":["SAVED_LIST_FULL"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Add someone else's creation to my saved list",
+				"parameters": [{"in":"path","name":"slug","required":true,"schema":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tf2/creations/presets/mine": {
+			"get": {
+				"operationId": "get_api_tf2_creations_presets_mine",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+													"forkedFrom": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},"required":["name","slug"],"additionalProperties":false},{"type":"null"}]},
+													"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
+													"kind": {"type":"string","const":"preset"},
+													"name": {"type":"string"},
+													"owner": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"name":{"type":["string","null"]},"steamId":{"anyOf":[{"type":"string","pattern":"^7656119\\d{10}$"},{"type":"null"}]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},
+													"saveCount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+													"updatedAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+													"visibility": {"type":"string","enum":["public","unlisted","private"]},
+													"payload": {
+														"type": "object",
+														"properties": {
+															"loadouts": {
+																"minItems": 1,
+																"maxItems": 9,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																		"held": {"type":"string","enum":["primary","secondary","melee"]},
+																		"items": {
+																			"maxItems": 17,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"schemaVersion": {"type":"number","const":1}
+																	},
+																	"required": ["class","held","items","schemaVersion"],
+																	"additionalProperties": false
+																}
+															},
+															"schemaVersion": {"type":"number","const":1}
+														},
+														"required": ["loadouts","schemaVersion"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["createdAt","forkedFrom","id","kind","name","owner","saveCount","slug","updatedAt","visibility","payload"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "My own presets, last edited first",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":24,"type":"integer","minimum":1,"maximum":48}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/tf2/creations/presets/saved": {
+			"get": {
+				"operationId": "get_api_tf2_creations_presets_saved",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"createdAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+													"forkedFrom": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"slug":{"type":"string","pattern":"^[0-9A-Za-z]{10}$"}},"required":["name","slug"],"additionalProperties":false},{"type":"null"}]},
+													"id": {"type":"string","pattern":"^[0-9a-f]{24}$"},
+													"kind": {"type":"string","const":"preset"},
+													"name": {"type":"string"},
+													"owner": {"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string","pattern":"^[0-9a-f]{24}$"},"name":{"type":["string","null"]},"steamId":{"anyOf":[{"type":"string","pattern":"^7656119\\d{10}$"},{"type":"null"}]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},
+													"saveCount": {"type":"integer","minimum":0,"maximum":9007199254740991},
+													"slug": {"type":"string","pattern":"^[0-9A-Za-z]{10}$"},
+													"updatedAt": {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},
+													"visibility": {"type":"string","enum":["public","unlisted","private"]},
+													"payload": {
+														"type": "object",
+														"properties": {
+															"loadouts": {
+																"minItems": 1,
+																"maxItems": 9,
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																		"held": {"type":"string","enum":["primary","secondary","melee"]},
+																		"items": {
+																			"maxItems": 17,
+																			"type": "array",
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"australium": {"type":"boolean"},
+																					"defindex": {"type":"integer","minimum":0,"maximum":1000000},
+																					"festive": {"type":"boolean"},
+																					"killstreak": {"type":"integer","minimum":1,"maximum":3},
+																					"killstreaker": {"type":"integer","minimum":2002,"maximum":2008},
+																					"paint": {"type":"integer","minimum":0,"maximum":16777215},
+																					"parts": {"maxItems":3,"type":"array","items":{"type":"integer","minimum":1,"maximum":1023}},
+																					"place": {"type":"integer","minimum":2,"maximum":8},
+																					"quality": {"type":"string","enum":["normal","genuine","vintage","unusual","unique","community","valve","selfmade","strange","haunted","collectors","decorated"]},
+																					"sheen": {"type":"integer","minimum":1,"maximum":7},
+																					"skin": {"type":"integer","minimum":0,"maximum":1000000},
+																					"slot": {"type":"string","enum":["primary","secondary","melee","pda","pda2","building","cosmetic","taunt"]},
+																					"spells": {"minItems":1,"maxItems":3,"type":"array","items":{"type":"string","enum":["die-job","chromatic-corruption","putrescent-pigmentation","spectral-spectrum","sinister-staining","team-spirit-footprints","headless-horseshoes","gangreen-footprints","corpse-gray-footprints","violent-violet-footprints","rotten-orange-footprints","bruised-purple-footprints","voices-from-below","exorcism","squash-rockets","gourd-grenades","sentry-quad-pumpkins","spectral-flame"]}},
+																					"style": {"type":"integer","minimum":0,"maximum":64},
+																					"unusual": {"type":"integer","minimum":1,"maximum":100000},
+																					"wear": {"type":"number","enum":[1,2,3,4,5]}
+																				},
+																				"required": ["defindex","slot"],
+																				"additionalProperties": false
+																			}
+																		},
+																		"schemaVersion": {"type":"number","const":1}
+																	},
+																	"required": ["class","held","items","schemaVersion"],
+																	"additionalProperties": false
+																}
+															},
+															"schemaVersion": {"type":"number","const":1}
+														},
+														"required": ["loadouts","schemaVersion"],
+														"additionalProperties": false
+													}
+												},
+												"required": ["createdAt","forkedFrom","id","kind","name","owner","saveCount","slug","updatedAt","visibility","payload"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["tf2-creations"],
+				"summary": "Other people's presets I saved, last saved first",
 				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":24,"type":"integer","minimum":1,"maximum":48}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"

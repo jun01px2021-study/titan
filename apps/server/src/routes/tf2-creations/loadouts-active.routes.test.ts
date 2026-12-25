@@ -229,7 +229,7 @@ describe("what a preset wears", () => {
 		items: [{ defindex: 0, killstreak: 1, slot: "melee" }],
 	};
 
-	test("the first pick makes a private loadout, the next ones change it", async () => {
+	test("the first pick makes a draft, the next ones change it", async () => {
 		const ann = await makeUser();
 		expect(await inPreset(ann, 0)).toEqual([]);
 		// Taking off what was never on makes nothing.
@@ -240,6 +240,7 @@ describe("what a preset wears", () => {
 			class: "scout",
 			name: "Scout A",
 			payload: STOCK_SCOUT_PAYLOAD,
+			saved: null,
 			slug: expect.any(String),
 		});
 		const [next] = await pick(ann, 0, BAT_ONLY);

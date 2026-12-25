@@ -27,6 +27,7 @@ export {
 	classModelUrl,
 	clipIndexUrl,
 	clipsUrl,
+	DATA_FILES_URL,
 	DEFAULT_ASSET_BASE,
 	fetchDataFile,
 	iconUrl,

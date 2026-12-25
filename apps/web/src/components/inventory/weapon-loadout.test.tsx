@@ -8,6 +8,10 @@ import type {
 	WeaponLoadout as WeaponLoadoutData,
 } from "@hype/contracts/weapon-loadout";
 import { QueryClientProvider } from "@tanstack/react-query";
+import {
+	PathnameContext,
+	SearchParamsContext,
+} from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { createQueryClient } from "@/components/providers";
@@ -70,16 +74,20 @@ const render = (data: WeaponLoadoutData, preset = 0, worn = NOTHING) => {
 	client.setQueryData(OWN_WEAPONS_KEY, CLASSES);
 	client.setQueryData(presetLoadoutsKey(preset), worn);
 	return renderToStaticMarkup(
-		<QueryClientProvider client={client}>
-			<WeaponLoadout
-				activePreset={0}
-				backbling={null}
-				cls=""
-				filter={{ search: "", show: "" }}
-				onCls={() => undefined}
-				preset={preset}
-			/>
-		</QueryClientProvider>
+		<PathnameContext.Provider value="/loadout">
+			<SearchParamsContext.Provider value={new URLSearchParams()}>
+				<QueryClientProvider client={client}>
+					<WeaponLoadout
+						activePreset={0}
+						backbling={null}
+						cls=""
+						filter={{ search: "", show: "" }}
+						onCls={() => undefined}
+						preset={preset}
+					/>
+				</QueryClientProvider>
+			</SearchParamsContext.Provider>
+		</PathnameContext.Provider>
 	);
 };
 

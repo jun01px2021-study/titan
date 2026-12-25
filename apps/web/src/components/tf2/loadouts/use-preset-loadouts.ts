@@ -31,7 +31,8 @@ interface PresetChange {
 }
 
 /** The preset with other items on one class. A class that wore nothing has no
- * name or link until the server gives it one. */
+ * name or link until the server gives it one, and a saved loadout stays as it
+ * is until Save changes. */
 export function withPayload(
 	data: PresetLoadouts,
 	{ payload }: Pick<PresetChange, "payload">
@@ -46,6 +47,7 @@ export function withPayload(
 				name: before?.name ?? "",
 				slug: before?.slug ?? "",
 				payload,
+				saved: before?.saved ? { ...before.saved, changed: true } : null,
 			},
 		],
 	};

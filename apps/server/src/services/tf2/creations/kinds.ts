@@ -1,10 +1,11 @@
 // The creation kinds the server stores: loadouts (the shared contract, where
-// its browse filter looks, and the item catalog check) and MvM missions (a
-// .pop file the Mission Maker writes; the contract's checks are all it
-// needs). A kind is added here together with its routes and its screens.
+// its browse filter looks, and the item catalog check), whole presets of the
+// loadout page (the same check for each loadout) and MvM missions (a .pop file
+// the Mission Maker writes; the contract's checks are all it needs). A kind is added here together with its routes and its screens.
 
 import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
 import { missionContract } from "@hype/contracts/tf2-creations/mission";
+import { presetContract } from "@hype/contracts/tf2-creations/preset";
 
 import { createClassItems } from "../catalog/class-items";
 import { tf2JsonSource } from "../catalog/source";
@@ -34,6 +35,32 @@ export function loadoutKind(
 	};
 }
 
+export function presetKind(
+	data: LoadoutItemData
+): CreationKindConfig<typeof presetContract> {
+	return {
+		check: async (preset) => {
+			const issues = await Promise.all(
+				preset.loadouts.map((loadout) =>
+					checkLoadoutAgainstCatalog(data, loadout)
+				)
+			);
+			return issues.flatMap((some, at) =>
+				some.map((issue) => ({
+					...issue,
+					path: `loadouts.${at}.${issue.path}`,
+				}))
+			);
+		},
+		contract: presetContract,
+		filterPaths: {},
+		fit: async (preset, userId) => ({
+			...preset,
+			loadouts: await withoutLostTaunts(userId, preset.loadouts),
+		}),
+	};
+}
+
 export const missionKind: CreationKindConfig<typeof missionContract> = {
 	contract: missionContract,
 	filterPaths: {},
@@ -41,19 +68,31 @@ export const missionKind: CreationKindConfig<typeof missionContract> = {
 
 let loadouts: CreationService | undefined;
 let missions: CreationService | undefined;
+let presets: CreationService | undefined;
+let items: LoadoutItemData | undefined;
 
-/** The running server's loadout service, over its one TF2 file source. */
-export function loadoutService(): CreationService {
-	if (!loadouts) {
+/** The item lists of the running server, over its one TF2 file source. */
+function itemData(): LoadoutItemData {
+	if (!items) {
 		const source = tf2JsonSource();
-		loadouts = createCreationService(
-			loadoutKind({
-				catalog: createClassItems(source),
-				looks: createLookData(source),
-			})
-		);
+		items = {
+			catalog: createClassItems(source),
+			looks: createLookData(source),
+		};
 	}
+	return items;
+}
+
+/** The running server's loadout service. */
+export function loadoutService(): CreationService {
+	loadouts ??= createCreationService(loadoutKind(itemData()));
 	return loadouts;
+}
+
+/** The running server's service of shared presets (#2031). */
+export function presetService(): CreationService {
+	presets ??= createCreationService(presetKind(itemData()));
+	return presets;
 }
 
 /** The running server's MvM mission service (#919). */

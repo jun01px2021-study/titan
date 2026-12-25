@@ -11,6 +11,7 @@
 //   GET    /active/presets/:preset   user  what I wear in it, with every item
 //   PUT    /active/presets/:preset   user  one class's items: saved and worn
 //   PUT    /active/presets           user  the same for many classes and presets
+//   PUT    /active/presets/:preset/wear   user  saved or shared loadouts go on (#2031)
 //
 // Each answers the whole list (the last one of each preset it changed), so the
 // page needs no second read.
@@ -33,13 +34,17 @@ import {
 	weaponCountsSchema,
 	wornItemsSchema,
 } from "@hype/contracts/tf2-creations/active";
-import { tfClassSchema } from "@hype/contracts/tf2-creations/common";
+import {
+	TF_CLASSES,
+	tfClassSchema,
+} from "@hype/contracts/tf2-creations/common";
 import { loadoutContract } from "@hype/contracts/tf2-creations/loadout";
 import {
 	type SavedPresets,
 	savedPresetsSchema,
 	savePresetsSchema,
 } from "@hype/contracts/tf2-creations/preset-changes";
+import { wearOnPresetSchema } from "@hype/contracts/tf2-creations/wear";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
@@ -66,6 +71,7 @@ import {
 } from "../../services/tf2/creations/preset-loadouts";
 import type { CreationService } from "../../services/tf2/creations/service";
 import { weaponCounts } from "../../services/tf2/creations/weapon-counts";
+import { wearOnPreset } from "../../services/tf2/creations/wear";
 import {
 	WORN_ITEMS_TTL_MS,
 	wornItems,
@@ -81,6 +87,11 @@ const presetParam = z.object({ preset: loadoutPresetSchema });
 
 /** Room for every class of every preset, with a full look on each item. */
 const PRESETS_BODY = limitBody(16 * loadoutContract.limits.maxRequestBytes);
+
+/** Room for a full loadout on every class. */
+const WEAR_BODY = limitBody(
+	TF_CLASSES.length * loadoutContract.limits.maxRequestBytes
+);
 
 const BAD_ITEMS = [
 	{ code: "LOADOUT_ITEMS_INVALID", status: 400 },
@@ -214,7 +225,7 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 			"/active/presets/:preset",
 			describe({
 				description:
-					"The items of one class (`class`) in a preset: saved as my own private loadout and worn from the next spawn. A loadout I share, or wear in another preset too, stays as it is and I get a copy.",
+					"The items of one class (`class`) in a preset: kept in a private draft and worn from the next spawn. A loadout I saved, or wear in another preset too, stays as it is: `saved` names it and says whether the class wears other items by now.",
 				errors: [...BAD_ITEMS],
 				response: presetLoadoutsSchema,
 				summary: "Change what I wear on a class in a preset",
@@ -233,6 +244,37 @@ export function activeLoadoutRoutes(service: () => CreationService) {
 					{ payload: c.req.valid("json"), preset },
 				]);
 				return c.json(await presetAnswer(userId, preset));
+			}
+		)
+		.put(
+			"/active/presets/:preset/wear",
+			describe({
+				description:
+					"Puts loadouts on up to nine classes of a preset at once: one of my own, a copy of one I can open, items from a link, or my Steam items again (`slug` null). All of them or, when one is refused, none. Unsaved picks a class had go into my list of loadouts; an Undo sends their `slug` back with `from`, the `saved` loadout they began with. A weapon kept in MvM leaves a slot the loadout has a weapon for, unless `kept` says otherwise.",
+				errors: [
+					...BAD_ITEMS,
+					{ code: "NAME_NOT_ALLOWED", status: 400 },
+					{ code: "WRONG_SLOT", status: 400 },
+					{ code: "NOT_FOUND", status: 404 },
+					{ code: "ITEM_NOT_FOUND", status: 404 },
+					{ code: "WRONG_CLASS", status: 409 },
+					{ code: "PAYLOAD_TOO_LARGE", status: 413 },
+				],
+				response: presetLoadoutsSchema,
+				summary: "Wear saved or shared loadouts in a preset",
+				tags,
+			}),
+			requireUser,
+			writeLimit,
+			WEAR_BODY,
+			idempotent({ required: false }),
+			validate("param", presetParam),
+			validate("json", wearOnPresetSchema),
+			async (c) => {
+				assertNotBanned(c);
+				const { preset } = c.req.valid("param");
+				await wearOnPreset(service(), me(c), preset, c.req.valid("json").wears);
+				return c.json(await presetAnswer(currentUser(c).id, preset));
 			}
 		)
 		.put(

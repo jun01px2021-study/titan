@@ -21,12 +21,12 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { createLoadout, forkLoadout, updateLoadout } from "@/lib/tf2/loadouts";
 import { toast } from "@/lib/toast";
 
-import { type LoadoutLink, writeLoadout } from "../loadout-link";
+import type { LoadoutLink } from "../loadout-link";
 import { loadoutErrorText } from "./loadout-errors";
 import {
 	type LoadoutPayload,
+	loadoutHref,
 	loadoutPayload,
-	openHref,
 	payloadProblem,
 	samePayload,
 } from "./loadout-payload";
@@ -35,22 +35,11 @@ import {
 	useRefreshLoadouts,
 	useWearLoadout,
 } from "./loadout-queries";
-import { BUILD_HREF } from "./loadout-views";
 import { OwnerChip } from "./owner-chip";
 import { SaveToggle } from "./save-toggle";
 import type { OpenedLoadout } from "./use-opened-loadout";
 import { VisibilitySelect } from "./visibility-select";
 import { WearToggle } from "./wear-toggle";
-
-/** This loadout's own address, for the way back from Steam sign-in. */
-export function loadoutHref(
-	loadout: LoadoutLink,
-	slug: string | undefined
-): string {
-	const base = slug ? openHref(slug) : BUILD_HREF;
-	const [path, search = ""] = base.split("?");
-	return `${path}?${writeLoadout(loadout, search)}`;
-}
 
 interface SaveRequest {
 	name: string;

@@ -16,6 +16,7 @@ import {
 	type MercSpec,
 	outfitFor,
 	ownOutfitOf,
+	type TeamId,
 } from "@hype/tf-stage";
 
 import { loadoutOf } from "@/components/tf2/equipped-loadout";
@@ -47,6 +48,8 @@ export interface MercWeapons {
 	kit?: Kit;
 	/** The weapon slot in their hands. */
 	slot: number;
+	/** The team they are drawn on; RED when left out. */
+	team?: TeamId;
 }
 
 /** A weapon the class has in that slot and that has a 3D model. */
@@ -159,12 +162,12 @@ export function weaponMercSpec(
 	catalog: ClassCatalog,
 	weapons: MercWeapons
 ): MercSpec {
-	const { back, body, items } = weapons;
+	const { back, body, items, team = "red" } = weapons;
 	// A robot wears no hats, neither the player's own nor the picked ones.
 	const kit = body ? {} : (weapons.kit ?? {});
 	const own = body
 		? null
-		: ownOutfitOf(loadoutOf(ownCosmetics(catalog, items, kit)), "red");
+		: ownOutfitOf(loadoutOf(ownCosmetics(catalog, items, kit)), team);
 	const effectSlot = drawnEffectSlot(kit);
 	const effect = effectSlot ? kit[effectSlot]?.unusual : own?.effect;
 	const picks = LOADOUT_WEAPON_SLOTS.flatMap(({ slot }) =>
@@ -181,7 +184,7 @@ export function weaponMercSpec(
 		items: outfit.items,
 		pose: outfit.pose ?? "idle",
 		...(body ? { robot: body } : {}),
-		team: "red",
+		team,
 		...(effect === undefined ? {} : { unusual: effect }),
 	};
 }

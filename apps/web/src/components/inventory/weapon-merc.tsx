@@ -73,6 +73,7 @@ export function WeaponMerc({
 	kept,
 	kit,
 	slot,
+	team = "red",
 }: Omit<MercWeapons, "cls" | "items"> & {
 	/** The name of what is on their back, for screen readers. */
 	backName?: string;
@@ -107,6 +108,7 @@ export function WeaponMerc({
 						kept,
 						kit,
 						slot,
+						team,
 					})
 				)
 			: "";
@@ -147,7 +149,7 @@ export function WeaponMerc({
 					className="absolute inset-0 size-full object-contain p-3"
 					decoding="async"
 					height={400}
-					src={`/art/classes/${cls.id}-red.webp`}
+					src={`/art/classes/${cls.id}-${team}.webp`}
 					width={320}
 				/>
 			)}

@@ -123,6 +123,26 @@ export function createSaveStore(
 		);
 	}
 
+	/** The condition on save rows that keeps the creations `filter` keeps. */
+	async function keptBy(
+		userId: string,
+		filter: Readonly<Record<string, unknown>>
+	) {
+		if (Object.keys(filter).length === 0) {
+			return {};
+		}
+		// At most `maxSaves` rows: the list itself is capped.
+		const all = await Tf2CreationSaveModel.find(
+			{ kind, userId },
+			{ creationId: 1 }
+		).lean();
+		const kept = await Tf2CreationModel.find(
+			{ ...filter, _id: { $in: all.map((row) => row.creationId) }, kind },
+			{ _id: 1 }
+		).lean();
+		return { creationId: { $in: kept.map((creation) => creation._id) } };
+	}
+
 	const listFull = () =>
 		new Tf2CreationError(
 			409,
@@ -145,10 +165,22 @@ export function createSaveStore(
 			);
 		},
 
-		/** One page of the user's save rows, last saved first. */
-		async page(userId: string, query: ListQuery) {
+		/**
+		 * One page of the user's save rows, last saved first: only of the
+		 * creations that `filter` keeps, when it says anything.
+		 */
+		async page(
+			userId: string,
+			query: ListQuery,
+			filter: Readonly<Record<string, unknown>> = {}
+		) {
 			const rows = await Tf2CreationSaveModel.find(
-				{ kind, userId, ...afterCursor(SAVED_ORDER, query.cursor) },
+				{
+					kind,
+					userId,
+					...(await keptBy(userId, filter)),
+					...afterCursor(SAVED_ORDER, query.cursor),
+				},
 				{ createdAt: 1, creationId: 1 }
 			)
 				.sort(orderSort(SAVED_ORDER))

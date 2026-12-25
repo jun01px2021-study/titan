@@ -21,6 +21,9 @@ const tf2ActiveLoadoutSchema = new Schema(
 			required: true,
 			type: Number,
 		},
+		/** The saved loadout a draft began with: "Save changes" writes there
+		 * (#2031). Unset when the row wears a saved one itself. */
+		savedId: { ref: "Tf2Creation", type: ObjectId },
 		userId: { ref: "User", required: true, type: ObjectId },
 	},
 	{ collection: "tf2_active_loadouts", timestamps: true }
@@ -30,6 +33,7 @@ const ONE_ROW = { userId: 1, class: 1, preset: 1 } as const;
 tf2ActiveLoadoutSchema.index(ONE_ROW, { unique: true });
 // A changed or deleted loadout finds its row.
 tf2ActiveLoadoutSchema.index({ creationId: 1 });
+tf2ActiveLoadoutSchema.index({ savedId: 1 }, { sparse: true });
 
 /** The unique index from before the presets; it refuses a second preset. */
 const OLD_ONE_ROW = "userId_1_class_1";

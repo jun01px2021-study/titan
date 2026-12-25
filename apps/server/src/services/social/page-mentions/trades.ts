@@ -228,7 +228,7 @@ const findLoadouts = nameSearch({
 			.lean<LoadoutRow[]>();
 		return rows.map((row) => ({
 			description: className(row),
-			href: `/loadout/builder?l=${row.slug}`,
+			href: `/loadout/shared/${row.slug}`,
 			id: row.slug,
 			keywords: [className(row)],
 			name: plainText(row.name),

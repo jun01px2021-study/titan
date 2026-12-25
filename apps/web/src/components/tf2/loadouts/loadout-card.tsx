@@ -4,6 +4,8 @@
 // the loadout's name, who made it, and the bookmark that keeps it. Browse
 // and the viewer's saved list hang the same card.
 
+import type { ReactNode } from "react";
+
 import { LoadoutFace } from "./loadout-face";
 import type { LoadoutSummary } from "./loadout-queries";
 import { OwnerChip } from "./owner-chip";
@@ -25,6 +27,7 @@ export function LoadoutCard({
 	row,
 	saved,
 	viewerId,
+	wear = null,
 }: {
 	/** Where Steam sign-in returns to. */
 	backTo: string;
@@ -33,10 +36,13 @@ export function LoadoutCard({
 	saved: boolean;
 	/** The signed-in viewer's user id. */
 	viewerId: string | undefined;
+	/** The button that puts it on, where the page has a class to dress. */
+	wear?: ReactNode;
 }) {
 	return (
 		<article className="flex h-full min-w-0 flex-col gap-2 rounded-2xl bg-card p-2">
 			<LoadoutFace name={row.name} payload={row.payload} slug={row.slug} />
+			{wear}
 			<footer className="mt-auto flex min-w-0 items-center gap-2 pl-1">
 				<OwnerChip owner={row.owner} />
 				<SaveToggle

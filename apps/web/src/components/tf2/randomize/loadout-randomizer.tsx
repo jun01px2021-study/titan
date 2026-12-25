@@ -1,8 +1,8 @@
 "use client";
 
-// The Randomize button of the TF2 loadout builder (#1660). It deals every
-// item TF2 has, or only those in the player's own Steam backpack, and puts
-// them on the merc as if they were picked by hand: nothing is saved by it.
+// The Randomize button of a TF2 loadout (#1660). It deals every item TF2 has,
+// or only those in the player's own Steam backpack, and puts them on the merc
+// as if they were picked by hand.
 
 import type { OwnedItem } from "@hype/contracts/tf2-trading";
 import {
@@ -109,7 +109,9 @@ export function LoadoutRandomizer({
 	className,
 	kit,
 	loadout,
+	noKeys,
 	open,
+	parts: offered = LOADOUT_PARTS,
 }: {
 	/** This loadout's address, for the way back from Steam sign-in. */
 	backTo: string;
@@ -119,7 +121,11 @@ export function LoadoutRandomizer({
 	/** What the merc wears: his picks, or what he walked in with. */
 	kit: Kit;
 	loadout: LoadoutLink;
+	/** On a page that saves a roll at once. */
+	noKeys?: boolean;
 	open: (loadout: LoadoutLink) => void;
+	/** What can be rolled here. */
+	parts?: readonly (typeof LOADOUT_PARTS)[number][];
 }) {
 	const { data: me } = useMe();
 	const client = useQueryClient();
@@ -235,9 +241,10 @@ export function LoadoutRandomizer({
 			canUndo={rolls.canUndo}
 			className={className}
 			disabled={!catalog}
+			noKeys={noKeys}
 			onRoll={roll}
 			onUndo={rolls.undo}
-			parts={LOADOUT_PARTS}
+			parts={offered}
 			tool="loadout"
 		>
 			<RollChoices

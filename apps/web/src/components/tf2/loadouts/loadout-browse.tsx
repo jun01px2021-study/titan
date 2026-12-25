@@ -16,13 +16,10 @@ import {
 	RememberedList,
 	RememberedReset,
 } from "@/components/site/remembered-list";
-import { Choice } from "@/components/tf2/choice";
-import { useMe } from "@/hooks/use-me";
 import { ClassPicker } from "../class-picker";
 import { classTitle } from "../classes";
-import { LoadoutCard } from "./loadout-card";
-import { LoadoutGrid, NoLoadouts } from "./loadout-grid";
-import { pageItems, useBrowseLoadouts, useSavedSlugs } from "./loadout-queries";
+import { BrowseWall, SortChoices, sortOf } from "./browse-wall";
+import { NoLoadouts } from "./loadout-grid";
 import { BROWSE_HREF } from "./loadout-views";
 
 /* The phone's filter sheet is a chunk of its own, loaded on first open. */
@@ -30,11 +27,6 @@ const FilterSheet = dynamic(
 	() => import("@/components/site/filter-sheet").then((m) => m.FilterSheet),
 	{ ssr: false }
 );
-
-const SORTS: readonly { id: BrowseSort; name: string }[] = [
-	{ id: "new", name: "New" },
-	{ id: "saves", name: "Most saved" },
-];
 
 /** A path with its query, without a bare `?`. */
 const withQuery = (path: string, query: { toString: () => string }) => {
@@ -82,20 +74,10 @@ function Filters({ cls, sort }: { cls: TfClass | null; sort: BrowseSort }) {
 	return (
 		<div className="space-y-2">
 			<div className="flex flex-wrap items-center gap-1.5">
-				<fieldset aria-label="Order" className="flex min-w-0 gap-1.5">
-					{SORTS.map((entry) => (
-						<Choice
-							className="h-9 px-3.5 font-medium text-sm"
-							key={entry.id}
-							on={entry.id === sort}
-							onClick={() =>
-								writeParam("sort", entry.id === "new" ? "" : entry.id)
-							}
-						>
-							{entry.name}
-						</Choice>
-					))}
-				</fieldset>
+				<SortChoices
+					onSort={(next) => writeParam("sort", next === "new" ? "" : next)}
+					sort={sort}
+				/>
 				<RememberedReset />
 				<FiltersButton
 					active={cls ? 1 : 0}
@@ -120,29 +102,18 @@ function Filters({ cls, sort }: { cls: TfClass | null; sort: BrowseSort }) {
 }
 
 export function LoadoutBrowse() {
-	const { data: me } = useMe();
 	const params = useSearchParams();
-	const sort: BrowseSort = params.get("sort") === "saves" ? "saves" : "new";
+	const sort = sortOf(params.get("sort"));
 	const picked = params.get("cls") ?? "";
 	const cls = isTfClass(picked) ? picked : null;
-	const query = useBrowseLoadouts({ cls, sort });
-	const savedSlugs = useSavedSlugs(Boolean(me));
-	const rows = pageItems(query.data);
-	const backTo = withQuery(BROWSE_HREF, params);
 
 	return (
 		<RememberedList choices="sort cls" className="block" name="loadouts">
 			<div className="space-y-4">
 				<Filters cls={cls} sort={sort} />
-				<LoadoutGrid
-					card={(row) => (
-						<LoadoutCard
-							backTo={backTo}
-							row={row}
-							saved={savedSlugs.has(row.slug)}
-							viewerId={me?.user.id}
-						/>
-					)}
+				<BrowseWall
+					backTo={withQuery(BROWSE_HREF, params)}
+					cls={cls}
 					empty={
 						<NoLoadouts
 							title={
@@ -150,9 +121,7 @@ export function LoadoutBrowse() {
 							}
 						/>
 					}
-					errorTitle="Couldn't load the loadouts"
-					query={query}
-					rows={rows}
+					sort={sort}
 				/>
 			</div>
 		</RememberedList>

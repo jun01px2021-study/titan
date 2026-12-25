@@ -3,7 +3,8 @@
 // The wall every loadout list hangs on: the same grid for Browse, the
 // viewer's own loadouts and the ones they saved, with its loading, failed
 // and nothing-here states and "Load more" under it. While it loads, Skullet
-// draws the wall's own cards unseen and shows their skeleton.
+// draws the wall's own cards unseen and shows their skeleton. Its columns
+// follow its own width: a page, or the sheet of the loadout page.
 
 import { buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
@@ -18,7 +19,7 @@ import type { LoadoutSummary } from "./loadout-queries";
 import { sampleLoadouts } from "./loadout-sample";
 import { BUILD_HREF } from "./loadout-views";
 
-const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4";
+const GRID = "grid grid-cols-2 gap-3 @xl:grid-cols-3 @4xl:grid-cols-4";
 
 /** Nothing to hang: one line and the way to the builder. */
 export function NoLoadouts({ title }: { title: string }) {
@@ -72,7 +73,7 @@ export function LoadoutWall({
 			sample={sampleLoadouts(count)}
 		>
 			{(list, isSample) => (
-				<div className="space-y-3">
+				<div className="@container space-y-3">
 					{heading}
 					<ul className={GRID}>
 						{list.map((row) => (

@@ -14,11 +14,11 @@ import {
 	type mongoose,
 	ProfileModel,
 	StoreItemModel,
-	Tf2ActiveLoadoutModel,
 } from "@hype/db";
 import { type TxOptions, withTransaction } from "@hype/db/lib/tx";
 
 import { takeOffLostLook } from "../flair/lost-look";
+import { takeOffPreset } from "../tf2/creations/drafts";
 import { forgetEquippedTitle } from "../titles/equipped";
 import { takeOffLostWardrobe } from "../wardrobe/equip";
 import {
@@ -338,9 +338,9 @@ export async function clearPreset(owner: Owner, preset: number) {
 	const inPreset = { preset, userId: owner.userId };
 	// One after the other: a game event runs this in its transaction.
 	const slots = await LoadoutSlotModel.deleteMany(inPreset);
-	const worn = await Tf2ActiveLoadoutModel.deleteMany(inPreset);
+	const taken = await takeOffPreset(owner.userId, preset);
 	forgetEquippedTitle(owner.userId);
-	return { cleared: slots.deletedCount + worn.deletedCount };
+	return { cleared: slots.deletedCount + taken };
 }
 
 export async function setActivePreset(owner: Owner, preset: number) {

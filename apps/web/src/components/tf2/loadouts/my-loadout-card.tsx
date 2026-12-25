@@ -2,25 +2,23 @@
 
 // One of the viewer's own loadouts: the dressed merc, its name (which can be
 // changed in place), whether they wear it in game, who can see it, and what
-// can be done with it: copy its link, film it in Easy SFM, delete it.
+// can be done with it: share its link, film it in Easy SFM, delete it.
 
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import {
 	CheckIcon,
 	ClapperboardIcon,
-	LinkIcon,
 	PencilIcon,
+	Share2Icon,
 	Trash2Icon,
 	XIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
-import { toast } from "@/lib/toast";
-
 import { filmHref, MAX_LOADOUT_NAME } from "../loadout-link";
 import { LoadoutFace } from "./loadout-face";
 import { openHref, payloadLoadout } from "./loadout-payload";
@@ -31,22 +29,49 @@ import {
 	useWearLoadout,
 } from "./loadout-queries";
 import { SaveCount } from "./save-toggle";
+import { giveLink } from "./share-link";
 import { VisibilitySelect } from "./visibility-select";
 import { WearToggle } from "./wear-toggle";
 
-async function copyLink(row: LoadoutSummary) {
-	try {
-		await navigator.clipboard.writeText(
-			`${window.location.origin}${openHref(row.slug)}`
+/** Copies the link. A loadout only its maker can open asks first, because the
+ * link would open for nobody else. */
+function ShareButton({
+	change,
+	row: { name, slug, visibility },
+}: {
+	change: ReturnType<typeof useChangeLoadout>;
+	row: LoadoutSummary;
+}) {
+	const give = () => giveLink({ path: openHref(slug), title: name });
+	const label = `Share ${name}`;
+	if (visibility === "private") {
+		return (
+			<ConfirmButton
+				busy={change.isPending}
+				confirmLabel="Share"
+				description="Only you can open it now. Once shared, anyone with the link can."
+				label={label}
+				onConfirm={() =>
+					change.mutate({ visibility: "unlisted" }, { onSuccess: give })
+				}
+				size="icon-sm"
+				title={`Share ${name}?`}
+			>
+				<Share2Icon aria-hidden />
+			</ConfirmButton>
 		);
-		toast.success(
-			row.visibility === "private"
-				? "Link copied. It is set to only you, so nobody else can open it."
-				: "Link copied."
-		);
-	} catch {
-		toast.error("Your browser didn't let the page copy.");
 	}
+	return (
+		<Button
+			aria-label={label}
+			onClick={give}
+			size="icon-sm"
+			title="Share"
+			variant="outline"
+		>
+			<Share2Icon aria-hidden />
+		</Button>
+	);
 }
 
 function RenameForm({
@@ -112,10 +137,31 @@ function RenameForm({
 	);
 }
 
-export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
+/** "Use in game", for the preset the player uses. */
+function UseInGame({ row }: { row: LoadoutSummary }) {
+	const { name, slug } = row;
+	const cls = row.payload.class;
+	const wear = useWearLoadout();
+	return (
+		<WearToggle
+			cls={cls}
+			name={name}
+			onWear={() => wear.mutate({ class: cls, name, slug })}
+			slug={slug}
+		/>
+	);
+}
+
+export function MyLoadoutCard({
+	row,
+	wear = <UseInGame row={row} />,
+}: {
+	row: LoadoutSummary;
+	/** The button that puts it on, where the page has a class to dress. */
+	wear?: ReactNode;
+}) {
 	const change = useChangeLoadout(row.slug);
 	const remove = useDeleteLoadout(row.slug);
-	const wear = useWearLoadout();
 	const [renaming, setRenaming] = useState(false);
 	const { name } = row;
 
@@ -152,29 +198,14 @@ export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 					</Button>
 				</div>
 			)}
-			<WearToggle
-				cls={row.payload.class}
-				name={name}
-				onWear={() =>
-					wear.mutate({ class: row.payload.class, name, slug: row.slug })
-				}
-				slug={row.slug}
-			/>
+			{wear}
 			<VisibilitySelect
 				label={`Who can see ${name}`}
 				onPick={(visibility) => change.mutate({ visibility })}
 				value={row.visibility}
 			/>
 			<div className="mt-auto flex min-w-0 items-center gap-1">
-				<Button
-					aria-label={`Copy the link of ${name}`}
-					onClick={() => copyLink(row)}
-					size="icon-sm"
-					title="Copy link"
-					variant="outline"
-				>
-					<LinkIcon aria-hidden />
-				</Button>
+				<ShareButton change={change} row={row} />
 				<Button
 					aria-label={`Film ${name} in Studio`}
 					nativeButton={false}

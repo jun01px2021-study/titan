@@ -18,6 +18,7 @@ import type { ClientSession } from "mongoose";
 import { z } from "zod";
 
 import { assertOwner, assertReadable } from "./access";
+import { dropOldDrafts, IN_MY_LIST } from "./drafts";
 import { creationNotFound, Tf2CreationError } from "./errors";
 import { tellFeed } from "./feed";
 import type { CreationKindConfig } from "./kind";
@@ -42,6 +43,9 @@ import { createSaveStore } from "./saves";
 import { newSlug } from "./slug";
 
 const SLUG_ATTEMPTS = 3;
+/** Drafts are no saved loadouts, but nobody makes them without end: this many
+ * times what a player may save, all counted. */
+const DRAFT_ROOM = 5;
 
 /** The parsed browse query: paging, the sort and the kind's own filters. */
 export interface BrowseQuery extends ListQuery {
@@ -49,10 +53,23 @@ export interface BrowseQuery extends ListQuery {
 	[filter: string]: unknown;
 }
 
+/** The parsed query of a player's own two lists: paging and the kind's filters. */
+export interface OwnListQuery extends ListQuery {
+	[filter: string]: unknown;
+}
+
 export interface CreateInput {
 	name: string;
 	payload: unknown;
 	visibility: Visibility;
+}
+
+/** A draft of the loadout page (./drafts.ts). */
+export interface DraftInput {
+	/** The loadout it copies, when it is someone else's. */
+	forkedFrom?: Tf2CreationRecord["_id"];
+	name: string;
+	payload: unknown;
 }
 
 export interface UpdateInput {
@@ -91,7 +108,11 @@ export function createCreationService<Contract extends CreationContract>(
 	const saves = createSaveStore(contract.kind, options.maxSaves);
 
 	const ownedBy = (userId: string) =>
-		Tf2CreationModel.countDocuments({ kind: contract.kind, userId });
+		Tf2CreationModel.countDocuments({
+			...IN_MY_LIST,
+			kind: contract.kind,
+			userId,
+		});
 
 	const quotaExceeded = () =>
 		new Tf2CreationError(
@@ -182,6 +203,7 @@ export function createCreationService<Contract extends CreationContract>(
 		try {
 			const created = await Tf2CreationModel.create({
 				...fields,
+				draft: false,
 				kind: contract.kind,
 				slug: newSlug(),
 			});
@@ -219,7 +241,10 @@ export function createCreationService<Contract extends CreationContract>(
 		query: ListQuery
 	): Promise<CreationPage> {
 		const rows = await Tf2CreationModel.find(
-			{ ...filter, ...afterCursor(order, query.cursor), kind: contract.kind },
+			{
+				$and: [filter, afterCursor(order, query.cursor)],
+				kind: contract.kind,
+			},
 			projection
 		)
 			.sort(orderSort(order))
@@ -242,26 +267,29 @@ export function createCreationService<Contract extends CreationContract>(
 
 	return {
 		/**
-		 * Adds several private ones of the owner in the caller's transaction, all
-		 * or none. The payloads have passed `checkPayloads` before it began.
+		 * Adds drafts of the owner in the caller's transaction, all or none. The
+		 * payloads have passed `checkPayloads` before it began.
 		 */
-		async addPrivate(
+		async addDrafts(
 			userId: string,
-			inputs: readonly Pick<CreateInput, "name" | "payload">[],
+			inputs: readonly DraftInput[],
 			session: ClientSession
 		): Promise<Tf2CreationRecord[]> {
 			if (inputs.length === 0) {
 				return [];
 			}
-			if (
-				(await ownedBy(userId).session(session)) + inputs.length >
-				maxPerOwner
-			) {
+			await dropOldDrafts(userId, session);
+			const kept = await Tf2CreationModel.countDocuments({
+				kind: contract.kind,
+				userId,
+			}).session(session);
+			if (kept + inputs.length > maxPerOwner * DRAFT_ROOM) {
 				throw quotaExceeded();
 			}
 			const made = await Tf2CreationModel.create(
-				inputs.map(({ name, payload }) => ({
-					forkedFrom: null,
+				inputs.map(({ forkedFrom = null, name, payload }) => ({
+					draft: true,
+					forkedFrom,
 					kind: contract.kind,
 					name,
 					payload,
@@ -281,6 +309,8 @@ export function createCreationService<Contract extends CreationContract>(
 				BROWSE_ORDER[query.sort],
 				query
 			),
+
+		checkName,
 
 		checkPayloads,
 
@@ -322,12 +352,23 @@ export function createCreationService<Contract extends CreationContract>(
 		},
 
 		/** The user's own creations, every visibility, last edited first. */
-		listMine: (userId: string, query: ListQuery): Promise<CreationPage> =>
-			listPage({ userId }, MINE_ORDER, query),
+		listMine: (userId: string, query: OwnListQuery): Promise<CreationPage> =>
+			listPage(
+				{ ...browseFilter(kind.filterPaths, query), ...IN_MY_LIST, userId },
+				MINE_ORDER,
+				query
+			),
 
 		/** The user's saved list, last saved first. */
-		async listSaved(userId: string, query: ListQuery): Promise<CreationPage> {
-			const page = await saves.page(userId, query);
+		async listSaved(
+			userId: string,
+			query: OwnListQuery
+		): Promise<CreationPage> {
+			const page = await saves.page(
+				userId,
+				query,
+				browseFilter(kind.filterPaths, query)
+			);
 			// Save rows only exist for creations their user can read (see
 			// saves.ts); the visibility condition stays as a second line of
 			// defence.
@@ -392,6 +433,7 @@ export function createCreationService<Contract extends CreationContract>(
 		 * Changes the owner's creation: its name, its payload (checked like a
 		 * new one) or who can see it. Going private takes it out of everyone's
 		 * saved list in the same transaction, and its save count goes to zero.
+		 * A draft becomes a saved one.
 		 */
 		async update(
 			record: Tf2CreationRecord,
@@ -402,7 +444,15 @@ export function createCreationService<Contract extends CreationContract>(
 			if (input.payload !== undefined) {
 				await checkPayload(input.payload);
 			}
+			if (
+				record.draft &&
+				!record.listed &&
+				(await ownedBy(userId)) >= maxPerOwner
+			) {
+				throw quotaExceeded();
+			}
 			const changes = {
+				draft: false,
 				...(input.name !== undefined && { name: input.name }),
 				...(input.payload !== undefined && {
 					payload: await fitPayload(input.payload, userId),
@@ -419,13 +469,13 @@ export function createCreationService<Contract extends CreationContract>(
 						await saves.dropAll(record._id, session);
 						return Tf2CreationModel.findOneAndUpdate(
 							mine,
-							{ $set: { ...changes, saveCount: 0 } },
+							{ $set: { ...changes, saveCount: 0 }, $unset: { listed: 1 } },
 							{ returnDocument: "after", session }
 						).lean();
 					})
 				: await Tf2CreationModel.findOneAndUpdate(
 						mine,
-						{ $set: changes },
+						{ $set: changes, $unset: { listed: 1 } },
 						{ returnDocument: "after" }
 					).lean();
 			if (!updated) {

@@ -37,11 +37,18 @@ export interface SteamLoadout {
 export function useSteamLoadout({
 	loadout,
 	open,
+	said = "Your TF2 loadout is in the builder.",
 	setClass,
+	skipEmpty = false,
 }: {
 	loadout: LoadoutLink;
 	open: (loadout: LoadoutLink) => void;
-	setClass: (cls: TfClass) => void;
+	/** What the message says once the items are on. */
+	said?: string;
+	/** Left out where each class has its own fetch. */
+	setClass?: (cls: TfClass) => void;
+	/** A class with nothing equipped keeps what it wears. */
+	skipEmpty?: boolean;
 }): SteamLoadout {
 	const [equipped, setEquipped] = useState<PlayerEquipped | null>(null);
 	const [trouble, setTrouble] = useState<TroubleId | null>(null);
@@ -49,6 +56,9 @@ export function useSteamLoadout({
 	const fill = (next: PlayerEquipped) => {
 		const before = { equipped, loadout };
 		setEquipped(next);
+		if (skipEmpty && next.classes[loadout.cls].length === 0) {
+			return;
+		}
 		open(equippedLoadout(next, loadout.cls, loadout.name));
 		const undo = {
 			action: {
@@ -62,7 +72,7 @@ export function useSteamLoadout({
 		if (next.stale) {
 			toast.warning("Steam isn't answering. This is an older read.", undo);
 		} else {
-			toast.success("Your TF2 loadout is in the builder.", undo);
+			toast.success(said, undo);
 		}
 	};
 
@@ -92,7 +102,7 @@ export function useSteamLoadout({
 			if (equipped && cls !== loadout.cls) {
 				open(equippedLoadout(equipped, cls, loadout.name));
 			} else {
-				setClass(cls);
+				setClass?.(cls);
 			}
 		},
 		trouble,

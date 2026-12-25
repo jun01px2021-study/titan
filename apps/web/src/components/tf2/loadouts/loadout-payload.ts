@@ -174,7 +174,18 @@ export function payloadMerc(
 	return mercSpec(catalog, link.cls, link.kit, link.held, link.effect);
 }
 
-/** Where a saved loadout opens in the builder. */
+/** The page of a saved loadout, for anybody with the link. */
 export function openHref(slug: string): string {
-	return `/loadout/builder?l=${slug}`;
+	return `/loadout/shared/${slug}`;
+}
+
+/** The page of a loadout whose items are in its link: ones nobody saved, or
+ * a saved one with changes on top. */
+export function loadoutHref(loadout: LoadoutLink, slug?: string): string {
+	return `${slug ? openHref(slug) : "/loadout/shared"}?${writeLoadout(loadout)}`;
+}
+
+/** The page of a whole shared preset. */
+export function presetHref(slug: string): string {
+	return `/loadout/preset/${slug}`;
 }

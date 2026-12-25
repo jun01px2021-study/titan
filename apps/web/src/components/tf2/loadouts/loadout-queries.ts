@@ -23,7 +23,13 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { changeRows, instantView, useInstantSave } from "@/lib/instant-save";
+import {
+	changeLists,
+	changeRows,
+	instantView,
+	instantViews,
+	useInstantSave,
+} from "@/lib/instant-save";
 import {
 	activeLoadouts,
 	browseLoadouts,
@@ -83,24 +89,30 @@ export function useBrowseLoadouts({ cls, sort }: BrowseFilters) {
 	});
 }
 
-/** The loadouts the viewer made, private ones included. */
-export function useMyLoadouts() {
+/** The loadouts the viewer made, private ones included; of one class, or of
+ * all with null. */
+export function useMyLoadouts(cls: TfClass | null = null) {
 	return useInfiniteQuery({
 		getNextPageParam: nextCursor,
 		initialPageParam: FIRST_PAGE,
-		queryFn: ({ pageParam }) => myLoadouts(pageParam ?? undefined),
-		queryKey: MINE_KEY,
+		queryFn: ({ pageParam }) =>
+			myLoadouts({ class: cls ?? undefined, cursor: pageParam ?? undefined }),
+		queryKey: [...MINE_KEY, cls],
 	});
 }
 
 /** The loadouts of other players the viewer saved. */
-export function useSavedLoadouts(enabled = true) {
+export function useSavedLoadouts(enabled = true, cls: TfClass | null = null) {
 	return useInfiniteQuery({
 		enabled,
 		getNextPageParam: nextCursor,
 		initialPageParam: FIRST_PAGE,
-		queryFn: ({ pageParam }) => savedLoadouts(pageParam ?? undefined),
-		queryKey: SAVED_KEY,
+		queryFn: ({ pageParam }) =>
+			savedLoadouts({
+				class: cls ?? undefined,
+				cursor: pageParam ?? undefined,
+			}),
+		queryKey: [...SAVED_KEY, cls],
 	});
 }
 
@@ -234,9 +246,8 @@ export function useChangeLoadout(slug: string) {
 		refresh: useRefreshLoadouts(),
 		save: (change) => updateLoadout(slug, change),
 		scope: loadoutDetailKey(slug),
-		views: [
-			instantView<LoadoutPages, LoadoutChange>({
-				queryKey: MINE_KEY,
+		views: (client) =>
+			instantViews<LoadoutPages, LoadoutChange>(client, MINE_KEY, {
 				show: (data, change) =>
 					changeRows<LoadoutSummary, LoadoutPages>(
 						data,
@@ -244,7 +255,6 @@ export function useChangeLoadout(slug: string) {
 						(row) => ({ ...row, ...change })
 					),
 			}),
-		],
 	});
 }
 
@@ -256,15 +266,11 @@ export function useDeleteLoadout(slug: string) {
 		onError: (error) => toast.error(loadoutErrorText(error)),
 		onSuccess: () => {
 			toast.success("Loadout deleted.");
-			queryClient.setQueryData<LoadoutPages>(
+			changeLists<LoadoutSummary>(
+				queryClient,
 				MINE_KEY,
-				(old) =>
-					old &&
-					changeRows<LoadoutSummary, LoadoutPages>(
-						old,
-						(row) => row.slug === slug,
-						() => null
-					)
+				(row) => row.slug === slug,
+				() => null
 			);
 			refresh();
 		},

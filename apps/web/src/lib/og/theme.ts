@@ -39,6 +39,8 @@ export const CARD_CACHE = {
 	guild: 3600,
 	inventory: 3600,
 	item: 24 * 3600,
+	/** A shared TF2 loadout: its player can change it or stop sharing it. */
+	loadout: 600,
 	map: 6 * 3600,
 	/** A mission's records: its fastest time. */
 	mission: 3600,

@@ -166,7 +166,7 @@ export const DESCRIBE_SITE_MOMENT = {
 		one: "unlocked new flair",
 	}),
 	loadout_shared: things({
-		href: (id) => `/loadout/builder?l=${id}`,
+		href: (id) => `/loadout/shared/${id}`,
 		icon: "list",
 		list: "/loadout/builder",
 		many: (times) => `shared ${times} loadouts`,

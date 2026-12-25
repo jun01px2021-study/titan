@@ -1,0 +1,124 @@
+"use client";
+
+// A loadout to look at (#2031): the class in 3D on RED or BLU, and every item
+// it wears. Pressing a weapon puts it in his hands, pressing a taunt plays
+// it, and the pressed item says all it has on it.
+
+import type { ClassCatalog, TeamId } from "@hype/tf-stage";
+import { type ReactNode, useState } from "react";
+
+import {
+	hasTaunt,
+	isWeaponSlot,
+	type Kit,
+	type KitItem,
+	type SlotId,
+	slotAt,
+	slotsFor,
+	starterKit,
+} from "@/components/tf2/loadout-kit";
+import type { LoadoutLink } from "@/components/tf2/loadout-link";
+import { LoadoutPoster } from "@/components/tf2/loadout-poster";
+import { LoadoutSlots, useSlotItem } from "@/components/tf2/loadout-slots";
+import { CatalogFailed } from "@/components/tf2/pick-details";
+import { isTauntSlot } from "@/components/tf2/taunt-slots";
+import { MissingTaunts } from "@/components/tf2/titan-taunt-note";
+import { useKitCatalog } from "@/components/tf2/use-kit-catalog";
+import { wornWords } from "@/components/tf2/worn-look";
+
+function ItemWords({
+	catalog,
+	pick,
+	slot,
+	team,
+}: {
+	catalog: ClassCatalog | null;
+	pick: KitItem;
+	slot: SlotId;
+	team: TeamId;
+}) {
+	const item = useSlotItem(catalog, slot, pick, undefined, team);
+	return item ? (
+		<p aria-live="polite" className="text-pretty text-sm" role="status">
+			{wornWords(item.full, item.look, pick.paint)}
+		</p>
+	) : null;
+}
+
+const NO_KIT: Kit = {};
+
+export function SharedItems({
+	children,
+	link,
+	onTeam,
+}: {
+	/** Who made it and what can be done with it. */
+	children: ReactNode;
+	/** With the team it is shown on. */
+	link: LoadoutLink;
+	onTeam: (team: "blu" | "red") => void;
+}) {
+	const [held, setHeld] = useState(link.held);
+	const [open, setOpen] = useState<SlotId | null>(null);
+	const [taunting, setTaunting] = useState(false);
+	const { catalog, state } = useKitCatalog(
+		link.cls,
+		true,
+		hasTaunt(link.kit ?? NO_KIT)
+	);
+	const kit = link.kit ?? (catalog ? starterKit(catalog, link.cls) : NO_KIT);
+	const slots = slotsFor(link.cls, kit, true).filter(({ id }) => kit[id]);
+	const pick = open && kit[open];
+	const team = link.team ?? "red";
+	return (
+		<div className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+			<LoadoutPoster
+				at={open}
+				catalog={catalog}
+				className="self-start lg:sticky lg:top-6"
+				kit={kit}
+				loadout={{ ...link, held }}
+				onTaunting={setTaunting}
+				onTeam={onTeam}
+				taunting={taunting}
+			/>
+			<div className="min-w-0 space-y-5">
+				{children}
+				{state === "failed" ? <CatalogFailed slot="primary" /> : null}
+				{slots.length > 0 ? (
+					<div className="space-y-3">
+						<LoadoutSlots
+							at={open}
+							catalog={catalog}
+							held={slotAt(slots, held)}
+							kit={kit}
+							onOpen={(slot) => {
+								setOpen(slot);
+								setTaunting(isTauntSlot(slot));
+								if (isWeaponSlot(slot)) {
+									setHeld(slot);
+								}
+							}}
+							slots={slots}
+							team={team}
+						/>
+						<MissingTaunts kit={kit} />
+						{open && pick ? (
+							<ItemWords
+								catalog={catalog}
+								pick={pick}
+								slot={open}
+								team={team}
+							/>
+						) : null}
+					</div>
+				) : null}
+				<p className="text-pretty text-muted-foreground text-sm">
+					{slots.length > 0
+						? "Free to wear on Titan servers, whatever you own. You see the items on you there; nothing is added to your inventory."
+						: "No items picked: the class wears its stock weapons."}
+				</p>
+			</div>
+		</div>
+	);
+}

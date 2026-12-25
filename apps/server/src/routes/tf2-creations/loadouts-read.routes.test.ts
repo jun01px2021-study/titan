@@ -152,7 +152,7 @@ describe("GET /loadouts/mine", () => {
 		);
 		expect(pageTwo.items.map((row) => row.slug)).toEqual([older.slug]);
 		expect(pageTwo.nextCursor).toBeNull();
-		for (const query of ["?limit=49", "?class=scout"]) {
+		for (const query of ["?limit=49", "?class=wizard"]) {
 			// biome-ignore lint/performance/noAwaitInLoops: one request at a time
 			await expectError(
 				await call("GET", `/mine${query}`, owner),

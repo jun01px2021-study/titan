@@ -5,7 +5,12 @@
 
 import { z } from "zod";
 
-import { creationNameSchema, slugSchema, tfClassSchema } from "./common";
+import {
+	creationNameSchema,
+	slugSchema,
+	tfClassSchema,
+	visibilitySchema,
+} from "./common";
 import { loadoutContract } from "./loadout";
 
 export const activeLoadoutSchema = z.object({
@@ -26,9 +31,24 @@ export const activeLoadoutsSchema = z.object({
 });
 export type ActiveLoadouts = z.infer<typeof activeLoadoutsSchema>;
 
-/** A worn loadout with its items, for the loadout page. */
+/**
+ * A worn loadout with its items, for the loadout page. Picks go into a private
+ * working copy; a loadout the player saved changes only when they press Save
+ * changes (#2031).
+ */
 export const presetLoadoutSchema = activeLoadoutSchema.extend({
 	payload: loadoutContract.payload,
+	/** The loadout the player saved these items as, or began with; null while
+	 * they saved none. */
+	saved: z
+		.object({
+			/** The class wears other items by now. */
+			changed: z.boolean(),
+			name: creationNameSchema,
+			slug: slugSchema,
+			visibility: visibilitySchema,
+		})
+		.nullable(),
 });
 export type PresetLoadout = z.infer<typeof presetLoadoutSchema>;
 

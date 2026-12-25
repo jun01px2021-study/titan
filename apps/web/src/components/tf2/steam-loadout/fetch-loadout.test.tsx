@@ -28,7 +28,11 @@ const EQUIPPED: PlayerEquipped = {
 
 const idle = () => undefined;
 
-function render(steam: Partial<SteamLoadout> = {}, signedIn = true): string {
+function render(
+	steam: Partial<SteamLoadout> = {},
+	signedIn = true,
+	words: { hint?: null; none?: string } = {}
+): string {
 	const client = new QueryClient();
 	if (signedIn) {
 		client.setQueryData(ME_QUERY_KEY, { id: "viewer" });
@@ -47,6 +51,7 @@ function render(steam: Partial<SteamLoadout> = {}, signedIn = true): string {
 					trouble: null,
 					...steam,
 				}}
+				{...words}
 			/>
 		</QueryClientProvider>
 	);
@@ -93,5 +98,31 @@ describe("fetch my loadout", () => {
 		expect(render({ equipped: EQUIPPED })).toContain(
 			"You have nothing equipped on Spy"
 		);
+	});
+
+	test("a page with its own words says those", () => {
+		const words = { hint: null, none: "so nothing changed" };
+		expect(render({ equipped: EQUIPPED }, true, words)).toContain(
+			"so nothing changed"
+		);
+		const worn = {
+			...EQUIPPED,
+			classes: {
+				...NOTHING,
+				spy: [
+					{
+						defindex: 24,
+						name: "Revolver",
+						position: "secondary" as const,
+						quality: 0,
+						slot: "secondary" as const,
+					},
+				],
+			},
+		};
+		expect(render({ equipped: worn }, true, words)).not.toContain(
+			'role="status"'
+		);
+		expect(render({ equipped: worn })).toContain('role="status"');
 	});
 });

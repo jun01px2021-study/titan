@@ -14,7 +14,7 @@ import {
 } from "@hype/contracts/tf2-creations/loadout";
 import {
 	isStrangeWeapon,
-	LOADOUT_SLOTS,
+	keptWeaponSlot,
 } from "@hype/contracts/tf2-creations/loadout-item";
 import { spellById } from "@hype/contracts/tf2-creations/spells";
 import {
@@ -40,6 +40,7 @@ import {
 import { isFlagEnabled } from "../../core/flags";
 import { gameWeapons } from "../../inventory/loadout-weapons";
 import { wornLoadouts } from "../../tf2/creations/active";
+import { IN_MY_LIST } from "../../tf2/creations/drafts";
 import {
 	titanTauntSlug,
 	withoutLostTaunts,
@@ -167,11 +168,7 @@ export async function gameTf2Loadouts(
 	if (worn.length === 0) {
 		return { enabled: true, loadouts: [] };
 	}
-	const kept = new Set(
-		(await gameWeapons(userId, preset)).map(
-			({ classType, slot }) => `${classType}:${LOADOUT_SLOTS[slot]}`
-		)
-	);
+	const weapons = await gameWeapons(userId, preset);
 	const read = worn.flatMap(({ class: tfClass, record }) => {
 		const classType = WEAPON_CLASSES.find(
 			({ id }) => id === tfClass
@@ -182,43 +179,52 @@ export async function gameTf2Loadouts(
 			return [];
 		}
 		const { items } = payload.data as Loadout["Payload"];
-		return [{ classType, items, name: record.name, slug: record.slug }];
+		const kept = new Set(
+			weapons
+				.filter((weapon) => weapon.classType === classType)
+				.map(({ slot }) => keptWeaponSlot(tfClass, slot))
+		);
+		return [{ classType, items, kept, name: record.name, slug: record.slug }];
 	});
 	const picked = await withoutLostTaunts(userId, read);
 	const counted = await loadoutCounts(
 		userId,
 		picked.flatMap(({ items }) => items)
 	);
-	const loadouts = picked.map(({ classType, items, ...loadout }) => ({
+	const loadouts = picked.map(({ classType, items, kept, ...loadout }) => ({
 		...loadout,
 		classType,
 		items: items
 			.toSorted((a, b) => placeOf(a) - placeOf(b))
-			.map((item) =>
-				gameItem(item, kept.has(`${classType}:${item.slot}`), counted)
-			),
+			.map((item) => gameItem(item, kept.has(item.slot), counted)),
 	}));
 	return { enabled: true, loadouts };
 }
 
 /** The player's own loadouts of one class, last edited first; the one the
- * preset wears is marked. */
+ * preset wears is marked, and is there also when nobody saved it yet. */
 export async function savedTf2Loadouts(
 	userId: Id,
 	classType: number,
 	preset: number
 ): Promise<Tf2SavedLoadoutsResponse> {
 	const tfClass = weaponClassOf(classType)?.id;
-	const [rows, worn] = await Promise.all([
-		Tf2CreationModel.find(
-			{ kind: loadoutContract.kind, "payload.class": tfClass, userId },
-			{ name: 1, slug: 1 }
-		)
-			.sort({ updatedAt: -1, _id: -1 })
-			.limit(TF2_LOADOUT_LIST_MAX)
-			.lean(),
-		wornLoadouts(userId, preset),
-	]);
+	const worn = await wornLoadouts(userId, preset);
+	const rows = await Tf2CreationModel.find(
+		{
+			$or: [
+				...IN_MY_LIST.$or,
+				{ _id: { $in: worn.map(({ record }) => record._id) } },
+			],
+			kind: loadoutContract.kind,
+			"payload.class": tfClass,
+			userId,
+		},
+		{ name: 1, slug: 1 }
+	)
+		.sort({ updatedAt: -1, _id: -1 })
+		.limit(TF2_LOADOUT_LIST_MAX)
+		.lean();
 	const active = new Set(worn.map(({ record }) => record.slug));
 	return {
 		loadouts: rows.map(({ name, slug }) => ({

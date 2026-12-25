@@ -65,8 +65,9 @@ interface PageKindRule {
 	/** The page's path, up to the name in it. */
 	path: string;
 	ref: RegExp;
-	/** Its path before #1944: written links with it still name the page. */
-	was?: string;
+	/** Its paths before it moved, and the query field that named it there:
+	 * written links with them still name the page. */
+	was?: { param: string; paths: readonly string[] };
 	/** One page without a name of its own (the jackpot): its ref is `now`. */
 	whole?: true;
 }
@@ -155,14 +156,13 @@ export const PAGE_KINDS: Readonly<Record<PageKind, PageKindRule>> = {
 		ref: ID_RE,
 	},
 	loadout: {
-		href: (ref) => `/loadout/builder?l=${ref}`,
+		href: (ref) => `/loadout/shared/${ref}`,
 		keepCase: true,
 		label: "Loadout",
 		many: "Loadouts",
-		param: "l",
-		path: "/loadout/builder",
+		path: "/loadout/shared/",
 		ref: LOADOUT_RE,
-		was: "/loadout/tf2",
+		was: { param: "l", paths: ["/loadout/builder", "/loadout/tf2"] },
 	},
 	coinflip: {
 		adult: true,
@@ -301,8 +301,11 @@ function refIn(rule: PageKindRule, page: string, query: string): string {
 	if (rule.whole) {
 		return page === rule.path ? NOW : "";
 	}
+	if (rule.was?.paths.includes(page)) {
+		return new URLSearchParams(query).get(rule.was.param) ?? "";
+	}
 	if (rule.param) {
-		return page === rule.path || page === rule.was
+		return page === rule.path
 			? (new URLSearchParams(query).get(rule.param) ?? "")
 			: "";
 	}

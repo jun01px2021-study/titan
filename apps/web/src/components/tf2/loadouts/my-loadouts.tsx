@@ -3,8 +3,10 @@
 // My loadouts: the ones the viewer made, then the ones they saved from other
 // players. A list with nothing in it is not drawn; with both empty the page
 // is one line and the way to the builder. While either list loads, Skullet
-// draws the viewer's own cards unseen and shows their skeleton.
+// draws the viewer's own cards unseen and shows their skeleton. The sheet of
+// the loadout page shows those of one class, with its own Wear on each card.
 
+import type { TfClass } from "@hype/tf-stage";
 import type { ReactNode } from "react";
 
 import { useMe } from "@/hooks/use-me";
@@ -78,17 +80,30 @@ function WearNote() {
 	);
 }
 
-export function MyLoadouts() {
+export function MyLoadouts({
+	backTo = MINE_HREF,
+	cls = null,
+	empty = <NoLoadouts title="No loadouts yet" />,
+	wearFor,
+}: {
+	/** Where Steam sign-in returns to. */
+	backTo?: string;
+	/** Null shows every class. */
+	cls?: TfClass | null;
+	empty?: ReactNode;
+	/** The button that puts a loadout on, where the page has a class to dress. */
+	wearFor?: (row: LoadoutSummary) => ReactNode;
+}) {
 	const { data: me } = useMe();
-	const mine = useMyLoadouts();
-	const saved = useSavedLoadouts();
+	const mine = useMyLoadouts(cls);
+	const saved = useSavedLoadouts(true, cls);
 	const made = pageItems(mine.data);
 	const kept = pageItems(saved.data);
 
 	if (mine.isPending || saved.isPending) {
 		return (
 			<LoadoutWall
-				card={(row) => <MyLoadoutCard row={row} />}
+				card={(row) => <MyLoadoutCard row={row} wear={wearFor?.(row)} />}
 				count={4}
 				heading={<ShelfTitle>{MADE_TITLE}</ShelfTitle>}
 				query={null}
@@ -98,13 +113,13 @@ export function MyLoadouts() {
 	}
 	const failed = Boolean(mine.error || saved.error);
 	if (!failed && made.length === 0 && kept.length === 0) {
-		return <NoLoadouts title="No loadouts yet" />;
+		return empty;
 	}
 	return (
 		<div className="space-y-8">
-			{made.length > 0 ? <WearNote /> : null}
+			{made.length > 0 && !wearFor ? <WearNote /> : null}
 			<Shelf
-				card={(row) => <MyLoadoutCard row={row} />}
+				card={(row) => <MyLoadoutCard row={row} wear={wearFor?.(row)} />}
 				errorTitle="Couldn't load your loadouts"
 				query={mine}
 				rows={made}
@@ -113,10 +128,11 @@ export function MyLoadouts() {
 			<Shelf
 				card={(row) => (
 					<LoadoutCard
-						backTo={MINE_HREF}
+						backTo={backTo}
 						row={row}
 						saved
 						viewerId={me?.user.id}
+						wear={wearFor?.(row)}
 					/>
 				)}
 				errorTitle="Couldn't load your saved loadouts"

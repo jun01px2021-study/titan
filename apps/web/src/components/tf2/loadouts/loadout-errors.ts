@@ -20,6 +20,7 @@ const TEXT: Readonly<Record<Tf2CreationErrorCode, string>> = {
 	SAVED_LIST_FULL: "Your saved list is full. Remove one, then save again.",
 	TF2_CATALOG_UNAVAILABLE:
 		"The TF2 item list can't be read right now. Try again in a minute.",
+	WRONG_CLASS: "That loadout is for another class.",
 };
 
 const isCreationCode = (code: string): code is Tf2CreationErrorCode =>

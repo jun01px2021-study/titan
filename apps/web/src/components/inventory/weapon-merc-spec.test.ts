@@ -167,6 +167,11 @@ describe("the player of the loadout page", () => {
 		expect(scout({ body: null }).robot).toBeUndefined();
 	});
 
+	test("stands in RED unless another team is asked for", () => {
+		expect(scout({}).team ?? "red").toBe("red");
+		expect(scout({ team: "blu" }).team).toBe("blu");
+	});
+
 	test("wears the Backbling on their back, a robot none", () => {
 		const back = backblingWorn("lantern", "scout", null) ?? undefined;
 		expect(back?.url).toContain("lantern001_off");

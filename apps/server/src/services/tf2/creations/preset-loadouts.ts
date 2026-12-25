@@ -1,6 +1,7 @@
 // The loadout page's side of the worn loadouts (#1726): every item of a
-// preset, and picks there, which are saved and worn at once. It is the same
-// saved loadout the TF2 builder edits, so there is no second store.
+// preset, and picks there, which are kept and worn at once. They go into a
+// draft (./drafts.ts); a loadout the player saved stays as it was saved until
+// they press Save changes (#2031).
 
 import { presetLetter } from "@hype/contracts/loadout-presets";
 import type { PresetLoadout } from "@hype/contracts/tf2-creations/active";
@@ -22,9 +23,44 @@ import type { ClientSession } from "mongoose";
 import type { Owner } from "../../inventory/items";
 import { setWeapon } from "../../inventory/loadout-weapons";
 import { retryOnDuplicate } from "../../workshop/social-tx";
-import { wornInPresets, wornLoadouts } from "./active";
+import {
+	type WornLoadout,
+	wearsNow,
+	wornInPresets,
+	wornLoadouts,
+} from "./active";
+import { isDraft, sameItems } from "./drafts";
 import type { CreationService } from "./service";
 import { withoutLostTaunts } from "./titan-taunts";
+
+type Id = Tf2CreationRecord["_id"];
+
+/** The saved loadout behind each worn one: itself, or the one its unsaved
+ * picks began with. */
+async function savedOnes(
+	worn: readonly WornLoadout[]
+): Promise<(one: WornLoadout) => PresetLoadout["saved"]> {
+	const ids = worn.flatMap(({ record, savedId }) =>
+		savedId && isDraft(record) ? [savedId] : []
+	);
+	const records =
+		ids.length > 0
+			? await Tf2CreationModel.find({ _id: { $in: ids } }).lean()
+			: [];
+	return ({ record, savedId }) => {
+		const saved = isDraft(record)
+			? records.find(({ _id }) => savedId?.equals(_id))
+			: record;
+		return saved
+			? {
+					changed: !sameItems(saved, record),
+					name: saved.name,
+					slug: saved.slug,
+					visibility: saved.visibility,
+				}
+			: null;
+	};
+}
 
 /** What the user wears on each class in a preset, with every item. */
 export async function presetLoadouts(
@@ -32,7 +68,9 @@ export async function presetLoadouts(
 	preset: number
 ): Promise<PresetLoadout[]> {
 	const worn = await wornLoadouts(userId, preset);
-	const rows = worn.flatMap(({ class: tfClass, record }) => {
+	const savedOf = await savedOnes(worn);
+	const rows = worn.flatMap((one) => {
+		const { class: tfClass, record } = one;
 		// Checked when it was saved; one the rules no longer allow is not given
 		// in game either.
 		const payload = loadoutContract.payload.safeParse(record.payload);
@@ -42,6 +80,7 @@ export async function presetLoadouts(
 						class: tfClass,
 						name: record.name,
 						payload: payload.data as Loadout["Payload"],
+						saved: savedOf(one),
 						slug: record.slug,
 					},
 				]
@@ -82,17 +121,26 @@ async function wornOnce(
 	return new Set([...times].flatMap(([id, n]) => (n === 1 ? [id] : [])));
 }
 
+/** What holds a change from now on. */
+interface Stored {
+	creationId: Id;
+	payload: PresetChange["payload"];
+	preset: number;
+	/** The saved loadout a new draft began with; left out when that stays. */
+	savedId?: Id | null;
+}
+
 /**
- * The saved loadout that holds each change from now on. A pick changes the
- * loadout itself only when nobody else sees it and no other preset wears it; a
- * shared one stays as it was shared. Taking off what was never on makes none.
+ * The loadout that holds each change from now on. A pick changes a draft that
+ * no other preset wears; a saved loadout stays as it is, and a new draft keeps
+ * which one it began with. Taking off what was never on makes none.
  */
 async function storeItems(
 	service: CreationService,
 	userId: string,
 	changes: readonly PresetChange[],
 	session: ClientSession
-) {
+): Promise<Stored[]> {
 	const presets = [...new Set(changes.map(({ preset }) => preset))];
 	const worn = await wornInPresets(userId, presets, session);
 	const once = await wornOnce(
@@ -100,15 +148,19 @@ async function storeItems(
 		session
 	);
 	const all = changes.map((change) => {
-		const record = worn.find(
+		const now = worn.find(
 			(one) =>
 				one.preset === change.preset && one.class === change.payload.class
-		)?.record;
+		);
+		const draft = now !== undefined && isDraft(now.record);
 		const own =
-			record?.visibility === "private" && once.has(String(record._id))
-				? record._id
-				: undefined;
-		return { ...change, own, worn: record !== undefined };
+			draft && once.has(String(now.record._id)) ? now.record._id : undefined;
+		return {
+			...change,
+			own,
+			savedId: (draft ? now.savedId : now?.record._id) ?? null,
+			worn: now !== undefined,
+		};
 	});
 	const edits = all.flatMap(({ own, payload, preset }) =>
 		own ? [{ creationId: own, payload, preset }] : []
@@ -127,7 +179,7 @@ async function storeItems(
 	const news = all.filter(
 		(change) => !change.own && (change.worn || change.payload.items.length > 0)
 	);
-	const added = await service.addPrivate(
+	const added = await service.addDrafts(
 		userId,
 		news.map(({ payload, preset }) => ({
 			name: presetName(payload.class, preset),
@@ -137,21 +189,28 @@ async function storeItems(
 	);
 	return [
 		...edits,
-		...news.flatMap(({ payload, preset }, at) => {
+		...news.flatMap(({ payload, preset, savedId }, at) => {
 			const record = added[at];
-			return record ? [{ creationId: record._id, payload, preset }] : [];
+			return record
+				? [{ creationId: record._id, payload, preset, savedId }]
+				: [];
 		}),
 	];
 }
 
+/** The kept weapons to hold in some weapon slots of a class. */
+export interface KeptPicks extends Pick<PresetChange, "kept" | "preset"> {
+	class: TfClass;
+}
+
 /** The kept weapons the changes ask for, in their class slots. */
-async function storeKept(
+export async function storeKept(
 	owner: Owner,
-	changes: readonly PresetChange[],
+	changes: readonly KeptPicks[],
 	session: ClientSession
 ): Promise<void> {
-	const picks = changes.flatMap(({ kept = [], payload, preset }) => {
-		const cls = WEAPON_CLASSES.find(({ id }) => id === payload.class);
+	const picks = changes.flatMap(({ class: tfClass, kept = [], preset }) => {
+		const cls = WEAPON_CLASSES.find(({ id }) => id === tfClass);
 		return cls
 			? kept.map((pick) => ({ ...pick, classType: cls.classType, preset }))
 			: [];
@@ -182,17 +241,28 @@ export async function savePresetLoadouts(
 	await retryOnDuplicate(() =>
 		withTransaction(async (session) => {
 			const stored = await storeItems(service, userId, changes, session);
-			await storeKept(owner, changes, session);
+			await storeKept(
+				owner,
+				changes.map(({ kept, payload, preset }) => ({
+					class: payload.class,
+					kept,
+					preset,
+				})),
+				session
+			);
 			if (stored.length === 0) {
 				return;
 			}
 			// The write the game servers are told of, also when only the items of a
 			// worn loadout changed: it moves `updatedAt`.
 			await Tf2ActiveLoadoutModel.bulkWrite(
-				stored.map(({ creationId, payload, preset }) => ({
+				stored.map(({ creationId, payload, preset, savedId }) => ({
 					updateOne: {
 						filter: { class: payload.class, preset, userId },
-						update: { $set: { creationId } },
+						update:
+							savedId === undefined
+								? { $set: { creationId } }
+								: wearsNow(creationId, savedId),
 						upsert: true,
 					},
 				})),

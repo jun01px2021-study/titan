@@ -71,10 +71,19 @@ describe("page addresses", () => {
 		});
 	});
 
-	test("a loadout link from before #1944 still names it", () => {
-		const page = pageTargetOf("/loadout/tf2?l=AbCdEfGh12");
-		expect(page).toEqual({ kind: "loadout", ref: "AbCdEfGh12" });
-		expect(page && pageTargetHref(page)).toBe("/loadout/builder?l=AbCdEfGh12");
+	test("a loadout link from before it moved still names it", () => {
+		for (const path of ["/loadout/tf2", "/loadout/builder"]) {
+			const page = pageTargetOf(`${path}?c=spy&l=AbCdEfGh12`);
+			expect(page).toEqual({ kind: "loadout", ref: "AbCdEfGh12" });
+			expect(page && pageTargetHref(page)).toBe("/loadout/shared/AbCdEfGh12");
+		}
+	});
+
+	test("a loadout link with items on top names the saved one", () => {
+		expect(pageTargetOf("/loadout/shared/AbCdEfGh12?c=spy")).toEqual({
+			kind: "loadout",
+			ref: "AbCdEfGh12",
+		});
 	});
 
 	test("other pages name nothing", () => {
@@ -92,6 +101,8 @@ describe("page addresses", () => {
 			"/events/new",
 			"/guilds/discover",
 			"/loadout/builder",
+			"/loadout/shared",
+			"/loadout/shared?c=spy&primary=61",
 			"/maps",
 			"/market/posts/new",
 			"/outpost/mine",

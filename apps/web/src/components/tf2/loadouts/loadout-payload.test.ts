@@ -165,8 +165,8 @@ describe("loadout payload", () => {
 		expect(payloadProblem(loadoutPayload(SOLDIER, NO_CATALOG))).toBeNull();
 	});
 
-	test("opens in the builder by its share slug", () => {
-		expect(openHref("abc123")).toBe("/loadout/builder?l=abc123");
+	test("opens for anybody by its share slug", () => {
+		expect(openHref("abc123")).toBe("/loadout/shared/abc123");
 	});
 });
 

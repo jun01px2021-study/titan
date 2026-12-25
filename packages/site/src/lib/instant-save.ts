@@ -139,6 +139,12 @@ export const changeLists = <Row>(
 		changeRows(data, is, change)
 	);
 
+const saveKey = (scope: QueryKey) => ["instant-save", ...scope];
+
+/** The `scope` of a plain mutation that must wait its turn behind the instant
+ * saves of the same scope. */
+export const saveTurn = (scope: QueryKey) => ({ id: hashKey(saveKey(scope)) });
+
 /** After this long the player is told that the server is slow. */
 const SLOW_MS = 5000;
 
@@ -179,7 +185,7 @@ export function instantSave<Vars, Result>(
 		views,
 	}: InstantSave<Vars, Result>
 ): UseMutationOptions<Result, Error, Vars, Saving<Result, Vars>> {
-	const mutationKey = ["instant-save", ...scope];
+	const mutationKey = saveKey(scope);
 	return {
 		mutationFn: save,
 		mutationKey,
@@ -232,7 +238,7 @@ export function instantSave<Vars, Result>(
 			}
 			onSaved?.(result, vars);
 		},
-		scope: { id: hashKey(mutationKey) },
+		scope: saveTurn(scope),
 	};
 }
 

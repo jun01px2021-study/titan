@@ -40,18 +40,15 @@ import {
 	slotAt,
 	slotKind,
 	slotsFor,
-	withItem,
 } from "@/components/tf2/loadout-kit";
 import { LoadoutSlots, type SlotStandIn } from "@/components/tf2/loadout-slots";
-import { loadoutPayload } from "@/components/tf2/loadouts/loadout-payload";
-import {
-	usePresetLoadouts,
-	useSavePresetLoadout,
-} from "@/components/tf2/loadouts/use-preset-loadouts";
+import { usePresetLoadouts } from "@/components/tf2/loadouts/use-preset-loadouts";
 import { useWeaponCounts } from "@/components/tf2/loadouts/use-weapon-counts";
 import { rankedName, strangeLook } from "@/components/tf2/strange-pick";
 import { isTauntSlot } from "@/components/tf2/taunt-slots";
 import { useKitCatalog } from "@/components/tf2/use-kit-catalog";
+import { useLoadoutTeam } from "@/components/tf2/use-loadout-team";
+import { TeamToggle } from "@/components/tf2-scene/screen/team-toggle";
 import { backblingWorn } from "@/lib/backbling-worn";
 
 import { classWears, filledClasses, keptIn, wornBy } from "./class-wear";
@@ -65,9 +62,11 @@ import {
 import { keptStandIn, ownStandIn } from "./loadout-stand-ins";
 import { positionOf, useOwnTf2Weapons } from "./own-tf2-weapons";
 import { PlayingClass } from "./playing-class";
+import { LoadoutBar } from "./saved-loadouts/loadout-bar";
 import { othersIn } from "./spread/spread-item";
 import type { LoadoutSlotView } from "./types";
-import { useSetWeapon, useWeaponLoadout } from "./use-weapon-loadout";
+import { useClassKit } from "./use-class-kit";
+import { useWeaponLoadout } from "./use-weapon-loadout";
 import { WeaponMerc } from "./weapon-merc";
 import { ownCosmetics } from "./weapon-merc-spec";
 
@@ -75,6 +74,17 @@ import { ownCosmetics } from "./weapon-merc-spec";
  * slot is first pressed. */
 const Tf2SlotPicker = dynamic(
 	() => import("./tf2-slot-picker").then((m) => m.Tf2SlotPicker),
+	{ ssr: false }
+);
+
+/* Randomize, Film it, Fetch my loadout and the shared preset come after the
+ * slots: chunks of their own. Until then their place is kept. */
+const LoadoutTools = dynamic(
+	() => import("./saved-loadouts/loadout-tools").then((m) => m.LoadoutTools),
+	{ loading: () => <div className="h-[4.5rem] sm:h-8" />, ssr: false }
+);
+const SharePreset = dynamic(
+	() => import("./saved-loadouts/share-preset").then((m) => m.SharePreset),
 	{ ssr: false }
 );
 
@@ -153,49 +163,6 @@ function wornWhen(
 		: `${free} You wear it once you use preset ${PRESETS[preset] ?? "A"}.`;
 }
 
-/** The class's items in this preset, and how a pick is saved. */
-function useClassKit(
-	cls: WeaponClass,
-	preset: number,
-	kept: WeaponLoadoutData
-) {
-	const worn = usePresetLoadouts(preset);
-	const saveKit = useSavePresetLoadout(preset);
-	const saveKept = useSetWeapon();
-	const { held, kit } = wornBy(worn.data, cls.id);
-	const save = (catalog: ClassCatalog, next: Kit, inHand = held) => {
-		const payload = loadoutPayload(
-			{ cls: cls.id, effect: "", held: inHand, kit: next, name: "" },
-			catalog
-		);
-		saveKit.mutate({ payload, preset });
-	};
-	/** Puts an item in a slot, or empties it. A kept weapon there makes room:
-	 * it would go first in game. */
-	const put = (
-		catalog: ClassCatalog,
-		slot: SlotId,
-		pick: KitItem | undefined
-	): Kit => {
-		const { inUse, place } = keptIn(kept, cls, preset, slot);
-		if (inUse && place !== null) {
-			saveKept.mutate({
-				classType: cls.classType,
-				inventoryId: null,
-				preset,
-				slot: place,
-			});
-		}
-		if (pick === kit[slot]) {
-			return kit;
-		}
-		const next = withItem(kit, slot, pick);
-		save(catalog, next, pick && isWeaponSlot(slot) ? slot : held);
-		return next;
-	};
-	return { held, kit, put, save, worn };
-}
-
 /** A slot pressed on this page, for the class it was pressed on. */
 interface Pressed {
 	cls: WeaponClassId;
@@ -253,6 +220,7 @@ function ClassItems({
 	const classKit = useClassKit(cls, preset, data);
 	const { kit, put, save, worn } = classKit;
 	const counts = useWeaponCounts(kit);
+	const [team, setTeam] = useLoadoutTeam();
 
 	const slot = opened?.cls === cls.id ? opened.slot : "primary";
 	const pickerMounted = useOpenedOnce(open);
@@ -278,6 +246,7 @@ function ClassItems({
 		})
 	);
 	const here = keptIn(data, cls, preset, slot);
+	const row = worn.data?.loadouts.find((one) => one.class === cls.id);
 	const note = wornWhen(worn.data?.enabled ?? true, preset, activePreset);
 
 	const show = (of: SlotId) => {
@@ -290,29 +259,33 @@ function ClassItems({
 
 	return (
 		<div className="grid gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-			<WeaponMerc
-				back={backblingWorn(
-					backbling?.function,
-					cls.id,
-					backbling?.paint?.spec
-				)}
-				backName={backbling ? plainText(backbling.name) : undefined}
-				body={inUse(held)?.body}
-				className="h-64 md:sticky md:top-20 md:h-[28rem] md:self-start"
-				cls={cls}
-				holding={handsOf({
-					catalog,
-					copy: inUse(held),
-					counts,
-					own: items.find((item) => item.position === held),
-					pick: kit[held],
-					slot: held,
-				})}
-				items={own.isPending || worn.isPending ? undefined : items}
-				kept={keptModels}
-				kit={kit}
-				slot={keptIn(data, cls, preset, held).place ?? 0}
-			/>
+			<div className="space-y-2 md:sticky md:top-20 md:self-start">
+				<WeaponMerc
+					back={backblingWorn(
+						backbling?.function,
+						cls.id,
+						backbling?.paint?.spec
+					)}
+					backName={backbling ? plainText(backbling.name) : undefined}
+					body={inUse(held)?.body}
+					className="h-64 md:h-[28rem]"
+					cls={cls}
+					holding={handsOf({
+						catalog,
+						copy: inUse(held),
+						counts,
+						own: items.find((item) => item.position === held),
+						pick: kit[held],
+						slot: held,
+					})}
+					items={own.isPending || worn.isPending ? undefined : items}
+					kept={keptModels}
+					kit={kit}
+					slot={keptIn(data, cls, preset, held).place ?? 0}
+					team={team}
+				/>
+				<TeamToggle className="justify-center" onChange={setTeam} team={team} />
+			</div>
 			<div className="min-w-0 space-y-3">
 				<ClassPicker
 					at={cls.id}
@@ -321,6 +294,7 @@ function ClassItems({
 				/>
 				<PlayingClass at={cls.id} onPick={onCls} />
 				<WhenLoaded worn={worn}>
+					<LoadoutBar cls={cls} kept={data} preset={preset} worn={row} />
 					<LoadoutSlots
 						alsoOn={othersIn(classWears(data, worn.data, preset), cls.id)}
 						at={open ? slot : at.slot}
@@ -332,7 +306,20 @@ function ClassItems({
 						onOpen={show}
 						slots={slots}
 						standIns={standInsOf({ catalog, inUse, items, kit })}
-						team="red"
+						team={team}
+					/>
+					<LoadoutTools
+						cls={cls}
+						key={`${preset}-${cls.id}`}
+						loadout={{
+							cls: cls.id,
+							effect: "",
+							held: classKit.held,
+							kit,
+							name: row?.saved?.name ?? "",
+							team,
+						}}
+						preset={preset}
 					/>
 					<p className="text-pretty text-muted-foreground text-sm">{note}</p>
 				</WhenLoaded>
@@ -463,12 +450,15 @@ export function WeaponLoadout({
 			aria-labelledby="loadout-weapons"
 			className="space-y-3 rounded-lg bg-tint p-3 md:col-span-2"
 		>
-			<h3
-				className="font-medium text-muted-foreground text-xs uppercase tracking-wide"
-				id="loadout-weapons"
-			>
-				Weapons, hats and taunts
-			</h3>
+			<div className="flex min-h-8 items-center justify-between gap-2">
+				<h3
+					className="font-medium text-muted-foreground text-xs uppercase tracking-wide"
+					id="loadout-weapons"
+				>
+					Weapons, hats and taunts
+				</h3>
+				{data ? <SharePreset kept={data} key={preset} preset={preset} /> : null}
+			</div>
 			{waits ? (
 				<LoadingPart label="Loading your items" loading>
 					<div

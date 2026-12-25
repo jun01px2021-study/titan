@@ -2,8 +2,8 @@
 // /api/tf2/creations/<contract.path> by ./index.ts.
 //
 //   GET    /                 anyone  public creations: ?sort=new|saves, the kind's filters
-//   GET    /mine             user    my own, every visibility, last edited first
-//   GET    /saved            user    other people's I saved, last saved first
+//   GET    /mine             user    my own, every visibility, last edited first, the kind's filters
+//   GET    /saved            user    other people's I saved, last saved first, the kind's filters
 //   POST   /                 user    save a new one (the owner is the session user)
 //   GET    /:slug            anyone  one creation; a private one only for its owner
 //   PATCH  /:slug            owner   rename, change the document, change who sees it
@@ -81,6 +81,10 @@ export function creationRoutes(
 	const browseQuery = listQuerySchema
 		.extend(contract.browseFilters.shape)
 		.strict();
+	// A player's own lists take the same filters, in their own order.
+	const ownListQuery = listQuerySchema
+		.extend(contract.browseFilters.omit({ sort: true }).shape)
+		.strict();
 
 	return new Hono<AppEnv>()
 		.get(
@@ -103,7 +107,7 @@ export function creationRoutes(
 			}),
 			requireUser,
 			readLimit,
-			validate("query", listQuerySchema),
+			validate("query", ownListQuery),
 			async (c) =>
 				c.json(
 					await service().listMine(currentUser(c).id, c.req.valid("query"))
@@ -118,7 +122,7 @@ export function creationRoutes(
 			}),
 			requireUser,
 			readLimit,
-			validate("query", listQuerySchema),
+			validate("query", ownListQuery),
 			async (c) =>
 				c.json(
 					await service().listSaved(currentUser(c).id, c.req.valid("query"))

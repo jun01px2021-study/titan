@@ -43,6 +43,8 @@ export interface RandomizeProps {
 	compact?: boolean;
 	/** While what it rolls with is still loading. */
 	disabled?: boolean;
+	/** Where a roll is saved at once: no D and Ctrl+Z, only the buttons. */
+	noKeys?: boolean;
 	/** Rolls these parts and says what it did; null when it could not. A tool
 	 * that has to load something first answers later. */
 	onRoll: (
@@ -80,6 +82,7 @@ export function RandomizeButton({
 	className,
 	compact,
 	disabled: off,
+	noKeys = false,
 	onRoll,
 	onUndo,
 	ownUndoKey,
@@ -137,8 +140,8 @@ export function RandomizeButton({
 	};
 	const rollFree = () => roll(free);
 	useRollKeys({
-		roll: rollFree,
-		...(ownUndoKey || !canUndo ? {} : { undo: onUndo }),
+		...(noKeys ? {} : { roll: rollFree }),
+		...(noKeys || ownUndoKey || !canUndo ? {} : { undo: onUndo }),
 	});
 
 	const options = (
@@ -183,7 +186,7 @@ export function RandomizeButton({
 
 	return (
 		<div className={cn("flex gap-px", className)} data-randomize={tool}>
-			<Tip text="Randomize (D)">
+			<Tip text={noKeys ? "Randomize" : "Randomize (D)"}>
 				<Button
 					aria-label="Randomize"
 					className={cn("flex-1 rounded-r-none", TOUCH_ROW)}
@@ -202,6 +205,7 @@ export function RandomizeButton({
 				label={<ChevronDownIcon aria-hidden />}
 				onKeyDown={(event) => {
 					if (
+						!noKeys &&
 						isRollKey(event.nativeEvent) &&
 						!(event.repeat || isTextBox(event.target))
 					) {

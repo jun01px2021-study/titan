@@ -21,6 +21,7 @@ import type {
 	PresetChange,
 	SavedPresets,
 } from "@hype/contracts/tf2-creations/preset-changes";
+import type { Wear } from "@hype/contracts/tf2-creations/wear";
 
 import { api } from "@/lib/api-client";
 
@@ -46,14 +47,28 @@ export function browseLoadouts(
 	});
 }
 
-/** The signed-in player's own loadouts, last edited first. */
-export function myLoadouts(cursor?: string): Promise<Loadout["Page"]> {
-	return api.get<Loadout["Page"]>(`${LOADOUTS_API_PATH}/mine`, { cursor });
+type ListQuery = Pick<BrowseLoadoutsQuery, "class" | "cursor">;
+
+/** The signed-in player's own loadouts, last edited first, one class or all. */
+export function myLoadouts({
+	class: cls,
+	cursor,
+}: ListQuery): Promise<Loadout["Page"]> {
+	return api.get<Loadout["Page"]>(`${LOADOUTS_API_PATH}/mine`, {
+		class: cls,
+		cursor,
+	});
 }
 
 /** Other players' loadouts the signed-in player saved, last saved first. */
-export function savedLoadouts(cursor?: string): Promise<Loadout["Page"]> {
-	return api.get<Loadout["Page"]>(`${LOADOUTS_API_PATH}/saved`, { cursor });
+export function savedLoadouts({
+	class: cls,
+	cursor,
+}: ListQuery): Promise<Loadout["Page"]> {
+	return api.get<Loadout["Page"]>(`${LOADOUTS_API_PATH}/saved`, {
+		class: cls,
+		cursor,
+	});
 }
 
 /** How many players wear each TF2 item in a loadout, most worn first. */
@@ -137,6 +152,15 @@ export function savePresetLoadouts(
 	changes: readonly PresetChange[]
 ): Promise<SavedPresets> {
 	return api.put<SavedPresets>(`${ACTIVE_PATH}/presets`, { changes });
+}
+
+/** Puts whole loadouts on classes of a preset, all of them or none. What a
+ * class wore and nobody saved goes into my list. */
+export function wearOnPreset(
+	preset: number,
+	wears: readonly Wear[]
+): Promise<PresetLoadouts> {
+	return api.put<PresetLoadouts>(`${presetPath(preset)}/wear`, { wears });
 }
 
 /** Copies a loadout I can read into my own list. */

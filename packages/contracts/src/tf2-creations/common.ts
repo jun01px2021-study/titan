@@ -33,7 +33,7 @@ export const visibilitySchema = z.enum(VISIBILITIES);
 export type Visibility = z.infer<typeof visibilitySchema>;
 
 /** The kinds the server stores. A kind is added with its contract, routes and screens. */
-export const CREATION_KINDS = ["loadout", "mission"] as const;
+export const CREATION_KINDS = ["loadout", "mission", "preset"] as const;
 export const creationKindSchema = z.enum(CREATION_KINDS);
 export type CreationKind = z.infer<typeof creationKindSchema>;
 
@@ -96,6 +96,7 @@ export type SaveState = z.infer<typeof saveStateSchema>;
  * - `NAME_NOT_ALLOWED` (400): the name holds a word the site does not show.
  * - `LOADOUT_ITEMS_INVALID` (400): the item catalog refused items;
  *   `details.issues` lists them as `Issue`s.
+ * - `WRONG_CLASS` (409): the loadout is for another class.
  * - `TF2_CATALOG_UNAVAILABLE` (503): the server cannot read the item catalog.
  */
 export const TF2_CREATION_ERROR_CODES = [
@@ -104,6 +105,7 @@ export const TF2_CREATION_ERROR_CODES = [
 	"OWN_CREATION",
 	"NAME_NOT_ALLOWED",
 	"LOADOUT_ITEMS_INVALID",
+	"WRONG_CLASS",
 	"TF2_CATALOG_UNAVAILABLE",
 ] as const;
 export type Tf2CreationErrorCode = (typeof TF2_CREATION_ERROR_CODES)[number];

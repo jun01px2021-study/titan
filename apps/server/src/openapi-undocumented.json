@@ -18,6 +18,7 @@
   "DELETE /api/social/profiles/comments/{id}",
   "DELETE /api/tf2/creations/loadouts/{slug}",
   "DELETE /api/tf2/creations/missions/{slug}",
+  "DELETE /api/tf2/creations/presets/{slug}",
   "DELETE /api/workshop/filters/{id}",
   "DELETE /api/workshop/submissions/{id}",
   "DELETE /api/workshop/votes/{id}",

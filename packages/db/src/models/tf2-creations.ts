@@ -1,5 +1,5 @@
-// TF2 creations (party.tf tools folded into titan.tf): saved loadouts, HUDs
-// and SFM scenes of every user in one collection, plus who saved which.
+// TF2 creations (party.tf tools folded into titan.tf): saved loadouts, shared
+// presets and MvM missions of every user in one collection, plus who saved which.
 // Collections carry a `tf2_` prefix so nothing is confused with titan's own
 // loadouts, inventory or market.
 //
@@ -19,9 +19,17 @@ const { Mixed, ObjectId } = Schema.Types;
 
 const tf2CreationSchema = new Schema(
 	{
+		/**
+		 * The working copy of a class on the loadout page (#2031): what it wears
+		 * and nobody saved yet. It is in no list and counts for no limit until it
+		 * is saved. Unset on a loadout from before this.
+		 */
+		draft: Boolean,
 		/** The creation this one was copied from; null for an original. */
 		forkedFrom: { default: null, ref: "Tf2Creation", type: ObjectId },
 		kind: { enum: CREATION_KINDS, required: true, type: String },
+		/** A draft no class wears any more: the owner finds it in their list. */
+		listed: Boolean,
 		name: { required: true, type: String },
 		payload: { required: true, type: Mixed },
 		saveCount: { default: 0, min: 0, required: true, type: Number },
