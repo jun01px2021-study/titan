@@ -39824,7 +39824,7 @@
 				"summary": "Save the order of your profile's sections",
 				"description": "Replaces the order of the sections under the Playing card of your profile, for everyone who opens it. Name each section once. None is the default order. A section you leave out stands after the one it follows by default. A repeat is 400 VALIDATION_ERROR and saves nothing.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"order":{"maxItems":10,"type":"array","items":{"type":"string","enum":["featured-items","couple","worn","trophies","badge-showcase","badges","medals","status","staff-progress","bans"]}}},"required":["order"],"additionalProperties":false}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"order":{"maxItems":11,"type":"array","items":{"type":"string","enum":["featured-items","couple","worn","trophies","maniac","badge-showcase","badges","medals","status","staff-progress","bans"]}}},"required":["order"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -61790,6 +61790,68 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/titles/admin/maniacs": {
+			"get": {
+				"operationId": "get_api_titles_admin_maniacs",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"minimumMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"recordedDays": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"settings": {"type":"object","properties":{"enabled":{"type":"boolean"},"graceDays":{"type":"integer","minimum":0,"maximum":7},"minHolders":{"type":"integer","minimum":1,"maximum":25},"minMinutesPerDay":{"type":"integer","minimum":1,"maximum":240},"topPlayers":{"type":"integer","minimum":1,"maximum":100},"windowDays":{"type":"integer","minimum":1,"maximum":30}},"required":["enabled","graceDays","minHolders","minMinutesPerDay","topPlayers","windowDays"],"additionalProperties":false},
+										"titles": {"type":"array","items":{"type":"object","properties":{"given":{"type":"boolean"},"holders":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"kind":{"type":"string","enum":["overall","mode","class"]},"lowestMinutes":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"name":{"type":"string"},"qualified":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["given","holders","id","kind","lowestMinutes","name","qualified"],"additionalProperties":false}},
+										"updatedAt": {"type":["string","null"]}
+									},
+									"required": ["minimumMinutes","recordedDays","settings","titles","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["titles"],
+				"summary": "The Maniac title numbers and what they would give today",
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			},
+			"put": {
+				"operationId": "put_api_titles_admin_maniacs",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"minimumMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"recordedDays": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"settings": {"type":"object","properties":{"enabled":{"type":"boolean"},"graceDays":{"type":"integer","minimum":0,"maximum":7},"minHolders":{"type":"integer","minimum":1,"maximum":25},"minMinutesPerDay":{"type":"integer","minimum":1,"maximum":240},"topPlayers":{"type":"integer","minimum":1,"maximum":100},"windowDays":{"type":"integer","minimum":1,"maximum":30}},"required":["enabled","graceDays","minHolders","minMinutesPerDay","topPlayers","windowDays"],"additionalProperties":false},
+										"titles": {"type":"array","items":{"type":"object","properties":{"given":{"type":"boolean"},"holders":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"kind":{"type":"string","enum":["overall","mode","class"]},"lowestMinutes":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"name":{"type":"string"},"qualified":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["given","holders","id","kind","lowestMinutes","name","qualified"],"additionalProperties":false}},
+										"updatedAt": {"type":["string","null"]}
+									},
+									"required": ["minimumMinutes","recordedDays","settings","titles","updatedAt"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["titles"],
+				"summary": "Change the Maniac title numbers, or switch them on or off",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"graceDays":{"type":"integer","minimum":0,"maximum":7},"minHolders":{"type":"integer","minimum":1,"maximum":25},"minMinutesPerDay":{"type":"integer","minimum":1,"maximum":240},"topPlayers":{"type":"integer","minimum":1,"maximum":100},"windowDays":{"type":"integer","minimum":1,"maximum":30},"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["enabled","graceDays","minHolders","minMinutesPerDay","topPlayers","windowDays","reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/titles/board": {
 			"get": {
 				"operationId": "get_api_titles_board",
@@ -61901,9 +61963,10 @@
 									"type": "object",
 									"properties": {
 										"current": {"type":"array","items":{"type":"object","properties":{"boostPct":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"icon":{"type":"string","enum":["gift","zap","clock","scroll","checks","store","coins","heart","lifebuoy","globe-sea","globe-eu","globe-na","globe-sa","globe-oce","globe-asia","globe-mea"]},"id":{"type":"string"},"label":{"type":"string"},"name":{"type":"string"},"text":{"type":"string"},"tone":{"type":"string","enum":["gold","red","blue","green","sea","eu","na","sa","oce","asia","mea"]},"until":{"type":"string"}},"required":["boostPct","icon","id","label","name","text","tone","until"],"additionalProperties":false}},
-										"history": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"lastDay":{"type":"string"},"name":{"type":"string"},"times":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","lastDay","name","times"],"additionalProperties":false}}
+										"history": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"lastDay":{"type":"string"},"name":{"type":"string"},"times":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","lastDay","name","times"],"additionalProperties":false}},
+										"maniac": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"since":{"type":"string"}},"required":["id","name","since"],"additionalProperties":false}}
 									},
-									"required": ["current","history"],
+									"required": ["current","history","maniac"],
 									"additionalProperties": false
 								}
 							}

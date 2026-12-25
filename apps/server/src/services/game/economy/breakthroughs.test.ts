@@ -3,6 +3,7 @@
 // the session rules. Idle servers are in core/idle-server.test.ts. Shared
 // harness in economy.fixtures.ts.
 import { describe, expect, test } from "bun:test";
+import { GamePresenceModel } from "@hype/db";
 import {
 	BREAKTHROUGH_IDS,
 	BREAKTHROUGHS,
@@ -40,8 +41,11 @@ const scoreOf = async (steamId: string) =>
 /** A server the player joined that many seconds ago. */
 async function onServerFor(seconds: number) {
 	const sim = await simServer();
-	sim.connect(A, undefined, sim.now() - seconds);
-	await sim.flush();
+	await joined(sim, A);
+	await GamePresenceModel.updateOne(
+		{ steamId: A },
+		{ $set: { startedAt: new Date((sim.now() - seconds) * 1000) } }
+	);
 	return sim;
 }
 

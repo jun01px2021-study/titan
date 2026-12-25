@@ -7,6 +7,66 @@ Owned by this domain. Contract source:
 
 ## Events
 
+### `economy.breakthrough`
+
+A real, active player reached a breakthrough: a streak in one life (kills, assists, damage), in one session (active time on the server), or rounds or waves won in a row. The plugin counts, the server sets the XP from `boosts.breakthroughs` and pays it without boosts. Rejected `BREAKTHROUGH_CAP` over the daily limit (UTC), `SESSION_TOO_SHORT` or `BREAKTHROUGH_DONE` for `lastSurvivor` before its time or a second time in one session, `NO_REWARDS_HERE` on `dev` servers, `IDLE_SERVER` on idle servers. Applied: the result and the `economy.breakthrough` notice.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 10/min per player | 400 d | titan-economy |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "enum": [
+        "lastSurvivor",
+        "galacticDestroyer",
+        "mastermind",
+        "masterOfPrecision",
+        "phantomSiege"
+      ]
+    }
+  },
+  "required": [
+    "id"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "enum": [
+        "lastSurvivor",
+        "galacticDestroyer",
+        "mastermind",
+        "masterOfPrecision",
+        "phantomSiege"
+      ]
+    },
+    "xp": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "id",
+    "xp"
+  ]
+}
+```
+
 ### `economy.loot`
 
 A player picked up loot (floor gems/badges/vials, supply drop/chest fragments, faucet XP, item drops), searched a trash bag or cardboard box, or 20 minutes of their play time went by (it carries over map changes). The server rolls every amount with fair RNG (gems: 50 % a boosted gem drop, else 1 lucky coin; xpBadge 100–250 XP; xpVial 1 000–50 000 XP; timer items 1/30, 1/20 on weekends, and when that misses a trading card 1/15, 1/10 on weekends; on top of either a blueprint 1/12, 1/8 on weekends; a player behind on their weekly drops, 7 over 14 hours of active play, gets an item or a card when all of these miss), enforces hourly caps per kind (`LOOT_CAP`) and grants through the reward kernel. `faucet` needs the roll ticket of `GET /supply/faucet`; each player claims a ticket once and only the first claimer may be `looter`. Source `pinata` is not rolled: each piece is 1 gem or 200 XP without boosts, taken off the fixed total of the Piñata hung on this server (`PINATA_EMPTY` when none is left) and outside the hourly caps. `trashBag` and `cardboardBox` (source = the kind) are containers a player searched on the map: one roll on the table of the kind gives gems or a lucky coin, XP, a trading card or an item.
@@ -437,12 +497,61 @@ Hot paths: `wallet.*`
 
 ### Server section `boosts`
 
-XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), time-reward rates, supercharge tiers, XP reasons and the level curve (display only; every value is recomputed server-side).
+XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), time-reward rates, supercharge tiers, breakthrough goals, XP reasons and the level curve (display only; every value is recomputed server-side).
 
 ```json
 {
   "type": "object",
   "properties": {
+    "breakthroughs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "id": {
+            "type": "string",
+            "enum": [
+              "lastSurvivor",
+              "galacticDestroyer",
+              "mastermind",
+              "masterOfPrecision",
+              "phantomSiege"
+            ]
+          },
+          "mvmGoal": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string"
+          },
+          "perDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "xp": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "goal",
+          "id",
+          "mvmGoal",
+          "name",
+          "perDay",
+          "xp"
+        ]
+      }
+    },
     "xp": {
       "type": "object",
       "properties": {
@@ -803,6 +912,7 @@ XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boos
     }
   },
   "required": [
+    "breakthroughs",
     "xp",
     "supercharge",
     "gems",

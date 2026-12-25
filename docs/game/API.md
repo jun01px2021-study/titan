@@ -46,6 +46,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `debug.echo` | [foundation](#foundation) | `debug` | no |
 | `dodgeball.kill` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
 | `dodgeball.speed` | [presentation-gamemodes](./api/presentation-gamemodes.md) | `progress` | no |
+| `economy.breakthrough` | [economy](./api/economy.md) | `value` | no |
 | `economy.loot` | [economy](./api/economy.md) | `value` | no |
 | `economy.rebirth` | [economy](./api/economy.md) | `value` | yes |
 | `farm.harvest` | [farm](./api/farm.md) | `value` | yes |
