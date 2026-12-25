@@ -57,8 +57,8 @@ const KAZOTSKY_KICK = 1157;
 const COUNT_MAX = 2_000_000_000;
 
 /** The number and style of an item, and whether it is Australium. A stock
- * weapon is gold only under its twin's number, and the Golden Frying Pan only
- * with its first style set. */
+ * weapon is gold or Festive only under its twin's number, and the Golden Frying
+ * Pan gold only with its first style set. */
 function gameLook(
 	item: Item
 ): Pick<Tf2LoadoutItem, "australium" | "defindex" | "style"> {
@@ -71,7 +71,11 @@ function gameLook(
 		return { australium: true, defindex: gold.defindex, style: GOLD_STYLE };
 	}
 	const unset = defindex === GOLDEN_PAN ? 0 : NO_STYLE;
-	return { australium: false, defindex, style: style ?? unset };
+	return {
+		australium: false,
+		defindex: gameDefindex(item),
+		style: style ?? unset,
+	};
 }
 
 /** The number of a taunt's slot; 0 for any other item. */

@@ -105,6 +105,21 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(lights("visuals_red"), "weapons/c_models/c_gun_festivizer")
         self.assertIsNone(lights("visuals_grn"))
 
+    def test_a_stock_weapon_has_the_lights_of_its_twin(self):
+        def gun(name, **more):
+            return {"item_name": name, "item_slot": "primary", "model_player": "models/weapons/c_models/c_gun.mdl", **more}
+
+        festive = {
+            "tags": {"can_be_festivized": "1"},
+            "visuals": {"attached_models_festive": {"0": {"model": "models/weapons/c_models/c_gun_festivizer.mdl"}}},
+        }
+        items = {"18": gun("#gun"), "205": gun("#gun", **festive), "800": gun("#other")}
+        soldier = build({"items": items}, {"gun": "Gun", "other": "Other Gun"}).classes["soldier"]
+        for defindex in ("18", "205"):
+            self.assertEqual(soldier[defindex]["l"], "weapons/c_models/c_gun_festivizer")
+            self.assertEqual(soldier[defindex]["f"], 1)
+        self.assertNotIn("l", soldier["800"])
+
     def test_cosmetics_per_class_models_and_styles(self):
         self.assertEqual(self.catalog.classes["scout"]["584"]["m"], "player/items/scout/gibus_scout")
         self.assertEqual(self.catalog.classes["demoman"]["584"]["m"], "player/items/all_class/ghostly_gibus_demo")

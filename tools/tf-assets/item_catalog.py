@@ -336,6 +336,17 @@ def _slot(used, class_id, base_slot):
     return used_value.lower() if used_value and used_value != "1" else base_slot
 
 
+def _light_stock(items):
+    """Gives a stock weapon the lights of its twin. TF2 lists most of them twice
+    under one name and model, and only the copy a player can upgrade can be
+    Festive; the item picker shows the two as one weapon."""
+    lit = {(entry["n"], entry["s"], entry.get("m")): entry for entry in items.values() if "l" in entry}
+    for entry in items.values():
+        twin = lit.get((entry["n"], entry["s"], entry.get("m")))
+        if twin and "l" not in entry:
+            entry.update({key: twin[key] for key in ("l", "f") if key in twin})
+
+
 def build(schema, tokens, resolved=None):
     """The catalog of every class. `resolved` ({defindex: item with prefabs
     applied}) is filled in for the caller's own use."""
@@ -369,4 +380,6 @@ def build(schema, tokens, resolved=None):
         found = facts.of(defindex, resolved[defindex], len(classes))
         for class_id in classes:
             catalog.classes[class_id][defindex].update(found)
+    for items in catalog.classes.values():
+        _light_stock(items)
     return catalog

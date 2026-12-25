@@ -207,6 +207,18 @@ describe("the TF2 loadout in game", () => {
 		]);
 	});
 
+	test("a Festive stock weapon goes by its twin's number, which has the lights", async () => {
+		const slug = await saved([
+			{ defindex: 18, festive: true, slot: "primary" },
+			{ defindex: 10, slot: "secondary" },
+		]);
+		expect((await pick(slug)).status).toBe(200);
+		expect((await worn()).loadouts[0]?.items).toEqual([
+			{ ...NOTHING, defindex: 205, festive: true, slot: "primary" },
+			{ ...NOTHING, defindex: 10, slot: "secondary" },
+		]);
+	});
+
 	test("any quality on any item, as TF2's number", async () => {
 		const slug = await saved([
 			{ defindex: 18, quality: "collectors", slot: "primary" },

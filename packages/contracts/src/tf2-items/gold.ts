@@ -58,12 +58,16 @@ export function goldWeapon(defindex: number): GoldWeapon | undefined {
 }
 
 /** The number a loadout's weapon has in the game, and its counts with it
- * (#1911): an Australium has that of its gold twin. */
+ * (#1911): an Australium has that of its gold twin, and a Festive one that of
+ * the copy players can upgrade, as TF2 lights no weapon of a class's own kit. */
 export const gameDefindex = ({
 	australium,
 	defindex,
+	festive,
 }: {
 	australium?: boolean;
 	defindex: number;
+	festive?: boolean;
 }): number =>
-	(australium ? goldWeapon(defindex)?.defindex : undefined) ?? defindex;
+	(australium ? goldWeapon(defindex)?.defindex : undefined) ??
+	(festive ? Math.max(...sameWeapon(defindex)) : defindex);

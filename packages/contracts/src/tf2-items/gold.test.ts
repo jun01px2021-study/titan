@@ -22,6 +22,13 @@ describe("gold weapons", () => {
 		expect(gameDefindex({ australium: true, defindex: 127 })).toBe(127);
 	});
 
+	test("a Festive weapon has the number of the copy that can be upgraded", () => {
+		expect(gameDefindex({ defindex: 18, festive: true })).toBe(205);
+		expect(gameDefindex({ defindex: 10, festive: true })).toBe(199);
+		expect(gameDefindex({ defindex: 205, festive: true })).toBe(205);
+		expect(gameDefindex({ defindex: 228, festive: true })).toBe(228);
+	});
+
 	test("each is one weapon, and none is gold by itself", () => {
 		expect(GOLD_WEAPONS).toHaveLength(19);
 		for (const { defindex } of GOLD_WEAPONS) {
