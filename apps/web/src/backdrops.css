@@ -12,7 +12,7 @@
  *  - Sizes are in percent, so 24 px and 256 px look the same.
  *  - The interest is in the top and the sides: the figure covers the middle.
  *  - Motion is transform and opacity only, on ::before and ::after, marked
- *    `.flair-anim`. In lists it waits for a hover; reduced motion: stills.
+ *    `.flair-anim`. It plays in lists too (#1996); reduced motion: stills.
  */
 
 @import "./backdrops-look.css";

@@ -56,6 +56,23 @@
 		height: 100%;
 		object-fit: cover;
 	}
+	/* A moving avatar: a square as tall as the card, its sides cut off like
+	   those of a still one. */
+	.podium-print {
+		--backdrop-radius: 0px;
+		position: absolute;
+		top: 0;
+		left: 50%;
+		height: 100%;
+		aspect-ratio: 1;
+		translate: -50% 0;
+	}
+	.podium-print > .flair-wall {
+		border-radius: 0;
+	}
+	.podium-print > img {
+		position: relative;
+	}
 	.podium-card[data-team] .podium-card-face::after {
 		/* A team stripe along the bottom. */
 		position: absolute;

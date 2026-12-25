@@ -24,7 +24,10 @@ export {
 // import), so the root layout's <FlairViewerStyle> stays light.
 export { othersOffRule, ownerAttr, safeSteamId } from "./flair-owner";
 
-/** Where a wrapper is drawn: lists move only on hover; the profile plays. */
+/**
+ * Where a wrapper is drawn. An avatar plays in both (#1996), with small shared
+ * films in a list; a name or nameplate in a list moves only on hover.
+ */
 export type FlairContext = "list" | "profile";
 
 /** A loadout from an API row, cleaned; null when nothing is worn. */

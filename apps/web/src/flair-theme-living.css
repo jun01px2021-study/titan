@@ -3,8 +3,8 @@
  * pointer, or with scrolling on a phone; what draws and moves them is in
  * components/flair/living-scene.tsx and the living-*.ts next to it. The small
  * pictures of a theme (shop tile, profile card, nameplate, frame) move with CSS
- * alone, and rest in lists until the row is hovered, like all flair
- * (flair.css). What only one theme has is in themes/<slug>.css; the first two
+ * alone; a nameplate rests in lists until the row is hovered, like all flair
+ * but an avatar's (flair.css). What only one theme has is in themes/<slug>.css; the first two
  * living themes are here and in flair-theme-looks.css.
  */
 
@@ -310,8 +310,10 @@
 			steps(1) infinite;
 	}
 	.theme-layers:not([data-on-screen]) .theme-layer,
-	[data-flair-context="list"] [class*="--theme-"]::before,
-	[data-flair-context="list"] [class*="--theme-"]::after {
+	[data-flair-context="list"]
+		[class*="--theme-"]:not(.flair-avatar *, .worn-avatar *)::before,
+	[data-flair-context="list"]
+		[class*="--theme-"]:not(.flair-avatar *, .worn-avatar *)::after {
 		animation-play-state: paused;
 	}
 	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(

@@ -1,29 +1,8 @@
 /*
  * Avatar backdrops, part 4 of 4 (imported in order by backdrops.css):
- * moving backdrops in lists wait for the pointer or the keyboard, the
- * still versions for reduced motion, and the keyframes of every backdrop.
+ * the still versions for reduced motion, and the keyframes of every backdrop.
  */
 @layer components {
-	/* In lists a moving backdrop waits for the pointer or the keyboard. */
-	[data-flair-context="list"] .flair-backdrop.flair-anim::before,
-	[data-flair-context="list"] .flair-backdrop.flair-anim::after {
-		animation-play-state: paused;
-	}
-	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
-			:hover,
-			:focus-visible,
-			:focus-within
-		)
-		.flair-backdrop.flair-anim::before,
-	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
-			:hover,
-			:focus-visible,
-			:focus-within
-		)
-		.flair-backdrop.flair-anim::after {
-		animation-play-state: running;
-	}
-
 	@media (prefers-reduced-motion: reduce) {
 		.flair-backdrop.flair-anim::before,
 		.flair-backdrop.flair-anim::after {

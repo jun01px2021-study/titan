@@ -129,6 +129,7 @@ describe("PlayerPicture", () => {
 				frames: 48,
 				ms: 4100,
 				sheet: `${media}/uploads/${sheet}.webp`,
+				small: `${media}/looks/${upload}/small-${sheet}.webp`,
 			},
 		});
 		// A preview of a picture that is not saved yet says what it is itself.

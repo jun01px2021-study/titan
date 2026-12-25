@@ -16,6 +16,11 @@
 //   <media>/uploads/<sheet>.webp                       the sheet
 //   <media>/looks/<upload>/<team>-<backdrop|wall>.<sheet>-<frames>-<tenths>.webp
 //
+// In a list an avatar is small and there are many (#1996): there the server's
+// small copy of the sheet plays, the same moments in smaller squares:
+//
+//   <media>/looks/<upload>/small-<sheet>.webp          the small sheet
+//
 // No zod: every page that draws a player imports this.
 import { flairSlug } from "./flair-worn";
 
@@ -28,6 +33,8 @@ export const SHEET_COLUMNS = 8;
 /** The fewest and most moments of a sheet, and the longest film. */
 export const SHEET_FRAMES = { max: 96, min: 16 } as const;
 export const SHEET_MS = { max: 8000, min: 500 } as const;
+/** One moment of the small sheet, in pixels: 48 on a sharp screen. */
+export const SMALL_SHEET_CELL = 96;
 
 /** The film of an act that moves, as the server keeps it. */
 export interface LookFilm {
@@ -51,6 +58,10 @@ export const lookKey = (
 	return `looks/${upload}/${team}-${backdrop ? flairSlug(backdrop) : "wall"}${moves}.webp`;
 };
 
+/** Storage key of the small copy of `sheet`, the film of the cut `upload`. */
+export const smallSheetKey = (upload: string, sheet: string): string =>
+	`looks/${upload}/small-${sheet}.webp`;
+
 // Media, upload, team, backdrop; sheet, moments, tenths of a second. No names:
 // the website's compile target (ES2017) has no named groups.
 const DRAWN =
@@ -62,6 +73,8 @@ export interface LookMotion {
 	ms: number;
 	/** Address of the sheet. */
 	sheet: string;
+	/** Address of the small one, for lists; absent for one not saved yet. */
+	small?: string;
 }
 
 export interface TitanLook {
@@ -92,6 +105,7 @@ export function titanLook(
 						frames: Number(frames),
 						ms: Number(tenths) * 100,
 						sheet: `${media}/uploads/${sheet}.webp`,
+						small: `${media}/${smallSheetKey(upload ?? "", sheet)}`,
 					},
 				}
 			: {}),

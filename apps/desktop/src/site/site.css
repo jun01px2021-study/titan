@@ -21,6 +21,7 @@
 @import "../../../web/src/like-heart.css";
 @import "../../../web/src/feed-touch.css";
 @import "../../../web/src/video-link-card.css";
+@import "../../../web/src/components/site/rest-off-screen.css";
 
 /*
  * Words only the website's "Quiet look" shows ("like 3 · reply"), hidden

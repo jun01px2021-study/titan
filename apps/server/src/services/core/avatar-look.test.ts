@@ -7,7 +7,12 @@ import {
 	AVATAR_PICTURE_SIZE,
 	AVATAR_SHEET_CELL_MIN,
 } from "@hype/contracts/avatar-choice";
-import { SHEET_COLUMNS, titanLook } from "@hype/contracts/avatar-look";
+import {
+	SHEET_COLUMNS,
+	SMALL_SHEET_CELL,
+	smallSheetKey,
+	titanLook,
+} from "@hype/contracts/avatar-look";
 import { wornPose } from "@hype/contracts/wardrobe-catalog";
 
 import {
@@ -196,12 +201,20 @@ describe("the picture of a Titan 3D avatar", () => {
 				act: ACT,
 				motion: film,
 			});
-			const motion = { frames: 16, ms: 1300, sheet: sheet.url };
+			const smallKey = smallSheetKey(cut.id, sheet.id);
+			const small = `${PUBLIC_URL}/${smallKey}`;
+			const motion = { frames: 16, ms: 1300, sheet: sheet.url, small };
 			expect(titanLook(avatar)).toEqual({
 				backdrop: undefined,
 				cut: cut.url,
 				motion,
 				team: "red",
+			});
+			// Lists play a small copy of it (#1996).
+			const { height, width } = await new Image(pictureAt(small)).metadata();
+			expect({ height, width }).toEqual({
+				height: SMALL_SHEET_CELL * 2,
+				width: SMALL_SHEET_CELL * SHEET_COLUMNS,
 			});
 			await equipFlair(user.steamId, "backdrop", "backdrop-stage");
 			expect(titanLook(await shown(user))).toEqual({
@@ -210,6 +223,15 @@ describe("the picture of a Titan 3D avatar", () => {
 				motion,
 				team: "red",
 			});
+
+			// An avatar from before the small copy gets one from the job.
+			objects.delete(smallKey);
+			await ProfileModel.updateOne(
+				{ userId: user.id },
+				{ $pull: { "avatarChoice.drawn": smallKey } }
+			);
+			expect((await syncAllAvatarLooks(new Date())).changed).toBe(0);
+			expect(objects.has(smallKey)).toBe(true);
 
 			await chooseAvatar(user.id, { kind: "steam" });
 			expect(drawnKeys()).toEqual([]);

@@ -5,6 +5,7 @@
  * comments and posts are that account's. A page of its own chunk: the editor
  * and the post cards load only when Feed opens.
  */
+import { RestOffScreen } from "@hype/site/components/site/rest-off-screen";
 import { ActivityFeed } from "@hype/site/components/social/feed";
 import { QueryClientProvider } from "@tanstack/react-query";
 
@@ -27,6 +28,8 @@ export function FeedPage() {
 				<div className="-mx-4 -mt-6 max-w-4xl">
 					<QueryClientProvider client={siteQueries}>
 						<ActivityFeed showComposer={online} showScope />
+						{/* Avatars move here as on the website (#1996). */}
+						<RestOffScreen />
 					</QueryClientProvider>
 				</div>
 			</PageBody>

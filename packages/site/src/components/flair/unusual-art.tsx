@@ -13,15 +13,20 @@ const UnusualMotion = dynamic(
 	{ loading: () => null }
 );
 
+const UnusualFilm = dynamic(
+	() => import("./unusual-film").then((m) => m.UnusualFilm),
+	{ loading: () => null }
+);
+
 /** The still of TF2's effect with this number, or of one we drew ourselves:
  * apps/web/scripts/unusual-art makes both. */
 export const unusualStill = (effect: DrawnEffect | number): string =>
 	`/art/unusual/${effect}.webp`;
 
 /**
- * One still picture of the effect over the top of the avatar, and on a profile
- * the effect itself, playing. A list keeps the still: a page of players would
- * be a page of moving fires.
+ * One still picture of the effect over the top of the avatar, and on it the
+ * effect in motion: itself on a profile, in a list a small film that everyone
+ * who wears it shares (#1996).
  */
 export function UnusualArt({
 	context,
@@ -45,7 +50,11 @@ export function UnusualArt({
 				src={platform().art(unusualStill(effect))}
 				width={224}
 			/>
-			{context === "profile" ? <UnusualMotion effect={effect} /> : null}
+			{context === "profile" ? (
+				<UnusualMotion effect={effect} />
+			) : (
+				<UnusualFilm effect={effect} />
+			)}
 		</span>
 	);
 }

@@ -249,11 +249,15 @@ export async function chooseAvatar(
 		if (motion) {
 			await assertSheet(userId, motion);
 		}
-		const key = await drawnLook(bucket, { motion, team, upload }, profile);
+		const { drawn, key } = await drawnLook(
+			bucket,
+			{ motion, team, upload },
+			profile
+		);
 		avatar = bucket.publicUrl(key);
 		choice = {
 			act: act ?? "",
-			drawn: [key],
+			drawn,
 			kind,
 			...(motion ? { motion } : {}),
 			team,

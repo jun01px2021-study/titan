@@ -10,6 +10,7 @@ import {
 	podiumOrdinal,
 	toPodiumEntries,
 } from "./podium-model";
+import { PodiumStandee } from "./podium-standee";
 
 describe("podiumFigureMode", () => {
 	const base = { has3D: true, isPhone: false, reducedMotion: false };
@@ -169,6 +170,22 @@ describe("LeaderboardPodium markup", () => {
 		expect(html).toContain('<img alt="" src="/w.png"/>');
 		expect(html).toContain("podium-flag");
 		expect(html).not.toContain("podium-standee");
+	});
+});
+
+describe("PodiumStandee", () => {
+	const upload = "a".repeat(32);
+	const standee = (address: string) =>
+		renderToStaticMarkup(
+			createElement(PodiumStandee, { avatarUrl: address, name: "Worn" })
+		);
+
+	test("a moving avatar stands before its own wall, a still one is a picture", () => {
+		const still = `https://media.titan.tf/looks/${upload}/blu-wall`;
+		const moving = standee(`${still}.${"b".repeat(32)}-32-20.webp`);
+		expect(moving).toContain("podium-print");
+		expect(moving).toContain('class="flair-wall" data-team="blu"');
+		expect(standee(`${still}.webp`)).not.toContain("podium-print");
 	});
 });
 

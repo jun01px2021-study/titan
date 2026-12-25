@@ -53,11 +53,13 @@
 		.flair-anim *,
 		.flair-effect i,
 		.item-frame,
+		.look-motion,
 		.market-tape-row,
 		.rm-ember,
 		.rm-flake,
 		.streak-fire,
-		.tl-reel
+		.tl-reel,
+		.unusual-film
 	),
 :root[data-lite] .flair-anim::before,
 :root[data-lite] .flair-anim::after,

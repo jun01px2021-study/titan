@@ -56,15 +56,21 @@
 		mask-composite: intersect;
 	}
 	.flair-unusual-motion,
-	.flair-unusual :is(canvas, img) {
+	.flair-unusual :is(canvas, img),
+	.unusual-film {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		max-width: none;
 		height: 100%;
 	}
-	.flair-unusual:has(canvas) img {
+	.flair-unusual:has(canvas, .unusual-film[data-playing]) img {
 		visibility: hidden;
+	}
+	/* In a list the shared film of the effect plays (#1996). Its edges already
+	   fade: a mask over something that moves is drawn again and again. */
+	.flair-unusual:has(.unusual-film[data-playing]) {
+		mask: none;
 	}
 
 	/* A Titan 3D avatar in a pose that moves (#1969): its sheet, eight moments
@@ -75,7 +81,7 @@
 		pointer-events: none;
 		border-radius: inherit;
 	}
-	.look-motion[data-playing] {
+	:is(.look-motion, .unusual-film)[data-playing] {
 		background-size: 800% calc(var(--look-rows) * 100%);
 		animation:
 			look-row calc(var(--look-ms) / var(--look-rows)) steps(8) infinite,

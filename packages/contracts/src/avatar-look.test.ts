@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { lookKey, titanLook } from "./avatar-look";
+import { lookKey, smallSheetKey, titanLook } from "./avatar-look";
 
 const UPLOAD = "0123456789abcdef0123456789abcdef";
 const SHEET = "fedcba9876543210fedcba9876543210";
@@ -40,6 +40,7 @@ describe("a Titan 3D avatar's pictures", () => {
 				frames: 48,
 				ms: 4100,
 				sheet: `${MEDIA}/uploads/${SHEET}.webp`,
+				small: `${MEDIA}/looks/${UPLOAD}/small-${SHEET}.webp`,
 			},
 			team: "red",
 		});
@@ -56,6 +57,7 @@ describe("a Titan 3D avatar's pictures", () => {
 			`${MEDIA}/looks/${UPLOAD}/green-wall.webp`,
 			`${MEDIA}/looks/${UPLOAD}/red-wall.${SHEET}.webp`,
 			`${MEDIA}/looks/${UPLOAD}/red-wall.nope-48-41.webp`,
+			`${MEDIA}/${smallSheetKey(UPLOAD, SHEET)}`,
 		]) {
 			expect(titanLook(address)).toBeNull();
 		}

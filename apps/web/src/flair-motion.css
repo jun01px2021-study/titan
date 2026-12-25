@@ -4,11 +4,16 @@
  */
 @layer components {
 	/* ------------------------------ context ------------------------------ */
-	/* Lists: still until the row (or the piece itself) is hovered or focused. */
-	[data-flair-context="list"] .flair-anim,
-	[data-flair-context="list"] .flair-anim::before,
-	[data-flair-context="list"] .flair-anim::after,
-	[data-flair-context="list"] .flair-anim .flair-part {
+	/* Lists: names and nameplates are still until the row (or the piece itself)
+	   is hovered or focused. What is on an avatar always plays (#1996). */
+	[data-flair-context="list"] .flair-anim:not(.flair-avatar *, .worn-avatar *),
+	[data-flair-context="list"]
+		.flair-anim:not(.flair-avatar *, .worn-avatar *)::before,
+	[data-flair-context="list"]
+		.flair-anim:not(.flair-avatar *, .worn-avatar *)::after,
+	[data-flair-context="list"]
+		.flair-anim:not(.flair-avatar *, .worn-avatar *)
+		.flair-part {
 		animation-play-state: paused;
 	}
 	:is(a, button, li, tr, [role="row"], [data-flair-context="list"]):is(
@@ -70,7 +75,8 @@
 		.flair-anim::after,
 		.flair-anim *,
 		.flair-effect i,
-		.look-motion {
+		.look-motion,
+		.unusual-film {
 			animation: none !important;
 		}
 	}

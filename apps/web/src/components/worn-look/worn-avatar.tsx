@@ -8,8 +8,7 @@ import { backdropById, backdropSlug } from "./backdrops";
  * see-through and never changes with the backdrop, so a new backdrop costs
  * no new render and no call to Steam.
  *
- * `context` "list" keeps a moving backdrop still until its row is hovered;
- * "profile" plays it. `shape` "tile" is the rounded square of item tiles.
+ * A moving backdrop plays in both contexts (#1996). `shape` "tile" is the rounded square of item tiles.
  */
 export function WornAvatar({
 	backdrop,

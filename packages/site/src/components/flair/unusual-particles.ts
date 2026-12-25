@@ -1,6 +1,7 @@
 // TF2's own Unusual effects playing on an avatar (#1897): the game's particles,
 // framed as in the still that shows until the first picture is drawn. Loaded
-// (three.js with it) only for a large avatar on screen that may move.
+// (three.js with it) only for an avatar on screen that may move: a large one
+// plays it live, a list films it once (unusual-recorder.ts).
 // apps/web/scripts/unusual-art draws the stills with it.
 import {
 	type Mesh,
@@ -65,6 +66,9 @@ function dress(effect: Effect, grown: number) {
 // picture is drawn on it and copied to the avatar's own canvas.
 let shared: WebGLRenderer | null = null;
 let users = 0;
+/** It stays this long after its last effect: the next one is often near. */
+const REST_MS = 5000;
+let rest: number | undefined;
 
 function takeRenderer(): WebGLRenderer | null {
 	shared ??= createRenderer();
@@ -76,11 +80,14 @@ function takeRenderer(): WebGLRenderer | null {
 
 function leaveRenderer() {
 	users -= 1;
-	if (users === 0) {
-		shared?.dispose();
-		shared?.forceContextLoss();
-		shared = null;
-	}
+	window.clearTimeout(rest);
+	rest = window.setTimeout(() => {
+		if (users === 0) {
+			shared?.dispose();
+			shared?.forceContextLoss();
+			shared = null;
+		}
+	}, REST_MS);
 }
 
 /** Draws the effect on `canvas`, as large as the canvas is; null when it can't. */

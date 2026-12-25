@@ -8,8 +8,9 @@
  * `.flair-banner--*` and `.flair-effect` draw on the profile header.
  *
  * Rules every piece follows:
- *  - Motion is transform and opacity only, marked `.flair-anim`. In lists
- *    (`[data-flair-context="list"]`) it is paused until the row is hovered or
+ *  - Motion is transform and opacity only, marked `.flair-anim`. On an avatar
+ *    it plays wherever that is on screen (#1996). A name or nameplate in a list
+ *    (`[data-flair-context="list"]`) is paused until its row is hovered or
  *    focused; on the profile it plays while on screen (`data-on-screen`).
  *  - `prefers-reduced-motion`: stills only.
  *  - Quiet look: flair is hidden in lists, kept on the profile.

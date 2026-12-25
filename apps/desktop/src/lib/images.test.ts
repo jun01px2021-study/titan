@@ -92,8 +92,9 @@ describe("launcher images", () => {
 			)
 		) as { app: { security: { csp: { "img-src": string } } } };
 		const imgSrc = conf.app.security.csp["img-src"].split(" ");
-		// No plain http: pictures, no blob: from other origins.
-		expect(imgSrc).toEqual(["'self'", "data:", "https:"]);
+		// No plain http: pictures. blob: is what the page made itself: the shared
+		// film of an Unusual effect (unusual-recorder.ts, #1996).
+		expect(imgSrc).toEqual(["'self'", "data:", "blob:", "https:"]);
 		// The chat filter's hosts stay https and inside that.
 		for (const host of IMAGE_HOSTS) {
 			expect(shownImage(`https://${host}/a.png`)).toBe(`https://${host}/a.png`);

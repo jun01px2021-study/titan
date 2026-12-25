@@ -3,9 +3,7 @@
 import type { DrawnEffect } from "@hype/contracts/drawn-effects";
 import { useEffect } from "react";
 
-import { useLite } from "@/hooks/use-lite";
-import { useOnScreen } from "@/hooks/use-on-screen";
-import { prefersReducedMotion } from "@/lib/a11y";
+import { useAvatarMotion } from "./use-avatar-motion";
 
 /** Starts TF2's own effect, or one we drew ourselves, with only its own code. */
 const player = async (effect: DrawnEffect | number) => {
@@ -19,16 +17,15 @@ const player = async (effect: DrawnEffect | number) => {
 
 /**
  * A worn Unusual in motion over its still (unusual-art.tsx), for the large
- * avatar of a profile. It loads and plays only on screen, and gives everything
- * back when it leaves. With reduced motion or low performance mode the still
- * stays.
+ * avatar of a profile; a list plays a film of it (unusual-film.tsx). It loads
+ * and plays only on screen, and gives everything back when it leaves. With
+ * reduced motion or low performance mode the still stays.
  */
 export function UnusualMotion({ effect }: { effect: DrawnEffect | number }) {
-	const lite = useLite();
-	const { onScreen, ref } = useOnScreen<HTMLSpanElement>();
+	const { plays, ref } = useAvatarMotion<HTMLSpanElement>("profile");
 	useEffect(() => {
 		const box = ref.current;
-		if (!(box && onScreen) || lite !== false || prefersReducedMotion()) {
+		if (!(box && plays)) {
 			return;
 		}
 		let gone = false;
@@ -44,6 +41,6 @@ export function UnusualMotion({ effect }: { effect: DrawnEffect | number }) {
 			gone = true;
 			stop?.();
 		};
-	}, [effect, lite, onScreen, ref]);
+	}, [effect, plays, ref]);
 	return <span className="flair-unusual-motion" ref={ref} />;
 }

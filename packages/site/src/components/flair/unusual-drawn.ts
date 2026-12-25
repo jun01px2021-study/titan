@@ -1,6 +1,6 @@
 // The Unusual effects we drew ourselves (#1837) on an avatar (#1897): the flat
 // drawings of tf-stage, cut to the box an avatar gives an effect. Loaded only
-// for a large avatar on screen that may move; apps/web/scripts/unusual-art
+// for an avatar on screen that may move; apps/web/scripts/unusual-art
 // draws the stills with it.
 import type { DrawnEffect } from "@hype/contracts/drawn-effects";
 import {
@@ -73,6 +73,21 @@ function paint(canvas: HTMLCanvasElement, effect: UnusualEffect) {
 /** Draws the still of the effect on `canvas`, as large as the canvas is. */
 export const drawStill = (canvas: HTMLCanvasElement, name: DrawnEffect) =>
 	paint(canvas, begin(name));
+
+/** The effect for a film of it (unusual-recorder.ts): `draw` moves it on to
+ * the given second and draws it on `canvas`. */
+export function openDrawn(canvas: HTMLCanvasElement, name: DrawnEffect) {
+	const effect = begin(name);
+	let now = 0;
+	return {
+		close: () => undefined,
+		draw: (second: number) => {
+			effect.step(second - now);
+			now = second;
+			paint(canvas, effect);
+		},
+	};
+}
 
 /** Plays the effect in `box` until the returned function is called. */
 export function playDrawn(box: HTMLElement, name: DrawnEffect): () => void {

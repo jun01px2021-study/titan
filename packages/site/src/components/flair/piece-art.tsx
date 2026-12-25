@@ -27,9 +27,9 @@ import {
 /*
  * The nameplates and avatar frames players design (#1630), drawn from the
  * design in their id. A chunk of its own (art.tsx): most players wear none.
- * Styles: flair-piece.css. Motion is transform and opacity only; like all
- * flair it rests in lists, for reduced motion and in the lite look, and it
- * also rests while it is off screen.
+ * Styles: flair-piece.css. Motion is transform and opacity only; it
+ * rests for reduced motion, in the lite look and while it is off screen, and a
+ * nameplate in a list until its row is hovered.
  */
 
 const HIDDEN = { "aria-hidden": true, "data-flair-art": "" } as const;

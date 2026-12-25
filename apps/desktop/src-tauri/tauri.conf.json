@@ -34,7 +34,7 @@
         "default-src": "'self'",
         "script-src": "'self'",
         "style-src": "'self' 'unsafe-inline'",
-        "img-src": "'self' data: https:",
+        "img-src": "'self' data: blob: https:",
         "font-src": "'self' data:",
         "media-src": "'self' data: https://files.gamebanana.com",
         "connect-src": "ipc: http://ipc.localhost",

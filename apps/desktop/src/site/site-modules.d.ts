@@ -208,6 +208,12 @@ declare module "@hype/site/components/site/place-list" {
 	export const PlaceList: ComponentType<PlaceListProps>;
 }
 
+declare module "@hype/site/components/site/rest-off-screen" {
+	import type { ComponentType } from "react";
+
+	export const RestOffScreen: ComponentType;
+}
+
 declare module "@hype/site/components/storms/next-storm" {
 	import type { StormsAnswer } from "@hype/contracts/overcharge-storm";
 	import type { ComponentType, ReactNode } from "react";

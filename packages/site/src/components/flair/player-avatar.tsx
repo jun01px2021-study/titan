@@ -35,8 +35,9 @@ const HatArt = dynamic(() => import("./hat-art").then((m) => m.HatArt), {
  * address is drawn.
  *
  * `steamId` is the wearer: the "Show other players' flair" rule compares it
- * with the viewer's. `context` "list" keeps animated pieces still until the
- * row is hovered; "profile" plays them.
+ * with the viewer's. Everything that moves plays while it is on screen
+ * (#1996); `context` "list" plays the effect from a small film that all its
+ * wearers share, "profile" plays the effect itself.
  */
 export function PlayerAvatar({
 	children,

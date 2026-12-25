@@ -1,14 +1,23 @@
+import { titanLook } from "@hype/contracts/avatar-look";
+import dynamic from "next/dynamic";
 import type { CSSProperties } from "react";
 import { ClassIcon } from "@/components/core/class-icon";
+import { BackdropArt, TeamWall } from "@/components/flair/art";
 import { smallAvatar } from "@/lib/avatar";
 import { classAvatar, isTfClass } from "@/lib/class-avatar";
+
+const LookMotion = dynamic(
+	() => import("@/components/flair/look-motion").then((m) => m.LookMotion),
+	{ loading: () => null }
+);
 
 /**
  * A cardboard standee on the plinth: the picture in a metal rim on a little
  * stand, with a team stripe when the team is known. The picture is the avatar
  * (a Steam avatar or a worn still), else the icon of the class they play, else
- * the placeholder silhouette (picked from the name). Decorative: the plaque
- * carries the words.
+ * the placeholder silhouette (picked from the name). A Titan 3D avatar in a
+ * pose that moves plays on the card (#1996). Decorative: the plaque carries the
+ * words.
  */
 export function PodiumStandee({
 	avatarUrl,
@@ -28,8 +37,7 @@ export function PodiumStandee({
 			<span className="podium-card" data-team={team ?? undefined}>
 				<span className="podium-card-face">
 					{src ? (
-						// biome-ignore lint/performance/noImgElement: a remote avatar or worn still at a fixed size; next/image adds nothing here.
-						<img alt="" decoding="async" height={184} src={src} width={184} />
+						<Print src={src} />
 					) : (
 						<Stand name={name} tf2Class={tf2Class} />
 					)}
@@ -37,6 +45,25 @@ export function PodiumStandee({
 			</span>
 			<span className="podium-foot" />
 		</span>
+	);
+}
+
+/** The picture on the card; a moving one plays before its own backdrop. */
+function Print({ src }: { src: string }) {
+	const look = titanLook(src);
+	const still = (
+		// biome-ignore lint/performance/noImgElement: a remote avatar or worn still at a fixed size; next/image adds nothing here.
+		<img alt="" decoding="async" height={184} src={src} width={184} />
+	);
+	return look?.motion ? (
+		<span className="podium-print">
+			<TeamWall team={look.team} />
+			{look.backdrop ? <BackdropArt id={look.backdrop} /> : null}
+			{still}
+			<LookMotion context="profile" motion={look.motion} />
+		</span>
+	) : (
+		still
 	);
 }
 

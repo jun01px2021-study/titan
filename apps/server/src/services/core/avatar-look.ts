@@ -13,11 +13,17 @@
 // apps/web/scripts/backdrop-art, copied next to the server by the Dockerfile).
 // A drawn picture is kept while the avatar is, so putting a backdrop back on
 // draws nothing.
+//
+// The film of an avatar that moves gets a small copy here (#1996): lists play
+// that one, and fifty full sheets would fill a phone's memory.
 import { AVATAR_PICTURE_SIZE } from "@hype/contracts/avatar-choice";
 import {
 	type AvatarTeam,
 	type LookFilm,
 	lookKey,
+	SHEET_COLUMNS,
+	SMALL_SHEET_CELL,
+	smallSheetKey,
 } from "@hype/contracts/avatar-look";
 import { flairSlug, wornId } from "@hype/contracts/flair-worn";
 import { ProfileModel, UserModel } from "@hype/db";
@@ -34,6 +40,7 @@ import {
 
 const SIZE = AVATAR_PICTURE_SIZE;
 const QUALITY = 88;
+const SMALL_QUALITY = 80;
 
 /** The team walls of the site (apps/web/src/backdrops-look.css), as sRGB. */
 const WALLS: Record<AvatarTeam, { edge: string; mid: string; spot: string }> = {
@@ -43,7 +50,7 @@ const WALLS: Record<AvatarTeam, { edge: string; mid: string; spot: string }> = {
 
 /** The stored parts of a Titan 3D avatar. */
 interface Look {
-	/** Keys of the pictures drawn from this cut so far. */
+	/** Keys of the pictures drawn from this cut so far, the small sheet too. */
 	drawn?: string[] | null;
 	/** The film of an act that moves (#1969); its sheet is an upload too. */
 	motion?: LookFilm | null;
@@ -117,26 +124,81 @@ export async function drawLook(
 	return await new Image(png).webp({ quality: QUALITY }).bytes();
 }
 
+const logFailed = (error: unknown) =>
+	logEvent("warn", { action: "avatar.look.draw" }, error);
+
+const uploadOf = async ({ storage }: MediaBucket, id: string) => {
+	const bytes = await storage.get(`${UPLOADS_PREFIX}${id}.webp`);
+	if (!bytes) {
+		throw new Error(`The picture ${id} of a look is not in storage`);
+	}
+	return bytes;
+};
+
+/**
+ * The key of the small sheet of a look that moves, made if it was not yet.
+ * Null when there is none; one that could not be made keeps nobody from their
+ * avatar, and the job tries again.
+ */
+async function smallSheet(
+	bucket: MediaBucket,
+	{ drawn, motion, upload }: Look
+): Promise<string | null> {
+	if (!motion) {
+		return null;
+	}
+	const key = smallSheetKey(upload, motion.upload);
+	if (drawn?.includes(key)) {
+		return key;
+	}
+	try {
+		const small = await new Image(await uploadOf(bucket, motion.upload))
+			.resize(
+				SMALL_SHEET_CELL * SHEET_COLUMNS,
+				(SMALL_SHEET_CELL * motion.frames) / SHEET_COLUMNS
+			)
+			.webp({ quality: SMALL_QUALITY })
+			.bytes();
+		await bucket.storage.put(key, small, { contentType: "image/webp" });
+		return key;
+	} catch (error) {
+		logFailed(error);
+		return null;
+	}
+}
+
 /** The key of the look on what the player wears now, drawn if it was not yet. */
-export async function drawnLook(
+async function wornLook(
 	bucket: MediaBucket,
 	{ drawn, motion, team, upload }: Look,
 	profile: FlairRow,
-	now = new Date()
+	now: Date
 ): Promise<string> {
 	const backdrop = wornId(wornFlair(profile, now), "backdrop");
 	const key = lookKey(upload, team, backdrop, motion ?? undefined);
 	if (drawn?.includes(key)) {
 		return key;
 	}
-	const cut = await bucket.storage.get(`${UPLOADS_PREFIX}${upload}.webp`);
-	if (!cut) {
-		throw new Error(`The picture of the look ${upload} is not in storage`);
-	}
+	const cut = await uploadOf(bucket, upload);
 	await bucket.storage.put(key, await drawLook(cut, team, backdrop), {
 		contentType: "image/webp",
 	});
 	return key;
+}
+
+/**
+ * The pictures of the look on what the player wears now, drawn if they were
+ * not yet: `key` is the avatar, `drawn` all to remember and to take away later.
+ */
+export async function drawnLook(
+	bucket: MediaBucket,
+	look: Look,
+	profile: FlairRow,
+	now = new Date()
+): Promise<{ drawn: string[]; key: string }> {
+	const key = await wornLook(bucket, look, profile, now);
+	const small = await smallSheet(bucket, look);
+	return { drawn: small ? [key, small] : [key], key };
 }
 
 /** Takes drawn pictures out of storage; one that stays behind is harmless. */
@@ -162,9 +224,11 @@ async function followBackdrop(row: LookRow, now: Date): Promise<boolean> {
 		return false;
 	}
 	const look: Look = { drawn, motion, team, upload };
-	const key = await drawnLook(bucket, look, row, now);
-	const avatar = bucket.publicUrl(key);
-	if (avatar === row.avatar) {
+	const pictures = await drawnLook(bucket, look, row, now);
+	const avatar = bucket.publicUrl(pictures.key);
+	const changed = avatar !== row.avatar;
+	const fresh = pictures.drawn.filter((key) => !drawn?.includes(key));
+	if (!changed && fresh.length === 0) {
 		return false;
 	}
 	// Only while this look is still the one worn: the player may have saved
@@ -175,20 +239,20 @@ async function followBackdrop(row: LookRow, now: Date): Promise<boolean> {
 			"avatarChoice.upload": upload,
 			_id: row._id,
 		},
-		{ $addToSet: { "avatarChoice.drawn": key }, $set: { avatar } }
+		{
+			$addToSet: { "avatarChoice.drawn": { $each: pictures.drawn } },
+			$set: { avatar },
+		}
 	);
 	if (matchedCount === 0) {
-		await dropDrawn([key]);
+		await dropDrawn(fresh);
 		return false;
 	}
-	if (row.userId) {
+	if (changed && row.userId) {
 		await UserModel.updateOne({ _id: row.userId }, { $set: { image: avatar } });
 	}
-	return true;
+	return changed;
 }
-
-const logFailed = (error: unknown) =>
-	logEvent("warn", { action: "avatar.look.draw" }, error);
 
 /**
  * The player may wear another backdrop now: their Titan 3D avatar follows.

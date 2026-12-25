@@ -4,8 +4,8 @@
  * The colours, the angle and the widths come with the design; here is what
  * they are painted with. Motion is transform and opacity only, but for the
  * colours of a name, which move behind its letters. flair.css and lite.css
- * hold every `.flair-anim` and `.flair-part` still in lists, for reduced
- * motion and in the lite look; [data-still] does so off screen.
+ * hold every `.flair-anim` and `.flair-part` still for reduced motion and in
+ * the lite look, and nameplates in lists; [data-still] does so off screen.
  */
 @layer components {
 	.flair-piece-frame[data-still],

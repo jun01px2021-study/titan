@@ -34,7 +34,7 @@ export interface PicturePlayer {
  * fire. `size` and `className` are those of `Avatar`; the file that fits the
  * drawn size is picked here. A Titan 3D avatar is drawn see-through, so the
  * backdrop its player wears shows behind it and moves (#1833). One in a pose that
- * moves plays where flair does: `context` (#1969).
+ * moves plays while it is on screen (#1969, #1996).
  *
  * The level goes next to the name, not on the face: `PlayerLevel`
  * (player-level.tsx). A face with no name beside it stands in a `PlayerLink`,
@@ -51,7 +51,7 @@ export function PlayerPicture({
 	...props
 }: Omit<ComponentProps<typeof Avatar>, "children" | "className"> & {
 	className?: string;
-	/** Flair motion: "list" (default) moves on hover, "profile" plays. */
+	/** Both play; "list" (default) with small files, "profile" in full. */
 	context?: FlairContext;
 	/** Instead of the class silhouette. */
 	fallback?: ReactNode;
