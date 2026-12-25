@@ -23,6 +23,7 @@ interface Tile {
  * "Needs you": one tile per queue that waits on staff, each opening its
  * queue. Tiles with work come first, tinted red; an empty one is plain.
  * Sideways scroll on a phone (two and a half tiles in view).
+ * Wider screens wrap them, so every name can be read in full.
  */
 export function NeedsYou({
 	banAppeals,
@@ -126,7 +127,7 @@ export function NeedsYou({
 			>
 				Needs you
 			</h2>
-			<ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none">
+			<ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4 xl:grid-cols-6">
 				{ordered.map((tile) =>
 					tile.n === null ? null : (
 						<li
@@ -156,7 +157,7 @@ function QueueTile({ tile }: { tile: Tile }) {
 			)}
 			href={tile.href}
 		>
-			<span className="truncate font-medium text-sm">{tile.label}</span>
+			<span className="font-medium text-sm">{tile.label}</span>
 			{tile.n === undefined ? (
 				<span>
 					<Skeleton className="h-8 w-10" />
