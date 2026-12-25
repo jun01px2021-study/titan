@@ -182,7 +182,7 @@ export function BestMemberTile({
 	return (
 		<Tile title="Best member">
 			{best ? (
-				<div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+				<div className="flex flex-1 flex-col items-center justify-center gap-2 pt-5 text-center">
 					<span className="relative">
 						<PlayerFace className="size-16" player={best.player} />
 						<span className="absolute -right-3 -bottom-1 rounded bg-[#f2c14e] px-1 font-display font-extrabold text-[#3d2c05] text-xs uppercase leading-4">
