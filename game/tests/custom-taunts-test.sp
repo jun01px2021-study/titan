@@ -103,6 +103,11 @@ bool Titan_IsHidden(int client) { return TF2_IsPlayerInCondition(client, TFCond_
 void Titan_MenuTitle(Menu menu, const char[] title) { menu.SetTitle(title); }
 void Pose_Menu(int client, int position) { LogMessage("Taunt test: poses %d %d", client, position); }
 bool Taunt_Search(int client) { return client == 0; } // no search by name here: the full menu
+// No bot has a taunt slot (taunt_slots.sp): `taunt 3` stays TF2's own, and `!taunt` is the full menu.
+void TauntSlots_Forget(int client) { LogMessage("Taunt test: slots of %d", client); }
+Action TauntSlots_Command(int client, const char[] command, int slot) { return client > 0 && slot >= 0 && command[0] != '\0' ? Plugin_Continue : Plugin_Handled; }
+void TauntSlots_Use(int client, int slot) { LogMessage("Taunt test: slot %d of %d", slot, client); }
+void TauntSlots_Show(int client) { Taunt_Menu(client, 0); }
 void TF2Attrib_SetByName(int client, const char[] name, float value) { LogMessage("Taunt test: %d %s %f", client, name, value); }
 
 void TauntOwned_Reset(int client) { g_eSkinMode[client] = SkinMode_None; }
@@ -113,6 +118,7 @@ void Effects_SetFlags(int entity) { SetEdictFlags(entity, GetEdictFlags(entity) 
 void TauntOwned_Refresh(int client) { LogMessage("Taunt test: reads the taunts of %N again", client); }
 
 #include "titan-cosmetics/taunt_data.sp"
+#include "titan-cosmetics/taunt_slots_pure.sp"
 #include "titan-cosmetics/custom_taunts_rows.sp"
 #include "titan-cosmetics/taunt.sp"
 #include "titan-cosmetics/taunt_loadout.sp" // no bot has a TF2 loadout; its effect is also that of an Unusual custom taunt
