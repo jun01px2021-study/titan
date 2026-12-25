@@ -3,6 +3,8 @@
 // be put on after the purchase; /loadout/website, with "wardrobe-looks" named
 // before "shop-buy-look" and "refetch" first, shows it bought and worn.
 
+import { profileOf } from "./web-shots-wardrobe.mjs";
+
 /** The shop items the test player buys: live ones, named by their live ids. */
 const BOUGHT = {
 	id: "6b26a0a0241e21f7de36799d",
@@ -95,7 +97,12 @@ export const shopBuy =
 		const look = bought.look ? siteLook(bought) : null;
 		return {
 			pages: look?.pages,
-			reads: { "/api/core/viewer": () => viewer, ...look?.reads },
+			reads: {
+				// The Loadout's figure waits for the profile.
+				"/api/core/viewer": () =>
+					look ? { ...viewer, profile: profileOf(viewer) } : viewer,
+				...look?.reads,
+			},
 			writes: [
 				{
 					answer: () => {

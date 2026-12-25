@@ -103,7 +103,7 @@ const MINE = {
 	},
 };
 
-const profileOf = ({ user }) => ({
+export const profileOf = ({ user }) => ({
 	activityStreak: 0,
 	avatar: "",
 	createdAt: null,
