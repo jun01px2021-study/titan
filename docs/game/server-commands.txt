@@ -166,6 +166,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !fix|!stats|Restore your weapon stats (before the round starts).|Server, links and fun
 !hop [name]|!servers, !server, !serverhop|Join another Titan server, or find one by name, map, mode or region: sm_hop [name]|Server hop
 !autoseed [on/off]||Go to a server that needs players while you are AFK, for extra XP: sm_autoseed [on/off]|Server hop
+!call|!calladmin|Call staff to this server about a player|Administration
 !t|!tag|Set your Titan+ chat tag|Titan+
 !tcolor <hex or reset>||Set your Titan+ chat tag colour: sm_tcolor <hex or reset>|Titan+
 !pcolor <hex or reset>||Set the colour of your chat prefix: sm_pcolor <hex or reset>|Titan+

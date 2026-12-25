@@ -706,7 +706,7 @@ Result:
 
 ### `store.use`
 
-Use a miscellaneous item by inventory id (legacy item/type/misc.sp + misc/**): chests (inventory `openChest`, 3 % upgrade, seasonal pools), supply fragments (multi-roll), gift cards, Titan+ gift, refund, mystery bundle, Shelf Expander (inventory `applyItem`, market shelves), EXP packs (reward kernel: exactly the XP on the label, no boosts, no level rewards), quest alter (quests-law `alterQuest`) and cheat codes (`Item_CheatCode_<key>`, type Miscellaneous: a personal code starts or extends by its seconds up to 3600 s from now, CHEAT_CAPPED when already at the cap; a shared code is refused with SHARED_ACTIVE while one runs on the server, SHARED_COOLDOWN for 600 s after it ended, SHARED_DISABLED on MvM / dodgeball servers or when the plugin reports `sharedCheats: false`). One unit is consumed in the same transaction; NOT_USABLE and every rejection leave it untouched. 5 s per-player cooldown (COOLDOWN).
+Use a miscellaneous item by inventory id (legacy item/type/misc.sp + misc/**): chests (inventory `openChest`, 3 % upgrade, seasonal pools), supply fragments (multi-roll), gift cards, Titan+ gift, refund, mystery bundle, Shelf Expander (inventory `applyItem`, market shelves), EXP packs (reward kernel: exactly the XP on the label, no boosts, no level rewards), quest alter (quests-law `alterQuest`) and cheat codes (`Item_CheatCode_<key>`, type Miscellaneous: a personal code starts or extends by its seconds up to 3600 s from now, CHEAT_CAPPED when already at the cap; Double XP doubles every XP reward of the kernel while it runs; a shared code is refused with SHARED_ACTIVE while one runs on the server, SHARED_COOLDOWN for 600 s after it ended, SHARED_DISABLED on MvM / dodgeball servers or when the plugin reports `sharedCheats: false`). One unit is consumed in the same transaction; NOT_USABLE and every rejection leave it untouched. 5 s per-player cooldown (COOLDOWN).
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -918,7 +918,7 @@ _None declared yet._
 
 ### Section `cheats` (private)
 
-Active personal cheat codes of the player (key, `expiresAt` unix seconds), sorted by key. They follow the player across servers and map changes until they expire; titan-cheats applies them.
+Active personal cheat codes of the player (key, `expiresAt` unix seconds), sorted by key. They follow the player across servers and map changes until they expire; titan-cheats applies them, except `doublexp`: the server doubles the XP and titan-economy shows it.
 
 Hot paths: none
 
@@ -927,7 +927,7 @@ Hot paths: none
   "type": "object",
   "properties": {
     "items": {
-      "maxItems": 9,
+      "maxItems": 10,
       "type": "array",
       "items": {
         "type": "object",

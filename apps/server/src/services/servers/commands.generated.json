@@ -1278,6 +1278,12 @@
 		"description": "sm_strike <target> <reason> - give a player a strike (at the limit: a permanent ban). Staff only (admin flag c)."
 	},
 	{
+		"alias": "!calladmin",
+		"category": "Administration",
+		"command": "!call",
+		"description": "Call staff to this server about a player"
+	},
+	{
 		"alias": "",
 		"category": "Staff",
 		"command": "sm_extendvote [minutes]",
