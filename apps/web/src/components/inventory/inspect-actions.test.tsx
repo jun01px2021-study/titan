@@ -83,6 +83,22 @@ describe("the inspect window's buttons", () => {
 		}
 	});
 
+	test("a broken weapon can only be looked at (#1599)", () => {
+		const wear = { left: 212, max: 400, name: "Field-Tested", percent: 53 };
+		const weapon = { ...ITEM, name: "Heavy's Minigun", type: "Custom Weapon" };
+		const buttons = ["Hold to sell for", "List on Market", "Delete item"];
+		const working = render(OWNER, { ...weapon, wear });
+		const broken = render(OWNER, {
+			...weapon,
+			wear: { left: 0, max: 400, name: "Broken", percent: 0 },
+		});
+		for (const button of buttons) {
+			expect(working).toContain(button);
+			expect(broken).not.toContain(button);
+		}
+		expect(broken).toContain("Broken");
+	});
+
 	test("the market form opens here, not on the Market page", () => {
 		expect(render(OWNER)).not.toContain("/market?sell=");
 	});

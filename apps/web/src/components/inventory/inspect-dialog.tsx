@@ -2,6 +2,7 @@
 
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
 import { isPetType } from "@hype/contracts/pets";
+import { isBrokenWear } from "@hype/contracts/weapon-wear";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -159,6 +160,8 @@ interface InspectBodyProps {
 /**
  * The window's content (exported for its test): the item, or the present it
  * is wrapped in. Wrapping and unwrapping turn one into the other in place.
+ * A broken weapon is only looked at, as in another player's inventory: the
+ * server refuses everything else (#1599).
  */
 export function InspectBody(props: InspectBodyProps) {
 	const { actions, item, onDone } = props;
@@ -172,7 +175,11 @@ export function InspectBody(props: InspectBodyProps) {
 			wrap={item.wrap}
 		/>
 	) : (
-		<ItemBody {...props} present={present} />
+		<ItemBody
+			{...props}
+			actions={isBrokenWear(item.wear) ? null : actions}
+			present={present}
+		/>
 	);
 }
 
