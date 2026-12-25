@@ -4,8 +4,8 @@ On PvP a share of each team's TF2 bots helps with the running [team contract](SI
 map objective. `titan-missions/sidequest-bots.sp` picks and walks them, `sidequest-bot-jobs.sp` says what they do in each
 kind; the walking is `titan/botwalk.inc`, the one the neutral robots use.
 
-- `titan_sidequests_bots` is the share in percent, rounded up. 0, the default until a kind has passed its test on a
-  server, means no bot helps. One living player or bot of a team is always left for the map objective.
+- `titan_sidequests_bots` is the share in percent, rounded up. The default is 50; 0 means
+  no bot helps. One living player or bot of a team is always left for the map objective.
 - `titan_sidequests_bots_kinds` lists the kinds that are on. In the others bots play the map as before.
 - The nearest bots are picked. An Engineer never helps, a Medic only helps its own side, a Sniper or Spy only goes against
   the other, and a bot with the flag brings it home first. A bot that dies or gets stuck is replaced within a second.

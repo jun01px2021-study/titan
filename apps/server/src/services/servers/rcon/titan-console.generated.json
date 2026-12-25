@@ -1407,7 +1407,7 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"default": "0",
+			"default": "50",
 			"description": "PvP: percent of each team's bots that help with the running team contract, the rest plays the map objective (0: none, #1960).",
 			"max": "100",
 			"min": "0",
@@ -1415,7 +1415,7 @@
 			"plugin": "titan-missions"
 		},
 		{
-			"default": "escort",
+			"default": "escort,protect,defend,destroy,capture,extract,line,crits,medic,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,supply,laststand,fort,target",
 			"description": "PvP: the team contracts that bots help with, ids with commas between them, or all (#1960).",
 			"max": null,
 			"min": null,

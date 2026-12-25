@@ -39,8 +39,8 @@ static float s_flSqBotClose[SQ_BOT_JOBS];     // of that where it had to be, or 
 
 void SideQuestBots_Init()
 {
-	s_cvSqBots = CreateConVar("titan_sidequests_bots", "0", "PvP: percent of each team's bots that help with the running team contract, the rest plays the map objective (0: none, #1960).", _, true, 0.0, true, 100.0);
-	s_cvSqBotKinds = CreateConVar("titan_sidequests_bots_kinds", "escort", "PvP: the team contracts that bots help with, ids with commas between them, or all (#1960).");
+	s_cvSqBots = CreateConVar("titan_sidequests_bots", "50", "PvP: percent of each team's bots that help with the running team contract, the rest plays the map objective (0: none, #1960).", _, true, 0.0, true, 100.0);
+	s_cvSqBotKinds = CreateConVar("titan_sidequests_bots_kinds", "escort,protect,defend,destroy,capture,extract,line,crits,medic,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,supply,laststand,fort,target", "PvP: the team contracts that bots help with, ids with commas between them, or all (#1960).");
 	BotWalk_Init();
 	LogMessage("Team contracts: bots can help (#1960, titan_sidequests_bots, titan_sidequests_bots_kinds)");
 }

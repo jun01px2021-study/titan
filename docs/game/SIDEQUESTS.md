@@ -335,8 +335,8 @@ team's contributors are paid.
 | `titan_sidequests_crits_cond` | `0` | The crit window's boost: 1 crits, 2 mini-crits, 0 crits on MvM and mini-crits on PvP. |
 | `titan_sidequests_npc_damage_cap` | `4` | Most damage the Civilian or an Engineer takes in one second, in percent of its max health (at least 15 HP); 0 turns the cap off (#1091). |
 | `titan_sidequests_npc_hit_cap` | `10` | Most damage one hit does to the Civilian or an Engineer, in percent of its max health (at least 15 HP); 0 turns the cap off (#1091). |
-| `titan_sidequests_bots` | `0` | PvP: percent of each team's bots that help with the running contract; 0 none ([contract bots](SIDEQUESTS-BOTS.md), #1960). |
-| `titan_sidequests_bots_kinds` | `escort` | PvP: the contracts that bots help with, ids with commas between them, or `all`; a kind goes in when its server test passed (#1960). |
+| `titan_sidequests_bots` | `50` | PvP: percent of each team's bots that help with the running contract; 0 none ([contract bots](SIDEQUESTS-BOTS.md), #1960). |
+| `titan_sidequests_bots_kinds` | `escort,protect,defend,destroy,capture,extract,line,crits,medic,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,supply,laststand,fort,target` | PvP: the contracts that bots help with, ids with commas between them, or `all`; a kind goes in when its server test passed (#1960). |
 | `titan_sidequests_markers` | `1` | Annotations and the zone ring (0 hides them). |
 | `titan_sidequests_last_robots` | `3` | MvM: mark the last N robots of a wave (0 off, up to 8, #1094). |
 | `titan_sidequests_fort_damage` | `0` | The fort's damage factor (#1290): its health is multiplied by it. 0: 11 on x1000 servers (`tf2x1000_enabled`), times the robots' damage multiplier on MvM, else 1. |

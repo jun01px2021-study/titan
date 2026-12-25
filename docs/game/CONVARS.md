@@ -227,8 +227,8 @@ Config file: `cfg/sourcemod/titan-missions.cfg`.
 | `titan_sidequests_fort_damage_cap` | `5` | 0 … 100 | Most percent of the fort's max health it may lose in one second (0 off). |
 | `titan_sidequests_medic_seconds` | `90` | 0 … 1800 | Seconds to revive the Medic in the revive the Medic team contract; the 45 s hold after the revive comes on top (0: titan_sidequests_seconds). |
 | `titan_sidequests_nest_seconds` | `90` | 0 … 1800 | Seconds to destroy the nest's teleporter before a giant comes out (0: titan_sidequests_seconds). |
-| `titan_sidequests_bots` | `0` | 0 … 100 | PvP: percent of each team's bots that help with the running team contract, the rest plays the map objective (0: none, #1960). |
-| `titan_sidequests_bots_kinds` | `escort` |  | PvP: the team contracts that bots help with, ids with commas between them, or all (#1960). |
+| `titan_sidequests_bots` | `50` | 0 … 100 | PvP: percent of each team's bots that help with the running team contract, the rest plays the map objective (0: none, #1960). |
+| `titan_sidequests_bots_kinds` | `escort,protect,defend,destroy,capture,extract,line,crits,medic,hotzone,crate,wanted,king,wager,pumpkin,goldrush,ducks,heist,cart,defuse,supply,laststand,fort,target` |  | PvP: the team contracts that bots help with, ids with commas between them, or all (#1960). |
 
 ## titan-modes
 
