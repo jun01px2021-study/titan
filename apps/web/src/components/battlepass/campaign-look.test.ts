@@ -108,6 +108,26 @@ describe("counts and progress", () => {
 		];
 		expect(topRewards(dup, 3).map((i) => i.key)).toEqual(["badge", "e", "b"]);
 	});
+
+	test("top rewards: chests of one name, the best three qualities", () => {
+		const chests = [
+			"Common",
+			"Uncommon",
+			"Rare",
+			"Common",
+			"Epic",
+			"Legendary",
+		];
+		const pass = chests.map((quality, i) => ({
+			items: [item(`c${i}`, quality, "Chest")],
+			level: i + 1,
+		}));
+		expect(topRewards(pass, 3).map((i) => i.quality)).toEqual([
+			"Legendary",
+			"Epic",
+			"Rare",
+		]);
+	});
 });
 
 describe("passWhen", () => {

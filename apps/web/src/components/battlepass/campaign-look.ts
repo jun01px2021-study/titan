@@ -99,8 +99,8 @@ export const countRewards = (levels: readonly BattlepassLevel[]): number =>
 	levels.reduce((n, l) => n + l.items.length, 0);
 
 /**
- * The rarest rewards of a pass, one per name, rarest first and earliest
- * tier first on a tie. For the poster cards on /battlepass.
+ * The rarest rewards of a pass, one per name and quality (a season's pass
+ * is 50 times "Chest"), rarest first and earliest tier first on a tie. For the poster cards on /battlepass.
  */
 export function topRewards(
 	levels: readonly BattlepassLevel[],
@@ -110,8 +110,9 @@ export function topRewards(
 	const all: { item: RewardItem; level: number }[] = [];
 	for (const l of levels) {
 		for (const item of l.items) {
-			if (!seen.has(item.name)) {
-				seen.add(item.name);
+			const reward = `${item.quality} ${item.name}`;
+			if (!seen.has(reward)) {
+				seen.add(reward);
 				all.push({ item, level: l.level });
 			}
 		}
