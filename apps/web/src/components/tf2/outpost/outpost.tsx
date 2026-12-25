@@ -28,8 +28,6 @@ import { OUTPOST_PAGES, type OutpostShow } from "@/config/outpost-pages";
 import { useMe } from "@/hooks/use-me";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
-import { BookmarksList } from "./bookmarks-list";
-import { OneTrade } from "./one-trade";
 import {
 	ANY_LOOK,
 	type GoTo,
@@ -40,9 +38,8 @@ import {
 	useOutpostAddress,
 } from "./outpost-address";
 import { KindChoice, PICK, SideChoice } from "./outpost-choices";
-import { BothTrades, NEW_POST_HREF, PostChooser } from "./outpost-titan";
+import { NEW_POST_HREF, PostChooser } from "./post-chooser";
 import { KIND_NAMES, KindBadge, type TradeKind } from "./trade-kind";
-import { TradeList } from "./trade-list";
 import { type Bookmarks, useBookmarks } from "./use-bookmarks";
 import { useMyTrades, useOpenTrades } from "./use-trades";
 
@@ -53,6 +50,24 @@ function Opening() {
 		</div>
 	);
 }
+
+// The lists are drawn on the server too, still loading: their code comes beside
+// the page's own, which works without waiting for it.
+const BothTrades = dynamic(
+	() => import("./outpost-titan").then((m) => m.BothTrades),
+	{ loading: Opening }
+);
+const TradeList = dynamic(
+	() => import("./trade-list").then((m) => m.TradeList),
+	{ loading: Opening }
+);
+const BookmarksList = dynamic(
+	() => import("./bookmarks-list").then((m) => m.BookmarksList),
+	{ loading: Opening }
+);
+const OneTrade = dynamic(() => import("./one-trade").then((m) => m.OneTrade), {
+	loading: Opening,
+});
 
 const TitanBoard = dynamic(
 	() => import("./titan-board").then((m) => m.TitanBoard),

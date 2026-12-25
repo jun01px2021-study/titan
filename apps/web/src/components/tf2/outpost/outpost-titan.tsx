@@ -2,13 +2,11 @@
 
 // The titan side of the Outpost (#1356). Trade posts for titan items moved
 // here from their own board (titan-board.tsx): the "both" list that mixes titan
-// posts and TF2 trades by their last bump, and the choice of what to post.
+// posts and TF2 trades by their last bump.
 // The posts and their pages (/market/posts/<code>) are the same as before;
 // only the board page went.
 
 import type { Listing } from "@hype/contracts/tf2-trading";
-import { buttonVariants } from "@hype/ui/components/button";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { PostCard } from "@/components/market/posts/post-card";
@@ -17,12 +15,10 @@ import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import { QueryError, SkeletonList } from "@/components/site/query-state";
 
 import { ANY_LOOK } from "./outpost-address";
-import { KIND_NAMES, KindBadge, type TradeKind } from "./trade-kind";
+import { KIND_NAMES, type TradeKind } from "./trade-kind";
 import { TradeRow } from "./trade-row";
 import type { Bookmarks } from "./use-bookmarks";
 import { rowsOf, useOpenTrades } from "./use-trades";
-
-export const NEW_POST_HREF = "/market/posts/new";
 
 type Row =
 	| { at: number; kind: "tf2"; listing: Listing }
@@ -186,60 +182,5 @@ export function BothTrades({
 				<LoadMore query={more} />
 			</div>
 		</div>
-	);
-}
-
-/**
- * What a new trade is for: titan items open the trade post form, TF2 items
- * the Outpost's slot page. Both are big buttons, phone first.
- */
-export function PostChooser({
-	onTf2,
-	onTitan,
-}: {
-	onTf2: () => void;
-	/** Opens the titan form in place; without it the card goes to its page. */
-	onTitan?: () => void;
-}) {
-	const card = buttonVariants({
-		className:
-			"flex h-auto flex-col items-start justify-start gap-2 whitespace-normal rounded-xl p-4 text-left sm:p-5",
-		variant: "secondary",
-	});
-	const titan = (
-		<>
-			<KindBadge kind="titan" />
-			<span className="font-semibold text-base">Post a Titan trade</span>
-			<span className="font-normal text-muted-foreground text-sm">
-				Items from your Titan inventory, credits and gems. Players send you an
-				offer on titan.tf.
-			</span>
-		</>
-	);
-	return (
-		<section aria-label="What are you trading?" className="space-y-3">
-			<h3 className="font-display font-extrabold text-xl uppercase leading-none">
-				What are you trading?
-			</h3>
-			<div className="grid gap-3 sm:grid-cols-2">
-				{onTitan ? (
-					<button className={card} onClick={onTitan} type="button">
-						{titan}
-					</button>
-				) : (
-					<Link className={card} href={NEW_POST_HREF}>
-						{titan}
-					</Link>
-				)}
-				<button className={card} onClick={onTf2} type="button">
-					<KindBadge kind="tf2" />
-					<span className="font-semibold text-base">Post a TF2 trade</span>
-					<span className="font-normal text-muted-foreground text-sm">
-						Items from your TF2 backpack for any TF2 items you want, keys and
-						metal too. The trade itself happens in Steam.
-					</span>
-				</button>
-			</div>
-		</section>
 	);
 }

@@ -12,7 +12,7 @@ import { useState } from "react";
 import { PostForm } from "@/components/market/posts/post-form";
 import { toast } from "@/lib/toast";
 
-import { PostChooser } from "./outpost-titan";
+import { PostChooser } from "./post-chooser";
 import { PostTrade } from "./post-trade";
 import type { TradeKind } from "./trade-kind";
 
