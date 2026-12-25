@@ -1,10 +1,12 @@
 import type { MapRating } from "@hype/contracts/maps";
 import { cn } from "@hype/ui/lib/utils";
-import { StarIcon } from "lucide-react";
+import type { CSSProperties } from "react";
 import { Num } from "@/components/core/num";
 import { formatStars, ratingLabel } from "./format";
+import "./stars.css";
 
-const FIVE = [1, 2, 3, 4, 5] as const;
+/** The size of one star in rem. */
+const STAR_SIZE = { lg: 1, md: 0.875, sm: 0.75 } as const;
 
 /**
  * Five stars filled to `value` (0 to 5, fractions fill part of a star), in
@@ -14,38 +16,27 @@ export function Stars({
 	value,
 	label,
 	className,
-	starClassName = "size-3.5",
+	size = "md",
 }: {
 	value: number;
 	label?: string;
 	className?: string;
-	starClassName?: string;
+	size?: keyof typeof STAR_SIZE;
 }) {
 	const share = Math.max(0, Math.min(5, value)) / 5;
 	return (
 		<span
 			aria-hidden={label ? undefined : true}
 			aria-label={label}
-			className={cn("relative inline-flex shrink-0", className)}
+			className={cn("map-stars", className)}
 			role="img"
-		>
-			<span className="inline-flex gap-0.5 text-muted-foreground/35">
-				{FIVE.map((n) => (
-					<StarIcon className={cn("fill-current", starClassName)} key={n} />
-				))}
-			</span>
-			<span
-				className="absolute inset-y-0 left-0 inline-flex gap-0.5 overflow-hidden text-brand-text"
-				style={{ width: `${share * 100}%` }}
-			>
-				{FIVE.map((n) => (
-					<StarIcon
-						className={cn("shrink-0 fill-current", starClassName)}
-						key={n}
-					/>
-				))}
-			</span>
-		</span>
+			style={
+				{
+					"--star": `${STAR_SIZE[size]}rem`,
+					"--stars-full": `${Math.round(share * 1000) / 10}%`,
+				} as CSSProperties
+			}
+		/>
 	);
 }
 
@@ -73,7 +64,7 @@ export function RatingLine({
 			title={ratingLabel(rating)}
 		>
 			<span className="sr-only">{ratingLabel(rating)}</span>
-			<Stars starClassName="size-3" value={rating.average} />
+			<Stars size="sm" value={rating.average} />
 			<span aria-hidden="true" className="font-semibold tabular-nums">
 				{formatStars(rating.average)}
 			</span>

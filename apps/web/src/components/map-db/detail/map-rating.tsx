@@ -26,7 +26,7 @@ export function MapRatingPanel({ rating }: { rating: MapRating }) {
 					<div className="space-y-1 pb-0.5">
 						<Stars
 							label={ratingLabel(rating)}
-							starClassName="size-4"
+							size="lg"
 							value={rating.average}
 						/>
 						<p className="text-muted-foreground text-xs">

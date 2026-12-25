@@ -104,7 +104,7 @@ function CommentRow({
 				)}
 				<Stars
 					label={countLabel(row.rating, "star")}
-					starClassName="size-3"
+					size="sm"
 					value={row.rating}
 				/>
 				<span className="text-muted-foreground text-xs">
