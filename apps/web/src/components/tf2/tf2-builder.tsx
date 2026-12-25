@@ -20,6 +20,7 @@ import { useMe } from "@/hooks/use-me";
 
 import { Backpack } from "./backpack";
 import { SAMPLE_CATALOG } from "./backpack-sample";
+import { CatalogFailed } from "./catalog-failed";
 import { ClassPicker } from "./class-picker";
 import { classTitle } from "./classes";
 import { FilmIt } from "./film-it";
@@ -39,7 +40,7 @@ import { loadoutHref } from "./loadouts/loadout-payload";
 import { OpenedBy, SaveLoadout } from "./loadouts/save-loadout";
 import { giveLink } from "./loadouts/share-link";
 import { useOpenedLoadout } from "./loadouts/use-opened-loadout";
-import { CatalogFailed, PickDetails } from "./pick-details";
+import { PickDetails } from "./pick-details";
 import { LoadoutRandomizer } from "./randomize/loadout-randomizer";
 import { rememberLoadout } from "./recent-loadouts";
 import { FetchLoadout } from "./steam-loadout/fetch-loadout";

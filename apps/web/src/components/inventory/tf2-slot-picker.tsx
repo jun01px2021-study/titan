@@ -32,6 +32,7 @@ import { useState } from "react";
 import { SKULLET_BLOCK, SkeletonOf } from "@/components/site/skullet";
 import { Backpack } from "@/components/tf2/backpack";
 import { SAMPLE_CATALOG } from "@/components/tf2/backpack-sample";
+import { CatalogFailed } from "@/components/tf2/catalog-failed";
 import { kitEntry, sameItem } from "@/components/tf2/gold-items";
 import { wornName } from "@/components/tf2/item-quality";
 import {
@@ -43,7 +44,7 @@ import {
 	slotKind,
 	type WeaponSlot,
 } from "@/components/tf2/loadout-kit";
-import { CatalogFailed, PickDetails } from "@/components/tf2/pick-details";
+import { PickDetails } from "@/components/tf2/pick-details";
 import { TauntPlace } from "@/components/tf2/taunt-place";
 import { isTauntSlot, type TauntSlot } from "@/components/tf2/taunt-slots";
 import type { TauntsState } from "@/components/tf2/use-kit-catalog";

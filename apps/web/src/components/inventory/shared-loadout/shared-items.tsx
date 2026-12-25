@@ -7,6 +7,7 @@
 import type { ClassCatalog, TeamId } from "@hype/tf-stage";
 import { type ReactNode, useState } from "react";
 
+import { CatalogFailed } from "@/components/tf2/catalog-failed";
 import {
 	hasTaunt,
 	isWeaponSlot,
@@ -20,7 +21,6 @@ import {
 import type { LoadoutLink } from "@/components/tf2/loadout-link";
 import { LoadoutPoster } from "@/components/tf2/loadout-poster";
 import { LoadoutSlots, useSlotItem } from "@/components/tf2/loadout-slots";
-import { CatalogFailed } from "@/components/tf2/pick-details";
 import { isTauntSlot } from "@/components/tf2/taunt-slots";
 import { MissingTaunts } from "@/components/tf2/titan-taunt-note";
 import { useKitCatalog } from "@/components/tf2/use-kit-catalog";
