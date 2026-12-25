@@ -6,8 +6,8 @@
 #endif
 #define _titan_common_campaign_included
 
-/** Objectives looked at; titan-challenges keeps no more either. */
-#define TITAN_CAMPAIGN_MAX 60
+/** Contracts looked at: as many as titan-challenges keeps (CHALLENGES_MAX). */
+#define TITAN_CAMPAIGN_MAX 96
 
 /** What is at `at` ("challenges.items.0") counts `module`, is not done and has its rule. */
 stock bool Titan_CampaignCounts(int client, const char[] at, const char[] module)

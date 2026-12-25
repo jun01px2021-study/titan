@@ -11,6 +11,7 @@ import {
 import { gamemodeRuleMatches, mapRuleMatches } from "@hype/contracts/law-fit";
 import type { LawFilter } from "@hype/game-contract";
 
+import { NEWYEAR_SHOW } from "../../challenges/mode-modules";
 import { type GameSlot, gamePriority } from "../../challenges/rules";
 import { objectivesOf, type WithObjectives } from "./challenge-objectives";
 import { filterOf, type LawSource } from "./law";
@@ -244,10 +245,23 @@ function fitOf(
 }
 
 interface Ranked<T> extends Fit {
+	/** 0 for a task that counts at a few set moments only (`hasSetMoments`). */
+	moments: number;
 	row: T;
 	/** Its place among its set's tasks (by name). */
 	turn: number;
 }
+
+/**
+ * Does the task count at a few set moments only? A New Year show (#1684) comes
+ * once an hour on one day and counts in every mode: cut from the list for the
+ * tasks made for this mode, the player would miss it, and those can wait.
+ */
+const hasSetMoments = (
+	laws: readonly { lawModuleId?: unknown }[],
+	modules: ReadonlyMap<string, string>
+): boolean =>
+	laws.some((law) => modules.get(String(law.lawModuleId)) === NEWYEAR_SHOW);
 
 /** The event part of `gamePriority` alone (pinned is compared first). */
 const eventOf = ({ set }: KeepRow): GameSlot => ({
@@ -269,7 +283,8 @@ const slotOf = ({ row, set }: KeepRow): GameSlot => ({
 /**
  * Live sets start on their own (#644), so a player can hold more than the
  * game takes (#812: Night of the Attack's Win Waves was cut for nearly every
- * player by the name order). Keep, in order: pinned ones; then any that can
+ * player by the name order). Keep, in order: pinned ones; the ones of a set
+ * moment (`hasSetMoments`); then any that can
  * count on this server before those that never can; event sets; ones made
  * for this server's mode before ones for every mode; plain tasks before ones
  * that ask for a class, weapon or map; the soonest-ending and newest sets;
@@ -299,14 +314,19 @@ export function keepForServer<T extends KeepRow>(
 		const turn = perSet.get(set) ?? 0;
 		perSet.set(set, turn + 1);
 		// With several objectives (#248): as well as the best of them fits.
-		const fits = objectivesOf(row.challenge)
+		const objectives = objectivesOf(row.challenge);
+		const fits = objectives
 			.map((objective) => fitOf(objective, modules, modes, map))
 			.sort(byFit);
 		const fit = fits[0] ?? fitOf(row.challenge, modules, modes, map);
-		ranked.push({ ...fit, row, turn });
+		const moments = hasSetMoments([row.challenge, ...objectives], modules)
+			? 0
+			: 1;
+		ranked.push({ ...fit, moments, row, turn });
 	}
 	const order = (a: Ranked<T>, b: Ranked<T>) =>
 		Number(b.row.row.pinned) - Number(a.row.row.pinned) ||
+		a.moments - b.moments ||
 		a.elsewhere - b.elsewhere ||
 		gamePriority(eventOf(a.row), eventOf(b.row)) ||
 		a.fit - b.fit ||

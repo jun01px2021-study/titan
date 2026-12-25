@@ -255,6 +255,23 @@ describe("keepForServer", () => {
 		expect(count.filter((r) => !sent.includes(r))).toEqual([]);
 	});
 
+	test("the New Year show contract always has a place (#1684)", () => {
+		const show = task("z show", { v: 1 });
+		show.challenge.lawModuleId = "show";
+		const inMode = Array.from({ length: MAX_GAME_CHALLENGES }, (_, i) =>
+			task(`a mvm ${i}`, { gamemodes: { any: ["MvM"] }, v: 1 })
+		);
+		const sent = keepForServer(
+			[...inMode, show],
+			new Map([["show", "newyear_show"]]),
+			{ map: "mvm_decoy", tags: ["mvm"] },
+			byName,
+			MAX_GAME_CHALLENGES
+		);
+		expect(sent).toHaveLength(MAX_GAME_CHALLENGES);
+		expect(sent).toContain(show);
+	});
+
 	test("modes of the map win over the tags (#1977)", () => {
 		const inMode = (name: string) =>
 			task(name, { gamemodes: { any: [name] }, v: 1 });

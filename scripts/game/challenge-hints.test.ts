@@ -19,6 +19,7 @@ const globals = read("globals.sp");
 const progress = read("progress.sp");
 const community = read("community.sp");
 
+const CAMPAIGN_MAX = /#define TITAN_CAMPAIGN_MAX (\d+)/u;
 const define = (name: string) =>
 	new RegExp(`#define ${name} ([\\d.]+)`, "u").exec(globals)?.[1];
 const between = (text: string, from: string, to: string) => {
@@ -30,6 +31,12 @@ test("the game has room for every challenge the API sends (#1626)", () => {
 	expect(Number(define("CHALLENGES_MAX"))).toBeGreaterThanOrEqual(
 		MAX_GAME_CHALLENGES
 	);
+});
+
+test("the New Year show looks through that whole list (#1684)", () => {
+	const campaign = read("../include/titan/common/campaign.inc");
+	const max = CAMPAIGN_MAX.exec(campaign)?.[1];
+	expect(max).toBe(define("CHALLENGES_MAX"));
 });
 
 describe("challenge progress hints", () => {
