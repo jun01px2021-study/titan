@@ -86,6 +86,16 @@ export const cardWith = (page: Page, words: string) =>
 export const press = (where: Locator, name: string) =>
 	where.getByRole("button", { exact: true, name });
 
+/**
+ * Scrolls to the card until `part` of it shows. A card loads once it is on
+ * screen, and the ones above it can push it off again while they load.
+ */
+export const bring = (card: Locator, part: Locator) =>
+	expect(async () => {
+		await card.scrollIntoViewIfNeeded({ timeout: 5000 });
+		await expect(part).toBeVisible({ timeout: 5000 });
+	}).toPass({ timeout: 45_000 });
+
 /** The card that scrolls the page must not hold a second scroll bar. */
 const scrollsAlone = (button: Element): boolean => {
 	for (let el = button.parentElement; el; el = el.parentElement) {

@@ -25,6 +25,7 @@ import { MEDIA } from "../social-proof/picture-store";
 import { inDatabase } from "../two-step/kit";
 import { enter } from "./kit";
 import {
+	bring,
 	cardOf,
 	enterAs,
 	expectNoFaults,
@@ -182,9 +183,9 @@ const prepare = (browser: Browser) =>
 /** The card has its buttons, on every screen; the faults it has. */
 async function lookAt(page: Page, title: string): Promise<string[]> {
 	const card = cardOf(page, title);
-	await card.scrollIntoViewIfNeeded(SLOW);
 	const accept = press(card, "Accept");
-	await expect.soft(accept, title).toBeVisible(SLOW);
+	await bring(card, accept).catch(() => undefined);
+	await expect.soft(accept, title).toBeVisible();
 	await expect.soft(press(card, "Decline"), title).toBeVisible();
 	return (await accept.isVisible()) ? await misfits(page, title, accept) : [];
 }
@@ -229,10 +230,7 @@ async function seeBalance(page: Page, role: StaffRole, reviewId: string) {
 		.first()
 		.getByRole("listitem")
 		.filter({ has: page.locator(`a[href$="${reviewId}"]`) });
-	await balance.scrollIntoViewIfNeeded(SLOW);
-	await expect(
-		balance.getByText("damage", { exact: false }).first()
-	).toBeVisible(SLOW);
+	await bring(balance, balance.getByText("damage", { exact: false }).first());
 	await shoot(page, `2002-${role}-balance`, balance);
 }
 
@@ -276,7 +274,7 @@ test("mod reviews: a vote on the card, and a saved filter hides nothing", async 
 	await test.step("the reason opens on the card", async () => {
 		await page.goto(ITEMS);
 		const card = cardOf(page, title);
-		await card.scrollIntoViewIfNeeded(SLOW);
+		await bring(card, press(card, "Accept"));
 		await press(card, "Accept").click();
 		await card.getByLabel("Reason").fill(REASON);
 		await shoot(page, "2002-mod-vote-reason", card.getByLabel("Reason"));

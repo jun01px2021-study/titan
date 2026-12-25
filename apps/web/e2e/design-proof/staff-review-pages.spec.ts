@@ -17,6 +17,7 @@ import { SLOW, write } from "../social-proof/kit";
 import { inDatabase } from "../two-step/kit";
 import { enter } from "./kit";
 import {
+	bring,
 	cardWith,
 	expectNoFaults,
 	giveGems,
@@ -175,10 +176,11 @@ async function makeCases(browser: Browser): Promise<Case[]> {
 		},
 		{
 			buttons: ["Accept", "Decline"],
-			card: weapon,
+			// The player's own words come with the rest of the card, once on screen.
+			card: "Balance suggestion",
 			name: "vote-on-weapon-vote",
 			path: "/admin/workshop-reviews",
-			shows: ["Balance suggestion"],
+			shows: [weapon],
 		},
 		{
 			buttons: ["Accept", "Decline"],
@@ -235,7 +237,8 @@ async function see(
 ): Promise<string[]> {
 	await page.goto(path);
 	const card = cardWith(page, words);
-	await card.scrollIntoViewIfNeeded(SLOW);
+	const [shown = words] = shows;
+	await bring(card, card.getByText(shown).first());
 	for (const text of shows) {
 		await expect(card.getByText(text).first()).toBeVisible(SLOW);
 	}
@@ -290,8 +293,8 @@ test("mod reviews: a vote on a ban without leaving the list", async ({
 	const { page } = await enter(browser, "mod");
 	await page.goto("/admin/ban-reviews");
 	const card = cardWith(page, "Ban of Griefer Gus");
-	await card.scrollIntoViewIfNeeded(SLOW);
-	await press(card, "Keep the ban").click(SLOW);
+	await bring(card, press(card, "Keep the ban"));
+	await press(card, "Keep the ban").click();
 	await card.getByLabel("Reason").fill(REASON);
 	await press(card, "Send vote").click();
 	await expect(press(card, "Votes and reasons (1)")).toBeVisible(SLOW);

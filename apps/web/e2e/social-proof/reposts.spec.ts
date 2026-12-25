@@ -233,7 +233,12 @@ async function shareEverywhere(screen: Look, author: Look): Promise<void> {
 			}
 
 			await setRepost(screen, id, "Undo repost");
-			await expect(button).toHaveAccessibleName(shareName(false, count));
+			if (place !== "home") {
+				// These feeds had it as a repost only: it leaves them when they load
+				// again, which can be at any moment. The home feed keeps it.
+				await page.goto(FEED);
+			}
+			await expect(button).toHaveAccessibleName(shareName(false, count), SLOW);
 			await expect(line).toHaveCount(0);
 			expect(await sharedPost(api, id)).toMatchObject({
 				quoteCount: count,
@@ -243,7 +248,7 @@ async function shareEverywhere(screen: Look, author: Look): Promise<void> {
 
 			await setRepost(screen, id, "Repost");
 			await expect(button).toHaveAccessibleName(shareName(true, count));
-			await page.reload();
+			await page.goto(path);
 			await expect(line).toHaveText("You reposted", SLOW);
 			await expect(button).toHaveAccessibleName(shareName(true, count));
 		});
