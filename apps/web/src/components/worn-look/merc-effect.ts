@@ -46,6 +46,7 @@ export const playMercEffect: PlayEffect = (id, on) => {
 			effect?.dispose();
 			effect = null;
 		},
+		loaded: () => effect !== null,
 		ready,
 		room: ROOM[group],
 		update(seconds) {

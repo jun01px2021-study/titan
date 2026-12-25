@@ -66,6 +66,8 @@ describe("a weapon's sheen", () => {
 		expect(sheenOf(material)?.picture.value).toBe(STILL_PICTURE);
 		coat.step(1);
 		expect(sheenOf(material)?.picture.value).toBe(25);
+		coat.step(null);
+		expect(sheenOf(material)?.picture.value).toBe(STILL_PICTURE);
 	});
 
 	test("has its own colour, brighter on an Australium", async () => {

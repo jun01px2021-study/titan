@@ -4,6 +4,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { EffectStand } from "@hype/tf-stage";
 import { Bone, Group, Scene } from "three";
 
+import { playMercEffect } from "./merc-effect";
 import { loadMercEffect } from "./merc-effect-load";
 
 const FIRE_HORNS = 22_002;
@@ -64,5 +65,13 @@ describe("a killstreaker on the merc", () => {
 		expect(asked[0]).toEndWith(`fx/${FIRE_HORNS}.json`);
 		expect(head.children).toEqual([]);
 		expect(on.scene.children).toEqual([]);
+	});
+
+	test("the stage hears that there is nothing to draw", async () => {
+		noFiles();
+		const { on } = stand([eyeAt("eyeglow_L")]);
+		const playing = playMercEffect(FIRE_HORNS, on);
+		await playing?.ready;
+		expect(playing?.loaded?.()).toBe(false);
 	});
 });

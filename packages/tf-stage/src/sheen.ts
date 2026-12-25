@@ -26,14 +26,19 @@ const BAND = `${FILES}effects__animatedsheen__animatedsheen0.png`;
  * the last. */
 const RATE = 25;
 const PICTURES = 60;
-/** The picture with the band across the middle of the weapon: what stands
- * still for reduced motion and in a picture of him. */
-export const STILL_PICTURE = 27;
+/** What stands still for reduced motion, on a slow device and in a picture of
+ * him: the band just past the middle of the weapon. On the middle itself (27)
+ * his hands and head hide most of it on a Rocket Launcher, Scattergun, Medi
+ * Gun or Grenade Launcher; here it shows on every class's weapon. */
+export const STILL_PICTURE = 30;
 /** An Australium's sheen is this much brighter. */
 const AUSTRALIUM = 1.8;
 
-/** The picture of the band to show at this second. */
-export function sheenPicture(seconds: number): number {
+/** The picture of the band to show at this second; null is standing still. */
+export function sheenPicture(seconds: number | null): number {
+	if (seconds === null) {
+		return STILL_PICTURE;
+	}
 	return Math.floor(RATE * Math.max(seconds, 0)) % PICTURES;
 }
 
@@ -182,8 +187,8 @@ export interface SheenCoat {
 	/** Puts it on the weapon's own model, at rest, after paint and gold and
 	 * before the weapon goes into his hands. */
 	lay: (root: Three.Object3D) => void;
-	/** Moves the band on. */
-	step: (seconds: number) => void;
+	/** Moves the band on; null puts it where it stands still. */
+	step: (seconds: number | null) => void;
 }
 
 /**

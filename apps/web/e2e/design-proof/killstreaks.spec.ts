@@ -3,11 +3,12 @@
 // another is picked, and nothing on a plain weapon or while the game's files
 // are missing. He holds still here (reduced motion), so two pictures of him
 // can be compared.
-import { createHash } from "node:crypto";
 import { KILLSTREAK_SHEENS } from "@hype/contracts/player-setting-types";
 import { KILLSTREAKERS } from "@hype/contracts/tf2-creations/loadout-item";
-import { expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import sharp from "sharp";
 
+import { BASE_URL } from "../env";
 import { DESKTOP, PHONE, shoot as shootPage } from "../new-marks/kit";
 import { SLOW } from "../social-proof/kit";
 import { enter } from "./kit";
@@ -63,32 +64,70 @@ async function routeTf2(page: Page): Promise<string[]> {
 
 const stage = (page: Page) => page.locator("[data-poster-stage] canvas");
 
+/** The colours of a picture, red, green and blue in turn. */
+type Look = Buffer;
+
+/** Two pictures of the same merc are a step or two of colour apart here and
+ * there. A pixel counts as another from this far, over its three colours... */
+const OTHER_COLOUR = 20;
+/** ...and the merc looks another way from so many of them. On a phone he is
+ * small: the two greens are some 50 pixels of the Rocket Launcher apart. */
+const OTHER_PIXELS = 20;
+
+/** How many pixels of two pictures are not the same. */
+function apart(one: Look, other: Look): number {
+	if (one.length !== other.length) {
+		return Number.POSITIVE_INFINITY;
+	}
+	let pixels = 0;
+	for (let at = 0; at < one.length; at += 3) {
+		let far = 0;
+		for (let i = at; i < at + 3; i += 1) {
+			far += Math.abs((one[i] ?? 0) - (other[i] ?? 0));
+		}
+		pixels += far > OTHER_COLOUR ? 1 : 0;
+	}
+	return pixels;
+}
+
+const same = (one: Look, other: Look) => apart(one, other) < OTHER_PIXELS;
+
 /** The merc as he is drawn, once two pictures in a row are the same. */
-async function lookOf(page: Page): Promise<string> {
+async function lookOf(page: Page): Promise<Look> {
 	await expect(stage(page)).toBeVisible(SLOW);
 	await expect(page.getByText("Getting dressed")).toHaveCount(0, DRESSED);
-	let look = "";
+	let look: Look = Buffer.alloc(0);
 	await expect
 		.poll(async () => {
 			const before = look;
 			const picture = await stage(page).screenshot();
-			look = createHash("sha256").update(picture).digest("hex");
-			return look === before;
+			look = await sharp(picture).removeAlpha().raw().toBuffer();
+			return same(look, before);
 		}, DRESSED)
 		.toBe(true);
 	return look;
 }
 
 /** His look once it is none of these: an eye effect loads after him. */
-async function newLook(page: Page, known: readonly string[]): Promise<string> {
-	let look = "";
+async function newLook(page: Page, known: readonly Look[]): Promise<Look> {
+	let look: Look = Buffer.alloc(0);
 	await expect
 		.poll(async () => {
 			look = await lookOf(page);
-			return known.includes(look);
+			return known.some((other) => same(look, other));
 		}, DRESSED)
 		.toBe(false);
 	return look;
+}
+
+/** A player's page that holds still. The sidebar stays open: one that opens
+ * under the pointer makes the merc smaller, and he looks like another. */
+async function enterStill(browser: Browser) {
+	const session = await enter(browser, "user2");
+	await session.context.addCookies([
+		{ name: "titan-rail-open", url: BASE_URL, value: "1" },
+	]);
+	return session;
 }
 
 /** The Soldier with this Rocket Launcher in his hands. */
@@ -107,7 +146,7 @@ for (const [width, size] of [
 		browser,
 	}) => {
 		test.setTimeout(1_800_000);
-		const { context, page } = await enter(browser, "user2");
+		const { context, page } = await enterStill(browser);
 		await page.emulateMedia({ reducedMotion: "reduce" });
 		await page.setViewportSize(size);
 		const streakFiles = await routeTf2(page);
@@ -123,7 +162,7 @@ for (const [width, size] of [
 		await take("plain");
 		const plain = await lookOf(page);
 		// A Killstreak weapon has no sheen: it looks the same.
-		expect(await wear(page, "205-t1")).toBe(plain);
+		expect(apart(await wear(page, "205-t1"), plain)).toBeLessThan(OTHER_PIXELS);
 		expect(streakFiles).toEqual([]);
 
 		const looks = [plain];
@@ -164,13 +203,14 @@ test("without the files a killstreak weapon looks plain (#2010)", async ({
 	browser,
 }) => {
 	test.setTimeout(600_000);
-	const { context, page } = await enter(browser, "user2");
+	const { context, page } = await enterStill(browser);
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await routeTf2(page);
 	await page.route(STREAK_FILES, (route) => route.fulfill({ status: 404 }));
 	const plain = await wear(page, "205");
 	const eyes = page.waitForResponse(/\/22002\.json/u);
-	expect(await wear(page, "205-t3-h7-e2002")).toBe(plain);
+	const bare = await wear(page, "205-t3-h7-e2002");
 	expect((await eyes).status()).toBe(404);
+	expect(apart(bare, plain)).toBeLessThan(OTHER_PIXELS);
 	await context.close();
 });

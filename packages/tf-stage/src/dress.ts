@@ -228,8 +228,9 @@ function bonemerge(
 
 export interface Dressed {
 	/** Runs the sheen over the weapon in his hands; seconds since the stage
-	 * started. Without it the sheen stands still where it can be seen. */
-	shine: (seconds: number) => void;
+	 * started. Without it, or with null, the sheen stands still where it can be
+	 * seen. */
+	shine: (seconds: number | null) => void;
 	/** Takes everything put on back off, and frees it. */
 	undress: () => void;
 }

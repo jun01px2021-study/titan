@@ -324,7 +324,7 @@ export async function createMercStage(
 			if (jumping) {
 				jumpOn(seconds);
 			} else {
-				current.built.animate(seconds, clock.elapsedTime);
+				current.built.animate(seconds, clock.elapsedTime, pace?.holds());
 			}
 			effects.update(clock.elapsedTime);
 		}

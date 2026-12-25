@@ -30,6 +30,9 @@ export interface EffectStand {
 
 export interface PlayingEffect {
 	dispose: () => void;
+	/** Whether there is something of it to draw: not before it is loaded, and
+	 * never when it could not be. Left out, there always is. */
+	loaded?: () => boolean;
 	/** Settles once the effect is loaded, or could not be. */
 	ready?: Promise<unknown>;
 	/** The height the view must hold for it, for a merc of normal size. */
@@ -78,21 +81,27 @@ const COPY_VERTEX =
 	"varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
 
 /**
- * Glow is light with no opacity, which the light mood's tone mapping must
- * leave alone, and a browser may leave out a fully transparent pixel: it gets
- * the smallest opacity there is.
+ * A pixel holds its colour times its opacity, in linear light; the page wants
+ * that product in sRGB, so the colour is taken out first. Else what is half
+ * see-through, such as the light on the floor, comes out far too bright.
+ * What a pixel has over its opacity is glow, light with no opacity, which the
+ * light mood's tone mapping must leave alone. A browser may leave out a fully
+ * transparent pixel: glow gets the smallest opacity there is.
  */
 const COPY_FRAGMENT = `uniform sampler2D t;
 varying vec2 vUv;
+vec3 shown(vec3 light) {
+	return linearToOutputTexel(vec4(light, 1.0)).rgb;
+}
 void main() {
 	vec4 c = texture2D(t, vUv);
+	vec3 solid = min(c.rgb, c.a) / max(c.a, 0.001);
 	#ifdef TONE_MAPPING
-		c.rgb = mix(c.rgb, toneMapping(c.rgb), c.a);
+		solid = toneMapping(solid);
 	#endif
-	gl_FragColor = c;
-	#include <colorspace_fragment>
-	vec3 lit = gl_FragColor.rgb;
-	gl_FragColor.a = max(gl_FragColor.a, step(0.002, max(lit.r, max(lit.g, lit.b))) / 255.0);
+	vec3 glow = shown(max(c.rgb, c.a)) - shown(vec3(c.a));
+	vec3 lit = shown(solid) * c.a + glow;
+	gl_FragColor = vec4(lit, max(c.a, step(0.002, max(lit.r, max(lit.g, lit.b))) / 255.0));
 }`;
 
 /**
@@ -138,6 +147,9 @@ function linearDraw({ camera, kit, renderer, scene }: StageCore) {
 	};
 }
 
+const shows = (effect: PlayingEffect | null) =>
+	effect !== null && (effect.loaded?.() ?? true);
+
 export function createStageEffect(
 	core: StageCore,
 	options: {
@@ -167,7 +179,7 @@ export function createStageEffect(
 	return {
 		clear,
 		draw() {
-			if (linear) {
+			if (linear && (shows(playing) || shows(glow))) {
 				linear.draw();
 			} else {
 				renderer.render(scene, camera);

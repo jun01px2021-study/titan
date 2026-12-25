@@ -50,8 +50,10 @@ export interface MercAct {
 }
 
 export interface BuiltMerc {
-	/** Steps the clip or the breathing; seconds since the stage started. */
-	animate: (delta: number, seconds: number) => void;
+	/** Steps the clip or the breathing; seconds since the stage started.
+	 * `last`: maybe the last step for long, so the sheen stands still where it
+	 * can be seen, not where its band is off the weapon. */
+	animate: (delta: number, seconds: number, last?: boolean) => void;
 	/** Where his feet stand, in model units from under his hips, for the
 	 * shadow (floorSpot); null when the model has no foot bones. */
 	floor: FloorSpot | null;
@@ -216,11 +218,14 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 	let breath: Breath | null = null;
 	const streak = input.items.find((item) => item.killstreak)?.killstreak;
 	const merc: BuiltMerc = {
-		animate(delta, seconds) {
+		animate(delta, seconds, last) {
 			if (reducedMotion) {
 				return;
 			}
 			shine(seconds);
+			if (last) {
+				dressed.shine(null);
+			}
 			mixer?.update(delta);
 			breath?.step(seconds);
 		},

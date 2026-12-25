@@ -9,6 +9,8 @@
 type Level = "full" | "light" | "still";
 
 export interface Pace {
+	/** The picture holds still: this may be its last drawing for long. */
+	holds: () => boolean;
 	/**
 	 * Call it once every screen frame with the seconds since the frame before.
 	 * `needed`: the picture on screen is out of date. Answers how many seconds
@@ -96,6 +98,7 @@ export function createPace(onSharpness?: (most: number) => void): Pace {
 	};
 
 	return {
+		holds: () => level === "still",
 		step(gap, needed) {
 			const changed = gap > 0 && look(gap);
 			waited += gap;

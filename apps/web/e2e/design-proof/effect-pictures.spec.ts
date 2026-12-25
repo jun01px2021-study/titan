@@ -55,6 +55,29 @@ async function routeTf2(page: Page) {
 	});
 }
 
+/** The loadout page saves each pick for the game, which the test site cannot
+ * check against TF2's items: the page is told that it was saved. */
+async function routePresets(page: Page) {
+	const worn = new Map<string, object>();
+	await page.route(
+		/\/api\/tf2\/creations\/loadouts\/active\/presets\/\d+/u,
+		async (route) => {
+			if (route.request().method() === "PUT") {
+				const payload = route.request().postDataJSON() as { class: string };
+				worn.set(payload.class, {
+					class: payload.class,
+					name: "Heavy",
+					payload,
+					slug: "effectPics",
+				});
+			}
+			await route.fulfill({
+				json: { enabled: true, loadouts: [...worn.values()] },
+			});
+		}
+	);
+}
+
 const widthOf = (picture: Locator) =>
 	picture.evaluate((img) => (img as HTMLImageElement).naturalWidth);
 
@@ -105,7 +128,7 @@ async function pickEffect(
 }
 
 const effectField = (inside: Locator | Page) =>
-	inside.getByRole("button", { name: "Unusual effect" }).first();
+	inside.getByRole("button", { exact: true, name: "Unusual effect" }).first();
 
 for (const [width, size] of [
 	["desktop", DESKTOP],
@@ -118,6 +141,7 @@ for (const [width, size] of [
 		const { context, page } = await enter(browser, "user2");
 		await page.setViewportSize(size);
 		await routeTf2(page);
+		await routePresets(page);
 		const pick = (button: Locator, name: string, effect: string) =>
 			pickEffect(page, button, name, { effect, size });
 
@@ -174,7 +198,7 @@ for (const [width, size] of [
 		await settings.getByRole("tab", { name: /^Cosmetics/ }).click();
 		await pick(effectField(settings), "mission-maker", "Green Confetti");
 
-		await page.goto("/plus");
+		await page.goto("/plus/plan");
 		const lost = page.locator("#plus-try-lost-effect");
 		await clickUntil(
 			page.getByRole("button", { exact: true, name: "Lost trails" }),

@@ -55,7 +55,9 @@ describe("the pace of a moving picture", () => {
 
 	test("still slow after that, it holds still", () => {
 		const { asked, pace } = paced();
+		expect(pace.holds()).toBe(false);
 		run(pace, 1 / 18, 6);
+		expect(pace.holds()).toBe(true);
 		expect(run(pace, 1 / 60, 5)).toBe(0);
 		expect(asked).toEqual([1]);
 	});
