@@ -114,6 +114,7 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_FireworksFinale",
 	"Item_KillFeedGlow",
 	"Item_HauntTicket",
+	"Item_MiniMonoculus",
 	"Item_CrumpkinPatch",
 	"Item_FireworksShow",
 	"Item_GiantYourself",

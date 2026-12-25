@@ -19,11 +19,13 @@ import {
 import { CONSUMABLE_FUNCTIONS, FRAGMENT_ROLLS } from "@hype/game-contract";
 
 import { SEASONAL_CHESTS } from "../catalog";
+import { TIME_CAPSULE_FUNCTION } from "../time-capsule";
 
 /** Chests `openChest` can open: the plain one and the seasonal pools. */
 export const CHEST_FUNCTIONS: readonly string[] = [
 	"Chest",
 	...Object.keys(SEASONAL_CHESTS).sort(),
+	TIME_CAPSULE_FUNCTION,
 ];
 
 /** Site and game items with a handler of their own (use.ts, game store/use.ts). */

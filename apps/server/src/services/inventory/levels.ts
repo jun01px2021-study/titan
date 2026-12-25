@@ -12,6 +12,8 @@ import { randomInt } from "@hype/db/lib/fair";
 import type { ClientSession, Id } from "./items";
 
 export interface LevelDef {
+	/** What it does: a new Time Capsule is sealed (#935, ./time-capsule.ts). */
+	function?: string | null;
 	maxLevel?: number | null;
 	minLevel?: number | null;
 	/** Set on a title the site hands out (#945); only levelDefsOf reads it. */
@@ -59,7 +61,14 @@ export async function levelDefsOf(
 	const ids = [...new Set(itemIds.map(String))];
 	const defs = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		{ maxLevel: 1, minLevel: 1, titleKey: 1, type: 1, weaponKey: 1 },
+		{
+			function: 1,
+			maxLevel: 1,
+			minLevel: 1,
+			titleKey: 1,
+			type: 1,
+			weaponKey: 1,
+		},
 		{ session }
 	).lean<(LevelDef & { _id: unknown })[]>();
 	return new Map(defs.map((def) => [String(def._id), def]));

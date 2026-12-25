@@ -39,7 +39,7 @@ static int Extra(int ref)
 /** Makes the effect and the title that the player's own pet should have and has not, while the server has room. */
 void Title_Keep(int client)
 {
-	if (!Item_Filled(client) || Copy_Type(client) != 0 || PetIsHidden(client))
+	if (!Item_Filled(client) || Copy_Type(client) != 0 || Loan_Type(client) > 0 || PetIsHidden(client))
 		return;
 	int pet = PetEntity(client);
 	if (pet == -1)

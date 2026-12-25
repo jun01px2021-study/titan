@@ -1,5 +1,6 @@
 // use_chest.php and craft_set.php: open a chest (one random drop, 3% chance of
-// the next rarity; two rolls with a Golden Key; a title or building title can
+// the next rarity; two rolls with a Golden Key; both of two rolls from a Time
+// Capsule, ./time-capsule.ts; a title or building title can
 // come out Unusual, ./unusual.ts; a paintable item
 // painted, ./found-paint.ts; a plain chest can give a weapon with random
 // stats instead, ./random-weapons) and craft a full trading-card series into
@@ -7,14 +8,19 @@
 import type { ChestResult, CraftReward } from "@hype/contracts/inventory";
 import { qualityRankOf } from "@hype/contracts/item-history";
 import type { ItemPaint } from "@hype/contracts/item-paint";
-import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 import { type StoreItem, StoreItemModel } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 import type { KeptWeapon } from "@hype/game-contract";
 import { maybeDropSet } from "../chemistry/sources";
-import { type HoldCopy, latestHold, madeFrom } from "../market/item-hold";
+import {
+	type HoldCopy,
+	latestHold,
+	type MadeFrom,
+	madeFrom,
+} from "../market/item-hold";
 import { shareCardSet } from "../social/moment-events-more";
+import { betterRoll } from "./better-roll";
 import {
 	CARD_SERIES,
 	CHEST_UPGRADE_THRESHOLD,
@@ -50,6 +56,12 @@ import { getRandomWeaponSettings } from "./random-weapons/settings";
 import { craftedBefore } from "./repeat-sets";
 import { sortSpec } from "./sort";
 import { openSupplyCrate } from "./supply-crate";
+import {
+	assertCapsuleReady,
+	rollsRarity,
+	TIME_CAPSULE_FUNCTION,
+	TIME_CAPSULE_ID,
+} from "./time-capsule";
 import { rollUnusual } from "./unusual";
 import type { UseOrigin } from "./use";
 import { droppableFilter } from "./variants";
@@ -69,12 +81,16 @@ export function chestDropFilter(
 	upgrade: boolean
 ): Record<string, unknown> | null {
 	const fn = chest.function ?? "";
-	if (fn === "Chest") {
+	if (rollsRarity(fn)) {
 		const quality = upgrade
 			? nextRarity(chest.quality ?? "Common")
 			: (chest.quality ?? "Common");
 		return {
 			...dropBase(),
+			// A Time Capsule never holds another one (#935).
+			...(fn === TIME_CAPSULE_FUNCTION
+				? { legacyId: { $ne: TIME_CAPSULE_ID } }
+				: {}),
 			price: { $ne: 0 },
 			quality: quality === "Titanium" ? "__none__" : quality,
 		};
@@ -84,38 +100,6 @@ export function chestDropFilter(
 		return { $and: [dropBase(), legacyIdFilter(seasonal)] };
 	}
 	return null;
-}
-
-/** Higher rarity first, then the higher price (Golden Key, #1050). */
-export function betterDrop<T extends Pick<StoreItem, "price" | "quality">>(
-	a: T,
-	b: T
-): T {
-	const rank = (i: T) => ITEM_QUALITIES.indexOf(i.quality as ItemQuality);
-	if (rank(a) !== rank(b)) {
-		return rank(b) > rank(a) ? b : a;
-	}
-	return (b.price ?? 0) > (a.price ?? 0) ? b : a;
-}
-
-/** What one roll of a chest gave. */
-export interface ChestRoll {
-	reward: Pick<StoreItem, "price" | "quality">;
-	/** Effect id of a title that came out Unusual (#1449). */
-	unusual?: number;
-}
-
-/**
- * The roll a Golden Key keeps: the rarer item (`betterDrop`); of two items of
- * one rarity an Unusual title goes before the higher price.
- */
-export function betterRoll<T extends ChestRoll>(a: T, b: T): T {
-	const unusualDiffers =
-		(a.unusual === undefined) !== (b.unusual === undefined);
-	if (a.reward.quality === b.reward.quality && unusualDiffers) {
-		return b.unusual === undefined ? a : b;
-	}
-	return betterDrop(a.reward, b.reward) === a.reward ? a : b;
 }
 
 /** What `openChest` grants for a roll. */
@@ -167,7 +151,7 @@ async function rollChest(
 ): Promise<GrantedRoll> {
 	// rand(1, 100) > 97
 	const upgraded =
-		chest.function === "Chest" && randomInt(1, 101) > CHEST_UPGRADE_THRESHOLD;
+		rollsRarity(chest.function) && randomInt(1, 101) > CHEST_UPGRADE_THRESHOLD;
 	const filter = chestDropFilter(chest, upgraded);
 	if (!filter) {
 		throw new InventoryError(400, "NOT_A_CHEST", "This item cannot be opened.");
@@ -191,10 +175,60 @@ async function rollChest(
 	);
 }
 
+/** The opening a roll belongs to. */
+interface Opening {
+	chestItemId: StoreItemDoc["_id"];
+	/** What the new copies keep of the chest (#483, #2038). */
+	from: MadeFrom;
+	inventoryId: Id;
+	origin: UseOrigin;
+}
+
+/** Gives the item of one roll to the owner: the new copy as the result shows it. */
+async function grantRoll(
+	owner: Owner,
+	{ paint, reward, unusual, upgraded, weapon }: GrantedRoll,
+	{ chestItemId, from, inventoryId, origin }: Opening,
+	session: ClientSession
+): Promise<ChestResult> {
+	const newIds = await grantItems(owner, reward._id, 1, session, {
+		cause: {
+			origin: "chest",
+			ref: { id: inventoryId, type: "InventoryItem" },
+			server: origin.server,
+			sourceItemId: chestItemId,
+		},
+		...from,
+		paint,
+		unusual,
+		weapon,
+	});
+	// The player watches it open there, so the found-items entry is seen.
+	await recordUnboxed(
+		owner,
+		itemRefs(newIds, reward._id),
+		origin.surface ?? "web",
+		session
+	);
+	const [newId] = newIds;
+	// The new copy: its level (#852), effect, serial and styles.
+	const copies = await inventoryCopies(newIds, owner.userId, session);
+	const copy = copies.get(String(newId));
+	return {
+		chestId: String(inventoryId),
+		inventoryId: String(newId),
+		item: withCopy(toItemDefView(reward), copy),
+		level: copy?.level ?? null,
+		unusual: copy?.unusual ?? null,
+		upgraded,
+	};
+}
+
 /**
  * use_chest.php: consume the chest and grant one random item (3% chance of
  * next rarity). A waiting Golden Key is used up in the same transaction: the
- * chest rolls twice and the better item is granted. `origin.surface`: where
+ * chest rolls twice and the better item is granted. A Time Capsule (#935) rolls
+ * twice and gives both; before its time it is refused. `origin.surface`: where
  * the player watches it open. `joined`: the transaction it is part of.
  */
 export function openChest(
@@ -207,17 +241,19 @@ export function openChest(
 		const { item: chest, row } = await loadOwned(owner, inventoryId, session);
 		assertNotCollectable(chest, "chest");
 		assertNotWrapped(row, "opened");
+		assertCapsuleReady(chest.function, row);
+		const capsule = chest.function === TIME_CAPSULE_FUNCTION;
 		let roll = await rollChest(chest, session, row);
+		const second = capsule ? await rollChest(chest, session, row) : null;
 		let goldenKey: ChestResult["goldenKey"] = null;
-		if (await takeGoldenKey(owner, session)) {
-			const second = await rollChest(chest, session, row);
-			const kept = betterRoll(roll, second);
+		if (!capsule && (await takeGoldenKey(owner, session))) {
+			const again = await rollChest(chest, session, row);
+			const kept = betterRoll(roll, again);
 			goldenKey = {
-				other: toItemDefView((kept === roll ? second : roll).reward),
+				other: toItemDefView((kept === roll ? again : roll).reward),
 			};
 			roll = kept;
 		}
-		const { paint, reward, unusual, upgraded, weapon } = roll;
 		const used = await consumeAndRelease(
 			owner,
 			inventoryId,
@@ -226,41 +262,12 @@ export function openChest(
 			{ event: "used", via: "opened" }
 		);
 		const from = madeFrom([used]);
-		const newIds = await grantItems(owner, reward._id, 1, session, {
-			cause: {
-				origin: "chest",
-				ref: { id: inventoryId, type: "InventoryItem" },
-				server: origin.server,
-				sourceItemId: chest._id,
-			},
-			...from,
-			paint,
-			unusual,
-			weapon,
-		});
-		// The player watches it open there, so the found-items entry is seen.
-		await recordUnboxed(
-			owner,
-			itemRefs(newIds, reward._id),
-			origin.surface ?? "web",
-			session
-		);
-		const [newId] = newIds;
-		// The new copy: its level (#852), effect, serial and styles.
-		const copies = await inventoryCopies(newIds, owner.userId, session);
-		const copy = copies.get(String(newId));
+		const opening = { chestItemId: chest._id, from, inventoryId, origin };
+		const main = await grantRoll(owner, roll, opening, session);
+		const bonus = second && (await grantRoll(owner, second, opening, session));
 		// Rare bonus Chemistry Set (CHEMISTRY_RULES.chestDrop), same transaction.
 		const chemistrySet = await maybeDropSet(owner, chest, session, from);
-		return {
-			chemistrySet,
-			chestId: String(inventoryId),
-			goldenKey,
-			inventoryId: String(newId),
-			item: withCopy(toItemDefView(reward), copy),
-			level: copy?.level ?? null,
-			unusual: copy?.unusual ?? null,
-			upgraded,
-		};
+		return { ...main, bonus, chemistrySet, goldenKey };
 	};
 	return withTransaction(open, { session: joined });
 }

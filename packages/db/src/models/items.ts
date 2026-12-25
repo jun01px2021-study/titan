@@ -204,6 +204,7 @@ const inventoryItemSchema = new Schema(
 		 * `unseen` not in ITEM_COPY_FIELDS: a title that changes hands comes off.
 		 */
 		onPet: { ref: "InventoryItem", type: ObjectId },
+		opensAt: { type: Date }, // when a Time Capsule opens (#935); goes with the copy
 		/** Gift, giveaway prize or staff grant (itemOriginSchema); absent otherwise. */
 		origin: { default: undefined, type: itemOriginSchema },
 		/** Credits (cents) paid per unit when bought from the shop; caps the 60% buy-back. Absent for drops/legacy rows. */
@@ -274,6 +275,7 @@ export const ITEM_COPY_FIELDS = [
 	"legacyId",
 	"level",
 	"levelXp",
+	"opensAt",
 	// A gift stays a gift wherever the copy goes (#1053).
 	"origin",
 	// The shop price paid stays with the copy: listing and unlisting must not
@@ -303,6 +305,7 @@ export const BANK_COPY_FIELDS = [
 	...OWN_FIELDS,
 	"level",
 	"levelXp",
+	"opensAt",
 	"origin",
 	"paidPrice",
 	"paint",
@@ -384,6 +387,7 @@ const bankItemSchema = new Schema(
 			refId: { type: ObjectId },
 			refType: { type: String },
 		},
+		opensAt: { type: Date }, // InventoryItem.opensAt, carried with it (#935)
 		/** InventoryItem.origin, carried while the copy is held. */
 		origin: { default: undefined, type: itemOriginSchema },
 		/** InventoryItem.paidPrice, carried while the copy is held. */

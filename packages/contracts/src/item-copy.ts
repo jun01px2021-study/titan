@@ -55,6 +55,8 @@ export const itemCopySchema = z.object({
 	head: bountyHeadSchema.nullable().optional(),
 	/** The level this copy rolled (#851). */
 	level: z.number().int().nullable().optional(),
+	/** When a Time Capsule can be opened (#935). */
+	opensAt: z.string().nullable().optional(),
 	/** A Paint Can's colour on a name tag or title (#1357). */
 	paint: paintSchema.nullable().optional(),
 	/** What makes a pet this one pet (#1608, ./pets/copy-view). */

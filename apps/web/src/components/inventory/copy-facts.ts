@@ -12,6 +12,7 @@ import { headLabel } from "@/components/bounty-heads/head-text";
 import { giftLine } from "@/components/items/gift-line";
 import type { SiteItem } from "@/components/items/preview/preview-from";
 import { wearText } from "@/components/items/weapon-wear";
+import { opensInText } from "./capsule-time";
 
 /** The fields of a copy that tell it apart. */
 type CopyLike = Pick<
@@ -22,6 +23,7 @@ type CopyLike = Pick<
 	| "head"
 	| "level"
 	| "name"
+	| "opensAt"
 	| "paint"
 	| "pet"
 	| "serial"
@@ -39,6 +41,7 @@ export function copyFacts(copy: CopyLike): string[] {
 		...(copy.pet ? petLines(copy.pet) : []),
 		copy.head ? headLabel(copy.head) : null,
 		typeof copy.level === "number" ? `Level ${copy.level}` : null,
+		copy.opensAt ? opensInText(copy.opensAt) : null,
 		copy.serial ? formatSerial(copy.serial) : null,
 		copy.shiny ? SHINY_LABEL : null,
 		copy.strange ? strangeLine(copy.strange) : null,

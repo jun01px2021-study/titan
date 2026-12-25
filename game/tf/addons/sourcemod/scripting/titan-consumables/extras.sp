@@ -8,12 +8,13 @@
 //   Fireworks Finale  fireworks over the user when the round ends (roundfire.sp)
 //   Kill Feed Glow  an icon and words on the user's kills, until the map ends (killglow.sp)
 //   Haunt Ticket  a ghost where the user died, until the map ends (haunt.sp)
+//   Mini Monoculus  a small Monoculus follows the user, until the map ends (minieye.sp)
 //
 // Off in MvM, Attack on Teufort, Dodgeball and the special modes (Field_ModeAllows).
 
 bool Extra_Is(const char[] fn)
 {
-	if (StrEqual(fn, KILLGLOW_FUNCTION) || StrEqual(fn, HAUNT_FUNCTION))
+	if (StrEqual(fn, KILLGLOW_FUNCTION) || StrEqual(fn, HAUNT_FUNCTION) || StrEqual(fn, MINIEYE_FUNCTION))
 	{
 		return true;
 	}
@@ -67,6 +68,10 @@ bool Extra_CheckUsable(int client, const char[] fn)
 	{
 		return Haunt_CheckUsable(client);
 	}
+	if (StrEqual(fn, MINIEYE_FUNCTION))
+	{
+		return MiniEye_CheckUsable(client);
+	}
 	return MoonBoots_CheckUsable(client);
 }
 
@@ -97,6 +102,10 @@ bool Extra_Apply(int client, const char[] fn, const char[] choice, const char[] 
 	{
 		return Haunt_Apply(client);
 	}
+	if (StrEqual(fn, MINIEYE_FUNCTION))
+	{
+		return MiniEye_Apply(client);
+	}
 	return MoonBoots_Apply(client);
 }
 
@@ -112,6 +121,7 @@ void Extra_OnSpawn(int client)
 {
 	MoonBoots_OnSpawn(client);
 	Haunt_OnSpawn(client);
+	MiniEye_OnSpawn(client);
 }
 
 /** A round started or ended, or the plugin is unloaded. A Buddy Bond stays for the map. */
@@ -130,6 +140,7 @@ void Extra_ResetClient(int client)
 	RoundFire_ResetClient(client);
 	KillGlow_ResetClient(client);
 	Haunt_ResetClient(client);
+	MiniEye_ResetClient(client);
 }
 
 void Extra_OnMapEnd()
@@ -140,4 +151,5 @@ void Extra_OnMapEnd()
 	RoundFire_OnMapEnd();
 	KillGlow_OnMapEnd();
 	Haunt_OnMapEnd();
+	MiniEye_OnMapEnd();
 }

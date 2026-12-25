@@ -56,9 +56,12 @@ import { PetFacts } from "@/components/pets/pet-facts";
 import { StylePicker } from "@/components/styles/style-picker";
 import { isToolItem, ToolPanels } from "@/components/tool-items/tool-panels";
 import { useFlags } from "@/hooks/use-flags";
+import { useNow } from "@/hooks/use-now";
 import { qualityTextColor } from "@/lib/name-color";
 import { toast } from "@/lib/toast";
 import { ArtPieceLink } from "./art/art-piece-link";
+import { CAPSULE_TICK_MS, OpensIn } from "./capsule-countdown";
+import { isSealedCopy } from "./capsule-time";
 import { OpenManyPanel } from "./chest-kinds";
 import { previewCommand } from "./constants";
 import { EquipAction } from "./equip-action";
@@ -198,7 +201,10 @@ function ItemBody({
 	const [equipping, setEquipping] = useState(false);
 	// No opening for a player under 18.
 	const { minor } = useFlags();
-	const openable = !minor && actions?.primary === "open" ? chests : undefined;
+	// Nor for a sealed Time Capsule (#935); it can be opened as soon as its time is up.
+	const sealed = isSealedCopy(item, useNow(CAPSULE_TICK_MS));
+	const canOpen = !(minor || sealed) && actions?.primary === "open";
+	const openable = canOpen ? chests : undefined;
 	// Preview shows the item's in-game preview in place of its picture; an
 	// owned blank text item previews its owner's own text.
 	const [previewing, setPreviewing] = useState(false);
@@ -238,6 +244,7 @@ function ItemBody({
 				<InspectPicture item={item} />
 			)}
 			<OwnershipLine ownership={ownership} />
+			{item.opensAt ? <OpensIn opensAt={item.opensAt} /> : null}
 			<ItemDetailsBlock details={details} place="window" wear={item.wear} />
 			{item.head ? <HeadFacts head={item.head} /> : null}
 			{item.pet ? <PetFacts pet={item.pet} /> : null}

@@ -73,6 +73,7 @@ export function copyRows(
 				id: String(copy._id),
 				item,
 				level: keptLevel(copy.level),
+				opensAt: copy.opensAt ?? null,
 				origin: copy.origin ?? null,
 				paint: copy.paint ?? null,
 				pet: copy.pet ?? null,

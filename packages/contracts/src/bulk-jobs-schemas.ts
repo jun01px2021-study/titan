@@ -110,7 +110,7 @@ export const bulkJobStartSchema = z.object({
 	started: z.boolean(),
 });
 
-const chestResultSchema = z.object({
+const openedItemSchema = z.object({
 	chemistrySet: itemDefSchema.nullable().optional(),
 	chestId: z.string(),
 	goldenKey: z.object({ other: itemDefSchema }).nullable().optional(),
@@ -119,6 +119,10 @@ const chestResultSchema = z.object({
 	level: z.number().nullable().optional(),
 	unusual: unusualEffectSchema.nullable().optional(),
 	upgraded: z.boolean(),
+});
+/** With the second item of a Time Capsule (#935). */
+const chestResultSchema = openedItemSchema.extend({
+	bonus: openedItemSchema.nullable().optional(),
 });
 
 /** `POST /api/inventory/chests/jobs`. */

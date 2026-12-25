@@ -39,7 +39,9 @@ export interface ItemDef {
 	typeExplanation?: string | null;
 }
 
-export interface InventoryRow extends ItemDef, Pick<ItemCopyView, "pet"> {
+export interface InventoryRow
+	extends ItemDef,
+		Pick<ItemCopyView, "opensAt" | "pet"> {
 	/** When this copy came in, ISO; the newest of a stack. Loadout picker only. */
 	addedAt?: string;
 	count: number;
@@ -376,6 +378,7 @@ export interface CraftBatchResult {
 }
 
 export interface ChestResult {
+	bonus?: Omit<ChestResult, "bonus"> | null; // the second item of a Time Capsule (#935)
 	/** Bonus Chemistry Set that dropped with this chest (rare), if any. */
 	chemistrySet?: ItemDef | null;
 	chestId: string;
@@ -392,9 +395,8 @@ export interface ChestResult {
 }
 
 /**
- * `GET /api/inventory/chests/:id/reel`: filler tiles for the rolling reel of
- * one chest, sampled from what that chest can contain. Decoration only: the
- * result of an opening comes from `POST /api/inventory/chests/open`.
+ * `GET /api/inventory/chests/:id/reel`: filler tiles for the reel of one chest.
+ * Only decoration: the result comes from `POST /api/inventory/chests/open`.
  */
 export interface ChestReel {
 	items: ItemDef[];
@@ -404,8 +406,7 @@ export interface ChestReel {
 
 /**
  * Chests drawn per page of `GET /api/inventory/chests?limit=` and added by each
- * "Show more" on the inventory's Chests view. One account can hold thousands
- * of chests.
+ * "Show more" of the Chests view. One account can hold thousands of them.
  */
 export const CHEST_PAGE_SIZE = 120;
 

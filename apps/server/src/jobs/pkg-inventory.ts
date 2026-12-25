@@ -67,6 +67,7 @@ import {
 	fixSpectatorTagText,
 } from "../services/inventory/text-item-stock";
 import { giveThemePieces } from "../services/inventory/theme-pieces";
+import { ensureTimeCapsuleItem } from "../services/inventory/time-capsule-item";
 import { ensureTitleResizerItem } from "../services/inventory/title-resizer-item";
 import { ensureShopTitleItems } from "../services/inventory/title-shop-items";
 import {
@@ -168,6 +169,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureEntranceSprayItems()) +
 			(await ensureMentionSoundItems()) +
 			(await ensureRoundMusicItems()) +
+			(await ensureTimeCapsuleItem()) +
 			(await ensureTitleResizerItem()) +
 			(await ensureItemTagItems()) +
 			(await ensureStrangeItems()) +

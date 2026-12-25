@@ -44,6 +44,7 @@
 #define ROUNDFIRE_FUNCTION "Item_FireworksFinale"
 #define KILLGLOW_FUNCTION "Item_KillFeedGlow"
 #define HAUNT_FUNCTION "Item_HauntTicket"
+#define MINIEYE_FUNCTION "Item_MiniMonoculus"
 #define MIRROR_FUNCTION "Item_Mirror" // #280, trick.sp
 #define BLACKHOLE_FUNCTION "Item_BlackHole" // #273, trick_blackhole.sp
 #define TIMECONTROLLER_FUNCTION "Item_TimeController" // #294, trick_rewind.sp

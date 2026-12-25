@@ -408,6 +408,7 @@ describe("store.use", () => {
 	test("use kinds", () => {
 		expect(kindOfUse("Chest")).toBe("chest");
 		expect(kindOfUse("Chest_Winter2018_Nice")).toBe("chest");
+		expect(kindOfUse("Chest_TimeCapsule")).toBe("chest");
 		expect(kindOfUse("Chest_SupplyChest_Fragment")).toBe("fragment");
 		expect(kindOfUse("Item_Gift10")).toBe("giftCard");
 		expect(kindOfUse("Item_GiftPlus")).toBe("plusGift");

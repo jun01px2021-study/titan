@@ -15,6 +15,7 @@ import {
 	FIREWORKS_FINALE,
 	HAUNT_TICKET,
 	KILL_FEED_GLOW,
+	MINI_MONOCULUS,
 	MOON_BOOTS,
 } from "./extra-items";
 import {
@@ -47,6 +48,12 @@ describe("extra items (#935)", () => {
 				"art/items/kill-feed-glow.webp",
 			],
 			[5065, "Haunt Ticket", "Item_HauntTicket", "art/items/haunt-ticket.webp"],
+			[
+				5066,
+				"Mini Monoculus",
+				"Item_MiniMonoculus",
+				"art/items/mini-monoculus.webp",
+			],
 		]);
 	});
 
@@ -80,6 +87,7 @@ describe("extra items (#935)", () => {
 		expect(cost(FIREWORKS_FINALE)).toEqual(cost(RANDOM_TELEPORT));
 		expect(cost(KILL_FEED_GLOW)).toEqual(cost(FIREWORKS_FINALE));
 		expect(cost(HAUNT_TICKET)).toEqual(cost(DUCK_RAIN));
+		expect(cost(MINI_MONOCULUS)).toEqual(cost(HAUNT_TICKET));
 		// A little over the others: it lasts the whole map and gives XP.
 		expect(BUDDY_BOND.quality).toBe(HOT_POTATO.quality);
 		expect(BUDDY_BOND.price).toBe(HOT_POTATO.price + 1000);

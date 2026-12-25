@@ -112,6 +112,7 @@ describe("function formats per kind", () => {
 			ITEM_FUNCTION_PATTERNS.find((p) => p.kind === kind);
 		expect(row("consumable")?.values).toEqual([...CONSUMABLE_FUNCTIONS]);
 		expect(CHEST_FUNCTIONS).toContain("Chest");
+		expect(CHEST_FUNCTIONS).toContain("Chest_TimeCapsule");
 		for (const fn of Object.keys(SEASONAL_CHESTS)) {
 			expect(CHEST_FUNCTIONS).toContain(fn);
 		}

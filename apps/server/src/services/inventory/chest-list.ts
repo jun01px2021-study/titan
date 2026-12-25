@@ -13,6 +13,7 @@ import {
 	toItemDefView,
 } from "./catalog";
 import { inventoryCopies, withCopy } from "./item-copies";
+import { isSealed } from "./time-capsule";
 import { NOT_WRAPPED } from "./wrapped";
 
 type Id = string | mongoose.Types.ObjectId;
@@ -23,6 +24,8 @@ export interface OwnedChest {
 	def: ItemDefView;
 	favourite: boolean;
 	id: string;
+	/** Can be opened now: false for a sealed Time Capsule (#935). */
+	ready: boolean;
 }
 
 /** Every unopened chest of `userId`, ordered by name, quality, then age. */
@@ -41,7 +44,7 @@ async function ownedChests(userId: Id): Promise<OwnedChest[]> {
 	const rows = await InventoryItemModel.find(
 		// Not the wrapped presents (#1351): they open only after unwrapping.
 		{ itemId: { $in: chests.map((i) => i._id) }, userId, ...NOT_WRAPPED },
-		{ _id: 1, favourite: 1, itemId: 1 }
+		{ _id: 1, favourite: 1, itemId: 1, opensAt: 1 }
 	)
 		.sort({ _id: 1 })
 		.lean();
@@ -50,6 +53,7 @@ async function ownedChests(userId: Id): Promise<OwnedChest[]> {
 			def: defs.get(String(row.itemId)) as ItemDefView,
 			favourite: row.favourite,
 			id: String(row._id),
+			ready: !isSealed(defs.get(String(row.itemId))?.function, row),
 		}))
 		.sort(
 			(a, b) =>
@@ -81,7 +85,7 @@ export function chestKinds(all: readonly OwnedChest[]): ChestKind[] {
 
 /**
  * One page of the caller's chests, how many there are in all and every kind
- * with its count. Without a `limit` the whole list comes back as one page
+ * that can be opened now with its count. Without a `limit` the whole list comes back as one page
  * (web bundles from before the paging still ask that way).
  */
 export async function listChests(
@@ -104,7 +108,7 @@ export async function listChests(
 	}));
 	return {
 		...pageResult(items, all.length, { limit: size, page }),
-		kinds: chestKinds(all),
+		kinds: chestKinds(all.filter((chest) => chest.ready)),
 	};
 }
 
@@ -120,7 +124,7 @@ export async function nextChestIds(
 	skip = 0,
 	itemId?: string
 ): Promise<string[]> {
-	const all = await ownedChests(userId);
+	const all = (await ownedChests(userId)).filter((chest) => chest.ready);
 	const pool = itemId
 		? all.filter((chest) => chest.def.itemId === itemId)
 		: all;

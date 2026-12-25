@@ -24,7 +24,7 @@ const effectRank = ({ pet, unusual }: Pick<BulkDrop, "pet" | "unusual">) => {
 	return unusual || pet?.effect ? 1 : 0;
 };
 
-/** Sort values: the order a Golden Key picks by (inventory/chests.ts betterRoll). */
+/** Sort values: the order a Golden Key picks by (inventory/better-roll.ts). */
 export const dropRank = ({
 	item,
 	pet,

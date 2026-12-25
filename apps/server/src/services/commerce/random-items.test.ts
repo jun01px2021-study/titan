@@ -31,6 +31,7 @@ const RANDOM = [
 	"Chest",
 	"Item_Chest2",
 	"Chest_SupplyDrop_Fragment",
+	"Chest_TimeCapsule",
 	...Object.keys(SEASONAL_CHESTS),
 ];
 

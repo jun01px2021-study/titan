@@ -6,6 +6,7 @@
 // inventory `consumeAndRelease`, which also unequips the definition when the
 // last copy is gone (`pruneLoadout`).
 import { expPackMessage } from "@hype/contracts/exp-pack";
+import type { ChestResult } from "@hype/contracts/inventory";
 import { unusualName } from "@hype/contracts/unusual-effects";
 import {
 	GameEventModel,
@@ -36,6 +37,7 @@ import {
 	openChest,
 	SEASONAL_CHESTS,
 } from "../../inventory";
+import { rollsRarity } from "../../inventory/time-capsule";
 import {
 	ITEM_WRAPPED,
 	isWrapped,
@@ -55,7 +57,7 @@ const MILLI = 1000;
 
 /** What `store.use` does with an item function (null = not usable here). */
 export function kindOfUse(fn: string): StoreUseKind | null {
-	if (fn === "Chest" || Object.hasOwn(SEASONAL_CHESTS, fn)) {
+	if (rollsRarity(fn) || Object.hasOwn(SEASONAL_CHESTS, fn)) {
 		return "chest";
 	}
 	if (Object.hasOwn(FRAGMENT_ROLLS, fn)) {
@@ -171,6 +173,13 @@ const emptyResult = (
 	xp: 0,
 });
 
+/** "Unusual Title: Boss (Burning Flames)" (#1449), or the plain name. */
+const openedName = ({
+	item,
+	unusual,
+}: Pick<ChestResult, "item" | "unusual">) =>
+	unusual ? `${unusualName(unusual, item.name)} (${unusual.name})` : item.name;
+
 async function openChestUse(
 	ctx: EventCtx,
 	item: StoreItemDoc,
@@ -181,25 +190,28 @@ async function openChestUse(
 		server: await causeServer(ctx),
 		surface: "game",
 	});
-	ctx.budget("itemsOut", 1);
+	// A Time Capsule gives two items (#935).
+	const gave = opened.bonus ? [opened, opened.bonus] : [opened];
+	ctx.budget("itemsOut", gave.length);
 	ctx.touch(owner.steamId, "inventory", "loadout");
-	const reward = await StoreItemModel.findById(opened.item.itemId, null, {
-		session: ctx.session,
-	}).lean<StoreItemDoc>();
-	const items: GrantedItem[] = reward
-		? [toGranted(reward, opened.inventoryId, owner.steamId)]
-		: [];
-	// "Unusual Title: Boss (Burning Flames)" (#1449).
-	const kept = opened.unusual
-		? `${unusualName(opened.unusual, opened.item.name)} (${opened.unusual.name})`
-		: opened.item.name;
+	const items: GrantedItem[] = [];
+	for (const { inventoryId: newId, item: won } of gave) {
+		// biome-ignore lint/performance/noAwaitInLoops: one transaction runs one query at a time
+		const reward = await StoreItemModel.findById(won.itemId, null, {
+			session: ctx.session,
+		}).lean<StoreItemDoc>();
+		if (reward) {
+			items.push(toGranted(reward, newId, owner.steamId));
+		}
+	}
+	const kept = openedName(opened);
 	return {
 		...emptyResult(
 			item,
 			"chest",
 			opened.goldenKey
 				? `Golden Key: rolled ${kept} and ${opened.goldenKey.other.name}, kept ${kept}`
-				: `You have unboxed: ${kept}`
+				: `You have unboxed: ${gave.map(openedName).join(" and ")}`
 		),
 		items,
 		upgraded: opened.upgraded,

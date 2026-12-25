@@ -30,6 +30,7 @@ export const parcelItemSchema = new Schema(
 		level: { max: 100, min: 1, type: Number },
 		/** InventoryItem.levelXp (#300), carried through (ITEM_COPY_FIELDS). */
 		levelXp: { min: 0, type: Number },
+		opensAt: { type: Date }, // InventoryItem.opensAt (#935)
 		/** InventoryItem.origin (an earlier gift), carried through (ITEM_COPY_FIELDS). */
 		origin: { default: undefined, type: itemOriginSchema },
 		/** InventoryItem.paidPrice, carried through (caps the shop buy-back). */

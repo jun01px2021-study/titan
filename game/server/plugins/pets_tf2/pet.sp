@@ -86,6 +86,8 @@ static void ItemMood(int client, bool quiet)
 /** What the mood of their own pet shows: its particle, and unless `quiet` what it says to them. */
 static void Mood(int client, int pet, bool quiet)
 {
+	if (Loan_Type(client) > 0) // not their pet: it has no mood and says nothing
+		return;
 	if (Item_Filled(client))
 	{
 		ItemMood(client, quiet);

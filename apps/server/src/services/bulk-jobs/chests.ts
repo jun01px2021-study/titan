@@ -11,9 +11,17 @@ import type { BulkGain, BulkHandler } from "./types";
 /** Chests that share one transaction, so one wait for the disk (#1467). */
 const CHESTS_PER_GROUP = 10;
 
-function gainsOf({ chemistrySet, item, level, unusual }: ChestResult) {
-	const { shiny, weaponName } = item;
-	const gains: BulkGain[] = [{ item, level, shiny, unusual, weaponName }];
+function gainsOf({ bonus, chemistrySet, ...main }: ChestResult) {
+	// A Time Capsule gives two items (#935).
+	const gains = (bonus ? [main, bonus] : [main]).map(
+		({ item, level, unusual }): BulkGain => ({
+			item,
+			level,
+			shiny: item.shiny,
+			unusual,
+			weaponName: item.weaponName,
+		})
+	);
 	if (chemistrySet) {
 		gains.push({ bonus: true, item: chemistrySet });
 	}

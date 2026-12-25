@@ -78,7 +78,7 @@ int Item_Shown(int client)
 int Item_Kind(int client, int type)
 {
 	int species = g_Item[client].species;
-	return Item_Filled(client) && species <= g_PetCount ? species : type;
+	return Item_Filled(client) && Loan_Type(client) == 0 && species <= g_PetCount ? species : type;
 }
 
 /** Reads the slot when that did not happen yet (the plugin was loaded late). Shows nothing: a spawn or Timer_Missing does. */
@@ -284,12 +284,16 @@ static bool SameExtras(PetItem a, PetItem b)
 
 bool Pet_IsItem(int client)
 {
+	if (Copy_Type(client) == 0 && Loan_Type(client) > 0)
+		return false; // a pet on loan has the plain look of its species
 	return Copy_Type(client) != 0 ? g_CopyItem[client].filled : g_Item[client].filled;
 }
 
 /** Times the size of its species. */
 float Pet_Size(int client)
 {
+	if (Copy_Type(client) == 0 && Loan_Type(client) > 0)
+		return 1.0;
 	float size = Copy_Type(client) != 0 ? g_CopyItem[client].size : g_Item[client].size;
 	return size > 0.0 ? size : 1.0;
 }
@@ -310,6 +314,8 @@ float Pet_Lift(int client, int type)
 
 int Pet_Mood(int client)
 {
+	if (Copy_Type(client) == 0 && Loan_Type(client) > 0)
+		return 0;
 	return Copy_Type(client) != 0 ? g_CopyItem[client].mood : g_Item[client].mood;
 }
 

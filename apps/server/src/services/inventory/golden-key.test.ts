@@ -5,8 +5,9 @@ import { describe, expect, test } from "bun:test";
 
 import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
 import { InventoryItemModel, ProfileModel } from "@hype/db";
+import { betterDrop, betterRoll } from "./better-roll";
 import { primaryAction } from "./catalog";
-import { betterDrop, betterRoll, openChest } from "./chests";
+import { openChest } from "./chests";
 import {
 	currentOwner,
 	makeItem,

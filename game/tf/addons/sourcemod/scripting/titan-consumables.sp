@@ -81,6 +81,7 @@
 // extras (#935): Duck Rain (duckrain), Moon Boots (moonboots), Buddy Bond (buddy) and
 // Fireworks Finale (roundfire), called the same way.
 // Kill Feed Glow (killglow) and Haunt Ticket (haunt) are extras as well.
+// So is the Mini Monoculus (minieye), a pet on loan from pets_tf2.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -116,6 +117,7 @@
 #include <tf2attributes>
 #include <titan/afk>
 #include <titan/slender>
+#include <titan/pets>
 
 #include "titan-consumables/globals.sp"
 #include "titan-consumables/gamemode.sp"
@@ -150,6 +152,7 @@
 #include "titan-consumables/roundfire.sp"
 #include "titan-consumables/killglow.sp"
 #include "titan-consumables/haunt.sp"
+#include "titan-consumables/minieye.sp"
 #include "titan-consumables/trick.sp"
 #include "titan-consumables/trick_blackhole.sp"
 #include "titan-consumables/trick_rewind.sp"

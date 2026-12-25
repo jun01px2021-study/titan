@@ -4,6 +4,7 @@
 // refunded. They go on sale with the rest of RELEASED_ITEMS (released-items.ts).
 // The XP of the Buddy Bond: services/game/store/buddy.ts.
 // The Kill Feed Glow and the Haunt Ticket last for one map and are only for show.
+// So is the Mini Monoculus, a pet on loan.
 import type { ReleasedItemDef } from "./released-items";
 
 export const DUCK_RAIN_ID = 5060;
@@ -12,6 +13,7 @@ export const BUDDY_BOND_ID = 5062;
 export const FIREWORKS_FINALE_ID = 5063;
 export const KILL_FEED_GLOW_ID = 5064;
 export const HAUNT_TICKET_ID = 5065;
+export const MINI_MONOCULUS_ID = 5066;
 
 /** Duck Rain: 24 XP badges that look like ducks, over the whole map. */
 export const DUCK_RAIN: ReleasedItemDef = {
@@ -91,6 +93,19 @@ export const HAUNT_TICKET: ReleasedItemDef = {
 	type: "Consumable",
 };
 
+/** Mini Monoculus: the Monoculus of the Titan+ pets, for one map. */
+export const MINI_MONOCULUS: ReleasedItemDef = {
+	description:
+		"A small Monoculus follows you until the map ends. It is only for show: it does no damage and nobody can hit it. It takes the place of your own pet, which is back on the next map. It is lost if you leave the server. Refused and not spent while you already have one, and in MvM, boss modes, Prop Hunt, Deathrun, Slender and Dodgeball.",
+	function: "Item_MiniMonoculus",
+	image: "art/items/mini-monoculus.webp",
+	legacyId: MINI_MONOCULUS_ID,
+	name: "Mini Monoculus",
+	price: 3999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
 /** All of them in id order. */
 export const EXTRA_ITEMS: ReleasedItemDef[] = [
 	DUCK_RAIN,
@@ -99,4 +114,5 @@ export const EXTRA_ITEMS: ReleasedItemDef[] = [
 	FIREWORKS_FINALE,
 	KILL_FEED_GLOW,
 	HAUNT_TICKET,
+	MINI_MONOCULUS,
 ];

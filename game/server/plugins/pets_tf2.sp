@@ -47,6 +47,7 @@
 //     hop, height or front of its own. Both have the same now (motion.sp, walk-look.sp). One line per map: "[pets]
 //     walk: 161 of 161 pets move as they go, 72 by the walk of their model and 89 by code".
 //   - #366: a pet that is an item can be shown as a player skin its owner may use (pets_tf2/looks.sp).
+//   - #935: another plugin can lend a player a pet until the map ends (pets_tf2/loan.sp).
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -199,6 +200,7 @@ ConVar g_cvCooldown, g_cvMood, g_cvMoodEffects, g_cvReload, g_cvNextbot;
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
 {
 	Npc_MarkOptional(); // CBaseNPC is optional: without it every pet flies (#1378)
+	Loan_Natives();
 	return APLRes_Success;
 }
 
@@ -254,6 +256,7 @@ public void OnMapStart()
 	for (int i = 1; i <= MaxClients; i++)
 		ForgetPet(i);
 	Room_MapStart();
+	Loan_ClearAll();
 	Npc_MapReset();
 	Move_MapReset();
 	if (g_cvReload.BoolValue)
@@ -321,6 +324,7 @@ public void OnClientConnected(int client)
 	Item_Reset(client);
 	Food_Reset(client);
 	Look_Reset(client);
+	Loan_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -363,9 +367,13 @@ int PetType(int client)
 /**
  * The pet in the player's Pet slot (#1608), or with an empty slot the saved one when it exists and the player may have
  * it, else 0. An owned pet needs no Titan+ and may be shown as a player skin (#366); 0 when the server has no model for it.
+ * A pet on loan goes before both (#935).
  */
 int OwnPet(int client)
 {
+	int loan = Loan_Type(client);
+	if (loan > 0)
+		return loan;
 	if (Item_Filled(client))
 		return Item_Shown(client);
 	int type = g_Type[client];
@@ -417,7 +425,7 @@ public Action Timer_Missing(Handle timer)
 	RemovePetsIfLow();
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!IsClientInGame(i) || (g_Type[i] == 0 && Copy_Type(i) == 0 && !Item_Filled(i)))
+		if (!IsClientInGame(i) || (g_Type[i] == 0 && Copy_Type(i) == 0 && !Item_Filled(i) && Loan_Type(i) == 0))
 			continue;
 		Access_Check(i);
 		if (IsPlayerAlive(i) && GetClientTeam(i) >= 2 && PetType(i) > 0 && PetEntity(i) == -1)
@@ -452,6 +460,7 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/item-pure.sp"
 #include "pets_tf2/access.sp"
 #include "pets_tf2/item.sp"
+#include "pets_tf2/loan.sp"
 #include "pets_tf2/config.sp"
 #include "pets_tf2/room.sp"
 #include "pets_tf2/cbasenpc.sp"

@@ -59,12 +59,13 @@ void ShowMain(int client)
 	Access_Check(client);
 	int type = OwnPet(client);
 	bool own = !Item_Filled(client); // an item has its colour and skin for good
+	bool fits = own && type > 0 && Loan_Type(client) == 0; // a pet on loan has the look of its species
 	Menu menu = new Menu(Main_Handler);
 	menu.SetTitle("Animal Shelter\n \n");
 	menu.AddItem("0", "Check Health");
 	menu.AddItem("1", "Adopt Pet");
-	menu.AddItem("2", "Dye Pet", own && type > 0 && g_Pet[type].canBeColored ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	menu.AddItem("3", "Change Breed", own && type > 0 && g_Pet[type].skins > 1 ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	menu.AddItem("2", "Dye Pet", fits && g_Pet[type].canBeColored ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	menu.AddItem("3", "Change Breed", fits && g_Pet[type].skins > 1 ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	if (!own && g_FoodLive)
 		menu.AddItem("4", "Feed Pet");
 	else if (own && StrEqual(g_Name[client], UNNAMED))
@@ -235,8 +236,10 @@ static void Adopt(int client, int type)
 	g_Skin[client] = 0;
 	if (Item_Filled(client))
 		PrintToChat(client, TITAN_TAG ... "Saved. You see it once your Pet slot on titan.tf is empty.");
-	// The pet that is out belongs to a disguise (theirs comes after it), or it is the one in their Pet slot.
-	bool copies = Copy_Type(client) != 0 || Item_Filled(client);
+	else if (Loan_Type(client) > 0)
+		PrintToChat(client, TITAN_TAG ... "Saved. You see it when this map is over.");
+	// The pet that is out belongs to a disguise (theirs comes after it), is the one in their Pet slot, or is on loan.
+	bool copies = !Loan_OwnShown(client);
 	if (!copies)
 		KillPet(client, true);
 	if (type == 0)
@@ -292,7 +295,7 @@ public int Dye_Handler(Menu menu, MenuAction action, int client, int item)
 		int pet = PetEntity(client);
 		if (type == 0 || !g_Pet[type].canBeColored)
 			PrintToChat(client, TITAN_TAG ... "Your pet cannot be permed.");
-		else if (pet != -1 && Copy_Type(client) == 0 && !Item_Filled(client))
+		else if (pet != -1 && Loan_OwnShown(client))
 			ApplyDye(client, pet);
 		ShowDye(client, GetMenuSelectionPosition());
 	}
@@ -311,7 +314,7 @@ void SkinName(int type, int n, char[] name, int maxlength)
 void ShowBreed(int client, int first)
 {
 	int type = OwnPet(client);
-	if (type == 0)
+	if (type == 0 || Loan_Type(client) > 0)
 	{
 		ShowMain(client);
 		return;
@@ -360,7 +363,7 @@ public int Breed_Handler(Menu menu, MenuAction action, int client, int item)
 		g_Skin[client] = StringToInt(info);
 		int type = OwnPet(client);
 		int pet = PetEntity(client);
-		if (type > 0 && pet != -1 && Copy_Type(client) == 0 && !Item_Filled(client))
+		if (type > 0 && pet != -1 && Loan_OwnShown(client))
 			SetEntProp(pet, Prop_Send, "m_nSkin", g_Skin[client] > 0 ? g_Skin[client] : g_Pet[type].skin);
 		ShowBreed(client, GetMenuSelectionPosition());
 	}
@@ -374,6 +377,12 @@ public Action Command_Status(int client, int args)
 	Access_Check(client);
 	int type = OwnPet(client);
 	int locked = LockedPet(client);
+	if (Loan_Type(client) > 0)
+	{
+		PrintToChat(client, TITAN_TAG ... "%s stays with you until the map ends. Then your own pet is back.", g_Pet[type].name);
+		ShowMain(client);
+		return Plugin_Handled;
+	}
 	if (type == 0)
 	{
 		if (Item_Filled(client))

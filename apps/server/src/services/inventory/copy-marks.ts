@@ -84,6 +84,7 @@ export interface MarkRead {
 	customName?: ItemTagRead | null;
 	customText?: ItemTagRead | null;
 	level?: number | null;
+	opensAt?: Date | string | null;
 	origin?: OriginRead | null;
 	paint?: PaintRead | null;
 	/** The pet it is (#1608). */
@@ -112,6 +113,7 @@ export const MARK_FIELDS = {
 	customName: 1,
 	customText: 1,
 	level: 1,
+	opensAt: 1,
 	origin: 1,
 	paint: 1,
 	pet: 1,
@@ -230,6 +232,7 @@ export function withRolledName<T extends object>(
 export const ownWords = (marks: CopyMarks | undefined) => ({
 	customName: marks?.customName ?? null,
 	customText: marks?.customText ?? null,
+	opensAt: marks?.opensAt ?? null,
 	pet: marks?.pet ?? null,
 	...shinyMark(marks?.shiny),
 	strange: marks?.strange ?? null,
@@ -297,6 +300,7 @@ const HIDDEN = {
 	gift: null,
 	head: null,
 	level: null,
+	opensAt: null,
 	paint: null,
 	pet: null,
 	serial: null,
@@ -339,6 +343,8 @@ export async function copyMarks(
 			gift: gifts[i] ?? null,
 			head: heads[i] ?? null,
 			level: shownLevel(row.level, styled?.items[i]?.type),
+			opensAt:
+				styled && row.opensAt ? new Date(row.opensAt).toISOString() : null,
 			paint: paintView(row.paint),
 			// A row that stands for several copies is no one pet.
 			pet: styled ? petCopyView(row.pet, Boolean(row.unusual)) : null,
@@ -363,6 +369,7 @@ export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 	...(marks?.gift ? { gift: marks.gift } : {}),
 	...(marks?.head ? { head: marks.head } : {}),
 	...(marks?.level ? { level: marks.level } : {}),
+	...(marks?.opensAt ? { opensAt: marks.opensAt } : {}),
 	...(marks?.paint ? { paint: marks.paint } : {}),
 	...(marks?.pet ? { pet: marks.pet } : {}),
 	...(marks?.serial ? { serial: marks.serial } : {}),

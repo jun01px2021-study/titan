@@ -22,6 +22,7 @@ import { chestDropFilter } from "../inventory/chests";
 import { dropCandidates } from "../inventory/items";
 import { poolShare } from "../inventory/random-weapons/chest";
 import { getRandomWeaponSettings } from "../inventory/random-weapons/settings";
+import { TIME_CAPSULE_FUNCTION } from "../inventory/time-capsule";
 import type { CatalogDoc } from "./view";
 import { addWay, makeWay, newWayTable, timesText, type WayTable } from "./ways";
 
@@ -83,13 +84,23 @@ async function plainChest(
 	const own = chestDropFilter(doc, false);
 	const next = chestDropFilter(doc, true);
 	const [base, upgrade] = await Promise.all([
-		own ? pools(`plain:${quality}`, own) : [],
-		next ? pools(`plain:${nextRarity(quality)}`, next) : [],
+		own ? pools(`${doc.function}:${quality}`, own) : [],
+		next ? pools(`${doc.function}:${nextRarity(quality)}`, next) : [],
 	]);
 	const contents: Container["contents"] = new Map();
 	spread(contents, base, share * (100 - CHEST_UPGRADE_CHANCE_PCT));
 	spread(contents, upgrade, share * CHEST_UPGRADE_CHANCE_PCT);
 	return { contents, doc, former: [] };
+}
+
+/** A Time Capsule (#935) rolls twice: the chance that an item is in it at all. */
+async function timeCapsule(doc: CatalogDoc, pools: Pools): Promise<Container> {
+	const capsule = await plainChest(doc, pools, 1);
+	for (const [id, { chance, detail }] of capsule.contents) {
+		const miss = 1 - (chance ?? 0) / 100;
+		capsule.contents.set(id, { chance: 100 * (1 - miss * miss), detail });
+	}
+	return capsule;
 }
 
 async function seasonalChest(
@@ -165,6 +176,9 @@ export async function loadContainers(
 		}
 		if (fn === PLAIN_CHEST) {
 			return plainChest(doc, pools, poolShare(doc, weapons));
+		}
+		if (fn === TIME_CAPSULE_FUNCTION) {
+			return timeCapsule(doc, pools);
 		}
 		if (Object.hasOwn(SEASONAL_CHESTS, fn)) {
 			return seasonalChest(doc, docs, pools);

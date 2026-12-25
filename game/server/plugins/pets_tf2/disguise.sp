@@ -44,9 +44,10 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 void Copy_Follow(int spy, int target, bool first)
 {
 	int type = OwnPet(target);
-	int skin = type > 0 ? g_Skin[target] : 0, dye = type > 0 ? g_Dye[target] : 0;
+	bool own = type > 0 && Loan_Type(target) == 0; // a pet on loan has the plain look of its species
+	int skin = own ? g_Skin[target] : 0, dye = own ? g_Dye[target] : 0;
 	PetItem look; // the item in the target's Pet slot (item.sp); the copy has its looks, not its name, effect or perks
-	if (type > 0 && Item_Filled(target))
+	if (own && Item_Filled(target))
 		look = g_Item[target];
 	if (type != s_CopyType[spy] || skin != s_CopySkin[spy] || dye != s_CopyDye[spy] || !Item_Same(look, g_CopyItem[spy]))
 	{
@@ -93,12 +94,16 @@ int Copy_Type(int client)
 
 int Copy_Skin(int client)
 {
-	return s_CopyType[client] != 0 ? s_CopySkin[client] : g_Skin[client];
+	if (s_CopyType[client] != 0)
+		return s_CopySkin[client];
+	return Loan_Type(client) > 0 ? 0 : g_Skin[client];
 }
 
 int Copy_Dye(int client)
 {
-	return s_CopyType[client] != 0 ? s_CopyDye[client] : g_Dye[client];
+	if (s_CopyType[client] != 0)
+		return s_CopyDye[client];
+	return Loan_Type(client) > 0 ? DYE_NONE : g_Dye[client];
 }
 
 /** The team whose colors the pet of this player has. */

@@ -28,6 +28,7 @@ import {
 import { logEvent } from "../../lib/request-log";
 import { SEASONAL_CHESTS } from "./catalog";
 import { InventoryError } from "./errors";
+import { TIME_CAPSULE_FUNCTION } from "./time-capsule";
 
 /** Qualities that are collectable on any definition. */
 export const COLLECTABLE_QUALITIES: readonly string[] = [
@@ -71,6 +72,7 @@ export const collectableClauses = (prefix = ""): Record<string, unknown>[] => [
 const USE_FUNCTIONS: readonly string[] = [
 	"Chest",
 	...Object.keys(SEASONAL_CHESTS),
+	TIME_CAPSULE_FUNCTION,
 	...Object.keys(FRAGMENT_ROLLS),
 	...CONSUMABLE_FUNCTIONS,
 	SHELF_EXPANDER_FUNCTION,

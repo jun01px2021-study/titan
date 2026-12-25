@@ -34,6 +34,7 @@ import { headLines } from "@/components/bounty-heads/head-text";
 import type { WornFigure } from "@/components/tf2/worn-figure";
 import { itemDescriptionText } from "@/lib/item-description";
 
+import { opensInText } from "../../inventory/capsule-time";
 import {
 	canLookOf,
 	isCustomCan,
@@ -80,6 +81,8 @@ export interface PreviewItem {
 	levelRange?: ItemLevelRange | null;
 	limited?: boolean | null;
 	name: string;
+	/** When a Time Capsule can be opened (#935). */
+	opensAt?: string | null;
 	/** A painted name tag or title copy (#1357): "Paint Color: ..." line. */
 	paint?: ItemPaint | null;
 	/** What makes a pet this one pet (#1608). */
@@ -282,6 +285,9 @@ export function previewLines(item: PreviewItem): PreviewLine[] {
 		}
 	}
 	lines.push(...paintLines(item, type));
+	if (item.opensAt) {
+		lines.push({ text: opensInText(item.opensAt), tone: "neutral" });
+	}
 	if (item.titleSize) {
 		lines.push({
 			text: titleSizeLine(item.titleSize.percent),

@@ -5,6 +5,7 @@ import { InventoryItemModel, type mongoose } from "@hype/db";
 
 import { NOT_BROKEN } from "./broken";
 import { primaryAction } from "./catalog";
+import { isSealed } from "./time-capsule";
 import { NOT_WRAPPED } from "./wrapped";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -35,9 +36,14 @@ export async function ownCopy(
 ): Promise<CatalogMine["copy"]> {
 	const copy = await InventoryItemModel.findOne(
 		{ ...NOT_BROKEN, ...NOT_WRAPPED, itemId: def._id, userId },
-		{ _id: 1 }
+		{ _id: 1, opensAt: 1 }
 	)
 		.sort({ favourite: 1, unusual: 1, shiny: 1, _id: -1 })
 		.lean();
-	return copy ? { action: siteAction(def), id: String(copy._id) } : null;
+	if (!copy) {
+		return null;
+	}
+	// A sealed Time Capsule (#935) has nothing to press yet.
+	const sealed = isSealed(def.function, copy);
+	return { action: sealed ? null : siteAction(def), id: String(copy._id) };
 }

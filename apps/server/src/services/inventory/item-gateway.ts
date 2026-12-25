@@ -48,6 +48,7 @@ import {
 import { originOfCause, type StoredItemOrigin } from "./item-origin";
 import { levelDefsOf, missingLevels, rollItemLevel } from "./levels";
 import { rollShiny, shinyMark } from "./shiny";
+import { capsuleMark } from "./time-capsule";
 import { titanWeaponOf } from "./titan-weapons";
 
 export type { InventoryRowLean, ItemOwner } from "./item-gateway-rows";
@@ -118,6 +119,7 @@ export async function createCopies(
 				heldUntil: g.heldUntil,
 				itemId: g.itemId,
 				...(level === undefined ? {} : { level }),
+				...capsuleMark(def?.function, at),
 				...(origin ? { origin } : {}),
 				quantity: 1,
 				serial: serials.shift() as number,

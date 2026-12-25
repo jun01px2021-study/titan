@@ -93,7 +93,7 @@ bool Access_Known(int client)
 int LockedPet(int client)
 {
 	int type = g_Type[client];
-	return !Item_Filled(client) && PetExists(type) && !PetAllowed(client, type) ? type : 0;
+	return !Item_Filled(client) && Loan_Type(client) == 0 && PetExists(type) && !PetAllowed(client, type) ? type : 0;
 }
 
 /** Reads the player's status again, and puts a pet away that the player may not have any more. */

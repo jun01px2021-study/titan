@@ -75,7 +75,11 @@ export function OpeningDialog({
 	onClose: () => void;
 	busy: boolean;
 }) {
-	const { fillers, results } = session;
+	const { fillers } = session;
+	// A Time Capsule gives two items (#935).
+	const results = session.results.flatMap((result): ChestResult[] =>
+		result.bonus ? [result, result.bonus] : [result]
+	);
 	const featured = bestPull(results);
 	const [landed, setLanded] = useState(false);
 	const [skipped, setSkipped] = useState(skipRoll);
@@ -101,7 +105,7 @@ export function OpeningDialog({
 					<DialogTitle>
 						{landed
 							? `You unboxed ${results.length} ${many ? "items" : "item"}`
-							: `Opening ${chestsLabel(results.length)}`}
+							: `Opening ${chestsLabel(session.results.length)}`}
 					</DialogTitle>
 					<DialogDescription>{openingLine(many, landed)}</DialogDescription>
 				</DialogHeader>

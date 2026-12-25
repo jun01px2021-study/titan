@@ -22,6 +22,8 @@ import {
 import { QueryState } from "@/components/site/query-state";
 import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
+import { CapsuleBadge } from "./capsule-countdown";
+import { isSealedCopy } from "./capsule-time";
 import { ChestKindsBar } from "./chest-contents";
 import { ChestKinds } from "./chest-kinds";
 import { useChestList } from "./use-chest-list";
@@ -46,9 +48,17 @@ export function ChestOpener({
 }) {
 	const [amount, setAmount] = useState("");
 	const { items, kinds, query: chests, total } = useChestList();
+	// Without the sealed Time Capsules (#935), which `kinds` leaves out.
+	const ready = kinds.reduce((sum, kind) => sum + kind.count, 0);
+	const firstReady = (itemId?: string) =>
+		items.find(
+			(row) => !(isSealedCopy(row) || (itemId && row.itemId !== itemId))
+		)?.id;
 	const { busy, layer, open } = useChestOpening({
 		next: (opened) => {
-			const chest = items.find((row) => !opened.has(row.id));
+			const chest = items.find(
+				(row) => !(opened.has(row.id) || isSealedCopy(row))
+			);
 			return chest && { pick: { ids: [chest.id] }, reelChestId: chest.id };
 		},
 		onOpened: () => setAmount(""),
@@ -61,11 +71,11 @@ export function ChestOpener({
 			toast.error("Enter a whole number greater than 0.");
 			return;
 		}
-		if (n > total) {
-			toast.error(`You only have ${formatNumber(total)} chests.`);
+		if (n > ready) {
+			toast.error(`You only have ${formatNumber(ready)} chests to open.`);
 			return;
 		}
-		open({ pick: { count: n }, reelChestId: items[0]?.id });
+		open({ pick: { count: n }, reelChestId: firstReady() });
 	}
 
 	return (
@@ -81,13 +91,13 @@ export function ChestOpener({
 						placeholder="Amount"
 						value={amount}
 					/>
-					<Button busy={busy} disabled={total === 0} type="submit">
+					<Button busy={busy} disabled={ready === 0} type="submit">
 						<PackageOpenIcon />
 						Unbox
 					</Button>
 					<Button
-						disabled={total === 0}
-						onClick={() => setAmount(String(total))}
+						disabled={ready === 0}
+						onClick={() => setAmount(String(ready))}
 						type="button"
 						variant="outline"
 					>
@@ -105,7 +115,7 @@ export function ChestOpener({
 				onOpen={({ itemId }, count) =>
 					open({
 						pick: { count, itemId },
-						reelChestId: items.find((row) => row.itemId === itemId)?.id,
+						reelChestId: firstReady(itemId),
 					})
 				}
 			/>
@@ -138,6 +148,7 @@ export function ChestOpener({
 				<ItemGrid>
 					{items.map((chest) => (
 						<ItemTile
+							badge={<CapsuleBadge opensAt={chest.opensAt} />}
 							disabled={busy}
 							favourite={chest.favourite}
 							item={chest}
@@ -152,7 +163,7 @@ export function ChestOpener({
 				<div className="flex flex-col items-center gap-2">
 					<p className="text-muted-foreground text-sm">
 						Showing <Num value={items.length} /> of <Num value={total} />{" "}
-						chests. Unbox counts all of them.
+						chests. Unbox counts every chest you can open now.
 					</p>
 					<Button
 						disabled={chests.isFetchingNextPage}

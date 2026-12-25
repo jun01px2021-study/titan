@@ -19,6 +19,7 @@ import { paintedChance } from "./found-paint";
 import { dropCandidates, type Id, type StoreItemDoc } from "./items";
 import { chestWeaponOdds, poolShare } from "./random-weapons/chest";
 import { getRandomWeaponSettings } from "./random-weapons/settings";
+import { rollsRarity } from "./time-capsule";
 import { unusualOdds } from "./unusual";
 
 /** Items listed per pool at most; `total` still counts the whole pool. */
@@ -73,8 +74,9 @@ export async function chestContents(itemId: Id): Promise<ChestContents> {
 	if (!base) {
 		throw new InventoryError(400, "NOT_A_CHEST", "This item cannot be opened.");
 	}
-	const upgrade =
-		chest.function === "Chest" ? chestDropFilter(chest, true) : null;
+	const upgrade = rollsRarity(chest.function)
+		? chestDropFilter(chest, true)
+		: null;
 	const settings = await getRandomWeaponSettings();
 	const share = poolShare(chest, settings);
 	const all = [base, ...(upgrade ? [upgrade] : [])].map((filter) =>

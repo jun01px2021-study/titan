@@ -262,6 +262,7 @@ describe("the rule", () => {
 		const used = [
 			"Chest",
 			...Object.keys(SEASONAL_CHESTS),
+			"Chest_TimeCapsule",
 			...Object.keys(FRAGMENT_ROLLS),
 			"Item_BackpackExpander",
 			"Item_Refund",

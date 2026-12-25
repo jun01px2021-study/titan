@@ -84,6 +84,7 @@ import {
 	leaveMessage,
 	teamMessage,
 } from "./message-prop-scenes.js";
+import { miniMonoculus } from "./mini-monoculus-scene.js";
 import { moonBoots } from "./moon-boots-scene.js";
 import { mvmCashPack } from "./mvm-cash-pack-scene.js";
 import { noPicture } from "./no-picture-scene.js";
@@ -129,6 +130,7 @@ import {
 	divider,
 	spectatorTag,
 } from "./text-prop-scenes.js";
+import { timeCapsule } from "./time-capsule-scene.js";
 import {
 	armageddon,
 	botSpawner,
@@ -220,6 +222,7 @@ const items: Record<string, ItemArt> = {
 	"medal-shower": medalShower,
 	"mega-hulk": megaHulk,
 	"meteor-shower": meteorShower,
+	"mini-monoculus": miniMonoculus,
 	mirror,
 	"moon-boots": moonBoots,
 	"mvm-cash-pack": mvmCashPack,
@@ -262,6 +265,7 @@ const items: Record<string, ItemArt> = {
 	"spin-the-wheel": spinTheWheel,
 	"struck-by-lightning": struckByLightning,
 	"team-criticals": teamCriticals,
+	"time-capsule": timeCapsule,
 	"time-controller": timeController,
 	"title-resizer": titleResizer,
 	"trivia-blitz": triviaBlitz,
