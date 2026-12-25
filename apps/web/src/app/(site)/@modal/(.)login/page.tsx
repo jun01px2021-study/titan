@@ -1,3 +1,4 @@
+import { safeReturnPath } from "@hype/contracts/return-page";
 import type { Metadata } from "next";
 
 import {
@@ -8,7 +9,6 @@ import {
 import {
 	SignInPanel,
 	type SignInParams,
-	safeCallbackURL,
 } from "@/components/site/sign-in-panel";
 import { NOINDEX } from "@/lib/seo";
 
@@ -31,7 +31,7 @@ export default async function SignInModal({
 			<SignInPanel
 				params={params}
 				signIn={
-					safeCallbackURL(params.callbackURL) ? null : <ReturnHereSignIn />
+					safeReturnPath(params.callbackURL) ? null : <ReturnHereSignIn />
 				}
 				title={<SignInDialogTitle />}
 			/>

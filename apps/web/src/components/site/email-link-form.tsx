@@ -15,8 +15,9 @@ type State =
 /**
  * /login: "Email me a sign-in link" (#208). Works for an account that
  * confirmed its email in Settings; the answer never says whether one did.
+ * The link goes back to `callbackURL`, also in another browser.
  */
-export function EmailLinkForm() {
+export function EmailLinkForm({ callbackURL }: { callbackURL?: string }) {
 	const [state, setState] = useState<State>({ kind: "closed" });
 	const [email, setEmail] = useState("");
 
@@ -55,7 +56,7 @@ export function EmailLinkForm() {
 				e.preventDefault();
 				const address = email.trim();
 				setState({ kind: "sending" });
-				const result = await requestEmailLink(address);
+				const result = await requestEmailLink(address, callbackURL);
 				setState(
 					result.ok
 						? { email: address, kind: "sent" }

@@ -4,7 +4,8 @@
  * account that already confirmed its contact email (Settings → Email).
  * Staff accounts (mod, admin, root) never get a link: they sign in with Steam.
  *
- *  1. POST /api/auth/sign-in/email-link { email } → always `{ status: true }`,
+ *  1. POST /api/auth/sign-in/email-link { email, callbackURL? } → always
+ *     `{ status: true }`,
  *     whether or not an account has that confirmed email, answered before
  *     any lookup so neither the body nor the timing tells (no enumeration).
  *     In the background: the account with that confirmed address, if any,
@@ -65,8 +66,13 @@ export interface EmailLinkOptions {
 	enabled: () => boolean;
 	/** The id of the one account whose confirmed email is `email`, else null. */
 	findAccount: (email: string) => Promise<string | null>;
-	/** Email the link (`/login/link#t=<token>`) to that account's address. */
+	/**
+	 * Email the link (`/login/link#t=<token>`) to that account's address.
+	 * `callbackURL` is the page to go back to as the request named it: check
+	 * it before it goes in the link.
+	 */
 	sendLink: (link: {
+		callbackURL?: string | undefined;
 		expiresInMinutes: number;
 		token: string;
 		userId: string;
@@ -101,7 +107,8 @@ export const isStaff = (user: { role?: string | null }) =>
 async function issueLink(
 	ctx: GenericEndpointContext,
 	options: EmailLinkOptions,
-	email: string
+	email: string,
+	callbackURL?: string
 ): Promise<void> {
 	const userId = await options.findAccount(email);
 	if (!userId) {
@@ -129,6 +136,7 @@ async function issueLink(
 		value: JSON.stringify({ email, userId }),
 	});
 	await options.sendLink({
+		callbackURL,
 		expiresInMinutes: LINK_TTL_MINUTES,
 		token,
 		userId,
@@ -205,7 +213,11 @@ export const emailLink = (options: EmailLinkOptions) =>
 			signInEmailLink: createAuthEndpoint(
 				EMAIL_LINK_PATH,
 				{
-					body: z.object({ email: z.string().max(320) }),
+					body: z.object({
+						// A bad one is left out: the player still gets the link.
+						callbackURL: z.string().max(500).optional().catch(undefined),
+						email: z.string().max(320),
+					}),
 					method: "POST",
 				},
 				(ctx) => {
@@ -224,9 +236,14 @@ export const emailLink = (options: EmailLinkOptions) =>
 						});
 					}
 					// Not awaited: an address with an account must not answer slower.
-					issueLink(ctx, options, email).catch((error: unknown) => {
-						ctx.context.logger.error("email link sign-in: send failed", error);
-					});
+					issueLink(ctx, options, email, ctx.body.callbackURL).catch(
+						(error: unknown) => {
+							ctx.context.logger.error(
+								"email link sign-in: send failed",
+								error
+							);
+						}
+					);
 					return Promise.resolve(ctx.json({ status: true }));
 				}
 			),

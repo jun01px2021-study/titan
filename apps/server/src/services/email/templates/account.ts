@@ -94,18 +94,21 @@ export const accountDeleted: Template = (data, ctx) => {
 
 export const signInLinkData = z.object({
 	expiresInMinutes: z.number().int().min(1).max(60).default(15),
+	/** The page of this site to go back to (contracts/return-page.ts). */
+	returnTo: z.string().startsWith("/").max(500).optional(),
 	/** The one-time token; it rides in the fragment, never in a query. */
 	token: z.string().regex(/^[A-Za-z0-9]{48}$/),
 });
 
 export const signInLink: Template = (data, ctx) => {
 	const d = parse("sign-in-link", signInLinkData, data);
+	const back = d.returnTo ? `&to=${encodeURIComponent(d.returnTo)}` : "";
 	return renderLayout({
 		blocks: [
 			paragraph(
 				"Someone asked to sign in to your Titan account with this email. If it was you, open the link in the browser you want to use."
 			),
-			button("Sign in to titan.tf", `/login/link#t=${d.token}`),
+			button("Sign in to titan.tf", `/login/link#t=${d.token}${back}`),
 			note(
 				`The link works once, for ${d.expiresInMinutes} minutes. Didn't ask for it? Ignore this email: nobody gets in without it.`
 			),

@@ -1,3 +1,4 @@
+import { safeReturnPath } from "@hype/contracts/return-page";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -26,18 +27,11 @@ export interface SignInParams {
 	error?: string;
 }
 
-/** `callbackURL` when it is a path on this site, else undefined. */
-export function safeCallbackURL(callbackURL?: string): string | undefined {
-	return callbackURL?.startsWith("/") && !callbackURL.startsWith("//")
-		? callbackURL
-		: undefined;
-}
-
 /**
  * What sign-in says and does, shared by the /login page (a direct visit)
  * and the dialog that opens it over the current page (#462). `title` is the
- * heading (the page's h1, the dialog's title); `signIn` replaces the Steam
- * button when the caller knows a better place to come back to.
+ * heading (the page's h1, the dialog's title); `signIn` replaces both ways to
+ * sign in when the caller knows a better place to come back to.
  */
 export function SignInPanel({
 	params: { ban, callbackURL, error },
@@ -53,7 +47,7 @@ export function SignInPanel({
 	const bannedHref = ban
 		? `/banned?${new URLSearchParams({ ban }).toString()}`
 		: "/banned";
-	const safeCallback = safeCallbackURL(callbackURL) ?? "/";
+	const safeCallback = safeReturnPath(callbackURL) ?? "/";
 	// A Discord/GitHub link approved in a browser that is not signed in comes
 	// here first, then goes back to finish (#786).
 	const linking = LINK_CALLBACKS.find(([path]) =>
@@ -83,14 +77,16 @@ export function SignInPanel({
 				</p>
 			) : null}
 			{signIn ?? (
-				<SteamSignInButton
-					callbackURL={safeCallback}
-					className="w-full"
-					size="lg"
-				/>
+				<>
+					<SteamSignInButton
+						callbackURL={safeCallback}
+						className="w-full"
+						size="lg"
+					/>
+					{/* A one-time link to a confirmed email (#208); linking needs Steam. */}
+					{linking ? null : <EmailLinkForm callbackURL={safeCallback} />}
+				</>
 			)}
-			{/* A one-time link to a confirmed email (#208); linking needs Steam. */}
-			{linking ? null : <EmailLinkForm />}
 			<p className="text-muted-foreground text-xs">
 				By signing in you agree to the{" "}
 				<Link className="underline" href="/terms">

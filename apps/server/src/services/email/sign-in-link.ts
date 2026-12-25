@@ -5,6 +5,7 @@
 // lazily by services.ts (the outbox imports lib/http, which imports auth).
 import { createHash } from "node:crypto";
 
+import { safeReturnPage } from "@hype/contracts/return-page";
 import { EmailAddressModel, type mongoose } from "@hype/db";
 import { mirrorSteamBan } from "@hype/db/lib/bans";
 
@@ -34,12 +35,17 @@ export async function findSignInAccount(email: string): Promise<string | null> {
 	return target.ok && target.address === address ? userId : null;
 }
 
-/** Queue the sign-in link email to the account's confirmed address. */
+/**
+ * Queue the sign-in link email to the account's confirmed address. The link
+ * goes back to `callbackURL` when that is a page of this site.
+ */
 export async function sendSignInLink({
+	callbackURL,
 	expiresInMinutes,
 	token,
 	userId,
 }: {
+	callbackURL?: string | undefined;
 	expiresInMinutes: number;
 	token: string;
 	userId: string;
@@ -48,8 +54,9 @@ export async function sendSignInLink({
 		.update(token)
 		.digest("base64url")
 		.slice(0, 16);
+	const returnTo = safeReturnPage(callbackURL);
 	await enqueueEmail({
-		data: { expiresInMinutes, token },
+		data: { expiresInMinutes, token, ...(returnTo ? { returnTo } : {}) },
 		idempotencyKey: `sign-in-link:${userId}:${tokenId}`,
 		kind: "sign-in-link",
 		userId,

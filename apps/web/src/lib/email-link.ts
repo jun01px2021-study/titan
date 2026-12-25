@@ -1,6 +1,9 @@
 // Sign in with a one-time link sent by email (#208): the two Better Auth
 // calls (packages/auth/src/plugins/email-link.ts). Same origin, so the
 // session cookie it sets is first-party.
+import { safeReturnPage } from "@hype/contracts/return-page";
+
+const TOKEN_RE = /^[A-Za-z0-9]{48}$/;
 
 export interface EmailLinkResult {
 	/** Token for /banned when the account is banned. */
@@ -41,9 +44,31 @@ async function post(path: string, body: unknown): Promise<EmailLinkResult> {
 	}
 }
 
-/** Ask for a link; the answer is the same whether or not the address has an account. */
-export const requestEmailLink = (email: string) =>
-	post("/sign-in/email-link", { email });
+/**
+ * Ask for a link; the answer is the same whether or not the address has an
+ * account. The link goes back to `callbackURL` when that is a page here.
+ */
+export const requestEmailLink = (email: string, callbackURL?: string) =>
+	post("/sign-in/email-link", {
+		callbackURL: safeReturnPage(callbackURL),
+		email,
+	});
+
+/**
+ * What the emailed link holds in its fragment: the token (null when it is not
+ * one) and the page to go back to, checked again because anyone can write it.
+ */
+export function readEmailLink(hash: string): {
+	returnTo: string | undefined;
+	token: string | null;
+} {
+	const params = new URLSearchParams(hash.slice(1));
+	const token = params.get("t");
+	return {
+		returnTo: safeReturnPage(params.get("to")),
+		token: token && TOKEN_RE.test(token) ? token : null,
+	};
+}
 
 /** Use up the link's token and sign this browser in. */
 export const redeemEmailLink = (token: string) =>

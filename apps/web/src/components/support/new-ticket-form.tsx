@@ -13,10 +13,10 @@ import { Input } from "@hype/ui/components/input";
 import { OptionSelect } from "@hype/ui/components/option-select";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useSubmit } from "@/components/support/use-submit";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 
 const READERS = [
@@ -54,14 +54,34 @@ function ReadersField({
 	);
 }
 
-export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
+const EMPTY = { category: "", message: "", readers: "private", subject: "" };
+
+/**
+ * A new ticket. What the player types stays in this tab until the ticket is
+ * open, so signing in again or a refresh keeps it; `userId` keeps it from
+ * the next account in the same tab.
+ */
+export function NewTicketForm({
+	groups,
+	userId,
+}: {
+	groups: TicketCategoryGroup[];
+	userId: string;
+}) {
 	const router = useRouter();
-	const [category, setCategory] = useState("");
-	const [subject, setSubject] = useState("");
-	const [message, setMessage] = useState("");
-	const [wantsPublic, setWantsPublic] = useState(false);
+	const [draft, setDraft, clearDraft] = useSessionDraft(
+		`titan:ticket-draft:${userId}`,
+		EMPTY
+	);
+	const { message, readers, subject } = draft;
+	// A kept category may be gone from the list since.
+	const category = groups.some((g) => g.options.includes(draft.category))
+		? draft.category
+		: "";
+	const change = (next: Partial<typeof EMPTY>) =>
+		setDraft((now) => ({ ...now, ...next }));
 	const canBePublic = canBePublicTopic(category);
-	const isPublic = wantsPublic && canBePublic;
+	const isPublic = readers === "public" && canBePublic;
 	const form = useFormErrors();
 	const submit = useSubmit(
 		() =>
@@ -72,7 +92,10 @@ export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 				subject,
 			}),
 		{
-			onSuccess: (r) => router.push(`/tickets/${r.number}` as Route),
+			onSuccess: (r) => {
+				clearDraft();
+				router.push(`/tickets/${r.number}` as Route);
+			},
 			success: (r) => `Ticket #${r.number} opened. Staff reply on the ticket.`,
 		}
 	);
@@ -93,10 +116,10 @@ export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 					<OptionSelect
 						id="ticket-category"
 						onValueChange={(next) => {
-							setCategory(next);
-							if (!canBePublicTopic(next)) {
-								setWantsPublic(false);
-							}
+							change({
+								category: next,
+								...(canBePublicTopic(next) ? {} : { readers: "private" }),
+							});
 							form.clear("ticket-category");
 						}}
 						{...form.invalid("ticket-category")}
@@ -116,7 +139,7 @@ export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 						id="ticket-subject"
 						maxLength={150}
 						onChange={(e) => {
-							setSubject(e.target.value);
+							change({ subject: e.target.value });
 							form.clear("ticket-subject");
 						}}
 						{...form.invalid("ticket-subject")}
@@ -134,7 +157,7 @@ export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 						invalid={form.invalid("ticket-message")["aria-invalid"]}
 						maxLength={8000}
 						onChange={(value) => {
-							setMessage(value);
+							change({ message: value });
 							form.clear("ticket-message");
 						}}
 						placeholder="Please clearly describe the issue with great detail. You should include evidence where appropriate."
@@ -144,7 +167,12 @@ export function NewTicketForm({ groups }: { groups: TicketCategoryGroup[] }) {
 					{form.error("ticket-message")}
 				</Field>
 				{canBePublic ? (
-					<ReadersField isPublic={isPublic} onChange={setWantsPublic} />
+					<ReadersField
+						isPublic={isPublic}
+						onChange={(next) =>
+							change({ readers: next ? "public" : "private" })
+						}
+					/>
 				) : null}
 				<div className="flex justify-end">
 					<Button busy={submit.isPending} type="submit">

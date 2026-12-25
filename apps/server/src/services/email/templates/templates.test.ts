@@ -304,4 +304,15 @@ describe("email copy", () => {
 		expect(forever.text).not.toContain("(UTC)");
 		expect(forever.text).toContain("Cheating");
 	});
+
+	test("a sign-in link names the page to go back to", () => {
+		const token = "a".repeat(48);
+		const link = (data: object) =>
+			renderEmail("sign-in-link", { token, ...data }, SAMPLE_CONTEXT).text;
+		expect(link({})).toContain(linkUrl(`/login/link#t=${token}`));
+		expect(link({})).not.toContain("&to=");
+		expect(link({ returnTo: "/shop?sort=new" })).toContain(
+			linkUrl(`/login/link#t=${token}&to=%2Fshop%3Fsort%3Dnew`)
+		);
+	});
 });

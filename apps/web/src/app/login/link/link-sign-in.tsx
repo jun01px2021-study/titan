@@ -5,9 +5,11 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { type EmailLinkResult, redeemEmailLink } from "@/lib/email-link";
-
-const TOKEN_RE = /^[A-Za-z0-9]{48}$/;
+import {
+	type EmailLinkResult,
+	readEmailLink,
+	redeemEmailLink,
+} from "@/lib/email-link";
 
 type State =
 	| { kind: "reading" }
@@ -20,14 +22,16 @@ const NO_TOKEN: EmailLinkResult = { code: "INVALID_LINK", ok: false };
 /**
  * Reads the token from the fragment, drops it from the address bar (and so
  * from history), and signs in only on a click: mail scanners that open the
- * link sign nobody in and do not use it up.
+ * link sign nobody in and do not use it up. Then on to the page the link names.
  */
 export function LinkSignIn() {
 	const [state, setState] = useState<State>({ kind: "reading" });
+	const [returnTo, setReturnTo] = useState<string>();
 
 	useEffect(() => {
-		const token = new URLSearchParams(window.location.hash.slice(1)).get("t");
+		const link = readEmailLink(window.location.hash);
 		if (window.location.hash) {
+			setReturnTo(link.returnTo);
 			window.history.replaceState(
 				window.history.state,
 				"",
@@ -35,14 +39,14 @@ export function LinkSignIn() {
 			);
 		}
 		setState(
-			token && TOKEN_RE.test(token)
-				? { kind: "ready", token }
+			link.token
+				? { kind: "ready", token: link.token }
 				: { kind: "failed", result: NO_TOKEN }
 		);
 	}, []);
 
 	if (state.kind === "failed") {
-		return <Failed result={state.result} />;
+		return <Failed result={state.result} returnTo={returnTo} />;
 	}
 	const busy = state.kind !== "ready";
 	return (
@@ -67,7 +71,7 @@ export function LinkSignIn() {
 					const result = await redeemEmailLink(state.token);
 					if (result.ok) {
 						// A full load, so every part of the site sees the new session.
-						window.location.replace("/");
+						window.location.replace(returnTo ?? "/");
 						return;
 					}
 					setState({ kind: "failed", result });
@@ -80,7 +84,16 @@ export function LinkSignIn() {
 	);
 }
 
-function Failed({ result }: { result: EmailLinkResult }) {
+function Failed({
+	result,
+	returnTo,
+}: {
+	result: EmailLinkResult;
+	returnTo: string | undefined;
+}) {
+	const signInHref = returnTo
+		? `/login?callbackURL=${encodeURIComponent(returnTo)}`
+		: "/login";
 	const banned = result.code === "BANNED_USER";
 	const bannedHref = result.ban
 		? `/banned?${new URLSearchParams({ ban: result.ban }).toString()}`
@@ -112,7 +125,7 @@ function Failed({ result }: { result: EmailLinkResult }) {
 			) : (
 				<Link
 					className={buttonVariants({ className: "w-full", size: "lg" })}
-					href="/login"
+					href={signInHref as Route}
 				>
 					Back to sign in
 				</Link>

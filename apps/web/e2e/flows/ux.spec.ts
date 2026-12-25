@@ -218,6 +218,9 @@ test("forms explain an empty submission inline (aria-invalid, focus, enabled sub
 		"aria-invalid",
 		"true"
 	);
+	// The text stays in the tab: a refresh does not lose it (#2064).
+	await page.reload();
+	await expect(page.locator("#ticket-subject")).toHaveValue("Help");
 
 	await page.goto("/forum/new");
 	await settle(page);

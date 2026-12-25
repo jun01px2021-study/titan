@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogTitle } from "@hype/ui/components/dialog";
 import { usePathname, useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { EmailLinkForm } from "@/components/site/email-link-form";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 /**
@@ -81,7 +82,7 @@ function pageUnderneath(): string | undefined {
 }
 
 /**
- * Steam sign-in that comes back to the page the dialog opened over, not to
+ * Both ways to sign in, back to the page the dialog opened over, not to
  * /login: the home page until that page is known, and where the browser
  * can't say.
  */
@@ -94,6 +95,13 @@ export function ReturnHereSignIn() {
 		}
 	}, []);
 	return (
-		<SteamSignInButton callbackURL={callbackURL} className="w-full" size="lg" />
+		<>
+			<SteamSignInButton
+				callbackURL={callbackURL}
+				className="w-full"
+				size="lg"
+			/>
+			<EmailLinkForm callbackURL={callbackURL} />
+		</>
 	);
 }
