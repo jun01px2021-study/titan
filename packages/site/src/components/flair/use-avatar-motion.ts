@@ -5,6 +5,7 @@ import { type RefObject, useEffect, useLayoutEffect, useState } from "react";
 import { useLite } from "@/hooks/use-lite";
 import { useOnScreen } from "@/hooks/use-on-screen";
 import { prefersReducedMotion } from "@/lib/a11y";
+import { whenUsable } from "@/lib/when-usable";
 import type { FlairContext } from "./flair-model";
 
 /** An avatar that only flies past while the page scrolls loads nothing. */
@@ -17,7 +18,9 @@ const isQuiet = () => document.documentElement.hasAttribute("data-quiet");
  * Whether what moves on an avatar plays now (#1996): wherever the avatar is,
  * while the element that `ref` is on is on screen. False with reduced motion
  * and in low performance mode, where the still stays, and again as soon as it
- * scrolls away: whoever asks gives its pictures back then.
+ * scrolls away: whoever asks gives its pictures back then. Nothing starts
+ * before the page can be used, and by then a weak device is in low
+ * performance mode (lib/watch-speed.ts).
  */
 export function useAvatarMotion<T extends Element>(
 	context: FlairContext
@@ -33,8 +36,12 @@ export function useAvatarMotion<T extends Element>(
 		) {
 			return;
 		}
-		const timer = window.setTimeout(() => setPlays(true), STAY_MS);
+		let timer: number | undefined;
+		const forget = whenUsable(() => {
+			timer = window.setTimeout(() => setPlays(true), STAY_MS);
+		});
 		return () => {
+			forget();
 			window.clearTimeout(timer);
 			setPlays(false);
 		};
