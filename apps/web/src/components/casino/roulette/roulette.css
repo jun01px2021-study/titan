@@ -93,6 +93,8 @@
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 		border-radius: 9999px;
+		/* A dark chip stands out on a black field too. */
+		box-shadow: 0 0 0 1px var(--background);
 	}
 
 	/* The bets between numbers: a dot on the line, a chip once there is a bet. */
@@ -114,6 +116,23 @@
 		background-color: var(--foreground);
 		border: 1px solid var(--background);
 		border-radius: 9999px;
+	}
+
+	/* On a phone a number stands over its chip, clear of the chips around it. */
+	@media (max-width: 39.99rem) {
+		.roulette-board[data-between] {
+			--row: 3.5rem;
+		}
+		.roulette-board[data-between] .roulette-field[data-straight] {
+			flex-direction: column;
+			gap: 0.0625rem;
+			line-height: 1;
+		}
+		.roulette-board[data-between] .roulette-chip {
+			min-width: 1.125rem;
+			height: 1.125rem;
+			padding: 0 0.125rem;
+		}
 	}
 
 	/* The wheel. */

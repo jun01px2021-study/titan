@@ -172,7 +172,7 @@ function TakenChair(chair: TakenProps) {
 			data-own={own ? "" : undefined}
 			data-slot={slotOf(place, mine)}
 		>
-			<div className="flex items-center justify-between gap-1">
+			<div className="poker-player flex items-center justify-between gap-1">
 				{own ? <span className="sr-only">Your chair:</span> : null}
 				{seat.user && !seat.user.steamId ? (
 					<BotChip user={seat.user} />

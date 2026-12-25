@@ -70,19 +70,13 @@ export function PlayingCard({
 	);
 }
 
-/** From here on the cards of a hand lie closer together, to fit a phone. */
-const MANY = 6;
-
-const overlap = (count: number, small: boolean): string => {
-	if (small) {
-		return count < MANY ? "-ml-4" : "-ml-5";
-	}
-	return count < MANY ? "-ml-7" : "-ml-8";
-};
-
 const noDelay = () => 0;
 
-/** Cards on top of each other; the rank of each one stays in sight. */
+/**
+ * Cards on top of each other; the rank of each one stays in sight. Each card
+ * but the last takes only the part that shows, and less of it when a long hand
+ * has no room.
+ */
 export function CardRow({
 	cards,
 	className,
@@ -100,17 +94,18 @@ export function CardRow({
 	label: string;
 	small?: boolean;
 }) {
-	const next = overlap(cards.length, small);
+	const top = hidden ? cards.length : cards.length - 1;
+	const under = small ? "w-5.5 min-w-0" : "w-7 min-w-0";
 	const placed = cards.map((card, at) => ({ at, card, id: `${at}-${card}` }));
 	return (
 		<ul aria-label={label} className={cn("flex", className)}>
 			{placed.map(({ at, card, id }) => (
-				<li className={cn("shrink-0", at > 0 && next)} key={id}>
+				<li className={at < top ? under : "shrink-0"} key={id}>
 					<PlayingCard card={card} delay={delayOf(at)} small={small} />
 				</li>
 			))}
 			{hidden ? (
-				<li className={cn("shrink-0", next)}>
+				<li className="shrink-0">
 					<span
 						className="blackjack-card blackjack-back"
 						data-small={small ? "" : undefined}

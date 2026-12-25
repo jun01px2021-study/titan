@@ -14,26 +14,26 @@ import {
 
 import { ROLE_USERS, type SessionRole } from "../env";
 import { onlyLocal, SLOW } from "../social-proof/kit";
-import { inDatabase } from "../two-step/kit";
+import { inDatabase, signIn } from "../two-step/kit";
 import { type Api, me, openSession } from "./helpers";
 
 export type Game = "blackjack" | "poker" | "roulette";
 
-const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
+export const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 const DESK = { height: 900, width: 1440 };
 const PHONE = { height: 844, width: 390 };
 const TEXT_TYPES = ["html", "json", "x-component"];
 
 const GIVE_COINS = `
 	const { credit } = await import("@hype/db/lib/wallet");
-	await credit(user._id, "luckycoins", 100, {
+	await credit(user._id, "luckycoins", Number(process.env.COINS), {
 		reason: "seed.demo",
 		ref: { type: "Seed" },
 	});
 `;
 
 /**
- * The open Scrap round gets a new fair record with a known result. The hash
+ * The open round of a table gets a new fair record with a known result. The hash
  * still fits the seeds, and nobody has bet or been dealt in yet.
  */
 const STACK_ROUND = `
@@ -41,12 +41,12 @@ const STACK_ROUND = `
 	const { newPokerRecord } = await import("./src/services/casino/poker-fair");
 	const cards = await import("./src/services/casino/blackjack-test-deck");
 	const poker = await import("./src/services/casino/poker-test-deck");
-	const { GAME: game } = process.env;
+	const { GAME: game, TABLE: table } = process.env;
 	const ask = JSON.parse(process.env.ASK);
 	const round = await db.CasinoTableRoundModel.findOne({
 		game,
 		status: "open",
-		table: "scrap",
+		table,
 	}).lean();
 	if (!round || round.closesAt) {
 		throw new Error("no " + game + " round without players");
@@ -72,12 +72,13 @@ const SEED = /seed=([0-9a-f]+)/;
  * Chooses the cards or the number of the open round, before anybody bets.
  * Returns its server seed, which nobody may be told before the round is over.
  */
-export function stackRound(game: Game, ask: unknown): string {
+export function stackRound(game: Game, ask: unknown, table = "scrap"): string {
 	onlyLocal();
 	const said = inDatabase(`stack a ${game} round`, STACK_ROUND, {
 		ASK: JSON.stringify(ask),
 		GAME: game,
 		KEY: ROLE_USERS.user,
+		TABLE: table,
 	});
 	const seed = SEED.exec(said)?.[1];
 	if (!seed) {
@@ -121,14 +122,28 @@ async function listen(
 	return () => Promise.all(told);
 }
 
-async function enter(
+/**
+ * One account with `coins` on a browser of its own. `key` is a demo account
+ * without a session of its own, so it cannot meet the tests of the others.
+ */
+export async function enter(
 	browser: Browser,
 	game: Game,
-	role: SessionRole,
-	touch: boolean
+	{
+		coins = 100,
+		key,
+		role = "user",
+		touch,
+	}: { coins?: number; key?: string; role?: SessionRole; touch: boolean }
 ): Promise<Player> {
-	inDatabase("give Lucky Coins", GIVE_COINS, { KEY: ROLE_USERS[role] });
+	inDatabase("give Lucky Coins", GIVE_COINS, {
+		COINS: String(coins),
+		KEY: key ?? ROLE_USERS[role],
+	});
 	const { api, context, page } = await openSession(browser, role, { touch });
+	if (key) {
+		await signIn(context, key);
+	}
 	await page.setViewportSize(touch ? PHONE : DESK);
 	const told = await listen(context, page);
 	const { user } = await me(api);
@@ -164,8 +179,8 @@ export async function twoPlayers(
 	game: Game
 ): Promise<[desk: Player, phone: Player]> {
 	onlyLocal();
-	const desk = await enter(browser, game, "user", false);
-	const phone = await enter(browser, game, "user2", true);
+	const desk = await enter(browser, game, { touch: false });
+	const phone = await enter(browser, game, { role: "user2", touch: true });
 	expect(desk.id).not.toBe(phone.id);
 	for (const { page } of [desk, phone]) {
 		expect((await page.goto(`/arcade/${game}`))?.status()).toBe(200);
@@ -193,8 +208,12 @@ export const turnOf = ({ main }: Player): Locator =>
 	main.getByRole("region", { name: /^Your (bet|raise|turn)$/ });
 
 /** Makes a move. The button is gone once the server has it. */
-export async function play(player: Player, move: RegExp): Promise<void> {
-	const button = turnOf(player).getByRole("button", { name: move });
+export async function play(
+	player: Player,
+	move: RegExp,
+	buttons = turnOf(player)
+): Promise<void> {
+	const button = buttons.getByRole("button", { name: move });
 	await expect(button).toBeVisible(SLOW);
 	await expect(async () => {
 		if (await button.isVisible()) {

@@ -31,8 +31,8 @@ export interface BoardPlace {
 	y: number;
 }
 
-/** From the edge of the board to a bet on a whole row. */
-const EDGE = 0.14;
+/** Bets on whole rows are on the outer line, clear of the numbers. */
+const EDGE = 0;
 /** The size of a bet between numbers, for the arrow keys only. */
 const SMALL = 0.2;
 

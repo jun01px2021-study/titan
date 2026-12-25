@@ -20,8 +20,6 @@ import {
 } from "./board";
 import "./roulette.css";
 
-const WITH_BETWEEN = [...BOARD_FIELDS, ...BOARD_BETWEEN];
-
 const percent = (cells: number, of: number): string =>
 	`${((cells / of) * 100).toFixed(3)}%`;
 
@@ -75,7 +73,8 @@ const coinsBySpot = (bets: readonly RouletteStake[]): Map<string, number> =>
 /**
  * The betting board. One tab stop: the arrow keys go from spot to spot, Enter
  * or Space puts the chosen chip on it. With `between` the bets on the lines
- * between numbers get a button of their own.
+ * between numbers get a button of their own; without it only those with a chip
+ * do, so a bet that was made is always in sight.
  */
 export function RouletteBoard({
 	between,
@@ -99,7 +98,10 @@ export function RouletteBoard({
 	const board = useRef<HTMLFieldSetElement>(null);
 	const placedOn = coinsBySpot(placed);
 	const waitingOn = coinsBySpot(waiting);
-	const places = between ? WITH_BETWEEN : BOARD_FIELDS;
+	const lines = between
+		? BOARD_BETWEEN
+		: BOARD_BETWEEN.filter(({ id }) => placedOn.has(id) || waitingOn.has(id));
+	const places = [...BOARD_FIELDS, ...lines];
 	const current = places.some(({ id }) => id === active)
 		? active
 		: "straight-0";
@@ -138,7 +140,7 @@ export function RouletteBoard({
 		<fieldset
 			aria-label="Betting board"
 			className="roulette-board"
-			data-between={between || undefined}
+			data-between={lines.length > 0 || undefined}
 			ref={board}
 		>
 			{BOARD_FIELDS.map((place) => (
@@ -156,19 +158,17 @@ export function RouletteBoard({
 					{chipOn(place.id)}
 				</button>
 			))}
-			{between
-				? BOARD_BETWEEN.map((place) => (
-						<button
-							{...buttonProps(place.id)}
-							className="roulette-between"
-							key={place.id}
-							style={pointStyle(place)}
-							type="button"
-						>
-							{chipOn(place.id) ?? <span className="roulette-dot" />}
-						</button>
-					))
-				: null}
+			{lines.map((place) => (
+				<button
+					{...buttonProps(place.id)}
+					className="roulette-between"
+					key={place.id}
+					style={pointStyle(place)}
+					type="button"
+				>
+					{chipOn(place.id) ?? <span className="roulette-dot" />}
+				</button>
+			))}
 		</fieldset>
 	);
 }

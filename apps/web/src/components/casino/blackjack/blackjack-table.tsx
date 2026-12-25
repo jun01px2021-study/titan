@@ -168,7 +168,7 @@ export function BlackjackTableView({
 						{others.length > 0 ? (
 							<ul
 								aria-label="Players at the table"
-								className="grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl bg-tint p-3 md:grid-cols-3"
+								className="@container/seats grid grid-cols-2 gap-x-3 gap-y-4 rounded-xl bg-tint p-3 md:grid-cols-3"
 							>
 								{others.map((seat) => (
 									<li className="min-w-0" key={`${number}-${seat.position}`}>

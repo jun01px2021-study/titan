@@ -49,7 +49,10 @@ function Winners({ shown }: { shown: ShownTable }) {
 		return null;
 	}
 	return (
-		<ul aria-label="Winners" className="poker-pill blackjack-late max-w-full">
+		<ul
+			aria-label="Winners"
+			className="poker-pill poker-winners blackjack-late max-w-full"
+		>
 			{winnersOf(shown.ended).map((winner) => (
 				<li key={winner.seat.place}>
 					<span className="font-semibold">{nameOf(winner.seat)}</span> wins{" "}

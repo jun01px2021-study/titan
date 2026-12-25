@@ -22,7 +22,14 @@ export function avatarUrl(
 	}
 }
 
-/** Avatar, coloured name and level, linking to the profile. */
+/** On a narrow seat the name gets the whole line and the level goes under it. */
+const ON_SEAT =
+	"@max-[34rem]/seats:relative @max-[34rem]/seats:flex-wrap @max-[34rem]/seats:gap-y-0 @max-[34rem]/seats:pl-7 @max-[34rem]/seats:[&>:first-child]:absolute @max-[34rem]/seats:[&>:first-child]:top-0 @max-[34rem]/seats:[&>:first-child]:left-0 @max-[34rem]/seats:[&>:nth-child(2)]:basis-full";
+
+/**
+ * Avatar, coloured name and level, linking to the profile. The players around a
+ * table are in a container named `seats`, see `ON_SEAT`.
+ */
 export function UserChip({
 	user,
 	className,
@@ -43,6 +50,7 @@ export function UserChip({
 		<PlayerLink
 			className={cn(
 				"inline-flex min-w-0 max-w-full items-center gap-2 hover:underline",
+				ON_SEAT,
 				className
 			)}
 			steamId={user.steamId}
