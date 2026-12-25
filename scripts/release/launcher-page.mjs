@@ -20,11 +20,60 @@ async function findPage() {
 	return found;
 }
 
-let page;
-while (!page) {
+async function waitForPage() {
+	for (;;) {
+		try {
+			return await findPage();
+		} catch (problem) {
+			if (Date.now() >= end) {
+				throw problem;
+			}
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+	}
+}
+
+async function evaluate() {
+	const page = await waitForPage();
+	const socket = new WebSocket(page.webSocketDebuggerUrl);
 	try {
-		page = await findPage();
-	} catch (problem) {
+		return await new Promise((resolve, reject) => {
+			socket.onopen = () =>
+				socket.send(
+					JSON.stringify({
+						id: 1,
+						method: "Runtime.evaluate",
+						params: { awaitPromise: true, expression, returnByValue: true },
+					})
+				);
+			socket.onmessage = ({ data }) => {
+				const message = JSON.parse(data);
+				if (message.id === 1) {
+					resolve(message);
+				}
+			};
+			socket.onerror = () => reject(new Error("no link to the page"));
+			socket.onclose = () => reject(new Error("the page went away"));
+		});
+	} finally {
+		socket.close();
+	}
+}
+
+// A start can load the page a second time, which drops the first question.
+// Only a caller that waits for the page asks again: a command must run once.
+async function ask() {
+	for (;;) {
+		let problem;
+		try {
+			const message = await evaluate();
+			if (message.error?.code !== -32_000) {
+				return message;
+			}
+			problem = new Error(JSON.stringify(message.error));
+		} catch (thrown) {
+			problem = thrown;
+		}
 		if (Date.now() >= end) {
 			throw problem;
 		}
@@ -32,28 +81,7 @@ while (!page) {
 	}
 }
 
-const socket = new WebSocket(page.webSocketDebuggerUrl);
-await new Promise((resolve, reject) => {
-	socket.onopen = resolve;
-	socket.onerror = reject;
-});
-const answer = new Promise((resolve, reject) => {
-	socket.onmessage = ({ data }) => {
-		const message = JSON.parse(data);
-		if (message.id === 1) {
-			resolve(message);
-		}
-	};
-	socket.onclose = () => reject(new Error("the page went away"));
-});
-socket.send(
-	JSON.stringify({
-		id: 1,
-		method: "Runtime.evaluate",
-		params: { awaitPromise: true, expression, returnByValue: true },
-	})
-);
-const { error, result } = await answer;
+const { error, result } = await ask();
 if (error || result.exceptionDetails) {
 	const thrown = result?.exceptionDetails?.exception;
 	throw new Error(
