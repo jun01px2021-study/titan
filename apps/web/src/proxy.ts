@@ -24,7 +24,11 @@ import {
 } from "@/lib/api-down-copy";
 import { API_WATCH_PROBE_TIMEOUT_MS, createApiWatch } from "@/lib/api-watch";
 import { cleanAddress } from "@/lib/clean-addresses";
-import { CRAWL_RETRY_SECONDS, createCrawlLimit } from "@/lib/crawl-limit";
+import {
+	CRAWL_RETRY_SECONDS,
+	createCrawlLimit,
+	isOldChromeGuest,
+} from "@/lib/crawl-limit";
 import { buildCsp } from "@/lib/csp";
 import { checkApiReady } from "@/lib/health";
 import { iconCacheControl } from "@/lib/icon-cache";
@@ -37,6 +41,7 @@ import {
 	maintenancePageHtml,
 } from "@/lib/maintenance";
 import { maintenanceStatus } from "@/lib/maintenance-status";
+import { hasSessionCookie } from "@/lib/session-cookie";
 import { statusPageHtml } from "@/lib/status-html";
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -119,8 +124,63 @@ const apiWatch = createApiWatch(
 			.ready
 );
 
-/** Crawlers that name themselves open pages at a fixed pace (#1467). */
+/** Crawlers open pages at a fixed pace (#1467, #2032). */
 const crawlLimit = createCrawlLimit((line) => console.warn(line));
+
+/**
+ * 429 for a page over the pace. A person on an old Chrome can land here too,
+ * so a page load says what to do; prefetches and page data get no body.
+ */
+function tooManyPages(
+	request: NextRequest,
+	requestId: string,
+	oldChrome: boolean
+) {
+	const headers = {
+		"Cache-Control": "no-store",
+		"Retry-After": String(CRAWL_RETRY_SECONDS),
+		[REQUEST_ID_HEADER]: requestId,
+	};
+	if (!oldChrome || request.headers.has("rsc") || isRouterPrefetch(request)) {
+		return new NextResponse(null, { headers, status: 429 });
+	}
+	const nonce = btoa(crypto.randomUUID());
+	return new NextResponse(
+		statusPageHtml({
+			action: { href: "/login", label: "Sign in" },
+			description: "Or try again in a minute.",
+			detail: "Update Chrome or sign in, and every page opens again.",
+			nonce,
+			title: "Too many visits from old versions of Chrome.",
+		}),
+		{
+			headers: {
+				...headers,
+				"Content-Security-Policy": buildCsp(nonce, {
+					dev: isDev,
+					https: HAS_HTTPS,
+				}),
+				"Content-Type": "text/html; charset=utf-8",
+			},
+			status: 429,
+		}
+	);
+}
+
+/** The 429 answer when this visit is over the pace, else null. */
+function overPace(request: NextRequest, requestId: string) {
+	const agent = request.headers.get("user-agent");
+	const visit = {
+		pathname: request.nextUrl.pathname,
+		signedIn: hasSessionCookie(request.cookies),
+	};
+	const oldChrome = isOldChromeGuest(agent, visit);
+	// A prefetch is only a head start: the click itself still opens the page.
+	const refused = isRouterPrefetch(request)
+		? oldChrome
+		: crawlLimit.refuses(agent, visit);
+	return refused ? tooManyPages(request, requestId, oldChrome) : null;
+}
 
 /** Headers every 503 status answer carries: never cached, never indexed. */
 const STATUS_HEADERS = {
@@ -263,20 +323,14 @@ export async function proxy(request: NextRequest) {
 	if (moved) {
 		return moved;
 	}
+	const refused = overPace(request, requestId);
+	if (refused) {
+		return refused;
+	}
 	if (isRouterPrefetch(request)) {
 		// Next's RSC prefetches carry no HTML, so no nonce/CSP (a nonce would
 		// also make every prefetched segment dynamic).
 		return prefetched(request);
-	}
-	if (crawlLimit.refuses(request.headers.get("user-agent"))) {
-		return new NextResponse(null, {
-			headers: {
-				"Cache-Control": "no-store",
-				"Retry-After": String(CRAWL_RETRY_SECONDS),
-				[REQUEST_ID_HEADER]: requestId,
-			},
-			status: 429,
-		});
 	}
 	// The game's MOTD panel (@hype/contracts/ingame).
 	const ingameParam = request.nextUrl.searchParams.get(INGAME_PARAM);

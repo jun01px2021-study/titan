@@ -68,8 +68,9 @@ mock.module("@/lib/api", () => ({
 	},
 }));
 
-const { getMe, hasSessionCookie, SESSION_COOKIE_NAMES } = await import(
-	"./session"
+const { getMe } = await import("./session");
+const { hasSessionCookie, SESSION_COOKIE_NAMES } = await import(
+	"./session-cookie"
 );
 
 const ME = { user: { id: "u1" } } as unknown as Me;

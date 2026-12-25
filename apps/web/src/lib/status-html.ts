@@ -96,6 +96,7 @@ const script = (nonce: string, code: string) =>
 	`<script nonce="${escapeHtml(nonce)}">${code}</script>`;
 
 export function statusPageHtml({
+	action,
 	description,
 	detail,
 	nonce,
@@ -106,6 +107,8 @@ export function statusPageHtml({
 	description: string;
 	/** A line between the headline and the time (what an import is), or none. */
 	detail?: string | null;
+	/** One thing to do about it ("Sign in"), under the lines. */
+	action?: { href: string; label: string };
 	/** The page's CSP nonce without a re-check: the theme script still runs. */
 	nonce?: string;
 	/** Set on the API-down page: re-checks `/readyz` and reloads when the API is back. */
@@ -120,6 +123,9 @@ export function statusPageHtml({
 	const head = pageNonce ? script(pageNonce, THEME_SCRIPT) : "";
 	const detailHtml = detail
 		? `<p class="line">${escapeHtml(detail)}</p>\n`
+		: "";
+	const actionHtml = action
+		? `<p class="line follow"><a href="${escapeHtml(action.href)}">${escapeHtml(action.label)}</a></p>\n`
 		: "";
 	const tail = recheck
 		? `<p class="recheck" id="recheck" aria-live="polite">Checking again in ${recheck.everySeconds} s.</p>
@@ -144,7 +150,7 @@ ${head}
 ${ICON}
 <h1>${escapeHtml(title)}</h1>
 ${detailHtml}${secondLine(description, recheck)}
-${followLine()}
+${actionHtml}${followLine()}
 ${tail}
 </body>
 </html>
