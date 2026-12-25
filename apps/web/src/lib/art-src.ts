@@ -5,7 +5,8 @@
  * one resized to a fixed width as WebP, cached for a year: the URL names the
  * width and ART_VERSION (the encoder settings: bump it when they change).
  * Legacy uploads on media.titan.tf (/legacy/..., battle pass banners) go the
- * same way under /img/<v>/<w>/media/legacy/....
+ * same way under /img/<v>/<w>/media/legacy/..., and so do the site's own large
+ * pictures that small places draw (SITE_ART).
  */
 export const ART_VERSION = "v1";
 
@@ -37,15 +38,30 @@ const MAP_WIDTHS = [128, 256, 512, 1024] as const satisfies readonly ArtWidth[];
  */
 const MAP_GALLERY =
 	/^(https:\/\/media\.titan\.tf\/gallery\/maps\/)1600(\/[0-9a-f]{12}\.webp)$/;
+/**
+ * Pictures of apps/web/public that are drawn far smaller than they are
+ * (#1459): the trading cards (512px PNG of 110 to 190 KB, stored with their
+ * whole address) and the seven legends' stills (1000px tall).
+ */
+const SITE_ART =
+	/^(?:https:\/\/titan\.tf)?\/((?:art\/cards\/series\d+\/[\w-]+\.png|legends\/seven\/[\w-]+\.webp))$/;
+/** Are these the parts of a picture from apps/web/public (SITE_ART)? */
+export const isSiteArt = (path: readonly string[]): boolean =>
+	SITE_ART.test(`/${path.join("/")}`);
 const QUERY_OR_HASH = /[?#]/;
 /** Empty parts, dot parts (`.`, `..`, hidden files) and parts with a slash or NUL. */
 const BAD_PART = /^$|^\.|[/\\\0]/;
 
 /**
  * The /img path of `url` when /img can resize it: `images/...png` for art
- * under /assets, `media/legacy/...png` for legacy uploads on media.titan.tf.
+ * under /assets, `media/legacy/...png` for legacy uploads on media.titan.tf,
+ * `art/cards/...png` for the site's own pictures.
  */
 export function artPath(url: string | null | undefined): string | null {
+	const own = url ? SITE_ART.exec(url)?.[1] : undefined;
+	if (own) {
+		return own;
+	}
 	if (!url || QUERY_OR_HASH.test(url) || !ART_SOURCE.test(url)) {
 		return null;
 	}
@@ -192,9 +208,9 @@ export interface ArtRequest {
 
 /**
  * The art an /img path names (`v1/<width>/images/.../<file>.png.webp`,
- * `v1/<width>/media/legacy/...` or `v1/<width>/media/maps/...`), or null when
- * it is not one: other versions and widths, other folders, other types, and
- * empty, dot or slash parts all refuse.
+ * `v1/<width>/media/legacy/...`, `v1/<width>/media/maps/...` or a picture of
+ * the site's own), or null when it is not one: other versions and widths,
+ * other folders, other types, and empty, dot or slash parts all refuse.
  */
 export function parseArtPath(parts: readonly string[]): ArtRequest | null {
 	const [version, w, ...path] = parts;
@@ -205,7 +221,6 @@ export function parseArtPath(parts: readonly string[]): ArtRequest | null {
 	if (
 		version !== ART_VERSION ||
 		!width ||
-		!(path[0] === "images" || legacy || maps) ||
 		path.length < (path[0] === "media" ? 3 : 2) ||
 		!last?.endsWith(".webp") ||
 		path.some((p) => BAD_PART.test(p))
@@ -213,17 +228,28 @@ export function parseArtPath(parts: readonly string[]): ArtRequest | null {
 		return null;
 	}
 	const file = last.slice(0, -".webp".length);
+	const source = [...path.slice(0, -1), file];
+	if (isSiteArt(source)) {
+		return { path: source, width };
+	}
+	if (!(path[0] === "images" || legacy || maps)) {
+		return null;
+	}
 	if (!(maps ? MAP_SOURCE : ART_SOURCE).test(file) || BAD_PART.test(file)) {
 		return null;
 	}
-	return { path: [...path.slice(0, -1), file], width };
+	return { path: source, width };
 }
 
 export const encodePath = (path: readonly string[]) =>
 	path.map(encodeURIComponent).join("/");
 
 /** The original's URL (the fallback when resizing fails). */
-export const originalUrl = (path: readonly string[]) =>
-	path[0] === "media"
-		? `${MEDIA_ORIGIN}/${encodePath(path.slice(1))}`
+export function originalUrl(path: readonly string[]): string {
+	if (path[0] === "media") {
+		return `${MEDIA_ORIGIN}/${encodePath(path.slice(1))}`;
+	}
+	return isSiteArt(path)
+		? `/${encodePath(path)}`
 		: `/assets/${encodePath(path)}`;
+}

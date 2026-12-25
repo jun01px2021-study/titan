@@ -1,10 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 
 import {
 	artPath,
 	artSources,
 	artSrc,
 	artWidthFor,
+	isSiteArt,
 	itemThumbSrc,
 	mapSources,
 	mapSrc,
@@ -87,6 +90,60 @@ describe("art URLs", () => {
 		);
 		expect(widestOf("(min-width: 640px) 320px, 100vw")).toBe(320);
 		expect(widestOf("(min-width: 640px) 30vw, 45vw")).toBe(256);
+	});
+});
+
+describe("the site's own large pictures (#1459)", () => {
+	const card = "https://titan.tf/art/cards/series5/poot-man.png";
+	const at = (width: number) =>
+		`/img/v1/${width}/art/cards/series5/poot-man.png.webp`;
+
+	test("a trading card in a tile is a small WebP, not the 512px PNG", () => {
+		expect(artSources(card, 56)).toEqual({ src: at(128) });
+		expect(artSources(card, 128)).toEqual({ src: at(256) });
+		expect(artSources("/art/cards/series5/poot-man.png", 56)).toEqual({
+			src: at(128),
+		});
+	});
+
+	test("each card and each legend's still of public/ has its copies", () => {
+		const root = join(import.meta.dir, "../../public");
+		const files = [
+			...readdirSync(join(root, "art/cards"), { recursive: true })
+				.map((file) => `art/cards/${String(file).replaceAll("\\", "/")}`)
+				.filter((file) => file.endsWith(".png")),
+			...readdirSync(join(root, "legends/seven")).map(
+				(file) => `legends/seven/${file}`
+			),
+		];
+		expect(files.length).toBeGreaterThan(7);
+		for (const file of files) {
+			const small = artSrc(`/${file}`, 384) ?? "";
+			const art = parseArtPath(small.split("/").slice(2));
+			expect(art).toEqual({ path: file.split("/"), width: 384 });
+			expect(isSiteArt(art?.path ?? [])).toBe(true);
+			expect(originalUrl(art?.path ?? [])).toBe(`/${file}`);
+		}
+	});
+
+	test("no other picture of public/ and no other host", () => {
+		for (const url of [
+			"/art/cards/series5/poot-man.png?v=2",
+			"/art/cards/series5/../x.png",
+			"/art/cards/x.png",
+			"/art/currency/credits.webp",
+			"/legends/x.webp",
+			"https://example.com/art/cards/series5/poot-man.png",
+		]) {
+			expect(artPath(url)).toBeNull();
+		}
+		for (const parts of [
+			["v1", "128", "art", "currency", "credits.webp.webp"],
+			["v1", "128", "art", "cards", "..", "x.png.webp"],
+			["v1", "128", "legends", "x.webp.webp"],
+		]) {
+			expect(parseArtPath(parts)).toBeNull();
+		}
 	});
 });
 

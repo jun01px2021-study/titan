@@ -32,8 +32,12 @@ import {
 	isFiltered,
 } from "./url-state";
 
-/** Tiles in the first rows load their pictures eagerly. */
-const PRIORITY_TILES = 8;
+/**
+ * Tiles whose picture loads first (eager, high priority, preloaded): the
+ * phone's first row, as in the shop (commerce/shop-grid.tsx). More of them
+ * hold the phone's first paint back.
+ */
+const PRIORITY_TILES = 2;
 
 /** Seconds a loaded page of the catalog stays fresh (the API's snapshot). */
 const CATALOG_FRESH_MS = 60_000;

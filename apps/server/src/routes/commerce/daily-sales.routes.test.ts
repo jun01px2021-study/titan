@@ -10,6 +10,7 @@ import {
 	dailySalesSchema,
 } from "@hype/contracts/daily-sales";
 
+import { dealsCache } from "../../services/commerce/daily-sales-pick";
 import {
 	as,
 	errorCode,
@@ -92,6 +93,18 @@ describe("staff routes", () => {
 		const refused = await send("POST", `${ADMIN}/reroll`, as("root"));
 		expect(refused.status).toBe(409);
 		expect(await errorCode(refused)).toBe("DAILY_SALES_OFF");
+	});
+});
+
+describe("the shop front", () => {
+	test("is cached with a stale window that ends with the day", async () => {
+		const res = await send("GET", "/shop/front", null);
+		expect(res.status).toBe(200);
+		const { now } = (await res.json()) as { now: string };
+		const { fresh, stale } = dealsCache(new Date(now));
+		expect(res.headers.get("cache-control")).toBe(
+			`public, max-age=${fresh}${stale > 0 ? `, stale-while-revalidate=${stale}` : ""}`
+		);
 	});
 });
 

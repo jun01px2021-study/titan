@@ -11,6 +11,7 @@ import {
 } from "./src/lib/legacy-redirects";
 import { CONTRACTS_QUERY_REDIRECTS } from "./src/lib/legacy-redirects-contracts";
 import { HELP_SEARCH_REDIRECT } from "./src/lib/legacy-redirects-help";
+import { PICTURE_CACHE, PICTURE_SOURCES } from "./src/lib/picture-cache";
 import { splitVarlockRule } from "./src/lib/varlock-rules";
 
 const withVarlock = varlockNextConfigPlugin();
@@ -60,26 +61,11 @@ const nextConfig: NextConfig = {
 				],
 				source,
 			})),
-			// Country flags, the landing art (the join MOTD's hero, #1262), the
-			// group photo (#1471), the profile themes (#1616), their fonts
-			// (#1835) and the site themes' pictures (#1784): kept a day, then
-			// refreshed in the background, instead of a revalidation on every page
-			// load and every join.
-			...[
-				"/art/thanks/:path*",
-				"/flags/:path*",
-				"/fonts/theme/:path*",
-				"/landing/:path*",
-				"/looks/:path*",
-				"/site-themes/:path*",
-				"/themes/:path*",
-			].map((source) => ({
-				headers: [
-					{
-						key: "Cache-Control",
-						value: "public, max-age=86400, stale-while-revalidate=604800",
-					},
-				],
+			// Every other picture of public/: kept a day, then refreshed in the
+			// background, instead of a revalidation on every page load and every
+			// join.
+			...PICTURE_SOURCES.map((source) => ({
+				headers: [{ key: "Cache-Control", value: PICTURE_CACHE }],
 				source,
 			})),
 		]);

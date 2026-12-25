@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import sharp from "sharp";
 
 import { ENV } from "@/env";
@@ -6,21 +7,25 @@ import {
 	type ArtRequest,
 	type ArtWidth,
 	encodePath,
+	isSiteArt,
 	MEDIA_ORIGIN,
+	originalUrl,
 } from "./art-src";
 import { resolveAssetPath } from "./asset-path";
 
 // The /img resizer (app/img/[...path]/route.ts): legacy art from the asset
-// folder (ASSETS_DIR) or the asset origin, resized with sharp to WebP and
-// kept in a small in-memory cache. Cloudflare caches the answers by their
-// .webp extension, so each picture and width is made about once per edge.
+// folder (ASSETS_DIR) or the asset origin, and the site's own pictures from
+// apps/web/public, resized with sharp to WebP and kept in a small in-memory
+// cache. Cloudflare caches the answers by their .webp extension, so each
+// picture and width is made about once per edge.
 
-/** Source types: the legacy art is PNG and GIF, a few JPEG. */
+/** Source types: legacy art is PNG, GIF and a few JPEG, the site's own also WebP. */
 const TYPES: Readonly<Record<string, string>> = {
 	".gif": "image/gif",
 	".jpeg": "image/jpeg",
 	".jpg": "image/jpeg",
 	".png": "image/png",
+	".webp": "image/webp",
 };
 const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
 /** Animated GIFs count every frame (sharp stacks them). */
@@ -89,7 +94,9 @@ function warn(message: string) {
 }
 
 async function fromDisk(path: readonly string[]): Promise<Buffer | null> {
-	const root = path[0] === "images" ? ENV.ASSETS_DIR : undefined;
+	const root = isSiteArt(path)
+		? join(process.cwd(), "public")
+		: path[0] === "images" && ENV.ASSETS_DIR;
 	const hit = root ? resolveAssetPath(root, path, TYPES) : null;
 	if (!hit) {
 		return null;
@@ -106,6 +113,9 @@ async function fromDisk(path: readonly string[]): Promise<Buffer | null> {
 function sourceUrl(path: readonly string[]): string {
 	if (path[0] === "media") {
 		return `${MEDIA_ORIGIN}/${encodePath(path.slice(1))}`;
+	}
+	if (isSiteArt(path)) {
+		return `${ENV.NEXT_PUBLIC_APP_URL}${originalUrl(path)}`;
 	}
 	// An image built without ASSET_ORIGIN has it as "", not undefined.
 	const origin = (

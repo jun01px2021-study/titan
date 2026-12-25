@@ -1,16 +1,20 @@
 import { resizedArt } from "@/lib/art-resize";
 import {
 	encodePath,
+	isSiteArt,
 	itemThumbSrc,
 	originalUrl,
 	parseArtPath,
 } from "@/lib/art-src";
+import { PICTURE_CACHE } from "@/lib/picture-cache";
 
 /**
  * Legacy art resized to WebP: /img/v1/<width>/images/.../<file>.png.webp
  * (lib/art-src.ts makes the URLs). The URL names the width and the encoder
- * version, so the answer is cached for a year. When the source cannot be
- * read or decoded it sends the original instead, uncached.
+ * version, so the answer is cached for a year. The site's own pictures can be
+ * drawn again under the same name, so their copies are kept as long as the
+ * pictures themselves (lib/picture-cache.ts). When the source cannot be read
+ * or decoded it sends the original instead, uncached.
  */
 export async function GET(
 	_request: Request,
@@ -43,7 +47,9 @@ export async function GET(
 	}
 	return new Response(new Uint8Array(out), {
 		headers: {
-			"Cache-Control": "public, max-age=31536000, immutable",
+			"Cache-Control": isSiteArt(art.path)
+				? PICTURE_CACHE
+				: "public, max-age=31536000, immutable",
 			"Content-Security-Policy": "default-src 'none'; sandbox",
 			"Content-Length": String(out.byteLength),
 			"Content-Type": "image/webp",

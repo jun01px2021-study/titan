@@ -4,6 +4,8 @@ import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
+import { artSrc } from "@/lib/art-src";
+
 import { UPDATE_NAME, UPDATE_SLUG } from "./legends-data";
 import { huntStripWords, huntTargetSlot } from "./legends-hunt-strip";
 import { SEVEN } from "./legends-seven-data";
@@ -12,6 +14,9 @@ import "./legends-story.css";
 import "./legends-strip.css";
 
 type FigureState = "asleep" | "awake" | "beaten" | "home" | "target";
+
+/** The strip draws them up to 170px tall; the pictures are 1000px tall. */
+const STRIP_ART = 384;
 
 /**
  * Each of the seven's state in the hunt, matched by name; "home" without one.
@@ -80,7 +85,7 @@ export function LegendsBanner({
 							height={1000}
 							key={legend.id}
 							loading="lazy"
-							src={legend.poster}
+							src={artSrc(legend.poster, STRIP_ART) ?? legend.poster}
 							width={640}
 						/>
 					))}

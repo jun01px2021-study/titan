@@ -6,6 +6,7 @@ import { DAILY_SALE_DEFAULTS } from "@hype/contracts/daily-sales";
 import {
 	dayBounds,
 	dayKey,
+	dealsCache,
 	discountSteps,
 	pickDailySales,
 	rollDiscount,
@@ -27,6 +28,15 @@ describe("the day", () => {
 		const { endsAt, startsAt } = dayBounds("2031-05-31");
 		expect(startsAt.toISOString()).toBe("2031-05-31T00:00:00.000Z");
 		expect(endsAt.toISOString()).toBe("2031-06-01T00:00:00.000Z");
+	});
+
+	test("no answer with its deals is kept past its end", () => {
+		const at = (time: string) => dealsCache(new Date(`2031-05-01T${time}Z`));
+		expect(at("12:00:00.000")).toEqual({ fresh: 30, stale: 30 });
+		expect(at("23:59:00.000")).toEqual({ fresh: 30, stale: 30 });
+		expect(at("23:59:20.000")).toEqual({ fresh: 30, stale: 10 });
+		expect(at("23:59:45.500")).toEqual({ fresh: 14, stale: 0 });
+		expect(at("23:59:59.999")).toEqual({ fresh: 0, stale: 0 });
 	});
 });
 

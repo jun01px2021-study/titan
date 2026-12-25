@@ -61,7 +61,7 @@ import {
 import { SHOP_CATEGORIES } from "../../services/commerce/constants";
 import { redeemCoupon, redeemHistory } from "../../services/commerce/coupons";
 import { getDailySales } from "../../services/commerce/daily-sales";
-import { dayBounds, dayKey } from "../../services/commerce/daily-sales-pick";
+import { dealsCache } from "../../services/commerce/daily-sales-pick";
 import {
 	rankRecipients,
 	suggestRecipients,
@@ -215,11 +215,8 @@ export const shopRoutes = new Hono<AppEnv>()
 		}),
 		async (c) => {
 			const front = await getShopFront();
-			const now = new Date(front.now);
-			// Never kept past the end of the day the deals are of.
-			const { endsAt } = dayBounds(dayKey(now));
-			const left = (endsAt.getTime() - now.getTime()) / 1000;
-			cacheFor(c, Math.min(30, left), { staleWhileRevalidate: 0 });
+			const { fresh, stale } = dealsCache(new Date(front.now));
+			cacheFor(c, fresh, { staleWhileRevalidate: stale });
 			return c.json(front);
 		}
 	)

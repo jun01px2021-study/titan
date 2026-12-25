@@ -16,6 +16,22 @@ export function dayBounds(day: string): { endsAt: Date; startsAt: Date } {
 	return { endsAt: new Date(startsAt.getTime() + DAY_MS), startsAt };
 }
 
+/** Seconds an answer with the day's deals is fresh, and then shown once more. */
+const DEALS_SECONDS = 30;
+
+/**
+ * How long Cloudflare and browsers may keep an answer made at `now` that has
+ * the day's deals in it: fresh for 30 seconds, then up to 30 more while a new
+ * one is fetched (as long as /shop/items). Both together never pass the end
+ * of the day the deals are of.
+ */
+export function dealsCache(now: Date): { fresh: number; stale: number } {
+	const { endsAt } = dayBounds(dayKey(now));
+	const left = Math.floor((endsAt.getTime() - now.getTime()) / 1000);
+	const fresh = Math.min(DEALS_SECONDS, left);
+	return { fresh, stale: Math.min(DEALS_SECONDS, left - fresh) };
+}
+
 /** Returns an integer in [0, n). */
 export type RandomInt = (n: number) => number;
 

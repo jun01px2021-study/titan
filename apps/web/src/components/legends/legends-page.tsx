@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { OpenSection } from "@/components/core/open-section";
 import { PAGE_FLUSH } from "@/components/site/page-header";
+import { artSrc } from "@/lib/art-src";
 
 import { featuredAdvent, LegendsAdvent } from "./legends-advent";
 import { ChapterArt } from "./legends-art";
@@ -33,6 +34,9 @@ import "./legends-advent.css";
 import "./legends-seven.css";
 import "./legends-up-close.css";
 import "./legends-art.css";
+
+/** The opening's seven stand up to about 141 CSS px wide; 384 is sharp at 2x. */
+const HERO_ART = 384;
 
 const STOPS: readonly NavStop[] = [
 	{ id: "legends", label: "The Seven", numeral: "I" },
@@ -116,7 +120,7 @@ export function LegendsPage({
 									alt={legend.name}
 									decoding="async"
 									height={1000}
-									src={legend.poster}
+									src={artSrc(legend.poster, HERO_ART) ?? legend.poster}
 									width={640}
 								/>
 							</a>

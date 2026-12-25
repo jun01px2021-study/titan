@@ -192,6 +192,7 @@ export function Coin3D({
 				decoding="async"
 				draggable={false}
 				height={size}
+				loading="lazy"
 				src={stillFor(currency, size)}
 				width={size}
 			/>
