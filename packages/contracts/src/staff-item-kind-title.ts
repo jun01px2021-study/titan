@@ -6,11 +6,8 @@
 // (./title-colour liftForGame). A "Building Title" (#1346, ./building-titles)
 // takes one colour only and shows above the owner's Engineer buildings.
 
-import {
-	BUILDING_TITLE_ITEM_TYPE,
-	BUILDING_TITLE_NAME_PREFIX,
-} from "./building-titles";
-import { TITLE_ITEM_TYPE, TITLE_NAME_PREFIX } from "./player-titles";
+import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
+import { TITLE_ITEM_TYPE } from "./player-titles";
 import type { ItemKindDef } from "./staff-item-kinds";
 
 const HEX = "[0-9A-Fa-f]{6}";
@@ -23,7 +20,6 @@ export const TITLE_FUNCTION_FORMAT = new RegExp(
 export const TITLE_ITEM_KIND: ItemKindDef = {
 	functionFormat: TITLE_FUNCTION_FORMAT,
 	group: "cosmetic",
-	hint: `The colour of the title, or a gradient that moves or pulses. The title text is the item name after "${TITLE_NAME_PREFIX}".`,
 	id: "title",
 	input: "color",
 	label: "Title",
@@ -32,7 +28,6 @@ export const TITLE_ITEM_KIND: ItemKindDef = {
 
 export const BUILDING_TITLE_ITEM_KIND: ItemKindDef = {
 	group: "cosmetic",
-	hint: `The colour of the title above the owner's Engineer buildings. The text is the item name after "${BUILDING_TITLE_NAME_PREFIX}".`,
 	id: "buildingTitle",
 	input: "color",
 	label: "Building title",

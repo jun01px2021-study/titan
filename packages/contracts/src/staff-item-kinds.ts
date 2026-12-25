@@ -119,8 +119,6 @@ export interface ItemKindDef {
 	 */
 	functionFormat?: RegExp;
 	group: ItemKindGroup;
-	/** One plain sentence: what the game does with the function. */
-	hint: string;
 	id: ItemKindId;
 	input: ItemKindInput;
 	label: string;
@@ -133,7 +131,6 @@ export interface ItemKindDef {
 export const ITEM_KINDS: readonly ItemKindDef[] = [
 	{
 		group: "cosmetic",
-		hint: 'The colour of the tag in chat. The tag text is the item name after "Name Tag: ".',
 		id: "nameTag",
 		input: "color",
 		label: "Name tag",
@@ -141,7 +138,6 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "cosmetic",
-		hint: "The colour of the player's name on RED and on BLU.",
 		id: "nameDye",
 		input: "twoColors",
 		label: "Name paint",
@@ -149,7 +145,6 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "cosmetic",
-		hint: "The colour of the player's chat messages.",
 		id: "chatDye",
 		input: "color",
 		label: "Chat paint",
@@ -164,7 +159,6 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	TAUNT_ITEM_KIND,
 	{
 		group: "cosmetic",
-		hint: "The sprite material drawn behind the player.",
 		id: "trail",
 		input: "material",
 		label: "Trail",
@@ -172,7 +166,6 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "cosmetic",
-		hint: "The sprite shown above the player's head, or sprayed on a wall.",
 		id: "emote",
 		input: "sprite",
 		label: "Emote or spray",
@@ -182,7 +175,6 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	...MUSIC_ITEM_KINDS,
 	{
 		group: "consumable",
-		hint: "An effect the player triggers in the game. Only effects the plugin knows can be picked.",
 		id: "consumable",
 		input: "consumable",
 		label: "Consumable",
@@ -190,7 +182,6 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "chest",
-		hint: "Opens into one random item. A plain chest drops items of its own quality.",
 		id: "chest",
 		input: "chest",
 		label: "Chest",
@@ -200,7 +191,6 @@ export const ITEM_KINDS: readonly ItemKindDef[] = [
 	PET_FOOD_ITEM_KIND,
 	{
 		group: "other",
-		hint: "No effect of its own, or one of the special site items.",
 		id: "other",
 		input: "special",
 		label: "Other",

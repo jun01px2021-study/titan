@@ -8,7 +8,6 @@ import type { ItemKindDef } from "./staff-item-kinds";
 export const SOUND_ITEM_KINDS: readonly ItemKindDef[] = [
 	{
 		group: "sound",
-		hint: "Played when the player calls a battle cry.",
 		id: "battleCall",
 		input: "sound",
 		label: "Battle cry",
@@ -17,7 +16,6 @@ export const SOUND_ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "sound",
-		hint: "Played when the player dies.",
 		id: "deathCry",
 		input: "sound",
 		label: "Death cry",
@@ -26,7 +24,6 @@ export const SOUND_ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "sound",
-		hint: "Played when the player calls for a Medic.",
 		id: "medicCry",
 		input: "sound",
 		label: "Medic call",
@@ -35,7 +32,6 @@ export const SOUND_ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "sound",
-		hint: "Played when the player taunts.",
 		id: "tauntReaction",
 		input: "sound",
 		label: "Taunt music",
@@ -44,7 +40,6 @@ export const SOUND_ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "sound",
-		hint: "Played when the player's Medic uses an ubercharge.",
 		id: "uberchargeReaction",
 		input: "sound",
 		label: "Ubercharge music",
@@ -53,7 +48,6 @@ export const SOUND_ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "sound",
-		hint: "Played when the player charges with a shield as a Demoman.",
 		id: "chargeReaction",
 		input: "sound",
 		label: "Charge music",
@@ -62,7 +56,6 @@ export const SOUND_ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "sound",
-		hint: "Music played at the end of a round.",
 		id: "rem",
 		input: "sound",
 		label: "Round-end music",

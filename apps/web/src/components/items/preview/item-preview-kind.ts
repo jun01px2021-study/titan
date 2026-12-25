@@ -10,7 +10,7 @@ import { isTitleItemType } from "@hype/contracts/player-titles";
 import { robotHeadLookOf } from "@hype/contracts/robot-heads";
 import { isSiteLookType, siteItemOfFunction } from "@hype/contracts/site-items";
 import { itemKindOf } from "@hype/contracts/staff-item-kinds";
-import { TAUNT_ITEM_TYPE } from "@hype/contracts/taunts";
+import { TAUNT_ITEM_TYPE } from "@hype/contracts/taunt-type";
 
 import { isSoundItemType, itemSound } from "@/lib/item-sounds";
 

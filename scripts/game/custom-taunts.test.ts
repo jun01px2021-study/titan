@@ -6,7 +6,8 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { TAUNT_ITEM_TYPE, TAUNTS } from "../../packages/contracts/src/taunts";
+import { TAUNT_ITEM_TYPE } from "../../packages/contracts/src/taunt-type";
+import { TAUNTS } from "../../packages/contracts/src/taunts";
 
 const GAME = join(import.meta.dir, "..", "..", "game");
 const read = (rel: string) =>

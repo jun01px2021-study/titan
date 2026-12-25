@@ -3,12 +3,11 @@
 // of the taunts of ./taunts.
 
 import type { ItemKindDef } from "./staff-item-kinds";
-import { TAUNT_FUNCTION_FORMAT, TAUNT_ITEM_TYPE } from "./taunts";
+import { TAUNT_FUNCTION_FORMAT, TAUNT_ITEM_TYPE } from "./taunt-type";
 
 export const TAUNT_ITEM_KIND: ItemKindDef = {
 	functionFormat: TAUNT_FUNCTION_FORMAT,
 	group: "cosmetic",
-	hint: "A dance the player does in the game, by its name in the plugin. Only dances the servers have can be used.",
 	id: "taunt",
 	input: "sprite",
 	label: "Taunt",

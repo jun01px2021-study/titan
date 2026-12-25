@@ -5,17 +5,15 @@
 //
 // The game's copy of this table is titan-cosmetics/custom_taunts_rows.sp; the
 // test scripts/game/custom-taunts.test.ts keeps the two the same. A new taunt
-// is a new row at the END of both: the row number gives the shop item its
-// legacy id. Only an upload whose licence lets us use, change and sell it may
-// be added, with its author and licence here. Its dance for the site's preview
-// is apps/web/public/art/taunts/<slug>.json (scripts/game/taunt_dances.py).
+// is its slug in ./taunt-type and a new row at the END of both: the row number
+// gives the shop item its legacy id. Only an upload whose licence lets us use,
+// change and sell it may be added, with its author and licence here. Its dance
+// for the site's preview is apps/web/public/art/taunts/<slug>.json
+// (scripts/game/taunt_dances.py).
 //
 // Pure data: web, native and the server import this file.
 
 import type { TfClass } from "./tf2-creations/common";
-
-/** The stored item type of a custom taunt. */
-export const TAUNT_ITEM_TYPE = "Taunt";
 
 /** Item names of custom taunts start with this. */
 export const TAUNT_NAME_PREFIX = "Taunt: ";
@@ -237,8 +235,3 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		waiting: true,
 	},
 ];
-
-/** The functions the game knows: one slug per taunt. */
-export const TAUNT_FUNCTION_FORMAT = new RegExp(
-	`^(?:${TAUNTS.map((taunt) => taunt.slug).join("|")})$`
-);

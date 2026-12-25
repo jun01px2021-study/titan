@@ -3,6 +3,7 @@
  * kinds and functions, taunts, loadout slots, contract objectives, game modes
  * and the smaller lists of the game contract.
  */
+import { ITEM_KIND_HINT } from "../../packages/contracts/src/staff-item-kind-hints";
 import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KIND_GROUP_LABEL,
@@ -89,7 +90,7 @@ export function itemsPage(): Page {
 			ITEM_KIND_GROUP_LABEL[k.group],
 			codes(k.types),
 			format ? code(format.source) : "one of the lists below",
-			text(k.hint),
+			text(ITEM_KIND_HINT[k.id]),
 		];
 	});
 	return {

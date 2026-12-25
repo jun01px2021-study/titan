@@ -7,7 +7,6 @@ import type { ItemKindDef } from "./staff-item-kinds";
 
 export const AFK_SPRITE_ITEM_KIND: ItemKindDef = {
 	group: "cosmetic",
-	hint: "The picture over the owner's head while they are AFK.",
 	id: "afkSprite",
 	input: "afkSprite",
 	label: "AFK sprite",

@@ -2,9 +2,9 @@
 // command or from !taunt (@hype/contracts/taunts). titan-cosmetics plays them,
 // and asks for the item from the moment the shop sells it. The ensure job
 // writes the items to the catalog; existing rows (and staff edits) stay.
+import { TAUNT_ITEM_TYPE } from "@hype/contracts/taunt-type";
 import {
 	type CustomTaunt,
-	TAUNT_ITEM_TYPE,
 	TAUNT_NAME_PREFIX,
 	TAUNTS,
 	type TauntQuality,

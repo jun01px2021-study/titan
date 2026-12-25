@@ -7,7 +7,6 @@ import type { ItemKindDef } from "./staff-item-kinds";
 
 export const BACKBLING_ITEM_KIND: ItemKindDef = {
 	group: "cosmetic",
-	hint: "What the owner wears on their back.",
 	id: "backbling",
 	input: "backbling",
 	label: "Backbling",

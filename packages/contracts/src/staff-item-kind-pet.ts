@@ -12,7 +12,6 @@ export const PET_FOOD_FUNCTION_FORMAT = new RegExp(
 
 export const PET_FOOD_ITEM_KIND: ItemKindDef = {
 	group: "other",
-	hint: "What a pet eats. How much each food fills is set in the site's code.",
 	id: "petFood",
 	input: "petFood",
 	label: "Pet food",

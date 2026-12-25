@@ -6,6 +6,7 @@ import {
 	PAINT_CANS,
 	parsePaintSpec,
 } from "@hype/contracts/item-paint";
+import { ITEM_KIND_HINT } from "@hype/contracts/staff-item-kind-hints";
 import {
 	ITEM_FUNCTION_FORMATS,
 	ITEM_KIND_BY_ID,
@@ -430,7 +431,9 @@ export function FunctionPicker({
 						))}
 					</div>
 				))}
-				<p className="text-muted-foreground text-sm">{def.hint}</p>
+				<p className="text-muted-foreground text-sm">
+					{ITEM_KIND_HINT[def.id]}
+				</p>
 			</fieldset>
 			{locked || form.raw ? null : (
 				<KindInputs

@@ -9,7 +9,7 @@
 import { AFK_SPRITE_ITEM_TYPE } from "./afk-sprites";
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { TITLE_ITEM_TYPE } from "./player-titles";
-import { TAUNT_ITEM_TYPE } from "./taunts";
+import { TAUNT_ITEM_TYPE } from "./taunt-type";
 
 /**
  * The effects a type is drawn with: "hat" and "taunt" as TF2 sorts them, "any"

@@ -23,7 +23,6 @@ import type { ItemKindDef } from "./staff-item-kinds";
 export const MUSIC_ITEM_KINDS: readonly ItemKindDef[] = [
 	{
 		group: "sound",
-		hint: "Music looped by the player's dispenser. The length is how long one loop lasts.",
 		id: "dispenserTheme",
 		input: "soundSeconds",
 		label: "Dispenser music",
@@ -32,7 +31,6 @@ export const MUSIC_ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "sound",
-		hint: "Music looped for the player while they are in their team's spawn room. The length is how long one loop lasts.",
 		id: "spawnMusic",
 		input: "soundSeconds",
 		label: "Spawn music",
@@ -41,7 +39,6 @@ export const MUSIC_ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "sound",
-		hint: "Music looped for the player while they are in an MvM upgrade station. The length is how long one loop lasts.",
 		id: "upgradeMusic",
 		input: "soundSeconds",
 		label: "Upgrade station music",
@@ -50,7 +47,6 @@ export const MUSIC_ITEM_KINDS: readonly ItemKindDef[] = [
 	},
 	{
 		group: "sound",
-		hint: "A sound the owner plays for everyone by typing its word in the game chat. Only the sounds in the titan-saysounds plugin play in game.",
 		id: "saySound",
 		input: "sound",
 		label: "Say sound",
@@ -62,7 +58,6 @@ export const MUSIC_ITEM_KINDS: readonly ItemKindDef[] = [
 	{
 		functionFormat: ENTRANCE_THEME_FUNCTION_FORMAT,
 		group: "sound",
-		hint: "A sound for everyone on the server when the owner joins. Only the sounds in the titan-effects plugin play in game.",
 		id: "entranceTheme",
 		input: "sound",
 		label: "Entrance theme",
@@ -71,7 +66,6 @@ export const MUSIC_ITEM_KINDS: readonly ItemKindDef[] = [
 	{
 		functionFormat: SPRAY_SOUND_FUNCTION_FORMAT,
 		group: "sound",
-		hint: "The sound of the owner's sprays. Only the sounds in the titan-effects plugin play in game.",
 		id: "spraySound",
 		input: "sound",
 		label: "Spray sound",
@@ -80,7 +74,6 @@ export const MUSIC_ITEM_KINDS: readonly ItemKindDef[] = [
 	{
 		functionFormat: ROUND_START_MUSIC_FUNCTION_FORMAT,
 		group: "sound",
-		hint: "Music for everyone when a round starts, from one random owner. Only the music in the titan-effects plugin plays in game.",
 		id: "roundStartMusic",
 		input: "sound",
 		label: "Round start music",
@@ -89,7 +82,6 @@ export const MUSIC_ITEM_KINDS: readonly ItemKindDef[] = [
 	{
 		functionFormat: ROUND_MUSIC_FUNCTION_FORMAT,
 		group: "sound",
-		hint: "Music looped for the player while they fight outside their spawn room. Only the music in the titan-effects plugin plays in game.",
 		id: "roundMusic",
 		input: "sound",
 		label: "Round music",
