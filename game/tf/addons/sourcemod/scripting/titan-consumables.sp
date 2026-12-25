@@ -29,6 +29,7 @@
 // Megaphone, the next chat line on everyone's screen) and potato (Hot Potato,
 // confetti only); titan-supply's natives are optional (<titan/supply>). simon (#1245) is Simon
 // Says, a start of titan-missions' Titan.TF says.
+// crumpkin (#891): the Crumpkin Patch, crit pumpkins through titan-supply all year.
 // legendegg (#1075): the seven Legend Eggs hatch a legend through titan-legends'
 // optional natives (<titan/legends>), which own every egg rule.
 // The Golden Key is server-side: the next chest rolls twice. Party Pack and
@@ -146,6 +147,7 @@
 #include "titan-consumables/dud.sp"
 #include "titan-consumables/weather.sp"
 #include "titan-consumables/medal.sp"
+#include "titan-consumables/crumpkin.sp"
 #include "titan-consumables/pinata.sp"
 #include "titan-consumables/megaphone.sp"
 #include "titan-consumables/potato.sp"

@@ -210,6 +210,7 @@ describe("consumables", () => {
 			],
 			["Royal Delivery", define("DELIVERY_COOLDOWN", consumables("spectacle"))],
 			["Medal Shower", cooldown("medalshower")],
+			["Crumpkin Patch", cooldown("crumpkinpatch")],
 			["Piñata", cooldown("pinata")],
 			["Hot Potato", cooldown("hotpotato")],
 			["Simon Says", cooldown("simon")],

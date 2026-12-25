@@ -16,7 +16,7 @@ bool Results_IsKnownFunction(const char[] fn)
 	static const char known[][] = {
 		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
 		"Item_ChatMegaphone", "Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
-		LIGHTNING_FUNCTION, TEAMCRITS_FUNCTION, LUCKYRTD_FUNCTION, CASHMAGNET_FUNCTION,
+		LIGHTNING_FUNCTION, TEAMCRITS_FUNCTION, LUCKYRTD_FUNCTION, CASHMAGNET_FUNCTION, CRUMPKIN_FUNCTION,
 		SPINWHEEL_FUNCTION, ROYALDELIVERY_FUNCTION, LOOTRADAR_FUNCTION, EMOTEENLARGER_FUNCTION, SHOWDOWN_FUNCTION, ROYALEEMOTE_FUNCTION, ROYALEEMOTE_MYTHIC_FUNCTION,
 		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, ROYALTITAN_FUNCTION, MEGAHULK_FUNCTION, "Item_GlowingDust",
 		"Item_GoldenKey", FINALE_FUNCTION, FIREWORKS_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", SIMON_FUNCTION, "Item_InflatableHands", "Item_InflatableHead",
@@ -160,9 +160,9 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return RoyaleEmote_Apply(client, fn, pending.choice);
 	}
-	if (StrEqual(fn, "Item_MedalShower"))
+	if (StrEqual(fn, "Item_MedalShower") || StrEqual(fn, CRUMPKIN_FUNCTION))
 	{
-		return Medal_Apply(client);
+		return StrEqual(fn, CRUMPKIN_FUNCTION) ? Crumpkin_Apply(client) : Medal_Apply(client);
 	}
 	if (StrEqual(fn, "Item_Pinata"))
 	{

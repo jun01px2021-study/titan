@@ -1,9 +1,8 @@
 // Shop items released after the legacy import that are not trading cards
-// (those live in card-series.ts). Each item is written to the catalog by the
-// ensure-released-items job, but only once the game can deliver it: a
-// consumable waits until its function is in the game contract's
-// CONSUMABLE_FUNCTIONS, which ships with the plugin that handles it. So the
-// item goes on sale with the game deploy and never before.
+// (card-series.ts). The ensure-released-items job writes each to the catalog,
+// but only once the game can deliver it: its function must be in the game
+// contract's CONSUMABLE_FUNCTIONS, which ships with the plugin that handles
+// it. So the item goes on sale with the game deploy and never before.
 import { PINATA_FUNCTION, PINATA_TEXT } from "@hype/contracts/pinata";
 import { StoreItemModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
@@ -11,6 +10,7 @@ import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 
 import { BIG_CASH_PACKS, cashPackText } from "./cash-packs";
 import { CONJURE_ITEMS } from "./conjure-items";
+import { CRUMPKIN_PATCH } from "./crumpkin-item";
 import { FIELD_ITEMS } from "./field-items";
 import { FIREWORKS_SHOW } from "./fireworks-item";
 import { LUCK_ITEMS } from "./luck-items";
@@ -442,6 +442,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	GIANT_YOURSELF,
 	GRAND_FINALE,
 	FIREWORKS_SHOW,
+	CRUMPKIN_PATCH,
 	GIFTAPULT,
 	...BIG_CASH_PACKS,
 	...PLAYER_BOSS_ITEMS,

@@ -55,6 +55,7 @@
 #define SIMON_FUNCTION "Item_SimonSays" // #1245, simon.sp
 #define FINALE_FUNCTION "Item_GrandFinale" // #1382, finale.sp
 #define FIREWORKS_FUNCTION "Item_FireworksShow" // #1979, fireworks.sp
+#define CRUMPKIN_FUNCTION "Item_CrumpkinPatch" // #891, crumpkin.sp
 #define SAXTON_FUNCTION "Item_SaxtonHaleEgg" // #288, saxton.sp
 #define BOTSPAWNER_FUNCTION "Item_BotSpawner" // #283, botspawner.sp
 #define SPELLS_REPLACE "replace" // #1681: the choice of a spell that takes the place of another
@@ -70,6 +71,8 @@ ConVar g_cvSsfssCommand;
 ConVar g_cvNukeCooldown;
 ConVar g_cvDeflatorCooldown;
 ConVar g_cvMedalShowerCooldown;
+ConVar g_cvCrumpkinCooldown;
+ConVar g_cvCrumpkinPlayers;
 ConVar g_cvPinataCooldown;
 ConVar g_cvMegaphoneCooldown;
 ConVar g_cvHotPotatoCooldown;
@@ -95,6 +98,10 @@ void Globals_Init()
 		"Seconds after a Deflator starts before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
 	g_cvMedalShowerCooldown = CreateConVar("titan_consumables_medalshower_cooldown", "300",
 		"Seconds after a Medal Shower before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
+	g_cvCrumpkinCooldown = CreateConVar("titan_consumables_crumpkinpatch_cooldown", "300",
+		"Seconds after a Crumpkin Patch before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
+	g_cvCrumpkinPlayers = CreateConVar("titan_consumables_crumpkinpatch_players", "2",
+		"Fewest players on RED and BLU, without bots, for a Crumpkin Patch.", _, true, 1.0);
 	g_cvPinataCooldown = CreateConVar("titan_consumables_pinata_cooldown", "300",
 		"Seconds after a Piñata is hung before anyone on this server can hang another (0 = no cooldown).", _, true, 0.0);
 	g_cvMegaphoneCooldown = CreateConVar("titan_consumables_megaphone_cooldown", "60",
@@ -144,6 +151,7 @@ void Globals_OnMapStart()
 	Giftapult_Precache();
 	Dud_Precache();
 	Medal_Precache();
+	Crumpkin_Precache();
 	Pinata_Precache();
 	Megaphone_Precache();
 	Potato_Precache();

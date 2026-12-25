@@ -30,6 +30,14 @@ native bool TitanSupply_DropXpBadges(const float pos[3], int count);
 native bool TitanSupply_SpillChestLoot(const float pos[3]);
 
 /**
+ * Throw `count` crumpkins (crit candy pickups, any time of year) around `pos`,
+ * like sm_spawncrumpkins: the Crumpkin Patch of titan-consumables (#891).
+ * Returns how many were thrown: 0 when no round is running or there is no room
+ * for one more entity.
+ */
+native int TitanSupply_SpawnCrumpkins(const float pos[3], int count);
+
+/**
  * Move the floor loot a player can see within `radius` up to `step` units
  * toward them (call it on a short repeating timer). Only pickups they could
  * grab by walking over them: gems, XP badges, XP vials, gold and crumpkins.
@@ -77,5 +85,6 @@ public void __pl_titan_supply_SetNTVOptional()
 	MarkNativeAsOptional("TitanSupply_CallDrop");
 	MarkNativeAsOptional("TitanSupply_DropXpBadges");
 	MarkNativeAsOptional("TitanSupply_SpillChestLoot");
+	MarkNativeAsOptional("TitanSupply_SpawnCrumpkins");
 }
 #endif

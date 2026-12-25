@@ -286,8 +286,10 @@ public Action Hook_XpVialTouch(int entity, int client)
 
 // ---- crumpkins (legacy SpawnCrumpkins): crit candy, law progress only ----
 
-void Floor_SpawnCrumpkins(const float origin[3], int count)
+/** Returns how many were thrown. */
+int Floor_SpawnCrumpkins(const float origin[3], int count)
 {
+	int thrown = 0;
 	float pos[3];
 	pos = origin;
 	for (int i = 0; i < count; i++)
@@ -295,7 +297,7 @@ void Floor_SpawnCrumpkins(const float origin[3], int count)
 		int entity = Floor_CreatePickup(MDL_CRUMPKIN, "1.1", "", "items/pumpkin_pickup.wav");
 		if (entity == -1)
 		{
-			return;
+			break;
 		}
 		if (!Floor_Launch(entity, pos, false))
 		{
@@ -304,7 +306,9 @@ void Floor_SpawnCrumpkins(const float origin[3], int count)
 		SDKHook(entity, SDKHook_Touch, Hook_CrumpkinTouch);
 		Floor_KillOnPickup(entity, 30.0);
 		Util_LootSound("items/pumpkin_drop.wav", entity);
+		thrown++;
 	}
+	return thrown;
 }
 
 public Action Hook_CrumpkinTouch(int entity, int client)

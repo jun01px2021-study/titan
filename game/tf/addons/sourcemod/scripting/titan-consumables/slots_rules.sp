@@ -118,6 +118,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Medal_CheckUsable(client);
 	}
+	if (StrEqual(fn, CRUMPKIN_FUNCTION))
+	{
+		return Crumpkin_CheckUsable(client);
+	}
 	if (StrEqual(fn, "Item_Pinata"))
 	{
 		return Pinata_CheckUsable(client);
@@ -292,9 +296,9 @@ bool Slots_ModeAllows(const char[] fn)
 		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")
 		|| StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster") || StrEqual(fn, "Item_MedalShower")
 		|| StrEqual(fn, "Item_Pinata") || StrEqual(fn, "Item_ChatMegaphone") || StrEqual(fn, "Item_HotPotato")
-		|| StrEqual(fn, GIFTAPULT_FUNCTION) || StrEqual(fn, SIMON_FUNCTION))
+		|| StrEqual(fn, GIFTAPULT_FUNCTION) || StrEqual(fn, SIMON_FUNCTION) || StrEqual(fn, CRUMPKIN_FUNCTION))
 	{
-		// shared-cheat rules (#930, #935, #276, #1245): not in MvM, Attack on Teufort or Dodgeball
+		// shared-cheat rules (#930, #935, #276, #1245, #891): not in MvM, Attack on Teufort or Dodgeball
 		return Gamemode_SharedCheatRules();
 	}
 	if (StrEqual(fn, CLASSSWAP_FUNCTION) || StrEqual(fn, WARP_FUNCTION) || Giant_Kind(fn) != -1)

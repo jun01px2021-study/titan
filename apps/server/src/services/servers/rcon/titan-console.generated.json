@@ -818,6 +818,22 @@
 		},
 		{
 			"default": "300",
+			"description": "Seconds after a Crumpkin Patch before anyone on this server can use another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_crumpkinpatch_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "2",
+			"description": "Fewest players on RED and BLU, without bots, for a Crumpkin Patch.",
+			"max": null,
+			"min": "1",
+			"name": "titan_consumables_crumpkinpatch_players",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "300",
 			"description": "Seconds after a Piñata is hung before anyone on this server can hang another (0 = no cooldown).",
 			"max": null,
 			"min": "0",

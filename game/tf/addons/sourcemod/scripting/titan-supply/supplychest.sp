@@ -206,6 +206,18 @@ public any Native_DropXpBadges(Handle plugin, int numParams)
 	return true;
 }
 
+/** TitanSupply_SpawnCrumpkins(pos, count): the Crumpkin Patch of titan-consumables (#891). */
+public any Native_SpawnCrumpkins(Handle plugin, int numParams)
+{
+	if (!Titan_CanSpawnEntity() || !Util_IsRoundActive())
+	{
+		return 0;
+	}
+	float pos[3];
+	GetNativeArray(1, pos, sizeof(pos));
+	return Floor_SpawnCrumpkins(pos, GetNativeCell(2));
+}
+
 void SupplyChest_Collect(int client, int pickup)
 {
 	float pos[3];

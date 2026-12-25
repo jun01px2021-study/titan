@@ -32,6 +32,7 @@ export const FAIL_CHANCE_FUNCTIONS = [
 	"Item_ChainLightning",
 	"Item_ChaosRTD",
 	"Item_ChatMegaphone",
+	"Item_CrumpkinPatch",
 	"Item_Deflator",
 	"Item_DrTrager",
 	"Item_DudNuke",
