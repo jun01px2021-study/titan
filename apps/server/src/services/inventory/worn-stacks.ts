@@ -39,7 +39,7 @@ const COPY_FIELDS = {
  */
 async function firstCopy(
 	userId: ObjectId,
-	itemId: unknown
+	itemId: ObjectId
 ): Promise<HeldCopy | null> {
 	const held = { itemId, userId, ...NOT_WRAPPED };
 	const strange = await InventoryItemModel.findOne(
@@ -92,7 +92,7 @@ export async function wornStacks(
 		slots.map(async ({ inventoryId, itemId, slot }) => {
 			const worn =
 				wornCopyOf(copiesOf.get(String(itemId)) ?? [], inventoryId) ??
-				(await firstCopy(userId, itemId));
+				(itemId ? await firstCopy(userId, itemId) : null);
 			return { slot, stack: worn ? rowKeyOf(worn) : stackKey(itemId, null) };
 		})
 	);
