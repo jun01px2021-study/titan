@@ -20,8 +20,9 @@ export function createWarmUp(
 		dispose() {
 			gone = true;
 		},
-		/** Makes everything under `root` ready, also what is hidden now. */
-		async warm(root: Three.Object3D): Promise<void> {
+		/** Makes everything under `root` ready, also what is hidden now. With
+		 * nothing on show yet (`behind` a loading bar) it goes faster. */
+		async warm(root: Three.Object3D, behind = false): Promise<void> {
 			if (gone) {
 				return;
 			}
@@ -31,7 +32,7 @@ export function createWarmUp(
 			const fresh = texturesOf(THREE, root).filter(
 				(texture) => !sent.has(texture)
 			);
-			// One a slice: much of an upload's time is not in the call.
+			// One a slice while it plays: much of an upload's time is not in the call.
 			await runInSlices(
 				fresh.map((texture) => () => {
 					if (!gone) {
@@ -39,7 +40,7 @@ export function createWarmUp(
 						renderer.initTexture(texture);
 					}
 				}),
-				1
+				behind ? undefined : 1
 			);
 		},
 	};

@@ -78,6 +78,8 @@ const WIDE = 1.6;
  * frame) that is too slow. */
 const MEASURED = 45;
 const SLOW_MS = 42;
+/** One long wait (something loads) counts as this much: it is not the pace. */
+const HITCH_MS = 150;
 /** Kinds of the first waves: the field waits for these and for no other. */
 const FIRST_KINDS = 2;
 /** The robots, soil and shots are lit a little more than the farm's one bed,
@@ -353,7 +355,7 @@ export async function createDefenceWorld(
 	/** Draws fewer pixels, then no sun's shadow, on a device that is slow. */
 	function lighten(spent: number) {
 		pace.frames += 1;
-		pace.spent += spent;
+		pace.spent += Math.min(spent, HITCH_MS);
 		if (pace.frames < MEASURED) {
 			return;
 		}
@@ -444,6 +446,8 @@ export async function createDefenceWorld(
 			theme: options.theme,
 		});
 		await Promise.all([first, flying]);
+		// The first frame would stand still for all of it.
+		await warmUp.warm(scene, true);
 	} catch (error) {
 		dispose();
 		throw error;
@@ -451,7 +455,6 @@ export async function createDefenceWorld(
 
 	/** The rest comes while the first waves are played. */
 	async function loadRest() {
-		await warmUp.warm(field);
 		for (const kind of ROBOTS_BY_WAVE) {
 			// biome-ignore lint/performance/noAwaitInLoops: one kind at a time, in the order they come, so the first ones are never late
 			await robots.load([kind]);

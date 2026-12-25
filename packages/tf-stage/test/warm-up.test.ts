@@ -47,6 +47,15 @@ describe("createWarmUp", () => {
 		expect(compiled).toEqual([root, root]);
 	});
 
+	test("sends all of them behind a loading bar too", async () => {
+		const { sent, warmUp } = setUp();
+		const textures = [new THREE.Texture(), new THREE.Texture()];
+		const root = new THREE.Group();
+		root.add(...textures.map(meshWith));
+		await warmUp.warm(root, true);
+		expect(sent).toEqual(textures);
+	});
+
 	test("does nothing once its scene is gone", async () => {
 		const { compiled, sent, warmUp } = setUp();
 		warmUp.dispose();
