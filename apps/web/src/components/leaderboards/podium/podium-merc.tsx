@@ -162,15 +162,17 @@ export function PodiumMerc({
 					{state === "ready" && !hold ? null : (
 						<span className="podium-merc-wait">{linked}</span>
 					)}
-					{look && offer ? (
-						<ShowIn3dButton
-							className="inset-x-0 top-auto bottom-1"
-							compact
-							onClick={show}
-						/>
-					) : null}
 				</span>
 			</PodiumFigureSlot>
+			{/* On top of the slot, not in it: the slot is hidden from screen readers. */}
+			{look && offer ? (
+				<ShowIn3dButton
+					className="inset-x-0 top-auto bottom-1"
+					compact
+					label={`Show ${name} in 3D`}
+					onClick={show}
+				/>
+			) : null}
 			{gaveUp ? (
 				<button
 					aria-label={`Load ${name}'s 3D merc again`}

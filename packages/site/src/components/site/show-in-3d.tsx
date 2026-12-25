@@ -12,16 +12,19 @@ import { BoxIcon } from "lucide-react";
 export function ShowIn3dButton({
 	className,
 	compact = false,
+	label = "Show in 3D",
 	onClick,
 }: {
 	className?: string;
 	/** The icon alone, for a small picture. */
 	compact?: boolean;
+	/** What the icon alone says, where one page has several of them. */
+	label?: string;
 	onClick: () => void;
 }) {
 	return (
 		<Button
-			aria-label={compact ? "Show in 3D" : undefined}
+			aria-label={compact ? label : undefined}
 			className={cn(
 				"absolute inset-0 z-10 m-auto shadow-sm",
 				!compact && "w-fit",
@@ -30,7 +33,7 @@ export function ShowIn3dButton({
 			data-show-3d=""
 			onClick={onClick}
 			size={compact ? "icon-sm" : "sm"}
-			title={compact ? "Show in 3D" : undefined}
+			title={compact ? label : undefined}
 			type="button"
 			variant="secondary"
 		>
