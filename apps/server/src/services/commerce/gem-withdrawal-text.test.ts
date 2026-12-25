@@ -5,6 +5,8 @@ import { GEM_WITHDRAWAL_TEXT } from "@hype/contracts/gem-withdrawals";
 
 import { WITHDRAW_GEMS_PER_REFINED } from "./constants";
 
+const A_NUMBER = /\d/;
+
 describe("the text about withdrawing gems", () => {
 	test("open: which gems, the rate, and never winnings", () => {
 		expect(GEM_WITHDRAWAL_TEXT.open).toContain(
@@ -22,6 +24,23 @@ describe("the text about withdrawing gems", () => {
 			"declined, expires or is cancelled, your gems come back"
 		);
 		expect(GEM_WITHDRAWAL_TEXT.steps).toContain("staff look at your order");
+	});
+
+	test("open: what an account needs, without numbers staff can change", () => {
+		for (const need of [
+			"linked Steam account",
+			"level",
+			"playing time",
+			"account age",
+			"no ban on Titan",
+			"no trade ban on Titan or Steam",
+			"trade reputation",
+		]) {
+			expect(GEM_WITHDRAWAL_TEXT.rules).toContain(need);
+		}
+		expect(GEM_WITHDRAWAL_TEXT.rules.replace("24 hours", "")).not.toMatch(
+			A_NUMBER
+		);
 	});
 
 	test("closed: gems cannot leave", () => {
