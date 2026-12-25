@@ -39,7 +39,11 @@ public void OnPluginStart()
 	Tests_Run("WornPure_IsItemFile", Test_WornItemFile);
 	Tests_Run("WornPure_Texture", Test_WornTexture);
 	Tests_Run("WornPure_Parse", Test_WornParse);
+	Tests_Run("WornPure_Since", Test_WornSince);
+	Tests_Run("WornPure_SlotKind", Test_WornSlotKind);
 	Tests_Run("Voice_Files", Test_VoiceFiles);
+	Tests_Run("Voice_DayVariant", Test_VoiceDayVariant);
+	Tests_Run("Voice_Resolve plays only what is offered today", Test_VoiceToday);
 	Tests_End();
 }
 
@@ -184,6 +188,37 @@ void Test_WornParse()
 	AssertFalse("empty", WornPure_Parse("", now, at, path, sizeof(path)));
 }
 
+// #1690: from when on the list knows every item worn here.
+void Test_WornSince()
+{
+	int now = 1800000000;
+	int since;
+	AssertTrue("the first line", WornPure_Since("since 1799000000", now, since));
+	AssertEq("its time", since, 1799000000);
+	AssertTrue("written with a wrong clock", WornPure_Since("since 1800005000", now, since));
+	AssertEq("counts as now", since, now);
+	AssertFalse("no time", WornPure_Since("since ", now, since));
+	AssertFalse("a file", WornPure_Since("1799000000 sound/Titan2.1/Content/Items/8/9.mp3", now, since));
+	char path[PLATFORM_MAX_PATH];
+	AssertFalse("is no file either", WornPure_Parse("since 1799000000", now, since, path, sizeof(path)));
+}
+
+void Test_WornSlotKind()
+{
+	AssertTrue("emote", WornPure_SlotKind("emote3.function") == WornKind_Sprite);
+	AssertTrue("spray", WornPure_SlotKind("spray1.function") == WornKind_Sprite);
+	AssertTrue("the sound of a spray is no sprite", WornPure_SlotKind("spraysound.function") == WornKind_None);
+	AssertTrue("battle call", WornPure_SlotKind("battlecall2.function") == WornKind_Battle);
+	AssertTrue("medic call", WornPure_SlotKind("mediccry.function") == WornKind_Medic);
+	AssertTrue("death cry", WornPure_SlotKind("deathcry.function") == WornKind_Death);
+	AssertTrue("taunt reaction", WornPure_SlotKind("taunt.function") == WornKind_Taunt);
+	AssertTrue("ubercharge reaction", WornPure_SlotKind("ubercharge.function") == WornKind_Uber);
+	AssertTrue("trail", WornPure_SlotKind("trail.function") == WornKind_Trail);
+	AssertTrue("music", WornPure_SlotKind("dispenser.function") == WornKind_None);
+	AssertTrue("another value of the slot", WornPure_SlotKind("emote1.name") == WornKind_None);
+	AssertTrue("empty", WornPure_SlotKind("") == WornKind_None);
+}
+
 /** How many files Voice_Files gives; `first` gets the first one. */
 static int VoiceFiles(const char[] category, const char[] itemFunction, char[] first, int maxlen)
 {
@@ -215,4 +250,69 @@ void Test_VoiceFiles()
 	AssertEq("reversed death cry", VoiceFiles("death", "reversed", first, sizeof(first)), 9);
 	AssertEq("unsafe name", VoiceFiles("battle", "../x", first, sizeof(first)), 0);
 	AssertEq("empty slot", VoiceFiles("battle", "", first, sizeof(first)), 0);
+}
+
+// #1690: two variants a day, and every variant has its turn.
+void Test_VoiceDayVariant()
+{
+	for (int variants = 2; variants <= 11; variants++)
+	{
+		int seen;
+		for (int day = 20000; day < 20000 + variants; day++)
+		{
+			int first = Voice_DayVariant(variants, false, day, 0);
+			int second = Voice_DayVariant(variants, false, day, 1);
+			AssertTrue("two different ones", first != second);
+			AssertTrue("in range", first >= 1 && first <= variants && second >= 1 && second <= variants);
+			seen |= (1 << first) | (1 << second);
+		}
+		AssertEq("every one has its turn", seen, (1 << (variants + 1)) - 2);
+	}
+	AssertEq("one variant", Voice_DayVariant(1, false, 20001, 0), 1);
+	for (int day = 20000; day < 20004; day++)
+	{
+		AssertTrue("never the skipped second one", Voice_DayVariant(5, true, day, 0) != 2 && Voice_DayVariant(5, true, day, 1) != 2);
+	}
+}
+
+/** The files of an item that are offered on this day. */
+static int VoiceOffered(const char[] category, const char[] itemFunction)
+{
+	char path[PLATFORM_MAX_PATH];
+	ArrayList files = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+	Voice_Files(category, itemFunction, "Titan2.1/Content/Items/6/%s.mp3", files);
+	int count;
+	for (int i = 0; i < files.Length; i++)
+	{
+		files.GetString(i, path, sizeof(path));
+		if (!Voice_IsResting(path))
+		{
+			count++;
+		}
+	}
+	delete files;
+	return count;
+}
+
+void Test_VoiceToday()
+{
+	char sound[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	for (int day = 20000; day < 20005; day++)
+	{
+		Voice_SetDay(day);
+		AssertEq("two per class", VoiceOffered("death", "1395"), 18);
+		AssertEq("two of eleven", VoiceOffered("battle", "2085"), 2);
+		AssertEq("one per class: all of them", VoiceOffered("battle", "1399"), 9);
+		AssertEq("no table rows: its one file", VoiceOffered("battle", "3000"), 1);
+		AssertEq("sounds of the game: all of them", VoiceOffered("battle", "82"), 3);
+		for (int class = 1; class <= 9; class++)
+		{
+			for (int i = 0; i < 8; i++)
+			{
+				AssertTrue("plays", Voice_Resolve("death", "1395", view_as<TFClassType>(class), "%s", sound, sizeof(sound)));
+				FormatEx(path, sizeof(path), "sound/%s", sound);
+				AssertFalse("offered today", Voice_IsResting(path));
+			}
+		}
+	}
 }

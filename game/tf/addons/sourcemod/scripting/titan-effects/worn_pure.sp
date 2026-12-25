@@ -2,7 +2,20 @@
 // (tests/test-titan-effects.sp).
 
 /** A file nobody here has had equipped for this long is no longer offered. */
-#define WORN_DAYS 14
+#define WORN_DAYS 3
+
+/** What an item of a loadout slot shows or plays to others. */
+enum WornKind
+{
+	WornKind_None,
+	WornKind_Sprite, // emotes and sprays
+	WornKind_Trail,
+	WornKind_Battle,
+	WornKind_Medic,
+	WornKind_Death,
+	WornKind_Taunt,
+	WornKind_Uber
+}
 
 /**
  * The folders of the items other players see or hear (DEFAULT_FOLDERS of
@@ -66,6 +79,64 @@ bool WornPure_Texture(const char[] material, char[] texture, int maxlen)
 bool WornPure_IsOld(int at, int now)
 {
 	return now - at > WORN_DAYS * 86400;
+}
+
+/** The first line "since <unix time>" of the data file; false for any other line. */
+bool WornPure_Since(const char[] line, int now, int &since)
+{
+	if (strncmp(line, "since ", 6) != 0)
+	{
+		return false;
+	}
+	since = StringToInt(line[6]);
+	if (since > now)
+	{
+		since = now; // written while the clock was wrong
+	}
+	return since > 0;
+}
+
+/** The kind of a loadout slot: "<slot>.function", with the number of the slot behind emotes, sprays and battle calls. */
+WornKind WornPure_SlotKind(const char[] slot)
+{
+	char name[32];
+	int len = SplitString(slot, ".", name, sizeof(name));
+	if (len == -1 || !StrEqual(slot[len], "function"))
+	{
+		return WornKind_None;
+	}
+	int end = strlen(name);
+	while (end > 0 && IsCharNumeric(name[end - 1]))
+	{
+		end--;
+	}
+	bool numbered = name[end] != '\0';
+	name[end] = '\0';
+	if (numbered)
+	{
+		if (StrEqual(name, "emote") || StrEqual(name, "spray"))
+		{
+			return WornKind_Sprite;
+		}
+		return StrEqual(name, "battlecall") ? WornKind_Battle : WornKind_None;
+	}
+	if (StrEqual(name, "trail"))
+	{
+		return WornKind_Trail;
+	}
+	if (StrEqual(name, "mediccry"))
+	{
+		return WornKind_Medic;
+	}
+	if (StrEqual(name, "deathcry"))
+	{
+		return WornKind_Death;
+	}
+	if (StrEqual(name, "taunt"))
+	{
+		return WornKind_Taunt;
+	}
+	return StrEqual(name, "ubercharge") ? WornKind_Uber : WornKind_None;
 }
 
 /** One line "<unix time> <path>" of the data file; false for a line to leave out. */

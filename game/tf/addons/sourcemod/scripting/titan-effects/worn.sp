@@ -1,14 +1,18 @@
-// titan-effects: files of worn items that are not default Titan content
-// (titantf/titan#1848). configs/titan/content-defaults.txt leaves out the items
-// nobody wore when it was made (#1690), so an item somebody equips later was
-// seen and heard only by players with Titan Desktop. This remembers the files
-// of the items players on this server really have equipped and puts them in the
-// downloads table: at once for players who join later on this map, and at every
-// map start until nobody here has worn the item for WORN_DAYS days.
+// titan-effects: the files of the items worn on this server (titantf/titan#1848,
+// #1690). This remembers the files of the items players here really have equipped
+// and puts them in the downloads table: at once for players who join later on
+// this map, and at every map start until nobody here has worn the item for
+// WORN_DAYS days. TF2 fetches the files of a join one by one, so a first join
+// waits for the items of this server only, not for every item of the shop:
+// titan-server (content.sp) leaves the item folders of
+// configs/titan/content-defaults.txt to this list once it covers WORN_DAYS days.
+// Voice lines that rest today (voice.sp) are remembered, but not offered.
 //
 // The files come from the live loadouts (Cache_Load), so nothing reads the
-// snapshot database at map start. They are kept in WORN_FILE, "<unix time last
-// worn> <path under tf/>" per line, without player data.
+// snapshot database at map start. They are kept in WORN_FILE without player
+// data: "since <unix time>", then "<unix time last worn> <path under tf/>" per
+// line. A file without the "since" line is filled once from the loadouts this
+// server has cached.
 //
 // Clients fetch the files from sv_downloadurl, which serves the whole pack; the
 // server needs no copy (as g_FastDlSounds in voice.sp). The log line counts
@@ -17,7 +21,7 @@
 
 #define WORN_FILE "data/titan-worn-content.txt"
 /** The most files kept, so a first join stays short (#1690). */
-#define WORN_MAX_FILES 512
+#define WORN_MAX_FILES 1024
 /** Places in the downloads table (8,192) left free for the website list and other plugins. */
 #define WORN_HEADROOM 256
 /** A file worn again moves its time at most this often (seconds). */
@@ -28,6 +32,8 @@ static StringMap s_WornFiles;
 /** "<kind>|<item function>" looked at on this map. */
 static StringMap s_WornSeen;
 static bool s_bWornDirty;
+/** Unix time from when on the list knows every item worn here. */
+static int s_iWornSince;
 
 static void Worn_DataFile(char[] path, int maxlen)
 {
@@ -40,22 +46,103 @@ void Worn_Init()
 	s_WornSeen = new StringMap();
 	char line[PLATFORM_MAX_PATH + 16], path[PLATFORM_MAX_PATH];
 	Worn_DataFile(path, sizeof(path));
-	File file = OpenFile(path, "r");
-	if (file == null)
-	{
-		return; // nothing remembered yet
-	}
 	int now = GetTime();
 	int at;
-	while (s_WornFiles.Size < WORN_MAX_FILES && file.ReadLine(line, sizeof(line)))
+	File file = OpenFile(path, "r");
+	while (file != null && s_WornFiles.Size < WORN_MAX_FILES && file.ReadLine(line, sizeof(line)))
 	{
 		TrimString(line);
 		if (WornPure_Parse(line, now, at, path, sizeof(path)))
 		{
 			s_WornFiles.SetValue(path, at);
 		}
+		else if (WornPure_Since(line, now, at))
+		{
+			s_iWornSince = at;
+		}
 	}
 	delete file;
+	if (s_iWornSince == 0)
+	{
+		s_iWornSince = Worn_FromCache(now);
+		s_bWornDirty = true;
+		Worn_Save();
+		LogMessage("content-worn: %d files remembered from the cached loadouts, which go back %d days",
+			s_WornFiles.Size, (now - s_iWornSince) / 86400);
+	}
+}
+
+/**
+ * Once per server: remembers the items of the loadouts titan-api has cached (table snapshot_cache of its
+ * local database). Returns the unix time of the oldest one, or `now` when there is none.
+ */
+static int Worn_FromCache(int now)
+{
+	char error[256], query[512];
+	Database db = SQLite_UseDatabase("titan_local", error, sizeof(error));
+	if (db == null)
+	{
+		LogError("Cannot read the cached loadouts: %s", error);
+		return now;
+	}
+	int since = now;
+	DBResultSet rows = SQL_Query(db, "SELECT MIN(fetched_at) FROM snapshot_cache WHERE section = 'loadout'");
+	if (rows != null && rows.FetchRow() && !rows.IsFieldNull(0))
+	{
+		since = rows.FetchInt(0);
+	}
+	delete rows;
+	FormatEx(query, sizeof(query),
+		"SELECT v.path, v.value, MAX(c.fetched_at) FROM snapshot_cache c JOIN snapshot_values v ON v.steamid = c.steamid WHERE c.section = 'loadout' AND c.fetched_at > %d AND v.path LIKE 'loadout.slots.%%.function' GROUP BY v.path, v.value ORDER BY 3 DESC",
+		now - WORN_DAYS * 86400);
+	rows = SQL_Query(db, query);
+	if (rows == null)
+	{
+		SQL_GetError(db, error, sizeof(error));
+		LogError("Cannot read the cached loadouts: %s", error);
+		delete db;
+		return now;
+	}
+	char slot[PLATFORM_MAX_PATH], itemFunction[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	ArrayList files = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+	while (rows.FetchRow())
+	{
+		rows.FetchString(0, slot, sizeof(slot));
+		rows.FetchString(1, itemFunction, sizeof(itemFunction));
+		files.Clear();
+		Worn_SlotFiles(slot[14], itemFunction, files); // behind "loadout.slots."
+		for (int i = 0; i < files.Length; i++)
+		{
+			files.GetString(i, path, sizeof(path));
+			Worn_Remember(path, rows.FetchInt(2));
+		}
+	}
+	delete files;
+	delete rows;
+	delete db;
+	s_WornSeen.Clear(); // these were not seen on this map
+	return since;
+}
+
+/** The files of the item in a loadout slot, "<slot>.function". */
+static void Worn_SlotFiles(const char[] slot, const char[] itemFunction, ArrayList files)
+{
+	switch (WornPure_SlotKind(slot))
+	{
+		case WornKind_Sprite: Worn_Sprite(itemFunction, files);
+		case WornKind_Trail:
+		{
+			if (Worn_IsNew("trail", itemFunction))
+			{
+				Worn_Material(itemFunction, files);
+			}
+		}
+		case WornKind_Battle: Worn_Sound("battle", itemFunction, BATTLECALL_DIR_FORMAT, files);
+		case WornKind_Medic: Worn_Sound("medic", itemFunction, MEDICCRY_DIR_FORMAT, files);
+		case WornKind_Death: Worn_Sound("death", itemFunction, DEATHCRY_DIR_FORMAT, files);
+		case WornKind_Taunt: Worn_Sound("taunt", itemFunction, TAUNT_DIR_FORMAT, files);
+		case WornKind_Uber: Worn_Sound("uber", itemFunction, UBER_DIR_FORMAT, files);
+	}
 }
 
 /** Writes the list when it changed: a new file first, so a crash never leaves half a list. */
@@ -75,6 +162,7 @@ void Worn_Save()
 		LogError("Cannot write %s: worn items are forgotten at the next restart", part);
 		return;
 	}
+	file.WriteLine("since %d", s_iWornSince);
 	StringMapSnapshot keys = s_WornFiles.Snapshot();
 	int at;
 	for (int i = 0; i < keys.Length; i++)
@@ -122,7 +210,7 @@ void Worn_OnConfigsExecuted()
 {
 	char path[PLATFORM_MAX_PATH];
 	int now = GetTime();
-	int at, listed, added, missing;
+	int at, listed, added, missing, resting;
 	StringMapSnapshot keys = s_WornFiles.Snapshot();
 	for (int i = 0; i < keys.Length; i++)
 	{
@@ -132,6 +220,10 @@ void Worn_OnConfigsExecuted()
 		{
 			s_WornFiles.Remove(path);
 			s_bWornDirty = true;
+		}
+		else if (Voice_IsResting(path))
+		{
+			resting++;
 		}
 		else if (Worn_IsListed(path))
 		{
@@ -147,8 +239,10 @@ void Worn_OnConfigsExecuted()
 		}
 	}
 	delete keys;
-	LogMessage("content-worn: %d of %d files worn here in the last %d days in the downloads table, %d of them added now (%d not on this server, players get them from FastDL)",
-		listed + added, s_WornFiles.Size, WORN_DAYS, added, missing);
+	int table = FindStringTable("downloadables");
+	LogMessage("content-worn: %d of %d files worn here in the last %d days in the downloads table, %d of them added now (%d not on this server, players get them from FastDL), %d voice lines rest today; %d files in the whole table",
+		listed + added, s_WornFiles.Size, WORN_DAYS, added, missing, resting,
+		table == INVALID_STRING_TABLE ? 0 : GetStringTableNumStrings(table));
 }
 
 void Worn_OnMapEnd()
@@ -198,7 +292,7 @@ static void Worn_Sound(const char[] kind, const char[] itemFunction, const char[
 	}
 }
 
-/** Remembers a file; true when it was not remembered and not in the downloads table yet. */
+/** Remembers a file; true when it was not remembered yet. */
 static bool Worn_Remember(const char[] path, int now)
 {
 	int at;
@@ -211,7 +305,7 @@ static bool Worn_Remember(const char[] path, int now)
 		}
 		return false;
 	}
-	if (s_WornFiles.Size >= WORN_MAX_FILES || !WornPure_IsItemFile(path) || Worn_IsListed(path))
+	if (s_WornFiles.Size >= WORN_MAX_FILES || !WornPure_IsItemFile(path))
 	{
 		return false;
 	}
@@ -248,8 +342,11 @@ void Worn_Note(int client)
 		files.GetString(i, path, sizeof(path));
 		if (Worn_Remember(path, now))
 		{
-			Worn_Offer(path);
 			found = true;
+			if (!Voice_IsResting(path) && !Worn_IsListed(path))
+			{
+				Worn_Offer(path);
+			}
 		}
 	}
 	delete files;

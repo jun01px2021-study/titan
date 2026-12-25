@@ -2,7 +2,8 @@
 // titan/item/type/{mediccry,battlecall,deathcry}.sp, whose if/else chains held
 // one branch per item function and class). Row format:
 //   "<category>|<item function>|<TFClassType, 0 = any>|<path format>|<variants>"
-// A path format with %i / %02i takes a random variant 1..<variants>. An item
+// A path format with %i / %02i takes a random variant of the day (see
+// VOICE_DAY_VARIANTS) out of 1..<variants>. An item
 // function that has rows but none for the player's class plays nothing (legacy
 // behaviour); a function without rows plays "<dir>/<function>.mp3". Every
 // Titan2.1 file that can play is in the Titan Core pack (medic cry 2037 has
@@ -197,9 +198,74 @@ static const char g_FastDlSounds[][] =
 	"sound/Titan2.1/Content/Items/107/golden_fanfare.mp3",
 };
 
-/** Map start: offer the FastDL-only item sounds for download. */
+/**
+ * How many variants of a table row play on one day (#1690). TF2 fetches the
+ * files of a join one by one, and the rows with 3 to 11 variants made up a
+ * third of the item files. The variants move on every day (UTC), so a player
+ * who comes back collects and hears all of them.
+ */
+#define VOICE_DAY_VARIANTS 2
+
+static int s_iVoiceDay;
+/** The files ("sound/...") of the variants that do not play today. */
+static StringMap s_VoiceResting;
+
+/** The sniper's 2nd death cry variant never plays (legacy) and is not in the pack. */
+static bool Voice_SkipsSecond(const char[] category, int rowClass)
+{
+	return rowClass == view_as<int>(TFClass_Sniper) && StrEqual(category, "death");
+}
+
+/** How many variants of a row play today: all of a sound of the game itself, which nobody downloads. */
+static int Voice_Choices(const char[] format, int playable)
+{
+	return playable > VOICE_DAY_VARIANTS && strncmp(format, "Titan2.1/", 9) == 0 ? VOICE_DAY_VARIANTS : playable;
+}
+
+/** The `nth` (from 0) variant of a row on a day. */
+int Voice_DayVariant(int variants, bool skipsSecond, int day, int nth)
+{
+	int playable = skipsSecond ? variants - 1 : variants;
+	int pick = (day * VOICE_DAY_VARIANTS + nth) % playable + 1;
+	return skipsSecond && pick >= 2 ? pick + 1 : pick;
+}
+
+/** Sets the day whose variants play, until the next map. */
+void Voice_SetDay(int day)
+{
+	s_iVoiceDay = day;
+	delete s_VoiceResting;
+	s_VoiceResting = new StringMap();
+	char path[PLATFORM_MAX_PATH], parts[5][PLATFORM_MAX_PATH];
+	for (int i = 0; i < sizeof(g_VoiceTable); i++)
+	{
+		if (ExplodeString(g_VoiceTable[i], "|", parts, sizeof(parts), sizeof(parts[])) != 5)
+		{
+			continue;
+		}
+		int variants = StringToInt(parts[4]);
+		bool skips = Voice_SkipsSecond(parts[0], StringToInt(parts[2]));
+		int playable = skips ? variants - 1 : variants;
+		for (int nth = Voice_Choices(parts[3], playable); nth < playable; nth++)
+		{
+			Format(path, sizeof(path), parts[3], Voice_DayVariant(variants, skips, day, nth));
+			Format(path, sizeof(path), "sound/%s", path);
+			s_VoiceResting.SetValue(path, true);
+		}
+	}
+}
+
+/** True for a variant ("sound/...") that does not play today, so nobody has to download it now. */
+bool Voice_IsResting(const char[] path)
+{
+	bool resting;
+	return s_VoiceResting != null && s_VoiceResting.GetValue(path, resting);
+}
+
+/** Map start: pick the variants of today and offer the FastDL-only item sounds for download. */
 void Voice_OnMapStart()
 {
+	Voice_SetDay(GetTime() / 86400);
 	for (int i = 0; i < sizeof(g_FastDlSounds); i++)
 	{
 		AddFileToDownloadsTable(g_FastDlSounds[i]);
@@ -253,13 +319,10 @@ bool Voice_Resolve(const char[] category, const char[] itemFunction, TFClassType
 			continue;
 		}
 		int variants = StringToInt(parts[4]);
-		int pick = variants > 1 ? GetRandomInt(1, variants) : 1;
-		// Legacy quirk kept: the sniper's 2nd death cry variant is re-rolled to 3..5.
-		if (StrEqual(category, "death") && class == TFClass_Sniper && pick == 2)
-		{
-			pick = GetRandomInt(3, 5);
-		}
-		Format(out, maxlen, parts[3], pick);
+		bool skips = Voice_SkipsSecond(category, rowClass);
+		int choices = Voice_Choices(parts[3], skips ? variants - 1 : variants);
+		int nth = choices > 1 ? GetRandomInt(0, choices - 1) : 0;
+		Format(out, maxlen, parts[3], Voice_DayVariant(variants, skips, s_iVoiceDay, nth));
 		return true;
 	}
 	if (known)
@@ -292,13 +355,13 @@ void Voice_Files(const char[] category, const char[] itemFunction, const char[] 
 			continue;
 		}
 		known = true;
-		bool sniperDeath = StrEqual(category, "death") && StringToInt(parts[2]) == view_as<int>(TFClass_Sniper);
+		bool skips = Voice_SkipsSecond(category, StringToInt(parts[2]));
 		int variants = StringToInt(parts[4]);
 		for (int pick = 1; pick <= variants; pick++)
 		{
-			if (sniperDeath && pick == 2)
+			if (skips && pick == 2)
 			{
-				continue; // never played, and not in the pack
+				continue;
 			}
 			Format(path, sizeof(path), parts[3], pick);
 			Format(path, sizeof(path), "sound/%s", path);

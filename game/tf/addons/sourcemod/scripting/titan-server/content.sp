@@ -11,7 +11,8 @@
 //      ("<sha256>  <path>" per line, titantf/titan#53): emotes, trails and the
 //      voice-like sounds every player downloads on join. game/server/
 //      setup-defaults.sh puts the files in tf/custom/titan-defaults; listed
-//      files the server lacks are skipped. Not precached here (the plugins
+//      files the server lacks are skipped. The files of items are left to
+//      titan-effects (worn.sp) once it knows what is worn on this server (#1690). Not precached here (the plugins
 //      precache what they use), so the model precache table is untouched.
 //      Linux srcds lowercases relative paths in its own file system, so the
 //      mixed-case Titan2/... files are invisible to FileExists(path, true):
@@ -19,6 +20,8 @@
 
 #define CONTENT_CACHE_SECONDS 86400
 #define CONTENT_MAX_PAGES 100
+/** titan-effects' list of worn items covers this many days before it replaces the default one (WORN_DAYS of worn_pure.sp). */
+#define CONTENT_WORN_DAYS 3
 
 enum struct ContentFile
 {
@@ -103,6 +106,25 @@ static void Content_Precache(const char[] type, const char[] path)
 	}
 }
 
+/**
+ * True when titan-effects offers the files of the items worn on this server itself (worn.sp, #1690), so a first
+ * join does not wait for the items nobody here wears.
+ */
+static bool Content_ItemsFromWorn()
+{
+	char file[PLATFORM_MAX_PATH], line[64];
+	BuildPath(Path_SM, file, sizeof(file), "data/titan-worn-content.txt");
+	File handle = OpenFile(file, "r");
+	if (handle == null)
+	{
+		return false;
+	}
+	bool read = handle.ReadLine(line, sizeof(line));
+	delete handle;
+	return read && strncmp(line, "since ", 6) == 0
+		&& GetTime() - StringToInt(line[6]) >= CONTENT_WORN_DAYS * 86400;
+}
+
 /** Default Titan content (#53): each listed file the server has goes in the downloads table. */
 static void Content_LoadDefaults()
 {
@@ -115,7 +137,8 @@ static void Content_LoadDefaults()
 		return;
 	}
 	char line[PLATFORM_MAX_PATH + 72], path[PLATFORM_MAX_PATH];
-	int listed, added;
+	int listed, added, items;
+	bool itemsFromWorn = Content_ItemsFromWorn();
 	while (handle.ReadLine(line, sizeof(line)))
 	{
 		TrimString(line);
@@ -133,6 +156,11 @@ static void Content_LoadDefaults()
 		{
 			continue;
 		}
+		if (itemsFromWorn && StrContains(path, "/Content/Items/") != -1)
+		{
+			items++;
+			continue;
+		}
 		listed++;
 		if (Titan_ServerHasFile(path))
 		{
@@ -142,6 +170,10 @@ static void Content_LoadDefaults()
 	}
 	delete handle;
 	LogMessage("content-defaults: %d of %d files in the downloads table", added, listed);
+	if (itemsFromWorn)
+	{
+		LogMessage("content-defaults: %d item files left to titan-effects, which offers those worn here", items);
+	}
 }
 
 static void Content_LoadDefaultList()

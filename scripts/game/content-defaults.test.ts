@@ -45,6 +45,7 @@ const AFK_FILE = /^materials\/Titan2\/Content\/Misc\/AFK_(\w+)\.v(?:mt|tf)$/;
 const NAMED_SOUND =
 	/^sound\/Titan2\.1\/Content\/Items\/(\d+)\/([A-Za-z0-9_-]+)\.mp3$/;
 const WORN_FOLDER = /^\t"([^"]+\/)",$/gm;
+const WORN_DAYS = /#define WORN_DAYS (\d+)/;
 const WORN_CAP = /#define WORN_MAX_FILES (\d+)/;
 const SNIPER = "2";
 
@@ -361,8 +362,29 @@ describe("an item equipped after the list was made (#1848)", () => {
 		expect(hook("OnPluginEnd")).toContain("Worn_Save();");
 	});
 
+	test("titan-server leaves the item files to it once it covers its full number of days (#1690)", () => {
+		const content = read(
+			"game/tf/addons/sourcemod/scripting/titan-server/content.sp"
+		);
+		const data = 'data/titan-worn-content.txt"';
+		expect(worn).toContain(`#define WORN_FILE "${data}`);
+		expect(content).toContain(`"${data}`);
+		expect(worn).toContain('file.WriteLine("since %d", s_iWornSince);');
+		const days = pure.match(WORN_DAYS)?.[1];
+		expect(Number(days)).toBeGreaterThan(0);
+		expect(content).toContain(`#define CONTENT_WORN_DAYS ${days}\n`);
+		// Every default item folder, and none of the files that must stay for everyone (mention sounds are on no list).
+		const left = DEFAULT_FOLDERS.map((folder) => folder.prefix).filter(
+			(prefix) => prefix.includes("/Content/Items/")
+		);
+		expect(content).toContain('StrContains(path, "/Content/Items/") != -1');
+		expect([...folders].sort(comparePaths)).toEqual(
+			[...left, MENTION_SOUNDS].sort(comparePaths)
+		);
+	});
+
 	test("stays small, leaves room in the downloads table, adds nothing twice and logs the counts", () => {
-		expect(Number(WORN_CAP.exec(worn)?.[1])).toBeLessThanOrEqual(512);
+		expect(Number(WORN_CAP.exec(worn)?.[1])).toBeLessThanOrEqual(1024);
 		expect(worn).toContain(
 			"+ WORN_HEADROOM >= GetStringTableMaxStrings(table)"
 		);

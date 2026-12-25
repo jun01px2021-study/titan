@@ -17,8 +17,9 @@
  * has equipped are left out (UNWORN_PATH, #1690): TF2 fetches the files one by
  * one, so each one makes every first join longer. Once somebody equips such an
  * item, titan-effects (worn.sp, #1848) offers its files on the servers where it
- * is worn. `--check` writes nothing and exits 1 when the committed list is out
- * of date.
+ * is worn. On a server that knows what its players wear, titan-effects offers
+ * all the item files of this list too, and content.sp leaves them out. `--check`
+ * writes nothing and exits 1 when the committed list is out of date.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
