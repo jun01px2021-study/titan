@@ -136,6 +136,20 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"Rain over the dam and one lamp in the wind. Then lightning finds the rod, and for a blink you see all of it.",
 		{ animated: true, quality: "Mythic" }
 	),
+	flairItem(
+		"theme",
+		"theme-mannhattan-siege",
+		"Mannhattan Siege",
+		"Two searchlights look for robots from the roofs of Mannhattan. The one that carries the bomb hopes they look the other way.",
+		{ animated: true, quality: "Mythic" }
+	),
+	flairItem(
+		"theme",
+		"theme-gray-mann-factory",
+		"Gray Mann's Factory",
+		"Robots roll past the melting pot and get a chest, two arms and a head. Now and then the line stops, and one of them looks at you.",
+		{ animated: true, quality: "Mythic" }
+	),
 ];
 
 /**
@@ -145,22 +159,7 @@ export const THEME_FLAIR: readonly FlairItem[] = [
  * and comes out by moving to THEME_FLAIR without it, and its set getting store
  * ids in ./site-items.
  */
-export const COMING_THEMES: readonly FlairItem[] = [
-	flairItem(
-		"theme",
-		"theme-mannhattan-siege",
-		"Mannhattan Siege",
-		"Two searchlights look for robots from the roofs of Mannhattan. The one that carries the bomb hopes they look the other way.",
-		{ animated: true, event: "Not out yet", quality: "Mythic" }
-	),
-	flairItem(
-		"theme",
-		"theme-gray-mann-factory",
-		"Gray Mann's Factory",
-		"Robots roll past the melting pot and get a chest, two arms and a head. Now and then the line stops, and one of them looks at you.",
-		{ animated: true, event: "Not out yet", quality: "Mythic" }
-	),
-];
+export const COMING_THEMES: readonly FlairItem[] = [];
 
 /** Every theme the site can draw. */
 export const DRAWN_THEMES: readonly FlairItem[] = [

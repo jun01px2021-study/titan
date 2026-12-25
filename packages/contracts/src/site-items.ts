@@ -353,6 +353,10 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	...themePieces("hydro"),
 	"theme-sawmill",
 	...themePieces("sawmill"),
+	"theme-mannhattan-siege",
+	...themePieces("mannhattan-siege"),
+	"theme-gray-mann-factory",
+	...themePieces("gray-mann-factory"),
 ];
 
 interface LegacyIdBlock {

@@ -106,6 +106,12 @@ describe("site items", () => {
 		expect(siteItemLegacyId({ id: "theme-sawmill", source: "flair" })).toBe(
 			10_127
 		);
+		expect(
+			siteItemLegacyId({ id: "theme-mannhattan-siege", source: "flair" })
+		).toBe(10_133);
+		expect(
+			siteItemLegacyId({ id: "theme-gray-mann-factory", source: "flair" })
+		).toBe(10_139);
 	});
 	test("a full first block goes on in the second, on nobody else's ids", () => {
 		expect(siteLegacyIdAt("flair", 199)).toBe(4499);
