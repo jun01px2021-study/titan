@@ -95,7 +95,7 @@ cp /tmp/plugins/newyear-show-test.smx $SM/plugins/ # the others once the clock i
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 mkdir -p $SM/logs $SM/data $SM/configs/titan
 printf '"TitanAPI"\n{\n\t"base_url" "http://127.0.0.1:%s"\n\t"token" "gs_only_for_this_test_server"\n\t"allow_insecure" "1"\n}\n' $PORT >$SM/configs/titan/api.cfg
-chown -R tf2:tf2 $TF/addons
+chown -R tf2:tf2 $TF/addons $TF/cfg # SourceMod writes a config per plugin
 sed -i '/^[[:space:]]*sm_time_adjustment/d' $TF/cfg/sourcemod/sourcemod.cfg # it runs on every map and would set the clock back
 
 say "the server"
