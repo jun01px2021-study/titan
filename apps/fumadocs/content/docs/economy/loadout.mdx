@@ -6,7 +6,7 @@ description: Equipping items into loadout presets, random item slots and in-game
 The <SiteLink href="/loadout">loadout</SiteLink> page controls what you have equipped on our
 servers. You have **8 presets (A to H)**. Pick the current preset on the loadout page, with
 **Loadout Preset** in [in-game settings](/docs/getting-started/in-game-settings), or in-game
-with `!preset <A-H>`.
+with `!preset`: it lists the 8 presets, and so does key `7` of `!loadout`. `!preset B` picks one at once.
 
 | Slot group | Slots per preset |
 | --- | --- |
@@ -102,7 +102,8 @@ hats, weapons and a taunt, with skins, paint, killstreaks, Halloween spells and 
 - A slot set to **Use my own TF2 weapon** in game keeps your own weapon there.
 - In matches and in modes with their own weapons you wear only the hats and the taunt.
 - An effect marked **Titan servers only** is one TF2 never puts on that item. Others see it on our servers only.
-- In game, `!tf2loadout` picks which saved loadout you wear.
+- In game, `!tf2loadout` picks which saved loadout you wear. The list stays open after a pick, and
+  **Make one on titan.tf** opens the builder.
 
 ## Death ragdolls
 
@@ -262,6 +263,7 @@ the slot stays empty until you favourite one; it then fills itself.
 - `!loadout trail` goes straight to a slot. Type a part of a name, with or without spaces: `!loadout paint` lists
   Name Paint and Chat Paint. Everyday words work too (`!loadout body` finds the Death Ragdolls, `!loadout pet` opens your
   pets), and so does the name of an item you wear. Nothing found? The closest names are listed.
+- Press a filled slot to see the item in it. **Pick another**, key `9`, lists what else fits the slot.
 - `!preview <item id>` previews name tags, name and chat paints, battle cries, medic calls,
   death cries, ubercharge music, charge reactions, REMs and dispenser music. The inspect window on the website copies the
-  command for you.
+  command for you. For an item you own it opens the item itself, with **Equip**.

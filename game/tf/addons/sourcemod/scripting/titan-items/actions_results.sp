@@ -70,7 +70,9 @@ static void Actions_OnSuccess(int client, const char[] type, JSONObject result)
 		char money[32];
 		Titan_FormatCredits(payout, money, sizeof(money));
 		Format(text, sizeof(text), "Item Sold (+%s).", money);
-		Actions_Flash(client, text, 2);
+		// The list opens at once: a panel here would be replaced unread.
+		Items_Hud(client, false, text);
+		PrintToChat(client, "%s %s", CHAT_TAG, text);
 		InvCache_Edit(client, Edit_Consume, g_Selected[client].inventoryId);
 		Backpack_ProcessPrevious(client);
 	}

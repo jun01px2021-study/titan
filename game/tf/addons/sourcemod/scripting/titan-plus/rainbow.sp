@@ -50,6 +50,63 @@ static void Rainbow_ReplyState(int client)
 		g_Plus[client].rainbow[1] ? "on" : "off", g_Plus[client].rainbow[2] ? "on" : "off");
 }
 
+/** The value of the row in !plus: "on", "off" or "1 of 3 on". */
+void Rainbow_Summary(int client, char[] out, int maxlen)
+{
+	int on = 0;
+	for (int i = 0; i < RAINBOW_PARTS; i++)
+	{
+		on += g_Plus[client].rainbow[i] ? 1 : 0;
+	}
+	if (on == 0 || on == RAINBOW_PARTS)
+	{
+		strcopy(out, maxlen, on == 0 ? "off" : "on");
+		return;
+	}
+	FormatEx(out, maxlen, "%d of %d on", on, RAINBOW_PARTS);
+}
+
+/** The three switches as rows; a press flips one and the menu stays. Back is !plus. */
+void Rainbow_Menu(int client)
+{
+	if (!Plus_Require(client))
+	{
+		return;
+	}
+	Menu menu = new Menu(Menu_Rainbow);
+	Titan_MenuTitle(menu, "Titan+ -> Rainbow chat");
+	char id[4], label[32];
+	for (int i = 0; i < RAINBOW_PARTS; i++)
+	{
+		IntToString(i, id, sizeof(id));
+		FormatEx(label, sizeof(label), "Chat %s: %s", g_sRainbowParts[i], g_Plus[client].rainbow[i] ? "on" : "off");
+		menu.AddItem(id, label);
+	}
+	menu.ExitBackButton = true;
+	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+public int Menu_Rainbow(Menu menu, MenuAction action, int client, int item)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		PlusMenu_Back(client);
+	}
+	else if (action == MenuAction_Select && Plus_Require(client)) // Titan+ may have ended
+	{
+		char id[4];
+		menu.GetItem(item, id, sizeof(id));
+		int part = StringToInt(id);
+		Rainbow_Set(client, part, !g_Plus[client].rainbow[part]);
+		Rainbow_Menu(client);
+	}
+	return 0;
+}
+
 public Action Command_ChatRainbow(int client, int args)
 {
 	if (!Plus_Require(client))

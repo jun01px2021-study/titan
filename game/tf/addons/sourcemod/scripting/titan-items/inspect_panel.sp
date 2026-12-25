@@ -8,10 +8,10 @@
 /**
  * Bytes the panel needs besides its title and text: the spacers, the line end
  * of the text, the longest set of action keys ("Use", "Unfavourite",
- * "Delete", "Possible contents"), "[More text n/n]", "[< Inventory]", "[> Sell]" and
+ * "Delete", "Possible contents"), "[More text n/n]", "[< Loadout]", "[> Pick another]" and
  * "[Close]" (SourceMod draws a key as "->N. label\n").
  */
-#define INSPECT_TAIL_BYTES 140
+#define INSPECT_TAIL_BYTES 146
 
 static const char g_EquippableTypes[][] =
 {
@@ -76,8 +76,10 @@ void Inspect_Panel(int client)
 	Format(title, sizeof(title), "%s%s %s\n%s", g_Selected[client].favourite ? "★" : "", g_Selected[client].quality, g_Selected[client].name, kind);
 	Titan_RemoveHexColors(title, sizeof(title));
 	Titan_WrapText(title, title, sizeof(title));
+	char style[STYLE_WORDS_LEN + 8]; // "" when the copy offers no style
+	Style_KeyText(client, style, sizeof(style));
 	char text[512];
-	int pages = Inspect_TextPage(client, TITAN_PANEL_BYTES - (strlen(title) + 1) - INSPECT_TAIL_BYTES, text, sizeof(text));
+	int pages = Inspect_TextPage(client, TITAN_PANEL_BYTES - (strlen(title) + 1) - INSPECT_TAIL_BYTES - strlen(style), text, sizeof(text));
 
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
@@ -132,9 +134,9 @@ void Inspect_Panel(int client)
 	{
 		Inspect_Key(panel, client, key, "Possible contents", Action_Contents);
 	}
-	if (key < 6 && g_Selected[client].styles[0] != '\0')
+	if (key < 6 && style[0] != '\0')
 	{
-		Inspect_Key(panel, client, key, "Style", Action_Style);
+		Inspect_Key(panel, client, key, style, Action_Style);
 	}
 	panel.DrawText(" ");
 	while (key < 6)
@@ -153,13 +155,27 @@ void Inspect_Panel(int client)
 	}
 	if (g_Menu[client].fromLoadout)
 	{
-		Inspect_Key(panel, client, key, "[< Loadout]", Action_Back, ITEMDRAW_CONTROL);
-		Inspect_Key(panel, client, key, " ", Action_None, ITEMDRAW_NOTEXT);
+		Inspect_Key(panel, client, key, g_Menu[client].titleList ? "[< Titles]" : "[< Loadout]", Action_Back, ITEMDRAW_CONTROL);
+		if (g_Menu[client].titleList)
+		{
+			Inspect_Key(panel, client, key, " ", Action_None, ITEMDRAW_NOTEXT);
+		}
+		else
+		{
+			Inspect_Key(panel, client, key, "[> Pick another]", Action_Swap, ITEMDRAW_CONTROL);
+		}
 	}
 	else
 	{
 		Inspect_Key(panel, client, key, "[< Inventory]", Action_Back, ITEMDRAW_CONTROL);
-		Inspect_Key(panel, client, key, "[> Sell]", Action_Sell, ITEMDRAW_CONTROL);
+		if (Inspect_NoSale(g_Selected[client]))
+		{
+			Inspect_Key(panel, client, key, " ", Action_None, ITEMDRAW_NOTEXT);
+		}
+		else
+		{
+			Inspect_Key(panel, client, key, "[> Sell]", Action_Sell, ITEMDRAW_CONTROL);
+		}
 	}
 	Inspect_Key(panel, client, key, "[Close]", Action_Close, ITEMDRAW_CONTROL);
 	panel.Send(client, Inspect_PanelHandler, MENU_TIME_FOREVER);
@@ -214,7 +230,10 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 		}
 		case Action_Style:
 		{
-			Style_Menu(client);
+			if (!Style_Switch(client)) // one style: the key names the other choice and picks it
+			{
+				Style_Menu(client);
+			}
 		}
 		case Action_Contents:
 		{
@@ -265,9 +284,15 @@ public int Inspect_PanelHandler(Menu menu, MenuAction action, int client, int ke
 			}
 			else
 			{
-				Items_Loading(client);
-				Actions_Delete(client);
+				Delete_Ask(client);
 			}
+		}
+		// The slot's list, at the row it was left on: what is picked there takes the slot.
+		case Action_Swap:
+		{
+			char filter[64];
+			strcopy(filter, sizeof(filter), g_Menu[client].filter);
+			Backpack_Open(client, View_Type, filter, g_Menu[client].page > 0 ? g_Menu[client].page : 1);
 		}
 		case Action_Back:
 		{

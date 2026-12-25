@@ -31,6 +31,8 @@ static ArrayList s_PaintTargets[MAXPLAYERS + 1];
 static char s_PaintCanId[MAXPLAYERS + 1][ITEM_ID_LEN];
 static char s_PaintCanName[MAXPLAYERS + 1][ITEM_NAME_LEN];
 static char s_PaintLabel[MAXPLAYERS + 1][ITEM_NAME_LEN];
+/** The copy being painted: its panel opens when the answer is there. */
+static char s_PaintTargetId[MAXPLAYERS + 1][ITEM_ID_LEN];
 
 void Paint_OnClientDisconnect(int client)
 {
@@ -239,6 +241,7 @@ static void Paint_Send(int client, const char[] targetId, const char[] canId, co
 		return;
 	}
 	strcopy(s_PaintLabel[client], sizeof(s_PaintLabel[]), label);
+	strcopy(s_PaintTargetId[client], sizeof(s_PaintTargetId[]), targetId);
 	JSONObject body = new JSONObject();
 	body.SetString("steamId", steamId);
 	body.SetString("itemId", targetId);
@@ -276,12 +279,15 @@ public void Paint_OnPainted(int status, JSON body, const char[] error, any data)
 	{
 		return;
 	}
-	Titan_HideLoading(client);
+	bool waiting = Titan_HideLoading(client); // false: the player closed it, so no menu opens
+	char targetId[ITEM_ID_LEN];
+	strcopy(targetId, sizeof(targetId), s_PaintTargetId[client]);
 	if (status < 200 || status >= 300)
 	{
+		bool unknown = status == 0 && !StrEqual(error, "offline");
 		char reason[192];
 		Paint_ErrorText(body, reason, sizeof(reason));
-		if (status == 0 && !StrEqual(error, "offline"))
+		if (unknown)
 		{
 			// No answer: the server may have painted it. Read the item again instead of guessing.
 			PrintToChat(client, "%s The server did not answer in time. Check %s in a moment before you paint it again.", CHAT_TAG, s_PaintLabel[client]);
@@ -297,6 +303,18 @@ public void Paint_OnPainted(int status, JSON body, const char[] error, any data)
 			PrintToChat(client, "%s Could not paint %s: %s", CHAT_TAG, s_PaintLabel[client], reason);
 		}
 		LogMessage("Paint: %L could not paint %s with %s (HTTP %d)", client, s_PaintLabel[client], s_PaintCanName[client], status);
+		if (unknown)
+		{
+			InvCache_ForgetDetail(client, targetId);
+		}
+		if (waiting && unknown)
+		{
+			Inspect_Open(client, targetId); // shows whether it was painted
+		}
+		else if (waiting)
+		{
+			Paint_Menu(client); // the can is still there: another pick, or Back
+		}
 		return;
 	}
 	char line[160];
@@ -315,5 +333,10 @@ public void Paint_OnPainted(int status, JSON body, const char[] error, any data)
 	// The new colour: titan-chat and titan-hud reload on the refreshed sections; the can is used up.
 	TitanAPI_RefreshPlayer(client, "loadout,profile,inventory");
 	InvCache_Invalidate(client);
+	InvCache_ForgetDetail(client, targetId);
 	s_PaintCanId[client][0] = '\0';
+	if (waiting)
+	{
+		Inspect_Open(client, targetId); // the painted item, with Equip
+	}
 }

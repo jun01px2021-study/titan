@@ -209,6 +209,12 @@ static bool TrailGun_ModeIsOff()
 	return StrContains(padded, word, false) != -1;
 }
 
+/** What !propgun would turn off (the row in !plus). */
+bool TrailGun_IsOn(int client)
+{
+	return TrailGun_Choice(client) != TrailGun_Off;
+}
+
 static TrailGunChoice TrailGun_Choice(int client)
 {
 	if (s_Choice[client] != TrailGun_Unknown)

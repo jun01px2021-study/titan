@@ -155,10 +155,17 @@ static void Inspect_Fill(JSONObject obj, SelectedItem item)
 	item.detailed = true;
 }
 
+/** The shop does not buy this item at all (a favourite only has to be unfavourited): no Sell key. */
+bool Inspect_NoSale(SelectedItem item)
+{
+	return item.detailed && item.sellPriceCents <= 0;
+}
+
 /** What the panel shows of an item (a redraw only when it changed). */
 static int Inspect_Sig(SelectedItem item)
 {
-	int sig = 17 + item.level * 31 + item.count * 7 + (item.favourite ? 1 : 0) + (item.equippable ? 2 : 0) + (item.keepsake ? 4 : 0);
+	int sig = 17 + item.level * 31 + item.count * 7 + (item.favourite ? 1 : 0) + (item.equippable ? 2 : 0) + (item.keepsake ? 4 : 0)
+		+ (Inspect_NoSale(item) ? 8 : 0);
 	sig = Items_Hash(sig, item.name);
 	sig = Items_Hash(sig, item.quality);
 	sig = Items_Hash(sig, item.type);

@@ -69,7 +69,7 @@ void Lost_Menu(int client, int first = 0)
 	Format(label, sizeof(label), "Presets (%d/%d)", Lost_PresetCount(client), LOST_PRESETS_MAX);
 	menu.AddItem("presets", label);
 	menu.AddItem("copy", "Copy");
-	menu.ExitBackButton = true;   // back to the Titan+ menu (menu.sp)
+	menu.ExitBackButton = plus;   // back to the Titan+ menu (menu.sp); without Titan+ that is an offer
 	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
 
@@ -218,7 +218,7 @@ public int Menu_LostEffects(Menu menu, MenuAction action, int client, int item)
 		if (info[0] == '#')
 		{
 			g_iLostMenuGroup[client] = StrEqual(info, "#hats") ? LOST_GROUP_HATS : LOST_GROUP_TAUNTS;
-			Lost_ParticlesMenu(client, 0);
+			Lost_ParticlesMenu(client);
 			return 0;
 		}
 		ExplodeString(info, ":", parts, sizeof(parts), sizeof(parts[]));
@@ -228,8 +228,8 @@ public int Menu_LostEffects(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-/** The particles of the chosen group (hat effects or taunt effects). */
-void Lost_ParticlesMenu(int client, int position)
+/** The particles of the chosen group (hat effects or taunt effects); -1: the page of the worn one. */
+void Lost_ParticlesMenu(int client, int position = -1)
 {
 	if (!Lost_Ready(client))
 	{
@@ -247,6 +247,10 @@ void Lost_ParticlesMenu(int client, int position)
 	for (int i = from; i < to; i++)
 	{
 		bool selected = StrEqual(current, g_sLostParticles[i]);
+		if (selected && position == -1)
+		{
+			position = (i - from) / 7 * 7;
+		}
 		Format(info, sizeof(info), "%s:%s", g_sLostParticles[i], g_sLostNames[i]);
 		RoleMenu_Label(label, sizeof(label), g_sLostNames[i], GROUP_PLUS, open, selected, TITAN_MENU_WIDTH);
 		menu.AddItem(info, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
@@ -428,7 +432,8 @@ public int Menu_LostCopy(Menu menu, MenuAction action, int client, int item)
 		int target = StrEqual(info, "aim") ? GetClientAimTarget(client, true) : GetClientOfUserId(StringToInt(info));
 		if (!Plus_IsHuman(target) || target == client)
 		{
-			Plus_Reply(client, "The target has left the server and is no longer valid.");
+			Plus_Reply(client, StrEqual(info, "aim") ? "Look at a player first, then pick this row."
+				: "The target has left the server and is no longer valid.");
 			Lost_CopyMenu(client);
 			return 0;
 		}

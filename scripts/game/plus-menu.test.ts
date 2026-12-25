@@ -38,9 +38,11 @@ describe("the Titan+ menu", () => {
 	test("has a row for each setting and the page, and each row is handled", () => {
 		const rows = [...new Set(all(ROW_RE, "info"))].toSorted();
 		expect(rows).toEqual([
+			"gun",
 			"hudcolor",
 			"lost",
 			"prefixcolor",
+			"rainbow",
 			"tag",
 			"tagcolor",
 			"trail",

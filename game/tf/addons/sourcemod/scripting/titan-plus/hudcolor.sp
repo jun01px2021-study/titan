@@ -58,6 +58,13 @@ public Action Command_TargetHudStatus(int client, int args)
 		HudStatus_Set(client, def, value);
 		return Plugin_Handled;
 	}
+	HudStatus_Menu(client, def, 0);
+	return Plugin_Handled;
+}
+
+/** The texts the player may use, the shown one ticked; it stays open after a pick. */
+static void HudStatus_Menu(int client, int def, int position)
+{
 	int current = HudStatus_Current(client);
 	Menu menu = new Menu(Menu_TargetHudStatus);
 	Titan_MenuTitle(menu, "Target Hud Status\nShown after your level");
@@ -74,8 +81,7 @@ public Action Command_TargetHudStatus(int client, int args)
 		Format(label, sizeof(label), "%s%s", g_TitanSettingOptions[row].label, selected ? " ✓" : "");
 		menu.AddItem(id, label, selected ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
-	menu.Display(client, MENU_TIME_FOREVER);
-	return Plugin_Handled;
+	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
 }
 
 public int Menu_TargetHudStatus(Menu menu, MenuAction action, int client, int item)
@@ -88,7 +94,9 @@ public int Menu_TargetHudStatus(Menu menu, MenuAction action, int client, int it
 	{
 		char id[8];
 		menu.GetItem(item, id, sizeof(id));
-		HudStatus_Set(client, TitanSettings_Find("targetHudStatus"), StringToInt(id));
+		int def = TitanSettings_Find("targetHudStatus");
+		HudStatus_Set(client, def, StringToInt(id));
+		HudStatus_Menu(client, def, menu.Selection);
 	}
 	return 0;
 }

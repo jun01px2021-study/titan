@@ -249,7 +249,7 @@ public int Loadout_HomeHandler(Menu menu, MenuAction action, int client, int key
 	}
 	else if (key == LOADOUT_ROWS_PER_PAGE + 1)
 	{
-		Loadout_NextPreset(client);
+		Presets_Menu(client);
 	}
 	else if (key == TITAN_MENU_KEY_BACK)
 	{
@@ -286,7 +286,7 @@ public int Loadout_PanelHandler(Menu menu, MenuAction action, int client, int ke
 	}
 	else if (key == LOADOUT_ROWS_PER_PAGE + 1)
 	{
-		Loadout_NextPreset(client);
+		Presets_Menu(client);
 	}
 	else if (key == TITAN_MENU_KEY_BACK)
 	{
@@ -317,15 +317,6 @@ static void Loadout_Back(int client)
 		Loadout_SetView(client, LoadoutView_Home);
 	}
 	Loadout_Menu(client);
-}
-
-static void Loadout_NextPreset(int client)
-{
-	Items_Loading(client);
-	if (Actions_SetPreset(client, (g_iPreset[client] + 1) % LOADOUT_PRESETS))
-	{
-		g_Menu[client].awaitLoadout = true;
-	}
 }
 
 /** Open a row: the item in a slot, the items an empty slot takes, a kind's slots, or another menu. */
@@ -362,6 +353,7 @@ void Loadout_OpenRow(int client, const char[] key)
 		return;
 	}
 	g_Menu[client].fromLoadout = true;
+	g_Menu[client].titleList = false;
 	strcopy(g_Menu[client].region, sizeof(g_Menu[].region), key);
 	int i = Slots_IndexOf(key);
 	if (i < 0 || !g_bSlotFilled[client][i] || g_bSlotRandom[client][i])
@@ -371,5 +363,7 @@ void Loadout_OpenRow(int client, const char[] key)
 	}
 	strcopy(g_Menu[client].filter, sizeof(g_Menu[].filter), filter);
 	g_Menu[client].view = View_Type;
+	g_Menu[client].page = 1; // where "Pick another" of the inspect panel starts
+	g_Menu[client].listPosition = 0;
 	Inspect_OpenByRef(client, g_sSlotRef[client][i]);
 }

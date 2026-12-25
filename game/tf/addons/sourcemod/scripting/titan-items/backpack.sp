@@ -331,12 +331,10 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 	}
 	else if (StrEqual(info, "#type"))
 	{
-		g_Menu[client].typePosition = 0;
 		Backpack_TypePicker(client);
 	}
 	else if (StrEqual(info, "#rarity"))
 	{
-		g_Menu[client].rarityPosition = 0;
 		Backpack_RarityPicker(client);
 	}
 	else if (StrEqual(info, "#unusual"))
@@ -345,8 +343,7 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 	}
 	else if (StrEqual(info, "#search"))
 	{
-		Backpack_Open(client, View_All, "");
-		PrintToChat(client, "%s Type %s/si <item name>%s to search for an item in your inventory.", CHAT_TAG, C_BLUE, C_WHITE);
+		Search_Ask(client);
 	}
 	else if (StrEqual(info, "#random"))
 	{
@@ -431,8 +428,7 @@ static void Backpack_Back(int client)
 		{
 			if (g_Menu[client].fromLoadout)
 			{
-				g_Menu[client].fromLoadout = false;
-				g_Menu[client].region[0] = '\0';
+				Backpack_LeaveLoadout(client);
 				Loadout_Menu(client);
 			}
 			else
@@ -451,17 +447,16 @@ static void Backpack_Back(int client)
 	}
 }
 
-/** Legacy Inventory_ProcessPreviousDomain: back to the list (or loadout) the player came from. */
+/** Legacy Inventory_ProcessPreviousDomain: back to the list (or loadout) the player came from; !titles stays open. */
 void Backpack_ProcessPrevious(int client)
 {
-	if (g_Menu[client].fromLoadout)
+	if (g_Menu[client].fromLoadout && !g_Menu[client].titleList)
 	{
-		g_Menu[client].fromLoadout = false;
-		g_Menu[client].region[0] = '\0';
+		Backpack_LeaveLoadout(client);
 		Loadout_Menu(client);
 		return;
 	}
 	char filter[64];
 	strcopy(filter, sizeof(filter), g_Menu[client].filter);
-	Backpack_Open(client, g_Menu[client].view, filter, g_Menu[client].page);
+	Backpack_Open(client, g_Menu[client].view, filter, g_Menu[client].page > 0 ? g_Menu[client].page : 1); // 0: no list was open yet
 }

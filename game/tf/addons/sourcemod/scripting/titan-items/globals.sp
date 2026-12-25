@@ -116,6 +116,8 @@ enum struct MenuState
 	/** Opened from the loadout: the slot being filled ("" = none; legacy g_iEquipRegion). */
 	char region[SLOT_KEY_LEN];
 	bool fromLoadout;
+	/** The list is !titles, not a slot of the loadout: a pick and the inspect panel return to it. */
+	bool titleList;
 	LoadoutView loadoutView;
 	int loadoutPage;
 	int loadoutGroup;
@@ -169,7 +171,8 @@ enum InspectAction
 	Action_More,
 	Action_Paint, // a Paint Can or a Title Resizer: pick the item to use it on (paint.sp)
 	Action_Contents, // a chest: the items it can give (chestcontents.sp)
-	Action_Style // a copy that offers styles: pick one (style.sp)
+	Action_Style, // a copy that offers styles: pick one (style.sp)
+	Action_Swap // a filled loadout slot: the items that can take its place
 }
 
 InspectAction g_InspectKeys[MAXPLAYERS + 1][11];

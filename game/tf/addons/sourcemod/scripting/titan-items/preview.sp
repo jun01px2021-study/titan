@@ -49,8 +49,12 @@ public Action Command_PreviewItem(int client, int args)
 	JSONObject row = InvCache_FindRow(client, "itemRef", ref);
 	if (row != null)
 	{
-		Preview_FromJson(client, row);
+		// Your own copy: its panel, with Equip and Use, not only the text in chat.
+		char id[ITEM_ID_LEN];
+		row.GetString("inventoryId", id, sizeof(id));
 		delete row;
+		Backpack_LeaveLoadout(client);
+		Inspect_Open(client, id);
 		TitanPerf_Log("preview", "cache", startedAt);
 		return Plugin_Handled;
 	}

@@ -1,6 +1,7 @@
 // titan-items: item styles in game (#1678), like the styles of a TF2 cosmetic.
-// "Style" in the inspect panel, only on a copy that offers one, lists its
-// choices: "Level hidden" or "Show level" on a title or medal with a real level
+// "Style" in the inspect panel, only on a copy that offers one. With one style
+// the key names the other choice and one press picks it (#2029); with more it
+// lists the choices: "Level hidden" or "Show level" on a title or medal with a real level
 // behind it, moving or still colours, an Unusual effect or none. The pick goes
 // to the game route POST /style {steamId, itemId, style, on}: the server checks
 // the copy and saves the choice on it, so it stays through trades, map changes
@@ -56,6 +57,50 @@ void Style_FromJson(JSONObject obj, char[] pack, int maxlen)
 		delete row;
 	}
 	delete rows;
+}
+
+/** The one style of the selected item with its two choices; false when it offers none or several. */
+static bool Style_Only(int client, char[] id, int idLen, char words[2][STYLE_WORDS_LEN], bool &isOn)
+{
+	if (!Style_Row(g_Selected[client].styles, 0, id, idLen, words[0], sizeof(words[]), words[1], sizeof(words[]), isOn))
+	{
+		return false;
+	}
+	char next[STYLE_ID_LEN], unused[STYLE_WORDS_LEN];
+	bool ignored;
+	return !Style_Row(g_Selected[client].styles, 1, next, sizeof(next), unused, sizeof(unused), unused, sizeof(unused), ignored);
+}
+
+/** Key of the inspect panel: "Style: <the other choice>" for one style, "Style" for more, "" for none. */
+void Style_KeyText(int client, char[] out, int maxlen)
+{
+	char id[STYLE_ID_LEN], words[2][STYLE_WORDS_LEN];
+	bool isOn;
+	if (g_Selected[client].styles[0] == '\0')
+	{
+		out[0] = '\0';
+	}
+	else if (Style_Only(client, id, sizeof(id), words, isOn))
+	{
+		FormatEx(out, maxlen, "Style: %s", words[isOn ? 0 : 1]);
+	}
+	else
+	{
+		strcopy(out, maxlen, "Style");
+	}
+}
+
+/** Pick the other choice of the only style; false when the item has several (Style_Menu lists them). */
+bool Style_Switch(int client)
+{
+	char id[STYLE_ID_LEN], words[2][STYLE_WORDS_LEN];
+	bool isOn;
+	if (!Style_Only(client, id, sizeof(id), words, isOn))
+	{
+		return false;
+	}
+	Style_Send(client, g_Selected[client].inventoryId, id, !isOn);
+	return true;
 }
 
 /** The styles of the selected item; the choice that is on cannot be picked again. */
@@ -125,6 +170,7 @@ static void Style_Send(int client, const char[] inventoryId, const char[] style,
 	if (s_StyleItem[client][0] != '\0' && GetEngineTime() - s_StyleSentAt[client] < STYLE_BUSY_SECONDS)
 	{
 		PrintToChat(client, "%s Your last choice is still being saved.", CHAT_TAG);
+		Inspect_Panel(client);
 		return;
 	}
 	char steamId[24];
@@ -132,6 +178,7 @@ static void Style_Send(int client, const char[] inventoryId, const char[] style,
 		|| !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
 	{
 		Items_Unavailable(client);
+		Inspect_Panel(client);
 		return;
 	}
 	strcopy(s_StyleItem[client], sizeof(s_StyleItem[]), inventoryId);
@@ -172,6 +219,10 @@ public void Style_OnSaved(int status, JSON body, const char[] error, any data)
 		LogMessage("Style: %L could not change the style of %s (HTTP %d)", client, inventoryId, status);
 		// The server may have saved it, or the copy is gone: the next look reads it again.
 		InvCache_ForgetDetail(client, inventoryId);
+		if (waiting && StrEqual(g_Selected[client].inventoryId, inventoryId))
+		{
+			Inspect_Panel(client);
+		}
 		return;
 	}
 	JSONObject answer = view_as<JSONObject>(body);
@@ -195,9 +246,19 @@ public void Style_OnSaved(int status, JSON body, const char[] error, any data)
 	if (StrEqual(g_Selected[client].inventoryId, inventoryId))
 	{
 		Style_FromJson(answer, g_Selected[client].styles, STYLE_PACK_LEN);
-		if (waiting)
+		char id[STYLE_ID_LEN], words[2][STYLE_WORDS_LEN];
+		bool isOn;
+		if (!waiting)
 		{
-			Style_Menu(client);
+			return;
 		}
+		if (!Style_Only(client, id, sizeof(id), words, isOn))
+		{
+			Style_Menu(client); // more styles to pick
+			return;
+		}
+		Inspect_Panel(client);
+		// The name and text may follow the style: read behind the panel, which is redrawn on a change.
+		Inspect_Fetch(client, inventoryId, INSPECT_BEHIND, GetClientUserId(client), GetEngineTime());
 	}
 }

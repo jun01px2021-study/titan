@@ -5,8 +5,8 @@
 // $5 000, gifts or EXP packs (server rule).
 
 #define SELL_MAX_PRICE_CENTS 500000
-/** Panel bytes below the description: spacers, "->3. Sell for $n (60%)" and the three controls. */
-#define SELL_TAIL_BYTES 96
+/** Panel bytes below the description: spacers, "->3. Unfavourite it first to sell it" and the three controls. */
+#define SELL_TAIL_BYTES 106
 
 void Sell_Panel(int client)
 {
@@ -31,10 +31,22 @@ void Sell_Panel(int client)
 	panel.DrawItem(" ", ITEMDRAW_SPACER);
 	char money[32];
 	char line[64];
-	bool sellable = g_Selected[client].sellable && g_Selected[client].sellPriceCents > 0;
-	Titan_FormatCredits(sellable ? g_Selected[client].sellPriceCents : 0, money, sizeof(money));
-	Format(line, sizeof(line), "Sell for %s (60%%)", money);
-	panel.DrawItem(line, sellable ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+	// The price decides: `sellable` of a cached detail is still false after an unfavourite here.
+	bool bought = g_Selected[client].sellPriceCents > 0;
+	if (!bought)
+	{
+		strcopy(line, sizeof(line), "The shop does not buy this");
+	}
+	else if (g_Selected[client].favourite)
+	{
+		strcopy(line, sizeof(line), "Unfavourite it first to sell it");
+	}
+	else
+	{
+		Titan_FormatCredits(g_Selected[client].sellPriceCents, money, sizeof(money));
+		Format(line, sizeof(line), "Sell for %s (60%%)", money);
+	}
+	panel.DrawItem(line, bought && !g_Selected[client].favourite ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	panel.DrawText(" ");
 	if (g_Selected[client].priceCents > SELL_MAX_PRICE_CENTS)
 	{

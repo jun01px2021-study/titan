@@ -426,8 +426,8 @@ static void Choices_LogLoaded(int client)
 
 /* ----------------------------------- menu ---------------------------------- */
 
-/** The options of a choice setting as a menu, the current one ticked. The item info is the value. */
-void Choices_Menu(int client, const char[] key, MenuHandler handler, int position = 0)
+/** The options of a choice setting as a menu, the current one ticked. The item info is the value. -1: its page. */
+void Choices_Menu(int client, const char[] key, MenuHandler handler, int position = -1)
 {
 	int def = TitanSettings_Find(key);
 	int current;
@@ -442,12 +442,16 @@ void Choices_Menu(int client, const char[] key, MenuHandler handler, int positio
 	for (int row = first; row < first + g_TitanSettings[def].optionCount; row++)
 	{
 		int value = g_TitanSettingOptions[row].value;
+		if (position == -1 && value == current)
+		{
+			position = (row - first) / 7 * 7;
+		}
 		IntToString(value, info, sizeof(info));
 		Format(text, sizeof(text), "%s%s", value == current ? "» " : "", g_TitanSettingOptions[row].label);
 		menu.AddItem(info, text);
 	}
 	menu.ExitBackButton = true;
-	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, position > 0 ? position : 0, MENU_TIME_FOREVER);
 }
 
 /** The value picked in a Choices_Menu. */

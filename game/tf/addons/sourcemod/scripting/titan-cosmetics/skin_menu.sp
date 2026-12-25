@@ -52,7 +52,7 @@ public Action Command_Skins(int client, int args)
 	Skin_Count(Skin_ClassIndex(client), count);
 	if (group != -1 && count[group] > 0)
 	{
-		Skin_List(client, group, 0);
+		Skin_List(client, group);
 	}
 	else
 	{
@@ -209,7 +209,7 @@ public int Menu_Skins(Menu menu, MenuAction action, int client, int item)
 		}
 		else
 		{
-			Skin_List(client, StringToInt(info), 0);
+			Skin_List(client, StringToInt(info));
 			return 0;
 		}
 		Skin_Menu(client, menu.Selection);
@@ -228,8 +228,8 @@ static void Skin_AddRow(int client, Menu menu, const char[] current, const char[
 	menu.AddItem(model, label, equipped ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 }
 
-/** The skins of one group that fit the player's class. */
-void Skin_List(int client, int group, int position)
+/** The skins of one group that fit the player's class; `position` -1: the page of the one they wear. */
+void Skin_List(int client, int group, int position = -1)
 {
 	Skin_SetLastGroup(client, group);
 	int cls = Skin_ClassIndex(client);
@@ -264,7 +264,16 @@ void Skin_List(int client, int group, int position)
 			}
 		}
 	}
-	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
+	char model[SKIN_VALUE_MAX];
+	for (int row = 0; position == -1 && row < menu.ItemCount; row++)
+	{
+		menu.GetItem(row, model, sizeof(model));
+		if (StrEqual(model, current))
+		{
+			position = row / 7 * 7;
+		}
+	}
+	menu.DisplayAt(client, position > 0 ? position : 0, MENU_TIME_FOREVER);
 }
 
 public int Menu_SkinList(Menu menu, MenuAction action, int client, int item)

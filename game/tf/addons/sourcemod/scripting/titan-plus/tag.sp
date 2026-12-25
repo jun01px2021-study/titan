@@ -17,29 +17,39 @@ void Tag_Init()
 	RegConsoleCmd("sm_pcolor", Command_PrefixColor, "Set the colour of your chat prefix: sm_pcolor <hex or reset>");
 }
 
-public Action Command_CustomTag(int client, int args)
+/** Say what the tag is and take the next chat line as the new one; `menu`: asked from !plus, which opens again. */
+void Tag_Ask(int client, bool menu)
 {
 	if (!Plus_Require(client))
 	{
-		return Plugin_Handled;
+		return;
 	}
+	// The tag is the website's Custom Title too (#1166): read it again so a
+	// change made there shows, and say what it is now.
+	TitanAPI_RefreshPlayer(client, "plus");
+	if (g_Plus[client].tag[0] != '\0')
+	{
+		Plus_Reply(client, "Your tag is \"%s\". It is also your Custom Title on titan.tf/loadout.", g_Plus[client].tag);
+	}
+	if (g_bChat && TitanChat_CaptureInput(client, Tag_OnCaptured, menu, 30.0))
+	{
+		Plus_Reply(client, "Type your new tag in chat (30 seconds). Type \"cancel\" to keep the current one.");
+	}
+	else
+	{
+		Plus_Reply(client, "Usage: !tag <text>");
+	}
+}
+
+public Action Command_CustomTag(int client, int args)
+{
 	if (args == 0)
 	{
-		// The tag is the website's Custom Title too (#1166): read it again so a
-		// change made there shows, and say what it is now.
-		TitanAPI_RefreshPlayer(client, "plus");
-		if (g_Plus[client].tag[0] != '\0')
-		{
-			Plus_Reply(client, "Your tag is \"%s\". It is also your Custom Title on titan.tf/loadout.", g_Plus[client].tag);
-		}
-		if (g_bChat && TitanChat_CaptureInput(client, Tag_OnCaptured, 0, 30.0))
-		{
-			Plus_Reply(client, "Type your new tag in chat (30 seconds). Type \"cancel\" to keep the current one.");
-		}
-		else
-		{
-			Plus_Reply(client, "Usage: !tag <text>");
-		}
+		Tag_Ask(client, false);
+		return Plugin_Handled;
+	}
+	if (!Plus_Require(client))
+	{
 		return Plugin_Handled;
 	}
 	char tag[PLUS_TAG_MAX];
@@ -50,6 +60,7 @@ public Action Command_CustomTag(int client, int args)
 	return Plugin_Handled;
 }
 
+/** `data`: true when !plus asked. */
 public void Tag_OnCaptured(int client, const char[] text, any data)
 {
 	if (!Plus_IsHuman(client) || text[0] == '\0')
@@ -59,12 +70,18 @@ public void Tag_OnCaptured(int client, const char[] text, any data)
 	if (StrEqual(text, "cancel", false))
 	{
 		Plus_Reply(client, "Your custom tag was not changed.");
-		return;
 	}
-	char tag[PLUS_TAG_MAX];
-	strcopy(tag, sizeof(tag), text);
-	TrimString(tag);
-	Tag_Set(client, tag);
+	else
+	{
+		char tag[PLUS_TAG_MAX];
+		strcopy(tag, sizeof(tag), text);
+		TrimString(tag);
+		Tag_Set(client, tag);
+	}
+	if (data)
+	{
+		PlusMenu_Return(client);
+	}
 }
 
 void Tag_Set(int client, const char[] tag)

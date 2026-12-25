@@ -86,6 +86,7 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	LoadTranslations("common.phrases");
+	LogMessage("titan-plus: menu sweep, !plus stays open, trail gun and rainbow rows, !lt presets ask first");
 	Tag_Init();
 	Rainbow_Init();
 	HudColor_Init();

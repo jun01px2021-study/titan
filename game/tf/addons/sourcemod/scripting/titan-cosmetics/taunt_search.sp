@@ -90,9 +90,9 @@ static void Taunt_PlayHit(int client, int hit)
 		FormatEx(info, sizeof(info), CT_MENU_PREFIX ... "%d", hit - TAUNT_HIT_CUSTOM);
 		CustomTaunts_OnMenu(client, info);
 	}
-	else if (!Taunt_Execute(client, g_iTauntIds[hit]))
+	else
 	{
-		Cosmetics_Reply(client, "That taunt can't start right now.");
+		Taunt_Try(client, g_iTauntIds[hit]);
 	}
 }
 

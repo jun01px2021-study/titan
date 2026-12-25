@@ -267,6 +267,12 @@ public void Lost_OnPresetName(int client, const char[] text, any data)
 		Plus_Reply(client, "That name has no letters that can be shown. No preset was saved.");
 		return;
 	}
+	if (Lost_FindPreset(client, name) != -1)
+	{
+		strcopy(g_sLostPreset[client], sizeof(g_sLostPreset[]), name);
+		Lost_PresetQuestion(client, "save"); // the name is in use: replace that one?
+		return;
+	}
 	Lost_SavePreset(client, name);
 	Lost_PresetsMenu(client);
 }
@@ -373,6 +379,67 @@ public int Menu_LostPreset(Menu menu, MenuAction action, int client, int item)
 		else if (StrEqual(info, "load"))
 		{
 			Lost_LoadPreset(client, index);
+		}
+		else
+		{
+			Lost_PresetQuestion(client, info);
+			return 0;
+		}
+		Lost_PresetsMenu(client);
+	}
+	return 0;
+}
+
+/** Replacing ("save") or deleting ("delete") g_sLostPreset can't be undone: ask first. */
+static void Lost_PresetQuestion(int client, const char[] what)
+{
+	Menu menu = new Menu(Menu_LostPresetQuestion);
+	if (StrEqual(what, "delete"))
+	{
+		Titan_MenuTitle(menu, "Delete the preset %s?\nIt can't be undone.\n \n", g_sLostPreset[client]);
+		menu.AddItem("", "No, keep it");
+		menu.AddItem(what, "Yes, delete it");
+	}
+	else
+	{
+		Titan_MenuTitle(menu, "Replace the preset %s?\nIt gets your current trails.\n \n", g_sLostPreset[client]);
+		menu.AddItem("", "No, keep it");
+		menu.AddItem(what, "Yes, replace it");
+	}
+	menu.ExitBackButton = true;
+	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+public int Menu_LostPresetQuestion(Menu menu, MenuAction action, int client, int item)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Cancel)
+	{
+		if (item == MenuCancel_ExitBack)
+		{
+			Lost_PresetMenu(client);
+		}
+	}
+	else if (action == MenuAction_Select)
+	{
+		char info[8];
+		menu.GetItem(item, info, sizeof(info));
+		if (info[0] == '\0')
+		{
+			Lost_PresetMenu(client);
+			return 0;
+		}
+		if (!Lost_Ready(client))
+		{
+			return 0;
+		}
+		int index = Lost_FindPreset(client, g_sLostPreset[client]);
+		if (index == -1)
+		{
+			Plus_Reply(client, "You no longer have this preset.");
 		}
 		else if (StrEqual(info, "save"))
 		{

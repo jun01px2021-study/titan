@@ -26,6 +26,7 @@ static int g_iTauntsRefused;
 
 void Taunt_Init()
 {
+	LogMessage("titan-cosmetics: menu sweep, lists open on what you wear, respawn effect shown at once, taunts say why not");
 	g_cvTauntFlags = CreateConVar("sm_taunt_flags", "0", "Filter flags: 1 RED primary, 2 BLU primary, 4 RED action, 8 BLU action", _, true, 0.0);
 	g_cvTauntDelay = CreateConVar("sm_taunt_primary", "2", "Delay after normal taunts (-1 never allow)", _, true, -1.0);
 	g_cvActionTauntDelay = CreateConVar("sm_taunt_action", "2", "Delay after action taunts (-1 never allow)", _, true, -1.0);
@@ -129,7 +130,7 @@ static bool Taunt_PlayById(int client, int itemIndex)
 	{
 		if (g_iTauntIds[i] == itemIndex && (g_iTauntClasses[i] == 0 || g_iTauntClasses[i] == cls))
 		{
-			Taunt_Execute(client, itemIndex);
+			Taunt_Try(client, itemIndex);
 			return true;
 		}
 	}
@@ -182,11 +183,24 @@ public int Menu_Taunts(Menu menu, MenuAction action, int client, int item)
 		}
 		else if (!CustomTaunts_OnMenu(client, info))
 		{
-			Taunt_Execute(client, StringToInt(info));
+			Taunt_Try(client, StringToInt(info));
 			Taunt_Menu(client, menu.Selection);
 		}
 	}
 	return 0;
+}
+
+/** Start a taunt, or say why it did not start. */
+void Taunt_Try(int client, int itemIndex)
+{
+	if (!IsPlayerAlive(client))
+	{
+		Cosmetics_Reply(client, "You must be alive to taunt.");
+	}
+	else if (!Taunt_Execute(client, itemIndex))
+	{
+		Cosmetics_Reply(client, "That taunt can't start right now.");
+	}
 }
 
 /**

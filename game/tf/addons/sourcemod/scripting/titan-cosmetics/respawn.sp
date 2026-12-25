@@ -28,6 +28,21 @@ void Respawn_OnMapStart()
 #define RESPAWN_ROWS (RESPAWN_RANDOM + 1 + sizeof(g_sRespawnPlus))
 #define RESPAWN_VALUE_LEN 64
 
+/** The first row of the page that shows the player's own effect. */
+static int Respawn_WornPage(int client)
+{
+	char value[RESPAWN_VALUE_LEN], name[RESPAWN_VALUE_LEN];
+	for (int row = 0; row < RESPAWN_ROWS; row++)
+	{
+		Respawn_Row(row, value, name);
+		if (StrEqual(value, g_Cos[client].respawn))
+		{
+			return row / 7 * 7;
+		}
+	}
+	return 0;
+}
+
 /** The saved value ("" is off) and the name of a row. */
 static void Respawn_Row(int row, char value[RESPAWN_VALUE_LEN], char name[RESPAWN_VALUE_LEN])
 {
@@ -81,7 +96,7 @@ public Action Command_RespawnEffects(int client, int args)
 	}
 	if (count == 0)
 	{
-		Respawn_Menu(client, 0);
+		Respawn_Menu(client, Respawn_WornPage(client));
 	}
 	else if (count == 1)
 	{
@@ -125,7 +140,7 @@ static void Respawn_HitMenu(int client, int position)
 	int count = Search_Count(client, SearchKind_Respawn);
 	if (count == 0)
 	{
-		Respawn_Menu(client, 0);
+		Respawn_Menu(client, Respawn_WornPage(client));
 		return;
 	}
 	Menu menu = new Menu(Menu_RespawnHits);
@@ -162,7 +177,7 @@ public int Menu_RespawnHits(Menu menu, MenuAction action, int client, int item)
 	}
 	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
 	{
-		Respawn_Menu(client, 0);
+		Respawn_Menu(client, Respawn_WornPage(client));
 	}
 	else if (action == MenuAction_Select)
 	{
@@ -205,6 +220,11 @@ static void Respawn_Pick(int client, int row)
 	else
 	{
 		Cosmetics_Reply(client, "Updated respawn effect to \"%s\".", name);
+	}
+	// Seen at once, not at the next respawn (#2029); "Off" takes the shown one away.
+	if (IsPlayerAlive(client) && GetClientTeam(client) >= 2 && !Cosmetics_FarmMode())
+	{
+		Respawn_Create(client, !Respawn_UntilDeath(client));
 	}
 }
 

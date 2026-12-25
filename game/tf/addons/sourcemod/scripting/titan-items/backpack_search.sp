@@ -24,6 +24,7 @@ bool Items_TypedText(int args, char[] text, int maxlen)
 void Backpack_LeaveLoadout(int client)
 {
 	g_Menu[client].fromLoadout = false;
+	g_Menu[client].titleList = false;
 	g_Menu[client].region[0] = '\0';
 }
 

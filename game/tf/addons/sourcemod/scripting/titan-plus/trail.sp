@@ -43,17 +43,25 @@ public Action Command_CustomTrail(int client, int args)
 		Trail_SetType(client, type);
 		return Plugin_Handled;
 	}
+	Trail_Menu(client);
+	return Plugin_Handled;
+}
+
+/** The types, the worn one ticked; it stays open after a pick, so the next one can be tried. */
+static void Trail_Menu(int client)
+{
 	Menu menu = new Menu(Menu_CustomTrail);
 	Titan_MenuTitle(menu, "Select a Trail Type");
-	char id[4];
+	char id[4], label[32];
 	for (int i = 0; i < sizeof(g_sTrailTypes); i++)
 	{
+		bool worn = i == g_Plus[client].trailType;
 		IntToString(i, id, sizeof(id));
-		menu.AddItem(id, g_sTrailTypes[i]);
+		FormatEx(label, sizeof(label), "%s%s", g_sTrailTypes[i], worn ? " ✓" : "");
+		menu.AddItem(id, label, worn ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	menu.ExitBackButton = true;   // back to the Titan+ menu (menu.sp)
 	menu.Display(client, MENU_TIME_FOREVER);
-	return Plugin_Handled;
 }
 
 public int Menu_CustomTrail(Menu menu, MenuAction action, int client, int item)
@@ -74,6 +82,7 @@ public int Menu_CustomTrail(Menu menu, MenuAction action, int client, int item)
 		char id[4];
 		menu.GetItem(item, id, sizeof(id));
 		Trail_SetType(client, StringToInt(id));
+		Trail_Menu(client);
 	}
 	return 0;
 }

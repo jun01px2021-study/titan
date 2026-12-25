@@ -47,6 +47,7 @@ public Action Command_Titles(int client, int args)
 		Loadout_SetView(client, LoadoutView_Home);
 		g_Menu[client].storeLoadout = false;
 		g_Menu[client].fromLoadout = true;
+		g_Menu[client].titleList = true;
 		strcopy(g_Menu[client].region, sizeof(g_Menu[].region), "title");
 		Backpack_OpenTyped(client, args, View_Type, "Player Title");
 	}
@@ -155,9 +156,13 @@ public Action Command_Preset(int client, int args)
 	}
 	if (preset < 0)
 	{
-		PrintToChat(client, "%s Type a preset from A to H after the command, like %s!preset B%s. Key 7 of the loadout switches it too.", CHAT_TAG, C_BLUE, C_WHITE);
+		if (args > 0)
+		{
+			PrintToChat(client, "%s Type a preset from A to H after the command, like %s!preset B%s, or pick it here.", CHAT_TAG, C_BLUE, C_WHITE);
+		}
 		g_Menu[client].storeLoadout = false;
-		Loadout_Find(client, "");
+		Loadout_SetView(client, LoadoutView_Home); // where Back and a pick go
+		Presets_Menu(client);
 		return Plugin_Handled;
 	}
 	if (Actions_SetPreset(client, preset))

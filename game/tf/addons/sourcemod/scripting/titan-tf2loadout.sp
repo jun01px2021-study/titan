@@ -63,6 +63,7 @@
 #include <titan/modes>
 #include <titan/mvm-upgrades>
 #include <titan/own-weapon>
+#include <titan/site>
 #include <titan/stafftest>
 #include <titan/tf2loadout>
 #include <titan/x1000>
@@ -148,6 +149,7 @@ public void OnPluginStart()
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bAttrib = LibraryExists("tf2attributes");
 	g_bEcon = LibraryExists("tf_econ_data");
+	LogMessage("titan-tf2loadout: menu sweep, the list stays open after a pick, a row opens the builder");
 	Fetch_Start();
 	Items_Start();
 	Counts_Start();

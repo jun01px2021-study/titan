@@ -477,15 +477,6 @@ public Action Timer_ActionsReopen(Handle timer, int userid)
 	{
 		return Plugin_Stop;
 	}
-	if (g_Menu[client].fromLoadout)
-	{
-		g_Menu[client].fromLoadout = false;
-		g_Menu[client].region[0] = '\0';
-		Loadout_Menu(client);
-	}
-	else
-	{
-		Backpack_Open(client, View_All, "");
-	}
+	Backpack_ProcessPrevious(client); // the list, page and row the item was picked from
 	return Plugin_Stop;
 }

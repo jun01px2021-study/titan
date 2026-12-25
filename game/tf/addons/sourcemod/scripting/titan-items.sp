@@ -74,6 +74,7 @@
 #include "titan-items/loadout.sp"
 #include "titan-items/loadout_find.sp"
 #include "titan-items/loadout_views.sp"
+#include "titan-items/asks.sp"
 #include "titan-items/ragdolls.sp"
 #include "titan-items/preview.sp"
 #include "titan-items/store.sp"
@@ -124,6 +125,7 @@ public void OnPluginStart()
 	OutpostAds_Init();
 	AutoExecConfig(true, "titan-items");
 	LogMessage("titan-items: item styles ready (up to %d per item)", STYLE_ROWS_MAX);
+	LogMessage("titan-items: menu sweep, lists reopen where they were, search by chat, presets in one menu, delete asks first");
 	LogMessage("titan-items: one press opens a chest (question, chest list, Open another)");
 	LogMessage("titan-items: loadout search ready (%d slots in %d groups)", Slots_Count(), LoadoutGroup_Count);
 }

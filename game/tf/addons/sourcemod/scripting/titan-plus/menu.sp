@@ -26,6 +26,9 @@ static const char g_sPlusOffer[] =
 	... "- Farm perks on the Idle server\n"
 	... "- Reserved slots on full servers";
 
+/** First row of the page of !plus the player left: a setting changed from it returns there. */
+static int s_iPlusFirst[MAXPLAYERS + 1];
+
 void PlusMenu_Init()
 {
 	RegConsoleCmd("sm_plus", Command_PlusMenu, "Your Titan+ and its perks, or what Titan+ gives.");
@@ -44,7 +47,22 @@ public Action Command_PlusMenu(int client, int args)
 	return Plugin_Handled;
 }
 
-void PlusMenu_Show(int client)
+/** !plus on the page where it was left. */
+void PlusMenu_Back(int client)
+{
+	PlusMenu_Show(client, s_iPlusFirst[client]);
+}
+
+/** After an answer typed in chat: back to !plus, unless another menu is open. */
+void PlusMenu_Return(int client)
+{
+	if (GetClientMenu(client) == MenuSource_None)
+	{
+		PlusMenu_Back(client);
+	}
+}
+
+void PlusMenu_Show(int client, int first = 0)
 {
 	char status[96];
 	PlusMenu_Status(client, status, sizeof(status));
@@ -58,9 +76,10 @@ void PlusMenu_Show(int client)
 	{
 		Titan_MenuTitle(menu, "Titan+\n%s\n \n%s", status, g_sPlusOffer);
 		menu.AddItem("web", "Get Titan+ at titan.tf/plus");
+		first = 0; // Titan+ ended on the second page
 	}
 	menu.ExitBackButton = false;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
 
 /** "Until 1 December 2026 14:05 UTC", in the zone of the player. An active Titan+ without an end is for life. */
@@ -107,10 +126,12 @@ static void PlusMenu_AddPerks(int client, Menu menu)
 	menu.AddItem("web", "Open titan.tf/plus");
 
 	PlusMenu_AddColor(menu, "prefixcolor", "Chat prefix colour", g_Plus[client].prefixColor);
+	Rainbow_Summary(client, value, sizeof(value));
+	PlusMenu_AddRow(menu, "rainbow", "Rainbow chat", value);
 	PlusMenu_AddCommand(menu, "sm_skins", "Player skins");
 	PlusMenu_AddCommand(menu, "sm_pets", "Pets");
 	PlusMenu_AddCommand(menu, "sm_re", "Respawn effects");
-	PlusMenu_AddCommand(menu, "sm_propgun", "Trail gun on or off");
+	PlusMenu_AddRow(menu, "gun", "Trail gun", TrailGun_IsOn(client) ? "on" : "off");
 }
 
 static void PlusMenu_AddRow(Menu menu, const char[] info, const char[] name, const char[] value)
@@ -144,13 +165,23 @@ public int Menu_Plus(Menu menu, MenuAction action, int client, int item)
 	{
 		char info[16];
 		menu.GetItem(item, info, sizeof(info));
+		s_iPlusFirst[client] = menu.Selection;
 		if (StrEqual(info, "web"))
 		{
 			PlusMenu_OpenPage(client);
 		}
 		else if (StrEqual(info, "tag"))
 		{
-			Command_CustomTag(client, 0);
+			Tag_Ask(client, true);
+		}
+		else if (StrEqual(info, "rainbow"))
+		{
+			Rainbow_Menu(client);
+		}
+		else if (StrEqual(info, "gun"))
+		{
+			Command_PropGun(client, 0);
+			PlusMenu_Show(client, menu.Selection);
 		}
 		else if (StrEqual(info, "trail"))
 		{
@@ -231,16 +262,19 @@ public void PlusMenu_OnColor(int client, const char[] text, any color)
 	char typed[16];
 	strcopy(typed, sizeof(typed), text);
 	TrimString(typed);
-	if (StrEqual(typed, "cancel", false))
+	if (StrEqual(typed, "cancel", false) || typed[0] == '!' || typed[0] == '/')
 	{
 		Plus_Reply(client, "Your colour was not changed.");
+		PlusMenu_Return(client);
 		return;
 	}
 	char hex[PLUS_HUD_MAX];
 	if (!Color_Read(typed, hex, sizeof(hex), color == PlusColor_Hud))
 	{
-		Plus_Reply(client, "That is not a hex colour. Pick it again in !plus and type 6 digits, for example FF69B4.");
+		Plus_Reply(client, "That is not a hex colour: it has 6 digits, for example FF69B4.");
+		PlusMenu_AskColor(client, color); // the same question again
 		return;
 	}
 	Color_Set(client, color, hex);
+	PlusMenu_Return(client);
 }
