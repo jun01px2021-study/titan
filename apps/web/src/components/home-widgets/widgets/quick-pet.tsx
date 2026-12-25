@@ -1,5 +1,6 @@
 "use client";
 
+import { PET_ITEM_TYPE } from "@hype/contracts/pets";
 import type { OwnPet, PetFoodStock } from "@hype/contracts/pets/api";
 import {
 	isPetFull,
@@ -197,7 +198,7 @@ export function QuickPet() {
 				<WidgetEmpty icon={PawPrintIcon}>No pet is with you.</WidgetEmpty>
 				<Link
 					className={cn(buttonVariants(), "ml-auto", height)}
-					href={"/inventory/me?category=Pet" as Route}
+					href={`/inventory/me?category=${PET_ITEM_TYPE}` as Route}
 				>
 					Choose a pet
 				</Link>
