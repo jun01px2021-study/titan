@@ -10,6 +10,7 @@ import {
 import { itemFilterType } from "@hype/contracts/item-type-names";
 import { isShownItemType } from "@hype/contracts/shop-categories";
 import { SITE_ITEM_TYPE } from "@hype/contracts/site-items";
+import { BROKEN_FILTERS, type BrokenFilter } from "@hype/contracts/weapon-wear";
 
 import { qualityKey } from "@/components/items/picker/model";
 
@@ -85,6 +86,8 @@ export function withCategory(query: string, category: string): string {
 export interface GridFilters {
 	/** In the collection book, not in it yet, or "" for both (#1619). */
 	book: "" | "in" | "missing";
+	/** Without broken weapons, only them, or "" for both (#1599). */
+	broken: "" | BrokenFilter;
 	/** Only the new items (#226). */
 	fresh: boolean;
 	/** One item, by id or number: where "Open in inventory" leads (#1619). */
@@ -112,6 +115,9 @@ const MAP_MAX = 80;
 const bookFilter = (param: string | null): GridFilters["book"] =>
 	param === "in" || param === "missing" ? param : "";
 
+const brokenFilter = (param: string | null): GridFilters["broken"] =>
+	BROKEN_FILTERS.find((name) => name === param) ?? "";
+
 /** What an address asks for; a sort the site does not know is the default. */
 export function filtersFromParams(
 	params: Pick<URLSearchParams, "get">
@@ -120,6 +126,7 @@ export function filtersFromParams(
 	const item = params.get("item") ?? "";
 	return {
 		book: bookFilter(params.get("book")),
+		broken: brokenFilter(params.get("broken")),
 		fresh: params.get("new") === "1",
 		item: ITEM_REF.test(item) ? item : "",
 		map: (params.get("map") ?? "").trim().slice(0, MAP_MAX),
@@ -136,15 +143,16 @@ export function filtersFromParams(
 
 /** `now` with the sort and filters of a remembered address (#1623). */
 export function rememberedFilters(href: string, now: GridFilters): GridFilters {
-	const { book, map, order, quality, shiny, tradable, unusual } =
-		filtersFromParams(new URLSearchParams(href.split("?")[1]));
-	return { ...now, book, map, order, quality, shiny, tradable, unusual };
+	const { fresh, item, search } = now;
+	const kept = filtersFromParams(new URLSearchParams(href.split("?")[1]));
+	return { ...kept, fresh, item, search };
 }
 
 /** `query` with the filters set, the defaults left out; the rest stays. */
 export function withFilters(query: string, filters: GridFilters): string {
 	return withParams(query, {
 		book: filters.book || null,
+		broken: filters.broken || null,
 		item: filters.item || null,
 		map: filters.map || null,
 		new: filters.fresh ? "1" : null,

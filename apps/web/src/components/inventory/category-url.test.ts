@@ -115,6 +115,7 @@ describe("the inventory's category in the address", () => {
 describe("the inventory's search and filters in the address", () => {
 	const DEFAULTS: GridFilters = {
 		book: "",
+		broken: "",
 		fresh: false,
 		item: "",
 		map: "",
@@ -136,6 +137,8 @@ describe("the inventory's search and filters in the address", () => {
 			{ ...DEFAULTS, shiny: true },
 			{ ...DEFAULTS, book: "in" as const },
 			{ ...DEFAULTS, book: "missing" as const, item: "42" },
+			{ ...DEFAULTS, broken: "hide" as const },
+			{ ...DEFAULTS, broken: "only" as const, quality: "Mythic" },
 			{ ...DEFAULTS, map: "Coal Town", quality: "Rare" },
 			{ ...DEFAULTS, item: "6b17c15cc0fdef37b62cd290" },
 		]) {
@@ -176,6 +179,15 @@ describe("the inventory's search and filters in the address", () => {
 		for (const query of ["item=hat&book=yes", "item=&book=", "item=12%20"]) {
 			expect(filtersFromParams(new URLSearchParams(query))).toEqual(DEFAULTS);
 		}
+	});
+
+	test("broken weapons are hidden, listed alone, or neither (#1599)", () => {
+		expect(filtersFromParams(new URLSearchParams("broken=1"))).toEqual(
+			DEFAULTS
+		);
+		expect(
+			rememberedFilters("/inventory/me?broken=hide", DEFAULTS).broken
+		).toBe("hide");
 	});
 
 	test("an unknown sort is the default one", () => {

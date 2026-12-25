@@ -6,6 +6,7 @@ import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { shinyName } from "@hype/contracts/shiny";
 import { strangeLine } from "@hype/contracts/strange";
 import { unusualLine } from "@hype/contracts/unusual-effects";
+import { isBrokenWear } from "@hype/contracts/weapon-wear";
 import { cn } from "@hype/ui/lib/utils";
 import { BookCheckIcon, HeartIcon } from "lucide-react";
 import type { ReactNode } from "react";
@@ -13,6 +14,7 @@ import type { ReactNode } from "react";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { PopIcon } from "@/components/core/micro/pop-icon";
 import { PictureLabel } from "@/components/core/picture-label";
+import { BrokenMark, brokenArt } from "@/components/items/broken-mark";
 import { ShinyMark } from "@/components/items/shiny-mark";
 import { UnusualBehind } from "@/components/items/unusual-look";
 import { WearMark, wearText } from "@/components/items/weapon-wear";
@@ -153,6 +155,8 @@ function TileMarks({
 	const unseen = Boolean(copy.unseen);
 	return (
 		<>
+			{/* First: a broken weapon's veil goes under the other marks. */}
+			{item.wear && !copy.wrap ? <WearMark wear={item.wear} /> : null}
 			<ShinyMark
 				shiny={item.shiny}
 				// "New" and "Ltd" have the corner: the star goes under them.
@@ -173,8 +177,6 @@ function TileMarks({
 				{favourite ? <HeartIcon className="size-full fill-current" /> : null}
 			</PopIcon>
 			{item.gift ? <GiftBadge gift={item.gift} /> : null}
-			{/* Over the picture, between the gift badge and the heart. */}
-			{item.wear && !copy.wrap ? <WearMark wear={item.wear} /> : null}
 			{many ? (
 				<span
 					className={cn(
@@ -204,6 +206,7 @@ function SmallMarks({
 }) {
 	return (
 		<>
+			{isBrokenWear(item.wear) ? <BrokenMark label={false} /> : null}
 			<ShinyMark shiny={item.shiny} />
 			{many ? (
 				<span
@@ -350,6 +353,7 @@ export function ItemTile({
 		<>
 			{effect ? <UnusualBehind unusual={item.unusual} /> : null}
 			<ItemPicture
+				className={brokenArt(item.wear)}
 				copyId={copy.wrap ? undefined : copyId}
 				count={many}
 				extra={extra ?? note}

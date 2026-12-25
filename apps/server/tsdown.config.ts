@@ -65,7 +65,9 @@ export default defineConfig({
 	// backfill-title-history writes the past holders of the daily titles (#843,
 	// rerunnable, dry run by default);
 	// move-updates moves the old patch notes and the in-game news into the one
-	// list of updates (#1962, rerunnable, dry run by default).
+	// list of updates (#1962, rerunnable, dry run by default);
+	// restore-broken-weapons brings back, as Broken, the kept weapons a break
+	// deleted before #1599 (rerunnable, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-bounty-heads": "./src/scripts/backfill-bounty-heads.ts",
@@ -91,6 +93,7 @@ export default defineConfig({
 		"pay-missed-levels": "./src/scripts/pay-missed-levels.ts",
 		"pay-refused-contracts": "./src/scripts/pay-refused-contracts.ts",
 		"redraw-painted-avatars": "./src/scripts/redraw-painted-avatars.ts",
+		"restore-broken-weapons": "./src/scripts/restore-broken-weapons.ts",
 		"restore-sourcebans-bans": "./src/scripts/restore-sourcebans-bans.ts",
 		"retention-count": "./src/scripts/retention-count.ts",
 		"settle-full-quests": "./src/scripts/settle-full-quests.ts",

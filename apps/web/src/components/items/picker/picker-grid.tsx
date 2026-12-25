@@ -11,6 +11,7 @@ import { CheckIcon, MinusIcon } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
 import { withCurrency } from "@/components/core/currency-amount";
+import { brokenArt } from "@/components/items/broken-mark";
 import {
 	InsideMark,
 	insideName,
@@ -98,12 +99,12 @@ function TileMarks({ item }: { item: PickerItem }) {
 	const inside = insideOf(item);
 	return (
 		<>
+			{wear && !item.wrap ? <WearMark wear={wear} /> : null}
 			{/* The count has the corner: the star goes under it. */}
 			<ShinyMark
 				shiny={shiny}
 				starClassName={item.count && item.count > 1 ? "top-5" : undefined}
 			/>
-			{wear && !item.wrap ? <WearMark wear={wear} /> : null}
 			{/* The check of a picked tile goes over the gift mark. */}
 			{item.wrap ? <PresentMark /> : null}
 			{inside ? <InsideMark item={inside} /> : null}
@@ -164,7 +165,7 @@ function PickerTile<T extends PickerItem>({
 							`${shown.quality} ${styledName(plainText(shown.name), shown.styles, shown.customName)}`
 						)
 					)}
-					className="p-1.5"
+					className={cn("p-1.5", brokenArt(shown.wear))}
 					item={{ ...item, itemId: item.itemId ?? null }}
 				/>
 				<TileMarks item={item} />

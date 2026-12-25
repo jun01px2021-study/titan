@@ -88,12 +88,26 @@ export function weaponWear(weapon: {
 /** More durability than a fresh one has (#1844)? */
 export const isReinforced = ({ left, max }: WeaponWear): boolean => left > max;
 
-/** The wear in words: "Field-Tested, 212 of 400" or "Reinforced · 150%". */
-export const wearWords = (wear: WeaponWear): string =>
-	isReinforced(wear)
+/** Worn out in game: it stays in the inventory, and nothing can be done with it. */
+export const isBrokenWear = (wear: WeaponWear | null | undefined): boolean =>
+	Boolean(wear && wear.left <= 0);
+
+/** The inventory's filter by it: without broken weapons, or only them. */
+export const BROKEN_FILTERS = ["hide", "only"] as const;
+export type BrokenFilter = (typeof BROKEN_FILTERS)[number];
+
+/** The wear in words: "Field-Tested, 212 of 400", "Reinforced · 150%" or "Broken". */
+export function wearWords(wear: WeaponWear): string {
+	if (isBrokenWear(wear)) {
+		return weaponWearName(0);
+	}
+	return isReinforced(wear)
 		? `${wear.name} · ${wear.percent}%`
 		: `${wear.name}, ${wear.left} of ${wear.max}`;
+}
 
-/** The wear in short, for a picker's tile: "53% left" or "Reinforced · 150%". */
+/** The wear in short, for a picker's tile: "53% left", "Reinforced · 150%" or "Broken". */
 export const wearShort = (wear: WeaponWear): string =>
-	isReinforced(wear) ? wearWords(wear) : `${wear.percent}% left`;
+	isReinforced(wear) || isBrokenWear(wear)
+		? wearWords(wear)
+		: `${wear.percent}% left`;

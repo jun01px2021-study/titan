@@ -14,7 +14,6 @@ import { headsOnCopies } from "../bounty-heads/view";
 import { copyHold, loadOwnerHold } from "../market/item-hold";
 import { moveRefusals, withHold } from "../market/item-refusals";
 import { staysWithOwner } from "../medals/locked";
-import { withoutBroken } from "./broken";
 import {
 	type ItemDefView,
 	isPreviewableType,
@@ -26,6 +25,7 @@ import {
 } from "./catalog";
 import { type CatalogItem, storeCatalog } from "./catalog-cache";
 import { ownBookOf } from "./collection-sections";
+import { copyFilters } from "./copy-filters";
 import {
 	type CopyMarks,
 	copyMarks,
@@ -40,7 +40,6 @@ import { cmpId, compareDefs, idDirection } from "./grid-order";
 import type { HistoryViewer } from "./history-players";
 import { type DetailsCopy, itemDetails, type OwnState } from "./item-details";
 import { BOOK_REF } from "./item-gateway-book";
-import { keptMaps } from "./kept-maps";
 import { oid } from "./owned-counts";
 import { type PageFilters, pageDefs } from "./page-filters";
 import { hiddenPresents, hidesItem, presentView } from "./present-view";
@@ -319,7 +318,6 @@ export async function listInventory(
 	const presents = await hiddenPresents(owner, input, viewer);
 	const base: Record<string, unknown> & { userId: ReturnType<typeof oid> } = {
 		...presents.match,
-		...(input.tradable ? await withoutBroken(owner) : {}),
 		userId: owner,
 	};
 	// Quick sell / quick delete only show unfavourited items with a price.
@@ -329,7 +327,7 @@ export async function listInventory(
 	if (input.unseen) {
 		base.unseen = true;
 	}
-	const { facets, match } = await keptMaps(base, input);
+	const { facets, match } = await copyFilters(base, input);
 	// An Unusual (#1724) or Shiny (#313) copy never counts as one of the plain
 	// ones, and neither does a present (#1778).
 	const [stacks, own] = await Promise.all([

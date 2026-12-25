@@ -8,9 +8,12 @@ import {
 } from "@hype/contracts/items";
 import { SHINY_LABEL } from "@hype/contracts/shiny";
 import { unusualLine } from "@hype/contracts/unusual-effects";
+import { isBrokenWear } from "@hype/contracts/weapon-wear";
+import { cn } from "@hype/ui/lib/utils";
 import { GiftIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { BrokenMark, brokenArt } from "@/components/items/broken-mark";
 import { severalOf } from "@/components/items/item-words";
 import { ShinyMark } from "@/components/items/shiny-mark";
 import { WearMark } from "@/components/items/weapon-wear";
@@ -77,7 +80,7 @@ export function PlainTile({
 				// biome-ignore lint/performance/noImgElement: static item art; the launcher has no image loader
 				<img
 					alt=""
-					className="size-full object-contain"
+					className={cn("size-full object-contain", brokenArt(item.wear))}
 					decoding="async"
 					height={size}
 					loading="lazy"
@@ -91,6 +94,9 @@ export function PlainTile({
 			) : null}
 			{picture ? <ShinyMark shiny={item.shiny} /> : null}
 			{picture && size >= SMALL ? <PlainMarks item={item} /> : null}
+			{picture && size < SMALL && isBrokenWear(item.wear) ? (
+				<BrokenMark label={false} />
+			) : null}
 			{picture && words.length > 0 ? (
 				<span className="sr-only">{words.join(", ")}</span>
 			) : null}

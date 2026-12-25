@@ -137,6 +137,11 @@ const ALLOWED: Record<string, { reason: string; writes: string[] }> = {
 			"the gateway for the pet on a copy: its food, its name and its XP (#1608), and which pet a pet title is on (#1949), in place; no owner change, create or delete",
 		writes: ["InventoryItemModel.updateOne", "InventoryItemModel.updateMany"],
 	},
+	"services/inventory/item-gateway-restore.ts": {
+		reason:
+			"the gateway for the kept weapons a break deleted before #1599: a copy comes back as Broken with its `_id`, serial and a history entry",
+		writes: ["InventoryItemModel.insertMany"],
+	},
 	"services/inventory/item-gateway-steam.ts": {
 		reason:
 			"the gateway for the SteamID64 on a copy: the medals of an account that was moved name its new SteamID64, in place (#246); no owner change, create or delete",

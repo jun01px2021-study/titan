@@ -30916,6 +30916,7 @@
 				"parameters": [
 					{"in":"path","name":"user","required":true,"schema":{"type":"string"}},
 					{"in":"query","name":"book","required":false,"schema":{"type":"string","enum":["in","missing"]}},
+					{"in":"query","name":"broken","required":false,"schema":{"type":"string","enum":["hide","only"]}},
 					{"in":"query","name":"category","required":false,"schema":{"type":"string","maxLength":64}},
 					{"in":"query","name":"item","required":false,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":200,"type":"integer","minimum":1,"maximum":500}},

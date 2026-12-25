@@ -49,10 +49,14 @@ export function presentView(
 export const isPresentFilter = (input: PageFilters): boolean =>
 	input.category?.toLowerCase() === PRESENT_TYPE.toLowerCase();
 
-/** True when a filter besides the type is on. */
+/**
+ * True when a filter besides the type is on. A broken weapon is never wrapped,
+ * so hiding them leaves every present in its place.
+ */
 const isNarrowed = (input: PageFilters): boolean =>
 	Boolean(
 		input.book ||
+			input.broken === "only" ||
 			input.item ||
 			input.map ||
 			input.search ||

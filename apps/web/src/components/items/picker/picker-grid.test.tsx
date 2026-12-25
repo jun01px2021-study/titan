@@ -46,6 +46,16 @@ test("a weapon that wears has the durability bar, a wrapped one never (#1898)", 
 	expect(render([item("six", null)])).not.toContain('role="meter"');
 });
 
+test("a broken weapon is cracked in a picker too (#1599)", () => {
+	const wear = weaponWear({ durability: 0, source: "robot" });
+	const html = render([{ ...item("seven", null), wear }]);
+	expect(html).toContain("data-broken");
+	expect(html).toContain(">Broken</span>");
+	expect(html).toContain("grayscale");
+	expect(html).not.toContain('role="meter"');
+	expect(render([item("eight", null)])).not.toContain("data-broken");
+});
+
 describe("picking several copies of one item", () => {
 	const html = renderWithSwitches(
 		<PickerGrid

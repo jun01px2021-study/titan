@@ -3,20 +3,24 @@
 // tile, the hover card, the inspect window and the loadout. A weapon that
 // never wears (a Legend's) and every other item have no wear: nothing shows. A
 // reinforced one (#1844) has more than full durability: the bar is full, and the
-// extra is its own part at the end.
+// extra is its own part at the end. A broken one has the Broken look over its
+// picture in place of the bar (./broken-mark.tsx).
 //
 // The bar takes the colour of the text around it, so it reads on the light
 // and the dark site and on the hover card, which is always dark. Spans only:
 // it also sits inside buttons.
 import { mostDurability } from "@hype/contracts/weapon-kits";
 import {
+	isBrokenWear,
 	isReinforced,
 	type WeaponWear,
 	wearWords,
 } from "@hype/contracts/weapon-wear";
 import { cn } from "@hype/ui/lib/utils";
 
-/** "Field-Tested, 212 of 400" or "Reinforced · 150%". */
+import { BrokenMark } from "@/components/items/broken-mark";
+
+/** "Field-Tested, 212 of 400", "Reinforced · 150%" or "Broken". */
 export const wearText = wearWords;
 
 /** How much of the bar normal durability takes, in percent; the rest is empty, or the extra. */
@@ -59,9 +63,14 @@ export function WearBar({
 	);
 }
 
-/** The bar over an item's picture: the same on every tile and in every picker (#1898). */
+/**
+ * What lies over an item's picture: the same on every tile and in every picker
+ * (#1898). The bar, or the Broken look; the picture itself takes `brokenArt`.
+ */
 export function WearMark({ wear }: { wear: WeaponWear }) {
-	return (
+	return isBrokenWear(wear) ? (
+		<BrokenMark />
+	) : (
 		<span className="absolute inset-x-5 bottom-1 rounded-full bg-background/90 p-0.5 text-foreground">
 			<WearBar wear={wear} />
 		</span>

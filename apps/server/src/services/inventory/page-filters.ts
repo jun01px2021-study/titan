@@ -14,6 +14,7 @@ import {
 } from "@hype/contracts/item-type-filter";
 import { ITEM_QUALITIES, normalizeQuality } from "@hype/contracts/items";
 import type { ShinyFilter } from "@hype/contracts/shiny";
+import type { BrokenFilter } from "@hype/contracts/weapon-wear";
 
 import { moveBlockReason } from "../market/tradable";
 import { staysWithOwner } from "../medals/locked";
@@ -31,6 +32,8 @@ export interface OwnBook {
 export interface PageFilters {
 	/** In the collection book, or fit for it and not in it yet (`ownBook`). */
 	book?: "in" | "missing";
+	/** Weapons that broke in game (#1599): none, or only them (./copy-filters.ts). */
+	broken?: BrokenFilter;
 	/**
 	 * An item type, by its stored or its player-facing name, or one kind of site
 	 * look (@hype/contracts/item-type-filter); "Any" for all.

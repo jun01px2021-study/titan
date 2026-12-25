@@ -9,6 +9,7 @@ import {
 import { INVENTORY_ITEM_TYPES } from "@hype/contracts/inventory-types";
 import { MAX_PAGE } from "@hype/contracts/pagination";
 import { SHINY_FILTERS } from "@hype/contracts/shiny";
+import { BROKEN_FILTERS } from "@hype/contracts/weapon-wear";
 import { ProfileModel, StoreItemModel } from "@hype/db";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
@@ -118,6 +119,8 @@ export const itemRoutes = new Hono<AppEnv>()
 			z.object({
 				// In your collection book, or not in it yet (your own items, #1619).
 				book: z.enum(["in", "missing"]).optional(),
+				// Weapons that broke in game (#1599): none, or only them.
+				broken: z.enum(BROKEN_FILTERS).optional(),
 				category: z.string().max(64).optional(),
 				// Copies of one item: its id or its legacy number.
 				item: z

@@ -36,8 +36,13 @@ interface Kept {
 	wrapped: boolean;
 }
 
-const isKept = (item: CatalogItem): boolean =>
+/** A weapon kept from an MvM robot or giant. */
+export const isKept = (item: CatalogItem): boolean =>
 	item.type === KEPT_WEAPON_ITEM_TYPE;
+
+/** The ids of every kept weapon in the catalogue. */
+export const keptItemIds = async (): Promise<string[]> =>
+	[...(await storeCatalog()).values()].filter(isKept).map((item) => item.id);
 
 /** The copies of these items that `base` finds and that have a map. */
 async function readKept(
@@ -132,9 +137,7 @@ export async function keptMaps<M extends Record<string, unknown>>(
 	let kept: Kept[] | null = null;
 	let match = base;
 	if (wanted) {
-		const ids = [...(await storeCatalog()).values()]
-			.filter(isKept)
-			.map((item) => item.id);
+		const ids = await keptItemIds();
 		kept = await readKept(base, ids);
 		const files = kept
 			.filter(({ title }) => title.toLowerCase() === wanted)

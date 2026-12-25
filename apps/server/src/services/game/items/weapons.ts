@@ -69,7 +69,10 @@ const storedFrom = (from: KeptWeaponFrom, server: CauseServer) => ({
 });
 
 /** The weapon as stored on the copy: the payload's fields, its rarity always, its wear held to range. */
-const storedWeapon = (weapon: KeptWeapon, server: CauseServer): KeptWeapon => ({
+export const storedWeapon = (
+	weapon: KeptWeapon,
+	server: CauseServer
+): KeptWeapon => ({
 	attrs: weapon.attrs.map((attr) => ({ id: attr.id, value: attr.value })),
 	classType: weapon.classType,
 	defindex: weapon.defindex,

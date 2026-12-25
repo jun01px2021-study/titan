@@ -37,6 +37,7 @@ export const isNarrowed = (view: GridView) =>
 			view.tradable ||
 			view.unusual ||
 			view.book ||
+			view.broken ||
 			view.item ||
 			view.map
 	);
@@ -69,6 +70,7 @@ export const isFirstView = (view: GridView, mode: InventoryMode) =>
 
 export const pageParams = (view: GridView, page: number) => ({
 	book: view.book || undefined,
+	broken: view.broken || undefined,
 	category: view.category,
 	item: view.item || undefined,
 	limit: INVENTORY_FIRST_PAGE.limit,

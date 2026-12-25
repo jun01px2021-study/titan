@@ -8,11 +8,13 @@
 // showing the item did not have are read from the item catalog.
 import { styledName } from "@hype/contracts/item-styles";
 import { quoted } from "@hype/contracts/item-tags";
+import { isBrokenWear } from "@hype/contracts/weapon-wear";
 import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 import { BookCheckIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { withCurrency } from "@/components/core/currency-amount";
+import { BrokenMark, brokenArt } from "@/components/items/broken-mark";
 import { ShinyMark } from "@/components/items/shiny-mark";
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
 import { drawnSpec } from "@/components/styles/drawn-spec";
@@ -44,7 +46,13 @@ import { tagColours } from "./tag-colours";
 import { useCardWait } from "./use-card-font";
 import { useCatalogFill } from "./use-item-preview";
 
-function Render({ item }: { item: PreviewItem }) {
+function Render({
+	className,
+	item,
+}: {
+	className?: string;
+	item: PreviewItem;
+}) {
 	if (item.tf2) {
 		return (
 			// biome-ignore lint/performance/noImgElement: TF2 icons are static files from /assets (no next/image loader)
@@ -61,6 +69,7 @@ function Render({ item }: { item: PreviewItem }) {
 	return (
 		<ItemImg
 			alt={styledName(plainText(item.name), item.styles, item.customName)}
+			className={className}
 			color={item.paint ? null : (tagColours(item) ?? item.color)}
 			effect={
 				item.type
@@ -125,6 +134,31 @@ function KindLine({ inBook, kind }: { inBook: boolean; kind: string | null }) {
 	);
 }
 
+/** The picture at the top, cracked and with its label when the copy is broken (#1599). */
+function CardPicture({
+	details,
+	item,
+	unusual,
+}: {
+	details: ReturnType<typeof useItemDetails>["details"];
+	item: PreviewItem;
+	unusual: ReturnType<typeof itemFrame>["data-unusual"];
+}) {
+	const wear = item.wear ?? details?.wear;
+	const broken = isBrokenWear(wear);
+	return (
+		// A broken Exotic weapon keeps its cracked picture: no robot over it.
+		<CardStage item={item} weapon={broken ? null : details?.weapon}>
+			<div aria-hidden className="item-tip-art relative" data-unusual={unusual}>
+				<UnusualBehind unusual={item.unusual} />
+				<Render className={brokenArt(wear)} item={item} />
+				{broken ? <BrokenMark className="dark rounded-lg" /> : null}
+				<ShinyMark shiny={item.shiny} />
+			</div>
+		</CardStage>
+	);
+}
+
 export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 	const { filling, item } = useCatalogFill(given);
 	const waiting = useCardWait(filling, given.itemId);
@@ -154,17 +188,11 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			ref={frame.ref}
 			style={{ "--q": color } as CSSProperties}
 		>
-			<CardStage item={item} weapon={details?.weapon}>
-				<div
-					aria-hidden
-					className="item-tip-art relative"
-					data-unusual={frame["data-unusual"]}
-				>
-					<UnusualBehind unusual={item.unusual} />
-					<Render item={item} />
-					<ShinyMark shiny={item.shiny} />
-				</div>
-			</CardStage>
+			<CardPicture
+				details={details}
+				item={item}
+				unusual={frame["data-unusual"]}
+			/>
 			<p className="item-tip-name" style={{ color }}>
 				<ColouredText text={previewTitle(item)} />
 			</p>

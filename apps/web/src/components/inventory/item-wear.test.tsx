@@ -37,6 +37,10 @@ const REINFORCED: WeaponWear = {
 	percent: 150,
 };
 
+const BROKEN: WeaponWear = { left: 0, max: 400, name: "Broken", percent: 0 };
+/** The veil with the cracks over a broken weapon's picture. */
+const CRACKED = "data-broken";
+
 const PLAIN: InventoryRow = {
 	count: 1,
 	description: "",
@@ -77,6 +81,15 @@ const PLACES = {
 	tile: (item: InventoryRow) => <ItemTile item={item} />,
 };
 
+test("a small broken tile has the cracks and no room for the word", () => {
+	const html = renderWithSwitches(
+		<ItemTile item={{ ...WORN, wear: BROKEN }} size={32} />,
+		allSwitches(true)
+	);
+	expect(html).toContain(CRACKED);
+	expect(html).not.toContain(">Broken</span>");
+});
+
 describe("the hover card waits for its item (#1621)", () => {
 	const card = (item: ShownItem) =>
 		renderWithSwitches(<ItemPreviewCard item={item} />, allSwitches(true));
@@ -110,6 +123,15 @@ for (const [name, place] of Object.entries(PLACES)) {
 			expect(html).toContain("width:67%");
 			expect(html).toContain(EXTRA);
 			expect(render(WORN)).not.toContain(EXTRA);
+		});
+
+		test("shows a broken weapon grey, cracked and with the word", () => {
+			const html = render({ ...WORN, wear: BROKEN });
+			expect(html).toContain(CRACKED);
+			expect(html).toContain("grayscale");
+			expect(html).toContain(">Broken</span>");
+			expect(html).not.toContain("0 of 400");
+			expect(render(WORN)).not.toContain(CRACKED);
 		});
 
 		test("shows nothing for an item that never wears", () => {

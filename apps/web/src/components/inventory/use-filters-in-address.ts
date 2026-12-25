@@ -15,6 +15,7 @@ import {
  */
 export function useFiltersInAddress({
 	book,
+	broken,
 	fresh,
 	item,
 	map,
@@ -34,6 +35,7 @@ export function useFiltersInAddress({
 		const now = window.location.search;
 		const query = withFilters(now, {
 			book,
+			broken,
 			fresh,
 			item,
 			map,
@@ -52,6 +54,7 @@ export function useFiltersInAddress({
 		}
 	}, [
 		book,
+		broken,
 		fresh,
 		item,
 		map,

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { weaponWear, wearWords } from "./weapon-wear";
+import { isBrokenWear, weaponWear, wearShort, wearWords } from "./weapon-wear";
 import { weaponWearSchema } from "./weapon-wear-schema";
 
 /** The wear of a robot's weapon (400 when full) with this much left. */
@@ -33,6 +33,18 @@ describe("the wear of a custom weapon", () => {
 			expect(weaponWearSchema.safeParse(wearOf(left)).success).toBe(true);
 		}
 	});
+});
+
+test("a weapon with nothing left is Broken, without numbers (#1599)", () => {
+	expect(wearWords(wearOf(0))).toBe("Broken");
+	expect(wearShort(wearOf(0))).toBe("Broken");
+	expect(wearShort(wearOf(1))).toBe("1% left");
+	expect([0, 1, 600].map((left) => isBrokenWear(wearOf(left)))).toEqual([
+		true,
+		false,
+		false,
+	]);
+	expect(isBrokenWear(null)).toBe(false);
 });
 
 test("the files every item tile reads do not load zod", () => {

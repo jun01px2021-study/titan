@@ -46,6 +46,12 @@ const bookFacets = (book: InventoryFacets["book"]) =>
 			]
 		: [];
 
+const BROKEN_NAMES: Record<string, string> = {
+	hide: "Hide broken",
+	only: "Only broken",
+};
+const brokenName = (value: string) => BROKEN_NAMES[value] ?? value;
+
 interface ItemFiltersProps {
 	/** What each filter would list; undefined until the first page is in. */
 	facets: InventoryFacets | undefined;
@@ -54,8 +60,8 @@ interface ItemFiltersProps {
 }
 
 /**
- * Rarity, and where the server counted them the collection book and the maps
- * the kept weapons dropped on (#1652).
+ * Rarity, and where the server counted them the collection book, broken
+ * weapons (#1599) and the maps the kept weapons dropped on (#1652).
  */
 function itemFilters({
 	facets,
@@ -80,6 +86,20 @@ function itemFilters({
 			label: "Collection book",
 			onChange: (book) => onChange({ book: book as GridFilters["book"] }),
 			value: filters.book,
+		});
+	}
+	if (facets?.broken || filters.broken) {
+		shown.push({
+			anyLabel: "Broken and working",
+			display: brokenName,
+			facets: [
+				{ value: "hide" },
+				{ count: facets?.broken ?? 0, value: "only" },
+			],
+			label: "Broken weapons",
+			onChange: (broken) =>
+				onChange({ broken: broken as GridFilters["broken"] }),
+			value: filters.broken,
 		});
 	}
 	if (facets?.maps || filters.map) {
@@ -241,6 +261,7 @@ export function InventoryFilters({
 					onCategory(ANY);
 					onChange({
 						book: "",
+						broken: "",
 						map: "",
 						quality: "",
 						shiny: false,

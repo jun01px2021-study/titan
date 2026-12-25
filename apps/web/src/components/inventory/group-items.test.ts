@@ -15,6 +15,7 @@ import type { InventoryRow } from "./types";
 
 const VIEW: GridView = {
 	book: "",
+	broken: "",
 	category: "Any",
 	fresh: false,
 	item: "",
