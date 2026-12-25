@@ -1,0 +1,45 @@
+# The New Year fireworks shows and their contract (titantf/titan#1684), on a real TF2 server with bots and a local
+# stand-in for the website, with both clocks on the next 31 December: the notice, the countdown, the fireworks and the
+# contract point, over a map change too. The shows come once a year, so this is where a mistake is seen before the day.
+# The runner is the server: no players, gone when the job ends. It downloads the whole game (about 14 GB), so it runs only
+# when that code changes, or by hand. Steps: game/tests/newyear-show.sh.
+name: New Year shows on a server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/newyear-show*
+      - game/tf/addons/sourcemod/scripting/titan-seasonal/newyear.sp
+      - game/tf/addons/sourcemod/scripting/titan-seasonal/newyear_notice.sp
+      - game/tf/addons/sourcemod/scripting/titan-seasonal/newyear_pure.sp
+      - game/tf/addons/sourcemod/scripting/titan-law/newyear*.sp
+      - game/tf/addons/sourcemod/scripting/include/titan/common/campaign.inc
+      - .github/workflows/newyear-show.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: newyear-show
+
+jobs:
+  shows:
+    # Two game server tests at a time over all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-1, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Bots on a server
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/newyear-show.sh "$RUNNER_TEMP/newyear-show"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: newyear-show
+          path: ${{ runner.temp }}/newyear-show
+          retention-days: 14
