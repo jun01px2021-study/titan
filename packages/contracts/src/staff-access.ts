@@ -36,6 +36,11 @@ export const STAFF_ACCESS = {
 		pageOpensWithIt: false,
 		role: "admin",
 	},
+	chatReplace: {
+		page: "/admin/chat-replace",
+		pageOpensWithIt: true,
+		role: "mod",
+	},
 	dailyQuotes: {
 		page: "/admin/daily-quotes",
 		pageOpensWithIt: true,

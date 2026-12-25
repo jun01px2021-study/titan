@@ -4,7 +4,7 @@
 // players.look, chat.message, support.report, social.wedding/divorce/coupleScore,
 // the built-in weddings social.propose/accept/decline/cancelProposal (#764).
 // Counter prefixes: playtime, couple.
-// Section: social. Read endpoints live in routes/game/domains/players-chat.ts.
+// Sections: social; server section chatReplace (#177). Read endpoints live in routes/game/domains/players-chat.ts.
 //
 // Exported to other domains (§15.2):
 // - `onPlaytime(listener)`: the clamped `playtime:*` seconds of every flush,
@@ -15,6 +15,7 @@ import { registerChat } from "./chat";
 import { registerLook } from "./look";
 import { registerPlayers } from "./players";
 import { registerPlaytime } from "./playtime";
+import { registerChatReplaceSection } from "./replace-section";
 import { registerSocialSection } from "./section";
 import { registerSocial } from "./social";
 import { registerWeddings } from "./weddings";
@@ -31,4 +32,5 @@ export function register(): void {
 	registerWeddings();
 	registerPlaytime();
 	registerSocialSection();
+	registerChatReplaceSection();
 }

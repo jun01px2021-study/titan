@@ -467,13 +467,14 @@ void Cache_RefreshAllSettings()
 	}
 }
 
-/** Server data from the bootstrap (`sponsor.steamId`, server-admin). */
+/** Server data from the bootstrap (`sponsor.steamId`, server-admin; the chat replacements, replace.sp). */
 void Cache_LoadServer()
 {
 	g_sSponsorSteamId[0] = '\0';
 	if (g_bApi)
 	{
 		TitanAPI_GetServerString("sponsor.steamId", g_sSponsorSteamId, sizeof(g_sSponsorSteamId));
+		Replace_Load();
 	}
 }
 

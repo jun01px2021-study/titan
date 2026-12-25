@@ -10,6 +10,7 @@ import { hiddenAuthorsOf } from "./blocked";
 import { type ChatActor, resolveEmotes } from "./emotes";
 import type { ChatLiveRow } from "./live/hub";
 import { shownMentions } from "./mention-people";
+import { replacedRows } from "./replace";
 
 type LastRow = Pick<
 	ChatLiveRow,
@@ -85,10 +86,14 @@ export async function lastMessages(
 		newestPerServer(servers, hidden),
 		wantsGlobal ? newest({}, hidden) : Promise.resolve(null),
 	]);
-	const rows: [string, LastRow][] = perServer.map((r) => [r.channel, r]);
+	const channels = perServer.map((r) => r.channel);
 	if (overall) {
-		rows.push([GLOBAL_CHAT_CHANNEL, overall]);
+		channels.push(GLOBAL_CHAT_CHANNEL);
 	}
+	const lines = await replacedRows(
+		overall ? [...perServer, overall] : perServer
+	);
+	const rows = lines.map((r, i): [string, LastRow] => [channels[i] ?? "", r]);
 	const mentions = await shownMentions(rows.map(([, r]) => r));
 	const texts = rows.map(([, r]) =>
 		chatPreview(r.message ?? "", mentions.get(String(r._id)))

@@ -1,0 +1,201 @@
+"use client";
+
+import {
+	CHAT_REPLACE_MODE_TEXT,
+	type ChatReplaceInput,
+	type ChatReplaceRule,
+	type ChatReplaceRules,
+} from "@hype/contracts/chat-replace";
+import { Button } from "@hype/ui/components/button";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@hype/ui/components/empty";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { PlusIcon } from "lucide-react";
+import { useState } from "react";
+
+import { StatusPill } from "@/components/admin/kit/status-pill";
+import { ConfirmButton } from "@/components/core/confirm-button";
+import { QueryState } from "@/components/site/query-state";
+import { api } from "@/lib/api-client";
+import { errorMessage } from "@/lib/error-message";
+import { formatDayUtc } from "@/lib/format";
+import { toast } from "@/lib/toast";
+
+import { Section, TableSkeleton } from "../shared";
+import { ruleDraftOf } from "./draft";
+import { ChatReplaceForm } from "./form";
+
+const KEY = ["admin", "chat-replace"] as const;
+const PATH = "/api/admin/chat-replace";
+
+function RuleRow({
+	busy,
+	onEdit,
+	onRemove,
+	onSwitch,
+	rule,
+}: {
+	busy: boolean;
+	onEdit: () => void;
+	onRemove: () => void;
+	onSwitch: () => void;
+	rule: ChatReplaceRule;
+}) {
+	const switchLabel = rule.enabled ? "Switch off" : "Switch on";
+	const day = formatDayUtc(rule.updatedAt.slice(0, 10));
+	return (
+		<li className="grid gap-3 rounded-2xl bg-card p-4">
+			<div className="flex flex-wrap items-center gap-2">
+				<h3 className="min-w-0 break-words font-medium text-sm">
+					{rule.pattern}
+				</h3>
+				<StatusPill tone="neutral">
+					{CHAT_REPLACE_MODE_TEXT[rule.mode].label}
+				</StatusPill>
+				{rule.enabled ? null : <StatusPill tone="neutral">Off</StatusPill>}
+				<span className="text-muted-foreground text-xs">
+					{rule.changedBy
+						? `Changed ${day} by ${rule.changedBy.name}`
+						: `Changed ${day}`}
+				</span>
+			</div>
+			<p className="break-words text-sm">
+				<span className="text-muted-foreground">Others read</span>{" "}
+				{rule.replacement}
+			</p>
+			<div className="flex flex-wrap items-center gap-2">
+				<Button
+					aria-label={`Edit "${rule.pattern}"`}
+					busy={busy}
+					className="h-10 px-4"
+					onClick={onEdit}
+					variant="secondary"
+				>
+					Edit
+				</Button>
+				<Button
+					aria-label={`${switchLabel} "${rule.pattern}"`}
+					busy={busy}
+					className="h-10 px-4"
+					onClick={onSwitch}
+					variant="secondary"
+				>
+					{switchLabel}
+				</Button>
+				<ConfirmButton
+					busy={busy}
+					className="h-10 px-4"
+					confirmLabel="Remove"
+					description="Others then read this text as it was typed. Switch the rule off to keep it for later."
+					destructive
+					label={`Remove "${rule.pattern}"`}
+					onConfirm={onRemove}
+					title="Remove this rule?"
+					variant="ghost"
+				>
+					Remove
+				</ConfirmButton>
+			</div>
+		</li>
+	);
+}
+
+/** Every rule in the order they run, with add, edit, switch off and remove. */
+export function ChatReplaceManager() {
+	const queryClient = useQueryClient();
+	/** The rule in the form, "new" for an empty form, null while it is shut. */
+	const [open, setOpen] = useState<ChatReplaceRule | "new" | null>(null);
+	const query = useQuery({
+		queryFn: () => api.get<ChatReplaceRules>(PATH),
+		queryKey: KEY,
+	});
+	const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
+	const done = (message: string) => {
+		toast.success(message);
+		refresh();
+	};
+	const failed = (error: unknown) => {
+		toast.error(errorMessage(error));
+		// Someone else may have changed or removed the rule.
+		refresh();
+	};
+	const save = useMutation({
+		mutationFn: ({ id, input }: { id?: string; input: ChatReplaceInput }) =>
+			id
+				? api.put<ChatReplaceRule>(`${PATH}/${id}`, input)
+				: api.post<ChatReplaceRule>(PATH, input),
+		onError: failed,
+		onSuccess: () => {
+			setOpen(null);
+			done("Saved. Game servers follow within 5 minutes.");
+		},
+	});
+	const remove = useMutation({
+		mutationFn: (id: string) => api.delete<{ ok: true }>(`${PATH}/${id}`),
+		onError: failed,
+		onSuccess: () => done("Removed. Game servers follow within 5 minutes."),
+	});
+	const items = query.data?.items ?? [];
+	const editing = open === "new" || open === null ? undefined : open;
+	return (
+		<Section
+			actions={
+				<Button className="h-10 px-4" onClick={() => setOpen("new")}>
+					<PlusIcon /> Add a rule
+				</Button>
+			}
+			description="They run from top to bottom. The names of mentioned players are never swapped."
+			title="Rules"
+		>
+			<QueryState
+				empty={
+					<Empty>
+						<EmptyHeader>
+							<EmptyTitle>No rules</EmptyTitle>
+							<EmptyDescription>
+								Everyone reads chat as it was typed.
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
+				}
+				error={query.error}
+				errorTitle="Couldn't load the rules"
+				isEmpty={items.length === 0}
+				loading={query.isPending}
+				onRetry={query.refetch}
+				skeleton={<TableSkeleton />}
+			>
+				<ul className="grid gap-2">
+					{items.map((rule) => (
+						<RuleRow
+							busy={save.isPending || remove.isPending}
+							key={rule.id}
+							onEdit={() => setOpen(rule)}
+							onRemove={() => remove.mutate(rule.id)}
+							onSwitch={() =>
+								save.mutate({
+									id: rule.id,
+									input: { ...ruleDraftOf(rule), enabled: !rule.enabled },
+								})
+							}
+							rule={rule}
+						/>
+					))}
+				</ul>
+			</QueryState>
+			{open ? (
+				<ChatReplaceForm
+					busy={save.isPending}
+					key={editing?.id ?? "new"}
+					onClose={() => setOpen(null)}
+					onSave={(input) => save.mutate({ id: editing?.id, input })}
+					rule={editing}
+				/>
+			) : null}
+		</Section>
+	);
+}

@@ -38,6 +38,8 @@
 //   with the sender's saved loadout, after the grey "(Web)" (titantf/titan#1723).
 //   So is a line from Discord by a player who shows there; anyone else gets
 //   their Discord name with the username beside it (titantf/titan#2003).
+// - Words staff swap (titantf/titan#177, chat/replace.ts) are swapped in what
+//   other servers read; the stored line keeps what the player typed.
 import { isDiscordAuthor } from "@hype/contracts/chat-discord";
 import { byteLength } from "@hype/contracts/name-tags";
 import { ChatMessageModel, mongoose } from "@hype/db";
@@ -69,6 +71,7 @@ import {
 	type PlayerLineRow,
 	playerLineText,
 } from "../../chat/player-line-reads";
+import { replacedRows } from "../../chat/replace";
 import { discordLine, senderLine } from "../../chat/sender-look";
 import {
 	chatServerNames,
@@ -250,16 +253,18 @@ export async function drawOwnLine(
 }
 
 async function toLines(rows: Row[]): Promise<GameChatLine[]> {
-	const [cards, names] = await Promise.all([
+	const [cards, names, shown] = await Promise.all([
 		loadProfileCards(
 			rows.map((r) => r.steamId),
 			{ by: "steamId" }
 		),
 		chatServerNames(),
+		replacedRows(rows),
 	]);
 	return await Promise.all(
-		rows.map(async (r) => {
-			const message = stripGameMarkup(r.message ?? "");
+		rows.map(async (r, i) => {
+			const line = shown[i] ?? r;
+			const message = stripGameMarkup(line.message ?? "");
 			const name =
 				chatName(cards.get(r.steamId)?.name || r.discordName) || "Unknown";
 			const serverName = stripGameMarkup(
@@ -276,7 +281,7 @@ async function toLines(rows: Row[]): Promise<GameChatLine[]> {
 				name,
 				serverName,
 				steamId: r.steamId,
-				styled: await styledOf(r, {
+				styled: await styledOf(line, {
 					message,
 					name,
 					// The game shows every website line as "(Web)".

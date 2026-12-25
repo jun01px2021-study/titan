@@ -17,8 +17,8 @@
 //     repeat with a warning, a 20 s gag at titan_chat_spam_gag. Words that run a
 //     command without "!" (titan_chat_spam_exempt: rtd, rtv, nominate...) never count;
 //  6. the line is logged as `chat.message`, a public one for every titan server
-//     (Say_IsCrossChat), and broadcast with the rank prefix, dyes, mentions, spoilers and
-//     easter eggs. Players with `hideChat` do not receive other players' lines.
+//     (Say_IsCrossChat), and broadcast with the rank prefix, dyes, mentions, spoilers,
+//     easter eggs and the words staff swap (replace.sp, #177). Players with `hideChat` do not receive other players' lines.
 
 static char g_sLastMessage[MAXPLAYERS + 1][CHAT_MAX_MESSAGE];
 static int g_iStrikes[MAXPLAYERS + 1];
@@ -357,6 +357,7 @@ void Say_FormatStyled(int client, const char[] original, bool teamOnly, bool spo
 	strcopy(message, sizeof(message), original);
 	Chat_StripColorBytes(message);
 	Rainbow_StripMarks(message);
+	Replace_Apply(message, sizeof(message), spoiler);
 	Lenny_ApplyEasterEggs(message, sizeof(message));
 	Faces_Apply(message, sizeof(message));
 	if (mentions)

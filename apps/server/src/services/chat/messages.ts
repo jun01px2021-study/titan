@@ -32,6 +32,7 @@ import {
 	shownMentions,
 } from "./mention-people";
 import { lastMessages } from "./previews";
+import { replacedRows } from "./replace";
 import { chatServerNames, globalLineServer } from "./server-names";
 import {
 	type ChatServer,
@@ -203,17 +204,19 @@ async function channelServerInfo(
 /* -------------------------------- messages -------------------------------- */
 
 /**
- * Rows as the client shows them in `channel`. Apart from `mine` the result
- * only depends on whether `channel` is the global one.
+ * Rows as the client shows them in `channel`, with the words staff swap
+ * (#177). Apart from `mine` the result only depends on whether `channel` is
+ * the global one.
  */
 export async function toDtos(
-	rows: MessageRow[],
+	stored: MessageRow[],
 	channel: string,
 	viewer: Pick<ChatActor, "steamId"> | null
 ): Promise<{
 	emotes: Record<string, string>;
 	items: ChatMessageDto[];
 }> {
+	const rows = await replacedRows(stored);
 	const [authors, emotes, names, mentions] = await Promise.all([
 		loadAuthors(rows.map((r) => r.steamId)),
 		resolveEmotes(rows.map((r) => r.message ?? "")),

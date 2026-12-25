@@ -42,6 +42,7 @@
 //   /storms/*                             admin   the network Overcharge Storms (#1973), see ./admin/storms.ts
 //   /sponsor-lines/*                      mod     the sponsor line in chat (#99); approving is admin, see ./admin/sponsor-lines.ts
 //   /ad-earnings/*                        admin   what ads and sponsors bring in (#953), see ./admin/ad-earnings.ts
+//   /chat-replace/*                       mod     the words chat swaps for others (#177), see ./admin/chat-replace.ts
 //   /daily-quotes/*                       mod     the quote of the day (#195), see ./admin/daily-quotes.ts
 //   POST   /users/:id/revoke-sessions    admin
 //   POST   /users/:id/season-excluded    admin   leave out of season standings and rewards (#753, staff log)
@@ -66,8 +67,8 @@
 //   POST /email/outside/:ruleId/link, DELETE /email/outside/:ruleId root  rules set up outside hype
 //
 // The owner can change the role of the routes on `requireAccess` (helpers,
-// daily-quotes, discord, alerts, promos, family-photo, seasonal-events, storms,
-// trade-closes) on /admin/staff/access; the role above is the built-in one.
+// chat-replace, daily-quotes, discord, alerts, promos, family-photo,
+// seasonal-events, storms, trade-closes) on /admin/staff/access; the role above is the built-in one.
 //
 // Every mutation takes an `Idempotency-Key` header (idempotent()).
 //   GET    /discord/channels             mod
@@ -89,6 +90,7 @@ import { auctionsAdminRoutes } from "./admin/auctions";
 import { banAppealAdminRoutes } from "./admin/ban-appeals";
 import { banReviewRoutes } from "./admin/ban-reviews";
 import { boardRoutes } from "./admin/board";
+import { chatReplaceAdminRoutes } from "./admin/chat-replace";
 import { communityTitleRoutes } from "./admin/community-titles";
 import { communityVoteRoutes } from "./admin/community-votes";
 import { contentRoutes } from "./admin/content";
@@ -178,6 +180,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", sponsorLinesAdminRoutes)
 	.route("/", accountMoveRoutes)
 	.route("/", adEarningsAdminRoutes)
+	.route("/", chatReplaceAdminRoutes)
 	.route("/", dailyQuotesAdminRoutes)
 	.route("/", activityRoutes)
 	.route("/", usersRoutes)

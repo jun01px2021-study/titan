@@ -18,6 +18,11 @@ export const STAFF_ACCESS_TEXT: Record<StaffAccessKey, StaffAccessText> = {
 			"Add, change and delete the chat commands on /commands. Every moderator can read the page.",
 		label: "Chat commands",
 	},
+	chatReplace: {
+		description:
+			"Add, change, switch off and delete the words chat swaps for others.",
+		label: "Chat replacements",
+	},
 	dailyQuotes: {
 		description: "Add, change, switch off and delete the quote of the day.",
 		label: "Quote of the day",

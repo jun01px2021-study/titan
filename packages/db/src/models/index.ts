@@ -41,6 +41,7 @@ export * from "./challenge-now";
 export * from "./challenges";
 export * from "./chat";
 export * from "./chat-player-line";
+export * from "./chat-replace";
 export * from "./chemistry";
 export * from "./climb";
 export * from "./coinflip";

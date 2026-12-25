@@ -3,7 +3,8 @@
 // every server or in the website's global chat. Team chat, one server's own
 // lines, commands, links, mentions and very short lines are left out. A line
 // staff deleted is gone from the collection. The author's privacy, bans and
-// gags are read again at every pick, so a change counts at once.
+// gags and the words staff swap (titantf/titan#177) are read again at every
+// pick, so a change counts at once.
 import { plainPlayerName, plainText } from "@hype/contracts/colour-codes";
 import { findBlockedWord } from "@hype/contracts/text-blocklist";
 import { ChatMessageModel, ProfileModel } from "@hype/db";
@@ -14,6 +15,7 @@ import {
 } from "@hype/game-contract";
 
 import { isNetworkGagged } from "../../chat/network-gags";
+import { replacedText } from "../../chat/replace";
 import { getActiveBan } from "../../core/bans";
 import { cached } from "../../stats/cache";
 import { DAY_MS, stripGameMarkup } from "./util";
@@ -36,6 +38,12 @@ interface PoolLine {
 	steamId: string;
 	text: string;
 }
+
+/** Long enough to be a memory, short enough for a chat line, and clean. */
+const fitsAnswer = (text: string): boolean =>
+	text.length >= THROWBACK_MIN_CHARS &&
+	Buffer.byteLength(text) <= THROWBACK_TEXT_BYTES &&
+	findBlockedWord(text) === null;
 
 /** Random lines; a pick reads many rows, so once an hour (as `randomNames`). */
 const pool = () =>
@@ -67,13 +75,14 @@ const pool = () =>
 				steamId: row.steamId,
 				text: stripGameMarkup(plainText(row.message)),
 			}))
-			.filter(
-				({ text }) =>
-					text.length >= THROWBACK_MIN_CHARS &&
-					Buffer.byteLength(text) <= THROWBACK_TEXT_BYTES &&
-					findBlockedWord(text) === null
-			);
+			.filter(({ text }) => fitsAnswer(text));
 	});
+
+/** The line with the words staff swap, null when it does not fit any more. */
+async function shownText(line: PoolLine): Promise<string | null> {
+	const text = await replacedText(line.text);
+	return fitsAnswer(text) ? text : null;
+}
 
 /** The author's name when the line may be shown now, else null. */
 async function shownAuthor(line: PoolLine): Promise<string | null> {
@@ -113,11 +122,10 @@ export async function chatThrowback(): Promise<ChatThrowbackResponse> {
 	for (let left = TRIES; left > 0 && lines.length > 0; left -= 1) {
 		const [line] = lines.splice(Math.floor(Math.random() * lines.length), 1);
 		// biome-ignore lint/performance/noAwaitInLoops: the first line that fits ends the loop
-		const name = line ? await shownAuthor(line) : null;
-		if (line && name) {
-			return {
-				line: { date: dayFormat.format(line.createdAt), name, text: line.text },
-			};
+		const text = line ? await shownText(line) : null;
+		const name = line && text ? await shownAuthor(line) : null;
+		if (line && text && name) {
+			return { line: { date: dayFormat.format(line.createdAt), name, text } };
 		}
 	}
 	return { line: null };

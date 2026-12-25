@@ -222,6 +222,41 @@ bool Mentions_Has(const char[] message)
 }
 
 /**
+ * Numbers the bytes of every @name in `message` that means a player here (the @
+ * too) in `kept`, which is 0 for all other text and has a place for each byte of
+ * the message. Returns how many there are. For the chat replacements (replace.sp, #177).
+ */
+int Mentions_Mark(const char[] message, char[] kept)
+{
+	int count = 0;
+	int len = strlen(message);
+	for (int i = 0; i <= len; i++)
+	{
+		kept[i] = 0;
+	}
+	if (!Mentions_Has(message))
+	{
+		return 0;
+	}
+	for (int i = 0; i < len; i++)
+	{
+		int used;
+		if (message[i] != '@' || (i > 0 && Mentions_IsWordChar(message[i - 1])) || Mentions_Match(message[i + 1], used) <= 0)
+		{
+			continue;
+		}
+		count++;
+		int end = i + used;
+		while (i <= end)
+		{
+			kept[i++] = count;
+		}
+		i--;
+	}
+	return count;
+}
+
+/**
  * The mentions of `message` this server matches itself, as { typed, steamId }.
  * The API is not asked (false) about a bot or a player Steam has not confirmed.
  */

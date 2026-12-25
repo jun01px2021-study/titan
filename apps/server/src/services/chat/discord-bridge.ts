@@ -38,6 +38,7 @@ import { ensureChatFeed } from "./live/feed";
 import { type ChatLiveEntry, type ChatLiveRow, chatHub } from "./live/hub";
 import { chatName } from "./mention-look";
 import { isNetworkGagged } from "./network-gags";
+import { replacedRows } from "./replace";
 import {
 	chatServerNames,
 	DISCORD_SERVER,
@@ -103,11 +104,11 @@ async function withoutGagged(rows: ChatLiveRow[]): Promise<ChatLiveRow[]> {
 	return rows.filter((_, i) => !gagged[i]);
 }
 
-/** "**[HK] x1000** Kiwi: hello" for each line. */
+/** "**[HK] x1000** Kiwi: hello" for each line, with the words staff swap (#177). */
 async function toDiscord(
 	stored: ChatLiveRow[]
 ): Promise<DiscordChatLines["lines"]> {
-	const rows = await withoutGagged(stored);
+	const rows = await replacedRows(await withoutGagged(stored));
 	const [authors, names] = await Promise.all([
 		loadAuthors(rows.map((row) => row.steamId)),
 		chatServerNames(),

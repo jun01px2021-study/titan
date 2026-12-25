@@ -6,6 +6,7 @@ import {
 	TagsIcon,
 } from "lucide-react";
 
+import { CHAT_REPLACE_NAV_ITEM } from "@/components/admin/chat-replace/chat-replace-nav";
 import { CONTESTS_NAV_ITEM } from "@/components/admin/contests/contests-nav";
 import { HELPERS_NAV_ITEM } from "@/components/admin/helpers/helpers-nav";
 import { HUNTS_NAV_ITEM } from "@/components/admin/hunts/hunts-nav";
@@ -50,6 +51,7 @@ export const COMMUNITY_NAV: AdminNavGroup = {
 			queue: "gallerySubmissions",
 			title: "Screenshots",
 		},
+		CHAT_REPLACE_NAV_ITEM,
 		SPONSORSHIPS_NAV_ITEM,
 		WORKSHOP_REVIEWS_NAV_ITEM,
 		CONTESTS_NAV_ITEM,

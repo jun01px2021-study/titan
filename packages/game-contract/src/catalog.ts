@@ -126,6 +126,8 @@ export const SERVER_SECTIONS = {
 	applications: "server-admin",
 	boosts: "economy",
 	catalog: "store",
+	/** Words staff swap in chat (#177). */
+	chatReplace: "players-chat",
 	/** The server's shared cheat code and its cooldown (store). */
 	cheats: "store",
 	commands: "server-admin",
