@@ -64,6 +64,21 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3556397782)), Beachside Blitz by Freyja.
   - `mvm_watermine_rc17`: map by Charlie, Andrew Xtreme, PDA Expert and Lumine
     ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=2503856863)), Hydrophobia by A+drew.
+  Ten more missions came on 26 Dec out of map files we already had (titantf/titan#2082): their authors packed them in
+  the map under names that the first import did not look for. Their robot lists `robot_space.pop`, `robot_midtown.pop`
+  and `robot_gatebot_midtown.pop` come from the same map files.
+  - `mvm_spacepost_rc1b` ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1097782363)):
+    Stellar Smash, Stardust Crusade, Wormhole Wreck and Outworld Oppression by Star Bright.
+  - `mvm_condemned_b4a` ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3554323315)):
+    Horde Horrors by BigfoolBeto, from missions by Slimeakku.
+  - `mvm_doppler_b14` ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1505860413)):
+    Metallic Madness by Retrowave.
+  - `mvm_midtown_b3` ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3534489773)):
+    Streetlight Signal by Andrew Xtreme and Street Sweep by Slimeakku.
+  - `mvm_sequoia_rc8` ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=1094987903)):
+    Timber Takedown by Freyja.
+  - `mvm_calico_rc2b` ([Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3549280896)):
+    the normal mission by Tumby.
   21 more maps came on 24 Dec from GameBanana and the Workshop (titantf/titan#703), each with the missions that its
   page offers and that bots could play to the end. Missions that are the same as TF2's own stay out of this repo:
   23 missions of `mvm_coaltownxma`, `mvm_decoyxma`, `mvm_mannworksxma`, `mvm_rottenburg_night` and

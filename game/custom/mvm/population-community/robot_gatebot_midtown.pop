@@ -1,0 +1,1788 @@
+// Custom robots created by
+// Slimeakku (https://steamcommunity.com/profiles/76561197974413252/)
+WaveSchedule
+{
+	Templates
+	{
+	
+		//SCOUTS
+	
+		T_TFGateBot_Scout_Shortstop_Small
+		{
+			Class Scout
+			Name "Shortstop Scout"
+			ClassIcon scout_shortstop
+			Skill Normal
+			Health 125
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank		// having these will cause bots to run towards gates
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Scout"
+					Item "The Shortstop"
+					Skill Normal
+					WeaponRestrictions PrimaryOnly
+					ItemAttributes
+					{
+						ItemName "The Shortstop"
+						"heal on hit for rapidfire" 10
+						"apply z velocity on damage"	25
+						"apply look velocity on damage"	50
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Scout"
+					Item "The Shortstop"
+					Skill Normal
+					WeaponRestrictions PrimaryOnly
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Scout"
+						"item style override" 1
+					}
+					ItemAttributes
+					{
+						ItemName "The Shortstop"
+						"heal on hit for rapidfire" 10
+						"apply z velocity on damage"	25
+						"apply look velocity on damage"	50
+					}
+				}
+			}
+		}
+		
+		//SOLDIERS
+		
+		T_TFGateBot_Soldier_BeggarShotgun
+		{
+			Class Soldier
+			ClassIcon soldier_stunner
+			Name "Stun Soldier"
+			
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank		// having these will cause bots to run towards gates
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Soldier"
+					Skill Expert
+					WeaponRestrictions PrimaryOnly
+					Attributes HoldFireUntilFullReload
+					Item "The Beggar's Bazooka"
+					ItemAttributes
+					{
+						ItemName "The Beggar's Bazooka"
+						"rocket specialist" 1
+						"damage penalty" 0.4
+						"fire rate bonus" 0.001
+						"faster reload rate" 0.9
+						"blast radius increased" 1.25
+						"projectile spread angle penalty" 2
+						"auto fires full clip"	0
+						"can overload"	0
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Soldier"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Soldier"
+						"item style override" 1
+					}
+					Skill Expert
+					WeaponRestrictions PrimaryOnly
+					Attributes HoldFireUntilFullReload
+					Item "The Beggar's Bazooka"
+					ItemAttributes
+					{
+						ItemName "The Beggar's Bazooka"
+						"rocket specialist" 1
+						"damage penalty" 0.4
+						"fire rate bonus" 0.001
+						"faster reload rate" 0.9
+						"blast radius increased" 1.25
+						"projectile spread angle penalty" 2
+						"auto fires full clip"	0
+						"can overload"	0
+					}
+				}
+			}
+		}
+		
+		T_TFGateBot_Soldier_Pickaxe
+		{
+			ClassIcon	soldier_escape
+			Health	1200
+			Name	"Equalized Escape Plan"
+			Class	Soldier
+			Scale 1.5
+			EventChangeAttributes
+			{
+				Default
+				{
+					Skill	Hard
+					BehaviorModifiers	Push
+					Tag	"bot_gatebot"
+					Tag	"bot_giant"
+					Tag	"nav_prefer_gate1_flank"
+					Attributes	"IgnoreFlag"
+					WeaponRestrictions	MeleeOnly
+					Item "The Escape Plan"
+					Item	"MvM GateBot Light Soldier"
+					ItemAttributes
+					{
+						ItemName "The Escape Plan"
+						"mod shovel damage boost" 1
+					}
+					CharacterAttributes
+					{
+						"head scale" 0.7
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Skill	Hard
+					Tag	"bot_giant"
+					WeaponRestrictions	MeleeOnly
+					Item "The Escape Plan"
+					Item	"MvM GateBot Light Soldier"
+					ItemAttributes
+					{
+						ItemName	"MvM GateBot Light Soldier"
+						"item style override"	1
+					}
+					ItemAttributes
+					{
+						ItemName "The Escape Plan"
+						"mod shovel damage boost" 1
+					}
+					CharacterAttributes
+					{
+						"head scale" 0.7
+					}
+				}
+			}
+		}
+		
+		// PYROS
+		
+		T_TFGateBot_Pyro_Push
+		{
+			ClassIcon	pyro
+			Health	200
+			Name	"Pusher Pyro"
+			Class Pyro
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank		// having these will cause bots to run towards gates
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Pyro"
+					Item	"Pyro's Boron Beanie"
+					Item	"The Degreaser"
+					Skill Hard
+					ItemAttributes
+					{
+						ItemName	"The Degreaser"
+						"weapon burn time reduced"	0.0
+						"weapon burn time increased" 0.0
+						"weapon burn dmg increased" 0.0
+						"apply look velocity on damage"	200
+						"flame_lifetime" 1
+						"flame_spread_degree" 3
+						"flame_speed" 2500
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Pyro"
+					Item	"Pyro's Boron Beanie"
+					Item	"The Degreaser"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Pyro"
+						"item style override" 1
+					}
+					ItemAttributes
+					{
+						ItemName	"The Degreaser"
+						"weapon burn time reduced"	0.0
+						"weapon burn time increased" 0.0
+						"weapon burn dmg increased" 0.0
+						"apply look velocity on damage"	200
+						"flame_lifetime" 1
+						"flame_spread_degree" 3
+						"flame_speed" 2500
+					}
+					Skill Hard
+				}
+			}
+		}
+		
+		T_TFGateBot_Pyro_Homewrecker
+		{
+			Name "Homewrecker Pyro"
+			"Scale" 1.5
+			Class	Pyro
+			Health 1000
+			ClassIcon pyro_sledgehammer
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank		// having these will cause bots to run towards gates
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
+					Item "MvM GateBot Light Pyro"
+					Item "The Homewrecker"
+					Skill Hard
+					CharacterAttributes
+					{
+						"move speed bonus" 1.15
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Pyro"
+					Item "The Homewrecker"
+					Skill Hard
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Pyro"
+						"item style override" 1
+					}
+					CharacterAttributes
+					{
+						"move speed bonus" 1.15
+					}
+				}
+			}
+		}
+		
+		//DEMOS
+		
+		T_TFGateBot_Demoman_Cannon_Easy
+		{
+			Class Demoman
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag			// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank 		// having these will cause bots to run towards gates
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+					Item "The Loose Cannon"
+					Item "MvM GateBot Light Demoman"
+					Skill Easy
+					ItemAttributes
+					{
+						ItemName "The Loose Cannon"
+						"grenade launcher mortar mode" 0
+						"Projectile speed increased" 1.1
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Demoman"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Demoman"
+						"item style override" 1
+					}
+					ItemAttributes
+					{
+						ItemName "The Loose Cannon"
+						"grenade launcher mortar mode" 0
+						"Projectile speed increased" 1.1
+					}
+					Skill Easy
+				}
+			}
+		}
+		T_TFGateBot_Demoman_Cannon_Normal
+		{
+			Class Demoman
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag			// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank 		// having these will cause bots to run towards gates
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+					Item "The Loose Cannon"
+					Item "MvM GateBot Light Demoman"
+					Skill Normal
+					ItemAttributes
+					{
+						ItemName "The Loose Cannon"
+						"grenade launcher mortar mode" 0
+						"Projectile speed increased" 1.1
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Demoman"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Demoman"
+						"item style override" 1
+					}
+					ItemAttributes
+					{
+						ItemName "The Loose Cannon"
+						"grenade launcher mortar mode" 0
+						"Projectile speed increased" 1.1
+					}
+					Skill Normal
+				}
+			}
+		}
+		T_TFGateBot_Demoman_Cannon_Expert
+		{
+			Class Demoman
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag			// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank 		// having these will cause bots to run towards gates
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+					Item "The Loose Cannon"
+					Item "MvM GateBot Light Demoman"
+					Skill Expert
+					ItemAttributes
+					{
+						ItemName "The Loose Cannon"
+						"grenade launcher mortar mode" 0
+						"Projectile speed increased" 1.1
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Demoman"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Demoman"
+						"item style override" 1
+					}
+					ItemAttributes
+					{
+						ItemName "The Loose Cannon"
+						"grenade launcher mortar mode" 0
+						"Projectile speed increased" 1.1
+					}
+					Skill Expert
+				}
+			}
+		}
+		
+		//HEAVIES
+		
+		T_TFGateBot_Heavyweapons_Deflector
+		{
+			ClassIcon	heavy_deflector
+			Health	300
+			Name	"Deflector Heavy"
+			Class	HeavyWeapons
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank
+					Tag bot_gatebot
+					BehaviorModifiers push
+					Attributes IgnoreFlag
+					Item "MvM GateBot Light Heavy"
+					Item	"deflector"
+					Item	"the u-clank-a"
+					WeaponRestrictions PrimaryOnly
+					MaxVisionRange 1200
+					Skill Hard
+					ItemAttributes
+					{
+						ItemName	deflector
+						"attack projectiles"	1
+					}
+
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Heavy"
+					Item	"deflector"
+					Item	"the u-clank-a"
+					WeaponRestrictions PrimaryOnly
+					MaxVisionRange 1200
+					Skill Hard
+					ItemAttributes
+					{
+						ItemName "MvM GateBot Light Heavy"
+						"item style override" 1
+					}
+					ItemAttributes
+					{
+						ItemName	deflector
+						"attack projectiles"	1
+					}
+				}
+			}
+		}
+		T_TFGateBot_Heavyweapons_Deflector_Push
+		{
+			ClassIcon	heavy_deflector_push
+			Health	300
+			Name	"Push-on-Hit Heavy"
+			Class	HeavyWeapons
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank
+					Tag bot_gatebot
+					BehaviorModifiers push
+					Attributes IgnoreFlag
+					Item "MvM GateBot Light Heavy"
+					Item	"deflector"
+					Item	"the u-clank-a"
+					WeaponRestrictions PrimaryOnly
+					MaxVisionRange 1200
+					Skill Hard
+					ItemAttributes
+					{
+						ItemName	"The U-Clank-A"
+						"set item tint RGB"	15185211
+					}
+					ItemAttributes
+					{
+						ItemName	deflector
+						"attack projectiles"	1
+						"apply z velocity on damage"	50
+						"apply look velocity on damage"	100
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Heavy"
+					Item	"deflector"
+					Item	"the u-clank-a"
+					WeaponRestrictions PrimaryOnly
+					MaxVisionRange 1200
+					Skill Hard
+					ItemAttributes
+					{
+						ItemName "MvM GateBot Light Heavy"
+						"item style override" 1
+					}
+					ItemAttributes
+					{
+						ItemName	"The U-Clank-A"
+						"set item tint RGB"	15185211
+					}
+					ItemAttributes
+					{
+						ItemName	deflector
+						"attack projectiles"	1
+						"apply z velocity on damage"	50
+						"apply look velocity on damage"	100
+					}
+				}
+			}
+		}
+		
+		//SNIPERS
+		
+		T_TFGateBot_Sniper_Jarate
+		{
+			Class Sniper
+			Name "Jarate Master"
+			Health 125
+			ClassIcon sniper_bow
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank	// having these will cause bots to run towards gates
+					Tag bot_gatebot				// having these will cause bots to run towards gates
+					BehaviorModifiers push		// having these will cause bots to run towards gates
+					Attributes IgnoreFlag		// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Sniper"
+					Skill Hard
+					WeaponRestrictions	SecondaryOnly
+					Attributes	"AlwaysFireWeapon"
+					Item	"jarate"
+					Item	"desert marauder"
+					ItemAttributes
+					{
+						ItemName	"jarate"
+						"effect bar recharge rate increased"	0.1
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Sniper"
+					Item	"jarate"
+					Item	"desert marauder"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Sniper"
+						"item style override" 1
+					}
+					Skill Hard
+					WeaponRestrictions	SecondaryOnly
+					Attributes	"AlwaysFireWeapon"
+					ItemAttributes
+					{
+						ItemName	"jarate"
+						"effect bar recharge rate increased"	0.1
+					}
+				}
+			}
+		}
+		T_TFGateBot_Sniper_Huntsman_Useless
+		{
+			Class Sniper
+			Name "Bowman"
+			Health 125
+			ClassIcon sniper_bow
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank	// having these will cause bots to run towards gates
+					Tag bot_gatebot				// having these will cause bots to run towards gates
+					BehaviorModifiers push		// having these will cause bots to run towards gates
+					Attributes IgnoreFlag		// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Sniper"
+					Item "The Huntsman"
+					Skill Expert
+					WeaponRestrictions	PrimaryOnly
+					ItemAttributes
+					{
+						ItemName	"the huntsman"
+						"dmg penalty vs nonburning"	0.075
+						"damage bonus vs burning"	0.075
+						"faster reload rate" 0.4
+						"dmg pierces resists absorbs"	1
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Sniper"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Sniper"
+						"item style override" 1
+					}
+					Item "The Huntsman"
+					Skill Expert
+					WeaponRestrictions	PrimaryOnly
+					ItemAttributes
+					{
+						ItemName	"the huntsman"
+						"dmg penalty vs nonburning"	0.075
+						"damage bonus vs burning"	0.075
+						"faster reload rate" 0.4
+						"dmg pierces resists absorbs"	1
+					}
+				}
+			}
+		}
+		T_TFGateBot_Sniper_Huntsman_Champ
+		{
+			Class Sniper
+			Name "Long Bowman"
+			"scale" 1.5
+			Health 1500
+			ClassIcon sniper_bow
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank	// having these will cause bots to run towards gates
+					Tag bot_gatebot				// having these will cause bots to run towards gates
+					BehaviorModifiers push		// having these will cause bots to run towards gates
+					Attributes IgnoreFlag		// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Sniper"
+					Item "The Huntsman"
+					Skill Hard
+					Tag bot_giant
+					CharacterAttributes
+					{
+						"head scale" 0.7
+						"move speed bonus"	0.85
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Sniper"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Sniper"
+						"item style override" 1
+					}
+					Item "The Huntsman"
+					Skill Hard
+					Tag bot_giant
+					CharacterAttributes
+					{
+						"head scale" 0.7
+						"move speed bonus"	0.85
+					}
+				}
+			}
+		}
+		T_TFGateBot_Sniper_Huntsman_Spammer_Icon
+		{
+			Class Sniper
+			Name "Bowman Rapid Fire"
+			"scale" 1.5
+			Health 1200
+			ClassIcon sniper_bow_multi
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank	// having these will cause bots to run towards gates
+					Tag bot_gatebot				// having these will cause bots to run towards gates
+					BehaviorModifiers push		// having these will cause bots to run towards gates
+					Attributes IgnoreFlag		// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Sniper"
+					Item "The Huntsman"
+					Skill Hard
+					Tag bot_giant
+					ItemAttributes
+					{
+						ItemName "The Huntsman"
+						"fire rate bonus" 0.6
+					}
+					CharacterAttributes
+					{
+						"head scale" 0.7
+						"move speed bonus"	0.85
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Sniper"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Sniper"
+						"item style override" 1
+					}
+					Item "The Huntsman"
+					Skill Hard
+					Tag bot_giant
+					ItemAttributes
+					{
+						ItemName "The Huntsman"
+						"fire rate bonus" 0.6
+					}
+					CharacterAttributes
+					{
+						"head scale" 0.7
+						"move speed bonus"	0.85
+					}
+				}
+			}
+		}
+		
+		//GIANT SCOUTS
+		
+		T_TFGateBot_Giant_Scout_Melee
+		{
+			Class Scout
+			Name "Giant Scout"
+			ClassIcon scout_giant
+			Health 1600
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag			// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank 		// having these will cause bots to run towards gates
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Scout"
+					Tag bot_giant
+					Skill Expert
+					WeaponRestrictions MeleeOnly
+					Attributes MiniBoss
+					CharacterAttributes
+					{
+						"damage force reduction" 0.7
+						"airblast vulnerability multiplier" 0.7
+						"override footstep sound set" 5
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Scout"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Scout"
+						"item style override" 1
+					}
+					Tag bot_giant
+					Skill Expert
+					WeaponRestrictions MeleeOnly
+					Attributes MiniBoss
+					CharacterAttributes
+					{
+						"damage force reduction" 0.7
+						"airblast vulnerability multiplier" 0.7
+						"override footstep sound set" 5
+					}
+				}
+			}
+		}
+		T_TFGateBot_Giant_Scout_R
+		{
+			Class Scout
+			Name "Giant Scout"
+			ClassIcon scout_giant
+			Health 1600
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag			// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank 		// having these will cause bots to run towards gates
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Scout"
+					Tag bot_giant
+					Skill Expert
+					Attributes MiniBoss
+					Attributes HoldFireUntilFullReload
+					WeaponRestrictions PrimaryOnly
+					ItemAttributes
+					{
+						ItemName "TF_WEAPON_SCATTERGUN"
+						"faster reload rate" 0.5
+					}
+					CharacterAttributes
+					{
+						"damage force reduction" 0.7
+						"airblast vulnerability multiplier" 0.7
+						"override footstep sound set" 5
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Scout"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Scout"
+						"item style override" 1
+					}
+					Tag bot_giant
+					Skill Expert
+					Attributes MiniBoss
+					Attributes HoldFireUntilFullReload
+					WeaponRestrictions PrimaryOnly
+					ItemAttributes
+					{
+						ItemName "TF_WEAPON_SCATTERGUN"
+						"faster reload rate" 0.5
+					}
+					CharacterAttributes
+					{
+						"damage force reduction" 0.7
+						"airblast vulnerability multiplier" 0.7
+						"override footstep sound set" 5
+					}
+				}
+			}
+		}
+		T_TFGateBot_Giant_Scout_Baseball_Armored
+		{
+			Class Scout
+			Name "Armored Major League Scout"
+			ClassIcon scout_stun_giant_armored
+			Health 3000
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					WeaponRestrictions MeleeOnly
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag			// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank 		// having these will cause bots to run towards gates
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+
+					Item	"The Sandman"
+					Item	"MvM Gatebot Light Scout"
+					Tag bot_giant
+					Skill Expert
+					Attributes MiniBoss
+					ItemAttributes
+					{
+						ItemName "The Sandman"
+						"effect bar recharge rate increased" 0.05
+					}
+					CharacterAttributes
+					{
+						"damage force reduction" 0.7
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 5
+						"move speed penalty" 0.75
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					WeaponRestrictions MeleeOnly
+					Item	"The Sandman"
+					Item	"MvM Gatebot Light Scout"
+					ItemAttributes
+					{
+						ItemName "The Sandman"
+						"effect bar recharge rate increased" 0.05
+					}
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Scout"
+						"item style override" 1
+					}
+					Tag bot_giant
+					Skill Expert
+					Attributes MiniBoss
+					CharacterAttributes
+					{
+						"damage force reduction" 0.7
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 5
+						"move speed penalty" 0.75
+					}
+				}
+			}
+		}
+		T_TFGateBot_Giant_Scout_Shortstop
+		{
+			Class Scout
+			Name "Shortstop Super Scout"
+			ClassIcon scout_shortstop_giant
+			Health 1200
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag			// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank 		// having these will cause bots to run towards gates
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+					MaxVisionRange 1200
+					Item "MvM GateBot Light Scout"
+					Item "The Shortstop"
+					Tag bot_giant
+					Skill Expert
+					Attributes MiniBoss
+					Attributes HoldFireUntilFullReload
+					WeaponRestrictions PrimaryOnly
+					ItemAttributes
+					{
+						ItemName "The Shortstop"
+						"heal on hit for rapidfire" 100
+						"apply z velocity on damage"	50
+						"apply look velocity on damage"	100
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	1.1
+						"damage force reduction" 0.5
+						"airblast vulnerability multiplier" 0.3
+						"airblast vertical vulnerability multiplier"	0.5
+						"override footstep sound set" 5
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Scout"
+					Item "The Shortstop"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Scout"
+						"item style override" 1
+					}
+					Tag bot_giant
+					MaxVisionRange 1200
+					Skill Expert
+					Attributes MiniBoss
+					Attributes HoldFireUntilFullReload
+					WeaponRestrictions PrimaryOnly
+					ItemAttributes
+					{
+						ItemName "The Shortstop"
+						"heal on hit for rapidfire" 100
+						"apply z velocity on damage"	50
+						"apply look velocity on damage"	100
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	1.1
+						"damage force reduction" 0.5
+						"airblast vulnerability multiplier" 0.3
+						"airblast vertical vulnerability multiplier"	0.5
+						"override footstep sound set" 5
+					}
+				}
+			}
+		}
+		
+		//GIANT SOLDIERS
+		
+		T_TFGateBot_Giant_Soldier_Pickaxe
+		{
+			ClassIcon	soldier_escape_giant
+			Health	3800
+			Name	"Giant Equalized Escape Plan"
+			Class	Soldier
+			EventChangeAttributes
+			{
+				Default
+				{
+					Skill	Normal
+					BehaviorModifiers	Push
+					Tag	"bot_gatebot"
+					Tag	"bot_giant"
+					Tag	"nav_prefer_gate1_flank"
+					Attributes	"IgnoreFlag"
+					Attributes	"Miniboss"
+					WeaponRestrictions	MeleeOnly
+					Item "The Escape Plan"
+					Item	"MvM GateBot Light Soldier"
+					ItemAttributes
+					{
+						ItemName "The Escape Plan"
+						"mod shovel damage boost" 1
+					}
+					CharacterAttributes
+					{
+						"damage force reduction" 0.4
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 3
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Skill	Normal
+					Tag	"bot_giant"
+					WeaponRestrictions	MeleeOnly
+					Item "The Escape Plan"
+					Item	"MvM GateBot Light Soldier"
+					Attributes	"Miniboss"
+					ItemAttributes
+					{
+						ItemName	"MvM GateBot Light Soldier"
+						"item style override"	1
+					}
+					ItemAttributes
+					{
+						ItemName "The Escape Plan"
+						"mod shovel damage boost" 1
+					}
+					CharacterAttributes
+					{
+						"damage force reduction" 0.4
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 3
+					}
+				}
+			}
+		}
+		T_TFGateBot_Giant_Soldier_BeggarShotgun
+		{
+			Class Soldier
+			ClassIcon soldier_stunner_giant
+			Health	4200
+			Name "Giant Stun Soldier"
+			
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank		// having these will cause bots to run towards gates
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag 			// having these will cause bots to run towards gates
+					Tag	"bot_giant"
+					Item "MvM GateBot Light Soldier"
+					Skill Expert
+					WeaponRestrictions PrimaryOnly
+					Attributes HoldFireUntilFullReload
+					Attributes	"Miniboss"
+					Item "The Beggar's Bazooka"
+					ItemAttributes
+					{
+						ItemName "The Beggar's Bazooka"
+						"rocket specialist" 2
+						"clip size upgrade atomic" 1.0
+						"damage penalty" 0.6
+						"fire rate bonus" 0.001
+						"faster reload rate" 0.9
+						"blast radius increased" 1.25
+						"projectile spread angle penalty" 4
+						"Projectile speed increased"	1.0
+						"auto fires full clip"	0
+						"can overload"	0
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction" 0.4
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 3
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Soldier"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Soldier"
+						"item style override" 1
+					}
+					Skill Expert
+					Tag	"bot_giant"
+					WeaponRestrictions PrimaryOnly
+					Attributes HoldFireUntilFullReload
+					Attributes	"Miniboss"
+					Item "The Beggar's Bazooka"
+					ItemAttributes
+					{
+						ItemName "The Beggar's Bazooka"
+						"rocket specialist" 2
+						"clip size upgrade atomic" 1.0
+						"damage penalty" 0.6
+						"fire rate bonus" 0.001
+						"faster reload rate" 0.9
+						"blast radius increased" 1.25
+						"projectile spread angle penalty" 4
+						"Projectile speed increased"	1.0
+						"auto fires full clip"	0
+						"can overload"	0
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction" 0.4
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 3
+					}
+				}
+			}
+		}
+		T_TFGateBot_Giant_Soldier_Nuke
+		{
+			ClassIcon	soldier_crit_nuke
+			Health	4000
+			Name	"Giant Nuclear Soldier"
+			Class	Soldier
+			EventChangeAttributes
+			{
+				Default
+				{
+					Skill	Normal
+					BehaviorModifiers	Push
+					Tag	"bot_gatebot"
+					Tag	"bot_giant"
+					Tag	"nav_prefer_gate1_flank"
+					Attributes	"IgnoreFlag"
+					Attributes AlwaysCrit
+					Attributes	"Miniboss"
+					WeaponRestrictions	MeleeOnly
+					Item	"The Liberty Launcher"
+					Item	"MvM GateBot Light Soldier"
+					ItemAttributes
+					{
+						ItemName "The Liberty Launcher"
+						"damage bonus"	3.0
+						"rocket specialist"	1
+						"faster reload rate" -0.8
+						"fire rate penalty" 2.5
+						"Projectile speed increased" 0.5
+						"damage causes airblast" 1
+						"blast radius increased" 1.8
+						"use large smoke explosion" 1
+						"blast dmg to self increased"	0
+						"projectile spread angle penalty" 1
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction" 0.4
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 3
+						"health regen"	40
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Skill	Normal
+					Tag	"bot_giant"
+					Attributes AlwaysCrit
+					Attributes	"Miniboss"
+					WeaponRestrictions	MeleeOnly
+					Item	"The Liberty Launcher"
+					Item	"MvM GateBot Light Soldier"
+					ItemAttributes
+					{
+						ItemName	"MvM GateBot Light Soldier"
+						"item style override"	1
+					}
+					ItemAttributes
+					{
+						ItemName "The Liberty Launcher"
+						"damage bonus"	3.0
+						"rocket specialist"	1
+						"faster reload rate" -0.8
+						"fire rate penalty" 2.5
+						"Projectile speed increased" 0.5
+						"damage causes airblast" 1
+						"blast radius increased" 1.8
+						"use large smoke explosion" 1
+						"blast dmg to self increased"	0
+						"projectile spread angle penalty" 1
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction" 0.4
+						"airblast vulnerability multiplier" 0.4
+						"override footstep sound set" 3
+						"health regen"	40
+					}
+				}
+			}
+		}
+		
+		//GIANT PYROS
+		
+		T_TFGateBot_Giant_Pyro_Push
+		{
+			Class Pyro
+			Name "Giant Pusher Pyro"
+			ClassIcon pyro_giant
+			Health 4000
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank
+					Tag bot_gatebot
+					BehaviorModifiers push
+					Attributes IgnoreFlag
+					Item "MvM GateBot Light Pyro"
+					Item	"Pyro's Boron Beanie"
+					Item	"The Degreaser"
+					Skill Expert
+					WeaponRestrictions PrimaryOnly
+					Attributes MiniBoss
+					Tag bot_giant
+					ItemAttributes
+					{
+						ItemName	"The Degreaser"
+						"weapon burn time reduced"	0.0
+						"weapon burn time increased" 0.0
+						"weapon burn dmg increased" 0.0
+						"apply look velocity on damage"	400
+						"flame_lifetime" 1
+						"flame_spread_degree" 3
+						"flame_speed" 2500
+						"flame_drag" 7.5
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction"	0.4
+						"airblast vulnerability multiplier"	0.3
+						"override footstep sound set"	6
+						"rage giving scale"	0.9
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Pyro"
+					Item	"Pyro's Boron Beanie"
+					Item	"The Degreaser"
+					ItemAttributes
+					{
+						ItemName	"The Degreaser"
+						"weapon burn time reduced"	0.0
+						"weapon burn time increased" 0.0
+						"weapon burn dmg increased" 0.0
+						"apply look velocity on damage"	400
+						"flame_lifetime" 1
+						"flame_spread_degree" 3
+						"flame_speed" 2500
+						"flame_drag" 7.5
+					}
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Pyro"
+						"item style override" 1
+					}
+					Skill Expert
+					WeaponRestrictions PrimaryOnly
+					Attributes MiniBoss
+					Tag bot_giant
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction"	0.4
+						"airblast vulnerability multiplier"	0.3
+						"override footstep sound set"	6
+						"rage giving scale"	0.9
+					}
+				}
+			}
+		}
+		
+		T_TFGateBot_Giant_Pyro_FlareRain
+		{
+			ClassIcon	pyro_flare_giant
+			Health	3600
+			Name	"Giant Flare Rain Pyro"
+			Class	Pyro
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank
+					Tag bot_gatebot
+					BehaviorModifiers push
+					Attributes IgnoreFlag
+					Item "MvM GateBot Light Pyro"
+					Item	"The Detonator"
+					Item	"Skullbrero"
+					Skill Expert
+					WeaponRestrictions SecondaryOnly
+					Attributes MiniBoss
+					Tag bot_giant
+					ItemAttributes
+					{
+						ItemName	"The Detonator"
+						"fire rate bonus"	0.1
+						"damage bonus"	1.5
+						"dmg bonus vs buildings"	1.5
+						"projectile spread angle penalty"	5 //4
+						"Projectile speed increased"	0.45
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"override footstep sound set"	6
+						"airblast vulnerability multiplier"	0.15
+						"damage force reduction"	0.6
+						"airblast vertical vulnerability multiplier"	0.1
+						"health regen"	40
+						"rage giving scale"	0.1
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Skill Expert
+					WeaponRestrictions SecondaryOnly
+					Attributes MiniBoss
+					Tag bot_giant
+					Item "MvM GateBot Light Pyro"
+					Item	"The Detonator"
+					Item	"Skullbrero"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Pyro"
+						"item style override" 1
+					}
+					ItemAttributes
+					{
+						ItemName	"The Detonator"
+						"fire rate bonus"	0.1
+						"damage bonus"	1.5
+						"dmg bonus vs buildings"	1.5
+						"projectile spread angle penalty"	5 //4
+						"Projectile speed increased"	0.45
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"override footstep sound set"	6
+						"airblast vulnerability multiplier"	0.15
+						"damage force reduction"	0.6
+						"airblast vertical vulnerability multiplier"	0.1
+						"health regen"	40
+						"rage giving scale"	0.1
+					}
+				}
+			}
+		}
+		
+		//GIANT DEMOS
+		
+		T_TFGateBot_Giant_Demoman
+		{
+			ClassIcon	demo_giant
+			Health	3300
+			Name	"Giant Rapid Fire Demoman"
+			Class	Demoman
+			EventChangeAttributes
+			{
+				Default
+				{
+					Skill	Hard
+					BehaviorModifiers	Push
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_gatebot"
+					Tag	"nav_prefer_gate1_flank"
+					Tag	"bot_giant"
+					Attributes	"IgnoreFlag"
+					Attributes	"MiniBoss"
+					Item	"MvM GateBot Light Demoman"
+					ItemAttributes
+					{
+						ItemName	"TF_WEAPON_GRENADELAUNCHER"
+						"faster reload rate"	-0.8
+						"fire rate bonus"	0.75
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction"	0.5
+						"airblast vulnerability multiplier"	0.5
+						"override footstep sound set"	3
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Skill	Hard
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_giant"
+					Attributes	"MiniBoss"
+					Item	"MvM GateBot Light Demoman"
+					ItemAttributes
+					{
+						ItemName	"TF_WEAPON_GRENADELAUNCHER"
+						"faster reload rate"	-0.8
+						"fire rate bonus"	0.75
+					}
+					ItemAttributes
+					{
+						ItemName	"MvM GateBot Light Demoman"
+						"item style override"	1
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction"	0.5
+						"airblast vulnerability multiplier"	0.5
+						"override footstep sound set"	3
+					}
+				}
+			}
+		}
+		T_TFGateBot_Giant_Demo_Volley
+		{
+			ClassIcon	demo_burst_giant
+			Health	3300
+			Name	"Giant Volley Demo"
+			Class	Demoman
+			EventChangeAttributes
+			{
+				Default
+				{
+					Skill	Expert
+					BehaviorModifiers	Push
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_gatebot"
+					Tag	"nav_prefer_gate1_flank"
+					Tag	"bot_giant"
+					Attributes	"IgnoreFlag"
+					Attributes	"MiniBoss"
+					Attributes	"HoldFireUntilFullReload"
+					Item	"MvM GateBot Light Demoman"
+					ItemAttributes
+					{
+						ItemName "TF_WEAPON_GRENADELAUNCHER"
+						"faster reload rate" 0.55 //45% faster reload
+						"fire rate bonus" -0.1
+						"clip size upgrade atomic" 9.0
+						"projectile spread angle penalty" 15
+						"Projectile speed increased"	0.7
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction"	0.5
+						"airblast vulnerability multiplier"	0.5
+						"override footstep sound set"	3
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Skill	Expert
+					WeaponRestrictions	PrimaryOnly
+					Tag	"bot_giant"
+					Attributes	"MiniBoss"
+					Attributes	"HoldFireUntilFullReload"
+					Item	"MvM GateBot Light Demoman"
+					ItemAttributes
+					{
+						ItemName "TF_WEAPON_GRENADELAUNCHER"
+						"faster reload rate" 0.55 //45% faster reload
+						"fire rate bonus" -0.1
+						"clip size upgrade atomic" 9.0
+						"projectile spread angle penalty" 15
+						"Projectile speed increased"	0.7
+					}
+					ItemAttributes
+					{
+						ItemName	"MvM GateBot Light Demoman"
+						"item style override"	1
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction"	0.5
+						"airblast vulnerability multiplier"	0.5
+						"override footstep sound set"	3
+					}
+				}
+			}
+		}
+		
+		//GIANT HEAVIES
+		
+		T_TFGateBot_Giant_Heavyweapons_Heater_Fixed
+		{
+			Class Heavyweapons
+			Name	"Giant Heavy"
+			ClassIcon heavy_heater_giant
+			Health 5000
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag			// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank 		// having these will cause bots to run towards gates
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Heavy"
+					Skill Expert
+					WeaponRestrictions PrimaryOnly
+					Item "The Huo Long Heatmaker"
+					Attributes MiniBoss
+					Tag bot_giant
+					ItemAttributes
+					{
+						ItemName "The Huo Long Heatmaker"
+						"damage bonus"	1.2
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction" 0.3
+						"airblast vulnerability multiplier" 0.3
+						"override footstep sound set" 2
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Heavy"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Heavy"
+						"item style override" 1
+					}
+					Skill Expert
+					WeaponRestrictions PrimaryOnly
+					Item "The Huo Long Heatmaker"
+					Attributes MiniBoss
+					Tag bot_giant
+					ItemAttributes
+					{
+						ItemName "The Huo Long Heatmaker"
+						"damage bonus"	1.2
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction" 0.3
+						"airblast vulnerability multiplier" 0.3
+						"override footstep sound set" 2
+					}
+				}
+			}
+		}
+		T_TFGateBot_Giant_Heavyweapons_Brass
+		{
+			Class Heavyweapons
+			Name	"Giant Heavy"
+			ClassIcon heavy_giant
+			Health 5000
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					BehaviorModifiers push			// having these will cause bots to run towards gates
+					Attributes IgnoreFlag			// having these will cause bots to run towards gates
+					Tag nav_prefer_gate1_flank 		// having these will cause bots to run towards gates
+					Tag bot_gatebot 				// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Heavy"
+					Skill Expert
+					WeaponRestrictions PrimaryOnly
+					Item "the brass beast"
+					Attributes MiniBoss
+					Tag bot_giant
+					ItemAttributes
+					{
+						ItemName	"the brass beast"
+						"damage bonus"	1.7
+						"aiming movespeed decreased"	0.5
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction" 0.3
+						"airblast vulnerability multiplier" 0.3
+						"override footstep sound set" 2
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Heavy"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Heavy"
+						"item style override" 1
+					}
+					Skill Expert
+					WeaponRestrictions PrimaryOnly
+					Item "the brass beast"
+					Attributes MiniBoss
+					Tag bot_giant
+					ItemAttributes
+					{
+						ItemName	"the brass beast"
+						"damage bonus"	1.7
+						"aiming movespeed decreased"	0.5
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.5
+						"damage force reduction" 0.3
+						"airblast vulnerability multiplier" 0.3
+						"override footstep sound set" 2
+					}
+				}
+			}
+		}
+		T_TFGateBot_Giant_Heavyweapons_PushOnHit
+		{
+			Class Heavyweapons
+			Name "Giant Push-on-Hit Heavy"
+			Health 5500
+			ClassIcon heavy_deflector_push_giant
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank	// having these will cause bots to run towards gates
+					Tag bot_gatebot				// having these will cause bots to run towards gates
+					BehaviorModifiers push		// having these will cause bots to run towards gates
+					Attributes IgnoreFlag		// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Heavy"
+					Tag bot_giant
+
+					Skill Expert
+					Item	"Deflector"
+					Item	"The U-Clank-A"
+					MaxVisionRange 1200
+					WeaponRestrictions PrimaryOnly
+					Attributes MiniBoss
+					ItemAttributes
+					{
+						ItemName "Deflector"
+						"damage bonus"	1.2
+						"attack projectiles"	2
+						"apply z velocity on damage"	100
+						"apply look velocity on damage"	200
+					}
+					ItemAttributes
+					{
+						ItemName	"The U-Clank-A"
+						"set item tint RGB"	15185211
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.4
+						"damage force reduction" 0.3
+						"airblast vulnerability multiplier" 0.4
+						"airblast vertical vulnerability multiplier" 0.1
+						"rage giving scale"	0.9
+						"override footstep sound set" 2
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Heavy"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Heavy"
+						"item style override" 1
+					}
+					Skill Expert
+					Item	"Deflector"
+					Item	"The U-Clank-A"
+					Tag bot_giant
+					MaxVisionRange 1200
+					WeaponRestrictions PrimaryOnly
+					Attributes MiniBoss
+					ItemAttributes
+					{
+						ItemName "Deflector"
+						"damage bonus"	1.2
+						"attack projectiles"	2
+						"apply z velocity on damage"	100
+						"apply look velocity on damage"	200
+					}
+					ItemAttributes
+					{
+						ItemName	"The U-Clank-A"
+						"set item tint RGB"	15185211
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.4
+						"damage force reduction" 0.3
+						"airblast vulnerability multiplier" 0.4
+						"airblast vertical vulnerability multiplier" 0.1
+						"rage giving scale"	0.9
+						"override footstep sound set" 2
+					}
+				}
+			}
+		}
+		T_TFGateBot_Giant_Heavyweapons_Panic
+		{
+			Class Heavyweapons
+			Name "Giant RPM Heavy"
+			Health 6000
+			ClassIcon heavy_charge_giant
+
+			EventChangeAttributes
+			{
+				Default
+				{
+					Tag nav_prefer_gate1_flank	// having these will cause bots to run towards gates
+					Tag bot_gatebot				// having these will cause bots to run towards gates
+					BehaviorModifiers push		// having these will cause bots to run towards gates
+					Attributes IgnoreFlag		// having these will cause bots to run towards gates
+
+					Item "MvM GateBot Light Heavy"
+					Tag bot_giant
+
+					Skill Expert
+					Item "The Gridiron Guardian"
+					Item "Iron Curtain"
+					MaxVisionRange 1200
+					WeaponRestrictions PrimaryOnly
+					Attributes MiniBoss
+					ItemAttributes
+					{
+						ItemName "Iron Curtain"
+						"damage penalty" .5
+						"fire rate bonus" .6
+						"fire rate bonus with reduced health" .15
+						"mod shovel speed boost" 1
+						"minigun spinup time increased" 1.2
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.4
+						"damage force reduction" 0.3
+						"airblast vulnerability multiplier" 0.4
+						"airblast vertical vulnerability multiplier" 0.1
+						"rage giving scale"	0.9
+						"override footstep sound set" 2
+					}
+				}
+				RevertGateBotsBehavior
+				{
+					Item "MvM GateBot Light Heavy"
+					ItemAttributes               // turn off light hat
+					{
+						ItemName "MvM GateBot Light Heavy"
+						"item style override" 1
+					}
+					Skill Expert
+					Item "The Gridiron Guardian"
+					Item "Iron Curtain"
+					Tag bot_giant
+					MaxVisionRange 1200
+					WeaponRestrictions PrimaryOnly
+					Attributes MiniBoss
+					ItemAttributes
+					{
+						ItemName "Iron Curtain"
+						"damage penalty" .5
+						"fire rate bonus" .6
+						"fire rate bonus with reduced health" .15
+						"mod shovel speed boost" 1
+						"minigun spinup time increased" 1.2
+					}
+					CharacterAttributes
+					{
+						"move speed bonus"	0.4
+						"damage force reduction" 0.2
+						"airblast vulnerability multiplier" 0.3
+						"airblast vertical vulnerability multiplier"	0.1
+						"rage giving scale"	0.1
+						"override footstep sound set" 2
+						"health regen" 40
+					}
+				}
+			}
+		}
+	}
+}

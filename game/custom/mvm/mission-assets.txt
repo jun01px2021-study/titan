@@ -204,6 +204,7 @@ materials/hud/leaderboard_class_demo_loosecannon_giant.vmt	core
 materials/hud/leaderboard_class_demo_mortar.vmt	core
 materials/hud/leaderboard_class_demo_nine.vmt	core
 materials/hud/leaderboard_class_demo_nine_giant.vmt	core
+materials/hud/leaderboard_class_demo_nuke.vmt	mode-mvm
 materials/hud/leaderboard_class_demo_paintrain.vmt	core
 materials/hud/leaderboard_class_demo_paintrain_giant.vmt	core
 materials/hud/leaderboard_class_demo_para.vmt	core
@@ -299,6 +300,7 @@ materials/hud/leaderboard_class_demoman_suika.vmt	potato-memes
 materials/hud/leaderboard_class_dispenser.vmt	core
 materials/hud/leaderboard_class_dispenser_giant.vmt	core
 materials/hud/leaderboard_class_dispenser_lite.vmt	mode-mvm
+materials/hud/leaderboard_class_drunk.vmt	mode-mvm
 materials/hud/leaderboard_class_egas.vmt	potato-memes
 materials/hud/leaderboard_class_elite.vmt	fastdl
 materials/hud/leaderboard_class_ender_dragon.vmt	map
@@ -417,6 +419,7 @@ materials/hud/leaderboard_class_heavy_champ_conch.vmt	mode-mvm
 materials/hud/leaderboard_class_heavy_champ_giant.vmt	stock
 materials/hud/leaderboard_class_heavy_champ_pog_red.vmt	potato-memes
 materials/hud/leaderboard_class_heavy_champ_scallops_red.vmt	map
+materials/hud/leaderboard_class_heavy_charge_giant.vmt	map
 materials/hud/leaderboard_class_heavy_chief.vmt	stock
 materials/hud/leaderboard_class_heavy_chili.vmt	core
 materials/hud/leaderboard_class_heavy_crit.vmt	stock
@@ -517,6 +520,7 @@ materials/hud/leaderboard_class_heavy_natascha.vmt	core
 materials/hud/leaderboard_class_heavy_natascha_grapple_nys.vmt	core
 materials/hud/leaderboard_class_heavy_natascha_nys.vmt	core
 materials/hud/leaderboard_class_heavy_natascha_nys_giant.vmt	core
+materials/hud/leaderboard_class_heavy_natascha_ver2.vmt	core
 materials/hud/leaderboard_class_heavy_natasha.vmt	map
 materials/hud/leaderboard_class_heavy_nerf.vmt	potato-memes
 materials/hud/leaderboard_class_heavy_penetrate.vmt	core
@@ -799,6 +803,7 @@ materials/hud/leaderboard_class_medic_titanium.vmt	core
 materials/hud/leaderboard_class_medic_uber.vmt	stock
 materials/hud/leaderboard_class_medic_uber_armored.vmt	core
 materials/hud/leaderboard_class_medic_uber_armored_giant.vmt	core
+materials/hud/leaderboard_class_medic_uber_flash.vmt	map
 materials/hud/leaderboard_class_medic_uber_giant.vmt	core
 materials/hud/leaderboard_class_medic_uber_hat.vmt	core
 materials/hud/leaderboard_class_medic_uber_hyper.vmt	fastdl
@@ -990,6 +995,7 @@ materials/hud/leaderboard_class_pyro_riftaxe.vmt	core
 materials/hud/leaderboard_class_pyro_riftaxe_giant.vmt	core
 materials/hud/leaderboard_class_pyro_riseupbro.vmt	core
 materials/hud/leaderboard_class_pyro_riseupbro_giant.vmt	core
+materials/hud/leaderboard_class_pyro_rocketflare.vmt	core
 materials/hud/leaderboard_class_pyro_scallops_blue.vmt	map
 materials/hud/leaderboard_class_pyro_scallops_mix.vmt	map
 materials/hud/leaderboard_class_pyro_scallops_red.vmt	map
@@ -1001,6 +1007,7 @@ materials/hud/leaderboard_class_pyro_scorch_spammer.vmt	core
 materials/hud/leaderboard_class_pyro_scorchshot.vmt	core
 materials/hud/leaderboard_class_pyro_scorchshot_giant.vmt	core
 materials/hud/leaderboard_class_pyro_shotgun.vmt	core
+materials/hud/leaderboard_class_pyro_sledgehammer.vmt	map
 materials/hud/leaderboard_class_pyro_slowdown.vmt	core
 materials/hud/leaderboard_class_pyro_snare.vmt	core
 materials/hud/leaderboard_class_pyro_squad.vmt	core
@@ -1573,6 +1580,7 @@ materials/hud/leaderboard_class_soldier_crit_burstfire.vmt	core
 materials/hud/leaderboard_class_soldier_crit_loss.vmt	core
 materials/hud/leaderboard_class_soldier_crit_norm.vmt	core
 materials/hud/leaderboard_class_soldier_crit_normal.vmt	core
+materials/hud/leaderboard_class_soldier_crit_nuke.vmt	map
 materials/hud/leaderboard_class_soldier_crit_scallops_mix.vmt	map
 materials/hud/leaderboard_class_soldier_crit_scallops_red.vmt	map
 materials/hud/leaderboard_class_soldier_d.vmt	stock
@@ -1720,6 +1728,8 @@ materials/hud/leaderboard_class_soldier_stun_infinite.vmt	fastdl
 materials/hud/leaderboard_class_soldier_stun_spammer.vmt	core
 materials/hud/leaderboard_class_soldier_stun_spammer_giant.vmt	core
 materials/hud/leaderboard_class_soldier_stun_spammer_hyper_giant.vmt	fastdl
+materials/hud/leaderboard_class_soldier_stunner.vmt	map
+materials/hud/leaderboard_class_soldier_stunner_giant.vmt	map
 materials/hud/leaderboard_class_soldier_suluconom.vmt	core
 materials/hud/leaderboard_class_soldier_tankbuster.vmt	core
 materials/hud/leaderboard_class_soldier_tankbuster_giant.vmt	core
@@ -2582,6 +2592,7 @@ sound/vo/mvm/mght/demoman_mvm_m_battlecry03.mp3	stock
 sound/vo/mvm/mght/demoman_mvm_m_battlecry05.mp3	stock
 sound/vo/mvm/mght/demoman_mvm_m_dominationdemoman01.mp3	stock
 sound/vo/mvm/mght/demoman_mvm_m_dominationengineer06.mp3	stock
+sound/vo/mvm/mght/demoman_mvm_m_dominationscout06.mp3	stock
 sound/vo/mvm/mght/demoman_mvm_m_dominationspy03.mp3	stock
 sound/vo/mvm/mght/demoman_mvm_m_gibberish02.mp3	stock
 sound/vo/mvm/mght/demoman_mvm_m_gibberish08.mp3	stock

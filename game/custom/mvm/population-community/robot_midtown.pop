@@ -1,0 +1,1008 @@
+// Custom robots created by
+// Slimeakku (https://steamcommunity.com/profiles/76561197974413252/)
+WaveSchedule
+{
+	Templates
+	{
+	
+		//SCOUTS
+	
+		T_TFBot_Scout_Jumping_Sandman_Improved
+		{
+			Class Scout
+			Skill Hard
+			ClassIcon scout_jumping
+			Name "Monarch Scout" 
+			WeaponRestrictions MeleeOnly
+			Item "The Sandman"
+			Item "The Hanger-On Hood"
+			Item "The Flight of the Monarch"
+			Attributes AutoJump
+				AutoJumpMin 5
+				AutoJumpMax 5
+			ItemAttributes
+			{
+				ItemName "The Sandman"
+				"effect bar recharge rate increased" 0.5
+			}
+			CharacterAttributes
+			{
+				"increased jump height" 2
+				"cancel falling damage"	1
+			}
+		}
+		T_TFBot_Scout_Shortstop_Small
+		{
+			Class Scout
+			Name "Shortstop Scout"
+			ClassIcon scout_shortstop
+			Skill Normal
+			Item "The Hot Dogger"
+			Item "The Shortstop"
+			Health 125
+			Attributes HoldFireUntilFullReload
+
+			ItemAttributes
+			{
+				ItemName "The Shortstop"
+				"heal on hit for rapidfire" 10
+				"apply z velocity on damage"	25
+				"apply look velocity on damage"	50
+			}
+		}
+		
+		//SOLDIERS
+		
+		T_TFBot_Soldier_BeggarShotgun
+		{
+			Class Soldier
+			ClassIcon soldier_stunner
+			Item "The Beggar's Bazooka"
+			Name "Stun Soldier"
+			Skill Normal
+			WeaponRestrictions PrimaryOnly
+			Attributes HoldFireUntilFullReload
+			ItemAttributes
+			{
+				ItemName "The Beggar's Bazooka"
+				"rocket specialist" 1
+				"damage penalty" 0.4
+				"fire rate bonus" 0.001
+				"faster reload rate" 0.9
+				"blast radius increased" 1.25
+				"projectile spread angle penalty" 2
+				"auto fires full clip"	0
+				"can overload"	0
+			}
+		}
+		
+		T_TFBot_Soldier_Pickaxe
+		{
+			ClassIcon	soldier_escape
+			Health	1200
+			Name	"Equalized Escape Plan"
+			Class	Soldier
+			Skill	Hard
+			Scale 1.5
+			WeaponRestrictions	MeleeOnly
+			Item "Bucket Hat"
+			Item "The Escape Plan"
+			ItemAttributes
+			{
+				ItemName "The Escape Plan"
+				"mod shovel damage boost" 1
+			}
+			CharacterAttributes
+			{
+				"head scale" 0.7
+			}
+		}
+		
+		//PYROS
+		
+		T_TFBot_Pyro_Push
+		{
+			ClassIcon	pyro
+			Health	200
+			Name	"Pusher Pyro"
+			Class	Pyro
+			Skill	Hard
+			WeaponRestrictions	PrimaryOnly
+			Item	"Pyro's Boron Beanie"
+			Item	"The Degreaser"
+			ItemAttributes
+			{
+				ItemName	"The Degreaser"
+				"weapon burn time reduced"	0.0
+				"weapon burn time increased" 0.0
+				"weapon burn dmg increased" 0.0
+				"apply look velocity on damage"	200
+				"flame_lifetime" 1
+				"flame_spread_degree" 3
+				"flame_speed" 2500
+			}
+		}
+		
+		T_TFBot_Pyro_Homewrecker
+		{
+			ClassIcon	pyro_sledgehammer
+			Health	1000
+			Name	"Homewrecker Pyro"
+			Class	Pyro
+			Skill	Hard
+			Scale 1.5
+			WeaponRestrictions	MeleeOnly
+			Item "The Homewrecker"
+			CharacterAttributes
+			{
+				"move speed bonus" 1.15
+			}
+		}
+		
+		//Demos
+		
+		T_TFBot_Demoman_Cannon
+		{
+			Class Demoman
+			Health 175
+			Skill Normal
+			WeaponRestrictions PrimaryOnly
+			Item "The Loose Cannon"
+			ItemAttributes
+			{
+				ItemName "The Loose Cannon"
+				"grenade launcher mortar mode" 0
+				"Projectile speed increased" 1.1
+			}
+		}
+		
+		//HEAVIES
+		
+		T_TFBot_Heavyweapons_Deflector
+		{
+			ClassIcon	heavy_deflector
+			Health	300
+			Name	"Deflector Heavy"
+			Class	HeavyWeapons
+			Skill	Hard
+			WeaponRestrictions	PrimaryOnly
+			ItemAttributes
+			{
+				ItemName	deflector
+				"attack projectiles"	1
+			}
+			Item	"deflector"
+			Item	"the u-clank-a"
+		}
+		T_TFBot_Heavyweapons_PushOnHit
+		{
+			ClassIcon	heavy_deflector_push
+			Health	300
+			Name	"Push-on-Hit Heavy"
+			Class	HeavyWeapons
+			Skill	Hard
+			MaxVisionRange	1200
+			WeaponRestrictions	PrimaryOnly
+			Item	"Deflector"
+			Item	"The U-Clank-A"
+			ItemAttributes
+			{
+				ItemName	Deflector
+				"attack projectiles"	1
+				"apply z velocity on damage"	50
+				"apply look velocity on damage"	100
+			}
+			ItemAttributes
+			{
+				ItemName	"The U-Clank-A"
+				"set item tint RGB"	15185211
+			}
+		}
+		
+		//MEDICS
+		
+		T_TFBot_Medic_FlashUber
+		{
+			Name "Flash Uber Medic"
+			Health	150
+			Class	Medic
+			Skill	Expert
+			ClassIcon medic_uber_flash
+			Attributes SpawnWithFullCharge
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_SYRINGEGUN_MEDIC"
+				"damage penalty" 0.1
+			}
+			ItemAttributes
+			{
+				ItemName	"TF_WEAPON_MEDIGUN"
+				"ubercharge rate bonus"	15
+				"uber duration bonus"	-6
+			}
+			CharacterAttributes
+			{
+				"heal rate bonus"	5
+				"bot medic uber health threshold" 150
+				"move speed bonus"	1.2
+				"voice pitch scale" 0
+			}
+		}
+		
+		//SNIPERS
+		
+		T_TFBot_Sniper_Machina
+		{
+			ClassIcon	sniper
+			Health	125
+			Name	Sniper
+			Class	Sniper
+			Skill	Expert
+			MaxVisionRange	3000
+			Item	"the machina"
+			Item	"the deus specs"
+		}
+		T_TFBot_Sniper_Jarate
+		{
+			ClassIcon	sniper_jarate
+			Health	125
+			Name	"Jarate Master"
+			Class	Sniper
+			Skill	Hard
+			WeaponRestrictions	SecondaryOnly
+			Attributes	"AlwaysFireWeapon"
+			ItemAttributes
+			{
+				ItemName	"jarate"
+				"effect bar recharge rate increased"	0.1
+			}
+			Item	"jarate"
+			Item	"the bushwacka"
+			Item	"desert marauder"
+		}
+		T_TFBot_Sniper_Huntsman_Useless
+		{
+			ClassIcon	sniper_bow_multi
+			Health	125
+			Name	Bowman
+			Class	Sniper
+			Skill	Expert
+			WeaponRestrictions	PrimaryOnly
+			ItemAttributes
+			{
+				ItemName	"the huntsman"
+				"dmg penalty vs nonburning"	0.075
+				"damage bonus vs burning"	0.075
+				"faster reload rate" 0.4
+				"dmg pierces resists absorbs"	1
+			}
+			Item	"the huntsman"
+		}
+		T_TFBot_Sniper_Huntsman_Pierce
+		{
+			ClassIcon	sniper_bow
+			Health	125
+			Name	"Armor Pierce Bowman"
+			Class	Sniper
+			Skill	Expert
+			WeaponRestrictions	PrimaryOnly
+			ItemAttributes
+			{
+				ItemName	"the huntsman"
+				"dmg pierces resists absorbs"	1
+			}
+			Item	"the huntsman"
+		}
+		T_TFBot_Sniper_Huntsman_Champ
+		{
+			ClassIcon	sniper_bow
+			Health	1500
+			Name	"Long Bowman"
+			Scale	1.5
+			Class	Sniper
+			Skill	Expert
+			WeaponRestrictions	PrimaryOnly
+			Tag	"bot_giant"
+			CharacterAttributes
+			{
+				"move speed bonus"	0.85
+				"head scale"	0.7
+			}
+			Item	"the huntsman"
+		}
+		T_TFBot_Sniper_Huntsman_Spammer_Icon
+		{
+			ClassIcon	sniper_bow_multi
+			Health	1200
+			Name	"Bowman Rapid Fire"
+			Scale	1.5
+			Class	Sniper
+			Skill	Hard
+			WeaponRestrictions	PrimaryOnly
+			Tag	"bot_giant"
+			ItemAttributes
+			{
+				ItemName	"the huntsman"
+				"fire rate bonus"	0.6
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.85
+				"head scale"	0.7
+			}
+			Item	"the huntsman"
+		}
+		
+		//MISC BOTS
+		
+		T_TFBot_Giant_Demoman_Buster_Improved
+		{
+			ClassIcon	sentry_buster
+			Health	2500
+			Name	"Sentry Buster"
+			Class	Demoman
+			Skill	Expert
+			WeaponRestrictions	MeleeOnly
+			Tag	"bot_sentrybuster"
+			Attributes	"MiniBoss"
+			Attributes	"DisableDodge"
+			Attributes	"IgnoreEnemies"
+			CharacterAttributes
+			{
+				"move speed bonus"	2
+				"damage force reduction" 0.2
+				"airblast vulnerability multiplier" 0.2
+				"airblast vertical vulnerability multiplier"	0.2
+				"cannot be backstabbed"	1
+				"override footstep sound set"	7
+				"voice pitch scale"	0
+			}
+			Item	"the ullapool caber"
+		}
+		
+		//GIANT SCOUTS
+		
+		T_TFBot_Giant_Scout_R
+		{
+			Class Scout
+			Name "Giant Scout"
+			ClassIcon scout_giant
+			Skill Expert
+			Health 1600
+			Tag	"bot_giant"
+			WeaponRestrictions PrimaryOnly
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName	"TF_WEAPON_SCATTERGUN"
+				"faster reload rate" 0.5
+			}
+			CharacterAttributes
+			{
+				"damage force reduction" 0.7
+				"airblast vulnerability multiplier" 0.6
+				"override footstep sound set" 5
+			}
+		}
+		T_TFBot_Giant_Scout_Jumping_Sandman_Improved
+		{
+			Class Scout
+			Skill Expert
+			Health 1600
+			ClassIcon scout_jumping_g
+			Name "Monarch League Scout"
+			WeaponRestrictions MeleeOnly
+			Tag	"bot_giant"
+			Item "The Sandman"
+			Item "The Hanger-On Hood"
+			Item "The Flight of the Monarch"
+			Attributes MiniBoss
+			Attributes AutoJump
+				AutoJumpMin 5
+				AutoJumpMax 5
+			ItemAttributes
+			{
+				ItemName "The Sandman"
+				"damage bonus"	2
+				"effect bar recharge rate increased" 0.1
+			}
+			CharacterAttributes
+			{
+				"increased jump height" 2
+				"cancel falling damage"	1
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.6
+				"override footstep sound set" 5
+				"head scale" 1.5
+			}
+		}
+		T_TFBot_Giant_Scout_Baseball_Armored_Improved
+		{
+			Class Scout
+			Name "Armored Major League Scout"
+			ClassIcon scout_stun_giant_armored
+			Skill Expert
+			Health 3000
+			Item "the bolt action blitzer"
+			Item "mnc mascot outfit"
+			Item "The Sandman"
+			WeaponRestrictions MeleeOnly
+			Tag	"bot_giant"
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "The Sandman"
+				"effect bar recharge rate increased" 0.05
+			}
+			CharacterAttributes
+			{
+				"damage force reduction" 0.7
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 5
+				"move speed penalty" 0.75
+			}
+		}
+		T_TFBot_Giant_Scout_Bonk_Improved
+		{
+			Class Scout
+			Name "Giant Scout"
+			Skill Easy
+			Item "Bonk! Atomic Punch"
+			Item "Bonk Helm"
+			WeaponRestrictions MeleeOnly
+			Tag	"bot_giant"
+			ClassIcon scout_bonk_giant
+			Health 1600
+			Attributes MiniBoss
+			CharacterAttributes
+			{
+				"damage force reduction" 0.7
+				"airblast vulnerability multiplier" 0.7
+				"override footstep sound set" 5
+				"effect bar recharge rate increased" 0.55
+				"deploy time increased" 0.5
+			}
+		}
+		T_TFBot_Giant_Scout_Shortstop
+		{
+			Class Scout
+			Name "Shortstop Super Scout"
+			ClassIcon scout_shortstop_giant
+			Item "The Hot Dogger"
+			Item "The Shortstop"
+			Health 1200
+			Attributes MiniBoss
+			Attributes HoldFireUntilFullReload
+			Skill Expert
+			MaxVisionRange 1200
+			Tag "bot_giant"
+
+			ItemAttributes
+			{
+				ItemName "The Shortstop"
+				"heal on hit for rapidfire" 100
+				"apply z velocity on damage"	50
+				"apply look velocity on damage"	100
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	1.1
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier" 0.3
+				"airblast vertical vulnerability multiplier"	0.5
+				"override footstep sound set" 5
+			}
+		}
+		
+		//GIANT SOLDIERS
+		
+		T_TFBot_Giant_Soldier_SlowCritBarrage
+		{
+			ClassIcon	soldier_barrage_crit
+			Health	4200
+			Name	"Major Crits"
+			Class	Soldier
+			Skill	Expert
+			WeaponRestrictions	PrimaryOnly
+			Tag	"bot_giant"
+			Attributes	"AlwaysCrit"
+			Attributes	"HoldFireUntilFullReload"
+			Attributes	"MiniBoss"
+			ItemAttributes
+			{
+				ItemName	tf_weapon_rocketlauncher
+				"clip size upgrade atomic"	26
+				"fire rate bonus"	0.2
+				"faster reload rate"	0.4
+				"projectile spread angle penalty"	5
+				"Projectile speed increased"	0.35
+				"damage bonus"	1.5
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"health regen"	40
+				"damage force reduction"	0.4
+				"airblast vulnerability multiplier"	0.4
+				"airblast vertical vulnerability multiplier"	0.1
+				"override footstep sound set"	3
+				"rage giving scale"	0.1
+			}
+		}
+		T_TFBot_Giant_Soldier_Pickaxe
+		{
+			ClassIcon	soldier_escape_giant
+			Health	3800
+			Name	"Giant Equalized Escape Plan"
+			Class	Soldier
+			Skill	Normal
+			Attributes MiniBoss
+			WeaponRestrictions	MeleeOnly
+			Tag	"bot_giant"
+			Item "Bucket Hat"
+			Item "The Escape Plan"
+			ItemAttributes
+			{
+				ItemName "The Escape Plan"
+				"mod shovel damage boost" 1
+			}
+			CharacterAttributes
+			{
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+			}
+		}
+		T_TFBot_Giant_Soldier_BeggarShotgun
+		{
+			Class Soldier
+			ClassIcon soldier_stunner_giant
+			Name "Giant Stun Soldier"
+			Health 4200
+			Tag	"bot_giant"
+			Item "The Beggar's Bazooka"
+			Skill Expert
+			Attributes MiniBoss
+			WeaponRestrictions PrimaryOnly
+			Attributes HoldFireUntilFullReload
+			ItemAttributes
+			{
+				ItemName "The Beggar's Bazooka"
+				"rocket specialist" 2
+				"clip size upgrade atomic" 1.0
+				"damage penalty" 0.6
+				"fire rate bonus" 0.001
+				"faster reload rate" 0.9
+				"blast radius increased" 1.25
+				"projectile spread angle penalty" 4
+				"Projectile speed increased"	1.0
+				"auto fires full clip"	0
+				"can overload"	0
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+			}
+		}
+		T_TFBot_Giant_Soldier_Nuke // Super slow crit rocket flight speed, fires one at a time
+		{
+			Class Soldier
+			Name "Giant Nuclear Soldier"
+			ClassIcon soldier_crit_nuke
+			Skill Normal
+			Health 4000
+			Tag	"bot_giant"
+			Item "The Liberty Launcher"
+			Item "Armored Authority"
+			Attributes AlwaysCrit
+			WeaponRestrictions PrimaryOnly
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "The Liberty Launcher"
+				"damage bonus"	3.0
+				"rocket specialist"	1
+				"faster reload rate" -0.8
+				"fire rate penalty" 2.5
+				"blast radius increased" 1.8
+				"Projectile speed increased" 0.5
+				"damage causes airblast" 1
+				"use large smoke explosion" 1
+				"blast dmg to self increased"	0
+				"projectile spread angle penalty" 1
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.4
+				"airblast vulnerability multiplier" 0.4
+				"override footstep sound set" 3
+				"health regen"	40
+			}
+		}
+		T_TFBot_Giant_Soldier_Nuke_Chief // Super slow crit rocket flight speed, fires one at a time
+		{
+			Class Soldier
+			Name "Mr. Fallout"
+			ClassIcon soldier_crit_nuke
+			Skill Hard
+			Health 50000
+			Tag	"bot_giant"
+			Item "The Liberty Launcher"
+			Item "Stout Shako"
+			Attributes AlwaysCrit
+			WeaponRestrictions PrimaryOnly
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "The Liberty Launcher"
+				"damage bonus"	3.0
+				"rocket specialist"	1
+				"faster reload rate" -0.8
+				"fire rate penalty" 2.5
+				"fire rate bonus with reduced health" 0.75
+				"blast radius increased" 2.0
+				"Projectile speed increased" 0.5
+				"damage causes airblast" 1
+				"use large smoke explosion" 1
+				"blast dmg to self increased"	0
+				"projectile spread angle penalty" 1
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.2
+				"airblast vulnerability multiplier" 0.2
+				"airblast vertical vulnerability multiplier"	0.1
+				"override footstep sound set" 3
+				"health regen"	40
+			}
+		}
+		
+		//GIANT PYROS
+		
+		T_TFBot_Giant_Pyro_Push
+		{
+			ClassIcon	pyro_giant
+			Health	4000
+			Name	"Giant Pusher Pyro"
+			Class	Pyro
+			Skill	Expert
+			WeaponRestrictions	PrimaryOnly
+			Tag	"bot_giant"
+			Attributes	"MiniBoss"
+			Item	"Pyro's Boron Beanie"
+			Item	"The Degreaser"
+			ItemAttributes
+			{
+				ItemName	"The Degreaser"
+				"weapon burn time reduced"	0.0
+				"weapon burn time increased" 0.0
+				"weapon burn dmg increased" 0.0
+				"apply look velocity on damage"	400
+				"flame_lifetime" 1
+				"flame_spread_degree" 3
+				"flame_speed" 2500
+				"flame_drag" 7.5
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction"	0.4
+				"airblast vulnerability multiplier"	0.3
+				"override footstep sound set"	6
+				"rage giving scale"	0.9
+			}
+		}
+		
+		T_TFBot_Giant_Pyro_FlareRain
+		{
+			ClassIcon	pyro_flare_giant
+			Health	3600
+			Name	"Giant Flare Rain Pyro"
+			Class	Pyro
+			Skill	Expert
+			Tag "bot_giant"
+			WeaponRestrictions	SecondaryOnly
+			Attributes	"MiniBoss"
+			Item	"The Detonator"
+			Item	"Skullbrero"
+			ItemAttributes
+			{
+				ItemName	"The Detonator"
+				"fire rate bonus"	0.1
+				"damage bonus"	1.5
+				"dmg bonus vs buildings"	1.5
+				"projectile spread angle penalty"	5 //4
+				"Projectile speed increased"	0.45
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"override footstep sound set"	6
+				"airblast vulnerability multiplier"	0.15
+				"damage force reduction"	0.6
+				"airblast vertical vulnerability multiplier"	0.1
+				"health regen"	40
+				"rage giving scale"	0.1
+			}
+		}
+		
+		//GIANT DEMOS
+		
+		T_TFBot_Giant_Demoman_Spammer // Both Valve Giant Rapid Fire Demos combined
+		{
+			Class Demoman
+			Name "Giant Rapid Fire Demoman"
+			ClassIcon demo_giant
+			Skill Hard
+			Health 3300
+			WeaponRestrictions PrimaryOnly
+			Tag	"bot_giant"
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_GRENADELAUNCHER"
+				"faster reload rate" -0.8
+				"fire rate bonus" 0.5
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.5
+				"airblast vulnerability multiplier"	0.5
+				"override footstep sound set"	4
+			}
+		}
+		T_TFBot_Giant_Demo_Volley
+		{
+			ClassIcon	demo_burst_giant
+			Health	3300
+			Name	"Giant Volley Demo"
+			Class	Demoman
+			Skill	Expert
+			WeaponRestrictions	PrimaryOnly
+			Tag	"bot_giant"
+			Attributes	"HoldFireUntilFullReload"
+			Attributes	"MiniBoss"
+			ItemAttributes
+			{
+				ItemName "TF_WEAPON_GRENADELAUNCHER"
+				"faster reload rate" 0.55 //45% faster reload
+				"fire rate bonus" -0.1
+				"clip size upgrade atomic" 9.0
+				"projectile spread angle penalty" 15
+				"Projectile speed increased"	0.7
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction"	0.5
+				"airblast vulnerability multiplier"	0.5
+				"override footstep sound set"	4
+			}
+		}
+		T_TFBot_Giant_Demo_MineField
+		{
+			ClassIcon	demo_burst_giant
+			Health	3300
+			Name	"Giant Minefield Demo"
+			Class	Demoman
+			Skill	Normal
+			WeaponRestrictions	PrimaryOnly
+			Tag	"bot_giant"
+			Attributes	"HoldFireUntilFullReload"
+			Attributes	"MiniBoss"
+			Item	"The Iron Bomber"
+			Item	"The Frag Proof Fragger"
+			ItemAttributes
+			{
+				ItemName	"The Iron Bomber"
+				"damage penalty" 0.5
+				"blast dmg to self increased"	0
+				"projectile spread angle penalty"	50
+				"faster reload rate"	-1
+				"fire rate bonus"	0.1
+				"clip size upgrade atomic"	20.0
+				"fuse bonus"	2
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction"	0.5
+				"airblast vulnerability multiplier"	0.2
+				"airblast vertical vulnerability multiplier"	0.1
+				"override footstep sound set"	4
+			}
+		}
+		
+		//GIANT HEAVIES
+		
+		T_TFBot_Giant_Heavyweapons_Heater_Improved
+		{
+			Class Heavyweapons
+			Name	"Giant Heavy"
+			ClassIcon heavy_heater_giant
+			Skill Expert
+			Health 5000
+			Tag	"bot_giant"
+			WeaponRestrictions PrimaryOnly
+			Item "The Huo Long Heatmaker"
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "The Huo Long Heatmaker"
+				"damage bonus"	1.2
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"damage force reduction" 0.3
+				"airblast vulnerability multiplier" 0.3
+				"override footstep sound set" 2
+			}
+		}
+		T_TFBot_Giant_Heavyweapons_Brass
+		{
+			ClassIcon	heavy_giant
+			Health	5000
+			Name	"Giant Heavy"
+			Class	HeavyWeapons
+			Skill	Expert
+			MaxVisionRange	1200
+			WeaponRestrictions	PrimaryOnly
+			Tag	"bot_giant"
+			Attributes	"MiniBoss"
+			ItemAttributes
+			{
+				ItemName	"the brass beast"
+				"damage bonus"	1.7
+				"aiming movespeed decreased"	0.5
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.5
+				"override footstep sound set"	2
+				"damage force reduction"	0.3
+				"airblast vulnerability multiplier"	0.3
+			}
+			Item	"the brass beast"
+		}
+		T_TFBot_Giant_Heavyweapons_HealOnKill_Fixed //Valve template is broken
+		{
+			ClassIcon	heavy_deflector_healonkill
+			Health	5500
+			Name	"Giant Heal-on-Kill Heavy"
+			Class	HeavyWeapons
+			Skill	Expert
+			MaxVisionRange	1600
+			WeaponRestrictions	PrimaryOnly
+			Tag	"bot_giant"
+			Attributes	"MiniBoss"
+			Attributes	"UseBossHealthBar"
+			ItemAttributes
+			{
+				ItemName	deflector
+				"damage bonus"	1.2
+				"attack projectiles"	2
+				"heal on kill"	5000
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.4
+				"damage force reduction"	0.3
+				"airblast vulnerability multiplier"	0.3
+				"airblast vertical vulnerability multiplier"	0.1
+				"rage giving scale"	0.9
+				"override footstep sound set"	2
+			}
+			Item	"deflector"
+			Item	"the tungsten toque"
+		}
+		T_TFBot_Giant_Heavyweapons_PushOnHit
+		{
+			ClassIcon	heavy_deflector_push_giant
+			Health	5500
+			Name	"Giant Push-on-Hit Heavy"
+			Class	HeavyWeapons
+			Skill	Expert
+			MaxVisionRange	1200
+			WeaponRestrictions	PrimaryOnly
+			Tag	"bot_giant"
+			Attributes	"MiniBoss"
+			Item	"Deflector"
+			Item	"The U-Clank-A"
+			ItemAttributes
+			{
+				ItemName	Deflector
+				"damage bonus"	1.2
+				"attack projectiles"	2
+				"apply z velocity on damage"	100
+				"apply look velocity on damage"	200
+			}
+			ItemAttributes
+			{
+				ItemName	"The U-Clank-A"
+				"set item tint RGB"	15185211
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.4
+				"damage force reduction"	0.3
+				"airblast vulnerability multiplier"	0.3
+				"airblast vertical vulnerability multiplier"	0.5
+				"override footstep sound set"	2
+				"rage giving scale"	0.9
+			}
+		}
+		T_TFBot_Giant_Heavyweapons_Panic
+		{
+			Class Heavyweapons
+			Name	"Giant RPM Heavy"
+			ClassIcon heavy_charge_giant
+			Skill Expert
+			Health 6000
+			MaxVisionRange	1200
+			Tag	"bot_giant"
+			WeaponRestrictions PrimaryOnly
+			Item "The Gridiron Guardian"
+			Item "Iron Curtain"
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "Iron Curtain"
+				"damage penalty" .5
+				"fire rate bonus" .6
+				"fire rate bonus with reduced health" .15
+				"mod shovel speed boost" 1
+				"minigun spinup time increased" 1.3
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.4
+				"damage force reduction" 0.2
+				"airblast vulnerability multiplier" 0.3
+				"airblast vertical vulnerability multiplier"	0.1
+				"rage giving scale"	0.1
+				"override footstep sound set" 2
+				"health regen" 40
+			}
+		}
+		T_TFBot_Giant_Heavyweapons_Panic_Chief
+		{
+			Class Heavyweapons
+			Name	"R.P.M."
+			ClassIcon heavy_charge_giant
+			Skill Expert
+			Health 45000
+			MaxVisionRange	1200
+			Tag	"bot_giant"
+			WeaponRestrictions PrimaryOnly
+			Item "The Gridiron Guardian"
+			Item "Iron Curtain"
+			Attributes MiniBoss
+			ItemAttributes
+			{
+				ItemName "Iron Curtain"
+				"damage penalty" .5
+				"fire rate bonus" .6
+				"fire rate bonus with reduced health" .2
+				"mod shovel speed boost" 1
+				"minigun spinup time increased" 1.3
+			}
+			CharacterAttributes
+			{
+				"move speed bonus"	0.4
+				"damage force reduction" 0.2
+				"airblast vulnerability multiplier" 0.3
+				"airblast vertical vulnerability multiplier"	0.1
+				"rage giving scale"	0.1
+				"override footstep sound set" 2
+				"health regen" 40
+			}
+		}
+	}
+}
