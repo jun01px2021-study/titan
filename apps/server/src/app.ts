@@ -205,7 +205,10 @@ export const flushLogDrain = async () => {
 };
 
 /** Where the birthday email's picture is served (routes/core/email-hat.ts). */
-const EMAIL_PICTURE_PATH = "/api/core/email/hat/";
+const EMAIL_PICTURE_PATHS = [
+	"/api/core/email/hat/",
+	"/api/core/email/titan-hat/",
+] as const;
 /** Class portrait avatars (#434): shown by the launcher, the app and other sites. */
 const AVATAR_PORTRAIT_PATH = "/api/core/avatar/class/";
 
@@ -290,9 +293,9 @@ export function createApp() {
 		crossOriginEmbedderPolicy: false,
 		crossOriginResourcePolicy: "same-site",
 	});
-	// The birthday email's picture is embedded by mail apps and webmail on
-	// their own origins, and a class portrait is an avatar like a Steam one,
-	// so these two alone may be loaded cross-origin.
+	// The birthday emails' pictures (the player's and Titan's) are embedded by
+	// mail apps and webmail on their own origins, and a class portrait is an
+	// avatar like a Steam one, so these alone may be loaded cross-origin.
 	const emailPictureHeaders = secureHeaders({
 		contentSecurityPolicy: {
 			defaultSrc: ["'none'"],
@@ -305,7 +308,7 @@ export function createApp() {
 			return docsHeaders(c, next);
 		}
 		if (
-			c.req.path.startsWith(EMAIL_PICTURE_PATH) ||
+			EMAIL_PICTURE_PATHS.some((path) => c.req.path.startsWith(path)) ||
 			c.req.path.startsWith(AVATAR_PORTRAIT_PATH)
 		) {
 			return emailPictureHeaders(c, next);

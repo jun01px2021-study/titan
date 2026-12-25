@@ -46,6 +46,10 @@ describe("email hat picture route", () => {
 		const res = await titan("2027/default.png");
 		expect(res.status).toBe(200);
 		expect(res.headers.get("content-type")).toBe("image/png");
+		// Mail apps load this one from their own origin too.
+		expect(res.headers.get("cross-origin-resource-policy")).toBe(
+			"cross-origin"
+		);
 		const own = new Uint8Array(await res.arrayBuffer());
 		const birthday = new Uint8Array(
 			await (await get("2027/default.png")).arrayBuffer()
