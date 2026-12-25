@@ -277,7 +277,7 @@ export function MissionMaker() {
 
 	return (
 		<div className="grid gap-6">
-			<div className="grid gap-3">
+			<div className="grid grid-cols-1 gap-3">
 				<div className="flex flex-wrap items-center gap-2">
 					<OptionSelect
 						aria-label="Draft"

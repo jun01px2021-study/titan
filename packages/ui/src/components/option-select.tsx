@@ -135,7 +135,7 @@ export function OptionSelect<T extends string>({
 	};
 
 	return (
-		<div className="relative" data-slot="option-select">
+		<div className="relative max-w-full" data-slot="option-select">
 			{phone ? (
 				<PhoneSelect
 					{...trigger}
