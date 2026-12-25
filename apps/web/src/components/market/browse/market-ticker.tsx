@@ -101,7 +101,11 @@ export function MarketTicker({ sales }: { sales: PulseSale[] }) {
 			<p className="shrink-0 pr-2 font-display font-extrabold text-xs uppercase tracking-wide">
 				Sold
 			</p>
-			<div className="market-tape-view scroll-fade-x motion-safe:scroll-fade-none min-w-0 flex-1 overflow-hidden">
+			{/* `relative`: the row holds words for screen readers, which are placed
+			    on this box and cut off with it. Without it they made the page as
+			    wide as the whole tape once the row stood still, and that is also
+			    as soon as it is scrolled out of view (titan#2071). */}
+			<div className="market-tape-view relative scroll-fade-x motion-safe:scroll-fade-none min-w-0 flex-1 overflow-hidden">
 				<div className="market-tape-row flex" style={style}>
 					{passes.map((key, i) => (
 						<TapeEntries copy={i > 0} key={key} sales={sales} />

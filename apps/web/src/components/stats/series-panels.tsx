@@ -60,6 +60,7 @@ export function RangePanels({
 		<div className="space-y-4">
 			<ToggleGroup
 				aria-label="Range"
+				className="flex-wrap"
 				onValueChange={(v) => {
 					if (v[0]) {
 						setRange(String(v[0]));

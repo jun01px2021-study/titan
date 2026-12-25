@@ -4,6 +4,7 @@
 @import "./springs.css";
 @import "./motion.css";
 @import "./drawer-phone.css";
+@import "./phone-fields.css";
 @import "./menu-phone.css";
 @import "./sheet-motion.css";
 @import "./toast.css";
@@ -30,9 +31,8 @@
  * never white. `--brand-text` is the same blue as text: itself on the dark
  * page, a deep cut of it on the light one (AA in both themes). `--primary`
  * stays ink, so every default button keeps its contrast. Charts use Titan blue and the TF2 team colours (RED, YLW, GRN).
- * State colours (`--success` / `--warning` / `--destructive`) are only for
- * state. `.light` re-applies the light tokens to a subtree inside dark mode
- * (e.g. a printable document on a forced white sheet).
+ * State colours (`--success` / `--warning` / `--destructive`) are only for state.
+ * `.light` re-applies the light tokens inside dark mode (a printed white sheet).
  *
  * Borderless: surfaces are told apart by their fill, not by an outline.
  * The page is `--background`; a card is one step off it (`--card`); what

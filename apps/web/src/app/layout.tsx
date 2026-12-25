@@ -127,6 +127,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+	// A phone never zooms out to show something wider than the page: while it
+	// does, `fixed` means the bottom of that larger page, and the phone bar
+	// scrolls away (titan#2071). Zooming in stays possible.
+	minimumScale: 1,
 	themeColor: [
 		{ color: "#ffffff", media: "(prefers-color-scheme: light)" },
 		{ color: "#000000", media: "(prefers-color-scheme: dark)" },
