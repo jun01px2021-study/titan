@@ -206,6 +206,18 @@ public any Native_DropXpBadges(Handle plugin, int numParams)
 	return true;
 }
 
+/** TitanSupply_DropDuck(pos): the Duck Rain of titan-consumables (#935). */
+public any Native_DropDuck(Handle plugin, int numParams)
+{
+	if (!Titan_CanSpawnEntity() || !Util_IsRoundActive())
+	{
+		return false;
+	}
+	float pos[3];
+	GetNativeArray(1, pos, sizeof(pos));
+	return Floor_SpawnDuck(pos, SOURCE_DROP);
+}
+
 /** TitanSupply_SpawnCrumpkins(pos, count): the Crumpkin Patch of titan-consumables (#891). */
 public any Native_SpawnCrumpkins(Handle plugin, int numParams)
 {

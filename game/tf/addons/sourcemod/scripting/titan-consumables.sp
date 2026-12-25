@@ -78,6 +78,7 @@
 // who can hurt, heal or push whom (showdown_guard). Not the casino's duels.
 // playerboss and playerboss_* (#1229, #1904): the "Be the X" items, a boss both teams fight.
 // trick (#280, #273, #294): Mirror, Black Hole and Time Controller, called the same way.
+// extras (#935): Duck Rain (duckrain) and Moon Boots (moonboots), called the same way.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -140,6 +141,9 @@
 #include "titan-consumables/nextdeath.sp"
 #include "titan-consumables/conjure.sp"
 #include "titan-consumables/conjure_storm.sp"
+#include "titan-consumables/extras.sp"
+#include "titan-consumables/duckrain.sp"
+#include "titan-consumables/moonboots.sp"
 #include "titan-consumables/trick.sp"
 #include "titan-consumables/trick_blackhole.sp"
 #include "titan-consumables/trick_rewind.sp"

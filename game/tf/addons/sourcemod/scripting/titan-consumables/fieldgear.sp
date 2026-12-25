@@ -4,6 +4,7 @@
 // they cannot be delivered (Results_WaitsForResult). So do the four of conjure.sp
 // (and conjure_storm.sp), which go through the same gate, apply and clean-up.
 // The three of trick.sp do the same.
+// So do the ones of extras.sp (#935).
 //
 // Shield: TF2's own projectile shield (entity_medigun_shield, about 250 wide
 // and 190 high, 145 units in front of the user) for SHIELD_SECONDS. It stops
@@ -49,18 +50,19 @@ void Field_Precache()
 	NextDeath_Precache();
 	Conjure_Precache();
 	Trick_Precache();
+	Extra_Precache();
 }
 
 bool Field_Is(const char[] fn)
 {
 	return StrEqual(fn, SHIELD_FUNCTION) || StrEqual(fn, LAUNCHPAD_FUNCTION) || NextDeath_Kind(fn) != -1
-		|| Trick_Is(fn) || Conjure_Is(fn);
+		|| Trick_Is(fn) || Conjure_Is(fn) || Extra_Is(fn);
 }
 
 /** Needs entity room when it is used. The next-death items look for room at the death instead. */
 bool Field_Spawns(const char[] fn)
 {
-	return StrEqual(fn, SHIELD_FUNCTION) || StrEqual(fn, LAUNCHPAD_FUNCTION) || Trick_Spawns(fn) || Conjure_Spawns(fn);
+	return StrEqual(fn, SHIELD_FUNCTION) || StrEqual(fn, LAUNCHPAD_FUNCTION) || Trick_Spawns(fn) || Conjure_Spawns(fn) || Extra_Spawns(fn);
 }
 
 bool Field_ModeAllows(const char[] fn)
@@ -72,6 +74,10 @@ bool Field_ModeAllows(const char[] fn)
 	if (StrEqual(fn, SPELLCALLER_FUNCTION))
 	{
 		return Gamemode_SharedCheatRules(); // not in MvM: the action key casts titan-mvm's robot spells there
+	}
+	if (Extra_Is(fn))
+	{
+		return Gamemode_SharedCheatRules(); // not in MvM, Attack on Teufort and Dodgeball either
 	}
 	// normal servers and MvM; not in boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball
 	return Gamemode_IsNormalMode() && !Gamemode_IsDodgeball();
@@ -102,6 +108,10 @@ bool Field_CheckUsable(int client, const char[] fn)
 	{
 		return Conjure_CheckUsable(client, fn);
 	}
+	if (Extra_Is(fn))
+	{
+		return Extra_CheckUsable(client, fn);
+	}
 	if (Trick_Is(fn))
 	{
 		return Trick_CheckUsable(client, fn);
@@ -123,6 +133,10 @@ bool Field_Apply(int client, const char[] fn, const char[] choice)
 	if (Conjure_Is(fn))
 	{
 		return Conjure_Apply(client, fn);
+	}
+	if (Extra_Is(fn))
+	{
+		return Extra_Apply(client, fn);
 	}
 	if (Trick_Is(fn))
 	{
@@ -159,6 +173,7 @@ public void Field_OnDeath(Event event, const char[] name, bool dontBroadcast)
 	Pad_Landed(client);
 	Trick_End(client, false);
 	Conjure_End(client, false);
+	Extra_OnDeath(client);
 	if (Cons_IsHuman(client))
 	{
 		NextDeath_OnDeath(client, event.GetInt("inflictor_entindex"));
@@ -172,6 +187,7 @@ public void Field_OnSpawn(Event event, const char[] name, bool dontBroadcast)
 	{
 		Shield_End(client, false);
 		Trick_End(client, false);
+		Extra_OnSpawn(client);
 	}
 }
 
@@ -191,6 +207,7 @@ void Field_RemoveAll()
 		Conjure_End(client, true);
 		Trick_End(client, true);
 	}
+	Extra_RemoveAll();
 }
 
 /**
@@ -222,6 +239,7 @@ void Field_ResetClient(int client)
 	NextDeath_ResetClient(client);
 	Trick_End(client, false);
 	Conjure_End(client, false);
+	Extra_ResetClient(client);
 }
 
 /** Map end: the entities go with the map and TIMER_FLAG_NO_MAPCHANGE closes the timers. */
@@ -237,6 +255,7 @@ void Field_OnMapEnd()
 	NextDeath_OnMapEnd();
 	Conjure_OnMapEnd();
 	Trick_OnMapEnd();
+	Extra_OnMapEnd();
 }
 
 /* --------------------------------- Shield --------------------------------- */

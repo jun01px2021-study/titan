@@ -26,6 +26,7 @@ import { contractBooster } from "./contract-booster-scene.js";
 import { crumpkinPatch } from "./crumpkin-patch-scene.js";
 import { deflator } from "./deflator-scene.js";
 import { chaosRtd, sameRtd } from "./dice-scene.js";
+import { duckRain } from "./duck-rain-scene.js";
 import { dudNuke } from "./dud-nuke-scene.js";
 import { emoteSpray } from "./emote-spray-scene.js";
 import { encoreTicket } from "./encore-ticket-scene.js";
@@ -79,6 +80,7 @@ import {
 	leaveMessage,
 	teamMessage,
 } from "./message-prop-scenes.js";
+import { moonBoots } from "./moon-boots-scene.js";
 import { mvmCashPack } from "./mvm-cash-pack-scene.js";
 import { noPicture } from "./no-picture-scene.js";
 import { partyPack } from "./party-pack-scene.js";
@@ -179,6 +181,7 @@ const items: Record<string, ItemArt> = {
 	"contract-booster": contractBooster,
 	"crumpkin-patch": crumpkinPatch,
 	deflator,
+	"duck-rain": duckRain,
 	"dud-nuke": dudNuke,
 	"emote-enlarger": emoteEnlarger,
 	"emote-spray": emoteSpray,
@@ -210,6 +213,7 @@ const items: Record<string, ItemArt> = {
 	"mega-hulk": megaHulk,
 	"meteor-shower": meteorShower,
 	mirror,
+	"moon-boots": moonBoots,
 	"mvm-cash-pack": mvmCashPack,
 	"mvm-cash-pack-huge": mvmCashPackHuge,
 	"mvm-cash-pack-jackpot": mvmCashPackJackpot,

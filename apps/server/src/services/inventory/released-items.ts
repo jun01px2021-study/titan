@@ -11,6 +11,7 @@ import { CONSUMABLE_FUNCTIONS } from "@hype/game-contract";
 import { BIG_CASH_PACKS, cashPackText } from "./cash-packs";
 import { CONJURE_ITEMS } from "./conjure-items";
 import { CRUMPKIN_PATCH } from "./crumpkin-item";
+import { EXTRA_ITEMS } from "./extra-items";
 import { FIELD_ITEMS } from "./field-items";
 import { FIREWORKS_SHOW } from "./fireworks-item";
 import { LUCK_ITEMS } from "./luck-items";
@@ -421,6 +422,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	PARTY_POPPER,
 	...FIELD_ITEMS,
 	...CONJURE_ITEMS,
+	...EXTRA_ITEMS,
 	...TRICK_ITEMS,
 	DEFLATOR,
 	DUD_NUKE,
@@ -455,10 +457,8 @@ export const deliverableItems = (
 ): ReleasedItemDef[] => items.filter((i) => functions.includes(i.function));
 
 /**
- * Adds any deliverable released item missing from the catalog. Existing items
- * are left as they are (staff edits stay). Safe to run often and on several
- * API instances: the unique legacy id turns a race into a no-op. Returns how
- * many were added.
+ * Adds missing deliverable items; existing ones keep their staff edits. Safe on
+ * several API instances: the unique legacy id. Returns how many were added.
  */
 export async function ensureReleasedItems(
 	items: readonly CatalogItemDef[] = deliverableItems()

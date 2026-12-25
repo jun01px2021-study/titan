@@ -23,6 +23,14 @@
 native bool TitanSupply_DropXpBadges(const float pos[3], int count);
 
 /**
+ * Let one duck fall from `pos` straight down, for 30 seconds. It is a floor XP
+ * badge (source `drop`) with another model: the same pickup, the same XP from
+ * the site and the same hourly limit. False when no round is running, there is no
+ * room for one more entity or it fell out of the map.
+ */
+native bool TitanSupply_DropDuck(const float pos[3]);
+
+/**
  * Spill the loot of a Piñata from `pos`: always 8 gems, 6 XP badges of 200 XP
  * and 3 gold bars (source `pinata`). False when no round is running or there is
  * no room for one more entity.
@@ -84,6 +92,7 @@ public void __pl_titan_supply_SetNTVOptional()
 	MarkNativeAsOptional("TitanSupply_DropReady");
 	MarkNativeAsOptional("TitanSupply_CallDrop");
 	MarkNativeAsOptional("TitanSupply_DropXpBadges");
+	MarkNativeAsOptional("TitanSupply_DropDuck");
 	MarkNativeAsOptional("TitanSupply_SpillChestLoot");
 	MarkNativeAsOptional("TitanSupply_SpawnCrumpkins");
 }

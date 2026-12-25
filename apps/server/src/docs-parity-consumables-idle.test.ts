@@ -204,6 +204,7 @@ describe("consumables", () => {
 				define("BLACKHOLE_COOLDOWN", consumables("trick_blackhole")),
 			],
 			["Royal Titan", titan],
+			["Moon Boots", define("MOONBOOTS_COOLDOWN", consumables("moonboots"))],
 			[
 				"Spin the Wheel",
 				define("SPINWHEEL_COOLDOWN", consumables("spinwheel")),
@@ -212,6 +213,7 @@ describe("consumables", () => {
 			["Medal Shower", cooldown("medalshower")],
 			["Crumpkin Patch", cooldown("crumpkinpatch")],
 			["Piñata", cooldown("pinata")],
+			["Duck Rain", define("DUCKRAIN_COOLDOWN", consumables("duckrain"))],
 			["Hot Potato", cooldown("hotpotato")],
 			["Simon Says", cooldown("simon")],
 			["Bot Spawner", define("BOTSPAWNER_COOLDOWN", consumables("botspawner"))],

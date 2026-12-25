@@ -105,6 +105,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanSupply_DropReady", Native_DropReady); // Royal Delivery of titan-consumables (#285)
 	CreateNative("TitanSupply_CallDrop", Native_CallDrop);
 	CreateNative("TitanSupply_DropXpBadges", Native_DropXpBadges); // Medal Shower of titan-consumables (#935)
+	CreateNative("TitanSupply_DropDuck", Native_DropDuck); // Duck Rain of titan-consumables (#935)
 	CreateNative("TitanSupply_SpillChestLoot", Native_SpillChestLoot); // Piñata of titan-consumables (#935)
 	CreateNative("TitanSupply_SpawnCrumpkins", Native_SpawnCrumpkins); // Crumpkin Patch of titan-consumables (#891)
 	RegPluginLibrary(TITAN_SUPPLY_LIBRARY);

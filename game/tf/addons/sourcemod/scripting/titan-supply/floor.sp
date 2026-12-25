@@ -5,9 +5,13 @@
 // sounds follow the `lootSounds` setting (Util_LootSound).
 
 #define FLOOR_PICKUP_GRACE 1.3
+// The bonus duck of End of the Line, or the duck of the shooting range without it.
+#define MDL_DUCK "models/workshop/player/items/pyro/eotl_ducky/eotl_bonus_duck.mdl"
+#define MDL_DUCK_FALLBACK "models/items/target_duck.mdl"
 
 float g_flSpawnedAt[TITAN_ENTITY_SLOTS];
 int g_iFloorLoot[TITAN_ENTITY_SLOTS] = { INVALID_ENT_REFERENCE, ... }; // reference of a pickup made here (magnet.sp)
+static char s_sDuckModel[PLATFORM_MAX_PATH];
 
 void Floor_Precache()
 {
@@ -20,6 +24,12 @@ void Floor_Precache()
 		PrecacheModel(g_GemHoliday[i].model);
 	}
 	PrecacheModel(MDL_BADGEDROP);
+	strcopy(s_sDuckModel, sizeof(s_sDuckModel), MDL_DUCK);
+	if (!FileExists(s_sDuckModel, true))
+	{
+		strcopy(s_sDuckModel, sizeof(s_sDuckModel), MDL_DUCK_FALLBACK);
+	}
+	PrecacheModel(s_sDuckModel);
 	PrecacheModel(MDL_XPDROP);
 	PrecacheModel(MDL_CRUMPKIN);
 	PrecacheModel(MDL_GOLD);
@@ -237,6 +247,29 @@ public Action Hook_BadgeTouch(int entity, int client)
 	Util_LootSound("ui/item_medal_pickup.wav", client);
 	Loot_Emit(client, "xpBadge", g_iLootSource[entity]);
 	return Plugin_Continue;
+}
+
+// ---- ducks of the Duck Rain (#935): an XP badge with another model ----
+
+/** One duck that falls straight down from `pos`. False when there is none. */
+bool Floor_SpawnDuck(const float pos[3], int source)
+{
+	int entity = Floor_CreatePickup(s_sDuckModel, "1.0", "bday_confetti_colors", "vo/null.mp3");
+	if (entity == -1)
+	{
+		return false;
+	}
+	g_iLootSource[entity] = source;
+	if (!Floor_Launch(entity, pos, true))
+	{
+		return false;
+	}
+	float fall[3];
+	fall[2] = -100.0; // no throw: the caller picked the ground below
+	TeleportEntity(entity, NULL_VECTOR, NULL_VECTOR, fall);
+	SDKHook(entity, SDKHook_Touch, Hook_BadgeTouch); // same XP and same hourly limit
+	Floor_KillOnPickup(entity, 30.0);
+	return true;
 }
 
 // ---- XP vials (legacy SpawnDrop / Hook_XPDropTouch): the server rolls 1 000–50 000 XP ----

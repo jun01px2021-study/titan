@@ -38,6 +38,8 @@
 #define CHAINLIGHTNING_FUNCTION "Item_ChainLightning" // #270, conjure_storm.sp
 #define METEORSHOWER_FUNCTION "Item_MeteorShower" // #279, conjure_storm.sp
 #define AIRDIVE_FUNCTION "Item_AirDive" // #266, conjure.sp
+#define DUCKRAIN_FUNCTION "Item_DuckRain" // #935, extras.sp with the next one
+#define MOONBOOTS_FUNCTION "Item_MoonBoots"
 #define MIRROR_FUNCTION "Item_Mirror" // #280, trick.sp
 #define BLACKHOLE_FUNCTION "Item_BlackHole" // #273, trick_blackhole.sp
 #define TIMECONTROLLER_FUNCTION "Item_TimeController" // #294, trick_rewind.sp

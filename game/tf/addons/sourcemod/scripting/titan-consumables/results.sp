@@ -9,9 +9,9 @@
 /** Every consumable function this plugin can deliver (contract CONSUMABLE_FUNCTIONS). */
 bool Results_IsKnownFunction(const char[] fn)
 {
-	if (TitanSpell_Index(fn) != -1 || PlayerBoss_Index(fn) != -1)
+	if (TitanSpell_Index(fn) != -1 || PlayerBoss_Index(fn) != -1 || Extra_Is(fn))
 	{
-		return true; // #1681, <titan/spells>; #1229, playerboss.sp
+		return true; // #1681, <titan/spells>; #1229, playerboss.sp; #935, extras.sp
 	}
 	static const char known[][] = {
 		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
