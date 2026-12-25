@@ -33,6 +33,8 @@ export const CARD_CACHE = {
 	cover: 6 * 3600,
 	/** A docs page: it changes only with a deploy. */
 	docs: 24 * 3600,
+	/** A farm in the farm world: what grows in its beds. */
+	farm: 1800,
 	giveaway: 600,
 	guild: 3600,
 	inventory: 3600,

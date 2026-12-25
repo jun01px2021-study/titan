@@ -34,13 +34,13 @@ export const PICTURE_ONLY_FOLDERS = [
  * Folders whose pictures are kept, but not the rest: they share their address
  * with pages (/servers/...) or hold data the code must match (/arcade).
  *
- * Where a page takes any name (/servers/[slug], /arcade/giveaways/[id]), list
+ * Where a page takes any name (/servers/[slug], /arcade/farm/world/[steamId]), list
  * the picture folders inside, never the whole folder. Such a page also answers
  * for a picture that is not there, and Next.js leaves this header on its "not
  * found" answer, so Cloudflare would keep a page made for one visitor (#2042).
  */
 export const MIXED_FOLDERS = [
-	"arcade/farm",
+	"arcade/farm/tf2",
 	"arcade/fishing",
 	"arcade/fortune",
 	"arcade/mine",

@@ -19,6 +19,8 @@ export async function generateMetadata({
 		description: farm
 			? `Visit ${farm.player.name}'s farm in Titan Farm and see which crops grow in its beds.`
 			: "Visit the farms of other players in Titan Farm.",
+		// opengraph-image.tsx next to this page draws the farm's card.
+		image: null,
 		noindex: true,
 		path: farm
 			? `/arcade/farm/world/${farm.player.steamId}`
