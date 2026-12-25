@@ -17,7 +17,6 @@ import type {
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGet, apiGetPublic, apiGetPublicForPage } from "@/lib/api";
 import { itemDescriptionLine } from "@/lib/item-description";
-import { itemImageUrl } from "@/lib/items";
 import { describe, pageMetadata } from "@/lib/seo";
 import { productNode } from "@/lib/seo-schema";
 import { plural } from "@/lib/seo-schema-social";
@@ -94,9 +93,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 				.filter(Boolean)
 				.join(" ")
 		),
-		image: item.image
-			? { alt: name, url: itemImageUrl(item.image) }
-			: undefined,
+		// The share picture is the segment's opengraph-image.tsx.
+		image: null,
 		path: `/market/${item.id}`,
 		title: `${plainText(item.name)} · Market`,
 	});

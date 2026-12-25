@@ -1,5 +1,6 @@
 // One workshop contract: tasks, slots, completions, whether the viewer can take it;
 // the author also sees the escrow and can cancel. Anyone signed in can report it.
+import { plainText } from "@hype/contracts/colour-codes";
 import { playerContractBonusCents } from "@hype/contracts/player-contract-rules";
 import type {
 	PlayerContractDetail,
@@ -24,7 +25,6 @@ import {
 	rewardText,
 	runLimitLabel,
 	STATUS_LABEL,
-	taskSentence,
 } from "@/components/player-contracts/format";
 import { RewardChips } from "@/components/player-contracts/reward-chips";
 import { TaskText } from "@/components/player-contracts/task-text";
@@ -36,8 +36,8 @@ import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { PageThread } from "@/components/social/page-thread";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { apiGetOrNull } from "@/lib/api";
+import { contractDescription } from "@/lib/og/contract-model";
 import { describe, pageMetadata } from "@/lib/seo";
-import { sentences } from "@/lib/seo-schema-workshop";
 
 interface Props {
 	params: Promise<{ id: string }>;
@@ -56,30 +56,16 @@ const load = cache(async (id: string) => {
 	return job;
 });
 
-/** "Workshop contract by Heavy paying $20: Get 10 kills as Scout on any map, and 2 more tasks. 3 of 5 slots left." */
-function jobDescription(job: PlayerContractDetail): string {
-	const [first, ...rest] = job.tasks;
-	const more =
-		rest.length > 0
-			? `, and ${rest.length} more task${rest.length === 1 ? "" : "s"}`
-			: "";
-	return sentences(
-		`Workshop contract by ${job.author.name} paying ${rewardText(job)}${first ? `: ${taskSentence(first)}${more}` : ""}.`,
-		job.status === "live"
-			? `${job.slotsLeft} of ${job.slots} slots left.`
-			: `${STATUS_LABEL[job.status]}.`,
-		job.description
-	);
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const job = await load((await params).id);
 	return pageMetadata({
-		description: describe(jobDescription(job)),
+		description: describe(contractDescription(job)),
+		// opengraph-image.tsx draws it.
+		image: null,
 		// Only a live bounty can be taken; pending, rejected, ended and the rest are not.
 		noindex: job.status !== "live",
 		path: `/workshop/contracts/${job.id}`,
-		title: `${job.name} · Workshop contracts`,
+		title: `${plainText(job.name)} · Workshop contracts`,
 	});
 }
 

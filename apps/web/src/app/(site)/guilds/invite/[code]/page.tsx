@@ -11,7 +11,8 @@ import { PageContainer } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { apiGetOrNull } from "@/lib/api";
-import { pageMetadata } from "@/lib/seo";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
+import { guildInviteSeo } from "@/lib/seo-guild";
 
 interface Props {
 	params: Promise<{ code: string }>;
@@ -27,19 +28,16 @@ const load = cache((code: string) =>
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { code } = await params;
 	const link = await load(code);
-	const robots = { follow: false, index: false };
 	if (!link) {
-		return { robots, title: "Invite link ended" };
+		return { ...NOINDEX, title: "Invite link ended" };
 	}
-	const { guild } = link;
 	return {
 		...pageMetadata({
-			description:
-				guild.description || `You are invited to join ${guild.name} on Titan.`,
+			...guildInviteSeo(link),
+			image: null,
 			path: `/guilds/invite/${code}`,
-			title: `Join [${guild.tag}] ${guild.name}`,
 		}),
-		robots,
+		...NOINDEX,
 	};
 }
 

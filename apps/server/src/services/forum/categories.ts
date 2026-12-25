@@ -1,11 +1,13 @@
 // Forum categories (tags): admin management. Legacy had no UI for this
 // (rows were edited in the DB); the port adds admin-only CRUD. Every change
 // is written to the staff log when the acting staff member is given.
+import type { ForumCategoryStats } from "@hype/contracts/forum";
 import type {
 	StaffCategoryOrderResult,
 	StaffForumCategory,
 } from "@hype/contracts/staff-content";
 import {
+	FORUM_DELETED,
 	ForumCategoryModel,
 	ForumCategoryWatchModel,
 	ForumTagModel,
@@ -23,6 +25,31 @@ import {
 	isObjectIdString,
 	toCategoryDto,
 } from "./shared";
+
+/** A category with its threads and replies, removed threads left out. */
+export async function categoryStats(
+	param: string
+): Promise<ForumCategoryStats> {
+	const category = await findCategory(param);
+	const [found] = await ForumThreadModel.aggregate<{
+		replies: number;
+		threads: number;
+	}>([
+		{ $match: { deleted: FORUM_DELETED.none, tagIds: category._id } },
+		{
+			$group: {
+				_id: null,
+				replies: { $sum: "$commentCount" },
+				threads: { $sum: 1 },
+			},
+		},
+	]);
+	return {
+		...toCategoryDto(category),
+		replies: found?.replies ?? 0,
+		threads: found?.threads ?? 0,
+	};
+}
 
 export interface CategoryInput {
 	color?: string;

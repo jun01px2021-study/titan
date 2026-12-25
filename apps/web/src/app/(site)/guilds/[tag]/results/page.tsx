@@ -7,6 +7,8 @@ import { cache } from "react";
 import { ResultsView } from "@/components/guilds-hq/results/results-view";
 import { SectionVisit } from "@/components/site/section-visit";
 import { apiGetForPage } from "@/lib/api";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
+import { guildResultsSeo } from "@/lib/seo-guild";
 
 /** Same shape the API accepts (2 to 5 letters or digits, any case). */
 const TAG_RE = /^[A-Za-z0-9]{2,5}$/;
@@ -27,10 +29,14 @@ const load = cache(async (tag: string) => {
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-	const { guild } = await load((await params).tag);
+	const detail = await load((await params).tag);
 	return {
-		robots: { follow: false, index: false },
-		title: `Last week · [${guild.tag}] ${guild.name}`,
+		...pageMetadata({
+			...guildResultsSeo(detail),
+			image: null,
+			path: `/guilds/${encodeURIComponent(detail.guild.tag)}/results`,
+		}),
+		...NOINDEX,
 	};
 }
 

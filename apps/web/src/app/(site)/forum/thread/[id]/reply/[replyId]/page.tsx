@@ -28,10 +28,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 	const { detail, reply } = data;
 	const { main } = reply;
 	const title = `${plainPlayerName(main.author.name)}'s Reply · Forum`;
+	// Folded after reports (#201): nothing of its text outside the page.
+	const text = main.fold ? "" : describe(htmlToPlainText(main.html));
 	return pageMetadata({
 		description:
-			describe(htmlToPlainText(main.html)) ||
-			`A reply to ${detail.thread.title} on the titan.tf forum.`,
+			text || `A reply to ${detail.thread.title} on the titan.tf forum.`,
+		// opengraph-image.tsx next to this page draws the reply's card.
+		image: null,
 		// Reported (#201): folded on the page, so not in search results either.
 		noindex: Boolean(main.fold),
 		path: `${threadPath(detail.thread.id)}/reply/${main.id}`,

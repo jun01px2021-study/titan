@@ -6,7 +6,9 @@ import { cache } from "react";
 
 import { GUILD_LOG_PAGE } from "@/components/guilds-hq/live/activity-from";
 import { GuildLog } from "@/components/guilds-hq/live/guild-log";
-import { apiGetForPage } from "@/lib/api";
+import { apiGetForPage, apiGetOrNull } from "@/lib/api";
+import { NOINDEX, pageMetadata } from "@/lib/seo";
+import { guildLogSeo } from "@/lib/seo-guild";
 
 /** Same shape the API accepts (2 to 5 letters or digits, any case). */
 const TAG_RE = /^[A-Za-z0-9]{2,5}$/;
@@ -27,10 +29,19 @@ const load = cache(async (tag: string) => {
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-	const { guild } = await load((await params).tag);
+	const detail = await load((await params).tag);
+	const { tag } = detail.guild;
+	// The page's own read of the log, so both share one API call.
+	const log = await apiGetOrNull<GuildActivity>(`${guildPath(tag)}/activity`, {
+		limit: GUILD_LOG_PAGE,
+	});
 	return {
-		robots: { follow: false, index: false },
-		title: `Guild log · [${guild.tag}] ${guild.name}`,
+		...pageMetadata({
+			...guildLogSeo(detail, log?.items ?? []),
+			image: null,
+			path: `/guilds/${encodeURIComponent(tag)}/activity`,
+		}),
+		...NOINDEX,
 	};
 }
 

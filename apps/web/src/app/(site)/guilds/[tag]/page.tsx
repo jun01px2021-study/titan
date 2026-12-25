@@ -44,7 +44,11 @@ const hqPath = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const detail = await load((await params).tag);
-	return pageMetadata({ ...guildSeo(detail), path: hqPath(detail.guild.tag) });
+	return pageMetadata({
+		...guildSeo(detail),
+		image: null,
+		path: hqPath(detail.guild.tag),
+	});
 }
 
 /**

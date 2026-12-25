@@ -5,17 +5,15 @@ import { PageContainer } from "@/components/site/page-header";
 import { BotProfilePage } from "@/components/social/news/bot-profile-page";
 import type { BotProfile } from "@/components/social/news/types";
 import { apiGetOrNull } from "@/lib/api";
+import { BOT_SLUG_RE, botSeo } from "@/lib/og/bot-model";
 import { pageMetadata } from "@/lib/seo";
-
-/** Profile addresses are lower-case words joined by hyphens (the server's rule). */
-const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 interface Props {
 	params: Promise<{ slug: string }>;
 }
 
 function load(slug: string) {
-	return SLUG_RE.test(slug)
+	return BOT_SLUG_RE.test(slug)
 		? apiGetOrNull<BotProfile>(`/api/social/bots/${slug}`)
 		: Promise.resolve(null);
 }
@@ -27,11 +25,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 		return { title: "News bot not found" };
 	}
 	return pageMetadata({
-		description:
-			profile.about.slice(0, 250) ||
-			`Posts from ${profile.bot.name}, a news bot on Titan.`,
+		...botSeo(profile),
+		image: null,
 		path: `/bots/${slug}`,
-		title: `${profile.bot.name} (news bot)`,
 	});
 }
 

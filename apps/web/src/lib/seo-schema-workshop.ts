@@ -1,11 +1,16 @@
 import type { GiveawayDetail } from "@hype/contracts/casino";
 import { type CoinflipDetail, coinsText } from "@hype/contracts/coinflip";
-import { plainText } from "@hype/contracts/colour-codes";
+import { plainPlayerName, plainText } from "@hype/contracts/colour-codes";
+import { itemTypeName } from "@hype/contracts/item-type-names";
 import type { MapDetail } from "@hype/contracts/maps";
 import { fullCents } from "@hype/contracts/number-format";
 import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
 import type { TradePost, TradePostWant } from "@hype/contracts/trade-posts";
-import type { ReviewResult, WorkshopDetail } from "@hype/contracts/workshop";
+import type {
+	Author,
+	ReviewResult,
+	WorkshopDetail,
+} from "@hype/contracts/workshop";
 import type { CollectionDetail } from "@hype/contracts/workshop-social";
 
 import { absoluteUrl } from "@/lib/seo";
@@ -17,7 +22,7 @@ import {
 	personNode,
 	type SchemaNode,
 } from "@/lib/seo-schema";
-import { count, plural } from "@/lib/seo-schema-social";
+import { count, monthYear, plural } from "@/lib/seo-schema-social";
 
 /**
  * Search descriptions and schema.org nodes for the maps, workshop, market
@@ -68,6 +73,25 @@ const hours = (seconds: number) => Math.floor(seconds / 3600);
 
 /* ---------------------------------- maps ---------------------------------- */
 
+/** "Control Points map"; just "Map" when its mode is not known. */
+export const mapKind = (map: MapDetail, modeLabel: string) =>
+	map.mode === "other" ? "Map" : `${modeLabel} map`;
+
+/** "Badlands (cp_badlands) · Control Points map". */
+export const mapTitle = (map: MapDetail, modeLabel: string) =>
+	`${map.title}${map.name === map.title ? "" : ` (${map.name})`} · ${mapKind(map, modeLabel)}`;
+
+/** Where a map with no play and no rating stands: the facts it does have. */
+function untriedMap(map: MapDetail): string {
+	const added = monthYear(map.addedAt);
+	return sentences(
+		added ? `Added ${added}.` : null,
+		map.rotationServers > 0
+			? `In the rotation of ${plural(map.rotationServers, "server")}.`
+			: null
+	);
+}
+
 /** The map's description: what it is, its play and rating, then staff's text. */
 export function mapDescription(map: MapDetail, modeLabel: string): string {
 	const creators = joinNames(map.creators.map((creator) => creator.name));
@@ -81,6 +105,7 @@ export function mapDescription(map: MapDetail, modeLabel: string): string {
 		map.rating.count > 0
 			? `Rated ${map.rating.average.toFixed(1)} of 5 by ${plural(map.rating.count, "player")}.`
 			: null,
+		played === 0 && map.rating.count === 0 ? untriedMap(map) : null,
 		map.description
 	);
 }
@@ -170,6 +195,26 @@ const RESULT_LABEL: Record<ReviewResult, string> = {
 	pending: "waiting for review",
 };
 
+/** The maker's name as readers see it; "" when the account is gone. */
+export const makerName = (author: Pick<Author, "name" | "steamId">) =>
+	author.steamId ? plainPlayerName(author.name) : "";
+
+/** What was made: "Medic Call", "Melee weapon", "Map". */
+export function submissionKind({ submission }: WorkshopDetail): string {
+	switch (submission.type) {
+		case "Item":
+			return submission.itemType ? itemTypeName(submission.itemType) : "Item";
+		case "Weapon":
+			return submission.weaponSlot
+				? `${submission.weaponSlot} weapon`
+				: "Weapon";
+		case "Other":
+			return "Submission";
+		default:
+			return submission.type;
+	}
+}
+
 /** What people search a mission by; nothing for any other submission. */
 function missionKeywords(
 	mission: WorkshopDetail["mission"]
@@ -182,7 +227,7 @@ function missionKeywords(
 }
 
 /** "7 waves on mvm_decoy, Advanced difficulty." for a mission, else null. */
-function missionFacts({
+export function missionFacts({
 	mission,
 }: Pick<WorkshopDetail, "mission">): string | null {
 	return mission
@@ -190,17 +235,23 @@ function missionFacts({
 		: null;
 }
 
-/** "Map by Heavy in the titan.tf workshop, accepted." then the author's text. */
+/** "Dustbowl: Map by Heavy in the titan.tf workshop, accepted.", its votes, a mission's facts, then the text. */
 export function workshopDescription(
-	{ favouriteCount, mission, rating, submission, upvotes }: WorkshopDetail,
+	detail: WorkshopDetail,
 	text: string
 ): string {
-	const kind = submission.type === "Other" ? "Submission" : submission.type;
+	const { favouriteCount, mission, rating, submission, upvotes } = detail;
+	const maker = makerName(submission.author);
+	const share = rating.enough ? ` (${rating.percentage}% up)` : "";
+	const numbers = [
+		upvotes > 0 ? `${plural(upvotes, "upvote")}${share}` : "",
+		favouriteCount > 0 ? plural(favouriteCount, "favourite") : "",
+	].filter(Boolean);
 	return sentences(
-		`${kind} by ${submission.author.name} in the titan.tf workshop, ${RESULT_LABEL[submission.result] ?? "waiting for review"}.`,
+		`${plainText(submission.title)}: ${submissionKind(detail)}${maker ? ` by ${maker}` : ""} in the titan.tf workshop, ${RESULT_LABEL[submission.result] ?? "waiting for review"}.`,
+		numbers.length > 0 ? `${numbers.join(", ")}.` : null,
 		missionFacts({ mission }),
-		text ||
-			`${plural(upvotes, "upvote")}, ${plural(favouriteCount, "favourite")}${rating.total > 0 ? ` and ${plural(rating.total, "rating")}` : ""}.`
+		text
 	);
 }
 
@@ -235,15 +286,18 @@ export function submissionNode(
 	});
 }
 
-/** "Workshop collection by Heavy with 12 submissions and 4 favourites." */
+/** "Hats: workshop collection by Heavy with 12 submissions and 4 favourites." */
 export function collectionDescription(
-	{ collection, items }: CollectionDetail,
+	detail: CollectionDetail,
 	text: string
 ): string {
-	const shown = items.filter((item) => item.submission && !item.hidden);
+	const { author, favouriteCount, title } = detail.collection;
+	const items = visibleItems(detail);
+	const maker = makerName(author);
+	const names = items.map((item) => plainText(item.title));
 	return sentences(
-		`Workshop collection by ${collection.author.name} with ${plural(shown.length, "submission")} and ${plural(collection.favouriteCount, "favourite")}.`,
-		text
+		`${plainText(title)}: workshop collection${maker ? ` by ${maker}` : ""} with ${plural(items.length, "submission")}${favouriteCount > 0 ? ` and ${plural(favouriteCount, "favourite")}` : ""}.`,
+		text || (names.length > 0 ? `Holds ${someNames(names)}.` : null)
 	);
 }
 
@@ -252,6 +306,11 @@ export const visibleItems = ({ items }: CollectionDetail) =>
 	items.flatMap((item) =>
 		item.submission && !item.hidden ? [item.submission] : []
 	);
+
+/** Unlisted (link only) or nothing a visitor can see in it. */
+export const isHiddenCollection = (detail: CollectionDetail) =>
+	detail.collection.visibility === "unlisted" ||
+	visibleItems(detail).length === 0;
 
 /** A CollectionPage whose mainEntity lists the submissions in order. */
 export function collectionPageNode(

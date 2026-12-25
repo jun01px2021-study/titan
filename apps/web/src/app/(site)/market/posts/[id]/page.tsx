@@ -37,6 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const { post } = await load((await params).id);
 	return pageMetadata({
 		description: describe(tradePostDescription(post)),
+		// The share picture is the segment's opengraph-image.tsx.
+		image: null,
 		// A closed or traded post is no longer on offer.
 		noindex: post.status !== "open",
 		path: `/market/posts/${post.code}`,

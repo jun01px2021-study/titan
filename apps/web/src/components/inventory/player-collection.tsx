@@ -6,6 +6,7 @@ import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { PageContainer } from "@/components/site/page-header";
 import { type CollectionView, collectionHref } from "@/config/collection-views";
 import { ApiError, apiGet, isMalformedRef } from "@/lib/api";
+import { ownerIsOpen, ownerName } from "@/lib/og/inventory-model";
 import { describe, pageMetadata } from "@/lib/seo";
 import { count, plural } from "@/lib/seo-schema-social";
 
@@ -51,7 +52,7 @@ function collectionDescription(data: CollectionResponse): string {
 		data.view === "book" ? "collection book" : "collection checklist";
 	const percent = Math.floor(data.percent);
 	return describe(
-		`${data.owner.name}'s ${what} on titan.tf: ${count(data.count)} of ${plural(data.total, "item")} (${percent}%) across ${plural(sets, "set")}.`
+		`${ownerName(data.owner)}'s ${what} on titan.tf: ${count(data.count)} of ${plural(data.total, "item")} (${percent}%) across ${plural(sets, "set")}.`
 	);
 }
 
@@ -59,6 +60,10 @@ const TITLES: Record<CollectionView, string> = {
 	book: "Collection",
 	checklist: "Collection Checklist",
 };
+
+/** What a page says without naming what is in it. */
+const plainLine = (view: CollectionView) =>
+	`A player's collection ${view} of titan.tf items.`;
 
 /** Title, description and address of one view of a player's collection. */
 export async function playerCollectionMetadata(
@@ -68,23 +73,25 @@ export async function playerCollectionMetadata(
 	const result = await read(user, view);
 	if ("data" in result) {
 		const { data } = result;
+		// A private or banned player's items stay out of search and previews.
+		const open = await ownerIsOpen(data.owner);
 		return pageMetadata({
-			description: collectionDescription(data),
+			description: open ? collectionDescription(data) : plainLine(view),
+			image: null,
 			// "me" is whoever looks; an empty book has nothing to find, and the
 			// checklist only repeats the backpack.
-			noindex: user === "me" || data.count === 0 || view === "checklist",
+			noindex:
+				!open || user === "me" || data.count === 0 || view === "checklist",
 			path: collectionHref(view, data.owner.steamId),
-			title: `${data.owner.name} · ${TITLES[view]}`,
+			title: `${ownerName(data.owner)} · ${TITLES[view]}`,
 		});
 	}
 	if (result.status === "missing") {
 		notFound();
 	}
 	return pageMetadata({
-		description:
-			result.status === "private"
-				? result.message
-				: `A player's collection ${view} of titan.tf items.`,
+		description: result.status === "private" ? result.message : plainLine(view),
+		image: null,
 		noindex: true,
 		path: collectionHref(view, user),
 		title: TITLES[view],
@@ -106,7 +113,7 @@ export async function PlayerCollection({
 	const owner = "data" in result ? result.data.owner : null;
 	const id = owner?.steamId ?? user;
 	const crumbs = [
-		...(owner ? [{ name: owner.name, path: `/u/${owner.steamId}` }] : []),
+		...(owner ? [{ name: ownerName(owner), path: `/u/${owner.steamId}` }] : []),
 		{ name: "Collection", path: collectionHref("book", id) },
 		...(view === "checklist"
 			? [{ name: "Checklist", path: collectionHref(view, id) }]

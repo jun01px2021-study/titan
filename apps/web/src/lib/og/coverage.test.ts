@@ -51,36 +51,6 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"workshop/collections/[id]/edit": EDITOR,
 };
 
-/** Pages still sharing a section's card (#435). Take a line out with its card. */
-const WAITING: readonly string[] = [
-	"activity/[id]",
-	"activity/reply/[id]",
-	"arcade/coinflips/[number]",
-	"arcade/giveaways/[id]",
-	"battlepass/[slug]",
-	"blueprints/[id]",
-	"bots/[slug]",
-	"calendar/[id]",
-	"collection/[user]",
-	"collection/[user]/checklist",
-	"forum/category/[id]",
-	"forum/category/[id]/[feed]",
-	"forum/thread/[id]/reply/[replyId]",
-	"forum/votes/[id]",
-	"guilds/[tag]",
-	"guilds/[tag]/activity",
-	"guilds/[tag]/results",
-	"guilds/invite/[code]",
-	"inventory/[user]",
-	"items/[slug]",
-	"maps/[map]",
-	"market/[item]",
-	"market/posts/[id]",
-	"workshop/[id]",
-	"workshop/collections/[id]",
-	"workshop/contracts/[id]",
-];
-
 const CARD_FILES = ["opengraph-image.tsx", "twitter-image.tsx"];
 const PAGE = /[\\/]page\.tsx$/;
 
@@ -103,19 +73,14 @@ const hasOwnText = (page: string) =>
 describe("share cards of the detail pages", () => {
 	test("every public detail page has a card and text of its own", () => {
 		const missing = detailPages.filter(
-			(page) =>
-				!(
-					page in NO_CARD ||
-					WAITING.includes(page) ||
-					(hasCard(page) && hasOwnText(page))
-				)
+			(page) => !(page in NO_CARD || (hasCard(page) && hasOwnText(page)))
 		);
 		expect(missing).toEqual([]);
 	});
 
-	test("the lists name real pages that still have no card", () => {
-		const listed = [...Object.keys(NO_CARD), ...WAITING];
+	test("the list names real pages that have no card", () => {
+		const listed = Object.keys(NO_CARD);
 		expect(listed.filter((page) => !detailPages.includes(page))).toEqual([]);
-		expect(WAITING.filter(hasCard)).toEqual([]);
+		expect(listed.filter(hasCard)).toEqual([]);
 	});
 });

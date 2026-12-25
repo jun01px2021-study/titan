@@ -5,10 +5,13 @@
  */
 import type { ReactNode } from "react";
 
+import type { GuildFlag } from "@/components/guilds-hq/types";
+
 import { Backdrop, type Drawable, oneLine, shadow } from "./card-parts";
 import { QualityFill } from "./cards";
 import { GRID_MAX, itemGrid, DETAIL_PANEL as WIDTH } from "./detail-layout";
 import { Mark, PanelMark, Tag } from "./frame";
+import { GuildFlagArt } from "./guild-flag";
 import { picture, pictures } from "./images";
 import { qualityFill } from "./layout";
 import { COLORS, OG_SIZE } from "./theme";
@@ -35,6 +38,7 @@ export type DetailArt =
 	| { kind: "cover"; src: string | null }
 	| { caption?: string; kind: "avatar"; src: string | null }
 	| { color?: string | null; kind: "item"; src: string | null }
+	| { flag: GuildFlag; kind: "flag" }
 	| { caption?: string; items: DetailItem[]; kind: "items" }
 	| { kind: "versus"; sides: readonly [DetailSide, DetailSide] };
 
@@ -412,6 +416,11 @@ export function panelOf(art: DetailArt, text: Drawable): Promise<Panel> {
 			return coverPanel(art.src);
 		case "avatar":
 			return avatarPanel(art.src, text(art.caption ?? ""));
+		case "flag":
+			return Promise.resolve({
+				content: <GuildFlagArt flag={art.flag} width={WIDTH} />,
+				panel: <QualityFill color={art.flag.color} />,
+			});
 		case "item":
 			return itemPanel(art.src, art.color ?? null);
 		case "items":

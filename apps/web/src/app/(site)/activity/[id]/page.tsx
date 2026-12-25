@@ -34,6 +34,10 @@ async function load(id: string) {
 const postText = (post: FeedPost) =>
 	htmlToPlainText(post.html) || post.news?.excerpt || post.event?.title || "";
 
+/** Not removed, not for guild members only and not folded after reports. */
+const isOpenToAll = (post: FeedPost) =>
+	post.deleted === 0 && !post.guild?.only && !post.fold;
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const data = await load((await params).id);
 	if (!data) {
@@ -41,13 +45,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	}
 	const { post } = data;
 	const name = plainPlayerName(post.author?.name);
-	const title = name ? `${name}'s Post` : "Post";
-	const text = describe(postText(post));
-	// The default share card: an avatar is too small for a large card.
+	const title = name ? `${name}'s Post` : postTitle(post);
+	// Folded after reports (#201): nothing of its text outside the page.
+	const text = post.fold ? "" : describe(postText(post));
 	return pageMetadata({
 		description: text || `${title} on titan.tf.`,
-		// A removed post staff still open, or one for guild members only.
-		noindex: post.deleted !== 0 || Boolean(post.guild?.only),
+		// opengraph-image.tsx next to this page draws the post's card.
+		image: null,
+		// A removed post staff still open, one for guild members only, or folded.
+		noindex: !isOpenToAll(post),
 		path: `/activity/${(await params).id}`,
 		title,
 		type: "article",
@@ -69,10 +75,9 @@ export default async function PostPage({ params, searchParams }: Props) {
 	}
 	const mode = postMode(data, await searchParams);
 	const path = `/activity/${data.post.id}`;
-	const posting =
-		data.post.deleted === 0 && !data.post.guild?.only
-			? socialPostingNode(data.post, postText(data.post), path)
-			: null;
+	const posting = isOpenToAll(data.post)
+		? socialPostingNode(data.post, postText(data.post), path)
+		: null;
 	const crumbs = breadcrumbList([
 		{ name: "Activity", path: "/activity" },
 		{ name: postTitle(data.post), path },

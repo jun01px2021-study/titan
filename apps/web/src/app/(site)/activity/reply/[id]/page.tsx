@@ -23,10 +23,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	}
 	const { comment, post } = data;
 	const title = `${plainPlayerName(comment.author.name)}'s Reply`;
+	// Folded after reports (#201): nothing of its text outside the page.
+	const text = comment.fold ? "" : describe(htmlToPlainText(comment.html));
 	return pageMetadata({
-		description:
-			describe(htmlToPlainText(comment.html)) || `${title} on titan.tf.`,
-		noindex: post.deleted !== 0 || Boolean(post.guild?.only),
+		description: text || `${title} to "${postTitle(post)}" on titan.tf.`,
+		// opengraph-image.tsx next to this page draws the reply's card.
+		image: null,
+		noindex:
+			post.deleted !== 0 || Boolean(post.guild?.only) || Boolean(comment.fold),
 		path: `/activity/reply/${comment.id}`,
 		title,
 		type: "article",

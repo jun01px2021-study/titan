@@ -10,8 +10,8 @@ import { describe, pageMetadata } from "@/lib/seo";
 import {
 	isThinMap,
 	mapDescription,
-	mapImage,
 	mapNode,
+	mapTitle,
 } from "@/lib/seo-schema-workshop";
 
 type Params = Promise<{ map: string }>;
@@ -42,22 +42,15 @@ export async function generateMetadata({
 	params: Params;
 }): Promise<Metadata> {
 	const { detail } = await loadFromParams(params);
-	const shot = mapImage(detail);
+	const mode = MODE_LABEL[detail.mode];
 	return pageMetadata({
-		description: describe(mapDescription(detail, MODE_LABEL[detail.mode])),
-		image: shot
-			? {
-					alt: detail.title,
-					url: shot.url,
-					...(shot.width > 0 && shot.height > 0
-						? { height: shot.height, width: shot.width }
-						: {}),
-				}
-			: undefined,
+		description: describe(mapDescription(detail, mode)),
+		// opengraph-image.tsx draws it.
+		image: null,
 		// Never played, never rated and no write-up: nothing a search needs.
 		noindex: isThinMap(detail),
 		path: mapPath(detail.name),
-		title: `${detail.title} · Maps`,
+		title: mapTitle(detail, mode),
 	});
 }
 

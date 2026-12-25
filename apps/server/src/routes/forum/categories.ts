@@ -21,6 +21,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { staffActorOf } from "../../lib/staff-audit";
 import {
+	categoryStats,
 	createCategory,
 	deleteCategory,
 	updateCategory,
@@ -29,11 +30,7 @@ import {
 	setCategoryWatch,
 	watchedCategories,
 } from "../../services/forum/category-watch";
-import {
-	findCategory,
-	listCategories,
-	toCategoryDto,
-} from "../../services/forum/shared";
+import { listCategories } from "../../services/forum/shared";
 import { idParam, text } from "./shared";
 
 export const categorySchema = z.object({
@@ -67,9 +64,11 @@ export const forumCategoryRoutes = new Hono<AppEnv>()
 		requireUser,
 		async (c) => c.json(await watchedCategories(currentUser(c)))
 	)
-	.get("/:id", validate("param", idParam), async (c) =>
-		c.json(toCategoryDto(await findCategory(c.req.valid("param").id)))
-	)
+	.get("/:id", validate("param", idParam), async (c) => {
+		const category = await categoryStats(c.req.valid("param").id);
+		cacheFor(c, 60);
+		return c.json(category);
+	})
 	.put(
 		"/:id/watch",
 		describe({

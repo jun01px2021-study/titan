@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 
 import { BlueprintsPage } from "@/components/blueprints/blueprints-page";
 import { lightPools } from "@/components/blueprints/pool";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { apiGet } from "@/lib/api";
-import { pageMetadata } from "@/lib/seo";
+import { blueprintDescription } from "@/lib/og/blueprint-model";
+import { describe, pageMetadata } from "@/lib/seo";
 
 interface Props {
 	params: Promise<{ id: string }>;
@@ -23,7 +25,9 @@ async function load({
 export async function generateMetadata(props: Props): Promise<Metadata> {
 	const { blueprint } = await load(props);
 	return pageMetadata({
-		description: blueprint.description,
+		description: describe(blueprintDescription(blueprint)),
+		// opengraph-image.tsx draws it.
+		image: null,
 		path: `/blueprints/${blueprint.id}`,
 		title:
 			blueprint.output.kind === "pool"
@@ -35,9 +39,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function Page(props: Props) {
 	const { blueprint, blueprints } = await load(props);
 	return (
-		<BlueprintsPage
-			blueprints={lightPools(blueprints, blueprint.id)}
-			open={blueprint.id}
-		/>
+		<>
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Blueprints", path: "/blueprints" },
+					{ name: blueprint.name, path: `/blueprints/${blueprint.id}` },
+				])}
+			/>
+			<BlueprintsPage
+				blueprints={lightPools(blueprints, blueprint.id)}
+				open={blueprint.id}
+			/>
+		</>
 	);
 }

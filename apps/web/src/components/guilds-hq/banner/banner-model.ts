@@ -10,6 +10,26 @@ import {
 	type GuildFlag,
 } from "../types";
 
+/** The cloth on its own grid: 56 wide, 84 tall, a swallowtail cut at the foot. */
+export const CLOTH = "M0 0H56V84L28 72L0 84Z";
+
+/** The gold trim: the cloth's foot and the rod. */
+export const GOLD = "#f2c14e";
+
+/** The second tone of the field: a shape, or a line `stroke` wide. */
+export const PATTERN_ART: Record<
+	BannerPattern,
+	{ d: string; stroke?: number } | null
+> = {
+	border: { d: "M4.5 4.5H51.5V77.2L28 67.1L4.5 77.2Z", stroke: 3.6 },
+	chevron: { d: "M0 64L28 48L56 64V75L28 59L0 75Z" },
+	plain: null,
+	quarter: { d: "M0 0H28V36H0ZM28 36H56V84H28Z" },
+	saltire: { d: "M0 0L56 72M56 0L0 72", stroke: 9 },
+	split: { d: "M28 0H56V84H28Z" },
+	stripes: { d: "M11.2 0H22.4V84H11.2ZM33.6 0H44.8V84H33.6Z" },
+};
+
 /** A stable number from a string, the same on server and browser. */
 export function hashText(text: string): number {
 	let hash = 7;

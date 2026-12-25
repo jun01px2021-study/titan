@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { FORUM_FEEDS, feedHref, type NavFeed } from "@/config/forum-pages";
 import { apiGetPublicForPage } from "@/lib/api";
+import { categoryAbout, categoryTitle } from "@/lib/og/category-model";
 import { describe, pageMetadata } from "@/lib/seo";
 
 import { ForumListPage, type ForumSearchParams } from "./forum-list-page";
@@ -32,16 +33,18 @@ export async function categoryMetadata(
 ): Promise<Metadata> {
 	const category = await loadCategory(id);
 	const { label, listed } = FORUM_FEEDS[feed];
-	const name =
-		feed === "overview" ? category.name : `${category.name}: ${label}`;
+	const about = categoryAbout(category);
+	const lead =
+		feed === "overview"
+			? `${category.name} on the titan.tf community forum.`
+			: `${label} in ${category.name} on the titan.tf community forum.`;
 	return pageMetadata({
-		description: describe(
-			category.description ||
-				`Threads tagged ${category.name} on the titan.tf community forum.`
-		),
+		description: describe(about ? `${lead} ${about}` : lead),
+		// opengraph-image.tsx next to each page draws the category's card.
+		image: null,
 		noindex: !listed,
 		path: feedHref(feed, category.id),
-		title: `${name} · Forum`,
+		title: `${categoryTitle(category, feed)} · Forum`,
 	});
 }
 

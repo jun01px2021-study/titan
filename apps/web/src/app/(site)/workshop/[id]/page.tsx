@@ -1,3 +1,4 @@
+import { plainText } from "@hype/contracts/colour-codes";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -13,6 +14,7 @@ import { redirectLegacyId } from "@/lib/legacy-links";
 import { describe, pageMetadata } from "@/lib/seo";
 import {
 	isHiddenSubmission,
+	submissionKind,
 	submissionNode,
 	workshopDescription,
 } from "@/lib/seo-schema-workshop";
@@ -40,22 +42,21 @@ const load = cache(async (id: string) => {
 	);
 });
 
-/** The author's write-up as plain text. */
+/** The author's write-up as plain text, spoilers masked. */
 const bodyText = ({ submission }: WorkshopDetail) =>
-	htmlToPlainText(submission.descriptionHtml) || submission.description.trim();
+	htmlToPlainText(submission.descriptionHtml);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const detail = await load((await params).id);
 	const { submission } = detail;
 	return pageMetadata({
 		description: describe(workshopDescription(detail, bodyText(detail))),
-		image: submission.thumbnail
-			? { alt: submission.title, url: submission.thumbnail }
-			: undefined,
+		// opengraph-image.tsx draws it.
+		image: null,
 		// Deleted (only staff still open it) or closed by a moderator.
 		noindex: isHiddenSubmission(detail),
 		path: `/workshop/${submission.id}`,
-		title: `${submission.title} · Workshop`,
+		title: `${plainText(submission.title)} (${submissionKind(detail)}) · Workshop`,
 	});
 }
 

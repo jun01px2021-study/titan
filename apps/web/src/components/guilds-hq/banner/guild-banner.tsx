@@ -7,12 +7,11 @@ import {
 	bannerPaints,
 	bannerPattern,
 	bannerTrim,
+	CLOTH,
+	GOLD,
+	PATTERN_ART,
 } from "./banner-model";
 import { EMBLEM_LABELS, EmblemArt, isEmblem } from "./emblems";
-
-// The cloth on its own grid: 56 wide, 84 tall, a swallowtail cut at the foot.
-const CLOTH = "M0 0H56V84L28 72L0 84Z";
-const GOLD = "#f2c14e";
 
 export const PATTERN_LABELS: Record<BannerPattern, string> = {
 	border: "bordered",
@@ -32,38 +31,15 @@ function Pattern({
 	pattern: BannerPattern;
 	shade: string;
 }) {
-	switch (pattern) {
-		case "split":
-			return <path d="M28 0H56V84H28Z" fill={shade} />;
-		case "chevron":
-			return <path d="M0 64L28 48L56 64V75L28 59L0 75Z" fill={shade} />;
-		case "stripes":
-			return (
-				<path d="M11.2 0H22.4V84H11.2ZM33.6 0H44.8V84H33.6Z" fill={shade} />
-			);
-		case "border":
-			return (
-				<path
-					d="M4.5 4.5H51.5V77.2L28 67.1L4.5 77.2Z"
-					fill="none"
-					stroke={shade}
-					strokeWidth={3.6}
-				/>
-			);
-		case "quarter":
-			return <path d="M0 0H28V36H0ZM28 36H56V84H28Z" fill={shade} />;
-		case "saltire":
-			return (
-				<path
-					d="M0 0L56 72M56 0L0 72"
-					fill="none"
-					stroke={shade}
-					strokeWidth={9}
-				/>
-			);
-		default:
-			return null;
-	}
+	const art = PATTERN_ART[pattern];
+	return art ? (
+		<path
+			d={art.d}
+			fill={art.stroke ? "none" : shade}
+			stroke={art.stroke ? shade : undefined}
+			strokeWidth={art.stroke}
+		/>
+	) : null;
 }
 
 function Cloth({

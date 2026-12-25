@@ -43,6 +43,14 @@ export interface ForumCategoryDto extends CategoryLite {
 	priority: number;
 }
 
+/** `GET /api/forum/categories/:id`: the category and what is in it now. */
+export interface ForumCategoryStats extends ForumCategoryDto {
+	/** Replies to its threads, as the threads count them. */
+	replies: number;
+	/** Threads that carry it, archived ones too, removed ones not. */
+	threads: number;
+}
+
 export interface ThreadListItem {
 	/** Archived (#451): read-only, listed under the Archive tab. */
 	archived: boolean;

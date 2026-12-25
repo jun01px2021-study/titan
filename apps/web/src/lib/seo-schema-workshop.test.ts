@@ -41,6 +41,27 @@ describe("maps", () => {
 		).toStartWith(
 			"Badlands (cp_badlands) is a map on the titan.tf TF2 servers."
 		);
+		expect(
+			schema.mapDescription(
+				{
+					...map,
+					allTime: { ...map.allTime, secondsPlayed: 0 },
+					creators: [],
+					description: null,
+					rating: { ...map.rating, count: 0 },
+					rotationServers: 2,
+				},
+				"Control Points"
+			)
+		).toBe(
+			"Badlands (cp_badlands) is a Control Points map on the titan.tf TF2 servers. Added Jan 2026. In the rotation of 2 servers."
+		);
+		expect(schema.mapTitle(map, "Control Points")).toBe(
+			"Badlands (cp_badlands) · Control Points map"
+		);
+		expect(
+			schema.mapTitle({ ...map, mode: "other", title: map.name }, "Other")
+		).toBe("cp_badlands · Map");
 		expect(schema.isThinMap(map)).toBe(false);
 		expect(
 			schema.isThinMap({
@@ -97,10 +118,10 @@ const submission = {
 describe("workshop", () => {
 	test("description and node", () => {
 		expect(schema.workshopDescription(submission, "A hat.")).toBe(
-			"Item by Scout in the titan.tf workshop, accepted. A hat."
+			"Bonk hat: Item by Scout in the titan.tf workshop, accepted. 12 upvotes, 2 favourites. A hat."
 		);
 		expect(schema.workshopDescription(submission, "")).toBe(
-			"Item by Scout in the titan.tf workshop, accepted. 12 upvotes, 2 favourites."
+			"Bonk hat: Item by Scout in the titan.tf workshop, accepted. 12 upvotes, 2 favourites."
 		);
 		const node = schema.submissionNode(submission, "A hat.");
 		expect(node.url).toBe("https://titan.tf/workshop/65a1b2c3d4e5f60718293a4b");
@@ -131,7 +152,7 @@ describe("workshop", () => {
 			},
 		} as unknown as WorkshopDetail;
 		expect(schema.workshopDescription(mission, "Night shift.")).toBe(
-			"Mission by Scout in the titan.tf workshop, waiting for changes. 2 waves on mvm_decoy, Advanced difficulty, needs rafmod. Night shift."
+			"Bonk hat: Mission by Scout in the titan.tf workshop, waiting for changes. 12 upvotes, 2 favourites. 2 waves on mvm_decoy, Advanced difficulty, needs rafmod. Night shift."
 		);
 		const node = schema.submissionNode(mission, "Night shift.");
 		expect(node.genre).toBe("Mission");
@@ -161,8 +182,10 @@ describe("workshop", () => {
 			],
 		} as unknown as CollectionDetail;
 		expect(schema.collectionDescription(detail, "")).toBe(
-			"Workshop collection by Scout with 1 submission and 1 favourite."
+			"Hats: workshop collection by Scout with 1 submission and 1 favourite. Holds A."
 		);
+		expect(schema.isHiddenCollection(detail)).toBe(false);
+		expect(schema.isHiddenCollection({ ...detail, items: [] })).toBe(true);
 		const node = schema.collectionPageNode(detail, "x");
 		expect(node.mainEntity).toMatchObject({
 			itemListElement: [

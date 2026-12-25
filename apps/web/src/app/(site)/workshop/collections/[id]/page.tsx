@@ -1,3 +1,4 @@
+import { plainText } from "@hype/contracts/colour-codes";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { CollectionDetail } from "@hype/contracts/workshop-social";
 import type { Metadata } from "next";
@@ -13,7 +14,7 @@ import { describe, pageMetadata } from "@/lib/seo";
 import {
 	collectionDescription,
 	collectionPageNode,
-	visibleItems,
+	isHiddenCollection,
 } from "@/lib/seo-schema-workshop";
 
 interface Props {
@@ -34,25 +35,20 @@ const load = cache(async (id: string) => {
 	);
 });
 
+/** The owner's text as plain text, spoilers masked. */
 const bodyText = ({ collection }: CollectionDetail) =>
-	htmlToPlainText(collection.descriptionHtml) || collection.description.trim();
-
-/** Unlisted (link only) or nothing a visitor can see in it. */
-const isHidden = (detail: CollectionDetail) =>
-	detail.collection.visibility === "unlisted" ||
-	visibleItems(detail).length === 0;
+	htmlToPlainText(collection.descriptionHtml);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const detail = await load((await params).id);
 	const { collection } = detail;
 	return pageMetadata({
 		description: describe(collectionDescription(detail, bodyText(detail))),
-		image: collection.cover
-			? { alt: collection.title, url: collection.cover }
-			: undefined,
-		noindex: isHidden(detail),
+		// opengraph-image.tsx draws it.
+		image: null,
+		noindex: isHiddenCollection(detail),
 		path: `/workshop/collections/${collection.id}`,
-		title: `${collection.title} · Workshop collections`,
+		title: `${plainText(collection.title)} · Workshop collections`,
 	});
 }
 
@@ -68,7 +64,7 @@ export default async function CollectionPage({ params }: Props) {
 		<PageContainer className="max-w-7xl">
 			<JsonLd
 				data={
-					isHidden(detail)
+					isHiddenCollection(detail)
 						? crumbs
 						: [collectionPageNode(detail, bodyText(detail)), crumbs]
 				}

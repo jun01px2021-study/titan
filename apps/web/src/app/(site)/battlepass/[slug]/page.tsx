@@ -7,18 +7,22 @@ import { countRewards } from "@/components/battlepass/campaign-look";
 import { CampaignPass } from "@/components/battlepass/campaign-pass";
 import { searchLevels } from "@/components/progression/battlepass-search";
 import type { BattlepassDetail } from "@/components/progression/types";
+import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { BackLink } from "@/components/site/back-link";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { PageContainer } from "@/components/site/page-header";
 import { apiGetOrNull } from "@/lib/api";
+import {
+	BATTLEPASS_SLUG_RE,
+	battlepassName,
+	battlepassSeo,
+} from "@/lib/og/battlepass-model";
 import { searchQueryOf } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
-const SLUG = /^[a-z0-9-_]{1,64}$/i;
-
 async function load(slug: string) {
-	if (!SLUG.test(slug)) {
+	if (!BATTLEPASS_SLUG_RE.test(slug)) {
 		return null;
 	}
 	return await apiGetOrNull<BattlepassDetail>(
@@ -29,12 +33,15 @@ async function load(slug: string) {
 export async function generateMetadata({
 	params,
 }: PageProps<"/battlepass/[slug]">): Promise<Metadata> {
-	const { slug } = await params;
-	const detail = await load(slug);
+	const detail = await load((await params).slug);
+	if (!detail) {
+		return { title: "Battle pass not found" };
+	}
 	return pageMetadata({
-		description: "Look through the rewards from different battle passes.",
-		path: `/battlepass/${slug}`,
-		title: detail ? `${detail.campaign.name} · Battle Pass` : "Battle Pass",
+		...battlepassSeo(detail),
+		// opengraph-image.tsx next to this page draws the pass's card.
+		image: null,
+		path: `/battlepass/${detail.campaign.slug}`,
 	});
 }
 
@@ -59,6 +66,12 @@ export default async function BattlepassCampaignPage({
 		: null;
 	return (
 		<PageContainer className="bpc-page">
+			<JsonLd
+				data={breadcrumbList([
+					{ name: "Battle Pass", path: "/battlepass" },
+					{ name: battlepassName(campaign), path },
+				])}
+			/>
 			<BackLink href="/battlepass">All battle passes</BackLink>
 			<CampaignHero
 				campaign={campaign}

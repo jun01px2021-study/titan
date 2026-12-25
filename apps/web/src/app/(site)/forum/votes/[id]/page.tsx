@@ -1,3 +1,4 @@
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -11,6 +12,7 @@ import { VoteDetailView } from "@/components/workshop/vote-detail";
 import { apiGetForPage } from "@/lib/api";
 
 import { redirectLegacyId } from "@/lib/legacy-links";
+import { voteResultLine } from "@/lib/og/vote-model";
 import { describe, pageMetadata } from "@/lib/seo";
 import { plural } from "@/lib/seo-schema-social";
 
@@ -42,15 +44,22 @@ const load = cache(async (id: string) => {
 /** "Community vote by Heavy: 312 votes from 280 players." */
 function voteFacts({ stats, vote }: VoteDetail): string {
 	const kind = vote.official ? "Official vote" : "Community vote";
-	return `${kind} by ${vote.author.name}: ${plural(stats.votes, "vote")} from ${plural(stats.uniqueVoters, "player")}.`;
+	const name = plainPlayerName(vote.author.name);
+	const votes = plural(stats.votes, "vote");
+	const players = plural(stats.uniqueVoters, "player");
+	return `${kind} by ${name}: ${votes} from ${players}.`;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
 	const detail = await load((await params).id);
+	const result = voteResultLine(detail);
 	const text = htmlToPlainText(detail.vote.descriptionHtml);
 	return pageMetadata({
-		description: describe(`${text ? `${text} ` : ""}${voteFacts(detail)}`),
-		image: detail.vote.banner ? { url: detail.vote.banner } : undefined,
+		description: describe(
+			`${voteFacts(detail)}${result ? ` ${result}.` : ""} ${text}`
+		),
+		// opengraph-image.tsx next to this page draws the vote's card.
+		image: null,
 		// A deleted vote only staff still open.
 		noindex: detail.vote.deleted,
 		path: `/forum/votes/${detail.vote.id}`,
