@@ -157,6 +157,7 @@ export async function getWorkshopReview(
 		closingNote: row.closingNote ?? null,
 		decidedBy: maybeVotePerson(people, row.decidedById),
 		proposedBy: maybeVotePerson(people, row.proposedById),
+		subjectId: String(row.subjectId),
 		votes: row.votes.map((v) => ({
 			choice: v.choice as WorkshopReviewChoice,
 			createdAt: v.createdAt.toISOString(),

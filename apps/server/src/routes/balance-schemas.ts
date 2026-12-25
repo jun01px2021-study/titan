@@ -5,6 +5,7 @@ import {
 	BALANCE_LIST_IDS,
 	BALANCE_TEXT_MAX,
 } from "@hype/contracts/balance/lists";
+import { balanceAttribute } from "@hype/contracts/balance/schemas";
 import { BALANCE_SUGGESTION_STATUSES } from "@hype/contracts/balance/suggestions";
 import { z } from "zod";
 
@@ -26,7 +27,7 @@ export const attributesBody = z
 
 /* -------------------------------- responses ------------------------------- */
 
-export const attribute = z.object({ name: z.string(), value: z.string() });
+export const attribute = balanceAttribute;
 export const change = z.object({
 	attributes: z.array(attribute),
 	id: z.string(),

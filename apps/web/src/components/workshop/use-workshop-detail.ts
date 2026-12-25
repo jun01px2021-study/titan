@@ -6,9 +6,27 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 
 /**
- * A workshop vote or submission page's data: seeded from the server render,
- * keyed per signed-in user (the payload holds their own vote or rating) and
- * fetched with `view: 0`. `refresh` refetches it for every user after a change.
+ * The query of a workshop vote or submission: keyed per signed-in user (the
+ * payload holds their own vote or rating), and not counted as a view.
+ */
+export const workshopDetailQuery = <T extends object>({
+	id,
+	kind,
+	path,
+	userId,
+}: {
+	id: string;
+	kind: "submission" | "vote";
+	path: string;
+	userId: string | null;
+}) => ({
+	queryFn: () => api.get<T>(path, { view: 0 }),
+	queryKey: ["workshop", kind, id, userId],
+});
+
+/**
+ * A workshop vote or submission page's data, seeded from the server render.
+ * `refresh` refetches it for every user after a change.
  */
 export function useWorkshopDetail<T extends object>({
 	id,
@@ -24,9 +42,13 @@ export function useWorkshopDetail<T extends object>({
 	const queryClient = useQueryClient();
 	const { data: me } = useMe();
 	const { data } = useQuery({
+		...workshopDetailQuery<T>({
+			id,
+			kind,
+			path,
+			userId: me?.user.id ?? null,
+		}),
 		initialData: initial,
-		queryFn: () => api.get<T>(path, { view: 0 }),
-		queryKey: ["workshop", kind, id, me?.user.id ?? null],
 	});
 	const refresh = () =>
 		queryClient.invalidateQueries({ queryKey: ["workshop", kind, id] });

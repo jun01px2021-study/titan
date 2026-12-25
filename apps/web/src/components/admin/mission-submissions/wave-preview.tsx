@@ -9,6 +9,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 
+import { Fold } from "@/components/core/fold";
 import { FaceTally } from "@/components/mvm/robot-face";
 import { importPop } from "@/lib/mvm/pop-import";
 import { tallyFaces } from "@/lib/mvm/squad";
@@ -43,24 +44,28 @@ export function WavePreview({
 	const [open, setOpen] = useState(false);
 	return (
 		<div className="grid min-w-0 gap-3">
-			<ol className="grid gap-3 sm:grid-cols-2">
-				{waveList.map((wave, at) => {
-					const tally = tallies[at] ?? [];
-					return (
-						<li
-							className="grid content-start gap-2 rounded-lg bg-muted/50 p-3 text-sm"
-							// biome-ignore lint/suspicious/noArrayIndexKey: a wave is its number
-							key={at}
-						>
-							<p className="font-medium">Wave {at + 1}</p>
-							{tally.length > 0 ? (
-								<FaceTally max={MAX_FACES} tally={tally} />
-							) : null}
-							<p className="text-muted-foreground text-xs">{waveText(wave)}</p>
-						</li>
-					);
-				})}
-			</ol>
+			<Fold limit={640}>
+				<ol className="grid gap-3 sm:grid-cols-2">
+					{waveList.map((wave, at) => {
+						const tally = tallies[at] ?? [];
+						return (
+							<li
+								className="grid content-start gap-2 rounded-lg bg-muted/50 p-3 text-sm"
+								// biome-ignore lint/suspicious/noArrayIndexKey: a wave is its number
+								key={at}
+							>
+								<p className="font-medium">Wave {at + 1}</p>
+								{tally.length > 0 ? (
+									<FaceTally max={MAX_FACES} tally={tally} />
+								) : null}
+								<p className="text-muted-foreground text-xs">
+									{waveText(wave)}
+								</p>
+							</li>
+						);
+					})}
+				</ol>
+			</Fold>
 			{mission ? (
 				<Button
 					aria-expanded={open}

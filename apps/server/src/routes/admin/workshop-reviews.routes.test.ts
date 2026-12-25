@@ -119,9 +119,11 @@ describe("the vote", () => {
 			accept: 0,
 			blocked: null,
 			canVote: true,
+			edits: [],
 			eligible: 5,
 			required: 2,
 			subjectHref: `/workshop/${id}`,
+			subjectId: id,
 		});
 		expect((await vote(review, staff.mod)).status).toBe(200);
 		expect(await waitingFor(staff.mod)).toBe(before);

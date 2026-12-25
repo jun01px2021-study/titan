@@ -105,6 +105,21 @@ describe("ReviewActions", () => {
 		expect(page).not.toContain("<button");
 	});
 
+	test("on the page of the vote nothing links to it", () => {
+		const page = html(
+			<ReviewActions
+				admin
+				detail={DETAIL}
+				onChanged={nothing}
+				onSaved={nothing}
+				own={false}
+				voteHere
+			/>
+		);
+		expect(page).not.toContain(VOTE_LINK);
+		expect(page).toContain("Set where it plays");
+	});
+
 	test("a decided mission has words instead of buttons", () => {
 		for (const result of [
 			"accepted",

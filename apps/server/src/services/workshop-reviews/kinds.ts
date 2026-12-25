@@ -63,7 +63,7 @@ type Session = mongoose.ClientSession;
 /** Everything about the vote's subject that its page shows. */
 export type ReviewSubject = Pick<
 	WorkshopReviewDetail,
-	"blocked" | "lines" | "note" | "playerVote"
+	"blocked" | "edits" | "lines" | "note" | "playerVote"
 >;
 
 interface KindHandler {
@@ -82,6 +82,7 @@ interface KindHandler {
 
 const NOTHING: ReviewSubject = {
 	blocked: null,
+	edits: [],
 	lines: [],
 	note: null,
 	playerVote: null,

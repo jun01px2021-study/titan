@@ -223,7 +223,7 @@ test("a weapon change needs two other staff members (#1824)", async ({
 	await admin.page.goto(href);
 	await expect(admin.page.getByText("This one is yours")).toBeVisible();
 	await expect(
-		admin.page.getByRole("button", { exact: true, name: "Vote" })
+		admin.page.getByRole("button", { exact: true, name: "Accept" })
 	).toHaveCount(0);
 	await look(admin.page, info, "vote-creator");
 
@@ -234,15 +234,21 @@ test("a weapon change needs two other staff members (#1824)", async ({
 	await look(mod.page, info, "vote-notification");
 	await mod.page.goto("/admin/workshop-reviews");
 	await expect(link).toBeVisible();
+	const card = mod.page.locator("main li", {
+		has: mod.page.locator(`a[href$="${id}"]`),
+	});
+	await card.scrollIntoViewIfNeeded();
+	await expect(
+		card.getByText("damage", { exact: false }).first()
+	).toBeVisible();
 	await look(mod.page, info, "vote-list");
 
-	// One vote is not enough.
-	await mod.page.goto(href);
-	await mod.page.getByRole("radio", { name: "Accept" }).click();
-	await mod.page.getByLabel("Reason").fill(GOOD_REASON);
+	// The change and the vote are on its card (#2002). One vote is not enough.
+	await card.getByRole("button", { exact: true, name: "Accept" }).click();
+	await card.getByLabel("Reason").fill(GOOD_REASON);
 	await look(mod.page, info, "vote-form");
-	await mod.page.getByRole("button", { exact: true, name: "Vote" }).click();
-	await expect(mod.page.getByText("You voted accept")).toBeVisible();
+	await card.getByRole("button", { exact: true, name: "Send vote" }).click();
+	await expect(card.getByText("You voted accept")).toBeVisible();
 	expect(await read(mod)).toMatchObject({ accept: 1, status: "open" });
 	expect(await live()).toBe(base);
 	await look(mod.page, info, "vote-one-of-two");
@@ -257,7 +263,9 @@ test("a weapon change needs two other staff members (#1824)", async ({
 	});
 	expect(await live()).toBe(base + 1);
 	await mod.page.goto(href);
-	await expect(mod.page.getByText("What was voted on")).toBeVisible();
+	await expect(
+		mod.page.getByText("Accepted", { exact: true }).first()
+	).toBeVisible();
 	await look(mod.page, info, "vote-accepted");
 
 	const back = await admin.api.send("POST", `${STAFF_LIST}/rollback`, {

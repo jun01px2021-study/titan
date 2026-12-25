@@ -5033,14 +5033,16 @@
 										"changeNote": {"type":["string","null"]},
 										"closingNote": {"type":["string","null"]},
 										"decidedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+										"edits": {"type":"array","items":{"type":"object","properties":{"after":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"before":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"id":{"type":"string"},"name":{"type":"string"}},"required":["after","before","id","name"],"additionalProperties":false}},
 										"lines": {"type":"array","items":{"type":"object","properties":{"before":{"type":["string","null"]},"label":{"type":"string"},"value":{"type":"string"}},"required":["before","label","value"],"additionalProperties":false}},
 										"note": {"type":["string","null"]},
 										"playerVote": {"anyOf":[{"type":"object","properties":{"down":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"up":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["down","up"],"additionalProperties":false},{"type":"null"}]},
 										"proposedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+										"subjectId": {"type":"string"},
 										"votes": {"type":"array","items":{"type":"object","properties":{"choice":{"type":"string","enum":["accept","decline"]},"createdAt":{"type":"string"},"reason":{"type":"string"},"voter":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}},"required":["choice","createdAt","reason","voter"],"additionalProperties":false}},
 										"waitingOn": {"type":"array","items":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}}
 									},
-									"required": ["accept","canVote","createdAt","creator","decidedAt","decline","dueAt","eligible","id","kind","mine","myVote","outcome","override","required","revision","status","subjectHref","title","blocked","canDecide","changedAt","changeNote","closingNote","decidedBy","lines","note","playerVote","proposedBy","votes","waitingOn"],
+									"required": ["accept","canVote","createdAt","creator","decidedAt","decline","dueAt","eligible","id","kind","mine","myVote","outcome","override","required","revision","status","subjectHref","title","blocked","canDecide","changedAt","changeNote","closingNote","decidedBy","edits","lines","note","playerVote","proposedBy","subjectId","votes","waitingOn"],
 									"additionalProperties": false
 								}
 							}
@@ -5092,14 +5094,16 @@
 										"changeNote": {"type":["string","null"]},
 										"closingNote": {"type":["string","null"]},
 										"decidedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+										"edits": {"type":"array","items":{"type":"object","properties":{"after":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"before":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"id":{"type":"string"},"name":{"type":"string"}},"required":["after","before","id","name"],"additionalProperties":false}},
 										"lines": {"type":"array","items":{"type":"object","properties":{"before":{"type":["string","null"]},"label":{"type":"string"},"value":{"type":"string"}},"required":["before","label","value"],"additionalProperties":false}},
 										"note": {"type":["string","null"]},
 										"playerVote": {"anyOf":[{"type":"object","properties":{"down":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"up":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["down","up"],"additionalProperties":false},{"type":"null"}]},
 										"proposedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+										"subjectId": {"type":"string"},
 										"votes": {"type":"array","items":{"type":"object","properties":{"choice":{"type":"string","enum":["accept","decline"]},"createdAt":{"type":"string"},"reason":{"type":"string"},"voter":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}},"required":["choice","createdAt","reason","voter"],"additionalProperties":false}},
 										"waitingOn": {"type":"array","items":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}}
 									},
-									"required": ["accept","canVote","createdAt","creator","decidedAt","decline","dueAt","eligible","id","kind","mine","myVote","outcome","override","required","revision","status","subjectHref","title","blocked","canDecide","changedAt","changeNote","closingNote","decidedBy","lines","note","playerVote","proposedBy","votes","waitingOn"],
+									"required": ["accept","canVote","createdAt","creator","decidedAt","decline","dueAt","eligible","id","kind","mine","myVote","outcome","override","required","revision","status","subjectHref","title","blocked","canDecide","changedAt","changeNote","closingNote","decidedBy","edits","lines","note","playerVote","proposedBy","subjectId","votes","waitingOn"],
 									"additionalProperties": false
 								}
 							}
@@ -5154,14 +5158,16 @@
 										"changeNote": {"type":["string","null"]},
 										"closingNote": {"type":["string","null"]},
 										"decidedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+										"edits": {"type":"array","items":{"type":"object","properties":{"after":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"before":{"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"value":{"type":"string"}},"required":["name","value"],"additionalProperties":false}},"id":{"type":"string"},"name":{"type":"string"}},"required":["after","before","id","name"],"additionalProperties":false}},
 										"lines": {"type":"array","items":{"type":"object","properties":{"before":{"type":["string","null"]},"label":{"type":"string"},"value":{"type":"string"}},"required":["before","label","value"],"additionalProperties":false}},
 										"note": {"type":["string","null"]},
 										"playerVote": {"anyOf":[{"type":"object","properties":{"down":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"up":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["down","up"],"additionalProperties":false},{"type":"null"}]},
 										"proposedBy": {"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},
+										"subjectId": {"type":"string"},
 										"votes": {"type":"array","items":{"type":"object","properties":{"choice":{"type":"string","enum":["accept","decline"]},"createdAt":{"type":"string"},"reason":{"type":"string"},"voter":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}},"required":["choice","createdAt","reason","voter"],"additionalProperties":false}},
 										"waitingOn": {"type":"array","items":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false}}
 									},
-									"required": ["accept","canVote","createdAt","creator","decidedAt","decline","dueAt","eligible","id","kind","mine","myVote","outcome","override","required","revision","status","subjectHref","title","blocked","canDecide","changedAt","changeNote","closingNote","decidedBy","lines","note","playerVote","proposedBy","votes","waitingOn"],
+									"required": ["accept","canVote","createdAt","creator","decidedAt","decline","dueAt","eligible","id","kind","mine","myVote","outcome","override","required","revision","status","subjectHref","title","blocked","canDecide","changedAt","changeNote","closingNote","decidedBy","edits","lines","note","playerVote","proposedBy","subjectId","votes","waitingOn"],
 									"additionalProperties": false
 								}
 							}

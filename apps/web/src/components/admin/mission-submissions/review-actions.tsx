@@ -57,6 +57,7 @@ export function ReviewActions({
 	onChanged,
 	onSaved,
 	own,
+	voteHere = false,
 }: {
 	/** Sets where it plays and tests it; a mod does not. */
 	admin: boolean;
@@ -66,6 +67,8 @@ export function ReviewActions({
 	onSaved: (result: PoolResult) => void;
 	/** The viewer made it. */
 	own: boolean;
+	/** The staff vote is on the same page, so nothing links to it. */
+	voteHere?: boolean;
 }) {
 	const ask = useAskChanges(detail.id, onChanged);
 	const { result, staffReviewId, version } = detail;
@@ -74,16 +77,17 @@ export function ReviewActions({
 			<p className="text-muted-foreground text-sm">{DECIDED_TEXT[result]}</p>
 		);
 	}
-	const vote = staffReviewId ? (
-		<Button
-			className="w-full"
-			nativeButton={false}
-			render={<Link href={workshopReviewHref(staffReviewId)} />}
-		>
-			<VoteIcon aria-hidden />
-			Open the staff vote
-		</Button>
-	) : null;
+	const vote =
+		staffReviewId && !voteHere ? (
+			<Button
+				className="w-full"
+				nativeButton={false}
+				render={<Link href={workshopReviewHref(staffReviewId)} />}
+			>
+				<VoteIcon aria-hidden />
+				Open the staff vote
+			</Button>
+		) : null;
 	if (own) {
 		return (
 			<div className="grid gap-2">
@@ -139,9 +143,12 @@ export function ReviewActions({
 export function MissionReviewActions({
 	onChanged,
 	submissionId,
+	voteHere,
 }: {
 	onChanged: () => void;
 	submissionId: string;
+	/** The staff vote is on the same page. */
+	voteHere?: boolean;
 }) {
 	const { data: me } = useMe();
 	const query = useSubmission(submissionId);
@@ -159,6 +166,7 @@ export function MissionReviewActions({
 					onChanged={onChanged}
 					onSaved={setSaved}
 					own={me?.user.id === query.data.maker.id}
+					voteHere={voteHere}
 				/>
 				{onStaffPage ? null : (
 					<Link

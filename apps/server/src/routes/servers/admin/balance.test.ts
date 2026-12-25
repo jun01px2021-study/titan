@@ -18,6 +18,7 @@ import type {
 	BalanceVersionPage,
 } from "@hype/contracts/balance/lists";
 
+import { getWorkshopReview } from "../../../services/workshop-reviews/views";
 import { addVoters, settleByVote } from "../../../testing/staff-vote";
 import {
 	buildApp,
@@ -143,6 +144,24 @@ describe("saving", () => {
 		expect(unknown.status).toBe(400);
 		expect((await list()).version).toBe(1);
 		expect(await UpdateEntryModel.countDocuments()).toBe(1);
+	});
+
+	test("the staff vote shows every old and new value of the weapon", async () => {
+		const res = await propose(0, BAT, bat("8"));
+		const { reviewId } = (await res.json()) as { reviewId: string };
+		const { edits, lines } = await getWorkshopReview(
+			{ id: reviewId, isRoot: false },
+			reviewId
+		);
+		expect(edits).toEqual([
+			{
+				after: bat("8"),
+				before: attributesOf("x1000", [], BAT) ?? [],
+				id: BAT,
+				name: "Bat",
+			},
+		]);
+		expect(lines).toHaveLength(1);
 	});
 
 	test("two changes on the same version: each is accepted and keeps the other", async () => {

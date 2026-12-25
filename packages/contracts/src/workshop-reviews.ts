@@ -6,6 +6,7 @@
 // (/admin/workshop-reviews).
 import { z } from "zod";
 
+import { balanceAttribute } from "./balance/schemas";
 import {
 	STAFF_VOTE_SORTS,
 	STAFF_VOTE_STATUSES,
@@ -109,6 +110,16 @@ export const workshopReviewLineSchema = z.object({
 });
 export type WorkshopReviewLine = z.infer<typeof workshopReviewLineSchema>;
 
+/** One weapon of a balance change as it is, and as it would be. */
+export const workshopReviewEditSchema = z.object({
+	after: z.array(balanceAttribute),
+	before: z.array(balanceAttribute),
+	/** The weapon's id in its list. */
+	id: z.string(),
+	name: z.string(),
+});
+export type WorkshopReviewEdit = z.infer<typeof workshopReviewEditSchema>;
+
 export const workshopReviewSummarySchema = z.object({
 	accept: z.number().int(),
 	/** The viewer is one of the voters and has not voted yet. */
@@ -155,6 +166,8 @@ export const workshopReviewDetailSchema = workshopReviewSummarySchema.extend({
 	/** Root's or the system's note on how it ended. */
 	closingNote: z.string().nullable(),
 	decidedBy: staffVotePerson.nullable(),
+	/** Every value of the weapons it changes; empty for other kinds. */
+	edits: z.array(workshopReviewEditSchema),
 	/** What goes live when it is accepted. */
 	lines: z.array(workshopReviewLineSchema),
 	/** Why the creator wants it; null when they gave no reason. */
@@ -165,6 +178,8 @@ export const workshopReviewDetailSchema = workshopReviewSummarySchema.extend({
 		.nullable(),
 	/** The staff member who last set what goes live, if any. */
 	proposedBy: staffVotePerson.nullable(),
+	/** The submission, mission or suggestion; the vote itself for `balance`. */
+	subjectId: z.string(),
 	votes: z.array(workshopReviewVoteSchema),
 	/** Voters still to vote. */
 	waitingOn: z.array(staffVotePerson),

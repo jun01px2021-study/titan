@@ -9,11 +9,9 @@ import {
 	WORKSHOP_REVIEW_KINDS,
 	WORKSHOP_REVIEW_SORTS,
 	type WorkshopReviewListResponse,
-	type WorkshopReviewSummary,
 } from "@hype/contracts/workshop-reviews";
 import { useQuery } from "@tanstack/react-query";
 import { VoteIcon } from "lucide-react";
-import Link from "next/link";
 
 import { useSearchText } from "@/components/admin/content/use-search-text";
 import {
@@ -22,19 +20,16 @@ import {
 	SearchField,
 	SortSelect,
 } from "@/components/admin/kit/controls";
-import { Person } from "@/components/admin/kit/person";
-import { EmptyState, Panel } from "@/components/admin/kit/surface";
+import { EmptyState } from "@/components/admin/kit/surface";
 import {
 	IN_PLACE,
 	useUrlFilters,
 } from "@/components/admin/kit/use-url-filters";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
-import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
-import { formatDate } from "@/lib/format";
 
-import { ReviewPills, VoteProgress, WORKSHOP_REVIEWS_KEY } from "./review-bits";
-import { workshopReviewHref } from "./workshop-reviews-nav";
+import { WORKSHOP_REVIEWS_KEY } from "./review-bits";
+import { ReviewCard } from "./review-card";
 
 const FILTERS = [
 	{ label: "Open", value: "open" },
@@ -133,65 +128,16 @@ export function WorkshopReviewList() {
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}
-				skeleton={<SkeletonList className="h-28" count={3} />}
+				skeleton={<SkeletonList className="h-96" count={2} />}
 			>
 				<ul className="grid gap-3">
 					{items.map((review) => (
 						<li key={review.id}>
-							<ReviewRow review={review} />
+							<ReviewCard review={review} />
 						</li>
 					))}
 				</ul>
 			</QueryState>
 		</div>
-	);
-}
-
-function ReviewRow({ review }: { review: WorkshopReviewSummary }) {
-	const open = review.status === "open";
-	const { creator } = review;
-	return (
-		<Panel className="grid gap-4 md:grid-cols-[minmax(0,1fr)_16rem] md:items-start">
-			<div className="grid min-w-0 gap-3">
-				<ReviewPills review={review} />
-				<p className="break-words font-medium">{review.title}</p>
-				{creator ? (
-					<Person
-						avatar={creator.avatar}
-						id={creator.id}
-						name={creator.name}
-						size="sm"
-						steamId={creator.steamId}
-					/>
-				) : null}
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
-					<RelativeTime date={review.createdAt} prefix="Opened" withTitle />
-					{open ? (
-						<span>Goes to root after {formatDate(review.dueAt)}</span>
-					) : (
-						<RelativeTime
-							date={review.decidedAt ?? review.createdAt}
-							prefix="Decided"
-							withTitle
-						/>
-					)}
-				</div>
-			</div>
-			<div className="grid gap-3">
-				{open ? (
-					<VoteProgress review={review} />
-				) : (
-					<p className="text-muted-foreground text-sm tabular-nums">
-						{review.accept} to accept, {review.decline} to decline
-					</p>
-				)}
-				<Link
-					className="w-fit rounded-md font-medium text-brand-text text-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-					href={workshopReviewHref(review.id)}
-				>
-					{review.canVote ? "Open and vote" : "Open"}
-				</Link>
-			</div>
-		</Panel>
 	);
 }

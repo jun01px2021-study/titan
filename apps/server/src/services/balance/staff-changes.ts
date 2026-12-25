@@ -18,7 +18,10 @@ import {
 	listTitle,
 } from "@hype/contracts/balance/lists";
 import { withSuggestion } from "@hype/contracts/balance/suggestions";
-import type { WorkshopReviewLine } from "@hype/contracts/workshop-reviews";
+import type {
+	WorkshopReviewDetail,
+	WorkshopReviewLine,
+} from "@hype/contracts/workshop-reviews";
 import type { mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -169,16 +172,24 @@ const attributeLines = (
 export async function describeBalance(
 	proposal: BalanceProposal,
 	open: boolean
-): Promise<{ blocked: string | null; lines: WorkshopReviewLine[] }> {
+): Promise<Pick<WorkshopReviewDetail, "blocked" | "edits" | "lines">> {
 	const { list, note } = proposal;
-	const nameOf = (id: string) => weaponName({ list, weaponId: id });
-	if (!open) {
+	const shown = (changes: readonly ProposedEdit[]) => {
+		const edits = changes.map(({ after, before, id }) => ({
+			after,
+			before,
+			id,
+			name: weaponName({ list, weaponId: id }),
+		}));
 		return {
-			blocked: null,
-			lines: proposal.edits.flatMap(({ after, before, id }) =>
-				attributeLines(nameOf(id), before, after)
+			edits,
+			lines: edits.flatMap(({ after, before, name }) =>
+				attributeLines(name, before, after)
 			),
 		};
+	};
+	if (!open) {
+		return { blocked: null, ...shown(proposal.edits) };
 	}
 	const live = await liveVersion(list);
 	const edits = editsNow(proposal, live.changes);
@@ -196,12 +207,12 @@ export async function describeBalance(
 	}
 	return {
 		blocked,
-		lines: edits.flatMap(({ attributes, id }) =>
-			attributeLines(
-				nameOf(id),
-				attributesOf(list, live.changes, id) ?? [],
-				attributes
-			)
+		...shown(
+			edits.map(({ attributes, id }) => ({
+				after: attributes,
+				before: attributesOf(list, live.changes, id) ?? [],
+				id,
+			}))
 		),
 	};
 }
