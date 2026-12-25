@@ -5,7 +5,8 @@
 // server's token acts for a player who is on it (private read rule: the server
 // may read private data and the player has a session on it).
 // - `GET /players/:steamId64/inbox` lists them, newest first;
-// - `POST /players/:steamId64/inbox/read` marks one read. Safe to repeat.
+// - `POST /players/:steamId64/inbox/read` marks one read, or every one with
+//   `all` (#2029). Safe to repeat.
 import { z } from "zod";
 
 import { ObjectIdString, UnixSeconds } from "../common";
@@ -42,7 +43,10 @@ export const GameInboxResponse = z.object({
 });
 export type GameInboxResponse = z.infer<typeof GameInboxResponse>;
 
-export const GameInboxReadBody = z.object({ id: ObjectIdString });
+export const GameInboxReadBody = z.union([
+	z.object({ id: ObjectIdString }),
+	z.object({ all: z.literal(true) }),
+]);
 export type GameInboxReadBody = z.infer<typeof GameInboxReadBody>;
 
 export const GameInboxReadResult = z.object({

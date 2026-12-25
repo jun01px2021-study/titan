@@ -3,7 +3,7 @@
 // Bearer server-token middleware.
 //
 //   GET  /players/:steamId64/inbox        website notifications of a present player
-//   POST /players/:steamId64/inbox/read   { id }: marks one read
+//   POST /players/:steamId64/inbox/read   { id } marks one read, { all: true } all
 //
 // Private-read rule: the server may read private data and the player has a
 // session on it.
@@ -21,7 +21,7 @@ import { validate } from "../../../lib/http";
 import { describe } from "../../../lib/route-meta";
 import {
 	listInbox,
-	readInboxItem,
+	readInbox,
 } from "../../../services/game/players-chat/inbox";
 import { type GameEnv, perServerLimit } from "../auth";
 import { assertPrivateRead } from "../private-reads";
@@ -50,7 +50,7 @@ export const inboxGameRoutes = new Hono<GameEnv>()
 		"/players/:steamId64/inbox/read",
 		describe({
 			response: GameInboxReadResult,
-			summary: "Mark a notification of a present player read",
+			summary: "Mark one notification of a present player read, or all of them",
 		}),
 		perServerLimit("game.inbox.read", 240),
 		playerParam,
@@ -58,6 +58,6 @@ export const inboxGameRoutes = new Hono<GameEnv>()
 		async (c) => {
 			const { steamId64 } = c.req.valid("param");
 			await assertPrivateRead(c, steamId64);
-			return c.json(await readInboxItem(steamId64, c.req.valid("json").id));
+			return c.json(await readInbox(steamId64, c.req.valid("json")));
 		}
 	);

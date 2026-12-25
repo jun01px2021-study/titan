@@ -1,5 +1,5 @@
 // The in-game inbox (#1933): the list with its search, pages and unread count,
-// marking one read, and the presence rule.
+// marking one or all read, and the presence rule.
 import { beforeAll, beforeEach, expect, test } from "bun:test";
 
 import { mongoose, NotificationModel, ProfileModel } from "@hype/db";
@@ -59,15 +59,16 @@ async function tell(minutes: number, extra: Record<string, unknown> = {}) {
 const list = (sim: SimServer, query = "", steamId = A) =>
 	getJson<GameInboxResponse>(sim, `/players/${steamId}/inbox${query}`);
 
-async function markRead(sim: SimServer, id: string, steamId = A) {
-	const res = await sim.request("POST", `/players/${steamId}/inbox/read`, {
-		id,
-	});
+async function post(sim: SimServer, sent: object, steamId: string) {
+	const res = await sim.request("POST", `/players/${steamId}/inbox/read`, sent);
 	return {
 		body: (await res.json()) as GameInboxReadResult,
 		status: res.status,
 	};
 }
+
+const markRead = (sim: SimServer, id: string, steamId = A) =>
+	post(sim, { id }, steamId);
 
 test("lists newest first, in plain words, with the unread count", async () => {
 	const sim = await twoPlayers();
@@ -136,6 +137,21 @@ test("marks one read, only the player's own, and can be repeated", async () => {
 	expect(await markRead(sim, id)).toEqual({ body: { unread: 1 }, status: 200 });
 	const read = await NotificationModel.findById(id).lean();
 	expect(read).toMatchObject({ read: true, viewed: true });
+});
+
+test("marks all read, only the player's own (#2029)", async () => {
+	const sim = await twoPlayers();
+	await tell(1);
+	await tell(2);
+	const other = await tell(3, { recipientId: await userOf(B) });
+
+	const done = { body: { unread: 0 }, status: 200 };
+	expect(await post(sim, { all: true }, A)).toEqual(done);
+	expect(await post(sim, { all: true }, A)).toEqual(done);
+	const unread = await NotificationModel.find({ read: false }).lean();
+	expect(unread.map((row) => String(row._id))).toEqual([String(other._id)]);
+	expect((await post(sim, { all: false }, A)).status).toBe(400);
+	expect((await post(sim, { all: true }, C)).status).toBe(403);
 });
 
 test("only for a player on the calling server", async () => {

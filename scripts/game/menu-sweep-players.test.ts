@@ -20,6 +20,12 @@ describe("the player menus (#2029)", () => {
 		expect(inbox).toContain('panel.DrawItem("Next notification");');
 	});
 
+	test("the inbox marks all as read and shows the same page", () => {
+		const inbox = read("titan-players/inbox.sp");
+		expect(inbox).toContain('panel.DrawItem("Mark all as read");');
+		expect(inbox).toContain('body.SetBool("all", true);');
+	});
+
 	test("the results of a vote have a row for the next open vote", () => {
 		const menu = read("titan-players/votes_menu.sp");
 		expect(menu).toContain('menu.AddItem(VOTE_INFO_NEXT, "Next vote');

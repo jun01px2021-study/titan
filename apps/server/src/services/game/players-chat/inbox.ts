@@ -8,6 +8,7 @@ import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 import type {
 	GameInboxItem,
 	GameInboxQuery,
+	GameInboxReadBody,
 	GameInboxReadResult,
 	GameInboxResponse,
 } from "@hype/game-contract";
@@ -97,15 +98,21 @@ export async function listInbox(
 	};
 }
 
-/** Marks one notification of the player read; somebody else's id does nothing. */
-export async function readInboxItem(
+/**
+ * Marks one notification of the player read, or all of them; somebody else's
+ * id does nothing.
+ */
+export async function readInbox(
 	steamId: string,
-	id: string
+	body: GameInboxReadBody
 ): Promise<GameInboxReadResult> {
 	const userId = await userIdOf(steamId);
 	if (!userId) {
 		return { unread: 0 };
 	}
-	await markNotifications({ sessionId: null, userId }, [id]);
+	await markNotifications(
+		{ sessionId: null, userId },
+		"all" in body ? "all" : [body.id]
+	);
 	return { unread: await unreadOf(userId) };
 }

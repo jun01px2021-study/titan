@@ -2,7 +2,7 @@
 // `!inbox` lists them, newest first, five to a page: GET /players/:id/inbox
 // (services/game/players-chat/inbox). Text after the command searches them. A
 // pick shows the whole text and marks it read, also on the website:
-// POST /players/:id/inbox/read. The rows of the page on screen are kept, so
+// POST /players/:id/inbox/read, which also marks all of them read. The rows of the page on screen are kept, so
 // the way back from a text needs no request.
 
 #include <titan/menu>
@@ -12,6 +12,8 @@
 #define INBOX_ROWS 5
 #define INBOX_KEY_SITE 6
 #define INBOX_KEY_ALL 7
+/** The same key: a search has "Show all", the whole list "Mark all as read". */
+#define INBOX_KEY_READ_ALL 7
 /** On the panel of one notification. */
 #define INBOX_KEY_OPEN_NEXT 2
 #define INBOX_ID_LEN 32
@@ -230,6 +232,11 @@ static void Inbox_Panel(int client)
 		panel.CurrentKey = INBOX_KEY_ALL;
 		panel.DrawItem("Show all");
 	}
+	else if (s_Inbox[client].unread > 0)
+	{
+		panel.CurrentKey = INBOX_KEY_READ_ALL;
+		panel.DrawItem("Mark all as read");
+	}
 	TitanMenu_PageEnd(panel, true, s_Inbox[client].next);
 	panel.Send(client, Inbox_PanelHandler, MENU_TIME_FOREVER);
 	delete panel;
@@ -250,9 +257,13 @@ public int Inbox_PanelHandler(Menu menu, MenuAction action, int client, int key)
 		Motd_OpenSite(client, "/notifications");
 		Inbox_Panel(client);
 	}
-	else if (key == INBOX_KEY_ALL)
+	else if (key == INBOX_KEY_ALL && s_Inbox[client].query[0] != '\0')
 	{
 		Inbox_Show(client);
+	}
+	else if (key == INBOX_KEY_READ_ALL && s_Inbox[client].unread > 0)
+	{
+		Inbox_ReadAll(client);
 	}
 	else if (key == TITAN_MENU_KEY_NEXT && s_Inbox[client].next)
 	{
@@ -267,6 +278,60 @@ public int Inbox_PanelHandler(Menu menu, MenuAction action, int client, int key)
 		Today_Show(client);
 	}
 	return 0;
+}
+
+/** "Mark all as read" (#2029): the same page returns, without the stars. */
+static void Inbox_ReadAll(int client)
+{
+	char steamId[24], path[64];
+	if (!g_bApi || GetFeatureStatus(FeatureType_Native, "TitanAPI_Post") != FeatureStatus_Available
+		|| !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
+	{
+		Players_Reply(client, "Service temporarily unavailable.");
+		return;
+	}
+	s_Inbox[client].request = (s_Inbox[client].request + 1) & 0x7FFF;
+	Titan_ShowLoading(client, "Marking all as read");
+	Titan_LoadingRetry(client, Inbox_ReadAllRetry);
+	JSONObject body = new JSONObject();
+	body.SetBool("all", true);
+	FormatEx(path, sizeof(path), "/players/%s/inbox/read", steamId);
+	TitanAPI_Post(path, body, Inbox_OnReadAll, GetClientUserId(client) | (s_Inbox[client].request << 16));
+	delete body;
+}
+
+static void Inbox_ReadAllRetry(int client, any data)
+{
+	Inbox_ReadAll(client);
+}
+
+public void Inbox_OnReadAll(int status, JSON body, const char[] error, any data)
+{
+	int asked = data;
+	int client = GetClientOfUserId(asked & 0xFFFF);
+	if (client == 0 || (asked >>> 16) != s_Inbox[client].request)
+	{
+		return;
+	}
+	bool done = status == 200 && body != null && s_InboxRows[client] != null;
+	if (done)
+	{
+		s_Inbox[client].unread = view_as<JSONObject>(body).GetInt("unread");
+		for (int i = 0; i < s_InboxRows[client].Length; i++)
+		{
+			s_InboxRows[client].Set(i, true, InboxRow::read);
+		}
+	}
+	if (!Titan_HideLoading(client))
+	{
+		return; // the player opened something else
+	}
+	if (!done)
+	{
+		Titan_LoadingFailed(client, "Your notifications are not marked as read.");
+		return;
+	}
+	Inbox_Panel(client);
 }
 
 /* -------------------------------- one text --------------------------------- */
