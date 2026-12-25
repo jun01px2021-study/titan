@@ -87,16 +87,22 @@ export function CatalogueItemField({
 	const picked = useMemo(() => (value ? [value.itemId] : NONE), [value]);
 	return (
 		<div className="space-y-2">
-			<Label htmlFor={id}>{label}</Label>
+			<Label htmlFor={id} id={`${id}-label`}>
+				{label}
+			</Label>
+			{/* The label alone would hide the button's own words from its name. */}
 			<div>
 				<Button
+					aria-labelledby={`${id}-label ${id}-words`}
 					id={id}
 					onClick={() => setOpen(true)}
 					type="button"
 					variant="secondary"
 				>
 					<SearchIcon aria-hidden="true" />
-					{value ? "Change item" : "Pick an item"}
+					<span id={`${id}-words`}>
+						{value ? "Change item" : "Pick an item"}
+					</span>
 				</Button>
 			</div>
 			{summary}
