@@ -118,7 +118,8 @@ export function toCents(text: string): number | null {
 /** 1250 → "12.50", for a price input. */
 export const toInput = (cents: number): string => (cents / 100).toFixed(2);
 
-export type AuctionPhase = "open" | "closing" | "ended";
+/** `upcoming`: a Titan auction before its start (./house-auction-rules.ts). */
+export type AuctionPhase = "upcoming" | "open" | "closing" | "ended";
 export const AUCTION_STATUSES = [
 	"active",
 	"sold",
@@ -140,6 +141,8 @@ export interface AuctionFacts {
 	bidCount: number;
 	/** ISO date of the current end, late-bid extensions included. */
 	endsAt: string;
+	/** ISO date of the start; it lies ahead for an upcoming auction. */
+	startedAt?: string;
 	status: AuctionStatus;
 	/** Null when signed out. */
 	viewer: ViewerStake | null;
@@ -153,14 +156,27 @@ export function msLeft(
 	return a.status === "active" ? Math.max(0, Date.parse(a.endsAt) - now) : 0;
 }
 
+/** Milliseconds until an active auction starts; 0 once it takes bids. */
+export function msUntilStart(
+	a: Pick<AuctionFacts, "startedAt" | "status">,
+	now: number
+): number {
+	return a.status === "active" && a.startedAt
+		? Math.max(0, Date.parse(a.startedAt) - now)
+		: 0;
+}
+
 /** `closing` is the last 5 minutes, where every bid moves the end. */
 export function auctionPhase(
-	a: Pick<AuctionFacts, "endsAt" | "status">,
+	a: Pick<AuctionFacts, "endsAt" | "startedAt" | "status">,
 	now: number
 ): AuctionPhase {
 	const left = msLeft(a, now);
 	if (left <= 0) {
 		return "ended";
+	}
+	if (msUntilStart(a, now) > 0) {
+		return "upcoming";
 	}
 	return left <= AUCTION_RULES.extensionMs ? "closing" : "open";
 }
@@ -172,8 +188,9 @@ export function closingShare(left: number): number {
 
 /**
  * Where the viewer stands. While the auction runs: seller, leading, outbid,
- * watching (signed in, no bid) or guest. After the end: sold and unsold for
- * the seller, won and lost for bidders, over for everyone else.
+ * watching (signed in, no bid) or guest. Before the start: seller, or upcoming
+ * for everyone else. After the end: sold and unsold for the seller, won and
+ * lost for bidders, over for everyone else.
  */
 export type ViewerState =
 	| "cancelled"
@@ -185,6 +202,7 @@ export type ViewerState =
 	| "seller"
 	| "sold"
 	| "unsold"
+	| "upcoming"
 	| "watching"
 	| "won";
 
@@ -203,15 +221,19 @@ export function viewerState(a: AuctionFacts, now: number): ViewerState {
 	if (a.status === "cancelled") {
 		return "cancelled";
 	}
-	if (auctionPhase(a, now) === "ended") {
+	const phase = auctionPhase(a, now);
+	if (phase === "ended") {
 		return endedState(a);
 	}
 	const stake = a.viewer;
+	if (stake?.isSeller) {
+		return "seller";
+	}
+	if (phase === "upcoming") {
+		return "upcoming";
+	}
 	if (!stake) {
 		return "guest";
-	}
-	if (stake.isSeller) {
-		return "seller";
 	}
 	if (stake.leading) {
 		return "leading";
@@ -228,7 +250,13 @@ export function holdForBid(amount: number, stake: ViewerStake | null): number {
 	return Math.max(0, amount - held);
 }
 
-export type BidProblem = "ended" | "funds" | "invalid" | "low" | "own";
+export type BidProblem =
+	| "early"
+	| "ended"
+	| "funds"
+	| "invalid"
+	| "low"
+	| "own";
 
 /** Why a bid of `amount` cents is refused, or null when it can be placed. */
 export function bidProblem({
@@ -243,11 +271,15 @@ export function bidProblem({
 	credits: number;
 	now: number;
 }): BidProblem | null {
-	if (auctionPhase(auction, now) === "ended") {
+	const phase = auctionPhase(auction, now);
+	if (phase === "ended") {
 		return "ended";
 	}
 	if (auction.viewer?.isSeller) {
 		return "own";
+	}
+	if (phase === "upcoming") {
+		return "early";
 	}
 	if (amount === null) {
 		return "invalid";

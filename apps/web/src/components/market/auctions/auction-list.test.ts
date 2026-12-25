@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	auctionPhase,
+	HOUR_MS,
 	MINUTE_MS,
 	nextMinBid,
 	payoutOf,
@@ -34,6 +35,22 @@ const byId = (id: string) => {
 	}
 	return found;
 };
+/** An auction of Titan itself; `startsIn` puts its start ahead. */
+const houseOf = (id: string, startsIn = 0): Auction => ({
+	...byId(id),
+	buyout: null,
+	id: `house-${id}`,
+	seller: null,
+	...(startsIn > 0
+		? {
+				bidCount: 0,
+				currentBid: null,
+				endsAt: new Date(NOW + startsIn + HOUR_MS).toISOString(),
+				startedAt: new Date(NOW + startsIn).toISOString(),
+				viewer: null,
+			}
+		: {}),
+});
 const ids = (list: { id: string }[]) => list.map((a) => a.id);
 /** What the seller of a sample gets, as the texts write it. */
 const paid = (id: string) =>
@@ -216,4 +233,48 @@ test("the newer answer of the server wins", () => {
 	const fresh = { now: "2026-11-30T12:00:05.000Z" };
 	expect(newest(old, fresh)).toBe(fresh);
 	expect(newest(fresh, old)).toBe(fresh);
+});
+
+describe("auctions of Titan", () => {
+	const soon = houseOf("no-bids", 20 * MINUTE_MS);
+	const later = houseOf("sandvich", 2 * HOUR_MS);
+
+	test("the ones that have not started come last and never end soon", () => {
+		const list = [later, soon, ...all];
+		expect(shownState(soon, NOW)).toBe("upcoming");
+		for (const sort of ["ending", "newest"] as const) {
+			expect(ids(browseAuctions(list, { sort }, NOW)).slice(-2)).toEqual([
+				soon.id,
+				later.id,
+			]);
+		}
+		expect(ids(browseAuctions(list, { filter: "ending" }, NOW))).not.toContain(
+			soon.id
+		);
+	});
+
+	test("one that staff put up is not among their own auctions", () => {
+		const mine = houseOf("seller");
+		expect(mine.viewer?.isSeller).toBe(true);
+		expect(ids(myAuctions([mine, ...all], NOW))).not.toContain(mine.id);
+	});
+
+	test("the result names no seller and no payout", () => {
+		const sold = resultText(houseOf("sold"), "sold");
+		expect(sold).toContain("Titan keeps the credits");
+		expect(sold).not.toContain("You got");
+		expect(resultText(houseOf("unsold"), "unsold")).toBe(
+			"This auction ended without bids."
+		);
+		const cancelled: Auction = { ...houseOf("no-bids"), status: "cancelled" };
+		expect(resultText(cancelled, "cancelled")).toBe(
+			"This auction was cancelled before anyone bid."
+		);
+		expect(
+			resultText({ ...cancelled, currentBid: 500 }, "cancelled")
+		).toContain("went back to its bidder");
+		expect(resultText(houseOf("won"), "won")).toBe(
+			resultText(byId("won"), "won")
+		);
+	});
 });

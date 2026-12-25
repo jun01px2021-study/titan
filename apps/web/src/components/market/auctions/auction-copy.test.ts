@@ -45,6 +45,9 @@ describe("problems", () => {
 			"You have $4.20 credits. This bid needs $12.50 credits."
 		);
 		expect(bidProblemText("own", numbers)).toContain("your own auction");
+		expect(bidProblemText("early", numbers)).toBe(
+			"This auction has not started yet."
+		);
 	});
 
 	test("a new auction", () => {

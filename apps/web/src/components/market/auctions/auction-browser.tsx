@@ -1,5 +1,6 @@
 "use client";
 
+import { msUntilStart } from "@hype/contracts/auction-rules";
 import { ITEM_QUALITIES } from "@hype/contracts/items";
 import {
 	Empty,
@@ -40,17 +41,21 @@ const SHOWS = AUCTION_FILTERS.filter(({ value }) => value !== "all");
 const QUALITIES = ITEM_QUALITIES.map((value) => ({ value }));
 
 /**
- * Every running auction, the ones that end soonest first, under the shared
+ * Every running auction, the ones that end soonest first, then the Titan
+ * auctions that have not started, under the shared
  * bar (#1771): search by name, narrow to ending soon, no bids or buyout, pick
  * a rarity and an order.
  */
 export function AuctionBrowser({
 	auctions,
 	now,
+	playerAuctions,
 	hrefOf,
 }: {
 	auctions: Auction[];
 	now: number;
+	/** Players may put items up themselves. */
+	playerAuctions: boolean;
 	hrefOf: (auction: Auction) => Route;
 }) {
 	const memory = useListMemory(AUCTION_LIST);
@@ -60,6 +65,8 @@ export function AuctionBrowser({
 		() => browseAuctions(auctions, { filter, quality, search, sort }, now),
 		[auctions, filter, quality, search, sort, now]
 	);
+	const upcoming = shown.filter((a) => msUntilStart(a, now) > 0).length;
+	const running = `${countLabel(shown.length - upcoming, "auction")} running`;
 	const narrowed = search !== "" || filter !== "all" || quality !== "";
 
 	return (
@@ -100,7 +107,11 @@ export function AuctionBrowser({
 			/>
 			<ListLine
 				action={<ListReset changed={memory.changed} onReset={memory.reset} />}
-				status={`${countLabel(shown.length, "auction")}${narrowed ? " match" : " running"}`}
+				status={
+					narrowed
+						? `${countLabel(shown.length, "auction")} match`
+						: `${running}${upcoming > 0 ? `, ${upcoming} not started yet` : ""}`
+				}
 			/>
 			{shown.length === 0 ? (
 				<Empty className="bg-card">
@@ -111,8 +122,8 @@ export function AuctionBrowser({
 						<EmptyTitle>No auctions found.</EmptyTitle>
 						<EmptyDescription>
 							{narrowed
-								? "No running auction matches. Clear the search or the filters."
-								: "Nothing is up for auction right now. Start one from your inventory."}
+								? "No auction matches. Clear the search or the filters."
+								: `Nothing is up for auction right now.${playerAuctions ? " Start one from your inventory." : ""}`}
 						</EmptyDescription>
 					</EmptyHeader>
 				</Empty>

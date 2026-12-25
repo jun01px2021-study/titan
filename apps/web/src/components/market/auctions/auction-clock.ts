@@ -46,12 +46,8 @@ export function timeLeftText(msLeft: number): string {
 
 const unit = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
-/** The same in words, for screen readers: "4 hours 12 minutes left". */
-export function timeLeftWords(msLeft: number): string {
-	const total = secondsLeft(msLeft);
-	if (total === 0) {
-		return "Ended";
-	}
+/** "4 hours 12 minutes" for whole seconds. */
+function inWords(total: number): string {
 	const days = Math.floor(total / 86_400);
 	const hours = Math.floor((total % 86_400) / 3600);
 	const minutes = Math.floor((total % 3600) / 60);
@@ -65,5 +61,15 @@ export function timeLeftWords(msLeft: number): string {
 	} else {
 		parts = [unit(total, "second")];
 	}
-	return `${parts.filter(Boolean).join(" ")} left`;
+	return parts.filter(Boolean).join(" ");
 }
+
+/** The same in words, for screen readers: "4 hours 12 minutes left". */
+export function timeLeftWords(msLeft: number): string {
+	const total = secondsLeft(msLeft);
+	return total === 0 ? "Ended" : `${inWords(total)} left`;
+}
+
+/** Until a Titan auction starts, in words: "Starts in 4 hours 12 minutes". */
+export const startsInWords = (msUntil: number): string =>
+	`Starts in ${inWords(Math.max(1, secondsLeft(msUntil)))}`;

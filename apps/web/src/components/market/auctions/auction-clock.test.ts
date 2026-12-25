@@ -3,7 +3,12 @@ import { describe, expect, test } from "bun:test";
 
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "@hype/contracts/auction-rules";
 
-import { clockText, timeLeftText, timeLeftWords } from "./auction-clock";
+import {
+	clockText,
+	startsInWords,
+	timeLeftText,
+	timeLeftWords,
+} from "./auction-clock";
 
 describe("auction clock", () => {
 	test("big clock", () => {
@@ -30,5 +35,9 @@ describe("auction clock", () => {
 		expect(timeLeftWords(3 * MINUTE_MS + 4000)).toBe("3 minutes left");
 		expect(timeLeftWords(1000)).toBe("1 second left");
 		expect(timeLeftWords(0)).toBe("Ended");
+		expect(startsInWords(2 * HOUR_MS + 5 * MINUTE_MS)).toBe(
+			"Starts in 2 hours 5 minutes"
+		);
+		expect(startsInWords(0)).toBe("Starts in 1 second");
 	});
 });

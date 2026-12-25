@@ -24,6 +24,21 @@ export const requireFlag = (key: FeatureFlagKey): MiddlewareHandler<AppEnv> =>
 		{ kind: "flag", listed: FEATURE_FLAGS[key].default }
 	);
 
+/** For routes two features share: a 404 only while every one of `keys` is off. */
+export const requireAnyFlag = (
+	...keys: FeatureFlagKey[]
+): MiddlewareHandler<AppEnv> =>
+	tagRoute<MiddlewareHandler<AppEnv>>(
+		async (_c, next) => {
+			const on = await Promise.all(keys.map((key) => isFlagEnabled(key)));
+			if (!on.includes(true)) {
+				throw notFound();
+			}
+			await next();
+		},
+		{ kind: "flag", listed: keys.some((key) => FEATURE_FLAGS[key].default) }
+	);
+
 /**
  * For a route of the feature that answers in either case, like the way out of
  * a poker table: it stays out of the API reference as its neighbours do, and

@@ -7,6 +7,12 @@
 // them back in the transaction of the higher bid, and the close pays them to
 // the seller. Credits are integer cents. The rules and the numbers are in
 // @hype/contracts/auction-rules.
+//
+// An auction of Titan itself (#244) has `createdById` instead of a seller and
+// holds no item: the winner's copy is made in the transaction that ends it, so
+// an auction without a winner leaves nothing behind. Its winning bid is paid to
+// nobody. It is `active` from the moment staff put it up; while `startedAt`
+// lies ahead it takes no bids.
 import { AUCTION_STATUSES } from "@hype/contracts/auction-rules";
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -25,6 +31,8 @@ const marketAuctionSchema = new Schema(
 		/** The item's price cap (2× shop price) at the start; unset without one. */
 		cap: { min: 1, type: Number },
 		closedAt: { type: Date },
+		/** Titan's own auction: the staff member who put it up. */
+		createdById: { ref: "User", type: ObjectId },
 		/** The leading bid. Held while the auction is active. */
 		currentBid: { min: 1, type: Number },
 		durationMs: { min: 1, required: true, type: Number },
@@ -35,14 +43,16 @@ const marketAuctionSchema = new Schema(
 		/** Fee kept from the seller of a sale (0 while the market has no fee). */
 		fee: { min: 0, type: Number },
 		/** The held copy. Its row stays after the close, so the page can show it. */
-		heldItemId: { ref: "BankItem", required: true, type: ObjectId },
+		heldItemId: { ref: "BankItem", type: ObjectId },
 		itemId: { ref: "StoreItem", required: true, type: ObjectId },
 		/** Number of the leading bidder, the only thing other players see. */
 		leader: { min: 1, type: Number },
 		leaderId: { ref: "User", type: ObjectId },
 		leaderSteamId: { type: String },
-		sellerId: { ref: "User", required: true, type: ObjectId },
+		/** The player who started it; unset for an auction of Titan itself. */
+		sellerId: { ref: "User", type: ObjectId },
 		sellerSteamId: { type: String },
+		/** The start. No bids before it. */
 		startedAt: { required: true, type: Date },
 		startPrice: { min: 1, required: true, type: Number },
 		status: {
@@ -55,6 +65,12 @@ const marketAuctionSchema = new Schema(
 	},
 	{ collection: "market_auctions", timestamps: true, versionKey: false }
 );
+// A player's auction always has its seller and its held item.
+marketAuctionSchema.pre("validate", function refuseHalfAnAuction() {
+	if (!(this.createdById || (this.sellerId && this.heldItemId))) {
+		this.invalidate("sellerId", "An auction needs a seller and a held item");
+	}
+});
 // The auction house (running ones, the next to end first) and the close job.
 marketAuctionSchema.index({ status: 1, endsAt: 1, _id: 1 });
 // A seller's auctions: shelves in use, "My auctions", account deletion, bans.
@@ -62,6 +78,11 @@ marketAuctionSchema.index({ sellerId: 1, status: 1, endsAt: -1 });
 // Auctions a player leads: account deletion, bans.
 marketAuctionSchema.index({ leaderId: 1, status: 1 });
 marketAuctionSchema.index({ winnerId: 1 }, { sparse: true });
+// Titan's own auctions, the newest start first: the staff page.
+marketAuctionSchema.index(
+	{ startedAt: -1, _id: -1 },
+	{ partialFilterExpression: { createdById: { $exists: true } } }
+);
 
 export const MarketAuctionModel = defineModel(
 	"MarketAuction",

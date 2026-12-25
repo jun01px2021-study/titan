@@ -1,9 +1,13 @@
 // The auction house (/api/market/auctions): request and response shapes shared
-// by the server and the web app. Behind the flag `auctions`. The numbers and
-// the maths are in ./auction-rules.ts (no zod, client code imports that file).
+// by the server and the web app. Behind the flag `auctions` (what players put
+// up) and `houseAuctions` (Titan's own). The numbers and the maths are in
+// ./auction-rules.ts (no zod, client code imports that file).
 //
 // Money: credits are integer cents in every response; request bodies take
 // dollar amounts as typed, like listing prices. Dates are ISO strings.
+//
+// Titan's own auctions (#244) are the same auctions without a seller: staff
+// put them up at /api/admin/auctions, with a start that can lie ahead.
 import { z } from "zod";
 
 import { AUCTION_STATUSES } from "./auction-rules";
@@ -21,6 +25,10 @@ export const AUCTION_LIST_LIMIT = 300;
 export const AUCTION_OWN_LIMIT = 100;
 /** Days an ended auction stays in the viewer's own lists. */
 export const AUCTION_OWN_DAYS = 30;
+/** Titan auctions that have not started yet one list answer holds. */
+export const AUCTION_UPCOMING_LIMIT = 50;
+/** Titan auctions the staff page shows, the newest start first. */
+export const STAFF_AUCTIONS_LIMIT = 100;
 /** Bids an auction page shows, the newest ones. */
 export const AUCTION_BIDS_LIMIT = 200;
 
@@ -39,10 +47,22 @@ export type StartAuctionBody = z.input<typeof startAuctionSchema>;
 export const placeBidSchema = z.object({ amount: dollarAmountSchema });
 export type PlaceBidBody = z.input<typeof placeBidSchema>;
 
+/** `POST /api/admin/auctions`: an auction of Titan itself. */
+export const createHouseAuctionSchema = z.object({
+	endsAt: z.iso.datetime(),
+	/** The catalogue item the winner gets. */
+	itemId: z.string().regex(OBJECT_ID_RE, "Invalid id"),
+	startPrice: dollarAmountSchema,
+	/** Null starts it at once. */
+	startsAt: z.iso.datetime().nullable(),
+});
+export type CreateHouseAuctionBody = z.input<typeof createHouseAuctionSchema>;
+
 /* -------------------------------- responses ------------------------------- */
 
 /** What the signed-in viewer has to do with one auction. */
 export const auctionStakeSchema = z.object({
+	/** The viewer put it up, and so cannot bid (staff: for Titan). */
 	isSeller: z.boolean(),
 	leading: z.boolean(),
 	/** The viewer's highest bid here. Held only while `leading`. */
@@ -70,7 +90,9 @@ export const auctionSchema = z.object({
 	leader: z.number().int().nullable(),
 	/** Median sale price of the item in the last 24 hours (auction page only). */
 	marketMedian: z.number().nullable().optional(),
-	seller: marketUserSchema,
+	/** Null for an auction of Titan itself. */
+	seller: marketUserSchema.nullable(),
+	/** The start. A Titan auction can start later and takes no bids until then. */
 	startedAt: z.string(),
 	startPrice: z.number().int(),
 	status: z.enum(AUCTION_STATUSES),
@@ -103,12 +125,35 @@ export const auctionDetailSchema = auctionSchema.extend({
 });
 export type AuctionDetail = z.infer<typeof auctionDetailSchema>;
 
-/** Running auctions, plus the viewer's own of the last `AUCTION_OWN_DAYS`. */
+/**
+ * Running auctions, the Titan auctions that start next, and the viewer's own
+ * of the last `AUCTION_OWN_DAYS`.
+ */
 export const auctionListSchema = z.object({
 	auctions: z.array(auctionSchema),
 	/** The server's clock, for the countdowns. */
 	now: z.string(),
-	/** All running auctions, also those past `AUCTION_LIST_LIMIT`. */
+	/**
+	 * All running auctions, also those past `AUCTION_LIST_LIMIT`. One that has
+	 * not started is not counted.
+	 */
 	running: z.number().int(),
 });
 export type AuctionList = z.infer<typeof auctionListSchema>;
+
+/** One Titan auction on the staff page. */
+export const staffAuctionSchema = auctionSchema.extend({
+	/** The staff member who put it up. */
+	createdBy: marketUserSchema,
+	/** The winner, after a sale. */
+	winner: marketUserSchema.nullable(),
+});
+export type StaffAuction = z.infer<typeof staffAuctionSchema>;
+
+/** `GET /api/admin/auctions`: the newest start first. */
+export const staffAuctionListSchema = z.object({
+	auctions: z.array(staffAuctionSchema),
+	/** The server's clock, for the states. */
+	now: z.string(),
+});
+export type StaffAuctionList = z.infer<typeof staffAuctionListSchema>;

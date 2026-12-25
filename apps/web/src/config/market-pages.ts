@@ -39,7 +39,8 @@ export const MARKET_PAGES: readonly MarketPage[] = [
 		title: "Your orders",
 	},
 	{
-		flag: "auctions",
+		// What players put up, or Titan's own.
+		flag: ["auctions", "houseAuctions"],
 		href: "/market/auctions",
 		icon: GavelIcon,
 		keywords: ["auction", "bid", "bidding"],

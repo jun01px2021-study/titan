@@ -139,8 +139,12 @@ function ClosingScene() {
 	);
 }
 
-/** The item goes to the winner; the bid to the seller, less a fee if any. */
-function PayoutScene() {
+/**
+ * The item goes to the winner; the bid to the seller, less a fee if any. In an
+ * auction of Titan the whole bid is Titan's.
+ */
+function PayoutScene({ house = false }: { house?: boolean }) {
+	const fee = house ? 0 : FEE_PCT;
 	return (
 		<svg aria-hidden="true" className="w-14" viewBox={SCENE}>
 			<rect
@@ -180,7 +184,7 @@ function PayoutScene() {
 				className="fill-success"
 				height={6}
 				rx={3}
-				width={FEE_PCT > 0 ? (BID_WIDTH * SELLER_PCT) / 100 - 1.5 : BID_WIDTH}
+				width={fee > 0 ? (BID_WIDTH * SELLER_PCT) / 100 - 1.5 : BID_WIDTH}
 				x={4}
 				y={28}
 			/>
@@ -190,9 +194,9 @@ function PayoutScene() {
 				x={4}
 				y={44}
 			>
-				{SELLER_PCT}%
+				{house ? "Titan" : `${SELLER_PCT}%`}
 			</text>
-			{FEE_PCT > 0 ? (
+			{fee > 0 ? (
 				<text
 					className="fill-muted-foreground font-semibold tabular-nums"
 					fontSize={8}
@@ -200,14 +204,14 @@ function PayoutScene() {
 					x={56}
 					y={44}
 				>
-					{FEE_PCT}%
+					{fee}%
 				</text>
 			) : null}
 		</svg>
 	);
 }
 
-const STEPS: ExplainerStep[] = [
+const BID_STEPS: ExplainerStep[] = [
 	{
 		art: <HeldScene />,
 		text: "Held from your balance, and back at once if you're outbid.",
@@ -218,11 +222,30 @@ const STEPS: ExplainerStep[] = [
 		text: `A bid in the last ${EXTENSION_MIN} minutes sets the clock back to ${EXTENSION_MIN}:00.`,
 		title: "No sniping",
 	},
+];
+
+const STEPS: ExplainerStep[] = [
+	...BID_STEPS,
 	{
 		art: <PayoutScene />,
 		text: `The winner gets the item. The seller gets the ${FEE_PCT > 0 ? `bid minus ${FEE_PCT}%` : "whole bid"}.`,
 		title: "It ends",
 	},
+];
+
+/** The same for an auction of Titan itself (#244). */
+const HOUSE_STEPS: ExplainerStep[] = [
+	...BID_STEPS,
+	{
+		art: <PayoutScene house />,
+		text: "The winner gets the item. Titan keeps the credits.",
+		title: "It ends",
+	},
+];
+
+const HOUSE_FACTS = [
+	{ icon: HashIcon, text: "Bidders are numbers, not names" },
+	{ icon: Undo2Icon, text: "Called off: the held bid comes back" },
 ];
 
 const FACTS = [
@@ -241,9 +264,15 @@ const FACTS = [
  * The rules of every auction as a picture, readable before a first bid: the
  * bid tower first (how bids stack), then what happens to credits, the clock
  * and the item, then the small print. `quality` colours the item in the
- * drawings like the auction on the page.
+ * drawings like the auction on the page; `house` is an auction of Titan.
  */
-export function RulesPanel({ quality = "Legendary" }: { quality?: string }) {
+export function RulesPanel({
+	house = false,
+	quality = "Legendary",
+}: {
+	house?: boolean;
+	quality?: string;
+}) {
 	return (
 		<Panel id="auction-rules" title="How auctions work">
 			<div
@@ -255,9 +284,12 @@ export function RulesPanel({ quality = "Legendary" }: { quality?: string }) {
 				>
 					<BidTowerFigure quality={quality} start={EXAMPLE_START} />
 				</ExplainerFigure>
-				<ExplainerSteps className="self-center" steps={STEPS} />
+				<ExplainerSteps
+					className="self-center"
+					steps={house ? HOUSE_STEPS : STEPS}
+				/>
 				<div className="md:col-span-2">
-					<ExplainerFacts facts={FACTS} />
+					<ExplainerFacts facts={house ? HOUSE_FACTS : FACTS} />
 				</div>
 			</div>
 		</Panel>

@@ -1,5 +1,7 @@
 // The wallet history sentences of the market: listings, auctions, buy orders
-// and bundles, all on the trading line of the profit panel. Spread into
+// and bundles, all on the trading line of the profit panel. An auction of
+// Titan itself (#244) is a purchase from the house, so it is not trading:
+// nobody is paid the winning bid. Spread into
 // LEDGER_REASONS (./ledger.ts). No imports: client components read them from
 // there.
 export const MARKET_LEDGER_REASONS = {
@@ -46,6 +48,20 @@ export const MARKET_LEDGER_REASONS = {
 		group: "market",
 		text: "Credits held for a buy order",
 		trading: true,
+	},
+	"market.house-auction.bid": {
+		group: "shop",
+		text: "Credits held for a bid in a Titan auction",
+	},
+	"market.house-auction.outbid": {
+		group: "shop",
+		refund: true,
+		text: "Outbid in a Titan auction, credits returned",
+	},
+	"market.house-auction.refund": {
+		group: "shop",
+		refund: true,
+		text: "Titan auction cancelled, bid returned",
 	},
 	"market.listing.buy": {
 		group: "market",

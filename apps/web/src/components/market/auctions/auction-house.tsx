@@ -26,6 +26,7 @@ const running = (auctions: Auction[], now: number) =>
 export function AuctionHouse({
 	auctions,
 	now,
+	playerAuctions,
 	scope,
 	signedIn,
 	hrefOf,
@@ -34,6 +35,8 @@ export function AuctionHouse({
 	/** Running auctions, plus the viewer's own recent ended ones. */
 	auctions: Auction[];
 	now: number;
+	/** Players may put items up themselves; if not, only Titan does. */
+	playerAuctions: boolean;
 	scope: AuctionScope;
 	signedIn: boolean;
 	hrefOf: (auction: Auction) => Route;
@@ -43,6 +46,9 @@ export function AuctionHouse({
 	const bids = myBids(auctions, now);
 	const mine = myAuctions(auctions, now);
 	const outbid = outbidCount(auctions, now);
+	const views = AUCTION_VIEW_LIST.filter(
+		(view) => playerAuctions || view !== "mine"
+	);
 	const badges: Record<AuctionScope, ReactNode> = {
 		all: null,
 		bids: (
@@ -70,7 +76,7 @@ export function AuctionHouse({
 						aria-label="Lists"
 						className="max-sm:page-bleed flex gap-2 max-sm:overflow-x-auto max-sm:py-1 sm:flex-wrap max-sm:[scrollbar-width:none]"
 					>
-						{AUCTION_VIEW_LIST.map((view) => {
+						{views.map((view) => {
 							const { label, path } = AUCTION_VIEWS[view];
 							const here = view === scope;
 							return (
@@ -92,14 +98,21 @@ export function AuctionHouse({
 							);
 						})}
 					</nav>
-					<Button onClick={onStart} size="sm" variant="outline">
-						<GavelIcon data-icon="inline-start" />
-						Start an auction
-					</Button>
+					{playerAuctions ? (
+						<Button onClick={onStart} size="sm" variant="outline">
+							<GavelIcon data-icon="inline-start" />
+							Start an auction
+						</Button>
+					) : null}
 				</div>
 			) : null}
 			{scope === "all" ? (
-				<AuctionBrowser auctions={auctions} hrefOf={hrefOf} now={now} />
+				<AuctionBrowser
+					auctions={auctions}
+					hrefOf={hrefOf}
+					now={now}
+					playerAuctions={playerAuctions}
+				/>
 			) : null}
 			{scope === "bids" ? (
 				<AuctionRows

@@ -218,6 +218,9 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"POST /api/social/staff/content/bulk",
 	],
 	"giving or removing items, credits and titles": [
+		// The winner of a Titan auction gets a new copy of its item (#244).
+		"* /api/admin/auctions",
+		"* /api/admin/auctions/*",
 		"* /api/inventory/admin/*",
 		"DELETE /api/admin/users/:id/community-titles/:title",
 		"DELETE /api/admin/users/:id/levels/:role",

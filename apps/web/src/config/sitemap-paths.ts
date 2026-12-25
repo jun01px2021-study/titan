@@ -8,6 +8,7 @@ import {
 } from "@hype/contracts/flag-registry";
 
 import { internalItems, navGroups } from "./nav";
+import { isFlagOn } from "./nav-rules";
 
 /**
  * Public section pages from the nav, for the sitemap's sections file (detail
@@ -21,14 +22,12 @@ export function sitemapPaths(
 	const paths = new Set<string>();
 	for (const group of navGroups) {
 		for (const item of internalItems(group.items)) {
-			if (item.auth || item.minRole || (item.flag && !flags[item.flag])) {
+			if (item.auth || item.minRole || !isFlagOn(item.flag, flags)) {
 				continue;
 			}
 			paths.add(item.href);
 			for (const child of item.children ?? []) {
-				if (
-					!(child.auth || child.minRole || (child.flag && !flags[child.flag]))
-				) {
+				if (!(child.auth || child.minRole || !isFlagOn(child.flag, flags))) {
 					paths.add(child.href);
 				}
 			}

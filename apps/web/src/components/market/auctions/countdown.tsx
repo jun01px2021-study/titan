@@ -4,7 +4,7 @@ import { TimerIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { ViewerDate } from "@/components/core/viewer-date";
-import { clockText, timeLeftWords } from "./auction-clock";
+import { clockText, startsInWords, timeLeftWords } from "./auction-clock";
 
 /** "Ended Dec 3, 2026, 8:14 PM SGT" in the viewer's time zone. */
 export function EndTime({
@@ -23,27 +23,36 @@ export function EndTime({
 	);
 }
 
+const CLOCK_LABEL: Record<AuctionPhase, string> = {
+	closing: "Time left",
+	ended: "Auction",
+	open: "Time left",
+	upcoming: "Starts in",
+};
+
 /**
- * The big clock of the auction page. Screen readers get the time in words
- * and are not told every second: `role="timer"` is silent by default.
+ * The big clock of the auction page: to the end, or to the start of a Titan
+ * auction that has not started. Screen readers get the time in words and are
+ * not told every second: `role="timer"` is silent by default.
  */
 export function Countdown({
 	left,
 	phase,
 	endsAt,
+	startsAt,
 }: {
-	/** Milliseconds left. */
+	/** Milliseconds left: to the start while it is upcoming, then to the end. */
 	left: number;
 	phase: AuctionPhase;
 	endsAt: string;
+	startsAt: string;
 }) {
+	const upcoming = phase === "upcoming";
 	return (
 		<div>
-			<p className="text-muted-foreground text-xs">
-				{phase === "ended" ? "Auction" : "Time left"}
-			</p>
+			<p className="text-muted-foreground text-xs">{CLOCK_LABEL[phase]}</p>
 			<p
-				aria-label={timeLeftWords(left)}
+				aria-label={upcoming ? startsInWords(left) : timeLeftWords(left)}
 				className={cn(
 					"font-display font-extrabold text-4xl tabular-nums leading-none sm:text-5xl",
 					phase === "closing" && "text-warning",
@@ -53,6 +62,13 @@ export function Countdown({
 			>
 				{phase === "ended" ? "Ended" : clockText(left)}
 			</p>
+			{upcoming ? (
+				<EndTime
+					className="mt-1.5 block text-muted-foreground text-xs"
+					endsAt={startsAt}
+					prefix="Starts"
+				/>
+			) : null}
 			<EndTime
 				className="mt-1.5 block text-muted-foreground text-xs"
 				endsAt={endsAt}

@@ -11,6 +11,7 @@ import type {
 import { LedgerEntryModel, mongoose } from "@hype/db";
 
 import { setFlag } from "../../services/core/flags";
+import { createHouseAuction } from "../../services/market/house-auctions";
 import { giveItem } from "../../services/market/market.fixtures";
 import type { SessionUser } from "../../testing/session-users";
 import { errorCode } from "../../testing/test-client";
@@ -25,6 +26,9 @@ const { call, makeUser } = await loadMarketRoutesSuite();
 
 const switchAuctions = (on: boolean) =>
 	setFlag("auctions", on, new mongoose.Types.ObjectId());
+
+const switchHouseAuctions = (on: boolean) =>
+	setFlag("houseAuctions", on, new mongoose.Types.ObjectId());
 
 beforeAll(async () => {
 	await switchAuctions(true);
@@ -50,6 +54,42 @@ async function started(seller: SessionUser) {
 	return (await res.json()) as Auction;
 }
 
+/** An auction of Titan itself that runs now, from $0.01. */
+async function houseAuctionId(): Promise<string> {
+	const staff = await makeUser();
+	const item = await makeRouteItem();
+	const auction = await createHouseAuction(
+		{ id: staff.id, name: "Staff", steamId: staff.steamId },
+		{
+			endsAt: new Date(Date.now() + 24 * HOUR_MS),
+			itemId: item._id,
+			startPrice: 1,
+			startsAt: null,
+		}
+	);
+	return String(auction._id);
+}
+
+/** Read, bid on and look for one auction: the two statuses, and is it listed. */
+async function reach(id: string) {
+	const buyer = await makeUser({ credits: 1000 });
+	const page = await call("GET", `/auctions/${id}`);
+	const bid = await call("POST", `/auctions/${id}/bids`, {
+		body: { amount: "2" },
+		user: buyer,
+	});
+	const list = (await (await call("GET", "/auctions")).json()) as AuctionList;
+	return {
+		bid: bid.status,
+		listed: list.auctions.some((a) => a.id === id),
+		page: page.status,
+		paid: 1000 - (await credits(buyer)),
+	};
+}
+
+const OPEN = { bid: 200, listed: true, page: 200, paid: 200 };
+const HIDDEN = { bid: 404, listed: false, page: 404, paid: 0 };
+
 describe("the flag", () => {
 	test("off: every route is unknown", async () => {
 		const seller = await makeUser();
@@ -68,6 +108,25 @@ describe("the flag", () => {
 			]);
 			expect(answers.map((r) => r.status)).toEqual(new Array(5).fill(404));
 		} finally {
+			await switchAuctions(true);
+		}
+	});
+
+	test("Titan's auctions have a flag of their own", async () => {
+		const seller = await makeUser();
+		const { id: player } = await started(seller);
+		const house = await houseAuctionId();
+		expect(await reach(house)).toEqual(HIDDEN);
+		expect(await reach(player)).toEqual(OPEN);
+		await switchAuctions(false);
+		await switchHouseAuctions(true);
+		try {
+			expect(await reach(house)).toEqual(OPEN);
+			expect(await reach(player)).toEqual(HIDDEN);
+			// Players still cannot put anything up.
+			expect((await start(seller)).status).toBe(404);
+		} finally {
+			await switchHouseAuctions(false);
 			await switchAuctions(true);
 		}
 	});

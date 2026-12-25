@@ -12,7 +12,7 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { AuctionHero } from "./auction-hero";
 import { RulesPanel } from "./auction-howto";
-import { shownState } from "./auction-list";
+import { isHouse, shownState } from "./auction-list";
 import { PayoutPanel, YourBidPanel } from "./auction-side";
 import { AuctionStats } from "./auction-stats";
 import { BidHistory } from "./bid-history";
@@ -55,13 +55,15 @@ export function AuctionView({
 	const [bidOpen, setBidOpen] = useState(false);
 	const bidMounted = useOpenedOnce(bidOpen);
 	const state = shownState(auction, now);
-	const ended = auctionPhase(auction, now) === "ended";
+	const phase = auctionPhase(auction, now);
+	const ended = phase === "ended";
+	const house = isHouse(auction);
 	const canBid = ["leading", "outbid", "watching"].includes(state);
 	// The viewer's money in this auction; nothing for visitors or after the end.
 	let side: ReactNode = null;
 	if (viewer && canBid) {
 		side = <YourBidPanel auction={auction} state={state} viewer={viewer} />;
-	} else if (state === "seller") {
+	} else if (state === "seller" && !house) {
 		side = <PayoutPanel auction={auction} />;
 	}
 
@@ -90,7 +92,7 @@ export function AuctionView({
 					<EggOddsNote type={auction.item.type} />
 				</div>
 			) : null}
-			<AuctionStats auction={auction} />
+			<AuctionStats auction={auction} upcoming={phase === "upcoming"} />
 			<div
 				className={cn(
 					"grid gap-4 lg:grid-rows-[auto_1fr] lg:items-start",
@@ -105,7 +107,7 @@ export function AuctionView({
 					</div>
 				) : null}
 				<div className="lg:col-start-1">
-					<RulesPanel quality={auction.item.quality} />
+					<RulesPanel house={house} quality={auction.item.quality} />
 				</div>
 			</div>
 			{viewer && canBid && bidMounted ? (

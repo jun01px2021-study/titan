@@ -1,6 +1,8 @@
 // Work package: market. The auction house (#535), mounted at
-// /api/market/auctions before /api/market. Behind the flag `auctions`: while
-// it is off every route here answers 404. Business logic lives in
+// /api/market/auctions before /api/market. Behind two flags:
+// `auctions` for what players put up and `houseAuctions` for Titan's own. While
+// both are off every route here answers 404; while one is, its auctions are not
+// listed and answer 404 (auction-kinds.ts). Business logic lives in
 // ../../services/market: auctions.ts (writes), auction-close.ts (the end) and
 // auction-views.ts (reads). Everything that moves credits or items needs a
 // session, is rate limited and idempotent.
@@ -16,7 +18,7 @@ import {
 } from "@hype/contracts/auctions";
 import { Hono } from "hono";
 
-import { requireFlag } from "../../lib/flags";
+import { requireAnyFlag, requireFlag } from "../../lib/flags";
 import {
 	type AppEnv,
 	currentUser,
@@ -26,6 +28,10 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import {
+	assertAuctionOpen,
+	openAuctionKinds,
+} from "../../services/market/auction-kinds";
 import {
 	auctionDetail,
 	auctionView,
@@ -47,16 +53,19 @@ const auctionLimit = rateLimit({
 });
 
 export const marketAuctionRoutes = new Hono<AppEnv>()
-	.use("*", requireFlag("auctions"))
+	.use("*", requireAnyFlag("auctions", "houseAuctions"))
 	.get(
 		"/",
 		describe({
 			response: auctionListSchema,
 			summary:
-				"Running auctions, the next to end first, and the caller's own of the last 30 days",
+				"Running auctions, the next to end first, the Titan auctions that start next, and the caller's own of the last 30 days",
 		}),
 		async (c) => {
-			const body: AuctionList = await listAuctions(c.get("user")?.id ?? null);
+			const body: AuctionList = await listAuctions(
+				c.get("user")?.id ?? null,
+				await openAuctionKinds()
+			);
 			return c.json(body);
 		}
 	)
@@ -68,8 +77,10 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 		}),
 		validate("param", idParam),
 		async (c) => {
+			const { id } = c.req.valid("param");
+			await assertAuctionOpen(id);
 			const body: AuctionDetail = await auctionDetail(
-				c.req.valid("param").id,
+				id,
 				c.get("user")?.id ?? null
 			);
 			return c.json(body);
@@ -91,6 +102,7 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 			summary:
 				"Put an inventory item up for auction (prices in dollars); it is held until the end",
 		}),
+		requireFlag("auctions"),
 		requireUser,
 		auctionLimit,
 		idempotent(),
@@ -114,6 +126,7 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 			errors: [
 				{ code: "AUCTION_ENDED", status: 409 },
 				{ code: "BID_TOO_LOW", status: 409 },
+				{ code: "NOT_STARTED", status: 409 },
 				{ code: "OWN_AUCTION", status: 403 },
 			],
 			response: auctionSchema,
@@ -126,9 +139,11 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 		validate("param", idParam),
 		validate("json", placeBidSchema),
 		async (c) => {
+			const { id } = c.req.valid("param");
+			await assertAuctionOpen(id);
 			const auction = await placeBid(
 				actorOf(c),
-				c.req.valid("param").id,
+				id,
 				parseDollars(c.req.valid("json").amount)
 			);
 			const body: Auction = await auctionView(auction, currentUser(c).id);
@@ -145,6 +160,7 @@ export const marketAuctionRoutes = new Hono<AppEnv>()
 			response: auctionSchema,
 			summary: "Cancel own auction while nobody has bid (the item returns)",
 		}),
+		requireFlag("auctions"),
 		requireUser,
 		auctionLimit,
 		idempotent(),

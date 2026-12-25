@@ -2,6 +2,7 @@ import {
 	auctionPhase,
 	closingShare,
 	msLeft,
+	msUntilStart,
 	viewerState,
 } from "@hype/contracts/auction-rules";
 import { plainText } from "@hype/contracts/colour-codes";
@@ -17,15 +18,16 @@ import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { countLabel } from "@/lib/format";
 
-import { timeLeftText, timeLeftWords } from "./auction-clock";
-import { priceOf } from "./auction-list";
+import { startsInWords, timeLeftText, timeLeftWords } from "./auction-clock";
+import { isHouse, priceOf } from "./auction-list";
 import { StatePill } from "./state-pill";
 import type { Auction } from "./types";
 
 /**
  * One auction in the browse grid: the item, the leading bid, the bids so far
  * and the time left. In the last 5 minutes the time turns to the warning
- * colour and the closing bar runs along the foot of the card.
+ * colour and the closing bar runs along the foot of the card. A Titan auction
+ * says so, and until it starts the time is the one to its start.
  */
 export function AuctionCard({
 	auction,
@@ -41,7 +43,10 @@ export function AuctionCard({
 }) {
 	const { item } = auction;
 	const left = msLeft(auction, now);
-	const closing = auctionPhase(auction, now) === "closing";
+	const phase = auctionPhase(auction, now);
+	const closing = phase === "closing";
+	const upcoming = phase === "upcoming";
+	const wait = msUntilStart(auction, now);
 	return (
 		<Link
 			className={cn(
@@ -95,9 +100,16 @@ export function AuctionCard({
 					)}
 				>
 					<ClockIcon aria-hidden="true" className="size-3.5" />
-					<span aria-hidden="true">{timeLeftText(left)}</span>
-					<span className="sr-only">{timeLeftWords(left)}</span>
+					<span aria-hidden="true">
+						{upcoming ? `Starts in ${timeLeftText(wait)}` : timeLeftText(left)}
+					</span>
+					<span className="sr-only">
+						{upcoming ? startsInWords(wait) : timeLeftWords(left)}
+					</span>
 				</span>
+				{isHouse(auction) ? (
+					<span className="truncate text-muted-foreground">By Titan</span>
+				) : null}
 				{auction.buyout === null ? null : (
 					<span className="inline-flex min-w-0 items-center gap-1 text-muted-foreground">
 						Buyout

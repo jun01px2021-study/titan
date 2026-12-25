@@ -33,14 +33,26 @@ function Stat({
  * bidding is, how the bid compares with what the item sells for on the
  * market, and the buyout price.
  */
-export function AuctionStats({ auction }: { auction: Auction }) {
+export function AuctionStats({
+	auction,
+	upcoming,
+}: {
+	auction: Auction;
+	/** It has not started, so the start lies ahead. */
+	upcoming: boolean;
+}) {
 	const median = auction.marketMedian ?? null;
 	const price = auction.currentBid ?? auction.startPrice;
 	return (
 		<dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
 			<Stat
 				label="Starting price"
-				note={<RelativeTime date={auction.startedAt} prefix="Started" />}
+				note={
+					<RelativeTime
+						date={auction.startedAt}
+						prefix={upcoming ? "Starts" : "Started"}
+					/>
+				}
 				value={<Credits cents={auction.startPrice} />}
 			/>
 			<Stat

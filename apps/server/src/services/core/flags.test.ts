@@ -24,7 +24,7 @@ import {
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 const { onError } = await import("../../lib/http");
-const { requireFlag } = await import("../../lib/flags");
+const { requireAnyFlag, requireFlag } = await import("../../lib/flags");
 const { flagsRoutes } = await import("../../routes/core/flags");
 const {
 	clearFlagsCache,
@@ -47,6 +47,7 @@ const DEFAULTS = {
 	crash: false,
 	crossServerChat: true,
 	fishing: false,
+	houseAuctions: false,
 	mine: false,
 	poker: false,
 	rhythm: false,
@@ -98,6 +99,7 @@ describe("flag reads", () => {
 			"mine",
 			"fishing",
 			"auctions",
+			"houseAuctions",
 			"bingo",
 			"roulette",
 			"blackjack",
@@ -169,6 +171,9 @@ describe("HTTP", () => {
 	const app = new Hono<AppEnv>();
 	app.route("/api/core/flags", flagsRoutes);
 	app.get("/gated", requireFlag("botWithdrawals"), (c) => c.json({ ok: true }));
+	app.get("/either", requireAnyFlag("auctions", "houseAuctions"), (c) =>
+		c.json({ ok: true })
+	);
 	app.onError(onError);
 
 	test("GET /api/core/flags answers every flag, publicly cacheable", async () => {
@@ -194,5 +199,17 @@ describe("HTTP", () => {
 		expect((await app.request("/gated")).status).toBe(200);
 		await setFlag("botWithdrawals", false, admin);
 		expect((await app.request("/gated")).status).toBe(404);
+	});
+
+	test("requireAnyFlag answers 404 only while all of its flags are off", async () => {
+		const status = async () => (await app.request("/either")).status;
+		expect(await status()).toBe(404);
+		await setFlag("houseAuctions", true, admin);
+		expect(await status()).toBe(200);
+		await setFlag("auctions", true, admin);
+		await setFlag("houseAuctions", false, admin);
+		expect(await status()).toBe(200);
+		await setFlag("auctions", false, admin);
+		expect(await status()).toBe(404);
 	});
 });

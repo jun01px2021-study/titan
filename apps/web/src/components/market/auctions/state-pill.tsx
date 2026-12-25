@@ -2,6 +2,7 @@ import type { ViewerState } from "@hype/contracts/auction-rules";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	BanIcon,
+	CalendarClockIcon,
 	CircleAlertIcon,
 	CircleCheckIcon,
 	EyeIcon,
@@ -33,6 +34,11 @@ const STATE: Record<
 	seller: { Icon: StoreIcon, label: "Your auction", tone: "own" },
 	sold: { Icon: CircleCheckIcon, label: "Sold", tone: "good" },
 	unsold: { Icon: FlagIcon, label: "Ended without bids", tone: "calm" },
+	upcoming: {
+		Icon: CalendarClockIcon,
+		label: "Not started yet",
+		tone: "calm",
+	},
 	watching: { Icon: EyeIcon, label: "Not bidding", tone: "calm" },
 	won: { Icon: TrophyIcon, label: "You won", tone: "good" },
 };

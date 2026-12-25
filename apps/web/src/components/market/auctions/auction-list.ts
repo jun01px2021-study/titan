@@ -4,6 +4,7 @@ import {
 	feeOf,
 	HOUR_MS,
 	msLeft,
+	msUntilStart,
 	nextMinBid,
 	payoutOf,
 	type ViewerState,
@@ -65,6 +66,13 @@ export function shownState(a: Auction, now: number): ViewerState {
 		: viewerState(a, now);
 }
 
+/** An auction of Titan itself (#244): no seller, no buyout. */
+export const isHouse = (a: Auction): boolean => a.seller === null;
+
+/** Running auctions first, then the ones that start next. */
+const byStart = (a: Auction, b: Auction, now: number) =>
+	msUntilStart(a, now) - msUntilStart(b, now);
+
 /** "Ending soon" is the last hour. */
 export const ENDING_SOON_MS = HOUR_MS;
 
@@ -76,19 +84,24 @@ const ends = (a: Auction) => Date.parse(a.endsAt);
 const MATCH: Record<AuctionFilter, (a: Auction, now: number) => boolean> = {
 	all: () => true,
 	buyout: (a) => a.buyout !== null,
-	ending: (a, now) => msLeft(a, now) <= ENDING_SOON_MS,
+	ending: (a, now) =>
+		msUntilStart(a, now) === 0 && msLeft(a, now) <= ENDING_SOON_MS,
 	"no-bids": (a) => a.bidCount === 0,
 };
 
-const ORDER: Record<AuctionSort, (a: Auction, b: Auction) => number> = {
+const ORDER: Record<
+	AuctionSort,
+	(a: Auction, b: Auction, now: number) => number
+> = {
 	bids: (a, b) => b.bidCount - a.bidCount || ends(a) - ends(b),
-	ending: (a, b) => ends(a) - ends(b),
-	newest: (a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt),
+	ending: (a, b, now) => byStart(a, b, now) || ends(a) - ends(b),
+	newest: (a, b, now) =>
+		byStart(a, b, now) || Date.parse(b.startedAt) - Date.parse(a.startedAt),
 	"price-high": (a, b) => priceOf(b) - priceOf(a) || ends(a) - ends(b),
 	"price-low": (a, b) => priceOf(a) - priceOf(b) || ends(a) - ends(b),
 };
 
-/** The running auctions that match, in the picked order. */
+/** The running and upcoming auctions that match, in the picked order. */
 export function browseAuctions(
 	auctions: Auction[],
 	{
@@ -114,7 +127,7 @@ export function browseAuctions(
 				(quality === "" || a.item.quality === quality) &&
 				found(itemSearchText(a.item))
 		)
-		.sort(ORDER[sort]);
+		.sort((a, b) => ORDER[sort](a, b, now));
 }
 
 /** Running auctions first, soonest end on top; then ended, newest first. */
@@ -137,9 +150,11 @@ export const myBids = (auctions: Auction[], now: number): Auction[] =>
 		.filter((a) => a.viewer && !a.viewer.isSeller && a.viewer.myBid !== null)
 		.sort(byUrgency(now));
 
-/** Auctions the viewer started. */
+/** Auctions the viewer started; what staff put up for Titan is not theirs. */
 export const myAuctions = (auctions: Auction[], now: number): Auction[] =>
-	auctions.filter((a) => a.viewer?.isSeller).sort(byUrgency(now));
+	auctions
+		.filter((a) => a.viewer?.isSeller && !isHouse(a))
+		.sort(byUrgency(now));
 
 /** Bids that need the viewer: outbid on an auction that still runs. */
 export const outbidCount = (auctions: Auction[], now: number): number =>
@@ -192,11 +207,30 @@ export function rowNote(a: Auction, state: ViewerState): string {
 	}
 }
 
+/** Auctions of Titan: nobody gets the item back, and no player is paid. */
+function houseResult(a: Auction, state: ViewerState): string | null {
+	if (state === "cancelled") {
+		return a.currentBid === null
+			? "This auction was cancelled before anyone bid."
+			: "This auction was called off. The leading bid went back to its bidder.";
+	}
+	if (a.currentBid === null) {
+		return "This auction ended without bids.";
+	}
+	return state === "sold"
+		? `${a.winner?.name ?? `Bidder ${a.leader ?? 1}`} won with ${money(a.currentBid)}. Titan keeps the credits.`
+		: null;
+}
+
 /** What happened to the item and the credits, once the auction is over. */
 export function resultText(auction: Auction, state: ViewerState): string {
 	const bid = auction.currentBid;
 	if (auction.status === "active") {
 		return SETTLING;
+	}
+	const house = isHouse(auction) ? houseResult(auction, state) : null;
+	if (house) {
+		return house;
 	}
 	const winner = auction.winner?.name ?? `Bidder ${auction.leader ?? 1}`;
 	if (state === "cancelled") {

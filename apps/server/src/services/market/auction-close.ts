@@ -6,12 +6,21 @@
 // the item to its seller. That happens when the seller or the leader may not
 // trade at the end, when staff took the item off the Marketplace meanwhile,
 // and when one of the two is banned for good (./ban-cleanup.ts).
+//
+// An auction of Titan itself (#244) holds no item. Its winner's copy is made
+// here, in the transaction that ends the auction, and the bid they paid goes to
+// nobody: the credits leave circulation, as in the shop. Without a winner
+// nothing is made and nothing has to go back.
 import { MarketAuctionModel, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
 
-import { awardHeldItems, releaseHeldItems } from "../inventory";
-import type { AuctionLean } from "./auction-views";
+import { awardHeldItems, grantItems, releaseHeldItems } from "../inventory";
+import {
+	type AuctionLean,
+	isPlayerAuction,
+	type PlayerAuction,
+} from "./auction-views";
 import {
 	dollars,
 	itemLabel,
@@ -72,7 +81,7 @@ const endAuction = (
 
 /** The item goes back into the seller's inventory, once. */
 async function returnItem(
-	auction: AuctionLean,
+	auction: PlayerAuction,
 	session: Session
 ): Promise<void> {
 	const returned = await releaseHeldItems(auctionHold(auction._id), session, {
@@ -81,6 +90,54 @@ async function returnItem(
 	});
 	if (returned !== 1) {
 		throw new Error(`Auction ${String(auction._id)} does not hold its item`);
+	}
+}
+
+interface Winner {
+	/** Their bid, in cents: it was taken from them when they placed it. */
+	bid: number;
+	userId: ObjectId;
+}
+
+const wonNote = (
+	auction: AuctionLean,
+	label: string,
+	{ bid, userId }: Winner
+): NotifyInput => ({
+	category: "market",
+	message: `You won ${label} with your bid of ${dollars(bid)}. It is in your inventory.`,
+	payload: auctionPayload(auction._id),
+	recipientId: userId,
+	title: "Auction Won",
+	type: "market.auction.won",
+});
+
+/**
+ * Titan's own auction: one new copy for the winner. Nobody is paid. No row in
+ * the sales ledger either: that is what players pay each other, and prices
+ * and price caps are read from it.
+ */
+async function grantFromHouse(
+	auction: AuctionLean,
+	winner: Winner,
+	session: Session
+): Promise<void> {
+	const rows = await grantItems(
+		{ steamId: auction.leaderSteamId ?? "", userId: winner.userId },
+		auction.itemId,
+		1,
+		session,
+		{
+			cause: {
+				origin: "shop",
+				ref: { id: auction._id, type: AUCTION_REF },
+			},
+			// What the shop pays for it later is a share of this, not of the price.
+			paidPrice: winner.bid,
+		}
+	);
+	if (rows.length !== 1) {
+		throw new Error(`Auction ${String(auction._id)} did not grant its item`);
 	}
 }
 
@@ -108,6 +165,13 @@ export async function sellToLeader(
 	);
 	if (!closed) {
 		return null;
+	}
+	const winner = { bid: currentBid, userId: leaderId };
+	if (!isPlayerAuction(auction)) {
+		await grantFromHouse(auction, winner, session);
+		const label = await auctionLabel(auction, session);
+		await notify([wonNote(auction, label, winner)], session);
+		return closed;
 	}
 	const rows = await awardHeldItems(
 		auctionHold(auction._id),
@@ -159,20 +223,13 @@ export async function sellToLeader(
 		},
 	];
 	if (!boughtOut) {
-		notes.push({
-			category: "market",
-			message: `You won ${label} with your bid of ${dollars(currentBid)}. It is in your inventory.`,
-			payload: auctionPayload(auction._id),
-			recipientId: leaderId,
-			title: "Auction Won",
-			type: "market.auction.won",
-		});
+		notes.push(wonNote(auction, label, winner));
 	}
 	await notify(notes, session);
 	return fee > 0 ? { ...closed, fee } : closed;
 }
 
-/** The end without a bid: the item returns to the seller. */
+/** The end without a bid: a player's item returns to them. */
 async function closeUnsold(
 	auction: AuctionLean,
 	now: Date,
@@ -181,6 +238,9 @@ async function closeUnsold(
 	const closed = await endAuction(auction, { status: "unsold" }, now, session);
 	if (!closed) {
 		return null;
+	}
+	if (!isPlayerAuction(auction)) {
+		return closed;
 	}
 	await returnItem(auction, session);
 	const label = await auctionLabel(auction, session);
@@ -202,7 +262,8 @@ async function closeUnsold(
 
 /**
  * End an auction that nobody wins: the held bid back to the leader, the item
- * back to the seller. `tell` are the people who get a notification.
+ * back to the seller (an auction of Titan itself holds none). `tell` are the
+ * people who get a notification.
  */
 export async function callOff(
 	auction: AuctionLean,
@@ -220,15 +281,18 @@ export async function callOff(
 		return null;
 	}
 	const { currentBid, leaderId } = auction;
+	const player = isPlayerAuction(auction);
 	if (leaderId && currentBid) {
 		await credit(leaderId, "credits", currentBid, {
 			meta: { itemId: String(auction.itemId) },
-			reason: "market.auction.refund",
+			reason: player ? "market.auction.refund" : "market.house-auction.refund",
 			ref: { id: auction._id, type: AUCTION_REF },
 			session,
 		});
 	}
-	await returnItem(auction, session);
+	if (player) {
+		await returnItem(auction, session);
+	}
 	const label = await auctionLabel(auction, session);
 	const base = {
 		category: "market" as const,
@@ -237,7 +301,7 @@ export async function callOff(
 		type: "market.auction.cancelled",
 	};
 	const notes: NotifyInput[] = [];
-	if (tell === "both" || tell === "seller") {
+	if (player && (tell === "both" || tell === "seller")) {
 		notes.push({
 			...base,
 			message: `Your auction of ${label} was cancelled. The item is back in your inventory.`,
@@ -255,18 +319,25 @@ export async function callOff(
 	return closed;
 }
 
-/** Whether the item and both sides may still change hands at the end. */
+/**
+ * Whether the item and both sides may still change hands at the end. Titan's
+ * own auction only needs its item to still exist and a leader who may trade.
+ */
 async function maySell(
 	auction: AuctionLean,
 	leaderId: ObjectId,
 	now: Date,
 	session: Session
 ): Promise<boolean> {
+	const player = isPlayerAuction(auction);
+	const leader = { steamId: auction.leaderSteamId ?? null, userId: leaderId };
 	const blocked = await transferBlocked(
-		[
-			{ steamId: auction.sellerSteamId ?? null, userId: auction.sellerId },
-			{ steamId: auction.leaderSteamId ?? null, userId: leaderId },
-		],
+		player
+			? [
+					{ steamId: auction.sellerSteamId ?? null, userId: auction.sellerId },
+					leader,
+				]
+			: [leader],
 		now,
 		session
 	);
@@ -276,7 +347,7 @@ async function maySell(
 	const def = await StoreItemModel.findById(auction.itemId, null, {
 		session,
 	}).lean();
-	return def !== null && marketBlockReason(def) === null;
+	return def !== null && (!player || marketBlockReason(def) === null);
 }
 
 /**
@@ -380,7 +451,7 @@ export async function cancelAuctionsOnBan(
 	).lean<AuctionLean[]>();
 	let cancelled = 0;
 	for (const auction of running) {
-		const tell = auction.sellerId.equals(userId) ? "leader" : "seller";
+		const tell = auction.sellerId?.equals(userId) ? "leader" : "seller";
 		// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
 		if (await callOff(auction, tell, now, session)) {
 			cancelled += 1;

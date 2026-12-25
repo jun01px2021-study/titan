@@ -13,8 +13,11 @@ export interface NavVisibility {
 	adultOnly?: true;
 	/** Hidden unless signed in. */
 	auth?: boolean;
-	/** Hidden while this feature flag is off (`GET /api/core/flags`). */
-	flag?: FeatureFlagKey;
+	/**
+	 * Hidden while this feature flag is off (`GET /api/core/flags`); with
+	 * several, while all of them are.
+	 */
+	flag?: FeatureFlagKey | readonly FeatureFlagKey[];
 	/** Hidden unless the user has at least this role (implies `auth`). */
 	minRole?: Role;
 	/** Hidden once signed in (a page that sends signed-in viewers elsewhere). */

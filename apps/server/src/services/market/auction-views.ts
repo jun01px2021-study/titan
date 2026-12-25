@@ -2,13 +2,17 @@
 // viewer's own ones, and one auction with its bids.
 //
 // Bidders have no names: everybody sees a number per auction, the viewer reads
-// which bids are theirs, and only the seller and the winner see who won.
+// which bids are theirs, and only the seller and the winner see who won. An
+// auction of Titan itself (#244, ./house-auctions.ts) has no seller; the staff
+// member who put it up reads as its seller in `viewer`, so no page offers them
+// a bid.
 import type { AuctionStatus } from "@hype/contracts/auction-rules";
 import {
 	AUCTION_BIDS_LIMIT,
 	AUCTION_LIST_LIMIT,
 	AUCTION_OWN_DAYS,
 	AUCTION_OWN_LIMIT,
+	AUCTION_UPCOMING_LIMIT,
 	type Auction,
 	type AuctionBid,
 	type AuctionDetail,
@@ -17,6 +21,11 @@ import {
 import { MarketAuctionBidModel, MarketAuctionModel } from "@hype/db";
 
 import { heldCopies } from "../inventory/item-copies";
+import {
+	ALL_AUCTION_KINDS,
+	type AuctionKinds,
+	auctionKindFilter,
+} from "./auction-kinds";
 import {
 	asCopy,
 	type Id,
@@ -37,23 +46,43 @@ export interface AuctionLean {
 	buyout?: number | null;
 	cap?: number | null;
 	closedAt?: Date | null;
+	/** Titan's own auction: the staff member who put it up. */
+	createdById?: ObjectId | null;
 	currentBid?: number | null;
 	durationMs: number;
 	endsAt: Date;
 	extensions: number;
 	fee?: number | null;
-	heldItemId: ObjectId;
+	heldItemId?: ObjectId | null;
 	itemId: ObjectId;
 	leader?: number | null;
 	leaderId?: ObjectId | null;
 	leaderSteamId?: string | null;
-	sellerId: ObjectId;
+	sellerId?: ObjectId | null;
 	sellerSteamId?: string | null;
 	startedAt: Date;
 	startPrice: number;
 	status: AuctionStatus;
 	winnerId?: ObjectId | null;
 }
+
+/** An auction a player started: it holds their item and pays them. */
+export type PlayerAuction = AuctionLean & {
+	heldItemId: ObjectId;
+	sellerId: ObjectId;
+};
+
+/** False for an auction of Titan itself: no seller, no held item. */
+export const isPlayerAuction = (
+	auction: AuctionLean
+): auction is PlayerAuction => Boolean(auction.sellerId && auction.heldItemId);
+
+/** Whether `userId` put the auction up, for themselves or for Titan. */
+export const startedBy = (
+	auction: Pick<AuctionLean, "createdById" | "sellerId">,
+	userId: Id
+): boolean =>
+	String(auction.sellerId ?? auction.createdById ?? "") === String(userId);
 
 interface BidLean {
 	_id: ObjectId;
@@ -89,7 +118,7 @@ async function ownBids(
 }
 
 /** `AuctionLean` rows as `viewerId` (null: signed out) sees them. */
-async function toViews(
+export async function toViews(
 	auctions: AuctionLean[],
 	viewerId: Id | null,
 	bids: OwnBids
@@ -99,20 +128,19 @@ async function toViews(
 	const winnerOf = (a: AuctionLean) =>
 		a.winnerId &&
 		viewer !== null &&
-		(String(a.sellerId) === viewer || String(a.winnerId) === viewer)
+		(startedBy(a, viewer) || String(a.winnerId) === viewer)
 			? a.winnerId
 			: null;
 	const [items, copies, users] = await Promise.all([
 		loadItemViews(auctions.map((a) => a.itemId)),
 		heldCopies(
-			auctions.map((a) => a.heldItemId),
+			auctions.flatMap((a) => (a.heldItemId ? [a.heldItemId] : [])),
 			viewerId
 		),
 		loadUserSummaries(
-			auctions.flatMap((a) => {
-				const winner = winnerOf(a);
-				return winner ? [a.sellerId, winner] : [a.sellerId];
-			})
+			auctions
+				.flatMap((a) => [a.sellerId, winnerOf(a)])
+				.filter((id) => id !== null && id !== undefined)
 		),
 	]);
 	const userOf = (id: ObjectId) => users.get(String(id)) ?? unknownUser(id);
@@ -120,7 +148,7 @@ async function toViews(
 		const id = String(a._id);
 		const item = asCopy(
 			items.get(String(a.itemId)),
-			copies.get(String(a.heldItemId))
+			a.heldItemId ? copies.get(String(a.heldItemId)) : null
 		);
 		if (!item) {
 			// The item left the catalogue: there is nothing to show or to bid on.
@@ -139,7 +167,7 @@ async function toViews(
 				id,
 				item,
 				leader: a.leader ?? null,
-				seller: userOf(a.sellerId),
+				seller: a.sellerId ? userOf(a.sellerId) : null,
 				startedAt: a.startedAt.toISOString(),
 				startPrice: a.startPrice,
 				status: a.status,
@@ -147,7 +175,7 @@ async function toViews(
 					viewer === null
 						? null
 						: {
-								isSeller: String(a.sellerId) === viewer,
+								isSeller: startedBy(a, viewer),
 								leading: a.leaderId ? String(a.leaderId) === viewer : false,
 								myBid: bids.get(id) ?? null,
 							},
@@ -161,12 +189,14 @@ async function toViews(
 async function ownAuctions(
 	viewerId: Id,
 	bids: OwnBids,
+	kinds: AuctionKinds,
 	now: Date
 ): Promise<AuctionLean[]> {
 	const since = new Date(now.getTime() - AUCTION_OWN_DAYS * DAY_MS);
 	const bidOn = [...bids.keys()].slice(0, AUCTION_OWN_LIMIT).map(toObjectId);
 	const [started, joined] = await Promise.all([
 		MarketAuctionModel.find({
+			...auctionKindFilter(kinds),
 			$or: [{ status: "active" }, { endsAt: { $gte: since } }],
 			sellerId: toObjectId(viewerId),
 		})
@@ -175,30 +205,53 @@ async function ownAuctions(
 			.lean<AuctionLean[]>(),
 		bidOn.length === 0
 			? []
-			: MarketAuctionModel.find({ _id: { $in: bidOn } }).lean<AuctionLean[]>(),
+			: MarketAuctionModel.find({
+					$and: [{ _id: { $in: bidOn } }, auctionKindFilter(kinds)],
+				}).lean<AuctionLean[]>(),
 	]);
 	return [...started, ...joined];
 }
 
-/** Running auctions, the next to end first, and the viewer's own ones. */
+/**
+ * Running auctions, the next to end first, then the Titan auctions that start
+ * next, and the viewer's own ones. Only those of `kinds`.
+ */
 export async function listAuctions(
 	viewerId: Id | null,
+	kinds: AuctionKinds = ALL_AUCTION_KINDS,
 	now = new Date()
 ): Promise<AuctionList> {
-	const runningNow = { endsAt: { $gt: now }, status: "active" as const };
+	const runningNow = {
+		...auctionKindFilter(kinds),
+		endsAt: { $gt: now },
+		startedAt: { $lte: now },
+		status: "active" as const,
+	};
 	const since = new Date(now.getTime() - AUCTION_OWN_DAYS * DAY_MS);
-	const [rows, running, bids] = await Promise.all([
+	const [rows, upcoming, running, bids] = await Promise.all([
 		MarketAuctionModel.find(runningNow)
 			.sort({ endsAt: 1, _id: 1 })
 			.limit(AUCTION_LIST_LIMIT)
+			.lean<AuctionLean[]>(),
+		// Only staff schedule a start, so these are few.
+		MarketAuctionModel.find({
+			...auctionKindFilter({ house: kinds.house, player: false }),
+			startedAt: { $gt: now },
+			status: "active",
+		})
+			.sort({ startedAt: 1, _id: 1 })
+			.limit(AUCTION_UPCOMING_LIMIT)
 			.lean<AuctionLean[]>(),
 		MarketAuctionModel.countDocuments(runningNow),
 		viewerId === null
 			? (new Map() as OwnBids)
 			: ownBids(viewerId, { at: { $gte: since } }),
 	]);
-	const own = viewerId === null ? [] : await ownAuctions(viewerId, bids, now);
-	const unique = new Map([...rows, ...own].map((a) => [String(a._id), a]));
+	const own =
+		viewerId === null ? [] : await ownAuctions(viewerId, bids, kinds, now);
+	const unique = new Map(
+		[...rows, ...upcoming, ...own].map((a) => [String(a._id), a])
+	);
 	return {
 		auctions: await toViews([...unique.values()], viewerId, bids),
 		now: now.toISOString(),

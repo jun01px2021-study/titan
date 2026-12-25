@@ -62,6 +62,8 @@ export function bidProblemText(
 	numbers: { credits: number; hold: number; min: number }
 ): string {
 	switch (problem) {
+		case "early":
+			return "This auction has not started yet.";
 		case "ended":
 			return "This auction has ended.";
 		case "own":

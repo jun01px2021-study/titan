@@ -1,6 +1,10 @@
 "use client";
 
-import { auctionPhase, msLeft } from "@hype/contracts/auction-rules";
+import {
+	auctionPhase,
+	msLeft,
+	msUntilStart,
+} from "@hype/contracts/auction-rules";
 import { shownCopyName } from "@hype/contracts/shiny";
 import type { CSSProperties } from "react";
 import { Coin3D } from "@/components/core/coin/coin-3d";
@@ -46,7 +50,8 @@ export function AuctionHero({
 	const { item } = auction;
 	const state = shownState(auction, now);
 	const phase = auctionPhase(auction, now);
-	const left = msLeft(auction, now);
+	const left =
+		phase === "upcoming" ? msUntilStart(auction, now) : msLeft(auction, now);
 	const copy = bidCopy(auction, state, phase);
 	return (
 		<header
@@ -84,14 +89,23 @@ export function AuctionHero({
 						<PetBrief className="max-w-prose" pet={item.pet} />
 						<p className="flex items-center gap-1.5 text-muted-foreground text-sm">
 							Auction by
-							<UserChip className="text-foreground" user={auction.seller} />
+							{auction.seller ? (
+								<UserChip className="text-foreground" user={auction.seller} />
+							) : (
+								<span className="font-medium text-foreground">Titan</span>
+							)}
 						</p>
 					</div>
 				</div>
 				<div className="flex flex-col gap-3 lg:min-w-80 lg:items-end lg:text-right">
 					<StatePill className="self-start lg:self-end" state={state} />
 					<div className="flex flex-wrap gap-x-8 gap-y-3 lg:justify-end">
-						<Countdown endsAt={auction.endsAt} left={left} phase={phase} />
+						<Countdown
+							endsAt={auction.endsAt}
+							left={left}
+							phase={phase}
+							startsAt={auction.startedAt}
+						/>
 						<div>
 							<p className="text-muted-foreground text-xs">{copy.label}</p>
 							<p

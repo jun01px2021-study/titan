@@ -9,7 +9,7 @@ import type { Route } from "next";
 export const AUCTION_VIEWS = {
 	all: {
 		description:
-			"Bid credits on items other players put up for auction. A bid is held until someone outbids you, and a late bid adds time.",
+			"Bid credits on items that are up for auction. A bid is held until someone outbids you, and a late bid adds time.",
 		label: "All auctions",
 		path: "/market/auctions",
 		title: "Auctions · Market",

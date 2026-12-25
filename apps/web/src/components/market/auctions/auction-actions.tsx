@@ -15,6 +15,7 @@ import { Credits } from "@/components/core/num";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { formatCredits } from "@/lib/format";
 
+import { isHouse } from "./auction-list";
 import type { Auction, MarketViewer } from "./types";
 import { auctionHref } from "./views";
 
@@ -38,7 +39,8 @@ export interface AuctionHandlers {
 
 /**
  * The buttons of the auction page for the viewer's state. Signed out: the
- * Steam sign-in, back to this auction. Own auction: cancel, while nobody has bid. Bidders: bid
+ * Steam sign-in, back to this auction. Own auction: cancel, while nobody has
+ * bid; one that staff put up for Titan: the way to the staff page. Bidders: bid
  * and, with a buyout price, buy now. After the end: where to go next.
  */
 export function AuctionActions({
@@ -65,6 +67,20 @@ export function AuctionActions({
 				label="Sign in to bid"
 				size="default"
 			/>
+		);
+	}
+	if (state === "seller" && isHouse(auction)) {
+		return (
+			<p className="max-w-64 text-muted-foreground text-xs">
+				You put this up for Titan, so you cannot bid on it. Cancel it on the{" "}
+				<Link
+					className="underline underline-offset-4"
+					href="/admin/commerce/auctions"
+				>
+					staff page
+				</Link>
+				.
+			</p>
 		);
 	}
 	if (state === "seller") {

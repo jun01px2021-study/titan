@@ -1,5 +1,6 @@
 "use client";
 
+import { msUntilStart } from "@hype/contracts/auction-rules";
 import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -26,11 +27,14 @@ const POLL_MS = 15_000;
 /** The auction house on the server's auctions, read again while it is open. */
 export function LiveAuctionHouse({
 	initial,
+	playerAuctions,
 	scope,
 	signedIn,
 }: {
 	/** The page's own read, for the first paint. */
 	initial: AuctionList;
+	/** The `auctions` flag: players may put items up themselves. */
+	playerAuctions: boolean;
 	scope: AuctionScope;
 	signedIn: boolean;
 }) {
@@ -45,7 +49,9 @@ export function LiveAuctionHouse({
 	});
 	const list = newest(query.data, initial);
 	const now = useNow(Date.parse(list.now));
-	const listed = list.auctions.filter((a) => a.status === "active").length;
+	const listed = list.auctions.filter(
+		(a) => a.status === "active" && msUntilStart(a, now) === 0
+	).length;
 	return (
 		<>
 			<AuctionHouse
@@ -53,6 +59,7 @@ export function LiveAuctionHouse({
 				hrefOf={(auction) => auctionHref(auction.id)}
 				now={now}
 				onStart={() => setStarting(true)}
+				playerAuctions={playerAuctions}
 				scope={scope}
 				signedIn={signedIn}
 			/>

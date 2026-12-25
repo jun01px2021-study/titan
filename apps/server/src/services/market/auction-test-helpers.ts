@@ -63,7 +63,7 @@ export async function copiesWithHeld(itemId: ObjectId): Promise<number> {
 		MarketAuctionModel.find({ itemId, status: "active" }).lean(),
 	]);
 	const held = await BankItemModel.countDocuments({
-		_id: { $in: running.map((a) => a.heldItemId) },
+		_id: { $in: running.flatMap((a) => a.heldItemId ?? []) },
 	});
 	return owned + held;
 }

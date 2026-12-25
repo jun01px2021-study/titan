@@ -23,6 +23,19 @@ import type { NavChild, NavEntry, NavItem, NavVisibility } from "./nav-types";
 export type NavFlags = FeatureFlags &
 	Partial<FeatureSwitches> & { minor?: boolean };
 
+/** True without a `flag`, and when it (or one of several) is on. */
+export const isFlagOn = (
+	flag: NavVisibility["flag"],
+	flags: FeatureFlags
+): boolean => {
+	if (flag === undefined) {
+		return true;
+	}
+	return typeof flag === "string"
+		? flags[flag]
+		: flag.some((key) => flags[key]);
+};
+
 /**
  * Whether a nav entry is visible to this viewer (`null` when signed out) with
  * these feature flags (registry defaults until the flags have loaded) and
@@ -35,7 +48,7 @@ export const isNavVisible = (
 	viewer: { role?: string | null } | null | undefined,
 	flags: NavFlags = defaultFeatureFlags()
 ): boolean => {
-	if (item.flag && !flags[item.flag]) {
+	if (!isFlagOn(item.flag, flags)) {
 		return false;
 	}
 	if (item.adultOnly && flags.minor) {

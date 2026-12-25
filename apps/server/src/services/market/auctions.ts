@@ -1,6 +1,7 @@
 // The auction house (#535): start an auction, bid, cancel. The end is in
 // ./auction-close.ts, the reads in ./auction-views.ts, the rules and numbers
-// in @hype/contracts/auction-rules.
+// in @hype/contracts/auction-rules. Titan's own auctions (#244) are put up in
+// ./house-auctions.ts and take their bids here.
 //
 // Escrow: a bid takes its whole amount out of the bidder's credits at once.
 // A higher bid gives it back in the same transaction, so a running auction
@@ -34,7 +35,7 @@ import {
 	callOff,
 	sellToLeader,
 } from "./auction-close";
-import type { AuctionLean } from "./auction-views";
+import { type AuctionLean, isPlayerAuction, startedBy } from "./auction-views";
 import {
 	type Actor,
 	dollars,
@@ -223,10 +224,11 @@ async function moveEscrow(
 	const ref = { id: auction._id, type: AUCTION_REF };
 	const held = auction.leaderId ? (auction.currentBid ?? 0) : 0;
 	const raises = auction.leaderId?.equals(bid.userId) ?? false;
+	const player = isPlayerAuction(auction);
 	// $gte guard in the wallet: a bid never takes more than the bidder has.
 	await debit(bid.userId, "credits", bid.amount - (raises ? held : 0), {
 		meta: { bid: bid.amount, itemId: String(auction.itemId) },
-		reason: "market.auction.bid",
+		reason: player ? "market.auction.bid" : "market.house-auction.bid",
 		ref,
 		session,
 	});
@@ -235,7 +237,7 @@ async function moveEscrow(
 	}
 	await credit(auction.leaderId, "credits", held, {
 		meta: { bid: held, itemId: String(auction.itemId) },
-		reason: "market.auction.outbid",
+		reason: player ? "market.auction.outbid" : "market.house-auction.outbid",
 		ref,
 		session,
 	});
@@ -258,6 +260,44 @@ async function moveEscrow(
 	);
 }
 
+function assertTakesBids(auction: AuctionLean, now: Date): void {
+	if (auction.status !== "active" || auction.endsAt <= now) {
+		throw new MarketError(409, "AUCTION_ENDED", "This auction is over.");
+	}
+	if (auction.startedAt > now) {
+		throw new MarketError(
+			409,
+			"NOT_STARTED",
+			"This auction has not started yet."
+		);
+	}
+}
+
+/** Bans, limits and the item: may this player bid on this auction? */
+async function assertMayTrade(
+	actor: Actor,
+	auction: AuctionLean,
+	now: Date,
+	session: Session
+): Promise<void> {
+	const player = isPlayerAuction(auction);
+	await assertTransferAllowed({
+		actor,
+		creditsFrom: [actor],
+		givers: player
+			? [{ steamId: auction.sellerSteamId ?? null, userId: auction.sellerId }]
+			: [],
+		kind: "market",
+		now,
+		session,
+	});
+	if (player) {
+		// Staff may have taken the item off the Marketplace since the start.
+		// Titan's own auctions may offer items players cannot sell.
+		await assertItemMarketable(auction.itemId, session);
+	}
+}
+
 async function bidInTransaction(
 	actor: Actor,
 	auctionId: Id,
@@ -274,7 +314,7 @@ async function bidInTransaction(
 	if (!auction) {
 		throw notFound();
 	}
-	if (auction.sellerId.equals(userId)) {
+	if (startedBy(auction, userId)) {
 		throw new MarketError(
 			403,
 			"OWN_AUCTION",
@@ -291,21 +331,8 @@ async function bidInTransaction(
 		// The same bid sent again: it is placed already, nothing moves again.
 		return auction;
 	}
-	if (auction.status !== "active" || auction.endsAt <= now) {
-		throw new MarketError(409, "AUCTION_ENDED", "This auction is over.");
-	}
-	await assertTransferAllowed({
-		actor,
-		creditsFrom: [actor],
-		givers: [
-			{ steamId: auction.sellerSteamId ?? null, userId: auction.sellerId },
-		],
-		kind: "market",
-		now,
-		session,
-	});
-	// Staff may have taken the item off the Marketplace since the start.
-	await assertItemMarketable(auction.itemId, session);
+	assertTakesBids(auction, now);
+	await assertMayTrade(actor, auction, now, session);
 	assertBidAmount(charged, auction);
 	const bidder = await bidderNumber(auction, userId, session);
 	const wins = charged === winningBid(auctionLadder(auction));

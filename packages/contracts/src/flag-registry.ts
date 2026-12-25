@@ -60,6 +60,11 @@ export const FEATURE_FLAGS = {
 		description:
 			"Auction house on /market/auctions: players put their own items up for auction and bid credits, which are held until they are outbid. Off hides the pages and refuses new auctions and bids; auctions that already run still end on time and pay out.",
 	},
+	houseAuctions: {
+		default: false,
+		description:
+			"Titan's own auctions on /market/auctions: staff put up an item with a start, an end and a starting bid on /admin/commerce/auctions, players bid credits and Titan keeps the winning bid. Works with or without auctions of players. Off hides them and refuses new ones and bids; auctions that already run still end on time and the winner gets the item.",
+	},
 	bingo: {
 		default: false,
 		description:
