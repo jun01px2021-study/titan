@@ -239,13 +239,20 @@ function LegendCard({
 	);
 }
 
-/** 2. Daily raid: today's gamemode, its servers, when it ends, Join. */
+/**
+ * 2. Daily raid: today's gamemode, its servers, when it ends, Join. In a row
+ * with a taller card its picture lies on top and grows into the room that is
+ * left, so the card is never half empty (the launcher's card does the same).
+ */
 function RaidCard({
+	beside,
 	now,
 	raid,
 	rows,
 	thumbnails,
 }: {
+	/** Another card stands in the same row. */
+	beside: boolean;
 	now: number | null;
 	raid: PlayLiveRaid;
 	rows: readonly Row[];
@@ -254,6 +261,7 @@ function RaidCard({
 	const best = bestRow(rows);
 	const shown = best ?? rows[0];
 	const thumb = shown ? coverOf(shown.server, thumbnails) : null;
+	const large = beside && thumb ? mapSrc(thumb, 1024) : null;
 	const servers = rows.length > 0 ? rows.length : raid.servers;
 	const bonus = `${raid.multiplier}X gems and XP`;
 	const meta = metaLine([
@@ -262,9 +270,15 @@ function RaidCard({
 	]);
 	return (
 		<article aria-label={`Daily raid: ${raid.gamemode}`} className={shell}>
+			{large ? (
+				<WidgetThumb
+					className="hidden h-auto min-h-24 w-full flex-1 rounded-2xl sm:mb-3 sm:grid"
+					src={large}
+				/>
+			) : null}
 			<div className="flex gap-3">
 				<WidgetThumb
-					className="size-14 rounded-2xl"
+					className={cn("size-14 rounded-2xl", large && "sm:hidden")}
 					icon={SwordsIcon}
 					src={thumb ? mapSrc(thumb, 256) : null}
 				/>
@@ -449,6 +463,7 @@ export function LiveNow({
 			) : null}
 			{cards.raid ? (
 				<RaidCard
+					beside={count > 1}
 					now={now}
 					raid={cards.raid}
 					rows={raidRows(rows)}

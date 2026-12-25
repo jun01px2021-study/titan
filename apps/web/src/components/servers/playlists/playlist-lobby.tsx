@@ -124,6 +124,9 @@ function Live({ players }: { players: number }) {
 /** A tile has room for its two strongest tags; the card shows them all. */
 const TILE_TAGS = 2;
 
+/** The swipe row's space before its first tile, in px (servers-playlists.css). */
+const RAIL_INSET = 16;
+
 /** Up to this many, the picker is two tiles wide; more, and it is three. */
 const TWO_COLUMNS = 6;
 
@@ -142,6 +145,7 @@ function Tile({
 			aria-pressed={on}
 			className="playlist-tile"
 			data-mode={playlist.mode.key}
+			data-playlist={playlist.key}
 			onClick={() => onPick(playlist.key)}
 			type="button"
 		>
@@ -298,6 +302,20 @@ export function PlaylistRail({
 	onPick: (key: string) => void;
 }) {
 	const more = playlists.length > RAIL_TILES;
+	const rail = useRef<HTMLDivElement>(null);
+	// The swipe row of a phone goes to the picked tile, which may lie past its
+	// edge after a pick in "All playlists". Only the row scrolls, not the page.
+	useEffect(() => {
+		const row = rail.current;
+		const tile = [...(row?.children ?? [])].find(
+			(child) => child.getAttribute("data-playlist") === picked
+		);
+		if (row && tile) {
+			const by =
+				tile.getBoundingClientRect().left - row.getBoundingClientRect().left;
+			row.scrollTo({ left: row.scrollLeft + by - RAIL_INSET });
+		}
+	}, [picked]);
 	return (
 		<section aria-label="Playlists" className="playlist-rail-wrap">
 			<div className="playlist-rail-head" data-plain={more ? undefined : ""}>
@@ -308,7 +326,7 @@ export function PlaylistRail({
 					<AllPlaylists onPick={onPick} picked={picked} playlists={playlists} />
 				) : null}
 			</div>
-			<div className="playlist-rail">
+			<div className="playlist-rail" ref={rail}>
 				{railPlaylists(playlists, picked).map((p) => (
 					<Tile
 						key={p.key}

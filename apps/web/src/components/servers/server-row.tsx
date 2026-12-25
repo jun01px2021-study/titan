@@ -167,6 +167,60 @@ function SponsorLine({ sponsor }: { sponsor: Row["server"]["sponsor"] }) {
 	) : null;
 }
 
+/**
+ * What is on: the map, for how long, the mission, the wave, what is next. On a
+ * phone it is a line of its own beside the ping, from the row's left edge:
+ * under the name it had room for one or two words a line (#994).
+ */
+function MapLine({
+	className,
+	server,
+}: {
+	className: string;
+	server: Row["server"];
+}) {
+	const s = server.state;
+	if (!s) {
+		return (
+			<p className={cn("wrap-anywhere min-w-0 text-xs", className)}>
+				Offline
+				{server.lastHeartbeatAt ? (
+					<>
+						{" "}
+						· last seen <RelativeTime date={server.lastHeartbeatAt} />
+					</>
+				) : null}
+			</p>
+		);
+	}
+	const wave =
+		s.currentWave !== 0 || s.totalWaves !== 0
+			? `Wave ${s.currentWave} / ${s.totalWaves}`
+			: "";
+	const mission = s.mission ? s.missionName : "";
+	return (
+		<p
+			className={cn(
+				"wrap-anywhere min-w-0 text-muted-foreground text-xs",
+				className
+			)}
+		>
+			<Link
+				className="hover:text-foreground hover:underline"
+				href={mapHref(s.map)}
+			>
+				{s.mapName}
+			</Link>
+			<TimeOnMap since={s.mapSince} />
+			{[mission, wave, s.status]
+				.filter(Boolean)
+				.map((part) => ` · ${part}`)
+				.join("")}
+			<NextMap map={s.nextMap} />
+		</p>
+	);
+}
+
 /** One server: where, what is on, who is on it, your ping, and the way in. */
 export function ServerRow({
 	row,
@@ -189,11 +243,6 @@ export function ServerRow({
 	const s = server.state;
 	const dead = !s;
 	const rotation = useRotations().get(server.serverId);
-	const wave =
-		s && (s.currentWave !== 0 || s.totalWaves !== 0)
-			? `Wave ${s.currentWave} / ${s.totalWaves}`
-			: "";
-	const mission = s?.mission ? s.missionName : "";
 	const place = row.location?.label ?? server.countryId;
 	return (
 		<li
@@ -204,7 +253,7 @@ export function ServerRow({
 			)}
 			data-mode={row.mode.key}
 		>
-			<div className="@3xl:order-1 flex min-w-0 items-center gap-3">
+			<div className="@3xl:order-1 @md:col-span-1 col-span-full flex min-w-0 items-center gap-3">
 				{favorites ? (
 					<FavoriteStar
 						className="-my-1.5 -mr-1.5 @3xl:-mr-1 -ml-3 @3xl:-ml-2"
@@ -264,34 +313,10 @@ export function ServerRow({
 							<PlaylistButton rotation={rotation} server={server} />
 						) : null}
 					</div>
-					{s ? (
-						<p className="wrap-anywhere text-muted-foreground text-xs">
-							<Link
-								className="hover:text-foreground hover:underline"
-								href={mapHref(s.map)}
-							>
-								{s.mapName}
-							</Link>
-							<TimeOnMap since={s.mapSince} />
-							{[mission, wave, s.status]
-								.filter(Boolean)
-								.map((part) => ` · ${part}`)
-								.join("")}
-							<NextMap map={s.nextMap} />
-						</p>
-					) : (
-						<p className="wrap-anywhere text-xs">
-							Offline
-							{server.lastHeartbeatAt ? (
-								<>
-									{" "}
-									· last seen <RelativeTime date={server.lastHeartbeatAt} />
-								</>
-							) : null}
-						</p>
-					)}
+					<MapLine className="@md:block hidden" server={server} />
 				</div>
 			</div>
+			<MapLine className="@md:hidden" server={server} />
 
 			<div className="@3xl:order-4">
 				{dead ? null : (

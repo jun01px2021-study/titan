@@ -13,9 +13,13 @@ const GOAL_POINTS = 1250;
 const PORTRAIT =
 	"https://titan.tf/api/core/avatar/class/heavy/australium-gold.png";
 
-/** `worn` wears the Santa Hat on a streak, `portrait` chose a class portrait. */
+/**
+ * `worn` wears the Santa Hat on a streak, `portrait` chose a class portrait,
+ * `themed` has a site theme on (#1784).
+ */
 const LOOKS = {
 	portrait: { days: 0, flair: null, image: PORTRAIT },
+	themed: { days: 0, flair: { siteTheme: "site-mann-co" }, image: PORTRAIT },
 	worn: {
 		days: STREAK_DAYS,
 		flair: {
