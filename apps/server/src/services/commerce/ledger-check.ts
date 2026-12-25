@@ -161,12 +161,16 @@ export async function checkPlayerLedger(
 function allTotals(signal?: AbortSignal): AsyncIterable<Totals> {
 	// The reverse walk of { userId: 1, createdAt: -1, _id: -1 } is this order.
 	const sort = { $sort: { userId: -1, createdAt: 1, _id: 1 } } as const;
+	// The batch size is on the aggregate: on `.cursor()` it limits the first
+	// reply only, and the next one then holds every other row (#2032).
 	const wallet = LedgerEntryModel.aggregate<TotalsDoc>([sort, GROUP])
 		.allowDiskUse(true)
-		.cursor({ batchSize: BATCH });
+		.option({ batchSize: BATCH })
+		.cursor();
 	const xp = XpEntryModel.aggregate<TotalsDoc>([sort, GROUP])
 		.allowDiskUse(true)
-		.cursor({ batchSize: BATCH });
+		.option({ batchSize: BATCH })
+		.cursor();
 	return (async function* () {
 		for await (const doc of wallet) {
 			if (signal?.aborted) {

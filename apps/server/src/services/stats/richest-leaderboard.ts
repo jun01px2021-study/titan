@@ -92,7 +92,9 @@ export async function allItemValues(
 			{ $group: { _id: "$userId", quantity: { $sum: "$quantity" } } },
 		])
 			.allowDiskUse(true)
-			.cursor<ItemOwner>({ batchSize: 5000 });
+			// On the aggregate: on `.cursor()` it limits the first reply only (#2032).
+			.option({ batchSize: 5000 })
+			.cursor<ItemOwner>();
 		// biome-ignore lint/performance/noAwaitInLoops: one item at a time keeps the 6.4M-row scan light on prod
 		for await (const owner of owners) {
 			const id = String(owner._id);
