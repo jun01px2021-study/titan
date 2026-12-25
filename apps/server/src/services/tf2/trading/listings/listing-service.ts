@@ -33,7 +33,7 @@ import {
 	satisfiesFilter,
 } from "../items/spec-query";
 import { assertMaxItems, assertMaxLength } from "../limits";
-import { assertOwnOfferLink } from "../posts/offer-link";
+import { assertAnswerable, assertOwnOfferLink } from "../posts/offer-link";
 import {
 	asFilter,
 	assertLive,
@@ -174,7 +174,9 @@ export async function updateListing(
 	const changes: Partial<
 		Pick<Tf2ListingDoc, "haves" | "note" | "tradeOfferUrl" | "wants">
 	> = {};
-	if (update.tradeOfferUrl !== undefined) {
+	if (update.tradeOfferUrl === undefined) {
+		assertAnswerable(listing);
+	} else {
 		assertOwnOfferLink(update.tradeOfferUrl, owner.steamId);
 		changes.tradeOfferUrl = update.tradeOfferUrl;
 	}
@@ -208,11 +210,15 @@ export async function updateListing(
 	return updated;
 }
 
-/** Before a bump, the listed items must still be in the owner's backpack. */
-export async function verifyHavesStillOwned(
+/**
+ * Before a bump, the trade must have a link others can answer with, and its
+ * items must still be in the owner's backpack.
+ */
+export async function verifyStillTradable(
 	deps: TradingDeps,
 	listing: Tf2ListingDoc
 ): Promise<void> {
+	assertAnswerable(listing);
 	await ownedItems(
 		deps,
 		listing.ownerSteamId,

@@ -6,10 +6,12 @@ import {
 	EmptyTitle,
 } from "@hype/ui/components/empty";
 import { LockIcon, UserXIcon } from "lucide-react";
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
-
+import { newTradePath } from "@/components/market/new-trade-path";
 import { OfferBuilder } from "@/components/market/offer-builder/offer-builder";
+import { BOARD_HREF } from "@/components/market/posts/board-query";
+import { PostOfferEntry } from "@/components/market/posts/post-offer-entry";
 import type { PartnerCheck } from "@/components/market/types";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -21,10 +23,12 @@ import { getMe } from "@/lib/session";
 export const metadata: Metadata = { ...NOINDEX, title: "New Trade Offer" };
 
 function Message({
+	action = { href: "/trading", label: "Back to trade offers" },
 	title,
 	description,
 	icon,
 }: {
+	action?: { href: string; label: string };
 	title: string;
 	description?: string;
 	icon?: React.ReactNode;
@@ -38,8 +42,8 @@ function Message({
 					<EmptyDescription>{description}</EmptyDescription>
 				) : null}
 			</EmptyHeader>
-			<Link className="text-sm underline" href="/trading">
-				Back to trade offers
+			<Link className="text-sm underline" href={action.href as Route}>
+				{action.label}
 			</Link>
 		</Empty>
 	);
@@ -52,39 +56,30 @@ const checkPartner = (partner: string, secret: string) =>
 		secret,
 	});
 
-/** This page's own address, to come back to after signing in. */
-function newTradePath(partner: string | undefined, secret: string) {
-	if (!partner) {
-		return "/trading/new";
-	}
-	const query = new URLSearchParams({ partner });
-	if (secret) {
-		query.set("secret", secret);
-	}
-	return `/trading/new?${query}`;
-}
-
 /**
  * Legacy trade?partner=<id>&secret=<key> (trade URL). Without the secret it is
  * the link of "Send trade offer" on a profile (#1738): the partner's setting
- * decides.
+ * decides. With ?post=<id> it is "Make an offer" on a trade post (#2022): the
+ * post names the partner.
  */
 export default async function NewTradePage({
 	searchParams,
 }: {
-	searchParams: Promise<{ partner?: string; secret?: string }>;
+	searchParams: Promise<{ partner?: string; post?: string; secret?: string }>;
 }) {
-	const { partner, secret = "" } = await searchParams;
+	const { partner, post, secret = "" } = await searchParams;
 	const me = await getMe();
 	let body: React.ReactNode;
 	if (!me) {
 		body = (
 			<SignInRequired
-				callbackURL={newTradePath(partner, secret)}
+				callbackURL={newTradePath({ partner, post, secret })}
 				description="Trade offers are tied to your Steam account."
 				title="Sign in to send a trade offer"
 			/>
 		);
+	} else if (post) {
+		return <PostOfferEntry postId={post} />;
 	} else if (partner) {
 		const check = await checkPartner(partner, secret);
 		if (!check) {
@@ -135,8 +130,9 @@ export default async function NewTradePage({
 	} else {
 		body = (
 			<Message
-				description="Open a player's trade URL to start an offer."
-				title="No trade partner selected."
+				action={{ href: BOARD_HREF, label: "Find a trade on the Outpost" }}
+				description="Press Make an offer on a trade post, or open a player's trade URL."
+				title="Who do you want to trade with?"
 			/>
 		);
 	}

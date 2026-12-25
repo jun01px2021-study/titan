@@ -22,6 +22,7 @@ import {
 	expectShape,
 	fileReport,
 	makeUser,
+	offerLink,
 	ok,
 	postPath,
 	registerOutpostSuite,
@@ -248,6 +249,41 @@ describe("POST /:kind/:id/bump", () => {
 				"ITEM_UNAVAILABLE"
 			);
 			expect(await readPost(kind, post)).toEqual(post);
+		}
+	);
+
+	test.each([
+		"",
+		"https://steamcommunity.com/tradeoffer/new/?partner=1&token=AbCd1234",
+	])(
+		"400 on a trade whose stored link is not its poster's (%p), until it has one",
+		async (link) => {
+			const owner = await makeUser();
+			const post = await newPost("listings", owner);
+			await db.Tf2ListingModel.findByIdAndUpdate(post.id, {
+				$set: { tradeOfferUrl: link },
+			});
+			board.advance(BUMP_COOLDOWN_MS);
+			const edit = (body: object) =>
+				onPost("PATCH", "listings", post, owner, "", { body });
+			await expectError(
+				await onPost("POST", "listings", post, owner, "/bump"),
+				400,
+				"VALIDATION_ERROR"
+			);
+			await expectError(
+				await edit({ note: "Still here" }),
+				400,
+				"VALIDATION_ERROR"
+			);
+			expect(await db.Tf2ListingModel.findById(post.id).lean()).toMatchObject({
+				bumpedAt: new Date(post.bumpedAt),
+				note: post.note,
+				status: "open",
+			});
+
+			await ok(await edit({ tradeOfferUrl: offerLink(owner.steamId) }));
+			await ok(await onPost("POST", "listings", post, owner, "/bump"));
 		}
 	);
 

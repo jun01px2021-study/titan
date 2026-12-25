@@ -33,7 +33,7 @@ import {
 	createListing,
 	listingBrowseFilter,
 	updateListing,
-	verifyHavesStillOwned,
+	verifyStillTradable,
 } from "../../services/tf2/trading/listings/listing-service";
 import { presentListing } from "../../services/tf2/trading/listings/present-listing";
 import { tradingDeps } from "../../services/tf2/trading/live-deps";
@@ -189,7 +189,7 @@ const routes = new Hono<AppEnv>()
 	);
 
 addPostRoutes(routes, {
-	beforeBump: verifyHavesStillOwned,
+	beforeBump: verifyStillTradable,
 	kind: "listing",
 	pageSchema: listingPageSchema,
 	present: presentListing,
