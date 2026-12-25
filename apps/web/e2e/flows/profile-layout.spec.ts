@@ -2,7 +2,7 @@
 // order the Featured Items, put the sections in order, and what another player
 // (`user2`) then sees, on a computer and a phone. The end puts the automatic
 // items and the default order back, so parallel flows and re-runs see the same
-// data. On a hand-started (workflow_dispatch) CI run it also attaches 1440 and
+// data. With E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches 1440 and
 // 390 shots, light and dark, as close proof.
 import { createHash } from "node:crypto";
 
@@ -22,9 +22,7 @@ import { type Api, me, openSession } from "./helpers";
 
 test.describe.configure({ mode: "default" });
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 interface View {
 	phone: boolean;
@@ -292,7 +290,7 @@ for (const view of [DESKTOP, PHONE]) {
 test("pictures of the profile and its two editors", async ({
 	browser,
 }, info) => {
-	test.skip(!SHOTS, "close proof, on a hand-started run");
+	test.skip(!SHOTS, "close proof, with E2E_PROOF_SHOTS=1");
 	test.setTimeout(240_000);
 	const { api, context: apiContext } = await openSession(browser, "user");
 	const { steamId } = (await me(api)).profile;

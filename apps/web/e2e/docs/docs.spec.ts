@@ -34,6 +34,14 @@ const STARTUP_META = {
 	suggestions: [],
 };
 
+/** What the site's API says is on: the docs' links and texts follow it. */
+const SWITCHES = {
+	factions: true,
+	hud: true,
+	servers: true,
+	withdraw: true,
+};
+
 const COMPONENT_TAG =
 	/<\/?(SiteLink|Tabs|Tab|Callout|Steps|Step|Accordions|Accordion|Cards|Card)\b/;
 const FENCE = /^\s*(```|~~~)/;
@@ -109,6 +117,12 @@ test.describe("docs site", () => {
 				route.fulfill({
 					headers: { "access-control-allow-origin": "*" },
 					json: STARTUP_META,
+				})
+			);
+			await page.route(`${SITE_URL}/api/core/flags/switches`, (route) =>
+				route.fulfill({
+					headers: { "access-control-allow-origin": "*" },
+					json: SWITCHES,
 				})
 			);
 			page.on("console", (msg) => {

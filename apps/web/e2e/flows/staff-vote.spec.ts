@@ -2,16 +2,14 @@
 // weapon change on the servers (#1824, #1706), with seeded accounts: a player
 // suggests a change with old and new in view and another one votes (#1870); a
 // player edits and takes back their own suggestion; an admin's change needs two
-// other staff members, and never goes live twice. On a hand-started
-// (workflow_dispatch) run it also attaches shots, as close proof.
+// other staff members, and never goes live twice. With E2E_PROOF_SHOTS=1
+// (e2e-one.yml) it also attaches shots, as close proof.
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
 import { quietNetwork } from "../quiet-network";
 import { clearRewards, openSession, runId, type Session } from "./helpers";
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const SIZES = [
 	{ height: 844, width: 390 },

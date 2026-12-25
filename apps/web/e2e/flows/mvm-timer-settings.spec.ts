@@ -1,7 +1,7 @@
 // The MvM run timer's settings on the site (#1653), as the seeded `user`:
 // every one is on from the start, a switched off group hides its own rows, and
 // what is changed here is there after a reload. Attaches a 1440 and a 390
-// shot of both cards on a hand-started run. Puts the defaults back.
+// shot of both cards with E2E_PROOF_SHOTS=1. Puts the defaults back.
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
 import { quietNetwork } from "../quiet-network";
@@ -21,9 +21,7 @@ const SIZES = [
 	{ height: 900, width: 1440 },
 	{ height: 844, width: 390 },
 ];
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const toggle = (page: Page, name: string) =>
 	page.getByRole("switch", { exact: true, name });

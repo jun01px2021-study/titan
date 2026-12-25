@@ -1,7 +1,7 @@
 // Weapons kept from MvM on the site, at desktop 1440 and phone 390: the
 // inventory shows how worn one is (#1599), and the loadout gives one to a
-// class slot, with the same wear, still there after a reload (#1349). On a
-// hand-started (workflow_dispatch) run it also attaches shots, as close proof,
+// class slot, with the same wear, still there after a reload (#1349). With
+// E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches shots, as close proof,
 // with those of the player in 3D next to the slots (#1642). An Acrylic Sword
 // goes in the Demoman's melee slot the same way (#1650).
 import { execFileSync } from "node:child_process";
@@ -19,9 +19,7 @@ import { ROLE_USERS, WEB_DIR } from "../env";
 import { forceTheme } from "../fixtures";
 import { clearRewards, openSession } from "./helpers";
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const VIEWS = [
 	{ size: { height: 900, width: 1440 }, theme: "light" },

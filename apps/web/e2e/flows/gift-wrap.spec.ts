@@ -1,8 +1,8 @@
 // Gift Wrap (#1351, #1778), at desktop 1440 and phone 390: one player wraps an
 // item, the window stays open on the present, finds it in the grid with what is
 // inside in its corner, and sends it as a gift; the other has it at once, sees a
-// present and not what is inside, unwraps it, and the item says who gave it. On a
-// hand-started (workflow_dispatch) run it also attaches shots, as close proof.
+// present and not what is inside, unwraps it, and the item says who gave it. With
+// E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches shots, as close proof.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
@@ -18,9 +18,7 @@ import { ROLE_USERS, WEB_DIR } from "../env";
 import { forceTheme } from "../fixtures";
 import { clearRewards, me, openSession } from "./helpers";
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const VIEWS = [
 	{ size: { height: 900, width: 1440 }, theme: "light" },

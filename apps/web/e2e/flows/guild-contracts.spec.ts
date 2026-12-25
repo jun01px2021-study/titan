@@ -1,7 +1,7 @@
 // Guild contracts on the Contracts page's Guild tab and on the guild's own page
 // (#1655): an owner picks one, pins it, and works on it until the weekly cap.
 // After each step the pin, the player's progress and the points must be the
-// same after Back and Forward. On a hand-started (workflow_dispatch) run it
+// same after Back and Forward. With E2E_PROOF_SHOTS=1 (e2e-one.yml) it
 // also attaches shots, as close proof.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
@@ -19,9 +19,7 @@ import { forceTheme } from "../fixtures";
 import { quietNetwork } from "../quiet-network";
 import { type Api, clearRewards, openSession, runId } from "./helpers";
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const VIEWS = [
 	{ size: { height: 900, width: 1440 }, theme: "dark" },

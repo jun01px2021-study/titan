@@ -1,7 +1,7 @@
 // A pinned post says so wherever it shows (#1575): in the feed, on its own
 // page and in the dialog over the feed, at desktop 1440 and phone 390. Staff
-// pin and unpin it from the menu there and the line follows at once. On a
-// hand-started (workflow_dispatch) run it also attaches shots, as close proof.
+// pin and unpin it from the menu there and the line follows at once. With
+// E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches shots, as close proof.
 import {
 	expect,
 	type Locator,
@@ -14,9 +14,7 @@ import { forceTheme } from "../fixtures";
 import { quietNetwork } from "../quiet-network";
 import { type Api, openSession, runId } from "./helpers";
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const SIZES = [
 	{ height: 900, width: 1440 },

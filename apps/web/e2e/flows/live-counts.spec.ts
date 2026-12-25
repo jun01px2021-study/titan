@@ -1,6 +1,6 @@
 // A like and a comment by a second player show on an open feed without a
 // reload (#1567), at desktop 1440 and phone 390, and the feed is not fetched
-// again for them. On a hand-started (workflow_dispatch) run it also attaches
+// again for them. With E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches
 // shots, as close proof.
 import { expect, test } from "@playwright/test";
 
@@ -8,9 +8,7 @@ import { forceTheme } from "../fixtures";
 import { type Api, clearRewards, openSession, runId } from "./helpers";
 import { expectQuiet, watchRedraws } from "./redraws";
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const SIZES = [
 	{ height: 900, width: 1440 },

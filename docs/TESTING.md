@@ -121,17 +121,17 @@ Chromium: `/opt/pw-browsers/chromium` when present (or `E2E_CHROMIUM`),
 otherwise Playwright's own (`bunx playwright install chromium` in CI).
 After a run: `rm -rf apps/web/.next apps/server/dist` to reclaim disk.
 
-CI (`.github/workflows/ci.yml`, job `e2e`) runs the same script in four
-parallel parts: `journeys` (projects `flows`, `a11y` and `webperf`) and one
-part per crawl (`crawl-signed-out-light-1440`, `crawl-user-dark-390`,
-`crawl-admin-light-1440`: every page for three role/theme/viewport
-combinations). Each part uploads its HTML report and `crawl-results.json`, and
-a crawl prints its findings by cause (`e2e/findings.ts`) in the log and on the
-run's page, also when the time limit stops it. CI has no legacy `assets/` folder: item
-art falls back to placeholders and the crawl records those `/assets/*` 404s as
-expected (`no-legacy-assets`) only when neither `ASSETS_DIR` nor
-`ASSET_ORIGIN` is set. Run the full 12-project crawl locally before changing
-layouts, theming or access rules.
+CI (`.github/workflows/ci.yml`, job `e2e`) runs the same script in five parallel
+parts: `journeys-1` and `journeys-2` (each half of `flows` and `a11y`, the second also
+`webperf`) and one part per crawl (`crawl-signed-out-light-1440`, `crawl-user-dark-390`,
+`crawl-admin-light-1440`: every page for three role/theme/viewport combinations). Each
+part uploads its HTML report and `crawl-results.json`, and a crawl prints its findings by
+cause (`e2e/findings.ts`) in the log and on the run's page, also when the time limit stops
+it. Only `e2e-one.yml` sets `E2E_PROOF_SHOTS=1`: some flows then take pictures of every
+view. CI has no legacy `assets/` folder: item art falls back to placeholders and the crawl
+records those `/assets/*` 404s as expected (`no-legacy-assets`) only when neither
+`ASSETS_DIR` nor `ASSET_ORIGIN` is set. Run the full 12-project crawl locally before
+changing layouts, theming or access rules.
 
 Native app: `bun run test:e2e:native` probes `apps/native` through its web
 target (static export, API from source on `:3300`, its own `hype_e2e_native`

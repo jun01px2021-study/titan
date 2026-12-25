@@ -3,8 +3,8 @@
 // Settings > Privacy > Blocked players with Unblock, and their posts gone from
 // the activity feed and their profile until the unblock. The target is a seeded
 // player no other flow signs in as, and the test unblocks again, so parallel
-// flows and re-runs see the same data. On a hand-started (workflow_dispatch)
-// CI run it also attaches 1440 and 390 shots, light and dark, as close proof.
+// flows and re-runs see the same data. With E2E_PROOF_SHOTS=1 (e2e-one.yml)
+// it also attaches 1440 and 390 shots, light and dark, as close proof.
 import { createHash } from "node:crypto";
 
 import {
@@ -23,9 +23,7 @@ import { type Api, openSession } from "./helpers";
 
 test.describe.configure({ mode: "default" });
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const VIEWS: { phone: boolean; theme: Theme; width: number }[] = [
 	{ phone: false, theme: "light", width: 1440 },

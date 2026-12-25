@@ -1,7 +1,7 @@
 // The Team page (#1333) as the seeded `admin`: staff who cannot manage roles see
 // who is on the team and their levels, but no role settings, no two-step state
-// and no way to add or edit anyone, on the page or through the API. On a
-// hand-started (workflow_dispatch) run it also attaches 1440 and 390 shots,
+// and no way to add or edit anyone, on the page or through the API. With
+// E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches 1440 and 390 shots,
 // light and dark, as close proof.
 import { createHash } from "node:crypto";
 
@@ -11,9 +11,7 @@ import { BASE_URL, storageStateFor } from "../env";
 import { forceTheme, routeDemoCdn, type Theme } from "../fixtures";
 import { me, openSession } from "./helpers";
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const VIEWS: { phone: boolean; theme: Theme }[] = [
 	{ phone: false, theme: "light" },

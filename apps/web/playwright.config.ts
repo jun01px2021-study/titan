@@ -182,6 +182,9 @@ export default defineConfig({
 	forbidOnly: Boolean(process.env.CI),
 	fullyParallel: true,
 	globalSetup: "./e2e/global-setup.ts",
+	// Playwright says why a test failed at the very end. A job that GitHub stops
+	// at its own limit (45 min, about 10 to build) says nothing, so stop before it.
+	globalTimeout: process.env.CI ? 32 * 60_000 : 0,
 	outputDir: "./e2e/.output",
 	projects: [
 		...crawlProjects,

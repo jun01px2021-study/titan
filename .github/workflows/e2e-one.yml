@@ -100,6 +100,7 @@ jobs:
       - name: Build, seed, serve, run Playwright
         env:
           E2E_WEBPERF_RUNS: "1"
+          E2E_PROOF_SHOTS: "1" # pictures and every view; ci.yml's full run has no time for them
           GREP: ${{ inputs.grep }}
           NATIVE_PROBE_OUT: ${{ runner.temp }}/native-probe
           SUITE: ${{ inputs.suite }}

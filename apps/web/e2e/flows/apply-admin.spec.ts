@@ -2,7 +2,7 @@
 // player, as a moderator who is 30 days short on the team and as a moderator
 // who meets every line, at desktop 1440 and phone 390. No application is sent.
 // The two moderators get their record from the dev-only test-staff-record
-// script. On a hand-started (workflow_dispatch) run it also attaches shots, as
+// script. With E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches shots, as
 // close proof.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -26,9 +26,7 @@ import {
 } from "../env";
 import { forceTheme, routeDemoCdn } from "../fixtures";
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const SIZES = [
 	{ height: 900, phone: false, width: 1440 },

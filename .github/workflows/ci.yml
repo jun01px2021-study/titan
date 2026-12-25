@@ -369,7 +369,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { part: journeys, line: 1, projects: "--project flows --project a11y --project webperf" }
+          - { part: journeys-1, line: 1, projects: "--project flows --project a11y --shard 1/2" }
+          - { part: journeys-2, line: 3, projects: "--project flows --project a11y --project webperf --shard 2/2" }
           - { part: crawl-signed-out, line: 3, projects: "--project crawl-signed-out-light-1440" }
           - { part: crawl-user, line: 4, projects: "--project crawl-user-dark-390" }
           - { part: crawl-admin, line: 2, projects: "--project crawl-admin-light-1440" }

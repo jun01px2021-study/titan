@@ -2,8 +2,8 @@
 // up, and claim a finished one, on a desktop and a phone. What was taken stands
 // in "Your contracts" over the tabs (#1858) and no longer on its tab; after
 // each step that must still be so on another tab and after Back and Forward.
-// Then the places: 3 for everyone, 5 with Titan+. On a
-// hand-started (workflow_dispatch) run it also attaches shots, as close proof.
+// Then the places: 3 for everyone, 5 with Titan+. With
+// E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches shots, as close proof.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
@@ -21,9 +21,7 @@ import { forceTheme } from "../fixtures";
 import { quietNetwork } from "../quiet-network";
 import { clearRewards, openSession, runId } from "./helpers";
 
-const SHOTS =
-	process.env.GITHUB_EVENT_NAME === "workflow_dispatch" ||
-	process.env.E2E_PROOF_SHOTS === "1";
+const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
 const VIEWS = [
 	{ proof: false, size: { height: 900, width: 1440 }, theme: "light" },
