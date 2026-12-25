@@ -77,24 +77,24 @@ describe("flair catalogue", () => {
 		expect(findFlairItem("nope")).toBeUndefined();
 	});
 
-	test("counts per kind (375 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 10 sleigh caps, 3 medals, 5 birthday hats)", () => {
+	test("counts per kind (381 items to buy or earn, 1 season item, 8 event banners, 4 Titan birthday hats, 10 sleigh caps, 3 medals, 5 birthday hats)", () => {
 		const counts = Object.fromEntries(
 			FLAIR_KINDS.map((kind) => [kind, flairOfKind(kind).length])
 		);
 		expect(counts).toEqual({
-			backdrop: 57,
-			banner: 67,
+			backdrop: 58,
+			banner: 68,
 			effect: 30,
-			frame: 57,
+			frame: 58,
 			badge: 3,
 			hat: 52,
-			nameStyle: 51,
-			nameplate: 57,
+			nameStyle: 52,
+			nameplate: 58,
 			siteTheme: 5,
-			theme: 27,
+			theme: 28,
 		});
-		expect(FLAIR).toHaveLength(406);
-		expect(FLAIR.filter(regular)).toHaveLength(375);
+		expect(FLAIR).toHaveLength(412);
+		expect(FLAIR.filter(regular)).toHaveLength(381);
 	});
 
 	test("items are spread over every source", () => {
@@ -111,7 +111,7 @@ describe("flair catalogue", () => {
 			// None since #438: those are sold now.
 			playtime: 0,
 			season: 1,
-			shop: 343,
+			shop: 349,
 			// Players' own designs are in no list (flair-piece.test.ts).
 			workshop: 0,
 		});

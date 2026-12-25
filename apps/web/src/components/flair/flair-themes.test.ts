@@ -10,6 +10,7 @@ import { badwaterArt } from "@/components/flair/living-badwater";
 import { carrierArt } from "@/components/flair/living-carrier";
 import { casinoArt } from "@/components/flair/living-casino";
 import { deepSeaArt } from "@/components/flair/living-deepsea";
+import { dodgeballArt } from "@/components/flair/living-dodgeball";
 import { dovecoteArt } from "@/components/flair/living-dovecote";
 import { egyptArt } from "@/components/flair/living-egypt";
 import { eyeaductArt } from "@/components/flair/living-eyeaduct";
@@ -177,6 +178,7 @@ describe("profile themes", () => {
 				deepSeaArt(night),
 				casinoArt(true)(night),
 				casinoArt(false)(night),
+				dodgeballArt(night),
 				dovecoteArt(night),
 				eyeaductArt(night),
 				factoryArt(night),

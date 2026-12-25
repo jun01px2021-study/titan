@@ -206,6 +206,13 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"A warm hall under a neon sign, with rows of bulbs and three slot machines. Now and then all of them stop at sevens and the coins pour out.",
 		{ animated: true, quality: "Legendary" }
 	),
+	flairItem(
+		"theme",
+		"theme-mercenary-park",
+		"Mercenary Park",
+		"The yeti park, right under a volcano. When it rumbles, the tram cars stop, the gulls take off and lava stones fly.",
+		{ animated: true, quality: "Legendary" }
+	),
 ];
 
 /**
@@ -218,9 +225,9 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 export const COMING_THEMES: readonly FlairItem[] = [
 	flairItem(
 		"theme",
-		"theme-mercenary-park",
-		"Mercenary Park",
-		"The yeti park, right under a volcano. When it rumbles, the tram cars stop, the gulls take off and lava stones fly.",
+		"theme-dodgeball-court",
+		"Dodgeball Court",
+		"The launcher fires a rocket that follows you. Two Pyros blow it back and forth, faster each time, until one is too late.",
 		{ animated: true, event: "Not out yet", quality: "Legendary" }
 	),
 ];

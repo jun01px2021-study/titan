@@ -139,6 +139,9 @@ describe("site items", () => {
 		expect(
 			siteItemLegacyId({ id: "theme-casino-night", source: "flair" })
 		).toBe(10_197);
+		expect(
+			siteItemLegacyId({ id: "theme-mercenary-park", source: "flair" })
+		).toBe(10_203);
 	});
 	test("a full first block goes on in the second, on nobody else's ids", () => {
 		expect(siteLegacyIdAt("flair", 199)).toBe(4499);

@@ -77,6 +77,7 @@ export const THEME_LAYERS: Readonly<
 		"flash-1",
 		"near"
 	),
+	"dodgeball-court": same("hill", "lamp-a", "boom", "clash"),
 	"dovecote-surgery": same("hill", "lamp-a", "lamp-b", "near"),
 	"egypt-sandstorm": same(
 		"sky",

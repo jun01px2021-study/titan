@@ -293,4 +293,5 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	...livingTheme("deep-sea-lab"),
 	...livingTheme("pyroland"),
 	...livingTheme("casino-night"),
+	...livingTheme("mercenary-park"),
 ];

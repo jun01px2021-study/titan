@@ -1,0 +1,231 @@
+{
+  "red-stand": {
+    "model": "models/player/pyro.mdl",
+    "skin": 0,
+    "anim": "stand_PRIMARY",
+    "frame": 0
+  },
+  "red-stand-gun": {
+    "model": "models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
+    "skin": 0,
+    "on": "models/player/pyro.mdl",
+    "anim": "stand_PRIMARY",
+    "frame": 0
+  },
+  "red-crouch": {
+    "model": "models/player/pyro.mdl",
+    "skin": 0,
+    "anim": "crouch_PRIMARY",
+    "frame": 0
+  },
+  "red-crouch-gun": {
+    "model": "models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
+    "skin": 0,
+    "on": "models/player/pyro.mdl",
+    "anim": "crouch_PRIMARY",
+    "frame": 0
+  },
+  "red-run": {
+    "model": "models/player/pyro.mdl",
+    "skin": 0,
+    "anim": "run_PRIMARY",
+    "frame": 5
+  },
+  "red-run-gun": {
+    "model": "models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
+    "skin": 0,
+    "on": "models/player/pyro.mdl",
+    "anim": "run_PRIMARY",
+    "frame": 5
+  },
+  "red-air": {
+    "model": "models/player/pyro.mdl",
+    "skin": 0,
+    "anim": "airwalk_PRIMARY",
+    "frame": 0
+  },
+  "red-air-gun": {
+    "model": "models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
+    "skin": 0,
+    "on": "models/player/pyro.mdl",
+    "anim": "airwalk_PRIMARY",
+    "frame": 0
+  },
+  "blu-stand": {
+    "model": "models/player/pyro.mdl",
+    "skin": 1,
+    "anim": "stand_PRIMARY",
+    "frame": 0
+  },
+  "blu-stand-gun": {
+    "model": "models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
+    "skin": 1,
+    "on": "models/player/pyro.mdl",
+    "anim": "stand_PRIMARY",
+    "frame": 0
+  },
+  "blu-crouch": {
+    "model": "models/player/pyro.mdl",
+    "skin": 1,
+    "anim": "crouch_PRIMARY",
+    "frame": 0
+  },
+  "blu-crouch-gun": {
+    "model": "models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
+    "skin": 1,
+    "on": "models/player/pyro.mdl",
+    "anim": "crouch_PRIMARY",
+    "frame": 0
+  },
+  "blu-run": {
+    "model": "models/player/pyro.mdl",
+    "skin": 1,
+    "anim": "run_PRIMARY",
+    "frame": 5
+  },
+  "blu-run-gun": {
+    "model": "models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
+    "skin": 1,
+    "on": "models/player/pyro.mdl",
+    "anim": "run_PRIMARY",
+    "frame": 5
+  },
+  "blu-air": {
+    "model": "models/player/pyro.mdl",
+    "skin": 1,
+    "anim": "airwalk_PRIMARY",
+    "frame": 0
+  },
+  "blu-air-gun": {
+    "model": "models/weapons/c_models/c_flamethrower/c_flamethrower.mdl",
+    "skin": 1,
+    "on": "models/player/pyro.mdl",
+    "anim": "airwalk_PRIMARY",
+    "frame": 0
+  },
+  "fan-heavy": {
+    "model": "models/player/heavy.mdl",
+    "skin": 0,
+    "anim": "taunt_highFiveStart",
+    "frame": 20
+  },
+  "fan-scout": {
+    "model": "models/player/scout.mdl",
+    "skin": 0,
+    "anim": "taunt_highFiveStart",
+    "frame": 20
+  },
+  "fan-medic": {
+    "model": "models/player/medic.mdl",
+    "skin": 0,
+    "anim": "taunt_rps_start",
+    "frame": 20
+  },
+  "fan-engineer": {
+    "model": "models/player/engineer.mdl",
+    "skin": 0,
+    "anim": "taunt_rps_start",
+    "frame": 20
+  },
+  "fan-sniper": {
+    "model": "models/player/sniper.mdl",
+    "skin": 1,
+    "anim": "taunt_conga",
+    "frame": 10
+  },
+  "fan-soldier": {
+    "model": "models/player/soldier.mdl",
+    "skin": 1,
+    "anim": "taunt_highFiveStart",
+    "frame": 20
+  },
+  "fan-demo": {
+    "model": "models/player/demo.mdl",
+    "skin": 1,
+    "anim": "taunt_rps_start",
+    "frame": 20
+  },
+  "fan-scout-blu": {
+    "model": "models/player/scout.mdl",
+    "skin": 1,
+    "anim": "taunt_rps_start",
+    "frame": 20
+  },
+  "fan-engineer-blu": {
+    "model": "models/player/engineer.mdl",
+    "skin": 1,
+    "anim": "taunt_highFiveStart",
+    "frame": 20
+  },
+  "rocket": {
+    "model": "models/weapons/w_models/w_rocket.mdl"
+  },
+  "launcher": {
+    "model": "models/weapons/w_models/w_rocketlauncher.mdl"
+  },
+  "fence": {
+    "model": "models/props_gameplay/security_fence256.mdl"
+  },
+  "fence-low": {
+    "model": "models/props_gameplay/security_fence_section01.mdl"
+  },
+  "shade": {
+    "model": "models/props_gameplay/security_fence_light01.mdl"
+  },
+  "floodlight": {
+    "model": "models/props_lights/spotlight001a.mdl"
+  },
+  "stack": {
+    "model": "models/props_mining/smoke_stack_skybox001.mdl"
+  },
+  "ovens": {
+    "model": "models/props_trainyard/blast_furnace_skybox001.mdl"
+  },
+  "furnace": {
+    "model": "models/props_trainyard/blast_furnace_skybox004.mdl"
+  },
+  "sign-red": {
+    "model": "models/props_harbor/red_letter_sign_harbor01_ref.mdl"
+  },
+  "sign-blu": {
+    "model": "models/props_harbor/blue_letter_sign_harbor01_ref.mdl"
+  },
+  "rail": {
+    "model": "models/props_trainyard/handrail480.mdl"
+  },
+  "siren": {
+    "model": "models/props_spytech/siren.mdl"
+  },
+  "speaker": {
+    "model": "models/props_wasteland/speakercluster01a.mdl"
+  },
+  "tower": {
+    "model": "models/props_urban/urban_watertower01.mdl"
+  },
+  "cone": {
+    "model": "models/props_gameplay/orange_cone001.mdl"
+  },
+  "ladder": {
+    "model": "models/props_2fort/ladder001.mdl"
+  },
+  "ball": {
+    "model": "models/props_gameplay/ball001.mdl"
+  },
+  "crate": {
+    "model": "models/props_hydro/barrel_crate.mdl"
+  },
+  "block": {
+    "model": "models/props_farm/concrete_block001.mdl"
+  },
+  "locker": {
+    "model": "models/props_gameplay/resupply_locker.mdl"
+  },
+  "flag-red": {
+    "model": "models/props_ui/bannerflag_comp_l.mdl",
+    "skin": 0
+  },
+  "flag-blu": {
+    "model": "models/props_ui/bannerflag_comp_l.mdl",
+    "skin": 1
+  }
+}

@@ -1,0 +1,141 @@
+/* The dodgeball court: its colours, its art and its small pictures. What
+ * the numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="dodgeball-court"] {
+	--pt-h: 38;
+	--pt-c: 0.02;
+	--pt-primary: oklch(0.45 0.11 248);
+	--pt-brand: oklch(0.74 0.16 42);
+}
+.flair-name--theme-dodgeball-court {
+	--pt-name-1: oklch(0.3 0.06 32);
+	--pt-name-2: oklch(0.47 0.16 32);
+}
+.flair-plate--theme-dodgeball-court {
+	--pt-paper: oklch(0.9 0.03 40);
+	--day: url("/themes/dodgeball-court/plate-day.webp");
+	--night: url("/themes/dodgeball-court/plate-night.webp");
+}
+.dark [data-profile-theme="dodgeball-court"] {
+	--pt-h: 248;
+	--pt-c: 0.026;
+	--pt-primary: oklch(0.81 0.1 242);
+	--pt-brand: oklch(0.76 0.15 44);
+}
+.dark .flair-name--theme-dodgeball-court {
+	--pt-name-1: oklch(0.98 0.012 60);
+	--pt-name-2: oklch(0.8 0.13 42);
+}
+.dark .flair-plate--theme-dodgeball-court {
+	--pt-paper: oklch(0.22 0.04 250);
+}
+.flair-frame--theme-dodgeball-court {
+	--day: url("/themes/dodgeball-court/frame.webp");
+	--lights-a: url("/themes/dodgeball-court/frame-light.webp");
+}
+.flair-backdrop--theme-dodgeball-court {
+	--day: url("/themes/dodgeball-court/backdrop-day.webp");
+	--night: url("/themes/dodgeball-court/backdrop-night.webp");
+}
+.flair-banner--theme-dodgeball-court {
+	--day: url("/themes/dodgeball-court/banner-day.webp");
+	--night: url("/themes/dodgeball-court/banner-night.webp");
+}
+.theme-thumb--dodgeball-court {
+	--day: url("/themes/dodgeball-court/thumb-day.webp");
+	--night: url("/themes/dodgeball-court/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then the lamps are off and nothing
+ * has blown up. */
+.living-stage--dodgeball-court
+	:is(.theme-layer--lamp-a, .theme-layer--boom, .theme-layer--clash) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-dodgeball-court::before,
+.flair-plate--theme-dodgeball-court::after,
+:is(
+	.theme-thumb--dodgeball-court,
+	.flair-banner--theme-dodgeball-court
+)::before {
+	content: "";
+}
+/* The same picture a moment later, with the rocket's blast on BLU's side,
+ * fades in and out over the still one. */
+:is(
+	.theme-thumb--dodgeball-court,
+	.flair-banner--theme-dodgeball-court
+)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--end) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--dodgeball-court {
+	--end: url("/themes/dodgeball-court/card-end-day.webp");
+}
+.dark .theme-thumb--dodgeball-court {
+	--end: url("/themes/dodgeball-court/card-end-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-dodgeball-court {
+	--end: url("/themes/dodgeball-court/banner-end-day.webp");
+}
+.dark .flair-banner--theme-dodgeball-court {
+	--end: url("/themes/dodgeball-court/banner-end-night.webp");
+}
+.flair-banner--theme-dodgeball-court::before {
+	inset: -4%;
+}
+/* The light of a rocket past the right end of a plate. It is faint, as a long
+ * name reaches it. */
+.flair-plate--theme-dodgeball-court::after {
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(
+		60% 130% at 100% 100%,
+		oklch(0.76 0.15 50 / 0.22),
+		transparent
+	);
+	opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-dodgeball-court::before {
+		animation: dodgeball-light 4.4s ease-in-out infinite;
+	}
+	.flair-plate--theme-dodgeball-court::after {
+		animation: dodgeball-light 4.4s -2s ease-in-out infinite;
+	}
+	:is(
+		.theme-thumb--dodgeball-court,
+		.flair-banner--theme-dodgeball-court
+	)::before {
+		animation: dodgeball-end 6.4s ease-in-out infinite;
+	}
+}
+@keyframes dodgeball-light {
+	0%,
+	to {
+		opacity: 0.35;
+	}
+	45% {
+		opacity: 1;
+	}
+	60% {
+		opacity: 0.85;
+	}
+}
+@keyframes dodgeball-end {
+	0%,
+	45%,
+	to {
+		opacity: 0;
+	}
+	60%,
+	72% {
+		opacity: 1;
+	}
+}
