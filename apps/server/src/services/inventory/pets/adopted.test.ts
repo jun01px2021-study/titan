@@ -23,7 +23,11 @@ import {
 	setupHistoryDb,
 } from "../history-test-helpers";
 import { equipItem } from "../loadout";
-import { countAdoptedPets, moveAdoptedPets } from "./adopted";
+import {
+	clearMovedChoices,
+	countAdoptedPets,
+	moveAdoptedPets,
+} from "./adopted";
 import { givePet } from "./testing";
 
 setupHistoryDb();
@@ -239,6 +243,65 @@ describe("who is not moved", () => {
 		});
 		expect(await petsOf(away)).toEqual([]);
 		expect(await petsOf(back)).toHaveLength(1);
+	});
+});
+
+describe("the old choice after the move", () => {
+	const settingsOf = async (player: Player) =>
+		await ProfileModel.findOne(
+			{ userId: player.userId },
+			{ gameSettings: 1, gameSettingsUpdatedAt: 1 }
+		).lean<{
+			gameSettings: Record<string, unknown>;
+			gameSettingsUpdatedAt: Record<string, Date>;
+		}>();
+
+	test("comes off the account once the item is given, and the row keeps it", async () => {
+		const player = await adopter("Ann", PLUS, {
+			"gameSettings.petDye": 4,
+			"gameSettings.petName": "Sir Flop",
+		});
+		expect(await clearMovedChoices()).toBe(0);
+		const before = new Date();
+		await moveAdoptedPets();
+		expect(await clearMovedChoices()).toBe(1);
+		expect(await clearMovedChoices()).toBe(0);
+
+		const saved = await settingsOf(player);
+		expect(saved?.gameSettings).toMatchObject({
+			petDye: 0,
+			petName: "",
+			petSkin: 0,
+			petType: 0,
+		});
+		// Newer than the cookie of any game server, so that one loses.
+		expect(
+			saved?.gameSettingsUpdatedAt.petType?.getTime()
+		).toBeGreaterThanOrEqual(before.getTime());
+		expect(
+			await AdoptedPetMoveModel.findById(player.userId).lean()
+		).toMatchObject({ dye: 4, name: "Sir Flop", species: PLUS });
+		expect(await countAdoptedPets()).toMatchObject({ match: true, players: 1 });
+		expect(await moveAdoptedPets()).toMatchObject({ given: 0 });
+		expect(await petsOf(player)).toHaveLength(1);
+	});
+
+	test("a staff pet and a number that no pet has stay", async () => {
+		const staff = await adopter("Ann", STAFF);
+		const unknown = await adopter("Bob", NO_SUCH_PET);
+		const later = await adopter("Cat", FREE);
+		await moveAdoptedPets();
+		await ProfileModel.updateOne(
+			{ userId: later.userId },
+			{ $set: { "gameSettings.petType": STAFF } }
+		);
+		expect(await clearMovedChoices()).toBe(0);
+		const kept = await Promise.all([staff, unknown, later].map(settingsOf));
+		expect(kept.map((saved) => saved?.gameSettings.petType)).toEqual([
+			STAFF,
+			NO_SUCH_PET,
+			STAFF,
+		]);
 	});
 });
 

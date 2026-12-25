@@ -54,7 +54,7 @@ describe("pets_tf2 custom pet files (#48)", () => {
 		expect(read("game/server/plugins/pets_tf2/config.sp")).toContain(
 			"!FileExists(g_Pet[i].model, true)"
 		);
-		expect(read("game/server/plugins/pets_tf2/menus.sp")).toContain(
+		expect(read("game/server/plugins/pets_tf2/staff.sp")).toContain(
 			"if (g_Pet[i].missing)"
 		);
 	});

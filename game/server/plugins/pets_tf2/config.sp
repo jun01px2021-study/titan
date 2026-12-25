@@ -12,7 +12,7 @@ void LoadConfig()
 	}
 	g_Text.Clear();
 	int count = 0, missing = 0;
-	int groups[GROUP_COUNT]; // pets this server can show, by group
+	int staff = 0; // pets for staff that this server can show
 	g_ActsWrong = 0;
 	char missingNames[256];
 	for (int i = 1; i <= MAX_PETS; i++)
@@ -34,11 +34,10 @@ void LoadConfig()
 		}
 		kv.GetString("adminflag", value, sizeof value, "0");
 		g_Pet[i].flags = ReadFlagString(value);
-		g_Pet[i].group = PetGroup(g_Pet[i].flags);
-		if (!g_Pet[i].missing)
-			groups[g_Pet[i].group]++;
+		g_Pet[i].staff = PetForStaff(g_Pet[i].flags);
+		if (g_Pet[i].staff && !g_Pet[i].missing)
+			staff++;
 		g_Pet[i].canBeColored = kv.GetNum("can_be_colored", 1) == 1;
-		g_Pet[i].hidden = kv.GetNum("hidden") == 1;
 		g_Pet[i].skins = kv.GetNum("skins");
 		g_Pet[i].sounds = 0;
 		int sounds = kv.GetNum("sound_idle_amount");
@@ -110,8 +109,7 @@ void LoadConfig()
 	g_PetCount = count;
 	LogMessage("pets_tf2 %s: %d pets from configs/pets.cfg, %d without a model on this server%s%s", TITAN_VERSION,
 		count, missing, missing > 0 ? ", pet " : "", missingNames);
-	LogMessage("pets_tf2 %s: %d free pets, %d Titan+ pets, %d staff pets on this server", TITAN_VERSION,
-		groups[GROUP_FREE], groups[GROUP_PLUS], groups[GROUP_STAFF]);
+	LogMessage("pets_tf2 %s: %d pets for staff on this server", TITAN_VERSION, staff);
 }
 
 /** Where its hats stand (hats.sp, #1998): "hat" "x y z width turn", and "hat_on" "attachment x y z pitch yaw roll". */

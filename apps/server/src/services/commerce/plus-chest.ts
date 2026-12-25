@@ -1,15 +1,17 @@
-// The monthly Titan+ chest (#371): every member gets a Legendary chest, once
-// per Titan+ month (31 days). `Profile.plusChestAt` is when the last one was
-// given. The hourly job moves it in the same transaction as the chest, so two
-// runs at once, or a run that starts over, never pay a month twice.
+// The monthly Titan+ rewards: every member gets a Legendary chest (#371) and a
+// Pet Egg (#2012), once per Titan+ month (31 days). `Profile.plusChestAt` is
+// when the last ones were given. The hourly job moves it in the same
+// transaction as both items, so two runs at once, or a run that starts over,
+// never pay a month twice. Months from before the egg are not paid again: the
+// first egg comes with the next chest.
 //
-// - A new member gets the first chest within the hour, then one every 31 days
-//   while Titan+ runs. Ending it and coming back does not bring the next one
-//   forward.
+// - A new member gets the first ones within the hour, then one every 31 days
+//   while Titan+ runs. Ending it and coming back does not bring the next
+//   ones forward.
 // - The free trial alone gives none: a free week is not a month of Titan+.
-// - Lifetime members and staff, who have Titan+ with their role, get one.
+// - Lifetime members and staff, who have Titan+ with their role, get them.
 // - A banned or deleted account is passed over. If the ban ends while Titan+
-//   still runs, the chest comes then.
+//   still runs, they come then.
 import {
 	type mongoose,
 	PLUS_MONTH_MS,
@@ -21,6 +23,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { CHEST_ITEM_IDS } from "../game/economy/levelup";
 import { itemRefs, recordFound } from "../inventory/found";
 import { grantItems } from "../inventory/items";
+import { PET_EGG_ID } from "../inventory/pet-items";
 import { skipsOf } from "../progression/seasons/rewards";
 import { isLifetime } from "./plus";
 import { type LoyaltyRecords, loadLoyaltyRecords } from "./plus-loyalty";
@@ -30,6 +33,12 @@ type ObjectId = mongoose.Types.ObjectId;
 /** The chest a month of Titan+ gives. */
 const PLUS_CHEST = "Legendary";
 
+/** The two items of a month. */
+interface Rewards {
+	chestId: ObjectId;
+	eggId: ObjectId;
+}
+
 interface Member {
 	plusUntil: Date;
 	steamId: string;
@@ -37,10 +46,10 @@ interface Member {
 }
 
 export interface PlusChestRun {
-	/** Members whose chest was due. */
+	/** Members whose chest and egg were due. */
 	due: number;
 	errors: string[];
-	/** The catalogue has no Legendary chest, so nobody was paid. */
+	/** The catalogue has no Legendary chest or no Pet Egg, so nobody was paid. */
 	missing: boolean;
 	paid: number;
 	/** Free trials, banned and deleted accounts. */
@@ -60,10 +69,21 @@ const dueFilter = (now: Date) => ({
 export const isPlusMember = (r: LoyaltyRecords): boolean =>
 	r.perkUntil !== null || r.grantedMs > r.removedMs || isLifetime(r.plusUntil);
 
-/** Give one member the chest. False when another run gave it first. */
+/** The chest and the egg, or null when the catalogue misses one of them. */
+async function loadRewards(): Promise<Rewards | null> {
+	const find = (legacyId: number) =>
+		StoreItemModel.findOne({ legacyId }, { _id: 1 }).lean<{ _id: ObjectId }>();
+	const [chest, egg] = await Promise.all([
+		find(CHEST_ITEM_IDS[PLUS_CHEST]),
+		find(PET_EGG_ID),
+	]);
+	return chest && egg ? { chestId: chest._id, eggId: egg._id } : null;
+}
+
+/** Give one member the chest and the egg. False when another run gave them first. */
 const payMember = (
 	{ steamId, userId }: Member,
-	chestId: ObjectId,
+	{ chestId, eggId }: Rewards,
 	now: Date
 ): Promise<boolean> =>
 	withTransaction(async (session) => {
@@ -75,26 +95,32 @@ const payMember = (
 		if (claimed.modifiedCount === 0) {
 			return false;
 		}
-		const ids = await grantItems({ steamId, userId }, chestId, 1, session, {
-			cause: {
-				activity: "titan-plus",
-				// Part of the membership, not a drop.
-				feed: false,
-				origin: "reward",
-				ref: { id: `${userId}:${now.toISOString()}`, type: "PlusChest" },
-			},
-		});
+		const owner = { steamId, userId };
+		const cause = {
+			activity: "titan-plus",
+			// Part of the membership, not a drop.
+			feed: false,
+			origin: "reward",
+			ref: { id: `${userId}:${now.toISOString()}`, type: "PlusChest" },
+		} as const;
+		const chests = await grantItems(owner, chestId, 1, session, { cause });
+		const eggs = await grantItems(owner, eggId, 1, session, { cause });
 		await recordFound(
 			{
 				earned: { kind: "titan-plus" },
 				method: "reward",
 				notice: () => ({
 					message:
-						"Your Legendary chest for this month of Titan+ is in your inventory.",
-					title: "Monthly Titan+ chest",
+						"Your Legendary chest and Pet Egg for this month of Titan+ are in your inventory.",
+					title: "Monthly Titan+ chest and egg",
 					type: "plus.chest",
 				}),
-				recipients: [{ refs: itemRefs(ids, chestId), steamId, userId }],
+				recipients: [
+					{
+						...owner,
+						refs: [...itemRefs(chests, chestId), ...itemRefs(eggs, eggId)],
+					},
+				],
 			},
 			session,
 			now
@@ -102,7 +128,7 @@ const payMember = (
 		return true;
 	});
 
-/** Give every member the chest that is due. One that fails stops no other. */
+/** Give every member what is due. One that fails stops no other. */
 export async function payPlusChests(
 	now = new Date(),
 	signal?: AbortSignal
@@ -125,11 +151,8 @@ export async function payPlusChests(
 	if (members.length === 0) {
 		return run;
 	}
-	const chest = await StoreItemModel.findOne(
-		{ legacyId: CHEST_ITEM_IDS[PLUS_CHEST] },
-		{ _id: 1 }
-	).lean<{ _id: ObjectId }>();
-	if (!chest) {
+	const rewards = await loadRewards();
+	if (!rewards) {
 		return { ...run, missing: true };
 	}
 	const skips = await skipsOf(
@@ -145,7 +168,7 @@ export async function payPlusChests(
 			break;
 		}
 		const skip = skips.get(String(member.userId));
-		// Left out of the seasons is no reason to miss the chest.
+		// Left out of the seasons is no reason to miss them.
 		if (skip === "banned" || skip === "deleted") {
 			run.skipped += 1;
 			continue;
@@ -156,7 +179,7 @@ export async function payPlusChests(
 				await loadLoyaltyRecords(member.userId, member.plusUntil, now);
 			if (!isPlusMember(records)) {
 				run.skipped += 1;
-			} else if (await payMember(member, chest._id, now)) {
+			} else if (await payMember(member, rewards, now)) {
 				run.paid += 1;
 			}
 		} catch (error) {

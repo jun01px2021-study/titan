@@ -1,5 +1,5 @@
 // pets_tf2: a pet that is an item (titantf/titan#1608). The pet in the player's Pet slot (loadout.slots.pet, from
-// titan-api) wins over the one saved in !pets; with an empty slot everything is as it was. The values are read when the
+// titan-api) wins over a staff pet saved in !pets (staff.sp). The values are read when the
 // account loads and when its loadout changes, and kept here: getters are too slow for every tick.
 // A field that is missing does no harm: the pet looks and behaves as its species does.
 // One log line at every equip and hunger change: "[pets] pet item: ..., Crow (Rare) level 3, fed, perks xp +4.5%",
@@ -319,7 +319,7 @@ int Pet_Mood(int client)
 	return Copy_Type(client) != 0 ? g_CopyItem[client].mood : g_Item[client].mood;
 }
 
-/** The skin of an item, or the one chosen in !pets. A look has its own: the genes count the skins of the species. */
+/** The skin of an item, or the breed that staff chose in !pets. A look has its own: the genes count the skins of the species. */
 int Pet_Skin(int client, int type)
 {
 	bool copied = Copy_Type(client) != 0;

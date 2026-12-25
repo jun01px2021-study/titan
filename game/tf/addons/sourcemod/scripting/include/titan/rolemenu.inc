@@ -1,5 +1,5 @@
-// The role filters of a list menu, the same in !pets and !skins (titantf/titan#1683, first made for #1444):
-// a menu of groups ("Free Pets (35)", "Titan+ Pets (120)"), then one list per group. A locked item is in its
+// The role filters of a list menu, for !skins and the lost trails (titantf/titan#1683, first made for #1444):
+// a menu of groups ("Free Skins (35)", "Titan+ Skins (120)"), then one list per group. A locked item is in its
 // list with "(Titan+)" behind the name and can be chosen: the answer says how to get it.
 // The plugins keep who may have what, their own rows and their titles.
 #if defined _titan_rolemenu_included

@@ -76,7 +76,7 @@ Equip an owned item into a loadout slot of a preset (default: the active preset 
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `settings` | no | – | player | 1 | 60/min per player | 30 d, payload 24 h | titan-items, titan-store |
+| `settings` | no | – | player | 1 | 60/min per player | 30 d, payload 24 h | pets_tf2, titan-items, titan-store |
 
 Payload:
 

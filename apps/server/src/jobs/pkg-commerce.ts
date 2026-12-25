@@ -185,9 +185,9 @@ export const moveTicketHistory = defineJob({
 });
 
 /**
- * The Legendary chest every Titan+ member gets once per 31 days (#371,
- * services/commerce/plus-chest.ts). Safe to run again: the chest and its date
- * are one transaction.
+ * The Legendary chest (#371) and the Pet Egg (#2012) every Titan+ member gets
+ * once per 31 days (services/commerce/plus-chest.ts). Safe to run again: the
+ * items and their date are one transaction.
  */
 export const plusChests = defineJob({
 	name: "commerce-plus-chests",
@@ -197,13 +197,13 @@ export const plusChests = defineJob({
 		if (run.missing) {
 			await ctx.alert(
 				"plus-chest-missing",
-				`${run.due} Titan+ member(s) wait for their monthly chest, but the shop has no Legendary Chest item. Add it back and the next run pays them.`
+				`${run.due} Titan+ member(s) wait for their monthly chest and Pet Egg, but the shop has no Legendary Chest or no Pet Egg item. Add it back and the next run pays them.`
 			);
 		}
 		if (errors.length > 0) {
 			await ctx.alert(
 				"plus-chest-failing",
-				`${errors.length} monthly Titan+ chest(s) could not be given (${errors[0]}). The next run tries again.`
+				`${errors.length} monthly Titan+ reward(s) could not be given (${errors[0]}). The next run tries again.`
 			);
 		}
 		return { ...run, failed: errors.length };

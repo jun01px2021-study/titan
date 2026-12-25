@@ -19,8 +19,8 @@
 //     NextBots (pets_tf2/walk.sp) and fly as before when they cannot. CBaseNPC is optional (pets_tf2/cbasenpc.sp):
 //     without it, or on a map without a nav mesh, every pet flies. pets_nextbot 0 makes them all fly. One line
 //     per map says which: "[pets] loaded v<version>, mode nextbot|fallback (cbasenpc=..., navmesh=...)".
-//   - #1444: a pet is free, Titan+ or staff (pets_tf2/access.sp). The menu has a list for each, and a Titan+ pet
-//     needs real Titan+ in the menu, at every spawn and while it is out. The saved pet is never cleared for it.
+//   - #2012: a pet is an item. !pets opens the player's own pets (pets_tf2/own-menu.sp): wear, feed, name and title,
+//     or where eggs come from. Staff still pick a staff pet in the menu (#1444, access.sp and staff.sp).
 //   - #1606: a flying pet follows a spot beside its owner on a smooth line (pets_tf2/move.sp), and every animation
 //     name in pets.cfg is checked against the pet's model on each map (pets_tf2/anim.sp). A wrong name is counted
 //     in the log and replaced by one the model has: "[pets] animations: 136 pets checked, 0 with a wrong
@@ -34,10 +34,9 @@
 //     disguise with a pet: "[pets] Disguise: ... copies the pet of ... for the enemy team: ...".
 //   - #1865: Spycrab and Sledder's Sidekick have their origin under the floor, so players were not sent them. The
 //     game's own scale input makes their box reach the room, and their light comes from their owner (pet.sp).
-//   - #1608: a pet can be an item: the one in the player's Pet slot on titan.tf wins over the saved one, with its own
+//   - #1608: the pet that follows a player is the item in their Pet slot on titan.tf, with its own
 //     colour, skin, size, effect, personality, name and hunger (pets_tf2/item.sp, item-pure.sp), food (food.sp) and
-//     the cash perk (cash.sp). One line at every equip and hunger change: "[pets] pet item: ...". A player without
-//     such a pet sees nothing new.
+//     the cash perk (cash.sp). One line at every equip and hunger change: "[pets] pet item: ...".
 //   - #1949: such a pet can have a title over it and one Unusual effect, its own or its title's (pets_tf2/title.sp,
 //     title-menu.sp). They hide with the pet, a player who hides effects sees none, and nobody sees more than the
 //     nearest few. Both are in the line "[pets] pet item: ...".
@@ -64,10 +63,11 @@
 #include <titan/common/particle>
 #include <titan/common/worldtext>
 #include <titan/common/utf8>
+#include <titan/menu>
 #include <titan/rolemenu>
 #undef REQUIRE_PLUGIN
 #undef REQUIRE_EXTENSIONS
-#include <titan/api> // optional: the player's real Titan+ status (#1444) and Pet slot (#1608)
+#include <titan/api> // optional: the player's Pet slot (#1608), pets (#2012) and real Titan+ status (#366)
 #include <titan/events/presentation-gamemodes>
 #include <titan/afk> // optional: no perk while the owner is AFK (#1608)
 #define REQUIRE_PLUGIN
@@ -87,9 +87,7 @@ public Plugin myinfo =
 #define MAX_SOUNDS    10
 #define MAX_SKINS     50
 #define COLOR_NPC     "\x07CF7336"
-#define COLOR_GREY    "\x07C8CBC2"
 #define COLOR_WHITE   "\x07FFFFFF"
-#define COLOR_BLUE    "\x074BDEFF"
 #define UNNAMED       "Unnamed Fella"
 #define NAME_LEN      64
 #define EXTRA_LEN     256
@@ -143,9 +141,8 @@ enum struct PetInfo
 	int skin;
 	int skins;
 	int flags;
-	int group; // free, Titan+ or staff (access.sp)
+	bool staff; // only for staff with its flag (access.sp)
 	bool canBeColored;
-	bool hidden;
 	bool missing; // the server does not have the model: not offered, not spawned (#48)
 	float modelScale;
 	float hat[4];             // where hats stand (hats.sp): units of the model from its origin, and how wide; 0 = nowhere
@@ -206,8 +203,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 
 public void OnPluginStart()
 {
-	RegConsoleCmd("sm_pet", Command_Menu, "Adopt a pet or change yours, feed it (!pets feed) or give it a title (!pets title)");
-	RegConsoleCmd("sm_pets", Command_Menu, "Adopt a pet or change yours, feed it (!pets feed) or give it a title (!pets title)");
+	RegConsoleCmd("sm_pet", Command_Menu, "Your pets: pick one, feed it (!pets feed) or give it a title (!pets title)");
+	RegConsoleCmd("sm_pets", Command_Menu, "Your pets: pick one, feed it (!pets feed) or give it a title (!pets title)");
 	RegConsoleCmd("sm_petname", Command_Name, "Name your pet: !petname <name>");
 	RegConsoleCmd("sm_petsname", Command_Name, "Name your pet: !petname <name>");
 	RegConsoleCmd("sm_petstatus", Command_Status, "Show how your pet is doing");
@@ -323,6 +320,7 @@ public void OnClientConnected(int client)
 	Access_Reset(client);
 	Item_Reset(client);
 	Food_Reset(client);
+	Own_Reset(client);
 	Look_Reset(client);
 	Loan_Reset(client);
 }
@@ -365,8 +363,8 @@ int PetType(int client)
 }
 
 /**
- * The pet in the player's Pet slot (#1608), or with an empty slot the saved one when it exists and the player may have
- * it, else 0. An owned pet needs no Titan+ and may be shown as a player skin (#366); 0 when the server has no model for it.
+ * The pet in the player's Pet slot (#1608), which may be shown as a player skin (#366); 0 when the server has no model
+ * for it. With an empty slot the saved staff pet when the player may have it (#2012), else 0.
  * A pet on loan goes before both (#935).
  */
 int OwnPet(int client)
@@ -408,17 +406,14 @@ public void Event_Spawn(Event event, const char[] name, bool dontBroadcast)
 	Item_Check(client);
 	Access_Check(client);
 	if (PetType(client) == 0)
-	{
-		Access_Tell(client);
 		return;
-	}
 	KillPet(client, false);
 	SpawnPet(client);
 }
 
 /**
  * Pets go while edicts are low; a pet that could not spawn (no free edict, #909) is tried again instead of
- * waiting for the next life. Titan+ that ended or came while playing is seen here too (#1444).
+ * waiting for the next life. A staff flag that came or went while playing is seen here too.
  */
 public Action Timer_Missing(Handle timer)
 {
@@ -487,4 +482,6 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/title-menu.sp"
 #include "pets_tf2/looks.sp"
 #include "pets_tf2/cash.sp"
+#include "pets_tf2/staff.sp"
+#include "pets_tf2/own-menu.sp"
 #include "pets_tf2/menus.sp"

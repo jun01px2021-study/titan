@@ -1,19 +1,18 @@
-// pets_tf2: who may have which pet (titantf/titan#1444). pets.cfg's adminflag makes three groups: "" is free for
-// everyone, "t" needs Titan+, any other flag is for staff with that flag.
-// Titan+ is the account's real status from titan-api (profile.plus), the one the other perks read. The admin flag
-// alone counts only for staff, while the account is still loading, and on a server without titan-api.
-// The status is read in the menus, at every spawn and every 3 seconds, and kept here: PetThink asks every tick.
-// A saved pet that needs Titan+ stays saved when Titan+ ends. It is only not shown, and comes back with Titan+.
-
-// The groups and the texts of their menus are titan/rolemenu.inc, shared with !skins (#1683).
+// pets_tf2: the pets that pets.cfg keeps for staff (titantf/titan#1444, #2012). A pet is an item, the one in the
+// player's Pet slot on titan.tf (item.sp). Only a staff pet is still picked in !pets and saved here (staff.sp), and it
+// needs its admin flag. Another saved pet is from before #2012: its player has it as an item, or gets it within minutes
+// of joining, so it is not shown.
+// Titan+ opens looks, not pets (looks.sp, #366). It is the account's real status from titan-api (profile.plus), the one
+// the other perks read. The admin flag alone counts only for staff, while the account is still loading, and on a server
+// without titan-api.
+// All of it is read in the menus, at every spawn and every 3 seconds, and kept here: PetThink asks every tick.
 
 #define PLUS_FLAGS (ADMFLAG_CUSTOM4 | ADMFLAG_CUSTOM6) // the flags a plain Titan+ player gets
 
-bool g_Api;                          // titan-api is loaded (lowperf.sp reads it too)
+bool g_Api;                          // titan-api is loaded (lowperf.sp and food.sp read it too)
 static bool g_Plus[MAXPLAYERS + 1];  // has Titan+, as last read
 static bool g_Known[MAXPLAYERS + 1]; // g_Plus is the real status, not a guess while the account loads
 static int g_Flags[MAXPLAYERS + 1];  // admin flags, as last read
-static bool g_Told[MAXPLAYERS + 1];  // was told that the saved pet needs Titan+
 
 public void OnAllPluginsLoaded()
 {
@@ -55,26 +54,18 @@ void Access_Reset(int client)
 	g_Plus[client] = false;
 	g_Known[client] = false;
 	g_Flags[client] = 0;
-	g_Told[client] = false;
 }
 
-/** The group of a pet with these pets.cfg flags. */
-int PetGroup(int flags)
+/** Whether these pets.cfg flags keep a pet for staff. "t" was Titan+ and means nothing now (#2012). */
+bool PetForStaff(int flags)
 {
-	if (flags == 0)
-		return GROUP_FREE;
-	return (flags & ADMFLAG_CUSTOM6) != 0 ? GROUP_PLUS : GROUP_STAFF;
+	return flags != 0 && (flags & ADMFLAG_CUSTOM6) == 0;
 }
 
-/** Whether the player may have pet `type` (one that exists), by the status last read. */
+/** Whether the player may pick pet `type` (one that exists) in !pets, by the flags last read. */
 bool PetAllowed(int client, int type)
 {
-	switch (g_Pet[type].group)
-	{
-		case GROUP_FREE: return true;
-		case GROUP_PLUS: return g_Plus[client];
-	}
-	return (g_Flags[client] & (g_Pet[type].flags | ADMFLAG_ROOT)) != 0;
+	return g_Pet[type].staff && (g_Flags[client] & (g_Pet[type].flags | ADMFLAG_ROOT)) != 0;
 }
 
 /** Whether the player has Titan+, by the status last read. */
@@ -96,17 +87,15 @@ int LockedPet(int client)
 	return !Item_Filled(client) && Loan_Type(client) == 0 && PetExists(type) && !PetAllowed(client, type) ? type : 0;
 }
 
-/** Reads the player's status again, and puts a pet away that the player may not have any more. */
+/** Reads the player's status again, and puts a staff pet away when its owner is no staff any more. */
 void Access_Check(int client)
 {
 	if (!IsClientInGame(client))
 		return;
 	Access_Read(client);
 	LowPerf_Read(client);
-	if (LockedPet(client) == 0 || PetEntity(client) == -1 || Copy_Type(client) != 0) // a copied pet is not theirs
-		return;
-	KillPet(client, true);
-	Access_Tell(client);
+	if (LockedPet(client) != 0 && PetEntity(client) != -1 && Copy_Type(client) == 0) // a copied pet is not theirs
+		KillPet(client, true);
 }
 
 static void Access_Read(int client)
@@ -122,7 +111,7 @@ static void Access_Read(int client)
 	bool active;
 	if (!TitanAPI_IsPlayerLoaded(client) || !TitanAPI_GetBool(client, "profile.plus.active", active))
 	{
-		// Still loading: the flag, or what was read before. Nobody loses a pet to a slow answer.
+		// Still loading: the flag, or what was read before. Nobody loses a look to a slow answer.
 		g_Known[client] = false;
 		g_Plus[client] = g_Plus[client] || flag;
 		return;
@@ -133,25 +122,4 @@ static void Access_Read(int client)
 		active = false;
 	g_Known[client] = true;
 	g_Plus[client] = active || (flag && (g_Flags[client] & ~PLUS_FLAGS) != 0);
-}
-
-/** Tells the player, once per connection, why the saved pet is not there. */
-void Access_Tell(int client)
-{
-	int type = LockedPet(client);
-	if (type == 0 || g_Told[client] || !g_Known[client])
-		return;
-	g_Told[client] = true;
-	LogMessage("player #%d: saved pet %d (%s) not shown, no access", GetClientUserId(client), type, g_Pet[type].name);
-	if (g_Pet[type].group == GROUP_PLUS)
-		PrintToChat(client, TITAN_TAG ... "Your pet %s needs Titan+. It stays saved for when you have Titan+ (titan.tf/plus). Pick a free pet with !pets.", g_Pet[type].name);
-	else
-		PrintToChat(client, TITAN_TAG ... "Your pet %s is for staff only. Pick another pet with !pets.", g_Pet[type].name);
-}
-
-/** The answer to a player who picks a pet they may not have. */
-void Access_Refuse(int client, int type)
-{
-	LogMessage("player #%d: pet %d (%s) refused, no access", GetClientUserId(client), type, g_Pet[type].name);
-	RoleMenu_Refuse(client, g_Pet[type].name, "pet", g_Pet[type].group, g_Known[client]);
 }

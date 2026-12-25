@@ -1,16 +1,10 @@
-// pets_tf2 (#1444): a free list for everyone and a separate Titan+ list. These
-// pins keep every pet that was ever free free, the pet numbers players have
-// saved in their cookies (#419 reads them too), the lists and numbers on the
-// site, and the Titan+ check in the menu and at spawn. `bun run game:test`.
+// pets_tf2 (#1444, #2012): a pet is an item, and only a staff pet is still
+// picked in !pets. These pins keep the pet numbers (pet items and saved pets
+// have them), the pets that are for staff, the staff check in the menu and at
+// spawn, and what a player without a pet reads. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { GAME_PERKS } from "../../apps/web/src/components/commerce/plus-perks";
-import {
-	FREE_PETS,
-	PET_PICTURES,
-	PLUS_PETS,
-} from "../../apps/web/src/components/commerce/plus-pets";
 
 const ROOT = join(import.meta.dir, "..", "..");
 const read = (rel: string) =>
@@ -39,7 +33,10 @@ const PLUGIN = read("game/server/plugins/pets_tf2.sp");
 const ACCESS = read("game/server/plugins/pets_tf2/access.sp");
 const DISGUISE = read("game/server/plugins/pets_tf2/disguise.sp");
 const MENUS = read("game/server/plugins/pets_tf2/menus.sp");
+const OWN_MENU = read("game/server/plugins/pets_tf2/own-menu.sp");
+const STAFF = read("game/server/plugins/pets_tf2/staff.sp");
 const SAVES = /\.Set\(|SaveInt\(/;
+const OLD_LISTS = /Adopt|RoleMenu|GROUP_|g_GroupName/;
 /** The body of a SourcePawn function, from its signature to the closing brace. */
 const body = (source: string, signature: string): string => {
 	const start = source.indexOf(`\n${signature}\n{`);
@@ -49,7 +46,7 @@ const body = (source: string, signature: string): string => {
 	return source.slice(start, source.indexOf("\n}", start));
 };
 
-/** Free before #1444 (pets.cfg of 13 Dec 2026): these never get locked. */
+/** Free before #1444 (pets.cfg of 13 Dec 2026): never for staff only. */
 const ALWAYS_FREE = [
 	1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
 	24, 25, 27, 28, 29, 30, 31, 32, 33, 34, 35,
@@ -242,7 +239,7 @@ describe("pets.cfg groups (#1444)", () => {
 		);
 	});
 
-	test("every other pet is Titan+ or staff", () => {
+	test("only Seal (Tiny) and Seal (Mega) are for staff", () => {
 		expect(new Set(PETS.map((pet) => pet.flag))).toEqual(
 			new Set(["", "b", "t"])
 		);
@@ -261,40 +258,37 @@ describe("pets.cfg groups (#1444)", () => {
 	});
 });
 
-describe("the site shows the same lists (#1444)", () => {
-	test("the Pets tab of the Titan+ page", () => {
-		expect<readonly string[]>(FREE_PETS).toEqual(named(""));
-		expect<readonly string[]>(PLUS_PETS).toEqual(named("t"));
-	});
-
-	test("a picture is of a pet in the lists, and is there (#1605)", () => {
-		for (const [name, src] of PET_PICTURES) {
-			expect<readonly string[]>([...FREE_PETS, ...PLUS_PETS]).toContain(name);
-			expect([src, existsSync(join(ROOT, "apps/web/public", src))]).toEqual([
-				src,
-				true,
-			]);
-		}
-	});
-
-	test("the numbers in the perk card and the docs", () => {
-		const free = FREE_PETS.length;
-		const plus = PLUS_PETS.length;
-		expect(GAME_PERKS.find((perk) => perk.title === "Pets")?.description).toBe(
-			`${plus} more companions to follow you to the battlefield. ${free} other pets are free for everyone.`
+describe("only staff pick a pet in !pets (#2012)", () => {
+	test("a pet is allowed by its staff flag only, and Titan+ opens no pet", () => {
+		expect(body(ACCESS, "bool PetAllowed(int client, int type)")).toContain(
+			"return g_Pet[type].staff && "
 		);
-		expect(read("apps/fumadocs/content/docs/economy/titan-plus.mdx")).toContain(
-			`${free} pets are free for everyone, ${plus} need Titan+.`
+		expect(body(ACCESS, "bool PetAllowed(int client, int type)")).not.toContain(
+			"g_Plus"
 		);
 	});
-});
 
-describe("pets_tf2 checks Titan+ (#1444)", () => {
-	test("the status comes from the account, and a passed end date ends it", () => {
+	test("Titan+ for a look comes from the account, and a passed end date ends it", () => {
 		const status = body(ACCESS, "static void Access_Read(int client)");
 		expect(status).toContain('"profile.plus.active"');
 		expect(status).toContain('"profile.plus.expiresAt"');
 		expect(status).toContain("expires <= TitanAPI_Now()");
+	});
+
+	test("the old lists are gone from the menus", () => {
+		for (const source of [PLUGIN, ACCESS, MENUS, OWN_MENU, STAFF]) {
+			expect(source).not.toMatch(OLD_LISTS);
+		}
+	});
+
+	test("without a pet in the Pet slot !pets lists the player's own", () => {
+		const main = body(MENUS, "void ShowMain(int client)");
+		expect(main).toContain(
+			"if (!Item_Filled(client))\n\t{\n\t\tShowOwn(client);\n\t\treturn;"
+		);
+		expect(OWN_MENU).toContain("TITAN_EV_ITEMS_EQUIP");
+		expect(OWN_MENU).toContain("Pets hatch from Pet Eggs");
+		expect(OWN_MENU).toContain("titan.tf/docs/economy/pets");
 	});
 
 	test("a pet is checked at spawn, while it is out and when it is chosen", () => {
@@ -312,10 +306,10 @@ describe("pets_tf2 checks Titan+ (#1444)", () => {
 		expect(body(PLUGIN, "public Action Timer_Missing(Handle timer)")).toContain(
 			"Access_Check(i);"
 		);
-		const adopt = body(MENUS, "static void Adopt(int client, int type)");
-		expect(adopt.indexOf("Access_Refuse(client, type);")).toBeGreaterThan(-1);
-		expect(adopt.indexOf("Access_Refuse(client, type);")).toBeLessThan(
-			adopt.indexOf("g_cType.Set(")
+		const pick = body(STAFF, "static void StaffPick(int client, int type)");
+		expect(pick.indexOf("PetAllowed(client, type)")).toBeGreaterThan(-1);
+		expect(pick.indexOf("PetAllowed(client, type)")).toBeLessThan(
+			pick.indexOf("g_cType.Set(")
 		);
 	});
 
@@ -346,7 +340,7 @@ describe("pets_tf2 checks Titan+ (#1444)", () => {
 		);
 	});
 
-	test("the saved pet stays saved when Titan+ ends", () => {
+	test("the staff check never changes the saved pet", () => {
 		expect(ACCESS).not.toContain("g_cType");
 		expect(ACCESS).not.toContain("g_Type[client] =");
 	});

@@ -1,7 +1,6 @@
-// pets_tf2: the Animal Shelter menu (!pets, `!pets feed` and `!pets title` for a pet that is an item), adoption (a list
-// for each pet group, #1444), dye, breed, !petname, !petstatus and !reloadpets.
-
-#define NO_PET "-1" // the "No Pet" item of the group menu
+// pets_tf2: the Animal Shelter menu (!pets, `!pets feed` and `!pets title`) of the pet in the player's Pet slot,
+// !petname, !petstatus and !reloadpets. A pet is an item (titantf/titan#2012): without one in the Pet slot !pets lists
+// the player's own pets (own-menu.sp). Staff have a list of their own (staff.sp).
 
 public Action Command_Menu(int client, int args)
 {
@@ -10,7 +9,7 @@ public Action Command_Menu(int client, int args)
 	char word[8];
 	GetCmdArg(1, word, sizeof word);
 	if (StrEqual(word, "feed", false))
-		ShowFeed(client); // the menu for everyone without a pet in their Pet slot
+		ShowFeed(client); // the player's pets when none is in their Pet slot
 	else if (StrEqual(word, "title", false) || StrEqual(word, "titles", false))
 		ShowTitles(client);
 	else
@@ -39,6 +38,17 @@ public Action Command_Name(int client, int args)
 		Food_Rename(client, name);
 		return Plugin_Handled;
 	}
+	Access_Check(client);
+	if (Loan_Type(client) > 0)
+	{
+		PrintToChat(client, TITAN_TAG ... "This pet stays with you until the map ends, so it can't get a name.");
+		return Plugin_Handled;
+	}
+	if (OwnPet(client) == 0) // only a staff pet keeps its name here
+	{
+		PrintToChat(client, TITAN_TAG ... "You have no pet with you. Type !pets to pick one.");
+		return Plugin_Handled;
+	}
 	Titan_Utf8Clean(name);
 	TrimString(name);
 	if (strlen(name) < 2) // a shorter one counts as no name; without a name the old one stays
@@ -54,27 +64,30 @@ public Action Command_Name(int client, int args)
 	return Plugin_Handled;
 }
 
+/** The menu of the pet in the Pet slot; without one, the list of the player's pets. */
 void ShowMain(int client)
 {
 	Access_Check(client);
-	int type = OwnPet(client);
-	bool own = !Item_Filled(client); // an item has its colour and skin for good
-	bool fits = own && type > 0 && Loan_Type(client) == 0; // a pet on loan has the look of its species
+	if (!Item_Filled(client))
+	{
+		ShowOwn(client);
+		return;
+	}
+	char name[NAME_LEN];
+	Pet_Name(client, name, sizeof name);
 	Menu menu = new Menu(Main_Handler);
-	menu.SetTitle("Animal Shelter\n \n");
+	menu.SetTitle("Animal Shelter\n%s, level %d\n \n", name, g_Item[client].level);
 	menu.AddItem("0", "Check Health");
-	menu.AddItem("1", "Adopt Pet");
-	menu.AddItem("2", "Dye Pet", fits && g_Pet[type].canBeColored ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	menu.AddItem("3", "Change Breed", fits && g_Pet[type].skins > 1 ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
-	if (!own && g_FoodLive)
-		menu.AddItem("4", "Feed Pet");
-	else if (own && StrEqual(g_Name[client], UNNAMED))
-		PrintToChat(client, "\x01" ... COLOR_GREY ... "Tip | " ... COLOR_WHITE ... "You do not have a name for your pet yet. Type "
-			... COLOR_BLUE ... "/petname <name> " ... COLOR_WHITE ... "in chat to give your pet a name.");
-	if (!own && g_FoodLive)
-		menu.AddItem("5", "Pet Title");
-	if (!own)
-		menu.AddItem("6", "Change Look");
+	menu.AddItem("1", "Change Pet");
+	if (g_FoodLive)
+	{
+		menu.AddItem("2", "Feed Pet");
+		menu.AddItem("3", "Pet Title");
+	}
+	menu.AddItem("4", "Name Your Pet");
+	menu.AddItem("6", "Change Look");
+	if (Staff_Has(client))
+		menu.AddItem("5", "Staff Pets");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -89,283 +102,13 @@ public int Main_Handler(Menu menu, MenuAction action, int client, int item)
 		switch (StringToInt(info))
 		{
 			case 0: Command_Status(client, 0);
-			case 1: ShowGroups(client);
-			case 2: ShowDye(client, 0);
-			case 3: ShowBreed(client, 0);
-			case 4: ShowFeed(client);
-			case 5: ShowTitles(client);
+			case 1: ShowOwn(client);
+			case 2: ShowFeed(client);
+			case 3: ShowTitles(client);
+			case 4: PrintToChat(client, TITAN_TAG ... "Type /petname <name> in chat to give your pet a name.");
+			case 5: ShowStaff(client, 0);
 			case 6: ShowLooks(client);
 		}
-	}
-	return 0;
-}
-
-/** Whether the player sees pet `i` in its list. A locked Titan+ pet shows, a staff pet only to staff. */
-static bool PetListed(int client, int i)
-{
-	if (g_Pet[i].missing)
-		return false; // the server has no model for it (#48)
-	if (strlen(g_Pet[i].name) < 2)
-		return false;
-	return PetAllowed(client, i) || (g_Pet[i].group == GROUP_PLUS && !g_Pet[i].hidden);
-}
-
-static void AdoptTitle(int client, Menu menu, const char[] title)
-{
-	int type = OwnPet(client);
-	int locked = LockedPet(client);
-	if (type > 0)
-		menu.SetTitle("Animal Shelter - %s\nAdopted Pet: %s\n \n", title, g_Pet[Item_Kind(client, type)].name);
-	else if (locked > 0 && g_Pet[locked].group == GROUP_PLUS)
-		menu.SetTitle("Animal Shelter - %s\nSaved Pet: %s (needs Titan+)\n \n", title, g_Pet[locked].name);
-	else
-		menu.SetTitle("Animal Shelter - %s\nAdopted Pet: None :(\n \n", title);
-}
-
-/** Adopt Pet: the groups, each opens its list (#1444). */
-void ShowGroups(int client)
-{
-	Access_Check(client);
-	int count[GROUP_COUNT];
-	for (int i = 1; i <= g_PetCount; i++)
-	{
-		if (PetListed(client, i))
-			count[g_Pet[i].group]++;
-	}
-	Menu menu = new Menu(Groups_Handler);
-	menu.ExitBackButton = true;
-	AdoptTitle(client, menu, "Adoption");
-	menu.AddItem(NO_PET, "No Pet");
-	RoleMenu_AddGroups(menu, "Pets", count);
-	menu.Display(client, MENU_TIME_FOREVER);
-}
-
-public int Groups_Handler(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_End)
-		delete menu;
-	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
-		ShowMain(client);
-	else if (action == MenuAction_Select)
-	{
-		char info[8];
-		menu.GetItem(item, info, sizeof info);
-		if (StrEqual(info, NO_PET))
-		{
-			Adopt(client, 0);
-			ShowGroups(client);
-		}
-		else
-			ShowAdopt(client, StringToInt(info), 0);
-	}
-	return 0;
-}
-
-void ShowAdopt(int client, int group, int first)
-{
-	Access_Check(client);
-	Menu menu = new Menu(Adopt_Handler);
-	menu.ExitBackButton = true;
-	char info[8], text[NAME_LEN + 16];
-	RoleMenu_GroupTitle(text, sizeof text, group, "Pets");
-	AdoptTitle(client, menu, text);
-	for (int i = 1; i <= g_PetCount; i++)
-	{
-		if (g_Pet[i].group != group || !PetListed(client, i))
-			continue;
-		IntToString(i, info, sizeof info);
-		// A locked pet can be chosen: the answer says how to get Titan+.
-		RoleMenu_Label(text, sizeof text, g_Pet[i].name, GROUP_PLUS, PetAllowed(client, i));
-		menu.AddItem(info, text);
-	}
-	if (menu.ItemCount == 0) // the last pet of the group went away while the menu was open
-	{
-		delete menu;
-		ShowGroups(client);
-		return;
-	}
-	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
-}
-
-public int Adopt_Handler(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_End)
-		delete menu;
-	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
-		ShowGroups(client);
-	else if (action == MenuAction_Select)
-	{
-		char info[8];
-		menu.GetItem(item, info, sizeof info);
-		int type = StringToInt(info);
-		int position = GetMenuSelectionPosition();
-		if (!PetExists(type)) // pets.cfg was read again while the menu was open
-		{
-			ShowGroups(client);
-			return 0;
-		}
-		Adopt(client, type);
-		ShowAdopt(client, g_Pet[type].group, position);
-	}
-	return 0;
-}
-
-/** Saves pet `type` (0 = no pet) as the player's pet and shows it. A pet the player may not have is not saved. */
-static void Adopt(int client, int type)
-{
-	Access_Check(client); // Titan+ may have ended while the menu was open
-	if (type > 0 && !PetAllowed(client, type))
-	{
-		Access_Refuse(client, type);
-		return;
-	}
-	if (g_Cooldown[client])
-	{
-		PrintToChat(client, TITAN_TAG ... "You can't change your pet right now. Please try again later.");
-		return;
-	}
-	if (type == g_Type[client])
-		return;
-	if (AreClientCookiesCached(client))
-	{
-		char info[8];
-		IntToString(type, info, sizeof info);
-		g_cType.Set(client, info);
-	}
-	g_Type[client] = type;
-	g_Skin[client] = 0;
-	if (Item_Filled(client))
-		PrintToChat(client, TITAN_TAG ... "Saved. You see it once your Pet slot on titan.tf is empty.");
-	else if (Loan_Type(client) > 0)
-		PrintToChat(client, TITAN_TAG ... "Saved. You see it when this map is over.");
-	// The pet that is out belongs to a disguise (theirs comes after it), is the one in their Pet slot, or is on loan.
-	bool copies = !Loan_OwnShown(client);
-	if (!copies)
-		KillPet(client, true);
-	if (type == 0)
-		return;
-	LogMessage("player #%d: pet %d (%s) adopted from %s Pets", GetClientUserId(client), type, g_Pet[type].name,
-		g_GroupName[g_Pet[type].group]);
-	if (g_cvCooldown.IntValue >= 1)
-	{
-		g_Cooldown[client] = true;
-		CreateTimer(float(g_cvCooldown.IntValue), Timer_Cooldown, GetClientUserId(client));
-	}
-	if (IsPlayerAlive(client) && !copies)
-		SpawnPet(client);
-}
-
-public Action Timer_Cooldown(Handle timer, int userid)
-{
-	int client = GetClientOfUserId(userid);
-	if (client > 0)
-		g_Cooldown[client] = false;
-	return Plugin_Stop;
-}
-
-void ShowDye(int client, int first)
-{
-	int dye = g_Dye[client] >= 0 && g_Dye[client] < DYE_COUNT ? g_Dye[client] : DYE_NONE;
-	Menu menu = new Menu(Dye_Handler);
-	menu.ExitBackButton = true;
-	menu.SetTitle("Animal Shelter - Pet Dye\nCurrent Dye: %s\n \n", g_DyeName[dye]);
-	char info[8];
-	for (int i = 0; i < DYE_COUNT; i++)
-	{
-		IntToString(i, info, sizeof info);
-		menu.AddItem(info, g_DyeName[i]);
-	}
-	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
-}
-
-public int Dye_Handler(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_End)
-		delete menu;
-	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
-		ShowMain(client);
-	else if (action == MenuAction_Select)
-	{
-		char info[8];
-		menu.GetItem(item, info, sizeof info);
-		if (AreClientCookiesCached(client))
-			g_cColor.Set(client, info);
-		g_Dye[client] = StringToInt(info);
-		int type = OwnPet(client);
-		int pet = PetEntity(client);
-		if (type == 0 || !g_Pet[type].canBeColored)
-			PrintToChat(client, TITAN_TAG ... "Your pet cannot be permed.");
-		else if (pet != -1 && Loan_OwnShown(client))
-			ApplyDye(client, pet);
-		ShowDye(client, GetMenuSelectionPosition());
-	}
-	return 0;
-}
-
-/** Name of skin `n` (from 1) of pet `type`, "" when pets.cfg has none. */
-void SkinName(int type, int n, char[] name, int maxlength)
-{
-	char key[32];
-	FormatEx(key, sizeof key, "skin %d %d", type, n);
-	if (!g_Text.GetString(key, name, maxlength))
-		name[0] = '\0';
-}
-
-void ShowBreed(int client, int first)
-{
-	int type = OwnPet(client);
-	if (type == 0 || Loan_Type(client) > 0)
-	{
-		ShowMain(client);
-		return;
-	}
-	Menu menu = new Menu(Breed_Handler);
-	menu.ExitBackButton = true;
-	menu.SetTitle("Animal Shelter - Choose Breed\n \n");
-
-	char name[NAME_LEN], text[NAME_LEN + 16], info[8];
-	SkinName(type, g_Skin[client] + 1, name, sizeof name);
-	if (name[0] != '\0')
-	{
-		FormatEx(text, sizeof text, "Current Breed: %s", name);
-		menu.AddItem("X", text, ITEMDRAW_DISABLED);
-	}
-	for (int n = 1; n <= g_Pet[type].skins && n <= MAX_SKINS; n++)
-	{
-		SkinName(type, n, name, sizeof name);
-		if (name[0] == '\0')
-			continue;
-		IntToString(n - 1, info, sizeof info);
-		menu.AddItem(info, name);
-	}
-	if (menu.ItemCount == 0) // pets.cfg has no names for its skins
-	{
-		delete menu;
-		PrintToChat(client, TITAN_TAG ... "This pet has only one breed.");
-		ShowMain(client);
-		return;
-	}
-	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
-}
-
-public int Breed_Handler(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_End)
-		delete menu;
-	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
-		ShowMain(client);
-	else if (action == MenuAction_Select)
-	{
-		char info[8];
-		menu.GetItem(item, info, sizeof info);
-		if (AreClientCookiesCached(client))
-			g_cSkin.Set(client, info);
-		g_Skin[client] = StringToInt(info);
-		int type = OwnPet(client);
-		int pet = PetEntity(client);
-		if (type > 0 && pet != -1 && Loan_OwnShown(client))
-			SetEntProp(pet, Prop_Send, "m_nSkin", g_Skin[client] > 0 ? g_Skin[client] : g_Pet[type].skin);
-		ShowBreed(client, GetMenuSelectionPosition());
 	}
 	return 0;
 }
@@ -376,7 +119,6 @@ public Action Command_Status(int client, int args)
 		return Plugin_Handled;
 	Access_Check(client);
 	int type = OwnPet(client);
-	int locked = LockedPet(client);
 	if (Loan_Type(client) > 0)
 	{
 		PrintToChat(client, TITAN_TAG ... "%s stays with you until the map ends. Then your own pet is back.", g_Pet[type].name);
@@ -387,11 +129,7 @@ public Action Command_Status(int client, int args)
 	{
 		if (Item_Filled(client))
 			PrintToChat(client, TITAN_TAG ... "Your pet can't come out here: this server does not have its model.");
-		else if (locked > 0 && g_Pet[locked].group == GROUP_PLUS)
-			PrintToChat(client, TITAN_TAG ... "Your pet %s needs Titan+ (titan.tf/plus). Adopt a free one from the Animal Shelter!", g_Pet[locked].name);
-		else
-			PrintToChat(client, TITAN_TAG ... "You do not own a pet. Adopt one from the Animal Shelter!");
-		ShowMain(client);
+		ShowMain(client); // without a pet: their pets, or where eggs come from
 		return Plugin_Handled;
 	}
 	if (strlen(g_Name[client]) < 2)

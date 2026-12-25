@@ -195,7 +195,7 @@ char g_sTips[][] =
 	"{{cmd:sm_giveaways}}Type `/giveaways` to see the giveaways, and `/lottery` for the lottery.",
 	"{{open:cardDesigner}}Card designers wanted: draw a card for the Series 7 trading card deck and get your name on it. Apply at `titan.tf/apply/card-designer`.",
 	"Talk to every Titan server at once with `/gc (message)`.",
-	"{{cmd:sm_pets}}Type `/pets` to adopt a cute companion.",
+	"{{cmd:sm_pets}}Hatch a pet from a Pet Egg, then type `/pets` to pick the one that follows you.",
 	"{{cmd:sm_bodycolor}}Colour your body with `/bodycolor (red) (green) (blue)`, each from 0 to 255.",
 	"{{cmd:sm_smug}}Type `/smug` to do the Smug Dance. You can walk while it plays; attacking ends it.",
 	"{{cmd:sm_dd}}Type `/dd` to do the Default Dance.",

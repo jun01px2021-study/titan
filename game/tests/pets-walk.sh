@@ -46,13 +46,15 @@ pets() { # name, repo: a copy where a bot is a player that may have every pet
 	cp "$ROOT/game/tests/spy-disguise/bots.inc" "$to/test-bots.inc"
 	python3 - "$to" <<'EOF'
 import sys
-def put(file, find, then):
+def put(file, find, then, older=None):
     path = f"{sys.argv[1]}/{file}"
     text = open(path, encoding="utf-8").read()
+    if older and find not in text: # the code before titantf/titan#2012
+        find = older
     assert text.count(find) == 1, (file, find)
-    open(path, "w", encoding="utf-8").write(text.replace(find, then))
-put("pets_tf2.sp", "#include <sourcemod>\n", '#include <sourcemod>\n#include "test-bots.inc"\n')
-put("pets_tf2/access.sp", "\tswitch (g_Pet[type].group)", "\tif (client > 0)\n\t\treturn true;\n\tswitch (g_Pet[type].group)")
+    open(path, "w", encoding="utf-8").write(text.replace(find, then + find))
+put("pets_tf2.sp", "#include <sdktools>\n", '#include "test-bots.inc"\n')
+put("pets_tf2/access.sp", "\treturn g_Pet[type].staff && ", "\tif (client > 0)\n\t\treturn true;\n", "\tswitch (g_Pet[type].group)")
 EOF
 	{ echo; sed "s/\"BUILD\"/\"$1\"/" "$ROOT/game/tests/pets-walk/pets.inc"; } >>"$to/pets_tf2/walk.sp"
 	[[ ! -f $to/pets_tf2/walk-look.sp ]] || { echo; cat "$ROOT/game/tests/pets-walk/look.inc"; } >>"$to/pets_tf2/walk-look.sp"

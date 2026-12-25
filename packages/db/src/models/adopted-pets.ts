@@ -27,6 +27,8 @@ const adoptedPetMoveSchema = new Schema(
 		_id: { required: true, type: ObjectId },
 		/** When they picked the pet; absent on a choice without a time. */
 		chosenAt: { type: Date },
+		/** When the old choice was taken off their account (the item is given). */
+		clearedAt: { type: Date },
 		/** `gameSettings.petDye`: the item does not get it, dyes are not pet colours. */
 		dye: { default: 0, type: Number },
 		movedAt: { type: Date },

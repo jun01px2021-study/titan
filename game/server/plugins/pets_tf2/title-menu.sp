@@ -10,7 +10,7 @@ void ShowTitles(int client)
 {
 	if (!Item_Filled(client))
 	{
-		PrintToChat(client, TITAN_TAG ... "Only a pet you wear in your Pet slot on titan.tf can have a title.");
+		PrintToChat(client, TITAN_TAG ... "You have no pet with you. Only the pet that follows you can get a title.");
 		ShowMain(client);
 		return;
 	}

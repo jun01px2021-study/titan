@@ -1,6 +1,6 @@
 // pets_tf2 (#1608): a pet that is an item. item-pure.sp has only numbers in it, so this file runs the real plugin
 // code as JavaScript: sizes, personalities and the hop of a pet that eats. The pins below keep what must not change
-// for a player without a pet item, and what the server leaves out first. `bun run game:test`.
+// for the pets of players, and what the server leaves out first. `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -191,7 +191,7 @@ describe("eating", () => {
 });
 
 describe("the Pet slot", () => {
-	test("wins over the pet saved in !pets, and an empty one changes nothing", () => {
+	test("wins over the staff pet saved in !pets, and an empty one changes nothing", () => {
 		expect(ITEM).toContain('#define ITEM_SLOT "loadout.slots.pet"');
 		expect(ITEM).toContain('#define ITEM_PET  "loadout.slots.pet.pet."');
 		const own = body(PLUGIN, "int OwnPet(int client)");
@@ -212,8 +212,13 @@ describe("the Pet slot", () => {
 	});
 
 	test("food and names show up only for a player with a pet item", () => {
-		expect(MENUS).toContain(
-			'if (!own && g_FoodLive)\n\t\tmenu.AddItem("4", "Feed Pet");'
+		const main = body(MENUS, "void ShowMain(int client)");
+		expect(main.indexOf("if (!Item_Filled(client))")).toBeGreaterThan(-1);
+		expect(main.indexOf("if (!Item_Filled(client))")).toBeLessThan(
+			main.indexOf("menu.AddItem(")
+		);
+		expect(main).toContain(
+			'if (g_FoodLive)\n\t{\n\t\tmenu.AddItem("2", "Feed Pet");'
 		);
 		expect(body(FOOD, "void ShowFeed(int client)")).toContain(
 			"if (!Item_Filled(client))"

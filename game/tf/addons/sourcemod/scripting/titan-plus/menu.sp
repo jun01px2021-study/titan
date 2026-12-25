@@ -12,7 +12,7 @@
 #define PLUS_MENU_PAGE "/plus"
 
 /**
- * What Titan+ gives, for players without it: the perks in game of titan.tf/plus.
+ * What Titan+ gives, for players without it: the perks in game and the monthly rewards of titan.tf/plus.
  * The lost trails are free in part (#1817), so it is "every" effect.
  */
 static const char g_sPlusOffer[] =
@@ -20,7 +20,8 @@ static const char g_sPlusOffer[] =
 	... "- Your own target HUD colour\n"
 	... "- Custom trail and trail gun\n"
 	... "- Every lost trail effect\n"
-	... "- More skins, pets and effects\n"
+	... "- More skins and effects\n"
+	... "- Monthly chest and Pet Egg\n"
 	... "- +1 gem on every gem drop\n"
 	... "- Up to 8 Daily contracts\n"
 	... "- Farm perks on the Idle server\n"
@@ -129,7 +130,6 @@ static void PlusMenu_AddPerks(int client, Menu menu)
 	Rainbow_Summary(client, value, sizeof(value));
 	PlusMenu_AddRow(menu, "rainbow", "Rainbow chat", value);
 	PlusMenu_AddCommand(menu, "sm_skins", "Player skins");
-	PlusMenu_AddCommand(menu, "sm_pets", "Pets");
 	PlusMenu_AddCommand(menu, "sm_re", "Respawn effects");
 	PlusMenu_AddRow(menu, "gun", "Trail gun", TrailGun_IsOn(client) ? "on" : "off");
 }

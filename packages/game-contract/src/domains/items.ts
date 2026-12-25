@@ -139,7 +139,7 @@ export const itemsEquip = defineEvent({
 	description:
 		"Equip an owned item into a loadout slot of a preset (default: the active preset and the item's own slot), or set a slot to `random` (a favourite of the slot's category, rolled now and persisted in `GameLoadoutRoll`). Legacy `equip.sp`.",
 	domain: "items",
-	emitters: ["titan-items", "titan-store"],
+	emitters: ["pets_tf2", "titan-items", "titan-store"],
 	limits: { perPlayerPerMinute: 60 },
 	payload: z
 		.object({

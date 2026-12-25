@@ -2,12 +2,16 @@
 public void Test_Look(int client, int look)
 {
 	int skip = look;
+	PetItem none;
+	g_Item[client] = none;
 	g_Type[client] = 0;
 	for (int i = 1; look != 0 && i <= g_PetCount; i++)
 	{
-		if (!g_Pet[i].missing && g_Pet[i].group == GROUP_FREE && --skip == 0)
+		if (!g_Pet[i].missing && !g_Pet[i].staff && --skip == 0)
 		{
-			g_Type[client] = i;
+			g_Item[client].filled = true;
+			g_Item[client].species = i;
+			g_Item[client].skin = -1;
 			break;
 		}
 	}
@@ -16,7 +20,7 @@ public void Test_Look(int client, int look)
 	if (s_CopyType[client] == 0)
 	{
 		KillPet(client, false);
-		if (g_Type[client] != 0)
+		if (Item_Filled(client))
 			SpawnPet(client);
 	}
 }

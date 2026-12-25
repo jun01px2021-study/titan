@@ -11,6 +11,8 @@
 //
 // Never two: the row of a player has their user id as `_id`, and it goes from
 // "saved" to "given" in the transaction that makes the item.
+//
+// Who has the item loses the old choice (`clearMovedChoices`): the row keeps it.
 import type { PetCopy } from "@hype/contracts/pets";
 import { PET_FOOD_MAX } from "@hype/contracts/pets/care";
 import type { PetGenes } from "@hype/contracts/pets/genes";
@@ -20,7 +22,7 @@ import {
 	petSkins,
 	petSpecies,
 } from "@hype/contracts/pets/species";
-import { isStaffPet } from "@hype/contracts/pets/staff";
+import { isStaffPet, STAFF_PET_SPECIES } from "@hype/contracts/pets/staff";
 import { findBlockedWord } from "@hype/contracts/text-blocklist";
 import {
 	type AdoptedPetMove,
@@ -285,6 +287,69 @@ export async function moveAdoptedPets(
 		}
 	}
 	return report;
+}
+
+const CLEARED = {
+	"gameSettings.petDye": 0,
+	"gameSettings.petName": "",
+	"gameSettings.petSkin": 0,
+	"gameSettings.petType": 0,
+};
+
+/** Take the old choice of these players off, and remember that it is done. */
+async function clearBatch(ids: readonly ObjectId[]): Promise<number> {
+	if (ids.length === 0) {
+		return 0;
+	}
+	const now = new Date();
+	// The new times win over the cookies of the game servers, so an old cookie
+	// does not bring the choice back.
+	const { modifiedCount } = await ProfileModel.updateMany(
+		{
+			"gameSettings.petType": { $gt: 0, $nin: [...STAFF_PET_SPECIES] },
+			userId: { $in: ids },
+		},
+		{
+			$set: {
+				...CLEARED,
+				"gameSettingsUpdatedAt.petDye": now,
+				"gameSettingsUpdatedAt.petName": now,
+				"gameSettingsUpdatedAt.petSkin": now,
+				"gameSettingsUpdatedAt.petType": now,
+			},
+		}
+	);
+	await AdoptedPetMoveModel.updateMany(
+		{ _id: { $in: ids } },
+		{ $set: { clearedAt: now } }
+	);
+	return modifiedCount;
+}
+
+/**
+ * Take the old choice off the account of everyone who has their item, once per
+ * player. A staff pet picked since then stays. Returns how many were cleared.
+ */
+export async function clearMovedChoices(signal?: AbortSignal): Promise<number> {
+	let cleared = 0;
+	let batch: ObjectId[] = [];
+	const rows = AdoptedPetMoveModel.find(
+		{ clearedAt: null, state: "given" },
+		{ _id: 1 }
+	)
+		.lean<{ _id: ObjectId }>()
+		.cursor({ batchSize: BATCH });
+	for await (const row of rows) {
+		if (signal?.aborted) {
+			break;
+		}
+		batch.push(row._id);
+		if (batch.length === BATCH) {
+			cleared += await clearBatch(batch);
+			batch = [];
+		}
+	}
+	return cleared + (await clearBatch(batch));
 }
 
 export interface AdoptedCounts {

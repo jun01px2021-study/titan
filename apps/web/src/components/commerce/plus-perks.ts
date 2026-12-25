@@ -148,14 +148,6 @@ export const GAME_PERKS: Perk[] = [
 		title: "Player skins",
 	},
 	{
-		art: "/art/tf2/balloonicorn.webp",
-		command: "!pets",
-		description:
-			"116 more companions to follow you to the battlefield. 43 other pets are free for everyone.",
-		rarity: "legendary",
-		title: "Pets",
-	},
-	{
 		art: "/art/tf2/spell-spectral-spectrum.webp",
 		command: "!lt",
 		description:
@@ -219,9 +211,9 @@ export const WEBSITE_PERKS: Perk[] = [
 	{
 		art: "/assets/images/items/miscellaneous/chest.png",
 		description:
-			"A Legendary chest is put in your inventory every month, for as long as your Titan+ is active. The free trial does not include it, and you must be 18 or older to open chests.",
+			"A Legendary chest and a Pet Egg are put in your inventory every month, for as long as your Titan+ is active. The free trial does not include them, and you must be 18 or older to open chests and hatch eggs.",
 		rarity: "legendary",
-		title: "Monthly chest",
+		title: "Monthly chest and Pet Egg",
 	},
 	{
 		art: "/art/drawn/cans.webp",

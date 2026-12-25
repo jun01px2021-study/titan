@@ -13,6 +13,9 @@
 #if !defined TITAN_EV_ITEMS_PET_TITLE
  #define TITAN_EV_ITEMS_PET_TITLE "items.pet.title"
 #endif
+#if !defined TITAN_EV_ITEMS_EQUIP
+ #define TITAN_EV_ITEMS_EQUIP "items.equip" // own-menu.sp
+#endif
 
 /** titan-api answers for pets. False switches it off here: nothing is asked or sent, and "Feed Pet" is not in the menu. */
 bool g_FoodLive = true;
@@ -33,7 +36,7 @@ void ShowFeed(int client)
 {
 	if (!Item_Filled(client))
 	{
-		PrintToChat(client, TITAN_TAG ... "The pets in this menu never get hungry. Only a pet you wear in your Pet slot on titan.tf eats.");
+		PrintToChat(client, TITAN_TAG ... "You have no pet with you. Only the pet that follows you can eat.");
 		ShowMain(client);
 		return;
 	}
@@ -54,7 +57,7 @@ static void Food_NoList(int client)
 	ShowMain(client);
 }
 
-static void Food_TryAgain(int client)
+void Food_TryAgain(int client)
 {
 	PrintToChat(client, TITAN_TAG ... "That did not work right now. Please try again in a moment.");
 }
@@ -169,11 +172,17 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	TitanEventStatus status, const char[] code, JSONObject result)
 {
 	bool fed = StrEqual(type, TITAN_EV_ITEMS_PET_FEED), titled = StrEqual(type, TITAN_EV_ITEMS_PET_TITLE);
-	if (status == TitanEvent_Retry || (!fed && !titled && !StrEqual(type, TITAN_EV_ITEMS_PET_RENAME)))
+	bool worn = StrEqual(type, TITAN_EV_ITEMS_EQUIP);
+	if (status == TitanEvent_Retry || (!fed && !titled && !worn && !StrEqual(type, TITAN_EV_ITEMS_PET_RENAME)))
 		return;
 	int client = TitanAPI_FindClientBySteamId64(steamId64);
 	if (client == 0 || !IsClientInGame(client))
 		return;
+	if (worn)
+	{
+		Own_OnWorn(client, eventId, status == TitanEvent_Applied || status == TitanEvent_Duplicate, code);
+		return;
+	}
 	s_AskedAt[client] = 0.0;
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{

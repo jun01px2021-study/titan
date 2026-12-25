@@ -1,15 +1,21 @@
-// The monthly Titan+ chest (#371): who gets it, and that nobody gets it twice.
+// The monthly Titan+ chest (#371) and Pet Egg (#2012): who gets them, and that
+// nobody gets them twice.
 import { beforeAll, describe, expect, test } from "bun:test";
+import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 
 import {
 	DonationModel,
 	FoundEntryModel,
 	InventoryItemModel,
+	NotificationModel,
 	PLUS_LIFETIME,
 	PLUS_MONTH_MS,
+	ProfileModel,
+	StoreItemModel,
 	UserModel,
 } from "@hype/db";
 
+import { PET_EGG_ID } from "../inventory/pet-items";
 import { payPlusChests } from "./plus-chest";
 import {
 	makeItem,
@@ -24,6 +30,7 @@ const NOW = new Date("2026-03-01T12:00:00.000Z");
 const at = (days: number) => new Date(NOW.getTime() + days * DAY_MS);
 
 let chestId: string;
+let eggId: string;
 
 setupTestDb("plus_chest");
 
@@ -34,10 +41,18 @@ beforeAll(async () => {
 		quality: "Legendary",
 		type: "Chest",
 	});
+	eggId = await makeItem({
+		legacyId: PET_EGG_ID,
+		name: "Pet Egg",
+		quality: "Rare",
+		type: PET_EGG_ITEM_TYPE,
+	});
 });
 
 const chestsOf = (userId: Oid) =>
 	InventoryItemModel.countDocuments({ itemId: chestId, userId });
+const eggsOf = (userId: Oid) =>
+	InventoryItemModel.countDocuments({ itemId: eggId, userId });
 
 /** A member with an account; `months` of Titan+ of their own (0 = trial only). */
 async function member({
@@ -78,17 +93,65 @@ describe("monthly Titan+ chest", () => {
 		const userId = await member({ months: 3, plusUntil: at(80) });
 		await payPlusChests(NOW);
 		expect(await chestsOf(userId)).toBe(1);
-		expect(await FoundEntryModel.countDocuments({ userId })).toBe(1);
+		expect(await eggsOf(userId)).toBe(1);
+		// Both are shown, in one message.
+		expect(await FoundEntryModel.countDocuments({ userId })).toBe(2);
+		expect(
+			await NotificationModel.countDocuments({
+				recipientId: userId,
+				type: "plus.chest",
+			})
+		).toBe(1);
 
 		await payPlusChests(at(30));
 		expect(await chestsOf(userId)).toBe(1);
+		expect(await eggsOf(userId)).toBe(1);
 
 		await payPlusChests(new Date(NOW.getTime() + PLUS_MONTH_MS));
 		expect(await chestsOf(userId)).toBe(2);
+		expect(await eggsOf(userId)).toBe(2);
 
 		// Titan+ has ended by now.
 		await payPlusChests(at(100));
 		expect(await chestsOf(userId)).toBe(2);
+		expect(await eggsOf(userId)).toBe(2);
+	});
+
+	test("no egg for the months before: it comes with the next chest", async () => {
+		const userId = await member({ months: 6, plusUntil: at(80) });
+		await ProfileModel.updateOne(
+			{ userId },
+			{ $set: { plusChestAt: at(-10) } }
+		);
+		await payPlusChests(NOW);
+		expect(await eggsOf(userId)).toBe(0);
+
+		await payPlusChests(at(21));
+		expect(await chestsOf(userId)).toBe(1);
+		expect(await eggsOf(userId)).toBe(1);
+	});
+
+	test("without a Pet Egg in the catalogue the month is not used up", async () => {
+		const userId = await member({ months: 1, plusUntil: at(20) });
+		await StoreItemModel.updateOne(
+			{ _id: eggId },
+			{ $unset: { legacyId: true } }
+		);
+		try {
+			expect(await payPlusChests(NOW)).toMatchObject({
+				missing: true,
+				paid: 0,
+			});
+		} finally {
+			await StoreItemModel.updateOne(
+				{ _id: eggId },
+				{ $set: { legacyId: PET_EGG_ID } }
+			);
+		}
+		expect(await chestsOf(userId)).toBe(0);
+		await payPlusChests(NOW);
+		expect(await chestsOf(userId)).toBe(1);
+		expect(await eggsOf(userId)).toBe(1);
 	});
 
 	test("runs at the same time pay once", async () => {
@@ -99,12 +162,14 @@ describe("monthly Titan+ chest", () => {
 			payPlusChests(NOW),
 		]);
 		expect(await chestsOf(userId)).toBe(1);
+		expect(await eggsOf(userId)).toBe(1);
 	});
 
 	test("the free trial alone gives none, a payment after it does", async () => {
 		const userId = await member({ months: 0, plusUntil: at(6) });
 		await payPlusChests(NOW);
 		expect(await chestsOf(userId)).toBe(0);
+		expect(await eggsOf(userId)).toBe(0);
 		expect((await profileOf(userId))?.plusChestAt ?? null).toBeNull();
 
 		await DonationModel.collection.insertOne({
@@ -132,6 +197,7 @@ describe("monthly Titan+ chest", () => {
 		await payPlusChests(NOW);
 		expect(await chestsOf(lifetime)).toBe(1);
 		expect(await chestsOf(banned)).toBe(0);
+		expect(await eggsOf(banned)).toBe(0);
 		expect(await chestsOf(banOver)).toBe(1);
 	});
 });

@@ -104,7 +104,12 @@ describe("Change Look", () => {
 	const pick = body(LOOKS, "static void Look_Pick(int client, int n)");
 
 	test("is only for a player with a pet item", () => {
-		expect(MENUS).toContain('if (!own)\n\t\tmenu.AddItem("6", "Change Look");');
+		inOrder(
+			body(MENUS, "void ShowMain(int client)"),
+			"if (!Item_Filled(client))",
+			"return;",
+			'menu.AddItem("6", "Change Look");'
+		);
 		inOrder(
 			body(LOOKS, "void ShowLooks(int client, int first = 0)"),
 			"if (!Item_Filled(client))",

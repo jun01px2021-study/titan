@@ -18,8 +18,6 @@ const LINE_RE = /"(?<text>[^"]+)"/gu;
 const NEWLINE_RE = /\\n$/u;
 /** TITAN_MENU_WIDTH of include/titan/menu.inc. */
 const MENU_WIDTH = 32;
-/** A ported plugin the docs do not list (NOT_IN_DOCS of help-keys.test.ts). */
-const NOT_IN_DOCS = new Set(["sm_pets"]);
 
 const source = readFileSync(join(ROOT, MENU), "utf8");
 const commands = allCommands();
@@ -55,11 +53,7 @@ describe("the Titan+ menu", () => {
 	test("the rows of other plugins name commands that exist", () => {
 		const names = all(COMMAND_RE, "name");
 		expect(names.length).toBeGreaterThan(0);
-		expect(
-			names.filter(
-				(name) => !NOT_IN_DOCS.has(name) && owners(name).length === 0
-			)
-		).toEqual([]);
+		expect(names.filter((name) => owners(name).length === 0)).toEqual([]);
 	});
 
 	test("every line of the offer fits a menu", () => {
