@@ -23,7 +23,9 @@ export function check(ok: boolean, message: string) {
 }
 
 export async function startServer(dir: string, extra: NodeJS.ProcessEnv) {
-	const child = spawn("node", ["server.js"], {
+	// The image's own command (apps/web/Dockerfile).
+	const command = ["--import", "./static-br.ts", "server.js"];
+	const child = spawn("node", command, {
 		cwd: dir,
 		env: {
 			PATH: process.env.PATH,

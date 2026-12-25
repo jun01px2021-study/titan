@@ -52,7 +52,8 @@ RUN test -n "$NEXT_PUBLIC_APP_URL" && test -n "$NEXT_PUBLIC_DOCS_URL" \
  && bun ../../scripts/build-info/write.ts web public/build-info.json --env /tmp/build-info.env \
  && . /tmp/build-info.env \
  && bun run env:generate \
- && NODE_ENV=production bun run build
+ && NODE_ENV=production bun run build \
+ && bun src/static-br/write.ts .next/static
 
 FROM node:24.24.0-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
 # KEEP_ALIVE_TIMEOUT: idle keep-alive sockets outlive the edge proxy's
@@ -87,6 +88,8 @@ ADD --chown=root:root --chmod=644 --checksum=sha256:1c36e9e8f8e305fb0a889889bf55
 RUN chmod 755 /app/apps/web/public/update
 # varlock loads .env.schema from the working directory at startup.
 COPY --from=build --chown=root:root /repo/apps/web/.env.schema /app/apps/web/.env.schema
+# Sends the Brotli copies written beside the scripts and styles above (#1459).
+COPY --from=build --chown=root:root /repo/apps/web/src/static-br/serve.ts /app/apps/web/static-br.ts
 # The launcher's release notes: /docs/help/launcher-releases lists them, and the
 # site draws its docs pages per visit (components/docs/launcher-releases.tsx).
 COPY --from=build --chown=root:root /repo/apps/desktop/release-notes /app/apps/desktop/release-notes
@@ -100,4 +103,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=2s -
   CMD wget -qO- "http://127.0.0.1:${PORT}/healthz" >/dev/null || exit 1
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/usr/local/bin/env-from-files"]
-CMD ["node", "server.js"]
+CMD ["node", "--import", "./static-br.ts", "server.js"]
