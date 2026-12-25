@@ -67,6 +67,8 @@ const OWN_PICTURE_ALLOWED: Record<string, string> = {
 const NO_LEVEL_ALLOWED: Record<string, string> = {
 	"apps/desktop/src/components/chat-author.tsx":
 		"the launcher's one picture; its rows put their own LevelChip by the name",
+	"apps/web/src/components/casino/poker/poker-seat.tsx":
+		"a bot or a guest of the practice table has no account and no level; players use UserChip",
 	"apps/web/src/components/challenges/past-weeks.tsx":
 		"a past week's top players: a row of small faces with no names beside them",
 	"apps/web/src/components/events/event-co-hosts-field.tsx":

@@ -34,7 +34,7 @@ function BotChip({ user }: { user: NonNullable<PokerSeat["user"]> }) {
 		<span className="inline-flex min-w-0 max-w-full items-center gap-2">
 			<PlayerPicture
 				className="size-5"
-				player={{ avatar: user.avatar, name: user.name }}
+				player={{ avatar: user.avatar, flair: null, name: user.name }}
 			/>
 			<span className="truncate font-medium">{user.name}</span>
 		</span>

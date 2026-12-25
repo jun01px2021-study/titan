@@ -106,7 +106,7 @@ describe("the ask window", () => {
 		});
 		const leave = page.subscribe(() => undefined);
 		// It closes when this ends; the reload never does.
-		await hook(client, useAsk).mutateAsync({
+		await hook(client, () => useAsk(() => undefined)).mutateAsync({
 			feePercent: 10,
 			minutes: 30,
 			offerId: "b".repeat(24),
