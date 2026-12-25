@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 
 import { bodygroupChoices, wearBodygroups } from "../src/bodygroups";
 import { putOn, type StageItem } from "../src/dress";
+import { STILL_PICTURE, sheenOf } from "../src/sheen";
+import { withCanvas, withSheen } from "./sheen-files";
 
 const THREE = await import("three");
 
@@ -237,5 +239,50 @@ describe("putOn: an item swapped while it still loads", () => {
 		expect(itemsOn(soldier)).toBe(1);
 		second.undress();
 		expect(itemsOn(soldier)).toBe(0);
+	});
+});
+
+describe("putOn: a killstreak weapon", () => {
+	const KILLSTREAK = { killstreaker: 2002, sheen: 7 };
+
+	/** Puts one weapon on; the sheen of its material, and its dress. */
+	async function armed(
+		three: typeof THREE,
+		killstreak?: StageItem["killstreak"]
+	) {
+		const soldier = classModel(["soldier", 0]);
+		const { load } = loader({ gun: "load" });
+		const dressed = await putOn(three, load, "/a", soldier, [
+			{ held: true, killstreak, model: "gun" },
+		]);
+		expect(itemsOn(soldier)).toBe(1);
+		const gun = soldier.children.find((child) => child.userData.stageItem);
+		const { material } = gun as InstanceType<typeof THREE.Mesh>;
+		const [first] = [material].flat();
+		return { dressed, sheen: first && sheenOf(first) };
+	}
+
+	test("shines, and the sheen runs with the stage's clock", async () => {
+		const canvas = withCanvas();
+		try {
+			const { dressed, sheen } = await armed(withSheen().three, KILLSTREAK);
+			expect(sheen?.picture.value).toBe(STILL_PICTURE);
+			dressed.shine(1);
+			expect(sheen?.picture.value).toBe(25);
+		} finally {
+			canvas.restore();
+		}
+	});
+
+	test("without the sheen's files it is on, and plain", async () => {
+		const { dressed, sheen } = await armed(withSheen(true).three, KILLSTREAK);
+		expect(sheen).toBeUndefined();
+		dressed.shine(1);
+	});
+
+	test("a weapon without a killstreak asks for no file of it", async () => {
+		const { asked, three } = withSheen();
+		expect((await armed(three)).sheen).toBeUndefined();
+		expect(asked).toEqual([]);
 	});
 });

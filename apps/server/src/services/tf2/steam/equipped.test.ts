@@ -42,6 +42,7 @@ beforeEach(() => {
 
 const rocketLauncher = steamItem({
 	attributes: {
+		[ATTRIBUTE.killstreaker]: 2003,
 		[ATTRIBUTE.killstreakTier]: 3,
 		[ATTRIBUTE.sheen]: 4,
 	},
@@ -98,6 +99,7 @@ describe("createEquippedReader", () => {
 				defindex: DEFINDEX.rocketLauncher,
 				icon: "backpack/weapons/w_models/w_rocketlauncher",
 				killstreak: 3,
+				killstreaker: 2003,
 				name: "Rocket Launcher",
 				position: "primary",
 				quality: STRANGE,
@@ -238,6 +240,7 @@ describe("createEquippedReader", () => {
 			{
 				defindex: DEFINDEX.rocketLauncher,
 				killstreak: 3,
+				killstreaker: 2003,
 				sheen: 4,
 				slot: "primary",
 			},

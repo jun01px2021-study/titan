@@ -369,22 +369,21 @@ export function drawnEffectSlot(kit: Kit): CosmeticSlot | undefined {
 }
 
 /** What of a worn item the 3D merc does not show; the stage draws the effect
- * of one hat, the crowned one. */
+ * of one hat, the crowned one, and a killstreaker in its sheen's colour. */
 function undrawnParts(item: KitItem, crowned: boolean): string[] {
 	return [
 		...(item.skin === undefined ? [] : ["skin"]),
 		...(item.festive ? ["Festive"] : []),
 		...(item.unusual === undefined || crowned ? [] : ["effect"]),
-		...(item.sheen === undefined ? [] : ["sheen"]),
-		...(item.killstreaker === undefined ? [] : ["killstreaker"]),
+		...(item.killstreaker === undefined || item.sheen ? [] : ["killstreaker"]),
 		...(item.spells === undefined ? [] : ["spells"]),
 	];
 }
 
 /**
  * What of a kit the 3D merc does not show yet, by name: weapon skins, lights,
- * effects, sheens and killstreakers, spells, hat effects the stage has
- * no drawing of (and any after the first), the watch, the taunt's prop and
+ * effects, a killstreaker with no sheen, spells, hat effects the stage has no
+ * drawing of (and any after the first), the watch, the taunt's prop and
  * effect, a taunt he can't play (`plays` false), and items newer than the
  * converted models.
  */

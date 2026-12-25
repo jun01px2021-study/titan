@@ -195,6 +195,19 @@ export class Sys {
 						vx += v[0]; vy += v[1]; vz += v[2];
 						break;
 					}
+					case "Remap Noise to Scalar":
+						// approximation, as Velocity Noise; only the radius (field 3) is read
+						if (i["output field"] === 3) radius = between(i["output minimum"] ?? 0, i["output maximum"] ?? 1);
+						break;
+					case "Remap Control Point to Vector": {
+						// only the colour (field 6) from the effect's own colour (control point 9)
+						const c = this.effect.colour;
+						if (!c || i["input control point number"] !== 9 || i["output field"] !== 6) break;
+						const lo = i["input minimum"] ?? [0, 0, 0], hi = i["input maximum"] ?? [1, 1, 1];
+						const from = i["output minimum"] ?? [0, 0, 0], to = i["output maximum"] ?? [1, 1, 1];
+						[cr, cg, cb] = c.map((v, n) => remap(v, lo[n], hi[n], from[n], to[n]));
+						break;
+					}
 					default:
 				}
 			}

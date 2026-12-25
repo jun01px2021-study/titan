@@ -14,6 +14,11 @@ export interface EffectOptions {
 	 * anywhere on it, and they land on the ground it stands on.
 	 */
 	body?: BodyPart[] | null;
+	/**
+	 * The effect's own colour, each part 0 to 1: a killstreaker takes its
+	 * sheen's. The game hands it over in control point 9.
+	 */
+	colour?: readonly [number, number, number];
 	/** Moves it off its anchor, in metres. */
 	offset?: [number, number, number];
 	/** How large the figure it plays on is drawn (1, the game's own size). */

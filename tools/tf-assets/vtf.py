@@ -1,6 +1,7 @@
 """Reading a Source texture (VTF) as a Pillow image: the largest mip of its
-first frame, every channel as the game stores it. Outside Blender, for
-retexture.py; the converters inside Blender read VTFs through SourceIO.
+first frame, every channel as the game stores it, or of all its frames or cube
+faces. Outside Blender, for retexture.py; the converters inside Blender read
+VTFs through SourceIO.
 
 Needs Pillow (its DDS decoder reads the DXT blocks).
 """
@@ -97,23 +98,42 @@ def load_sphere(data):
     return _image(fmt, width, height, data[-_mip_bytes(fmt, width, height) :])
 
 
-def load(data):
-    """The texture's largest mip of frame 0 as an RGBA image. Raises VtfError
-    for a format or layout this does not read."""
+def load_cube(data):
+    """The six faces of a cube texture as RGBA images, in the order and the way
+    up a cube map takes them (+x, -x, +y, -y, +z, -z of the game's axes), without
+    the sphere map older ones keep as a seventh. Raises VtfError for any other."""
+    fmt, width, height, flags, frames, _ = _header(data)
+    if not flags & _ENVMAP or frames > 1:
+        raise VtfError("not a plain cube texture")
+    size = _mip_bytes(fmt, width, height)
+    faces = 6 if struct.unpack_from("<2I", data, 4) >= (7, 5) else 7
+    start = len(data) - faces * size
+    return [_image(fmt, width, height, data[start + i * size : start + (i + 1) * size]) for i in range(6)]
+
+
+def _header(data):
+    """(format, width, height, flags, frames, depth) of a VTF this can read."""
     if data[:4] != b"VTF\0":
         raise VtfError("not a VTF")
-    major, minor, header_size = struct.unpack_from("<3I", data, 4)
+    major, minor = struct.unpack_from("<2I", data, 4)
     width, height, flags, frames = struct.unpack_from("<HHIH", data, 16)
     fmt = struct.unpack_from("<i", data, 52)[0]
+    if fmt not in _FORMATS:
+        raise VtfError(f"image format {fmt}")
+    depth = struct.unpack_from("<H", data, 63)[0] if (major, minor) >= (7, 2) else 1
+    return fmt, width, height, flags, max(frames, 1), depth
+
+
+def load_frames(data):
+    """The largest mip of every frame, as RGBA images. Raises VtfError for a
+    format or layout this does not read."""
+    fmt, width, height, flags, frames, depth = _header(data)
+    if flags & _ENVMAP or depth > 1:
+        raise VtfError("a cube or volume texture")
+    major, minor, header_size = struct.unpack_from("<3I", data, 4)
     mips = data[56]
     low_fmt = struct.unpack_from("<i", data, 57)[0]
     low_w, low_h = data[61], data[62]
-    depth = struct.unpack_from("<H", data, 63)[0] if (major, minor) >= (7, 2) else 1
-    if fmt not in _FORMATS:
-        raise VtfError(f"image format {fmt}")
-    if flags & _ENVMAP or depth > 1:
-        raise VtfError("a cube or volume texture")
-    frames = max(frames, 1)
     if (major, minor) >= (7, 3):
         count = struct.unpack_from("<I", data, 68)[0]
         start = None
@@ -129,4 +149,11 @@ def load(data):
     # Mips run smallest to largest; each holds every frame.
     for mip in range(mips - 1, 0, -1):
         start += frames * _mip_bytes(fmt, max(1, width >> mip), max(1, height >> mip))
-    return _image(fmt, width, height, data[start : start + _mip_bytes(fmt, width, height)])
+    size = _mip_bytes(fmt, width, height)
+    return [_image(fmt, width, height, data[start + i * size : start + (i + 1) * size]) for i in range(frames)]
+
+
+def load(data):
+    """The texture's largest mip of frame 0 as an RGBA image. Raises VtfError
+    for a format or layout this does not read."""
+    return load_frames(data)[0]

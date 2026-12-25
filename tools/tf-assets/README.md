@@ -243,14 +243,17 @@ python -I tools/tf-assets/pipeline.py --models E:\party-tf\lists\models-all.txt 
 
 ```sh
 python tools/tf-assets/unusual_fx.py --out E:\titan-avatar-assets\fx-all
+python tools/tf-assets/sheen.py --out E:\titan-avatar-assets\fx-all
 bun tools/tf-assets/served-manifest.ts
 ```
 
 Writes the particle systems and sprites of every unusual hat, taunt and weapon
-effect (`fx/<id>.json`, `fx/tex/*.png`), which the site plays on a worn look
-(`fx-player.js`) and serves at `/assets/tf2/fx-all`. It leaves files that are
-there as they are, so a run after a TF2 update adds the new effects only. Then
-measure them for the titles in game: `scripts/game/measure-unusuals.ts`.
+effect and of the seven killstreakers (`fx/<id>.json`, `fx/tex/*.png`), which
+the site plays on a worn look (`fx-player.js`) and serves at
+`/assets/tf2/fx-all`. `sheen.py` adds the two pictures of the killstreak sheen
+(`packages/tf-stage/src/sheen.ts`). Both leave files that are there as they are,
+so a run after a TF2 update adds the new effects only. Then measure them for the
+titles in game: `scripts/game/measure-unusuals.ts`.
 
 ## Mission Maker names
 

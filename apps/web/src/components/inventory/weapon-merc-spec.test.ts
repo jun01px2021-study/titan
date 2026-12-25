@@ -99,6 +99,14 @@ describe("the player of the loadout page", () => {
 		);
 	});
 
+	test("a picked killstreak shows on the weapon in their hands", () => {
+		const look = { killstreaker: 2003, sheen: 4 };
+		const kit = { primary: { defindex: 13, killstreak: 3, ...look } };
+		expect(scout({ kit }).items).toContainEqual(
+			expect.objectContaining({ killstreak: look, model: "scattergun" })
+		);
+	});
+
 	test("wears the picked hat and its effect, not the own one under it", () => {
 		const kit = { cosmetic1: { defindex: 112, unusual: 9 } };
 		const spec = scout({ kit });

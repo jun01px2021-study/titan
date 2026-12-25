@@ -188,6 +188,7 @@ export const ATTRIBUTE = {
 	australium: 2027,
 	effect: 134,
 	festivized: 2053,
+	killstreaker: 2013,
 	killstreakTier: 2025,
 	paintBlu: 261,
 	paintRed: 142,

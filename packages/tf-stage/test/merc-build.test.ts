@@ -3,6 +3,7 @@ import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { clipMoments } from "../src/clip-reach";
 import { HELD_MARK } from "../src/dress";
+import type { Killstreaked } from "../src/killstreaks";
 import type { StageKit } from "../src/kit";
 import { buildMerc, type MercAct } from "../src/merc-build";
 import type { Stances } from "../src/stance";
@@ -86,12 +87,23 @@ const stances: Stances = {
 	primary: { bip_hand_R: [0, 0, 0.2, 0.98] },
 };
 
-function build(pose: string, poses: Stances | null, act?: MercAct) {
+function build(
+	pose: string,
+	poses: Stances | null,
+	act?: MercAct,
+	killstreak?: Killstreaked
+) {
 	return buildMerc({
 		act,
 		base: "/a",
 		gltf: classModel(),
-		items: [{ held: true, model: "weapons/c_models/c_pistol/c_pistol" }],
+		items: [
+			{
+				held: true,
+				killstreak,
+				model: "weapons/c_models/c_pistol/c_pistol",
+			},
+		],
 		kit,
 		load,
 		pose,
@@ -128,6 +140,30 @@ describe("buildMerc: the weapon in his hands", () => {
 	test("stays in his hands for a clip asked for by name", async () => {
 		const merc = await build("proud", stances);
 		expect(heldMeshes(merc.root).every((mesh) => mesh.visible)).toBe(true);
+	});
+});
+
+// There are no sheen files here: the weapon stays plain, the rest is as ever.
+describe("buildMerc: the killstreak of the weapon in his hands", () => {
+	const KILLSTREAK = { killstreaker: 2002, sheen: 7 };
+
+	test("is his while he holds it", async () => {
+		const merc = await build("primary", stances, undefined, KILLSTREAK);
+		expect(merc.streak).toEqual(KILLSTREAK);
+		merc.pose("secondary");
+		expect(merc.streak).toBeNull();
+		merc.pose("primary");
+		expect(merc.streak).toEqual(KILLSTREAK);
+	});
+
+	test("is put away with it for a taunt", async () => {
+		const act = { armed: false, clip: new THREE.AnimationClip("wave", 1, []) };
+		const merc = await build("primary", stances, act, KILLSTREAK);
+		expect(merc.streak).toBeNull();
+	});
+
+	test("a plain weapon has none", async () => {
+		expect((await build("primary", stances)).streak).toBeNull();
 	});
 });
 

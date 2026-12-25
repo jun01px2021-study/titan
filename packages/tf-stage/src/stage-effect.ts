@@ -1,10 +1,11 @@
-// The unusual effect on a stage's merc (merc-stage.ts). An effect by TF2's own
-// id is played by the page (`playEffect`), which brings the game's particle
+// The unusual effect on a stage's merc (merc-stage.ts), and the killstreaker
+// in his eyes. An effect by TF2's own id is played by the page (`playEffect`), which brings the game's particle
 // data; one drawn here (unusual-sprite.ts) stands on two sprites. Also how the
 // stage draws while TF2's particles play: they add up in linear light.
 
 import type * as Three from "three";
 
+import type { Eyes } from "./killstreaks";
 import type { StageCore } from "./stage-core";
 import { type UnusualEffectId, unusualId } from "./unusual-ids";
 import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
@@ -13,6 +14,9 @@ import { type UnusualHalo, unusualHalo } from "./unusual-sprite";
 export interface EffectStand {
 	/** Asks for a new frame: a stage that holds still draws only then. */
 	changed: () => void;
+	/** Set for a killstreaker: the attachments of the class model
+	 * (`root.userData.attachments`) it plays at, all of them, and its colour. */
+	eyes?: Pick<Eyes, "colour" | "points">;
 	/** The stage shows the head alone. */
 	head: boolean;
 	/** The class model, on its turntable. */
@@ -45,6 +49,8 @@ export type PlayEffect = (
 interface Wearer {
 	/** The stage shows the head alone. */
 	alone: boolean;
+	/** The killstreaker in his eyes. */
+	eyes?: Eyes;
 	head: Three.Object3D | null;
 	/** How tall he stands in the scene. */
 	height: number;
@@ -57,7 +63,8 @@ export interface StageEffect {
 	clear: () => void;
 	/** Draws the scene onto the canvas. */
 	draw: () => void;
-	/** Puts an effect on; null when there is none to show. */
+	/** Puts an effect on, and a killstreaker next to it; null when there is no
+	 * effect to show. */
 	put: (
 		asked: UnusualEffectId | number | undefined,
 		on: Wearer
@@ -143,14 +150,17 @@ export function createStageEffect(
 	const { camera, kit, renderer, scene } = core;
 	let halo: UnusualHalo | null = null;
 	let playing: PlayingEffect | null = null;
+	let glow: PlayingEffect | null = null;
 	let linear: ReturnType<typeof linearDraw> | null = null;
 
 	function clear() {
 		halo?.dispose();
 		playing?.dispose();
+		glow?.dispose();
 		linear?.dispose();
 		halo = null;
 		playing = null;
+		glow = null;
 		linear = null;
 	}
 
@@ -163,21 +173,22 @@ export function createStageEffect(
 				renderer.render(scene, camera);
 			}
 		},
-		put(asked, { alone, head, height, root, scale }) {
+		put(asked, { alone, eyes, head, height, root, scale }) {
 			clear();
+			const on = { changed, head: alone, root, scale, scene, still };
+			if (eyes && playEffect && !alone) {
+				const { colour, effect, points } = eyes;
+				glow = playEffect(effect, { ...on, eyes: { colour, points } });
+			}
+			if (glow) {
+				linear = linearDraw(core);
+			}
 			if (typeof asked === "number" && playEffect) {
-				playing = playEffect(asked, {
-					changed,
-					head: alone,
-					root,
-					scale,
-					scene,
-					still,
-				});
+				playing = playEffect(asked, on);
 				if (!playing) {
 					return null;
 				}
-				linear = linearDraw(core);
+				linear ??= linearDraw(core);
 				return { room: playing.room };
 			}
 			const drawn = unusualId(asked);
@@ -187,10 +198,11 @@ export function createStageEffect(
 			halo = unusualHalo(kit.THREE, drawn, head, height, scene);
 			return {};
 		},
-		ready: () => playing?.ready ?? Promise.resolve(),
+		ready: () => Promise.all([playing?.ready, glow?.ready]),
 		update(seconds) {
 			halo?.update(still ? 0 : seconds, camera);
 			playing?.update(seconds);
+			glow?.update(seconds);
 		},
 	};
 }

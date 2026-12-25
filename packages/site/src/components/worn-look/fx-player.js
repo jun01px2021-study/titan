@@ -12,7 +12,8 @@ import { Sys } from "./fx-system.js";
 export class Effect {
 	// data: one fx/<id>.json; textures: { materialKey: THREE.Texture }; anchor: the bone the effect follows
 	// body: the parts of the figure whose feet the effect stands at; there it also has the ground under it
-	constructor(data, textures, scene, anchor, { seed = 7, offset = [0, 0, 0], scale = 1, body = null } = {}) {
+	// colour: control point 9, 0 to 1, which a killstreaker takes its colour from
+	constructor(data, textures, scene, anchor, { seed = 7, offset = [0, 0, 0], scale = 1, body = null, colour = null } = {}) {
 		this.data = data;
 		this.textures = textures;
 		this.anchor = anchor;
@@ -20,6 +21,7 @@ export class Effect {
 		this.scale = scale; // of the figure it plays on: 1 is the game's own size
 		this.rnd = rng(seed);
 		this.body = body;
+		this.colour = colour;
 		this.ground = body !== null;
 		this.parts = []; // of the body, in game units from the origin
 		this.basis = [1, 0, 0, 0, 1, 0, 0, 0, 1];

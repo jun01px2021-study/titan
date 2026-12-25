@@ -72,12 +72,16 @@ export const hasWeaponModel = (
 const drawn = ({
 	australium,
 	defindex,
+	killstreaker,
 	paint,
+	sheen,
 	style,
 }: ItemPick | KitItem): ItemPick => ({
 	defindex,
 	...(australium ? { australium } : {}),
+	...(killstreaker === undefined ? {} : { killstreaker }),
 	...(paint === undefined ? {} : { paint }),
+	...(sheen === undefined ? {} : { sheen }),
 	...(style === undefined ? {} : { style }),
 });
 

@@ -13,8 +13,12 @@ export interface ItemPick {
 	/** The gold version of a weapon that has one. */
 	australium?: boolean;
 	defindex: number;
+	/** TF2's id of the effect in the eyes of who holds this weapon. */
+	killstreaker?: number;
 	/** The paint colour for the merc's team, 0xRRGGBB. */
 	paint?: number;
+	/** TF2's id of a killstreak weapon's sheen. */
+	sheen?: number;
 	style?: number;
 }
 
@@ -29,7 +33,9 @@ export function toItemPicks(loadout: ClassLoadout, team: TfTeam): ItemPick[] {
 			{
 				...(item.australium ? { australium: true } : {}),
 				defindex: item.defindex,
+				...(item.killstreaker ? { killstreaker: item.killstreaker } : {}),
 				...(item.paint ? { paint: item.paint[team] } : {}),
+				...(item.sheen ? { sheen: item.sheen } : {}),
 				...(item.style === undefined ? {} : { style: item.style }),
 			},
 		];

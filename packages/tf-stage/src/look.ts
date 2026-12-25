@@ -21,6 +21,7 @@ import {
 	type StyleId,
 } from "./look-styles";
 import { paintOf, paintShader } from "./materials";
+import { type Sheen, sheenOf, sheenShader } from "./sheen";
 import { eachMesh } from "./tree";
 
 export const LOOK_IDS = [
@@ -102,9 +103,13 @@ export function noInk(material: Three.Material): void {
 	} satisfies OutlineParameters;
 }
 
-/** The part of a twin's program name its paint and its gold give. */
-function tone(paint?: Three.Color, shine?: Three.Texture): string {
-	return `${paint ? paint.getHexString() : "plain"}${shine ? "-gold" : ""}`;
+/** The part of a twin's program name its paint, gold and sheen give. */
+function tone(
+	paint?: Three.Color,
+	shine?: Three.Texture,
+	sheen?: Sheen
+): string {
+	return `${paint ? paint.getHexString() : "plain"}${shine ? "-gold" : ""}${sheen ? "-sheen" : ""}`;
 }
 
 export interface LookRenderer {
@@ -189,12 +194,16 @@ export function createLookRenderer(
 		});
 		const paint = paintOf(source);
 		const shine = shineOf(source);
+		const sheen = sheenOf(source);
 		twin.onBeforeCompile = (shader) => {
 			if (paint) {
 				paintShader(shader, paint);
 			}
 			if (shine) {
 				goldShader(shader, shine);
+			}
+			if (sheen) {
+				sheenShader(shader, sheen);
 			}
 			shader.uniforms.celRimColor = { value: rimColor };
 			shader.uniforms.celRimStrength = { value: RIM_STRENGTH };
@@ -203,7 +212,7 @@ export function createLookRenderer(
 				RIM_FRAGMENT
 			)}`;
 		};
-		twin.customProgramCacheKey = () => `cel-${tone(paint, shine)}`;
+		twin.customProgramCacheKey = () => `cel-${tone(paint, shine, sheen)}`;
 		twins.set(material, twin);
 		return twin;
 	}
@@ -244,6 +253,7 @@ export function createLookRenderer(
 		) satisfies OutlineParameters;
 		const paint = paintOf(source);
 		const shine = shineOf(source);
+		const sheen = sheenOf(source);
 		const v3 = (c: readonly number[]) => new THREE.Vector3(c[0], c[1], c[2]);
 		twin.onBeforeCompile = (shader) => {
 			if (paint) {
@@ -251,6 +261,9 @@ export function createLookRenderer(
 			}
 			if (shine) {
 				goldShader(shader, shine);
+			}
+			if (sheen) {
+				sheenShader(shader, sheen);
 			}
 			Object.assign(shader.uniforms, {
 				styleAspect: frame.aspect,
@@ -287,7 +300,8 @@ export function createLookRenderer(
 				STYLE_VERTEX
 			)}`;
 		};
-		twin.customProgramCacheKey = () => `style-${id}-${tone(paint, shine)}`;
+		twin.customProgramCacheKey = () =>
+			`style-${id}-${tone(paint, shine, sheen)}`;
 		made.set(material, twin);
 		return twin;
 	}

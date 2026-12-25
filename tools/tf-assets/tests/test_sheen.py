@@ -1,0 +1,92 @@
+import struct
+import unittest
+
+try:
+    import sheen
+    import unusual_fx
+    import vtf
+    from taunts_effects import EFFECT_BLOCKS
+except ImportError:  # They need Pillow.
+    sheen = None
+
+ENVMAP = 0x4000
+BGR888 = 3
+
+
+def texture(size, pixels, minor=2, flags=0, frames=1, mips=1):
+    """A VTF 7.<minor> with no small picture, in blue, green and red."""
+    header = bytearray(80)
+    header[:4] = b"VTF\0"
+    struct.pack_into("<3I", header, 4, 7, minor, 80)
+    struct.pack_into("<HHIH", header, 16, size, size, flags, frames)
+    struct.pack_into("<i", header, 52, BGR888)
+    header[56] = mips
+    struct.pack_into("<i", header, 57, -1)
+    struct.pack_into("<H", header, 63, 1)
+    return bytes(header) + pixels
+
+
+def filled(red, size):
+    """A picture of one shade of red."""
+    return bytes((0, 0, red)) * size * size
+
+
+def reds(pictures):
+    return [picture.getpixel((0, 0))[0] for picture in pictures]
+
+
+@unittest.skipUnless(sheen, "needs Pillow")
+class SheenPicturesTest(unittest.TestCase):
+    def test_every_frame_is_read_from_the_largest_mip(self):
+        data = texture(2, filled(1, 1) * 3 + filled(10, 2) + filled(20, 2) + filled(30, 2), frames=3, mips=2)
+        self.assertEqual(reds(vtf.load_frames(data)), [10, 20, 30])
+        self.assertEqual(reds([vtf.load(data)]), [10])
+
+    def test_a_cube_gives_its_faces_without_the_sphere_map(self):
+        faces = b"".join(filled(red, 2) for red in (1, 2, 3, 4, 5, 6))
+        older = texture(2, faces + filled(99, 2), minor=4, flags=ENVMAP)
+        newer = texture(2, faces, minor=5, flags=ENVMAP)
+        self.assertEqual(reds(vtf.load_cube(older)), [1, 2, 3, 4, 5, 6])
+        self.assertEqual(reds(vtf.load_cube(newer)), [1, 2, 3, 4, 5, 6])
+        with self.assertRaises(vtf.VtfError):
+            vtf.load_cube(texture(2, filled(1, 2)))
+
+    def test_the_band_is_laid_out_in_rows_and_the_cube_in_one(self):
+        game = {
+            "materials/effects/animatedsheen/animatedsheen0.vtf": texture(
+                2, b"".join(filled(i, 2) for i in range(60)), frames=60
+            ),
+            "materials/cubemaps/cubemap_sheen001.vtf": texture(
+                4, b"".join(filled(i, 4) for i in range(7)), flags=ENVMAP
+            ),
+        }
+        made = sheen.pictures(game.get)
+        band = made["fx/tex/effects__animatedsheen__animatedsheen0.png"]
+        self.assertEqual(band.size, (16, 16))
+        self.assertEqual(band.getpixel((6, 6)), (27, 0, 0))
+        shine = made["fx/tex/cubemaps__cubemap_sheen001.png"]
+        self.assertEqual(shine.size, (24, 4))
+        self.assertEqual(shine.getpixel((20, 0)), (5, 0, 0))
+
+
+def entry(number, system):
+    return f'"{number}" {{ "system" "{system}" }}\n'
+
+
+@unittest.skipUnless(sheen, "needs Pillow")
+class KillstreakersTest(unittest.TestCase):
+    def test_only_the_full_strength_of_the_seven_is_taken(self):
+        eyes = (
+            entry(2002, "killstreak_t1_lvl1")
+            + entry(22002, "killstreak_t1_lvl2")
+            + entry(22008, "killstreak_t7_lvl2")
+            + entry(22001, "killstreak_t0_lvl2")
+            + entry(22000, "killstreak_teamcolor_lvl2")
+        )
+        others = "".join(f'"{name}" {{ {entry(13, "superrare_burning1")} }}\n' for name in EFFECT_BLOCKS.values())
+        schema = (
+            '"items_game" { "attribute_controlled_attached_particles" {\n'
+            f'{others}"killstreak_eyeglows" {{ {eyes} }}\n}} }}'
+        )
+        found = [(number, system) for number, _, system in unusual_fx.schema_effects(schema) if number > 2000]
+        self.assertEqual(found, [(22002, "killstreak_t1_lvl2"), (22008, "killstreak_t7_lvl2")])

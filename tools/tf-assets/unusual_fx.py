@@ -6,7 +6,8 @@ measures them for the titles over a player's head (#1725).
   python tools/tf-assets/unusual_fx.py --out E:\\titan-avatar-assets\\fx-all
       [--game "...\\Team Fortress 2\\tf"] [--ids 3227,701] [--no-textures]
 
-It reads the effects of hats, taunts and weapons from the item schema. A file
+It reads the effects of hats, taunts and weapons from the item schema, and the
+Professional killstreakers' eye effects at their strongest (#2010). A file
 that is already there is left as it is, so a run after a TF2 update adds the new
 effects only; delete a file to make it again. Needs Pillow for the sprites.
 
@@ -35,6 +36,12 @@ MANIFEST = "particles/particles_manifest.txt"
 # A weapon effect is a system per weapon model; the Scattergun's stands for all
 # (contracts/unusual-effect-list.ts unusualGameSpec).
 WEAPON_SUFFIX = "_scattergun"
+# The killstreakers. The game adds 20000 to a killstreaker's number for the
+# stronger effect it shows from 10 kills, the one the previews show; the first
+# pair, "_teamcolor_", is no killstreaker any item has.
+KILLSTREAK_BLOCK = "killstreak_eyeglows"
+KILLSTREAK_FULL = 20000
+_KILLSTREAKER = re.compile(r"killstreak_t[1-7]_lvl2")
 # What the runtime takes for an attribute the file leaves out.
 DEFAULTS = {
     "color": ("color", [255, 255, 255, 255]),
@@ -55,16 +62,17 @@ HANDLED = {
     "initializers": {
         "alpha random", "color random", "lifetime from sequence", "lifetime random", "position from parent particles",
         "position modify offset random", "position within box random", "position within sphere random", "radius random",
-        "rotation random", "rotation speed random", "rotation yaw flip random", "sequence random", "velocity noise",
-        "velocity random",
+        "remap control point to vector", "remap noise to scalar", "rotation random", "rotation speed random",
+        "rotation yaw flip random", "sequence random", "trail length random", "velocity noise", "velocity random",
     },
     "operators": {
         "alpha fade and decay", "alpha fade in random", "alpha fade out random", "color fade", "lifespan decay",
-        "movement basic", "movement lock to control point", "movement max velocity",
+        "movement basic", "movement dampen relative to control point", "movement lock to control point",
+        "movement max velocity",
         "movement rotate particle around axis", "oscillate scalar", "oscillate vector", "radius scale",
-        "rotation basic", "rotation spin roll", "set child control points from particle positions",
+        "rotation basic", "rotation spin roll", "rotation spin yaw", "set child control points from particle positions",
     },
-    "renderers": {"render_animated_sprites"},
+    "renderers": {"render_animated_sprites", "render_rope", "render_sprite_trail"},
 }
 _SHEET = b"\x10\x00\x00"
 _SHEET_IMAGES = {0: 1, 1: 4}
@@ -190,7 +198,7 @@ def read_material(vpk, name):
 
 
 def schema_effects(schema_text):
-    """[(id, the schema's entry, the particle system)] of hats, taunts and weapons."""
+    """[(id, the schema's entry, the particle system)] of hats, taunts, weapons and killstreakers."""
     schema = parse_vdf(schema_text)["items_game"]
     blocks = schema["attribute_controlled_attached_particles"]
     out = []
@@ -198,6 +206,9 @@ def schema_effects(schema_text):
         for number, attach in blocks[block].items():
             suffix = WEAPON_SUFFIX if kind == "weapon" else ""
             out.append((int(number), attach, attach["system"] + suffix))
+    for number, attach in blocks.get(KILLSTREAK_BLOCK, {}).items():
+        if int(number) > KILLSTREAK_FULL and _KILLSTREAKER.fullmatch(attach["system"]):
+            out.append((int(number), attach, attach["system"]))
     return out
 
 

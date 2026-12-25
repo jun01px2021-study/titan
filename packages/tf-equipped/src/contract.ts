@@ -32,6 +32,8 @@ export const wornItemSchema = z.object({
 	festivized: z.literal(true).optional(),
 	/** 1 Killstreak, 2 Specialized, 3 Professional (attribute 2025). */
 	killstreak: z.number().int().min(1).max(3).optional(),
+	/** Killstreaker id (attribute 2013). */
+	killstreaker: z.number().int().min(1).optional(),
 	paint: teamPaintSchema.optional(),
 	/** TF2's quality number: 6 Unique, 11 Strange, 5 Unusual and so on. */
 	quality: z.number().int().min(0),

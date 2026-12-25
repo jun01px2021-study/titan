@@ -44,6 +44,8 @@ describe("asset names", () => {
 			"/assets/tf2/skins/models__bots__merasmus__merasmus.glb",
 			"/assets/tf2/fx-all/fx/13.json",
 			"/assets/tf2/fx-all/fx/3013.json",
+			"/assets/tf2/fx-all/fx/22002.json",
+			"/assets/tf2/fx-all/fx/22008.json",
 		]) {
 			expect(named.files).toContain(expected);
 		}

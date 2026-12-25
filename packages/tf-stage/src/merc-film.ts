@@ -15,6 +15,7 @@ import {
 	type HeadMoment,
 	headCrops,
 } from "./film-crop";
+import { eyesOf } from "./killstreaks";
 import type { LightId } from "./lighting";
 import { actOf } from "./merc-act";
 import { type BuiltMerc, buildMerc } from "./merc-build";
@@ -381,6 +382,7 @@ export async function filmMerc(
 
 		effects.put(spec.unusual, {
 			alone: false,
+			eyes: eyesOf(built.streak, spec),
 			head: built.head,
 			height: tall,
 			root: built.root,

@@ -26,7 +26,8 @@ const LINGER = 5;
 /** The moment of an effect that plays once that a still figure shows. */
 const STILL = 3;
 
-interface Attachment {
+/** An attachment as a class model's extras list it. */
+export interface Attachment {
 	bone?: string;
 	/** 3 x 4, row by row, in the bone's space and game units. */
 	local: number[];
@@ -41,12 +42,13 @@ export interface FigureEffects {
 }
 
 /** The attachment as a point that follows its bone, or null without one. */
-function attachmentPoint(player: GLTF, name: string): Object3D | null {
-	const extras = (player.parser.json.extras ?? {}) as {
-		attachments?: Attachment[];
-	};
-	const found = extras.attachments?.find((a) => a.name === name);
-	const bone = found?.bone ? findBone(player.scene, found.bone) : null;
+export function attachmentPoint(
+	figure: Object3D,
+	attachments: readonly Attachment[] | undefined,
+	name: string
+): Object3D | null {
+	const found = attachments?.find((a) => a.name === name);
+	const bone = found?.bone ? findBone(figure, found.bone) : null;
 	if (!(found && bone) || found.local.length < 12) {
 		return null;
 	}
@@ -151,11 +153,16 @@ export function createFigureEffects(
 	changed: () => void
 ): FigureEffects {
 	const points = new Map<string, Object3D | null>();
+	const { attachments } = (player.parser.json.extras ?? {}) as {
+		attachments?: Attachment[];
+	};
 	const pointOf = (name: string) => {
 		if (!points.has(name)) {
 			points.set(
 				name,
-				name === FEET ? feetPoint(player.scene) : attachmentPoint(player, name)
+				name === FEET
+					? feetPoint(player.scene)
+					: attachmentPoint(player.scene, attachments, name)
 			);
 		}
 		return points.get(name) ?? null;

@@ -7,6 +7,7 @@ import type { ItemPick } from "@hype/tf-equipped";
 import { catalogFile, fetchDataFile } from "./assets";
 import { HELD_ORDER } from "./classes";
 import type { StageItem } from "./dress";
+import type { Killstreaked } from "./killstreaks";
 
 /** One catalog entry, as Renown's tools/tf-items.ts writes it. */
 export interface CatalogEntry {
@@ -110,15 +111,30 @@ function setGroups(entry: CatalogEntry): Record<string, number> {
 	);
 }
 
+/** The sheen and killstreaker of a picked weapon; none without a sheen. */
+function killstreakOf(pick: ItemPick | undefined): Killstreaked | undefined {
+	if (!pick?.sheen) {
+		return;
+	}
+	const { australium, killstreaker, sheen } = pick;
+	return {
+		...(australium && { australium }),
+		...(killstreaker && { killstreaker }),
+		sheen,
+	};
+}
+
 /** The stage items of one entry. `held` marks its own model as the weapon
- * in the merc's hands; a second model (a sheath, a quiver) is worn, once:
+ * in the merc's hands, which alone shows its killstreak; a second model (a
+ * sheath, a quiver) is worn, once:
  * a wearable whose extra_wearable is its own model (the Razorback) is one
  * model on the body. An item with no 3D model yet puts on nothing, and hides
  * nothing of the body either. */
 export function toItems(
 	entry: CatalogEntry,
 	paint?: number,
-	held = false
+	held = false,
+	killstreak?: Killstreaked
 ): StageItem[] {
 	if (entry.nm) {
 		return [];
@@ -132,6 +148,7 @@ export function toItems(
 			paint,
 			...(entry.gold && { gold: true }),
 			...(held && { held }),
+			...(held && killstreak && { killstreak }),
 		});
 	}
 	if (entry.x && entry.x !== entry.m) {
@@ -234,7 +251,7 @@ function strictItems(
 	);
 	if (pick) {
 		const entry = entryFor(catalog, pick);
-		return entry ? toItems(entry, pick.paint, true) : [];
+		return entry ? toItems(entry, pick.paint, true, killstreakOf(pick)) : [];
 	}
 	const fallback = hold.only
 		? hold.only.find((defindex) => fits(catalog, hold, defindex))
@@ -281,16 +298,16 @@ function weaponPlace(
  * on; a held one as `place` says. */
 function weaponItems(
 	entry: CatalogEntry,
-	paint: number | undefined,
+	pick: ItemPick | undefined,
 	place: WeaponPlace
 ): StageItem[] {
 	if (entry.w) {
-		return toItems(entry, paint);
+		return toItems(entry, pick?.paint);
 	}
 	if (place === "hands") {
-		return toItems(entry, paint, true);
+		return toItems(entry, pick?.paint, true, killstreakOf(pick));
 	}
-	return place === "pack" ? packedItems(entry, paint) : [];
+	return place === "pack" ? packedItems(entry, pick?.paint) : [];
 }
 
 /**
@@ -326,7 +343,7 @@ export function outfitFor(
 			continue;
 		}
 		const place = weaponPlace(slot, held, strict);
-		items.push(...weaponItems(entry, pick?.paint, place));
+		items.push(...weaponItems(entry, pick, place));
 		if (place === "hands" && !entry.w) {
 			held = slot;
 			pose = entry.a ?? slot;

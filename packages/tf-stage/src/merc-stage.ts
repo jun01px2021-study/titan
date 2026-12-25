@@ -12,6 +12,7 @@ import type { TfClass } from "@hype/tf-equipped";
 import type { Vec3 } from "./camera";
 import { CLASS_HEIGHTS, CLASS_YAW, ROBOT_HEIGHTS, STAGE_YAW } from "./classes";
 import { cutHead, type HeadView } from "./head-view";
+import { eyesOf } from "./killstreaks";
 import type { LightId } from "./lighting";
 import { actOf } from "./merc-act";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
@@ -55,9 +56,8 @@ export interface MercStageOptions extends StageCoreOptions {
 	/** Plays an unusual effect asked for by TF2's own id, with the game's
 	 * particles. Without it the stage draws the few it knows itself. */
 	playEffect?: PlayEffect;
-	/** Holds still: no breathing, no clip, no spin,
-	 * no jump. Follows the user's
-	 * prefers-reduced-motion setting by default. */
+	/** Holds still: no breathing, no clip, no spin, no jump. Follows the
+	 * user's prefers-reduced-motion setting by default. */
 	reducedMotion?: boolean;
 	/** Classes keep their size next to each other (a Scout is shorter than a
 	 * Heavy) when the view frames every class alike. On by default. */
@@ -235,6 +235,7 @@ export async function createMercStage(
 		if (!(jumping && current)) {
 			return;
 		}
+		current.built.shine(clock.elapsedTime);
 		const lift = jumping.step(delta);
 		if (lift === null) {
 			jumping = null;
@@ -379,6 +380,7 @@ export async function createMercStage(
 		place();
 		const shown = effects.put(spec.unusual, {
 			alone: head !== null,
+			eyes: eyesOf(built.streak, spec),
 			head: built.head,
 			height: tallOf(current),
 			root: built.root,

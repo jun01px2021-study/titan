@@ -51,10 +51,11 @@ describe("fromPlayerItems", () => {
 		expect(Object.keys(equipped.classes.engineer)).toEqual(["head", "misc"]);
 	});
 
-	test("reads killstreak tier and sheen", () => {
+	test("reads killstreak tier, sheen and killstreaker", () => {
 		expect(equipped.classes.soldier.primary).toEqual({
 			defindex: 205,
 			killstreak: 3,
+			killstreaker: 2003,
 			quality: 11,
 			sheen: 4,
 		});

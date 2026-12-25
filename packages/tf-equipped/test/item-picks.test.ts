@@ -15,11 +15,11 @@ const { classes } = fromPlayerItems(playerItemsAnswer, {
 describe("toItemPicks", () => {
 	test("lists worn items in loadout order with the team's paint", () => {
 		expect(toItemPicks(classes.soldier, "red")).toEqual([
-			{ defindex: 205 },
+			{ defindex: 205, killstreaker: 2003, sheen: 4 },
 			{ defindex: 378, paint: TEAM_SPIRIT.red },
 		]);
 		expect(toItemPicks(classes.soldier, "blu")).toEqual([
-			{ defindex: 205 },
+			{ defindex: 205, killstreaker: 2003, sheen: 4 },
 			{ defindex: 378, paint: TEAM_SPIRIT.blu },
 		]);
 	});

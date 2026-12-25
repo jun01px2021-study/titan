@@ -89,6 +89,33 @@ describe("outfitFor", () => {
 		expect([bottle.held, bottle.pose]).toEqual(["melee", "melee"]);
 	});
 
+	test("the weapon in his hands brings its killstreak, no other item does", () => {
+		const eyelander = {
+			defindex: 132,
+			killstreaker: 2002,
+			sheen: 7,
+		};
+		const streaks = (...of: Parameters<typeof outfitFor>) =>
+			outfitFor(...of).items.flatMap(({ killstreak, model }) =>
+				killstreak ? [[model, killstreak]] : []
+			);
+		expect(streaks(demoman, [eyelander], "melee")).toEqual([
+			[
+				"weapons/c_models/c_claymore/c_claymore",
+				{ killstreaker: 2002, sheen: 7 },
+			],
+		]);
+		expect(streaks(demoman, [eyelander], "primary")).toEqual([]);
+		// A Killstreak with no sheen shows nothing.
+		expect(streaks(demoman, [{ defindex: 132 }], "melee")).toEqual([]);
+		const [[, gold] = []] = streaks(
+			demoman,
+			[{ australium: true, defindex: 132, sheen: 1 }],
+			"melee"
+		);
+		expect(gold).toEqual({ australium: true, sheen: 1 });
+	});
+
 	test("a worn weapon gives no pose; the next held one does", () => {
 		const shield = outfitFor(demoman, [{ defindex: 131 }], "secondary");
 		expect([shield.held, shield.pose]).toEqual(["primary", "secondary"]);

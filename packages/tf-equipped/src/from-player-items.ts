@@ -32,6 +32,7 @@ const ATTRIBUTE = {
 	australium: 2027,
 	effect: 134,
 	festivized: 2053,
+	killstreaker: 2013,
 	killstreakTier: 2025,
 	paintBlu: 261,
 	paintRed: 142,
@@ -137,6 +138,9 @@ function wornItemOf(item: SteamItem): WornItem {
 		effect: positive(item, ATTRIBUTE.effect),
 		festivized: positive(item, ATTRIBUTE.festivized) ? true : undefined,
 		killstreak: killstreak === undefined ? undefined : Math.min(killstreak, 3),
+		killstreaker: killstreak
+			? positive(item, ATTRIBUTE.killstreaker)
+			: undefined,
 		paint: paintOf(item),
 		quality: item.quality,
 		sheen: killstreak ? positive(item, ATTRIBUTE.sheen) : undefined,

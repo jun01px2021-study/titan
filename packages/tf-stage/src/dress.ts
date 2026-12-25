@@ -7,7 +7,9 @@ import type * as Three from "three";
 import { itemModelUrl } from "./assets";
 import { showWornBodygroups, wearBodygroups } from "./bodygroups";
 import { goldFor } from "./gold";
+import type { Killstreaked } from "./killstreaks";
 import { paintItem } from "./materials";
+import { type SheenCoat, sheenFor } from "./sheen";
 import { paintForTeam } from "./team";
 import type { TeamSkin } from "./team-skins";
 import { disposeTree, eachBone, findUp, skinnedMeshes } from "./tree";
@@ -23,6 +25,8 @@ export interface StageItem {
 	gold?: boolean;
 	/** The weapon in the merc's hands, which a taunt can put away. */
 	held?: boolean;
+	/** The sheen and killstreaker of the weapon in his hands. */
+	killstreak?: Killstreaked;
 	/** TF2 model path under models/ without .mdl, such as
 	 * "player/items/soldier/soldier_hat". */
 	model: string;
@@ -223,6 +227,9 @@ function bonemerge(
 }
 
 export interface Dressed {
+	/** Runs the sheen over the weapon in his hands; seconds since the stage
+	 * started. Without it the sheen stands still where it can be seen. */
+	shine: (seconds: number) => void;
 	/** Takes everything put on back off, and frees it. */
 	undress: () => void;
 }
@@ -249,6 +256,8 @@ export async function putOn(
 	showWornBodygroups(merc);
 	const takeOff: (() => void)[] = [];
 	const added: Three.Object3D[] = [];
+	const coats: SheenCoat[] = [];
+	const team = skin?.team ?? "red";
 	const pose = restPose(merc);
 	await Promise.all(
 		items.map(async (item) => {
@@ -257,17 +266,23 @@ export async function putOn(
 				return;
 			}
 			try {
+				const sheen = item.killstreak
+					? sheenFor(THREE, item.killstreak, team)
+					: null;
 				const gltf = await load(itemModelUrl(base, item.model));
 				const gild = item.gold ? await goldFor(THREE, base, gltf.scene) : null;
 				await skin?.wearItem(gltf.scene);
 				paintItem(
 					THREE,
 					gltf.scene,
-					item.paint === undefined
-						? undefined
-						: paintForTeam(item.paint, skin?.team ?? "red")
+					item.paint === undefined ? undefined : paintForTeam(item.paint, team)
 				);
 				gild?.();
+				const coat = await sheen;
+				if (coat) {
+					coat.lay(gltf.scene);
+					coats.push(coat);
+				}
 				const placed = bonemerge(THREE, merc, pose, gltf.scene, item);
 				added.push(...placed);
 				if (placed.length > 0) {
@@ -279,6 +294,11 @@ export async function putOn(
 		})
 	);
 	return {
+		shine(seconds) {
+			for (const coat of coats) {
+				coat.step(seconds);
+			}
+		},
 		undress() {
 			for (const off of takeOff.splice(0)) {
 				off();

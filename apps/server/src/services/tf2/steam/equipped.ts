@@ -9,6 +9,7 @@
 
 import { TF_CLASSES, type TfClass } from "@hype/contracts/tf2-creations/common";
 import {
+	killstreakFor,
 	type LoadoutSlot,
 	WEAPON_SLOTS,
 } from "@hype/contracts/tf2-creations/loadout-item";
@@ -113,6 +114,7 @@ async function equippedItem(
 		festive: weapon && worn.festivized ? true : undefined,
 		icon: known.icon,
 		killstreak: worn.killstreak,
+		killstreaker: killstreakFor(known.slot, worn).killstreaker,
 		name: known.name,
 		paint: worn.paint?.red,
 		paintBlu: teamPaint ? worn.paint?.blu : undefined,

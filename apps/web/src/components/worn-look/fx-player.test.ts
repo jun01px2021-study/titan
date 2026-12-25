@@ -215,6 +215,50 @@ describe("the parts of a respawn effect", () => {
 		expect(meshes.length).toBe(2);
 	});
 
+	test("a killstreaker takes its colour from the sheen", () => {
+		const coloured = system({
+			initializers: [
+				LASTS,
+				{
+					fn: "Remap Control Point to Vector",
+					"input control point number": 9,
+					"output field": 6,
+				},
+			],
+		});
+		const colour = (options?: EffectOptions) => {
+			const [mesh] = played([coloured], 0.1, options).meshes;
+			const found = mesh?.geometry.getAttribute("iColor");
+			return [found?.getX(0), found?.getY(0), found?.getZ(0)];
+		};
+		expect(colour({ colour: [0.25, 0.5, 1] })).toEqual([0.25, 0.5, 1]);
+		// An effect with no colour of its own keeps the system's.
+		expect(colour()).toEqual([1, 1, 1]);
+	});
+
+	test("a size from the noise field stays in the game's range", () => {
+		const { meshes } = played(
+			[
+				system({
+					initializers: [
+						LASTS,
+						{
+							fn: "Remap Noise to Scalar",
+							"output field": 3,
+							"output maximum": 3,
+							"output minimum": 2,
+						},
+					],
+					radius: 50,
+				}),
+			],
+			0.1
+		);
+		const size = meshes[0]?.geometry.getAttribute("iMisc").getX(0) ?? 0;
+		expect(size / UNIT).toBeGreaterThan(1.99);
+		expect(size / UNIT).toBeLessThan(3.01);
+	});
+
 	test("a particle starts where its control point was put", () => {
 		const { meshes } = played(
 			[

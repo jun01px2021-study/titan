@@ -320,7 +320,7 @@ describe("loadout kit", () => {
 
 	test("what 3D doesn't show yet is named", () => {
 		expect(notDrawn(WITH_TAUNTS, FULL.kit ?? {})).toEqual([
-			"Rocket Launcher (skin, effect, sheen, killstreaker, spells)",
+			"Rocket Launcher (skin, effect, spells)",
 			"Team Captain (spells)",
 			"Newest Hat",
 			"Conga",
@@ -328,6 +328,11 @@ describe("loadout kit", () => {
 		expect(
 			notDrawn(WITH_TAUNTS, { cosmetic1: { defindex: 378, unusual: 13 } })
 		).toEqual([]);
+		// The sheen gives a killstreaker its colour.
+		const primary = { defindex: 18, killstreak: 3, killstreaker: 2002 };
+		expect(notDrawn(WITH_TAUNTS, { primary })).toEqual([
+			"Rocket Launcher (killstreaker)",
+		]);
 	});
 
 	test("of a taunt he plays, only its effect is not shown", () => {

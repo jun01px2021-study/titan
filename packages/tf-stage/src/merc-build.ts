@@ -17,6 +17,7 @@ import {
 import { footBones } from "./feet";
 import { dropFlyaways } from "./flyaways";
 import { type GazeRig, measureGazeRig } from "./head-turn";
+import type { Killstreaked } from "./killstreaks";
 import type { StageKit } from "./kit";
 import { tameMetal } from "./materials";
 import { type FloorSpot, floorSpot, soleReach } from "./merc-frame";
@@ -74,9 +75,13 @@ export interface BuiltMerc {
 	seconds: () => number;
 	/** Shows one second of the clip he plays; nothing in a stand pose. */
 	seek: (seconds: number) => void;
+	/** Runs the sheen of the weapon in his hands without moving him. */
+	shine: (seconds: number) => void;
 	/** How far his soles reach from under his hips, any way he turns, in
 	 * model units (soleReach); null when the model has no foot bones. */
 	soles: number | null;
+	/** The killstreak of the weapon in his hands; null while they are empty. */
+	streak: Killstreaked | null;
 	/** The widest the merc gets as it turns, items in, in model units. */
 	width: number;
 }
@@ -177,6 +182,8 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 	// freed once, by the stage. What putOn adds is the clone's own.
 	const root = cloneSkinned(gltf.scene);
 	noteRestPose(root);
+	// Where TF2 puts effects on him (his eyes, his feet), for who plays them.
+	root.userData.attachments = gltf.parser?.json?.extras?.attachments;
 	// Still at rest here, facing front with his head straight.
 	const gaze = measureGazeRig(THREE, root);
 	const restore = noteBones(root);
@@ -195,11 +202,13 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 	let mixer: Three.AnimationMixer | null = null;
 	let playing: Three.AnimationAction | null = null;
 	let breath: Breath | null = null;
+	const streak = input.items.find((item) => item.killstreak)?.killstreak;
 	const merc: BuiltMerc = {
 		animate(delta, seconds) {
 			if (reducedMotion) {
 				return;
 			}
+			dressed.shine(seconds);
 			mixer?.update(delta);
 			breath?.step(seconds);
 		},
@@ -208,7 +217,9 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		gaze,
 		head: root.getObjectByName("bip_head") ?? null,
 		height: 0,
+		shine: dressed.shine,
 		soles: null,
+		streak: null,
 		pose(pose, act) {
 			mixer?.stopAllAction();
 			mixer = null;
@@ -217,7 +228,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			restore();
 			if (act) {
 				const { armed, clip, hold } = act;
-				showHeld(root, armed);
+				arm(armed);
 				play(clip, (hold ?? 0) * clip.duration, hold !== undefined);
 				stand(true);
 				return;
@@ -229,7 +240,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			// load, or the class has none for it): the merc plays his idle
 			// with the weapon put away, never holding it in another slot's
 			// pose. A clip asked for by name keeps what he holds.
-			showHeld(root, clipPose || stance !== undefined);
+			arm(clipPose || stance !== undefined);
 			if (stance) {
 				breath = breathing(THREE, applyStance(root, stance));
 			} else {
@@ -275,6 +286,12 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		},
 		width: 0,
 	};
+
+	/** Shows or puts away his weapon, and its killstreak with it. */
+	function arm(show: boolean) {
+		showHeld(root, show);
+		merc.streak = (show && streak) || null;
+	}
 
 	/** Starts a clip at a second of it; `still` keeps it there. */
 	function play(clip: Three.AnimationClip, at: number, still = false) {

@@ -8,8 +8,16 @@ import type { Object3D } from "three";
 import { LOST_FX_BASE } from "@/components/commerce/plus-lost";
 import { dropEffect } from "@/components/worn-look/drop-effect";
 import { loadEffect } from "@/components/worn-look/fx-player";
-import { bodyOf, feetPoint } from "./engine-effects";
+import {
+	type Attachment,
+	attachmentPoint,
+	bodyOf,
+	feetPoint,
+} from "./engine-effects";
 import { findBone } from "./engine-rig";
+
+/** Where an effect plays: its group's place, or his eyes. */
+export type EffectSpot = EffectGroup | "eyes";
 
 export interface MercEffect {
 	dispose: () => void;
@@ -26,11 +34,56 @@ function anchorOf(group: EffectGroup, root: Object3D): Object3D | null {
 	return findBone(root, group === "hat" ? "bip_head" : "weapon_bone");
 }
 
-export async function loadMercEffect(
+/** The killstreaker at each eye the class model has, in the sheen's colour.
+ * Null for a model with none, as some robots are. */
+async function loadEyes(
 	id: number,
-	group: EffectGroup,
+	{ colour, points }: NonNullable<EffectStand["eyes"]>,
 	{ root, scale, scene }: EffectStand
 ): Promise<MercEffect | null> {
+	const attachments = root.userData.attachments as Attachment[] | undefined;
+	const eyes = points.flatMap(
+		(name) => attachmentPoint(root, attachments, name) ?? []
+	);
+	const loads = await Promise.allSettled(
+		eyes.map((eye, i) =>
+			loadEffect(LOST_FX_BASE, id, scene, eye, { colour, scale, seed: 7 + i })
+		)
+	);
+	const effects = loads.flatMap((load) =>
+		load.status === "fulfilled" ? [load.value] : []
+	);
+	const dispose = () => {
+		for (const effect of effects) {
+			dropEffect(effect);
+		}
+		for (const eye of eyes) {
+			eye.removeFromParent();
+		}
+	};
+	if (effects.length === 0) {
+		dispose();
+		return null;
+	}
+	return {
+		dispose,
+		moveTo(seconds) {
+			for (const effect of effects) {
+				effect.update(seconds);
+			}
+		},
+	};
+}
+
+export async function loadMercEffect(
+	id: number,
+	group: EffectSpot,
+	on: EffectStand
+): Promise<MercEffect | null> {
+	const { eyes, root, scale, scene } = on;
+	if (group === "eyes") {
+		return eyes ? loadEyes(id, eyes, on) : null;
+	}
 	const anchor = anchorOf(group, root);
 	if (!anchor) {
 		return null;
