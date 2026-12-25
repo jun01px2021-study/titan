@@ -5,8 +5,10 @@ import { colouredName } from "@hype/contracts/colour-codes";
 import type { ItemDef } from "@hype/contracts/inventory";
 import { failChanceOf } from "@hype/contracts/item-fail-chance";
 import {
+	isKeepsakeItem,
 	itemLevelRange,
 	itemTypeExplanation,
+	type KeepsakeFields,
 } from "@hype/contracts/item-schema";
 import { SHOP_ITEM_TYPES } from "@hype/contracts/item-types";
 import { itemImageUrl as resolveItemImage } from "@hype/contracts/items";
@@ -75,15 +77,22 @@ export const SELL_MAX_PRICE = 500_000;
 
 const NON_SELLABLE_FUNCTION_RE = /gift(?!apult)|exppack|cheatcode/i;
 
-/** Whether an item may be sold back to the shop (rules of the inspect modal, enforced server-side). */
-export const isSellable = (item: {
+/** What decides if the shop buys an item back. */
+type SellFields = KeepsakeFields & {
 	function?: string | null;
 	price?: number | null;
-}): boolean => {
+};
+
+/**
+ * Whether an item may be sold back to the shop (rules of the inspect modal,
+ * enforced server-side). Never a keepsake, whatever its price is (#2019).
+ */
+export const isSellable = (item: SellFields): boolean => {
 	const price = item.price ?? 0;
 	return (
 		price > 0 &&
 		price <= SELL_MAX_PRICE &&
+		!isKeepsakeItem(item) &&
 		!NON_SELLABLE_FUNCTION_RE.test(item.function ?? "")
 	);
 };
@@ -94,11 +103,7 @@ export const isSellable = (item: {
  * buying during a deep sale and selling after it ends is never profitable.
  */
 export const sellPrice = (
-	item: {
-		function?: string | null;
-		price?: number | null;
-		sale?: number | null;
-	},
+	item: SellFields & { sale?: number | null },
 	paidPrice?: number | null
 ): number => {
 	if (!isSellable(item)) {

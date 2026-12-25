@@ -22,6 +22,7 @@ import { CommerceError } from "../errors";
 import {
 	cleanItemName,
 	isShopItem,
+	NO_DEAL_FUNCTION,
 	type StoreItemLean,
 	shopCatalogFilter,
 } from "../items";
@@ -68,8 +69,6 @@ export function dropBlock(item: StoreItemLean | undefined): string | null {
 	return null;
 }
 
-/** Items that stand in for money, never a deal (StoreItem.function). */
-const NO_DEAL_FUNCTION_RE = /gift|exppack|plus|refund|cheatcode/iu;
 /** No shop discount at all: 0, null or a missing field. */
 const NOT_ON_SALE = { $not: { $gt: 0 } };
 
@@ -89,7 +88,7 @@ export function dealBlock(
 	if (!isShopItem(item)) {
 		return "The shop does not sell it";
 	}
-	if (NO_DEAL_FUNCTION_RE.test(item.function ?? "")) {
+	if (NO_DEAL_FUNCTION.test(item.function ?? "")) {
 		return "Gift cards, Titan+ passes, EXP packs and refund tickets are never deals";
 	}
 	if (item.quality === "Titanium") {

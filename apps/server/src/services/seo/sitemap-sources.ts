@@ -27,6 +27,7 @@ import type { Types } from "mongoose";
 import { loadPoolMaps } from "../maps/catalog";
 import { mapKey } from "../maps/keys";
 import { loadLibrary } from "../maps/list-sources";
+import { marketBlockReason, type TradableDef } from "../market/tradable";
 import { LISTED_SERVERS } from "../servers/servers-live";
 import { newestDate } from "./sitemap-dates";
 
@@ -100,11 +101,16 @@ async function forumCategories(): Promise<SourceRow[]> {
 async function items(): Promise<SourceRow[]> {
 	const rows = await StoreItemModel.find(
 		{ isMarketable: { $ne: false } },
-		{ ...TIMESTAMPS, type: 1 }
+		{ ...TIMESTAMPS, function: 1, isMarketable: 1, type: 1 }
 	)
 		.sort({ _id: 1 })
-		.lean<(Dated & { type?: string | null })[]>();
-	return rows.filter((row) => isShownItemType(row.type ?? "")).map(byId);
+		.lean<(Dated & TradableDef)[]>();
+	return rows
+		.filter(
+			(row) =>
+				isShownItemType(row.type ?? "") && marketBlockReason(row) === null
+		)
+		.map(byId);
 }
 
 /** Servers the browser shows (a disabled one is hidden). */

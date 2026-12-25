@@ -32,7 +32,7 @@ import {
 	unwrapFromParcel,
 	wrapInParcel,
 } from "../inventory/item-gateway-parcel";
-import { flagBlockReason } from "../market/tradable";
+import { moveBlockReason } from "../market/tradable";
 import { assertTransferAllowed } from "../market/transfer-guard";
 import {
 	type EntryDoc,
@@ -160,7 +160,7 @@ function assertGiftable(
 			`${name} cannot be given: refund tickets are not gifts.`
 		);
 	}
-	const reason = flagBlockReason(def, "gift");
+	const reason = moveBlockReason(def, "gift");
 	if (reason) {
 		throw new SantaError(400, "ITEM_NOT_GIFTABLE", `${name}: ${reason}`);
 	}
@@ -219,7 +219,8 @@ async function takeItems(
 		ids,
 		parcelRef(parcelId),
 		session,
-		{ favourite: { $ne: true } }
+		{ favourite: { $ne: true } },
+		"santa"
 	);
 	if (!wrapped) {
 		throw new SantaError(

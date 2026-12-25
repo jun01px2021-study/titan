@@ -16,6 +16,11 @@ import {
 	inLegacySet,
 	SEASONAL_CHESTS,
 } from "../inventory/catalog";
+import {
+	giftBlockReason,
+	marketBlockReason,
+	moveBlockReason,
+} from "../market/tradable";
 import { isGemItem } from "./item-ways";
 import { sourcesOf, statusOf } from "./ways";
 
@@ -89,14 +94,15 @@ export function toCatalogItem(
 	return {
 		...base,
 		currency: isGemItem(doc) ? "gems" : "credits",
-		giftable: doc.isGiftable !== false,
-		marketable: doc.isMarketable !== false,
+		// The rules of the moves themselves, not only the staff switches (#2019).
+		giftable: giftBlockReason(doc) === null,
+		marketable: marketBlockReason(doc) === null,
 		retired: Boolean(doc.retiredAt),
 		season,
 		set: cardSeriesOf(doc.legacyId)?.title ?? null,
 		slug: catalogSlug(base),
 		sources: CATALOG_SOURCE_IDS.filter((id) => sources.has(id)),
 		status: statusOf(ways),
-		tradable: doc.isTradable !== false,
+		tradable: moveBlockReason(doc, "trade") === null,
 	};
 }

@@ -225,8 +225,8 @@ describe("listInventory matches the previous $lookup pipeline", () => {
 	}
 });
 
-describe("quick delete", () => {
-	test("leaves out badges and medals, which quick sell still lists", async () => {
+describe("quick delete and quick sell", () => {
+	test("both leave out badges and medals", async () => {
 		const holder = new mongoose.Types.ObjectId();
 		const items = await StoreItemModel.create(
 			["Badge", "Medal", "Trail"].map((type) => ({
@@ -249,7 +249,7 @@ describe("quick delete", () => {
 			return page.items.map((item) => item.type);
 		};
 		expect(await typesIn("delete")).toEqual(["Trail"]);
-		expect(await typesIn("sell")).toEqual(["Badge", "Medal", "Trail"]);
+		expect(await typesIn("sell")).toEqual(["Trail"]);
 	});
 
 	test("leaves out an awarded title, not one without a title key (#2019)", async () => {
@@ -268,13 +268,42 @@ describe("quick delete", () => {
 		await InventoryItemModel.insertMany(
 			titles.map((item) => ({ itemId: item._id, userId: holder }))
 		);
+		const namesIn = async (mode: "delete" | "sell") => {
+			const page = await listInventory(holder, {
+				limit: 50,
+				mode,
+				order: 1,
+				page: 1,
+			});
+			return page.items.map((item) => item.name);
+		};
+		expect(await namesIn("delete")).toEqual(["Title: Boss"]);
+		expect(await namesIn("sell")).toEqual(["Title: Boss"]);
+	});
+
+	test("quick sell lists only what the shop buys back (#2019)", async () => {
+		const holder = new mongoose.Types.ObjectId();
+		const items = await StoreItemModel.create(
+			[
+				{ function: "Item_Gift25", name: "Gift Card" },
+				{ function: "Item_Giftapult", name: "Giftapult" },
+			].map((item) => ({
+				...item,
+				price: 100,
+				quality: "Common",
+				type: "Consumable",
+			}))
+		);
+		await InventoryItemModel.insertMany(
+			items.map((item) => ({ itemId: item._id, userId: holder }))
+		);
 		const page = await listInventory(holder, {
 			limit: 50,
-			mode: "delete",
+			mode: "sell",
 			order: 1,
 			page: 1,
 		});
-		expect(page.items.map((item) => item.name)).toEqual(["Title: Boss"]);
+		expect(page.items.map((item) => item.name)).toEqual(["Giftapult"]);
 	});
 });
 

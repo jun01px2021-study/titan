@@ -150,7 +150,7 @@ function craftNote(def: StoreItemLike): string | null {
 }
 
 /** The rules of the item itself, the same for every copy and every viewer. */
-function defUses(def: StoreItemLike): ItemUse[] {
+export function defUses(def: StoreItemLike): ItemUse[] {
 	const refusable = (kind: ItemUseKind, note: string | null): ItemUse => ({
 		allowed: note === null,
 		kind,

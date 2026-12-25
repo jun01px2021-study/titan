@@ -89,6 +89,10 @@ export const salePrice = (price: number, sale: number | null | undefined) =>
 const GIFT = /gift(?!apult)/iu;
 const EXP_PACK = /exppack/iu;
 const PLUS = /plus/iu;
+/** Gift cards, Titan+ passes and EXP packs: credits, Titan+ time and XP. */
+export const VALUE_FUNCTION = /gift(?!apult)|exppack|plus/iu;
+/** Items that stand in for money, never a deal (StoreItem.function). */
+export const NO_DEAL_FUNCTION = /gift(?!apult)|exppack|plus|refund|cheatcode/iu;
 /** Cheat codes (`Item_CheatCode_<key>`, gems; contract CHEAT_CODES). */
 const CHEAT_CODE = /^Item_CheatCode_/iu;
 

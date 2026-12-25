@@ -21,7 +21,7 @@ import {
 import { AccountModel, LedgerEntryModel, UserModel } from "@hype/db";
 
 import { type Id, MarketError, type Session, toObjectId } from "./common";
-import { assertMayLeave, type ItemMove } from "./tradable";
+import { assertMayLeave, type LeaveMove } from "./tradable";
 
 const MINUTE_MS = 60_000;
 
@@ -152,7 +152,7 @@ export const holdTextFor = (hold: ItemHold, toOwner: boolean): string =>
 export interface LeaveHow {
 	/** The player who asked for the move. */
 	actorId?: Id | null;
-	move: ItemMove;
+	move: LeaveMove;
 	/** Whose copies they are. */
 	ownerId: Id;
 }

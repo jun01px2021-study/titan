@@ -44,6 +44,7 @@ import {
 import { isDuplicateKey } from "./errors";
 import {
 	isShopItem,
+	NO_DEAL_FUNCTION,
 	type StoreItemLean,
 	saleRulesOf,
 	serializeItem,
@@ -56,8 +57,6 @@ const NO_REPEAT_DAYS = 7;
 const DAY_MS = 86_400_000;
 /** No discount at all: 0, null or a missing field. */
 const NOT_ON_SALE = { $not: { $gt: 0 } };
-/** Items that stand in for money, never a deal (StoreItem.function). */
-const NO_DEAL_FUNCTION_RE = /gift|exppack|plus|refund|cheatcode/iu;
 const NO_DEAL_QUALITY = "Titanium";
 
 export interface PickRow {
@@ -88,7 +87,7 @@ export function saleBlock(item: StoreItemLean | undefined): string | null {
 	if (saleStateOf(item) === "ended") {
 		return "Its sale has ended";
 	}
-	if (NO_DEAL_FUNCTION_RE.test(item.function ?? "")) {
+	if (NO_DEAL_FUNCTION.test(item.function ?? "")) {
 		return "Gift cards, Titan+ passes, EXP packs and refund tickets are never deals";
 	}
 	if (item.quality === NO_DEAL_QUALITY) {

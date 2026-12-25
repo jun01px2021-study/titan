@@ -8,7 +8,7 @@ import { StoreItemModel } from "@hype/db";
 
 import type { Id, ObjectId } from "./common";
 import { holdTextFor } from "./item-hold";
-import { type ItemMove, moveBlockReason, type TradableDef } from "./tradable";
+import { type ItemMove, moveRefusal, type TradableDef } from "./tradable";
 
 const MOVES: readonly ItemMove[] = ["gift", "market", "trade"];
 
@@ -16,7 +16,7 @@ const MOVES: readonly ItemMove[] = ["gift", "market", "trade"];
 export function moveRefusals(def: TradableDef): MoveRefusals | undefined {
 	const refused: MoveRefusals = {};
 	for (const move of MOVES) {
-		const reason = moveBlockReason(def, move);
+		const reason = moveRefusal(def, move);
 		if (reason) {
 			refused[move] = reason;
 		}

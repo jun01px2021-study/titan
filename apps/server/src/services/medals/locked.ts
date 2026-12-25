@@ -9,12 +9,18 @@
 // the same check. A pet (#1608) may leave: every page that moves one shows what
 // it is (contracts pets/copy-view), and the copy goes with all it is made of.
 import {
+	BOUNTY_HEAD_FUNCTION,
+	BOUNTY_HEAD_ITEM_TYPE,
 	BOUNTY_HEAD_LEGACY_ID,
 	isBountyHeadType,
 } from "@hype/contracts/bounty-head-item";
 import { DomainError } from "@hype/contracts/errors";
 import { FLAIR, flairTradeable } from "@hype/contracts/flair-catalog";
-import { isMedalItemType } from "@hype/contracts/medal-items";
+import {
+	isMedalItemType,
+	MEDAL_ITEM_TYPE,
+	medalIdOfFunction,
+} from "@hype/contracts/medal-items";
 import { siteItemLegacyId } from "@hype/contracts/site-items";
 import { type mongoose, StoreItemModel } from "@hype/db";
 
@@ -32,14 +38,21 @@ export const medalLockedError = (): DomainError =>
 export const HEAD_LOCKED_MESSAGE =
 	"Bounty heads are trophies: they can't be traded, listed, staked or given.";
 
-/** Why an item of this type never leaves its owner; null when it may. */
+/**
+ * Why a medal or a bounty head never leaves its owner; null for other items.
+ * It goes by the type or by the function, which carries the medal's key: the
+ * same trophies `lockedItems` finds (#2019).
+ */
 export function trophyLockedMessage(
-	type: string | null | undefined
+	type: string | null | undefined,
+	fn?: string | null
 ): string | null {
-	if (isMedalItemType(type)) {
+	if (isMedalItemType(type) || medalIdOfFunction(fn) !== null) {
 		return MEDAL_LOCKED_MESSAGE;
 	}
-	return isBountyHeadType(type) ? HEAD_LOCKED_MESSAGE : null;
+	return isBountyHeadType(type) || fn === BOUNTY_HEAD_FUNCTION
+		? HEAD_LOCKED_MESSAGE
+		: null;
 }
 
 const EARNED_LOOK_MESSAGE =
@@ -56,6 +69,7 @@ const EARNED_LOOK_IDS: ReadonlySet<number> = new Set(EARNED_LOOKS);
 const lockedItems = () => [
 	{ medalKey: { $type: "string" as const } },
 	{ legacyId: { $in: [...EARNED_LOOKS, BOUNTY_HEAD_LEGACY_ID] } },
+	{ type: { $in: [MEDAL_ITEM_TYPE, BOUNTY_HEAD_ITEM_TYPE] } },
 ];
 
 /**
@@ -64,11 +78,13 @@ const lockedItems = () => [
  * out.
  */
 export const staysWithOwner = (item: {
+	function?: string | null;
 	/** As the catalogue stores it: a number, a numeric string or nothing. */
 	legacyId?: unknown;
 	type?: string | null;
 }): boolean =>
-	trophyLockedMessage(item.type) !== null ||
+	trophyLockedMessage(item.type, item.function) !== null ||
+	Number(item.legacyId) === BOUNTY_HEAD_LEGACY_ID ||
 	EARNED_LOOK_IDS.has(Number(item.legacyId));
 
 /**
@@ -110,7 +126,7 @@ export async function assertNoMedals(
 		type?: string | null;
 	}>();
 	if (hit) {
-		if (typeof hit.medalKey === "string") {
+		if (typeof hit.medalKey === "string" || isMedalItemType(hit.type)) {
 			throw medalLockedError();
 		}
 		const head =

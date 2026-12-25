@@ -50,6 +50,12 @@ export interface TradableDef extends MoveFlags {
  */
 export type ItemMove = "gift" | "market" | "trade";
 
+/**
+ * What the floor is asked: a move, or `santa` for a Secret Santa gift. That is
+ * a gift too, but what the Gift Shop sells may go into it (#1350).
+ */
+export type LeaveMove = ItemMove | "santa";
+
 const MOVE_FLAG = {
 	gift: "isGiftable",
 	market: "isMarketable",
@@ -108,7 +114,7 @@ export function moveBlockReason(
 	def: TradableDef,
 	move: ItemMove
 ): string | null {
-	const locked = trophyLockedMessage(def.type);
+	const locked = trophyLockedMessage(def.type, def.function);
 	if (locked) {
 		return locked;
 	}
@@ -143,20 +149,25 @@ export const holdMove = (refType: string): ItemMove =>
  */
 export async function assertMayLeave(
 	itemIds: readonly Id[],
-	move: ItemMove,
+	move: LeaveMove,
 	session?: Session
 ): Promise<void> {
 	if (itemIds.length === 0) {
 		return;
 	}
 	await assertNoMedals(itemIds, session);
-	const refused = await StoreItemModel.exists({
-		_id: { $in: itemIds.map(toObjectId) },
-		...SWITCHED_OFF[move],
-	}).session(session ?? null);
-	if (refused) {
+	const defs = await StoreItemModel.find(
+		{ _id: { $in: itemIds.map(toObjectId) } },
+		{ function: 1, isGiftable: 1, isMarketable: 1, isTradable: 1, type: 1 }
+	)
+		.session(session ?? null)
+		.lean<TradableDef[]>();
+	const reasonOf = (def: TradableDef) =>
+		move === "santa" ? moveBlockReason(def, "gift") : moveRefusal(def, move);
+	if (defs.some((def) => reasonOf(def) !== null)) {
 		const what = itemIds.length > 1 ? "One of these items" : "This item";
-		throw new MarketError(409, "NOT_TRADABLE", `${what} ${MOVE_REFUSED[move]}`);
+		const refused = MOVE_REFUSED[move === "santa" ? "gift" : move];
+		throw new MarketError(409, "NOT_TRADABLE", `${what} ${refused}`);
 	}
 }
 
@@ -201,6 +212,14 @@ export function giftBlockReason(def: TradableDef): string | null {
 		return "Gift cards, Titan+ passes, EXP packs and refund tickets cannot be given.";
 	}
 	return null;
+}
+
+/**
+ * Why no copy of an item may make `move`, or null, with the gift rules for a
+ * gift: the one answer of the pickers, the trade window and the floor (#2019).
+ */
+export function moveRefusal(def: TradableDef, move: ItemMove): string | null {
+	return move === "gift" ? giftBlockReason(def) : moveBlockReason(def, move);
 }
 
 /** A copy's own state that keeps it out of any swap or gift. */

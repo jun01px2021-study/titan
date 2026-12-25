@@ -25,6 +25,9 @@ await import("../../services");
 const { MEDAL_ITEM_TYPE, medalItemDef } = await import(
 	"@hype/contracts/medal-items"
 );
+const { BOUNTY_HEAD_LEGACY_ID } = await import(
+	"@hype/contracts/bounty-head-item"
+);
 const { handOver, moveToMarket } = await import("../inventory/item-gateway");
 const { holdFromInventory } = await import("../inventory/item-gateway-hold");
 const { assertMarketable, giftBlockReason } = await import(
@@ -33,7 +36,14 @@ const { assertMarketable, giftBlockReason } = await import(
 const { tradeInventory } = await import("../market/trade-partner");
 const { ensureMedalDefinition, refreshMedalItems, syncMedalItems } =
 	await import("./items");
-const { MEDAL_LOCKED_MESSAGE, staysWithOwner } = await import("./locked");
+const {
+	assertNoMedals,
+	HEAD_LOCKED_MESSAGE,
+	MEDAL_LOCKED_MESSAGE,
+	medalItemIds,
+	staysWithOwner,
+} = await import("./locked");
+const { clearCache } = await import("../stats/cache");
 const { alignMedalRarities } = await import("./rarity");
 const { makePlayer } = await import("../titles/testing");
 
@@ -236,6 +246,37 @@ describe("a medal stays with its owner", () => {
 		expect(await tradeInventory(owner.userId)).toEqual([]);
 		expect(staysWithOwner({ type: MEDAL_ITEM_TYPE })).toBe(true);
 		expect(staysWithOwner({ legacyId: null, type: "Hat" })).toBe(false);
+	});
+
+	test("a trophy is locked by its type or by its key (#2019)", async () => {
+		const make = (fields: { type: string }) =>
+			StoreItemModel.create({
+				name: "Kept",
+				price: 100,
+				quality: "Rare",
+				...fields,
+			});
+		const medal = await make({ type: MEDAL_ITEM_TYPE });
+		const head = await make({ type: "Bounty Head" });
+		const badge = await make({ type: "Badge" });
+		await expect(assertNoMedals([medal._id])).rejects.toMatchObject({
+			code: "MEDAL_LOCKED",
+		});
+		await expect(assertNoMedals([head._id])).rejects.toMatchObject({
+			code: "NOT_TRADABLE",
+			message: HEAD_LOCKED_MESSAGE,
+		});
+		// A badge may leave, as long as its switches say so.
+		await assertNoMedals([badge._id]);
+		clearCache();
+		const ids = (await medalItemIds()).map(String);
+		expect(new Set(ids)).toEqual(
+			new Set([String(medal._id), String(head._id)])
+		);
+		clearCache();
+		expect(staysWithOwner({ function: `medal:${FIRST}` })).toBe(true);
+		expect(staysWithOwner({ legacyId: BOUNTY_HEAD_LEGACY_ID })).toBe(true);
+		expect(staysWithOwner({ type: "Badge" })).toBe(false);
 	});
 
 	test("the market and gift rules refuse it by type", () => {

@@ -57,6 +57,16 @@ const owns = async (actor: Actor, copyId: Id) =>
 const refuses = (call: Promise<unknown>) =>
 	expect(call).rejects.toMatchObject({ code: "NOT_TRADABLE" });
 
+const MONEY_GIFT =
+	"Gift cards, Titan+ passes, EXP packs and refund tickets cannot be given.";
+
+/** Make the item a gift card. */
+const makeGiftCard = (itemId: Id) =>
+	StoreItemModel.updateOne(
+		{ _id: itemId },
+		{ $set: { function: "Item_Gift25" } }
+	);
+
 const holdRef = (refType: string) => ({
 	refId: new mongoose.Types.ObjectId(),
 	refType,
@@ -85,6 +95,13 @@ describe("the switches, without a database", () => {
 			"This item cannot be given."
 		);
 		expect(giftBlockReason({ isTradable: false })).toBeNull();
+	});
+
+	test("what stands in for money is only refused as a gift (#2019)", () => {
+		for (const fn of ["Item_Gift25", "Item_EXPPack500", "Item_Refund"]) {
+			expect(moveRefusals({ function: fn })).toEqual({ gift: MONEY_GIFT });
+		}
+		expect(moveRefusals({ function: "Item_Giftapult" })).toBeUndefined();
 	});
 
 	test("a hand-over and a hold know which switch applies", () => {
@@ -181,6 +198,20 @@ describe("trade offers ask isTradable, gifts isGiftable", () => {
 		await offer();
 	});
 
+	test("a gift card cannot be sent as a gift, only traded (#2019)", async () => {
+		const { a, alice, bob, mine, offer } = await pair();
+		const gift = { gift: true, theirItems: [] };
+		const open = await offer(gift);
+		await makeGiftCard(a._id);
+		await refuses(offer(gift));
+		await refuses(acceptOffer(bob, open.id));
+		expect(await owns(alice, mine._id)).toBe(true);
+		await cancelOffer(alice, open.id);
+		const trade = await offer();
+		await acceptOffer(bob, trade.id);
+		expect(await owns(bob, mine._id)).toBe(true);
+	});
+
 	test("accepting checks again; the offer stays open to cancel or decline", async () => {
 		const { a, alice, bob, mine, offer, theirs } = await pair();
 		const first = await offer();
@@ -266,7 +297,39 @@ describe("stakes and parcels", () => {
 	});
 });
 
+describe("a gift card in a parcel", () => {
+	test("only a Secret Santa parcel takes it (#1350)", async () => {
+		const player = await makeTrader("player");
+		const item = await makeItem();
+		await makeGiftCard(item._id);
+		const copy = await giveItem(player, item._id);
+		const wrap = (type: string, move?: "santa") =>
+			withTransaction((session) =>
+				wrapInParcel(
+					player.userId,
+					[copy._id],
+					{ id: new mongoose.Types.ObjectId(), type },
+					session,
+					{},
+					move
+				)
+			);
+		await refuses(wrap("BirthdayGift"));
+		expect(await owns(player, copy._id)).toBe(true);
+		expect(await wrap("SecretSantaParcel", "santa")).toHaveLength(1);
+	});
+});
+
 describe("what the clients see", () => {
+	test("the trade window knows that a gift card is no gift (#2019)", async () => {
+		const player = await makeTrader("player");
+		const item = await makeItem();
+		await makeGiftCard(item._id);
+		await giveItem(player, item._id);
+		const [entry] = await tradeInventory(player.userId);
+		expect(entry?.refusals).toEqual({ gift: MONEY_GIFT });
+	});
+
 	test("an entry carries the reasons, an ordinary one none", async () => {
 		const player = await makeTrader("player");
 		const [bound, plain] = await Promise.all([

@@ -155,6 +155,8 @@ async function seedOthers() {
 	await db.StoreItemModel.collection.insertMany([
 		{ _id: ids2.item, isMarketable: true, name: "Hat", ...stamp },
 		{ isMarketable: false, name: "Badge", ...stamp },
+		// Never on the market, whatever its switch says (#2019).
+		{ name: "Medal", type: "Medal", ...stamp },
 		{ _id: ids2.egg, name: "Pet Egg", type: "Pet Egg", ...stamp },
 	]);
 	await db.GameServerModel.collection.insertMany([

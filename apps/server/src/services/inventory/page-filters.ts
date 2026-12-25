@@ -17,7 +17,7 @@ import type { ShinyFilter } from "@hype/contracts/shiny";
 
 import { moveBlockReason } from "../market/tradable";
 import { staysWithOwner } from "../medals/locked";
-import { type InventoryMode, isChestFunction } from "./catalog";
+import { type InventoryMode, isChestFunction, isSellable } from "./catalog";
 import type { CatalogItem } from "./catalog-cache";
 import { isPresentFilter } from "./present-view";
 import { fitsShiny, fitsUnusual, type StackMarks } from "./unusual-stacks";
@@ -106,14 +106,14 @@ function filterTests(filters: PageFilters) {
 	const quality = filters.quality ? qualityOf(filters.quality) : null;
 	const found = itemSearchMatcher(filters.search);
 	const deleting = filters.mode === "delete";
-	// Quick sell / quick delete only show items with a price.
-	const priced = deleting || filters.mode === "sell";
+	const selling = filters.mode === "sell";
 	const { book, item: only, ownBook } = filters;
 	return {
 		base: (item: CatalogItem) =>
-			(!priced || item.price > 0) &&
-			// Keepsakes are never deleted (#1469, #2019).
-			!(deleting && isKeepsakeItem(item)) &&
+			// Quick sell lists what the shop buys back, quick delete items with a
+			// price. Keepsakes are never sold back or deleted (#1469, #2019).
+			(!selling || isSellable(item)) &&
+			(!deleting || (item.price > 0 && !isKeepsakeItem(item))) &&
 			(!only || isItem(item, only)) &&
 			found(item.searchName),
 		book: (item: CatalogItem) => !book || bookSide(item, ownBook) === book,

@@ -161,6 +161,25 @@ describe("sell-back after a sale", () => {
 		expect((await sellItem(owner, String(id))).payout).toBe(120);
 	});
 
+	test.each([
+		{ type: "Badge" },
+		{ type: "Medal" },
+		{ titleKey: "contributor.5", type: "Player Title" },
+	])("never takes a keepsake back: $type (#2019)", async (fields) => {
+		const item = await makeItem({ price: 1000, ...fields });
+		const [id] = await grantItems(owner, item._id);
+		await expect(sellItem(owner, String(id))).rejects.toMatchObject({
+			code: "NOT_SELLABLE",
+		});
+		expect(await InventoryItemModel.countDocuments({ _id: id })).toBe(1);
+	});
+
+	test("takes a title without a title key back (#2019)", async () => {
+		const item = await makeItem({ price: 1000, type: "Player Title" });
+		const [id] = await grantItems(owner, item._id);
+		expect((await sellItem(owner, String(id))).payout).toBe(600);
+	});
+
 	test("unit helper", () => {
 		expect(sellPrice({ price: 1000, sale: 0.5 }, 1000)).toBe(300);
 		expect(sellPrice({ price: 1000 }, 500)).toBe(300);

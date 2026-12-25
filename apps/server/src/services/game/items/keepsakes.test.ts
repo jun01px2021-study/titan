@@ -1,6 +1,6 @@
-// Badges, medals (#1469) and awarded titles (#2019) can never be deleted: the
-// in-game path of the rule in services/inventory/items.ts deleteItem, and what
-// the inventory menu is told. The site path is covered in
+// Badges, medals (#1469) and awarded titles (#2019) can never be deleted or
+// sold back: the in-game path of the rules in services/inventory/items.ts
+// deleteItem and sellItem, and what the inventory menu is told. The site path is covered in
 // routes/inventory/delete.routes.test.ts.
 import { beforeAll, beforeEach, expect, test } from "bun:test";
 
@@ -26,8 +26,12 @@ beforeEach(async () => {
 	await clearGameDb();
 });
 
-/** The player in game with one copy of the item; `press` is its Delete key. */
-async function holding(fields: { titleKey?: string; type: string }) {
+/** The player in game with one copy of the item; `press` is a key of its menu. */
+async function holding(fields: {
+	price?: number;
+	titleKey?: string;
+	type: string;
+}) {
 	const sim = await createSimServer(app);
 	sim.connect(PLAYER);
 	await sim.flush();
@@ -54,8 +58,8 @@ async function holding(fields: { titleKey?: string; type: string }) {
 		copies: () => InventoryItemModel.countDocuments({ _id: row._id }),
 		detail: async () =>
 			InventoryItemDetailSchema.parse(await read(`/${inventoryId}`)),
-		press: async () => {
-			const event = sim.emit("items.delete", PLAYER, { inventoryId });
+		press: async (key: "delete" | "sell" = "delete") => {
+			const event = sim.emit(`items.${key}`, PLAYER, { inventoryId });
 			const { results } = await sim.flush();
 			return results.get(sim.eventId(event.seq));
 		},
@@ -80,6 +84,20 @@ test.each([
 		expect(await held.copies()).toBe(1);
 	}
 );
+
+test.each([
+	{ type: "Badge" },
+	{ type: "Medal" },
+	{ titleKey: "contributor.5", type: "Player Title" },
+])("items.sell refuses $type, whatever its price is", async (fields) => {
+	const held = await holding({ price: 1000, ...fields });
+	expect(await held.detail()).toMatchObject({ sellable: false });
+	expect(await held.press("sell")).toMatchObject({
+		code: "NOT_SELLABLE",
+		status: "rejected",
+	});
+	expect(await held.copies()).toBe(1);
+});
 
 test("items.delete deletes a title without a title key (#2019)", async () => {
 	const held = await holding({ type: "Player Title" });

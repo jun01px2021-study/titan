@@ -40,8 +40,7 @@ import {
 	withCopy,
 } from "../inventory/item-copies";
 import { dollars } from "../market/common";
-import { flagBlockReason, type MoveFlags } from "../market/tradable";
-import { trophyLockedMessage } from "../medals/locked";
+import { type MoveFlags, moveBlockReason } from "../market/tradable";
 
 import type { Id, ObjectId, ParcelItemDoc, Session } from "./common";
 
@@ -224,16 +223,12 @@ export function giftRefusal(
 	if (!def) {
 		return "This item is no longer in the catalogue.";
 	}
-	const locked = trophyLockedMessage(def.type);
-	if (locked) {
-		return locked;
-	}
 	if (isRefundTicket(def)) {
 		return "Refund tickets cannot be given.";
 	}
-	const flagReason = flagBlockReason(def, "gift");
-	if (flagReason) {
-		return flagReason;
+	const blocked = moveBlockReason(def, "gift");
+	if (blocked) {
+		return blocked;
 	}
 	if (copy.favourite) {
 		return "Favourited. Unfavourite it in your inventory to give it.";

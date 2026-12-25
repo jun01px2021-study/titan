@@ -45,14 +45,16 @@ const viaOf = (ref: ItemRef): string =>
  * Take the giver's rows `ids` out of the inventory into the parcel `ref`
  * (all or nothing: rows matching `extra` too, e.g. not favourited). Null when
  * one of them is not theirs any more (the caller aborts the transaction).
- * Returns the copies in the order of `ids`.
+ * Returns the copies in the order of `ids`. `move` is `santa` for a Secret
+ * Santa parcel, which also takes what the Gift Shop sells (#1350).
  */
 export async function wrapInParcel(
 	userId: Id,
 	ids: readonly Id[],
 	ref: ItemRef,
 	session: ClientSession,
-	extra: Record<string, unknown> = {}
+	extra: Record<string, unknown> = {},
+	move: "gift" | "santa" = "gift"
 ): Promise<WrappedCopy[] | null> {
 	const filter = { ...extra, _id: { $in: ids }, userId, ...NOT_BROKEN };
 	const rows = await InventoryItemModel.find(filter, null, {
@@ -64,7 +66,7 @@ export async function wrapInParcel(
 	// Medals (#769), items that may not be given (#530), holds (#483).
 	await assertCopiesMayLeave(
 		rows,
-		{ actorId: userId, move: "gift", ownerId: userId },
+		{ actorId: userId, move, ownerId: userId },
 		session
 	);
 	const removed = await InventoryItemModel.deleteMany(filter, { session });

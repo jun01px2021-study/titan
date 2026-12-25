@@ -12,9 +12,11 @@ import {
 	giftCardFilter,
 	isGiftCard,
 	isShopItem,
+	NO_DEAL_FUNCTION,
 	type StoreItemLean,
 	shopCatalogFilter,
 } from "./items";
+import { isValueItem } from "./supply/offer-items";
 
 const GIFT = /gift(?!apult)/iu;
 
@@ -46,6 +48,15 @@ describe("the Giftapult is not a gift card (#276)", () => {
 		expect(isCurrencyLike(GIFTAPULT)).toBe(false);
 		expect(giftBlockReason(GIFTAPULT)).toBeNull();
 		expect(isSellable(GIFTAPULT)).toBe(true);
+	});
+
+	test("deals, daily drops and offers do not take it for money (#2019)", () => {
+		expect(NO_DEAL_FUNCTION.test(GIFTAPULT.function)).toBe(false);
+		expect(isValueItem(GIFTAPULT)).toBe(false);
+		for (const fn of ["Item_Gift25", "Item_GiftPlus", "Item_EXPPack500"]) {
+			expect(NO_DEAL_FUNCTION.test(fn)).toBe(true);
+			expect(isValueItem({ function: fn })).toBe(true);
+		}
 	});
 
 	test("gift cards keep their own rules", () => {

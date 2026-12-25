@@ -14,25 +14,26 @@ import {
 } from "@hype/contracts/supply";
 import { itemSearchFilter, StoreItemModel } from "@hype/db";
 
-import { VALUE_ITEM_FUNCTION_RE } from "../../challenges/factory-rewards";
 import { CommerceError } from "../errors";
-import { cleanItemName, isShopItem, type StoreItemLean } from "../items";
+import {
+	cleanItemName,
+	isShopItem,
+	type StoreItemLean,
+	VALUE_FUNCTION,
+} from "../items";
 import { givesRandomItem } from "../random-items";
 import { sortBy } from "../sort";
 import type { ClientSession } from "../types";
 import type { BundleItem } from "./delivery-times";
 
-/** The shop's own classes of value items (gift cards, Titan+ passes, EXP packs). */
-const SHOP_VALUE_FUNCTION_RE = /gift|exppack|plus/i;
 const EXCLUDED_QUALITIES: readonly string[] = [
 	...STAFF_QUALITIES,
 	...MOMENT_QUALITIES,
 ];
 
-export const isValueItem = (item: Pick<StoreItemLean, "function">): boolean => {
-	const fn = item.function ?? "";
-	return VALUE_ITEM_FUNCTION_RE.test(fn) || SHOP_VALUE_FUNCTION_RE.test(fn);
-};
+/** Gift cards, Titan+ passes and EXP packs, by the shop's own rule. */
+export const isValueItem = (item: Pick<StoreItemLean, "function">): boolean =>
+	VALUE_FUNCTION.test(item.function ?? "");
 
 export const rootOnly = (message: string) =>
 	new CommerceError(403, "ROOT_ONLY", message);
