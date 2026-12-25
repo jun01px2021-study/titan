@@ -4,25 +4,47 @@
 // pages (once, in their layouts, #1602) and the Bank.
 // The box is reserved at its final height from the first paint, so nothing
 // moves when the merc arrives; the 3D stage, the lines and the live data are
-// loaded after the page, so none of them weighs on its first load.
+// loaded after the page, so none of them weighs on its first load. Until they
+// are in, his class stands there as a picture.
 
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 
 import type { BoardTab } from "@/components/contracts-hub/hub-tabs";
+import { MercStill } from "@/components/tf2/merc-still";
+
+import { MERCHANT_STILLS } from "./merchant-stills";
+
+/**
+ * The picture he shows before his chunk is in, in the box MerchantScene gives
+ * him: from the first paint on it stays where it is (#1459).
+ */
+function Standing({
+	compact = false,
+	who,
+}: {
+	compact?: boolean;
+	who: keyof typeof MERCHANT_STILLS;
+}) {
+	return (
+		<div className={cn("h-full sm:w-36", compact ? "w-16" : "w-24")}>
+			<MercStill fetchPriority="low" {...MERCHANT_STILLS[who]} />
+		</div>
+	);
+}
 
 const QuartermasterLive = dynamic(
 	() => import("./merchant-live").then((m) => m.QuartermasterLive),
-	{ loading: () => null, ssr: false }
+	{ loading: () => <Standing who="quartermaster" />, ssr: false }
 );
 const BrokerLive = dynamic(
 	() => import("./merchant-live").then((m) => m.BrokerLive),
-	{ loading: () => null, ssr: false }
+	{ loading: () => <Standing who="broker" />, ssr: false }
 );
 const HandlerLive = dynamic(
 	() => import("./merchant-live").then((m) => m.HandlerLive),
-	{ loading: () => null, ssr: false }
+	{ loading: () => <Standing compact who="handler" />, ssr: false }
 );
 const BoardHandlerLive = dynamic(
 	() => import("./merchant-live").then((m) => m.BoardHandlerLive),
@@ -30,7 +52,7 @@ const BoardHandlerLive = dynamic(
 );
 const VaultkeeperLive = dynamic(
 	() => import("./merchant-live").then((m) => m.VaultkeeperLive),
-	{ loading: () => null, ssr: false }
+	{ loading: () => <Standing who="vaultkeeper" />, ssr: false }
 );
 
 function MerchantBand({

@@ -9,11 +9,14 @@ import { cn } from "@hype/ui/lib/utils";
 export function MercStill({
 	className,
 	cls,
+	fetchPriority,
 	label = "",
 	team = "red",
 }: {
 	className?: string;
 	cls: MercSpec["cls"];
+	/** "low" for one in the page's HTML, so it waits for the styles. */
+	fetchPriority?: "low";
 	/** What it shows; decorative without one. */
 	label?: string;
 	team?: MercSpec["team"];
@@ -25,6 +28,7 @@ export function MercStill({
 			className={cn("size-full object-contain object-bottom", className)}
 			decoding="async"
 			draggable={false}
+			fetchPriority={fetchPriority}
 			height={400}
 			src={`/art/classes/${cls}-${team}.webp`}
 			width={320}

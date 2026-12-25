@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { MarketMerchant } from "@/components/merchants/merchants";
 import { PageContainer } from "@/components/site/page-header";
-import { Outpost } from "@/components/tf2/outpost/outpost-lazy";
+import { Outpost } from "@/components/tf2/outpost/outpost";
 
 /**
  * The Outpost (#1637): one view over every address under /outpost. It lives

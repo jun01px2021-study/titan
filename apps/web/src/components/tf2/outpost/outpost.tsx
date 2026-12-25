@@ -7,15 +7,20 @@
 // showed them, a search that looks at either side of a trade, bookmarks,
 // your own trades, and the page that posts one. A TF2 trade itself happens
 // in Steam; a titan one through a titan.tf trade offer.
+//
+// The server draws the page with its lists still loading. What only some views
+// show (the titan board, your posts, the form, the TF2 filters) is loaded when
+// it is asked for, so the open trades do not wait for it (#1459).
 
 import { Button } from "@hype/ui/components/button";
 import { PlusIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
 import { ListSearchBox } from "@/components/items/picker/list-bar";
-import { MyPosts } from "@/components/market/posts/my-posts";
 import { PageHeader } from "@/components/site/page-header";
+import { SkeletonList } from "@/components/site/query-state";
 import { SectionCount } from "@/components/site/section-count";
 import { SectionVisit } from "@/components/site/section-visit";
 import { Choice } from "@/components/tf2/choice";
@@ -24,7 +29,6 @@ import { useMe } from "@/hooks/use-me";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { BookmarksList } from "./bookmarks-list";
-import { LookChoice } from "./look-choice";
 import { OneTrade } from "./one-trade";
 import {
 	ANY_LOOK,
@@ -36,17 +40,40 @@ import {
 	useOutpostAddress,
 } from "./outpost-address";
 import { KindChoice, PICK, SideChoice } from "./outpost-choices";
-import {
-	BothTrades,
-	NEW_POST_HREF,
-	PostChooser,
-	TitanBoard,
-} from "./outpost-titan";
-import { PostTrade } from "./post-trade";
+import { BothTrades, NEW_POST_HREF, PostChooser } from "./outpost-titan";
 import { KIND_NAMES, KindBadge, type TradeKind } from "./trade-kind";
 import { TradeList } from "./trade-list";
 import { type Bookmarks, useBookmarks } from "./use-bookmarks";
 import { useMyTrades, useOpenTrades } from "./use-trades";
+
+function Opening() {
+	return (
+		<div className="space-y-3">
+			<SkeletonList className="h-44 rounded-xl" count={3} />
+		</div>
+	);
+}
+
+const TitanBoard = dynamic(
+	() => import("./titan-board").then((m) => m.TitanBoard),
+	{ loading: Opening, ssr: false }
+);
+const MyPosts = dynamic(
+	() => import("@/components/market/posts/my-posts").then((m) => m.MyPosts),
+	{ loading: Opening, ssr: false }
+);
+const PostTrade = dynamic(
+	() => import("./post-trade").then((m) => m.PostTrade),
+	{ loading: Opening, ssr: false }
+);
+const LookChoice = dynamic(
+	() => import("./look-choice").then((m) => m.LookChoice),
+	{
+		// Its four lists: two rows on a phone, one from `sm`.
+		loading: () => <div className="h-24 min-w-0 basis-full sm:h-11" />,
+		ssr: false,
+	}
+);
 
 function Nothing({
 	action,

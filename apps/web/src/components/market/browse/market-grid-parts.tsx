@@ -151,7 +151,7 @@ export function GridBody({
 		);
 	}
 	return (
-		<ul className={cn(GRID, stale && "opacity-60")}>
+		<ul className={cn(GRID, stale && "opacity-60")} data-long-list="cards">
 			{data.items.map((group, index) => (
 				<li key={group.item.id}>
 					<MarketCard group={group} priority={index < FIRST_ROW} />

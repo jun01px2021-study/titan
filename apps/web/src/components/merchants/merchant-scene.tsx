@@ -240,7 +240,7 @@ export function MerchantScene({
 					onPointerUp={endHold}
 					type="button"
 				>
-					{offer ? (
+					{still ? (
 						<MercStill
 							cls={merchant.class}
 							team={(egg ? merchant.look.egg.team : null) ?? merchant.look.team}

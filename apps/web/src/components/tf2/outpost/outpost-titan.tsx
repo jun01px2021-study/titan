@@ -1,19 +1,17 @@
 "use client";
 
 // The titan side of the Outpost (#1356). Trade posts for titan items moved
-// here from their own board: the board with its filters, your own posts, and
-// the "both" list that mixes titan posts and TF2 trades by their last bump.
+// here from their own board (titan-board.tsx): the "both" list that mixes titan
+// posts and TF2 trades by their last bump, and the choice of what to post.
 // The posts and their pages (/market/posts/<code>) are the same as before;
 // only the board page went.
 
 import type { Listing } from "@hype/contracts/tf2-trading";
 import { buttonVariants } from "@hype/ui/components/button";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
-import { filtersFromSearch } from "@/components/market/posts/board-query";
 import { PostCard } from "@/components/market/posts/post-card";
-import { PostsBoard } from "@/components/market/posts/posts-board";
 import { POSTS_KEY, type TradePost } from "@/components/market/posts/types";
 import { LoadMore, useCursorList } from "@/components/market/use-cursor-list";
 import { QueryError, SkeletonList } from "@/components/site/query-state";
@@ -25,17 +23,6 @@ import type { Bookmarks } from "./use-bookmarks";
 import { rowsOf, useOpenTrades } from "./use-trades";
 
 export const NEW_POST_HREF = "/market/posts/new";
-
-/** The titan board, its filters read from the page link once. */
-export function TitanBoard({ signedIn }: { signedIn: boolean }) {
-	const [filters] = useState(() =>
-		filtersFromSearch(
-			Object.fromEntries(new URLSearchParams(window.location.search)),
-			signedIn
-		)
-	);
-	return <PostsBoard initialFilters={filters} />;
-}
 
 type Row =
 	| { at: number; kind: "tf2"; listing: Listing }

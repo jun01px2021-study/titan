@@ -14,6 +14,9 @@ import { ON_MEDIA_BADGE, Stars, StatusBadge } from "./shared";
 import type { WorkshopList, WorkshopListItem } from "./types";
 import { workshopHref } from "./workshop-href";
 
+/** The pictures on a phone's first screen, asked for with the page (#1459). */
+const FIRST_SCREEN = 4;
+
 /**
  * The workshop's submission grid (#873): the server renders the first page,
  * the next pages load as the end of the grid nears the screen.
@@ -42,7 +45,7 @@ export function WorkshopGrid({
 				className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
 				data-long-list="cards"
 			>
-				{items.map((item) => (
+				{items.map((item, index) => (
 					<Link
 						className="group overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong"
 						href={`/workshop/${item.id}`}
@@ -55,7 +58,7 @@ export function WorkshopGrid({
 									alt=""
 									className="size-full object-cover"
 									height={200}
-									loading="lazy"
+									loading={index < FIRST_SCREEN ? "eager" : "lazy"}
 									src={item.thumbnail}
 									width={200}
 								/>
