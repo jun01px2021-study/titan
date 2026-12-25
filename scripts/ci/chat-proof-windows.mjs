@@ -11,6 +11,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { lostClick } from "./chat-proof-click.mjs";
 import {
 	browser,
 	call,
@@ -276,10 +277,15 @@ async function counts(launcher, chrome, me, group) {
 	await picture(site, "chats-1-unread-website");
 
 	const shown = await launcherCount(launcher);
-	await press(site, "the group on the site", row("Proof crew"));
-	await until("the group open on the site", () =>
-		site.evaluate(`location.pathname.endsWith(${JSON.stringify(group)})`)
-	);
+	const lost = await lostClick(site, async () => {
+		await press(site, "the group on the site", row("Proof crew"));
+		await until(
+			"the group open on the site",
+			() =>
+				site.evaluate(`location.pathname.endsWith(${JSON.stringify(group)})`),
+			20
+		);
+	});
 	await until(
 		"the count falls in the launcher",
 		async () => (await launcherCount(launcher)) === shown - 1,
@@ -295,6 +301,9 @@ async function counts(launcher, chrome, me, group) {
 	proven("a chat read in the launcher is read on the site");
 	await pictures(launcher, "chats-2-guild");
 	site.close();
+	if (lost) {
+		throw lost;
+	}
 }
 
 async function bothWays(launcher, chrome, me, other) {
