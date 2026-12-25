@@ -1,6 +1,7 @@
 // titan-mvm auto-upgrade: what is left after the plan (titantf/titan#1327). Used by autoupgrade-spend.sp.
 //
-// When every plan step the station sells is maxed or not for the player's items, the cash goes on: each
+// When every plan step the station sells is maxed or not for the player's items, and so are the extended upgrades of
+// the class where the map has them (autoupgrade-extended.sp, #1640), the cash goes on: each
 // other upgrade on the station's list is bought for each item the player has, weapons first, then the
 // player's own upgrades (the other way round when the player put body first), until TF2 turns all of them down or the cash is gone. TF2's own list and the
 // Machine Attacks lists for everyone or the player's class go the same way. TF2 decides what an item takes;
@@ -10,13 +11,13 @@
 // Jump height is left out, here and in the plans: it changes how a player moves, and TF2 takes no upgrade
 // back once the station's panel is closed, so players could not get rid of it (titantf/titan#1586). So is
 // every other upgrade of autoupgrade-never.sp (#1693). A player who wants one picks it in !upgradeorder, or
-// buys it at the station or in !upgrades.
+// buys it at the station or in !upgrades. The same goes for the extended ones in s_AutoMoreNever (#1640).
 //
 // Then the player reads "everything is maxed" once in chat. It is said again only after more was bought,
 // such as after a lost wave took upgrades back. Canteen charges do not count for that.
 //
 // Log lines (grep "autoupgrade:"): the buys and skips of autoupgrade-spend.sp, with reason=rest level<l>, and
-//   autoupgrade: <steamid> <class> everything is maxed on this <stock|MA|custom> list, cash=<n>
+//   autoupgrade: <steamid> <class> everything is maxed on this <stock|MA|custom|extended> list, cash=<n>
 
 #define AUTO_LEFT_OUT "increased jump height"
 
@@ -57,7 +58,9 @@ void AutoRest_Spend(int client, int class, ArrayList plan, const char[] kind, in
 			if (entry.group != AutoUpgrade_GroupOf(step.slot) || !AutoUpgrade_Sees(entry) || AutoRest_Earlier(i, entry)
 				|| (step.slot == AUTO_SLOT_PLAYER && StrEqual(entry.attr, AUTO_LEFT_OUT, false))
 				|| AutoNever_Is(class, entry.attr, !StrEqual(kind, "MA"))
-				|| AutoRest_InPlan(plan, step) || AutoLists_Useless(step.attr, step.slot, weapon, clip)
+				|| (UpExt_Is(i) && AutoMore_Never(class, entry.attr)) || !AutoMore_Fits(client, i, step.slot)
+				|| (UpExt_On() && AutoRest_InPlan(g_hAutoMore[class], step))
+				|| AutoRest_InPlan(plan, step, UpExt_Is(i)) || AutoLists_Useless(step.attr, step.slot, weapon, clip)
 				|| !AutoUpgrade_CanTake(client, step, reason, sizeof(reason)))
 			{
 				continue;
@@ -116,7 +119,7 @@ void AutoRest_Maxed(int client, int class, const char[] kind)
 	char steamid[32], left[16];
 	int cash = AutoUpgrade_Cash(client);
 	AutoUpgrade_SteamId(client, steamid, sizeof(steamid));
-	LogMessage("autoupgrade: %s %s everything is maxed on this %s list, cash=%d", steamid, g_AutoClassNames[class], kind, cash);
+	LogMessage("autoupgrade: %s %s everything is maxed on this %s list, cash=%d", steamid, g_AutoClassNames[class], UpExt_On() ? "extended" : kind, cash);
 	Titan_FormatNumber(cash, left, sizeof(left));
 	Titan_PrintToChat(client, "Auto-upgrade: everything is maxed. You have $%s left.", left);
 }
@@ -168,13 +171,14 @@ static bool AutoRest_Earlier(int index, AutoEntry entry)
 	return false;
 }
 
-static bool AutoRest_InPlan(ArrayList plan, AutoStep step)
+/** `own`: only among the steps the player picked. The others of a plan see TF2's own list, not the extended upgrades. */
+bool AutoRest_InPlan(ArrayList plan, AutoStep step, bool own = false)
 {
 	AutoStep other;
 	for (int s = 0; s < plan.Length; s++)
 	{
 		plan.GetArray(s, other);
-		if (other.slot == step.slot && StrEqual(other.attr, step.attr, false))
+		if ((other.own || !own) && other.slot == step.slot && StrEqual(other.attr, step.attr, false))
 		{
 			return true;
 		}

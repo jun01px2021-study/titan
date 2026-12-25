@@ -2,7 +2,8 @@
 // #1327): readable names, the fallback, and pages that never cut or drop an upgrade; of the text form
 // of a player's own upgrade order (titan-mvm/autoupgrade-order-pure.sp); of whose list the station has and
 // who buys from it (titan-mvm/autoupgrade-lists.sp, #1596); of what is never bought and what is paid first
-// (titan-mvm/autoupgrade-never.sp, #1693); of what comes back after a class change or a
+// (titan-mvm/autoupgrade-never.sp, #1693); of the extended upgrades after the plan and in a player's order
+// (titan-mvm/autoupgrade-steps.sp and autoupgrade-order-steps.sp, #1640); of what comes back after a class change or a
 // weapon swap (titan-mvm/autoupgrade-lost-pure.sp, #1595); and that TF2 shows the whole of
 // each chat line about it (titan-mvm/autoupgrade-text.sp, #1550). Run by
 // `bun run game:test:sm`.
@@ -14,10 +15,11 @@
 #include "harness.sp"
 #include "../titan-mvm/autoupgrade-text.sp"
 #include "../titan-mvm/autoupgrade-lists.sp"
-#include "../titan-mvm/autoupgrade-never.sp"
+#include "../titan-mvm/autoupgrade-steps.sp"
 #include "../titan-mvm/autoupgrade-lost-pure.sp"
 #include "../titan-mvm/autoupgrade-names.sp"
 #include "../titan-mvm/autoupgrade-order-pure.sp"
+#include "../titan-mvm/autoupgrade-order-steps.sp"
 
 public Plugin myinfo =
 {
@@ -43,6 +45,9 @@ public void OnPluginStart()
 	Tests_Run("AutoLists_Useless", Test_ListUseless);
 	Tests_Run("AutoLists_PaidFirst", Test_PaidFirst);
 	Tests_Run("AutoNever_Is", Test_Never);
+	AutoUpgrade_LoadPlans();
+	Tests_Run("the extended upgrades", Test_More);
+	Tests_Run("AutoOrder_Make, extended", Test_MoreOrder);
 	Tests_Run("AutoLost_Take, weapon swap", Test_LostWeapon);
 	Tests_Run("AutoLost_Take, class change", Test_LostClass);
 	Tests_Run("AutoLost_Take, lost wave", Test_LostWave);
@@ -271,6 +276,85 @@ void Test_Never()
 	AssertTrue("disposable sentry on TF2's list", AutoNever_Is(9, "engy disposable sentries", true));
 	AssertFalse("disposable sentry on Machine Attacks", AutoNever_Is(9, "engy disposable sentries", false));
 	AssertFalse("half a name", AutoNever_Is(3, "projectile spread", true));
+}
+
+static bool More_Has(ArrayList steps, int slot, const char[] attr)
+{
+	AutoStep step;
+	for (int s = 0; s < steps.Length; s++)
+	{
+		steps.GetArray(s, step);
+		if (step.slot == slot && StrEqual(step.attr, attr, false))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** Every class has extended upgrades after its plan, the late ones last, and none that is never bought. */
+void Test_More()
+{
+	AutoStep step;
+	for (int class = 1; class < sizeof(g_AutoClassNames); class++)
+	{
+		AssertTrue(g_AutoClassNames[class], g_hAutoMore[class].Length > 20);
+		bool late = false;
+		for (int s = 0; s < g_hAutoMore[class].Length; s++)
+		{
+			g_hAutoMore[class].GetArray(s, step);
+			AssertTrue("is an extended one", step.more);
+			AssertFalse("the late ones are last", late && !step.extra);
+			AssertFalse(step.attr, AutoMore_Never(class, step.attr) || AutoNever_Is(class, step.attr, true));
+			late = step.extra;
+		}
+		for (int s = 0; s < g_hAutoMoreNever[class].Length; s++)
+		{
+			g_hAutoMoreNever[class].GetArray(s, step);
+			AssertTrue(step.attr, AutoMore_Never(class, step.attr));
+		}
+	}
+}
+
+/** The player's own pick wins, also an extended one and one that is never bought. */
+void Test_MoreOrder()
+{
+	AutoOrder order;
+	AutoStep step;
+	for (int class = 1; class < sizeof(g_AutoClassNames); class++)
+	{
+		AutoOrder_Read("", order);
+		ArrayList plan = AutoOrder_Make(class, order);
+		AssertEq("no pick: Titan's plan", plan.Length, g_hAutoPlans[class].Length);
+		delete plan;
+		ArrayList all = AutoOrder_Steps(class);
+		int picked = 0;
+		for (int s = 0; s < all.Length; s++)
+		{
+			all.GetArray(s, step);
+			if (!step.more)
+			{
+				continue;
+			}
+			picked++;
+			AutoOrder_Read("", order);
+			AutoOrder_Toggle(order, AutoOrder_StepId(step));
+			plan = AutoOrder_Make(class, order);
+			AutoStep first;
+			plan.GetArray(0, first);
+			AssertTrue(step.attr, first.own && first.more && first.slot == step.slot && StrEqual(first.attr, step.attr));
+			AssertEq("one more step", plan.Length, g_hAutoPlans[class].Length + 1);
+			delete plan;
+		}
+		AssertTrue("has some to pick", picked > 0);
+		delete all;
+	}
+	// The website's test has the same id (scripts/game/mvm-upgrades.test.ts).
+	step.slot = AUTO_SLOT_PLAYER;
+	step.more = true;
+	strcopy(step.attr, sizeof(step.attr), "headshot damage increase");
+	AssertEq("extended id", AutoOrder_StepId(step), 0xa276);
+	AssertTrue("the Sniper has it", More_Has(g_hAutoMore[2], AUTO_SLOT_PLAYER, "headshot damage increase"));
 }
 
 /* What a player bought, and what they have on: a Soldier (3) or a Pyro (7). */

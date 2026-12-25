@@ -235,7 +235,10 @@ void UpLists_Entry(int place, char[] attr, int size, float &increment, int &cost
 	lists = entry.lists;
 }
 
-/** The lists auto-upgrade buys from for this player, one bit each. -1 is all: there are no own lists here. */
+/**
+ * The lists auto-upgrade buys a class plan from for this player, one bit each. -1 is all: there are no own lists here.
+ * The extended upgrades come after the plan, by UpLists_MenuView (autoupgrade-extended.sp, #1640).
+ */
 int UpLists_AutoView(int client)
 {
 	if (g_bUpExt)

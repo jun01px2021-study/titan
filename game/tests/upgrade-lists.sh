@@ -134,7 +134,12 @@ elif [[ $WHAT == extended ]]; then
 	check "!upgrades sells what the station's panel has no room for" "upgrades menu: soldier place 9[3-9] \".*\" slot -1 paid [1-9]"
 	never "TF2 takes every extended upgrade that !upgrades shows" "upgrades menu: \S+ place (6[3-9]|[7-9][0-9]|1[0-9][0-9]) .* paid 0 of"
 	check "auto-upgrade buys TF2's own" "autoupgrade: \S+ (scout|soldier) buy .* NORMAL-list"
-	never "auto-upgrade buys no extended ones" "autoupgrade: \S+ (scout|soldier) buy .* (Scout|Soldier|EXTENDED)-list"
+	for c in scout:Scout soldier:Soldier; do
+		check "auto-upgrade starts with the ${c%:*}'s own plan" "autoupgrade: \S+ ${c%:*} buy .* reason=step[0-9]+ level1 NORMAL-list"
+		check "after the plan it buys the ${c%:*} extended ones" "autoupgrade: \S+ ${c%:*} buy .* reason=extended level[0-9]+ (${c#*:}|EXTENDED)-list"
+	done
+	never "auto-upgrade buys no extended one that is never bought" "autoupgrade: \S+ (scout buy \S+ \"(melee range multiplier|melee bounds multiplier)\"|soldier buy \S+ \"(crit vs wet players|closerange backattack minicrits|melee range multiplier|melee bounds multiplier|self dmg push force increased)\")"
+	never "auto-upgrade buys no other class's extended ones" "autoupgrade: \S+ (scout buy .* Soldier-list|soldier buy .* Scout-list)"
 	never "the combined list stays in place" "TF2 had another list|TF2 lost the combined list"
 
 	say "a mission with its own list"

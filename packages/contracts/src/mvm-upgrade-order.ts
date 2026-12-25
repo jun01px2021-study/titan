@@ -9,6 +9,7 @@
  * they are bought or nothing, then up to 10 upgrades of 4 hex digits each.
  * A class without an entry has Titan's order.
  */
+import { MVM_NEVER_MORE, MVM_UPGRADE_MORE } from "./mvm-upgrade-extended";
 import { MVM_UPGRADE_NAMES } from "./mvm-upgrade-names";
 import { MVM_UPGRADE_NEVER, MVM_UPGRADE_PLANS } from "./mvm-upgrade-plans";
 
@@ -80,6 +81,8 @@ export function upgradeId(upgrade: string): string {
 	return hash.toString(16).padStart(4, "0");
 }
 
+const lowerCase = (text: string): string => text.toLowerCase();
+
 function upgradeOf(upgrade: string): MvmUpgrade {
 	const space = upgrade.indexOf(" ");
 	const slot = upgrade.slice(0, space);
@@ -97,17 +100,34 @@ function upgradeOf(upgrade: string): MvmUpgrade {
 
 /**
  * All that can be picked for a class, in Titan's order. The last ones are
- * skipped: auto-upgrade buys them only for who picked them (#1693).
+ * skipped: auto-upgrade buys them only for who picked them (#1693). The
+ * extended ones are for maps with the extended upgrade station (#1640). Their
+ * ids have a word in front: without it, two of the Sniper's are the same.
  */
 export function upgradesOf(classId: number): MvmUpgrade[] {
 	const plan = MVM_UPGRADE_PLANS[classId] ?? [];
 	const charges = classId === ENGINEER ? CHARGES : CHARGES.slice(0, -1);
 	const others = charges.filter((charge) => !plan.includes(charge));
-	const skipped = (MVM_UPGRADE_NEVER[classId] ?? []).map((upgrade) => {
+	const never = MVM_UPGRADE_NEVER[classId] ?? [];
+	const skipped = never.map((upgrade) => {
 		const { group, id, label } = upgradeOf(upgrade);
 		return { group, id, label: `${label}, skipped` };
 	});
-	return [...[...plan, ...others].map(upgradeOf), ...skipped];
+	const named = new Set([...plan, ...others, ...never].map(lowerCase));
+	const extended = (upgrades: readonly string[] = [], mark = "") =>
+		upgrades
+			.filter((upgrade) => !named.has(lowerCase(upgrade)))
+			.map((upgrade) => ({
+				...upgradeOf(upgrade),
+				id: upgradeId(`extended ${upgrade}`),
+				label: `${upgradeOf(upgrade).label}, extended${mark}`,
+			}));
+	return [
+		...[...plan, ...others].map(upgradeOf),
+		...skipped,
+		...extended(MVM_UPGRADE_MORE[classId]),
+		...extended(MVM_NEVER_MORE[classId], ", skipped"),
+	];
 }
 
 const isGroup = (letter: string): letter is MvmUpgradeGroup =>

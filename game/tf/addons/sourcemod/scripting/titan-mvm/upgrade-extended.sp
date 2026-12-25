@@ -6,11 +6,14 @@
 //
 // The station's panel has room for 10 upgrades on a tab, so a class file has TF2's own upgrades and a few extra ones.
 // !upgrades shows a player everything that works for the class and for what they carry (`classes` and `needs`).
-// Auto-upgrade buys TF2's own upgrades only, as on a map without this.
+// Auto-upgrade buys TF2's own upgrades first, by the plan of the class, and then these (autoupgrade-extended.sp).
 //
 // A map or mission with upgrades of its own keeps them: every mvm_ma_ map, a map or mission that sets a list
 // (SetCustomUpgradesFile), and a mission with rafmod's CustomUpgradesFile or ExtendedUpgrades. That is checked for
 // each mission, so the extended ones go away with such a mission and come back after it.
+//
+// A map that is not made for MvM starts for some seconds with a mission that is named after the map and has no file.
+// The map keeps TF2's list until a mission with a file runs, and the log says so.
 //
 // The game rules' m_pszCustomUpgradesFile stays as it is. A player whose game has no class file keeps TF2's list,
 // and every place in it is the same upgrade here.
@@ -34,6 +37,7 @@ static bool s_bUpExtMap;                   // this map gets them, unless the mis
 static bool s_bUpExtMission;               // the mission read last has its own
 static bool s_bUpExtLoaded;                // the files are in the download list
 static char s_sUpExtMission[PLATFORM_MAX_PATH];
+static char s_sUpExtMissionWhy[PLATFORM_MAX_PATH + 96];
 static char s_sUpExtRan[PLATFORM_MAX_PATH];
 static char s_sUpExtWhy[PLATFORM_MAX_PATH + 96];
 
@@ -53,6 +57,7 @@ void UpExt_OnMapStart()
 {
 	s_bUpExtMap = false;
 	s_bUpExtLoaded = false;
+	s_bUpExtMission = false;
 	s_sUpExtMission[0] = '\0';
 	s_sUpExtRan[0] = '\0';
 	s_sUpExtWhy[0] = '\0';
@@ -232,11 +237,22 @@ bool UpExt_Own(char[] why, int size)
 	if (!StrEqual(popfile, s_sUpExtMission))
 	{
 		strcopy(s_sUpExtMission, sizeof(s_sUpExtMission), popfile);
-		s_bUpExtMission = UpExt_MissionOwn();
+		s_bUpExtMission = UpExt_MissionOwn(s_sUpExtMissionWhy, sizeof(s_sUpExtMissionWhy));
+		if (s_bUpExtMission && s_sUpExtMissionWhy[0] == '\0')
+		{
+			FormatEx(s_sUpExtMissionWhy, sizeof(s_sUpExtMissionWhy), "mission %s has its own upgrades", popfile);
+		}
+		else if (s_bUpExtMission)
+		{
+			strcopy(why, size, s_sUpExtMissionWhy);
+			s_sUpExtMission[0] = '\0'; // not read: tried again the next time
+			s_bUpExtMission = false;
+			return true;
+		}
 	}
 	if (s_bUpExtMission)
 	{
-		FormatEx(why, size, "mission %s has its own upgrades, or its file cannot be read", popfile);
+		strcopy(why, size, s_sUpExtMissionWhy);
 	}
 	return s_bUpExtMission;
 }
@@ -251,9 +267,10 @@ static void UpExt_Now(char[] path, int size)
 	}
 }
 
-/** Reads the mission's file and the files it is based on. */
-static bool UpExt_MissionOwn()
+/** Reads the mission's file and the files it is based on. True with `why` when the mission's own file cannot be read. */
+static bool UpExt_MissionOwn(char[] why, int size)
 {
+	why[0] = '\0';
 	char path[PLATFORM_MAX_PATH], line[2048], key[64], value[PLATFORM_MAX_PATH];
 	Mvm_PopPath(path, sizeof(path));
 	if (path[0] == '\0')
@@ -269,7 +286,11 @@ static bool UpExt_MissionOwn()
 		File file = OpenFile(path, "r", true);
 		if (file == null)
 		{
-			own = i == 0; // TF2 goes on without a base file
+			if (i == 0) // TF2 goes on without a base file
+			{
+				own = true;
+				FormatEx(why, size, "the mission file %s cannot be read (tried again until it can, or another mission runs)", path);
+			}
 			continue;
 		}
 		while (!own && file.ReadLine(line, sizeof(line)))
@@ -339,6 +360,12 @@ void UpExt_Stop(const char[] why, bool again)
 bool UpExt_On()
 {
 	return g_bUpExt;
+}
+
+/** True when the upgrade at this place of the station's list is an extended one, not one of TF2's own. */
+bool UpExt_Is(int place)
+{
+	return g_bUpExt && place >= g_iUpExtStock;
 }
 
 /** True when the mission that runs now had the extended upgrades: its times are a group of their own. */

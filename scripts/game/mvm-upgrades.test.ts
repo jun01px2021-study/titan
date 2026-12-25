@@ -5,6 +5,10 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import {
+	MVM_NEVER_MORE,
+	MVM_UPGRADE_MORE,
+} from "../../packages/contracts/src/mvm-upgrade-extended";
 import { MVM_UPGRADE_NAMES } from "../../packages/contracts/src/mvm-upgrade-names";
 import {
 	groupFirst,
@@ -45,6 +49,21 @@ const GUIDE = join(
 /** The upgrade of "<slot> <attribute>", in small letters. */
 const attributeOf = (step: string) =>
 	step.slice(step.indexOf(" ") + 1).toLowerCase();
+
+const EXTENDED = "## Extended upgrades";
+/** The rows of the page's tables, by name: the extended ones, or all others. */
+const guideRows = (extended: boolean) => {
+	const [before = "", after = ""] = readFileSync(GUIDE, "utf8").split(
+		`${EXTENDED}\n`
+	);
+	return new Map(
+		(extended ? after : before)
+			.split("\n")
+			.filter((line) => line.startsWith("| "))
+			.map((line) => line.split("|").map((cell) => cell.trim()))
+			.map((cells) => [cells[1]?.toLowerCase(), cells] as const)
+	);
+};
 
 const EMPTY: MvmUpgradeOrder = { groups: [], picks: [] };
 
@@ -115,13 +134,7 @@ describe("MvM upgrade order", () => {
 	});
 
 	test("the docs page says buy, late or never for every upgrade", () => {
-		const rows = new Map(
-			readFileSync(GUIDE, "utf8")
-				.split("\n")
-				.filter((line) => line.startsWith("| "))
-				.map((line) => line.split("|").map((cell) => cell.trim()))
-				.map((cells) => [cells[1]?.toLowerCase(), cells] as const)
-		);
+		const rows = guideRows(false);
 		const names = new Map<string, string>(
 			MVM_UPGRADE_NAMES.map(([attribute, name]) => [
 				attribute.toLowerCase(),
@@ -140,6 +153,58 @@ describe("MvM upgrade order", () => {
 			});
 			expect([label, wrong] as unknown).toEqual([label, []]);
 		}
+	});
+
+	// The extended upgrades come after the plan (titantf/titan#1640).
+	test("the extended upgrades are the plugin's, and the docs page has them", () => {
+		const file = "autoupgrade-extended-data.sp";
+		const rows = guideRows(true);
+		const names = new Map<string, string>(
+			MVM_UPGRADE_NAMES.map(([attribute, name]) => [
+				attribute.toLowerCase(),
+				name.toLowerCase(),
+			])
+		);
+		const tables = [
+			{ cells: [2, 3], name: "s_AutoMore", steps: MVM_UPGRADE_MORE },
+			{ cells: [4], name: "s_AutoMoreNever", steps: MVM_NEVER_MORE },
+		];
+		for (const { cells, name, steps } of tables) {
+			const lines = [...table(file, name).matchAll(STEP)];
+			expect(lines.length).toBeGreaterThan(20);
+			for (const { id, label } of MVM_CLASSES) {
+				const plugin = lines
+					.filter(([, line]) => line === label.toLowerCase())
+					.map(([, , step]) => step);
+				expect([label, steps[id] ?? []] as unknown).toEqual([label, plugin]);
+				const wrong = (steps[id] ?? []).filter((step) => {
+					const row = rows.get(names.get(attributeOf(step)) ?? "") ?? [];
+					const cell = cells.map((at) => row[at] ?? "").join(", ");
+					return !(cell.includes(label) || cell.includes("Everyone"));
+				});
+				expect([label, wrong] as unknown).toEqual([label, []]);
+			}
+		}
+	});
+
+	test("a class buys no extended upgrade that is never bought for it", () => {
+		for (const { id, label } of MVM_CLASSES) {
+			const steps = MVM_UPGRADE_MORE[id] ?? [];
+			expect(steps.length).toBeGreaterThan(20);
+			expect(new Set(steps).size).toBe(steps.length);
+			const never = new Set(
+				[...MVM_UPGRADE_NEVER[id], ...(MVM_NEVER_MORE[id] ?? [])].map(
+					attributeOf
+				)
+			);
+			const bought = steps.filter((step) => never.has(attributeOf(step)));
+			expect([label, bought] as unknown).toEqual([label, []]);
+		}
+		const spend = read("autoupgrade-extended.sp");
+		expect(spend).toContain("AutoOrder_Place(client,");
+		expect(read("autoupgrade-rest.sp")).toContain(
+			"AutoMore_Never(class, entry.attr)"
+		);
 	});
 
 	test("no two upgrades of a class have the same id or label", () => {
@@ -161,6 +226,8 @@ describe("MvM upgrade order", () => {
 		expect(upgradeId("player health regen")).toBe("3751");
 		expect(upgradeId("Primary Damage Bonus")).toBe("dd67");
 		expect(upgradeId("canteen critboost")).toBe("05da");
+		const headshot = "extended player headshot damage increase";
+		expect(upgradeId(headshot)).toBe("a276");
 		const text = "1C,6BWC3751dd673751,7zz";
 		expect(readUpgradeOrder(text, 6)).toEqual({
 			groups: ["B", "W", "C"],

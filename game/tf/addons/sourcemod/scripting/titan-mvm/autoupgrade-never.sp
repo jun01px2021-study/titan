@@ -1,4 +1,4 @@
-// titan-mvm auto-upgrade: what is never bought on its own (titantf/titan#1693). Used by autoupgrade-data.sp,
+// titan-mvm auto-upgrade: what is never bought on its own (titantf/titan#1693). Used by autoupgrade-steps.sp,
 // autoupgrade-rest.sp and autoupgrade-order.sp.
 // Pure rules, so tests/test-titan-mvm-autoupgrade.sp includes this file on its own, after
 // autoupgrade-lists.sp. Needs <sourcemod>.
@@ -44,7 +44,7 @@ bool AutoNever_Is(int class, const char[] attr, bool stockList)
 		|| (stockList && AutoNever_In(s_AutoNeverStock, sizeof(s_AutoNeverStock), class, attr));
 }
 
-static bool AutoNever_In(const char[][] lines, int count, int class, const char[] attr)
+bool AutoNever_In(const char[][] lines, int count, int class, const char[] attr)
 {
 	char word[16];
 	for (int i = 0; i < count; i++)

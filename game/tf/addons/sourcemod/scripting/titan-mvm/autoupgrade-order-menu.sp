@@ -136,12 +136,13 @@ static void AutoOrder_ShowGroup(int client, int first)
 	for (int s = 0; s < steps.Length; s++)
 	{
 		steps.GetArray(s, step);
-		if (AutoUpgrade_GroupOf(step.slot) != group || AutoOrder_Again(steps, s))
+		int id = AutoOrder_StepId(step);
+		int pick = AutoOrder_PickAt(order, id);
+		// The extended ones only on a map that has them, or to take a pick back (#1640).
+		if (AutoUpgrade_GroupOf(step.slot) != group || AutoOrder_Again(steps, s) || (step.more && !UpExt_On() && pick == -1))
 		{
 			continue;
 		}
-		int id = AutoOrder_StepId(step);
-		int pick = AutoOrder_PickAt(order, id);
 		AutoName_Of(step.attr, name, sizeof(name));
 		name[0] = CharToUpper(name[0]);
 		FormatEx(text, sizeof(text), FIT_NAME, name);
@@ -159,7 +160,7 @@ static void AutoOrder_ShowGroup(int client, int first)
 		{
 			Format(text, sizeof(text), "[%d] %s", pick + 1, text);
 		}
-		else if (AutoNever_Is(class, step.attr, true))
+		else if (AutoNever_Is(class, step.attr, true) || (step.more && AutoMore_Never(class, step.attr)))
 		{
 			StrCat(text, sizeof(text), ", skipped");
 		}

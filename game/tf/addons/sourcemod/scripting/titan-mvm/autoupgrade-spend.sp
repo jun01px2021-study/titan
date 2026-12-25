@@ -9,7 +9,8 @@
 //                        after a batch that bought something, once per life and number (#1594). The second
 //                        number is read from the copies; "not read" without tf2attributes
 //                        where each player has their own list (upgrade-lists.sp, #1675) a buy names the list it
-//                        is from instead: PREMIUM-list, Scout-list
+//                        is from instead: PREMIUM-list, Scout-list. With the extended upgrades: NORMAL-list for
+//                        TF2's own ones, else Scout-list or EXTENDED-list
 // <why>:
 //   cash                 costs more than the cash: first in line at the next cash. Later steps that fit are
 //                        bought meanwhile
@@ -24,7 +25,8 @@
 //   no-canteen           the player has no canteen in the action slot
 //   canteen-has-charges  a canteen is filled only when it is empty, so a canteen the player filled stays
 //   batch-limit          goes on the next second
-//   rest level<l>        a buy after the plan (autoupgrade-rest.sp)
+//   extended level<l>    a buy after the plan, on a map with the extended upgrades (autoupgrade-extended.sp, #1640)
+//   rest level<l>        a buy after those (autoupgrade-rest.sp)
 //   list-of-<class>      a Machine Attacks map has the station on another class's list (autoupgrade-lists.sp):
 //                        nothing is bought and the cash stays until the player's own or a shared list is back
 //   no-plan, no-list, no-upgrades-quest (that side quest runs): nothing is bought
@@ -37,28 +39,25 @@
 #define AUTO_STEP_SAVING -2
 #define AUTO_STEP_COVER -3
 #define AUTO_STEP_COPIES -4
+#define AUTO_STEP_MORE 5000    // from here on: the extended upgrades after the plan (autoupgrade-extended.sp)
 #define AUTO_STEP_REST 10000   // from here on: not of the plan (autoupgrade-rest.sp)
 #define AUTO_SOUND "MVM.PlayerUpgraded"
 
-// What is known of an upgrade for a class, slot and item (s_hAutoKnown).
-#define AUTO_KNOWN_BOUGHT 1
-#define AUTO_KNOWN_CAPPED 2
-
-static StringMap s_hAutoRefused[MAXPLAYERS + 1];
-static StringMap s_hAutoKnown[MAXPLAYERS + 1];
 static StringMap s_hAutoSaid[MAXPLAYERS + 1];
 static bool s_bAutoZone;
 static int s_iAutoCopyAttrs;   // attributes on the player's gold copies when the batch began
 static bool s_bAutoShort;   // this batch met an upgrade that costs more than the cash
 static bool s_bAutoHeld[MAXPLAYERS + 1];   // cash waits because of another class's list
 
+#include "autoupgrade-known.sp"
+#include "autoupgrade-extended.sp"
 #include "autoupgrade-rest.sp"
 
 /** Another player, or another map: nothing is known. */
 void AutoUpgrade_ForgetAll(int client)
 {
 	AutoUpgrade_Forget(client);
-	delete s_hAutoKnown[client];
+	AutoKnown_Forget(client);
 	AutoRest_Forget(client);
 }
 
@@ -76,18 +75,13 @@ bool AutoUpgrade_Released(int client, int class)
 /** Forgets what TF2 turned down and which skips were logged: everything is tried and logged again. */
 void AutoUpgrade_Forget(int client)
 {
-	delete s_hAutoRefused[client];
+	AutoUpgrade_ForgetRefused(client);
 	delete s_hAutoSaid[client];
 }
 
-/** Forgets only what TF2 turned down (more cash: a refund or a cap that moved may allow it now). */
-void AutoUpgrade_ForgetRefused(int client)
-{
-	delete s_hAutoRefused[client];
-}
-
 /**
- * One batch: the plan in order, then every other upgrade the player's items take, inside one MvM_UpgradesBegin/Done session like the station panel.
+ * One batch: the plan in order, the extended upgrades of the class where the map has them, then every other upgrade the
+ * player's items take, inside one MvM_UpgradesBegin/Done session like the station panel.
  * True when it stopped at the batch limit, so the caller runs it again next second.
  */
 bool AutoUpgrade_Spend(int client, int class)
@@ -103,7 +97,9 @@ bool AutoUpgrade_Spend(int client, int class)
 		AutoUpgrade_Decide(client, class, AUTO_STEP_NONE, false, AUTO_SLOT_NONE, "-", 0, start, "no-list");
 		return false;
 	}
-	g_iAutoView = UpLists_AutoView(client);
+	int planView = UpLists_AutoView(client);
+	g_iAutoView = planView;
+	AutoMore_Begin(client);
 	char kind[8], reason[32];
 	s_bAutoHeld[client] = AutoLists_Holds(g_iAutoListFor, class);
 	if (s_bAutoHeld[client])
@@ -130,6 +126,7 @@ bool AutoUpgrade_Spend(int client, int class)
 	for (int s = 0; s < plan.Length && !limited; s++)
 	{
 		plan.GetArray(s, step);
+		g_iAutoView = step.own && UpExt_On() ? UpLists_MenuView(client) : planView;
 		if (!AutoUpgrade_ListHas(step))
 		{
 			continue;
@@ -163,6 +160,11 @@ bool AutoUpgrade_Spend(int client, int class)
 	// Nothing in the plan is saved for: the rest of the cash goes to every other upgrade.
 	// An unknown list may be for another class, so nothing beyond the plan is bought from it.
 	bool done = !limited && waiting == -1 && g_iAutoListFor != AUTO_LIST_UNKNOWN;
+	if (done && UpExt_On())
+	{
+		g_iAutoView = UpLists_MenuView(client);
+		done = AutoMore_Spend(client, class, plan, kind, count, begun, limited) && !limited;
+	}
 	if (done)
 	{
 		AutoRest_Spend(client, class, plan, kind, count, begun, limited);
@@ -197,7 +199,7 @@ int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[
 	for (int i = 0; i < g_hAutoList.Length && !limited; i++)
 	{
 		g_hAutoList.GetArray(i, entry);
-		if (entry.group != group || !AutoUpgrade_Sees(entry) || !StrEqual(entry.attr, step.attr, false))
+		if (entry.group != group || !AutoUpgrade_Sees(entry) || !StrEqual(entry.attr, step.attr, false) || !AutoMore_Fits(client, i, step.slot))
 		{
 			continue;
 		}
@@ -247,6 +249,10 @@ int AutoUpgrade_BuyStep(int client, int class, int s, AutoStep step, const char[
 			if (s >= AUTO_STEP_REST)
 			{
 				FormatEx(why, sizeof(why), "rest level%d %s-list", levels, from);
+			}
+			else if (s >= AUTO_STEP_MORE)
+			{
+				FormatEx(why, sizeof(why), "extended level%d %s-list", levels, from);
 			}
 			else
 			{
@@ -435,58 +441,4 @@ static bool AutoUpgrade_BuyOne(int client, int slot, int index, int cash)
 	FakeClientCommandKeyValues(client, kv);
 	delete kv;
 	return AutoUpgrade_Cash(client) < cash;
-}
-
-/** Per list, class, item slot, the item in it, and upgrade. */
-static void AutoUpgrade_Key(int client, int slot, int index, char[] key, int size)
-{
-	int item = slot >= 0 && slot <= 2 ? AutoUpgrade_ItemIn(client, slot) : -1;
-	FormatEx(key, size, "%d:%d:%d:%d:%d", g_iAutoListGen, view_as<int>(TF2_GetPlayerClass(client)), slot, item, index);
-}
-
-static bool AutoUpgrade_IsRefused(int client, int slot, int index)
-{
-	if (s_hAutoRefused[client] == null)
-	{
-		return false;
-	}
-	char key[48];
-	AutoUpgrade_Key(client, slot, index, key, sizeof(key));
-	return s_hAutoRefused[client].ContainsKey(key);
-}
-
-static void AutoUpgrade_SetRefused(int client, int slot, int index)
-{
-	if (s_hAutoRefused[client] == null)
-	{
-		s_hAutoRefused[client] = new StringMap();
-	}
-	char key[48];
-	AutoUpgrade_Key(client, slot, index, key, sizeof(key));
-	s_hAutoRefused[client].SetValue(key, true);
-	AutoUpgrade_SetKnown(client, slot, index, AutoUpgrade_Known(client, slot, index) | AUTO_KNOWN_CAPPED);
-}
-
-/** What was seen of an upgrade on this map, AUTO_KNOWN_* bits: kept when TF2 is asked again. */
-int AutoUpgrade_Known(int client, int slot, int index)
-{
-	int known = 0;
-	if (s_hAutoKnown[client] != null)
-	{
-		char key[48];
-		AutoUpgrade_Key(client, slot, index, key, sizeof(key));
-		s_hAutoKnown[client].GetValue(key, known);
-	}
-	return known;
-}
-
-static void AutoUpgrade_SetKnown(int client, int slot, int index, int known)
-{
-	if (s_hAutoKnown[client] == null)
-	{
-		s_hAutoKnown[client] = new StringMap();
-	}
-	char key[48];
-	AutoUpgrade_Key(client, slot, index, key, sizeof(key));
-	s_hAutoKnown[client].SetValue(key, known);
 }

@@ -22,7 +22,8 @@ const NO_ORDER: Order = { groups: [], picks: [] };
 const isOwn = ({ groups, picks }: Order) =>
 	groups.length > 0 || picks.length > 0;
 
-const SKIPPED = "Skipped ones are only bought if you pick them.";
+const SKIPPED =
+	"Skipped ones are only bought if you pick them. Extended ones are only on maps that have them.";
 
 /** What the numbers below mean for the order the class has now. */
 function hintOf(order: Order): string {
