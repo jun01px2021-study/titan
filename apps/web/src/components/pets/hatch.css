@@ -10,6 +10,9 @@
 		position: relative;
 		display: grid;
 		flex: none;
+		/* The rays are wider than the box: without this the row and column grow
+		   with them, and the egg sits in the bottom corner. */
+		grid-template: 100% / 100%;
 		place-items: center;
 		height: min(15rem, 31dvh);
 		overflow: clip;
