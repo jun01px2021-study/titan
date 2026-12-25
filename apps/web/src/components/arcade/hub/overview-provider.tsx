@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createContext, type ReactNode, use } from "react";
 
 import { api } from "@/lib/api-client";
-import { livePoll } from "@/lib/query-policy";
+import { pollInterval } from "@/lib/query-policy";
 
 import { overviewPoll } from "./overview-poll";
 
@@ -34,7 +34,8 @@ export function ArcadeOverviewProvider({
 		initialData: initial ?? undefined,
 		queryFn: () => api.get<ArcadeOverview>("/api/casino/overview"),
 		queryKey: ["arcade", "overview"],
-		refetchInterval: livePoll((overview) => overviewPoll(overview, Date.now())),
+		refetchInterval: ({ state }) =>
+			pollInterval(overviewPoll(state.data, Date.now()), state),
 		// Coming back to the page must not show the numbers of the last visit.
 		refetchOnMount: "always",
 		retry: false,

@@ -148,5 +148,17 @@ describe("when the page reads the status again", () => {
 		expect(draw(5)).toBe(6500);
 		expect(draw(-3)).toBe(4000);
 		expect(draw(-600)).toBe(20_000);
+
+		// Low performance mode asks less often, but not later at a countdown.
+		const page = globalThis.document;
+		globalThis.document = {
+			documentElement: { hasAttribute: () => true },
+		} as unknown as Document;
+		try {
+			expect(draw(-600)).toBe(60_000);
+			expect(draw(30)).toBe(31_500);
+		} finally {
+			globalThis.document = page;
+		}
 	});
 });

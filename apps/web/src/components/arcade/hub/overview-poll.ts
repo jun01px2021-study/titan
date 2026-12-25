@@ -1,5 +1,7 @@
 import type { ArcadeOverview } from "@hype/contracts/arcade-overview";
 
+import { calmer } from "@/lib/calm-poll";
+
 /** How often the cards on the arcade page read their status. */
 const BASE_MS = 20_000;
 /** While something is being drawn, or a countdown has just ended. */
@@ -37,16 +39,18 @@ const deadlines = ({
 
 /**
  * When the page reads the status again: every 20 seconds, or right after the
- * next countdown ends, so a card moves on to the next round by itself.
+ * next countdown ends, so a card moves on to the next round by itself. Low
+ * performance mode slows the 20 seconds only, never the end of a countdown.
  */
 export function overviewPoll(
 	overview: ArcadeOverview | undefined,
 	now: number
 ): number {
+	const often = calmer(BASE_MS);
 	if (!overview) {
-		return BASE_MS;
+		return often;
 	}
-	let wait = overview.bingo?.phase === "draw" ? SOON_MS : BASE_MS;
+	let wait = overview.bingo?.phase === "draw" ? SOON_MS : often;
 	for (const at of deadlines(overview)) {
 		const left = at ? Date.parse(at) - now : Number.NaN;
 		if (left > 0) {
