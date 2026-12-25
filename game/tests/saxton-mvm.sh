@@ -34,6 +34,7 @@ cp /tmp/saxton-mvm-test.smx /tmp/tf2attributes.smx $SM/plugins/
 cp "$ROOT"/game/tf/addons/sourcemod/gamedata/{tf2.titan,tf2.attributes}.txt $SM/gamedata/
 mkdir -p $SM/logs $TF/cfg/sourcemod; chown -R tf2:tf2 $TF/addons $TF/cfg
 
+# TF2 has 22 bots and always takes the one that waited longest, so wave 2 is long enough for his robot to come again.
 mkdir -p $TF/scripts/population
 cat >$TF/scripts/population/mvm_decoy_saxton.pop <<'POP'
 WaveSchedule
@@ -85,8 +86,8 @@ WaveSchedule
 		WaveSpawn
 		{
 			Where spawnbot
-			TotalCount 8
-			MaxActive 3
+			TotalCount 36
+			MaxActive 6
 			SpawnCount 1
 			WaitBetweenSpawns 1
 			TotalCurrency 80
@@ -192,7 +193,7 @@ come() { # the next wave, and the egg in it
 }
 won() {
 	send 'sx_robots 1'
-	wait_for 90 'Saxton test: wave won' $WAVE || die "wave $WAVE does not end"
+	wait_for 120 'Saxton test: wave won' $WAVE || die "wave $WAVE does not end"
 	ok "wave $WAVE is won after him"
 	sleep 8
 }
@@ -210,7 +211,7 @@ expect "he leaves alive, the egg comes back" sx_end 'Saxton test: refund to [0-9
 one_less "his leaving"
 send 'sx_robots 1'
 BACK=0
-for _ in {1..20}; do
+for _ in {1..90}; do
 	send sx_state; sleep 1
 	if smlog | grep -E 'Saxton test: state: him 0, alive 1' | tail -n 1 | grep -qE "$ROBOT"; then BACK=1; break; fi
 done
