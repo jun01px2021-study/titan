@@ -49,6 +49,14 @@ site of Titan 2.
   <img src="docs/readme/discord-bot.webp" width="60%" alt="The Discord bot's card for an item, with its lowest listing and recent sales" />
 </p>
 
+| Mobile app | Browser extension |
+| --- | --- |
+| <img src="docs/readme/mobile.webp" width="620" alt="The servers, market and inventory screens of the Titan mobile app, with demo data" /> | <img src="docs/readme/extension.webp" width="300" alt="The browser extension's window with balances, unread messages and players on each server, with demo data" /> |
+
+<p align="center">
+  <img src="docs/readme/trade-bot.webp" width="80%" alt="An open order on the Exchange page, with the steps to send Refined Metal to the trade bot, with test data" />
+</p>
+
 ## What's inside
 
 | Folder | What it is |
