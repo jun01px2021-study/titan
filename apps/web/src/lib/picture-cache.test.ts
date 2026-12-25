@@ -10,6 +10,7 @@ import {
 } from "./picture-cache";
 
 const PUBLIC = join(import.meta.dir, "../../public");
+const APP = join(import.meta.dir, "../app");
 const PICTURE = /\.(?:avif|gif|jpe?g|png|svg|webp)$/;
 /** Versioned folders, kept a year by their own rule in next.config.ts. */
 const VERSIONED = ["badges-3d", "trophies-3d"];
@@ -19,6 +20,11 @@ const MAX_AGE = /\bmax-age=(\d+)/;
 const EDGE_AGE = /\bs-maxage=(\d+)/;
 const CDN_HEADER = /CDN-Cache-Control/i;
 const NAMED = /:\w+\(/g;
+const PAGE_FILE = /(?:^|\/)(?:page|route)\.tsx?$/;
+/** A folder of app/ that is not in the address: `(site)`. */
+const ROUTE_GROUP = /(?:^|\/)\([^/()]+\)(?=\/|$)/g;
+/** A part of the address that takes any name: `[id]`, `[...path]`. */
+const ANY_NAME = /\[+[^\]]+\]+/g;
 /** A source as the RegExp Next makes of it (`:name(re)` and `:path*`). */
 const matchers = PICTURE_SOURCES.map(
 	(source) =>
@@ -55,6 +61,19 @@ describe("the cache of the site's own pictures (#1459)", () => {
 		]) {
 			expect(kept(path)).toBe(0);
 		}
+	});
+
+	// Such a page answers for a missing picture too, and its "not found" answer
+	// keeps this header, so Cloudflare would show one visitor's page to others.
+	test("leaves out every page that takes any name (#2042)", () => {
+		const pages = readdirSync(APP, { encoding: "utf8", recursive: true })
+			.map((file) => file.replaceAll("\\", "/"))
+			.filter((file) => PAGE_FILE.test(file) && file.includes("["))
+			.map((file) => file.replace(PAGE_FILE, "").replace(ROUTE_GROUP, ""))
+			.map((path) => `/${path.replace(ANY_NAME, "x.png")}`.replace("//", "/"));
+		expect(pages).toContain("/servers/x.png");
+		expect(pages).toContain("/events/x.png");
+		expect(pages.filter((path) => kept(path) > 0)).toEqual([]);
 	});
 
 	test("Cloudflare asks again sooner than browsers do", () => {
