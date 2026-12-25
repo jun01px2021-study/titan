@@ -53,7 +53,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"features": {"type":"array","items":{"type":"object","properties":{"actions":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"role":{"type":"string","enum":["mod","admin","root"]},"summary":{"type":"string"}},"required":["id","role","summary"],"additionalProperties":false}},"default":{"type":"string","enum":["mod","admin","root"]},"key":{"type":"string","enum":["challengeCards","chatCommands","dailyQuotes","discord","familyPhoto","forumTags","gallery","helpers","seasonalEvents","siteAlerts","storms","tradeCloses","updates"]},"role":{"type":"string","enum":["mod","admin","root"]}},"required":["actions","default","key","role"],"additionalProperties":false}},
+										"features": {"type":"array","items":{"type":"object","properties":{"actions":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"role":{"type":"string","enum":["mod","admin","root"]},"summary":{"type":"string"}},"required":["id","role","summary"],"additionalProperties":false}},"default":{"type":"string","enum":["mod","admin","root"]},"key":{"type":"string","enum":["challengeCards","chatCommands","chatReplace","dailyQuotes","discord","familyPhoto","forumTags","gallery","helpers","seasonalEvents","siteAlerts","storms","tradeCloses","updates"]},"role":{"type":"string","enum":["mod","admin","root"]}},"required":["actions","default","key","role"],"additionalProperties":false}},
 										"fixed": {"type":"array","items":{"type":"object","properties":{"actions":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"role":{"type":"string","enum":["mod","admin","root"]},"summary":{"type":"string"}},"required":["id","role","summary"],"additionalProperties":false}},"area":{"type":"string"}},"required":["actions","area"],"additionalProperties":false}}
 									},
 									"required": ["features","fixed"],
@@ -74,10 +74,10 @@
 		"/api/admin/access/{key}": {
 			"put": {
 				"operationId": "put_api_admin_access_key",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"key":{"type":"string","enum":["challengeCards","chatCommands","dailyQuotes","discord","familyPhoto","forumTags","gallery","helpers","seasonalEvents","siteAlerts","storms","tradeCloses","updates"]},"role":{"type":"string","enum":["mod","admin","root"]}},"required":["key","role"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"key":{"type":"string","enum":["challengeCards","chatCommands","chatReplace","dailyQuotes","discord","familyPhoto","forumTags","gallery","helpers","seasonalEvents","siteAlerts","storms","tradeCloses","updates"]},"role":{"type":"string","enum":["mod","admin","root"]}},"required":["key","role"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["admin"],
 				"summary": "Change the lowest role of a staff feature",
-				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","enum":["challengeCards","chatCommands","dailyQuotes","discord","familyPhoto","forumTags","gallery","helpers","seasonalEvents","siteAlerts","storms","tradeCloses","updates"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"parameters": [{"in":"path","name":"key","required":true,"schema":{"type":"string","enum":["challengeCards","chatCommands","chatReplace","dailyQuotes","discord","familyPhoto","forumTags","gallery","helpers","seasonalEvents","siteAlerts","storms","tradeCloses","updates"]}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"role":{"type":"string","enum":["mod","admin","root"]}},"required":["reason","role"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "root"
@@ -1158,6 +1158,59 @@
 				"summary": "Move a card on the staff board (mod; GitHub issues: admin)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"kind":{"type":"string","enum":["bug","issue","report","ticket"]},"number":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647},"to":{"type":"string","enum":["new","in-progress","waiting","done"]}},"required":["kind","number","to"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/chat-replace": {
+			"get": {
+				"operationId": "get_api_admin_chat_replace",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"changedBy":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"enabled":{"type":"boolean"},"id":{"type":"string"},"mode":{"type":"string","enum":["contains","word","exact"]},"pattern":{"type":"string"},"replacement":{"type":"string"},"updatedAt":{"type":"string"}},"required":["changedBy","enabled","id","mode","pattern","replacement","updatedAt"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Every chat replacement, in the order they run",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_admin_chat_replace",
+				"responses": {
+					"201": {"content":{"application/json":{"schema":{"type":"object","properties":{"changedBy":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"enabled":{"type":"boolean"},"id":{"type":"string"},"mode":{"type":"string","enum":["contains","word","exact"]},"pattern":{"type":"string"},"replacement":{"type":"string"},"updatedAt":{"type":"string"}},"required":["changedBy","enabled","id","mode","pattern","replacement","updatedAt"],"additionalProperties":false}}},"description":"Success"},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Add a chat replacement",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"mode":{"type":"string","enum":["contains","word","exact"]},"pattern":{"type":"string","minLength":1,"maxLength":64},"replacement":{"type":"string","minLength":1,"maxLength":128}},"required":["enabled","mode","pattern","replacement"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/admin/chat-replace/{id}": {
+			"delete": {
+				"operationId": "delete_api_admin_chat_replace_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["admin"],
+				"summary": "Remove a chat replacement for good",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"put": {
+				"operationId": "put_api_admin_chat_replace_id",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"changedBy":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"enabled":{"type":"boolean"},"id":{"type":"string"},"mode":{"type":"string","enum":["contains","word","exact"]},"pattern":{"type":"string"},"replacement":{"type":"string"},"updatedAt":{"type":"string"}},"required":["changedBy","enabled","id","mode","pattern","replacement","updatedAt"],"additionalProperties":false}}},"description":"Success"},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Change a chat replacement, or switch it on or off",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"mode":{"type":"string","enum":["contains","word","exact"]},"pattern":{"type":"string","minLength":1,"maxLength":64},"replacement":{"type":"string","minLength":1,"maxLength":128}},"required":["enabled","mode","pattern","replacement"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -16115,7 +16168,7 @@
 										},
 										"rebirths": {"description":"Rebirths so far (absent without one); `level` counts since the last","type":"integer","minimum":1,"maximum":9007199254740991},
 										"seenBadges": {"type":"array","items":{"type":"string"},"description":"\"New\" badge ids this account has opened"},
-										"staffAccess": {"description":"Lowest role per staff feature the owner changed; staff accounts only","type":"object","propertyNames":{"type":"string","enum":["challengeCards","chatCommands","dailyQuotes","discord","familyPhoto","forumTags","gallery","helpers","seasonalEvents","siteAlerts","storms","tradeCloses","updates"]},"additionalProperties":{"type":"string","enum":["mod","admin","root"]}},
+										"staffAccess": {"description":"Lowest role per staff feature the owner changed; staff accounts only","type":"object","propertyNames":{"type":"string","enum":["challengeCards","chatCommands","chatReplace","dailyQuotes","discord","familyPhoto","forumTags","gallery","helpers","seasonalEvents","siteAlerts","storms","tradeCloses","updates"]},"additionalProperties":{"type":"string","enum":["mod","admin","root"]}},
 										"timezone": {"description":"Zone in use (\"Asia/Singapore\"): picked in settings, or on Auto the last one the browser reported; null when unset","type":["string","null"]},
 										"timezoneAuto": {"description":"Follows the browser; false when picked by hand","type":"boolean"},
 										"twoStep": {"description":"Two-step sign-in; staff accounts only","type":"object","properties":{"enforceAt":{"type":["string","null"]},"role":{"type":"string","description":"The real role: user.role is \"user\" while staff tools are closed"},"state":{"type":"string","enum":["ok","confirm","setup"]}},"required":["enforceAt","role","state"],"additionalProperties":false},
@@ -18102,7 +18155,7 @@
 												},
 												"rebirths": {"description":"Rebirths so far (absent without one); `level` counts since the last","type":"integer","minimum":1,"maximum":9007199254740991},
 												"seenBadges": {"type":"array","items":{"type":"string"},"description":"\"New\" badge ids this account has opened"},
-												"staffAccess": {"description":"Lowest role per staff feature the owner changed; staff accounts only","type":"object","propertyNames":{"type":"string","enum":["challengeCards","chatCommands","dailyQuotes","discord","familyPhoto","forumTags","gallery","helpers","seasonalEvents","siteAlerts","storms","tradeCloses","updates"]},"additionalProperties":{"type":"string","enum":["mod","admin","root"]}},
+												"staffAccess": {"description":"Lowest role per staff feature the owner changed; staff accounts only","type":"object","propertyNames":{"type":"string","enum":["challengeCards","chatCommands","chatReplace","dailyQuotes","discord","familyPhoto","forumTags","gallery","helpers","seasonalEvents","siteAlerts","storms","tradeCloses","updates"]},"additionalProperties":{"type":"string","enum":["mod","admin","root"]}},
 												"timezone": {"description":"Zone in use (\"Asia/Singapore\"): picked in settings, or on Auto the last one the browser reported; null when unset","type":["string","null"]},
 												"timezoneAuto": {"description":"Follows the browser; false when picked by hand","type":"boolean"},
 												"twoStep": {"description":"Two-step sign-in; staff accounts only","type":"object","properties":{"enforceAt":{"type":["string","null"]},"role":{"type":"string","description":"The real role: user.role is \"user\" while staff tools are closed"},"state":{"type":"string","enum":["ok","confirm","setup"]}},"required":["enforceAt","role","state"],"additionalProperties":false},
@@ -58901,28 +58954,46 @@
 						"application/json": {
 							"schema": {
 								"oneOf": [
-									{"type":"object","properties":{"action":{"type":"string","enum":["close","reopen","delete"]},"filter":{"description":"Every ticket the staff list filter matches","type":"object","properties":{"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"numbers":{"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}},"required":["action"]},
+									{
+										"type": "object",
+										"properties": {"action":{"type":"string","enum":["close","reopen","delete"]},"filter":{"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"numbers":{"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}},
+										"required": ["action"]
+									},
 									{
 										"type": "object",
 										"properties": {
 											"action": {"type":"string","const":"assign"},
 											"assigneeId": {"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}],"description":"null: nobody"},
-											"filter": {"description":"Every ticket the staff list filter matches","type":"object","properties":{"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},
+											"filter": {"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},
 											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
 										},
 										"required": ["action","assigneeId"]
 									},
 									{
 										"type": "object",
-										"properties": {"action":{"type":"string","const":"priority"},"priority":{"type":"string","enum":["low","normal","high","urgent"]},"filter":{"description":"Every ticket the staff list filter matches","type":"object","properties":{"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"numbers":{"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}},
+										"properties": {
+											"action": {"type":"string","const":"priority"},
+											"priority": {"type":"string","enum":["low","normal","high","urgent"]},
+											"filter": {"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},
+											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
+										},
 										"required": ["action","priority"]
 									},
 									{
 										"type": "object",
-										"properties": {"action":{"type":"string","const":"status"},"status":{"type":"string","enum":["needs-reply","waiting"]},"filter":{"description":"Every ticket the staff list filter matches","type":"object","properties":{"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"numbers":{"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}},
+										"properties": {
+											"action": {"type":"string","const":"status"},
+											"status": {"type":"string","enum":["needs-reply","waiting"]},
+											"filter": {"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},
+											"numbers": {"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}
+										},
 										"required": ["action","status"]
 									},
-									{"type":"object","properties":{"action":{"type":"string","const":"tag"},"tag":{"type":"string","minLength":1,"maxLength":32},"filter":{"description":"Every ticket the staff list filter matches","type":"object","properties":{"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"numbers":{"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}},"required":["action","tag"]}
+									{
+										"type": "object",
+										"properties": {"action":{"type":"string","const":"tag"},"tag":{"type":"string","minLength":1,"maxLength":32},"filter":{"description":"Every ticket the staff list filter matches","type":"object","properties":{"category":{"type":"string","minLength":1,"maxLength":100},"group":{"type":"string","enum":["bugs","reports","exploits","payments","bans","applications","general","map-bugs","map-exploits","map-requests"]},"q":{"type":"string","maxLength":100},"queue":{"type":"string","enum":["support","maps"]},"status":{"type":"string","enum":["needs-reply","waiting","closed","all","open"]},"user":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"numbers":{"description":"Ticket numbers","minItems":1,"maxItems":500,"type":"array","items":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991}}},
+										"required": ["action","tag"]
+									}
 								]
 							}
 						}

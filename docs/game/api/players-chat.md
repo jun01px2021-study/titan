@@ -819,4 +819,54 @@ Hot paths: `social.weeklyHours`
 
 ## Server sections
 
-_None declared yet._
+### Server section `chatReplace`
+
+Words staff swap in chat (#177): the rules that are on, oldest first, which is the order they run in. Plain text, capital letters ignored: `contains` swaps every place, `word` only whole words, `exact` only when it is the whole message. `titan-chat` swaps them in each public and team chat line before it is shown; what the player typed is still what the API stores.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "rev": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "rules": {
+      "maxItems": 200,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "contains",
+              "word",
+              "exact"
+            ]
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "replacement": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "mode",
+          "pattern",
+          "replacement"
+        ]
+      }
+    }
+  },
+  "required": [
+    "rev",
+    "rules"
+  ]
+}
+```
