@@ -2512,7 +2512,7 @@ Timed event effects of this server, running now or starting within 7 days: more 
 
 ### Server section `seasonal`
 
-Holiday calendar in force (UTC day): which seasonal events are active, and the boss XP shown in game.
+Holiday calendar in force (UTC day): which seasonal events are active, the boss of the running season, and the boss XP shown in game.
 
 ```json
 {
@@ -2569,6 +2569,14 @@ Holiday calendar in force (UTC day): which seasonal events are active, and the b
         "christmasPhase2"
       ]
     },
+    "boss": {
+      "type": "string",
+      "enum": [
+        "any",
+        "monoculus",
+        "merasmus"
+      ]
+    },
     "bossXp": {
       "type": "integer",
       "minimum": -9007199254740991,
@@ -2580,6 +2588,7 @@ Holiday calendar in force (UTC day): which seasonal events are active, and the b
   },
   "required": [
     "active",
+    "boss",
     "bossXp",
     "date"
   ]

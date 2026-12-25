@@ -44455,6 +44455,78 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/progression/admin/season-plans": {
+			"get": {
+				"operationId": "get_api_progression_admin_season_plans",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"boss":{"type":"string","enum":["any","monoculus","merasmus"]},"endsAt":{"type":"string"},"goalMade":{"anyOf":[{"type":"object","properties":{"healing":{"type":"number"},"kills":{"type":"number"},"rounds":{"type":"number"}},"required":["healing","kills","rounds"],"additionalProperties":false},{"type":"null"}]},"goals":{"anyOf":[{"type":"object","properties":{"healing":{"type":"number"},"kills":{"type":"number"},"rounds":{"type":"number"}},"required":["healing","kills","rounds"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"number":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"ownName":{"type":["string","null"]},"running":{"type":"boolean"},"startsAt":{"type":"string"}},
+												"required": ["boss","endsAt","goalMade","goals","name","number","ownName","running","startsAt"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["progression"],
+				"summary": "The name, boss and goal of the running and the next seasons",
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/progression/admin/season-plans/{number}": {
+			"put": {
+				"operationId": "put_api_progression_admin_season_plans_number",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"boss":{"type":"string","enum":["any","monoculus","merasmus"]},"endsAt":{"type":"string"},"goalMade":{"anyOf":[{"type":"object","properties":{"healing":{"type":"number"},"kills":{"type":"number"},"rounds":{"type":"number"}},"required":["healing","kills","rounds"],"additionalProperties":false},{"type":"null"}]},"goals":{"anyOf":[{"type":"object","properties":{"healing":{"type":"number"},"kills":{"type":"number"},"rounds":{"type":"number"}},"required":["healing","kills","rounds"],"additionalProperties":false},{"type":"null"}]},"name":{"type":"string"},"number":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"ownName":{"type":["string","null"]},"running":{"type":"boolean"},"startsAt":{"type":"string"}},
+												"required": ["boss","endsAt","goalMade","goals","name","number","ownName","running","startsAt"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["progression"],
+				"summary": "Change the name, boss and goal of a season (audited)",
+				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","minimum":1,"maximum":100000}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"boss":{"type":"string","enum":["any","monoculus","merasmus"]},"goals":{"anyOf":[{"type":"object","properties":{"healing":{"type":"integer","minimum":1000000,"maximum":1000000000000},"kills":{"type":"integer","minimum":1000,"maximum":1000000000000},"rounds":{"type":"integer","minimum":100,"maximum":1000000000000}},"required":["healing","kills","rounds"]},{"type":"null"}]},"name":{"type":["string","null"]}},"required":["reason","boss","goals","name"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
 		"/api/progression/admin/seasons/{number}": {
 			"patch": {
 				"operationId": "patch_api_progression_admin_seasons_number",
