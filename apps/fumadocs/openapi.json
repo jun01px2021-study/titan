@@ -33345,6 +33345,7 @@
 													"price": {"type":"number"},
 													"seller": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false},
 													"serial": {"type":["number","null"]},
+													"stopped": {"type":"string"},
 													"viewerCanFulfil": {"type":"boolean"},
 													"wants": {
 														"type": "array",
@@ -34559,6 +34560,7 @@
 													"price": {"type":"number"},
 													"seller": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false},
 													"serial": {"type":["number","null"]},
+													"stopped": {"type":"string"},
 													"viewerCanFulfil": {"type":"boolean"},
 													"wants": {
 														"type": "array",
@@ -34655,7 +34657,8 @@
 												"additionalProperties": false
 											}
 										},
-										"nextCursor": {"type":["string","null"]}
+										"nextCursor": {"type":["string","null"]},
+										"stopped": {"type":"string"}
 									},
 									"required": ["item","listings","nextCursor"],
 									"additionalProperties": false
@@ -34778,6 +34781,7 @@
 													"price": {"type":"number"},
 													"seller": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false},
 													"serial": {"type":["number","null"]},
+													"stopped": {"type":"string"},
 													"viewerCanFulfil": {"type":"boolean"},
 													"wants": {
 														"type": "array",
@@ -36146,7 +36150,8 @@
 																				{"type":"null"}
 																			]
 																		},
-																		"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+																		"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false},
+																		"stopped": {"type":"string"}
 																	},
 																	"required": ["gone","inventoryItemId","item"],
 																	"additionalProperties": false
@@ -36402,7 +36407,8 @@
 																	{"type":"null"}
 																]
 															},
-															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false},
+															"stopped": {"type":"string"}
 														},
 														"required": ["gone","inventoryItemId","item"],
 														"additionalProperties": false
@@ -36665,7 +36671,8 @@
 																	{"type":"null"}
 																]
 															},
-															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false},
+															"stopped": {"type":"string"}
 														},
 														"required": ["gone","inventoryItemId","item"],
 														"additionalProperties": false
@@ -36928,7 +36935,8 @@
 																	{"type":"null"}
 																]
 															},
-															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false},
+															"stopped": {"type":"string"}
 														},
 														"required": ["gone","inventoryItemId","item"],
 														"additionalProperties": false
@@ -37174,7 +37182,8 @@
 																	{"type":"null"}
 																]
 															},
-															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false},
+															"stopped": {"type":"string"}
 														},
 														"required": ["gone","inventoryItemId","item"],
 														"additionalProperties": false
@@ -37418,7 +37427,8 @@
 																	{"type":"null"}
 																]
 															},
-															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false},
+															"stopped": {"type":"string"}
 														},
 														"required": ["gone","inventoryItemId","item"],
 														"additionalProperties": false
@@ -37656,7 +37666,7 @@
 										"maxGems": {"type":"number"},
 										"partner": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false},
 										"postId": {"type":"string"},
-										"state": {"type":"string","enum":["ok","signed_out","self","closed","offers_off","pending"]},
+										"state": {"type":"string","enum":["ok","signed_out","self","closed","offers_off","pending","stopped"]},
 										"taxPercent": {"type":"integer","minimum":0,"maximum":50}
 									},
 									"required": ["canRequestCredits","canRequestGems","items","maxCredits","maxGems","partner","postId","state"],
@@ -37698,7 +37708,7 @@
 									"type": "object",
 									"properties": {
 										"canModerate": {"type":"boolean"},
-										"offerState": {"type":"string","enum":["ok","signed_out","self","closed","offers_off","pending"]},
+										"offerState": {"type":"string","enum":["ok","signed_out","self","closed","offers_off","pending","stopped"]},
 										"offers": {"anyOf":[{"type":"array","items":{"type":"object","properties":{"createdAt":{"type":"string"},"id":{"type":"string"},"ref":{"type":"string"},"sender":{"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false},"status":{"type":"string","enum":["pending","accepted","declined","cancelled","expired","invalid"]}},"required":["createdAt","id","ref","sender","status"],"additionalProperties":false}},{"type":"null"}]},
 										"post": {
 											"type": "object",
@@ -37806,7 +37816,8 @@
 																			{"type":"null"}
 																		]
 																	},
-																	"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+																	"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false},
+																	"stopped": {"type":"string"}
 																},
 																"required": ["gone","inventoryItemId","item"],
 																"additionalProperties": false
@@ -38052,7 +38063,8 @@
 																	{"type":"null"}
 																]
 															},
-															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+															"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false},
+															"stopped": {"type":"string"}
 														},
 														"required": ["gone","inventoryItemId","item"],
 														"additionalProperties": false
@@ -38408,7 +38420,8 @@
 																				{"type":"null"}
 																			]
 																		},
-																		"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false}
+																		"marketPrice": {"type":"object","properties":{"cents":{"type":"integer","minimum":1,"maximum":9007199254740991},"source":{"type":"string","enum":["sales","listing"]}},"required":["cents","source"],"additionalProperties":false},
+																		"stopped": {"type":"string"}
 																	},
 																	"required": ["gone","inventoryItemId","item"],
 																	"additionalProperties": false
@@ -42024,6 +42037,28 @@
 				"summary": "Hatch pet eggs as one saved job",
 				"description": "Hatches many eggs as one press: one saved job that the server carries out, whatever happens to the page. Up to 10 eggs hatch right away and come back in `results`; more hatch in the background (`GET /api/bulk-jobs/:id`). Wrapped eggs are left out. The same `key` again, or a press while another such job runs, answers that job with `started: false`.",
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"key":{"type":"string","minLength":8,"maxLength":100},"pick":{"anyOf":[{"type":"object","properties":{"ids":{"minItems":1,"maxItems":5000,"type":"array","items":{"type":"string","pattern":"^[a-f0-9]{24}$"}}},"required":["ids"]},{"type":"object","properties":{"count":{"type":"integer","minimum":1,"maximum":100000},"itemId":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["count"]}]}},"required":["key","pick"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/pets/look": {
+			"get": {
+				"operationId": "get_api_pets_look",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"look":{"type":["number","null"]},"options":{"type":"array","items":{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"},"owned":{"type":"boolean"},"picture":{"type":"string"},"plus":{"type":"boolean"}},"required":["id","name","owned","picture","plus"],"additionalProperties":false}}},"required":["look","options"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Look of your pet",
+				"description": "The player skin your pet is shown as (null: its own look), and every skin a pet can have, with whether you may pick it.",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"put": {
+				"operationId": "put_api_pets_look",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"look":{"type":["number","null"]}},"required":["look"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_LOOK`","x-error-codes":["INVALID_LOOK"]},"403":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["inventory"],
+				"summary": "Change the look of your pet",
+				"description": "Shows the pet you wear, whichever one it is, as a player skin you may use. null gives it its own look back.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"look":{"anyOf":[{"type":"integer","minimum":1,"maximum":9007199254740991},{"type":"null"}]}},"required":["look"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -54483,6 +54518,7 @@
 													"price": {"type":"number"},
 													"seller": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"type":["number","string","null"]},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"}},"required":["avatar","legacyId","name","nameColor","steamId","userId"],"additionalProperties":false},
 													"serial": {"type":["number","null"]},
+													"stopped": {"type":"string"},
 													"viewerCanFulfil": {"type":"boolean"},
 													"wants": {
 														"type": "array",

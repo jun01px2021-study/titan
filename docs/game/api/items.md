@@ -1534,6 +1534,11 @@ Hot paths: none
                 "minimum": 1,
                 "maximum": 10
               },
+              "look": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
               "mood": {
                 "type": "string",
                 "enum": [

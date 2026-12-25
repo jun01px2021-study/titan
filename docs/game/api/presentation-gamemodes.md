@@ -9,11 +9,11 @@ Owned by this domain. Contract source:
 
 ### `cosmetics.set`
 
-Set one cosmetic: a skin for a class, the body colour or the respawn effect. Values are allow-listed; Titan+ values need an active Titan+. Per-key last-write-wins against `GameCosmetics.updatedAt`.
+Set one cosmetic: a skin for a class, the body colour, the respawn effect or the player skin the pet is shown as (`petLook`, sent by pets_tf2; the answer is the `look` of the Pet slot in `loadout`). Values are allow-listed; Titan+ values need an active Titan+. Per-key last-write-wins against `GameCosmetics.updatedAt`.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
-| `settings` | no | – | player | 1 | 30/min per player | 30 d, payload 24 h | titan-cosmetics |
+| `settings` | no | – | player | 1 | 30/min per player | 30 d, payload 24 h | pets_tf2, titan-cosmetics |
 
 Payload:
 
@@ -92,6 +92,23 @@ Payload:
         "value": {
           "type": "string",
           "maxLength": 64
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "const": "petLook"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 128
         }
       },
       "required": [
