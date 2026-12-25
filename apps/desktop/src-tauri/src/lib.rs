@@ -31,6 +31,7 @@
 //! - `rest`     pages stop drawing while the window is hidden or minimized (#1101)
 //! - `unload`   the window and its webview go while in the tray or playing (#1101)
 //! - `low_priority` hashing and unpacking below normal priority (#1101)
+//! - `upload_test` the upload speed test on Downloads, only on a click (#1928)
 //! - `tray`, `updater`, `settings`, `commands` (settings / detection / app info)
 
 pub mod account;
@@ -76,6 +77,7 @@ pub mod tf2;
 pub mod tray;
 pub mod unload;
 pub mod updater;
+pub mod upload_test;
 pub mod window_chrome;
 
 use tauri::{Emitter, Manager, WindowEvent};
@@ -252,6 +254,7 @@ pub fn run() {
             content::queue::drop_installs,
             content::queue::install_queue,
             content::queue::content_progress,
+            upload_test::test_upload_speed,
             content::verify_content_pack,
             content::uninstall_content_pack,
             content::files::list_pack_files,

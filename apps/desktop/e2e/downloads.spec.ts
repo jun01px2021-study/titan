@@ -1,8 +1,18 @@
 // Downloads page against the browser mock (`?mock=` scenarios in src/lib/mock.ts):
 // bulk installs, sections, Cancel all and empty or blocked states.
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { open, seriousViolations } from "./helpers";
+
+const playShots = process.env.PLAY_SHOTS;
+
+const shot = async (page: Page, name: string) => {
+	if (playShots) {
+		await expect(page.locator("#splash")).toHaveCount(0);
+		await page.waitForTimeout(150);
+		await page.screenshot({ path: `${playShots}/1928-${name}.png` });
+	}
+};
 
 test.describe("downloads", () => {
 	test("sidebar uses Downloads and legacy #content hash still opens it", async ({
@@ -315,6 +325,63 @@ test.describe("downloads", () => {
 		await expect(
 			page.getByRole("button", { exact: true, name: "Update" })
 		).toHaveCount(0);
+	});
+
+	test("download progress shows on every page, the speeds on Downloads", async ({
+		page,
+	}) => {
+		await open(page, "content", ["no-auto-update"]);
+		const speeds = page.getByRole("region", { name: "Network speed" });
+		await expect(speeds).toContainText("Nothing is downloading");
+		await expect(speeds).toContainText("Not tested yet");
+		await page.getByRole("button", { name: "Maps: Install all (1)" }).click();
+		await expect(speeds).toContainText("Singapore");
+		await page.getByRole("button", { exact: true, name: "Settings" }).click();
+		await expect(speeds).toBeHidden();
+		const card = page.getByRole("button", { name: /^Downloading/u });
+		await expect(card).toContainText("a second");
+		await card.click();
+		await expect(speeds).toBeVisible();
+		// Nothing was sent until the click.
+		await expect(speeds).toContainText("Not tested yet");
+		await speeds.getByRole("button", { name: "Test upload" }).click();
+		await expect(speeds).toContainText("3.4 MB a second");
+		expect(await seriousViolations(page)).toEqual([]);
+	});
+
+	for (const theme of ["light", "dark"] as const) {
+		test(`${theme}: the progress card also fits the narrow window`, async ({
+			page,
+		}) => {
+			await page.setViewportSize({ height: 860, width: 1180 });
+			await page.addInitScript(
+				(value) => localStorage.setItem("theme", value),
+				theme
+			);
+			await open(page, "content", ["no-auto-update"]);
+			const speeds = page.getByRole("region", { name: "Network speed" });
+			await page.getByRole("button", { name: "Maps: Install all (1)" }).click();
+			await expect(speeds).toContainText("Singapore");
+			await speeds.scrollIntoViewIfNeeded();
+			await shot(page, `${theme}-downloads`);
+			await page.getByRole("button", { exact: true, name: "Settings" }).click();
+			const card = page.getByRole("button", { name: /^Downloading/u });
+			await expect(card).toContainText("a second");
+			await shot(page, `${theme}-card`);
+			await page.setViewportSize({ height: 860, width: 520 });
+			await expect(card).toBeVisible();
+			await shot(page, `${theme}-narrow`);
+			await expect(card).toBeHidden({ timeout: 15_000 });
+		});
+	}
+
+	test("no speed is measured while TF2 runs", async ({ page }) => {
+		await open(page, "content", ["no-auto-update", "playing"]);
+		const speeds = page.getByRole("region", { name: "Network speed" });
+		await expect(speeds).toContainText("Speeds aren't measured");
+		await expect(
+			speeds.getByRole("button", { name: "Test upload" })
+		).toBeDisabled();
 	});
 
 	test("every download's page lists its files as a tree", async ({ page }) => {

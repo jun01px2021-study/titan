@@ -61,6 +61,20 @@ async fn hash_file_ends_at_once_when_cancelled() {
     assert!(matches!(hash_file(path, &token).await, Err(AppError::Cancelled)));
 }
 
+#[test]
+fn reads_the_data_centre_of_an_answer() {
+    let served = |ray: &str| {
+        let mut headers = HeaderMap::new();
+        headers.insert("cf-ray", ray.parse().expect("header"));
+        data_centre(&headers)
+    };
+    assert_eq!(served("8f2a1c0d3e4b5a69-SIN").as_deref(), Some("SIN"));
+    for odd in ["8f2a1c0d3e4b5a69", "8f2a1c0d3e4b5a69-", "8f2a-sin", "8f2a-SING", "SIN"] {
+        assert_eq!(served(odd), None, "{odd}");
+    }
+    assert_eq!(data_centre(&HeaderMap::new()), None);
+}
+
 #[derive(Clone, Copy)]
 enum Mode {
     /// Honours `Range: bytes=N-` with 206; optionally 500s the first request.
@@ -106,7 +120,8 @@ async fn serve(body: &'static [u8], mode: Mode) -> Served {
                 .and_then(|r| r.trim().trim_end_matches('-').parse::<usize>().ok())
                 .unwrap_or(0);
             let head = |status: &str, len: usize| {
-                format!("HTTP/1.1 {status}\r\ncontent-length: {len}\r\nconnection: close\r\n\r\n").into_bytes()
+                format!("HTTP/1.1 {status}\r\ncontent-length: {len}\r\ncf-ray: 8f2a1c0d3e4b5a69-SIN\r\nconnection: close\r\n\r\n")
+                    .into_bytes()
             };
             match mode {
                 Mode::Normal { fail_first: true } if n == 0 => {
@@ -178,7 +193,6 @@ async fn downloads_with_retry_and_resume() {
     // The retry really resumed: it asked for the remaining bytes only.
     assert!(server.request(1).contains("range: bytes=10-"), "{}", server.request(1));
     assert_eq!(counters.bytes.load(Ordering::Relaxed), BODY.len() as u64);
-    assert_eq!(counters.resumed.load(Ordering::Relaxed), 10);
     assert_eq!(counters.fetched(), BODY.len() as u64 - 10, "speed excludes resumed bytes");
     assert_eq!(counters.files.load(Ordering::Relaxed), 1);
 }
@@ -196,7 +210,6 @@ async fn restarts_when_the_server_ignores_ranges() {
     assert_eq!(std::fs::read(&dest).expect("read"), BODY);
     assert!(server.request(0).contains("range: bytes=10-"));
     assert_eq!(counters.bytes.load(Ordering::Relaxed), BODY.len() as u64);
-    assert_eq!(counters.resumed.load(Ordering::Relaxed), 0);
     assert_eq!(counters.fetched(), BODY.len() as u64);
 }
 
@@ -217,6 +230,7 @@ async fn rejects_checksum_mismatch_after_one_fresh_retry() {
     assert!(!server.request(0).contains("cache-control"));
     assert!(server.request(1).contains("cache-control: no-cache"), "{}", server.request(1));
     assert_eq!(counters.bytes.load(Ordering::Relaxed), 0, "failed bytes are rolled back");
+    assert_eq!(counters.fetched(), 2 * SERVED.len() as u64, "they were downloaded, so the speed keeps them");
 }
 
 #[tokio::test]

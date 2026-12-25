@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { formatNumber } from "../lib/format";
-import { packSize, sizeText } from "../lib/pack-look";
+import { totals } from "../lib/network-speed";
+import { sizeText } from "../lib/pack-look";
 import { cardArt } from "../lib/pictures-art";
 import type { PackView, ProgressEvent } from "../lib/types";
 import type { ViewMode } from "../lib/view-mode";
@@ -85,26 +86,6 @@ export function DownloadsTop({
 
 /** Logos shown in the bar; the rest are in the count. */
 const STACK = 5;
-
-/** Bytes done and to do, for the packs that run and those that wait. */
-function totals(
-	packs: PackView[],
-	progress: Partial<Record<string, ProgressEvent>>
-) {
-	let done = 0;
-	let total = 0;
-	for (const pack of packs) {
-		const event = progress[pack.key];
-		if (event && event.bytesTotal > 0 && event.phase !== "failed") {
-			done += event.bytesDone;
-			total += event.bytesTotal;
-		} else if (pack.status === "not_installed") {
-			// An update's size is only known once it starts.
-			total += packSize(pack);
-		}
-	}
-	return { done, total };
-}
 
 export function Activity({
 	onStop,

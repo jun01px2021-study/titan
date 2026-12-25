@@ -37,6 +37,7 @@
     "allow-enqueue-installs",
     "allow-drop-installs",
     "allow-install-queue",
+    "allow-test-upload-speed",
     "allow-content-progress",
     "allow-verify-content-pack",
     "allow-uninstall-content-pack",

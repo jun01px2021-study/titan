@@ -8,6 +8,7 @@
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -23,6 +24,7 @@ use super::{api, download, layout, refused};
 use crate::content::manifest::{InstallMode, LocalFile};
 use crate::content::mods::catalog::Group;
 use crate::content::mods::{clashing_with, edits, group_of, join};
+use crate::content::speed::Meter;
 use crate::content::{
     available_space, emit, job_key, now_secs, remove_dir_if_exists, swap_into_place, InstallReport, PackPaths, Phase,
     ProgressEvent, DISK_MARGIN, TICK,
@@ -31,7 +33,7 @@ use crate::custom::park;
 use crate::custom::swap::{Incoming, Swap};
 use crate::error::{AppError, AppResult};
 use crate::state::AppState;
-use crate::steam::running::{check_closed, Running};
+use crate::steam::running::{check_closed, tf2_running, Running};
 use crate::tf2::Tf2Install;
 
 const MAX_ARCHIVE: u64 = 2 * 1024 * 1024 * 1024;
@@ -245,7 +247,10 @@ pub async fn fetch<R: Runtime>(
     archive: &Path,
     cancel: &CancellationToken,
 ) -> AppResult<()> {
-    let progress = |bytes_done: u64, bytes_per_sec: u64| {
+    let meter = Mutex::new(Meter::new(tf2_running));
+    // The speed of the last seconds, as for the packs.
+    let progress = |bytes_done: u64, _: u64| {
+        let bytes_per_sec = meter.lock().map_or(0, |mut meter| meter.sample(Instant::now(), bytes_done));
         emit(
             app,
             ProgressEvent {

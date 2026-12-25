@@ -1,7 +1,6 @@
 //! Downloads a pack's pending files into a staging folder, with progress
 //! events and the download speed (TF2 packs and Pictures packs alike).
 
-use std::collections::VecDeque;
 use std::path::Path;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -12,9 +11,11 @@ use tokio_util::sync::CancellationToken;
 
 use super::download::Counters;
 use super::manifest::ManifestFile;
-use super::{emit, lanes, Phase, ProgressEvent, SPEED_WINDOW, TICK};
+use super::speed::Meter;
+use super::{emit, lanes, Phase, ProgressEvent, TICK};
 use crate::error::AppResult;
 use crate::state::AppState;
+use crate::steam::running::tf2_running;
 
 /// Fetches `pending` into `staging` (large and small files in their own
 /// lanes) while a ticker reports bytes, files and speed every `TICK`.
@@ -36,24 +37,10 @@ pub async fn download_pending<R: Runtime>(
         let counters = Arc::clone(&counters);
         let stop = ticker_stop.clone();
         tauri::async_runtime::spawn(async move {
-            // Speed over a sliding window of what this run downloaded
-            // (resumed `.part` bytes excluded).
-            let mut samples: VecDeque<(Instant, u64)> = VecDeque::new();
+            let mut meter = Meter::new(tf2_running);
             loop {
-                let now = Instant::now();
-                let fetched = counters.fetched();
-                samples.push_back((now, fetched));
-                if samples.len() > SPEED_WINDOW {
-                    samples.pop_front();
-                }
-                let bytes_per_sec = samples.front().map_or(0, |(t, b)| {
-                    let secs = now.duration_since(*t).as_secs_f64();
-                    if secs > 0.0 {
-                        (fetched.saturating_sub(*b) as f64 / secs) as u64
-                    } else {
-                        0
-                    }
-                });
+                // What this run downloaded (resumed `.part` bytes excluded).
+                let bytes_per_sec = meter.sample(Instant::now(), counters.fetched());
                 emit(
                     &app,
                     ProgressEvent {
@@ -62,6 +49,7 @@ pub async fn download_pending<R: Runtime>(
                         files_done: counters.files.load(Ordering::Relaxed),
                         files_total,
                         bytes_per_sec,
+                        served_from: counters.served_from(),
                         ..ProgressEvent::new(&key, Phase::Downloading)
                     },
                 );

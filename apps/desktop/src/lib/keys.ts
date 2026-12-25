@@ -44,5 +44,7 @@ export const keys = {
 	update: ["update"],
 	/** The latest updates of titan.tf (#1962). */
 	updates: ["updates"],
+	/** The last upload test's bytes per second (#1928). */
+	uploadSpeed: ["upload-speed"],
 	windowChrome: ["window-chrome"],
 } as const satisfies Record<string, QueryKey>;

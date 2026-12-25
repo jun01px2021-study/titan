@@ -3,10 +3,11 @@
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use futures_util::StreamExt;
-use reqwest::header::{CACHE_CONTROL, PRAGMA, RANGE};
+use reqwest::header::{HeaderMap, CACHE_CONTROL, PRAGMA, RANGE};
 use reqwest::StatusCode;
 use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
@@ -30,10 +31,20 @@ const HASH_BUFFER: usize = 1 << 20;
 pub struct Counters {
     /// Bytes of the pending files that are on disk (resumed + fetched).
     pub bytes: AtomicU64,
-    /// Part of `bytes` that came from `.part` files of an earlier run (not
-    /// downloaded now; excluded from the speed).
-    pub resumed: AtomicU64,
+    /// Every byte this run downloaded, for the speed. Unlike `bytes` it never
+    /// falls, and `.part` files of an earlier run don't count.
+    fetched: AtomicU64,
     pub files: AtomicU64,
+    /// The data centre that sent the latest file.
+    served_from: Mutex<Option<String>>,
+}
+
+/// The airport code of the Cloudflare data centre that answered: the end of
+/// `cf-ray: 8f2a1c0d3e4b5a69-SIN` (#1928).
+fn data_centre(headers: &HeaderMap) -> Option<String> {
+    let (_, code) = headers.get("cf-ray")?.to_str().ok()?.rsplit_once('-')?;
+    let known = code.len() == 3 && code.bytes().all(|b| b.is_ascii_uppercase());
+    known.then(|| code.to_owned())
 }
 
 fn saturating_sub(counter: &AtomicU64, n: u64) {
@@ -50,24 +61,35 @@ fn saturating_sub(counter: &AtomicU64, n: u64) {
 impl Counters {
     fn add(&self, n: u64) {
         self.bytes.fetch_add(n, Ordering::Relaxed);
+        self.fetched.fetch_add(n, Ordering::Relaxed);
     }
 
+    /// Bytes of a `.part` file that were already here.
     fn add_resumed(&self, n: u64) {
         self.bytes.fetch_add(n, Ordering::Relaxed);
-        self.resumed.fetch_add(n, Ordering::Relaxed);
     }
 
-    /// Removes `total` bytes, `resumed` of which were resumed bytes.
-    fn sub(&self, total: u64, resumed: u64) {
-        saturating_sub(&self.bytes, total);
-        saturating_sub(&self.resumed, resumed);
+    /// Takes back the bytes of a file that starts over.
+    fn sub(&self, n: u64) {
+        saturating_sub(&self.bytes, n);
     }
 
     /// Bytes downloaded by this run.
     pub fn fetched(&self) -> u64 {
-        self.bytes
-            .load(Ordering::Relaxed)
-            .saturating_sub(self.resumed.load(Ordering::Relaxed))
+        self.fetched.load(Ordering::Relaxed)
+    }
+
+    /// Notes where an answer came from. One that doesn't say changes nothing.
+    fn note_served(&self, headers: &HeaderMap) {
+        let Some(code) = data_centre(headers) else { return };
+        if let Ok(mut served_from) = self.served_from.lock() {
+            *served_from = Some(code);
+        }
+    }
+
+    /// The data centre the files come from, as its airport code.
+    pub fn served_from(&self) -> Option<String> {
+        self.served_from.lock().ok()?.clone()
     }
 }
 
@@ -207,10 +229,8 @@ async fn try_download(
         hasher = prefix_hasher;
         offset = read;
     }
-    // Bytes of this file currently counted in the progress total (and the
-    // resumed part of them).
+    // Bytes of this file currently counted in the progress total.
     let mut counted = offset;
-    let mut counted_resumed = offset;
     counters.add_resumed(offset);
 
     let result = async {
@@ -231,13 +251,13 @@ async fn try_download(
                 return Err(AppError::Checksum { path: file.path.clone() });
             }
             let response = api::check(response).await?;
+            counters.note_served(response.headers());
             let resumed = offset > 0 && response.status() == StatusCode::PARTIAL_CONTENT;
             if offset > 0 && !resumed {
                 // Server ignored the range: start over.
                 hasher = Sha256::new();
-                counters.sub(counted, counted_resumed);
+                counters.sub(counted);
                 counted = 0;
-                counted_resumed = 0;
                 offset = 0;
             }
             let mut out = tokio::fs::OpenOptions::new()
@@ -289,7 +309,7 @@ async fn try_download(
         // Keep partial bytes counted only when we stopped for cancellation
         // (they will be resumed); otherwise roll back this file's progress.
         if !matches!(e, AppError::Cancelled) {
-            counters.sub(counted, counted_resumed);
+            counters.sub(counted);
         }
     }
     result

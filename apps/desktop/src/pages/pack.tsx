@@ -31,6 +31,7 @@ import { ScreenshotsPanel } from "../components/screenshots-panel";
 import { type CollectionView, collectionFigures } from "../lib/collections";
 import { formatNumber } from "../lib/format";
 import { MODS, type ModInfo } from "../lib/mods";
+import { speedText } from "../lib/network-speed";
 import {
 	packCount,
 	packFigures,
@@ -152,7 +153,7 @@ export function Live({
 			: null;
 	const speed =
 		progress?.phase === "downloading" && progress.bytesPerSec > 0
-			? `${sizeText(progress.bytesPerSec)} a second`
+			? speedText(progress.bytesPerSec)
 			: null;
 	return (
 		<div className="dl-activity">

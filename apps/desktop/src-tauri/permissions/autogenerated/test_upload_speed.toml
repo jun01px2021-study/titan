@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-test-upload-speed"
+description = "Enables the test_upload_speed command without any pre-configured scope."
+commands.allow = ["test_upload_speed"]
+
+[[permission]]
+identifier = "deny-test-upload-speed"
+description = "Denies the test_upload_speed command without any pre-configured scope."
+commands.deny = ["test_upload_speed"]

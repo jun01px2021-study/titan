@@ -20,6 +20,7 @@ export const WRITES_NEED_STEAM: readonly string[] = [
 	"PUT /api/commerce/gift-setting",
 	"POST /api/commerce/gifts/giftcard",
 	"POST /api/commerce/gifts/plus",
+	"POST /api/content/upload-test",
 	"DELETE /api/core/account/deletion",
 	"POST /api/core/account/deletion",
 	"POST /api/core/account/export",

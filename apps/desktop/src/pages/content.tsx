@@ -12,6 +12,7 @@ import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { CollectionRow } from "../components/collection-row";
 import { CollectionSuggestion } from "../components/collection-suggestion";
 import { DlButton } from "../components/download-item";
+import { NetworkSpeed } from "../components/download-speed";
 import {
 	Activity,
 	AllInstalled,
@@ -414,6 +415,7 @@ export function ContentPage({
 					packs={taken}
 					progress={progress}
 				/>
+				<NetworkSpeed />
 				<CollectionSuggestion
 					collections={collections}
 					taken={taken.map((p) => p.key)}

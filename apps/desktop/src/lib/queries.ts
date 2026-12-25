@@ -175,10 +175,15 @@ export function useEvent<E extends keyof Events>(
  * listener, so events (e.g. a failed auto-update) are kept whatever page is
  * shown. */
 let progressState: Record<string, ProgressEvent> = {};
+/** The data centre the last pack came from; its final event doesn't say. */
+let servedFrom: string | null = null;
 const progressSubscribers = new Set<() => void>();
 
 function setProgress(next: Record<string, ProgressEvent>) {
 	progressState = next;
+	servedFrom =
+		Object.values(next).find((event) => event.servedFrom)?.servedFrom ??
+		servedFrom;
 	for (const notify of progressSubscribers) {
 		notify();
 	}
@@ -232,6 +237,10 @@ export function useContentProgressListener() {
 			.catch(() => undefined);
 	}, []);
 }
+
+/** Airport code of the data centre the packs come from, once one has. */
+export const useServedFrom = () =>
+	useSyncExternalStore(subscribeProgress, () => servedFrom);
 
 /** Latest progress event per content pack. */
 export function useContentProgress() {

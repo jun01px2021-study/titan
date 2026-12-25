@@ -28,6 +28,7 @@ import { createSettingsMock } from "./mock-settings";
 import { createShellMock } from "./mock-shell";
 import { createSiteMock } from "./mock-site";
 import { createSoundsMock } from "./mock-sounds";
+import { mockUploadTest } from "./mock-speed";
 import { createUpdaterMock } from "./mock-updates";
 import type {
 	Account,
@@ -224,6 +225,7 @@ async function simulateInstall(
 			filesDone: Math.round((files * i) / steps),
 			filesTotal: files,
 			phase: "downloading",
+			servedFrom: "SIN",
 		});
 	}
 	emit("content://progress", { ...base, phase: "verifying" });
@@ -336,6 +338,7 @@ const impl: Impl = {
 	...queue.commands,
 	content_progress: () => mockUpdateProgress(scenarios),
 	save_view: () => null,
+	test_upload_speed: () => mockUploadTest(mods.commands.tf2_running(undefined)),
 	answer_age: ({ sixteen }) => {
 		if (scenarios.delete("age-fails")) {
 			throw mockError(

@@ -13,6 +13,8 @@
 //                                  — strong ETag (hash of the exact body),
 //                                  honours If-None-Match (304) before loading
 //                                  the file list; rate limited per IP
+//   POST   /upload-test            the launcher's upload test (#1928): reads the
+//                                  body (256 KiB at most), keeps nothing
 //   POST   /packs                  publish / replace a pack (admin)
 //   DELETE /packs/:key             remove a pack (admin)
 //
@@ -51,6 +53,9 @@ const LIST_CACHE = "public, max-age=60, stale-while-revalidate=300";
 /** Always revalidated (cheap 304 via ETag), so it can't disagree with the list. */
 const MANIFEST_CACHE = "no-cache";
 const MAX_PUBLISH_BYTES = 16 * 1024 * 1024;
+const uploadTestSchema = z.object({ bytes: z.number().int() });
+/** Six tests in ten minutes: one is 17 pieces (PIECES in upload_test.rs, and the first). */
+const UPLOAD_TEST_PIECES = 6 * 17;
 
 export const contentRoutes = new Hono<AppEnv>()
 	.get("/packs", validate("query", packListQuery), async (c) => {
@@ -88,6 +93,23 @@ export const contentRoutes = new Hono<AppEnv>()
 			c.header("Content-Type", "application/json; charset=UTF-8");
 			return c.body(manifest.body);
 		}
+	)
+	.post(
+		"/upload-test",
+		describe({
+			description:
+				"Titan Desktop sends 4 MB in pieces of 256 KiB, only when the player clicks Test upload, and times them. Nothing is stored.",
+			response: uploadTestSchema,
+			summary: "Upload speed test: counts the bytes it was sent",
+		}),
+		rateLimit({
+			by: "ip",
+			key: "content.upload-test",
+			max: UPLOAD_TEST_PIECES,
+			store: "memory",
+			windowMs: 10 * 60_000,
+		}),
+		async (c) => c.json({ bytes: (await c.req.arrayBuffer()).byteLength }, 200)
 	)
 	.post(
 		"/packs",

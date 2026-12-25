@@ -16,6 +16,7 @@ const COMMANDS: &[&str] = &[
     "drop_installs",
     "install_queue",
     "content_progress",
+    "test_upload_speed",
     "verify_content_pack",
     "uninstall_content_pack",
     "list_pack_files",

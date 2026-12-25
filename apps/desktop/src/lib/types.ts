@@ -26,6 +26,7 @@ import type { CustomOverview, InstallCommands } from "./installs";
 import type { InterestedCommands } from "./interested";
 import type { KeyPriceCommands } from "./key-price";
 import type { LiveCommands } from "./live-events";
+import type { SpeedCommands } from "./network-speed";
 import type { NoticeCommands, NoticeEvents } from "./notice-settings";
 import type { ServerPing } from "./pings";
 import type { SoundCommands } from "./sounds";
@@ -184,6 +185,8 @@ export interface ProgressEvent {
 	key: string;
 	message: string | null;
 	phase: Phase;
+	/** Airport code of the data centre the files come from ("SIN"). */
+	servedFrom?: string | null;
 }
 
 export interface InstallReport {
@@ -346,7 +349,8 @@ export interface Commands
 		NoticeCommands,
 		QueueCommands,
 		SiteViewCommands,
-		SoundCommands {
+		SoundCommands,
+		SpeedCommands {
 	/** `signedOut`: the answer was "under 16". */
 	answer_age: { args: { sixteen: boolean }; result: { signedOut: boolean } };
 	app_info: { args: undefined; result: AppInfo };

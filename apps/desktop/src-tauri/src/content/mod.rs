@@ -28,6 +28,7 @@ pub mod pictures;
 pub mod queue;
 mod report;
 pub mod shared;
+pub mod speed;
 mod staged;
 mod verify;
 
@@ -58,8 +59,6 @@ pub const EVENT_PROGRESS: &str = "content://progress";
 /// Free space kept in reserve on top of the download size.
 const DISK_MARGIN: u64 = 64 * 1024 * 1024;
 const TICK: Duration = Duration::from_millis(200);
-/// Window for the download speed (samples of `TICK`).
-const SPEED_WINDOW: usize = 15;
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -84,7 +83,10 @@ pub struct ProgressEvent {
     pub bytes_total: u64,
     pub files_done: u64,
     pub files_total: u64,
+    /// 0 while it isn't known, and while TF2 runs.
     pub bytes_per_sec: u64,
+    /// The data centre the files come from ("SIN"), once one said so.
+    pub served_from: Option<String>,
     pub message: Option<String>,
 }
 
@@ -98,6 +100,7 @@ impl ProgressEvent {
             files_done: 0,
             files_total: 0,
             bytes_per_sec: 0,
+            served_from: None,
             message: None,
         }
     }
