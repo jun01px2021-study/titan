@@ -41,7 +41,8 @@ function Hatched({ onClose, pet }: { onClose: () => void; pet: OwnPet }) {
 			</DialogHeader>
 			<div className="flex flex-wrap items-start gap-4">
 				<ItemTile item={{ ...pet.item, unusual: pet.unusual }} size="lg" />
-				<div className="min-w-0 flex-1 space-y-2">
+				{/* On a phone it goes under the picture: a long species name stays whole. */}
+				<div className="min-w-56 flex-1 space-y-2">
 					<UnusualEffectLine unusual={pet.unusual} />
 					<PetFacts pet={{ ...pet, title: pet.title?.text ?? "" }} />
 				</div>

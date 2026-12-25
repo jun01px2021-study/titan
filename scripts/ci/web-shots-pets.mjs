@@ -3,26 +3,19 @@
 // Pet Egg that hatches Unusual, a level 10 Unusual pet with the titles it
 // earned, a plain pet and three pet titles. "refetch" first, then on
 // - /inventory/me: the egg, "See odds and hatch", "Hatch"; a pet, "Put on",
-//   "Give a title", "Take title off"; "Send in a trade" with TRADE_URL of
-//   web-shots-one-copy.mjs,
-// - /loadout: the pet that is worn.
+//   "Give a title", "Take title off",
+// - /loadout: the pet that is worn,
+// - /trading and /trading/history: two Unusual pets in a trade.
 // The odds are the live ones. Writes are answered here and never reach titan.tf.
 
 import { signedInPage } from "./web-shots-signed-in.mjs";
+import { tradeOffer } from "./web-shots-trade.mjs";
 
 const AT = "2026-12-25T02:00:00.000Z";
 const PRESETS = [0, 1, 2, 3, 4, 5, 6, 7];
 const HATCH = /^\/api\/pets\/hatch$/;
 const SLOT = /^\/api\/inventory\/loadout\/\d\/84$/;
 const TITLE = /^\/api\/pets\/([\w-]+)\/title$/;
-const PARTNER = {
-	avatar: "",
-	legacyId: null,
-	name: "TEST DATA",
-	nameColor: "",
-	steamId: "0",
-	userId: "test-partner",
-};
 
 /** An inventory row; `itemId` is the made-up catalog item. */
 const row = (id, serial, item) => ({
@@ -247,12 +240,15 @@ export const pets = (viewer, inventory) => () => {
 		rolled: null,
 		slot: 84,
 	});
-	const entries = () =>
-		mine().map((id) => ({
-			favourite: false,
-			inventoryItemId: id,
-			item: itemOf(petRow(state, id)),
-		}));
+	const entryOf = (id) => ({
+		favourite: false,
+		inventoryItemId: id,
+		item: itemOf(petRow(state, id)),
+	});
+	const trade = tradeOffer(() => ({
+		mine: [entryOf("pet-old")],
+		theirs: [entryOf("pet-hatched")],
+	}));
 	const list = () => ({
 		eggs: state.hatched ? [] : [{ count: 1, id: EGG.id, item: itemOf(EGG) }],
 		foods: [SANDVICH],
@@ -271,8 +267,9 @@ export const pets = (viewer, inventory) => () => {
 		worn: state.worn ? ownPet(state, state.worn) : null,
 	});
 	return {
-		pages: [signedInPage("/loadout", "LoadoutManager")],
+		pages: [signedInPage("/loadout", "LoadoutManager"), ...trade.pages],
 		reads: {
+			...trade.reads,
 			...Object.fromEntries(itemPaths.map((path) => [path, ask(path)])),
 			"/api/core/viewer": () => viewer,
 			"/api/inventory/loadout": () => ({
@@ -287,17 +284,11 @@ export const pets = (viewer, inventory) => () => {
 				presets: PRESETS.map((preset) => ({ picks: [], preset })),
 			}),
 			"/api/inventory/users/me/items": ask("/api/inventory/users/me/items"),
-			"/api/market/inventory": () => ({ items: entries() }),
-			"/api/market/trades/partner": () => ({ partner: PARTNER, status: "ok" }),
-			"/api/market/trades/partner/inventory": () => ({
-				canRequestCredits: false,
-				canRequestGems: false,
-				items: entries(),
-				partner: PARTNER,
-			}),
+			"/api/market/inventory": () => ({ items: mine().map(entryOf) }),
 			"/api/pets": list,
 		},
 		writes: [
+			...trade.writes,
 			{
 				answer: () => {
 					state.hatched = true;
