@@ -25,6 +25,7 @@ import type { FailedMessage } from "../lib/chat-store";
 import { chatMenuItems } from "../lib/element-menus";
 import { copyText } from "../lib/menu-target";
 import { formatDateTime, relativeTime, useTimeZone } from "../lib/time";
+import { watchTime } from "../lib/use-now";
 import { AuthorAvatar, AuthorName, openProfile } from "./chat-author";
 import { useContextMenu } from "./context-menu";
 import { LevelChip } from "./level-chip";
@@ -43,8 +44,7 @@ export function RelativeTime({ date, zone }: { date: string; zone: string }) {
 	useEffect(() => {
 		const update = () => setLabel(relativeTime(date));
 		update();
-		const timer = setInterval(update, 30_000);
-		return () => clearInterval(timer);
+		return watchTime(update);
 	}, [date]);
 	return (
 		<time

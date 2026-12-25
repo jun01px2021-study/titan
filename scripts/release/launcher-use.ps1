@@ -21,6 +21,7 @@ $Exe = "$env:LOCALAPPDATA\Titan Launcher\titan-desktop.exe"
 $SteamKey = 'HKCU:\Software\Valve\Steam'
 $Cores = [Environment]::ProcessorCount
 $Rows = [System.Collections.Generic.List[object]]::new()
+$Notes = [System.Collections.Generic.List[string]]::new()
 New-Item -ItemType Directory -Force $Out | Out-Null
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -151,12 +152,59 @@ function Save-Picture([string] $Name) {
 	$canvas.Dispose(); $picture.Dispose()
 }
 
+# One line of the report, next to the table: a start, a scroll.
+function Add-Note([string] $Text) {
+	$Notes.Add($Text)
+	Write-Host $Text
+}
+
+function Save-Report {
+	$Rows | ConvertTo-Json | Set-Content "$Out/use.json"
+	$Notes | Set-Content "$Out/notes.txt"
+	$table = @('| State | Window | Processes | CPU of the PC | Memory | Peak | Read and write |', '|---|---|---|---|---|---|---|')
+	$table += $Rows | ForEach-Object { "| $($_.State) | $($_.Window) | $($_.Processes) | $($_.CpuPercent)% | $($_.MemoryMB) MB | $($_.MemoryPeakMB) MB | $($_.IoMBs) MB/s |" }
+	$table | ForEach-Object { Write-Host $_ }
+	if ($env:GITHUB_STEP_SUMMARY) {
+		$list = $Notes | ForEach-Object { "- $_" }
+		@("### Titan Launcher $Version", '') + $table + @('') + $list + @('') | Add-Content $env:GITHUB_STEP_SUMMARY
+	}
+}
+
+# What was measured before a step failed still counts.
+trap { Save-Report; break }
+
 # Opening it a second time shows the one that runs, as a player's click does.
 function Open-Launcher {
 	$clock = [Diagnostics.Stopwatch]::StartNew()
 	Start-Process $Exe
 	Wait-State 'on screen'
 	[math]::Round($clock.Elapsed.TotalSeconds, 1)
+}
+
+# From the click to the window, and to the page being there to use (splash.ts).
+function Measure-Start([string] $Name) {
+	$log = Join-Path (Resolve-Path $Out) 'start.log'
+	$ready = 'new Promise(done=>{const look=()=>document.documentElement?.dataset.appReady===undefined?setTimeout(look,10):done(Math.round(performance.timeOrigin+performance.now()));look()})'
+	$watch = Start-Process node -ArgumentList "`"$PSScriptRoot/launcher-page.mjs`"", $Port, "`"$ready`"", 90 -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError "$log.err"
+	$null = $watch.Handle
+	Start-Sleep -Seconds 1
+	$began = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+	$window = Open-Launcher
+	if (-not $watch.WaitForExit(120000) -or $watch.ExitCode) { throw "$Name, the page: $(Get-Content $log, "$log.err" -Raw)" }
+	$page = ([long](Get-Content $log -Raw) - $began) / 1000
+	Add-Note "${Name}: window after $window s, page ready after $([math]::Round($page, 1)) s"
+}
+
+# Ends the launcher and its WebView2, so the next start is a real one.
+function Stop-Launcher {
+	$ids = @((Get-Tree).ProcessId)
+	Stop-Process -Id (Get-App).Id -Force
+	$end = (Get-Date).AddSeconds(30)
+	while (Get-Process -Id $ids -ErrorAction SilentlyContinue) {
+		if ((Get-Date) -gt $end) { throw 'the launcher did not end' }
+		Start-Sleep -Milliseconds 200
+	}
+	Start-Sleep -Seconds 5
 }
 
 function Set-Tf2([bool] $Running) {
@@ -184,9 +232,21 @@ $install = Start-Process $Setup -ArgumentList '/S' -PassThru
 $null = $install.Handle
 if (-not $install.WaitForExit(240000) -or $install.ExitCode) { throw 'the setup failed' }
 Set-Tf2 $false
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=$Port"
-Write-Host "first start: $(Open-Launcher) s"
+# The runner is an administrator: WebView2 reads the machine's policy key.
+$open = "--remote-debugging-port=$Port --remote-allow-origins=*"
+$key = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+New-Item -Force $key | Out-Null
+Set-ItemProperty $key '*' $open
+Set-ItemProperty $key 'titan-desktop.exe' $open
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = $open
+Measure-Start 'first start'
 Start-Sleep -Seconds 60
+foreach ($again in 1, 2, 3) {
+	Stop-Launcher
+	Measure-Start "start $again after that"
+	Start-Sleep -Seconds 20
+}
+Start-Sleep -Seconds 40
 
 foreach ($pass in 1, 2) {
 	Measure-Use 'open, in front'
@@ -203,21 +263,21 @@ foreach ($pass in 1, 2) {
 	Set-Tf2 $false
 	Stop-Process $game -Force
 	Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
-	Write-Host "back after TF2: $(Open-Launcher) s"
+	Add-Note "back after TF2: $(Open-Launcher) s"
 	Start-Sleep -Seconds 20
 
 	$null = [TitanWindows]::ShowWindow((Get-Window), 6)
 	Wait-State 'minimized'
 	Start-Sleep -Seconds 20
 	Measure-Use 'minimized'
-	Write-Host "back from minimized: $(Open-Launcher) s"
+	Add-Note "back from minimized: $(Open-Launcher) s"
 	Start-Sleep -Seconds 20
 
 	# The close button: to the tray.
 	$null = [TitanWindows]::PostMessage((Get-Window), 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
 	Start-Sleep -Seconds 20
 	Measure-Use 'in the tray'
-	Write-Host "back from the tray: $(Open-Launcher) s"
+	Add-Note "back from the tray: $(Open-Launcher) s"
 	Start-Sleep -Seconds 20
 	if ($pass -eq 1) { Save-Picture 'back' }
 }
@@ -227,10 +287,11 @@ New-Item -ItemType Directory -Force "$game\tf\custom" | Out-Null
 Set-Content "$game\tf\gameinfo.txt" "`"GameInfo`"`n{`n`tgame `"Team Fortress 2`"`n}"
 $path = $game.Replace('\', '/')
 $null = Invoke-Page "window.__TAURI_INTERNALS__.invoke('update_settings',{patch:{tf2Path:'$path',autoUpdateContent:false}}).then(()=>'done')"
+Add-Note "list: $(Invoke-Page (Get-Content "$PSScriptRoot/launcher-scroll.js" -Raw))"
 Measure-Command 'pack download' 'install_content_pack'
 Measure-Command 'pack compare' 'verify_content_pack'
 $files = Get-ChildItem "$game\tf" -Recurse -File | Measure-Object Length -Sum
-Write-Host "pack on disk: $($files.Count) files, $([math]::Round($files.Sum / 1MB)) MB"
+Add-Note "pack on disk: $($files.Count) files, $([math]::Round($files.Sum / 1MB)) MB"
 
 if ($OpenMinutes) {
 	Start-Sleep -Seconds 60
@@ -245,8 +306,4 @@ if ($OpenMinutes) {
 # The old release must not have updated itself on the way.
 $got = (Get-Item $Exe).VersionInfo.ProductVersion
 if ($got -ne $Version) { throw "measured $got, not $Version" }
-$Rows | ConvertTo-Json | Set-Content "$Out/use.json"
-$table = @('| State | Window | Processes | CPU of the PC | Memory | Peak | Read and write |', '|---|---|---|---|---|---|---|')
-$table += $Rows | ForEach-Object { "| $($_.State) | $($_.Window) | $($_.Processes) | $($_.CpuPercent)% | $($_.MemoryMB) MB | $($_.MemoryPeakMB) MB | $($_.IoMBs) MB/s |" }
-$table | ForEach-Object { Write-Host $_ }
-if ($env:GITHUB_STEP_SUMMARY) { @("### Titan Launcher $Version", '') + $table | Add-Content $env:GITHUB_STEP_SUMMARY }
+Save-Report

@@ -8,15 +8,27 @@ import { BanScreen } from "./components/ban-screen";
 import { ConnectionBanner } from "./components/connection-banner";
 import { InstallProvider } from "./components/install-provider";
 import { LegacyDlc } from "./components/legacy-dlc";
-import { ModWindow } from "./components/mod-window";
 import { OthersFlairStyle } from "./components/others-flair-style";
 import { PlayerCardLayer } from "./components/player-card-layer";
 import type { PageId } from "./components/sidebar";
 import { isPage, Sidebar } from "./components/sidebar";
 import { SiteConnect } from "./components/site-connect";
-import { SoundWindow } from "./components/sound-window";
 import { TitleBar } from "./components/title-bar";
 import { UpdatePrompt } from "./components/update-prompt";
+import {
+	AccountPage,
+	ChatPage,
+	ContentPage,
+	CustomPage,
+	FeedPage,
+	HudsPage,
+	loadLateParts,
+	loadPage,
+	ModWindow,
+	SettingsPage,
+	SitePage,
+	SoundWindow,
+} from "./late-parts";
 import { useAccountSettings } from "./lib/account-settings";
 import { useQuietPage } from "./lib/activity";
 import { needsAge } from "./lib/age";
@@ -42,20 +54,9 @@ import { call, errorMessage } from "./lib/tauri";
 import { useTwoStepWatch } from "./lib/two-step-watch";
 import type { CaptionMode } from "./lib/types";
 import { useCaptionMode, useWindowChromeSync } from "./lib/window-chrome";
-import { AccountPage } from "./pages/account";
-import { ChatPage } from "./pages/chat";
-import { ContentPage } from "./pages/content";
-import { CustomPage } from "./pages/custom";
 import { HomePage } from "./pages/home";
-import { HudsPage } from "./pages/huds";
-import { SettingsPage } from "./pages/settings";
-import { SitePage } from "./pages/site";
 
-// The Feed draws the website's own components (#677): its own chunk.
-const FeedPage = lazy(() =>
-	import("./pages/feed").then((m) => ({ default: m.FeedPage }))
-);
-// On for minutes a day (#1973): its own chunk.
+// On for minutes a day (#1973): its own chunk, read only then.
 const StormBar = lazy(() =>
 	import("./components/storm-bar").then((m) => ({ default: m.StormBar }))
 );
@@ -95,6 +96,9 @@ const HOME: Place = { item: null, page: "home" };
 const currentPlace = () => placeOf(window.location.hash.slice(1)) ?? HOME;
 const hashOf = ({ item, page }: Place) => (item ? `${page}/${item}` : page);
 
+/** Run once before the app renders: the page it opens on, ready to draw. */
+export const loadStartPage = () => loadPage(currentPlace().page);
+
 /** The page the address names. */
 function Page({
 	caption,
@@ -116,11 +120,7 @@ function Page({
 			{page === "chat" && <ChatPage />}
 			{page === "account" && <AccountPage />}
 			{page === "settings" && <SettingsPage />}
-			{page === "feed" && (
-				<Suspense fallback={null}>
-					<FeedPage />
-				</Suspense>
-			)}
+			{page === "feed" && <FeedPage />}
 			{page === "site" && (
 				<SitePage
 					feed={false}
@@ -163,9 +163,10 @@ export function App() {
 
 	useSearchKey(!(ban || customising));
 
-	// The shell is on screen: the startup splash (index.html) fades out.
+	// The shell is on screen: the startup splash (index.html) fades out, and
+	// the pages it did not need are read.
 	useEffect(() => {
-		dismissSplash();
+		dismissSplash().then(loadLateParts);
 	}, []);
 
 	useEffect(() => {

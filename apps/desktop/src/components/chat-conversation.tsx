@@ -14,6 +14,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { accountRole } from "../lib/account-role";
+import { useActivity } from "../lib/activity";
 import { chatRows } from "../lib/chat";
 import { deleteChat, retryChat } from "../lib/chat-send";
 import type { FailedMessage } from "../lib/chat-store";
@@ -187,20 +188,21 @@ export function Conversation({
 
 	// The marker goes once the player has been at the bottom, looking, a moment.
 	const { clearMarker, markerBefore } = feed;
+	const hidden = useActivity() === "hidden";
 	useEffect(() => {
-		if (!markerBefore) {
+		if (!markerBefore || hidden) {
 			return;
 		}
 		let seconds = 0;
 		const timer = setInterval(() => {
-			const looking = !document.hidden && document.hasFocus();
+			const looking = document.hasFocus();
 			seconds = looking && atBottom.current ? seconds + 1 : 0;
 			if (seconds >= MARKER_SECONDS) {
 				clearMarker();
 			}
 		}, 1000);
 		return () => clearInterval(timer);
-	}, [markerBefore, clearMarker]);
+	}, [markerBefore, clearMarker, hidden]);
 
 	const loadOlder = () => {
 		prepend.current = scroller.current?.scrollHeight ?? null;

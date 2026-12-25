@@ -7,10 +7,12 @@ import { classAvatar } from "@hype/ui/lib/class-avatar";
 import { flagFile } from "@hype/ui/lib/flags";
 import type { CSSProperties } from "react";
 
+// Files of their own (#1459): as small as they are, the build would write all
+// 266 of them into the code that every start reads.
 const FLAGS = import.meta.glob<string>("../../../web/public/flags/*.svg", {
 	eager: true,
 	import: "default",
-	query: "?url",
+	query: "?no-inline",
 });
 const CLASSES = import.meta.glob<string>(
 	"../../../web/public/avatars/class/*.svg",

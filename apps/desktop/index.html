@@ -9,6 +9,8 @@
 		<script src="/freeze-prototype.js"></script>
 		<!-- biome-ignore lint/performance/noSyncScripts: must run before first paint (no theme flash) -->
 		<script src="/theme-init.js"></script>
+		<!-- Before the bundle, which the build adds below. -->
+		<script defer src="/window-init.js"></script>
 		<!--
 			The startup splash (src/lib/splash.ts removes it): theme background
 			and mark from the first frame, before the bundle and its CSS load.

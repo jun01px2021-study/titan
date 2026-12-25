@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { App } from "./app";
+import { App, loadStartPage } from "./app";
 import {
 	blockNativeMenu,
 	ContextMenuProvider,
@@ -56,7 +56,7 @@ window.addEventListener("unhandledrejection", (event) =>
 );
 const root = document.querySelector("#root");
 if (root) {
-	createRoot(root).render(
+	const app = (
 		<StrictMode>
 			<ErrorBoundary>
 				<QueryClientProvider client={queryClient}>
@@ -72,4 +72,5 @@ if (root) {
 			</ErrorBoundary>
 		</StrictMode>
 	);
+	loadStartPage().then(() => createRoot(root).render(app));
 }

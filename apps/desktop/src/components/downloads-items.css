@@ -314,6 +314,28 @@
 	color: var(--destructive);
 }
 
+/*
+ * GameBanana's lists grow as long as the player loads more: an item out of
+ * sight costs no layout and no paint (#1459). The height is the room it holds
+ * until it was drawn once.
+ */
+.dl-card[data-plain],
+.dl-row[data-plain],
+.dl-tile[data-plain],
+.dl-sound {
+	contain-intrinsic-height: auto 212px;
+	content-visibility: auto;
+}
+.dl-row[data-plain] {
+	contain-intrinsic-height: auto 63px;
+}
+.dl-tile[data-plain] {
+	contain-intrinsic-height: auto 38px;
+}
+.dl-sound {
+	contain-intrinsic-height: auto 40px;
+}
+
 /* Compact tile. */
 .dl-tile {
 	display: grid;

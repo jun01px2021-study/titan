@@ -3,7 +3,8 @@ name: Launcher use
 # What a published launcher costs the PC it runs on (#1101): CPU, memory and
 # disk of the launcher and its WebView2 while it is open, behind TF2,
 # minimized, in the tray, downloading and comparing a pack, and after it was
-# open for a long time. One Windows runner per release, so two releases can be
+# open for a long time; how long it takes to start and how evenly a long list
+# scrolls (#1459). One Windows runner per release, so two releases can be
 # set side by side. Builds nothing, holds no secret, changes no release.
 #
 #   gh workflow run launcher-use.yml -f tags="desktop-v0.2.18 desktop-v0.2.31" -f open_minutes=60

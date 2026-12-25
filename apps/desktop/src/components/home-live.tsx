@@ -1,4 +1,4 @@
-import { legendHealthPercent } from "@hype/contracts/legends-fight";
+import { legendHealthPercent } from "@hype/contracts/legend-health";
 import { fullNumber } from "@hype/contracts/number-format";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "cn";

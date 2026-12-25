@@ -3,15 +3,33 @@
 // compare it) without clicks. The page answers on WebView2's debugging port,
 // which only the measuring run opens.
 //
-//   node scripts/release/launcher-page.mjs <port> <expression>
-const [port, expression] = process.argv.slice(2);
+//   node scripts/release/launcher-page.mjs <port> <expression> [seconds to wait for the page]
+const [port, expression, wait = "0"] = process.argv.slice(2);
+const end = Date.now() + Number(wait) * 1000;
 
-const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-const page = pages.find(
-	({ type, url }) => type === "page" && url.includes("tauri.localhost")
-);
-if (!page) {
-	throw new Error(`no launcher page among ${pages.map(({ url }) => url)}`);
+async function findPage() {
+	const pages = await (
+		await fetch(`http://127.0.0.1:${port}/json/list`)
+	).json();
+	const found = pages.find(
+		({ type, url }) => type === "page" && url.includes("tauri.localhost")
+	);
+	if (!found) {
+		throw new Error(`no launcher page among ${pages.map(({ url }) => url)}`);
+	}
+	return found;
+}
+
+let page;
+while (!page) {
+	try {
+		page = await findPage();
+	} catch (problem) {
+		if (Date.now() >= end) {
+			throw problem;
+		}
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	}
 }
 
 const socket = new WebSocket(page.webSocketDebuggerUrl);

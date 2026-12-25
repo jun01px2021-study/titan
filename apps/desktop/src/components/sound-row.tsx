@@ -82,7 +82,7 @@ export function SoundRow({
 	const { author, likes, name } = sound;
 	return (
 		<li
-			className="dl-item flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-2xl px-3 py-2.5"
+			className="dl-item dl-sound flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-2xl px-3 py-2.5"
 			data-team={modTeam(sound.id)}
 		>
 			<ListenButton
