@@ -1,8 +1,8 @@
 // pets_tf2: how a flying pet moves (titantf/titan#1606). Every third tick a pet works out where it should be and
 // gets the velocity and spin that bring it there by its next turn, so the engine carries it in between and
 // players see one smooth line instead of a jump each tick. It follows a spot beside its owner, on the side it is
-// on, with a soft start and stop; it stands on the ground beside them, turns and leans by degrees, and stands
-// still when they do. How far away it stays goes by its size (space.sp, #1861). "motion" in pets.cfg adds movement for models that have none: hop, bob, roll, hover, drive, glide.
+// on, with a soft start and stop; it stands on the ground beside them, turns and leans by degrees (motion.sp), and
+// stands still when they do. How far away it stays goes by its size (space.sp, #1861).
 // All pets together write one line per map with how far they moved, as proof that it works on a server.
 
 #define MOVE_TICKS      3       // a pet moves every third tick, players spread over the ticks
@@ -12,47 +12,10 @@
 #define MOVE_OFF        8.0     // this far from where the engine should have carried it: put there
 #define MOVE_LOG_UNITS  3000.0  // after this much movement: the one log line of the map
 
-enum { MOTION_NONE, MOTION_HOP, MOTION_BOB, MOTION_ROLL, MOTION_HOVER, MOTION_DRIVE, MOTION_GLIDE, MOTION_COUNT };
-
-char g_MotionName[MOTION_COUNT][] = { "none", "hop", "bob", "roll", "hover", "drive", "glide" };
-
-enum struct PetMove
-{
-	float pos[3];    // where the pet is on its path, without the hop or bob on top
-	float vel[3];
-	float goal[3];   // where the engine has carried the entity by its next turn
-	float dir;       // the owner's last direction, degrees
-	float side;      // 1 right of the owner, -1 left
-	float yaw;
-	float lean;      // roll and pitch from turning and climbing, eased
-	float nose;
-	float phase;     // of the hop or bob
-	float ground;    // the floor under the pet and when to look again
-	float nextGround;
-	float behind;    // a big pet in a narrow place: this far right behind its owner, 0 = beside them
-	float nextRoom;  // when to look at the walls again, and when it may leave that place
-	float roomFrom;
-	bool moving;     // on its way to the spot, else resting
-	bool turning;    // resting, turning to its owner
-	bool still;      // the entity has no velocity or spin
-}
-
-PetMove g_Move[MAXPLAYERS + 1];
 float g_MoveUnits;  // on this map, by all flying pets
 int g_MovePuts;     // times a pet was put next to its owner (too far away)
 int g_MoveOff;      // times the engine had not carried a pet to where it should be
 bool g_MoveLogged;
-
-/** pets.cfg "motion"; an unknown word is none. */
-int Move_Motion(const char[] word)
-{
-	for (int i = 0; i < MOTION_COUNT; i++)
-	{
-		if (StrEqual(word, g_MotionName[i], false))
-			return i;
-	}
-	return MOTION_NONE;
-}
 
 void Move_MapReset()
 {
@@ -83,26 +46,11 @@ void Move_Start(int client, int pet)
 	g_Move[client] = fresh;
 	Anim_Forget(client);
 
-	Move_Poses(pet);
-}
-
-/** The poses of the pet's model, also after it got another model. */
-void Move_Poses(int pet)
-{
-	// The engine's own SetMoveType (8 = noclip) also tells it to move the entity, but only when the type changes:
-	// never write it first with SetEntityMoveType, or the pet is not carried and jumps. A pose value of 0 is not the middle for a
-	// networked pose, so every pose is set: straight ahead, and running where the model has a run pose.
-	SetVariantString("self.SetMoveType(8, 0);for(local i=0;i<24;i++)self.SetPoseParameter(i,0.0);"
-		... "local m=self.LookupPoseParameter(\"move_x\");if(m>=0)self.SetPoseParameter(m,1.0)");
+	// The engine's own SetMoveType (8 = noclip) also tells it to move the entity, but only when the type changes: never
+	// write it first with SetEntityMoveType, or the pet is not carried and jumps.
+	SetVariantString("self.SetMoveType(8, 0)");
 	AcceptEntityInput(pet, "RunScriptCode");
-	// A pose number the model does not have gets a random value from the engine, which then writes a console line
-	// for it in every snapshot (#1580). A real one is always from 0 to 1.
-	for (int i = 0; i < 24; i++)
-	{
-		float pose = GetEntPropFloat(pet, Prop_Send, "m_flPoseParameter", i);
-		if (!(pose >= 0.0 && pose <= 1.0))
-			SetEntPropFloat(pet, Prop_Send, "m_flPoseParameter", 0.0, i);
-	}
+	Motion_Poses(pet);
 }
 
 /** Stops the entity where it is (its owner is hidden, or may no longer have it). */
@@ -247,7 +195,7 @@ void Move_Think(int client, int pet, int type)
 	float within = Acts_Face(client, type, move.pos, face, tilt) ? 8.0 : MOVE_FACE * Mood_Face(mood);
 	Turn(move, face, within, motion, speed, step);
 	float lift, sway;
-	Lean(move, motion, speed, tilt, air, step, lift, sway);
+	Motion_Lean(move, motion, speed, tilt, air, step, lift, sway);
 	if (g_HopFrom[client] > 0.0)
 		lift += Item_Hop(now - g_HopFrom[client]); // it eats
 
@@ -258,28 +206,14 @@ void Move_Think(int client, int pet, int type)
 	bool off = GetVectorDistance(at, move.goal) > MOVE_OFF;
 	want = move.pos;
 	want[2] += lift;
-	if (motion == MOTION_ROLL)
-	{
-		float round = Pet_Lift(client, type), radius = round > 4.0 ? round : 4.0;
-		wantAng[0] = ang[0] + RadToDeg(speed * step / radius);
-		wantAng[1] = move.yaw;
-		wantAng[2] = 0.0;
-	}
-	else
-	{
-		// A model whose front is not its +x axis ("turn") is turned back, its pitch and roll with it.
-		float turn = DegToRad(g_Pet[type].turn), roll = move.lean + sway;
-		wantAng[0] = move.nose * Cosine(turn) - roll * Sine(turn);
-		wantAng[1] = move.yaw - g_Pet[type].turn;
-		wantAng[2] = move.nose * Sine(turn) + roll * Cosine(turn);
-	}
+	Motion_Angles(client, type, move, sway, ang[0], speed, step, wantAng);
 	if (g_Pet[type].hasFeet)
 		FeetTo(client, type, wantAng, want);
 	bool rests = true;
 	for (int i = 0; i < 3; i++)
 	{
 		carry[i] = (want[i] - at[i]) / step;
-		spin[i] = AngleBetween(wantAng[i], ang[i]) / step;
+		spin[i] = Motion_Between(wantAng[i], ang[i]) / step;
 		if (FloatAbs(carry[i]) > 0.5 || FloatAbs(spin[i]) > 0.5)
 			rests = false;
 	}
@@ -308,7 +242,7 @@ void Move_Think(int client, int pet, int type)
 	{
 		if (FloatAbs(ang[0]) > 720.0) // a rolling pet: back to one turn
 		{
-			ang[0] = AngleBetween(ang[0], 0.0);
+			ang[0] = Motion_Between(ang[0], 0.0);
 			TeleportEntity(pet, NULL_VECTOR, ang, carry);
 		}
 		else
@@ -337,26 +271,6 @@ void Move_Think(int client, int pet, int type)
 static float Flat(float x, float y)
 {
 	return SquareRoot(x * x + y * y);
-}
-
-static float Clamp(float value, float limit)
-{
-	if (value > limit)
-		return limit;
-	return value < -limit ? -limit : value;
-}
-
-/** Degrees from angle `b` to angle `a`, the short way round. */
-static float AngleBetween(float a, float b)
-{
-	float diff = a - b;
-	return diff - 360.0 * float(RoundToFloor((diff + 180.0) / 360.0));
-}
-
-/** The share of the way left that is done in `step` seconds, `rate` a second. */
-static float Ease(float rate, float step)
-{
-	return 1.0 - Exponential(-rate * step);
 }
 
 /** Space_Follow for one value (the height), `vel` is its speed. */
@@ -410,7 +324,7 @@ static void Turn(PetMove move, float face, float within, int motion, float speed
 	}
 	else if (motion != MOTION_DRIVE && motion != MOTION_ROLL)
 	{
-		float away = FloatAbs(AngleBetween(face, move.yaw));
+		float away = FloatAbs(Motion_Between(face, move.yaw));
 		if (away > within)
 			move.turning = true;
 		else if (away < 4.0)
@@ -418,71 +332,10 @@ static void Turn(PetMove move, float face, float within, int motion, float speed
 		if (move.turning)
 			want = face;
 	}
-	float turn = AngleBetween(want, move.yaw) * Ease(motion == MOTION_DRIVE ? 5.0 : 8.0, step);
-	turn = Clamp(turn, 540.0 * step);
-	move.yaw = AngleBetween(move.yaw + turn, 0.0);
-
-	// Leaning into the turn: a left turn (yaw goes up) puts the left side down, which is a negative roll.
-	float most = 8.0;
-	switch (motion)
-	{
-		case MOTION_HOVER, MOTION_GLIDE: most = 20.0;
-		case MOTION_BOB: most = 12.0;
-		case MOTION_DRIVE: most = 3.0;
-	}
-	float pace = speed < 150.0 ? speed / 150.0 : 1.0;
-	move.lean += (Clamp(-turn / step * 0.1 * pace, most) - move.lean) * Ease(6.0, step);
-	if (FloatAbs(move.lean) < 0.1)
-		move.lean = 0.0;
-}
-
-/** The nose for the climb, the speed or a look down, and the movement by code: `lift` units up and `sway` degrees of roll. */
-static void Lean(PetMove move, int motion, float speed, float tilt, bool air, float step, float &lift, float &sway)
-{
-	float nose = 0.0, pace = speed < 300.0 ? speed / 300.0 : 1.0;
-	lift = 0.0;
-	sway = 0.0;
-	switch (motion)
-	{
-		case MOTION_HOP:
-		{
-			bool hops = speed > 25.0 && !air;
-			if (hops || move.phase > 0.0)
-			{
-				float rate = speed / 110.0;
-				rate = rate < 1.6 ? 1.6 : (rate > 3.0 ? 3.0 : rate);
-				move.phase += rate * step;
-				if (move.phase >= 1.0)
-					move.phase = hops ? move.phase - 1.0 : 0.0; // the last hop ends on the ground
-			}
-			if (move.phase > 0.0)
-			{
-				lift = 10.0 * Sine(FLOAT_PI * move.phase);
-				nose = -10.0 * Cosine(FLOAT_PI * move.phase); // up at the start, down at the end
-			}
-		}
-		case MOTION_BOB, MOTION_HOVER:
-		{
-			bool bobs = motion == MOTION_BOB;
-			move.phase += (bobs ? 0.45 : 0.3) * step;
-			if (move.phase >= 2.0) // two bobs to one sway
-				move.phase -= 2.0;
-			lift = (bobs ? 4.0 : 3.0) * Sine(2.0 * FLOAT_PI * move.phase);
-			sway = (bobs ? 4.0 : 1.5) * Sine(FLOAT_PI * move.phase);
-			nose = (bobs ? 8.0 : 14.0) * pace;
-		}
-		case MOTION_DRIVE:
-		{
-			if (speed > 25.0)
-				nose = Clamp(-RadToDeg(ArcTangent2(move.vel[2], speed < 100.0 ? 100.0 : speed)), 25.0);
-		}
-		case MOTION_GLIDE:
-			nose = Clamp(-0.8 * RadToDeg(ArcTangent2(move.vel[2], speed < 120.0 ? 120.0 : speed)), 30.0);
-	}
-	nose += tilt * (1.0 - pace);
-	move.nose += (nose - move.nose) * Ease(8.0, step);
-	if (FloatAbs(move.nose) < 0.1)
-		move.nose = 0.0;
+	float turn = Motion_Between(want, move.yaw) * Motion_Ease(motion == MOTION_DRIVE ? 5.0 : 8.0, step);
+	turn = Motion_Clamp(turn, 540.0 * step);
+	move.yaw = Motion_Between(move.yaw + turn, 0.0);
+	Motion_Into(move, motion, turn / step, speed, step);
 }
 
 /** One line per map once pets have moved MOVE_LOG_UNITS. */

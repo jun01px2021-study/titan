@@ -6,13 +6,15 @@
 #   pets-walk.sh <out dir> [<folder with the game/ of older code>]
 #
 # Bots stand still as owners. pets-walk-test.sp finds the ways up on each map's nav mesh, puts an owner at the other end
-# of one and watches the pet on every tick; pets-walk-report.py counts. Older code runs on the first two maps.
+# of one and watches the pet on every tick; pets-walk-report.py counts. Then every pet of pets.cfg goes over a flat floor,
+# in another size on each map: its legs, wheels or wings must move (#2011). Older code runs on the first two maps.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1 OLD=${2:-}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 FIFO=/run/pets-console LOG=/var/log/srcds.log
 MAPS=(ctf_2fort pl_upward cp_dustbowl pl_badwater)
+SIZES=(1 2 0 1) # of the pets that go over the flat floor: 0 small, 1 normal, 2 big
 say() { echo; echo "=== $*"; }
 smlog() { cat $SM/logs/L*.log 2>/dev/null | tr -d '\r' || true; }
 keep() { smlog >"$OUT/sourcemod.log"; cp $LOG "$OUT/console.log" 2>/dev/null || true; cat $SM/logs/errors_*.log >"$OUT/errors.log" 2>/dev/null || true; chmod -R a+rX "$OUT"; }
@@ -52,6 +54,7 @@ put("pets_tf2.sp", "#include <sourcemod>\n", '#include <sourcemod>\n#include "te
 put("pets_tf2/access.sp", "\tswitch (g_Pet[type].group)", "\tif (client > 0)\n\t\treturn true;\n\tswitch (g_Pet[type].group)")
 EOF
 	{ echo; sed "s/\"BUILD\"/\"$1\"/" "$ROOT/game/tests/pets-walk/pets.inc"; } >>"$to/pets_tf2/walk.sp"
+	[[ ! -f $to/pets_tf2/walk-look.sp ]] || { echo; cat "$ROOT/game/tests/pets-walk/look.inc"; } >>"$to/pets_tf2/walk-look.sp"
 	build "$to/pets_tf2.sp" "$2" "/tmp/build-$1"
 }
 BUILDS=(now)
@@ -95,7 +98,8 @@ for _ in {1..30}; do pgrep -x srcds_linux >/dev/null && break; sleep 1; done # i
 wait_new 300 '\[pets\] loaded v' || die "the pets did not load"
 
 FIRST=1
-for map in "${MAPS[@]}"; do
+for i in "${!MAPS[@]}"; do
+	map=${MAPS[i]}
 	for b in "${BUILDS[@]}"; do
 		[[ $b == now || $map == "${MAPS[0]}" || $map == "${MAPS[1]}" ]] || continue # two maps show what older code does
 		say "$map, $b"
@@ -104,7 +108,7 @@ for map in "${MAPS[@]}"; do
 			wait_new 120 '\[pets\] loaded v' || die "$map did not load"
 		fi
 		FIRST=0
-		new | grep -oE '\[pets\] loaded v.*' | tail -n 1
+		new | grep -oE '\[pets\] (loaded v|walk: |animations: ).*' | tail -n 3
 		new | grep -E 'mode nextbot' >/dev/null || die "pets do not walk on $map"
 		sleep 5; mark
 		send 'tf_bot_add 16 soldier red noquota'; send 'tf_bot_add 1 soldier blue noquota'
@@ -116,7 +120,10 @@ for map in "${MAPS[@]}"; do
 		send 'pw_run 3'
 		wait_new 400 "PW (done $b|cannot run)" || die "the trials on $map did not end"
 		new | grep -oE 'PW cannot run.*' && die "no trials on $map"
-		new | grep -oE 'PW (trial|FAIL|why).*|\[pets\] .*(changed|walking).*' >>"$OUT/trials.txt" || true
+		send "pw_legs ${SIZES[i]}"
+		wait_new 240 "PW legs (done $b|cannot run)" || die "the pets on the flat floor of $map did not end"
+		new | grep -oE 'PW legs (cannot run|done|on).*'
+		new | grep -oE 'PW (trial|FAIL|why|leg) .*|\[pets\] .*(changed|walking).*' >>"$OUT/trials.txt" || true
 	done
 done
 sleep 1

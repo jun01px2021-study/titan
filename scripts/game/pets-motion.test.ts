@@ -11,6 +11,7 @@ const read = (rel: string) =>
 
 const CONFIG = read("game/server/plugins/pets_tf2/config.sp");
 const MOVE = read("game/server/plugins/pets_tf2/move.sp");
+const MOTION = read("game/server/plugins/pets_tf2/motion.sp");
 const ANIM = read("game/server/plugins/pets_tf2/anim.sp");
 const ACTS = ["acts", "parts", "stages", "near", "minime"]
 	.map((file) => read(`game/server/plugins/pets_tf2/${file}.sp`))
@@ -32,7 +33,7 @@ const NAME = /^\w+$/;
 const THREE_NUMBERS = /^(-?\d+(\.\d+)?( |$)){3}/;
 const MOMENT = /^\w+(@0?\.\d+-(0?\.\d+|1(\.0+)?))?$/;
 
-const MOTION_WORDS = MOVE.match(MOTION_LIST)?.[1] ?? "";
+const MOTION_WORDS = MOTION.match(MOTION_LIST)?.[1] ?? "";
 const MOTIONS = [...MOTION_WORDS.matchAll(WORD)].map(([, word]) => word);
 
 const PETS = [
@@ -137,6 +138,18 @@ describe("pets.cfg movement and animations", () => {
 	test("the engine carries the pet: only its own SetMoveType sets the move type", () => {
 		expect(MOVE).toContain("self.SetMoveType(8, 0)");
 		expect(MOVE).not.toContain("SetEntityMoveType(pet");
+	});
+
+	test("every pet entity gets its run pose, one that walks too (#2011)", () => {
+		expect(MOTION).toContain('[\\"move_x\\",\\"move_scale\\"]');
+		for (const file of ["acts", "move", "walk-look"]) {
+			expect(read(`game/server/plugins/pets_tf2/${file}.sp`)).toContain(
+				"Motion_Poses(pet);"
+			);
+		}
+		expect(read("game/server/plugins/pets_tf2/walk.sp")).toContain(
+			"Look_Start(client, pet, pos);"
+		);
 	});
 
 	test("the pigeon is a pigeon", () => {

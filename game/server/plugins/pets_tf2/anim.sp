@@ -180,14 +180,24 @@ void Anim_Think(int client, int pet, int type, int state, float speed)
 		return;
 	}
 
-	float rate = 1.0;
+	Anim_Pace(client, pet, Anim_Rate(client, type, state, speed));
+}
+
+/** How fast the base animation plays: legs as fast as the pet goes, a big one with fewer steps. */
+float Anim_Rate(int client, int type, int state, float speed)
+{
 	if (state == STATE_WALKING && g_Pet[type].moveRate > 0.0)
 	{
-		rate = speed / g_Pet[type].moveRate;
-		rate = rate < 0.5 ? 0.5 : (rate > 1.8 ? 1.8 : rate);
+		float rate = speed / (g_Pet[type].moveRate * Pet_Size(client));
+		return rate < 0.5 ? 0.5 : (rate > 1.8 ? 1.8 : rate);
 	}
-	else if (state == STATE_IDLE && g_Pet[type].motion == MOTION_DRIVE && StrEqual(g_Pet[type].animIdle, g_Pet[type].animWalk, false))
-		rate = 0.0; // a vehicle whose only animation is driving: its tracks stand still
+	if (state == STATE_IDLE && g_Pet[type].motion == MOTION_DRIVE && StrEqual(g_Pet[type].animIdle, g_Pet[type].animWalk, false))
+		return 0.0; // a vehicle whose only animation is driving: its tracks stand still
+	return 1.0;
+}
+
+void Anim_Pace(int client, int pet, float rate)
+{
 	if (FloatAbs(rate - g_Anim[client].rate) > 0.05 || (rate == 1.0 && g_Anim[client].rate != 1.0))
 	{
 		g_Anim[client].rate = rate;
@@ -228,7 +238,8 @@ bool Anim_Eat(int client)
 void Anim_CheckAll()
 {
 	int probe = -1, checked = 0, wrong = 0, unread = 0;
-	char list[512];
+	int legs = 0, coded = 0;
+	char list[512], still[256];
 	for (int type = 1; type <= g_PetCount; type++)
 	{
 		if (g_Pet[type].missing)
@@ -248,6 +259,12 @@ void Anim_CheckAll()
 		else
 			SetEntityModel(probe, g_Pet[type].model);
 		int result = CheckPet(probe, type);
+		if (g_Pet[type].motion != MOTION_NONE && g_Pet[type].motion != MOTION_GLIDE)
+			coded++;
+		else if (WalkMoves(probe, type))
+			legs++;
+		else if (strlen(still) < sizeof still - 8)
+			Format(still, sizeof still, "%s%s%d", still, still[0] == '\0' ? ", still: pet " : " ", type);
 		if (result < 0)
 			unread++;
 		else
@@ -262,8 +279,21 @@ void Anim_CheckAll()
 	if (probe != -1)
 		RemoveEntity(probe);
 	LogMessage("[pets] animations: %d pets checked, %d with a wrong animation name%s", checked, wrong, list);
+	LogMessage("[pets] walk: %d of %d pets move as they go, %d by the walk of their model and %d by code%s", legs + coded, checked + unread, legs, coded, still);
 	if (unread > 0)
 		LogMessage("[pets] animations: %d pets could not be checked, their names are used as they are", unread);
+}
+
+/** The walk animation of this pet, whose model `probe` has now, is longer than a still pose (#2011). */
+static bool WalkMoves(int probe, int type)
+{
+	char code[256], answer[64];
+	FormatEx(code, sizeof code, "self.KeyValueFromString(\"targetname\",\"\"+self.GetSequenceDuration(self.LookupSequence(\"%s\")))", g_Pet[type].animWalk);
+	DispatchKeyValue(probe, "targetname", "");
+	SetVariantString(code);
+	AcceptEntityInput(probe, "RunScriptCode");
+	GetEntPropString(probe, Prop_Data, "m_iName", answer, sizeof answer);
+	return StringToFloat(answer) > ANIM_STILL;
 }
 
 /** The number of wrong names of one pet, whose model `probe` has now; -1 when the script did not answer. */

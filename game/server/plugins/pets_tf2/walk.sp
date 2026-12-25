@@ -10,6 +10,7 @@
 // A pet keeps a distance that fits its size and steps aside when its owner walks into it (space.sp, #1861).
 // Crash #1289: no nav native is called before OnConfigsExecuted has seen this map's mesh loaded (TheNavMesh
 // resolved, IsLoaded, areas), and every NPC is looked up again each tick from the checked entity reference.
+// What players see of it as it goes, its legs, height, front and hops, is in walk-look.sp (#2011).
 // Path computations are rationed: NPC_PATHS_PER_TICK for all pets together, each pet at most every NPC_PATH_EVERY.
 
 #define NPC_CLASSNAME       "titan_pet"
@@ -216,6 +217,7 @@ int Npc_SpawnNear(int client, int type, float pos[3])
 	g_Seq[client][STATE_JUMPING] = g_Pet[type].animJump[0] != '\0' ? anim.LookupSequence(g_Pet[type].animJump) : -1;
 
 	Npc_Fresh(client, pos);
+	Look_Start(client, pet, pos);
 	g_NpcStands[client] = false;
 	g_NoRoomLogged[client] = false;
 	return pet;
@@ -283,6 +285,7 @@ void Npc_Think(int client, int pet, int type)
 	NextBotGroundLocomotion loco = npc.GetLocomotion();
 	PathFollower path = Npc_Path(client);
 
+	Look_Drop(client, pet);
 	float pos[3], ang[3], owner[3], goal[3];
 	GetEntPropVector(pet, Prop_Data, "m_vecOrigin", pos);
 	if (loco.IsOnGround() && !loco.IsClimbingOrJumping() && (!g_NpcStands[client] || GetVectorDistance(pos, g_WalkFrom[client]) > 0.1))
@@ -388,7 +391,7 @@ void Npc_Think(int client, int pet, int type)
 		SetPetState(client, pet, type, STATE_IDLE);
 	g_WalkFrom[client] = pos;
 
-	GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
+	Look_Think(client, pet, type, loco.GetGroundSpeed(), pos, ang);
 	MoveParticle(client, pos, ang);
 }
 
@@ -416,6 +419,7 @@ void Npc_Sequence(int client, int pet, int status)
 		return;
 	view_as<CBaseAnimating>(pet).ResetSequence(seq);
 	SetEntPropFloat(pet, Prop_Send, "m_flPlaybackRate", 1.0);
+	Look_Plays(client);
 }
 
 /** ForgetPet: the next pet starts flying unless Npc_SpawnNear makes it walk. */
@@ -440,6 +444,7 @@ void Npc_Eat(int client, int pet, int type)
 	{
 		anim.ResetSequence(seq);
 		SetEntPropFloat(pet, Prop_Send, "m_flPlaybackRate", 1.0);
+		Look_Plays(client);
 		g_State[client] = STATE_NONE;
 		g_EatUntil[client] = GetGameTime() + NPC_EAT_FOR;
 		return;

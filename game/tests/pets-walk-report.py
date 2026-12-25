@@ -2,35 +2,50 @@
 
 pets-walk-report.py <trials.txt>
 """
+import math
 import re
 import sys
 from collections import defaultdict
 
 WALKERS = ("small", "middle", "big")
+MOTIONS = ("none", "hop", "bob", "roll", "hover", "drive", "glide")  # motion.sp
+SIZES = ("small", "normal", "big")
+LEGS_LEAST = 0.03  # of the model's size: how far two of its bones move apart or together, at least
 
 
 def part(count, trials):
     return f"{count} ({100 * count / trials:.0f} %)" if count else "0"
 
 
+def values(text):
+    line, _, name = text.partition(" name=")
+    found = dict(p.split("=", 1) for p in line.split())
+    for key, value in found.items():
+        if re.fullmatch(r"-?[\d.]+", value):
+            found[key] = float(value)
+        elif value in ("N", "Na", "NaN"):  # the server cuts it to the width of the number
+            found[key] = math.nan
+    return {**found, "name": name}
+
+
 def read(path):
-    trials, wrong, flown, where = [], [], [], ""
+    trials, legs, absent, wrong, flown, where = [], [], set(), [], [], ""
     for line in open(path, encoding="utf-8", errors="replace"):
         line = line.rstrip("\n")
         if line.startswith("PW map "):
             where = line[7:]
         elif line.startswith("PW trial "):
-            head, _, name = line[9:].partition(" name=")
-            trial = dict(p.split("=", 1) for p in head.split())
-            for key, value in trial.items():
-                if re.fullmatch(r"-?[\d.]+", value):
-                    trial[key] = float(value)
-            trials.append({**trial, "map": where, "name": name})
+            trials.append({**values(line[9:]), "map": where})
+        elif line.startswith("PW leg "):
+            legs.append({**values(line[7:]), "map": where})
         elif line.startswith("PW FAIL"):
-            wrong.append(line[8:])
+            if "does not have pet" in line:  # its model is not in the game: our own download has it
+                absent.add(float(line.split()[-1]))
+            elif "not measured on a flat floor" not in line:  # another map may have it: legs_report
+                wrong.append(line[8:])
         elif "changed from walking to flying" in line:
             flown.append(line)
-    return trials, wrong, flown
+    return trials, legs, absent, wrong, flown
 
 
 def row(title, some):
@@ -51,8 +66,68 @@ def row(title, some):
     ]) + " |"
 
 
+def unseen(pet):
+    """The server knows only the bones with a hitbox: with one to three of them it cannot see the wings or legs."""
+    return pet["seen"] < 4 and pet["cycle"] >= 1
+
+
+def still(pet):
+    """What is wrong with how this pet looks while it goes over a flat floor (#2011); "" when nothing is."""
+    motion = MOTIONS[int(pet["motion"])]
+    tilt = max(pet["pitch"], pet["roll"])
+    by_code = {
+        "hop": tilt >= 5 and pet["height"] >= 4,
+        "bob": tilt >= 3,
+        "roll": pet["rolled"] >= 90,
+        "hover": tilt >= 4,
+        "drive": tilt >= 0.8,
+    }.get(motion, False)
+    found = []
+    if math.isnan(pet["bones"]):
+        found.append("its bones gave no number")
+    elif not by_code and not unseen(pet) and pet["bones"] < LEGS_LEAST * pet["big"]:
+        found.append("nothing moves" if motion in ("none", "glide") else f"does not {motion}")
+    if 0 <= pet["pose"] < 0.9:
+        found.append("no run pose")
+    if pet["pace"] > 0:
+        fits = pet["fits"]
+        if abs(pet["rate"] - fits) > 0.25:
+            found.append(f"legs at {pet['rate']:.1f} of their pace, {fits:.1f} fits")
+    if not pet["rests"] and not pet["roams"]:
+        found.append("does not rest at its owner")
+    return ", ".join(found)
+
+
+def legs_report(legs, absent, wrong):
+    print("\n**Every pet over a flat floor: do its legs, wheels or wings move (#2011)?**\n")
+    print("| Code | Map, size | Pets | Of them walking | Right | Wrong |\n|---|---|---|---|---|---|")
+    groups = defaultdict(list)
+    for pet in legs:
+        groups[(pet["build"], pet["map"], SIZES[int(pet["size"])])].append(pet)
+    count = int(max((p["type"] for p in legs), default=0))
+    for (build, where, size), some in sorted(groups.items()):
+        bad = [p for p in some if still(p)]
+        print(f"| {build} | {where}, {size} | {len(some)} | {sum(p['walked'] > 0.5 for p in some)} | {len(some) - len(bad)} | {len(bad)} |")
+        if build == "now":
+            wrong += [f"{where}, {size}: pet {p['type']:.0f} {p['name']}: {still(p)}" for p in bad]
+    never = sorted(set(range(1, count + 1)) - absent - {p["type"] for p in legs if p["build"] == "now"})
+    wrong += [f"pet {number} did not get to go over a flat floor on any map" for number in never]
+    print(f"\n{len(absent)} pets have a model that is not in the game itself, so this server cannot show them.")
+    if count < 100:
+        wrong.append(f"only {count} pets went over a flat floor")
+    for build in sorted({p["build"] for p in legs}):
+        bad = defaultdict(set)
+        for p in legs:
+            if p["build"] == build and still(p):
+                bad[(p["type"], p["name"])].add(still(p))
+        print(f"\n<details><summary>{len(bad)} pets that looked wrong, {build}</summary>\n")
+        for (number, name), what in sorted(bad.items()):
+            print(f"- {number:.0f} {name}: {'; '.join(sorted(what))}")
+        print("\n</details>")
+
+
 def main():
-    trials, wrong, flown = read(sys.argv[1])
+    trials, legs, absent, wrong, flown = read(sys.argv[1])
     print("**Pets on stairs, and when their owner jumps** (trials with the thing in each column)\n")
     print("| Code, way | Trials | Not there | Flew | Put there | Stopped | In the floor | Sideways | Highest over the floor | Up while its owner was | Time |")
     print("|---|---|---|---|---|---|---|---|---|---|---|")
@@ -83,6 +158,7 @@ def main():
     kinds = {t["what"].split("-")[0] for t in ways}
     if len(ways) < 200 or len(jumps) < 60 or not {"stairs", "ramp"} <= kinds:
         wrong.append(f"too little was tested: {len(ways)} ways, {len(jumps)} jumps, {', '.join(sorted(kinds))}")
+    legs_report(legs, absent, wrong)
     names = sorted({t["name"] for t in now})
     print(f"\n{len(now)} trials with the code now, with {len(names)} pets: {', '.join(names)}.\n")
     for line in wrong:

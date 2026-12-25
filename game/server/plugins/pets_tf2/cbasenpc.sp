@@ -137,6 +137,12 @@ methodmap PathFollower < Path
 	public native void Update(INextBot bot);
 };
 
+methodmap CBaseEntity
+{
+	public native void SetAbsOrigin(const float pos[3]);
+	public native void SetLocalAngles(const float ang[3]);
+};
+
 methodmap CBaseAnimating
 {
 	public native int LookupSequence(const char[] name);
@@ -202,6 +208,8 @@ char g_NpcNatives[][] = {
 	"Path.Destroy",
 	"PathFollower.PathFollower",
 	"PathFollower.Update",
+	"CBaseEntity.SetAbsOrigin",
+	"CBaseEntity.SetLocalAngles",
 	"CBaseAnimating.LookupSequence",
 	"CBaseAnimating.ResetSequence",
 	"CNavArea.GetClosestPointOnArea",

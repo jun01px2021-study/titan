@@ -135,6 +135,26 @@ int Where(int client, float &least)
 	return pet;
 }
 
+/** Where the pet is on the floor and how it goes, without its hops and height on top (walk-look.sp). */
+void Bare(int client, int pet, float pos[3], float ang[3])
+{
+	bool has = false;
+	Function bare = Pets("Test_Bare");
+	if (bare != INVALID_FUNCTION) // the code before #2011 has no such thing
+	{
+		Call_StartFunction(FindPluginByFile(PETS), bare);
+		Call_PushCell(client);
+		Call_PushArrayEx(pos, 3, SM_PARAM_COPYBACK);
+		Call_PushArrayEx(ang, 3, SM_PARAM_COPYBACK);
+		Call_Finish(has);
+	}
+	if (!has)
+	{
+		GetEntPropVector(pet, Prop_Data, "m_vecAbsOrigin", pos);
+		GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
+	}
+}
+
 void CheckDone()
 {
 	for (int client = 1; client <= MaxClients; client++)
@@ -153,6 +173,7 @@ void CheckDone()
 
 public void OnGameFrame()
 {
+	Legs_Frame();
 	if (!g_bRuns)
 	{
 		return;
@@ -192,7 +213,8 @@ void Start(int client)
 		Next(client);
 		return;
 	}
-	GetEntPropVector(pet, Prop_Data, "m_vecAbsOrigin", g_Trial[client].from);
+	float turned[3];
+	Bare(client, pet, g_Trial[client].from, turned);
 	g_Trial[client].last = g_Trial[client].from;
 	g_Trial[client].start = g_Trial[client].from[2];
 	g_Trial[client].step = Do_Go;
@@ -230,7 +252,8 @@ void Watch(int client)
 		Result(client, "gone");
 		return;
 	}
-	GetEntPropVector(pet, Prop_Data, "m_vecAbsOrigin", pos);
+	float ang[3];
+	Bare(client, pet, pos, ang);
 	GetClientAbsOrigin(client, owner);
 	Trial trial;
 	trial = g_Trial[client];
@@ -260,8 +283,6 @@ void Watch(int client)
 			trial.goes = now;
 		}
 		trial.went = now;
-		float ang[3];
-		GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
 		float off = FloatAbs(Turned(ang[1] - RadToDeg(ArcTangent2(step[1], step[0]))));
 		trial.aside += walks && moved > 100.0 * tick && off > 70.0 && now - trial.goes > TURN ? 1 : 0;
 	}

@@ -197,7 +197,9 @@ void Wheels_Think(int client, int pet, int type, float speed, float turning, flo
 		for (int i = 0; i < 4; i++)
 			SetEntPropFloat(pet, Prop_Send, "m_flPoseParameter", g_Wheel[client], RoundToNearest(g_Pet[type].wheels[2]) + i);
 	}
-	// Players take new poses with a new animation time only, and a still animation has the same one for ever.
-	SetEntPropFloat(pet, Prop_Data, "m_flAnimTime", GetGameTime());
+	// Players take new poses with a new animation time only, and a still animation has the same one for ever. A walking
+	// pet's own think writes it; another time would slow its animation down.
+	if (!g_Walk[client])
+		SetEntPropFloat(pet, Prop_Data, "m_flAnimTime", GetGameTime());
 	ChangeEdictState(pet);
 }

@@ -1,0 +1,14 @@
+100644	game/server/plugins/pets_tf2.sp
+100644	game/server/plugins/pets_tf2/acts.sp
+100644	game/server/plugins/pets_tf2/anim.sp
+100644	game/server/plugins/pets_tf2/cbasenpc.sp
+100644	game/server/plugins/pets_tf2/move.sp
+100644	game/server/plugins/pets_tf2/parts.sp
+100644	game/server/plugins/pets_tf2/pet.sp
+100644	game/server/plugins/pets_tf2/walk.sp
+100644	game/tests/pets-walk-report.py
+100644	game/tests/pets-walk-test.sp
+100644	game/tests/pets-walk.sh
+100644	game/tests/pets-walk/pets.inc
+100644	game/tests/pets-walk/trials.inc
+100644	scripts/game/pets-motion.test.ts

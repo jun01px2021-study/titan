@@ -43,6 +43,9 @@
 //     nearest few. Both are in the line "[pets] pet item: ...".
 //   - #1998: up to three hats, which are items too, on whichever pet is out (pets_tf2/hats.sp, include/titan/minihats.inc).
 //     One line per change: "[pets] hats: <player>, 3 hats on <pet> (...), 1 with an effect".
+//   - #2011: a pet that walks had none of what a flying one has: no run pose, so robots stood still as they went, no
+//     hop, height or front of its own. Both have the same now (motion.sp, walk-look.sp). One line per map: "[pets]
+//     walk: 161 of 161 pets move as they go, 72 by the walk of their model and 89 by code".
 // Built by setup.sh when TITAN_HUB_PLUGINS names pets_tf2; the plugins-stable release replaces the old binary.
 #pragma semicolon 1
 #pragma newdecls required
@@ -115,7 +118,7 @@ enum struct PetInfo
 	char animAct[NAME_LEN];   // while it does its act (acts.sp), "" = nothing
 	char extra[EXTRA_LEN];    // moments while it rests, with spaces between them
 	int extras;               // how many of them the model has (anim.sp)
-	int motion;               // MOTION_* (move.sp)
+	int motion;               // MOTION_* (motion.sp)
 	float moveRate;           // the speed at which its moving animation plays at its own speed, 0 = always
 	float heightRest;         // a flying pet rests this high above the ground, below 0 = it stays up
 	float turn;               // the direction the model's front points to, degrees from its +x axis
@@ -451,9 +454,11 @@ public void Event_Death(Event event, const char[] name, bool dontBroadcast)
 #include "pets_tf2/cbasenpc.sp"
 #include "pets_tf2/walk-floor.sp"
 #include "pets_tf2/walk-path.sp"
+#include "pets_tf2/motion.sp"
 #include "pets_tf2/walk.sp"
 #include "pets_tf2/anim.sp"
 #include "pets_tf2/move.sp"
+#include "pets_tf2/walk-look.sp"
 #include "pets_tf2/acts.sp"
 #include "pets_tf2/space.sp"
 #include "pets_tf2/lowperf.sp"

@@ -1,7 +1,7 @@
 // pets_tf2: the pet entity, its moves, sounds and mood particle. Every entity is kept as a reference
 // (EntIndexToEntRef) and checked before use, so an index that now belongs to another entity is never touched (#123).
 // A ground pet may be a walking NextBot instead of the flying prop (walk.sp, #1378); PetThink hands it over, and
-// the flying one is moved by move.sp and animated by anim.sp (#1606).
+// the flying one is moved by move.sp and animated by anim.sp (#1606). Both look the same as they go (motion.sp, #2011).
 // While the owner is hidden (titan/hidden.inc: cloak, Dead Ringer, invisible, disguised) the pet waits unseen and
 // silent where it was, and shows again after (#1446). On a disguise the pet of the copied player takes its place, for
 // the enemy team only (disguise.sp, #1841).
@@ -248,7 +248,9 @@ void PetThink(int client)
 	PetHide(client, pet, hidden || Acts_Gone(client));
 	if (hidden || type == 0)
 	{
-		if (!g_Walk[client])
+		if (g_Walk[client])
+			Look_Drop(client, pet);
+		else
 			Move_Halt(client, pet);
 		return;
 	}

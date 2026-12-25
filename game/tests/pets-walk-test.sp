@@ -4,7 +4,8 @@
 // The bots are owners who stand still. The ways up are found on the nav mesh: from an area always to the neighbour
 // that is highest, as long as it goes up. The floor along it says if that is stairs, a ramp or has a ledge. A trial puts
 // the owner and a new pet at one end, then the owner at the other end, and watches the pet on every tick. A jump
-// throws the owner up as a rocket does.
+// throws the owner up as a rocket does. Then every pet goes once over a flat floor: do its legs, wheels or wings move
+// (titantf/titan#2011, pets-walk/legs.inc)?
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -22,6 +23,12 @@
 #define TURN      0.25   // seconds in which it can turn round (720 degrees a second)
 #define OPEN      700.0  // free height for a jump
 #define PER_FRAME 40     // starts looked at in one frame
+#define FLAT_LONG   640.0
+#define FLAT_LEAST  420.0
+#define LEGS_BONES  7      // ticks between two looks at the bones: the engine keeps them for 0.1 s
+#define LEGS_TRIES  4      // for a pet that did not get to go
+#define LEGS_TICKS  30     // it must go for this long, or it was not measured
+#define LEGS_REST   1.2    // seconds after it stands: does it rest?
 
 enum { Way_Stairs, Way_Ramp, Way_Ledge, Way_Count };
 enum { Do_Nothing, Do_Wait, Do_Settle, Do_Go };
@@ -69,6 +76,39 @@ enum struct Trial
 	float peak;     // how high the owner was
 }
 
+enum { Legs_None, Legs_Settle, Legs_Go, Legs_Rest };
+
+enum struct Leg
+{
+	int step;
+	int type;
+	int tries;
+	float since;
+	float goal[3];
+	float last[3];
+	int ticks;      // that it went
+	int walked;     // of them as the walking entity
+	int until;      // the tick of the next look at its bones
+	int looks;
+	float cycle;    // how often its animation played
+	float cycleAt;
+	int sequence;
+	float speed;    // sums over the ticks
+	float rate;
+	float fits;     // how fast its legs have to go for its speed, from 0.5 to 1.8 (Anim_Rate)
+	float going;    // its speed, the same over the ticks between two moves of the NPC
+	int seen;       // the bones that the server knows: those with a hitbox or something held
+	float pose;     // the lowest that its run pose was, 0 to 1
+	int poseAt;     // the number of that pose, -1 = the model has none
+	float low;      // over the floor
+	float high;
+	float tilt[4];  // the least and most pitch and roll
+	float rolled;   // degrees that it rolled, all together
+	float pitch;
+	bool put;
+	float stood;    // since when it does not move
+}
+
 char g_sWays[Way_Count][] = { "stairs", "ramp", "ledge" };
 char g_sKinds[][] = { "small", "middle", "big", "other" };
 ArrayList g_hWays, g_hSpots, g_hStarts;
@@ -78,6 +118,11 @@ int g_iRounds, g_iJumps;
 bool g_bRuns, g_bRound;
 Trial g_Trial[MAXPLAYERS + 1];
 char g_sBuild[16];
+ArrayList g_hFlats; // from (3) and to (3)
+ArrayList g_hLegs;  // type, tries
+bool g_bLegs;
+int g_iLegsSize;
+Leg g_Leg[MAXPLAYERS + 1];
 
 public Plugin myinfo = { name = "Pets walk test", author = "titan.tf", description = "CI only", version = "1", url = "https://titan.tf" };
 
@@ -88,6 +133,9 @@ public void OnPluginStart()
 	g_hStarts = new ArrayList();
 	RegServerCmd("pw_look", Command_Look);
 	RegServerCmd("pw_run", Command_Run);
+	RegServerCmd("pw_legs", Command_Legs);
+	g_hFlats = new ArrayList(6);
+	g_hLegs = new ArrayList(2);
 	HookEvent("teamplay_round_start", Event_Round, EventHookMode_PostNoCopy);
 	LogMessage("PW loaded");
 }
@@ -96,6 +144,7 @@ public void OnMapStart()
 {
 	g_bRuns = false;
 	g_bRound = false;
+	g_bLegs = false;
 	g_hWays.Clear();
 	g_hSpots.Clear();
 	g_hStarts.Clear();
@@ -187,3 +236,4 @@ bool IsPet(int entity)
 
 #include "pets-walk/ways.inc"
 #include "pets-walk/trials.inc"
+#include "pets-walk/legs.inc"

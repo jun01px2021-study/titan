@@ -1,10 +1,11 @@
 // Added to pets_tf2/walk.sp on the test server only (pets-walk.sh).
 /**
- * Gives the player a new pet: 0 the smallest that walks at its smallest size, 1 one in the middle, 2 the biggest that
- * walks at its biggest size, 3 a ground pet that does not walk. The number of its type, 0 when there is none.
+ * Gives the player a new pet: 0 the smallest that walks at its smallest size, 1 each time the next one that walks, 2 the
+ * biggest that walks at its biggest size, 3 a ground pet that does not walk. The number of its type, 0 = there is none.
  */
 public int Test_Pet(int client, int kind)
 {
+	static int next = 0;
 	int[] types = new int[g_PetCount + 1];
 	int count = 0;
 	for (int type = 1; type <= g_PetCount; type++)
@@ -21,7 +22,7 @@ public int Test_Pet(int client, int kind)
 	g_Type[client] = 0;
 	if (count == 0)
 		return 0;
-	g_Type[client] = types[kind == 0 ? 0 : (kind == 2 ? count - 1 : count / 2)];
+	g_Type[client] = types[kind == 0 ? 0 : (kind == 2 ? count - 1 : (kind == 1 ? next++ % count : count / 2))];
 	Test_Size(client, g_Type[client], kind);
 	SpawnPet(client, true);
 	return g_Type[client];
@@ -30,6 +31,45 @@ public int Test_Pet(int client, int kind)
 static void Test_Size(int client, int type, int kind)
 {
 	g_Item[client].size = kind == 0 || kind == 2 ? Item_Size(kind == 0 ? 1 : 100000, g_Pet[type].sizeMin, g_Pet[type].sizeMax) : 0.0;
+}
+
+/** The number of pets in pets.cfg. */
+public int Test_Count()
+{
+	return g_PetCount;
+}
+
+/** Gives the player this pet, in the size of Test_Size; false when the server does not have it. */
+public bool Test_One(int client, int type, int kind)
+{
+	KillPet(client, false);
+	g_Type[client] = 0;
+	if (g_Pet[type].missing || g_Pet[type].model[0] == '\0')
+		return false;
+	g_Type[client] = type;
+	Test_Size(client, type, kind);
+	SpawnPet(client, true);
+	return true;
+}
+
+/** What this pet does now (STATE_*); its "motion", and the speed at which its walk plays at its normal pace. */
+public int Test_Look(int client, int &motion, float &pace)
+{
+	int type = g_Type[client];
+	motion = g_Pet[type].motion;
+	pace = g_Pet[type].moveRate * Pet_Size(client);
+	return g_State[client];
+}
+
+public void Test_Model(int type, char[] model, int maxlength)
+{
+	strcopy(model, maxlength, g_Pet[type].model);
+}
+
+/** This pet flies around its owner and never rests ("acts roam"). */
+public bool Test_Roams(int type)
+{
+	return (g_Pet[type].acts & ACT_ROAM) != 0;
 }
 
 /** Where the pet is: its entity, or -1. `least` is the nearest it may be to its owner. */
