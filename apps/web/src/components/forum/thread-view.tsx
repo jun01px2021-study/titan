@@ -65,10 +65,11 @@ const ThreadAnswer = dynamic(() =>
 	import("./thread-answer").then((module) => module.ThreadAnswer)
 );
 
-/* Only a signed-in reader has it; its list and phone drawer are big. */
+/* Only a signed-in reader has it; its list and phone drawer are big. Its place
+   is as large as the button, so the page below does not move (#1424). */
 const NotifyLevelSelect = dynamic(
 	() => import("./notify-level").then((module) => module.NotifyLevelSelect),
-	{ loading: () => <span className="w-[134px]" /> }
+	{ loading: () => <span className="h-8 w-[134px] shrink-0" /> }
 );
 
 /* Copy link, View source, Report, Delete (#1415), loaded on the first press. */

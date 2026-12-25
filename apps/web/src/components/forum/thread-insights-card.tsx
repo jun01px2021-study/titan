@@ -28,6 +28,7 @@ import {
 import {
 	type ChartLabels,
 	ViewsChart,
+	ViewsChartSkeleton,
 } from "@/components/social/insights/views-chart";
 import { api } from "@/lib/api-client";
 
@@ -139,7 +140,7 @@ export function ThreadInsightsCard({
 						typicalLabel={labels.typical}
 					/>
 				) : (
-					<Skeleton aria-label="Loading insights" className="h-44 w-full" />
+					<Skeleton aria-label="Loading insights" className="h-48 w-full" />
 				)}
 				<div className="space-y-2 border-t pt-3">
 					<p className="font-semibold text-sm">{CHART_TITLE[chart]}</p>
@@ -161,7 +162,9 @@ export function ThreadInsightsCard({
 							labels={labels}
 							series={chart === "views" ? data.series : data.engagement}
 						/>
-					) : null}
+					) : (
+						<ViewsChartSkeleton />
+					)}
 				</div>
 			</CardContent>
 		</Card>

@@ -2,14 +2,14 @@
 
 // Where a thread's Insights card goes (#1213): for its author and staff
 // (mods and up, as the API checks); nothing for anyone else. The card and its
-// chart load for them alone.
+// chart load for them alone. The server draws it too: a card that comes later
+// pushes the rest of the thread down on a phone (#1424).
 import dynamic from "next/dynamic";
 import type { ThreadDetail } from "./types";
 import { useForumViewer } from "./use-forum-viewer";
 
-const ThreadInsightsCard = dynamic(
-	() => import("./thread-insights-card").then((m) => m.ThreadInsightsCard),
-	{ ssr: false }
+const ThreadInsightsCard = dynamic(() =>
+	import("./thread-insights-card").then((m) => m.ThreadInsightsCard)
 );
 
 export function ThreadInsightsSlot({

@@ -3,6 +3,7 @@
 // "Views over time" of a post against the author's typical post (#790):
 // views so far at each point since posting, as two lines.
 import type { PostInsights } from "@hype/contracts/social-insights";
+import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
 
@@ -85,6 +86,11 @@ function pathOf(
 		open = true;
 	}
 	return d;
+}
+
+/** As tall as the chart with its legend, so nothing below it moves. */
+export function ViewsChartSkeleton() {
+	return <Skeleton className="h-52 w-full" />;
 }
 
 export function ViewsChart({
