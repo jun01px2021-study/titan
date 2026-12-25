@@ -7,6 +7,8 @@
 // luck come from the API (`profile.rebirth.creditPct` / `chestLuckPct`), the
 // next milestone from the display mirror below.
 
+#include <titan/site>
+
 #define REBIRTH_PAGE "/rebirth"
 #define REBIRTH_PERK_FROM 5
 
@@ -29,6 +31,7 @@ static bool g_bRebirthPending[MAXPLAYERS + 1];
 void Rebirth_Init()
 {
 	RegConsoleCmd("sm_rebirth", Command_Rebirth, "Rebirth: start your level over for a permanent career XP boost");
+	LogMessage("titan-economy: menu sweep, rebirth opens its web page");
 }
 
 void Rebirth_Reset(int client)
@@ -161,7 +164,7 @@ public int Rebirth_InfoHandler(Menu menu, MenuAction action, int client, int ite
 	{
 		char url[192];
 		Rebirth_SiteUrl(url, sizeof(url));
-		Titan_PrintToChat(client, "Rebirth on the website: \x0799CCFF%s", url);
+		Titan_ShowSite(client, "Rebirth", url);
 	}
 	return 0;
 }

@@ -17,6 +17,7 @@ Handle g_hReanimateHud;
 void Reanimate_Init()
 {
 	g_hReanimateHud = CreateHudSynchronizer();
+	LogMessage("titan-consumables: menu sweep, reanimate yourself without a list, slots after a fail chance, loadout when empty");
 }
 
 void Reanimate_OnMapStart()
@@ -81,7 +82,10 @@ static bool Reanimate_CanTarget(int target)
 	return Cons_IsValid(target) && !IsPlayerAlive(target) && g_iReanimatorUsed[target] == 0 && g_hReanimateTimer[target] == null;
 }
 
-/** "Who to use Reanimator on?" — myself and dead team mates. */
+/**
+ * "Who to use Reanimator on?" — myself and dead team mates. With nobody else
+ * to pick it is used on you at once (#2029).
+ */
 void Reanimate_ChooseTarget(int client, int slot)
 {
 	Menu menu = new Menu(Reanimate_MenuHandler);
@@ -98,6 +102,15 @@ void Reanimate_ChooseTarget(int client, int slot)
 			GetClientName(i, name, sizeof(name));
 			menu.AddItem(info, name);
 		}
+	}
+	if (menu.ItemCount == 1 && Reanimate_CanTarget(client))
+	{
+		delete menu;
+		if (Slots_StillUsable(client, slot, "Item_Reanimate"))
+		{
+			Slots_Emit(client, slot, GetClientUserId(client));
+		}
+		return;
 	}
 	menu.ExitBackButton = false;
 	menu.Display(client, MENU_TIME_FOREVER);

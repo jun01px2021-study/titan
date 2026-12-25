@@ -15,7 +15,8 @@
 // round is refunded on timeout or when its entrant leaves, and a fresh server
 // start refunds the rounds it left open (jackpot_refund.sp, #1254).
 //
-// Modules (titan-casino/*.sp): globals, menu (hub + rules), jackpot (+ slide, refund), duels_*
+// Modules (titan-casino/*.sp): globals, menu (hub + rules), stakes (how many
+// Lucky Coins), jackpot (+ slide, refund), duels_*
 // (coinflip + rps: state, entry, challenge, opponent, results), towers +
 // towers_panel, results (dispatch).
 #pragma semicolon 1
@@ -54,6 +55,7 @@
 #include "titan-casino/towers.sp"
 #include "titan-casino/towers_panel.sp"
 #include "titan-casino/results.sp"
+#include "titan-casino/stakes.sp"
 
 public Plugin myinfo =
 {
@@ -78,12 +80,14 @@ public void OnPluginStart()
 	JackpotRefund_Init();
 	Duels_Init();
 	Towers_Init();
+	Stakes_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	if (g_bApi)
 	{
 		JackpotRefund_OnApiReady();
 	}
+	LogMessage("titan-casino: menu sweep, stake menu, one press to play, play again, how it works");
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -136,4 +140,5 @@ public void OnClientDisconnect(int client)
 	Jackpot_OnDisconnect(client);
 	JackpotRefund_ResetClient(client);
 	Globals_ResetClient(client);
+	Stakes_ResetClient(client);
 }

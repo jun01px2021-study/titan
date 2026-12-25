@@ -1,7 +1,15 @@
 // titan-farm: the player's choices as game events (`farm.water`,
 // `farm.harvest`, `farm.plant`). One request at a time per player. On send the
 // kept menu is redrawn at once with "Watering…" and its actions disabled; the
-// answer prints what happened and redraws the menu from the new farm.
+// answer prints what happened and redraws the menu from the new farm. One press
+// on Harvest takes every ripe crop: the next request goes out with each answer.
+
+static bool s_Harvesting[MAXPLAYERS + 1]; // more harvests follow the one on its way
+
+void Actions_ResetClient(int client)
+{
+	s_Harvesting[client] = false;
+}
 
 static bool Actions_Emit(int client, const char[] type, JSONObject payload, TitanEmitFlags flags, const char[] doing)
 {
@@ -43,9 +51,15 @@ void Actions_Water(int client, const char[] mode)
 	Actions_Emit(client, TITAN_EV_FARM_WATER, payload, TITAN_EV_FARM_WATER_FLAGS, "Watering…");
 }
 
-void Actions_Harvest(int client)
+/** Harvest the first ripe crop, then the others one by one (Actions_OnResult). */
+bool Actions_Harvest(int client)
 {
-	Actions_Emit(client, TITAN_EV_FARM_HARVEST, new JSONObject(), TITAN_EV_FARM_HARVEST_FLAGS, "Harvesting…");
+	if (!Actions_Emit(client, TITAN_EV_FARM_HARVEST, new JSONObject(), TITAN_EV_FARM_HARVEST_FLAGS, "Harvesting…"))
+	{
+		return false;
+	}
+	s_Harvesting[client] = true;
+	return true;
 }
 
 void Actions_Plant(int client, const char[] cropId)
@@ -160,6 +174,8 @@ public void Actions_OnResult(TitanEventStatus status, const char[] eventId, cons
 		TitanPerf_Log("farm-action", "api", g_PendingAt[client]);
 	}
 	g_Pending[client] = false;
+	bool harvesting = s_Harvesting[client];
+	s_Harvesting[client] = false; // a refusal, a late or an empty answer ends the row of harvests
 	if (status != TitanEvent_Applied && status != TitanEvent_Duplicate)
 	{
 		char text[128];
@@ -191,7 +207,15 @@ public void Actions_OnResult(TitanEventStatus status, const char[] eventId, cons
 	g_Epoch[client]++;
 	Farm_StoreState(client, state);
 	delete state;
-	if (!late) // a late answer says it in chat, no menu over a fight
+	if (late) // a late answer says it in chat, no menu over a fight
+	{
+		return;
+	}
+	if (StrEqual(type, TITAN_EV_FARM_PLANT))
+	{
+		Menu_ShowNextSeed(client);
+	}
+	else if (!harvesting || !waiting || !g_View[client].canHarvest || !Actions_Harvest(client))
 	{
 		Menu_Show(client);
 	}

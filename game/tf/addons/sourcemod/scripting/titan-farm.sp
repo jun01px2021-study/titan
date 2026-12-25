@@ -45,6 +45,7 @@ public void OnPluginStart()
 	{
 		Farm_ResetClient(i);
 	}
+	LogMessage("titan-farm: menu sweep, harvest all, plant one seed after the other");
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -66,6 +67,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnClientDisconnect(int client)
 {
 	Farm_ResetClient(client);
+	Actions_ResetClient(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)

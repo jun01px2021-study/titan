@@ -1,10 +1,14 @@
 // titan-casino towers: the panels. The live tower (redrawn every second while
 // no request is in flight; keys 4/5/6 pick a staircase, 7 claims, 0 closes),
 // the short "mined" notice and the game-over tower with every revealed bomb.
+// Both end panels have "Play again" (#2029), which opens the difficulty menu.
 
 /** The key of the first staircase; the header of a column is its key. */
 #define TOWERS_KEY_STAIRS 4
 #define TOWERS_KEY_CLAIM 7
+/** "Play again" on the end panels: not a key of the live tower, so no late press lands on it. */
+#define TOWERS_KEY_AGAIN 8
+#define TOWERS_SUCCESS_SECONDS 10
 #define TOWERS_THREE_COLUMNS "     4              5              6"
 
 static Handle s_hTowerHud;
@@ -149,14 +153,29 @@ void Towers_ShowSuccess(int client, int payoutCents)
 	Casino_Money(payoutCents, money, sizeof(money));
 	Format(text, sizeof(text), "You have successfully mined $%s.", money);
 	Panel panel = new Panel();
-	panel.DrawItem(text, ITEMDRAW_RAWLINE);
-	panel.Send(client, Towers_IgnoreHandler, 2);
+	panel.DrawText(text);
+	Towers_DrawEndKeys(panel);
+	panel.Send(client, Towers_EndHandler, TOWERS_SUCCESS_SECONDS);
 	delete panel;
 	Casino_SoundFrom(client, CASINO_SND_CHEER);
 }
 
-public int Towers_IgnoreHandler(Menu menu, MenuAction action, int client, int key)
+static void Towers_DrawEndKeys(Panel panel)
 {
+	panel.DrawText(" ");
+	panel.CurrentKey = TOWERS_KEY_AGAIN;
+	panel.DrawItem("Play again");
+	panel.CurrentKey = TITAN_MENU_KEY_EXIT;
+	panel.DrawItem("Close", ITEMDRAW_CONTROL);
+}
+
+public int Towers_EndHandler(Menu menu, MenuAction action, int client, int key)
+{
+	// The difficulty menu names the price: nothing is taken before a pick there.
+	if (action == MenuAction_Select && key == TOWERS_KEY_AGAIN && TitanArcade_CanPlay(client))
+	{
+		Towers_Command(client);
+	}
 	return 0;
 }
 
@@ -167,9 +186,8 @@ void Towers_ShowGameOver(int client)
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, title);
 	Towers_DrawRows(panel, client, false);
-	panel.DrawText(" \nGAME OVER\n ");
-	panel.CurrentKey = TITAN_MENU_KEY_EXIT;
-	panel.DrawItem("Close", ITEMDRAW_CONTROL);
-	panel.Send(client, Towers_IgnoreHandler, MENU_TIME_FOREVER);
+	panel.DrawText(" \nGAME OVER");
+	Towers_DrawEndKeys(panel);
+	panel.Send(client, Towers_EndHandler, MENU_TIME_FOREVER);
 	delete panel;
 }

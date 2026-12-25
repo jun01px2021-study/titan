@@ -1,6 +1,7 @@
 // titan-casino: casino hub menu, game explanations and rulesets
 // (legacy titan/casino/menu.sp + command.sp). "Bounty Hunt" opens titan-bounty
 // (`sm_bounty`) and the back button returns to the store hub (`sm_store`).
+// A game opens on one press; "How it works" holds the texts and rules (#2029).
 
 enum CasinoGame
 {
@@ -62,6 +63,7 @@ void Menu_ShowHub(int client)
 	menu.AddItem("3", "Towers");
 	menu.AddItem("4", "Betrayal Rock, Paper, Scissors");
 	menu.AddItem("5", "Coinflip");
+	menu.AddItem("help", "How it works");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -74,8 +76,13 @@ public int Menu_HubHandler(Menu menu, MenuAction action, int client, int param)
 		{
 			char info[8];
 			menu.GetItem(param, info, sizeof(info));
+			if (StrEqual(info, "help"))
+			{
+				Menu_ShowHelp(client);
+				return 0;
+			}
 			s_Selected[client] = view_as<CasinoGame>(StringToInt(info));
-			Menu_ShowExplanation(client);
+			Menu_Play(client);
 		}
 		case MenuAction_Cancel:
 		{
@@ -88,6 +95,41 @@ public int Menu_HubHandler(Menu menu, MenuAction action, int client, int param)
 		{
 			delete menu;
 		}
+	}
+	return 0;
+}
+
+/** Which game to read about. */
+static void Menu_ShowHelp(int client)
+{
+	Menu menu = new Menu(Menu_HelpHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
+	Titan_MenuTitle(menu, "Casino -> How it works");
+	char info[8];
+	for (int i = 1; i < sizeof(s_GameNames); i++)
+	{
+		IntToString(i, info, sizeof(info));
+		menu.AddItem(info, s_GameNames[i]);
+	}
+	menu.ExitBackButton = true;
+	menu.Display(client, MENU_TIME_FOREVER);
+}
+
+public int Menu_HelpHandler(Menu menu, MenuAction action, int client, int param)
+{
+	if (action == MenuAction_End)
+	{
+		delete menu;
+	}
+	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack && Casino_IsHuman(client))
+	{
+		Menu_ShowHub(client);
+	}
+	else if (action == MenuAction_Select)
+	{
+		char info[8];
+		menu.GetItem(param, info, sizeof(info));
+		s_Selected[client] = view_as<CasinoGame>(StringToInt(info));
+		Menu_ShowExplanation(client);
 	}
 	return 0;
 }
@@ -207,37 +249,38 @@ static void Menu_ShowRules(int client)
 	{
 		case Game_Bounty:
 		{
-			panel.DrawItem("Players: ∞");
-			panel.DrawItem("Game Type: Passive");
-			panel.DrawItem("Entry Type: -");
-			panel.DrawItem("Winners: 1");
-			panel.DrawItem("Betting Range: $0.10 - $100,000");
+			panel.DrawText("Players: ∞");
+			panel.DrawText("Game Type: Passive");
+			panel.DrawText("Entry Type: -");
+			panel.DrawText("Winners: 1");
+			panel.DrawText("Betting Range: $0.10 - $100,000");
 		}
 		case Game_Jackpot:
 		{
-			panel.DrawItem("Players: 2 - 32");
-			panel.DrawItem("Game Type: Party");
-			panel.DrawItem("Entry Type: Lucky Coins");
-			panel.DrawItem("Winners: 1");
-			panel.DrawItem("To Enter: 1 - 100,000 Lucky Coins");
+			panel.DrawText("Players: 2 - 32");
+			panel.DrawText("Game Type: Party");
+			panel.DrawText("Entry Type: Lucky Coins");
+			panel.DrawText("Winners: 1");
+			panel.DrawText("To Enter: 1 - 100,000 Lucky Coins");
 		}
 		case Game_Towers:
 		{
-			panel.DrawItem("Players: 1");
-			panel.DrawItem("Game Type: Solo");
-			panel.DrawItem("Entry Type: 15 Lucky Coins");
-			panel.DrawItem("Winners: 0 or 1");
-			panel.DrawItem("Wins: $0.30 - $45.00 in credits");
+			panel.DrawText("Players: 1");
+			panel.DrawText("Game Type: Solo");
+			panel.DrawText("Entry Type: 15 Lucky Coins");
+			panel.DrawText("Winners: 0 or 1");
+			panel.DrawText("Wins: $0.30 - $45.00 in credits");
 		}
 		default:
 		{
-			panel.DrawItem("Players: 2");
-			panel.DrawItem("Game Type: Duo");
-			panel.DrawItem("Entry Type: Lucky Coins");
-			panel.DrawItem("Winners: 1");
-			panel.DrawItem("To Enter: 0 - 100,000 Lucky Coins");
+			panel.DrawText("Players: 2");
+			panel.DrawText("Game Type: Duo");
+			panel.DrawText("Entry Type: Lucky Coins");
+			panel.DrawText("Winners: 1");
+			panel.DrawText("To Enter: 0 - 100,000 Lucky Coins");
 		}
 	}
+	panel.CurrentKey = 6; // the lines above are text; the keys below stay the same
 	panel.DrawItem("Play Game");
 	panel.DrawItem("Game Explanation");
 	panel.DrawItem("Return to Casino");
@@ -259,7 +302,6 @@ public int Menu_RulesHandler(Menu menu, MenuAction action, int client, int key)
 		case 7: Menu_ShowExplanation(client);
 		case 8: Menu_ShowHub(client);
 		case 10: s_Selected[client] = Game_None;
-		default: Menu_ShowRules(client);
 	}
 	return 0;
 }

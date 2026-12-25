@@ -107,7 +107,7 @@ public void Board_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 		item.GetString("name", name, sizeof(name));
 		TitanAPI_SanitizeRemoteText(name, sizeof(name));
 		Board_Line(item.GetInt("rank"), name, item.GetInt("totalCents"), now - item.GetInt("lastPlacedAt"), line, sizeof(line));
-		panel.DrawItem(line);
+		panel.DrawText(line); // text, not a key: a row does nothing (#2029)
 		delete item;
 	}
 	delete items;

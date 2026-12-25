@@ -16,19 +16,29 @@ public Action Command_BattlePass(int client, int args)
 {
 	if (QL_IsHuman(client))
 	{
-		Menu_ShowBattlePass(client);
+		Titan_LoadingUntil(client, Menu_IsLoaded, Menu_OpenLoaded, 0, "Loading your battle pass");
 	}
 	return Plugin_Handled;
+}
+
+static bool Menu_IsLoaded(int client)
+{
+	return g_bLoaded[client];
+}
+
+static void Menu_OpenLoaded(int client, any data)
+{
+	Menu_ShowBattlePass(client);
 }
 
 void Menu_ShowBattlePass(int client)
 {
 	Menu menu = new Menu(Menu_BattlePassHandler, MenuAction_Select | MenuAction_Cancel | MenuAction_End);
-	if (!g_bLoaded[client] || !g_bHasCampaign[client])
+	if (!g_bHasCampaign[client])
 	{
 		Titan_MenuTitle(menu, "Battle Pass\n \n");
 		menu.AddItem("web", "[Web UI: Battle Passes]");
-		menu.AddItem("", g_bLoaded[client] ? "No campaign is running." : "Loading…", ITEMDRAW_DISABLED);
+		menu.AddItem("", "No campaign is running.", ITEMDRAW_DISABLED);
 	}
 	else
 	{

@@ -14,10 +14,12 @@ public Action Command_Jackpot(int client, int args)
 	}
 	char amount[32];
 	GetCmdArgString(amount, sizeof(amount));
+	TrimString(amount);
 	Jackpot_Command(client, amount);
 	return Plugin_Handled;
 }
 
+/** Enter with `amount` Lucky Coins; an empty one opens the stake menu (stakes.sp). */
 void Jackpot_Command(int client, const char[] amount)
 {
 	if (!Casino_IsHuman(client))
@@ -48,6 +50,10 @@ void Jackpot_Command(int client, const char[] amount)
 	{
 		Casino_Reply(client, "Your deposit is being processed…");
 	}
+	else if (amount[0] == '\0')
+	{
+		Stakes_Show(client, Stake_Jackpot);
+	}
 	else if (!Casino_ParseCoins(amount, coins) || coins < 1 || coins > JACKPOT_MAX_COINS)
 	{
 		Casino_Reply(client, "Enter the jackpot with 1 to 100,000 Lucky Coins. (eg. !jackpot 25)");
@@ -63,6 +69,7 @@ void Jackpot_Command(int client, const char[] amount)
 	TitanPerf_Log("jackpot", "cache", startedAt);
 	if (sent)
 	{
+		Stakes_Remember(client, Stake_Jackpot, coins);
 		// Instant feedback; the server still takes the Lucky Coins and answers in the result.
 		Casino_CoinsText(coins, text, sizeof(text));
 		Casino_Reply(client, "Putting %s%s%s into the jackpot…", CASINO_BLUE, text, CASINO_WHITE);

@@ -1,9 +1,10 @@
 // titan-farm: the farm menu. Status (the crops and their stages, drips, next
 // drip) from the kept farm state, then water 1 / 10 / all (one crop after the
-// other), harvest the first ripe crop, or plant a seed from the bag in the
-// first empty bed. `!farm` opens from memory (#41: GET /players/<id>/farm is ~300 ms
-// from HK) and reads the farm behind when the copy is older than
-// FARM_FRESH_SECONDS; only a player whose farm was never read waits on it.
+// other), harvest every ripe crop, or plant seeds from the bag in the empty
+// beds: the seed list stays open while there is a bed and a seed (#2029).
+// `!farm` opens from memory (#41: GET /players/<id>/farm is ~300 ms from HK)
+// and reads the farm behind when the copy is older than FARM_FRESH_SECONDS;
+// only a player whose farm was never read waits on it.
 // Every action result carries the new farm, which redraws the menu.
 
 #define FARM_CROP_LINES 5
@@ -151,12 +152,45 @@ static void Menu_DripLine(int client, int drips, int next, int full, char[] out,
 	Format(out, maxlen, "Drips: %d/%d, next in %s (full in %s)", drips, cap, wait, fullText);
 }
 
+static int Menu_RipeCount(int client)
+{
+	int ripe = 0;
+	for (int i = 0; i < g_View[client].crops; i++)
+	{
+		ripe += g_Crops[client][i].ripe ? 1 : 0;
+	}
+	return ripe;
+}
+
+static bool Menu_HasSeed(int client)
+{
+	for (int i = 0; i < FARM_CROPS; i++)
+	{
+		if (g_SeedCount[client][i] > 0)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+/** After a seed went in: the seed list again while a bed and a seed are left, else the farm. */
+void Menu_ShowNextSeed(int client)
+{
+	if (g_View[client].crops < g_View[client].beds && Menu_HasSeed(client))
+	{
+		Menu_ShowSeeds(client);
+		return;
+	}
+	Menu_Show(client);
+}
+
 /** Draw the status menu from the kept farm (Farm_HasView must be true). */
 void Menu_Show(int client)
 {
 	int dripCount = 0, next = 0, full = 0;
 	Farm_AgedDrips(client, dripCount, next, full);
-	char crops[256], drips[96], week[64], paid[24], cap[24], status[48];
+	char crops[256], drips[96], week[64], paid[24], cap[24], status[80];
 	Menu_CropLines(client, crops, sizeof(crops));
 	Menu_DripLine(client, dripCount, next, full, drips, sizeof(drips));
 	Titan_FormatCredits(g_View[client].weekPaidCents, paid, sizeof(paid));
@@ -174,6 +208,19 @@ void Menu_Show(int client)
 		thirsty = thirsty || !g_Crops[client][i].ripe;
 	}
 	bool canWater = thirsty && dripCount > 0;
+	bool freeBed = g_View[client].crops < g_View[client].beds;
+	bool hasSeed = Menu_HasSeed(client);
+	int ripe = Menu_RipeCount(client);
+	char harvest[32];
+	strcopy(harvest, sizeof(harvest), "Harvest");
+	if (ripe > 1)
+	{
+		FormatEx(harvest, sizeof(harvest), "Harvest all (%d)", ripe);
+	}
+	if (freeBed && !hasSeed && !g_Pending[client])
+	{
+		strcopy(status, sizeof(status), "\n \nNo seeds. Play to find some,\nor buy: titan.tf/arcade/farm");
+	}
 	int draw = g_Pending[client] ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT;
 
 	Menu menu = new Menu(Menu_Handler);
@@ -181,8 +228,8 @@ void Menu_Show(int client)
 	menu.AddItem("w1", "Water 1 drip", canWater ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("w10", "Water 10 drips", canWater ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("wall", "Water all", canWater ? draw : ITEMDRAW_DISABLED);
-	menu.AddItem("harvest", "Harvest", g_View[client].canHarvest ? draw : ITEMDRAW_DISABLED);
-	menu.AddItem("plant", "Plant a seed", g_View[client].crops < g_View[client].beds ? draw : ITEMDRAW_DISABLED);
+	menu.AddItem("harvest", harvest, g_View[client].canHarvest ? draw : ITEMDRAW_DISABLED);
+	menu.AddItem("plant", "Plant a seed", freeBed && hasSeed ? draw : ITEMDRAW_DISABLED);
 	menu.AddItem("refresh", "Refresh");
 	if (menu.Display(client, MENU_TIME_FOREVER))
 	{
@@ -238,10 +285,10 @@ public int Menu_Handler(Menu menu, MenuAction action, int client, int param)
 	return 0;
 }
 
-void Menu_ShowSeeds(int client)
+static void Menu_ShowSeeds(int client)
 {
 	Menu menu = new Menu(Menu_SeedHandler);
-	Titan_MenuTitle(menu, "Plant a seed\n ");
+	Titan_MenuTitle(menu, "Plant a seed\nEmpty beds: %d\n ", g_View[client].beds - g_View[client].crops);
 	char label[80];
 	for (int i = 0; i < FARM_CROPS; i++)
 	{

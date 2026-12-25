@@ -1,6 +1,11 @@
 // titan-hire: the player's choices as game events (`hire.offer`,
 // `hire.offerClose`, `hire.ask`, `hire.answer`, `hire.end`). One at a time per
-// player; the site decides and its answer goes into the board.
+// player; the site decides and its answer goes into the board. A quick answer
+// about a job opens the market again, so the player sees what is on (#2029).
+
+#define HIRE_REOPEN_SECONDS 5.0     // a later answer opens no menu (#1467)
+
+static float s_SentAt[MAXPLAYERS + 1]; // GetEngineTime() of the last choice sent
 
 static bool Actions_Emit(int client, const char[] type, JSONObject payload, TitanEmitFlags flags, TitanResultCallback callback)
 {
@@ -22,6 +27,7 @@ static bool Actions_Emit(int client, const char[] type, JSONObject payload, Tita
 	{
 		Hire_Unavailable(client);
 	}
+	s_SentAt[client] = GetEngineTime();
 	return g_Pending[client];
 }
 
@@ -37,7 +43,10 @@ void Actions_Offer(int client)
 	{
 		payload.SetString("note", g_Offers[own].note); // written on the site, kept here
 	}
-	Actions_Emit(client, TITAN_EV_HIRE_OFFER, payload, TITAN_EV_HIRE_OFFER_FLAGS, Actions_OnOffer);
+	if (Actions_Emit(client, TITAN_EV_HIRE_OFFER, payload, TITAN_EV_HIRE_OFFER_FLAGS, Actions_OnOffer))
+	{
+		Menu_RememberOffer(client);
+	}
 }
 
 void Actions_OfferClose(int client)
@@ -113,6 +122,15 @@ static int Actions_Done(TitanEventStatus status, const char[] code, any userId, 
 	return client;
 }
 
+/** The market again after a quick answer, never over another menu. */
+static void Actions_Reopen(int client)
+{
+	if (GetEngineTime() - s_SentAt[client] <= HIRE_REOPEN_SECONDS && GetClientMenu(client) == MenuSource_None)
+	{
+		Menu_Open(client);
+	}
+}
+
 public void Actions_OnOffer(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any userId)
 {
 	bool ok;
@@ -150,16 +168,21 @@ public void Actions_OnAsk(TitanEventStatus status, const char[] eventId, const c
 	{
 		Titan_PrintToChat(client, "%s%s%s has 2 minutes to answer. No gems are taken before the yes.",
 			TITAN_COLOR_GOLD, g_Choice[client].name, TITAN_COLOR_DEFAULT);
+		Actions_Reopen(client);
 	}
 }
 
 public void Actions_OnJob(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any userId)
 {
 	bool ok;
-	Actions_Done(status, code, userId, ok);
+	int client = Actions_Done(status, code, userId, ok);
 	if (ok)
 	{
 		Board_StoreResult(result); // tells both players
+	}
+	if (client != 0 && ok)
+	{
+		Actions_Reopen(client);
 	}
 }
 

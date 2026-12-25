@@ -1,5 +1,6 @@
 // titan-consumables: the panel of !c, the 8 consumable slots (slots.sp).
-// Keys 1 to 8 are the slots, 0 is Exit.
+// Keys 1 to 8 are the slots, 0 is Exit. With nothing equipped the loadout
+// opens instead (#2029).
 
 void SlotsMenu_Show(int client)
 {
@@ -35,7 +36,8 @@ void SlotsMenu_Show(int client)
 	}
 	else
 	{
-		Titan_PrintToChat(client, "You have no consumable equipped. Equip one with !loadout. Guide: titan.tf/docs/economy/inventory#consumables");
+		Titan_PrintToChat(client, "You have no consumable equipped. Pick one in your loadout. Guide: titan.tf/docs/economy/inventory#consumables");
+		FakeClientCommandEx(client, "sm_loadout");
 	}
 	delete panel;
 }

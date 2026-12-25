@@ -90,7 +90,7 @@ public int Duels_GameMenuHandler(Menu menu, MenuAction action, int client, int p
 		}
 		else if (StrEqual(info, "cf:compete"))
 		{
-			Casino_Reply(client, "To start, type %s/coinbet <coins>%s, for example /coinbet 25 for 25 Lucky Coins. With 0 you play just for fun.", CASINO_BLUE, CASINO_WHITE);
+			Stakes_Show(client, Stake_Coinflip);
 		}
 		else if (StrEqual(info, "rps:practice"))
 		{
@@ -98,7 +98,7 @@ public int Duels_GameMenuHandler(Menu menu, MenuAction action, int client, int p
 		}
 		else if (StrEqual(info, "rps:compete"))
 		{
-			Casino_Reply(client, "To start, type %s/rpsbet <coins>%s, for example /rpsbet 25 for 25 Lucky Coins. With 0 you play just for fun.", CASINO_BLUE, CASINO_WHITE);
+			Stakes_Show(client, Stake_Rps);
 		}
 	}
 	return 0;

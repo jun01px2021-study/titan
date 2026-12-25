@@ -66,6 +66,7 @@ public void OnPluginStart()
 	g_bHud = LibraryExists("titan-hud");
 	CreateTimer(1.0, Clock_Tick, _, TIMER_REPEAT);
 	CreateTimer(HIRE_POLL_SECONDS, Timer_Poll, _, TIMER_REPEAT);
+	LogMessage("titan-hire: menu sweep, last offer again, market back after an answer, fixed time asks no minutes");
 }
 
 public void OnConfigsExecuted()
@@ -112,6 +113,7 @@ public void OnClientDisconnect(int client)
 {
 	Hire_ResetClient(client);
 	Menu_ResetClient(client);
+	Menu_ForgetOffer(client);
 }
 
 /** The board is read while someone is here to see it, or a job waits for its players. */

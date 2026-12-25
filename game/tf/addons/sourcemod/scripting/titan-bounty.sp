@@ -67,6 +67,7 @@ public void OnPluginStart()
 			Bounty_Refresh(i, false);
 		}
 	}
+	LogMessage("titan-bounty: menu sweep, amount menu, typed amount kept, confirm before paying");
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -96,6 +97,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnClientDisconnect(int client)
 {
 	Bounty_ResetClient(client);
+	Place_ResetClient(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)

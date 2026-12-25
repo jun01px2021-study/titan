@@ -44,7 +44,7 @@ int FailChance_Agreed(int client, const char[] itemRef)
 /**
  * True = the player knows the chance of the item in `slot`, or it has none.
  * The first use of such an item since they joined, or since its chance rose,
- * only tells them: the next one uses it.
+ * only tells them, with the slots open again: the next press uses it.
  */
 bool FailChance_Shown(int client, int slot)
 {
@@ -64,6 +64,10 @@ bool FailChance_Shown(int client, int slot)
 	Titan_RemoveHexColors(name, sizeof(name));
 	Titan_PrintToChat(client, "%s has a %d%% chance to fail. A failed use does nothing and still uses up the item. Use it again to go on.", name, chance);
 	Cons_Log(client, g_sSlotFunction[client][index], "ask fail_chance");
+	if (slot <= CONS_SLOTS) // not the item used straight from the inventory
+	{
+		SlotsMenu_Show(client);
+	}
 	return false;
 }
 

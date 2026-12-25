@@ -23,24 +23,14 @@ void Use_Reveal(int client, JSONObject result, bool late = false)
 	Use_RevealItems(client, items, kind);
 	delete items;
 
-	if (StrEqual(kind, "giftCard") || StrEqual(kind, "refund") || StrEqual(kind, "expPack"))
+	if (StrEqual(kind, "giftCard") || StrEqual(kind, "refund") || StrEqual(kind, "expPack")
+		|| StrEqual(kind, "expander"))
 	{
 		Titan_PrintToChat(client, "%s", message);
 		if (g_cvReopenInventory.BoolValue && !late)
 		{
 			FakeClientCommandEx(client, "sm_inventory");
 		}
-	}
-	else if (StrEqual(kind, "expander"))
-	{
-		if (!late)
-		{
-			Panel panel = new Panel();
-			panel.DrawItem("Success.", ITEMDRAW_RAWLINE);
-			panel.Send(client, Titan_MenuHandler_Close, 1);
-			delete panel;
-		}
-		Titan_PrintToChat(client, "%s", message);
 	}
 	else if (StrEqual(kind, "mystery"))
 	{

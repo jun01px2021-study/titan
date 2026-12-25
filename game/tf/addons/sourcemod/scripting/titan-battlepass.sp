@@ -56,6 +56,7 @@ public void OnPluginStart()
 			Cache_Load(client);
 		}
 	}
+	LogMessage("titan-battlepass: menu sweep, !battlepass waits for your progress");
 }
 
 public void OnMapStart()

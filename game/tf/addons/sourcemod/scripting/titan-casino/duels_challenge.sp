@@ -1,6 +1,7 @@
-// titan-casino duels: the challenger's setup. `!coinbet` / `!rpsbet <coins>`,
-// the opponent list (only players with enough Lucky Coins), the side and
-// (rps) the bluff, then `casino.duel.create`, which escrows the stake.
+// titan-casino duels: the challenger's setup. `!coinbet` / `!rpsbet <coins>`
+// (without a number the stake menu, stakes.sp), the opponent list (only players
+// with enough Lucky Coins), the side and (rps) the bluff, then
+// `casino.duel.create`, which escrows the stake.
 
 float g_DuelCreateAt[MAXPLAYERS + 1];   // GetEngineTime() of the create press (perf log)
 float g_DuelAcceptAt[MAXPLAYERS + 1];   // GetEngineTime() of the accept press (perf log)
@@ -31,7 +32,10 @@ public Action Command_RpsBet(int client, int args)
 	return Plugin_Handled;
 }
 
-/** The stake typed after the command, then the opponent list. */
+/** How long a sent challenge may wait for its answer before a new one replaces it. */
+#define DUEL_CREATE_WAIT 10.0
+
+/** The stake typed after the command, or the stake menu without one. */
 void Duels_SetBet(int client, DuelGame game)
 {
 	if (!Casino_IsHuman(client))
@@ -40,29 +44,45 @@ void Duels_SetBet(int client, DuelGame game)
 	}
 	char amount[32];
 	GetCmdArgString(amount, sizeof(amount));
-	char gameName[48];
-	strcopy(gameName, sizeof(gameName), game == Duel_Coinflip ? "coinflip" : "rps");
-	if (Duels_InDuel(client))
-	{
-		// Legacy: a new bet cancels the ongoing battle session.
-		Duels_EmitCancel(client, "cancelled");
-		Casino_Reply(client, "You were already in an ongoing %s battle! Your existing battle session has been cancelled.", gameName);
-		return;
-	}
+	TrimString(amount);
 	int coins = 0;
-	if (!Casino_ParseCoins(amount, coins) || coins > DUEL_MAX_COINS)
+	if (amount[0] == '\0')
+	{
+		Stakes_Show(client, Stakes_OfDuel(game));
+	}
+	else if (!Casino_ParseCoins(amount, coins) || coins > DUEL_MAX_COINS)
 	{
 		Casino_Reply(client, "Play for 0 (just for fun) to 100,000 Lucky Coins. (eg. !%sbet 25)", game == Duel_Coinflip ? "coin" : "rps");
-		return;
 	}
+	else
+	{
+		Duels_StartBet(client, game, coins);
+	}
+}
+
+/** A stake was typed or picked: the opponent list. An open battle is cancelled first (#2029). */
+void Duels_StartBet(int client, DuelGame game, int coins)
+{
 	if (coins > Casino_LuckyCoins(client))
 	{
 		Casino_Reply(client, "You do not have that many Lucky Coins. You get more by playing on our servers.");
 		return;
 	}
+	if (g_DuelSetup[client].pending && GetEngineTime() - g_DuelCreateAt[client] < DUEL_CREATE_WAIT)
+	{
+		// Its answer still needs the setup below: a new one now would mix the two up.
+		Casino_Reply(client, "Your challenge is still being sent. Please try again in a moment.");
+		return;
+	}
+	if (g_Duel[client].role != Role_None && !g_Duel[client].pending)
+	{
+		Casino_Reply(client, "Your open %s battle is cancelled. Pick an opponent for the new one.", g_Duel[client].game == Duel_Coinflip ? "coinflip" : "rps");
+		Duels_EmitCancel(client, "cancelled");
+	}
 	Duels_ClearSetup(client);
 	g_DuelSetup[client].game = game;
 	g_DuelSetup[client].betCoins = coins;
+	Stakes_Remember(client, Stakes_OfDuel(game), coins);
 	Duels_ShowSelectPlayer(client);
 }
 
@@ -177,7 +197,7 @@ public int Duels_SelectPlayerHandler(Menu menu, MenuAction action, int client, i
 		{
 			if (param == MenuCancel_ExitBack)
 			{
-				Duels_ShowGameMenu(client, g_DuelSetup[client].game);
+				Stakes_Show(client, Stakes_OfDuel(g_DuelSetup[client].game));
 			}
 		}
 		case MenuAction_End:
@@ -212,7 +232,7 @@ public int Duels_ChoiceHandler(Menu menu, MenuAction action, int client, int par
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack && Casino_IsHuman(client))
 	{
-		Duels_ShowGameMenu(client, g_DuelSetup[client].game);
+		Duels_ShowSelectPlayer(client); // one step back, the stake stays
 	}
 	else if (action == MenuAction_Select)
 	{

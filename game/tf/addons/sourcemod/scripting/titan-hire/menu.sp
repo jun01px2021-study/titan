@@ -16,6 +16,7 @@ enum struct HirePages
 }
 
 static HirePages s_Pages[MAXPLAYERS + 1];
+static HireChoice s_LastOffer[MAXPLAYERS + 1]; // the last offer sent since they joined (price 0 = none)
 
 void Menu_ResetClient(int client)
 {
@@ -23,6 +24,17 @@ void Menu_ResetClient(int client)
 	s_Pages[client].minutes = 0;
 	s_Pages[client].prices = 0;
 	s_Pages[client].shortest = 0;
+}
+
+/** The offer just sent (g_Choice): the first screen can put it up again in one press (#2029). */
+void Menu_RememberOffer(int client)
+{
+	s_LastOffer[client] = g_Choice[client];
+}
+
+void Menu_ForgetOffer(int client)
+{
+	s_LastOffer[client].price = 0;
 }
 
 /** Show a list with a Back from the page with row `first`; from the start when it got shorter since. */
@@ -65,6 +77,12 @@ void Menu_Open(int client)
 	{
 		menu.AddItem("close", "Take my offer down");
 	}
+	else if (s_LastOffer[client].price > 0)
+	{
+		FormatEx(label, sizeof(label), "Again: %s, %d gems, %d-%dm", s_LastOffer[client].asTarget ? "stand" : "hire",
+			s_LastOffer[client].price, s_LastOffer[client].minMinutes, s_LastOffer[client].maxMinutes);
+		menu.AddItem("again", label);
+	}
 	menu.AddItem("rules", "How it works");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -87,6 +105,11 @@ public int Menu_HomeHandler(Menu menu, MenuAction action, int client, int param)
 		else if (StrEqual(info, "close"))
 		{
 			Actions_OfferClose(client);
+		}
+		else if (StrEqual(info, "again"))
+		{
+			g_Choice[client] = s_LastOffer[client];
+			Actions_Offer(client);
 		}
 		else if (StrEqual(info, "rules"))
 		{
@@ -164,7 +187,18 @@ public int Menu_OffersHandler(Menu menu, MenuAction action, int client, int para
 	return 0;
 }
 
-/** One offer: who, the price and the note, then for how long. */
+/** The note of an offer on lines of its own, or nothing. */
+static void Menu_NoteText(int offer, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	if (g_Offers[offer].note[0] != '\0')
+	{
+		FormatEx(out, maxlen, "\n%s", g_Offers[offer].note);
+		Titan_WrapText(out[1], out[1], maxlen - 1, TITAN_MENU_WIDTH);
+	}
+}
+
+/** One offer: who, the price and the note, then for how long. One with a fixed time has nothing to pick. */
 static void Menu_ShowOffer(int client, const char[] offerId)
 {
 	int offer = Hire_FindOffer(offerId);
@@ -181,14 +215,16 @@ static void Menu_ShowOffer(int client, const char[] offerId)
 	g_Choice[client].minMinutes = g_Offers[offer].minMinutes;
 	g_Choice[client].maxMinutes = g_Offers[offer].maxMinutes;
 	g_Choice[client].feePercent = g_FeePercent;
+	if (g_Choice[client].minMinutes == g_Choice[client].maxMinutes)
+	{
+		g_Choice[client].minutes = g_Choice[client].minMinutes;
+		Menu_ShowConfirm(client);
+		return;
+	}
 
 	char name[HIRE_NAME_LEN], note[HIRE_NOTE_LEN * 2];
 	TitanMenu_Fit(name, sizeof(name), g_Offers[offer].name, 17);
-	if (g_Offers[offer].note[0] != '\0')
-	{
-		FormatEx(note, sizeof(note), "\n%s", g_Offers[offer].note);
-		Titan_WrapText(note[1], note[1], sizeof(note) - 1, TITAN_MENU_WIDTH);
-	}
+	Menu_NoteText(offer, note, sizeof(note));
 	Menu menu = new Menu(Menu_OfferHandler);
 	Titan_MenuTitle(menu, "Farm Market -> %s\n%s\n%d gems a minute, reputation %d%s\nFor how long?",
 		name, g_Offers[offer].standsAsTarget ? "Stands as a target" : "Needs a target",
@@ -261,8 +297,16 @@ static void Menu_ShowConfirm(int client)
 	TitanMenu_Fit(name, sizeof(name), g_Choice[client].name, 17);
 	Menu_Terms(g_Choice[client].minutes, g_Choice[client].price, g_Choice[client].feePercent, g_Choice[client].asTarget,
 		terms, sizeof(terms));
+	// With a fixed time this is the first screen of the offer: who it is belongs here.
+	char about[HIRE_NOTE_LEN * 2 + 24], note[HIRE_NOTE_LEN * 2];
+	int offer = Hire_FindOffer(g_Choice[client].offerId);
+	if (offer != -1 && g_Choice[client].minMinutes == g_Choice[client].maxMinutes)
+	{
+		Menu_NoteText(offer, note, sizeof(note));
+		FormatEx(about, sizeof(about), "Reputation %d%s\n", g_Offers[offer].reputation, note);
+	}
 	Menu menu = new Menu(Menu_ConfirmHandler);
-	Titan_MenuTitle(menu, "Farm Market -> %s\n%s", name, terms);
+	Titan_MenuTitle(menu, "Farm Market -> %s\n%s%s", name, about, terms);
 	menu.AddItem("ask", g_Choice[client].asTarget ? "Offer to stand" : "Ask to hire");
 	menu.ExitBackButton = true;
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -276,6 +320,11 @@ public int Menu_ConfirmHandler(Menu menu, MenuAction action, int client, int par
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{
+		if (g_Choice[client].minMinutes == g_Choice[client].maxMinutes)
+		{
+			Menu_ShowOffers(client);
+			return 0;
+		}
 		char offerId[HIRE_ID_LEN];
 		strcopy(offerId, sizeof(offerId), g_Choice[client].offerId);
 		Menu_ShowOffer(client, offerId);

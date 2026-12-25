@@ -14,12 +14,13 @@ your balance as soon as you enter a game. If a game cannot finish, they come bac
 | Coinflip duel | `!coinbet <coins>` | **0 to 100,000** lucky coins | A coin flip between you and the player you challenge |
 | Rock, paper, scissors | `!rpsbet <coins>` | **0 to 100,000** lucky coins | Both players pick in secret; a draw returns both stakes |
 | Towers | `!towers` | **15 lucky coins** per attempt | Climb rows without hitting a bomb, for credits |
-| Bounties | `!bounty`, then `!setbounty <amount>` | **$0.10 to $100,000** of credits | Whoever kills the target collects every open bounty on them |
+| Bounties | `!bounty`, or `!setbounty <amount>` | **$0.10 to $100,000** of credits | Whoever kills the target collects every open bounty on them |
 
 ## Jackpot
 
 `!jackpot <coins>` (also `!deposit`, `!jp`) puts lucky coins into the server's current
-round, for example `!jackpot 25`. Each player can enter a round once, and a round holds up to **32 players**. When
+round, for example `!jackpot 25`. Type `!jackpot` alone to pick the amount from a menu, with your last
+amount on top; it asks once more before the coins go in. Each player can enter a round once, and a round holds up to **32 players**. When
 the second player joins, a **15-second** countdown starts, and every new deposit restarts
 it. When it runs out, one winner is drawn (your chance is your deposit divided by the
 pot) and receives the **whole pot**. Everyone in the round sees the players' names slide
@@ -27,7 +28,8 @@ past a pointer, slow down with a tick per name and stop on the winner.
 
 ## Coinflip and rock-paper-scissors duels
 
-Start a duel with `!coinbet <coins>` or `!rpsbet <coins>`. You then pick an opponent
+Start a duel with `!coinbet <coins>` or `!rpsbet <coins>`. Without a number you pick the
+coins from a menu, with your last amount on top. You then pick an opponent
 from the players on the server who have enough lucky coins to match yours, and pick
 your side:
 
@@ -53,7 +55,8 @@ To protect players, a player can lose at most **100,000 lucky coins** in duels a
 each row hides bombs behind some of its staircases. Every row you clear raises the credits
 you get, and you can **claim** them at any time. Clearing the
 top row pays out automatically. Hitting a bomb ends the climb with nothing. If you leave before the first row, or start
-a new climb, you get the 15 lucky coins back.
+a new climb, you get the 15 lucky coins back. After a climb, press **Play again** to pick a difficulty
+for the next one.
 
 | Difficulty | Rows | Staircases per row | Safe staircases | Credits after each row |
 | --- | --- | --- | --- | --- |
@@ -64,8 +67,8 @@ a new climb, you get the 15 lucky coins back.
 ## Bounties
 
 Type `!bounty` (or `!bounties`) to see the open bounties, biggest first. Choose
-**New Bounty** to pick a target on the server, then type `!setbounty <amount>` to place
-yours. The credits are taken straight away. You cannot place a bounty on yourself. The
+**New Bounty** to pick a target on the server, then pick an amount or type
+`!setbounty <amount>`. The credits are taken when you confirm. You cannot place a bounty on yourself. The
 next player who kills the target collects **every** open bounty on them. Suicides and
 Dead Ringer fake deaths do not count.
 
