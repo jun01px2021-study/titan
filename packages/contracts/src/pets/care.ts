@@ -84,6 +84,39 @@ export function petFoodOf(fn: string | null | undefined): PetFoodKey | null {
 export const isPetFull = (food: number): boolean =>
 	shownPetFood(food) >= PET_FOOD_MAX;
 
+/** How much one meal of `fill` fills a pet, in percent. */
+export const petMealFill = (fill: number, favourite: boolean): number =>
+	favourite ? (fill * (100 + PET_FAVOURITE_BONUS)) / 100 : fill;
+
+/** Some food a player has. */
+interface HeldFood {
+	count: number;
+	fill: number;
+	key: PetFoodKey;
+}
+
+/**
+ * The food for one tap (#2049): the favourite when there is some, else the one
+ * that wastes least on a pet this full; of equals the one that fills more.
+ * Null for a full pet, and with no food.
+ */
+export function bestPetFood<Food extends HeldFood>(
+	food: number,
+	favourite: PetFoodKey,
+	held: readonly Food[]
+): Food | null {
+	if (isPetFull(food)) {
+		return null;
+	}
+	const left = held.filter(({ count }) => count > 0);
+	const waste = ({ fill }: Food) =>
+		Math.max(0, Math.max(0, food) + fill - PET_FOOD_MAX);
+	const [best] = [...left].sort(
+		(a, b) => waste(a) - waste(b) || b.fill - a.fill
+	);
+	return left.find(({ key }) => key === favourite) ?? best ?? null;
+}
+
 /** `food` after one meal, or null when the pet is full. */
 export function petFoodAfterMeal(
 	food: number,
@@ -93,7 +126,6 @@ export function petFoodAfterMeal(
 	if (isPetFull(food)) {
 		return null;
 	}
-	const { fill } = PET_FOODS[meal];
-	const more = meal === favourite ? (fill * PET_FAVOURITE_BONUS) / 100 : 0;
-	return Math.min(PET_FOOD_MAX, Math.max(0, food) + fill + more);
+	const fill = petMealFill(PET_FOODS[meal].fill, meal === favourite);
+	return Math.min(PET_FOOD_MAX, Math.max(0, food) + fill);
 }

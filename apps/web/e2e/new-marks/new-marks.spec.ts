@@ -16,7 +16,7 @@ import {
 	shoot,
 	waiting,
 } from "./kit";
-import { acceptItems, seedMarks } from "./seed";
+import { acceptItems, seedFarm, seedMarks } from "./seed";
 
 // In order, one player: a page that was opened has nothing new any more.
 test.describe.configure({ mode: "default" });
@@ -366,6 +366,50 @@ test("Bank: withdrawn items, from the sidebar to the order", async () => {
 	const done = await open("/orders");
 	await expectNoMark(done.locator("body"), ITEMS);
 	await shoot(done, "bank-orders-done", [DESKTOP]);
+});
+
+test("Home: Quick access does what waits in place, once (#2049)", async () => {
+	const { api } = session;
+	seedFarm();
+	const page = await open("/");
+	const card = page
+		.locator("section")
+		.filter({ has: page.getByRole("heading", { name: "Quick access" }) });
+	await expect(card.getByText(CHECK_IN)).toBeVisible(SLOW);
+	await expect(card.getByText(DAILY)).toBeVisible();
+	await shoot(page, "quick-access", [DESKTOP]);
+
+	const sent: string[] = [];
+	page.on("request", (request) => {
+		if (request.method() === "POST" && request.url().includes("/api/farm/")) {
+			sent.push(new URL(request.url()).pathname);
+		}
+	});
+	const act = async (label: string, kind: string, why: string) => {
+		const name = `${label}: ${why}`;
+		// Twice at once, as a hurried finger does.
+		await card.getByRole("button", { name }).dblclick();
+		await expect.poll(() => waiting(api, "arcade"), SLOW).not.toContain(kind);
+		await expect(card.getByText(why)).toHaveCount(0, SLOW);
+	};
+	await act("Check in", "farm-check-in", CHECK_IN);
+	await act("Harvest", "farm-harvest", "Your crop is ready to harvest");
+	const water = "Your water tank is full: water your crop";
+	await expect(card.getByText(water)).toBeVisible(SLOW);
+	await act("Water", "farm-water", water);
+	expect(sent).toEqual([
+		"/api/farm/check-in",
+		"/api/farm/harvest",
+		"/api/farm/water",
+	]);
+	await shoot(page, "quick-access-done", [DESKTOP]);
+	await expectNoMark(row(page, "/arcade"), CHECK_IN);
+
+	const farm = await open("/arcade/farm");
+	await expectNoMark(
+		farm.getByRole("navigation", { name: "Farm tools" }),
+		CHECK_IN
+	);
 });
 
 test("Contracts: the daily mark leads to the reward and goes with it", async () => {

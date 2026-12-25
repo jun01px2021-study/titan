@@ -19,6 +19,7 @@ import {
 	runId,
 	type Session,
 } from "../flows/helpers";
+import { DESKTOP, shoot as shootHome } from "../new-marks/kit";
 import { expectState, signIn, twoStepScript } from "../two-step/kit";
 import {
 	clickTwice,
@@ -241,6 +242,36 @@ test("a pet is put on, named and taken off", async () => {
 	await expect(button(page, "Change name")).toBeVisible();
 	expect((await petOf(api, pet.id)).name).toBe(PET_NAME);
 	await shoot(page, "07-worn-pet", button(page, "Take off"));
+
+	// The home page feeds the pet that is worn (#2049).
+	makeHungry(ROLE_USERS.mod, pet.id);
+	const meals = async () =>
+		(await petsOf(api)).foods.reduce((sum, { count }) => sum + count, 0);
+	const before = await meals();
+	await clearRewards(api);
+	await page.goto("/");
+	const quick = page
+		.locator("section")
+		.filter({ has: page.getByRole("heading", { name: "Quick access" }) });
+	await expect(quick.getByText("10% full")).toBeVisible();
+	await expect(quick.getByText(PET_NAME)).toBeVisible();
+	const feed = quick.getByRole("button", { name: /^Feed / });
+	await shootHome(page, "07c-home-hungry-pet", [DESKTOP], {
+		at: quick,
+		suite: "pets",
+	});
+	await clickTwice(page, feed, /\/api\/pets\/[a-f0-9]+\/feed$/);
+	await expect(quick.getByText("10% full")).toBeHidden();
+	expect(await meals()).toBe(before - 1);
+	const { food } = await petOf(api, pet.id);
+	await expect(
+		quick.getByText(food === 100 ? "Your pet is full." : `${food}% full`)
+	).toBeVisible();
+	await shootHome(page, "07d-home-fed-pet", [DESKTOP], {
+		at: quick,
+		suite: "pets",
+	});
+	await openItem(staff, pet.id);
 
 	await button(page, "Change look").click();
 	const looks = page.getByRole("dialog", {

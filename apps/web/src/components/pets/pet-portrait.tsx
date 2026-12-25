@@ -18,7 +18,7 @@ export function PetPortrait({
 }: {
 	className?: string;
 	item: ItemDef;
-	pet: PetCopyView;
+	pet: Pick<PetCopyView, "colour" | "size">;
 }) {
 	const picture = (
 		<ItemPicture

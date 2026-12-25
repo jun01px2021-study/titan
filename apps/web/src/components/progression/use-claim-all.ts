@@ -15,6 +15,9 @@ import type {
 	WeeklyClaimResponse,
 } from "./types";
 
+/** The Dailies page's own state. */
+export const DAILIES_KEY = ["progression", "dailies"] as const;
+
 type WeeklyKey = DailiesState["weekly"][number]["key"];
 
 /** One reward that waits for a press. */

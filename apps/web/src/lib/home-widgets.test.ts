@@ -33,34 +33,57 @@ describe("arrangeWidgets", () => {
 		expect(isDefaultWidgets(null)).toBe(true);
 	});
 
-	test("every widget shows by default, the chat then the event cards first", () => {
+	test("every widget shows by default, the chat, Quick access, then the event cards", () => {
 		const { hidden, shown } = arrangeWidgets(null);
 		expect(hidden).toEqual([]);
 		expect(shown).toEqual([...HOME_WIDGET_IDS]);
 		expect(shown[0]).toBe("chat");
-		expect(shown.slice(1, 6)).toEqual([
+		expect(shown[1]).toBe("quick");
+		expect(shown.slice(2, 7)).toEqual([
 			"hunt",
 			"santa",
 			"season",
 			"advent",
 			"community",
 		]);
-		expect(shown.slice(1, 6)).toEqual([...HOME_EVENT_WIDGETS]);
+		expect(shown.slice(2, 7)).toEqual([...HOME_EVENT_WIDGETS]);
 		expect(shown as string[]).not.toContain("boss");
 	});
 
-	test("a reset goes back to the chat and the event cards first", () => {
+	test("a reset goes back to the chat, Quick access and the event cards", () => {
 		expect(arrangeWidgets(resetWidgets(T1)).all.slice(0, 3)).toEqual([
 			"chat",
+			"quick",
 			"hunt",
-			"santa",
 		]);
 	});
 
-	test("a save from before the chat was a widget gets it first, shown (#1334)", () => {
-		const before = HOME_WIDGET_IDS.filter((id) => id !== "chat").reverse();
+	test("a save from before Quick access gets it right below the chat, shown (#2049)", () => {
+		const before = HOME_WIDGET_IDS.filter((id) => id !== "quick").reverse();
 		const { all, hidden, shown } = arrangeWidgets(saved(before, ["farm"]));
-		expect(all).toEqual(["chat", ...before]);
+		expect(all.filter((id) => id !== "quick")).toEqual(before);
+		expect(all.indexOf("quick")).toBe(all.indexOf("chat") + 1);
+		expect(shown).toContain("quick");
+		expect(hidden).toEqual(["farm"]);
+		// A hidden chat does not take it along.
+		const noChat = arrangeWidgets(saved(before, ["chat"]));
+		expect(noChat.all.indexOf("quick")).toBe(noChat.all.indexOf("chat") + 1);
+		expect(noChat.shown).toContain("quick");
+	});
+
+	test("a player can hide Quick access or move it, and it stays so (#2049)", () => {
+		const off = toggleWidget(null, "quick", T0);
+		expect(arrangeWidgets(off).hidden).toEqual(["quick"]);
+		const down = moveWidget(null, "quick", 4, T0);
+		expect(arrangeWidgets(down).all.indexOf("quick")).toBe(4);
+	});
+
+	test("a save from before the chat was a widget gets it first, shown (#1334)", () => {
+		const before = HOME_WIDGET_IDS.filter(
+			(id) => id !== "chat" && id !== "quick"
+		).reverse();
+		const { all, hidden, shown } = arrangeWidgets(saved(before, ["farm"]));
+		expect(all).toEqual(["chat", "quick", ...before]);
 		expect(shown[0]).toBe("chat");
 		expect(hidden).toEqual(["farm"]);
 	});
@@ -101,6 +124,7 @@ describe("arrangeWidgets", () => {
 		const { all, hidden } = arrangeWidgets(saved(before, ["farm"]));
 		expect(all as string[]).toEqual([
 			"chat",
+			"quick",
 			...before
 				.filter((id) => id !== "countdown" && id !== "hunt")
 				.map((id) => (id === "boss" ? "hunt" : id))
@@ -246,10 +270,11 @@ describe("the Boss fight folds into the Legend Hunt (#1198)", () => {
 	});
 
 	test("a saved old default is the new default", () => {
-		// Saved before the chat was a widget (#1334): it comes back first.
+		// Saved before the chat was a widget (#1334): it comes back first, with
+		// Quick access (#2049) below it.
 		const old = ["boss", "santa", "season", "hunt", "advent"];
 		const rest = HOME_WIDGET_IDS.filter(
-			(id) => id !== "chat" && !old.includes(id)
+			(id) => id !== "chat" && id !== "quick" && !old.includes(id)
 		);
 		expect(isDefaultWidgets(saved([...old, ...rest]))).toBe(true);
 	});
@@ -265,10 +290,11 @@ describe("edits", () => {
 		expect(on.updatedAt).toBe(T1.toISOString());
 	});
 
-	test("toggling from the default keeps the chat and the Legend Hunt first", () => {
+	test("toggling from the default keeps the default order", () => {
 		const off = toggleWidget(null, "farm", T0);
-		expect(arrangeWidgets(off).all.slice(0, 6)).toEqual([
+		expect(arrangeWidgets(off).all.slice(0, 7)).toEqual([
 			"chat",
+			"quick",
 			...HOME_EVENT_WIDGETS,
 		]);
 	});
@@ -278,16 +304,17 @@ describe("edits", () => {
 		expect(arrangeWidgets(up).all.slice(0, 3)).toEqual([
 			"advent",
 			"chat",
-			"hunt",
+			"quick",
 		]);
-		const down = moveWidget(null, "santa", 3, T0);
-		expect(arrangeWidgets(down).all.slice(0, 4)).toEqual([
+		const down = moveWidget(null, "santa", 4, T0);
+		expect(arrangeWidgets(down).all.slice(0, 5)).toEqual([
 			"chat",
+			"quick",
 			"hunt",
 			"season",
 			"santa",
 		]);
-		expect(arrangeWidgets(down).shown[3]).toBe("santa");
+		expect(arrangeWidgets(down).shown[4]).toBe("santa");
 	});
 
 	test("move out of range or onto itself changes nothing", () => {

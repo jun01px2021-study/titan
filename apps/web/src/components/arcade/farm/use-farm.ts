@@ -106,25 +106,28 @@ export function harvestNote({ harvest, state }: FarmHarvestResult): string {
 	return parts.join(" ");
 }
 
-/** What a watering did to the crop in `bed`, for the toast. */
+/** What a watering did to the crop in `bed`, or to any crop, for the toast. */
 export function waterNote(
 	{ poured, state }: Pick<FarmWaterResult, "poured" | "state">,
-	bed: number
+	bed?: number
 ): string {
-	const crop = state.crops.find((c) => c.bed === bed);
+	const crop = state.crops.find(
+		(c) => c.need === 0 && (bed === undefined || c.bed === bed)
+	);
 	const note = `Poured ${countLabel(poured, "drip")}.`;
-	return crop?.need === 0 ? `${note} ${crop.name} is ready to harvest.` : note;
+	return crop ? `${note} ${crop.name} is ready to harvest.` : note;
 }
 
+/** Without a bed the server waters every crop that needs it, and picks a ripe one. */
 export function useFarmActions() {
 	const queryClient = useQueryClient();
 	const water = useFarmAction(
-		(vars: { amount: FarmWaterAmount; bed: number }) =>
+		(vars: { amount: FarmWaterAmount; bed?: number }) =>
 			api.post<FarmWaterResult>("/api/farm/water", vars),
 		(r, { bed }) => toast.success(waterNote(r, bed))
 	);
 	const harvest = useFarmAction(
-		(vars: { bed: number }) =>
+		(vars: { bed?: number }) =>
 			api.post<FarmHarvestResult>("/api/farm/harvest", vars),
 		(r) => toast.success(harvestNote(r), { icon: creditsToastIcon })
 	);

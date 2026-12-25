@@ -20,7 +20,9 @@
 //
 // The mini chat is a widget too (#1334), "chat", first by default: it sat
 // above the widgets before. A save from before then gets it first (withChat),
-// shown, where it always was.
+// shown, where it always was. "quick", the Quick access card (#2049), sits
+// right below the chat: a save from before it gets it there, shown, wherever
+// the player put the chat (withQuick).
 import type { NavLayout, NavLayoutSection } from "@hype/contracts/nav-layout";
 import { mergeOrder, sectionOf } from "@hype/contracts/nav-layout-merge";
 
@@ -44,8 +46,12 @@ export const HOME_EVENT_WIDGETS = [
 /** The mini chat (or its sign-in card), first by default (#1334). */
 export const HOME_CHAT_WIDGET = "chat";
 
+/** Quick access, right below the chat by default (#2049). */
+export const HOME_QUICK_WIDGET = "quick";
+
 export const HOME_WIDGET_IDS = [
 	HOME_CHAT_WIDGET,
+	HOME_QUICK_WIDGET,
 	...HOME_EVENT_WIDGETS,
 	"events",
 	"servers",
@@ -66,8 +72,8 @@ export const HOME_WIDGET_IDS = [
  * it after the widget before it here). This is the order saves were made in:
  * Secret Santa goes just before the season, and the legend hunt and the
  * advent calendar just after it, wherever the player moved the season. A new
- * event card goes after "advent" here too. The chat is not here: withChat
- * puts it first in every save that does not name it yet.
+ * event card goes after "advent" here too. The chat and Quick access are not
+ * here: withChat and withQuick put them in every save that does not name them.
  */
 const SAVED_SLOT_ORDER: readonly HomeWidgetId[] = [
 	"santa",
@@ -104,6 +110,7 @@ export const HOME_WIDGET_TITLES: Record<HomeWidgetId, string> = {
 	hunt: "Legend Hunt",
 	mapweek: "Map of the week",
 	news: "Updates",
+	quick: "Quick access",
 	renown: "Renown",
 	santa: "Secret Santa",
 	season: "Season",
@@ -170,8 +177,29 @@ export function withChat(
 	return { ...section, order: [HOME_CHAT_WIDGET, ...section.order] };
 }
 
+/**
+ * The saved widgets section with Quick access right below the chat when the
+ * save is from before it was a widget (#2049). Runs after withChat.
+ */
+export function withQuick(
+	section: NavLayoutSection | undefined
+): NavLayoutSection | undefined {
+	if (!section || section.order.includes(HOME_QUICK_WIDGET)) {
+		return section;
+	}
+	const at = section.order.indexOf(HOME_CHAT_WIDGET) + 1;
+	return {
+		...section,
+		order: [
+			...section.order.slice(0, at),
+			HOME_QUICK_WIDGET,
+			...section.order.slice(at),
+		],
+	};
+}
+
 const widgetsSection = (layout: NavLayout | null) =>
-	withChat(withoutBoss(sectionOf(layout, HOME_WIDGETS_SECTION)));
+	withQuick(withChat(withoutBoss(sectionOf(layout, HOME_WIDGETS_SECTION))));
 
 /**
  * The saved order with every id in it, unknown ones kept in place; the

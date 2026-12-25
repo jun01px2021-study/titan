@@ -5,6 +5,7 @@ import type { ComponentType } from "react";
 
 import { HOME_WIDGET_TITLES, type HomeWidgetId } from "@/lib/home-widgets";
 
+import { useHomeWidgets } from "./home-widgets-provider";
 import { WidgetCard, WidgetLoading } from "./widget-card";
 import { ChatWidget } from "./widgets/chat";
 import { NewsWidget } from "./widgets/news";
@@ -21,6 +22,8 @@ import { ServersWidget } from "./widgets/servers";
  * of the week is drawn from the page's copy in a chunk of its own. The
  * Legend Hunt starts from the page's copy too, but draws in the browser: its
  * fight reads the browser's clock and zone.
+ * Quick access (#2049) is for players who are signed in: signed out it draws
+ * nothing and its chunk is not loaded.
  * Secret Santa draws nothing until its round is in (as before), so no bars.
  */
 
@@ -36,6 +39,15 @@ const loadingOf = (id: HomeWidgetId, rows?: number) =>
 			</WidgetCard>
 		);
 	};
+
+const Quick = dynamic(
+	() => import("./widgets/quick").then((m) => m.QuickWidget),
+	{ loading: loadingOf("quick", 3), ssr: false }
+);
+
+function QuickSlot() {
+	return useHomeWidgets().signedIn ? <Quick /> : null;
+}
 
 export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
 	advent: dynamic(() => import("./widgets/advent").then((m) => m.AdventWidget)),
@@ -81,6 +93,7 @@ export const HOME_WIDGET_VIEWS: Record<HomeWidgetId, ComponentType> = {
 		import("./widgets/map-week").then((m) => m.MapWeekWidget)
 	),
 	news: NewsWidget,
+	quick: QuickSlot,
 	renown: dynamic(
 		() => import("./widgets/renown").then((m) => m.RenownWidget),
 		{

@@ -36,13 +36,11 @@ import type {
 	DailyTaskKey,
 	WeeklyClaimResponse,
 } from "./types";
-import { useClaimAll, waitingRewards } from "./use-claim-all";
+import { DAILIES_KEY, useClaimAll, waitingRewards } from "./use-claim-all";
 import { WeeklyPlaytime } from "./weekly-playtime";
 
 /** The site's own chest picture; the frame takes the colour of its quality. */
 const CHEST_IMAGE = "images/items/miscellaneous/chest.png";
-
-const QUERY_KEY = ["progression", "dailies"] as const;
 
 function StreakPearls({ state }: { state: DailiesState }) {
 	return (
@@ -237,7 +235,7 @@ export function Dailies({
 	const { data } = useQuery({
 		initialData: initial,
 		queryFn: () => api.get<DailiesState>("/api/progression/dailies"),
-		queryKey: QUERY_KEY,
+		queryKey: DAILIES_KEY,
 	});
 	const claim = useMutation({
 		mutationFn: (task: DailyTaskKey) =>
@@ -249,10 +247,10 @@ export function Dailies({
 					: "Could not collect the reward. Try again."
 			);
 			// A cooldown/“not completed” answer means our view is stale.
-			queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+			queryClient.invalidateQueries({ queryKey: DAILIES_KEY });
 		},
 		onSuccess: (res) => {
-			queryClient.setQueryData(QUERY_KEY, res.state);
+			queryClient.setQueryData(DAILIES_KEY, res.state);
 			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 			invalidateMe();
 			taskDoneToast(res.gems);
@@ -270,10 +268,10 @@ export function Dailies({
 					? error.message
 					: "Could not claim the reward. Try again."
 			);
-			queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+			queryClient.invalidateQueries({ queryKey: DAILIES_KEY });
 		},
 		onSuccess: ({ granted, weekly, weeklyHours }) => {
-			queryClient.setQueryData<DailiesState>(QUERY_KEY, (old) =>
+			queryClient.setQueryData<DailiesState>(DAILIES_KEY, (old) =>
 				old ? { ...old, weekly, weeklyHours } : old
 			);
 			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
@@ -291,7 +289,7 @@ export function Dailies({
 		groupTask?.available ?? false,
 		groupTask?.hint ?? ""
 	);
-	const claimAll = useClaimAll(QUERY_KEY);
+	const claimAll = useClaimAll(DAILIES_KEY);
 	const waiting = waitingRewards(
 		data,
 		steamGroup.blocked || steamGroup.checking ? "steamGroup" : null

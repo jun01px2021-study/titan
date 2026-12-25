@@ -298,3 +298,34 @@ export const acceptItems = (): string =>
 `,
 		{ KEY: ROLE_USERS.user }
 	);
+
+/** A farm with everything to do: check-in open, a ripe crop, a full tank. */
+export const seedFarm = (): string =>
+	inDatabase(
+		"a farm with something to do",
+		`
+	const { utcDay } = await import("@hype/contracts/utc-day");
+	const now = new Date();
+	const before = new Date(now.getTime() - 86_400_000);
+	const crop = (bed, cropId, water) => ({
+		bed,
+		cropId,
+		plantedAt: before,
+		runId: new db.mongoose.Types.ObjectId(),
+		water,
+	});
+	await db.FarmPlotModel.updateOne(
+		{ userId: user._id },
+		{
+			$set: {
+				checkInDay: utcDay(before),
+				crop: null,
+				crops: [crop(1, "squash", 60), crop(2, "wheat", 0)],
+				drips: 100,
+				dripsAt: now,
+			},
+		}
+	);
+`,
+		{ KEY: ROLE_USERS.user }
+	);

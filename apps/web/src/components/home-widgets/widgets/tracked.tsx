@@ -1,7 +1,6 @@
 "use client";
 
 import type { ContractsHub, HubContract } from "@hype/contracts/contracts-hub";
-import { useQuery } from "@tanstack/react-query";
 import { TargetIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -16,13 +15,11 @@ import {
 	isOpen,
 } from "@/components/contracts-hub/hub-model";
 import { describeRule } from "@/components/contracts-hub/law-words";
+import { useContractsHub } from "@/components/contracts-hub/use-contracts-hub";
 import { ItemTile } from "@/components/items/item-tile";
 import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
-import { CONTRACTS_HUB_KEY } from "@/lib/live/query-keys";
-import { livePoll } from "@/lib/query-policy";
 
 import {
 	WidgetCard,
@@ -165,12 +162,7 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 export function TrackedWidget() {
 	const me = useMe();
 	const signedIn = Boolean(me.data);
-	const hub = useQuery({
-		enabled: signedIn,
-		queryFn: () => api.get<ContractsHub>("/api/progression/hub"),
-		queryKey: CONTRACTS_HUB_KEY,
-		refetchInterval: livePoll(60_000),
-	});
+	const hub = useContractsHub(signedIn);
 	let body: ReactNode;
 	if (me.isPending || (signedIn && hub.isPending)) {
 		body = <WidgetLoading rows={3} />;

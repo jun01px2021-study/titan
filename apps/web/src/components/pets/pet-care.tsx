@@ -9,8 +9,8 @@ import type {
 } from "@hype/contracts/pets/api";
 import {
 	isPetFull,
-	PET_FAVOURITE_BONUS,
 	PET_FOOD_MAX,
+	petMealFill,
 } from "@hype/contracts/pets/care";
 import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { Button } from "@hype/ui/components/button";
@@ -30,10 +30,6 @@ import { PetLookDialog } from "./pet-look-dialog";
 import { PetNameDialog } from "./pet-name-dialog";
 import { PetTitleDialog, PetTitleWords } from "./pet-title-dialog";
 
-/** How much one meal fills this pet. */
-const mealFill = (food: PetFoodStock, favourite: boolean): number =>
-	favourite ? (food.fill * (100 + PET_FAVOURITE_BONUS)) / 100 : food.fill;
-
 function FoodRow({
 	disabled,
 	favourite,
@@ -50,7 +46,7 @@ function FoodRow({
 			<span className="min-w-0 flex-1">
 				{food.name}
 				<span className="block text-muted-foreground text-xs">
-					You have {food.count}, fills {mealFill(food, favourite)}%
+					You have {food.count}, fills {petMealFill(food.fill, favourite)}%
 					{favourite ? ", its favourite" : ""}
 				</span>
 			</span>
