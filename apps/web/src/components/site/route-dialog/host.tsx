@@ -1,0 +1,200 @@
+"use client";
+
+import type { Route } from "next";
+import dynamic from "next/dynamic";
+import {
+	usePathname,
+	useRouter,
+	useSelectedLayoutSegments,
+} from "next/navigation";
+import {
+	type ReactNode,
+	useEffect,
+	useEffectEvent,
+	useRef,
+	useState,
+	useTransition,
+} from "react";
+
+import { type DialogGuard, NOTHING_LOST } from "./context";
+import { clickedAddress } from "./link-click";
+import { dialogRouteOf, opensOver, slotPath } from "./routes";
+
+const loadDialog = () => import("./dialog").then((m) => m.RouteDialog);
+const RouteDialog = dynamic(loadDialog, { ssr: false });
+
+const addressOf = ({ hash, pathname, search }: URL) =>
+	`${pathname}${search}${hash}` as Route;
+
+/** Loads the page again once the browser is back on it. */
+function afterBack(then: () => void) {
+	// After the router's own listener, which puts the page back.
+	window.addEventListener("popstate", () => setTimeout(then), { once: true });
+}
+
+/**
+ * The one dialog that pages open in (#2015), around the site's @modal slot.
+ * Its address is the page's own (routes.ts), so a refresh, a shared link and a
+ * new tab get the full page, and Back closes it. A plain click on a link to
+ * such a page opens the dialog at once, with the page's shape in it until the
+ * page is there. A link inside it changes what it shows and keeps one step in
+ * the history, so dialogs never stack and closing always leads back to the
+ * page behind it, scrolled as it was. What the table does not know
+ * (sign-in, a post) shows as the slot has it.
+ */
+export function RouteDialogHost({ children }: { children: ReactNode }) {
+	const router = useRouter();
+	const pathname = usePathname();
+	const inSlot = dialogRouteOf(slotPath(useSelectedLayoutSegments("modal")));
+	const isHere = inSlot !== null && dialogRouteOf(pathname) !== null;
+	const [isPending, startTransition] = useTransition();
+	const [target, setTarget] = useState("");
+	const guard = useRef<DialogGuard>(NOTHING_LOST);
+	const [isClosed, setIsClosed] = useState(false);
+	/** The dialog is off the screen; its step in the history is still there. */
+	const [isGone, setIsGone] = useState(false);
+	const [refreshes, setRefreshes] = useState(false);
+	/** What waits for "Discard" while the dialog asks. */
+	const [question, setQuestion] = useState<{ then: () => void } | null>(null);
+	const isReturning = useRef(false);
+
+	const path = isPending ? target : (isHere && pathname) || "";
+	const [shown, setShown] = useState(path);
+	if (shown !== path) {
+		// Another page in it, or Forward to it: open, whatever it was before.
+		setShown(path);
+		setIsClosed(false);
+		setIsGone(false);
+		setQuestion(null);
+	}
+	const route = dialogRouteOf(path);
+	const isOpen = route !== null && !isClosed;
+
+	const leave = (then: () => void) => {
+		if (guard.current.dirty) {
+			setQuestion({ then });
+		} else if (!guard.current.busy) {
+			then();
+		}
+	};
+	const close = ({ refresh = false } = {}) => {
+		guard.current = NOTHING_LOST;
+		setRefreshes(refresh);
+		setIsClosed(true);
+	};
+
+	const go = (url: URL) => {
+		const href = addressOf(url);
+		// A comment in the page scrolls itself into view; the page behind stays.
+		const options = { scroll: url.hash !== "" };
+		if (dialogRouteOf(url.pathname) === null) {
+			router.push(href);
+			return;
+		}
+		setTarget(url.pathname);
+		startTransition(() => {
+			if (isOpen) {
+				router.replace(href, options);
+			} else {
+				router.push(href, options);
+			}
+		});
+	};
+
+	const onClick = useEffectEvent((event: MouseEvent) => {
+		const url = clickedAddress(event);
+		if (!url || url.pathname === window.location.pathname) {
+			return;
+		}
+		const isDialog =
+			isHere || isPending
+				? dialogRouteOf(url.pathname) !== null
+				: opensOver(pathname, url.pathname);
+		const isGuarded = isOpen && (guard.current.dirty || guard.current.busy);
+		if (isDialog || isGuarded) {
+			// Next's links leave a click alone that somebody took.
+			event.preventDefault();
+			leave(() => {
+				guard.current = NOTHING_LOST;
+				go(url);
+			});
+		}
+	});
+
+	const onPointerOver = useEffectEvent((event: PointerEvent) => {
+		const link =
+			event.target instanceof Element ? event.target.closest("a") : null;
+		if (link?.href && dialogRouteOf(link.pathname) !== null) {
+			loadDialog().catch(() => undefined);
+		}
+	});
+
+	const onPopState = useEffectEvent((event: PopStateEvent) => {
+		if (isReturning.current) {
+			isReturning.current = false;
+			event.stopImmediatePropagation();
+			return;
+		}
+		if (isOpen && (guard.current.dirty || guard.current.busy)) {
+			// Back with a draft in the dialog: stay on it and ask. The router
+			// hears of neither step.
+			event.stopImmediatePropagation();
+			isReturning.current = true;
+			window.history.forward();
+			leave(close);
+		}
+	});
+
+	useEffect(() => {
+		const click = (event: MouseEvent) => onClick(event);
+		const over = (event: PointerEvent) => onPointerOver(event);
+		const pop = (event: PopStateEvent) => onPopState(event);
+		document.addEventListener("click", click, true);
+		document.addEventListener("pointerover", over, { passive: true });
+		window.addEventListener("popstate", pop, true);
+		return () => {
+			document.removeEventListener("click", click, true);
+			document.removeEventListener("pointerover", over);
+			window.removeEventListener("popstate", pop, true);
+		};
+	}, []);
+
+	useEffect(() => {
+		// Closed before its page was there: that comes first, then the way back.
+		if (!isGone || isPending) {
+			return;
+		}
+		setIsGone(false);
+		if (isHere) {
+			if (refreshes) {
+				afterBack(router.refresh);
+			}
+			router.back();
+		}
+	}, [isGone, isHere, isPending, refreshes, router]);
+
+	if (route === null) {
+		return inSlot === null ? children : null;
+	}
+	return (
+		<RouteDialog
+			close={close}
+			guard={guard}
+			isOpen={isOpen}
+			isPending={isPending}
+			onAnswer={(discards) => {
+				setQuestion(null);
+				if (discards) {
+					question?.then();
+				}
+			}}
+			onClose={() => leave(close)}
+			onClosed={() => setIsGone(true)}
+			path={path}
+			question={question !== null}
+			route={route}
+		>
+			{children}
+		</RouteDialog>
+	);
+}

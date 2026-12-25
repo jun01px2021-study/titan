@@ -38,6 +38,12 @@ describe("the page policy", () => {
 		);
 	});
 
+	test("asks for https only where the site has it", () => {
+		const upgrade = "upgrade-insecure-requests";
+		expect(buildCsp("nonce")).toContain(upgrade);
+		expect(buildCsp("nonce", { https: false })).not.toContain(upgrade);
+	});
+
 	test("lets the GIF picker ask its provider, and no other host of it", () => {
 		const policy = buildCsp("nonce");
 		expect(

@@ -62,7 +62,7 @@ export function ChangeLayout({
 		<div className="grid items-start gap-4 lg:grid-cols-[21rem_minmax(0,1fr)]">
 			<section
 				aria-label="The change"
-				className="sticky top-12 z-20 min-w-0 overflow-hidden rounded-xl bg-card max-lg:flex max-lg:gap-3 max-lg:p-3 max-lg:shadow-lg md:top-0 lg:top-(--page-top)"
+				className="sticky top-12 z-20 min-w-0 overflow-hidden rounded-xl bg-card in-data-route-dialog:max-md:static max-lg:flex max-lg:gap-3 max-lg:p-3 max-lg:shadow-lg md:top-(--dialog-top,0px) lg:top-(--page-top)"
 			>
 				{isLineId(id) ? null : (
 					<WeaponStage

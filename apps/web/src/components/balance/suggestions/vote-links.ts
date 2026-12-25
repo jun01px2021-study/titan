@@ -32,8 +32,25 @@ export const votesTitle = (list: BalanceListId) =>
 
 export const votesHref = (list: BalanceListId, weapon?: string) =>
 	withParams("/workshop/balance", list, weapon);
-export const suggestHref = (list: BalanceListId, weapon?: string) =>
-	withParams("/workshop/balance/new", list, weapon);
+
+const SUGGEST = "/workshop/balance/new";
+
+/**
+ * The form for a list or for one weapon in it. In the path, not as `?weapon=`:
+ * Next loads a page that opens over another one twice when its address has a
+ * query (#2015). The id of a subtitle has a "/" of its own.
+ */
+export const suggestHref = (list: BalanceListId, weapon?: string): Route =>
+	`${SUGGEST}/${list}${weapon ? `/${weapon}` : ""}` as Route;
+
+/** The list and the weapon of that address, from the parts after `new`. */
+export function suggestPick(parts: readonly string[] = []): {
+	list: string | undefined;
+	weapon: string;
+} {
+	const [list, ...weapon] = parts.map(decodeURIComponent);
+	return { list, weapon: weapon.join("/") };
+}
 
 /** The votes with the subtitles of this episode below them. */
 export const episodeHref = (list: BalanceListId, episode: string): Route =>

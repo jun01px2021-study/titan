@@ -1,5 +1,6 @@
-// Suggest a change of a weapon or a subtitle (#1706). `?list=` picks the
-// servers, `?weapon=<id>` starts with that weapon or subtitle.
+// Suggest a change of a weapon or a subtitle (#1706). The path can go on
+// with the list and the weapon or subtitle to start with (vote-links.ts); links
+// from before #2015 have them as `?list=` and `?weapon=`.
 import {
 	BALANCE_LISTS,
 	type BalanceListId,
@@ -20,6 +21,7 @@ import { SuggestForm } from "@/components/balance/suggestions/suggest-form";
 import {
 	balanceListParam,
 	suggestHref,
+	suggestPick,
 	votesHref,
 	votesTitle,
 } from "@/components/balance/suggestions/vote-links";
@@ -49,11 +51,14 @@ function howTo(list: BalanceListId): string {
 }
 
 export default async function SuggestChangePage({
+	params,
 	searchParams,
 }: {
+	params: Promise<{ pick?: string[] }>;
 	searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-	const { list: rawList, weapon } = await searchParams;
+	const [{ pick }, query] = await Promise.all([params, searchParams]);
+	const { list: rawList, weapon } = pick ? suggestPick(pick) : query;
 	const list = balanceListParam(rawList);
 	const weaponId = typeof weapon === "string" && weapon ? weapon : null;
 	const me = await getMe();

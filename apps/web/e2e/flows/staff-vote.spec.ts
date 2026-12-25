@@ -28,7 +28,8 @@ const WEAPON = "tf_weapon_bat";
 const GOOD_REASON = "Tried it on a test server, it plays well.";
 const EDITED = /^Edited/u;
 const DAMAGE = /damage bonus/iu;
-const VOTE_PAGE = /\/workshop\/balance\/[a-f0-9]{24}$/u;
+const LIST_PAGE = /\/workshop\/balance$/u;
+const SUGGESTIONS = /\/suggestions$/u;
 
 interface Suggestion {
 	id: string;
@@ -101,12 +102,25 @@ test("a change is suggested with old and new in view, and voted on (#1870)", asy
 		// Another try must not suggest the same change again.
 		.fill(String(8 + info.retry));
 	await expect(page.getByText("Before and after your change")).toBeVisible();
-	await expect(page.getByRole("list", { name: "Changed stats" })).toBeVisible();
+	// The weapon's open votes, further down, have such a list too.
+	await expect(
+		page
+			.getByRole("region", { name: "The change" })
+			.getByRole("list", { name: "Changed stats" })
+	).toBeVisible();
 	await page.getByLabel("Why should it change?").fill(`Too weak ${runId()}`);
 	await look(page, info, "suggest-form");
+	const sent = page.waitForResponse(
+		(answer) =>
+			answer.request().method() === "POST" && SUGGESTIONS.test(answer.url())
+	);
 	await send.click();
-	await page.waitForURL(VOTE_PAGE);
-	const id = page.url().split("/").pop();
+	const { id } = (await (await sent).json()) as Suggestion;
+	// Back on the list, with the new vote in it (#2015).
+	await page.waitForURL(LIST_PAGE);
+	await expect(
+		page.locator(`main a[href$="/workshop/balance/${id}"]`).first()
+	).toBeVisible();
 
 	await voter.page.goto(`/workshop/balance/${id}`);
 	const agree = voter.page.getByRole("button", { exact: true, name: "For" });

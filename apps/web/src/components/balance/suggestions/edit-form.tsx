@@ -18,6 +18,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { BalanceFields } from "@/components/balance/balance-fields";
+import {
+	useCloseDialog,
+	useDialogGuard,
+} from "@/components/site/route-dialog/context";
 import { api, errorMessage } from "@/lib/api-client";
 import { draftPreview, tidyDraft } from "@/lib/balance/draft";
 import { toast } from "@/lib/toast";
@@ -41,6 +45,7 @@ export function EditSuggestionForm({
 		weapon,
 	} = suggestion;
 	const router = useRouter();
+	const closeDialog = useCloseDialog();
 	const now = attributesOf(list, live.changes, weapon.id) ?? before;
 	const [rows, setRows] = useState(() => withSuggestion(before, old, now));
 	const [reason, setReason] = useState(oldReason);
@@ -60,11 +65,16 @@ export function EditSuggestionForm({
 		},
 		onSuccess: () => {
 			toast.success("Saved. The vote started again.");
-			router.push(`/workshop/balance/${id}` as Route);
-			router.refresh();
+			if (closeDialog) {
+				closeDialog({ refresh: true });
+			} else {
+				router.push(`/workshop/balance/${id}` as Route);
+				router.refresh();
+			}
 		},
 	});
 	const isSame = sameAttributes(after, old) && reason.trim() === oldReason;
+	useDialogGuard({ busy: save.isPending, dirty: !isSame });
 	return (
 		<ChangeLayout
 			after={bans ? after : draftPreview(list, rows, now)}

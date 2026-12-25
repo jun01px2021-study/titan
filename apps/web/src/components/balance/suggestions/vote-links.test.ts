@@ -7,6 +7,7 @@ import {
 	listParams,
 	overviewHref,
 	suggestHref,
+	suggestPick,
 	votesHref,
 	weaponHref,
 } from "./vote-links";
@@ -17,7 +18,7 @@ test("an address names its list, except the first one", () => {
 		"/workshop/balance?list=ff2&weapon=tf_weapon_bat"
 	);
 	expect(String(suggestHref("x1000-pvp", "45"))).toBe(
-		"/workshop/balance/new?weapon=45"
+		"/workshop/balance/new/x1000-pvp/45"
 	);
 	expect(String(decidedHref("ff2", "45"))).toBe(
 		"/workshop/balance?list=ff2&weapon=45&view=decided"
@@ -26,9 +27,18 @@ test("an address names its list, except the first one", () => {
 		"/workshop/balance?list=ma-subtitles&episode=10b"
 	);
 	expect(String(suggestHref("ma-subtitles", "10b/t_1_1_97941"))).toBe(
-		"/workshop/balance/new?list=ma-subtitles&weapon=10b%2Ft_1_1_97941"
+		"/workshop/balance/new/ma-subtitles/10b/t_1_1_97941"
 	);
 	expect(listParams("x1000-mvm")).toEqual({ list: "x1000-mvm" });
+});
+
+test("the form reads its list and weapon back from its address", () => {
+	expect(String(suggestHref("ff2"))).toBe("/workshop/balance/new/ff2");
+	for (const weapon of ["45", "10b/t_1_1_97941", ""]) {
+		const [, , , , ...parts] = String(suggestHref("ff2", weapon)).split("/");
+		expect(suggestPick(parts)).toEqual({ list: "ff2", weapon });
+	}
+	expect(suggestPick()).toEqual({ list: undefined, weapon: "" });
 });
 
 test("a list nobody knows is the first one", () => {

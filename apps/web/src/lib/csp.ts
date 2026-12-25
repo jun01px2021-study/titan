@@ -37,6 +37,9 @@ export const PING_CONNECT_SOURCES = [
 export const GIF_CONNECT_SOURCE = "https://api.klipy.com";
 
 /**
+ * `https: false` is for a site served without it (a test run): the browser
+ * would follow every redirect of the site to an https address that is not there.
+ *
  * `ownScripts: false` is for a page that is complete as the server sends it
  * (the game's join page, #1262): only inline scripts with the nonce run, and
  * the browser does not even download the site's script files. Next copies the
@@ -46,7 +49,7 @@ export const GIF_CONNECT_SOURCE = "https://api.klipy.com";
  */
 export function buildCsp(
 	nonce: string,
-	{ dev = false, ownScripts = true } = {}
+	{ dev = false, https = true, ownScripts = true } = {}
 ): string {
 	const directives: Record<string, string[]> = {
 		"base-uri": ["'self'"],
@@ -95,7 +98,7 @@ export function buildCsp(
 	const policy = Object.entries(directives).map(
 		([name, values]) => `${name} ${values.join(" ")}`
 	);
-	if (!dev) {
+	if (https && !dev) {
 		policy.push("upgrade-insecure-requests");
 	}
 	return policy.join("; ");

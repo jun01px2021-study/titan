@@ -19,7 +19,7 @@ export function BalanceListPicker({
 	return (
 		<BalanceListSelect
 			list={list}
-			onPick={(next) => router.push(votesHref(next))}
+			onPick={(next) => router.push(votesHref(next), { scroll: false })}
 			totals={totals}
 		/>
 	);

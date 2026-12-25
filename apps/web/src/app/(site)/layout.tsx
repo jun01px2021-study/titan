@@ -18,6 +18,8 @@ import { BottomTabs } from "@/components/site/bottom-tabs";
 import { LookSync } from "@/components/site/look-sync";
 import { NavLayoutProvider } from "@/components/site/nav-layout-provider";
 import { RailSidebarProvider } from "@/components/site/rail-sidebar-provider";
+import { PageBehind } from "@/components/site/route-dialog/behind";
+import { RouteDialogHost } from "@/components/site/route-dialog/host";
 import { SeenBadges } from "@/components/site/seen-badges";
 import {
 	RailBalance,
@@ -149,9 +151,9 @@ export default async function SiteLayout({
 								</>
 							}
 						>
-							{children}
+							<PageBehind>{children}</PageBehind>
 						</ShellColumn>
-						{modal}
+						<RouteDialogHost>{modal}</RouteDialogHost>
 						<PresenceHeartbeat />
 						<NotifyLayer />
 						<LookSync />

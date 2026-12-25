@@ -27,6 +27,7 @@ export function BackLink<T extends string>({
 				"group/back mb-2 -ml-1 flex w-fit max-w-full items-center gap-2 rounded-full py-1 pr-3 pl-1 font-medium text-muted-foreground text-sm outline-none transition-colors hover:bg-foreground/6 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
 				className
 			)}
+			data-slot="back-link"
 			href={href}
 		>
 			<span

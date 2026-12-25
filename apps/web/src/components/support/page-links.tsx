@@ -8,12 +8,15 @@ export function PageLinks({
 	pages,
 	pathname,
 	query = {},
+	scroll,
 }: {
 	page: number;
 	pages: number;
 	pathname: Route;
 	/** Extra query params kept on every link (filters, search). */
 	query?: Record<string, string | undefined>;
+	/** False for a list with more above it: the page stays where it is. */
+	scroll?: boolean;
 }) {
 	if (pages <= 1) {
 		return null;
@@ -22,6 +25,7 @@ export function PageLinks({
 		<Link
 			className={buttonVariants({ size: "sm", variant: "outline" })}
 			href={{ pathname, query: { ...query, page: target } }}
+			scroll={scroll}
 		>
 			{label}
 		</Link>

@@ -19,7 +19,6 @@ const OWN = "only its owner and staff can open it";
 const NO_CARD: Readonly<Record<string, string>> = {
 	"(chat)/messages/[steamId]": OWN,
 	"(chat)/messages/group/[id]": OWN,
-	"@modal/(.)activity/[id]": "the post dialog over /activity/[id]",
 	"activity/[id]/insights": OWN,
 	"apply/candidates/[id]": "staff only",
 	"blog/[id]/edit": EDITOR,
@@ -48,6 +47,7 @@ const NO_CARD: Readonly<Record<string, string>> = {
 	"u/[steamId]/staff": "for staff and the player themselves",
 	"workshop/[id]/edit": EDITOR,
 	"workshop/balance/[id]/edit": EDITOR,
+	"workshop/balance/new/[[...pick]]": "a form, for signed-in players",
 	"workshop/collections/[id]/edit": EDITOR,
 };
 
@@ -88,6 +88,8 @@ const detailPages = readdirSync(SITE, { recursive: true })
 	.map(String)
 	.filter((file) => PAGE.test(file) && file.includes("["))
 	.map((file) => file.replace(PAGE, "").replaceAll("\\", "/"))
+	// The same page in a dialog: a shared link opens the page itself.
+	.filter((page) => !page.startsWith("@modal/"))
 	.sort();
 
 const hasCard = (page: string) =>

@@ -118,6 +118,7 @@ export function SuggestionList({
 					pages={result.pages}
 					pathname={pathname as Route}
 					query={{ ...(list ? listParams(list) : {}), sort, view, weapon }}
+					scroll={false}
 				/>
 			</section>
 		</RememberedList>

@@ -58,7 +58,9 @@ export function SuggestionControls({
 			...(to.sort === "new" ? {} : { sort: to.sort }),
 			...(weapon ? { weapon } : {}),
 		}).toString();
-		router.push((query ? `${pathname}?${query}` : pathname) as Route);
+		router.push((query ? `${pathname}?${query}` : pathname) as Route, {
+			scroll: false,
+		});
 	};
 	return (
 		<div className="flex flex-wrap items-center gap-2">

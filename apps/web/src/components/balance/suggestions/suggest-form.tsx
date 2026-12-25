@@ -37,6 +37,10 @@ import { AttributeChanges } from "@/components/balance/attribute-changes";
 import { BalanceFields } from "@/components/balance/balance-fields";
 import { BalanceListSelect } from "@/components/balance/list-select";
 import { WeaponTile } from "@/components/balance/weapon-tile";
+import {
+	useCloseDialog,
+	useDialogGuard,
+} from "@/components/site/route-dialog/context";
 import { api, errorMessage } from "@/lib/api-client";
 import { draftPreview, tidyDraft } from "@/lib/balance/draft";
 import { statLines, statWords } from "@/lib/balance/stat-words";
@@ -45,7 +49,7 @@ import { toast } from "@/lib/toast";
 import { ChangeLayout } from "./change-layout";
 import { ReasonField } from "./reason-field";
 import { SuggestionStatus } from "./suggestion-parts";
-import { suggestHref } from "./vote-links";
+import { suggestHref, votesHref } from "./vote-links";
 
 const SearchPicker = dynamic(
 	() =>
@@ -184,6 +188,7 @@ function Suggestion({
 	weapon: BalanceWeapon;
 }) {
 	const router = useRouter();
+	const closeDialog = useCloseDialog();
 	const bans = isBanList(list);
 	const { attributes: now, id, name } = weapon;
 	const [edited, setEdited] = useState<BalanceAttribute[] | null>(null);
@@ -217,10 +222,19 @@ function Suggestion({
 			router.refresh();
 			others.refetch().catch(() => undefined);
 		},
-		onSuccess: (made) => {
+		onSuccess: () => {
 			toast.success("Your suggestion is open to votes.");
-			router.push(suggestionHref(made.id));
+			// Back to the list, with the new vote in it.
+			if (closeDialog) {
+				closeDialog({ refresh: true });
+			} else {
+				router.push(votesHref(list));
+			}
 		},
+	});
+	useDialogGuard({
+		busy: suggest.isPending,
+		dirty: edited !== null || reason.trim() !== "",
 	});
 	return (
 		<ChangeLayout
@@ -350,7 +364,9 @@ export function SuggestForm({
 			<div className="flex flex-wrap items-center gap-2">
 				<BalanceListSelect
 					list={list}
-					onPick={(next) => router.replace(suggestHref(next))}
+					onPick={(next) =>
+						router.replace(suggestHref(next), { scroll: false })
+					}
 				/>
 				{weapon ? (
 					<Button onClick={() => setPicking(true)} variant="outline">

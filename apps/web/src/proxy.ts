@@ -10,6 +10,10 @@ import {
 import { acceptRequestId, REQUEST_ID_HEADER } from "@hype/contracts/request-id";
 import { type NextRequest, NextResponse } from "next/server";
 
+import {
+	dialogRouteOf,
+	opensOver,
+} from "@/components/site/route-dialog/routes";
 import { ENV } from "@/env";
 import { API_DOWN_API_BODY } from "@/lib/api-down";
 import {
@@ -39,6 +43,8 @@ import { maintenanceStatus } from "@/lib/maintenance-status";
 import { statusPageHtml } from "@/lib/status-html";
 
 const isDev = process.env.NODE_ENV !== "production";
+
+const HAS_HTTPS = ENV.NEXT_PUBLIC_APP_URL.startsWith("https:");
 
 /** The page the game servers open when a player joins (app/(ingame)/welcome). */
 const JOIN_PAGE = "/welcome";
@@ -84,6 +90,26 @@ const PREFETCH_HEADER = "next-router-prefetch";
 /** Next's own RSC prefetch of a route (`next-router-prefetch: 1`). */
 const isRouterPrefetch = (request: NextRequest) =>
 	request.headers.has(PREFETCH_HEADER);
+
+/** The page a link was followed on; Next opens a dialog over it by this header. */
+const FROM_HEADER = "next-url";
+
+/** Takes the header off where the full page comes next (route-dialog/routes.ts). */
+function openFullPage(headers: Headers, to: string): boolean {
+	const from = headers.get(FROM_HEADER);
+	if (from === null || dialogRouteOf(to) === null || opensOver(from, to)) {
+		return false;
+	}
+	headers.delete(FROM_HEADER);
+	return true;
+}
+
+function prefetched(request: NextRequest) {
+	const headers = new Headers(request.headers);
+	return openFullPage(headers, request.nextUrl.pathname)
+		? NextResponse.next({ request: { headers } })
+		: NextResponse.next();
+}
 
 /**
  * Is the API down? (lib/api-watch.ts: background probes of its /readyz, never
@@ -243,7 +269,7 @@ export async function proxy(request: NextRequest) {
 	if (isRouterPrefetch(request)) {
 		// Next's RSC prefetches carry no HTML, so no nonce/CSP (a nonce would
 		// also make every prefetched segment dynamic).
-		return NextResponse.next();
+		return prefetched(request);
 	}
 	if (crawlLimit.refuses(request.headers.get("user-agent"))) {
 		return new NextResponse(null, {
@@ -266,9 +292,14 @@ export async function proxy(request: NextRequest) {
 	// the site's scripts (18 files, 237 KB on every join and map change, #1262).
 	const plainHtml = !isDev && ingame && pathname === JOIN_PAGE;
 	const nonce = btoa(crypto.randomUUID());
-	const csp = buildCsp(nonce, { dev: isDev, ownScripts: !plainHtml });
+	const csp = buildCsp(nonce, {
+		dev: isDev,
+		https: HAS_HTTPS,
+		ownScripts: !plainHtml,
+	});
 	const headers = new Headers(request.headers);
 	headers.set("x-nonce", nonce);
+	openFullPage(headers, pathname);
 	// The requested page, for server-side sign-in redirects that should come
 	// back here (always overwritten: never trust a client-sent value).
 	headers.set(
