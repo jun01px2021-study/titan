@@ -1,7 +1,8 @@
 "use client";
 
-// The TF2 item catalog of one class, fetched once a page by the stage, and
-// the same with the class's taunts beside it.
+// The TF2 item catalog of one class, fetched once a page by the stage. The
+// same with the class's taunts beside it is use-kit-catalog.ts: it checks the
+// list of taunts with zod, which the pages that only draw a merc don't need.
 
 import {
 	type ClassCatalog,
@@ -9,10 +10,7 @@ import {
 	fetchCatalog,
 	type TfClass,
 } from "@hype/tf-stage";
-import { useEffect, useMemo, useState } from "react";
-
-import { useTauntsFile } from "./item-look/use-item-look";
-import { withTaunts } from "./loadout-kit";
+import { useEffect, useState } from "react";
 
 export type CatalogState =
 	| { catalog: ClassCatalog; state: "ready" }
@@ -47,35 +45,4 @@ export function useCatalog(cls: TfClass, active = true): CatalogState {
 
 	// The catalog of the class before this one never stands in for this one.
 	return loaded?.cls === cls ? loaded.answer : LOADING;
-}
-
-/** How the list of taunts is doing; "none" while none has been published. */
-export type TauntsState = "failed" | "loading" | "none" | "ready";
-
-/** The class's catalog with its taunts, which it does not wait for. `wanted`
- * false leaves them out and never asks for them. */
-export function useKitCatalog(
-	cls: TfClass,
-	active = true,
-	wanted = true
-): CatalogState & { taunts: TauntsState } {
-	const { catalog: bare, state } = useCatalog(cls, active);
-	const { data, isError } = useTauntsFile(active && wanted);
-	const catalog = useMemo(
-		() => (bare && data ? withTaunts(bare, data, cls) : bare),
-		[bare, cls, data]
-	);
-	let taunts: TauntsState = "loading";
-	if (isError) {
-		taunts = "failed";
-	} else if (data !== undefined) {
-		taunts = data === null ? "none" : "ready";
-	}
-	return catalog
-		? { catalog, state: "ready", taunts }
-		: {
-				catalog: null,
-				state: state === "failed" ? state : "loading",
-				taunts,
-			};
 }

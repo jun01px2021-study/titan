@@ -24,6 +24,21 @@ export const POST_HIGHLIGHT_HOURS = 24;
 export const POST_AUDIENCES = ["public", "guild", "guild-public"] as const;
 export type PostAudience = (typeof POST_AUDIENCES)[number];
 
+/**
+ * Who may reply to and quote a post (#788): anyone, the author's followers,
+ * profiles the author follows, the author's friends (they follow each other),
+ * members of the author's guild (#1752), or profiles the post mentions.
+ */
+export const REPLY_AUDIENCES = [
+	"anyone",
+	"followers",
+	"following",
+	"friends",
+	"guild",
+	"mentioned",
+] as const;
+export type ReplyAudience = (typeof REPLY_AUDIENCES)[number];
+
 /** The writer's own drafts (#240; shapes in ./post-drafts). */
 export const POST_DRAFTS_PATH = "/api/social/drafts";
 

@@ -31,7 +31,8 @@ import {
 	TriangleAlertIcon,
 	XIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { api } from "@/lib/api-client";
 import { ADMIN_ACTIVITY_KEY, adminActivityKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
@@ -47,6 +48,13 @@ import {
 
 const FOLLOWUP_MAX = 2000;
 
+/**
+ * Rows a list draws at first and adds per "Show more". The API sends up to
+ * 500; all of them at once were over 8,000 elements, each row with its own
+ * clock and button, and the page stopped answering (#1459).
+ */
+export const LOG_ROWS_STEP = 25;
+
 type View = "team" | "mine";
 
 const REVIEWED: Record<ReviewAction, string> = {
@@ -55,7 +63,7 @@ const REVIEWED: Record<ReviewAction, string> = {
 	request: "Follow up requested",
 };
 
-function LogTable({
+export function LogTable({
 	rows,
 	empty,
 	actions,
@@ -66,9 +74,22 @@ function LogTable({
 	actions?: (row: ServerLogRow) => React.ReactNode;
 	showExplanation?: boolean;
 }) {
+	const [limit, setLimit] = useState(LOG_ROWS_STEP);
+	const body = useRef<HTMLTableSectionElement>(null);
 	if (rows.length === 0) {
 		return <EmptyState className="py-8" title={empty} />;
 	}
+	const left = rows.length - limit;
+	const showMore = () => {
+		flushSync(() => setLimit(limit + LOG_ROWS_STEP));
+		// The button goes with the last rows; keyboard focus goes on at the first
+		// new one instead of back to the top of the page.
+		const next = left <= LOG_ROWS_STEP ? body.current?.rows[limit] : null;
+		if (next) {
+			next.tabIndex = -1;
+			next.focus();
+		}
+	};
 	return (
 		<Panel flush>
 			<Table aria-label="Staff actions">
@@ -81,8 +102,8 @@ function LogTable({
 						{actions ? <TableHead className="w-28 pr-4 text-right" /> : null}
 					</TableRow>
 				</TableHeader>
-				<TableBody>
-					{rows.map((row) => (
+				<TableBody ref={body}>
+					{rows.slice(0, limit).map((row) => (
 						<TableRow key={row.id}>
 							<TableCell className="pl-4 align-top">
 								<LogStatusBadge status={row.status} />
@@ -110,6 +131,13 @@ function LogTable({
 					))}
 				</TableBody>
 			</Table>
+			{left > 0 ? (
+				<div className="p-3 text-center">
+					<Button onClick={showMore} size="sm" variant="outline">
+						Show more ({left} left)
+					</Button>
+				</div>
+			) : null}
 		</Panel>
 	);
 }

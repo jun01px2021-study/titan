@@ -48,7 +48,7 @@ import {
 } from "@/components/tf2/loadouts/use-preset-loadouts";
 import { useWeaponCounts } from "@/components/tf2/loadouts/use-weapon-counts";
 import { rankedName, strangeLook } from "@/components/tf2/strange-pick";
-import { useKitCatalog } from "@/components/tf2/use-catalog";
+import { useKitCatalog } from "@/components/tf2/use-kit-catalog";
 
 import { classWears, filledClasses, keptIn, wornBy } from "./class-wear";
 import { PRESETS } from "./constants";

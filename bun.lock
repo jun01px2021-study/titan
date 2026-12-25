@@ -254,7 +254,6 @@
         "lucide-react": "catalog:",
         "maplibre-gl": "~6.21.0",
         "mermaid": "^12.4.1",
-        "motion": "^14.14.0",
         "next": "16.5.1",
         "next-themes": "catalog:",
         "react": "19.3.1",

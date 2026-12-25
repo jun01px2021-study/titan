@@ -1,7 +1,10 @@
 // Post options (#788) that composers need before the options panel loads:
 // the settings shape and its default. The panel itself (post-options.tsx)
 // loads on demand.
-import { REPLY_AUDIENCES, type ReplyAudience } from "@hype/contracts/social";
+import {
+	REPLY_AUDIENCES,
+	type ReplyAudience,
+} from "@hype/contracts/social-limits";
 
 export interface ReplySettings {
 	approveReplies: boolean;

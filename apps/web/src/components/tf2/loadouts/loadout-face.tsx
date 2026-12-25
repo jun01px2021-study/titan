@@ -27,7 +27,7 @@ import { cardName, wornTone } from "../item-quality";
 import { SLOTS } from "../loadout-kit";
 import { BACKDROP } from "../merc-poster";
 import { strangeLook } from "../strange-pick";
-import { useKitCatalog } from "../use-catalog";
+import { useKitCatalog } from "../use-kit-catalog";
 import { useLookNames } from "../use-look-names";
 import { wornLook } from "../worn-look";
 import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";

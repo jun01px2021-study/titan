@@ -46,7 +46,7 @@ import { LoadoutRandomizer } from "./randomize/loadout-randomizer";
 import { rememberLoadout } from "./recent-loadouts";
 import { FetchLoadout } from "./steam-loadout/fetch-loadout";
 import { useSteamLoadout } from "./steam-loadout/use-steam-loadout";
-import { useKitCatalog } from "./use-catalog";
+import { useKitCatalog } from "./use-kit-catalog";
 import { useTauntClip } from "./use-taunt-clip";
 import { useTf2Loadout } from "./use-tf2-loadout";
 

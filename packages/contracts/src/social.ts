@@ -8,6 +8,7 @@ import type { FlairLoadout } from "./flair-catalog";
 import type { NameTags } from "./name-tags";
 import type { PlayerMarkFields } from "./player-marks";
 import type { StaffBadge } from "./role-marks";
+import { REPLY_AUDIENCES, type ReplyAudience } from "./social-limits";
 import type { TitleRef } from "./titles-catalog";
 
 export {
@@ -15,6 +16,8 @@ export {
 	LEVEL_TAGS_MAX,
 	PLAYER_CARDS_MAX,
 	POST_MAX_LENGTH,
+	REPLY_AUDIENCES,
+	type ReplyAudience,
 } from "./social-limits";
 
 /** `{ content }` body of posts (also in a guestbook) and comments. */
@@ -82,21 +85,6 @@ export type SubscriptionBody = z.infer<typeof subscriptionBodySchema>;
  */
 export const pinPostSchema = z.object({ pinned: z.boolean() });
 export type PinPostBody = z.infer<typeof pinPostSchema>;
-
-/**
- * Who may reply to and quote a post (#788): anyone, the author's followers,
- * profiles the author follows, the author's friends (they follow each other),
- * members of the author's guild (#1752), or profiles the post mentions.
- */
-export const REPLY_AUDIENCES = [
-	"anyone",
-	"followers",
-	"following",
-	"friends",
-	"guild",
-	"mentioned",
-] as const;
-export type ReplyAudience = (typeof REPLY_AUDIENCES)[number];
 
 /** A post's reply settings, picked when it is written (left out: open). */
 export const replyOptionsSchema = z.object({

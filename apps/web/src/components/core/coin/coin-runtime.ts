@@ -1,8 +1,8 @@
 // Draws every live currency on a page with one WebGL context (CoinStage).
 // Each one is a 2D canvas; the stage renders the turning credits coin, lucky
 // coin, gem or ticket once per frame size and copies it in. The coinflip coin is
-// drawn the same way, in poses of its own. three.js loads with the first
-// live one only.
+// drawn the same way, in poses of its own. three.js loads when the first live
+// one comes on screen, so one far down a page costs its visitors nothing.
 import type { CoinStage, StageKind } from "./coin-scene";
 
 /** Seconds for one full turn: a steady, constant spin. */
@@ -113,7 +113,8 @@ if (typeof document !== "undefined") {
 /**
  * Starts drawing the turning `kind` into `canvas` (`px` device pixels
  * square) while it is visible. `onFirstFrame` runs once the first frame is
- * in, `onFail` when WebGL is not available. With `pose` the coin does not
+ * in, `onFail` when WebGL is not available; both come only once it has been
+ * visible, which is when three.js loads. With `pose` the coin does not
  * turn with the others: `pose` sets the stage before each of its frames.
  * Returns the controls.
  */
@@ -143,19 +144,28 @@ export function addLiveCoin(
 		visible: false,
 	};
 	entries.add(entry);
-	loadStage().then((s) => {
-		if (!s) {
-			entries.delete(entry);
-			onFail();
-			return;
-		}
-		wake();
-	});
+	let asked = false;
+	const load = () => {
+		asked = true;
+		loadStage().then((s) => {
+			if (!s) {
+				entries.delete(entry);
+				onFail();
+				return;
+			}
+			wake();
+		});
+	};
 	return {
 		setVisible: (visible) => {
 			entry.visible = visible;
-			if (visible) {
+			if (!visible) {
+				return;
+			}
+			if (asked) {
 				wake();
+			} else {
+				load();
 			}
 		},
 		stop: () => {

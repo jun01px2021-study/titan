@@ -7,6 +7,8 @@ import { z } from "zod";
 
 import { CLASS_TIERS } from "./contract-time";
 
+export { yearsBetween } from "./medal-years";
+
 export const medalProgressSchema = z.object({
 	/** Smissmas advent doors opened, per calendar year, oldest first. */
 	advent: z.array(
@@ -82,16 +84,3 @@ export const playerMedalsSchema = z.object({
 	styleLevels: z.record(z.string(), z.number().int().min(1)).optional(),
 });
 export type PlayerMedals = z.infer<typeof playerMedalsSchema>;
-
-/** Whole years from `since` to `now` (birthday rule, UTC). */
-export function yearsBetween(since: Date, now: Date): number {
-	let years = now.getUTCFullYear() - since.getUTCFullYear();
-	const before =
-		now.getUTCMonth() < since.getUTCMonth() ||
-		(now.getUTCMonth() === since.getUTCMonth() &&
-			now.getUTCDate() < since.getUTCDate());
-	if (before) {
-		years -= 1;
-	}
-	return Math.max(0, years);
-}

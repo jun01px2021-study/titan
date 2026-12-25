@@ -45,7 +45,7 @@ import {
 	type WeaponSlot,
 } from "@/components/tf2/loadout-kit";
 import { CatalogFailed, PickDetails } from "@/components/tf2/pick-details";
-import type { TauntsState } from "@/components/tf2/use-catalog";
+import type { TauntsState } from "@/components/tf2/use-kit-catalog";
 
 import { SpreadPanel } from "./spread/spread-panel";
 import { SpreadRow } from "./spread/spread-row";

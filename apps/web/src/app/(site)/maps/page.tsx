@@ -56,14 +56,12 @@ export default async function MapsPage({
 				description="Every map on our servers: how much it is played, how players rate it and who is on it right now."
 				title="Map Database"
 			/>
-			<Suspense fallback={null}>
-				<NextUpdateBand />
-			</Suspense>
-			<Suspense fallback={null}>
-				<MapWeekBand />
-			</Suspense>
 			<RememberedList choices="mode sort" name="maps">
+				{/* The two bands come with the list: on their own they arrived
+				    after it had been drawn and pushed it down. */}
 				<Suspense fallback={<MapListSkeleton />}>
+					<NextUpdateBand />
+					<MapWeekBand />
 					<MapDatabaseSection state={state} />
 				</Suspense>
 			</RememberedList>

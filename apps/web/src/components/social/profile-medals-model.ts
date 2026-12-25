@@ -1,7 +1,5 @@
-import {
-	type PlayerMedals,
-	yearsBetween,
-} from "@hype/contracts/medal-progress";
+import type { PlayerMedals } from "@hype/contracts/medal-progress";
+import { yearsBetween } from "@hype/contracts/medal-years";
 import type { PlayerLevelsResponse } from "@hype/contracts/player-levels";
 import type {
 	PlayerSeasonsResponse,

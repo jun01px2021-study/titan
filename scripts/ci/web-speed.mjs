@@ -54,12 +54,19 @@ const DEVICES = [
 		width: 1366,
 	},
 ];
+/** Tab presses at the end: a real key, on every page, that changes nothing. */
+const PRESSES = 3;
 /** How long the page is watched after its load: once still, once scrolled. */
 const WATCH_MS = 5000;
 
-/** In the page, before its own code: the largest paint and the long tasks. */
+/**
+ * In the page, before its own code: the largest paint, the long tasks, the
+ * layout shift (CLS: the worst burst of shifts, at most 5 s long with less
+ * than 1 s between two) and the slowest answer to a key press.
+ */
 function recordPaints() {
-	const seen = { blocked: 0, lcp: 0 };
+	const seen = { blocked: 0, lcp: 0, press: 0, shift: 0 };
+	const burst = { last: 0, start: 0, sum: 0 };
 	window.__speed = seen;
 	new PerformanceObserver((list) => {
 		for (const entry of list.getEntries()) {
@@ -71,6 +78,27 @@ function recordPaints() {
 			seen.blocked += Math.max(0, entry.duration - 50);
 		}
 	}).observe({ buffered: true, type: "longtask" });
+	new PerformanceObserver((list) => {
+		for (const { hadRecentInput, startTime, value } of list.getEntries()) {
+			if (hadRecentInput) {
+				continue;
+			}
+			if (startTime - burst.last >= 1000 || startTime - burst.start >= 5000) {
+				burst.start = startTime;
+				burst.sum = 0;
+			}
+			burst.last = startTime;
+			burst.sum += value;
+			seen.shift = Math.max(seen.shift, burst.sum);
+		}
+	}).observe({ buffered: true, type: "layout-shift" });
+	new PerformanceObserver((list) => {
+		for (const entry of list.getEntries()) {
+			if (entry.interactionId) {
+				seen.press = Math.max(seen.press, entry.duration);
+			}
+		}
+	}).observe({ buffered: true, durationThreshold: 16, type: "event" });
 }
 
 /** In the page: frames per second for `ms`, scrolling down if asked. */
@@ -136,6 +164,11 @@ async function load(browser, device, path, mode) {
 			ms: WATCH_MS,
 			scroll: true,
 		});
+		// Last: the browser stops looking for the largest paint at the first key.
+		for (let press = 0; press < PRESSES; press += 1) {
+			await page.keyboard.press("Tab");
+			await page.waitForTimeout(500);
+		}
 		const paints = await page.evaluate(() => ({
 			...window.__speed,
 			loaded: performance.getEntriesByType("navigation")[0]?.loadEventEnd ?? 0,
@@ -148,8 +181,10 @@ async function load(browser, device, path, mode) {
 			heap: usedSize / 1_048_576,
 			lcp: paints.lcp,
 			loaded: paints.loaded,
+			press: paints.press,
 			requests,
 			scrolled,
+			shift: paints.shift,
 			size: bytes / 1_048_576,
 			still,
 		};
@@ -162,6 +197,8 @@ const COLUMNS = [
 	["Largest paint", "lcp", (v) => `${(v / 1000).toFixed(1)} s`],
 	["Loaded", "loaded", (v) => `${(v / 1000).toFixed(1)} s`],
 	["Page blocked", "blocked", (v) => `${(v / 1000).toFixed(1)} s`],
+	["Layout shift", "shift", (v) => v.toFixed(3)],
+	["Key press", "press", (v) => (v > 0 ? `${v.toFixed(0)} ms` : "< 16 ms")],
 	["Frames, still", "still", (v) => `${v.toFixed(0)} fps`],
 	["Frames, scrolling", "scrolled", (v) => `${v.toFixed(0)} fps`],
 	["Memory (JS)", "heap", (v) => `${v.toFixed(0)} MB`],
