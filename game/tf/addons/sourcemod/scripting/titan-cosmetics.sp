@@ -41,8 +41,7 @@
 // scripts/game/plugin-deps.ts). Without it plain items are built by hand (Cosmetics_HasTF2Items).
 #undef REQUIRE_EXTENSIONS
 #include <tf2items>
-// Only for the choices of the old plugins (choices.sp).
-#include <clientprefs>
+#include <clientprefs> // only for the choices of the old plugins (choices.sp)
 #define REQUIRE_EXTENSIONS
 
 #include "titan-cosmetics/globals.sp"
@@ -88,6 +87,7 @@
 #include "titan-cosmetics/custom_taunts_viewers.sp"
 #include "titan-cosmetics/custom_taunts_dance.sp"
 #include "titan-cosmetics/custom_taunts.sp"
+#include "titan-cosmetics/taunt_slots.sp"
 #include "titan-cosmetics/taunt_search.sp"
 #if defined TITAN_LIVETEST
 #include <titan/test>

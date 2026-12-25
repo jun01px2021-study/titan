@@ -23,6 +23,7 @@ import {
 	type KitItem,
 	SLOT_IDS,
 	type SlotId,
+	slotKind,
 	type WeaponSlot,
 } from "../loadout-kit";
 import { poolFor } from "../loadout-pool";
@@ -121,8 +122,8 @@ export function fitKit(catalog: ClassCatalog, kit: Kit): Kit {
 	for (const slot of SLOT_IDS) {
 		const item = kit[slot];
 		const entry = item && catalogItem(catalog, item.defindex);
-		const wanted = slot.startsWith("cosmetic") ? "cosmetic" : slot;
-		if (item && entry?.s === wanted) {
+		const kind = slotKind(slot);
+		if (item && entry?.s === (kind === "weapon" ? slot : kind)) {
 			fits[slot] = item;
 		}
 	}

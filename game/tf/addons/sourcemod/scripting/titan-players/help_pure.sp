@@ -121,7 +121,7 @@ static const char g_sHelpItemLabels[][] =
 	"!coinflip / !rps: Duel a player", "!jackpot 25: Bet Lucky Coins", "!towers: Bet on a tower climb",
 	"!bounties: Prices on players", "!raids: Raids in the next days", "!votes [name]: Community votes",
 	// Fun
-	"!taunt: Taunt menu", "!pose: Freeze a taunt pose", "!skin: Change your model",
+	"!taunt: Your 8 taunts", "!pose: Freeze a taunt pose", "!skin: Change your model",
 	"!voice: Voice line menu", "!pitch: Change your voice pitch", "!pets: Get a pet",
 	"!trail: Pick a trail", "!lost: Unusual effects on you", "!robot: Become a robot",
 	"!zombie: Zombie skin", "!smug: Smug dance", "!buildinghats: Hats on buildings",

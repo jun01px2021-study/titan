@@ -91,6 +91,10 @@ enum struct Tf2Item
 	int spellCount;
 	int spellAttrs[TF2L_SPELLS];
 	float spellValues[TF2L_SPELLS];
+	/** Slot of a taunt, 1 to 8 (#2014); 0 for anything else. */
+	int place;
+	/** Slug of a taunt of our own, "" for one of TF2. */
+	char titanTaunt[24];
 }
 
 /** What the Strange Parts ask about a kill on a player (#1911). */
@@ -423,6 +427,12 @@ void Tf2L_TeamEffect(char[] effect, int maxlen, int team)
 	ReplaceString(effect, maxlen, team == 3 ? "teamcolor_red" : "teamcolor_blue", team == 3 ? "teamcolor_blue" : "teamcolor_red");
 }
 
+/** This item is the taunt in taunt slot `place` of the class. */
+bool Tf2L_IsTauntAt(const Tf2Item item, int classType, int place)
+{
+	return item.classType == classType && item.slot == Tf2Slot_Taunt && item.place == place;
+}
+
 /** The item as one number, to tell a changed loadout from any other loadout edit. What it counted is no change, another part is. */
 int Tf2L_Sign(const Tf2Item item)
 {
@@ -439,6 +449,11 @@ int Tf2L_Sign(const Tf2Item item)
 	sum = sum * 31 + item.paint2;
 	sum = sum * 31 + item.style;
 	sum = sum * 31 + item.quality;
+	sum = sum * 31 + item.place;
+	for (int i = 0; item.titanTaunt[i] != '\0'; i++)
+	{
+		sum = sum * 31 + item.titanTaunt[i];
+	}
 	for (int i = 0; i < item.partCount; i++)
 	{
 		sum = sum * 31 + item.partTypes[i];

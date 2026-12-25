@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { titanTauntDefindex } from "@hype/contracts/taunts";
 import { type CatalogEntry, TF_CLASSES, type TfClass } from "@hype/tf-stage";
 
 import type { Kit, KitItem } from "@/components/tf2/loadout-kit";
@@ -6,6 +7,7 @@ import {
 	kitPayload,
 	payloadLoadout,
 } from "@/components/tf2/loadouts/loadout-payload";
+import { TAUNT_SLOTS } from "@/components/tf2/taunt-slots";
 
 import type { ClassWear } from "../class-wear";
 import {
@@ -31,6 +33,10 @@ const HATS: Record<string, CatalogEntry> = {
 const PAN: Record<string, CatalogEntry> = {
 	"264": { n: "Frying Pan", s: "melee" },
 };
+const TAUNTS: Record<string, CatalogEntry> = {
+	"1118": { n: "Conga", s: "taunt" },
+	"1157": { n: "Kazotsky Kick", s: "taunt" },
+};
 /** Every class has its own number for the Shotgun, and its own slot. */
 const OWN: Partial<Record<TfClass, Record<string, CatalogEntry>>> = {
 	engineer: { "9": { n: "Shotgun", s: "primary" } },
@@ -43,7 +49,12 @@ const CATALOGS = Object.fromEntries(
 		cls,
 		{
 			class: cls,
-			items: { ...(cls === "spy" ? {} : HATS), ...PAN, ...OWN[cls] },
+			items: {
+				...(cls === "spy" ? {} : HATS),
+				...PAN,
+				...TAUNTS,
+				...OWN[cls],
+			},
 			stock: {},
 			v: 1,
 		},
@@ -85,7 +96,13 @@ describe("which classes can have an item", () => {
 		const fits = fitsOf(CATALOGS, CAPTAIN, "cosmetic3");
 		expect(fits.medic).toEqual({ item: CAPTAIN, slot: "cosmetic" });
 		expect(fits.spy).toBeUndefined();
-		expect(cantText(fits)).toBe("Can't have it in TF2: Spy.");
+		expect(cantText(fits, CAPTAIN)).toBe("Can't have it in TF2: Spy.");
+	});
+
+	test("a Titan taunt says who can't dance it", () => {
+		const { spy: _spy, ...fits } = fitsOf(CATALOGS, CAPTAIN, "cosmetic1");
+		const floss = { defindex: titanTauntDefindex("floss") ?? 0 };
+		expect(cantText(fits, floss)).toBe("Can't dance it: Spy.");
 	});
 
 	test("a Shotgun is another weapon, in another slot, on another class", () => {
@@ -144,6 +161,33 @@ describe("where it goes", () => {
 			full: false,
 			slot: "cosmetic3",
 			state: "look",
+		});
+	});
+
+	test("a taunt keeps its number, or takes a free slot", () => {
+		const conga: KitItem = { defindex: 1118 };
+		const kick: KitItem = { defindex: 1157 };
+		const [free, taken, there, full] = stepsFor({
+			catalogs: CATALOGS,
+			fits: fitsOf(CATALOGS, conga, "taunt3"),
+			wears: [
+				wear("scout", { taunt: kick }),
+				wear("medic", { taunt3: kick }),
+				wear("pyro", { taunt5: conga }),
+				wear(
+					"heavy",
+					Object.fromEntries(TAUNT_SLOTS.map((slot) => [slot, kick]))
+				),
+			],
+		});
+		expect(free).toMatchObject({ slot: "taunt3", state: "free" });
+		expect(taken).toMatchObject({ slot: "taunt", state: "free" });
+		expect(there).toMatchObject({ slot: "taunt5", state: "has" });
+		expect(full).toMatchObject({
+			full: false,
+			out: "Kazotsky Kick",
+			slot: "taunt3",
+			state: "replaces",
 		});
 	});
 

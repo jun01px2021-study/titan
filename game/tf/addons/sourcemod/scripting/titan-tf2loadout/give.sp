@@ -226,23 +226,22 @@ void Give_AddName(char[] list, int maxlen, int defindex, int entity = -1)
 	FormatEx(list[length], maxlen - length, "%s%s (%d%s)", length > 0 ? ", " : "", name, defindex, extras);
 }
 
-/** The taunt of the player's loadout for the class they play, -1 for none. `effect`: its particles, "" for none. */
-int Give_Taunt(int client, char[] effect, int maxlen)
+/** The taunt in this slot (1 to 8, #2014) of the player's loadout for the class they play; false for an empty one. `effect`: its particles, "" for none. */
+bool Give_Taunt(int client, int slot, Tf2Item item, char[] effect, int maxlen)
 {
 	effect[0] = '\0';
 	Tf2Loadout loadout;
-	if (!Tf2L_Ready() || !Give_Fits(client, Tf2L_Off())
+	if (!Tf2L_Ready() || !Tf2L_IsHuman(client) || (IsPlayerAlive(client) && !Give_Fits(client, Tf2L_Off()))
 		|| !Fetch_Loadout(client, view_as<int>(TF2_GetPlayerClass(client)), loadout))
 	{
-		return -1;
+		return false;
 	}
 	int count = Fetch_Count(client);
 	for (int i = 0; i < count; i++)
 	{
-		Tf2Item item;
 		Fetch_Get(client, i, item);
 		// 11: TF2's first taunt slot. -1 is a taunt this class can not do.
-		if (item.classType != loadout.classType || item.slot != Tf2Slot_Taunt
+		if (!Tf2L_IsTauntAt(item, loadout.classType, slot)
 			|| TF2Econ_GetItemLoadoutSlot(item.defindex, view_as<TFClassType>(item.classType)) < 11)
 		{
 			continue;
@@ -251,9 +250,9 @@ int Give_Taunt(int client, char[] effect, int maxlen)
 		{
 			Tf2L_TeamEffect(effect, maxlen, GetClientTeam(client));
 		}
-		return item.defindex;
+		return true;
 	}
-	return -1;
+	return false;
 }
 
 /** The weapon slots (bits) the player's loadout fills for the class they play, "use my own" not counted (#1851); none in the random event. */

@@ -1,6 +1,7 @@
 /// <reference types="bun" />
 // The filters and the sort of the TF2 item picker (#1910).
 import { describe, expect, test } from "bun:test";
+import { titanTauntDefindex } from "@hype/contracts/taunts";
 import type { ClassCatalog } from "@hype/tf-stage";
 
 import type { SlotId } from "./loadout-kit";
@@ -103,6 +104,17 @@ describe("filters", () => {
 		expect(left(GUNS, { australium: true })).toEqual([
 			"Australium Rocket Launcher",
 		]);
+	});
+
+	test("a taunt is TF2's or Titan's", () => {
+		const taunt = (n: string) => ({ i: n, n, s: "taunt" });
+		const items = {
+			1118: taunt("Conga"),
+			[titanTauntDefindex("floss") ?? 0]: taunt("Taunt: Floss"),
+		};
+		const taunts = poolFor({ ...SOLDIER, items }, "taunt2");
+		expect(left(taunts, { kind: "tf2" })).toEqual(["Conga"]);
+		expect(left(taunts, { kind: "titan" })).toEqual(["Taunt: Floss"]);
 	});
 
 	test("two at once keep what passes both", () => {

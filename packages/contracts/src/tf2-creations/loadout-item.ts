@@ -1,7 +1,8 @@
 // One item of a saved TF2 loadout and the rules a list of them follows
-// without the item catalog: one item per weapon slot, one taunt, at most three
-// cosmetics, each item once, Australium, Festive and killstreaks only on
-// weapons, spells only where they go, Strange Parts only on Strange weapons.
+// without the item catalog: one item per weapon slot, eight taunts in numbered
+// slots (#2014), at most three cosmetics, each item once, Australium, Festive
+// and killstreaks only on weapons, spells only where they go, Strange Parts
+// only on Strange weapons.
 // The builder checks these before sending; the server adds the catalog checks
 // (the item exists for the class, in its slot, with a skin, wear and effect it
 // can have).
@@ -36,7 +37,10 @@ export const WEAPON_SLOTS: readonly LoadoutSlot[] = [
 	"melee",
 ];
 export const MAX_COSMETICS = 3;
-export const MAX_LOADOUT_ITEMS = LOADOUT_SLOTS.length - 1 + MAX_COSMETICS;
+/** As many as TF2's own taunt menu has. */
+export const MAX_TAUNTS = 8;
+export const MAX_LOADOUT_ITEMS =
+	LOADOUT_SLOTS.length - 2 + MAX_COSMETICS + MAX_TAUNTS;
 
 const MAX_DEFINDEX = 1_000_000;
 const MAX_PAINT = 0xff_ff_ff;
@@ -86,6 +90,9 @@ export const loadoutItemSchema = z
 			.array(z.number().int().min(1).max(MAX_PART))
 			.max(MAX_STRANGE_PARTS)
 			.optional(),
+		/** The number of a taunt's slot, 2 to 8. None: slot 1, where the one taunt
+		 * of a loadout from before #2014 is. */
+		place: z.number().int().min(2).max(MAX_TAUNTS).optional(),
 		/** Any TF2 quality on any item (#1886). None: Unusual with an effect, else
 		 * Unique. A Strange weapon counts its kills on Titan's servers. */
 		quality: qualitySchema.optional(),
@@ -173,31 +180,43 @@ function partsProblem(item: LoadoutItem): string | undefined {
 		: "Titan's servers do not count this Strange Part";
 }
 
+/** The slot by the name a refusal gives it: "melee", "taunt 3". */
+const slotName = ({ place = 1, slot }: LoadoutItem): string =>
+	slot === "taunt" ? `taunt ${place}` : slot;
+
+/** What an item says of a slot that has no room after the items `before` it. */
+function slotProblem(
+	item: LoadoutItem,
+	before: readonly LoadoutItem[]
+): string | undefined {
+	if (item.place !== undefined && item.slot !== "taunt") {
+		return "Only taunts have a slot number";
+	}
+	const name = slotName(item);
+	const taken = before.filter((other) => slotName(other) === name).length;
+	if (item.slot === "cosmetic") {
+		return taken >= MAX_COSMETICS
+			? `At most ${MAX_COSMETICS} cosmetics`
+			: undefined;
+	}
+	return taken > 0 ? `The ${name} slot is taken` : undefined;
+}
+
 /** Slot and attribute rules that need no catalog. */
 export function findLoadoutItemProblems(
 	items: readonly LoadoutItem[]
 ): { index: number; message: string }[] {
 	const problems: { index: number; message: string }[] = [];
 	const seenDefindex = new Set<number>();
-	const seenSlots = new Set<LoadoutSlot>();
-	let cosmetics = 0;
 	for (const [index, item] of items.entries()) {
 		if (seenDefindex.has(item.defindex)) {
 			problems.push({ index, message: "This item is already worn" });
 		}
 		seenDefindex.add(item.defindex);
-		if (item.slot === "cosmetic") {
-			cosmetics += 1;
-			if (cosmetics > MAX_COSMETICS) {
-				problems.push({
-					index,
-					message: `At most ${MAX_COSMETICS} cosmetics`,
-				});
-			}
-		} else if (seenSlots.has(item.slot)) {
-			problems.push({ index, message: `The ${item.slot} slot is taken` });
+		const noRoom = slotProblem(item, items.slice(0, index));
+		if (noRoom) {
+			problems.push({ index, message: noRoom });
 		}
-		seenSlots.add(item.slot);
 		const isWeapon = WEAPON_SLOTS.includes(item.slot);
 		if (!isWeapon && (item.australium || item.festive)) {
 			problems.push({

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { TAUNTS as TITAN, titanTauntDefindex } from "@hype/contracts/taunts";
 import type { ClassCatalog } from "@hype/tf-stage";
 
 import {
@@ -8,6 +9,7 @@ import {
 	kitPicks,
 	lookOf,
 	mercSpec,
+	moveTaunt,
 	nextItem,
 	notDrawn,
 	settledSlot,
@@ -17,7 +19,6 @@ import {
 	withItem,
 	withLook,
 	withTaunt,
-	withTaunts,
 } from "./loadout-kit";
 import {
 	type LoadoutLink,
@@ -26,6 +27,8 @@ import {
 	writeLoadout,
 } from "./loadout-link";
 import { poolFor } from "./loadout-pool";
+import { withTaunts } from "./taunt-catalog";
+import { TAUNT_SLOTS } from "./taunt-slots";
 
 const CATALOG: ClassCatalog = {
 	class: "soldier",
@@ -92,6 +95,15 @@ describe("loadout link: skins, wears, effects and the taunt", () => {
 		expect(link).toContain("cosmetic1=378-pb8383b-u13-xam");
 		expect(link).toContain("taunt=1118-u3002");
 		expect(readLoadout(link)).toEqual(FULL);
+	});
+
+	test("all eight taunts come back in their own slots", () => {
+		const kit: Kit = Object.fromEntries(
+			TAUNT_SLOTS.map((slot, row) => [slot, { defindex: 1118 + row }])
+		);
+		const link = writeLoadout({ ...FULL, kit });
+		expect(link).toContain("taunt8=1125");
+		expect(readLoadout(link)?.kit).toEqual(kit);
 	});
 
 	test("an older link opens with its effect on the first cosmetic", () => {
@@ -184,6 +196,15 @@ describe("the slots a class has", () => {
 		);
 	});
 
+	test("there are eight for taunts, numbered as in game", () => {
+		const taunts = slotsFor("medic", {}, true).filter(({ id }) =>
+			id.startsWith("taunt")
+		);
+		expect(taunts.map(({ name }) => name)).toEqual(
+			[1, 2, 3, 4, 5, 6, 7, 8].map((place) => `Taunt ${place}`)
+		);
+	});
+
 	test("a Spy keeps a primary an old link gave him", () => {
 		expect(ids("spy", { primary: { defindex: 18 } }, true)).toContain(
 			"primary"
@@ -204,7 +225,30 @@ describe("loadout kit", () => {
 				.map(({ entry }) => entry.n)
 				.sort();
 		expect(names("cosmetic1")).toEqual(["Newest Hat", "Team Captain"]);
-		expect(names("taunt")).toEqual(["Conga"]);
+		const titan = TITAN.filter(({ classes }) => classes.includes("soldier"));
+		expect(names("taunt")).toEqual(
+			["Conga", ...titan.map(({ name }) => `Taunt: ${name}`)].sort()
+		);
+	});
+
+	test("a Titan taunt is offered to the classes that can do it", () => {
+		const ninja = titanTauntDefindex("ninjarun") ?? 0;
+		const has = (cls: "scout" | "soldier") =>
+			ninja in withTaunts(CATALOG, TAUNTS, cls).items;
+		expect(has("scout")).toBe(true);
+		expect(has("soldier")).toBe(false);
+	});
+
+	test("a taunt moves to another slot, and the two change places", () => {
+		const kit: Kit = { taunt: { defindex: 1118 }, taunt2: { defindex: 1172 } };
+		expect(moveTaunt(kit, "taunt", "taunt2")).toEqual({
+			taunt: { defindex: 1172 },
+			taunt2: { defindex: 1118 },
+		});
+		expect(moveTaunt(kit, "taunt2", "taunt8")).toEqual({
+			taunt: { defindex: 1118 },
+			taunt8: { defindex: 1172 },
+		});
 	});
 
 	test("a Spy's watches are offered, the crafting token is not", () => {
@@ -340,6 +384,12 @@ describe("loadout kit", () => {
 			notDrawn(WITH_TAUNTS, { taunt: { defindex: 1118, unusual } }, true);
 		expect(taunting(3002)).toEqual(["Conga (effect)"]);
 		expect(taunting()).toEqual([]);
+	});
+
+	test("of eight taunts only the one he shows is named", () => {
+		const kit: Kit = { taunt3: { defindex: 1118 } };
+		expect(notDrawn(WITH_TAUNTS, kit)).toEqual([]);
+		expect(notDrawn(WITH_TAUNTS, kit, false, "taunt3")).toEqual(["Conga"]);
 	});
 
 	test("a taunt's prop is named for the classes that have one", () => {

@@ -16,6 +16,7 @@ import {
 } from "./loadout-check";
 import { createLookData } from "./look-data";
 import { type CreationService, createCreationService } from "./service";
+import { withoutLostTaunts } from "./titan-taunts";
 
 export function loadoutKind(
 	data: LoadoutItemData
@@ -24,6 +25,10 @@ export function loadoutKind(
 		check: (payload) => checkLoadoutAgainstCatalog(data, payload),
 		contract: loadoutContract,
 		filterPaths: { class: "payload.class" },
+		fit: async (payload, userId) => {
+			const [kept = payload] = await withoutLostTaunts(userId, [payload]);
+			return kept;
+		},
 		onChange: loadoutChanged,
 		onRemove: loadoutRemoved,
 	};

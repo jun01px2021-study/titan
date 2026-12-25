@@ -5,6 +5,7 @@
 // weapon's gold, lights and killstreak, its spells, its style and the paint of
 // a cosmetic.
 
+import { titanTauntOf } from "@hype/contracts/taunts";
 import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import { goldWeapon } from "@hype/contracts/tf2-items/gold";
 import { onlyOnTitan } from "@hype/contracts/tf2-items/look";
@@ -36,6 +37,8 @@ import { PaintRow } from "./paint-row";
 import { QualityField } from "./quality-field";
 import { SpellFields } from "./spell-fields";
 import { strangeLook } from "./strange-pick";
+import { isTauntSlot } from "./taunt-slots";
+import { TitanTauntNote } from "./titan-taunt-note";
 
 /* Only a picked weapon has a killstreak. */
 const KillstreakFields = dynamic(
@@ -78,6 +81,9 @@ export function PickDetails({
 	// Of a watch only the quality can be picked.
 	if (slot === "pda2") {
 		return <QualityField onChange={onChange} pick={pick} />;
+	}
+	if (titanTauntOf(pick.defindex)) {
+		return <TitanTauntNote defindex={pick.defindex} />;
 	}
 	const kind = slotKind(slot);
 	const entry = catalogItem(catalog, pick.defindex);
@@ -185,8 +191,8 @@ function StyleField({
 export function CatalogFailed({ slot }: { slot: SlotId }) {
 	return (
 		<div className="flex min-h-48 items-center justify-center rounded-2xl bg-muted/50 p-6 text-muted-foreground text-sm">
-			The TF2 {slot === "taunt" ? "taunt" : "item"} list didn't load. Reload the
-			page to try again.
+			The TF2 {isTauntSlot(slot) ? "taunt" : "item"} list didn't load. Reload
+			the page to try again.
 		</div>
 	);
 }

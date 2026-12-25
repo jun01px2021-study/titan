@@ -1,7 +1,8 @@
 // Custom taunts as shop items (#1696): dances made by the community that TF2
 // does not have. One row per taunt: the item's `function` (`slug`), which is
 // also its command in the game chat (`!floss`), its classes, its author and
-// the game files. No loadout slot: holding a copy is enough.
+// the game files. Holding a copy is enough to dance it, and it can go in the
+// eight taunt slots of a TF2 loadout (#2014).
 //
 // The game's copy of this table is titan-cosmetics/custom_taunts_rows.sp; the
 // test scripts/game/custom-taunts.test.ts keeps the two the same. A new taunt
@@ -48,6 +49,10 @@ export interface CustomTaunt {
 /** "Scout", as TF2 writes the class. */
 export const tauntClassName = (cls: TfClass): string =>
 	`${cls.charAt(0).toUpperCase()}${cls.slice(1)}`;
+
+/** The number of the first row's taunt in a saved TF2 loadout (#2014): far
+ * above TF2's own item numbers, so a slot holds either in the same way. */
+export const TITAN_TAUNT_DEFINDEX = 900_000;
 
 /** The makers' own project, with the licence of its animations. */
 const MESH2MOTION = "https://github.com/Mesh2Motion/mesh2motion-app";
@@ -222,3 +227,13 @@ export const TAUNTS: readonly CustomTaunt[] = [
 		source: MESH2MOTION,
 	},
 ];
+
+/** The taunt with this number in a TF2 loadout; undefined for TF2's own. */
+export const titanTauntOf = (defindex: number): CustomTaunt | undefined =>
+	TAUNTS[defindex - TITAN_TAUNT_DEFINDEX];
+
+/** The number of a taunt in a TF2 loadout; undefined for a slug no row has. */
+export function titanTauntDefindex(slug: string): number | undefined {
+	const row = TAUNTS.findIndex((taunt) => taunt.slug === slug);
+	return row === -1 ? undefined : TITAN_TAUNT_DEFINDEX + row;
+}

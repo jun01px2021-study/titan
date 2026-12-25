@@ -26,10 +26,11 @@ import { toast } from "@/lib/toast";
 
 import { CLASSES, classTitle } from "../classes";
 import { useTauntsFile } from "../item-look/use-item-look";
-import { COSMETIC_SLOTS, type Kit, withTaunts } from "../loadout-kit";
+import { COSMETIC_SLOTS, type Kit } from "../loadout-kit";
 import { type LoadoutLink, writeLoadout } from "../loadout-link";
 import { tradeError } from "../outpost/trade-errors";
 import { OUTPOST_KEY } from "../outpost/use-trades";
+import { withTaunts } from "../taunt-catalog";
 import {
 	COLOURS,
 	type ColourId,

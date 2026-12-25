@@ -1,6 +1,7 @@
 // The TF2 loadouts a player wears in game (#1726), as the game server reads
 // them: every item with every field, looks only. A slot with a kept MvM
-// weapon in the active preset is marked, because that weapon wins.
+// weapon in the active preset is marked, because that weapon wins. The taunts
+// come last, by their slot (#2014).
 
 import {
 	isKillCounter,
@@ -39,6 +40,10 @@ import {
 import { isFlagEnabled } from "../../core/flags";
 import { gameWeapons } from "../../inventory/loadout-weapons";
 import { wornLoadouts } from "../../tf2/creations/active";
+import {
+	titanTauntSlug,
+	withoutLostTaunts,
+} from "../../tf2/creations/titan-taunts";
 
 type Id = string | mongoose.Types.ObjectId;
 type Item = Loadout["Payload"]["items"][number];
@@ -46,6 +51,8 @@ type Item = Loadout["Payload"]["items"][number];
 const NO_QUALITY = -1;
 const NO_STYLE = -1;
 const GOLD_STYLE = 1;
+/** TF2's Taunt: Kazotsky Kick, what a Titan taunt is without its model. */
+const KAZOTSKY_KICK = 1157;
 /** The most an item in the game can show. */
 const COUNT_MAX = 2_000_000_000;
 
@@ -56,6 +63,9 @@ function gameLook(
 	item: Item
 ): Pick<Tf2LoadoutItem, "australium" | "defindex" | "style"> {
 	const { defindex, style } = item;
+	if (titanTauntSlug(item)) {
+		return { australium: false, defindex: KAZOTSKY_KICK, style: NO_STYLE };
+	}
 	const gold = item.australium ? goldWeapon(defindex) : undefined;
 	if (gold) {
 		return { australium: true, defindex: gold.defindex, style: GOLD_STYLE };
@@ -63,6 +73,10 @@ function gameLook(
 	const unset = defindex === GOLDEN_PAN ? 0 : NO_STYLE;
 	return { australium: false, defindex, style: style ?? unset };
 }
+
+/** The number of a taunt's slot; 0 for any other item. */
+const placeOf = ({ place = 1, slot }: Item): number =>
+	slot === "taunt" ? place : 0;
 
 interface Counted {
 	counts?: Record<string, number>;
@@ -122,6 +136,7 @@ function gameItem(
 		paint: item.paint ?? 0,
 		paint2: item.paint === undefined ? 0 : (paintById(item.paint)?.blu ?? 0),
 		parts: isStrangeWeapon(item) ? strangeItemParts(inGame).map(count) : [],
+		place: placeOf(item),
 		quality: item.quality ? QUALITY_IDS[item.quality] : NO_QUALITY,
 		sheen: item.sheen ?? 0,
 		skin: item.skin ?? 0,
@@ -130,6 +145,7 @@ function gameItem(
 			const spell = spellById(id);
 			return spell ? [{ attribute: spell.attribute, value: spell.value }] : [];
 		}),
+		titanTaunt: titanTauntSlug(item) ?? "",
 		unusual: item.unusual ?? 0,
 		wear: item.wear ?? 0,
 	};
@@ -152,7 +168,7 @@ export async function gameTf2Loadouts(
 			({ classType, slot }) => `${classType}:${LOADOUT_SLOTS[slot]}`
 		)
 	);
-	const picked = worn.flatMap(({ class: tfClass, record }) => {
+	const read = worn.flatMap(({ class: tfClass, record }) => {
 		const classType = WEAPON_CLASSES.find(
 			({ id }) => id === tfClass
 		)?.classType;
@@ -164,6 +180,7 @@ export async function gameTf2Loadouts(
 		const { items } = payload.data as Loadout["Payload"];
 		return [{ classType, items, name: record.name, slug: record.slug }];
 	});
+	const picked = await withoutLostTaunts(userId, read);
 	const counted = await loadoutCounts(
 		userId,
 		picked.flatMap(({ items }) => items)
@@ -171,9 +188,11 @@ export async function gameTf2Loadouts(
 	const loadouts = picked.map(({ classType, items, ...loadout }) => ({
 		...loadout,
 		classType,
-		items: items.map((item) =>
-			gameItem(item, kept.has(`${classType}:${item.slot}`), counted)
-		),
+		items: items
+			.toSorted((a, b) => placeOf(a) - placeOf(b))
+			.map((item) =>
+				gameItem(item, kept.has(`${classType}:${item.slot}`), counted)
+			),
 	}));
 	return { enabled: true, loadouts };
 }

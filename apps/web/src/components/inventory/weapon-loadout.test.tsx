@@ -112,9 +112,10 @@ describe("the TF2 slots", () => {
 	test("a slot shows the player's own item until one is picked", () => {
 		const html = render(KEPT);
 		expect(html).toContain('aria-label="Primary: your own item, in hand"');
-		for (const slot of ["Secondary", "Melee", "Cosmetic 3", "Taunt"]) {
+		for (const slot of ["Secondary", "Melee", "Cosmetic 3"]) {
 			expect(html).toContain(`aria-label="${slot}: your own item"`);
 		}
+		expect(html).toContain('aria-label="Taunt 8: empty"');
 		expect(html).not.toContain('role="meter"');
 	});
 
@@ -137,7 +138,7 @@ describe("the TF2 slots", () => {
 		const html = render(KEPT, 0, DRESSED);
 		expect(html).toContain("/art/classes/soldier-red.webp");
 		expect(html).toContain('aria-label="Primary: TF2 item, in hand"');
-		expect(html).toContain('aria-label="Taunt: TF2 item"');
+		expect(html).toContain('aria-label="Taunt 1: TF2 item"');
 		expect(html).toContain('aria-label="Melee: your own item"');
 	});
 

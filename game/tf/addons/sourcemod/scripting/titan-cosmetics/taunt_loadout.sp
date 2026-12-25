@@ -1,6 +1,5 @@
-// titan-cosmetics: the taunt of a player's TF2 loadout from titan.tf (titantf/titan#1726).
-// It is the first taunt of TF2's taunt menu (command `taunt 1`) and the first row of !taunt.
-// titan-tf2loadout says which one. Its unusual effect is made here and lasts as long as the
+// titan-cosmetics: the unusual effect of a taunt from the player's slots on titan.tf
+// (titantf/titan#1726, taunt_slots.sp). It is made here and lasts as long as the
 // taunt: TF2 only shows the effect of a taunt in the player's own backpack. An Unusual custom
 // taunt (custom_taunts.sp, #1727) has the same effect. Hidden for those
 // who switched effects off, and gone while the player is hidden (a Spy's cloak).
@@ -12,36 +11,6 @@ void TauntLoadout_OnMapStart()
 	for (int client = 0; client <= MAXPLAYERS; client++)
 	{
 		s_iTauntEffect[client] = INVALID_ENT_REFERENCE;
-	}
-}
-
-/** Plays the loadout's taunt. False: the player has none, or the game refused it. */
-bool TauntLoadout_Play(int client)
-{
-	int defindex;
-	char effect[128];
-	if (!TitanTf2Loadout_FindTaunt(client, defindex, effect, sizeof(effect)) || !Taunt_Execute(client, defindex))
-	{
-		return false;
-	}
-	TauntLoadout_Effect(client, effect);
-	return true;
-}
-
-/** `taunt 1` is the first taunt of TF2's menu: the loadout's, when it has one. */
-Action TauntLoadout_Command(int client, const char[] command, int slot)
-{
-	return StrEqual(command, "taunt") && slot == 1 && TauntLoadout_Play(client) ? Plugin_Handled : Plugin_Continue;
-}
-
-/** Its row in !taunt, info "loadout". */
-void TauntLoadout_AddToMenu(Menu menu, int client)
-{
-	int defindex;
-	char effect[128];
-	if (TitanTf2Loadout_FindTaunt(client, defindex, effect, sizeof(effect)))
-	{
-		menu.AddItem("loadout", "Your TF2 loadout's taunt");
 	}
 }
 

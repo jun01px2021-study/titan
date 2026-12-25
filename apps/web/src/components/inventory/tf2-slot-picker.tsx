@@ -35,7 +35,6 @@ import { SAMPLE_CATALOG } from "@/components/tf2/backpack-sample";
 import { kitEntry, sameItem } from "@/components/tf2/gold-items";
 import { wornName } from "@/components/tf2/item-quality";
 import {
-	isCosmeticSlot,
 	isWeaponSlot,
 	type Kit,
 	type KitItem,
@@ -45,6 +44,8 @@ import {
 	type WeaponSlot,
 } from "@/components/tf2/loadout-kit";
 import { CatalogFailed, PickDetails } from "@/components/tf2/pick-details";
+import { TauntPlace } from "@/components/tf2/taunt-place";
+import { isTauntSlot, type TauntSlot } from "@/components/tf2/taunt-slots";
 import type { TauntsState } from "@/components/tf2/use-kit-catalog";
 
 import { SpreadPanel } from "./spread/spread-panel";
@@ -63,7 +64,8 @@ const KeptWeapons = dynamic(
 const HINTS = {
 	cosmetic:
 		"Pick a hat to set its quality, Unusual effect, paint, style and spells.",
-	taunt: "Pick a taunt to set its quality and Unusual effect.",
+	taunt:
+		"Pick a taunt to set its quality and Unusual effect. The Titan taunts you own are in the list too.",
 	weapon:
 		"Pick a weapon to set its quality, Strange Parts, skin, killstreak, Australium, Festive and spells.",
 } as const;
@@ -82,6 +84,8 @@ interface PickerProps {
 	kit: Kit;
 	/** How the list of the open slot is doing. */
 	listState: TauntsState;
+	/** Puts a taunt in another slot; what was there takes its place. */
+	onMove: (catalog: ClassCatalog, from: TauntSlot, to: TauntSlot) => void;
 	/** Undefined empties the slot. */
 	onPick: (catalog: ClassCatalog, pick: KitItem | undefined) => void;
 	preset: number;
@@ -210,6 +214,7 @@ function ItemList({
 	keptInUse,
 	kit,
 	listState,
+	onMove,
 	onPick,
 	onSpread,
 	preset,
@@ -237,13 +242,14 @@ function ItemList({
 				{(items, isSample) => {
 					// A kept weapon goes first: nothing in this list is in use then.
 					const pick = isSample || keptInUse ? undefined : saved;
+					const kind = slotKind(slot);
 					return (
 						<div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 							<Backpack
 								catalog={items}
 								counts={counts}
-								// The search stays when a cosmetic moves to another slot.
-								key={isCosmeticSlot(slot) ? "cosmetic" : slot}
+								// The search stays when an item moves to another slot.
+								key={kind === "weapon" ? slot : kind}
 								listClassName="max-h-[34dvh] md:max-h-[26rem]"
 								onPick={(next) =>
 									// The same weapon again keeps the look it had.
@@ -267,6 +273,13 @@ function ItemList({
 										slot={slot}
 										team="red"
 									/>
+									{isTauntSlot(slot) ? (
+										<TauntPlace
+											kit={kit}
+											onMove={(to) => onMove(items, slot, to)}
+											slot={slot}
+										/>
+									) : null}
 									{slot === "pda2" ? null : (
 										<SpreadRow
 											cls={cls.id}
@@ -280,7 +293,7 @@ function ItemList({
 								</div>
 							) : (
 								<p className="hidden self-center text-pretty text-center text-muted-foreground text-sm lg:block">
-									{slot === "pda2" ? WATCH_HINT : HINTS[slotKind(slot)]}
+									{slot === "pda2" ? WATCH_HINT : HINTS[kind]}
 								</p>
 							)}
 						</div>

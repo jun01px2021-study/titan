@@ -1,8 +1,9 @@
 "use client";
 
-// The slots of a class: three weapons, three cosmetics and a taunt. Pressing
-// a slot opens it in the backpack; pressing a weapon slot also puts that
-// weapon in the merc's hands. An empty slot is the player's own item in game.
+// The slots of a class: three weapons and three cosmetics, and under them its
+// eight taunts. Pressing a slot opens it in the backpack; pressing a weapon
+// slot also puts that weapon in the merc's hands. An empty slot is the
+// player's own item in game; an empty taunt slot plays nothing.
 
 import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
 import type { ClassCatalog, TeamId, TfClass } from "@hype/tf-stage";
@@ -24,6 +25,7 @@ import { kitEntry } from "./gold-items";
 import { cardName, wornName, wornTone } from "./item-quality";
 import type { Kit, KitItem, SlotId } from "./loadout-kit";
 import { rankedName, strangeLook } from "./strange-pick";
+import { isTauntSlot } from "./taunt-slots";
 import { useLookNames } from "./use-look-names";
 import { type WornFigure, wornFigure } from "./worn-figure";
 import { wornLook, wornWords } from "./worn-look";
@@ -35,6 +37,18 @@ const COLUMNS: Readonly<Record<number, string>> = {
 	7: "grid-cols-4 sm:grid-cols-7",
 	8: "grid-cols-4 sm:grid-cols-8",
 };
+
+/** Two rows at every width, for half a page (`narrow`). */
+const TWO_ROWS: Readonly<Record<number, string>> = {
+	5: "grid-cols-3",
+	6: "grid-cols-3",
+	7: "grid-cols-4",
+	8: "grid-cols-4",
+};
+
+/** What a slot with no pick is, on its tile and for screen readers. */
+const NO_PICK = { name: "Your own", says: "your own item" };
+const NO_TAUNT = { name: "Empty", says: "empty" };
 
 /** What a slot shows in place of its pick (#1726): a kept weapon, which goes
  * first in game, or the player's own Steam item. */
@@ -70,42 +84,74 @@ export function ClassFaces({ classes }: { classes: readonly TfClass[] }) {
 	);
 }
 
-export function LoadoutSlots({
-	alsoOn = {},
-	at,
-	catalog,
-	className,
-	counts,
-	held,
-	kit,
-	onOpen,
-	slots,
-	standIns = {},
-	team,
-}: {
+interface Slot {
+	id: SlotId;
+	name: string;
+}
+
+interface SlotsProps {
 	/** The other classes that wear the item of a slot. */
 	alsoOn?: Readonly<Partial<Record<SlotId, readonly TfClass[]>>>;
 	/** The slot open in the backpack; null when none is. */
 	at: SlotId | null;
 	/** Null while the catalog loads. */
 	catalog: ClassCatalog | null;
-	className?: string;
 	/** What the player's own Strange weapons counted. */
 	counts?: WeaponCounts;
 	/** The weapon slot in the merc's hands. */
 	held: SlotId;
 	kit: Kit;
+	/** They have half a page: two rows of each at every width. */
+	narrow?: boolean;
 	onOpen: (slot: SlotId) => void;
 	/** The slots his class has (slotsFor). */
-	slots: readonly { id: SlotId; name: string }[];
+	slots: readonly Slot[];
 	standIns?: Readonly<Partial<Record<SlotId, SlotStandIn>>>;
 	/** The team shown, for the colour a team paint leaves. */
 	team: TeamId;
-}) {
+}
+
+export function LoadoutSlots({ slots, ...shared }: SlotsProps) {
+	const taunts = slots.filter(({ id }) => isTauntSlot(id));
+	return (
+		<div className="min-w-0 space-y-3">
+			<SlotGrid
+				{...shared}
+				label="Slots"
+				slots={slots.filter(({ id }) => !isTauntSlot(id))}
+			/>
+			{taunts.length > 0 ? (
+				<div className="space-y-1">
+					<p className="flex flex-wrap items-baseline gap-x-2 px-1.5 text-muted-foreground text-sm">
+						<span className="font-medium text-foreground">Taunts</span>
+						In game, !taunt opens these and !taunt 3 plays the third.
+					</p>
+					<SlotGrid {...shared} label="Taunts" slots={taunts} />
+				</div>
+			) : null}
+		</div>
+	);
+}
+
+function SlotGrid({
+	alsoOn = {},
+	at,
+	catalog,
+	counts,
+	held,
+	kit,
+	label,
+	narrow = false,
+	onOpen,
+	slots,
+	standIns = {},
+	team,
+}: SlotsProps & { label: string }) {
+	const columns = narrow ? TWO_ROWS : COLUMNS;
 	return (
 		<fieldset
-			aria-label="Slots"
-			className={cn("grid min-w-0 gap-1", COLUMNS[slots.length], className)}
+			aria-label={label}
+			className={cn("grid min-w-0 gap-1", columns[slots.length])}
 		>
 			{slots.map(({ id, name }) => (
 				<SlotButton
@@ -207,6 +253,7 @@ function SlotButton({
 	const picked = item?.name ?? (pick ? "TF2 item" : undefined);
 	const words = item ? wornWords(item.full, item.look, pick?.paint) : picked;
 	const others = alsoOn.map(classTitle).join(", ");
+	const none = isTauntSlot(slot) ? NO_TAUNT : NO_PICK;
 	return (
 		<button
 			aria-pressed={open}
@@ -215,7 +262,7 @@ function SlotButton({
 			type="button"
 		>
 			<PictureLabel
-				label={`${name}: ${standIn?.says ?? words ?? "your own item"}${held ? ", in hand" : ""}${others && `, also on ${others}`}`}
+				label={`${name}: ${standIn?.says ?? words ?? none.says}${held ? ", in hand" : ""}${others && `, also on ${others}`}`}
 			>
 				<span className="relative block">
 					{standIn?.picture ?? (
@@ -235,7 +282,7 @@ function SlotButton({
 						className="block truncate font-medium text-sm"
 						style={standIn ? undefined : nameColor(pick)}
 					>
-						{standIn?.name ?? picked ?? "Your own"}
+						{standIn?.name ?? picked ?? none.name}
 					</span>
 					{standIn?.note}
 				</span>

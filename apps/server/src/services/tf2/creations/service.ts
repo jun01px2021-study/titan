@@ -164,6 +164,16 @@ export function createCreationService<Contract extends CreationContract>(
 		}
 	}
 
+	/** A payload as this owner may keep it (only loadouts drop anything: a Titan
+	 * taunt they don't have). One the rules no longer allow, in an old document
+	 * that is copied, stays as it is. */
+	function fitPayload(payload: unknown, userId: string): Promise<unknown> {
+		const read = z.safeParse(contract.payload, payload);
+		return kind.fit && read.success
+			? kind.fit(read.data, userId)
+			: Promise.resolve(payload);
+	}
+
 	/** Inserts with a fresh slug, drawing again in the rare case it is taken. */
 	async function insert(
 		fields: NewCreation,
@@ -280,7 +290,7 @@ export function createCreationService<Contract extends CreationContract>(
 			const record = await insertWithinQuota({
 				forkedFrom: null,
 				name: input.name,
-				payload: input.payload,
+				payload: await fitPayload(input.payload, userId),
 				userId,
 				visibility: input.visibility,
 			});
@@ -303,7 +313,7 @@ export function createCreationService<Contract extends CreationContract>(
 			const record = await insertWithinQuota({
 				forkedFrom: source._id,
 				name: input.name ?? source.name,
-				payload: source.payload,
+				payload: await fitPayload(source.payload, userId),
 				userId,
 				visibility: input.visibility,
 			});
@@ -394,7 +404,9 @@ export function createCreationService<Contract extends CreationContract>(
 			}
 			const changes = {
 				...(input.name !== undefined && { name: input.name }),
-				...(input.payload !== undefined && { payload: input.payload }),
+				...(input.payload !== undefined && {
+					payload: await fitPayload(input.payload, userId),
+				}),
 				...(input.visibility !== undefined && {
 					visibility: input.visibility,
 				}),

@@ -118,7 +118,7 @@ export const ITEM_TYPE_EXPLANATIONS: Readonly<Record<string, string>> = {
 	Strangifier:
 		"Use it on an item you own that you can equip to make it Strange: it counts your kills while you have it equipped.",
 	Taunt:
-		"Own it to dance it: type its command in the game chat, or pick it in !taunt. Everyone sees it. No slot needed.",
+		"Own it to dance it: type its command in the game chat, or put it in one of your eight taunt slots on the loadout page and play it from !taunt. Everyone sees it.",
 	"Taunt Reaction": "Equip it to play its sound when you taunt in game.",
 	"Title Resizer":
 		"Use it on a title you own to make it smaller or larger above your head. Resizing again replaces the size, and you can set the title back to its normal size.",

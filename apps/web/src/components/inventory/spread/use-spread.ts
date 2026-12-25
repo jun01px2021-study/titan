@@ -20,7 +20,7 @@ import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { useTauntsFile } from "@/components/tf2/item-look/use-item-look";
-import { type SlotId, withTaunts } from "@/components/tf2/loadout-kit";
+import type { SlotId } from "@/components/tf2/loadout-kit";
 import {
 	LOADOUTS_KEY,
 	PRESET_LOADOUTS_KEY,
@@ -30,6 +30,8 @@ import {
 	presetQuery,
 	withPayload,
 } from "@/components/tf2/loadouts/use-preset-loadouts";
+import { withTaunts } from "@/components/tf2/taunt-catalog";
+import { isTauntSlot } from "@/components/tf2/taunt-slots";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { savePresetLoadouts } from "@/lib/tf2/loadouts";
 import { toast } from "@/lib/toast";
@@ -64,12 +66,12 @@ const tauntLists = (lists: Catalogs, taunts: TauntsFile): Catalogs =>
 		TF_CLASSES.map((cls) => [cls, withTaunts(lists[cls], taunts, cls)])
 	) as Catalogs;
 
-/** The item lists of all classes, with the taunts for the taunt slot. They
+/** The item lists of all classes, with the taunts for a taunt slot. They
  * load with the component when `now`, else by `load`. */
 export function useClassLists(slot: SlotId, now: boolean) {
 	const client = useQueryClient();
 	const { data, error, refetch } = useQuery({ ...LISTS, enabled: now });
-	const forTaunt = slot === "taunt";
+	const forTaunt = isTauntSlot(slot);
 	const taunts = useTauntsFile(forTaunt);
 	const file = taunts.data;
 	const lists = useMemo(() => {

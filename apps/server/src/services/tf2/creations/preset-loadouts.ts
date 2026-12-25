@@ -24,6 +24,7 @@ import { setWeapon } from "../../inventory/loadout-weapons";
 import { retryOnDuplicate } from "../../workshop/social-tx";
 import { wornInPresets, wornLoadouts } from "./active";
 import type { CreationService } from "./service";
+import { withoutLostTaunts } from "./titan-taunts";
 
 /** What the user wears on each class in a preset, with every item. */
 export async function presetLoadouts(
@@ -31,7 +32,7 @@ export async function presetLoadouts(
 	preset: number
 ): Promise<PresetLoadout[]> {
 	const worn = await wornLoadouts(userId, preset);
-	return worn.flatMap(({ class: tfClass, record }) => {
+	const rows = worn.flatMap(({ class: tfClass, record }) => {
 		// Checked when it was saved; one the rules no longer allow is not given
 		// in game either.
 		const payload = loadoutContract.payload.safeParse(record.payload);
@@ -46,6 +47,14 @@ export async function presetLoadouts(
 				]
 			: [];
 	});
+	const payloads = await withoutLostTaunts(
+		userId,
+		rows.map(({ payload }) => payload)
+	);
+	return rows.map((row, at) => ({
+		...row,
+		payload: payloads[at] ?? row.payload,
+	}));
 }
 
 /** "Scout A": the loadout a first pick in preset A makes. */
@@ -160,10 +169,16 @@ async function storeKept(
 export async function savePresetLoadouts(
 	service: CreationService,
 	owner: Owner,
-	changes: readonly PresetChange[]
+	asked: readonly PresetChange[]
 ): Promise<void> {
 	const userId = String(owner.userId);
-	await service.checkPayloads(changes.map(({ payload }) => payload));
+	const wanted = asked.map(({ payload }) => payload);
+	await service.checkPayloads(wanted);
+	const payloads = await withoutLostTaunts(userId, wanted);
+	const changes = asked.map((change, at) => ({
+		...change,
+		payload: payloads[at] ?? change.payload,
+	}));
 	await retryOnDuplicate(() =>
 		withTransaction(async (session) => {
 			const stored = await storeItems(service, userId, changes, session);

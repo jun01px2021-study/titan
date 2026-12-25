@@ -128,7 +128,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("TF2Econ_GetItemEquipRegionGroupBits");
 	MarkNativeAsOptional("FF2_GetBossIndex");
 	CreateNative("TitanTf2Loadout_HasKillstreak", Native_HasKillstreak);
-	CreateNative("TitanTf2Loadout_GetTaunt", Native_GetTaunt);
+	CreateNative("TitanTf2Loadout_GetTauntSlot", Native_GetTauntSlot);
 	CreateNative("TitanTf2Loadout_WeaponSlots", Native_WeaponSlots);
 	CreateNative("TitanTf2Loadout_IsRandom", Native_IsRandom);
 	CreateNative("TitanTf2Loadout_StrangeKill", Native_StrangeKill);
@@ -314,16 +314,16 @@ public any Native_WeaponSlots(Handle plugin, int params)
 	return Give_WeaponSlots(GetNativeCell(1));
 }
 
-public any Native_GetTaunt(Handle plugin, int params)
+public any Native_GetTauntSlot(Handle plugin, int params)
 {
-	int client = GetNativeCell(1);
+	Tf2Item item;
 	char effect[128];
-	int defindex = Give_Taunt(client, effect, sizeof(effect));
-	if (defindex == -1)
+	if (!Give_Taunt(GetNativeCell(1), GetNativeCell(2), item, effect, sizeof(effect)))
 	{
 		return false;
 	}
-	SetNativeCellRef(2, defindex);
-	SetNativeString(3, effect, GetNativeCell(4));
+	SetNativeCellRef(3, item.defindex);
+	SetNativeString(4, effect, GetNativeCell(5));
+	SetNativeString(6, item.titanTaunt, GetNativeCell(7));
 	return true;
 }

@@ -129,6 +129,7 @@ void CustomTaunts_OnDisconnect(int client)
 	TauntLoadout_Remove(client);
 	TauntViewers_Forget(client);
 	TauntOwned_Reset(client);
+	TauntSlots_Forget(client);
 }
 
 /** The plugin stops: nobody keeps a taunt's model. */
@@ -221,11 +222,12 @@ static void CustomTaunts_ClassNames(int taunt, char[] names, int maxlen)
 	}
 }
 
-static void CustomTaunts_Try(int client, int taunt)
+/** Dances it. False when it did not start; the player was told why. */
+bool CustomTaunts_Try(int client, int taunt)
 {
 	if (!IsPlayerAlive(client) || TF2_IsPlayerInCondition(client, TFCond_Taunting))
 	{
-		return;
+		return false;
 	}
 	TFClassType class = TF2_GetPlayerClass(client);
 	if (!CustomTaunts_ForClass(taunt, class))
@@ -234,32 +236,32 @@ static void CustomTaunts_Try(int client, int taunt)
 		CustomTaunts_ClassNames(taunt, names, sizeof(names));
 		Cosmetics_Reply(client, "The %s taunt is for %s.", g_sCtName[taunt], names);
 		CustomTaunts_LogRefused(client, taunt, "other class");
-		return;
+		return false;
 	}
 	bool free;
 	if (!CustomTaunts_MayUse(client, taunt, free))
 	{
-		return;
+		return false;
 	}
 	if (Titan_IsHidden(client) || SkinApply_ForeignModel(client))
 	{
 		Cosmetics_Reply(client, "You can't dance the %s while you look like someone else or are invisible.", g_sCtName[taunt]);
 		CustomTaunts_LogRefused(client, taunt, "hidden or another model");
-		return;
+		return false;
 	}
 	if (!CustomTaunts_Offered(taunt, class))
 	{
 		Cosmetics_Reply(client, "The %s taunt is not on this server yet, so you do the Kazotsky Kick.", g_sCtName[taunt]);
 		Taunt_Execute(client, CT_BASE_TAUNT);
 		CustomTaunts_LogPlain(client, taunt, "no model on this server");
-		return;
+		return true;
 	}
 	if (!TauntViewers_Has(client))
 	{
 		Cosmetics_Reply(client, "Your game does not download files from servers, so you do the Kazotsky Kick. To dance the %s, choose \"Allow all custom files\" in TF2's multiplayer options and join again.", g_sCtName[taunt]);
 		Taunt_Execute(client, CT_BASE_TAUNT);
 		CustomTaunts_LogPlain(client, taunt, "their game does not fetch our files");
-		return;
+		return true;
 	}
 	char model[PLATFORM_MAX_PATH];
 	CustomTaunts_Model(taunt, class, model, sizeof(model));
@@ -267,12 +269,12 @@ static void CustomTaunts_Try(int client, int taunt)
 	if (result == TauntDance_No)
 	{
 		CustomTaunts_LogRefused(client, taunt, "the game said no");
-		return;
+		return false;
 	}
 	if (result == TauntDance_Plain)
 	{
 		CustomTaunts_LogPlain(client, taunt, "the model or a stand-in could not be put on");
-		return;
+		return true;
 	}
 	char effect[CT_EFFECT_LEN], unusual[CT_EFFECT_LEN + 24];
 	TauntOwned_Effect(client, taunt, effect, sizeof(effect));
@@ -287,6 +289,7 @@ static void CustomTaunts_Try(int client, int taunt)
 		// A trade of one copy for another keeps the number of taunts: the next dance has the new copy's effect.
 		TauntOwned_Refresh(client);
 	}
+	return true;
 }
 
 /** Owns it, or the shop does not sell it yet (`free`). */

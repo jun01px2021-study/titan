@@ -2,7 +2,8 @@
 // and sits in its own slot, a taunt is one the class has, and a skin and wear
 // are ones the item can have. An unusual effect only has to be one TF2 has for
 // that kind of item: Titan's servers show any hat effect on any cosmetic, any
-// weapon effect on any weapon (#1726). The rules that need no item
+// weapon effect on any weapon (#1726). A Titan taunt (#2014) is one of our own
+// list and has the effect of the player's copy. The rules that need no item
 // data (one item per slot, three cosmetics, each item once) are in the
 // contract. The item data comes through the server's one TF2 file source
 // (../catalog); when a file an item needs cannot be read the check fails with
@@ -13,6 +14,7 @@
 // styles that change an item's model or hide part of the body, so they cannot
 // say which styles exist. The contract bounds the number.
 
+import { titanTauntOf } from "@hype/contracts/taunts";
 import type { Issue } from "@hype/contracts/tf2-creations/common";
 import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
 import { spellProblem } from "@hype/contracts/tf2-creations/spells";
@@ -26,6 +28,7 @@ import {
 import type { ClassItems } from "../catalog/class-items";
 import { Tf2CatalogUnavailable } from "../catalog/json-source";
 import type { LookData } from "./look-data";
+import { titanTauntSlug } from "./titan-taunts";
 
 type LoadoutPayload = Loadout["Payload"];
 type LoadoutItem = LoadoutPayload["items"][number];
@@ -46,7 +49,8 @@ async function itemIssue(
 	{ defindex, slot }: LoadoutItem
 ): Promise<{ field: "defindex" | "slot"; message: string } | null> {
 	if (slot === "taunt") {
-		const taunt = (await looks.taunts()).items[String(defindex)];
+		const taunt =
+			titanTauntOf(defindex) ?? (await looks.taunts()).items[String(defindex)];
 		return taunt?.classes.includes(tfClass)
 			? null
 			: {
@@ -84,6 +88,27 @@ async function hasEffect(
 	}
 }
 
+/** What is wrong with the unusual effect of an item; null when nothing is. */
+async function effectProblem(
+	data: LoadoutItemData,
+	item: LoadoutItem
+): Promise<string | null> {
+	const { slot, unusual } = item;
+	if (unusual === undefined) {
+		return null;
+	}
+	if (titanTauntSlug(item)) {
+		return "A Titan taunt has the effect of your own copy";
+	}
+	const kind = kindOf(slot);
+	if (await hasEffect(data, kind, unusual)) {
+		return null;
+	}
+	return kind === "cosmetic"
+		? `There is no unusual effect ${unusual}`
+		: `This ${kind} can't have unusual effect ${unusual}`;
+}
+
 async function checkItem(
 	data: LoadoutItemData,
 	payload: LoadoutPayload,
@@ -117,14 +142,9 @@ async function checkItem(
 			issues.push({ message, path: at(field) });
 		}
 	}
-	if (unusual !== undefined && !(await hasEffect(data, kind, unusual))) {
-		issues.push({
-			message:
-				kind === "cosmetic"
-					? `There is no unusual effect ${unusual}`
-					: `This ${kind} can't have unusual effect ${unusual}`,
-			path: at("unusual"),
-		});
+	const effect = await effectProblem(data, item);
+	if (effect) {
+		issues.push({ message: effect, path: at("unusual") });
 	}
 	return issues;
 }

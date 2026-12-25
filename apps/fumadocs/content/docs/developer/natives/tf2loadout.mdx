@@ -29,28 +29,31 @@ The weapon came from the player's TF2 loadout with a killstreak of its own: `!sh
 native bool TitanTf2Loadout_HasKillstreak(int client, int weapon);
 ```
 
-### `TitanTf2Loadout_GetTaunt`
+### `TitanTf2Loadout_GetTauntSlot`
 
-The taunt of the player's TF2 loadout for the class they play. False when there is none, or when loadouts are off here.
+The taunt in a slot of the player's TF2 loadout for the class they play. False when the slot is empty, or when loadouts are off here.
 
 ```c
-native bool TitanTf2Loadout_GetTaunt(int client, int &defindex, char[] effect, int maxlen);
+native bool TitanTf2Loadout_GetTauntSlot(
+	int client,
+	int slot,
+	int &defindex,
+	char[] effect,
+	int effectLen,
+	char[] titan,
+	int titanLen
+);
 ```
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `client` | `int` |  |
-| `defindex` | `int &` | The taunt's item number. |
+| `slot` | `int` | 1 to TITAN\_TAUNT\_SLOTS. |
+| `defindex` | `int &` | The taunt's item number; the Kazotsky Kick's for a taunt of our own. |
 | `effect` | `char[]` | Particle system of its unusual effect in the player's team colour, "" for none. |
-| `maxlen` | `int` |  |
-
-Example:
-
-```c
-int defindex;
-char effect[256];
-bool ok = TitanTf2Loadout_GetTaunt(client, defindex, effect, sizeof(effect));
-```
+| `effectLen` | `int` |  |
+| `titan` | `char[]` | Slug of a taunt of our own (custom\_taunts\_rows.sp of titan-cosmetics), "" for one of TF2. |
+| `titanLen` | `int` |  |
 
 ### `TitanTf2Loadout_WeaponSlots`
 
@@ -162,16 +165,16 @@ stock bool TitanTf2Loadout_IsSentryOf(int inflictor, int builder)
 
 ### `TitanTf2Loadout_FindTaunt`
 
-TitanTf2Loadout\_GetTaunt, false without titan-tf2loadout.
+TitanTf2Loadout\_GetTauntSlot, false without titan-tf2loadout.
 
 ```c
-stock bool TitanTf2Loadout_FindTaunt(int client, int &defindex, char[] effect, int maxlen)
-```
-
-Example:
-
-```c
-int defindex;
-char effect[256];
-bool ok = TitanTf2Loadout_FindTaunt(client, defindex, effect, sizeof(effect));
+stock bool TitanTf2Loadout_FindTaunt(
+	int client,
+	int slot,
+	int &defindex,
+	char[] effect,
+	int effectLen,
+	char[] titan,
+	int titanLen
+)
 ```

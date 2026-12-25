@@ -1,7 +1,7 @@
 // What a class wears in the TF2 builder: three weapons, a Spy's watch, three
-// cosmetics and a taunt, each filled from the TF2 item catalog the stage reads (every TF2
-// item, by definition index) and the list of taunts. No React here, only the
-// kit and its items.
+// cosmetics and eight taunts, each filled from the TF2 item catalog the stage
+// reads (every TF2 item, by definition index), the list of TF2's taunts and
+// Titan's own ones. No React here, only the kit and its items.
 
 import {
 	type Killstreak,
@@ -14,11 +14,7 @@ import {
 	spellById,
 } from "@hype/contracts/tf2-creations/spells";
 import type { LookItemKind } from "@hype/contracts/tf2-items/look";
-import type {
-	ItemLook,
-	TauntsFile,
-	Wear,
-} from "@hype/contracts/tf2-items/skin";
+import type { ItemLook, Wear } from "@hype/contracts/tf2-items/skin";
 import type { Quality } from "@hype/contracts/tf2-trading/item-spec";
 import {
 	type CatalogEntry,
@@ -29,7 +25,6 @@ import {
 	type MercSpec,
 	outfitFor,
 	type TeamId,
-	TF_CLASSES,
 	type TfClass,
 	UNUSUAL_BY_TF_ID,
 	type UnusualEffectId,
@@ -37,13 +32,19 @@ import {
 } from "@hype/tf-stage";
 
 import { kitEntry, sameGun, sameItem } from "./gold-items";
+import {
+	isTauntSlot,
+	TAUNT_SLOTS,
+	type TauntSlot,
+	tauntPlace,
+} from "./taunt-slots";
 
 export type WeaponSlot = (typeof HELD_ORDER)[number];
 
 type CosmeticSlot = "cosmetic1" | "cosmetic2" | "cosmetic3";
 
 /** `pda2` is the Spy's watch, by TF2's own name for its slot. */
-export type SlotId = WeaponSlot | CosmeticSlot | "pda2" | "taunt";
+export type SlotId = WeaponSlot | CosmeticSlot | "pda2" | TauntSlot;
 
 export const SLOTS: readonly { id: SlotId; name: string }[] = [
 	{ id: "primary", name: "Primary" },
@@ -53,7 +54,7 @@ export const SLOTS: readonly { id: SlotId; name: string }[] = [
 	{ id: "cosmetic1", name: "Cosmetic 1" },
 	{ id: "cosmetic2", name: "Cosmetic 2" },
 	{ id: "cosmetic3", name: "Cosmetic 3" },
-	{ id: "taunt", name: "Taunt" },
+	...TAUNT_SLOTS.map((id) => ({ id, name: `Taunt ${tauntPlace(id)}` })),
 ];
 
 /** The weapon slot a class has nothing for in TF2: a Spy's revolver is his
@@ -64,7 +65,7 @@ const NO_WEAPON: Partial<Record<TfClass, WeaponSlot>> = { spy: "primary" };
  * an old link or save put something in it. */
 export function slotsFor(cls: TfClass, kit: Kit, taunts: boolean) {
 	const has = (id: SlotId): boolean => {
-		if (id === "taunt") {
+		if (isTauntSlot(id)) {
 			return taunts;
 		}
 		return id === "pda2" ? cls === "spy" : id !== NO_WEAPON[cls];
@@ -125,14 +126,17 @@ export function isCosmeticSlot(slot: SlotId): slot is CosmeticSlot {
 export function slotKind(
 	slot: LoadoutSlot | SlotId
 ): Exclude<LookItemKind, "warpaint"> {
-	if (slot === "taunt") {
-		return slot;
+	if (isTauntSlot(slot)) {
+		return "taunt";
 	}
 	return slot.startsWith("cosmetic") ? "cosmetic" : "weapon";
 }
 
 /** The slot as saved loadouts and the item rules name it. */
 export function savedSlot(slot: SlotId): LoadoutSlot {
+	if (isTauntSlot(slot)) {
+		return "taunt";
+	}
 	return isCosmeticSlot(slot) ? "cosmetic" : slot;
 }
 
@@ -229,6 +233,26 @@ export function withItem(
 	return { ...next, [slot]: pick };
 }
 
+/** Whether any of the taunt slots is filled. */
+export const hasTaunt = (kit: Kit): boolean =>
+	TAUNT_SLOTS.some((slot) => kit[slot] !== undefined);
+
+/** The kit with a taunt in another slot; what was there takes its place. */
+export function moveTaunt(kit: Kit, from: TauntSlot, to: TauntSlot): Kit {
+	const next: Kit = { ...kit };
+	for (const [slot, item] of [
+		[from, kit[to]],
+		[to, kit[from]],
+	] as const) {
+		if (item) {
+			next[slot] = item;
+		} else {
+			delete next[slot];
+		}
+	}
+	return next;
+}
+
 /**
  * Where the item of a slot is once the loadout is saved: the account keeps no
  * empty cosmetic slot between two filled ones. An empty cosmetic slot gives
@@ -280,33 +304,6 @@ export function nextItem(
 	};
 }
 
-/** The class's catalog with its taunts, as items of the taunt slot. */
-export function withTaunts(
-	catalog: ClassCatalog,
-	{ items }: TauntsFile,
-	cls: TfClass
-): ClassCatalog {
-	const taunts = Object.entries(items)
-		.filter(([, taunt]) => taunt.classes.includes(cls))
-		.map(([defindex, taunt]): [string, CatalogEntry] => {
-			const { classes, name, picture, props } = taunt;
-			return [
-				defindex,
-				{
-					n: name,
-					s: "taunt",
-					...(classes.length < TF_CLASSES.length ? { c: classes.length } : {}),
-					...(picture ? { i: picture } : {}),
-					...(props?.includes(cls) ? { np: 1 as const } : {}),
-				},
-			];
-		});
-	return {
-		...catalog,
-		items: { ...catalog.items, ...Object.fromEntries(taunts) },
-	};
-}
-
 /** The hat each class walks in wearing, by definition index. */
 const STARTER_HATS: Readonly<Record<TfClass, number>> = {
 	demoman: 332,
@@ -329,7 +326,7 @@ export function starterKit(catalog: ClassCatalog, cls: TfClass): Kit {
 
 /** Whether the 3D merc wears or holds what is in a slot: not a taunt, which
  * he plays (withTaunt), nor the watch on a Spy's arm. */
-const onMerc = (slot: SlotId): boolean => slot !== "taunt" && slot !== "pda2";
+const onMerc = (slot: SlotId): boolean => !isTauntSlot(slot) && slot !== "pda2";
 
 /** The picks of a kit, for the stage's outfitFor: what the merc wears or
  * holds. */
@@ -383,23 +380,24 @@ function undrawnParts(item: KitItem, crowned: boolean): string[] {
 /**
  * What of a kit the 3D merc does not show yet, by name: weapon skins, lights,
  * effects, a killstreaker with no sheen, spells, hat effects the stage has no
- * drawing of (and any after the first), the watch, the taunt's prop and
- * effect, a taunt he can't play (`plays` false), and items newer than the
- * converted models.
+ * drawing of (and any after the first), the watch, the prop and effect of the
+ * taunt he shows (`shown`, its slot), that taunt when he can't play it
+ * (`plays` false), and items newer than the converted models.
  */
 export function notDrawn(
 	catalog: ClassCatalog,
 	kit: Kit,
-	plays = false
+	plays = false,
+	shown: SlotId = "taunt"
 ): string[] {
 	const crowned = drawnEffectSlot(kit);
 	return SLOT_IDS.flatMap((slot) => {
 		const item = kit[slot];
 		const entry = item && kitEntry(catalog, item);
-		if (!entry) {
+		if (!entry || (isTauntSlot(slot) && slot !== shown)) {
 			return [];
 		}
-		const missing = slot === "taunt" ? !plays : !onMerc(slot);
+		const missing = isTauntSlot(slot) ? !plays : !onMerc(slot);
 		if (missing || entry.nm) {
 			return [entry.n];
 		}

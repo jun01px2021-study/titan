@@ -88,7 +88,7 @@ export function SpreadPanel({
 		onBack();
 	};
 	const failed = [loading, reading].find(({ error }) => error);
-	const cant = fits && cantText(fits);
+	const cant = fits && cantText(fits, item);
 
 	return (
 		<>

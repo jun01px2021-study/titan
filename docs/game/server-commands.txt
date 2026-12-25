@@ -182,7 +182,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !re [name]||Pick your respawn effect: sm_re [name]|Cosmetics
 !thirdperson|tp, !tp|Switch to third person|Cosmetics
 !firstperson|fp, !fp|Switch to first person|Cosmetics
-!taunt [name]|!taunts|Open the taunt menu, or play a taunt: sm_taunt [name]|Cosmetics
+!taunt [slot or name]|!taunts|Open your 8 taunt slots, or play a taunt: sm_taunt [slot or name]|Cosmetics
 !floss||Scout: dance the Floss (a shop item)|Cosmetics
 !moonwalk||Scout or Spy: dance the Moonwalk (a shop item)|Cosmetics
 !guitar||Sniper or Demoman: dance the Air Guitar (a shop item)|Cosmetics

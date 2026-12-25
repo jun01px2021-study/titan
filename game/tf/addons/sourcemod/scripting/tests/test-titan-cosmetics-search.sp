@@ -9,6 +9,7 @@
 
 #include "harness.sp"
 #include "../titan-cosmetics/search_pure.sp"
+#include "../titan-cosmetics/taunt_slots_pure.sp"
 
 public Plugin myinfo =
 {
@@ -37,7 +38,27 @@ public void OnPluginStart()
 	Tests_Run("CosSearch_Hits", Test_Hits);
 	Tests_Run("CosSearch_In", Test_In);
 	Tests_Run("COS_SEARCH_MAX", Test_Max);
+	Tests_Run("TauntSlots_Number", Test_TauntSlots);
 	Tests_End();
+}
+
+/** !taunt 1 to 8 are the slots (#2014), a higher number is a TF2 item, the rest is a name. */
+void Test_TauntSlots()
+{
+	AssertEq("first", TauntSlots_Number("1"), 1);
+	AssertEq("last", TauntSlots_Number("8"), 8);
+	AssertEq("nine is no slot", TauntSlots_Number("9"), 0);
+	AssertEq("zero is no slot", TauntSlots_Number("0"), 0);
+	AssertEq("an item number", TauntSlots_Number("463"), 0);
+	AssertEq("a name", TauntSlots_Number("floss"), 0);
+	AssertEq("a name from a number", TauntSlots_Number("3rd"), 0);
+	AssertEq("nothing", TauntSlots_Number(""), 0);
+
+	char name[64];
+	TauntSlots_Name(name, sizeof(name), "Peace Out [Scout]");
+	AssertTrue("without its class", StrEqual(name, "Peace Out"));
+	TauntSlots_Name(name, sizeof(name), "Conga");
+	AssertTrue("for every class", StrEqual(name, "Conga"));
 }
 
 /** The words are split once; the answer has to be that of the shared search. */

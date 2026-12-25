@@ -142,7 +142,7 @@ public void Fetch_OnAnswer(int httpStatus, JSON body, const char[] error, any us
 	s_iTries[client] = 0;
 	if (loaded && !s_bPicking[client] && before != s_iSignature[client] && IsPlayerAlive(client))
 	{
-		Titan_PrintPlain(client, "\x05Your TF2 loadout changed:\x01 you get it at your next resupply.");
+		Titan_PrintPlain(client, "\x05Your TF2 loadout changed:\x01 taunts work now, the rest at your next resupply.");
 	}
 }
 
@@ -266,6 +266,12 @@ static bool Fetch_Item(JSONObject from, Tf2Item item)
 	// Not in the answer of a site from before #1886.
 	item.quality = from.HasKey("quality") ? from.GetInt("quality") : -1;
 	item.kills = from.HasKey("kills") ? from.GetInt("kills") : 0;
+	// The answer of a site from before #2014 has one taunt.
+	item.place = from.HasKey("place") ? from.GetInt("place") : (item.slot == Tf2Slot_Taunt ? 1 : 0);
+	if (from.HasKey("titanTaunt"))
+	{
+		from.GetString("titanTaunt", item.titanTaunt, sizeof(Tf2Item::titanTaunt));
+	}
 	Fetch_Parts(from, item);
 	Fetch_Counters(from, item);
 	item.spellCount = 0;

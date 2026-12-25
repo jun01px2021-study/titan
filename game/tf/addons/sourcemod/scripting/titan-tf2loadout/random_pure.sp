@@ -1,6 +1,6 @@
 // titan-tf2loadout: the rules of the random loadout event (#212): which weapon
 // is next, what stays of a player's health and ammo, and the modes it does not
-// run in. No game state here; tests in tests/test-titan-tf2loadout.sp. The
+// run in. No game state here; tests in tests/tf2loadout-random.sp. The
 // weapons to draw from are in random_data.sp.
 
 /** Seconds one set of weapons lasts. */

@@ -3,6 +3,7 @@
 // that puts everything back. No React here.
 
 import { presetLetter } from "@hype/contracts/loadout-presets";
+import { titanTauntOf } from "@hype/contracts/taunts";
 import { killstreakFor } from "@hype/contracts/tf2-creations/loadout-item";
 import type { PresetChange } from "@hype/contracts/tf2-creations/preset-changes";
 import { spellsFor } from "@hype/contracts/tf2-creations/spells";
@@ -34,6 +35,11 @@ import {
 	kitPayload,
 	sameLook,
 } from "@/components/tf2/loadouts/loadout-payload";
+import {
+	isTauntSlot,
+	TAUNT_SLOTS,
+	type TauntSlot,
+} from "@/components/tf2/taunt-slots";
 
 import type { ClassWear } from "../class-wear";
 
@@ -46,6 +52,8 @@ type FitSlot = WeaponSlot | "cosmetic" | "taunt";
 export interface Fit {
 	item: KitItem;
 	slot: FitSlot;
+	/** The slot a taunt comes from: it goes in the same number elsewhere. */
+	taunt?: TauntSlot;
 }
 
 export type Fits = Readonly<Partial<Record<TfClass, Fit>>>;
@@ -115,7 +123,11 @@ function fitFor(
 	for (const defindex of numbers) {
 		const slot = slotFor(from, catalogItem(catalog, defindex)?.s);
 		if (slot) {
-			return { item: madeFor(cls, slot, { ...item, defindex }), slot };
+			return {
+				item: madeFor(cls, slot, { ...item, defindex }),
+				slot,
+				...(isTauntSlot(from) ? { taunt: from } : {}),
+			};
 		}
 	}
 }
@@ -161,12 +173,25 @@ function crowded(kit: Kit, item: KitItem, catalog: ClassCatalog): SlotId {
 	);
 }
 
+/** Where a taunt goes: the slot it is in already, else the same number, else
+ * a free one. With none free it takes the place of the same number. */
+function tauntTarget(kit: Kit, { item, taunt = "taunt" }: Fit): SlotId {
+	return (
+		slotWith(kit, item) ??
+		[taunt, ...TAUNT_SLOTS].find((slot) => !kit[slot]) ??
+		taunt
+	);
+}
+
 function targetOf(
 	wear: ClassWear,
 	fit: Fit,
 	catalog: ClassCatalog,
 	wanted: SlotId | undefined
 ): SlotId {
+	if (fit.slot === "taunt") {
+		return tauntTarget(wear.kit, fit);
+	}
 	if (fit.slot !== "cosmetic") {
 		return fit.slot;
 	}
@@ -338,12 +363,16 @@ export function stepLines(steps: readonly Step[]): string[] {
 	);
 }
 
-/** The classes TF2 does not have the item for, in words. */
-export function cantText(fits: Fits): string | undefined {
+/** The classes the item is not made for, in words. */
+export function cantText(
+	fits: Fits,
+	{ defindex }: Pick<KitItem, "defindex">
+): string | undefined {
 	const names = CLASSES.filter(({ id }) => !fits[id]).map(({ name }) => name);
-	return names.length > 0
-		? `Can't have it in TF2: ${names.join(", ")}.`
-		: undefined;
+	const cant = titanTauntOf(defindex)
+		? "Can't dance it"
+		: "Can't have it in TF2";
+	return names.length > 0 ? `${cant}: ${names.join(", ")}.` : undefined;
 }
 
 /** "3 classes", and in how many presets when there are more. */

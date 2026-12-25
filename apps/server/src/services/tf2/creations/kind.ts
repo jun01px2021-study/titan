@@ -23,6 +23,11 @@ export interface CreationKindConfig<Contract extends CreationContract> {
 	contract: ContractSchemas<Contract>;
 	/** Document path each browse filter matches, such as "payload.class". */
 	filterPaths: Readonly<Record<FilterKey<Contract>, string>>;
+	/** The payload as this owner may keep it: without what is not theirs. */
+	fit?: (
+		payload: CreationTypes<Contract>["Payload"],
+		userId: string
+	) => Promise<CreationTypes<Contract>["Payload"]>;
 	/** After the owner changed one, with the document as it now is. */
 	onChange?: (record: Tf2CreationRecord) => Promise<void>;
 	/** With a deleted one, inside the transaction that deletes it. */

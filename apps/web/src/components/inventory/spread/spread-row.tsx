@@ -98,7 +98,7 @@ export function SpreadRow({
 		const fits = fitsOf(catalogs, now.item, slot);
 		const steps = stepsFor({ catalogs, fits, wears: now.wears ?? [] });
 		if (!steps.some(({ state }) => state === "replaces")) {
-			send(swapsOf(steps), cantText(fits));
+			send(swapsOf(steps), cantText(fits, now.item));
 		} else if (live.current) {
 			onChoose(steps.map((step) => step.cls));
 		} else {

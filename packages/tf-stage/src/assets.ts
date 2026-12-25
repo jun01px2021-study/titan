@@ -34,7 +34,8 @@ export const DATA_FILES_URL = "/api/tf2-data/files";
 const BACKSLASHES = /\\/g;
 const MODELS_PREFIX = /^\/?models\//i;
 const MODEL_EXTENSION = /\.(mdl|glb)$/i;
-const FULL_URL = /^https:\/\//i;
+/** On the web, or a picture of the site itself ("/art/items/floss.webp"). */
+const FULL_URL = /^(https:\/\/|\/)/i;
 
 /** Cleans a base URL: no trailing slash. */
 export function assetBase(base: string | undefined): string {
@@ -88,7 +89,7 @@ export function itemModelUrl(base: string, model: string): string {
 	return `${base}/models/${clean}.glb`;
 }
 
-/** Whether a picture is a full address of its own, not an icon path. */
+/** Whether a picture has an address of its own, not an icon path. */
 export function isFullUrl(picture: string): boolean {
 	return FULL_URL.test(picture);
 }

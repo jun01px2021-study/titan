@@ -2,6 +2,7 @@
 // and effects a save accepts, and which files it needs.
 import { describe, expect, test } from "bun:test";
 
+import { titanTauntDefindex } from "@hype/contracts/taunts";
 import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
 import {
 	SKINS_FILE,
@@ -138,6 +139,43 @@ describe("skins, wears and effects of a saved loadout", () => {
 			{
 				message: "This item can't have Squash Rockets",
 				path: "items.0.spells",
+			},
+		]);
+	});
+
+	test("a Titan taunt must be one the class has, with no effect of its own", async () => {
+		const number = (slug: string) => titanTauntDefindex(slug) ?? -1;
+		const floss = number("floss");
+		const burpees = number("burpees");
+		expect(
+			await check(
+				[
+					{ defindex: floss, slot: "taunt" },
+					{ defindex: number("moonwalk"), place: 2, slot: "taunt" },
+				],
+				BASE_FILES
+			)
+		).toEqual([]);
+		expect(
+			await check([
+				{ defindex: burpees, slot: "taunt" },
+				{ defindex: floss, place: 2, slot: "taunt", unusual: 3001 },
+				{ defindex: 900_999, place: 3, slot: "taunt" },
+				{ defindex: floss, slot: "melee" },
+			])
+		).toEqual([
+			{
+				message: `Item ${burpees} is not a scout taunt`,
+				path: "items.0.defindex",
+			},
+			{
+				message: "A Titan taunt has the effect of your own copy",
+				path: "items.1.unusual",
+			},
+			{ message: "Item 900999 is not a scout taunt", path: "items.2.defindex" },
+			{
+				message: `Item ${floss} is not in the scout catalog`,
+				path: "items.3.defindex",
 			},
 		]);
 	});

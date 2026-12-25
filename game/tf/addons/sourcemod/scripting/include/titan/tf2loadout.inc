@@ -11,14 +11,19 @@
 /** The weapon came from the player's TF2 loadout with a killstreak of its own: `!sheen` leaves it alone. */
 native bool TitanTf2Loadout_HasKillstreak(int client, int weapon);
 
+/** Taunt slots of a TF2 loadout, for each class (#2014). */
+#define TITAN_TAUNT_SLOTS 8
+
 /**
- * The taunt of the player's TF2 loadout for the class they play. False when
- * there is none, or when loadouts are off here.
+ * The taunt in a slot of the player's TF2 loadout for the class they play.
+ * False when the slot is empty, or when loadouts are off here.
  *
- * @param defindex  The taunt's item number.
- * @param effect    Particle system of its unusual effect in the player's team colour, "" for none.
+ * @param slot       1 to TITAN_TAUNT_SLOTS.
+ * @param defindex   The taunt's item number; the Kazotsky Kick's for a taunt of our own.
+ * @param effect     Particle system of its unusual effect in the player's team colour, "" for none.
+ * @param titan      Slug of a taunt of our own (custom_taunts_rows.sp of titan-cosmetics), "" for one of TF2.
  */
-native bool TitanTf2Loadout_GetTaunt(int client, int &defindex, char[] effect, int maxlen);
+native bool TitanTf2Loadout_GetTauntSlot(int client, int slot, int &defindex, char[] effect, int effectLen, char[] titan, int titanLen);
 
 /**
  * The weapon slots (1 = primary, 2 = secondary, 4 = melee) the player's TF2
@@ -111,11 +116,11 @@ stock bool TitanTf2Loadout_IsSentryOf(int inflictor, int builder)
 	return StrEqual(classname, "obj_sentrygun") && GetEntPropEnt(inflictor, Prop_Send, "m_hBuilder") == builder;
 }
 
-/** TitanTf2Loadout_GetTaunt, false without titan-tf2loadout. */
-stock bool TitanTf2Loadout_FindTaunt(int client, int &defindex, char[] effect, int maxlen)
+/** TitanTf2Loadout_GetTauntSlot, false without titan-tf2loadout. */
+stock bool TitanTf2Loadout_FindTaunt(int client, int slot, int &defindex, char[] effect, int effectLen, char[] titan, int titanLen)
 {
-	return GetFeatureStatus(FeatureType_Native, "TitanTf2Loadout_GetTaunt") == FeatureStatus_Available
-		&& TitanTf2Loadout_GetTaunt(client, defindex, effect, maxlen);
+	return GetFeatureStatus(FeatureType_Native, "TitanTf2Loadout_GetTauntSlot") == FeatureStatus_Available
+		&& TitanTf2Loadout_GetTauntSlot(client, slot, defindex, effect, effectLen, titan, titanLen);
 }
 
 public SharedPlugin __pl_titan_tf2loadout =
@@ -128,7 +133,7 @@ public SharedPlugin __pl_titan_tf2loadout =
 public void __pl_titan_tf2loadout_SetNTVOptional()
 {
 	MarkNativeAsOptional("TitanTf2Loadout_HasKillstreak");
-	MarkNativeAsOptional("TitanTf2Loadout_GetTaunt");
+	MarkNativeAsOptional("TitanTf2Loadout_GetTauntSlot");
 	MarkNativeAsOptional("TitanTf2Loadout_WeaponSlots");
 	MarkNativeAsOptional("TitanTf2Loadout_IsRandom");
 	MarkNativeAsOptional("TitanTf2Loadout_StrangeKill");

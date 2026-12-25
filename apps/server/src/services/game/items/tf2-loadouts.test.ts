@@ -2,12 +2,14 @@
 //
 // Run: bun test src/services/game/items/tf2-loadouts.test.ts (test env, see BRIEF)
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { titanTauntDefindex } from "@hype/contracts/taunts";
 import type { Loadout } from "@hype/contracts/tf2-creations/loadout";
 import { weaponSlotId } from "@hype/contracts/weapon-loadout";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
 	ProfileModel,
+	StoreItemModel,
 	Tf2ActiveLoadoutModel,
 	Tf2CreationModel,
 	Tf2LoadoutKillsModel,
@@ -95,11 +97,13 @@ const NOTHING = {
 	paint: 0,
 	paint2: 0,
 	parts: [],
+	place: 0,
 	quality: -1,
 	sheen: 0,
 	skin: 0,
 	spells: [],
 	style: -1,
+	titanTaunt: "",
 	unusual: 0,
 	wear: 0,
 };
@@ -166,7 +170,13 @@ describe("the TF2 loadout in game", () => {
 							style: 0,
 							unusual: 13,
 						},
-						{ ...NOTHING, defindex: 167, slot: "taunt", unusual: 3001 },
+						{
+							...NOTHING,
+							defindex: 167,
+							place: 1,
+							slot: "taunt",
+							unusual: 3001,
+						},
 					],
 					name: "Fancy",
 					slug,
@@ -216,8 +226,52 @@ describe("the TF2 loadout in game", () => {
 				slot: "cosmetic",
 				unusual: 13,
 			},
-			{ ...NOTHING, defindex: 167, quality: 3, slot: "taunt" },
+			{ ...NOTHING, defindex: 167, place: 1, quality: 3, slot: "taunt" },
 		]);
+	});
+
+	test("the taunts by their slot; a Titan taunt goes with its last copy", async () => {
+		const item = await StoreItemModel.create({
+			function: "fistpump",
+			legacyId: 7611,
+			name: "Taunt: Fist Pump",
+			price: 0,
+			quality: "Rare",
+			type: "Taunt",
+		});
+		const copy = await InventoryItemModel.create({
+			itemId: item._id,
+			steamId: A,
+			userId,
+		});
+		const numberOf = (taunt: string) => titanTauntDefindex(taunt) ?? -1;
+		const slug = await saved([
+			{ defindex: numberOf("jacks"), place: 5, slot: "taunt" },
+			{ defindex: numberOf("fistpump"), place: 2, slot: "taunt" },
+			{ defindex: 167, slot: "taunt" },
+			{ defindex: 18, slot: "primary" },
+		]);
+		expect((await pick(slug)).status).toBe(200);
+		const rocket = { ...NOTHING, defindex: 18, slot: "primary" as const };
+		const highFive = {
+			...NOTHING,
+			defindex: 167,
+			place: 1,
+			slot: "taunt" as const,
+		};
+		expect((await worn()).loadouts[0]?.items).toEqual([
+			rocket,
+			highFive,
+			{
+				...NOTHING,
+				defindex: 1157,
+				place: 2,
+				slot: "taunt",
+				titanTaunt: "fistpump",
+			},
+		]);
+		await InventoryItemModel.deleteOne({ _id: copy._id });
+		expect((await worn()).loadouts[0]?.items).toEqual([rocket, highFive]);
 	});
 
 	test("a Strange weapon counts the kills made with it, by its number in the game", async () => {

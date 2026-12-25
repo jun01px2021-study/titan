@@ -1,5 +1,6 @@
 // titan-cosmetics: the taunt menu and taunt spam protection (legacy
-// titan/misc/taunt.sp). `!taunt` plays any taunt (CTFPlayer::
+// titan/misc/taunt.sp). `!taunt` opens the player's 8 slots (taunt_slots.sp), and
+// from there the list of every taunt. It plays any of them (CTFPlayer::
 // PlayTauntSceneFromItem with a temporary tf_wearable_vm, gamedata
 // tf2.titan). Taunt commands are rate limited per player by the cvars
 // sm_taunt_primary (normal taunts) and sm_taunt_action (action taunts):
@@ -31,8 +32,8 @@ void Taunt_Init()
 	g_cvTauntDelay = CreateConVar("sm_taunt_primary", "2", "Delay after normal taunts (-1 never allow)", _, true, -1.0);
 	g_cvActionTauntDelay = CreateConVar("sm_taunt_action", "2", "Delay after action taunts (-1 never allow)", _, true, -1.0);
 
-	RegConsoleCmd("sm_taunt", Command_TauntMenu, "Open the taunt menu, or play a taunt: sm_taunt [name]");
-	RegConsoleCmd("sm_taunts", Command_TauntMenu, "Open the taunt menu, or play a taunt: sm_taunt [name]");
+	RegConsoleCmd("sm_taunt", Command_TauntMenu, "Open your 8 taunt slots, or play a taunt: sm_taunt [slot or name]");
+	RegConsoleCmd("sm_taunts", Command_TauntMenu, "Open your 8 taunt slots, or play a taunt: sm_taunt [slot or name]");
 
 	AddCommandListener(Command_InterceptTaunt, "sm_taunt");
 	AddCommandListener(Command_InterceptTaunt, "sm_taunts");
@@ -87,7 +88,7 @@ public Action Command_InterceptTaunt(int client, const char[] command, int args)
 		}
 		if ((team == 2 || team == 3) && (flags & ignore))
 		{
-			return TauntLoadout_Command(client, command, StringToInt(arg));
+			return TauntSlots_Command(client, command, StringToInt(arg));
 		}
 	}
 	int delay = action ? g_cvActionTauntDelay.IntValue : g_cvTauntDelay.IntValue;
@@ -101,21 +102,33 @@ public Action Command_InterceptTaunt(int client, const char[] command, int args)
 		if (g_iLastTauntTime[client][slot] < now)
 		{
 			g_iLastTauntTime[client][slot] = now + delay;
-			return TauntLoadout_Command(client, command, StringToInt(arg));
+			return TauntSlots_Command(client, command, StringToInt(arg));
 		}
 		return Plugin_Handled;
 	}
-	return TauntLoadout_Command(client, command, StringToInt(arg));
+	return TauntSlots_Command(client, command, StringToInt(arg));
 }
 
+/** `!taunt` opens the slots. `!taunt 3` is slot 3, a number above 8 a TF2 item, anything else a name. */
 public Action Command_TauntMenu(int client, int args)
 {
-	if (!Cosmetics_IsHuman(client) || (args == 1 && Taunt_PlayById(client, GetCmdArgInt(1))))
+	if (!Cosmetics_IsHuman(client))
 	{
 		return Plugin_Handled;
 	}
 	g_bPoseFirst[client] = false;
-	if (!Taunt_Search(client))
+	char typed[16];
+	GetCmdArg(1, typed, sizeof(typed));
+	int slot = args == 1 ? TauntSlots_Number(typed) : 0;
+	if (slot > 0)
+	{
+		TauntSlots_Use(client, slot);
+	}
+	else if (typed[0] == '\0')
+	{
+		TauntSlots_Show(client);
+	}
+	else if (!(args == 1 && Taunt_PlayById(client, StringToInt(typed))) && !Taunt_Search(client))
 	{
 		Taunt_Menu(client, 0);
 	}
@@ -137,12 +150,12 @@ static bool Taunt_PlayById(int client, int itemIndex)
 	return false;
 }
 
+/** Every taunt of the class: "More" of the slots, and "Taunts" of !pose. Back goes there again. */
 void Taunt_Menu(int client, int position)
 {
 	int cls = view_as<int>(TF2_GetPlayerClass(client));
 	Menu menu = new Menu(Menu_Taunts);
 	Titan_MenuTitle(menu, "Taunts\n \n");
-	TauntLoadout_AddToMenu(menu, client);
 	menu.AddItem("Poses", "» Poses");
 	CustomTaunts_AddToMenu(menu, view_as<TFClassType>(cls));
 	char id[12];
@@ -154,7 +167,7 @@ void Taunt_Menu(int client, int position)
 			menu.AddItem(id, g_sTauntNames[i]);
 		}
 	}
-	menu.ExitBackButton = g_bPoseFirst[client];
+	menu.ExitBackButton = true;
 	menu.DisplayAt(client, position, MENU_TIME_FOREVER);
 }
 
@@ -166,7 +179,14 @@ public int Menu_Taunts(Menu menu, MenuAction action, int client, int item)
 	}
 	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
 	{
-		Pose_Menu(client, 0);
+		if (g_bPoseFirst[client])
+		{
+			Pose_Menu(client, 0);
+		}
+		else
+		{
+			TauntSlots_Show(client);
+		}
 	}
 	else if (action == MenuAction_Select)
 	{
@@ -175,11 +195,6 @@ public int Menu_Taunts(Menu menu, MenuAction action, int client, int item)
 		if (StrEqual(info, "Poses"))
 		{
 			Pose_Menu(client, 0);
-		}
-		else if (StrEqual(info, "loadout"))
-		{
-			TauntLoadout_Play(client);
-			Taunt_Menu(client, menu.Selection);
 		}
 		else if (!CustomTaunts_OnMenu(client, info))
 		{

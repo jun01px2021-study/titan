@@ -1388,8 +1388,8 @@
 	{
 		"alias": "!taunts",
 		"category": "Cosmetics",
-		"command": "!taunt [name]",
-		"description": "Open the taunt menu, or play a taunt: sm_taunt [name]"
+		"command": "!taunt [slot or name]",
+		"description": "Open your 8 taunt slots, or play a taunt: sm_taunt [slot or name]"
 	},
 	{
 		"alias": "",

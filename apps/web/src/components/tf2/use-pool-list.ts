@@ -3,6 +3,7 @@
 // The list of the open slot in the TF2 item picker (#1910): what the search,
 // the filters and the sort leave of it, and the choices for the shared bar.
 
+import { titanTauntOf } from "@hype/contracts/taunts";
 import type { ClassCatalog } from "@hype/tf-stage";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { useQuery } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ import {
 	usableFilters,
 } from "./pool-filters";
 import { POOL_LISTS, type PoolChoices } from "./pool-list-memory";
+import { useOwnedTaunts } from "./use-owned-taunts";
 
 /** Tiles shown before "Show more": enough to fill the panel twice. */
 const PAGE = 96;
@@ -81,6 +83,8 @@ const VALUE_LABELS: Readonly<Record<string, string>> = {
 	some: "A few classes",
 	stock: "Stock",
 	summer: "Summer",
+	tf2: "TF2 taunts",
+	titan: "Titan taunts",
 	unlock: "Unlocks",
 };
 
@@ -104,9 +108,13 @@ export function usePoolList(catalog: ClassCatalog, slot: SlotId) {
 	const [shown, setShown] = useState(PAGE);
 	const marks = usePickMarks();
 	const worn = useWorn();
+	const owned = useOwnedTaunts(kind === "taunt");
 
 	const { sort: wanted, ...chosen } = values;
-	const pool = poolFor(catalog, slot);
+	// Of the Titan taunts only those the player has.
+	const pool = poolFor(catalog, slot).filter(
+		({ defindex }) => !titanTauntOf(defindex) || owned?.has(defindex)
+	);
 	const filters = usableFilters(pool, chosen, marks);
 	const named = searchPool(pool, search);
 	const offer = offerOf(pool, named, filters, marks);

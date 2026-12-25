@@ -142,6 +142,20 @@ describe("loadout payload", () => {
 		expect(payloadLoadout(payload, "Pan man")).toEqual(loadout);
 	});
 
+	test("keeps the slot of each taunt", () => {
+		const loadout: LoadoutLink = {
+			...SOLDIER,
+			kit: { taunt: { defindex: 1118 }, taunt3: { defindex: 1172 } },
+		};
+		const payload = loadoutPayload(loadout, NO_CATALOG);
+		expect(payload.items).toEqual([
+			{ defindex: 1118, slot: "taunt" },
+			{ defindex: 1172, place: 3, slot: "taunt" },
+		]);
+		expect(payloadProblem(payload)).toBeNull();
+		expect(payloadLoadout(payload, "Pan man")).toEqual(loadout);
+	});
+
 	test("a saved name longer than the builder takes is cut", () => {
 		const payload = loadoutPayload(SOLDIER, NO_CATALOG);
 		expect(payloadLoadout(payload, "x".repeat(80)).name).toHaveLength(60);

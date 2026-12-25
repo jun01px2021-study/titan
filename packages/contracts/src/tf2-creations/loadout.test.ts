@@ -44,13 +44,18 @@ describe("findLoadoutItemProblems", () => {
 		).toEqual([1, 5, 6, 6]);
 	});
 
-	test("one taunt beside the three cosmetics", () => {
+	test("eight taunts beside the three cosmetics, one in each numbered slot", () => {
 		const items: Loadout["Payload"]["items"] = [
 			...STOCK_SCOUT_PAYLOAD.items,
 			{ defindex: 1, slot: "cosmetic" },
 			{ defindex: 2, slot: "cosmetic" },
 			{ defindex: 3, slot: "cosmetic", unusual: 13 },
 			{ defindex: 1118, slot: "taunt", unusual: 3001 },
+			...[2, 3, 4, 5, 6, 7, 8].map((place) => ({
+				defindex: 1118 + place,
+				place,
+				slot: "taunt" as const,
+			})),
 		];
 		expect(
 			loadoutContract.createInput.safeParse({
@@ -59,8 +64,32 @@ describe("findLoadoutItemProblems", () => {
 			}).success
 		).toBe(true);
 		expect(
-			findLoadoutItemProblems([...items, { defindex: 1119, slot: "taunt" }])
-		).toEqual([{ index: 7, message: "The taunt slot is taken" }]);
+			findLoadoutItemProblems([
+				...items,
+				{ defindex: 1200, slot: "taunt" },
+				{ defindex: 1201, place: 3, slot: "taunt" },
+			])
+		).toEqual([
+			{ index: 14, message: "The taunt 1 slot is taken" },
+			{ index: 15, message: "The taunt 3 slot is taken" },
+		]);
+	});
+
+	test("a slot number is 2 to 8 and only for taunts; none is slot 1", () => {
+		const read = (place: number) =>
+			loadoutItemSchema.safeParse({ defindex: 167, place, slot: "taunt" })
+				.success;
+		expect([0, 1, 2, 8, 9, 2.5].map(read)).toEqual([
+			false,
+			false,
+			true,
+			true,
+			false,
+			false,
+		]);
+		expect(
+			findLoadoutItemProblems([{ defindex: 13, place: 2, slot: "primary" }])
+		).toEqual([{ index: 0, message: "Only taunts have a slot number" }]);
 	});
 
 	test("Australium and Festive only on weapons", () => {

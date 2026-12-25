@@ -17,6 +17,7 @@ import {
 	type KitItem,
 	mercSpec,
 	SLOT_IDS,
+	type SlotId,
 	savedSlot,
 	starterKit,
 } from "../loadout-kit";
@@ -25,6 +26,7 @@ import {
 	MAX_LOADOUT_NAME,
 	writeLoadout,
 } from "../loadout-link";
+import { isTauntSlot, tauntPlace, tauntSlotAt } from "../taunt-slots";
 
 export type LoadoutPayload = Loadout["Payload"];
 
@@ -66,6 +68,11 @@ function kept({
 export const sameLook = (a: KitItem, b: KitItem): boolean =>
 	JSON.stringify(kept(a)) === JSON.stringify(kept(b));
 
+/** A taunt's slot number, 2 to 8; one without it is in the first slot, as
+ * the taunts saved when there was only one. */
+const placeOf = (slot: SlotId): Pick<LoadoutItem, "place"> =>
+	isTauntSlot(slot) && slot !== "taunt" ? { place: tauntPlace(slot) } : {};
+
 /** What the account keeps of a class with this kit. */
 export const kitPayload = (
 	cls: LoadoutLink["cls"],
@@ -77,7 +84,14 @@ export const kitPayload = (
 	items: SLOT_IDS.flatMap((slot): LoadoutItem[] => {
 		const pick = kit[slot];
 		return pick
-			? [{ defindex: pick.defindex, slot: savedSlot(slot), ...kept(pick) }]
+			? [
+					{
+						defindex: pick.defindex,
+						slot: savedSlot(slot),
+						...placeOf(slot),
+						...kept(pick),
+					},
+				]
 			: [];
 	}),
 	schemaVersion: 1,
@@ -105,6 +119,20 @@ export function payloadProblem(payload: LoadoutPayload): string | null {
 	return findLoadoutItemProblems(payload.items)[0]?.message ?? null;
 }
 
+/** The builder's slot of a saved item: `free` are the cosmetic slots nothing
+ * is in yet, and a cosmetic takes the first of them. */
+export function slotOf(
+	{ place, slot }: Pick<LoadoutItem, "place" | "slot">,
+	free: SlotId[] = [...COSMETIC_SLOTS]
+): SlotId | undefined {
+	if (slot === "taunt") {
+		return tauntSlotAt(place);
+	}
+	return slot === "cosmetic"
+		? free.shift()
+		: SLOT_IDS.find((id) => id === slot);
+}
+
 /**
  * A saved loadout back in the builder's shape. Cosmetics fill the three
  * cosmetic slots in order, and a slot the builder does not have is left out.
@@ -114,12 +142,9 @@ export function payloadLoadout(
 	name: string
 ): LoadoutLink {
 	const kit: Kit = {};
-	const free = [...COSMETIC_SLOTS];
+	const free: SlotId[] = [...COSMETIC_SLOTS];
 	for (const item of payload.items) {
-		const slot =
-			item.slot === "cosmetic"
-				? free.shift()
-				: SLOT_IDS.find((id) => id === item.slot);
+		const slot = slotOf(item, free);
 		if (slot) {
 			kit[slot] = { defindex: item.defindex, ...kept(item) };
 		}

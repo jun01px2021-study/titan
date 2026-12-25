@@ -6,7 +6,7 @@ import type { TfClass } from "@hype/tf-stage";
 import { useMemo } from "react";
 
 import { useTauntsFile } from "./item-look/use-item-look";
-import { withTaunts } from "./loadout-kit";
+import { withTaunts } from "./taunt-catalog";
 import { type CatalogState, useCatalog } from "./use-catalog";
 
 /** How the list of taunts is doing; "none" while none has been published. */

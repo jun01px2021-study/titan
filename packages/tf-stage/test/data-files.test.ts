@@ -70,6 +70,12 @@ describe("pictures", () => {
 		);
 	});
 
+	test("a picture of the site itself stays as it is", () => {
+		expect(iconUrl("/assets/tf", "/art/items/dance.webp")).toBe(
+			"/art/items/dance.webp"
+		);
+	});
+
 	test("an item with no 3D model yet asks for none", () => {
 		const items = {
 			"40000": {

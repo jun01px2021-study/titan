@@ -46,6 +46,8 @@ export const Tf2LoadoutItem = z.object({
 	 * 3, `type` is TF2's number (39 Robots Destroyed) and `count` how many so far (#1911).
 	 */
 	parts: z.array(z.object({ count: z.number().int(), type: z.number().int() })),
+	/** The taunt slot, 1 to 8 (#2014); 0 for anything else. */
+	place: z.number().int().min(0).max(8),
 	/** TF2's number of the chosen quality; none: Unusual with an effect, else Unique. */
 	quality: z.number().int(),
 	sheen: z.number().int(),
@@ -66,6 +68,12 @@ export const Tf2LoadoutItem = z.object({
 		z.object({ attribute: z.number().int(), value: z.number().int() })
 	),
 	style: z.number().int(),
+	/**
+	 * The Titan taunt of the slot, by its item's function ("floss"), one the
+	 * player has; empty for TF2's own items. `defindex` is then the Kazotsky Kick,
+	 * which is done where the taunt can't be shown (#1907).
+	 */
+	titanTaunt: z.string().max(24),
 	/** Unusual effect id. */
 	unusual: z.number().int(),
 	/** 1 Factory New to 5 Battle Scarred. */

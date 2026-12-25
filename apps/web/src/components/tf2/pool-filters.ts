@@ -3,6 +3,7 @@
 // stand. A choice is offered only where the item data can answer it, so none
 // of them empties the list or changes nothing. No React here.
 
+import { titanTauntOf } from "@hype/contracts/taunts";
 import { ALWAYS_GOLD } from "@hype/contracts/tf2-items/gold";
 import type { CatalogEntry, ItemPick } from "@hype/tf-stage";
 
@@ -27,7 +28,7 @@ export type PoolSwitch = (typeof POOL_SWITCHES)[number];
 export type PoolMenu = "classes" | "kind" | "origin" | "part";
 export const POOL_MENUS: Readonly<Record<PoolMenu, readonly string[]>> = {
 	classes: ["own", "some", "all"],
-	kind: ["stock", "unlock", "reskin"],
+	kind: ["stock", "unlock", "reskin", "tf2", "titan"],
 	origin: ["halloween", "smissmas", "summer", "crate", "holiday", "medal"],
 	part: ["head", "face", "body", "arms", "back", "legs", "feet", "floating"],
 };
@@ -104,11 +105,18 @@ function originsOf(item: PoolItem): string[] {
 	];
 }
 
+/** The type of a weapon, and whose a taunt is; a cosmetic has none. */
+function typesOf({ defindex, entry }: PoolItem): string[] {
+	if (entry.s === "taunt") {
+		return [titanTauntOf(defindex) ? "titan" : "tf2"];
+	}
+	return entry.s === "cosmetic" ? [] : [entry.k ?? "unlock"];
+}
+
 /** What an item is in a menu: one value, several, or none. */
 const VALUES: Record<PoolMenu, (item: PoolItem) => readonly string[]> = {
 	classes: ({ entry }) => [classesOf(entry)],
-	kind: ({ entry }) =>
-		entry.s === "cosmetic" || entry.s === "taunt" ? [] : [entry.k ?? "unlock"],
+	kind: typesOf,
 	origin: originsOf,
 	part: ({ entry }) => [
 		...new Set((entry.r ?? []).filter((r) => r !== MEDAL).map(partOf)),

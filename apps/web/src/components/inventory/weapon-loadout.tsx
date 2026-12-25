@@ -1,12 +1,10 @@
 "use client";
 
 // What the player wears in a loadout preset, per class (#1349, #1726): weapons,
-// hats and a taunt, any TF2 item for free. A slot opens the picker of the TF2
-// builder; a weapon slot also takes a weapon kept in MvM, which goes first in
-// game. A slot left empty is the player's own Steam item. The game server
-// gives the picks on spawn. The player stands next to the slots in 3D and
-// holds the weapon of the chosen one (#1642), with their Backbling on their
-// back (#332).
+// hats and eight taunts (#2014), any TF2 item for free and the Titan taunts
+// they own. A weapon kept in MvM goes first in game. An empty weapon or hat
+// slot is the player's own Steam item. The player stands next to the slots in
+// 3D with the chosen weapon (#1642) and their Backbling (#332).
 
 import { plainText } from "@hype/contracts/colour-codes";
 import type { WeaponCounts } from "@hype/contracts/tf2-creations/active";
@@ -32,9 +30,11 @@ import { kitEntry } from "@/components/tf2/gold-items";
 import { wornName } from "@/components/tf2/item-quality";
 import {
 	COSMETIC_SLOTS,
+	hasTaunt,
 	isWeaponSlot,
 	type Kit,
 	type KitItem,
+	moveTaunt,
 	type SlotId,
 	settledSlot,
 	slotAt,
@@ -50,6 +50,7 @@ import {
 } from "@/components/tf2/loadouts/use-preset-loadouts";
 import { useWeaponCounts } from "@/components/tf2/loadouts/use-weapon-counts";
 import { rankedName, strangeLook } from "@/components/tf2/strange-pick";
+import { isTauntSlot } from "@/components/tf2/taunt-slots";
 import { useKitCatalog } from "@/components/tf2/use-kit-catalog";
 import { backblingWorn } from "@/lib/backbling-worn";
 
@@ -162,6 +163,13 @@ function useClassKit(
 	const saveKit = useSavePresetLoadout(preset);
 	const saveKept = useSetWeapon();
 	const { held, kit } = wornBy(worn.data, cls.id);
+	const save = (catalog: ClassCatalog, next: Kit, inHand = held) => {
+		const payload = loadoutPayload(
+			{ cls: cls.id, effect: "", held: inHand, kit: next, name: "" },
+			catalog
+		);
+		saveKit.mutate({ payload, preset });
+	};
 	/** Puts an item in a slot, or empties it. A kept weapon there makes room:
 	 * it would go first in game. */
 	const put = (
@@ -182,20 +190,10 @@ function useClassKit(
 			return kit;
 		}
 		const next = withItem(kit, slot, pick);
-		const payload = loadoutPayload(
-			{
-				cls: cls.id,
-				effect: "",
-				held: pick && isWeaponSlot(slot) ? slot : held,
-				kit: next,
-				name: "",
-			},
-			catalog
-		);
-		saveKit.mutate({ payload, preset });
+		save(catalog, next, pick && isWeaponSlot(slot) ? slot : held);
 		return next;
 	};
-	return { held, kit, put, worn };
+	return { held, kit, put, save, worn };
 }
 
 /** A slot pressed on this page, for the class it was pressed on. */
@@ -224,7 +222,7 @@ function WhenLoaded({
 		/>
 	) : (
 		<LoadingPart label="Loading your items" loading>
-			<div className="h-72 rounded-lg" {...SKULLET_BLOCK} />
+			<div className="h-[28rem] rounded-lg" {...SKULLET_BLOCK} />
 		</LoadingPart>
 	);
 }
@@ -252,7 +250,8 @@ function ClassItems({
 	const [opened, setOpened] = useState<Pressed | null>(null);
 	const [open, setOpen] = useState(false);
 	const own = useOwnTf2Weapons();
-	const { held: savedHeld, kit, put, worn } = useClassKit(cls, preset, data);
+	const classKit = useClassKit(cls, preset, data);
+	const { kit, put, save, worn } = classKit;
 	const counts = useWeaponCounts(kit);
 
 	const slot = opened?.cls === cls.id ? opened.slot : "primary";
@@ -260,7 +259,7 @@ function ClassItems({
 	const { catalog, state, taunts } = useKitCatalog(
 		cls.id,
 		open || Object.keys(kit).length > 0,
-		kit.taunt !== undefined || (open && slot === "taunt")
+		hasTaunt(kit) || (open && isTauntSlot(slot))
 	);
 
 	const slots = slotsFor(cls.id, kit, true);
@@ -269,7 +268,7 @@ function ClassItems({
 	const found = at.slot && isWeaponSlot(at.slot) ? at.slot : null;
 	const held = slotAt(
 		slots,
-		inHand?.cls === cls.id ? inHand.slot : (found ?? savedHeld)
+		inHand?.cls === cls.id ? inHand.slot : (found ?? classKit.held)
 	);
 	const items = own.data?.[cls.id] ?? [];
 	const keptModels = Object.fromEntries(
@@ -326,10 +325,10 @@ function ClassItems({
 						alsoOn={othersIn(classWears(data, worn.data, preset), cls.id)}
 						at={open ? slot : at.slot}
 						catalog={catalog}
-						className="grid-cols-4 sm:grid-cols-4"
 						counts={counts}
 						held={held}
 						kit={kit}
+						narrow
 						onOpen={show}
 						slots={slots}
 						standIns={standInsOf({ catalog, inUse, items, kit })}
@@ -345,9 +344,13 @@ function ClassItems({
 						keptCount={here.copies.length}
 						keptInUse={here.inUse}
 						kit={kit}
-						listState={slot === "taunt" && state === "ready" ? taunts : state}
+						listState={isTauntSlot(slot) && state === "ready" ? taunts : state}
 						note={note}
 						onClose={() => setOpen(false)}
+						onMove={(list, from, to) => {
+							save(list, moveTaunt(kit, from, to));
+							setOpened({ cls: cls.id, slot: to });
+						}}
 						onPick={(list, pick) => {
 							const next = put(list, slot, pick);
 							setOpened({ cls: cls.id, slot: settledSlot(next, slot) });
@@ -464,12 +467,12 @@ export function WeaponLoadout({
 				className="font-medium text-muted-foreground text-xs uppercase tracking-wide"
 				id="loadout-weapons"
 			>
-				Weapons, hats and taunt
+				Weapons, hats and taunts
 			</h3>
 			{waits ? (
 				<LoadingPart label="Loading your items" loading>
 					<div
-						className="h-[40rem] rounded-lg md:h-[28rem]"
+						className="h-[48rem] rounded-lg md:h-[36rem]"
 						{...SKULLET_BLOCK}
 					/>
 				</LoadingPart>

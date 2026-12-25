@@ -31,13 +31,26 @@ import { useKitCatalog } from "../use-kit-catalog";
 import { useLookNames } from "../use-look-names";
 import { wornFigure } from "../worn-figure";
 import { wornLook } from "../worn-look";
-import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";
+import {
+	type LoadoutPayload,
+	openHref,
+	payloadMerc,
+	slotOf,
+} from "./loadout-payload";
 import { PORTRAIT_HEIGHT, PORTRAIT_WIDTH, portraitOf } from "./portraits";
 
 /** Three weapons and three cosmetics. */
 const WORN_SLOTS = 6;
+/** More items than this stand smaller on the backdrop. */
+const BIG_TILES = 9;
 /** Cards a little below the fold are shot before they scroll in. */
 const SEEN_MARGIN = "240px";
+
+/** "Primary", "Taunt 3"; a cosmetic says what it is by itself. */
+function slotName(item: LoadoutPayload["items"][number]): string | undefined {
+	const slot = slotOf(item, []);
+	return SLOTS.find(({ id }) => id === slot)?.name;
+}
 
 /** True once the element has come near the view; it stays true after. */
 function useSeen(ref: RefObject<Element | null>): boolean {
@@ -114,8 +127,8 @@ function useStill(
 	};
 }
 
-/** The items as small tiles, six to a row, or seven when he has a taunt too;
- * a skeleton of the row until the icons are read. */
+/** The items as small tiles, six to a row, or two rows of seven with eight
+ * taunts; a skeleton of the rows until the icons are read. */
 function LoadoutItems({
 	catalog,
 	className,
@@ -158,7 +171,7 @@ function LoadoutItems({
 								look={wornLook(item, names, strangeLook(item.slot, item))}
 								name={cardName(item, entry.n, names.skin)}
 								paint={item.paint}
-								slot={SLOTS.find(({ id }) => id === item.slot)?.name}
+								slot={slotName(item)}
 								small
 								tone={wornTone(item)}
 							/>
@@ -235,7 +248,11 @@ export function LoadoutFace({
 						<LoadoutItems
 							catalog={catalog}
 							className="absolute inset-x-3 bottom-3"
-							gridClassName="grid-cols-3 gap-1.5"
+							gridClassName={
+								payload.items.length > BIG_TILES
+									? "grid-cols-4 gap-1"
+									: "grid-cols-3 gap-1.5"
+							}
 							payload={payload}
 							tileClassName="bg-background/90 p-1.5"
 						/>
