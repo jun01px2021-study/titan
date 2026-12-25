@@ -159,7 +159,15 @@ export const THEME_FLAIR: readonly FlairItem[] = [
  * and comes out by moving to THEME_FLAIR without it, and its set getting store
  * ids in ./site-items.
  */
-export const COMING_THEMES: readonly FlairItem[] = [];
+export const COMING_THEMES: readonly FlairItem[] = [
+	flairItem(
+		"theme",
+		"theme-mann-co-warehouse",
+		"Mann Co. Warehouse",
+		"Shelves full of crates under old lamps that swing at night. Now and then a lid flies up, and a hat jumps out for a look around.",
+		{ animated: true, event: "Not out yet", quality: "Legendary" }
+	),
+];
 
 /** Every theme the site can draw. */
 export const DRAWN_THEMES: readonly FlairItem[] = [

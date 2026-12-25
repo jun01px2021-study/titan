@@ -19,6 +19,7 @@ A scene is two files:
 - `scenes/<slug>.py` says where: `PACKS`, `VIEWS` (cameras), `LOOK` (lamps by day
   and by night) and `build(stage)` (`stage.py`). What the scene makes itself,
   such as its profile frame, comes from `bench.py` and `made.py`.
+  `"behind"` in a view draws each of its layers alone before those named there.
 - `arts/<slug>.py` mixes the pictures: `layers(art, view, mode)` from back to
   front, and `art(art)` for the rest. `kit.py` writes what every theme has,
   `mix.py` holds the light, the fog and the sky.

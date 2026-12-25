@@ -71,6 +71,30 @@
       "rock": { "model": "models/props_moonbase/asteroid01.mdl" },
       "rocks": { "model": "models/props_moonbase/moon_asteroids.mdl" }
     },
+    "mann-co-warehouse": {
+      "case-large": { "model": "models/props_island/mannco_case_large.mdl" },
+      "case-small": { "model": "models/props_island/mannco_case_small.mdl" },
+      "crate": {
+        "model": "models/player/items/crafting/mannco_crate_tradeup.mdl"
+      },
+      "crate-old": { "model": "models/props_lakeside/wood_crate_01.mdl" },
+      "crate-tall": { "model": "models/props_hydro/barrel_crate.mdl" },
+      "crate-wood": { "model": "models/props_urban/urban_crate002.mdl" },
+      "fork-lift": { "model": "models/props_island/fork_lift.mdl" },
+      "hat-beanie": { "model": "models/player/items/pyro/pyro_hat.mdl" },
+      "hat-crown": { "model": "models/player/items/demo/crown.mdl" },
+      "hat-fez": { "model": "models/player/items/spy/fez.mdl" },
+      "hat-sombrero": {
+        "model": "models/player/items/demo/demo_fiesta_sombrero.mdl"
+      },
+      "hat-tower": { "model": "models/player/items/heavy/hat_second.mdl" },
+      "hat-viking": {
+        "model": "models/player/items/soldier/soldier_viking.mdl"
+      },
+      "lamp": { "model": "models/props_mining/industrial_ceiling_lamp.mdl" },
+      "pallet": { "model": "models/props_farm/pallet001.mdl" },
+      "sign": { "model": "models/props_mvm/mannco_lit_sign.mdl" }
+    },
     "sawmill": {
       "crow-sit": { "model": "models/crow.mdl", "anim": "Idle01", "frame": 0 },
       "crow-peck": { "model": "models/crow.mdl", "anim": "Eat_A", "frame": 30 },

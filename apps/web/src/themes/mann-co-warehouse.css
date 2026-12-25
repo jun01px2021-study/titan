@@ -1,0 +1,144 @@
+/* The Mann Co. warehouse: its colours, its art and its small pictures. What
+ * the numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="mann-co-warehouse"] {
+	--pt-h: 80;
+	--pt-c: 0.018;
+	--pt-primary: oklch(0.46 0.095 78);
+	--pt-brand: oklch(0.8 0.14 85);
+}
+.flair-name--theme-mann-co-warehouse {
+	--pt-name-1: oklch(0.31 0.045 60);
+	--pt-name-2: oklch(0.47 0.1 76);
+}
+.flair-plate--theme-mann-co-warehouse {
+	--pt-paper: oklch(0.93 0.026 82);
+	--day: url("/themes/mann-co-warehouse/plate-day.webp");
+	--night: url("/themes/mann-co-warehouse/plate-night.webp");
+}
+.dark [data-profile-theme="mann-co-warehouse"] {
+	--pt-h: 68;
+	--pt-c: 0.017;
+	--pt-primary: oklch(0.84 0.13 86);
+	--pt-brand: oklch(0.81 0.14 85);
+}
+.dark .flair-name--theme-mann-co-warehouse {
+	--pt-name-1: oklch(0.985 0.014 88);
+	--pt-name-2: oklch(0.86 0.13 87);
+}
+.dark .flair-plate--theme-mann-co-warehouse {
+	--pt-paper: oklch(0.18 0.02 60);
+}
+.flair-frame--theme-mann-co-warehouse {
+	--day: url("/themes/mann-co-warehouse/frame.webp");
+	--lights-a: url("/themes/mann-co-warehouse/frame-gold.webp");
+}
+.flair-backdrop--theme-mann-co-warehouse {
+	--day: url("/themes/mann-co-warehouse/backdrop-day.webp");
+	--night: url("/themes/mann-co-warehouse/backdrop-night.webp");
+}
+.flair-banner--theme-mann-co-warehouse {
+	--day: url("/themes/mann-co-warehouse/banner-day.webp");
+	--night: url("/themes/mann-co-warehouse/banner-night.webp");
+}
+.theme-thumb--mann-co-warehouse {
+	--day: url("/themes/mann-co-warehouse/thumb-day.webp");
+	--night: url("/themes/mann-co-warehouse/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then the crates are shut. */
+.living-stage--mann-co-warehouse
+	:is(
+		.theme-layer--lamp-a,
+		.theme-layer--lamp-b,
+		.theme-layer--gold-a,
+		.theme-layer--gold-b,
+		.theme-layer--gold-c
+	) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-mann-co-warehouse::before,
+.flair-plate--theme-mann-co-warehouse::after,
+:is(
+	.theme-thumb--mann-co-warehouse,
+	.flair-banner--theme-mann-co-warehouse
+)::before {
+	content: "";
+}
+/* The same picture with the lamps on their other side (by day under a cloud)
+ * fades in and out over the still one. */
+:is(
+	.theme-thumb--mann-co-warehouse,
+	.flair-banner--theme-mann-co-warehouse
+)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--swing) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--mann-co-warehouse {
+	--swing: url("/themes/mann-co-warehouse/card-swing-day.webp");
+}
+.dark .theme-thumb--mann-co-warehouse {
+	--swing: url("/themes/mann-co-warehouse/card-swing-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-mann-co-warehouse {
+	--swing: url("/themes/mann-co-warehouse/banner-swing-day.webp");
+}
+.dark .flair-banner--theme-mann-co-warehouse {
+	--swing: url("/themes/mann-co-warehouse/banner-swing-night.webp");
+}
+.flair-banner--theme-mann-co-warehouse::before {
+	inset: -4%;
+}
+/* Golden light from a crate past the right end of a plate. It is faint, as a
+ * long name reaches it. */
+.flair-plate--theme-mann-co-warehouse::after {
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(
+		60% 130% at 100% 100%,
+		oklch(0.82 0.15 82 / 0.22),
+		transparent
+	);
+	opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-mann-co-warehouse::before {
+		animation: warehouse-gold 5.2s ease-in-out infinite;
+	}
+	.flair-plate--theme-mann-co-warehouse::after {
+		animation: warehouse-gold 5.2s -2s ease-in-out infinite;
+	}
+	:is(
+		.theme-thumb--mann-co-warehouse,
+		.flair-banner--theme-mann-co-warehouse
+	)::before {
+		animation: warehouse-swing 4.6s ease-in-out infinite;
+	}
+}
+@keyframes warehouse-gold {
+	0%,
+	to {
+		opacity: 0.35;
+	}
+	45% {
+		opacity: 1;
+	}
+	60% {
+		opacity: 0.85;
+	}
+}
+@keyframes warehouse-swing {
+	0%,
+	to {
+		opacity: 0;
+	}
+	50% {
+		opacity: 1;
+	}
+}

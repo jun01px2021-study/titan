@@ -18,6 +18,7 @@ import { siegeArt } from "@/components/flair/living-siege";
 import { skullArt } from "@/components/flair/living-skull";
 import { smissmasArt } from "@/components/flair/living-smissmas";
 import { spaceBaseArt } from "@/components/flair/living-space-base";
+import { warehouseArt } from "@/components/flair/living-warehouse";
 import { layerFiles, THEME_LAYERS } from "@/components/flair/theme-scene";
 import { withSiteArt } from "../../../../desktop/site-art";
 
@@ -168,6 +169,7 @@ describe("profile themes", () => {
 				factoryArt(night),
 				badwaterArt(night),
 				sawmillArt(night),
+				warehouseArt(night),
 				spaceBaseArt(true)(night),
 				spaceBaseArt(false)(night),
 			].flatMap((art) => Object.values<string>(art))

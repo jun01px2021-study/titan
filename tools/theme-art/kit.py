@@ -6,6 +6,7 @@ page and the banner, the still pictures, tile, backdrop and nameplate. What a
 scene may say:
 
   SOFT    names of layers of light and fog: drawn at half size
+  QUALITY {name: quality} of a layer's WebP (78 when not named)
   STILL   {name: strength} in the still picture (1 when not named)
   BAKED   names of what only the still pictures show, as the canvas draws it
   CROPS   {"thumb" | "backdrop" | "plate": (view, left, top, width)} in pixels
@@ -47,6 +48,7 @@ def write(art):
     theme = art.drawn
     soft, still = getattr(theme, "SOFT", ()), getattr(theme, "STILL", {})
     baked = getattr(theme, "BAKED", ())
+    qualities = QUALITY | getattr(theme, "QUALITY", {})
     crops, cards = {}, getattr(theme, "CARDS", {})
     for what, (view, *_) in theme.CROPS.items():
         crops.setdefault(view, []).append(what)
@@ -58,7 +60,7 @@ def write(art):
                 if name in baked:
                     continue
                 half = (layer.shape[1] // 2, layer.shape[0] // 2) if name in soft else None
-                quality = 60 if name in soft else QUALITY.get(name, 78)
+                quality = 60 if name in soft else qualities.get(name, 78)
                 art.save(layer, f"{PREFIX[view]}{name}-{mode}", quality, half)
             for what in crops.get(view, ()):
                 name = f"{what}-{mode}"

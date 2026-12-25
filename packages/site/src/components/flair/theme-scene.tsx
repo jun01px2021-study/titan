@@ -82,6 +82,10 @@ export const THEME_LAYERS: Readonly<
 		"snow-0",
 		"snow-1"
 	),
+	"mann-co-warehouse": {
+		banner: ["hill", "lamp-a", "lamp-b", "gold-a", "gold-b", "gold-c"],
+		page: ["hill", "lamp-a", "lamp-b", "gold-a", "gold-b"],
+	},
 	"mannhattan-siege": same(
 		"sky",
 		"far",

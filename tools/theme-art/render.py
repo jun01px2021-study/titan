@@ -128,7 +128,10 @@ def main():
         os.makedirs(folder, exist_ok=True)
         for layer in view["layers"]:
             started = time.time()
-            stage.only(layer, view["layers"])
+            # "behind": the view's layers are the same thing at other moments, so
+            # each is alone with what is named here.
+            shown = [layer, *view["behind"]] if "behind" in view else view["layers"]
+            stage.only(layer, shown)
             path = os.path.abspath(os.path.join(folder, f"{layer}-"))
             outputs(stage.scene, stage.groups, path)
             bpy.ops.render.render(scene=stage.scene.name)
