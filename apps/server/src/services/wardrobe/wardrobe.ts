@@ -209,6 +209,9 @@ async function settleExisting(
 	itemId: string,
 	requestId: string
 ): Promise<WardrobeUnlockResult | null> {
+	// Owned first: when the same request, sent twice, is paid for between these
+	// two reads, the unlock is seen and replayed, not called ALREADY_OWNED.
+	const owned = (await ownedItemIds(userId)).includes(itemId);
 	const existing = await WardrobeUnlockModel.findOne({
 		itemId,
 		userId,
@@ -216,7 +219,7 @@ async function settleExisting(
 	if (existing?.requestId && existing.requestId === requestId) {
 		return replayOf(userId, existing);
 	}
-	if ((await ownedItemIds(userId)).includes(itemId)) {
+	if (owned) {
 		throw alreadyOwned();
 	}
 	return null;
