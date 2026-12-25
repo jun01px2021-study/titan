@@ -137,7 +137,11 @@ export function ChatReplaceForm({
 							onChange={(e) => setSample(e.target.value)}
 							value={sample}
 						/>
-						<FieldDescription aria-live="polite" className="break-words">
+						<FieldDescription
+							aria-live="polite"
+							className="break-words"
+							role="status"
+						>
 							{preview === null
 								? "Type a message to see how others read it."
 								: `Others read: ${preview}`}
