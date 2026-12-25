@@ -9,6 +9,7 @@
 # models/titan/gold2 and goldbots2 (#1659): the same bodies and robots in a gold of our own, 6.7 and 1.4 MB to download. The old folders,
 # golden and goldbots, stay until every server runs a plugin that uses the new ones.
 # models/titan/silver: the gold2 bodies for the Silver skin (#1677), 6.7 MB to download.
+# models/titan/statue (#1659): one body per class for the Golden and the Ice skin, skin 8 is ice, 8.1 MB to download.
 4300c297f3a36ec428ff9b3441774bbf674037a1	365	materials/models/titan/gold2/gold2.vmt
 8f310896bda179dbe333f3e81e12c83879938bb2	72	materials/models/titan/golden/gold.vmt
 5d262b6d6982863d7b9127ed7471224d30838b0d	506	materials/models/titan/ice2/ice2.vmt
@@ -241,6 +242,42 @@ eb509739ace46216f09a1e368224b463d77c7673	631120	models/titan/silver/sniper.vvd
 a944f30eeb1551c2396b6dc4e250593f9b487b77	977548	models/titan/silver/spy.mdl
 15c46de14d4db2d5b49e5f9d12093f4ee328db12	28927	models/titan/silver/spy.phy
 6643cc3d8588a84b8dbd8cf66ba82861d8931e56	332016	models/titan/silver/spy.vvd
+93f740c04f8e8e26696551344d8273cc7b5caee8	295550	models/titan/statue/demo.dx90.vtx
+84b73cd80cbe4ca8d66b05bd92c0995fdd5b6ced	1244736	models/titan/statue/demo.mdl
+fb2b43f3c1be8d6b7763acad954c7ce8cbb3bd78	17969	models/titan/statue/demo.phy
+e7fd0ae8929ace2b7c141f7a440b3ffa371f8604	634960	models/titan/statue/demo.vvd
+6944782a7554aa7cdc3ca8f13306506034f30aee	581809	models/titan/statue/engineer.dx90.vtx
+7cb97806db6b4c7dbaf8ba20c3d22364fb506fa6	922992	models/titan/statue/engineer.mdl
+5ea4a189c227f70d82c09965ad8e843000aaa220	22160	models/titan/statue/engineer.phy
+0ef07aa5c36c52c62da8656488ccb02865889f15	1077408	models/titan/statue/engineer.vvd
+e80192def4d022d5acd334e6c06b6747fb893d08	487706	models/titan/statue/heavy.dx90.vtx
+6339f24f1da861faf33e5e51d0c98b0e628cae06	901684	models/titan/statue/heavy.mdl
+ade241f6c5acb6006ad70b6900cb2f1388bba1d9	28264	models/titan/statue/heavy.phy
+b5b014642e2bb9adfd916cc4ec51e03da2849205	886656	models/titan/statue/heavy.vvd
+5b27787dc89eea0f68a25bcfff93cdff55ad143d	364606	models/titan/statue/medic.dx90.vtx
+989dd7e0f0de5b4a835c6873ebf645ba5b47fa96	965272	models/titan/statue/medic.mdl
+313affcc6c47a23eee8cab7959d4bf787141f407	26088	models/titan/statue/medic.phy
+6f144b0d64907e7df4a3e94c9723e56ae5049459	661632	models/titan/statue/medic.vvd
+37ed73b978246a452eb037977c053ccca0de8782	222116	models/titan/statue/pyro.dx90.vtx
+c832338b398e46fcfafc1f6b379848399fbe8e48	102604	models/titan/statue/pyro.mdl
+3c2d958a14993a0f35d6a4573a2f80b219c7e99c	18238	models/titan/statue/pyro.phy
+b96522ada259daf43f0199c1cabdabcf4374a2a1	406016	models/titan/statue/pyro.vvd
+b06696343dd7dbfe7be58275e207b1b93fb07146	311924	models/titan/statue/scout.dx90.vtx
+cd9032b483027cbba045e44a0786fd2aadfc8ad9	612016	models/titan/statue/scout.mdl
+a75e86049e90630a573b7d6033e7863339d488b3	19162	models/titan/statue/scout.phy
+5e3576c84885c7d674cf93a1a527e94727249628	529152	models/titan/statue/scout.vvd
+de53cab9c10865f1160e0d0a076d4ebb476ee5f6	388417	models/titan/statue/sniper.dx90.vtx
+6b17b5af19eef58bc2e4470a92865bd9e05d4c6f	1195080	models/titan/statue/sniper.mdl
+f7a5f597b042c099d8392d82dc14c86c5bea5eb8	21589	models/titan/statue/sniper.phy
+4d95cded94a786b4281c331a588c828c35a41930	631120	models/titan/statue/sniper.vvd
+3924a1f64562d692f155f7ab69aefae41211cb76	329557	models/titan/statue/soldier.dx90.vtx
+ff536f1754d59586be9e09177e1e0b016d60a0af	1054384	models/titan/statue/soldier.mdl
+57b9706ae4a60585a8b313996553aa0d1fe6e139	21113	models/titan/statue/soldier.phy
+f249593d2cd49a52f76769469578ed9ed1f67544	616528	models/titan/statue/soldier.vvd
+75ab67a08aa108d81654310a2c1f29dfc3bd23c9	216938	models/titan/statue/spy.dx90.vtx
+70f1ee50ddeacbbe79949f3342fae87d64936bc6	979172	models/titan/statue/spy.mdl
+15c46de14d4db2d5b49e5f9d12093f4ee328db12	28927	models/titan/statue/spy.phy
+4953baaabde5d46337d0ac1e0e44e2bd47c89be5	332016	models/titan/statue/spy.vvd
 facd5a03c6f09830374d6c0b5a4011810b812c0d	79785	models/titan/yeti/yeti_demo.dx90.vtx
 39068f9bc63666f17e78a5a170df2b6c01e22981	1246816	models/titan/yeti/yeti_demo.mdl
 ed2c38723ecb155c6572cf026c34e3e1e72f3d7d	17969	models/titan/yeti/yeti_demo.phy
