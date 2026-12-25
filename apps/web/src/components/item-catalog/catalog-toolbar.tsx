@@ -16,7 +16,7 @@ import { useCallback } from "react";
 import { ListBar, type ListFilter } from "@/components/items/picker/list-bar";
 import { sortList } from "@/components/items/picker/list-sort";
 import { RememberedReset } from "@/components/site/remembered-list";
-import { normalizeQuality } from "@/lib/items";
+import { normalizeQuality, qualityColor } from "@/lib/items";
 
 import {
 	type CatalogListState,
@@ -62,6 +62,7 @@ function catalogFilters(
 		},
 		{
 			anyLabel: "All rarities",
+			colorOf: qualityColor,
 			display: (quality) => normalizeQuality(quality) ?? quality,
 			facets: values(facets.qualities),
 			label: "Rarity",

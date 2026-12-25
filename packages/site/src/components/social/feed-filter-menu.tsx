@@ -14,6 +14,7 @@ import {
 	rarityLabel,
 	switchKinds,
 } from "@hype/contracts/feed-kinds";
+import { qualityColor } from "@hype/contracts/items";
 import {
 	BottomSheet,
 	SheetBody,
@@ -177,9 +178,10 @@ function GroupRow({
 }
 
 const RARITY_OPTIONS = [
-	{ label: "Any", value: "" as const },
+	{ label: "Any", mark: { color: null }, value: "" as const },
 	...FEED_RARITIES.map((rarity) => ({
 		label: `${rarityLabel(rarity)} or better`,
+		mark: { color: qualityColor(rarity) },
 		value: rarity,
 	})),
 ];
@@ -193,7 +195,7 @@ function RarityPicker({ choice, onChange }: PartProps) {
 			<label className="min-w-0 flex-1 text-[15px]" htmlFor={id}>
 				Rarity of drops
 			</label>
-			<div className="w-44 shrink-0">
+			<div className="w-48 shrink-0">
 				<OptionSelect<FeedRarity | "">
 					disabled={unused}
 					id={id}

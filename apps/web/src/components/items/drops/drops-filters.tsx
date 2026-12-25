@@ -4,7 +4,7 @@ import { NOTABLE_MIN_QUALITY } from "@hype/contracts/item-history-limits";
 
 import { ListBar, ListLine } from "@/components/items/picker/list-bar";
 import { RememberedReset } from "@/components/site/remembered-list";
-import { normalizeQuality } from "@/lib/items";
+import { normalizeQuality, qualityColor } from "@/lib/items";
 
 import { type DropFilters, HOW_CHIPS, QUALITY_OPTIONS } from "./drop-text";
 
@@ -17,6 +17,8 @@ const [LOWEST_QUALITY] = QUALITY_OPTIONS;
 const QUALITIES = QUALITY_OPTIONS.map((value) => ({ value }));
 const qualityName = (quality: string) =>
 	quality === LOWEST_QUALITY ? "Everything" : `${quality} and better`;
+const dotColor = (quality: string) =>
+	quality === LOWEST_QUALITY ? null : qualityColor(quality);
 
 /**
  * The shared bar (#1771) over the list: the kind of drop (gifts, giveaway
@@ -50,6 +52,7 @@ export function DropsFilters({
 					},
 					{
 						anyLabel: "Notable finds",
+						colorOf: dotColor,
 						display: qualityName,
 						facets: QUALITIES,
 						label: "Rarity",

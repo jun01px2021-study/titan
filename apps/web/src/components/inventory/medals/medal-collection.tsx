@@ -1,5 +1,6 @@
 "use client";
 
+import { qualityColor } from "@hype/contracts/items";
 import { MEDAL_RARITIES, medalRarity } from "@hype/contracts/medal-rarity";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
@@ -162,6 +163,7 @@ function Medals({
 					},
 					{
 						anyLabel: "All rarities",
+						colorOf: qualityColor,
 						facets: RARITIES,
 						label: "Rarity",
 						onChange: (next) => setParams({ rarity: next }),

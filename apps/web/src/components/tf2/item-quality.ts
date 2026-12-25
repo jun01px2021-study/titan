@@ -13,6 +13,7 @@ import {
 	QUALITY_NAMES,
 	specDisplayName,
 } from "@hype/contracts/tf2-trading/naming";
+import type { PickOption } from "@hype/ui/components/option-select";
 
 import type { KitItem } from "./loadout-kit";
 
@@ -34,12 +35,14 @@ const ORDER = [
 	"valve",
 ] as const satisfies readonly Quality[];
 
-export const ITEM_QUALITIES: readonly { label: string; value: Quality }[] =
-	ORDER.map((value) => ({
+export const ITEM_QUALITIES: readonly PickOption<Quality>[] = ORDER.map(
+	(value) => ({
 		// TF2 calls it "Decorated Weapon", and hats can have it here too.
 		label: value === "decorated" ? "Decorated" : QUALITY_NAMES[value],
+		mark: { color: QUALITY_COLOR[value] },
 		value,
-	}));
+	})
+);
 
 /** The quality an item has when none is picked. */
 const ownQuality = ({ unusual }: Worn): Quality =>

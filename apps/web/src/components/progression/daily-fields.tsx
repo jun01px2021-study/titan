@@ -13,6 +13,7 @@ import {
 	type DailyScope,
 	dailyRarity,
 } from "@hype/contracts/daily-contract-rules";
+import { qualityColor } from "@hype/contracts/items";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import {
@@ -45,10 +46,17 @@ const RARITIES = DAILY_RARITIES.map((rarity): PickOption<Difficulty> => {
 	const { dropWeight, rewardFactor } = DAILY_RARITY_RULES[rarity];
 	return {
 		label: rarity,
+		mark: { color: qualityColor(rarity) },
 		note: `${rewardFactor} times the reward, ${Math.round(dropWeight * 100)}% of the chance`,
 		value: rarity,
 	};
 });
+
+/** Both in one list: an empty ring keeps the names lined up. */
+const DIFFICULTIES_AND_RARITIES = [
+	...DIFFICULTIES.map((option) => ({ ...option, mark: { color: null } })),
+	...RARITIES,
+];
 
 const REWARDS = [
 	{ label: "The usual reward of its difficulty", value: "usual" },
@@ -224,7 +232,7 @@ export function DailyFields({
 						onValueChange={(value) =>
 							onChange({ hard: value === "hard", rarity: dailyRarity(value) })
 						}
-						options={group ? DIFFICULTIES : [...DIFFICULTIES, ...RARITIES]}
+						options={group ? DIFFICULTIES : DIFFICULTIES_AND_RARITIES}
 						value={rarity ?? (draft.hard ? "hard" : "normal")}
 					/>
 				</Field>

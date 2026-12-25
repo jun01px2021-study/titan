@@ -28,6 +28,12 @@ describe("the quality of a pick", () => {
 		expect([...offered].sort()).toEqual([...QUALITIES].sort());
 	});
 
+	test("each quality has a dot in TF2's colour for it (#2008)", () => {
+		for (const { mark, value } of ITEM_QUALITIES) {
+			expect(mark).toEqual({ color: QUALITY_COLOR[value] });
+		}
+	});
+
 	test("without a choice it is Unique, or Unusual with an effect", () => {
 		expect(wornQuality(ROCKET)).toBe("unique");
 		expect(wornQuality({ ...ROCKET, unusual: 701 })).toBe("unusual");

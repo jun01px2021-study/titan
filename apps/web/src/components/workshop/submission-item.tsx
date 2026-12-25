@@ -1,6 +1,7 @@
 "use client";
 
 import { itemTypeName } from "@hype/contracts/item-type-names";
+import { qualityColor } from "@hype/contracts/items";
 import {
 	designerKindForItemType,
 	isSoundKind,
@@ -133,6 +134,7 @@ export function ItemSections({
 							</Field>
 							<Field htmlFor="ws-irarity" label="Rarity">
 								<Choice
+									colorOf={qualityColor}
 									id="ws-irarity"
 									onChange={(v) => set("itemRarity", v)}
 									options={RARITIES}

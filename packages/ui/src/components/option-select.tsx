@@ -1,6 +1,7 @@
 "use client";
 
 import { BottomSheet, SheetBody } from "@hype/ui/components/bottom-sheet";
+import { type OptionMark, OptionSign } from "@hype/ui/components/option-row";
 import {
 	Select,
 	SelectContent,
@@ -40,6 +41,8 @@ export interface PickOption<T extends string = string> {
 	/** A small picture before the label, and in the button once picked. */
 	icon?: ReactNode;
 	label: string;
+	/** The dot of a quality or rarity (#2008), where a picture would be. */
+	mark?: OptionMark | undefined;
 	/** A short line after the label ("Titan+ only"). */
 	note?: string | null;
 	/** Shown when the pointer rests on the option. */
@@ -76,6 +79,10 @@ interface OptionSelectProps<T extends string> extends TriggerProps {
 const isGroup = <T extends string>(
 	entry: PickOption<T> | PickGroup<T>
 ): entry is PickGroup<T> => "options" in entry;
+
+/** What stands before the label: its own picture, or its dot. */
+const signOf = (option: PickOption | undefined): ReactNode =>
+	option?.icon ?? (option?.mark ? <OptionSign mark={option.mark} /> : null);
 
 /** The groups of a list; options outside a group make groups without a name. */
 export function groupsOf<T extends string>(
@@ -146,7 +153,7 @@ export function OptionSelect<T extends string>({
 					disabled={disabled}
 					empty={!picked}
 					groups={groups}
-					icon={picked?.icon}
+					icon={signOf(picked)}
 					id={id}
 					onPick={pick}
 					required={required}
@@ -170,7 +177,7 @@ export function OptionSelect<T extends string>({
 						id={id}
 					>
 						<SelectValue className="min-w-0">
-							{picked?.icon}
+							{signOf(picked)}
 							<ValueText>{shown}</ValueText>
 						</SelectValue>
 					</SelectTrigger>
@@ -191,7 +198,7 @@ export function OptionSelect<T extends string>({
 										title={option.title ?? undefined}
 										value={MARK + option.value}
 									>
-										{option.icon}
+										{signOf(option)}
 										<span className="self-center whitespace-normal">
 											{option.label}
 										</span>
@@ -384,7 +391,7 @@ function PhoneSelect<T extends string>({
 										tabIndex={option.value === value ? 0 : -1}
 										type="button"
 									>
-										{option.icon}
+										{signOf(option)}
 										<span className="min-w-0 flex-1">
 											{option.label}
 											{option.note ? (

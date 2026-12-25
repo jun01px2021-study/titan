@@ -25,7 +25,7 @@ import { PageContainer } from "@/components/site/page-header";
 import { PhoneFilters } from "@/components/site/phone-filters";
 import { SectionTabs } from "@/components/site/section-tabs";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { ITEM_QUALITIES } from "@/lib/items";
+import { ITEM_QUALITIES, qualityColor } from "@/lib/items";
 
 import { BlueprintCard, type BlueprintStatus } from "./blueprint-card";
 import { CraftHistory } from "./craft-history";
@@ -113,8 +113,16 @@ function BlueprintFilters({
 					className={stack ? "w-full" : "h-7 w-auto text-[0.8rem]"}
 					onValueChange={onQuality}
 					options={[
-						{ label: "Any output quality", value: "all" },
-						...qualities.map((q) => ({ label: `Makes ${q}`, value: q })),
+						{
+							label: "Any output quality",
+							mark: { color: null },
+							value: "all",
+						},
+						...qualities.map((q) => ({
+							label: `Makes ${q}`,
+							mark: { color: qualityColor(q) },
+							value: q,
+						})),
 					]}
 					value={quality}
 				/>

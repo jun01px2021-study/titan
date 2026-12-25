@@ -1,5 +1,7 @@
 "use client";
 
+import { qualityColor } from "@hype/contracts/items";
+
 import { PictureField } from "@/components/core/picture-field";
 import { SubmittedItemCard } from "./item-preview";
 import { FormSection } from "./shared";
@@ -34,6 +36,7 @@ export function WeaponSections({ form, set }: SectionProps) {
 							</Field>
 							<Field htmlFor="ws-wrarity" label="Rarity">
 								<Choice
+									colorOf={qualityColor}
 									id="ws-wrarity"
 									onChange={(v) => set("weaponRarity", v)}
 									options={RARITIES}

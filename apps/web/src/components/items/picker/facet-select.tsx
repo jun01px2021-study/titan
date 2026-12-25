@@ -1,5 +1,6 @@
 "use client";
 
+import { OptionSign } from "@hype/ui/components/option-row";
 import {
 	Select,
 	SelectContent,
@@ -27,7 +28,11 @@ export function FacetSelect({
 	value,
 	onChange,
 	display = (v) => v,
+	colorOf,
 }: {
+	/** The colour of a value, for its dot (a rarity); null is an empty ring,
+	 * as "All rarities" has it. */
+	colorOf?: (value: string) => string | null;
 	/** The name players read for a stored value (item types were renamed). */
 	display?: (value: string) => string;
 	label: string;
@@ -36,6 +41,8 @@ export function FacetSelect({
 	value: string;
 	onChange: (value: string) => void;
 }) {
+	const dot = (color: string | null) =>
+		colorOf ? <OptionSign mark={{ color }} /> : null;
 	return (
 		<Select
 			onValueChange={(v) => onChange(!v || v === ANY ? "" : String(v))}
@@ -43,13 +50,24 @@ export function FacetSelect({
 		>
 			<SelectTrigger aria-label={label} className="w-full min-w-0">
 				<SelectValue>
-					{(v: string) => (v === ANY ? anyLabel : display(v))}
+					{(v: string) => (
+						<>
+							{dot(v === ANY ? null : (colorOf?.(v) ?? null))}
+							<span className="truncate">
+								{v === ANY ? anyLabel : display(v)}
+							</span>
+						</>
+					)}
 				</SelectValue>
 			</SelectTrigger>
 			<SelectContent>
-				<SelectItem value={ANY}>{anyLabel}</SelectItem>
+				<SelectItem value={ANY}>
+					{dot(null)}
+					{anyLabel}
+				</SelectItem>
 				{facets.map((f) => (
 					<SelectItem key={f.value} value={f.value}>
+						{dot(colorOf?.(f.value) ?? null)}
 						{display(f.value)}
 						{f.count === undefined ? null : (
 							<span className="ml-auto pl-3 text-muted-foreground tabular-nums">

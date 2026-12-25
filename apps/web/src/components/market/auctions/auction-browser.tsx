@@ -1,7 +1,7 @@
 "use client";
 
 import { msUntilStart } from "@hype/contracts/auction-rules";
-import { ITEM_QUALITIES } from "@hype/contracts/items";
+import { ITEM_QUALITIES, qualityColor } from "@hype/contracts/items";
 import {
 	Empty,
 	EmptyDescription,
@@ -84,6 +84,7 @@ export function AuctionBrowser({
 					},
 					{
 						anyLabel: "All rarities",
+						colorOf: qualityColor,
 						facets: QUALITIES,
 						label: "Rarity",
 						onChange: (value) => memory.set({ quality: value }),

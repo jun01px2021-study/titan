@@ -9,7 +9,7 @@ import { useState } from "react";
 
 import { ListBar } from "@/components/items/picker/list-bar";
 import { RememberedReset } from "@/components/site/remembered-list";
-import { ITEM_QUALITIES } from "@/lib/items";
+import { ITEM_QUALITIES, qualityColor } from "@/lib/items";
 
 import { type BoardFilters, type ItemRef, NO_FILTERS } from "./board-query";
 import { ItemSearch } from "./item-search";
@@ -146,6 +146,7 @@ export function BoardFilterBar({
 			filters={[
 				{
 					anyLabel: "All rarities",
+					colorOf: qualityColor,
 					facets: QUALITIES,
 					label: "Rarity",
 					onChange: (quality) => set({ quality }),

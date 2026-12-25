@@ -2,6 +2,7 @@
 
 import { canFail, FAIL_CHANCE_MAX } from "@hype/contracts/item-fail-chance";
 import { itemTypeStaffName } from "@hype/contracts/item-type-names";
+import { qualityColor } from "@hype/contracts/items";
 import { ITEM_KIND_BY_ID } from "@hype/contracts/staff-item-kinds";
 import {
 	canEditStaffItemField,
@@ -88,7 +89,12 @@ export function IdentityGroup({ form, isRoot, meta }: GroupProps) {
 					<SimpleSelect
 						id={fieldId("quality")}
 						onChange={(next) => form.set("quality", next)}
-						options={options(meta?.qualities ?? [], values.quality)}
+						options={options(meta?.qualities ?? [], values.quality).map(
+							(option) => ({
+								...option,
+								mark: { color: qualityColor(option.value) },
+							})
+						)}
 						value={values.quality}
 					/>
 				)}

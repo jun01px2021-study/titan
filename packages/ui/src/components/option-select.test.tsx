@@ -58,6 +58,23 @@ describe("OptionSelect", () => {
 		expect(html).not.toContain('data-icon="a"');
 	});
 
+	test("shows the dot of the picked option, and an empty ring for none", () => {
+		const html = (value: string) =>
+			renderToStaticMarkup(
+				<OptionSelect
+					onValueChange={noop}
+					options={[
+						{ label: "Any quality", mark: { color: null }, value: "" },
+						{ label: "Strange", mark: { color: "#cf6a32" }, value: "strange" },
+					]}
+					value={value}
+				/>
+			);
+		expect(html("strange")).toContain("background-color:#cf6a32");
+		expect(html("")).toContain('data-slot="option-dot"');
+		expect(html("")).not.toContain("background-color");
+	});
+
 	test("keeps named groups and collects the options around them", () => {
 		const fonts = {
 			label: "Your fonts",

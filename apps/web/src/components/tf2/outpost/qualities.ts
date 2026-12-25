@@ -13,8 +13,12 @@ import {
 
 /** The qualities to pick from, any first. */
 export const QUALITY_OPTIONS = [
-	{ label: "Any quality", value: "" },
-	...QUALITIES.map((id) => ({ label: QUALITY_NAMES[id], value: id })),
+	{ label: "Any quality", mark: { color: null }, value: "" },
+	...QUALITIES.map((id) => ({
+		label: QUALITY_NAMES[id],
+		mark: { color: QUALITY_COLOR[id] },
+		value: id,
+	})),
 ];
 
 /** A picked option as a quality; "" for any. */

@@ -1,5 +1,6 @@
 "use client";
 
+import { qualityColor } from "@hype/contracts/items";
 import { ListReset } from "@hype/ui/components/list-reset";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { useSearchParams } from "next/navigation";
@@ -197,6 +198,7 @@ export function BookSections({
 						stateFilter(sections, { canSlot, view }, book),
 						{
 							anyLabel: "All rarities",
+							colorOf: qualityColor,
 							facets: qualities,
 							label: "Rarity",
 							onChange: (value) => set({ quality: value }),

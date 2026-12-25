@@ -10,7 +10,8 @@
 // Always "#rrggbb", which both three.js and a 2D canvas read.
 
 import { normalizeQuality, qualityHex } from "@hype/contracts/items";
-import { QUALITY_COLOR, type Quality } from "@hype/contracts/tf2-trading";
+import type { Quality } from "@hype/contracts/tf2-trading/item-spec";
+import { QUALITY_COLOR } from "@hype/contracts/tf2-trading/quality-color";
 
 import type { GiftReward } from "./reward-kind";
 

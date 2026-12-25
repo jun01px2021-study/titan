@@ -1,6 +1,7 @@
 "use client";
 
 import { typeFilterName } from "@hype/contracts/item-type-filter";
+import { qualityColor } from "@hype/contracts/items";
 import type { BrowsePage } from "@hype/contracts/market-browse";
 import {
 	BROWSE_MODES,
@@ -160,6 +161,7 @@ export function MarketBar({
 				},
 				{
 					anyLabel: "All rarities",
+					colorOf: qualityColor,
 					facets: facets?.qualities ?? [],
 					label: "Rarity",
 					onChange: (quality) => onChange({ quality }),

@@ -10,7 +10,7 @@ import {
 	typeFilterName,
 	typeFilterOf,
 } from "@hype/contracts/item-type-filter";
-import { ITEM_QUALITIES } from "@hype/contracts/items";
+import { ITEM_QUALITIES, qualityColor } from "@hype/contracts/items";
 import {
 	ITEM_KIND_GROUP_LABEL,
 	ITEM_KIND_GROUPS,
@@ -113,6 +113,7 @@ export const itemFilters = (
 	},
 	{
 		anyLabel: "All rarities",
+		colorOf: qualityColor,
 		facets: qualityFacets(counts),
 		label: "Rarity",
 		onChange: (quality) => set({ quality }),

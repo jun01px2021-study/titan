@@ -6,6 +6,7 @@ import {
 	kindOfFilter,
 	kindsOfType,
 } from "@hype/contracts/item-type-filter";
+import { qualityColor } from "@hype/contracts/items";
 import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { useId } from "react";
@@ -64,6 +65,7 @@ function itemFilters({
 	const shown: ListFilter[] = [
 		{
 			anyLabel: "All rarities",
+			colorOf: qualityColor,
 			facets: facets?.qualities ?? [],
 			label: "Rarity",
 			onChange: (quality) => onChange({ quality }),

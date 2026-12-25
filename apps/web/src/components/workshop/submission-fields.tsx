@@ -71,8 +71,11 @@ export function Choice({
 	placeholder,
 	disabled,
 	label = (o) => o,
+	colorOf,
 	required,
 }: {
+	/** A dot in this colour before each option (a rarity). */
+	colorOf?: (option: string) => string;
 	id: string;
 	value: string;
 	options: readonly string[];
@@ -88,7 +91,11 @@ export function Choice({
 			disabled={disabled}
 			id={id}
 			onValueChange={onChange}
-			options={options.map((o) => ({ label: label(o), value: o }))}
+			options={options.map((o) => ({
+				label: label(o),
+				mark: colorOf ? { color: colorOf(o) } : undefined,
+				value: o,
+			}))}
 			placeholder={placeholder}
 			required={required}
 			value={value}
