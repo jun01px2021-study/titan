@@ -1,6 +1,6 @@
 // pets_tf2 (#2023): a walking pet goes to its spot in one way, slower and slower, and stays there. The real numbers of
 // space-pure.sp steer a model of a NextBot here: it thinks every fourth tick, speeds up by 2000 a second and has no
-// brake. The real one is in the workflow "Pets walk on a server". `bun run game:test`.
+// brake: it only stops when nothing told it to go for a quarter of a second. The real one is in the workflow "Pets walk on a server". `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -50,6 +50,7 @@ const TICK = 0.015;
 const THINK = 0.06;
 const SLOWER = 2400 * TICK; // PACE_SLOWS
 const PUSH = 2000; // flAcceleration
+const STOPS = 0.25; // ILocomotion::IsAttemptingToMove: this long after its last step its speed is 0
 const flat = (a: Vec, b: Vec) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 class Walker {
@@ -65,6 +66,7 @@ class Walker {
 	readonly rest: number;
 	readonly start: number;
 	private aside = false;
+	private asked = 0;
 	private goal: Vec | undefined;
 	private moves = false;
 	private part: Vec;
@@ -138,6 +140,12 @@ class Walker {
 	/** A think of the NextBot: it pushes itself on, and moves. */
 	private step() {
 		const { goal, pos, vel } = this;
+		if (goal) {
+			this.asked = this.tick;
+		} else if ((this.tick - this.asked) * TICK >= STOPS) {
+			vel[0] = 0;
+			vel[1] = 0;
+		}
 		const way = goal ? flat(pos, goal) : 0;
 		if (goal && way > 0.01) {
 			const x = (goal[0] - pos[0]) / way;
