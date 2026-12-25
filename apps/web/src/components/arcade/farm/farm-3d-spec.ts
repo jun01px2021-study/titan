@@ -30,6 +30,9 @@ export interface FarmPiece {
 	tilt?: readonly [number, number];
 	/** Degrees about the upright. */
 	turn?: number;
+	/** The most it may measure across, each way, metres: a wider one is pressed
+	 * together and keeps its height. */
+	width?: number;
 }
 
 /** The crate bed the crop grows in and the yard round it, at TF2's own size. */

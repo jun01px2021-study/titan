@@ -106,6 +106,18 @@ export function fitCamera(
 	};
 }
 
+/** How many CSS px a metre in the middle of the field measures on a canvas of
+ * this height, seen from `at`. */
+export function metrePixels(
+	{ fov, pitch }: FieldShot,
+	[, y, z]: Vec,
+	height: number
+): number {
+	const far =
+		y * Math.sin(pitch * DEG) + (z - FIELD.deep / 2) * Math.cos(pitch * DEG);
+	return height / (2 * Math.tan((fov / 2) * DEG) * far);
+}
+
 /** The size the page lays the tiles out in before they are put on the field,
  * CSS px: a tile's own shape. */
 export const TILE_LAYER = {

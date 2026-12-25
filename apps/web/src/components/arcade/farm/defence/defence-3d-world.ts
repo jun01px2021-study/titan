@@ -29,7 +29,8 @@ import { FARM_MAPS } from "../farm-3d-spec";
 import type { FarmTheme } from "../farm-3d-world";
 import { createDefenceCrops } from "./defence-3d-crops";
 import { createDefenceFx } from "./defence-3d-fx";
-import { clearField, createDefenceLand } from "./defence-3d-land";
+import { createDefenceLand } from "./defence-3d-land";
+import { makeRoom } from "./defence-3d-map";
 import { createDefenceMarks } from "./defence-3d-marks";
 import { type CropPictures, takeCropPictures } from "./defence-3d-pictures";
 import { createDefenceRobots, ROBOTS_BY_WAVE } from "./defence-3d-robots";
@@ -44,6 +45,7 @@ import {
 	FIELD,
 	fitCamera,
 	groundTransform,
+	metrePixels,
 	SHOTS,
 	type Vec,
 } from "./defence-3d-view";
@@ -182,6 +184,8 @@ export async function createDefenceWorld(
 	let shaking = 0;
 	const home = { at: new THREE.Vector3(), look: new THREE.Vector3() };
 	const size = { height: 1, width: 1 };
+	/** CSS px of a metre in the middle of the field. */
+	let pixels = 100;
 	let sharp = 0;
 	const pace = { frames: 0, spent: 0 };
 
@@ -226,7 +230,7 @@ export async function createDefenceWorld(
 				)
 			);
 		field.updateMatrixWorld(true);
-		clearField(THREE, group, field);
+		makeRoom(THREE, group, field);
 	}
 
 	function light(theme: FarmTheme) {
@@ -294,6 +298,7 @@ export async function createDefenceWorld(
 		home.at.copy(toWorld(at));
 		home.look.copy(toWorld([at[0] + way[0], at[1] + way[1], at[2] + way[2]]));
 		camera.fov = shot.fov;
+		pixels = metrePixels(shot, at, size.height);
 		camera.aspect = aspect;
 		// Harvest's trees and roofs between the camera and the field are cut
 		// away by the near end of its view.
@@ -336,7 +341,7 @@ export async function createDefenceWorld(
 		shaking = Math.max(0, shaking - dt * 1.8);
 		aim(still ? 0 : shaking);
 		facing.copy(field.quaternion).invert().multiply(camera.quaternion);
-		marks.start(facing);
+		marks.start(facing, pixels);
 		crops?.step(dt, elapsed, marks);
 		robots.step(dt, marks);
 		marks.end();

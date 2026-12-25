@@ -9,7 +9,14 @@ import { createCrowd } from "./defence-3d-shapes";
 
 /** Enough for a full field and a big wave, with three signs each. */
 const MOST = 420;
+/** A level's diamond: its side in metres, and what it measures from corner to
+ * corner on the screen at least, CSS px. Far away on a phone the metres alone
+ * came to three pixels. */
 const PIP = 0.11;
+const PIP_PX = 9;
+/** Its dark edge and the step to the next one, in sides. */
+const PIP_BACK = 1.4;
+const PIP_STEP = 1.65;
 
 export interface DefenceMarks {
 	/** A bar `width` metres wide with `left` (0 to 1) of it full. */
@@ -18,7 +25,8 @@ export interface DefenceMarks {
 	end: () => void;
 	/** One gold diamond for each level. */
 	level: (at: Three.Vector3, level: number) => void;
-	start: (camera: Three.Quaternion) => void;
+	/** Begins a frame: the camera's turn, and the CSS px of a metre there. */
+	start: (camera: Three.Quaternion, pixels: number) => void;
 }
 
 export function createDefenceMarks(
@@ -55,6 +63,7 @@ export function createDefenceMarks(
 		Math.PI / 4
 	);
 	const right = new THREE.Vector3();
+	let pip = PIP;
 	const place = new THREE.Vector3();
 	const size = new THREE.Vector3();
 	const matrix = new THREE.Matrix4();
@@ -94,13 +103,19 @@ export function createDefenceMarks(
 		},
 		end: crowd.end,
 		level(at, level) {
-			for (let i = 0; i < level; i += 1) {
-				const side = (i - (level - 1) / 2) * 0.19;
-				put(at, side, diamond, PIP + 0.05, PIP + 0.05, back);
-				put(at, side, diamond, PIP, PIP, gold);
+			// Every dark edge first: none lies over the gold beside it.
+			for (const [wide, colour] of [
+				[pip * PIP_BACK, back],
+				[pip, gold],
+			] as const) {
+				for (let i = 0; i < level; i += 1) {
+					const side = (i - (level - 1) / 2) * pip * PIP_STEP;
+					put(at, side, diamond, wide, wide, colour);
+				}
 			}
 		},
-		start(camera) {
+		start(camera, pixels) {
+			pip = Math.max(PIP, PIP_PX / Math.SQRT2 / pixels);
 			facing.copy(camera);
 			diamond.copy(camera).multiply(quarter);
 			right.set(1, 0, 0).applyQuaternion(camera);

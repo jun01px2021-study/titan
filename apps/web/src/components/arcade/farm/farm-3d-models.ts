@@ -259,7 +259,12 @@ export function createFarmModels(kit: StageKit, base: string): FarmModels {
 		const holder = new THREE.Group();
 		holder.add(turned);
 		turned.position.set(-middle.x, -bounds.min.y, -middle.z);
-		holder.scale.setScalar(scale);
+		const most = spec.width ?? Number.POSITIVE_INFINITY;
+		holder.scale.set(
+			Math.min(scale, most / (size.x || 1)),
+			scale,
+			Math.min(scale, most / (size.z || 1))
+		);
 		holder.position.set(...spec.at);
 		return holder;
 	}

@@ -17,6 +17,7 @@ import {
 } from "@hype/contracts/farm-defence-rules";
 import type * as Three from "three";
 
+import { CROP_LOOKS } from "./defence-3d-crop-looks";
 import type { DefenceFx } from "./defence-3d-fx";
 import type { DefenceMarks } from "./defence-3d-marks";
 import {
@@ -25,8 +26,7 @@ import {
 	type Shape,
 	type ShapeStock,
 } from "./defence-3d-shapes";
-import { CROP_LOOKS, type CropLook } from "./defence-3d-spec";
-import { FIELD, xAt, zAt } from "./defence-3d-view";
+import { xAt, zAt } from "./defence-3d-view";
 import type { DefenceChanges } from "./defence-changes";
 
 /** The most crops of one kind and level: every tile. */
@@ -38,6 +38,9 @@ const KICK = 0.22;
 /** How long a rocket and a jar are in the air, seconds. */
 const ROCKET_S = 0.24;
 const JAR_S = 0.34;
+/** How far before a crop's middle its level lies: on its own soil, where the
+ * crop in the next lane does not reach. */
+const LEVEL_Z = 0.22;
 /** How far a robot can be before a squash looks up at it, tiles. */
 const { range: SQUASH_RANGE } = DEFENCE_CROPS.squash;
 
@@ -55,8 +58,9 @@ interface Standing {
 interface Stand {
 	body: Crowd;
 	head: Crowd | null;
-	look: CropLook;
 	shape: Shape;
+	/** How high it reaches, metres. */
+	top: number;
 }
 
 /** Where a robot is drawn now, or null when it is gone. */
@@ -121,8 +125,8 @@ export async function createDefenceCrops(
 					head: shape.head
 						? createCrowd(THREE, parent, shape.head.parts, MOST, shadows)
 						: null,
-					look,
 					shape,
+					top: Math.max(...look.pieces.map(({ at, height }) => at[1] + height)),
 				});
 			})
 		)
@@ -222,11 +226,11 @@ export async function createDefenceCrops(
 	/** Its level under it, and what is left of it when it was hit. */
 	function mark({ crop }: Standing, top: number, marks: DefenceMarks) {
 		if (crop.level > 1) {
-			spot.set(place.x, 0.04, Math.min(FIELD.deep, place.z + 0.62));
+			spot.set(place.x, 0.04, place.z + LEVEL_Z);
 			marks.level(spot, crop.level);
 		}
 		if (crop.hp < crop.maxHp) {
-			spot.set(place.x, top + 0.45, place.z);
+			spot.set(place.x, top + 0.25, place.z);
 			marks.bar(spot, crop.hp / crop.maxHp, 0.8, false);
 		}
 	}
@@ -351,7 +355,7 @@ export async function createDefenceCrops(
 			for (const standing of live.values()) {
 				const stand = stepCrop(standing, dt, t);
 				if (stand && marks) {
-					mark(standing, stand.look.muzzle[1], marks);
+					mark(standing, stand.top, marks);
 				}
 			}
 			finish();

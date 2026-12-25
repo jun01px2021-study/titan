@@ -13,7 +13,6 @@ import type { DefenceFx } from "./defence-3d-fx";
 import {
 	BARN_DEBRIS,
 	DEFENCE_BARN,
-	DEFENCE_CLEAR,
 	DEFENCE_GATE,
 	DEFENCE_YARD,
 } from "./defence-3d-spec";
@@ -23,8 +22,6 @@ const DEG = Math.PI / 180;
 const SOIL = "/arcade/farm/tf2/soil.webp";
 /** How far a lane's soil reaches past its first and last tile. */
 const PAST = 0.45;
-/** Things of the map wider than this are not cleared away: walls, ground. */
-const SMALL = 3.2;
 
 /** What our own things are toned by, so they sit in the map's light: at night
  * Harvest is dim and violet. The soil stays lighter than the yard round it,
@@ -32,7 +29,7 @@ const SMALL = 3.2;
 const SHADES: Readonly<
 	Record<FarmTheme, { barn: number; soil: number; yard: number }>
 > = {
-	day: { barn: 0xff_ff_ff, soil: 0xff_ff_ff, yard: 0xff_ff_ff },
+	day: { barn: 0xff_ff_ff, soil: 0xec_cf_b0, yard: 0xd6_c6_a8 },
 	night: { barn: 0xe0_d2_ee, soil: 0xb4_9c_be, yard: 0x86_70_98 },
 };
 
@@ -117,49 +114,6 @@ function createSoil(THREE: typeof Three, parent: Three.Object3D) {
 		},
 		material,
 	};
-}
-
-/** Takes the map's small things off the field: rocks, grass, barrels. */
-export function clearField(
-	THREE: typeof Three,
-	map: Three.Object3D,
-	field: Three.Object3D
-) {
-	const box = new THREE.Box3(
-		new THREE.Vector3(...DEFENCE_CLEAR.least),
-		new THREE.Vector3(...DEFENCE_CLEAR.most)
-	);
-	const matrix = new THREE.Matrix4();
-	const spot = new THREE.Vector3();
-	const none = new THREE.Matrix4().makeScale(0, 0, 0);
-	const size = new THREE.Vector3();
-	const bounds = new THREE.Box3();
-	map.updateMatrixWorld(true);
-	const inField = (world: Three.Vector3) =>
-		box.containsPoint(field.worldToLocal(world));
-	map.traverse((node) => {
-		const mesh = node as Three.Mesh & Partial<Three.InstancedMesh>;
-		if ((node as Partial<Three.Mesh>).isMesh !== true) {
-			return;
-		}
-		if (mesh.isInstancedMesh && mesh.instanceMatrix) {
-			const many = mesh as unknown as Three.InstancedMesh;
-			for (let i = 0; i < many.count; i += 1) {
-				many.getMatrixAt(i, matrix);
-				spot.setFromMatrixPosition(matrix).applyMatrix4(many.matrixWorld);
-				if (inField(spot)) {
-					many.setMatrixAt(i, none);
-					many.instanceMatrix.needsUpdate = true;
-				}
-			}
-			return;
-		}
-		bounds.setFromObject(mesh);
-		bounds.getSize(size);
-		if (Math.max(size.x, size.z) < SMALL && inField(bounds.getCenter(spot))) {
-			mesh.visible = false;
-		}
-	});
 }
 
 /** Gives `root` materials of its own, and answers them with their colours. */
