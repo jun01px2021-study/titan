@@ -147,7 +147,7 @@ export const senderLoses = ({ offer, percent }: TradeTaxChanged): boolean =>
 
 const amountWords = ({ credits, gems }: TradeAmounts): string =>
 	[
-		...(credits > 0 ? [`${formatCredits(credits)} credits`] : []),
+		...(credits > 0 ? [`$${formatCredits(credits)} credits`] : []),
 		...(gems > 0 ? [`${gems} ${gems === 1 ? "gem" : "gems"}`] : []),
 	].join(" and ");
 

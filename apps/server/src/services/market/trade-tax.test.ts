@@ -85,7 +85,7 @@ describe("a taxed trade", () => {
 		expect(await taxOf(bob)).toEqual({ credits: -54, gems: -2, rows: 2 });
 		expect(await taxOf(alice)).toEqual({ credits: 0, gems: 0, rows: 0 });
 		// The rows of one trade share its reference.
-		const refs = await LedgerEntryModel.distinct("ref.id", {
+		const refs = await LedgerEntryModel.distinct("refId", {
 			reason: { $in: ["trade.give", "trade.receive", "trade.tax"] },
 		});
 		expect(refs.map(String)).toEqual([String(offer.id)]);
@@ -205,14 +205,18 @@ describe("a percent the player did not see", () => {
 
 	test("ends an offer whose sender would get less than they asked", async () => {
 		const { alice, bob, send } = await traders();
-		const offer = await send({ myGems: 10, theirCredits: 1000 });
+		const hers = await giveItem(alice, (await makeItem())._id);
+		const offer = await send({
+			myItems: [String(hers._id)],
+			theirCredits: 1000,
+		});
 		await setTax(10);
 		const refused = await failure(acceptOffer(bob, offer.id, 0));
 		expect(refused.code).toBe("TRADE_TAX_CHANGED");
 		expect(refused.message).toContain("this offer has ended");
 		expect(await statusOf(offer.id)).toBe("invalid");
 		expect(await balanceOf(alice)).toEqual({ credits: 5000, gems: 100 });
-		const told = await NotificationModel.findOne({ userId: alice.userId })
+		const told = await NotificationModel.findOne({ recipientId: alice.userId })
 			.sort({ _id: -1 })
 			.lean();
 		expect(told?.message).toContain("10%");

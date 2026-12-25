@@ -212,7 +212,7 @@ const isGiftFor = (owner: GiftOwner, trade: TradeOffer): boolean =>
 const sideWords = (side: OfferSide): string =>
 	[
 		...side.items.map(({ item }) => item?.name ?? "an item"),
-		...(side.credits > 0 ? [`${formatCredits(side.credits)} credits`] : []),
+		...(side.credits > 0 ? [`$${formatCredits(side.credits)} credits`] : []),
 		...(side.gems > 0 ? [`${side.gems} gems`] : []),
 	].join(", ");
 
