@@ -78,12 +78,18 @@ def _grid_triangles(grid):
     return np.concatenate([np.stack([a, b, c], 2).reshape(shape), np.stack([a, c, d], 2).reshape(shape)])
 
 
+def add_map_files(files, name):
+    """The map, with its own models and textures added to the game's files."""
+    bsp = read_bsp(f"{files.game}/maps/{name}.bsp")
+    pak = bsp.lump(_PAK)
+    if pak:
+        files.add_pak(pak)
+    return bsp
+
+
 class MapReader:
     def __init__(self, name, files, library):
-        self.bsp = read_bsp(f"{files.game}/maps/{name}.bsp")
-        pak = self.bsp.lump(_PAK)
-        if pak:
-            files.add_pak(pak)
+        self.bsp = add_map_files(files, name)
         self.files, self.library = files, library
         self.entities = self.bsp.entities()
         # Part 1 is props[0]: its model, place and angles.

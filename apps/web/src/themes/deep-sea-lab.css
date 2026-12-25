@@ -1,0 +1,171 @@
+/* Deep Sea Lab: its colours, its art and its small pictures. What the
+ * numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="deep-sea-lab"] {
+	--pt-h: 200;
+	--pt-c: 0.018;
+	--pt-primary: oklch(0.42 0.08 218);
+	--pt-brand: oklch(0.81 0.13 72);
+}
+.flair-name--theme-deep-sea-lab {
+	--pt-name-1: oklch(0.3 0.055 238);
+	--pt-name-2: oklch(0.41 0.08 215);
+}
+.flair-plate--theme-deep-sea-lab {
+	--pt-paper: oklch(0.955 0.022 200);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 86%, transparent);
+	--day: url("/themes/deep-sea-lab/plate-day.webp");
+	--night: url("/themes/deep-sea-lab/plate-night.webp");
+}
+.dark [data-profile-theme="deep-sea-lab"] {
+	--pt-h: 228;
+	--pt-c: 0.026;
+	--pt-primary: oklch(0.85 0.1 212);
+	--pt-brand: oklch(0.82 0.13 72);
+}
+.dark .flair-name--theme-deep-sea-lab {
+	--pt-name-1: oklch(0.96 0.03 205);
+	--pt-name-2: oklch(0.86 0.11 75);
+}
+.dark .flair-plate--theme-deep-sea-lab {
+	--pt-paper: oklch(0.17 0.03 228);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 70%, transparent);
+}
+.flair-frame--theme-deep-sea-lab {
+	--day: url("/themes/deep-sea-lab/frame.webp");
+	--lights-a: url("/themes/deep-sea-lab/frame-glow.webp");
+	--lights-b: url("/themes/deep-sea-lab/rider.webp");
+}
+.flair-backdrop--theme-deep-sea-lab {
+	--day: url("/themes/deep-sea-lab/backdrop-day.webp");
+	--night: url("/themes/deep-sea-lab/backdrop-night.webp");
+}
+.flair-banner--theme-deep-sea-lab {
+	--day: url("/themes/deep-sea-lab/banner-day.webp");
+	--night: url("/themes/deep-sea-lab/banner-night.webp");
+}
+.theme-thumb--deep-sea-lab {
+	--day: url("/themes/deep-sea-lab/thumb-day.webp");
+	--night: url("/themes/deep-sea-lab/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then they are out. */
+.living-stage--deep-sea-lab :is(.theme-layer--lamp-a, .theme-layer--lamp-b) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-deep-sea-lab::before,
+.flair-frame--theme-deep-sea-lab::after,
+.flair-plate--theme-deep-sea-lab::before,
+:is(.theme-thumb--deep-sea-lab, .flair-banner--theme-deep-sea-lab)::before {
+	content: "";
+}
+/* The megalodon circles the porthole. Without motion it stays on top. */
+.flair-frame--theme-deep-sea-lab::after {
+	opacity: 1;
+}
+/* The light of the lab, over the picture. */
+:is(.theme-thumb--deep-sea-lab, .flair-banner--theme-deep-sea-lab)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--deep-sea-lab {
+	--glow: url("/themes/deep-sea-lab/card-glow-day.webp");
+}
+.dark .theme-thumb--deep-sea-lab {
+	--glow: url("/themes/deep-sea-lab/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-deep-sea-lab {
+	--glow: url("/themes/deep-sea-lab/banner-lamp-a-day.webp");
+}
+.dark .flair-banner--theme-deep-sea-lab {
+	--glow: url("/themes/deep-sea-lab/banner-lamp-a-night.webp");
+}
+.flair-banner--theme-deep-sea-lab::before {
+	inset: -4%;
+}
+/* The name stands on the left of a plate: the light comes up on the right, and
+ * stays low, for a long name reaches there too. */
+.flair-plate--theme-deep-sea-lab::before {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		90deg,
+		transparent 55%,
+		oklch(0.99 0.02 200 / 0.4) 88%,
+		transparent
+	);
+	opacity: 0;
+}
+.dark .flair-plate--theme-deep-sea-lab::before {
+	background: linear-gradient(
+		90deg,
+		transparent 55%,
+		oklch(0.86 0.11 75 / 0.16) 88%,
+		transparent
+	);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-deep-sea-lab::before {
+		animation: deep-sea-lamp 3.7s ease-in-out infinite;
+	}
+	.flair-frame--theme-deep-sea-lab::after {
+		animation: deep-sea-circle 26s linear infinite;
+	}
+	.flair-plate--theme-deep-sea-lab::before,
+	:is(.theme-thumb--deep-sea-lab, .flair-banner--theme-deep-sea-lab)::before {
+		animation: deep-sea-light 8.5s ease-in-out infinite;
+	}
+}
+@keyframes deep-sea-lamp {
+	0%,
+	to {
+		opacity: 1;
+	}
+	38% {
+		opacity: 0.6;
+	}
+	55% {
+		opacity: 0.85;
+	}
+	70% {
+		opacity: 0.65;
+	}
+}
+@keyframes deep-sea-circle {
+	to {
+		transform: rotate(360deg);
+	}
+}
+/* The lamps fail while something passes, and stutter back. */
+@keyframes deep-sea-light {
+	0%,
+	46%,
+	to {
+		opacity: 1;
+	}
+	48% {
+		opacity: 0.15;
+	}
+	50% {
+		opacity: 0.8;
+	}
+	53%,
+	72% {
+		opacity: 0;
+	}
+	74% {
+		opacity: 0.7;
+	}
+	76% {
+		opacity: 0.1;
+	}
+	80% {
+		opacity: 1;
+	}
+}

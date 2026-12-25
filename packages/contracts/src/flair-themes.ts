@@ -195,6 +195,13 @@ export const COMING_THEMES: readonly FlairItem[] = [
 		"A barn full of tools, with the farm behind the open door. Now and then a Sentry Gun wakes up, looks around with its light and folds asleep again.",
 		{ animated: true, event: "Not out yet", quality: "Legendary" }
 	),
+	flairItem(
+		"theme",
+		"theme-deep-sea-lab",
+		"Deep Sea Lab",
+		"Glass domes glow on the sea floor. Then something huge swims past behind them, and the lamps fail one by one.",
+		{ animated: true, event: "Not out yet", quality: "Mythic" }
+	),
 ];
 
 /** Every theme the site can draw. */

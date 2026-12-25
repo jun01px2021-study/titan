@@ -124,7 +124,7 @@ class Stage:
         data.shadow_soft_size = size * UNIT
         thing.matrix_world = _matrix(looking(np.array(at, float) * UNIT, yaw, pitch))
 
-    def map_lamps(self, around=None, reach=6000, strength=0.35):
+    def map_lamps(self, around=None, reach=6000, strength=0.35, group=LAMPS):
         """The map's own lamps, in their own colours, as the pass "lamps"."""
         for entity in self.world_pack.meta["lights"]:
             if entity["classname"] not in ("light", "light_spot"):
@@ -136,11 +136,11 @@ class Stage:
             tone = tuple((c / 255) ** 2.2 for c in colour[:3])
             watts = colour[3] * strength
             if entity["classname"] == "light":
-                self.lamp(LAMPS, at, watts, 6, tone)
+                self.lamp(group, at, watts, 6, tone)
                 continue
             turned = [float(x) for x in entity.get("angles", "0 0 0").split()]
             down = -float(entity.get("pitch") or -turned[0])
-            self.spot(LAMPS, at, turned[1], down, 2 * float(entity.get("_cone") or 45), watts, 6, 0.5, tone)
+            self.spot(group, at, turned[1], down, 2 * float(entity.get("_cone") or 45), watts, 6, 0.5, tone)
 
     def sky(self, group="sky", top=1.0, side=0.6, below=0.15):
         """Even white light from the whole sky, softer near the ground."""

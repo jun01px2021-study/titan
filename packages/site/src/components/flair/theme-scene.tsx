@@ -59,6 +59,15 @@ export const THEME_LAYERS: Readonly<
 		"cloud-lit"
 	),
 	"badwater-sundown": same("sky", "sun", "mesa", "hill", "shade", "lamp-a"),
+	"deep-sea-lab": same(
+		"sky",
+		"far",
+		"hill",
+		"lamp-a",
+		"lamp-b",
+		"flash-1",
+		"near"
+	),
 	"dovecote-surgery": same("hill", "lamp-a", "lamp-b", "near"),
 	"egypt-sandstorm": same(
 		"sky",

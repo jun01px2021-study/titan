@@ -8,6 +8,7 @@ import { COMING_THEMES, DRAWN_THEMES } from "@hype/contracts/flair-catalog";
 import { flairSlug } from "@/components/flair/flair-model";
 import { badwaterArt } from "@/components/flair/living-badwater";
 import { carrierArt } from "@/components/flair/living-carrier";
+import { deepSeaArt } from "@/components/flair/living-deepsea";
 import { dovecoteArt } from "@/components/flair/living-dovecote";
 import { egyptArt } from "@/components/flair/living-egypt";
 import { eyeaductArt } from "@/components/flair/living-eyeaduct";
@@ -170,6 +171,7 @@ describe("profile themes", () => {
 				smissmasArt("west")(night),
 				hydroArt(night),
 				egyptArt(night),
+				deepSeaArt(night),
 				dovecoteArt(night),
 				eyeaductArt(night),
 				factoryArt(night),

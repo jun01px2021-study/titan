@@ -1,0 +1,136 @@
+{
+  "giant": {
+    "map": "pl_aquarius",
+    "model": "models/props_megalodon/megalodon.mdl",
+    "anim": "swim",
+    "frame": 0
+  },
+  "dolphin-0": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/dolphin.mdl",
+    "anim": "Swim",
+    "frame": 0
+  },
+  "dolphin-1": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/dolphin.mdl",
+    "anim": "Swim",
+    "frame": 7
+  },
+  "dolphin-2": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/dolphin.mdl",
+    "anim": "Swim",
+    "frame": 13
+  },
+  "dolphin-3": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/dolphin.mdl",
+    "anim": "Swim",
+    "frame": 20
+  },
+  "dolphin-4": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/dolphin.mdl",
+    "anim": "Swim",
+    "frame": 27
+  },
+  "dolphin-5": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/dolphin.mdl",
+    "anim": "Swim",
+    "frame": 33
+  },
+  "fish-0": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/fish_group.mdl",
+    "anim": "idle_swim",
+    "frame": 0
+  },
+  "fish-1": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/fish_group.mdl",
+    "anim": "idle_swim",
+    "frame": 3
+  },
+  "fish-2": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/fish_group.mdl",
+    "anim": "idle_swim",
+    "frame": 6
+  },
+  "fish-3": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/fish_group.mdl",
+    "anim": "idle_swim",
+    "frame": 9
+  },
+  "ray-0": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/stingray.mdl",
+    "anim": "stingray_loop",
+    "frame": 0
+  },
+  "ray-1": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/sea_life/stingray.mdl",
+    "anim": "stingray_loop",
+    "frame": 40
+  },
+  "kelp": {
+    "map": "pl_aquarius",
+    "model": "models/props_aquarius/kelp01.mdl"
+  },
+  "reef": {
+    "map": "pl_aquarius",
+    "model": "models/props_aquarius/coralreef05.mdl"
+  },
+  "rock": {
+    "map": "pl_aquarius",
+    "model": "models/props_aquarius/coralrock01.mdl"
+  },
+  "coral-brain-1": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/coral_brain_1.mdl"
+  },
+  "coral-brain-2": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/coral_brain_2.mdl"
+  },
+  "coral-flat": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/coral_flat.mdl"
+  },
+  "coral-orange": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/coral_orange.mdl"
+  },
+  "coral-pink-1": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/coral_pink_1.mdl"
+  },
+  "coral-pink-2": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/coral_pink_2.mdl"
+  },
+  "coral-red": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/coral_red.mdl"
+  },
+  "coral-tube": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/coral_tube.mdl"
+  },
+  "helmet": {
+    "map": "pl_aquarius",
+    "model": "models/props_offshore_project/divinghelmets/divinghelmet.mdl"
+  },
+  "submarine": {
+    "map": "cp_hadal",
+    "model": "models/props_aquatic/submarine.mdl"
+  },
+  "grass": {
+    "map": "ctf_pressure",
+    "model": "models/props_pressure/seaweed01.mdl"
+  }
+}

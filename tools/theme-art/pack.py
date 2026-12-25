@@ -32,7 +32,7 @@ sys.path.insert(0, HERE)
 
 from game_files import GAME, GameFiles, Library  # noqa: E402, I001 (it finds tools/tf-assets)
 import models  # noqa: E402
-from tf_map import MapReader, Triangles  # noqa: E402
+from tf_map import MapReader, Triangles, add_map_files  # noqa: E402
 
 RELEASE = "theme-art-packs"
 REPO = "titantf/titan"
@@ -111,8 +111,11 @@ def cast_of(slug, listed):
 
 def pack_cast(slug, cast, folder, limit):
     """Every model of the cast on its own place, in its own units; a pose is
-    {"model", "skin", "anim", "frame", "groups", "on"}: `on` is who holds it."""
+    {"model", "skin", "anim", "frame", "groups", "on"}: `on` is who holds it.
+    `map` names the map whose own files have the model."""
     files = GameFiles()
+    for name in sorted({held["map"] for held in cast.values() if "map" in held}):
+        add_map_files(files, name)
     library, meshes = Library(files), {}
     for name, held in cast.items():
         triangles = Triangles()
