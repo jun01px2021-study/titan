@@ -22,6 +22,8 @@ import { useReached } from "@/components/worn-look/use-reached";
 import { useStill3d } from "@/hooks/use-lite";
 import { itemImageUrl } from "@/lib/items";
 
+import { useStageControl } from "../inspect/stage-control";
+
 const MercStageView = dynamic(
 	() => import("@/components/tf2/merc-stage-view").then((m) => m.MercStageView),
 	{ loading: () => null, ssr: false }
@@ -43,15 +45,17 @@ function Dancer({
 }) {
 	const box = useRef<HTMLDivElement>(null);
 	const reached = useReached(box);
-	const { hold, offer, show } = useStill3d();
-	const [asked, setAsked] = useState(false);
+	// In the item viewer the 3D was asked for already.
+	const inspecting = useStageControl() !== null;
+	const { hold, offer, show } = useStill3d(inspecting);
+	const [asked, setAsked] = useState(inspecting);
 	const wanted = reached && !hold && (asked || !keepsStill());
 	const [cls, setCls] = useState(classes[0]);
 	const [ready, setReady] = useState(false);
 	return (
 		<div className={cn("grid gap-2", className)}>
 			<div
-				className="relative isolate h-72 w-full overflow-hidden rounded-xl bg-brand"
+				className="relative isolate h-[var(--stage-h,18rem)] w-full overflow-hidden rounded-xl bg-brand"
 				data-taunt={ready ? "ready" : "still"}
 				ref={box}
 				style={BACKDROP}

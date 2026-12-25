@@ -15,6 +15,7 @@ import {
 } from "@hype/tf-stage";
 import { useEffect, useRef } from "react";
 
+import { useStageControl } from "@/components/items/inspect/stage-control";
 import { playMercEffect } from "@/components/worn-look/merc-effect";
 import { reportModelFailure } from "@/lib/model-failure";
 
@@ -52,6 +53,8 @@ export function MercStageView({
 	const report = useRef(onState);
 	const reportFigure = useRef(onFigure);
 	const grounding = useRef(grounded);
+	/** The item viewer's zoom and reset; null anywhere else. */
+	const control = useStageControl();
 	useEffect(() => {
 		report.current = onState;
 		reportFigure.current = onFigure;
@@ -64,14 +67,19 @@ export function MercStageView({
 		if (!canvas) {
 			return;
 		}
+		const tell = (state: MercStageState) => {
+			report.current(state);
+			control?.report(state);
+		};
 		if (!hasWebGL()) {
-			report.current("failed");
+			tell("failed");
 			return;
 		}
 		let live = true;
+		let detach: (() => void) | undefined;
 		const failed = (reason: unknown) => {
 			reportModelFailure("loadout merc", reason);
-			report.current("failed");
+			tell("failed");
 		};
 		const pending = createMercStage(canvas, {
 			grounded: grounding.current,
@@ -87,7 +95,7 @@ export function MercStageView({
 				if (next === "failed") {
 					failed(`the merc's model did not load (${error})`);
 				} else {
-					report.current(next);
+					tell(next);
 				}
 			},
 			playEffect: playMercEffect,
@@ -98,12 +106,18 @@ export function MercStageView({
 			return null;
 		});
 		stageRef.current = pending;
+		pending.then((stage) => {
+			if (live && stage) {
+				detach = control?.attach(stage);
+			}
+		});
 		return () => {
 			live = false;
+			detach?.();
 			stageRef.current = null;
 			pending.then((stage) => stage?.dispose());
 		};
-	}, []);
+	}, [control]);
 
 	useEffect(() => {
 		const next = JSON.parse(specKey) as MercSpec;

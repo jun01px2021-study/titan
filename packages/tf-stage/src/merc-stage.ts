@@ -13,72 +13,18 @@ import type { Vec3 } from "./camera";
 import { CLASS_HEIGHTS, CLASS_YAW, ROBOT_HEIGHTS, STAGE_YAW } from "./classes";
 import { cutHead, type HeadView } from "./head-view";
 import { eyesOf } from "./killstreaks";
-import type { LightId } from "./lighting";
 import { actOf } from "./merc-act";
 import { type BuiltMerc, buildMerc, type MercPose } from "./merc-build";
 import { createMercCamera, FOV, FRAME_HEIGHT, roomOf } from "./merc-camera";
 import { loadJump, type MercJump, startJump } from "./merc-jump";
 import { createMercParts } from "./merc-parts";
-import type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
+import type { MercRobot, MercSpec } from "./merc-spec";
+import type { MercStage, MercStageOptions } from "./merc-stage-types";
 import { createPace } from "./pace";
 import { mercFloor } from "./room";
-import {
-	createStageCore,
-	prefersReducedMotion,
-	type StageCoreOptions,
-} from "./stage-core";
-import { createStageEffect, type PlayEffect } from "./stage-effect";
+import { createStageCore, prefersReducedMotion } from "./stage-core";
+import { createStageEffect } from "./stage-effect";
 import { createTurner } from "./turn";
-
-export interface MercStageOptions extends StageCoreOptions {
-	/** For a cut-out picture (apps/web/scripts/wardrobe-art): no shadow and no
-	 * light under his feet, and the camera far enough back that arms and legs
-	 * stay in view in any clip. Off by default. */
-	cutout?: boolean;
-	/** Stands him on the bottom edge of the canvas: a level camera puts the
-	 * front of his soles on the edge, for every class, pose, weapon and
-	 * canvas size, so a page can stand the canvas on something (a podium
-	 * block) and draw his shadow there; the stage draws none. Off by
-	 * default: the loadout's view, his feet some way above the bottom. */
-	grounded?: boolean;
-	/** Drag to turn, click to jump. On by default. */
-	interactive?: boolean;
-	/** Called with who stands there, just before "ready", and again when the
-	 * canvas changes size. */
-	onFigure?: (figure: MercFigure) => void;
-	/** Called as the stage loads a merc, shows it, or fails to (with why). */
-	onState?: (state: "loading" | "ready" | "failed", error?: unknown) => void;
-	/** Plays an unusual effect asked for by TF2's own id, with the game's
-	 * particles. Without it the stage draws the few it knows itself. */
-	playEffect?: PlayEffect;
-	/** Holds still: no breathing, no clip, no spin, no jump. Follows the
-	 * user's prefers-reduced-motion setting by default. */
-	reducedMotion?: boolean;
-	/** Classes keep their size next to each other (a Scout is shorter than a
-	 * Heavy) when the view frames every class alike. On by default. */
-	relativeHeights?: boolean;
-}
-
-export interface MercStage {
-	dispose: () => void;
-	/** Jumps on the spot and lands. The first jump loads the class's clips
-	 * and spins him while they come in; a head, or a class without them,
-	 * only spins. */
-	jump: () => Promise<void>;
-	/** Goes in on his face and chest, or back out to all of him; it stays so
-	 * for the next merc. A head is close already. */
-	setCloseUp: (close: boolean) => void;
-	/** Changes the light mood (Studio, 2Fort noon, Dusk, Spotlight). */
-	setLight: (light: LightId) => void;
-	/** Shows this merc once it is built; answers false if it could not be. */
-	setMerc: (spec: MercSpec) => Promise<boolean>;
-	/** Poses the merc on stage again, without rebuilding it. A head keeps
-	 * its pose. */
-	setPose: (pose: MercPose) => void;
-	setYaw: (yaw: number) => void;
-	/** Spins the merc once around. */
-	spin: () => void;
-}
 
 /** How fast his shadow fades as he rises, over his height. */
 const SHADE_LIFT = 2;
@@ -114,6 +60,8 @@ export async function createMercStage(
 	});
 	let disposed = false;
 	let token = 0;
+	/** How he first stands: where a reset turns him back to. */
+	let rest = STAGE_YAW;
 	/** The jump he is in. */
 	let jumping: MercJump | null = null;
 	/** The canvas shows an older picture than the scene. */
@@ -387,6 +335,7 @@ export async function createMercStage(
 		if (view.moveFrom(before)) {
 			aim();
 		}
+		rest = yaw;
 		turner.setYaw(yaw);
 	}
 
@@ -460,6 +409,7 @@ export async function createMercStage(
 			core.dispose();
 		},
 		jump,
+		reset: () => turner.setYaw(rest),
 		setCloseUp(close) {
 			view.setCloseUp(close);
 			aim();
@@ -485,6 +435,12 @@ export async function createMercStage(
 			}
 		},
 		setYaw: turner.setYaw,
+		setZoom(zoom) {
+			camera.zoom = zoom;
+			camera.updateProjectionMatrix();
+			dirty = true;
+			tellFigure();
+		},
 		spin: turner.spin,
 	};
 }

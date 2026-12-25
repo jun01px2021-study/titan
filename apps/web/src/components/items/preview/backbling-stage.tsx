@@ -20,6 +20,7 @@ import { useReached } from "@/components/worn-look/use-reached";
 import { useStill3d } from "@/hooks/use-lite";
 import { backblingWorn } from "@/lib/backbling-worn";
 
+import { useStageControl } from "../inspect/stage-control";
 import { ItemImg } from "../item-image";
 
 const MercStageView = dynamic(
@@ -54,8 +55,10 @@ export function BackblingStage({
 }) {
 	const box = useRef<HTMLDivElement>(null);
 	const reached = useReached(box);
-	const { hold, offer, show } = useStill3d();
-	const [asked, setAsked] = useState(false);
+	// In the item viewer the 3D was asked for already.
+	const inspecting = useStageControl() !== null;
+	const { hold, offer, show } = useStill3d(inspecting);
+	const [asked, setAsked] = useState(inspecting);
 	const wanted = reached && !hold && (asked || !keepsStill());
 	const [cls, setCls] = useState<TfClass>("scout");
 	const [ready, setReady] = useState(false);
@@ -63,7 +66,7 @@ export function BackblingStage({
 	return (
 		<div className={cn("grid gap-2", className)}>
 			<div
-				className="relative isolate h-72 w-full overflow-hidden rounded-xl bg-brand"
+				className="relative isolate h-[var(--stage-h,18rem)] w-full overflow-hidden rounded-xl bg-brand"
 				data-backbling={ready ? "ready" : "still"}
 				ref={box}
 				style={BACKDROP}

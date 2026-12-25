@@ -15,6 +15,7 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ClassIcon } from "@/components/core/class-icon";
+import { useStageControl } from "@/components/items/inspect/stage-control";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { HEAD_SIZE, portraitOf } from "@/components/tf2/loadouts/portraits";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
@@ -132,8 +133,15 @@ export function HeadStage({
 	look: HeadLook;
 }) {
 	const [stage, setStage] = useState<MercStageState>("loading");
-	const { hold, offer, show } = useStill3d();
+	// In the item viewer the 3D was asked for already.
+	const control = useStageControl();
+	const { hold, offer, show } = useStill3d(control !== null);
 	const { failed: noModels, spec } = useHeadSpec(look, !hold);
+	useEffect(() => {
+		if (noModels) {
+			control?.report("failed");
+		}
+	}, [control, noModels]);
 	const failed = offer || noModels || stage === "failed";
 	return (
 		<div className={cn("relative size-full", className)}>

@@ -107,4 +107,17 @@ describe("worn look turn", () => {
 		const { turn } = turnOf("none");
 		expect(run(turn, 0, 30)).toBe(REST_YAW);
 	});
+
+	test("a reset faces it as at first, after a drag and a spin", () => {
+		const { listeners, turn } = turnOf("spin");
+		run(turn, 0, FIRST_SPIN_AFTER + 2);
+		const finger = { pointerId: 1 };
+		listeners.get("pointerdown")?.({ ...finger, clientX: 0 });
+		listeners.get("pointermove")?.({ ...finger, clientX: 90 });
+		listeners.get("pointerup")?.(finger);
+		expect(turn.step(1 / 60, 7)).not.toBeCloseTo(REST_YAW);
+		turn.reset();
+		expect(turn.busy()).toBe(true);
+		expect(turn.step(1 / 60, 7.1)).toBe(REST_YAW);
+	});
 });

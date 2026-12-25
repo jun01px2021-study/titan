@@ -118,11 +118,8 @@ export { cloneSurface, halfLambert, tfSurface } from "./materials";
 export type { MercPose } from "./merc-build";
 export { type FilmOptions, filmMerc, type MercFilm } from "./merc-film";
 export type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
-export {
-	createMercStage,
-	type MercStage,
-	type MercStageOptions,
-} from "./merc-stage";
+export { createMercStage } from "./merc-stage";
+export type { MercStage, MercStageOptions } from "./merc-stage-types";
 export { type OwnOutfit, ownOutfitOf } from "./outfit-of";
 export { createPace, type Pace } from "./pace";
 export {

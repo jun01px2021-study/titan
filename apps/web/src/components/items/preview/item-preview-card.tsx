@@ -6,10 +6,8 @@
 // own description, and how it looks or sounds in game (the compact
 // ItemPreview, the same choice as the dialogs make). Fields the place
 // showing the item did not have are read from the item catalog.
-import { styledName } from "@hype/contracts/item-styles";
 import { quoted } from "@hype/contracts/item-tags";
 import { isBrokenWear } from "@hype/contracts/weapon-wear";
-import { DEFAULT_ASSET_BASE, iconUrl } from "@hype/tf-stage";
 import { BookCheckIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
@@ -17,16 +15,16 @@ import { withCurrency } from "@/components/core/currency-amount";
 import { BrokenMark, brokenArt } from "@/components/items/broken-mark";
 import { ShinyMark } from "@/components/items/shiny-mark";
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
-import { drawnSpec } from "@/components/styles/drawn-spec";
 import { GiftGlyph } from "../gift-badge";
 import { InsideRow } from "../inside-row";
+import { ItemInspectButton } from "../inspect/item-inspect-button";
 import {
 	ItemDetailsBlock,
 	useItemDetails,
 	WeaponStats,
 	WeaponStatsLoading,
 } from "../item-details";
-import { ItemImg, itemFrame } from "../item-image";
+import { itemFrame } from "../item-image";
 import { PreviewNumbers } from "../item-numbers";
 import { ItemPlaceLinks } from "../places/item-place-links";
 import { useItemPlaces } from "../places/use-item-places";
@@ -42,51 +40,9 @@ import {
 	previewNameColor,
 	previewTitle,
 } from "./preview-data";
-import { tagColours } from "./tag-colours";
+import { PreviewPicture } from "./preview-picture";
 import { useCardWait } from "./use-card-font";
 import { useCatalogFill } from "./use-item-preview";
-
-function Render({
-	className,
-	item,
-}: {
-	className?: string;
-	item: PreviewItem;
-}) {
-	if (item.tf2) {
-		return (
-			// biome-ignore lint/performance/noImgElement: TF2 icons are static files from /assets (no next/image loader)
-			<img
-				alt=""
-				className="size-full object-contain"
-				decoding="async"
-				height={160}
-				src={iconUrl(DEFAULT_ASSET_BASE, item.tf2.icon)}
-				width={160}
-			/>
-		);
-	}
-	return (
-		<ItemImg
-			alt={styledName(plainText(item.name), item.styles, item.customName)}
-			className={className}
-			color={item.paint ? null : (tagColours(item) ?? item.color)}
-			effect={
-				item.type
-					? {
-							fn: drawnSpec(item),
-							head: item.head,
-							type: item.type,
-						}
-					: undefined
-			}
-			image={item.image}
-			preview={false}
-			quality={item.quality}
-			size={160}
-		/>
-	);
-}
 
 const HEX_CODES = /(#[0-9A-F]{6})/;
 
@@ -151,7 +107,7 @@ function CardPicture({
 		<CardStage item={item} weapon={broken ? null : details?.weapon}>
 			<div aria-hidden className="item-tip-art relative" data-unusual={unusual}>
 				<UnusualBehind unusual={item.unusual} />
-				<Render className={brokenArt(wear)} item={item} />
+				<PreviewPicture className={brokenArt(wear)} item={item} />
 				{broken ? <BrokenMark className="dark rounded-lg" /> : null}
 				<ShinyMark shiny={item.shiny} />
 			</div>
@@ -250,6 +206,7 @@ export function ItemPreviewCard({ item: given }: { item: PreviewItem }) {
 			{item.itemId && !item.tf2 ? (
 				<PreviewNumbers itemId={item.itemId} />
 			) : null}
+			<ItemInspectButton item={item} place="popover" weapon={details?.weapon} />
 			{item.tf2 ? null : (
 				<ItemPlaceLinks
 					copy={copy}

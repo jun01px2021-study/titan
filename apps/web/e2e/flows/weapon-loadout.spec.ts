@@ -4,9 +4,6 @@
 // E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches shots, as close proof,
 // with those of the player in 3D next to the slots (#1642). An Acrylic Sword
 // goes in the Demoman's melee slot the same way (#1650).
-import { execFileSync } from "node:child_process";
-import { join } from "node:path";
-
 import {
 	expect,
 	type Locator,
@@ -15,9 +12,10 @@ import {
 	test,
 } from "@playwright/test";
 
-import { ROLE_USERS, WEB_DIR } from "../env";
+import { ROLE_USERS } from "../env";
 import { forceTheme } from "../fixtures";
 import { clearRewards, openSession } from "./helpers";
+import { giveWeapons, liveModels, MINIGUN } from "./kept-weapons";
 
 const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
@@ -28,7 +26,6 @@ const VIEWS = [
 	{ size: { height: 844, width: 390 }, theme: "dark" },
 ] as const;
 
-const MINIGUN = "Giant Heavy's Minigun";
 const WEAR = "Well-Worn, 318 of 900";
 /** Heavy (6), primary (0), preset A. */
 const HEAVY_PRIMARY = "/api/inventory/loadout/0/weapons/6/0";
@@ -57,15 +54,6 @@ async function closePicker(
 	const picker = page.getByRole("dialog");
 	await press(picker.getByRole("button", { exact: true, name: "Done" }));
 	await expect(picker).toBeHidden();
-}
-
-/** Gives a demo user two worn weapons (src/scripts/test-weapon.ts). */
-function giveWeapons(user: string): void {
-	execFileSync("bun", ["src/scripts/test-weapon.ts", "--user", user], {
-		cwd: join(WEB_DIR, "..", "server"),
-		encoding: "utf8",
-		env: { ...process.env, HYPE_TEST_SESSIONS: "true" },
-	});
 }
 
 async function look(page: Page, info: TestInfo, what: string) {
@@ -247,8 +235,6 @@ test("the preview card of a slot does not open over its picker (#1806)", async (
 // The player in 3D (#1642). The test site has neither TF2's models nor a Steam
 // backpack: the models come from the live site, what the player has equipped
 // in TF2 from here.
-const LIVE = "https://titan.tf";
-const MODELS = /\/(?:assets\/tf|api\/tf2-data\/files)\//u;
 const item = (
 	defindex: number,
 	name: string,
@@ -323,15 +309,7 @@ const HANDS = [
 ] as const;
 
 async function routeModels(page: Page) {
-	await page.route(MODELS, async (route) => {
-		const { pathname, search } = new URL(route.request().url());
-		const live = await fetch(`${LIVE}${pathname}${search}`);
-		await route.fulfill({
-			body: Buffer.from(await live.arrayBuffer()),
-			contentType: live.headers.get("content-type") ?? undefined,
-			status: live.status,
-		});
-	});
+	await liveModels(page);
 	await page.route("**/api/tf2/steam/me/equipped", (route) =>
 		route.fulfill({ json: EQUIPPED })
 	);

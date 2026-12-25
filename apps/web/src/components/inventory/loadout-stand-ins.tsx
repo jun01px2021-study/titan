@@ -3,6 +3,7 @@
 
 import type { EquippedItem } from "@hype/contracts/tf2-steam";
 import type { WeaponCopy } from "@hype/contracts/weapon-loadout";
+import type { ClassCatalog } from "@hype/tf-stage";
 
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
@@ -12,6 +13,7 @@ import { cardName, qualityById, wornTone } from "@/components/tf2/item-quality";
 import type { KitItem } from "@/components/tf2/loadout-kit";
 import type { SlotStandIn } from "@/components/tf2/loadout-slots";
 import { useLookNames } from "@/components/tf2/use-look-names";
+import { wornFigure } from "@/components/tf2/worn-figure";
 import { wornLook, wornWords } from "@/components/tf2/worn-look";
 
 import { weaponImage } from "./use-weapon-loadout";
@@ -57,7 +59,15 @@ const asPick = (item: EquippedItem): KitItem => ({
 });
 
 /** The player's own item, with what it has on it. */
-function OwnTile({ icon, item }: { icon: string; item: EquippedItem }) {
+function OwnTile({
+	catalog,
+	icon,
+	item,
+}: {
+	catalog: ClassCatalog | null;
+	icon: string;
+	item: EquippedItem;
+}) {
 	const pick = asPick(item);
 	const names = useLookNames(pick.skin === undefined ? [] : [pick])(
 		item.slot,
@@ -65,6 +75,7 @@ function OwnTile({ icon, item }: { icon: string; item: EquippedItem }) {
 	);
 	return (
 		<Tf2ItemTile
+			figure={wornFigure(catalog, pick)}
 			icon={names.picture ?? icon}
 			look={wornLook(pick, { ...names, effect: item.unusualName })}
 			name={cardName(pick, item.name, names.skin)}
@@ -75,8 +86,11 @@ function OwnTile({ icon, item }: { icon: string; item: EquippedItem }) {
 	);
 }
 
-/** What the player has equipped in TF2 itself. */
-export function ownStandIn(item: EquippedItem): SlotStandIn {
+/** What the player has equipped in TF2 itself. `catalog` is their class's. */
+export function ownStandIn(
+	item: EquippedItem,
+	catalog: ClassCatalog | null
+): SlotStandIn {
 	const pick = asPick(item);
 	const look = wornLook(pick, { effect: item.unusualName });
 	return {
@@ -87,7 +101,7 @@ export function ownStandIn(item: EquippedItem): SlotStandIn {
 			</span>
 		),
 		picture: item.icon ? (
-			<OwnTile icon={item.icon} item={item} />
+			<OwnTile catalog={catalog} icon={item.icon} item={item} />
 		) : (
 			<Tf2NameTile name={item.name} />
 		),

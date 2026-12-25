@@ -105,6 +105,15 @@ export function createTurn(canvas: HTMLCanvasElement, options: ViewerOptions) {
 			asked = true;
 			dirty = 2;
 		},
+		/** Back to the first angle; a spin waits as it did at first. */
+		reset: () => {
+			userYaw = 0;
+			velocity = 0;
+			spin = 0;
+			idle = 0;
+			asked = true;
+			dirty = 2;
+		},
 		step: (dt: number, time: number): number | null => {
 			asked = false;
 			idle += dt;

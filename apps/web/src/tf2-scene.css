@@ -70,6 +70,21 @@
 .tf2-skin-stage .worn-stage-hint {
 	right: 0.75rem;
 }
+/* The item viewer (items/inspect): as high as its stage, and a finger on the
+   figure turns or zooms it, never the page. */
+.item-inspect .tf2-skin-stage {
+	height: var(--stage-h);
+	min-height: 0;
+	max-height: none;
+	aspect-ratio: auto;
+}
+.item-inspect canvas {
+	touch-action: none;
+}
+/* The viewer has a hint of its own, which names the zoom too. */
+.item-inspect .worn-stage-hint {
+	display: none;
+}
 /* An effect can be larger than the picture: it fades out at the lower edge. */
 .tf2-effect-stage .worn-look-canvas {
 	mask-image: linear-gradient(to top, transparent, #000 10%);

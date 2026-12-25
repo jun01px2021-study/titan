@@ -77,6 +77,7 @@ uniform vec3 uLightColor[4];
 uniform vec3 uSpecColor[4];
 uniform vec3 uAmbient[6];
 uniform vec3 uTint;
+uniform vec3 uWash;
 uniform vec3 uFresnelRanges;
 uniform float uPhongExp, uPhongBoost, uRimExp, uRimBoost, uAlphaCutoff, uOpacity;
 varying vec3 vViewPosition;
@@ -119,6 +120,9 @@ void main() {
 	vec3 albedo = texel.rgb;
 	#ifdef TINT
 		albedo = mix(albedo, albedo * uTint, texel.a);
+	#endif
+	#ifdef WASH
+		albedo *= uWash;
 	#endif
 	float alpha = 1.0;
 	#ifdef USE_ALPHA

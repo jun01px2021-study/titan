@@ -14,6 +14,7 @@ import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
+import { useStageControl } from "@/components/items/inspect/stage-control";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { BACKDROP } from "@/components/tf2/merc-poster";
 import type { MercStageState } from "@/components/tf2/merc-stage-view";
@@ -84,10 +85,17 @@ export function WeaponMerc({
 }) {
 	const box = useRef<HTMLDivElement>(null);
 	const reached = useReached(box);
-	const { hold, offer, show } = useStill3d();
-	const [asked, setAsked] = useState(false);
+	// In the item viewer the 3D was asked for already.
+	const control = useStageControl();
+	const { hold, offer, show } = useStill3d(control !== null);
+	const [asked, setAsked] = useState(control !== null);
 	const wanted = !hold && (asked || !keepsStill());
-	const { catalog } = useCatalog(cls.id, reached && wanted);
+	const { catalog, state: read } = useCatalog(cls.id, reached && wanted);
+	useEffect(() => {
+		if (read === "failed") {
+			control?.report("failed");
+		}
+	}, [control, read]);
 	const key =
 		catalog && items
 			? JSON.stringify(

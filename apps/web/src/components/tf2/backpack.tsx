@@ -34,6 +34,7 @@ import { itemKey, type PickMarks } from "./pool-filters";
 import { rankedName, strangeLook } from "./strange-pick";
 import { useLookNames } from "./use-look-names";
 import { usePoolList } from "./use-pool-list";
+import { wornFigure } from "./worn-figure";
 import { wornLook, wornWords } from "./worn-look";
 
 const TILE =
@@ -157,6 +158,11 @@ export function Backpack({
 						>
 							{entry.i ? (
 								<Tf2ItemTile
+									figure={wornFigure(
+										catalog,
+										worn ?? { australium, defindex },
+										team
+									)}
 									icon={names?.picture ?? entry.i}
 									look={look}
 									name={name}

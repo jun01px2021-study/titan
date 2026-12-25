@@ -80,7 +80,8 @@ const PARTS: readonly [RegExp, string][] = [
 ];
 const MEDAL = "medal";
 
-const partOf = (region: string): string =>
+/** The part of the body an equip region is on. */
+export const partOf = (region: string): string =>
 	PARTS.find(([regions]) => regions.test(region))?.[1] ?? "body";
 
 const isMedal = ({ entry }: PoolItem): boolean =>

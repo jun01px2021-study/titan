@@ -40,6 +40,7 @@ import { isMesh, type Owned, prepare } from "./engine-materials";
 import { bestStillTime, bonemerge, findBone } from "./engine-rig";
 import { openSurface } from "./engine-shared";
 import { createTurn } from "./engine-turn";
+import { createFigureView, type FigureView } from "./engine-view";
 import { type AttachedEffect, FEET, type WornModels } from "./look";
 
 export interface ViewerOptions {
@@ -69,6 +70,8 @@ export interface ViewerOptions {
 	motion?: string;
 	/** Called once the first frames are on screen. */
 	onReady?: () => void;
+	/** A pet: `player` is its model (look.ts). */
+	pet?: WornModels["pet"];
 	/** URL of the class model. */
 	player: string;
 	/** Turn of a model that does not stand by itself: x, y, z in radians. */
@@ -93,7 +96,7 @@ export interface ViewerOptions {
 
 export type WornView = "full" | "bust" | "head";
 
-export interface Viewer {
+export interface Viewer extends FigureView {
 	dispose: () => void;
 	/** Swaps the effects on the attachments (a viewer made with `effects`). */
 	setEffects: (effects: readonly AttachedEffect[]) => void;
@@ -101,10 +104,7 @@ export interface Viewer {
 	setRunning: (on: boolean) => void;
 }
 
-/**
- * Loads the class model and its cosmetics, dressed and bound to its bones. The
- * worn effect plays at `anchor`.
- */
+/** Loads the class model, dressed. The worn effect plays at `anchor`. */
 async function loadFigure(
 	options: ViewerOptions,
 	owned: Owned
@@ -112,6 +112,10 @@ async function loadFigure(
 	if (options.hat) {
 		const { loadHatFigure } = await import("./engine-hat");
 		return loadHatFigure(options.hat, options.player, owned);
+	}
+	if (options.pet) {
+		const { loadPetFigure } = await import("./engine-hat");
+		return loadPetFigure(options.pet, options.player, owned);
 	}
 	const loader = figureLoader();
 	const team = options.team === "blu" ? 1 : 0;
@@ -318,8 +322,8 @@ function startClip(
 /**
  * The room of a figure that turns on screen; null for any other view. A still
  * render (turn "none", the render route's pictures) keeps its portrait framing.
- * A `!skins` model or a lone robot head (no pelvis to aim at) is no class's
- * size, so it is always measured, and an effect around the feet needs its room.
+ * One of no class's size (`!skins`, a pet, a lone robot head without a pelvis)
+ * is always measured, and an effect around the feet needs its room.
  */
 function sweepFor(
 	options: ViewerOptions,
@@ -328,7 +332,8 @@ function sweepFor(
 	duration: number
 ): Sweep | null {
 	const atFeet = options.effects?.some((e) => e.attachment === FEET) ?? false;
-	const classSized = !options.motion && findBone(group, "bip_pelvis") !== null;
+	const classSized =
+		!(options.motion || options.pet) && findBone(group, "bip_pelvis") !== null;
 	const turns = options.turn !== "none" || atFeet;
 	if (options.view !== "full" || (classSized && !turns)) {
 		return null;
@@ -467,6 +472,7 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 		surface.setLoop(frame);
 
 		return {
+			...createFigureView(camera, turn),
 			dispose: () => {
 				attached?.dispose();
 				dispose();

@@ -11,18 +11,23 @@ import {
 } from "@hype/contracts/weapon-loadout";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
+import { useEffect } from "react";
 
 import { WeaponMerc } from "@/components/inventory/weapon-merc";
 import { hasWeaponModel } from "@/components/inventory/weapon-merc-spec";
 import { useCatalog } from "@/components/tf2/use-catalog";
 
+import { useStageControl } from "../inspect/stage-control";
 import { useItemDetails } from "../item-details";
 
 /** The stage's height, the same while it loads. */
-const HEIGHT = "h-72 w-full";
+const HEIGHT = "h-[var(--stage-h,18rem)] w-full";
 
 function NoModel({ className }: { className?: string }) {
-	return (
+	// The item viewer says it in its own words, under the item's picture.
+	const control = useStageControl();
+	useEffect(() => control?.report("failed"), [control]);
+	return control ? null : (
 		<p className={cn("text-muted-foreground text-sm", className)}>
 			This weapon can't be shown in 3D.
 		</p>
@@ -62,11 +67,13 @@ function HeldWeapon({
 			{/* Only with the 3D player: the still holds no weapon. */}
 			<figcaption className="invisible text-muted-foreground text-xs [[data-merc=ready]~&]:visible">
 				<span className="[[data-figure=robot]~*>&]:hidden">
-					On the {cls.name}. Drag to turn. Its stats don't change how it looks
-					here.
+					On the {cls.name}.{" "}
+					<span className="in-[.item-inspect]:hidden">Drag to turn. </span>
+					Its stats don't change how it looks here.
 				</span>
 				<span className="hidden [[data-figure=robot]~*>&]:inline">
-					You look like this with it in your hands. Drag to turn.
+					You look like this with it in your hands.
+					<span className="in-[.item-inspect]:hidden"> Drag to turn.</span>
 				</span>
 			</figcaption>
 		</figure>

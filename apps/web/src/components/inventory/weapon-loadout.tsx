@@ -99,14 +99,14 @@ function standInsOf({
 		if (copy) {
 			shown[slot] = keptStandIn(copy);
 		} else if (own && !kit[slot]) {
-			shown[slot] = ownStandIn(own);
+			shown[slot] = ownStandIn(own, catalog);
 		}
 	}
 	const empty = COSMETIC_SLOTS.filter((slot) => !kit[slot]);
 	for (const [n, item] of ownCosmetics(catalog, items, kit).entries()) {
 		const slot = empty[n];
 		if (slot) {
-			shown[slot] = ownStandIn(item);
+			shown[slot] = ownStandIn(item, catalog);
 		}
 	}
 	return shown;

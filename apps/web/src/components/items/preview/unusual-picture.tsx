@@ -36,7 +36,7 @@ export function UnusualPicture({
 			{/* biome-ignore lint/performance/noImgElement: item art is static and served as-is from /assets (no next/image loader) */}
 			<img
 				alt=""
-				className="size-20 object-contain"
+				className="absolute inset-0 m-auto h-1/2 w-auto object-contain"
 				decoding="async"
 				height={80}
 				src={itemImageUrl(image)}

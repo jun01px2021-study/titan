@@ -4,6 +4,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { ClassIcon } from "@/components/core/class-icon";
+import { useStageControl } from "@/components/items/inspect/stage-control";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { useStill3d } from "@/hooks/use-lite";
 import { useUsable } from "@/hooks/use-usable";
@@ -68,7 +69,9 @@ export function WornLook3D({
 	shared?: boolean;
 }) {
 	const stage = useRef<HTMLSpanElement>(null);
-	const { hold, offer, show } = useStill3d();
+	// The item viewer: its 3D was asked for, and it zooms the figure.
+	const control = useStageControl();
+	const { hold, offer, show } = useStill3d(control !== null);
 	const usable = useUsable();
 	const reached = useReached(stage) && usable;
 	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -95,16 +98,22 @@ export function WornLook3D({
 			setState("loading");
 			return;
 		}
-		if (!shared && live.size >= MAX_LIVE) {
-			setState("failed");
+		const tell = (next: "loading" | "ready" | "failed") => {
+			setState(next);
+			control?.report(next);
+		};
+		// The one figure of the item viewer is always drawn.
+		const counted = !(shared || control);
+		if (counted && live.size >= MAX_LIVE) {
+			tell("failed");
 			fail.current?.();
 			return;
 		}
 		const me = Symbol("worn-look");
-		if (!shared) {
+		if (counted) {
 			live.add(me);
 		}
-		setState("loading");
+		tell("loading");
 		// Each viewer gets a canvas of its own: giving a context back to the
 		// GPU ends it for good, so a canvas is never reused.
 		const canvas = document.createElement("canvas");
@@ -115,6 +124,7 @@ export function WornLook3D({
 			prefersReducedMotion() ||
 			document.documentElement.hasAttribute("data-quiet");
 		let viewer: Viewer | null = null;
+		let detach: (() => void) | undefined;
 		let gone = false;
 		let onScreen = true;
 		const sync = () => viewer?.setRunning(onScreen && !document.hidden);
@@ -134,7 +144,7 @@ export function WornLook3D({
 				// Checked before the model downloads. Not a failure to log: this
 				// browser draws no 3D at all.
 				if (!hasWebGL()) {
-					setState("failed");
+					tell("failed");
 					fail.current?.();
 					return null;
 				}
@@ -145,7 +155,7 @@ export function WornLook3D({
 					effects: wanted.current,
 					onReady: () => {
 						if (!gone) {
-							setState("ready");
+							tell("ready");
 							ready.current?.();
 						}
 					},
@@ -161,6 +171,7 @@ export function WornLook3D({
 				}
 				viewer = made;
 				current.current = made;
+				detach = made ? control?.attach(made) : undefined;
 				// Effects picked while the figure was loading.
 				if (made && wanted.current) {
 					made.setEffects(wanted.current);
@@ -170,7 +181,7 @@ export function WornLook3D({
 			.catch((error: unknown) => {
 				if (!gone) {
 					reportModelFailure("worn look", `${parsed.player}: ${error}`);
-					setState("failed");
+					tell("failed");
 					fail.current?.();
 				}
 			});
@@ -179,12 +190,13 @@ export function WornLook3D({
 			gone = true;
 			watcher.disconnect();
 			document.removeEventListener("visibilitychange", sync);
+			detach?.();
 			viewer?.dispose();
 			current.current = null;
 			canvas.remove();
 			live.delete(me);
 		};
-	}, [hold, reached, key, view, turn, animate, shared]);
+	}, [hold, reached, key, view, turn, animate, shared, control]);
 
 	// After the effect above, so a figure that is still loading takes these.
 	useEffect(() => {

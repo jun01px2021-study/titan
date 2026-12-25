@@ -25,6 +25,7 @@ import { cardName, wornName, wornTone } from "./item-quality";
 import type { Kit, KitItem, SlotId } from "./loadout-kit";
 import { rankedName, strangeLook } from "./strange-pick";
 import { useLookNames } from "./use-look-names";
+import { type WornFigure, wornFigure } from "./worn-figure";
 import { wornLook, wornWords } from "./worn-look";
 
 /** Two rows on a phone, one from there up, by how many slots there are. */
@@ -128,6 +129,8 @@ export function LoadoutSlots({
 
 /** An item as its slot shows it. */
 interface SlotItem {
+	/** Its class with it on, for the card. */
+	figure: WornFigure | undefined;
 	/** Its full name, for the card. */
 	full: string;
 	icon: string | undefined;
@@ -143,7 +146,8 @@ function useSlotItem(
 	catalog: ClassCatalog | null,
 	slot: SlotId,
 	pick: KitItem | undefined,
-	counts: WeaponCounts | undefined
+	counts: WeaponCounts | undefined,
+	team: TeamId
 ): SlotItem | undefined {
 	const namesOf = useLookNames([pick]);
 	const item = pick && catalog ? kitEntry(catalog, pick) : undefined;
@@ -153,6 +157,7 @@ function useSlotItem(
 	const names = namesOf(slot, pick);
 	const strange = strangeLook(slot, pick, counts);
 	return {
+		figure: wornFigure(catalog, pick, team),
 		full: rankedName(cardName(pick, item.n, names.skin), strange),
 		icon: names.picture ?? item.i,
 		look: wornLook(pick, names, strange),
@@ -197,7 +202,7 @@ function SlotButton({
 	standIn: SlotStandIn | undefined;
 	team: TeamId;
 }) {
-	const item = useSlotItem(catalog, slot, pick, counts);
+	const item = useSlotItem(catalog, slot, pick, counts, team);
 	// A pick the item list has not named, or not yet, is still a pick.
 	const picked = item?.name ?? (pick ? "TF2 item" : undefined);
 	const words = item ? wornWords(item.full, item.look, pick?.paint) : picked;
@@ -254,6 +259,7 @@ function SlotTile({
 	if (item?.icon) {
 		return (
 			<Tf2ItemTile
+				figure={item.figure}
 				icon={item.icon}
 				look={item.look}
 				name={item.full}

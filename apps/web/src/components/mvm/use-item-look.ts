@@ -8,6 +8,7 @@ import type { CatalogEntry, TfClass } from "@hype/tf-stage";
 import { queryOptions, useQueries, useQuery } from "@tanstack/react-query";
 
 import { useCatalog } from "@/components/tf2/use-catalog";
+import { type WornFigure, wornFigure } from "@/components/tf2/worn-figure";
 import { itemKey, namedItem } from "@/lib/mvm/item-names";
 import { stockWeaponIndex } from "@/lib/mvm/stock-weapons";
 import { searchCatalog } from "@/lib/tf2/trading";
@@ -47,6 +48,8 @@ const SLOT_NAMES: Readonly<Record<string, string>> = {
 
 /** What a Tf2ItemTile takes to draw the item; no picture until it is found. */
 interface ItemLook {
+	/** Its class with it on, for the preview card's 3D view. */
+	figure?: WornFigure;
 	/** Backpack icon of an item of the class: its preview card opens. */
 	icon?: string;
 	name: string;
@@ -59,14 +62,20 @@ export function useItemLook(name: string, cls: TfClass | null): ItemLook {
 	const { catalog, state } = useCatalog(cls ?? "scout", cls !== null);
 	const key = itemKey(name);
 	const stock = stockWeaponIndex(name);
-	const known = catalog ? namedItem(catalog, name)?.entry : undefined;
+	const named = catalog ? namedItem(catalog, name) : undefined;
+	const known = named?.entry;
 	const settled = cls === null || state !== "loading";
 	const { data: found } = useQuery({
 		...nameQuery(key),
 		enabled: settled && !known && stock === null && key !== "",
 	});
-	if (known) {
-		return { icon: known.i, name: known.n, slot: SLOT_NAMES[known.s] };
+	if (named && known) {
+		return {
+			figure: wornFigure(catalog, { defindex: named.defindex }),
+			icon: known.i,
+			name: known.n,
+			slot: SLOT_NAMES[known.s],
+		};
 	}
 	const match = found?.find((item) => itemKey(item.name) === key);
 	return { name: match?.name ?? name, src: match?.iconUrl };

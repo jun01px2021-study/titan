@@ -12,7 +12,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@hype/ui/components/alert-dialog";
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
 	DialogContent,
@@ -23,21 +23,11 @@ import {
 } from "@hype/ui/components/dialog";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation } from "@tanstack/react-query";
-import {
-	BookOpenIcon,
-	HeartIcon,
-	HeartOffIcon,
-	PackageOpenIcon,
-	Trash2Icon,
-	WandIcon,
-} from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import { HeartIcon, HeartOffIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { HeadFacts } from "@/components/bounty-heads/head-facts";
 import { ChemistryInventoryLink } from "@/components/chemistry/inventory-link";
 import { creditsToastIcon } from "@/components/core/credits-toast";
-import { docsUrl } from "@/components/core/docs-link";
 import { HoldButton } from "@/components/core/micro/hold-button";
 import { Credits } from "@/components/core/num";
 import {
@@ -45,6 +35,8 @@ import {
 	useBrandReveal,
 } from "@/components/items/brand-cards/brand-card-reveal";
 import { UseNotes } from "@/components/items/fail-chance";
+import { inspectKind } from "@/components/items/inspect/inspect-kind";
+import { ItemInspectButton } from "@/components/items/inspect/item-inspect-button";
 import { ItemDetailsBlock, WeaponStats } from "@/components/items/item-details";
 import { OwnershipLine } from "@/components/items/ownership-line";
 import { ItemPlaceLinks } from "@/components/items/places/item-place-links";
@@ -80,6 +72,7 @@ import { ItemEffectPanel, useOwnedItemText } from "./item-text-editor";
 import { ListOnMarket } from "./list-on-market";
 import { medalInspect } from "./medal-inspect-lazy";
 import { PresentBody } from "./present-body";
+import { PrimaryAction } from "./primary-action";
 import { redeemReveal } from "./redeem-reveal";
 import { SiteLookButton } from "./site-look-link";
 import type { InspectResult, InventoryRow } from "./types";
@@ -210,7 +203,11 @@ function ItemBody({
 		preview.kind === "none" ? null : (
 			<PreviewToggle onToggle={() => setPreviewing((on) => !on)} open={shown} />
 		);
-	const medalButton = medalInspect(item, owner, onDone);
+	const inspectButton =
+		medalInspect(item, owner, onDone) ??
+		(inspectKind(preview.item, details?.weapon) ? (
+			<ItemInspectButton item={preview.item} onOpen={onDone} place="window" />
+		) : null);
 	return (
 		<>
 			<DialogHeader>
@@ -280,73 +277,35 @@ function ItemBody({
 					actions={actions}
 					chests={openable}
 					equipping={equipping}
+					inspectButton={inspectButton}
 					item={item}
-					medalButton={medalButton}
 					onDone={onDone}
 					onEquipping={setEquipping}
 					onHold={Boolean(details?.hold)}
 					onRedeemed={onRedeemed}
 					previewToggle={previewToggle}
 				/>
-			) : null}
-			{!actions && (medalButton || previewToggle) ? (
-				<DialogFooter className={ACTION_ROWS}>
-					{medalButton}
-					{previewToggle}
-				</DialogFooter>
-			) : null}
+			) : (
+				<LookButtons inspect={inspectButton} preview={previewToggle} />
+			)}
 		</>
 	);
 }
 
-function PrimaryAction({
-	primary,
-	pending,
-	onOpenChest,
-	run,
+/** What anybody can do with another player's item: look at it. */
+function LookButtons({
+	inspect,
+	preview,
 }: {
-	primary: Actions["primary"];
-	pending: boolean;
-	/** Absent when chests cannot be opened (a player under 18). */
-	onOpenChest?: () => void;
-	run: (kind: ActionKind) => void;
+	inspect: ReactNode;
+	preview: ReactNode;
 }) {
-	if (primary === "open") {
-		return onOpenChest ? (
-			<Button busy={pending} onClick={onOpenChest} size="sm">
-				<PackageOpenIcon />
-				Open chest
-			</Button>
-		) : null;
-	}
-	if (primary === "open-fragment") {
-		return (
-			<Button busy={pending} onClick={() => run("open-fragment")} size="sm">
-				<PackageOpenIcon />
-				Open fragment
-			</Button>
-		);
-	}
-	if (primary === "use") {
-		return (
-			<Button busy={pending} onClick={() => run("use")} size="sm">
-				<WandIcon />
-				Use item
-			</Button>
-		);
-	}
-	if (primary === "in-game") {
-		return (
-			<Link
-				className={buttonVariants({ size: "sm", variant: "secondary" })}
-				href={docsUrl("economy/inventory#using-items") as Route}
-			>
-				<BookOpenIcon />
-				Only usable in-game
-			</Link>
-		);
-	}
-	return null;
+	return inspect || preview ? (
+		<DialogFooter className={ACTION_ROWS}>
+			{inspect}
+			{preview}
+		</DialogFooter>
+	) : null;
 }
 
 function ActionBar({
@@ -354,7 +313,7 @@ function ActionBar({
 	actions,
 	chests,
 	equipping,
-	medalButton,
+	inspectButton,
 	onDone,
 	onEquipping,
 	onHold,
@@ -365,8 +324,8 @@ function ActionBar({
 	actions: Actions;
 	chests?: ChestActions;
 	equipping: boolean;
-	/** Inspect, on a medal. */
-	medalButton: ReactNode;
+	/** Inspect, on a medal and an item in 3D. */
+	inspectButton: ReactNode;
 	onDone: () => void;
 	/** Shows or hides the choice of loadout and slot. */
 	onEquipping: (show: boolean) => void;
@@ -401,7 +360,7 @@ function ActionBar({
 
 	return (
 		<DialogFooter className={ACTION_ROWS}>
-			{medalButton}
+			{inspectButton}
 			{protectedItem || trophy ? null : (
 				<>
 					{/* Selling to the shop is instant and final: hold to confirm. */}

@@ -21,9 +21,11 @@ import {
 	useState,
 } from "react";
 
+import { tabIntoCard } from "./card-tab";
 import { itemPreviewHandle as handle, ITEM_PREVIEW_ID } from "./handle";
 import { closeOnMousePress } from "./hover-press";
 import type { ShownItem } from "./preview-data";
+import { holdCard } from "./touch-hold";
 
 /**
  * True inside an ItemHover: a picture there (an ItemImg in a tile that opens
@@ -39,6 +41,8 @@ const LONG_PRESS_SLOP_PX = 10;
 /** Focusable things a picture can sit in (the tile's button or link). */
 const FOCUS_HOST =
 	"a[href], button, [role='button'], [role='link'], [tabindex]:not([tabindex='-1']), summary";
+
+const findCard = () => document.getElementById(ITEM_PREVIEW_ID);
 
 function addDescribedBy(el: Element) {
 	const ids = (el.getAttribute("aria-describedby") ?? "").split(" ");
@@ -99,7 +103,7 @@ export function ItemHover({
 		if (!host) {
 			// Hidden from assistive tech (decorative copies, toasts): no Tab stop.
 			setOwnFocus(!el.closest('[aria-hidden="true"]'));
-			return;
+			return tabIntoCard(el, findCard);
 		}
 		setOwnFocus(false);
 		// Only a card that keyboard focus opened closes when focus leaves. A
@@ -130,8 +134,10 @@ export function ItemHover({
 		host.addEventListener("blur", onBlur);
 		// Closing also drops an open that is still waiting for its delay.
 		const stopPress = closeOnMousePress(host, () => handle.close());
+		const stopTab = tabIntoCard(host, findCard);
 		return () => {
 			stopPress();
+			stopTab();
 			host.removeEventListener("focus", onFocus);
 			host.removeEventListener("blur", onBlur);
 			removeDescribedBy(host);
@@ -168,6 +174,7 @@ export function ItemHover({
 		const at = { opened: false, timer: 0, x: event.clientX, y: event.clientY };
 		at.timer = window.setTimeout(() => {
 			at.opened = true;
+			holdCard();
 			handle.open(id);
 		}, LONG_PRESS_MS);
 		press.current = at;

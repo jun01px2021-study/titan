@@ -8,10 +8,12 @@ import { FLOATING_LAYER } from "@hype/ui/lib/layers";
 
 import { ItemNowHost } from "@/components/inventory/item-now-host";
 
+import { ItemInspectHost } from "../inspect/item-inspect-host";
 import { AddToBookHost } from "../places/add-to-book";
 import { ITEM_PREVIEW_ID, itemPreviewHandle } from "./handle";
 import { isUnderWindow } from "./hover-press";
 import { ItemPreviewCard } from "./item-preview-card";
+import { staysHeld } from "./touch-hold";
 
 /** Unseen until its item is read, so it opens whole and never grows (#1621). */
 const UNTIL_READ =
@@ -25,6 +27,10 @@ export function ItemPreviewHost() {
 				onOpenChange={(open, details) => {
 					// It is above every window: not for a tile behind one (#1806).
 					if (open && isUnderWindow(details.trigger)) {
+						details.cancel();
+						return;
+					}
+					if (staysHeld(open, details.reason)) {
 						details.cancel();
 					}
 				}}
@@ -51,6 +57,7 @@ export function ItemPreviewHost() {
 			{/* They outlast the card that asked. */}
 			<AddToBookHost />
 			<ItemNowHost />
+			<ItemInspectHost />
 		</>
 	);
 }

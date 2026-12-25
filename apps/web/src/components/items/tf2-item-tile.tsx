@@ -15,6 +15,7 @@ import { type CSSProperties, type ReactNode, useState } from "react";
 
 import { useIsSample } from "@/components/site/skullet";
 import { paintCan, paintCss, teamPaint } from "@/components/tf2/paints";
+import type { WornFigure } from "@/components/tf2/worn-figure";
 
 import { noPicture } from "./no-picture";
 import { ItemHover } from "./preview/item-hover";
@@ -108,6 +109,7 @@ function PaintDot({ paint, small }: { paint: number; small: boolean }) {
 export function Tf2ItemTile({
 	badge,
 	className,
+	figure,
 	icon,
 	look,
 	name,
@@ -122,6 +124,8 @@ export function Tf2ItemTile({
 	/** What the place adds on the tile itself (the Outpost's "TF2" mark). */
 	badge?: ReactNode;
 	className?: string;
+	/** Its class with it on: the preview card can open it in 3D. */
+	figure?: WornFigure;
 	/** Backpack icon, as the catalog names it. */
 	icon?: string;
 	/** What it has on it: border and marks on the tile, lines on the card. */
@@ -168,6 +172,7 @@ export function Tf2ItemTile({
 						name,
 						tf2: {
 							color: tone === TF2_UNIQUE ? undefined : tone,
+							figure,
 							icon,
 							look,
 							paint:

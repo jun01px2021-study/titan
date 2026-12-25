@@ -38,6 +38,10 @@ export interface ModelExtras {
 const TRIPLE = /([\d.]+)\s+([\d.]+)\s+([\d.]+)/;
 const HEX6 = /^[0-9a-f]{6}$/i;
 
+/** A paint or a dye, "rrggbb". */
+const hexColor = (hex: string | undefined): Color | null =>
+	hex && HEX6.test(hex) ? new Color(`#${hex}`) : null;
+
 /** "{r g b}" is 0 to 255, "[r g b]" is 0 to 1. */
 function kvColor(value: string | undefined): Color | null {
 	const m = TRIPLE.exec(value ?? "");
@@ -95,7 +99,8 @@ async function tf2Material(
 	parser: GLTFParser,
 	std: MeshStandardMaterial,
 	paint: string | undefined,
-	owned: Owned
+	owned: Owned,
+	wash: string | undefined
 ): Promise<Material> {
 	const extras = std.userData as Tf2Extras;
 	const kv = extras.kv ?? {};
@@ -131,12 +136,11 @@ async function tf2Material(
 
 	let tint: Color | null = null;
 	if (kv.$blendtintbybasealpha === "1" && map) {
-		tint =
-			paint && HEX6.test(paint)
-				? new Color(`#${paint}`)
-				: kvColor(kv.$colortint_base ?? kv.$color2);
+		tint = hexColor(paint) ?? kvColor(kv.$colortint_base ?? kv.$color2);
 		on("TINT", tint);
 	}
+	const washed = hexColor(wash);
+	on("WASH", washed);
 	const ranges = TRIPLE.exec(kv.$phongfresnelranges ?? "");
 	let phongExp = kvNumber(kv.$phongexponent, 20);
 	let phongBoost = kvNumber(kv.$phongboost, 1);
@@ -180,6 +184,7 @@ async function tf2Material(
 			uRimExp: { value: kvNumber(kv.$rimlightexponent, 4) },
 			uSpecColor: { value: RIG.spec },
 			uTint: { value: tint ?? new Color(1, 1, 1) },
+			uWash: { value: washed ?? new Color(1, 1, 1) },
 			warpMap: { value: warp },
 		},
 		vertexShader: VERT,
@@ -189,13 +194,17 @@ async function tf2Material(
 	return material;
 }
 
-/** Team skin, bodygroups and the game's materials for one loaded model. */
+/**
+ * Team skin, bodygroups and the game's materials for one loaded model. `wash`
+ * tints all of it, as the game tints a pet.
+ */
 export async function prepare(
 	gltf: GLTF,
 	team: number,
 	groups: Record<string, number>,
 	paint: string | undefined,
-	owned: Owned
+	owned: Owned,
+	wash?: string
 ): Promise<void> {
 	const extras = (gltf.parser.json.extras ?? {}) as ModelExtras;
 	const skins = extras.skins ?? [];
@@ -220,7 +229,7 @@ export async function prepare(
 					) as Promise<MeshStandardMaterial>);
 		jobs.push(
 			base
-				.then((m) => tf2Material(gltf.parser, m, paint, owned))
+				.then((m) => tf2Material(gltf.parser, m, paint, owned, wash))
 				.then((m) => {
 					o.material = m;
 				})

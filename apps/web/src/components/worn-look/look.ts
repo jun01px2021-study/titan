@@ -79,6 +79,20 @@ export interface WornModels {
 	items: { paint?: string; url: string }[];
 	/** Class model whose animations a `!skins` model plays (engine.ts). */
 	motion?: string;
+	/**
+	 * A pet (#2037): `player` is then the pet's own model (engine-hat.ts), and
+	 * `effect` plays over it.
+	 */
+	pet?: {
+		/** How big it is in the game, from the model's own size. */
+		scale: number;
+		/** The model's skin number. */
+		skin: number;
+		/** What stands it on its feet: a turn around x, in radians. */
+		upright: number;
+		/** Its tint, "rrggbb", over the whole model. */
+		wash?: string;
+	};
 	player: string;
 	/** Turn of a model that does not stand by itself: x, y, z in radians. */
 	pose?: readonly [number, number, number];

@@ -29,6 +29,7 @@ import { BACKDROP } from "../merc-poster";
 import { strangeLook } from "../strange-pick";
 import { useKitCatalog } from "../use-kit-catalog";
 import { useLookNames } from "../use-look-names";
+import { wornFigure } from "../worn-figure";
 import { wornLook } from "../worn-look";
 import { type LoadoutPayload, openHref, payloadMerc } from "./loadout-payload";
 import { PORTRAIT_HEIGHT, PORTRAIT_WIDTH, portraitOf } from "./portraits";
@@ -151,6 +152,7 @@ function LoadoutItems({
 						return entry?.i ? (
 							<Tf2ItemTile
 								className={cn("p-0.5", tileClassName)}
+								figure={wornFigure(catalog, item)}
 								icon={names.picture ?? entry.i}
 								key={item.defindex}
 								look={wornLook(item, names, strangeLook(item.slot, item))}

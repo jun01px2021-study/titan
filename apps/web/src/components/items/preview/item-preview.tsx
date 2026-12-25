@@ -56,13 +56,13 @@ const UnusualPicture = dynamic(() =>
 // The kept weapon in 3D: its place is as high as its stage while it loads.
 const WeaponPreview = dynamic(
 	() => import("./weapon-preview").then((m) => m.WeaponPreview),
-	{ loading: () => <div className="h-72 w-full" /> }
+	{ loading: () => <div className="h-[var(--stage-h,18rem)] w-full" /> }
 );
 
 // The dance in 3D, the same.
 const TauntPreview = dynamic(
 	() => import("./taunt-preview").then((m) => m.TauntPreview),
-	{ loading: () => <div className="h-72 w-full" /> }
+	{ loading: () => <div className="h-[var(--stage-h,18rem)] w-full" /> }
 );
 
 // The 3D head: loaded when its preview opens.

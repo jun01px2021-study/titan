@@ -31,6 +31,7 @@ import type { WeaponWear } from "@hype/contracts/weapon-wear";
 import type { ReactNode } from "react";
 
 import { headLines } from "@/components/bounty-heads/head-text";
+import type { WornFigure } from "@/components/tf2/worn-figure";
 import { itemDescriptionText } from "@/lib/item-description";
 
 import {
@@ -114,6 +115,9 @@ export type ShownItem = PreviewItem & { itemId: string | null };
 export interface Tf2PreviewItem {
 	/** The colour of its TF2 quality; the yellow of a Unique when left out. */
 	color?: string;
+	/** Its class with it on, for Inspect (#2037); unset when the 3D merc can't
+	 * show this copy as it is. */
+	figure?: WornFigure;
 	/** Backpack icon, as the catalog names it. */
 	icon: string;
 	/** What it has on it: effect, killstreak, spells and the rest (#1909). */
