@@ -50,7 +50,7 @@ Assert-Step 'a no during the start' $m 5 @{ wanted = $false } 'none: not wanted'
 Assert-Step 'closes the game when it shows up' $m 20 @{ wanted = $false; game = $true } 'close: not wanted'
 
 $m = New-FarmMemory
-[void] (Step $m 0); [void] (Step $m 10 @{ game = $true })
+[void] (Step $m 0); [void] (Step $m 100 @{ game = $true; listed = $true })
 Assert-Step 'sent off for players' $m 400 @{ game = $true; free = 3 } 'none: joining'
 Assert-Step 'it closes' $m 521 @{ game = $true; free = 3 } 'close: players need the slot'
 Assert-Step 'it waits 10 minutes' $m 1100 @{} 'none: waiting'
