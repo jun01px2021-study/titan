@@ -50,6 +50,15 @@ export function isRepeatable(init?: RequestInit): boolean {
 	return method === "GET" || method === "HEAD";
 }
 
+/**
+ * `init` for a further try. During one page render Next answers the same GET
+ * from memory, a failed one too, so a plain repeat only gets the first error
+ * back. A `signal` is its way out: the request is really sent again.
+ */
+export function asNewRequest(init?: RequestInit): RequestInit {
+	return { ...init, signal: init?.signal ?? new AbortController().signal };
+}
+
 const pause = (ms: number) =>
 	new Promise<void>((resolve) => {
 		setTimeout(resolve, ms);
@@ -57,26 +66,28 @@ const pause = (ms: number) =>
 
 /**
  * Runs `send` and, while the API is restarting, tries again after each of
- * `waits`. Any other error, and the last restart error, is thrown as is. A
- * busy answer (502/503/504) is tried again while the waits fit in
- * `busyBudget`; after that it is returned as is.
+ * `waits`; `send` is told when it is a further try, which must be a new
+ * request ({@link asNewRequest}). Any other error, and the last restart
+ * error, is thrown as is. A busy answer (502/503/504) is tried again while the
+ * waits fit in `busyBudget`; after that it is returned as is.
  */
 export async function throughRestart(
-	send: () => Promise<Response>,
+	send: (again: boolean) => Promise<Response>,
 	waits: readonly number[] = restartWaits(),
 	sleep: (ms: number) => Promise<void> = pause,
-	busyBudget: number = BUSY_BUDGET_MS
+	busyBudget: number = BUSY_BUDGET_MS,
+	again = false
 ): Promise<Response> {
 	const [wait, ...rest] = waits;
 	let res: Response;
 	try {
-		res = await send();
+		res = await send(again);
 	} catch (error) {
 		if (wait === undefined || !isRestartError(error)) {
 			throw error;
 		}
 		await sleep(wait);
-		return throughRestart(send, rest, sleep, busyBudget);
+		return throughRestart(send, rest, sleep, busyBudget, true);
 	}
 	if (
 		wait === undefined ||
@@ -87,5 +98,5 @@ export async function throughRestart(
 	}
 	await res.body?.cancel();
 	await sleep(wait);
-	return throughRestart(send, rest, sleep, busyBudget - wait);
+	return throughRestart(send, rest, sleep, busyBudget - wait, true);
 }

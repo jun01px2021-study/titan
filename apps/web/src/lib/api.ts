@@ -16,7 +16,7 @@ import {
 } from "@/lib/api-client";
 import { needsFullSignIn } from "@/lib/full-sign-in";
 import { asApiDown } from "./api-down";
-import { isRepeatable, throughRestart } from "./api-restart";
+import { asNewRequest, isRepeatable, throughRestart } from "./api-restart";
 import { BANNED_PATH, isBannedError } from "./ban-lockout";
 import { freshInstead } from "./outdated-read";
 import { isMalformedRef, orNotFound, orNull } from "./page-read";
@@ -43,7 +43,7 @@ async function readApi<T>(
 ): Promise<T> {
 	const base = ENV.SERVER_URL.replace(TRAILING_SLASH, "");
 	const url = `${base}${path}`;
-	const send = () => fetch(url, init);
+	const send = (again = false) => fetch(url, again ? asNewRequest(init) : init);
 	try {
 		// Reads wait out an API restart (a deploy); writes are never sent twice.
 		const res = await (isRepeatable(init) ? throughRestart(send) : send());

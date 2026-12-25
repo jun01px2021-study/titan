@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	asNewRequest,
 	isRepeatable,
 	isRestartError,
 	RESTART_WAITS_MS,
@@ -49,6 +50,34 @@ describe("throughRestart", () => {
 		);
 		await expect(run).rejects.toThrow("fetch failed");
 		expect(calls).toBe(3);
+	});
+
+	test("a further try is a new request, not Next's copy of the first", async () => {
+		// Next's rule within one render: the same GET shares one answer, also a
+		// failed one, unless it has a signal (next/dist/server/lib/dedupe-fetch).
+		const init: RequestInit = { headers: { accept: "application/json" } };
+		let sent = 0;
+		let copy: Promise<Response> | undefined;
+		const askApi = () => {
+			sent += 1;
+			return sent < 3
+				? Promise.reject(refused("UND_ERR_SOCKET"))
+				: Promise.resolve(new Response("ok"));
+		};
+		const nextFetch = (options: RequestInit) => {
+			if (options.signal) {
+				return askApi();
+			}
+			copy ??= askApi();
+			return copy;
+		};
+		const res = await throughRestart(
+			(again) => nextFetch(again ? asNewRequest(init) : init),
+			[1, 1, 1],
+			noSleep
+		);
+		expect(await res.text()).toBe("ok");
+		expect(sent).toBe(3);
 	});
 
 	test("any other error is thrown at once", async () => {
@@ -130,6 +159,19 @@ describe("isRestartError", () => {
 		expect(isRestartError(refused("CERT_HAS_EXPIRED"))).toBe(false);
 		expect(isRestartError(new TypeError("x is not a function"))).toBe(false);
 		expect(isRestartError(new Error("fetch failed"))).toBe(false);
+	});
+});
+
+describe("asNewRequest", () => {
+	test("adds a signal and keeps the rest", () => {
+		const init = asNewRequest({ headers: { accept: "text/html" } });
+		expect(init.signal?.aborted).toBe(false);
+		expect(init.headers).toEqual({ accept: "text/html" });
+	});
+
+	test("keeps the caller's own signal", () => {
+		const { signal } = new AbortController();
+		expect(asNewRequest({ signal }).signal).toBe(signal);
 	});
 });
 
