@@ -15034,7 +15034,10 @@
 			"get": {
 				"operationId": "get_api_commerce_vouchers",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"expiresAt":{"type":"string"},"id":{"type":"string"},"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"kind":{"type":"string","enum":["percent","fixed"]},"name":{"type":"string"},"value":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["expiresAt","id","items","kind","name","value","count"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},"description":"Success"},
+					"200": {
+						"content": {"application/json":{"schema":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"expiresAt":{"type":"string"},"id":{"type":"string"},"items":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}},"kind":{"type":"string","enum":["percent","fixed"]},"name":{"type":"string"},"value":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"gift":{"type":"boolean"}},"required":["expiresAt","id","items","kind","name","value","count","gift"],"additionalProperties":false}}},"required":["items"],"additionalProperties":false}}},
+						"description": "Success"
+					},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["commerce"],
@@ -51472,7 +51475,14 @@
 				"responses": {
 					"200": {
 						"content": {
-							"application/json": {"schema":{"type":"object","properties":{"boosts":{"type":"array","items":{"type":"object","properties":{"freeAt":{"type":["string","null"]},"placedAt":{"type":["string","null"]},"server":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false},{"type":"null"}]},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["freeAt","placedAt","server","slot"],"additionalProperties":false}},"plus":{"type":"boolean"},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false}}},"required":["boosts","plus","servers"],"additionalProperties":false}}
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"boosts":{"type":"array","items":{"type":"object","properties":{"freeAt":{"type":["string","null"]},"placedAt":{"type":["string","null"]},"server":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false},{"type":"null"}]},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["freeAt","placedAt","server","slot"],"additionalProperties":false}},"plus":{"type":"boolean"},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false}}},
+									"required": ["boosts","plus","servers"],
+									"additionalProperties": false
+								}
+							}
 						},
 						"description": "Success"
 					},
@@ -51490,7 +51500,14 @@
 				"responses": {
 					"200": {
 						"content": {
-							"application/json": {"schema":{"type":"object","properties":{"boosts":{"type":"array","items":{"type":"object","properties":{"freeAt":{"type":["string","null"]},"placedAt":{"type":["string","null"]},"server":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false},{"type":"null"}]},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["freeAt","placedAt","server","slot"],"additionalProperties":false}},"plus":{"type":"boolean"},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false}}},"required":["boosts","plus","servers"],"additionalProperties":false}}
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"boosts":{"type":"array","items":{"type":"object","properties":{"freeAt":{"type":["string","null"]},"placedAt":{"type":["string","null"]},"server":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false},{"type":"null"}]},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["freeAt","placedAt","server","slot"],"additionalProperties":false}},"plus":{"type":"boolean"},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false}}},
+									"required": ["boosts","plus","servers"],
+									"additionalProperties": false
+								}
+							}
 						},
 						"description": "Success"
 					},
