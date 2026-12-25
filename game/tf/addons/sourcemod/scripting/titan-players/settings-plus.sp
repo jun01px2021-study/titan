@@ -21,6 +21,25 @@ static const PlusSetting s_PlusSettings[] = {
 	{ "chatRainbowMessage", "sm_chatrainbow" }
 };
 
+/** The Titan+ page has nothing for this player yet but Titan+ itself. */
+bool Settings_NeedsPlus(int client)
+{
+	return !g_Player[client].plus && !TitanSettings_MayUse(client, TitanAccess_Plus);
+}
+
+/** "Get Titan+": the !plus menu, or the website where titan-plus does not run. */
+void Settings_BuyPlus(int client)
+{
+	Settings_Saved(client);
+	if (CommandExists("sm_plus"))
+	{
+		FakeClientCommand(client, "sm_plus");
+		return;
+	}
+	Motd_OpenSite(client, "/plus");
+	Command_Settings(client, 0);
+}
+
 /** The command that changes a Titan+ setting here; false when only the website can. */
 static bool Settings_PlusCommand(int def, char[] command, int maxlen)
 {

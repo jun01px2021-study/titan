@@ -12,6 +12,8 @@
 #define INBOX_ROWS 5
 #define INBOX_KEY_SITE 6
 #define INBOX_KEY_ALL 7
+/** On the panel of one notification. */
+#define INBOX_KEY_OPEN_NEXT 2
 #define INBOX_ID_LEN 32
 #define INBOX_CURSOR_LEN 192
 #define INBOX_QUERY_LEN 64
@@ -241,14 +243,12 @@ public int Inbox_PanelHandler(Menu menu, MenuAction action, int client, int key)
 	}
 	if (key >= 1 && key <= s_InboxRows[client].Length)
 	{
-		s_Inbox[client].open = key - 1;
-		s_Inbox[client].textPage = 0;
-		Inbox_MarkRead(client, key - 1);
-		Inbox_TextPanel(client);
+		Inbox_Open(client, key - 1);
 	}
 	else if (key == INBOX_KEY_SITE)
 	{
 		Motd_OpenSite(client, "/notifications");
+		Inbox_Panel(client);
 	}
 	else if (key == INBOX_KEY_ALL)
 	{
@@ -270,6 +270,14 @@ public int Inbox_PanelHandler(Menu menu, MenuAction action, int client, int key)
 }
 
 /* -------------------------------- one text --------------------------------- */
+
+static void Inbox_Open(int client, int index)
+{
+	s_Inbox[client].open = index;
+	s_Inbox[client].textPage = 0;
+	Inbox_MarkRead(client, index);
+	Inbox_TextPanel(client);
+}
 
 static void Inbox_TextPanel(int client)
 {
@@ -299,6 +307,11 @@ static void Inbox_TextPanel(int client)
 		panel.CurrentKey = 1;
 		panel.DrawItem("Open on titan.tf");
 	}
+	if (s_Inbox[client].open + 1 < s_InboxRows[client].Length)
+	{
+		panel.CurrentKey = INBOX_KEY_OPEN_NEXT;
+		panel.DrawItem("Next notification");
+	}
 	TitanMenu_PageEnd(panel, true, page + 1 < pages);
 	panel.Send(client, Inbox_TextHandler, MENU_TIME_FOREVER);
 	delete panel;
@@ -318,7 +331,12 @@ public int Inbox_TextHandler(Menu menu, MenuAction action, int client, int key)
 		if (row.link[0] == '/')
 		{
 			Motd_OpenSite(client, row.link);
+			Inbox_TextPanel(client);
 		}
+	}
+	else if (key == INBOX_KEY_OPEN_NEXT && s_Inbox[client].open + 1 < s_InboxRows[client].Length)
+	{
+		Inbox_Open(client, s_Inbox[client].open + 1);
 	}
 	else if (key == TITAN_MENU_KEY_NEXT && s_Inbox[client].textPage + 1 < s_Inbox[client].textPages)
 	{

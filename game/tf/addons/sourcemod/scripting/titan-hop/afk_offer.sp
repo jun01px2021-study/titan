@@ -222,7 +222,8 @@ public int Menu_AfkOfferHandler(Menu menu, MenuAction action, int client, int ke
 	HopServer server;
 	if (!Cache_FindServer(s_sOfferId[client], server) || !Hop_IsJoinable(server))
 	{
-		Titan_PrintToChat(client, "That server has no free slot any more. Type !hop to see the others.");
+		Titan_PrintToChat(client, "That server has no free slot any more. Here are the others.");
+		FakeClientCommand(client, "sm_hop");
 		return 0;
 	}
 	Join_ConnectTo(client, server.name, server.address);

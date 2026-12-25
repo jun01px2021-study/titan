@@ -1,5 +1,6 @@
 // titan-chat: in-game bug reports (legacy titan/report.sp, rows 112–114).
-// !report (also !r while no player wrote to them, dm.sp) → category menu → !reportmsg <text> → immediate `support.report`.
+// !report (also !r while no player wrote to them, dm.sp) → category menu → the
+// player's next chat line, or !reportmsg <text> → immediate `support.report`.
 // Text after !report (or !reportmsg before a category is picked) is kept and
 // sent when the category is picked. The server creates the ticket + report and
 // answers with the ticket URL.
@@ -16,9 +17,12 @@ static const char g_sReportReasons[][] =
 };
 
 #define REPORT_TEXT_LEN 512
+/** Seconds the player has to type what went wrong. */
+#define REPORT_ASK_SECONDS 90
 
 static char g_sReportCategory[MAXPLAYERS + 1][32];
 static char g_sReportText[MAXPLAYERS + 1][REPORT_TEXT_LEN]; // typed before the category was picked
+static bool s_bReportTyping[MAXPLAYERS + 1]; // the next chat line is the report
 
 void Report_Init()
 {
@@ -34,6 +38,7 @@ void Report_Init()
 
 void Report_OnDisconnect(int client)
 {
+	s_bReportTyping[client] = false;
 	g_sReportCategory[client][0] = '\0';
 	g_sReportText[client][0] = '\0';
 }
@@ -92,14 +97,83 @@ public int Menu_Report(Menu menu, MenuAction action, int client, int item)
 			Report_Send(client, g_sReportText[client]);
 			return 0;
 		}
-		Chat_Reply(client, "Type %s!reportmsg%s and what went wrong to send the report, for example %s!reportmsg The bomb is stuck%s. Please give as much detail as possible.",
-			C_BLUE, C_WHITE, C_BLUE, C_WHITE);
+		Report_Ask(client);
 	}
 	else if (action == MenuAction_End)
 	{
 		delete menu;
 	}
 	return 0;
+}
+
+static void Report_Hint(int client)
+{
+	Chat_Reply(client, "Type %s!reportmsg%s and what went wrong to send the report, for example %s!reportmsg The bomb is stuck%s. Please give as much detail as possible.",
+		C_BLUE, C_WHITE, C_BLUE, C_WHITE);
+}
+
+/** The category is picked: the next chat line is what went wrong. */
+static void Report_Ask(int client)
+{
+	// With a plugin handle: a null one marks a private conversation (capture.sp).
+	if (!Capture_Start(client, GetMyHandle(), Report_OnLine, 0, float(REPORT_ASK_SECONDS)))
+	{
+		Report_Hint(client); // another menu waits for their next line
+		return;
+	}
+	s_bReportTyping[client] = true;
+	char title[64];
+	FormatEx(title, sizeof(title), "Report -> %s", g_sReportCategory[client]);
+	Panel panel = TitanMenu_Page(title);
+	panel.DrawText("Type what went wrong in chat.\nIt does not show in the chat.\nGive as much detail as possible.");
+	panel.DrawText(" ");
+	TitanMenu_PageEnd(panel, true, false);
+	panel.Send(client, Panel_ReportAsk, MENU_TIME_FOREVER);
+	delete panel;
+}
+
+/** Back, Exit or another menu: the next line is a chat line again. */
+public int Panel_ReportAsk(Menu menu, MenuAction action, int client, int key)
+{
+	if ((action != MenuAction_Select && action != MenuAction_Cancel) || !s_bReportTyping[client])
+	{
+		return 0;
+	}
+	s_bReportTyping[client] = false;
+	Capture_Clear(client);
+	if (action == MenuAction_Select && key == TITAN_MENU_KEY_BACK)
+	{
+		Report_Menu(client);
+	}
+	else if (Chat_IsHuman(client))
+	{
+		Report_Hint(client);
+	}
+	return 0;
+}
+
+/** The typed line; "" when they typed nothing for a while. */
+public void Report_OnLine(int client, const char[] text, any data)
+{
+	if (!s_bReportTyping[client])
+	{
+		return;
+	}
+	s_bReportTyping[client] = false;
+	CancelClientMenu(client);
+	if (IsChatTrigger())
+	{
+		return; // a command, maybe !reportmsg: it runs, and is no report
+	}
+	strcopy(g_sReportText[client], sizeof(g_sReportText[]), text);
+	Titan_Utf8Clean(g_sReportText[client]);
+	TrimString(g_sReportText[client]);
+	if (g_sReportText[client][0] == '\0')
+	{
+		Report_Hint(client);
+		return;
+	}
+	Report_Send(client, g_sReportText[client]);
 }
 
 /** Current MvM wave (1-based), 0 outside MvM. */

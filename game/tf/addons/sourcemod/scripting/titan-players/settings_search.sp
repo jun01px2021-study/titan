@@ -22,6 +22,17 @@ void Settings_OnDisconnect(int client)
 	g_iSettingsFirst[client] = 0;
 }
 
+/** `!hud` is the HUD page at once; with a text it finds a setting, like `!settings`. */
+public Action Command_Hud(int client, int args)
+{
+	if (args > 0 || !Players_IsHuman(client))
+	{
+		return Command_Settings(client, args);
+	}
+	SettingsSearch_Open(client, "hud");
+	return Plugin_Handled;
+}
+
 /** Look `typed` up. False when nothing fits, which is said in chat: the caller opens the menu then. */
 bool SettingsSearch_Open(int client, const char[] typed)
 {
@@ -175,7 +186,7 @@ static void SettingsSearch_Pick(int client, const char[] key)
 	}
 	if (Settings_IsPlusPage(page) && !g_Player[client].plus)
 	{
-		Settings_ShowPage(client, page, 0); // one row that opens titan.tf
+		Settings_ShowPage(client, page, 0); // the !plus menu, or the website for staff
 		return;
 	}
 	for (int def = 0; def < sizeof(g_TitanSettings) && def != target; def++)

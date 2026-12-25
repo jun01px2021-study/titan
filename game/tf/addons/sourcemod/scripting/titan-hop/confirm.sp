@@ -147,6 +147,8 @@ public int Menu_ConfirmHandler(Menu menu, MenuAction action, int client, int ite
 	else
 	{
 		Join_ConnectTo(client, server.name, server.address);
+		return 0;
 	}
+	Menu_Return(client);
 	return 0;
 }

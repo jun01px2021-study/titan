@@ -356,6 +356,7 @@ public int Menu_PlayerMenu(Menu menu, MenuAction action, int client, int item)
 			if (StrEqual(info, PMENU_INFO_SITE))
 			{
 				Pages_OpenPath(client, s_sSite[client]);
+				PMenu_Show(client);
 				return 0;
 			}
 			PMenu_Pick(client, StringToInt(info));

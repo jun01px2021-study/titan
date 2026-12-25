@@ -81,6 +81,7 @@ public void OnPluginStart()
 	AfkOffer_Init();
 	AutoExecConfig(true, "titan-hop");
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
+	LogMessage("titan-hop: menu sweep, a full or offline server goes back to the list");
 }
 
 public void OnLibraryAdded(const char[] name)

@@ -38,6 +38,7 @@
 #include <titan/settings>
 #include <titan/version>
 #include <titan/common/format>
+#include <titan/common/fit>
 #include <titan/common/chat>
 #include <titan/common/time>
 #include <titan/common/zone>
@@ -170,6 +171,7 @@ public void OnPluginStart()
 	Ads_Init();
 	Connect_Init();
 	Plus_Init();
+	LogMessage("titan-players: menu sweep, next gift, vote and notification, HUD page, calendar in game, one page profiles");
 }
 
 public void OnAllPluginsLoaded()

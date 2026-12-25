@@ -73,7 +73,7 @@ public Action Command_CoupleMarry(int client, int args)
 	int target = Chat_FindTarget(pattern);
 	if (target == 0)
 	{
-		Chat_Reply(client, "No single player matches \"%s\". Type %s!marry%s to pick from a list.", pattern, C_BLUE, C_WHITE);
+		CouplesMenus_ShowPicker(client, pattern);
 		return Plugin_Handled;
 	}
 	Couples_Propose(client, target);
@@ -211,7 +211,8 @@ void Couples_Propose(int client, int target)
 	Couples_Emit(client, COUPLE_EV_PROPOSE, targetId, plain);
 }
 
-void CouplesMenus_ShowPicker(int client)
+/** The players here to propose to; `typed`: only those with it in their name, everyone when nobody has. */
+void CouplesMenus_ShowPicker(int client, const char[] typed = "")
 {
 	if (g_Couple[client].married)
 	{
@@ -219,7 +220,7 @@ void CouplesMenus_ShowPicker(int client)
 		return;
 	}
 	Menu menu = new Menu(Menu_CouplePicker);
-	Titan_MenuTitle(menu, "Propose to\n \n");
+	Titan_MenuTitle(menu, "Propose to%s%s\n \n", typed[0] != '\0' ? " -> " : "", typed);
 	char info[16], name[MAX_NAME_LENGTH], mark[16], label[MAX_NAME_LENGTH + 16], id[COUPLE_ID];
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -229,6 +230,10 @@ void CouplesMenus_ShowPicker(int client)
 		}
 		IntToString(GetClientUserId(i), info, sizeof(info));
 		GetClientName(i, name, sizeof(name));
+		if (typed[0] != '\0' && StrContains(name, typed, false) == -1)
+		{
+			continue;
+		}
 		bool proposed = g_bApi && TitanAPI_GetSteamId64(i, id, sizeof(id)) && StrEqual(id, g_Couple[client].outgoingId);
 		bool taken = g_Couple[i].married || proposed;
 		mark[0] = '\0';
@@ -239,6 +244,13 @@ void CouplesMenus_ShowPicker(int client)
 		TitanMenu_Fit(label, sizeof(label), name, TITAN_MENU_WIDTH - strlen(mark));
 		StrCat(label, sizeof(label), mark);
 		menu.AddItem(info, label, taken ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
+	}
+	if (menu.ItemCount == 0 && typed[0] != '\0')
+	{
+		delete menu;
+		Chat_Reply(client, "Nobody here is called \"%s\".", typed);
+		CouplesMenus_ShowPicker(client);
+		return;
 	}
 	if (menu.ItemCount == 0)
 	{
@@ -273,20 +285,6 @@ public int Menu_CouplePicker(Menu menu, MenuAction action, int client, int item)
 		delete menu;
 	}
 	return 0;
-}
-
-/** Name of an incoming proposal by SteamID64, "" when it is gone. */
-static void Couples_IncomingName(int client, const char[] steamId, char[] out, int maxlen)
-{
-	out[0] = '\0';
-	for (int i = 0; i < g_Couple[client].incoming; i++)
-	{
-		if (StrEqual(g_sCoupleInId[client][i], steamId))
-		{
-			strcopy(out, maxlen, g_sCoupleInName[client][i]);
-			return;
-		}
-	}
 }
 
 void CouplesMenus_ShowProposals(int client)
@@ -324,6 +322,7 @@ public int Menu_CoupleProposals(Menu menu, MenuAction action, int client, int it
 		if (info[0] == 'o')
 		{
 			Couples_Emit(client, COUPLE_EV_CANCEL, g_Couple[client].outgoingId, g_Couple[client].outgoingName);
+			CouplesMenus_AfterAnswer(client, "");
 		}
 		else if (info[0] == 'i')
 		{
@@ -341,6 +340,20 @@ public int Menu_CoupleProposals(Menu menu, MenuAction action, int client, int it
 		delete menu;
 	}
 	return 0;
+}
+
+/** A declined or cancelled proposal: the ones that are left. */
+static void CouplesMenus_AfterAnswer(int client, const char[] steamId)
+{
+	Couples_DropProposal(client, steamId);
+	if (g_Couple[client].incoming > 0 || g_Couple[client].outgoingId[0] != '\0')
+	{
+		CouplesMenus_ShowProposals(client);
+	}
+	else if (g_bCoupleBack[client])
+	{
+		CouplesMenus_ShowCouple(client);
+	}
 }
 
 static void CouplesMenus_ShowAnswer(int client)
@@ -361,6 +374,10 @@ public int Menu_CoupleAnswer(Menu menu, MenuAction action, int client, int item)
 		menu.GetItem(item, info, sizeof(info));
 		Couples_Emit(client, StrEqual(info, "accept") ? COUPLE_EV_ACCEPT : COUPLE_EV_DECLINE,
 			g_sCouplePickId[client], g_sCouplePickName[client]);
+		if (StrEqual(info, "decline"))
+		{
+			CouplesMenus_AfterAnswer(client, g_sCouplePickId[client]);
+		}
 	}
 	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
 	{

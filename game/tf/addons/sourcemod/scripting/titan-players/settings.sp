@@ -28,7 +28,7 @@ int g_iSettingsFirst[MAXPLAYERS + 1];
 
 void Settings_Init()
 {
-	RegConsoleCmd("sm_hud", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
+	RegConsoleCmd("sm_hud", Command_Hud, "Open the HUD settings, or find a setting: sm_hud [name]");
 	RegConsoleCmd("sm_set", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
 	RegConsoleCmd("sm_setting", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
 	RegConsoleCmd("sm_settings", Command_Settings, "Open the settings menu, or find a setting: sm_settings [name]");
@@ -53,7 +53,8 @@ public Action Command_Settings(int client, int args)
 	for (int page = 0; page < sizeof(g_TitanSettingSections); page++)
 	{
 		IntToString(page, info, sizeof(info));
-		menu.AddItem(info, g_TitanSettingSections[page].title);
+		bool buy = Settings_IsPlusPage(page) && Settings_NeedsPlus(client);
+		menu.AddItem(info, buy ? "Get Titan+" : g_TitanSettingSections[page].title);
 	}
 	menu.AddItem("web", "All settings (website)");
 	menu.AddItem("pages", "Website pages");
@@ -259,20 +260,18 @@ bool Settings_IsRow(int client, int def)
 
 void Settings_ShowPage(int client, int page, int firstItem)
 {
+	if (Settings_IsPlusPage(page) && Settings_NeedsPlus(client))
+	{
+		Settings_BuyPlus(client);
+		return;
+	}
 	Menu menu = new Menu(Menu_SettingsPage, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "Settings -> %s\n \n", g_TitanSettingSections[page].title);
 	char text[112];
 	if (Settings_IsPlusPage(page) && !g_Player[client].plus)
 	{
 		// titan-plus only serves subscribers; the website lets staff in too.
-		if (TitanSettings_MayUse(client, TitanAccess_Plus))
-		{
-			menu.AddItem("@/settings/plus", "Titan+ settings (website)");
-		}
-		else
-		{
-			menu.AddItem(CommandExists("sm_plus") ? "+" : "@/plus", "Get Titan+"); // the !plus menu
-		}
+		menu.AddItem("@/settings/plus", "Titan+ settings (website)");
 	}
 	else
 	{
@@ -440,16 +439,16 @@ public int Menu_SettingsPage(Menu menu, MenuAction action, int client, int item)
 		{
 			char key[32];
 			menu.GetItem(item, key, sizeof(key));
-			if (key[0] == '+' || (StrEqual(key, "mvmUpgradeOrder") && CommandExists("sm_upgradeorder")))
+			if (StrEqual(key, "mvmUpgradeOrder") && CommandExists("sm_upgradeorder"))
 			{
-				// The menu of titan-plus or titan-mvm takes the place of this one.
+				// The menu of titan-mvm takes the place of this one.
 				Settings_Saved(client);
-				FakeClientCommand(client, key[0] == '+' ? "sm_plus" : "sm_upgradeorder");
+				FakeClientCommand(client, "sm_upgradeorder");
 				return 0;
 			}
 			if (Settings_IsPlace(key))
 			{
-				Settings_ShowPlace(client, MenuCell(menu, "page"), 0);
+				Settings_ShowPlace(client, MenuCell(menu, "page"), menu.Selection, 0);
 				return 0;
 			}
 			if (Settings_OpenChoice(client, key))

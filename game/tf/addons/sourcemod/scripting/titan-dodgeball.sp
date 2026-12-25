@@ -58,6 +58,7 @@ public void OnPluginStart()
 	Speed_Init();
 	Notify_Init();
 	Top_Init();
+	LogMessage("titan-dodgeball: menu sweep, dtop opens the board at once");
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Db_ResetClient(client);

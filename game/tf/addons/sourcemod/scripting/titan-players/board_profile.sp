@@ -271,12 +271,13 @@ static void Board_ShowProfile(int client)
 	Board_Rank(p.rankNational, national, sizeof(national));
 
 	Menu menu = new Menu(Menu_BoardProfile, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "%s (%s)\nLevel %s, %s / %s XP\nTotal XP: %s\nRank: %s, %s in %s\nUser Id: %s\n \n",
+	Titan_MenuTitle(menu, FIT_NAME ... " (%s)\nLevel %s, %s / %s XP\nTotal XP: %s\nRank: %s, %s in " ... FIT_NAME ... "\nUser Id: %s\n \n",
 		p.name, p.plus ? "Titan Plus" : "Player", level, xp, span, total, rank, national,
 		p.country[0] != '\0' ? p.country : "Unknown", p.userId[0] != '\0' ? p.userId : "-");
-	menu.AddItem("stats", "Statistics");
+	Profile_AddStatistics(menu, "stats", p.kills, p.assists, p.deaths, p.roundsWon, p.robotKills, p.robotAssists, p.robotDeaths);
 	menu.AddItem("web", "[Web UI: Profile]");
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "board profile");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -286,18 +287,10 @@ public int Menu_BoardProfile(Menu menu, MenuAction action, int client, int item)
 	{
 		case MenuAction_Select:
 		{
-			char info[8];
-			menu.GetItem(item, info, sizeof(info));
-			if (StrEqual(info, "web"))
-			{
-				char path[64];
-				Format(path, sizeof(path), "/u/%s", g_BoardProfile[client].steamId);
-				Motd_OpenSite(client, path);
-			}
-			else
-			{
-				Board_ShowStatistics(client);
-			}
+			char path[64];
+			Format(path, sizeof(path), "/u/%s", g_BoardProfile[client].steamId);
+			Motd_OpenSite(client, path);
+			Board_ShowProfile(client);
 		}
 		case MenuAction_Cancel:
 		{
@@ -310,30 +303,6 @@ public int Menu_BoardProfile(Menu menu, MenuAction action, int client, int item)
 		{
 			delete menu;
 		}
-	}
-	return 0;
-}
-
-static void Board_ShowStatistics(int client)
-{
-	BoardProfile p;
-	p = g_BoardProfile[client];
-	Menu menu = new Menu(Menu_BoardStatistics, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "%s's Statistics\n%s\n \n", p.name, p.plus ? "Titan Plus" : "Player");
-	Profile_AddStatistics(menu, "stats", p.kills, p.assists, p.deaths, p.roundsWon, p.robotKills, p.robotAssists, p.robotDeaths);
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
-}
-
-public int Menu_BoardStatistics(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
-	{
-		Board_ShowProfile(client);
-	}
-	else if (action == MenuAction_End)
-	{
-		delete menu;
 	}
 	return 0;
 }

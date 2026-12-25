@@ -189,6 +189,13 @@ void DmMenu_List(int client)
 	DmMenu_LoadList(client, 0);
 }
 
+/** Back from a conversation: the page of the list it was picked from. */
+void DmMenu_ListBack(int client)
+{
+	DmMenu_Leave(client, true);
+	DmMenu_LoadList(client, g_DmScreen[client].page);
+}
+
 static void DmMenu_LoadList(int client, int page)
 {
 	char steamId[DM_STEAMID_LEN], path[64], cursor[DM_LIST_CURSOR_LEN];

@@ -1,6 +1,6 @@
 // titan-players: profile viewer (legacy titan/profile.sp). !profile [name]
 // lists the players (or opens one), shows user id, country, session time,
-// level/XP, ranks and balances, plus a statistics page. Everything comes from
+// level/XP, ranks, balances and statistics on one page. Everything comes from
 // the cached snapshot; nothing is queried. Fixes the legacy KDR, which used
 // the viewer's kills instead of the target's. Opened from a leaderboard row
 // (board_profile.sp), Back returns to that board page; from !today or !help it
@@ -148,6 +148,7 @@ public int Menu_Profiles(Menu menu, MenuAction action, int client, int item)
 				GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId));
 				Format(path, sizeof(path), "/u/%s", steamId);
 				Motd_OpenSite(client, path);
+				Profile_ShowList(client);
 			}
 			else
 			{
@@ -217,9 +218,11 @@ void Profile_Show(int client, int target, ProfileFrom from = ProfileFrom_List)
 		return;
 	}
 	g_eProfileFrom[client] = from;
-	char userId[32], level[TITAN_LEVEL_TEXT], xp[16], span[16], total[16], rank[16], national[16], gems[16], credits[40], lucky[16];
+	char name[MAX_NAME_LENGTH], id[16], userId[32], level[TITAN_LEVEL_TEXT], xp[16], span[16], total[16], rank[16], national[16], gems[16], credits[40], lucky[16];
 	int current, levelSpan;
 	Profile_LevelXp(target, current, levelSpan);
+	GetClientName(target, name, sizeof(name));
+	IntToString(GetClientUserId(target), id, sizeof(id));
 	strcopy(userId, sizeof(userId), g_Player[target].userId);
 	TitanLevel_Format(g_Player[target].level, level, sizeof(level), _, g_Player[target].season);
 	Titan_FormatNumber(current, xp, sizeof(xp));
@@ -232,15 +235,15 @@ void Profile_Show(int client, int target, ProfileFrom from = ProfileFrom_List)
 	Titan_FormatNumber(g_Player[target].lucky, lucky, sizeof(lucky));
 
 	Menu menu = new Menu(Menu_Profile, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	// One line per fact group (#1704): the page stays short enough for Statistics to show.
-	Titan_MenuTitle(menu, "%N (%s)\nLevel %s, %s / %s XP\nTotal XP: %s\nRank: #%s, #%s in %s\nGems: %s, Lucky Coins: %s\nCredits: %s\nSession: %.0f min\nUser Id: %s\n \n",
-		target, Profile_IsPlus(target) ? "Titan Plus" : "Player", level, xp, span, total, rank, national,
+	// One line per fact group (#1704): the page has room for the statistics rows too.
+	Titan_MenuTitle(menu, FIT_NAME ... " (%s)\nLevel %s, %s / %s XP\nTotal XP: %s\nRank: #%s, #%s in " ... FIT_NAME ... "\nGems: %s, Lucky Coins: %s\nCredits: %s\nSession: %.0f min\nUser Id: %s\n \n",
+		name, Profile_IsPlus(target) ? "Titan Plus" : "Player", level, xp, span, total, rank, national,
 		g_Player[target].country[0] != '\0' ? g_Player[target].country : "Unknown", gems, lucky, credits,
 		GetClientTime(target) / 60.0, userId[0] != '\0' ? userId : "-");
-	char info[24];
-	Format(info, sizeof(info), "%d,Statistics", GetClientUserId(target));
-	menu.AddItem(info, "Statistics");
+	Profile_AddStatistics(menu, id, g_Player[target].kills, g_Player[target].assists, g_Player[target].deaths,
+		g_Player[target].roundsWon, g_Player[target].robotKills, g_Player[target].robotAssists, g_Player[target].robotDeaths);
 	menu.ExitBackButton = true;
+	Titan_FitMenu(menu, "profile");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -248,21 +251,6 @@ public int Menu_Profile(Menu menu, MenuAction action, int client, int item)
 {
 	switch (action)
 	{
-		case MenuAction_Select:
-		{
-			char info[24], parts[2][16];
-			menu.GetItem(item, info, sizeof(info));
-			ExplodeString(info, ",", parts, sizeof(parts), sizeof(parts[]));
-			int target = GetClientOfUserId(StringToInt(parts[0]));
-			if (target > 0 && StrEqual(parts[1], "Statistics"))
-			{
-				Profile_ShowStatistics(client, target);
-			}
-			else
-			{
-				Profile_Gone(client);
-			}
-		}
 		case MenuAction_Cancel:
 		{
 			if (item == MenuCancel_ExitBack)
@@ -278,19 +266,7 @@ public int Menu_Profile(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-void Profile_ShowStatistics(int client, int target)
-{
-	Menu menu = new Menu(Menu_ProfileStatistics, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
-	Titan_MenuTitle(menu, "%N's Statistics\n%s\n \n", target, Profile_IsPlus(target) ? "Titan Plus" : "Player");
-	char id[16];
-	IntToString(GetClientUserId(target), id, sizeof(id));
-	Profile_AddStatistics(menu, id, g_Player[target].kills, g_Player[target].assists, g_Player[target].deaths,
-		g_Player[target].roundsWon, g_Player[target].robotKills, g_Player[target].robotAssists, g_Player[target].robotDeaths);
-	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
-}
-
-/** The rows of a statistics page, text only (each item carries `info`). */
+/** The statistics rows of a profile, text only (each item carries `info`). */
 void Profile_AddStatistics(Menu menu, const char[] info, int kills, int assists, int deaths, int roundsWon,
 	int robotKills, int robotAssists, int robotDeaths)
 {
@@ -308,27 +284,4 @@ void Profile_AddStatistics(Menu menu, const char[] info, int kills, int assists,
 	Titan_FormatNumber(robotDeaths, d, sizeof(d));
 	Format(text, sizeof(text), "Robots: %s K, %s A, %s D, %.2f KDR", k, a, d, Players_Kdr(robotKills, robotDeaths));
 	menu.AddItem(info, text, ITEMDRAW_DISABLED);
-}
-
-public int Menu_ProfileStatistics(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
-	{
-		char id[16];
-		menu.GetItem(0, id, sizeof(id));
-		int target = GetClientOfUserId(StringToInt(id));
-		if (target > 0)
-		{
-			Profile_Show(client, target, g_eProfileFrom[client]);
-		}
-		else
-		{
-			Profile_Gone(client);
-		}
-	}
-	else if (action == MenuAction_End)
-	{
-		delete menu;
-	}
-	return 0;
 }

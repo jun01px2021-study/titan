@@ -148,6 +148,7 @@ public void OnPluginStart()
 		}
 	}
 	Cache_BeginBatch(true);
+	LogMessage("titan-chat: menu sweep, report typed in chat, message list keeps its page, proposals stay open, marry by name");
 }
 
 public void OnAllPluginsLoaded()
@@ -244,10 +245,10 @@ public void OnClientPutInServer(int client)
 public void OnClientDisconnect(int client)
 {
 	Dm_OnDisconnect(client); // before the capture ends, so it says nothing
+	Report_OnDisconnect(client); // the same
 	Capture_OnDisconnect(client);
 	Say_OnDisconnect(client);
 	Mentions_OnDisconnect(client);
-	Report_OnDisconnect(client);
 	Dym_OnDisconnect(client);
 	Prefix_OnDisconnect(client);
 	Sponsor_OnDisconnect(client);

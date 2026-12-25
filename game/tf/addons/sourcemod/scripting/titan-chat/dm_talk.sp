@@ -274,7 +274,7 @@ public int DmMenu_PanelHandler(Menu menu, MenuAction action, int client, int key
 	}
 	else
 	{
-		DmMenu_List(client);
+		DmMenu_ListBack(client);
 	}
 	return 0;
 }

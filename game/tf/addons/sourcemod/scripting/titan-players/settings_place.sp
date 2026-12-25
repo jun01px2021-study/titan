@@ -11,14 +11,14 @@ bool Settings_IsPlace(const char[] key)
 	return StrEqual(key, "levelHudX") || StrEqual(key, "levelHudY");
 }
 
-/** The position menu: `page` is the settings page to go back to, `step` a row of g_iPlaceSteps. */
-void Settings_ShowPlace(int client, int page, int step)
+/** The position menu: `page` and its row `first` to go back to, `step` a row of g_iPlaceSteps. */
+void Settings_ShowPlace(int client, int page, int first, int step)
 {
 	int defX = TitanSettings_Find("levelHudX");
 	int defY = TitanSettings_Find("levelHudY");
 	if (defX == -1 || defY == -1)
 	{
-		Settings_ShowPage(client, page, 0);
+		Settings_ShowPage(client, page, first);
 		return;
 	}
 	int x = Settings_Value(client, defX);
@@ -36,6 +36,7 @@ void Settings_ShowPlace(int client, int page, int step)
 	menu.AddItem("reset", "Reset to Default", moved ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
 	menu.ExitBackButton = true;
 	PushMenuCell(menu, "page", page);
+	PushMenuCell(menu, "first", first);
 	PushMenuCell(menu, "step", step);
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -97,7 +98,7 @@ public int Menu_SettingsPlace(Menu menu, MenuAction action, int client, int item
 			{
 				Settings_Place(client, info, g_iPlaceSteps[step]);
 			}
-			Settings_ShowPlace(client, MenuCell(menu, "page"), step);
+			Settings_ShowPlace(client, MenuCell(menu, "page"), MenuCell(menu, "first"), step);
 		}
 		case MenuAction_Cancel:
 		{
@@ -107,7 +108,7 @@ public int Menu_SettingsPlace(Menu menu, MenuAction action, int client, int item
 			}
 			else if (item == MenuCancel_ExitBack)
 			{
-				Settings_ShowPage(client, MenuCell(menu, "page"), 0);
+				Settings_ShowPage(client, MenuCell(menu, "page"), MenuCell(menu, "first"));
 			}
 		}
 		case MenuAction_End:

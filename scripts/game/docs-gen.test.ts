@@ -191,9 +191,9 @@ describe("hand-written docs name only registered commands", () => {
 		});
 	}
 
-	test("sm_hud is the settings menu and takes the name of a setting", () => {
+	test("sm_hud is the HUD settings and takes the name of a setting", () => {
 		const hud = commands.find((c) => c.names.includes("sm_hud"));
-		expect(hud?.callback).toBe("Command_Settings");
+		expect(hud?.callback).toBe("Command_Hud");
 		expect(commandArgs(hud?.help ?? "")).toEqual(["[name]"]);
 		expect(manual).not.toContain("`sm_hud` | `[0");
 	});

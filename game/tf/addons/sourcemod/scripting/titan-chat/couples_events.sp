@@ -259,6 +259,51 @@ static void Couples_Tell(int client, int partner, int kind, const char[] outcome
 	}
 }
 
+/** Name of an incoming proposal by SteamID64, "" when it is gone. */
+void Couples_IncomingName(int client, const char[] steamId, char[] out, int maxlen)
+{
+	out[0] = '\0';
+	for (int i = 0; i < g_Couple[client].incoming; i++)
+	{
+		if (StrEqual(g_sCoupleInId[client][i], steamId))
+		{
+			strcopy(out, maxlen, g_sCoupleInName[client][i]);
+			return;
+		}
+	}
+}
+
+/** An answered proposal leaves the list at once: from `steamId`, or the player's own ("").
+ *  The answer of the website reads the couple again, so one it refused comes back. */
+void Couples_DropProposal(int client, const char[] steamId)
+{
+	if (!g_bApi)
+	{
+		return;
+	}
+	if (steamId[0] == '\0')
+	{
+		g_Couple[client].outgoingId[0] = '\0';
+		g_Couple[client].outgoingName[0] = '\0';
+		return;
+	}
+	int kept = 0;
+	for (int i = 0; i < g_Couple[client].incoming; i++)
+	{
+		if (StrEqual(g_sCoupleInId[client][i], steamId))
+		{
+			continue;
+		}
+		if (kept != i)
+		{
+			strcopy(g_sCoupleInId[client][kept], COUPLE_ID, g_sCoupleInId[client][i]);
+			strcopy(g_sCoupleInName[client][kept], COUPLE_NAME, g_sCoupleInName[client][i]);
+		}
+		kept++;
+	}
+	g_Couple[client].incoming = kept;
+}
+
 /** An answer this plugin does not know yet (a newer website): the change went through. */
 static void Couples_Unknown(int client)
 {

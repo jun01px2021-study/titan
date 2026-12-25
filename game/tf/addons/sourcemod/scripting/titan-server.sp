@@ -191,6 +191,7 @@ public void OnPluginStart()
 	Challenge_Init();
 	VoiceChat_Init();
 	AutoExecConfig(true, "titan-server");
+	LogMessage("titan-server: menu sweep, news stays open after Read it");
 }
 
 public void OnPluginEnd()

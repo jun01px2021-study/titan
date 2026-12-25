@@ -27,6 +27,7 @@ enum ThemePost
 }
 
 static Handle s_hPreview;
+static int s_iThemeFirst[MAXPLAYERS + 1]; // first row of the page of the list they picked from
 
 void ThemeMenu_Init()
 {
@@ -45,6 +46,7 @@ public Action Command_Themes(int client, int args)
 		Seasonal_Reply(client, "The menu is for players. Here: %s", THEME_USAGE);
 		return Plugin_Handled;
 	}
+	s_iThemeFirst[client] = 0;
 	ThemeMenu_Show(client);
 	return Plugin_Handled;
 }
@@ -71,7 +73,7 @@ void ThemeMenu_Show(int client)
 	{
 		ThemeMenu_AddTheme(menu, i % THEME_CHOICES); // the map's own look last
 	}
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, s_iThemeFirst[client] < menu.ItemCount ? s_iThemeFirst[client] : 0, MENU_TIME_FOREVER);
 }
 
 /** One line of the menu; none for an empty place of a preset. */
@@ -96,6 +98,7 @@ public int Menu_OnTheme(Menu menu, MenuAction action, int client, int item)
 	{
 		char name[16];
 		menu.GetItem(item, name, sizeof(name));
+		s_iThemeFirst[client] = menu.Selection;
 		if (StrEqual(name, THEME_MENU_CUSTOM))
 		{
 			ThemeCustom_Show(client);

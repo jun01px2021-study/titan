@@ -33,6 +33,7 @@ void PMenu_Pick(int client, int index)
 	else if (StrEqual(row.kind, "site"))
 	{
 		Pages_OpenPath(client, row.id);
+		PMenu_Show(client);
 	}
 	else if (StrEqual(row.kind, "cmd"))
 	{

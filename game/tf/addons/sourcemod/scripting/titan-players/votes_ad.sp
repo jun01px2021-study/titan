@@ -4,10 +4,13 @@
 // one each time, for players who keep the chat tips on. No open vote, nobody on
 // the server or an API that does not know the votes yet: no line. It keeps away
 // from the event line (events_ad.sp), so the two never stand under each other.
-// `!votes` is the menu to vote (votes_menu.sp).
+// `!votes` is the menu to vote (votes_menu.sp); the line names the word that
+// opens this vote in it at once.
 
 /** Seconds the event line has to itself, before and after it. */
 #define VOTE_AD_GAP 120.0
+/** Letters of the shortest word the line offers for `!votes <word>`. */
+#define VOTE_AD_WORD_MIN 4
 
 static ConVar g_cvVoteAdInterval;
 static Handle g_hVoteAdTimer;
@@ -77,28 +80,75 @@ public void OnVoteAdList(int status, JSON body, const char[] error, any data)
 	}
 	if (items.Length > 0)
 	{
-		JSONObject vote = view_as<JSONObject>(items.Get(g_iVoteAdNext++ % items.Length));
-		char title[128];
+		int index = g_iVoteAdNext++ % items.Length;
+		JSONObject vote = view_as<JSONObject>(items.Get(index));
+		char title[128], word[TITAN_SEARCH_LEN];
 		vote.GetString("title", title, sizeof(title));
 		bool featured = vote.GetBool("featured");
 		delete vote;
 		TitanAPI_SanitizeRemoteText(title, sizeof(title));
 		if (title[0] != '\0')
 		{
-			VotesAd_Print(title, featured);
+			VotesAd_Word(items, index, title, word, sizeof(word));
+			VotesAd_Print(title, featured, word);
 		}
 	}
 	delete items;
 }
 
-static void VotesAd_Print(const char[] title, bool featured)
+/** A word of this title that opens the vote at once in `!votes <word>`; "" without one. */
+static void VotesAd_Word(JSONArray items, int index, const char[] title, char[] word, int maxlen)
 {
+	ArrayList names = new ArrayList(ByteCountToCells(128));
+	ArrayList hits = new ArrayList();
+	char name[128];
+	for (int i = 0; i < items.Length; i++)
+	{
+		JSONObject vote = view_as<JSONObject>(items.Get(i));
+		vote.GetString("title", name, sizeof(name));
+		delete vote;
+		TitanAPI_SanitizeRemoteText(name, sizeof(name));
+		ReplaceString(name, sizeof(name), "|", " "); // splits names in a search
+		names.PushString(name);
+	}
+	int len = 0;
+	bool found = false;
+	for (int i = 0; !found && i <= strlen(title); i++)
+	{
+		if (IsCharAlpha(title[i]) || IsCharNumeric(title[i]))
+		{
+			if (len < maxlen - 1)
+			{
+				word[len] = title[i];
+			}
+			len++;
+			continue;
+		}
+		if (len >= VOTE_AD_WORD_MIN && len < maxlen)
+		{
+			word[len] = '\0';
+			found = Lists_Find(names, word, hits) == 1 && hits.Get(0) == index;
+		}
+		len = 0;
+	}
+	if (!found)
+	{
+		word[0] = '\0';
+	}
+	delete names;
+	delete hits;
+}
+
+static void VotesAd_Print(const char[] title, bool featured, const char[] word)
+{
+	char typed[TITAN_SEARCH_LEN + 8];
+	FormatEx(typed, sizeof(typed), "!votes%s%s", word[0] != '\0' ? " " : "", word);
 	int shown = 0;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Players_IsHuman(client) && Setting_Get(client, "tips", 1) != 0)
 		{
-			Titan_PrintToChat(client, "%s vote: %s%s%s (type %s!votes%s to vote)", featured ? "Featured" : "Community", C_LIGHTYELLOW, title, C_WHITE, C_BLUE, C_WHITE);
+			Titan_PrintToChat(client, "%s vote: %s%s%s (type %s%s%s to vote)", featured ? "Featured" : "Community", C_LIGHTYELLOW, title, C_WHITE, C_BLUE, typed, C_WHITE);
 			shown++;
 		}
 	}

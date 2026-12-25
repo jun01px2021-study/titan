@@ -12,6 +12,8 @@
 
 #define GIFTS_ROWS 5
 #define GIFTS_KEY_SEND 6
+/** On the panel of an opened gift. */
+#define GIFTS_KEY_OPEN_NEXT 1
 /** The API lists at most 40. */
 #define GIFTS_MAX 40
 #define GIFTS_ID_LEN 32
@@ -178,15 +180,12 @@ public int Gifts_PanelHandler(Menu menu, MenuAction action, int client, int key)
 	int index = s_Gifts[client].page * GIFTS_ROWS + key - 1;
 	if (key >= 1 && key <= GIFTS_ROWS && index < s_GiftRows[client].Length)
 	{
-		GiftRow row;
-		s_GiftRows[client].GetArray(index, row);
-		strcopy(s_Gifts[client].id, sizeof(GiftsState::id), row.id);
-		strcopy(s_Gifts[client].kind, sizeof(GiftsState::kind), row.kind);
-		Gifts_Open(client, 0);
+		Gifts_Pick(client, index);
 	}
 	else if (key == GIFTS_KEY_SEND)
 	{
 		Motd_OpenSite(client, "/gifts");
+		Gifts_Panel(client);
 	}
 	else if (key == TITAN_MENU_KEY_NEXT && (s_Gifts[client].page + 1) * GIFTS_ROWS < s_GiftRows[client].Length)
 	{
@@ -206,6 +205,15 @@ public int Gifts_PanelHandler(Menu menu, MenuAction action, int client, int key)
 }
 
 /* --------------------------------- open one --------------------------------- */
+
+static void Gifts_Pick(int client, int index)
+{
+	GiftRow row;
+	s_GiftRows[client].GetArray(index, row);
+	strcopy(s_Gifts[client].id, sizeof(GiftsState::id), row.id);
+	strcopy(s_Gifts[client].kind, sizeof(GiftsState::kind), row.kind);
+	Gifts_Open(client, 0);
+}
 
 /** Opens the picked gift. Also "Retry": asking again gives nothing twice. */
 static void Gifts_Open(int client, any data)
@@ -266,8 +274,24 @@ public void Gifts_OnOpened(int status, JSON body, const char[] error, any data)
 		Titan_LoadingFailed(client, "titan.tf did not confirm it. Retry is safe: a gift opens once.");
 		return;
 	}
+	Gifts_DropRow(client);
 	Gifts_KeepText(client, view_as<JSONObject>(body), message);
 	Gifts_TextPanel(client);
+}
+
+/** Takes the opened gift off the list, so "Open next gift" is another one. */
+static void Gifts_DropRow(int client)
+{
+	int index = s_GiftRows[client] != null ? s_GiftRows[client].FindString(s_Gifts[client].id) : -1;
+	if (index >= 0)
+	{
+		s_GiftRows[client].Erase(index);
+	}
+}
+
+static int Gifts_Left(int client)
+{
+	return s_GiftRows[client] != null ? s_GiftRows[client].Length : 0;
 }
 
 /** What the panel of an opened gift says: the outcome, contents and note. */
@@ -303,6 +327,14 @@ static void Gifts_TextPanel(int client)
 	Panel panel = TitanMenu_Page("Gifts -> Gift", page + 1, pages);
 	panel.DrawText(shown);
 	panel.DrawText(" ");
+	int left = Gifts_Left(client);
+	if (left > 0)
+	{
+		char next[48];
+		FormatEx(next, sizeof(next), "Open next gift (%d left)", left);
+		panel.CurrentKey = GIFTS_KEY_OPEN_NEXT;
+		panel.DrawItem(next);
+	}
 	TitanMenu_PageEnd(panel, true, page + 1 < pages);
 	panel.Send(client, Gifts_TextHandler, MENU_TIME_FOREVER);
 	delete panel;
@@ -314,7 +346,11 @@ public int Gifts_TextHandler(Menu menu, MenuAction action, int client, int key)
 	{
 		return 0;
 	}
-	if (key == TITAN_MENU_KEY_NEXT && s_Gifts[client].textPage + 1 < s_Gifts[client].textPages)
+	if (key == GIFTS_KEY_OPEN_NEXT && Gifts_Left(client) > 0)
+	{
+		Gifts_Pick(client, 0);
+	}
+	else if (key == TITAN_MENU_KEY_NEXT && s_Gifts[client].textPage + 1 < s_Gifts[client].textPages)
 	{
 		s_Gifts[client].textPage++;
 		Gifts_TextPanel(client);

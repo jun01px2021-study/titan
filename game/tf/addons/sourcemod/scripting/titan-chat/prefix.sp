@@ -162,6 +162,7 @@ static void Prefix_Menu(int client, int first)
 		Prefix_AddRows(client, menu, TitanFit_Word);
 		Prefix_AddRows(client, menu, TitanFit_Inside);
 	}
+	menu.ExitBackButton = true;
 	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
 
@@ -200,6 +201,10 @@ public int Menu_Prefix(Menu menu, MenuAction action, int client, int item)
 		menu.GetItem(item, info, sizeof(info));
 		Prefix_Set(client, StringToInt(info));
 		Prefix_Menu(client, menu.Selection);
+	}
+	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
+	{
+		FakeClientCommand(client, "sm_settings chat"); // its row is on that page
 	}
 	return 0;
 }

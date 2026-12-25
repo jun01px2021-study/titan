@@ -1,5 +1,5 @@
 // The sponsor's row in the !today menu (issue #1952): it is a row of its own
-// that opens the sponsor's profile, and Calendar always opens the events.
+// that opens the sponsor's profile, and Calendar always opens the calendar.
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";

@@ -10,7 +10,7 @@
 
 /** Row that asks titan.tf for its events again. */
 #define EVENTS_RETRY "#retry"
-/** Row that opens the calendar on titan.tf. */
+/** Row that opens the calendar menu (sm_calendar). */
 #define EVENTS_CALENDAR "#calendar"
 
 enum EventCategory
@@ -81,8 +81,7 @@ public int Menu_Events(Menu menu, MenuAction action, int client, int item)
 			menu.GetItem(item, info, sizeof(info));
 			if (StrEqual(info, "calendar"))
 			{
-				Motd_OpenSite(client, "/events");
-				Command_Events(client, 0);
+				FakeClientCommand(client, "sm_calendar");
 			}
 			else
 			{
@@ -339,13 +338,14 @@ public int Menu_EventList(Menu menu, MenuAction action, int client, int item)
 			char key[48];
 			menu.GetItem(item, key, sizeof(key));
 			g_iEventsFirst[client] = menu.Selection;
-			if (StrEqual(key, EVENTS_RETRY) || StrEqual(key, EVENTS_CALENDAR))
+			if (StrEqual(key, EVENTS_RETRY))
 			{
-				if (StrEqual(key, EVENTS_CALENDAR))
-				{
-					Motd_OpenSite(client, "/events");
-				}
 				Events_FetchList(client);
+				return 0;
+			}
+			if (StrEqual(key, EVENTS_CALENDAR))
+			{
+				FakeClientCommand(client, "sm_calendar");
 				return 0;
 			}
 			Events_Open(client, key, false);

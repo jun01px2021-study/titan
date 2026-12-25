@@ -1,6 +1,7 @@
 // titan-dodgeball: `!dtop` top players (legacy dodgeball/top.sp, §16 row
-// 182): pick a season, then 6 players per page sorted by skill rating, record
-// speed or season high (season 2). Pages come from
+// 182): 6 players per page sorted by skill rating, record speed or season high
+// (season 2), of season 2 or the one looked at last. Back on the first page
+// picks the season. Pages come from
 // GET /dodgeball/leaderboard?season&metric&page (cached 60 s by titan-api).
 
 static const char g_sMetrics[][] = { "sr", "speed", "high" };
@@ -18,7 +19,7 @@ bool g_bTopFull[MAXPLAYERS + 1];
 
 void Top_Init()
 {
-	RegConsoleCmd("sm_dtop", Command_DodgeballSeasons, "Dodgeball top players");
+	RegConsoleCmd("sm_dtop", Command_DodgeballTop, "Dodgeball top players");
 }
 
 void Top_ResetClient(int client)
@@ -29,12 +30,18 @@ void Top_ResetClient(int client)
 	g_bTopFull[client] = false;
 }
 
-public Action Command_DodgeballSeasons(int client, int args)
+public Action Command_DodgeballTop(int client, int args)
 {
-	if (!Db_IsHuman(client))
+	if (Db_IsHuman(client))
 	{
-		return Plugin_Handled;
+		g_iTopPage[client] = 0;
+		Top_Request(client);
 	}
+	return Plugin_Handled;
+}
+
+static void Top_ShowSeasons(int client)
+{
 	Panel panel = new Panel();
 	Titan_PanelTitle(panel, "Top Players Menu -> Seasons");
 	panel.DrawItem("Season 1");
@@ -42,7 +49,6 @@ public Action Command_DodgeballSeasons(int client, int args)
 	TitanMenu_PageEnd(panel, false, false);
 	panel.Send(client, Panel_Seasons, MENU_TIME_FOREVER);
 	delete panel;
-	return Plugin_Handled;
 }
 
 public int Panel_Seasons(Menu menu, MenuAction action, int client, int item)
@@ -116,7 +122,7 @@ public void Top_OnPage(int httpStatus, JSON body, const char[] error, any userid
 		int sr = g_iTopMetric[client] == 2 ? row.GetInt("high") : row.GetInt("sr");
 		TitanMenu_Fit(shown, sizeof(shown), name, 12);
 		Format(line, sizeof(line), "#%d %s: %d (%d mph)", row.GetInt("rank"), shown, sr, row.GetInt("speed"));
-		panel.DrawItem(line);
+		panel.DrawText(line);
 		delete row;
 	}
 	delete items;
@@ -126,6 +132,7 @@ public void Top_OnPage(int httpStatus, JSON body, const char[] error, any userid
 	}
 	g_bTopFull[client] = count >= TOP_ROWS;
 	int metrics = g_iTopSeason[client] == 1 ? 2 : 3;
+	panel.DrawText(" ");
 	panel.CurrentKey = TOP_KEY_SORT;
 	panel.DrawItem(g_iTopSeason[client] == 1 && g_iTopMetric[client] == 1 ? "[Sort by SR]" : g_sMetricNext[g_iTopMetric[client] % metrics]);
 	TitanMenu_PageEnd(panel, true, g_bTopFull[client]);
@@ -150,7 +157,7 @@ public int Panel_Top(Menu menu, MenuAction action, int client, int item)
 	{
 		if (g_iTopPage[client] == 0)
 		{
-			Command_DodgeballSeasons(client, 0);
+			Top_ShowSeasons(client);
 		}
 		else
 		{
@@ -161,11 +168,6 @@ public int Panel_Top(Menu menu, MenuAction action, int client, int item)
 	else if (item == TITAN_MENU_KEY_NEXT && g_bTopFull[client])
 	{
 		g_iTopPage[client]++;
-		Top_Request(client);
-	}
-	else if (item <= TOP_ROWS)
-	{
-		// Rows are informational: redraw the same page.
 		Top_Request(client);
 	}
 	return 0;

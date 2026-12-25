@@ -6,10 +6,58 @@
 
 /** A ballot is on its way. */
 static bool s_bVoteSending[MAXPLAYERS + 1];
+/** The open votes of the last list this player has not voted on ("Next vote"). */
+static ArrayList s_VoteNext[MAXPLAYERS + 1];
 
 void VotesCast_OnDisconnect(int client)
 {
 	s_bVoteSending[client] = false;
+	delete s_VoteNext[client];
+}
+
+/** A new list of votes is there. */
+void VotesCast_NextClear(int client)
+{
+	delete s_VoteNext[client];
+	s_VoteNext[client] = new ArrayList(ByteCountToCells(32));
+}
+
+void VotesCast_NextAdd(int client, const char[] id, bool voted)
+{
+	if (!voted)
+	{
+		s_VoteNext[client].PushString(id);
+	}
+}
+
+/** The vote the player looks at is done: "Next vote" goes to another one. */
+void VotesCast_NextDrop(int client)
+{
+	if (s_VoteNext[client] == null || (g_Vote[client].open && !g_Vote[client].voted))
+	{
+		return;
+	}
+	int index = s_VoteNext[client].FindString(g_Vote[client].id);
+	if (index >= 0)
+	{
+		s_VoteNext[client].Erase(index);
+	}
+}
+
+bool VotesCast_HasNext(int client)
+{
+	return s_VoteNext[client] != null && s_VoteNext[client].Length > 0;
+}
+
+void VotesCast_OpenNext(int client)
+{
+	if (!VotesCast_HasNext(client))
+	{
+		VotesMenu_AskList(client);
+		return;
+	}
+	s_VoteNext[client].GetString(0, g_sVoteAsked[client], sizeof(g_sVoteAsked[]));
+	VotesMenu_AskVote(client);
 }
 
 /** One picked option in full, several as a list, and that a vote is final. */

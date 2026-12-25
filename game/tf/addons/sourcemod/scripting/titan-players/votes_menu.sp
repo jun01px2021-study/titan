@@ -17,6 +17,7 @@
 
 #define VOTE_INFO_PAGE "page"
 #define VOTE_INFO_CAST "cast"
+#define VOTE_INFO_NEXT "next"
 
 enum struct VoteMenuOption
 {
@@ -77,7 +78,7 @@ public Action Command_Votes(int client, int args)
 
 /* ---------------------------------- list ----------------------------------- */
 
-static void VotesMenu_AskList(int client)
+void VotesMenu_AskList(int client)
 {
 	char steamId[24], path[64];
 	if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
@@ -119,6 +120,7 @@ public void VotesMenu_OnList(int status, JSON body, const char[] error, any user
 	ArrayList ids = new ArrayList(ByteCountToCells(32));
 	ArrayList names = new ArrayList(ByteCountToCells(128));
 	ArrayList rows = new ArrayList(ByteCountToCells(80));
+	VotesCast_NextClear(client);
 	for (int i = 0; i < items.Length; i++)
 	{
 		JSONObject vote = view_as<JSONObject>(items.Get(i));
@@ -134,6 +136,7 @@ public void VotesMenu_OnList(int status, JSON body, const char[] error, any user
 			StrCat(row, sizeof(row), " (voted)");
 		}
 		ids.PushString(id);
+		VotesCast_NextAdd(client, id, voted);
 		rows.PushString(row);
 		ReplaceString(title, sizeof(title), "|", " "); // splits names in a search
 		names.PushString(title);
@@ -209,6 +212,7 @@ public int Menu_VotesList(Menu menu, MenuAction action, int client, int item)
 			if (StrEqual(info, VOTE_INFO_PAGE))
 			{
 				Motd_OpenSite(client, "/votes");
+				VotesMenu_AskList(client);
 				return 0;
 			}
 			strcopy(g_sVoteAsked[client], sizeof(g_sVoteAsked[]), info);
@@ -295,6 +299,7 @@ void VotesMenu_Read(int client, JSONObject vote)
 	g_Vote[client].voted = vote.GetBool("voted");
 	g_Vote[client].results = vote.GetBool("results");
 	g_Vote[client].voters = vote.GetInt("voters");
+	VotesCast_NextDrop(client);
 	delete g_Vote[client].options;
 	g_Vote[client].options = new ArrayList(sizeof(VoteMenuOption));
 	JSONArray options = view_as<JSONArray>(vote.Get("options"));
@@ -359,7 +364,12 @@ void VotesMenu_ShowVote(int client)
 	Titan_MenuTitle(menu, "Votes\n \n%s\n \n%s", g_Vote[client].title, line);
 	if (g_Vote[client].voted || !canVote)
 	{
-		menu.AddItem(VOTE_INFO_PAGE, "Results on titan.tf\n ");
+		bool next = VotesCast_HasNext(client);
+		menu.AddItem(VOTE_INFO_PAGE, next ? "Results on titan.tf" : "Results on titan.tf\n ");
+		if (next)
+		{
+			menu.AddItem(VOTE_INFO_NEXT, "Next vote\n ");
+		}
 	}
 	else
 	{
@@ -413,6 +423,12 @@ public int Menu_Vote(Menu menu, MenuAction action, int client, int item)
 			{
 				Format(path, sizeof(path), "/votes/%s", g_Vote[client].id);
 				Motd_OpenSite(client, path);
+				VotesMenu_ShowVote(client);
+				return 0;
+			}
+			if (StrEqual(info, VOTE_INFO_NEXT))
+			{
+				VotesCast_OpenNext(client);
 				return 0;
 			}
 			if (StrEqual(info, VOTE_INFO_CAST))

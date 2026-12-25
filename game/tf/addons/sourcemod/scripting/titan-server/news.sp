@@ -301,8 +301,8 @@ public int News_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-/** Opens the item's link, or prints its body; then the list again. */
-static void News_Read(int client, JSONObject item)
+/** Opens the item's link, or prints its body; then the list again, or the page of `id`. */
+static void News_Read(int client, JSONObject item, const char[] id = "")
 {
 	char title[256], text[256], link[256];
 	text[0] = link[0] = '\0';
@@ -324,6 +324,11 @@ static void News_Read(int client, JSONObject item)
 	else if (strncmp(link, "https://", 8) == 0 || strncmp(link, "http://", 7) == 0)
 	{
 		Titan_ShowSite(client, "Updates", link);
+	}
+	if (id[0] != '\0')
+	{
+		News_ShowItem(client, id);
+		return;
 	}
 	News_ShowList(client);
 }
@@ -377,7 +382,7 @@ public int News_ItemHandler(Menu menu, MenuAction action, int client, int item)
 			}
 			else if (StrEqual(choice, "read"))
 			{
-				News_Read(client, news);
+				News_Read(client, news, id);
 			}
 			else
 			{

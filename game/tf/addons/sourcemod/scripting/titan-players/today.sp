@@ -403,11 +403,7 @@ public int Menu_Today(Menu menu, MenuAction action, int client, int item)
 			menu.GetItem(item, info, sizeof(info));
 			s_TodayFirst[client] = menu.Selection;
 			if (StrEqual(info, "news")) FakeClientCommand(client, "sm_news");
-			else if (StrEqual(info, "calendar"))
-			{
-				Motd_OpenSite(client, "/events");
-				Today_Show(client);
-			}
+			else if (StrEqual(info, "calendar")) FakeClientCommand(client, "sm_calendar");
 			else if (strncmp(info, "/u/", 3) == 0) // the sponsor (Today_AddSponsor)
 			{
 				Motd_OpenSite(client, info);
