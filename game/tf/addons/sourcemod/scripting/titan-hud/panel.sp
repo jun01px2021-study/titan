@@ -93,10 +93,14 @@ public any Native_ClearPanel(Handle plugin, int numParams)
 	return 0;
 }
 
-/** Legacy g_bIsRoundActive minus the modes that hid the panel (bowling, gun game, BR, SCP). */
+/**
+ * Legacy g_bIsRoundActive minus the modes that hid the panel (bowling, gun game, BR, SCP).
+ * An idle server only borrows such a map (bowl_alley_rc1, #1814), so its panel stays.
+ */
 bool Panel_Visible()
 {
-	if (Hud_MapContains("bowl_") || Hud_MapContains("gg_") || Hud_MapContains("br_") || Hud_ServerTypeContains("SCP"))
+	if (!Hud_ServerTypeContains("Idle")
+		&& (Hud_MapContains("bowl_") || Hud_MapContains("gg_") || Hud_MapContains("br_") || Hud_ServerTypeContains("SCP")))
 	{
 		return false;
 	}

@@ -112,4 +112,11 @@ describe("Roll the Dice build (#1813)", () => {
 			expect(setup).toContain(line);
 		}
 	});
+
+	test("x1000 and Idle servers get it (#1816)", () => {
+		expect(setup).toContain(
+			`if [[ $TITAN_MODE == x1000 || \${TITAN_IDLE:-0} == 1 ]]; then
+		bash "$G/scripts/fetch-rtd.sh"`
+		);
+	});
 });

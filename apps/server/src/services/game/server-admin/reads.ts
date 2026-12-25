@@ -19,8 +19,11 @@ import {
 	SERVER_CONTENT_PAGE_SIZE,
 } from "@hype/game-contract";
 
+import { ENV } from "../../../env.server";
 import { getGameVersion } from "../../servers/game";
 import { findServerSponsor } from "../../servers/sponsored/lookup";
+import { tradebotConfigFromEnv } from "../../tradebot/config";
+import { itemOrdersOpen } from "../../tradebot/payout-order";
 import type { GameServerCtx } from "../core/types";
 import { escapeRegex, revOf } from "./util";
 
@@ -29,6 +32,7 @@ const CI = { locale: "en", strength: 2 } as const;
 /** Menu info strings are short; descriptions longer than this are cut. */
 const COMMAND_DESCRIPTION_MAX = 240;
 const LT_RE = /&lt;/g;
+const tradebot = tradebotConfigFromEnv(ENV);
 
 const pages = (total: number, size: number) =>
 	Math.max(1, Math.ceil(total / size));
@@ -236,9 +240,19 @@ export async function versionSectionBody() {
 	return { ...version, releasedAt: releasedAt?.toISOString() ?? "" };
 }
 
-/** Positions that take applications now: the chat tips that call for them. */
-export function applicationsSectionBody() {
-	return { cardDesigner: CARD_DESIGNER_APPLICATIONS_OPEN };
+/**
+ * What is open on the site now, for the chat tips that call for it: positions
+ * that take applications, and withdrawals from the gem bank by the same switch
+ * as the site's own links to them (routes/core/flags.ts, #1815).
+ */
+export async function applicationsSectionBody(
+	config = tradebot,
+	now = new Date()
+) {
+	return {
+		cardDesigner: CARD_DESIGNER_APPLICATIONS_OPEN,
+		withdrawals: await itemOrdersOpen(config, now),
+	};
 }
 
 /** The active sponsor of this server (legacy matched `startup_order.ip` to the public IP). */

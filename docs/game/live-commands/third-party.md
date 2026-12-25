@@ -276,6 +276,12 @@ The `sm_` commands of the stock SourceMod, Ultimate Mapchooser and third-party p
 | --- | --- | --- | --- | --- |
 | `sm_rainbowme` | admin | `n` | Rainbow outline | Pelipoika/The-unfinished-and-abandoned |
 
+## [TF2] Roll The Dice
+
+| Command | Type | Flag | Description | Source |
+| --- | --- | --- | --- | --- |
+| `sm_rtd` | player |  | Roll for a random effect, on the servers that have it | Phil25/RTD 2.5.5 |
+
 ## [TF2] Doomsday nuke
 
 | Command | Type | Flag | Description | Source |

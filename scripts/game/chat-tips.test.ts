@@ -1,6 +1,6 @@
 // The rotating chat tips (titan-chat/tips_data.sp): a tip with an {{open:}} tag
-// shows only while the site takes applications for that position, so its key
-// must be one the bootstrap sends, and the card designer tip (#897) must link
+// shows only while the site has that open, so its key must be one the bootstrap
+// sends, the Refined Metal tip (#1815) needs withdrawals to be open, and the card designer tip (#897) must link
 // the form. Every player command has a tip or a reason to have none (#1600):
 // a new command without a tip fails here.
 import { describe, expect, test } from "bun:test";
@@ -18,6 +18,7 @@ const OPEN_RE = /\{\{open:(?<key>[^}]*)\}\}/gu;
 
 const TAGS_RE = /^(?:\{\{[^}]*\}\})+/u;
 const MVM_TAG_RE = /\{\{(?:MVM|NORM|MA)\}\}/u;
+const REFINED_RE = /refined metal/iu;
 const CMD_TAG_RE = /\{\{cmd:(?<name>[^}]*)\}\}/gu;
 /** A command in a tip: `/name`, `/name (argument)`, or `name` typed in the console. */
 const COMMAND_RE = /`\/?(?<name>[a-z]\w*)[^`]*`/gu;
@@ -114,6 +115,12 @@ describe("chat tips", () => {
 			expect(tip).toStartWith("{{open:cardDesigner}}");
 			expect(tip).toContain(`\`titan.tf${CARD_DESIGNER_APPLY_HREF}\``);
 		}
+	});
+
+	test("a Refined Metal tip shows only while withdrawals are open", () => {
+		const metal = tips.filter((tip) => REFINED_RE.test(tip));
+		expect(metal).toHaveLength(1);
+		expect(metal[0]).toStartWith("{{IDLE}}{{open:withdrawals}}");
 	});
 
 	test("every player command has a tip or a reason to have none", () => {

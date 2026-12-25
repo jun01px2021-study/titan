@@ -209,6 +209,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !footprints|!footsteps|Pick the footprints you leave behind|Cosmetics
 !ks <number 0-100>||Set the killstreak you spawn with: <number 0-100>|Cosmetics
 !sheen|!sheens|Pick your killstreak sheen and killstreaker|Cosmetics
+!glow|!rainbow|Turn a rainbow outline around you on or off|Cosmetics
 !mission [popfile]||Vote for this MvM map's next mission between waves, from a menu or by file name: [popfile]|Mann vs. Machine
 !missions||Open the mission menu of this MvM map|Mann vs. Machine
 !upgrades||Buy MvM upgrades from a menu while you stand in an upgrade station (custom upgrade lists, such as Machine Attacks)|Mann vs. Machine

@@ -73,6 +73,7 @@ static const int g_iHelpItemSection[] =
 	HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN,
 	HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN,
 	HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN, HELP_SECTION_FUN,
+	HELP_SECTION_FUN,
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
 	HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER, HELP_SECTION_SERVER,
@@ -95,6 +96,7 @@ static const char g_sHelpItemActions[][] =
 	"cmd:sm_lost", "run:sm_robot", "run:sm_zombie", "run:sm_smug", "cmd:sm_buildinghats", "cmd:sm_footprints", "cmd:sm_glow",
 	"cmd:sm_sheen", "cmd:sm_ks", "cmd:sm_emote", "run:sm_bodycolor", "cmd:sm_bubbles", "cmd:sm_couple", "cmd:sm_sounds",
 	"cmd:sm_radio", "run:sm_music", "run:sm_volume", "run:sm_effects", "run:sm_snow", "run:sm_fov", "run:sm_bhop",
+	"run:sm_rtd",
 	// Server
 	"cmd:sm_loadout", "cmd:sm_shop", "cmd:sm_inv", "run:sm_search", "cmd:sm_chest", "cmd:sm_consumables", "cmd:sm_preset",
 	"cmd:sm_titles", "cmd:sm_store", "cmd:sm_outpost", "run:sm_bal", "cmd:sm_exchange", "cmd:sm_profile", "cmd:sm_invites",
@@ -130,7 +132,7 @@ static const char g_sHelpItemLabels[][] =
 	"!bubbles: Chat bubbles", "!couple: Marry a player", "!sounds: Sounds you can say",
 	"!radio: Listen to the radio", "!music: Titan's music on or off", "!volume 50: Titan sound volume",
 	"!effects: Show or hide effects", "!snow: Snow on or off", "!fov 90: Your field of view",
-	"!bhop: Bunny hopping on or off",
+	"!bhop: Bunny hopping on or off", "!rtd: Roll for a random effect",
 	// Server
 	"!loadout [name]: Wear your items", "!shop: Item shop", "!inv: Your backpack",
 	"!search: Search your backpack", "!chest: Open your chests", "!consumables: Your consumables",

@@ -1,7 +1,7 @@
 # Roll the Dice
 
 RTD 2.5.5 by Phil25 ([Phil25/RTD](https://github.com/Phil25/RTD), GPL-3.0): `!rtd` and the Pocket RTD item. Servers with
-`TITAN_MODE=x1000` run our build of it (titantf/titan#1813): upstream's source at the commit in `fork.env`, with two changes.
+`TITAN_MODE=x1000` or `TITAN_IDLE=1` run our build of it (titantf/titan#1813): upstream's source at the commit in `fork.env`, with two changes.
 
 | File | What it changes |
 |---|---|
@@ -29,3 +29,6 @@ convars are upstream's; our convar values are in `game/custom/hub/cfg/plugin.rtd
 `setup-addons.sh` puts `rtd.smx` into `plugins/disabled/`, where `map-cfg/load_base.cfg` loads it on each map, and with
 `TITAN_GAMEMODES=0` or `mvm` also into `plugins/`. The plugin releases (`plugin-release.sh`, `plugin_github.py`) replace the
 copies that are there. A server takes `rtd` from the releases once `plugin-pull-install.sh` has run with this change.
+
+An Idle server has only the perks that touch nobody but the player who rolled:
+[IDLE-SERVER.md](../../IDLE-SERVER.md#rtd-glow-and-tips).

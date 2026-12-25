@@ -5,7 +5,8 @@
 // the ballot's map is set again. Only an in-game admin who sets the next map
 // wins over it, and an admin or vote map change ends the map early; either
 // way the ballot stays and is set again on the next map. It is done when its
-// map starts. Off in MvM, Attack on Teufort and Dodgeball (Slots_ModeAllows).
+// map starts. Off in MvM, Attack on Teufort and Dodgeball (Slots_ModeAllows), and
+// on an idle server, where no next map comes by itself (titantf/titan#1814).
 
 #define BALLOT_MAX_MAPS 64
 #define BALLOT_MAX_REASSERTS 8
@@ -100,6 +101,12 @@ void Ballot_OnConfigsExecuted()
 /** Refusals before the menu: the ballot is not spent. */
 bool Ballot_CheckUsable(int client)
 {
+	ConVar idle = FindConVar("titan_idle");
+	if (idle != null && idle.BoolValue)
+	{
+		Titan_PrintPlain(client, "\x07FF4040The map never changes by itself on the Idle server. Type !rtv to vote for another map. The item was not consumed.");
+		return false;
+	}
 	if (Takeover_CooldownLeft(TAKEOVER_BALLOT) > 0)
 	{
 		Takeover_PrintCooldown(client, TAKEOVER_BALLOT);

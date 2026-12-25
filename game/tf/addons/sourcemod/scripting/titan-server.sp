@@ -82,6 +82,7 @@
 #include "titan-server/util.sp"
 #include "titan-server/cvars.sp"
 #include "titan-server/idle.sp"
+#include "titan-server/idle-maps.sp"
 #include "titan-server/idle-bots.sp"
 #include "titan-server/idle-name.sp"
 #include "titan-server/farm-target.sp"
@@ -286,6 +287,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	NetLimits_OnEntityCreated(entity, classname);
+	IdleMaps_OnEntityCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)

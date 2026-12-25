@@ -413,12 +413,12 @@ export const contentSection = defineServerSection({
 });
 
 export const ApplicationsSection = z
-	.object({ cardDesigner: z.boolean() })
+	.object({ cardDesigner: z.boolean(), withdrawals: z.boolean() })
 	.strict();
 
 export const applicationsSection = defineServerSection({
 	description:
-		"Positions on /apply that take applications now (#897). `titan-chat` shows a chat tip tagged `{{open:<key>}}` only while its key is true.",
+		"What is open on the site now: positions on /apply that take applications (#897) and withdrawals from the gem bank (#1815). `titan-chat` shows a chat tip tagged `{{open:<key>}}` only while its key is true.",
 	domain: "server-admin",
 	name: "applications",
 	schema: ApplicationsSection,

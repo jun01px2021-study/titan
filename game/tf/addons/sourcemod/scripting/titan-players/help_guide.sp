@@ -61,12 +61,12 @@ static void HelpGuide_StartAdTimer()
 	}
 }
 
-/** titan-chat's tips name Start here and the command list, so this line is about the rest. */
+/** titan-chat's tips name Start here and the command list, so this line is about the rest. An Idle server has its own tip. */
 public Action Timer_HelpAd(Handle timer)
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		if (Players_IsHuman(client) && Setting_Get(client, "tips", 1) != 0)
+		if (Players_IsHuman(client) && !TitanNoPay_Is() && Setting_Get(client, "tips", 1) != 0)
 		{
 			PrintToChat(client, "%s Question or problem? Type %s!help", CHAT_TAG, C_BLUE);
 		}

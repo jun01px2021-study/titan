@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
 import { CARD_DESIGNER_APPLICATIONS_OPEN } from "@hype/contracts/card-designers";
 import {
+	FeatureFlagModel,
 	GameContentFileModel,
 	GameServerModel,
 	GameVersionModel,
@@ -18,7 +19,12 @@ import {
 import { SERVER_CONTENT_PAGE_SIZE } from "@hype/game-contract";
 
 import type { App } from "../../../app";
+import {
+	PAYOUTS_NOT_BEFORE,
+	tradebotConfigFromEnv,
+} from "../../tradebot/config";
 import { createSimServer } from "../testing/sim";
+import { applicationsSectionBody } from "./reads";
 import { getJson, resetServerAdmin, setupServerAdmin } from "./testing";
 
 let app: App;
@@ -162,7 +168,7 @@ describe("GET /server/content", () => {
 });
 
 describe("bootstrap server sections", () => {
-	test("applications: the card designer switch, as titan-chat reads it", async () => {
+	test("applications: what is open now, as titan-chat reads it", async () => {
 		const sim = await createSimServer(app);
 		const boot = await getJson<{
 			flat: Record<string, string>;
@@ -170,10 +176,35 @@ describe("bootstrap server sections", () => {
 		}>(sim, "/bootstrap");
 		expect(boot.body.sections.applications).toEqual({
 			cardDesigner: CARD_DESIGNER_APPLICATIONS_OPEN,
+			withdrawals: false,
 		});
 		expect(boot.body.flat["applications.cardDesigner"]).toBe(
 			CARD_DESIGNER_APPLICATIONS_OPEN ? "1" : "0"
 		);
+		expect(boot.body.flat["applications.withdrawals"]).toBe("0");
+	});
+
+	test("applications: withdrawals follow the site's own switch (#1815)", async () => {
+		const off = tradebotConfigFromEnv({});
+		const on = {
+			...off,
+			enabled: true,
+			payouts: { ...off.payouts, enabled: true, items: true },
+		};
+		const withdrawals = async (config: typeof off, now = PAYOUTS_NOT_BEFORE) =>
+			(await applicationsSectionBody(config, now)).withdrawals;
+		await FeatureFlagModel.deleteMany({ key: "botWithdrawals" });
+		expect(await withdrawals(off)).toBe(false);
+		expect(await withdrawals(on)).toBe(true);
+		const before = new Date(PAYOUTS_NOT_BEFORE.getTime() - 1);
+		expect(await withdrawals(on, before)).toBe(false);
+		// Staff pause withdrawals in /admin/flags: the message stops too.
+		await FeatureFlagModel.create({ enabled: false, key: "botWithdrawals" });
+		try {
+			expect(await withdrawals(on)).toBe(false);
+		} finally {
+			await FeatureFlagModel.deleteMany({ key: "botWithdrawals" });
+		}
 	});
 
 	test("server, version and sponsor", async () => {

@@ -37,6 +37,7 @@
 #include <titan/supercharge>
 #include <titan/settings>
 #include <titan/version>
+#include <titan/nopay>
 #include <titan/common/format>
 #include <titan/common/fit>
 #include <titan/common/chat>

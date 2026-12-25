@@ -1,3 +1,6 @@
-// titan idle rotation (game/server/IDLE-SERVER.md, titantf/titan#1530): copy to /etc/titan/mapcycle.txt
-// on an idle server. One map, so the server never changes to another one.
+// titan idle rotation (game/server/IDLE-SERVER.md, titantf/titan#1530, #1814): copy to /etc/titan/mapcycle.txt
+// on an idle server. Players change to one of the others with !rtv; the server never changes the map by itself.
 achievement_engineer
+bowl_alley_rc1
+gmodtech_hotel_v1
+ach_idle_superbox_v1

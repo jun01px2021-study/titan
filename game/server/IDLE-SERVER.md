@@ -1,7 +1,7 @@
 # Idle server
 
 A server to leave the game open on (titantf/titan#1530). titan-mvm-2, before that HK 2 MvM, is the
-first one since 23 Dec 2026. It runs `achievement_engineer` and nothing else,
+first one since 23 Dec 2026. It starts on `achievement_engineer`; players vote for the other maps (see Maps below),
 on the 32-bit `srcds_run` like every other server (the 64-bit one crashed it and ran without the anti-cheat).
 
 `TITAN_IDLE=1` writes `titan_idle 1` to `server.cfg`. titan-server (`titan-server/idle.sp`) then:
@@ -15,6 +15,29 @@ Players damage each other as on any server. An AFK player gets no protection in 
 server and on every `achievement_*` map (`titan-players/idle.sp`); normal maps keep it.
 
 Nobody is kicked for being AFK, as on every Titan server, and the other AFK rules are the same as elsewhere.
+
+## Maps
+
+`rotations/idle.txt` has the maps players can vote for with `!rtv` or `!nominate` (titantf/titan#1814). The map never
+changes by itself: there is no time limit, and an empty server, the daily restart and an update load the same map again
+(`Idle_ReloadMap` in `titan-server/idle.sp`). A Map Ballot cannot be used here.
+
+| Map | Bots | Source |
+| --- | --- | --- |
+| `achievement_engineer` | yes | |
+| `bowl_alley_rc1` | no | ours, by Sretzo and Brad: [titantf/Bowling](https://github.com/titantf/Bowling) |
+| `gmodtech_hotel_v1` | no | [Steam Workshop 1573106923](https://steamcommunity.com/sharedfiles/filedetails/?id=1573106923), from the GmodTech server that closed |
+| `ach_idle_superbox_v1` | with its mesh on FastDL | [GameBanana 72396](https://gamebanana.com/mods/72396) by Flusak1235, CC BY-NC-ND 4.0; the page says to ask before sharing it on other sites |
+
+- `bowl_alley_rc1` runs without the bowling game (`TITAN_GAMEMODES=0`). Its RED spawn points are in closed rooms, where
+  the Bowling plugin has its pins, so an idle server moves them into the alley (`titan-server/idle-maps.sp`). The log
+  says `Idle server: 9 RED spawn points moved out of the closed rooms`.
+- `gmodtech_hotel_v1` has spawn rooms that only teleports lead out of. Its round ends after 6 hours and starts again
+  on the same map. Buttons that need the old server's plugins do nothing.
+- No code is tied to one map: farm perks, `!farmspot` and strange farming learn each team's spawn on every map start.
+
+To add a map: put it on FastDL, give it a mesh (see Bots), add it to `rotations/idle.txt`, to the map pool of the site's
+template "Idle" (Admin, Map pools) and to the table on the Servers page of the docs.
 
 ## Achievements and strange farming
 
@@ -80,6 +103,30 @@ the plugin only says who is on the server, on which team and at the target spot.
 to a server that does not have it. The log shows `[hire] Farm market: on, !farmmarket, ...` on every map start, and a line for each job that
 starts, goes on or ends.
 
+## !rtd, !glow and tips
+
+**`!rtd`** (titantf/titan#1816) is the RTD of the x1000 servers with a list of its own. `setup.sh` builds and installs
+it with `TITAN_IDLE=1`.
+
+- Only the perks in `include/titan/rtd_idle.inc` are on: 41 of the 82 that touch nobody but the player who rolled.
+  Off are the perks that hurt, move, freeze or shake others or build something (27), and those that add damage, speed
+  or protection or work on the whole team, which `!farmshop` sells (14). A perk the list does not know is off.
+- `titan-admin/rtdguard.sp` turns the others off in RTD before each roll and each `!forcertd`, so they cannot be
+  forced either. The Pocket RTD item uses the same list, and the slot prize "a perk for everyone" is not drawn here.
+- Nobody rolls on the target spot and no perk is forced on a player there, so AFK targets stay as they are.
+- A roll pays nothing.
+- The log shows `Idle server RTD on: 41 perks can be rolled, 41 are off` on every map start, or
+  `Idle server RTD off: rtd.smx is not loaded`.
+
+**`!glow`** is the outline saved on the account. The other servers draw it with `rainbowglow.smx`, which has no source,
+so on an idle server without that file `titan-cosmetics/glow.sp` draws it. The log shows
+`Idle server glow on: titan-cosmetics draws the outline of !glow` on every map start.
+
+**Tips** (titantf/titan#1815) are in `titan-chat/tips_data.sp`. `{{IDLE}}` shows a tip only here, one of every three;
+`{{not:IDLE}}` keeps one off that is wrong here. `{{open:withdrawals}}` shows the Refined Metal tip only while the
+site's own switch for withdrawals is on; a change takes up to 5 minutes. A player who turned **Tips** off in
+`!settings` sees none. The log shows `Idle tip shown: ...` the first time each is sent on a map.
+
 ## What pays
 
 Play pays nothing on an idle server (titantf/titan#1728): no kill, assist, objective or round win gives XP,
@@ -103,12 +150,16 @@ Bots leave AFK players alone: they do not aim at them, and a stray hit does noth
 players (`titan-server/idle-bots.sp`). A bot that gets nowhere for 30 seconds, such as at a locked door, spawns again. Bots
 do not go for the flag, so they keep fighting; players can still take it. The log line `Idle bots: ...` counts players and bots when that changes.
 
-Bots need a navigation mesh, `maps/<map>.nav`; without one the map has no bots, and the log says so. Before a map joins the idle rotation, make sure it has one:
+Bots need a navigation mesh, `maps/<map>.nav`; without one the map has no bots, and the log says so. Make one for a map that joins the idle rotation:
 
-1. Run the workflow "Navigation mesh" (`.github/workflows/nav-mesh.yml`) with the map's name. It makes the mesh on a
+1. Run the workflow "Navigation mesh": `gh workflow run nav-mesh.yml -R titantf/titan -f map=<map>`. It makes the mesh on a
    throwaway TF2 server, never on a live one, plays on it with bots, and keeps it as the artifact `nav-<map>`.
 2. Put `maps/<map>.nav` on FastDL with a content release (`.github/workflows/fastdl-content.yml`).
 3. A server fetches it when it next asks for the map (`game/server/mapfetch.py`), and uses it from the next map start.
+
+Only publish a mesh from a run that passed. With a bad one the bots stand still, which is worse than no bots. The runs of
+24 Dec 2026 for `bowl_alley_rc1` and `gmodtech_hotel_v1` failed: their teams start in rooms
+that the mesh does not join to the rest of the map.
 
 ## The titan Steam bot
 
@@ -165,7 +216,9 @@ so nobody is the target and `!farmshop` says that there is none.
    TITAN_HUB_PLUGINS="unrestricted_fov killstreak sheens pets_tf2 EdictLimiter votemute voicepitch spec list_disconnections adminsmite tf2spafixer workshopbrowserstrip dynamic_motd trails-chroma stuck idlesystem default-dance smugdance supersprayhandler preventnsfwsprays tf_tauntem"
    ```
 
-3. `sudo cp /srv/titan/src/game/server/rotations/idle.txt /etc/titan/mapcycle.txt`
+3. `sudo cp /srv/titan/src/game/server/rotations/idle.txt /etc/titan/mapcycle.txt`. Setup fetches these maps from
+   FastDL, and maps in this file are never deleted to make room. Set `sm_mapvote_exclude "0"` in
+   `cfg/sourcemod/mapchooser.cfg`: with its 5, `!nominate` refuses every map of a list this short once it was played.
 4. x1000 weapon settings must not come back: `sudo systemctl disable --now weapon-config-pull.timer`. In the
    server's `/etc/plugin-pull/*.sources`, remove the `Machine-Attacks` line and keep `titan stable`.
 5. With nobody on, run `sudo /srv/titan/src/game/server/setup.sh`. It moves every plugin that is not named
@@ -178,4 +231,4 @@ The log shows `Idle server on: ...` on every map start. To go back, copy the kep
 on again and run setup when nobody is on.
 
 An admin can do the same with the server template "Idle" (Admin, Server templates): it sets `titan_idle 1`,
-the one-map pool, and turns the x1000 and MvM plugins off. It applies at the next map change.
+the map pool with the maps of `rotations/idle.txt`, and turns the x1000 and MvM plugins off. It applies at the next map change.

@@ -3,12 +3,13 @@
 // players with the `tips` setting. The tips, their tags and the special
 // entries are in tips_data.sp. The rotation goes on across map changes from a
 // random start, so short maps do not show the same first tips every time. On MvM
-// servers the MvM tips have a rotation of their own and most of the turns
-// (tips-pure.sp, #1600).
+// servers the MvM tips have a rotation of their own and most of the turns, on Idle
+// servers the tips about that server have one of three (tips-pure.sp, #1600, #1815).
 
 static int g_iCurrentTip = -1;
-static int g_iMvmTip;       // where the MvM tips go on
-static int g_iTipTurn;      // turns on MvM servers so far
+static int g_iModeTip;      // where the MvM or Idle tips go on
+static int g_iTipTurn;      // turns on MvM or Idle servers so far
+static bool g_bIdleTipLogged[sizeof(g_sTips)]; // one log line for each Idle tip and map
 static int g_iLastTip = -1; // the tip shown last: never twice in a row
 static Handle g_hTipTimer;
 static ConVar g_cvDiscordInvite;
@@ -25,7 +26,11 @@ void Tips_OnMapStart()
 	if (g_iCurrentTip < 0)
 	{
 		g_iCurrentTip = GetRandomInt(0, sizeof(g_sTips) - 1);
-		g_iMvmTip = GetRandomInt(0, sizeof(g_sTips) - 1);
+		g_iModeTip = GetRandomInt(0, sizeof(g_sTips) - 1);
+	}
+	for (int i = 0; i < sizeof(g_sTips); i++)
+	{
+		g_bIdleTipLogged[i] = false;
 	}
 	g_hTipTimer = CreateTimer(180.0, Timer_ShowTip, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
@@ -78,6 +83,7 @@ bool Tips_ModeTag(const char[] tag)
 	if (StrEqual(tag, "AOT")) return Chat_ServerTypeContains("Attack on Teufort");
 	if (StrEqual(tag, "x10")) return Chat_ServerTypeContains("x10");
 	if (StrEqual(tag, "MINI")) return Tips_IsMinigames();
+	if (StrEqual(tag, "IDLE")) return TitanNoPay_Is();
 	if (StrEqual(tag, "REG")) return !Chat_IsMvM() && !Tips_IsMinigames();
 	return false;
 }
@@ -135,7 +141,7 @@ static bool Tips_DateMatches(const char[] range)
 	return from <= to ? (now >= from && now <= to) : (now >= from || now <= to);
 }
 
-/** {{open:key}}: the site takes applications for that position (bootstrap `applications`). */
+/** {{open:key}}: that is open on the site now (bootstrap section `applications`). */
 static bool Tips_IsOpen(const char[] key)
 {
 	char path[64];
@@ -146,7 +152,7 @@ static bool Tips_IsOpen(const char[] key)
 
 /**
  * Reads the tags in front of a tip. Mode tags: one match is enough (none: every
- * server). {{cmd:}}, {{map:}}, {{file:}}, {{date:}} and {{open:}} must all hold.
+ * server). {{cmd:}}, {{map:}}, {{file:}}, {{date:}}, {{open:}} and {{not:}} must all hold.
  * `text` is where the tip's own text starts.
  */
 static bool Tips_Applies(const char[] tip, int &text)
@@ -161,6 +167,7 @@ static bool Tips_Applies(const char[] tip, int &text)
 		else if (strncmp(tag, "file:", 5) == 0) ok = ok && FileExists(tag[5]);
 		else if (strncmp(tag, "date:", 5) == 0) ok = ok && Tips_DateMatches(tag[5]);
 		else if (strncmp(tag, "open:", 5) == 0) ok = ok && Tips_IsOpen(tag[5]);
+		else if (strncmp(tag, "not:", 4) == 0) ok = ok && !Tips_ModeTag(tag[4]);
 		else
 		{
 			moded = true;
@@ -207,38 +214,47 @@ void Tips_OnInvite(int client, JSONObject data)
 	PrintToChat(client, "\x01%s%s", C_GREY, tip);
 }
 
-/** Shows the next tip that applies here; on MvM servers two of three are about MvM. */
+/** Shows the next tip that applies here; MvM and Idle servers have turns for their own tips. */
 static void Tips_ShowNext()
 {
 	Cache_RefreshAllSettings();
-	if (!Chat_IsMvM())
+	int kind = TIPS_GENERAL;
+	if (Chat_IsMvM())
 	{
-		Tips_Walk(g_iCurrentTip, false);
-		return;
+		kind = TipsPure_MvmTurn(g_iTipTurn++) ? TIPS_MVM : TIPS_GENERAL;
 	}
-	if (!TipsPure_MvmTurn(g_iTipTurn++) || !Tips_Walk(g_iMvmTip, true))
+	else if (TitanNoPay_Is())
 	{
-		Tips_Walk(g_iCurrentTip, false);
+		kind = TipsPure_IdleTurn(g_iTipTurn++) ? TIPS_IDLE : TIPS_GENERAL;
+	}
+	if (kind == TIPS_GENERAL || !Tips_Walk(g_iModeTip, kind))
+	{
+		Tips_Walk(g_iCurrentTip, TIPS_GENERAL);
 	}
 }
 
 /**
- * Shows the next MvM tip (`mvm`) or general tip from `current` on, at most one
- * full turn of the list; false when none applies here.
+ * Shows the next tip of that kind (TIPS_GENERAL, ...) from `current` on, at most
+ * one full turn of the list; false when none applies here.
  */
-static bool Tips_Walk(int &current, bool mvm)
+static bool Tips_Walk(int &current, int kind)
 {
 	for (int tries = 0; tries < sizeof(g_sTips); tries++)
 	{
 		int index = current < 0 ? 0 : current;
 		current = (index + 1) % sizeof(g_sTips);
-		if (TipsPure_IsMvm(g_sTips[index]) != mvm || (g_iLastTip >= 0 && TipsPure_Same(g_sTips[index], g_sTips[g_iLastTip])))
+		if (TipsPure_Kind(g_sTips[index]) != kind || (g_iLastTip >= 0 && TipsPure_Same(g_sTips[index], g_sTips[g_iLastTip])))
 		{
 			continue;
 		}
 		if (Tips_Show(g_sTips[index]))
 		{
 			g_iLastTip = index;
+			if (kind == TIPS_IDLE && !g_bIdleTipLogged[index])
+			{
+				g_bIdleTipLogged[index] = true;
+				LogMessage("Idle tip shown: %s", g_sTips[index]);
+			}
 			return true;
 		}
 	}

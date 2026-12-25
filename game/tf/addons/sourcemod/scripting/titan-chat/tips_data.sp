@@ -11,21 +11,25 @@
 //     {{AOT}}   Attack on Teufort        {{MA}}   Machine Attacks maps (mvm_ma_)
 //     {{SF2}}   Slender Fortress         {{x10}}  server type with x10
 //     {{MINI}}  minigame servers (Minigames, TF2 Ware, Wario Ware, Slide)
+//     {{IDLE}}  Idle servers: the tips about that server (#1815)
 //     {{REG}}   every other server: not MvM, not a minigame server
 //   Conditions, each must hold:
 //     {{cmd:<name>}}       the command exists here (its plugin is loaded)
 //     {{map:<text>}}       the map name has <text>
 //     {{file:<path>}}      the server has that file (path from the tf folder)
 //     {{date:MMDD-MMDD}}   server date in that window (may wrap the new year)
-//     {{open:<key>}}       the site takes applications for that position now
+//     {{open:<key>}}       that is open on the site now: applications for a
+//                          position, or withdrawals from the gem bank
 //                          (keys: bootstrap section `applications`)
+//     {{not:<mode tag>}}   not in that mode. {{not:IDLE}}: play pays nothing on
+//                          an Idle server, only time played does (nopay.inc)
 // Launcher tips (#1441) name only what Titan Launcher installs (its content
 // packs and apps/desktop/src-tauri/src/content/mods/catalog.rs) and end with
 // /launcher. The Machine Attacks one is in the list once for every server and
 // again with {{MA}}, so it comes round more often there.
 // Order: down the list. On MvM servers the tips with a mode tag of MvM ({{MVM}},
 // {{NORM}}, {{AOT}}, {{MA}}) have their own turns, two of every three (#1600,
-// tips-pure.sp). Every player command has a tip or is on the skip list of
+// tips-pure.sp), and on Idle servers those with {{IDLE}} one of every three. Every player command has a tip or is on the skip list of
 // scripts/game/chat-tips.test.ts, which also checks that chat does not cut a tip.
 // Special entries: %PROGRESS% (level bar), %DOWNLOADS% / %MOTD% (client cvar
 // checks), %PLAYERS% (players online), %DISCORD% (Discord counts), %ARCADE%
@@ -36,7 +40,10 @@
 char g_sTips[][] =
 {
 	"%PROGRESS%",
-	"New here? Type `/help` and pick Start here. `/cmd` lists every command.",
+	"{{IDLE}}Type `!help` to see everything you can do on this server.",
+	"{{IDLE}}The community here is friendly: say hi in chat, and type `/discord` to join our Discord for events.",
+	"{{IDLE}}{{open:withdrawals}}The time you play here earns gems. You can swap those gems for Refined Metal at `titan.tf/bank/withdraw`.",
+	"{{not:IDLE}}New here? Type `/help` and pick Start here. `/cmd` lists every command.",
 	"{{cmd:sm_raids}}Type `/raids` to see the raids on every Titan server, now and in the next 7 days, and pick one to join.",
 	"Type `/today` for your contracts, updates and new shop items in one menu.",
 	"{{MVM}}{{cmd:sm_records}}Type `/records` to see the star times and best runs of this mission, and your own best.",
@@ -46,7 +53,7 @@ char g_sTips[][] =
 	"{{MVM}}{{cmd:sm_dropweapon}}Robots can drop their weapon, and giants do it far more often. Press `H` at it as the same class to take it, before someone else does.",
 	"{{MINI}}Minigame maps use custom content. Allow all custom files in Options > Multiplayer.",
 	"{{cmd:sm_online}}Type `/online` to see how many players are on all Titan servers right now.",
-	"{{REG}}{{MINI}}Servers with fewer than 5 players give everyone +50% XP. Type `/seed` to ask Discord for more players.",
+	"{{not:IDLE}}{{REG}}{{MINI}}Servers with fewer than 5 players give everyone +50% XP. Type `/seed` to ask Discord for more players.",
 	"Every Friday is Double XP. Put `titan.tf` in your name on Fridays for +200% more.",
 	"%ARCADE%",
 	"From 00:00 to 08:59 server time you earn +400% XP: Twilight hours.",
@@ -55,10 +62,10 @@ char g_sTips[][] =
 	"Type `:shrug:`, `:lenny:` or `:tableflip:` in chat to send a text face. See them all at `titan.tf/docs/formatting`",
 	"{{cmd:sm_feedback}}Like this map, or not? Tell the staff with `/feedback (text)`.",
 	"{{MVM}}Robots scale with your team: 6 defenders play a mission as designed, fewer make robots weaker and waves smaller, more give robots more health.",
-	"{{cmd:sm_legends}}Seven Legends wake one by one as giant boss robots. Everything you do on any Titan server helps beat the one at the front: `titan.tf/return-of-the-legends`",
+	"{{not:IDLE}}{{cmd:sm_legends}}Seven Legends wake one by one as giant boss robots. Everything you do on any Titan server helps beat the one at the front: `titan.tf/return-of-the-legends`",
 	"{{MINI}}Rate this map from 1 to 5 stars with `/rate`, and see its score with `/rating`.",
 	"{{cmd:sm_wts}}Selling something? Make a post at `titan.tf/market/posts`, then type `/wts` to show it to everyone on this server.",
-	"Supply drops can land every 30 to 40 minutes with 6 or more players. Shoot one open for gems, XP and runes. Hold M2 + M3 to look at it.",
+	"{{not:IDLE}}Supply drops can land every 30 to 40 minutes with 6 or more players. Shoot one open for gems, XP and runes. Hold M2 + M3 to look at it.",
 	"%DOWNLOADS%",
 	"Keep playing to supercharge your XP: +125% after 30 minutes, up to +800% after 6 hours. It comes with you when you switch Titan servers.",
 	"{{MA}}Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
@@ -69,9 +76,9 @@ char g_sTips[][] =
 	"{{MVM}}{{cmd:sm_autoupgrade}}Auto-upgrade spends your MvM cash on your class's upgrades for you. Type `/autoupgrade` to turn it on or off.",
 	"{{MVM}}{{cmd:sm_voterestart}}Wave glitched? Type `/voterestart` to vote to restart it.",
 	"{{MA}}{{cmd:sm_chaos}}Type `/chaos` to vote for Chaos mode: every minute your team picks 1 of 3 random effects, and the robots get one too.",
-	"{{REG}}{{MINI}}Team Contracts start on their own during a match. Finish one with your team to earn a reward for everyone who helped.",
-	"Complete campaign contracts while you play. Every live set counts on its own, there is nothing to accept. See them with `/challenges`.",
-	"Take a contract from the ConTracker with `/contracts`, finish its tasks before time runs out, then turn it in for rewards.",
+	"{{not:IDLE}}{{REG}}{{MINI}}Team Contracts start on their own during a match. Finish one with your team to earn a reward for everyone who helped.",
+	"{{not:IDLE}}Complete campaign contracts while you play. Every live set counts on its own, there is nothing to accept. See them with `/challenges`.",
+	"{{not:IDLE}}Take a contract from the ConTracker with `/contracts`, finish its tasks before time runs out, then turn it in for rewards.",
 	"{{cmd:sm_networth}}Type `/networth` to show the server what you are worth, and `/economy` for the value of the whole Titan economy.",
 	"%PLAYERS%",
 	"Contracts restock every day at 00:00 UTC, first come, first served. See them at `titan.tf/contracts`.",
@@ -83,23 +90,23 @@ char g_sTips[][] =
 	"{{cmd:sm_floss}}Play Scout? Type `/floss` to dance the Floss. Press your taunt key to stop.",
 	"{{cmd:sm_hidechat}}Want a quiet game? Type `/hidechat` to hide other players' chat, and again to show it.",
 	"You get a new daily contract every 3 hours, up to 5 at once. Type `/quests` to see them.",
-	"Contract rewards also level up your `/battlepass`. There is nothing to buy.",
-	"{{cmd:sm_winrun}}Type `/winrun` to start a win run: win rounds or MvM missions to climb its rewards. After 3 losses it ends and pays out. 3 runs a week.",
+	"{{not:IDLE}}Contract rewards also level up your `/battlepass`. There is nothing to buy.",
+	"{{not:IDLE}}{{cmd:sm_winrun}}Type `/winrun` to start a win run: win rounds or MvM missions to climb its rewards. After 3 losses it ends and pays out. 3 runs a week.",
 	"{{date:1201-1225}}{{cmd:sm_advent}}Play 30 minutes today on any Titan server, then open today's advent calendar door with `/advent`. Door 25 holds a month of Titan+.",
 	"{{date:1201-1223}}{{cmd:sm_santa}}Give a gift and get one: type `/santa` to join Secret Santa. Joining closes on 24 December.",
 	"{{cmd:sm_exchange}}Type `/exchange` to turn your gems into credits, or to have new gems turned into credits on their own.",
 	"%MOTD%",
-	"Supply chests land every 25 to 30 minutes with 6 or more players. Look at one and hold [RELOAD] for 5 seconds to search it for a fragment, 20 XP and a rune.",
+	"{{not:IDLE}}Supply chests land every 25 to 30 minutes with 6 or more players. Look at one and hold [RELOAD] for 5 seconds to search it for a fragment, 20 XP and a rune.",
 	"{{MVM}}{{cmd:sm_ready}}Type `/ready` to vote for readying everyone up. `/ready wave`: until this wave is won. `/ready map`: every wave. `/ready off`: stop it.",
 	"{{MVM}}{{cmd:sm_dropweapon}}A robot or giant weapon you pick up also goes into your Titan inventory. See your weapons with `/wep`.",
 	"{{cmd:sm_legends}}Vote Bounty or Rally for each awake Legend at `titan.tf/return-of-the-legends` within 24 hours of it waking.",
 	"{{MVM}}Long upgrade lists? Titan Launcher installs the Enhanced MvM Upgrade HUD, which has room for them. Type `/launcher` to get it.",
-	"Breaking a supply faucet pays XP to your whole team. Hold [RELOAD] on it: the bigger it is, the longer it takes and the more it pays.",
+	"{{not:IDLE}}Breaking a supply faucet pays XP to your whole team. Hold [RELOAD] on it: the bigger it is, the longer it takes and the more it pays.",
 	"{{cmd:sm_autoseed}}Going AFK? `/autoseed` takes you to a server that needs players, for extra XP.",
 	"{{cmd:sm_afk}}Taking a break? Type `/afk` to mark yourself AFK. Move or type to come back.",
 	"{{cmd:sm_farmmarket}}Type `/farmmarket` to hire a player as your target, or stand as one and earn gems by the minute.",
-	"{{REG}}One hit on a supply drop counts for at most 100 damage, so get the whole server shooting.",
-	"Gems and XP badges vanish 30 seconds after they drop. Walk over them fast.",
+	"{{not:IDLE}}{{REG}}One hit on a supply drop counts for at most 100 damage, so get the whole server shooting.",
+	"{{not:IDLE}}Gems and XP badges vanish 30 seconds after they drop. Walk over them fast.",
 	"{{cmd:sm_pages}}Type `/pages` to open any page of our website from a menu in the game.",
 	"{{cmd:sm_crafting}}Type `/crafting` to make new items out of items you own.",
 	"{{cmd:sm_achievements}}Type `/achievements` to see your achievements and what comes next.",
@@ -125,7 +132,7 @@ char g_sTips[][] =
 	"%ARCADE%",
 	"{{MVM}}{{AOT}}{{cmd:sm_legends}}Every MvM and Attack on Teufort server hits the same Legend health pool. Deal 1,000 damage to one for Bronze (250 XP), up to Australium at 150,000.",
 	"{{MVM}}{{cmd:sm_times}}How fast is your team? Type `/times` for this run's wave times and the best ones. Pick what the timer on your screen shows with `/settings`.",
-	"{{REG}}{{MINI}}Target elimination, the quiz and the quick tasks are Team Contracts. Help your team win one for XP and a chance of an item.",
+	"{{not:IDLE}}{{REG}}{{MINI}}Target elimination, the quiz and the quick tasks are Team Contracts. Help your team win one for XP and a chance of an item.",
 	"Open your backpack with `/inv`, your loadout with `/loadout`, and switch presets with `/preset (A-H)`.",
 	"Playing Machine Attacks? Titan Launcher installs its maps ahead of time. Type `/launcher` to get it.",
 	"{{cmd:sm_commands}}Looking for a command? Search them all with `/commands (words)`.",
@@ -138,11 +145,13 @@ char g_sTips[][] =
 	"{{cmd:sm_guitar}}Play air guitar as Sniper or Demoman with `/guitar`, or dab as Sniper or Pyro with `/dab`.",
 	"{{MVM}}Fewer than 3 players on MvM? Everyone gets +50% XP. Type `/seed` to call for backup on Discord.",
 	"Titan Launcher installs our custom item sounds, models and materials before you join. Type `/launcher` to get it.",
-	"{{map:cp_orange_}}MONOCULUS or Merasmus can appear on Orange maps with 5 or more players. Every boss kill gives everyone 300 XP.",
+	"{{not:IDLE}}{{map:cp_orange_}}MONOCULUS or Merasmus can appear on Orange maps with 5 or more players. Every boss kill gives everyone 300 XP.",
 	"{{cmd:sm_posts}}Looking for a trade? `/posts` opens the trade posts of other players, and `/market` the marketplace.",
 	"Reach level 150 to rebirth for a permanent career XP boost, up to 3x. Type `/rebirth` or visit `titan.tf/rebirth`.",
 	"Type `/rank` for your level and rank, `/top` for the leaderboards, `/around` for the players near you.",
-	"{{cmd:sm_sidequest}}Team contracts ask your team to escort, protect, defend, destroy or capture before the clock runs out. A failed one never costs the round.",
+	"{{not:IDLE}}{{cmd:sm_sidequest}}Team contracts ask your team to escort, protect, defend, destroy or capture before the clock runs out. A failed one never costs the round.",
+	"{{cmd:sm_glow}}Type `/glow` for a rainbow outline around you, and again to turn it off.",
+	"{{IDLE}}{{cmd:sm_rtd}}Feeling lucky? Type `/rtd` to roll the dice for a random effect. Only you feel it.",
 	"{{cmd:sm_ks}}Type `/ks (0-100)` to set the killstreak you spawn with, and `/sheen` to pick its sheen and killstreaker.",
 	"%DOWNLOADS%",
 	"{{MVM}}Missing robot icons or MvM sounds? Allow all custom files in Options > Multiplayer, or let Titan Launcher install them. Type `/launcher` to get it.",
@@ -165,7 +174,7 @@ char g_sTips[][] =
 	"{{cmd:sm_drums}}The Pyro has two dances of its own: air drums with `/drums` and the Disco Reach with `/disco`.",
 	"{{MVM}}{{cmd:sm_mvmc}}Type `/mvmc` to see this map's bonus goals and how far your team is.",
 	"{{MVM}}{{AOT}}{{cmd:sm_stuck}}Stuck in spectator? Type `/stuck` to join RED.",
-	"{{REG}}Some maps have oddities at fixed spots every round. Collect one for 250 XP.",
+	"{{not:IDLE}}{{REG}}Some maps have oddities at fixed spots every round. Collect one for 250 XP.",
 	"{{map:tfdb_}}{{cmd:sm_dtop}}Type `/dtop` to see the top Dodgeball players.",
 	"{{cmd:battlecall}}Equipped an emote, battle cry or spray? Use it with `em`, `battlecall` or `sprays` in console, or bind a key to it.",
 	"%PLAYERS%",
@@ -204,7 +213,7 @@ char g_sTips[][] =
 	"{{cmd:sm_hudstatus}}Titan+ members pick the status others see when they aim at them: type `/hudstatus`.",
 	"{{cmd:sm_propgun}}Titan+ members launch random props with a right click of their melee weapon. Type `/propgun` to turn it on or off.",
 	"%DISCORD%",
-	"Type `/discord` to join our Discord for updates, events and seed calls.",
+	"{{not:IDLE}}Type `/discord` to join our Discord for updates, events and seed calls.",
 	"Found a bug? Type `/report`, pick a category, and you get a ticket link.",
 	"{{cmd:sm_gift}}Type `/gift` to send a gift to another player, and `/promo` to use a promo code.",
 	"{{cmd:sm_calladmin}}Someone breaking the rules? Type `/calladmin` to alert staff. Read the rules with `/rules`.",
@@ -217,7 +226,7 @@ char g_sTips[][] =
 	"{{cmd:sm_losttrails}}Save your lost trails under a name and wear them again later: type `/losttrails` and pick Presets.",
 	"{{date:1001-1107}}{{REG}}Halloween: crumpkins give you crits for a few seconds, and rare spells appear every 3 to 5 minutes with 4 or more players.",
 	"{{date:0408-0531}}{{REG}}Taunt within 10 metres of a soldier statue to pay tribute to Rick May.",
-	"{{date:0401-0408}}April Fools: the supply drop is a bomb. Destroy it within 5 minutes or it explodes.",
+	"{{not:IDLE}}{{date:0401-0408}}April Fools: the supply drop is a bomb. Destroy it within 5 minutes or it explodes.",
 	"{{cmd:sm_maps}}Type `/maps` to look up the maps on our servers, and `/tiers` for the table of all levels.",
 	"{{cmd:sm_armpump}}Time for the Heavy's workout: `/burpees` and `/armpump`. Press your taunt key to stop.",
 	"Can't close a menu? Type `bind 0 slot10` in console.",

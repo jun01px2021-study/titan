@@ -26,7 +26,8 @@
 // - admin commands of legacy titan/admin/* and sm_hiddenurl;
 // - `sm_extendvote` starts a vote to extend the map (#176, extend.sp);
 // - `sm_forcertd` cannot force an RTD perk listed in `sm_rtd2_disabled` (#728),
-//   also when the query finds it by a tag or id (RTD2_CanForcePerk, #135);
+//   also when the query finds it by a tag or id (RTD2_CanForcePerk, #135). On the
+//   Idle server `!rtd` has only perks that touch nobody else (#1816, rtdguard.sp);
 // - a refused Titan+ command says where to get Titan+, a refused staff command
 //   that it is for admins (#1762, refusal.sp);
 // - shadow bans given on titan.tf: no damage to players, more damage taken,
@@ -53,11 +54,13 @@
 #include <titan/common/entity>
 #include <titan/common/tf2>
 #include <titan/common/motd>
+#include <titan/rtd_idle>
 
 #undef REQUIRE_PLUGIN
 #include <adminmenu>
 #include <sourcebanspp>
 #include <titan/afk>
+#include <titan/idle_farm>
 #include <titan/stafftest>
 #define REQUIRE_PLUGIN
 
@@ -145,6 +148,7 @@ public void OnAllPluginsLoaded()
 public void OnConfigsExecuted()
 {
 	Refusal_OnConfigsExecuted();
+	RtdGuard_OnConfigsExecuted();
 }
 
 public void OnLibraryAdded(const char[] name)

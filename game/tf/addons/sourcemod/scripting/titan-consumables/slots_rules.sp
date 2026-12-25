@@ -3,6 +3,8 @@
 // item is meant for, and the own checks of the #930 and #935 batch items and
 // the MvM items (#1074, #295), the Giftapult (#276) and the Grand Finale (#1382).
 
+#include <titan/rtd_idle>
+
 /** Usable outside a running round: the MvM Cash Packs and Tour Ticket (their own check replaces the gate), the spells and the Fireworks Show (#1979). */
 bool Slots_IgnoresRound(const char[] fn)
 {
@@ -335,7 +337,8 @@ bool Slots_ModeAllows(const char[] fn)
 	}
 	if (RtdAll_Is(fn) || StrEqual(fn, FINALE_FUNCTION))
 	{
-		return RtdAll_Available(); // servers that run RTD (sm_forcertd)
+		// servers that run RTD (sm_forcertd), but not on the Idle server: a perk on everyone reaches the AFK players (#1816)
+		return RtdAll_Available() && !TitanRtdIdle_Is();
 	}
 	if (StrEqual(fn, "Item_SSfSS") || StrEqual(fn, "Item_PocketRTD"))
 	{

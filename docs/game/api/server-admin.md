@@ -1445,7 +1445,7 @@ Hot paths: none
 
 ### Server section `applications`
 
-Positions on /apply that take applications now (#897). `titan-chat` shows a chat tip tagged `{{open:<key>}}` only while its key is true.
+What is open on the site now: positions on /apply that take applications (#897) and withdrawals from the gem bank (#1815). `titan-chat` shows a chat tip tagged `{{open:<key>}}` only while its key is true.
 
 ```json
 {
@@ -1453,10 +1453,14 @@ Positions on /apply that take applications now (#897). `titan-chat` shows a chat
   "properties": {
     "cardDesigner": {
       "type": "boolean"
+    },
+    "withdrawals": {
+      "type": "boolean"
     }
   },
   "required": [
-    "cardDesigner"
+    "cardDesigner",
+    "withdrawals"
   ],
   "additionalProperties": false
 }

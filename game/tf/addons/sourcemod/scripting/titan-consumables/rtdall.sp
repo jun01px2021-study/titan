@@ -89,9 +89,13 @@ static ArrayList RtdAll_Perks()
 	return s_hPerks;
 }
 
-/** `token` is in RTD's `sm_rtd2_disabled` list (comma separated tokens). */
+/** `token` is in RTD's `sm_rtd2_disabled` list (comma separated tokens), or the Idle server does not have it. */
 static bool RtdAll_IsDisabled(const char[] token)
 {
+	if (TitanRtdIdle_Is() && !TitanRtdIdle_Allowed(token))
+	{
+		return true;
+	}
 	ConVar cv = FindConVar("sm_rtd2_disabled");
 	if (cv == null)
 	{

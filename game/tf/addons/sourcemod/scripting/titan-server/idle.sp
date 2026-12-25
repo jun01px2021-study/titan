@@ -4,6 +4,7 @@
 //   - an AFK player is not protected in the spawn room (titan-players/idle.sp)
 //   - the match is filled to 8 with bots, and one leaves for each player who joins (idle-bots.sp)
 //   - no time limit, no team limit, no all talk
+//   - only players and staff change the map (Idle_ReloadMap, titantf/titan#1814)
 //   - play pays nothing, only time played does (include/titan/nopay.inc, #1728); a chat line says so on join
 //   - the name says "titan.tf <region> | Idle" and the gamemode is "Idle"
 // Kicking for being AFK is off on every server already (cvars.sp); being AFK follows the same rules
@@ -55,6 +56,19 @@ public void Idle_OnChanged(ConVar convar, const char[] oldValue, const char[] ne
 	}
 }
 
+/**
+ * The map to load when the server changes the map by itself: it is empty, or an update waits. That is
+ * the next map, or this one when none is set. An idle server loads the same map again: only a vote or
+ * an admin changes it.
+ */
+void Idle_ReloadMap(char[] map, int maxlen)
+{
+	if (g_cvIdle.BoolValue || !GetNextMap(map, maxlen) || !IsMapValid(map))
+	{
+		GetCurrentMap(map, maxlen);
+	}
+}
+
 /** After Cvars_OnConfigsExecuted, which formats the name, and server.cfg, which sets a time limit. */
 void Idle_OnConfigsExecuted()
 {
@@ -66,6 +80,7 @@ void Idle_OnConfigsExecuted()
 
 static void Idle_Apply()
 {
+	IdleMaps_Apply();
 	bool mesh = IdleBots_HasMesh();
 	IdleBots_Set(mesh);
 	char old[64];

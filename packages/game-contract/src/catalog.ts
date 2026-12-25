@@ -122,7 +122,7 @@ export const isSectionName = (value: string): value is SectionName =>
 /** Server (bootstrap) sections (§7.3, §12). */
 export const SERVER_SECTIONS = {
 	api: "foundation",
-	/** Positions that take applications now, for the chat tips (#897). */
+	/** Applications and withdrawals open now, for the chat tips (#897, #1815). */
 	applications: "server-admin",
 	boosts: "economy",
 	catalog: "store",

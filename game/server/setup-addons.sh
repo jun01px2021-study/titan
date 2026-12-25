@@ -80,9 +80,9 @@ addons_fetch() {
 		# plugin-pull (`Machine-Attacks stable`) keeps it on the newest release after that.
 		A_MAWB=$(pinned https://github.com/titantf/Machine-Attacks/releases/download/v1.0.2/machine-attacks.zip 13ea517fd7725067adc577bfbdadf0e29d320fb8de434fc873ec86b81e7c5fbe) || exit 1
 	fi
-	# TITAN_MODE=x1000: RTD 2.5.5 (Phil25), the source at the commit in game/server/plugins/rtd/fork.env with titan's
+	# TITAN_MODE=x1000 and TITAN_IDLE=1 (#1816): RTD 2.5.5 (Phil25), the source at the commit in game/server/plugins/rtd/fork.env with titan's
 	# patches (#1813): the plugin is built from it below, its perks and phrases are installed as they are.
-	if [[ $TITAN_MODE == x1000 ]]; then
+	if [[ $TITAN_MODE == x1000 || ${TITAN_IDLE:-0} == 1 ]]; then
 		bash "$G/scripts/fetch-rtd.sh" >>"$LOG" 2>&1 || { say "RTD source FAILED (see $LOG)"; exit 1; }
 		X_RTD=$G/../build/game/rtd
 	fi

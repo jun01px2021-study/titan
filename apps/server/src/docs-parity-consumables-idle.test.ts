@@ -266,12 +266,17 @@ describe("the Idle server", () => {
 	const perks = section(servers, "### Farm perks");
 	const farm = read("game/server/plugins/achievement_strange/farm_pure.sp");
 
-	test("its map, its bots and the health of a target", () => {
-		const map = read("game/server/rotations/idle.txt")
+	test("its maps, its bots and the health of a target", () => {
+		const maps = read("game/server/rotations/idle.txt")
 			.split("\n")
-			.filter((line) => line.trim() !== "" && !line.startsWith("//"));
-		expect(map).toHaveLength(1);
-		expect(idle).toContain(`the same map, \`${map[0]?.trim()}\``);
+			.map((line) => line.trim())
+			.filter((line) => line !== "" && !line.startsWith("//"));
+		const rows = section(servers, "## The Idle server")
+			.split("\n")
+			.filter((line) => line.startsWith("| `"))
+			.map((line) => line.split("`")[1]);
+		expect(rows).toEqual(maps);
+		expect(rows[0]).toBe("achievement_engineer");
 		const settings = scripting("titan-server/idle.sp");
 		expect(settings).toContain('{ "mp_timelimit", "0" }');
 		expect(settings).toContain('{ "tf_bot_quota_mode", "fill" }');
@@ -282,6 +287,22 @@ describe("the Idle server", () => {
 			read("game/server/plugins/achievement_strange/idle.sp")
 		);
 		expect(idle).toContain(`in the enemy spawn with **${health}** health`);
+	});
+
+	test("only a vote changes its map", () => {
+		expect(idle).toContain("The map changes only when players vote for it");
+		expect(scripting("titan-server/idle.sp")).toContain(
+			"if (g_cvIdle.BoolValue || !GetNextMap(map, maxlen)"
+		);
+		// An empty server, a plugin update and a new version reload the map.
+		for (const file of ["join", "staged", "version"]) {
+			const source = scripting(`titan-server/${file}.sp`);
+			expect(source).toContain("Idle_ReloadMap(map, ");
+			expect(source).not.toContain("GetNextMap(");
+		}
+		// A Map Ballot would wait for a next map that never comes.
+		expect(consumables("ballot")).toContain('FindConVar("titan_idle")');
+		expect(idle).toContain("cannot be used there");
 	});
 
 	test("the prices of the farm perks", () => {

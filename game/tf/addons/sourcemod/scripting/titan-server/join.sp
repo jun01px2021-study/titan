@@ -6,8 +6,9 @@
 //   turns it off.
 // - Empty-server reload (core.sp:1580-1584 → titan/update.sp Timer_RestartMap):
 //   30 s after the last human left (not on a map change), an empty server
-//   changes to the next map (or reloads the current one). `titan_empty_reload 0`
-//   turns it off. The join messages live in titan-players (connect.sp).
+//   changes to the next map (or reloads the current one, as an idle server
+//   always does). `titan_empty_reload 0` turns it off. The join messages live in
+//   titan-players (connect.sp).
 // - Welcome window: once per connection, a second after the player's first
 //   spawn with a class (so after the class menu has closed: an "info" panel
 //   opened while the class menu is up hides it, or is hidden by it), the
@@ -184,10 +185,7 @@ public Action Timer_EmptyReload(Handle timer)
 		return Plugin_Stop;
 	}
 	char map[PLATFORM_MAX_PATH];
-	if (!GetNextMap(map, sizeof(map)) || !IsMapValid(map))
-	{
-		GetCurrentMap(map, sizeof(map));
-	}
+	Idle_ReloadMap(map, sizeof(map));
 	LogMessage("No players on the server: changing to %s.", map);
 	ForceChangeLevel(map, "Empty server reload");
 	return Plugin_Stop;

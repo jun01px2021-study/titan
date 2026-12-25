@@ -1548,6 +1548,12 @@
 		"description": "Pick your killstreak sheen and killstreaker"
 	},
 	{
+		"alias": "!rainbow",
+		"category": "Cosmetics",
+		"command": "!glow",
+		"description": "Turn a rainbow outline around you on or off"
+	},
+	{
 		"alias": "",
 		"category": "Mann vs. Machine",
 		"command": "!mission [popfile]",
@@ -1996,6 +2002,12 @@
 		"category": "Staff",
 		"command": "sm_rainbowme",
 		"description": "Rainbow outline. Staff only (admin flag n)."
+	},
+	{
+		"alias": "",
+		"category": "More server plugins",
+		"command": "!rtd",
+		"description": "Roll for a random effect, on the servers that have it"
 	},
 	{
 		"alias": "",

@@ -420,11 +420,7 @@ public Action Timer_VersionRestartMap(Handle timer, any ignorePlayers)
 	{
 		strcopy(s_sVersionReloadedFor, sizeof(s_sVersionReloadedFor), g_sVersionGlobal);
 		char map[PLATFORM_MAX_PATH];
-		GetNextMap(map, sizeof(map));
-		if (!IsMapValid(map))
-		{
-			GetCurrentMap(map, sizeof(map));
-		}
+		Idle_ReloadMap(map, sizeof(map));
 		ForceChangeLevel(map, "Titan update");
 	}
 	return Plugin_Stop;

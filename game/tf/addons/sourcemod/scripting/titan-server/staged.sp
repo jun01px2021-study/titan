@@ -47,13 +47,10 @@ static bool Staged_MapAllowed()
 	return strncmp(map, "gm_", 3, false) != 0 && GameRules_GetProp("m_bPlayingMannVsMachine") == 0;
 }
 
-/** The map to go to: the next map, or this one again when none is set. */
+/** The map to go to: the next map, or this one again (idle.sp). */
 static void Staged_NextMap(char[] map, int maxlen, char[] name, int nameLen)
 {
-	if (!GetNextMap(map, maxlen) || !IsMapValid(map))
-	{
-		GetCurrentMap(map, maxlen);
-	}
+	Idle_ReloadMap(map, maxlen);
 	if (!GetMapDisplayName(map, name, nameLen))
 	{
 		strcopy(name, nameLen, map);

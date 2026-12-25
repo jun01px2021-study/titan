@@ -70,6 +70,7 @@ const EXTERNAL_COMMANDS: Record<string, string> = {
 	),
 	rainbow:
 		"rainbowglow.smx, without source (titan-cosmetics/glow.sp listens to it)",
+	rtd: "RTD (game/server/setup.sh installs it; titan-admin/rtdguard.sp limits it)",
 	rtv: "Ultimate Mapchooser (compile-umc.sh)",
 	voteban: "GameVoting (game/vendor/plugins.json)",
 	votekick: "GameVoting (game/vendor/plugins.json)",
