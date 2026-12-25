@@ -44,11 +44,19 @@ export function useMissionReview(slug: string | null) {
 			api.delete<unknown>(missionSubmissionPath(from)),
 		onError: (error) => {
 			toast.error(takeBackErrorText(error));
-			return client.invalidateQueries({ queryKey: REVIEW_KEY });
+			client.invalidateQueries({ queryKey: REVIEW_KEY });
 		},
-		onSuccess: () => {
+		onSuccess: (_ok, from) => {
+			client.setQueryData<MissionSubmissionState>(stateKey(from), (old) =>
+				old?.submission
+					? {
+							...old,
+							submission: { ...old.submission, result: "closed" },
+						}
+					: old
+			);
+			client.invalidateQueries({ queryKey: REVIEW_KEY });
 			toast.success("Taken back. Staff no longer review it.");
-			return client.invalidateQueries({ queryKey: REVIEW_KEY });
 		},
 	});
 	return { state, takeBack };
@@ -91,15 +99,17 @@ export function useSendMission(
 			if (fixesOf(error).length === 0) {
 				toast.error(sendErrorText(error));
 			}
-			return client.invalidateQueries({ queryKey: REVIEW_KEY });
+			client.invalidateQueries({ queryKey: REVIEW_KEY });
 		},
-		onSuccess: async (submission) => {
+		onSuccess: (submission) => {
 			toast.success("Sent in. Staff review it next.");
+			client.setQueryData<MissionSubmissionState>(
+				stateKey(slug),
+				(old) => old && { ...old, submission }
+			);
 			onSent(submission);
-			await Promise.all([
-				client.invalidateQueries({ queryKey: REVIEW_KEY }),
-				client.invalidateQueries({ queryKey: ["workshop"] }),
-			]);
+			client.invalidateQueries({ queryKey: REVIEW_KEY });
+			client.invalidateQueries({ queryKey: ["workshop"] });
 		},
 	});
 }

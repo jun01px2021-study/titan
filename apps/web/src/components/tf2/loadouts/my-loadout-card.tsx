@@ -53,13 +53,11 @@ function RenameForm({
 	name,
 	onDone,
 	onRename,
-	pending,
 }: {
 	name: string;
 	/** Closes the form without a change. */
 	onDone: () => void;
 	onRename: (name: string) => void;
-	pending: boolean;
 }) {
 	const [draft, setDraft] = useState(name);
 	const field = useRef<HTMLInputElement>(null);
@@ -94,7 +92,6 @@ function RenameForm({
 			/>
 			<Button
 				aria-label="Save the name"
-				busy={pending}
 				size="icon-sm"
 				title="Save the name"
 				type="submit"
@@ -134,13 +131,10 @@ export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 				<RenameForm
 					name={name}
 					onDone={() => setRenaming(false)}
-					onRename={(next) =>
-						change.mutate(
-							{ name: next },
-							{ onSuccess: () => setRenaming(false) }
-						)
-					}
-					pending={change.isPending}
+					onRename={(next) => {
+						change.mutate({ name: next });
+						setRenaming(false);
+					}}
 				/>
 			) : (
 				<div className="flex min-w-0 items-center gap-1 pl-1">
@@ -159,14 +153,14 @@ export function MyLoadoutCard({ row }: { row: LoadoutSummary }) {
 				</div>
 			)}
 			<WearToggle
-				busy={wear.isPending}
 				cls={row.payload.class}
 				name={name}
-				onWear={() => wear.mutate(row.slug)}
+				onWear={() =>
+					wear.mutate({ class: row.payload.class, name, slug: row.slug })
+				}
 				slug={row.slug}
 			/>
 			<VisibilitySelect
-				disabled={change.isPending}
 				label={`Who can see ${name}`}
 				onPick={(visibility) => change.mutate({ visibility })}
 				value={row.visibility}

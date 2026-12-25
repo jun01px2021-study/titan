@@ -5,8 +5,10 @@
 import type {
 	HireAskInput,
 	HireBoard,
+	HireJobView,
 	HireMine,
 	HireOfferInput,
+	HireOfferView,
 } from "@hype/contracts/hire";
 import {
 	type QueryKey,
@@ -48,6 +50,30 @@ export function useHireMine(initial: HireMine | null) {
 	});
 }
 
+/** What the server answers: the offer, or the job, as it is now. */
+type HireAnswer = { job: HireJobView } | { offer: HireOfferView | null };
+
+/** My side of the page with the server's answer in it, before the reload. */
+export function withAnswer(mine: HireMine, answer: HireAnswer): HireMine {
+	if ("offer" in answer) {
+		return { ...mine, offer: answer.offer };
+	}
+	const { job } = answer;
+	const others = {
+		...mine,
+		asks: mine.asks.filter(({ id }) => id !== job.id),
+		job: mine.job?.id === job.id ? null : mine.job,
+	};
+	if (job.endedAt === null) {
+		return job.status === "asked"
+			? { ...others, asks: [job, ...others.asks] }
+			: { ...others, job };
+	}
+	return job.status === "done"
+		? { ...others, history: [job, ...others.history] }
+		: others;
+}
+
 /** The server says who is short of gems, which the shared text does not. */
 function hireError(error: unknown) {
 	if (error instanceof ApiError && error.code === "INSUFFICIENT_FUNDS") {
@@ -58,10 +84,10 @@ function hireError(error: unknown) {
 }
 
 function useHireAction<Body>(
-	send: (body: Body, idempotencyKey: string) => Promise<unknown>,
+	send: (body: Body, idempotencyKey: string) => Promise<HireAnswer>,
 	done: (body: Body) => string,
 	touches: readonly QueryKey[] = [],
-	/** Runs with the message; `mutate`'s own callback waits for the lists. */
+	/** Runs with the message. */
 	after?: () => void
 ) {
 	const queryClient = useQueryClient();
@@ -73,15 +99,17 @@ function useHireAction<Body>(
 			hireError(error);
 		},
 		// After a refusal too: the offer or the job is not what the page shows.
-		onSettled: async () => {
-			await Promise.all(
-				[HIRE_KEY, ...touches].map((queryKey) =>
-					queryClient.invalidateQueries({ queryKey })
-				)
-			);
+		onSettled: () => {
+			for (const queryKey of [HIRE_KEY, ...touches]) {
+				queryClient.invalidateQueries({ queryKey });
+			}
 		},
-		onSuccess: (_result, body) => {
+		onSuccess: (answer, body) => {
 			attempt.reset();
+			queryClient.setQueryData<HireMine>(
+				[...HIRE_KEY, "mine"],
+				(mine) => mine && withAnswer(mine, answer)
+			);
 			toast.success(done(body));
 			after?.();
 		},

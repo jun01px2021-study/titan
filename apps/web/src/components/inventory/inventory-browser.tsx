@@ -223,9 +223,9 @@ export function InventoryBrowser({
 							shown.clear();
 							return inspects
 								? openItem(row, grouped, copies, fresh)
-								: quick.mutate(row);
+								: quick.run(row);
 						}}
-						pendingId={quick.isPending ? quick.variables?.id : undefined}
+						pendingId={quick.pendingId}
 						query={query}
 						shownId={shown.id}
 						view={view}

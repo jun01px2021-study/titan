@@ -335,7 +335,6 @@ export function ProfileLook({ panel }: { panel?: boolean }) {
 			onWardrobe={(kind, itemId) => wear.mutate({ itemId, kind })}
 			owned={new Set(mine.data.owned)}
 			panel={panel}
-			pending={wear.isPending}
 			self={{
 				avatar: profile.avatar,
 				name: profile.name,

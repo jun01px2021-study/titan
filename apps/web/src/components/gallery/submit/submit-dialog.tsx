@@ -190,8 +190,9 @@ export function SubmitDialog({
 				? await upload.send({ ...shot, still })
 				: await sendScreenshot({ ...shot, ...goesTo }, draft.key);
 		},
-		onSettled: () =>
-			queryClient.invalidateQueries({ queryKey: mySubmissionsQuery.queryKey }),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: mySubmissionsQuery.queryKey });
+		},
 		onSuccess: () => {
 			form.clear();
 			toast.success(`Sent. Staff will look at your ${what}.`);

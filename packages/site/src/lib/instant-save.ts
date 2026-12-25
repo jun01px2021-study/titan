@@ -8,6 +8,7 @@ import {
 	hashKey,
 	type QueryClient,
 	type QueryKey,
+	type UseMutationOptions,
 	useMutation,
 	useQueryClient,
 } from "@tanstack/react-query";
@@ -78,6 +79,52 @@ export const instantView = <Data, Vars, Result = unknown>(view: {
 	show: (data: Data, vars: Vars) => Data;
 }) => view as InstantView<Vars, Result>;
 
+/**
+ * The same view of every cached list under `queryKey`, for lists that keep
+ * their filters in their keys. Use it in a `views` function: which lists are
+ * loaded is only known when the save starts.
+ */
+export const instantViews = <Data, Vars, Result = unknown>(
+	client: QueryClient,
+	queryKey: QueryKey,
+	view: {
+		saved?: (data: Data, vars: Vars, result: Result) => Data;
+		show: (data: Data, vars: Vars) => Data;
+	}
+): InstantView<Vars, Result>[] =>
+	client
+		.getQueryCache()
+		.findAll({ queryKey })
+		.map((query) => instantView({ ...view, queryKey: query.queryKey }));
+
+/**
+ * A cached list, or its loaded pages, with `change` on the rows that `is`
+ * picks; null takes a row out. Data of another shape stays as it is.
+ */
+export function changeRows<Row, Data>(
+	data: Data,
+	is: (row: Row) => boolean,
+	change: (row: Row) => Row | null
+): Data {
+	const list = data as { items?: Row[]; pages?: unknown[] } | null | undefined;
+	if (Array.isArray(list?.pages)) {
+		return {
+			...data,
+			pages: list.pages.map((page) => changeRows(page, is, change)),
+		};
+	}
+	if (Array.isArray(list?.items)) {
+		return {
+			...data,
+			items: list.items.flatMap((row) => {
+				const next = is(row) ? change(row) : row;
+				return next === null ? [] : [next];
+			}),
+		};
+	}
+	return data;
+}
+
 /** After this long the player is told that the server is slow. */
 const SLOW_MS = 5000;
 
@@ -86,41 +133,47 @@ interface Saving<Result, Vars> {
 	slow: ReturnType<typeof setTimeout>;
 }
 
-/**
- * Show a change at once and save it. Saves with the same `scope` are sent
- * one after the other in the order of the taps, so a quick second tap is
- * neither lost nor overtaken; `refresh` runs once, after the last of them.
- *
- * `save` must take everything it needs from its variables: the component may
- * show something else, or be gone, by the time a waiting save is sent.
- */
-export function useInstantSave<Vars, Result>({
-	failed,
-	onSaved,
-	refresh,
-	save,
-	scope,
-	views,
-}: {
+interface InstantSave<Vars, Result> {
 	/** Title of the message when the save failed; the reason follows it. */
 	failed: (vars: Vars) => string;
 	onSaved?: (result: Result, vars: Vars) => void;
+	/** The words for a failed save, where the error codes have their own. */
+	reason?: (error: unknown) => string;
 	/** Reload what the save changed. Nothing waits for it. */
 	refresh: () => void;
 	save: (vars: Vars) => Promise<Result>;
 	scope: QueryKey;
-	views: readonly InstantView<Vars, Result>[];
-}) {
-	const client = useQueryClient();
+	/** What shows it; a function where that depends on what was tapped. */
+	views:
+		| readonly InstantView<Vars, Result>[]
+		| ((
+				client: QueryClient,
+				vars: Vars
+		  ) => readonly InstantView<Vars, Result>[]);
+}
+
+/** The mutation behind `useInstantSave`, without React. */
+export function instantSave<Vars, Result>(
+	client: QueryClient,
+	{
+		failed,
+		onSaved,
+		reason = errorMessage,
+		refresh,
+		save,
+		scope,
+		views,
+	}: InstantSave<Vars, Result>
+): UseMutationOptions<Result, Error, Vars, Saving<Result, Vars>> {
 	const mutationKey = ["instant-save", ...scope];
-	return useMutation<Result, Error, Vars, Saving<Result, Vars>>({
+	return {
 		mutationFn: save,
 		mutationKey,
 		onError: (error, vars, context) => {
 			for (const { end } of context?.ends ?? []) {
 				end();
 			}
-			toast.error(failed(vars), { description: errorMessage(error) });
+			toast.error(failed(vars), { description: reason(error) });
 		},
 		onMutate: async (vars) => {
 			const slow = setTimeout(
@@ -133,11 +186,14 @@ export function useInstantSave<Vars, Result>({
 			);
 			// A read on its way would draw the old data over the change. One
 			// that has shown nothing yet goes on.
-			const known = views.filter(
+			const all = typeof views === "function" ? views(client, vars) : views;
+			const known = all.filter(
 				(view) => client.getQueryData(view.queryKey) !== undefined
 			);
 			await Promise.all(
-				known.map(({ queryKey }) => client.cancelQueries({ queryKey }))
+				known.map(({ queryKey }) =>
+					client.cancelQueries({ exact: true, queryKey })
+				)
 			);
 			return {
 				ends: known.map((view) => ({
@@ -163,5 +219,19 @@ export function useInstantSave<Vars, Result>({
 			onSaved?.(result, vars);
 		},
 		scope: { id: hashKey(mutationKey) },
-	});
+	};
+}
+
+/**
+ * Show a change at once and save it. Saves with the same `scope` are sent
+ * one after the other in the order of the taps, so a quick second tap is
+ * neither lost nor overtaken; `refresh` runs once, after the last of them.
+ *
+ * `save` must take everything it needs from its variables: the component may
+ * show something else, or be gone, by the time a waiting save is sent.
+ */
+export function useInstantSave<Vars, Result>(
+	options: InstantSave<Vars, Result>
+) {
+	return useMutation(instantSave(useQueryClient(), options));
 }

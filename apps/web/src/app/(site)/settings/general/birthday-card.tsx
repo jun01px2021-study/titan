@@ -81,28 +81,32 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 	const [month, setMonth] = useState(saved.month ?? 0);
 	const [day, setDay] = useState(saved.day ?? 0);
 	const queryClient = useQueryClient();
-	const refresh = () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY }),
-			queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY }),
-		]);
+	/** Shows the saved day now; when it can change again comes with the reload. */
+	const show = (next: { day: number | null; month: number | null }) => {
+		queryClient.setQueryData<SettingsResponse>(
+			SETTINGS_QUERY_KEY,
+			(old) => old && { ...old, birthday: { ...old.birthday, ...next } }
+		);
+		queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
+		queryClient.invalidateQueries({ queryKey: ME_QUERY_KEY });
+	};
 	const save = useMutation({
 		mutationFn: () =>
 			api.put<{ ok: true }>("/api/core/settings/birthday", { day, month }),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success(t("Birthday saved"));
-			await refresh();
+			show({ day, month });
 		},
 	});
 	const remove = useMutation({
 		mutationFn: () => api.delete<{ ok: true }>("/api/core/settings/birthday"),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async () => {
+		onSuccess: () => {
 			setMonth(0);
 			setDay(0);
 			toast.success(t("Birthday removed"));
-			await refresh();
+			show({ day: null, month: null });
 		},
 	});
 

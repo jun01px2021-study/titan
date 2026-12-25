@@ -49,11 +49,10 @@ export function UnlockBar({
 	const invalidateMe = useInvalidateMe();
 	const attempts = useAttemptKeys();
 	const scope = `unlock:${set.id}`;
-	const refresh = () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: CHALLENGES_HUB_KEY }),
-			invalidateMe(),
-		]);
+	const refresh = () => {
+		queryClient.invalidateQueries({ queryKey: CHALLENGES_HUB_KEY });
+		invalidateMe();
+	};
 	const unlock = useMutation({
 		mutationFn: () => {
 			const body = { gems: price };
@@ -69,12 +68,12 @@ export function UnlockBar({
 			// The price or the campaign may have changed since the page loaded.
 			refresh();
 		},
-		onSuccess: async (result) => {
+		onSuccess: (result) => {
 			attempts.done(scope);
 			toast.success(`${result.setName} unlocked`, {
 				description: "It counts from now on while you play on our servers.",
 			});
-			await refresh();
+			refresh();
 		},
 	});
 	const gems = me?.balances.gems;
@@ -100,7 +99,10 @@ export function UnlockBar({
 				className="w-full sm:w-auto"
 				confirmLabel="Unlock"
 				description={`${formatNumber(price)} gems leave your balance and the campaign starts right away.`}
-				disabled={gems === undefined || gems < price}
+				// Unlocked already, while the campaigns still load again.
+				disabled={
+					gems === undefined || gems < price || unlock.data?.setId === set.id
+				}
 				onConfirm={() => unlock.mutate()}
 				size="default"
 				title={`Unlock ${set.name}?`}

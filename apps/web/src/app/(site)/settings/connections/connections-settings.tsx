@@ -215,9 +215,13 @@ function LinkedAccountRow({
 	const unlink = useMutation({
 		mutationFn: () => api.delete(`/api/core/settings/connections/${provider}`),
 		onError: (failure) => toast.error(errorMessage(failure)),
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success(`${name} disconnected`);
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			queryClient.setQueryData<Connections>(
+				KEY,
+				(old) => old && { ...old, [provider]: null }
+			);
+			queryClient.invalidateQueries({ queryKey: KEY });
 		},
 	});
 	const visibility = useInstantSave<Visibility, unknown>({

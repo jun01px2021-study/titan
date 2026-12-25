@@ -135,7 +135,7 @@ export function AccountBar({
 			onSaved(request.draft.id, saved, request.startedAt);
 			setPicked(null);
 			toast.success(words.done);
-			return refresh();
+			refresh();
 		},
 	});
 

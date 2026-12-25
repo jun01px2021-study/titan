@@ -106,7 +106,7 @@ function WardrobeEquip({
 			}
 		);
 	return (
-		<Button busy={wear.isPending} disabled={worn} onClick={put} {...look}>
+		<Button disabled={worn} onClick={put} {...look}>
 			<ButtonBody worn={worn ? "Equipped" : null} />
 		</Button>
 	);

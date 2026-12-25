@@ -244,12 +244,14 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 				"/api/core/settings/steam-refresh"
 			),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async () => {
+		onSuccess: ({ avatar, name }) => {
 			toast.success(t("Profile updated from Steam"));
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY }),
-				invalidateMe(),
-			]);
+			queryClient.setQueryData<SettingsResponse>(
+				SETTINGS_QUERY_KEY,
+				(old) => old && { ...old, identity: { ...old.identity, avatar, name } }
+			);
+			queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
+			invalidateMe();
 		},
 	});
 	const ids: [string, string][] = [

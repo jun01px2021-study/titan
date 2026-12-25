@@ -29,9 +29,23 @@ const PATH = "/api/oauth-apps";
 /** Layout only: no registered app, like most accounts. Never shown. */
 const SAMPLE: OauthAppList = { apps: [], max: 5 };
 
+/** Reads the list again; nothing waits for it. */
 const useRefresh = () => {
 	const queryClient = useQueryClient();
-	return () => queryClient.invalidateQueries({ queryKey: KEY });
+	return () => {
+		queryClient.invalidateQueries({ queryKey: KEY });
+	};
+};
+
+/** Shows what the server just answered, before the list is read again. */
+const useShow = () => {
+	const queryClient = useQueryClient();
+	return (change: (apps: OauthApp[]) => OauthApp[]) => {
+		queryClient.setQueryData<OauthAppList>(
+			KEY,
+			(old) => old && { ...old, apps: change(old.apps) }
+		);
+	};
 };
 
 function Value({ label, value }: { label: string; value: string }) {
@@ -79,11 +93,15 @@ function AppRow({
 }) {
 	const [editing, setEditing] = useState(false);
 	const refresh = useRefresh();
+	const show = useShow();
 	const path = `${PATH}/${app.clientId}`;
 	const save = useMutation({
 		mutationFn: (input: OauthAppCreate) => api.patch<OauthApp>(path, input),
 		onSettled: refresh,
-		onSuccess: () => {
+		onSuccess: (saved) => {
+			show((apps) =>
+				apps.map((row) => (row.clientId === saved.clientId ? saved : row))
+			);
 			setEditing(false);
 			toast.success("App saved");
 		},
@@ -97,7 +115,10 @@ function AppRow({
 		mutationFn: () => api.delete(path),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSettled: refresh,
-		onSuccess: () => toast.success(`${app.name} deleted`),
+		onSuccess: () => {
+			show((apps) => apps.filter((row) => row.clientId !== app.clientId));
+			toast.success(`${app.name} deleted`);
+		},
 	});
 	if (editing) {
 		return (
@@ -168,6 +189,7 @@ export function YourApps() {
 	const [adding, setAdding] = useState(false);
 	const [secret, setSecret] = useState<OauthAppSecret | null>(null);
 	const refresh = useRefresh();
+	const show = useShow();
 	const { data, error, isPending, refetch } = useQuery({
 		queryFn: () => api.get<OauthAppList>(PATH),
 		queryKey: KEY,
@@ -177,6 +199,7 @@ export function YourApps() {
 			api.post<OauthAppSecret>(PATH, input),
 		onSettled: refresh,
 		onSuccess: (made) => {
+			show((apps) => [...apps, made.app]);
 			setAdding(false);
 			setSecret(made);
 		},

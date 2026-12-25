@@ -128,14 +128,14 @@ export function ChallengesHub({
 		onError: (error) => toast.error(errorMessage(error)),
 		// A code from the address bar is used once: a reload does not redeem it again.
 		onSettled: () => replaceParams({ code: null }),
-		onSuccess: async (result) => {
+		onSuccess: (result) => {
 			setCodeOpen(false);
 			toast.success("Event code redeemed", {
 				description: `${result.setName} is live. Good luck!`,
 			});
 			// No filter may hide the campaign the code just opened.
 			replaceParams({ ...filterParams(NO_FILTERS), set: result.setId });
-			await refresh();
+			refresh();
 		},
 	});
 

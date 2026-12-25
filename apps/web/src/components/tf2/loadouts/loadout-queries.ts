@@ -6,9 +6,11 @@
 // and says which ones a change makes stale.
 
 import type {
+	ActiveLoadout,
 	ActiveLoadouts,
 	BrowseSort,
 	Loadout,
+	SaveState,
 	Visibility,
 } from "@hype/contracts/tf2-creations/index";
 import type { TfClass } from "@hype/tf-stage";
@@ -21,6 +23,7 @@ import {
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { changeRows, instantView, useInstantSave } from "@/lib/instant-save";
 import {
 	activeLoadouts,
 	browseLoadouts,
@@ -130,79 +133,140 @@ export function useActiveLoadouts() {
 	});
 }
 
-/** A change to what is worn in game; the server answers what is worn now. */
+/**
+ * A change to what is worn in game: on screen at once, then what the server
+ * answers is worn now.
+ */
 function useWornChange<T>(
 	change: (value: T) => Promise<ActiveLoadouts>,
+	show: (active: ActiveLoadout[], value: T) => ActiveLoadout[],
 	done: (now: ActiveLoadouts) => string
 ) {
 	const queryClient = useQueryClient();
-	return useMutation({
-		mutationFn: change,
-		onError: (error) => toast.error(loadoutErrorText(error)),
-		onSuccess: (now) => {
-			queryClient.setQueryData(ACTIVE_KEY, now);
-			queryClient.invalidateQueries({ queryKey: PRESET_LOADOUTS_KEY });
+	return useInstantSave<T, ActiveLoadouts>({
+		failed: () => "What you wear in game was not changed",
+		onSaved: (now) => {
 			toast.success(done(now));
 		},
+		reason: loadoutErrorText,
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: ACTIVE_KEY });
+			queryClient.invalidateQueries({ queryKey: PRESET_LOADOUTS_KEY });
+		},
+		save: change,
+		scope: ACTIVE_KEY,
+		views: [
+			instantView<ActiveLoadouts, T, ActiveLoadouts>({
+				queryKey: ACTIVE_KEY,
+				saved: (_data, _value, now) => now,
+				show: (data, value) => ({ ...data, active: show(data.active, value) }),
+			}),
+		],
 	});
 }
 
-/** Wears one of the viewer's own loadouts, by its slug. */
+/** Wears one of the viewer's own loadouts. */
 export const useWearLoadout = () =>
-	useWornChange(wearLoadout, ({ enabled }) =>
-		enabled
-			? "In use. You wear it from your next spawn on Titan servers."
-			: "Picked. Loadouts are off on our servers right now."
+	useWornChange<ActiveLoadout>(
+		({ slug }) => wearLoadout(slug),
+		(active, worn) => [
+			...active.filter((row) => row.class !== worn.class),
+			worn,
+		],
+		({ enabled }) =>
+			enabled
+				? "In use. You wear it from your next spawn on Titan servers."
+				: "Picked. Loadouts are off on our servers right now."
 	);
 
 /** Back to the viewer's own Steam items on a class. */
 export const useStopWearing = () =>
-	useWornChange(
+	useWornChange<TfClass>(
 		stopWearing,
+		(active, cls) => active.filter((row) => row.class !== cls),
 		() => "Stopped. You wear your own items from your next spawn."
 	);
 
-/** Every list is stale after a loadout is made, changed or deleted. */
+/**
+ * Every list is stale after a loadout is made, changed or deleted. Nothing
+ * waits for it.
+ */
 export function useRefreshLoadouts() {
 	const queryClient = useQueryClient();
-	return () => queryClient.invalidateQueries({ queryKey: LOADOUTS_KEY });
+	return () => {
+		queryClient.invalidateQueries({ queryKey: LOADOUTS_KEY });
+	};
 }
 
-/** Keeps a loadout of another player, or lets it go. */
-export function useSaveToggle() {
+/**
+ * Keeps a loadout of another player, or lets it go. The bookmark that was
+ * pressed shows it itself: a list row does not say whether it is saved.
+ */
+export function useSaveToggle(
+	slug: string,
+	onSaved: (state: SaveState) => void
+) {
 	const queryClient = useQueryClient();
-	return useMutation({
-		mutationFn: ({ saved, slug }: { saved: boolean; slug: string }) =>
-			setLoadoutSaved(slug, saved),
-		onError: (error) => toast.error(loadoutErrorText(error)),
-		onSuccess: (_state, { slug }) => {
+	return useInstantSave<boolean, SaveState>({
+		failed: () => "Your saved loadouts were not changed",
+		onSaved,
+		reason: loadoutErrorText,
+		refresh: () => {
 			// Browse keeps its order while the viewer is looking at it; the saved
 			// list and the open loadout follow at once.
 			queryClient.invalidateQueries({ queryKey: SAVED_KEY });
 			queryClient.invalidateQueries({ queryKey: loadoutDetailKey(slug) });
 		},
+		save: (saved) => setLoadoutSaved(slug, saved),
+		scope: [...loadoutDetailKey(slug), "saved"],
+		views: [],
 	});
 }
 
-/** Renames one of the viewer's loadouts, or changes who can see it. */
+type LoadoutChange = { name: string } | { visibility: Visibility };
+type LoadoutPages = InfiniteData<LoadoutPage>;
+
+/** Renames one of the viewer's loadouts, or changes who can see it: at once. */
 export function useChangeLoadout(slug: string) {
-	const refresh = useRefreshLoadouts();
-	return useMutation({
-		mutationFn: (change: { name?: string; visibility?: Visibility }) =>
-			updateLoadout(slug, change),
-		onError: (error) => toast.error(loadoutErrorText(error)),
-		onSuccess: refresh,
+	return useInstantSave<LoadoutChange, LoadoutDetail>({
+		failed: () => "The loadout was not changed",
+		reason: loadoutErrorText,
+		refresh: useRefreshLoadouts(),
+		save: (change) => updateLoadout(slug, change),
+		scope: loadoutDetailKey(slug),
+		views: [
+			instantView<LoadoutPages, LoadoutChange>({
+				queryKey: MINE_KEY,
+				show: (data, change) =>
+					changeRows<LoadoutSummary, LoadoutPages>(
+						data,
+						(row) => row.slug === slug,
+						(row) => ({ ...row, ...change })
+					),
+			}),
+		],
 	});
 }
 
 export function useDeleteLoadout(slug: string) {
+	const queryClient = useQueryClient();
 	const refresh = useRefreshLoadouts();
 	return useMutation({
 		mutationFn: () => deleteLoadout(slug),
 		onError: (error) => toast.error(loadoutErrorText(error)),
 		onSuccess: () => {
 			toast.success("Loadout deleted.");
-			return refresh();
+			queryClient.setQueryData<LoadoutPages>(
+				MINE_KEY,
+				(old) =>
+					old &&
+					changeRows<LoadoutSummary, LoadoutPages>(
+						old,
+						(row) => row.slug === slug,
+						() => null
+					)
+			);
+			refresh();
 		},
 	});
 }

@@ -2,16 +2,23 @@
 
 import type { PostGuild } from "@hype/contracts/guild-social";
 import { Button } from "@hype/ui/components/button";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	type InfiniteData,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { LockIcon, PinIcon, PinOffIcon, ShieldMinusIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { api } from "@/lib/api-client";
+import { instantViews, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
 import type { GuildFeedPost } from "./guild-feed";
+import { withChangedPost } from "./post-edits";
+import type { FeedPage } from "./types";
 
 /** The guild's tag in its colour and its name: opens the guild page. */
 function GuildBadge({ guild }: { guild: PostGuild }) {
@@ -35,36 +42,55 @@ function GuildBadge({ guild }: { guild: PostGuild }) {
 	);
 }
 
+interface GuildPin {
+	id: string;
+	path: string;
+	pinned: boolean;
+}
+
 /** Pin and remove, as on the guild page; the feed hears about the result. */
 function useGuildPostTools(tag: string, onRemoved?: (id: string) => void) {
 	const queryClient = useQueryClient();
 	const path = `/api/guilds/${encodeURIComponent(tag)}/posts`;
-	const refresh = () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: ["guilds", tag, "posts"] }),
-			queryClient.invalidateQueries({ queryKey: ["social", "feed"] }),
-		]);
-	const pin = useMutation({
-		mutationFn: ({ id, pinned }: { id: string; pinned: boolean }) =>
-			api.put(`${path}/${id}/pin`, { pinned }),
-		onError: (error) => errorToast(error),
-		onSuccess: async (_data, { pinned }) => {
-			toast.success(pinned ? "Post pinned" : "Post unpinned");
-			await refresh();
+	const pin = useInstantSave<GuildPin, unknown>({
+		failed: ({ pinned }) =>
+			pinned ? "The post was not pinned" : "The post is still pinned",
+		onSaved: (_answer, { pinned }) =>
+			toast.success(pinned ? "Post pinned" : "Post unpinned"),
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: ["guilds", tag, "posts"] });
+			queryClient.invalidateQueries({ queryKey: ["social", "feed"] });
 		},
+		save: ({ path: at, pinned }) => api.put(at, { pinned }),
+		scope: ["guild-post-pin", tag],
+		views: (client) =>
+			instantViews<InfiniteData<FeedPage>, GuildPin>(
+				client,
+				["social", "feed"],
+				{
+					show: (feed, { id, pinned }) =>
+						withChangedPost(feed, id, (post) =>
+							post.guild ? { ...post, guild: { ...post.guild, pinned } } : post
+						) ?? feed,
+				}
+			),
 	});
 	const remove = useMutation({
 		mutationFn: (id: string) => api.delete(`${path}/${id}`),
 		onError: (error) => errorToast(error),
-		onSuccess: async (_data, id) => {
+		onSuccess: (_data, id) => {
 			toast.success("Post removed");
 			onRemoved?.(id);
-			await queryClient.invalidateQueries({
+			queryClient.invalidateQueries({
 				queryKey: ["guilds", tag, "posts"],
 			});
 		},
 	});
-	return { pin, remove };
+	return {
+		pin: (id: string, pinned: boolean) =>
+			pin.mutate({ id, path: `${path}/${id}/pin`, pinned }),
+		remove,
+	};
 }
 
 /**
@@ -86,11 +112,10 @@ export function GuildPostStrip({
 	if (!guild) {
 		return null;
 	}
-	const pending = pin.isPending || remove.isPending;
-	// The pin shows on the tap, and goes back when it fails (#1533).
-	const pinned = pin.isPending ? pin.variables.pinned : guild.pinned;
+	const pending = remove.isPending;
+	const { pinned } = guild;
 	const pinWord = pinned ? "Unpin" : "Pin";
-	const togglePin = () => pin.mutate({ id: post.id, pinned: !pinned });
+	const togglePin = () => pin(post.id, !pinned);
 	return (
 		<div
 			className="-mb-1 flex min-h-6 items-center gap-2 px-4 pt-3 text-muted-foreground text-xs sm:gap-3"

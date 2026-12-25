@@ -2,7 +2,7 @@
 
 // "Interested" (#1922) as the server draws it: the count, who is named, the
 // button, and Join on the panel and on the notification.
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import {
 	INTERESTED_NEEDED,
 	INTERESTED_NOTICE,
@@ -20,6 +20,7 @@ import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 
 import { InterestedAnswer } from "./interested-answer";
 import { InterestedPanel } from "./interested-panel";
+import { useSetInterested, withInterest } from "./use-interested";
 
 const TARGET: InterestedTarget = { kind: "mode", playlist: "mvm-x1000" };
 const KEY = interestedKey(TARGET);
@@ -108,6 +109,50 @@ describe("the panel", () => {
 		const query = `join=${encodeURIComponent(KEY)}`;
 		expect(panel({ query })).toContain(`href="${CONNECT}"`);
 		expect(panel({ query: "join=mode%3Aother" })).not.toContain(CONNECT);
+	});
+});
+
+describe("the tap (#1533)", () => {
+	const realFetch = globalThis.fetch;
+	afterAll(() => {
+		globalThis.fetch = realFetch;
+	});
+
+	test("counts the player in or out once", () => {
+		const others = { ...STATE, count: 2 };
+		const inNow = withInterest(others, true);
+		expect(inNow).toMatchObject({ count: 3, mine: true });
+		expect(withInterest(inNow, true)).toBe(inNow);
+		expect(withInterest(inNow, false)).toEqual(others);
+	});
+
+	test("shows before the server answers and goes back when it refuses", async () => {
+		const client = new QueryClient();
+		const key = ["servers", "interested", KEY];
+		const now = () => client.getQueryData<InterestedState>(key);
+		client.setQueryData(key, STATE);
+		const whileSaving: unknown[] = [];
+		globalThis.fetch = (() => {
+			whileSaving.push(now());
+			return Promise.resolve(
+				Response.json({ error: { code: "NO", message: "No" } }, { status: 409 })
+			);
+		}) as unknown as typeof fetch;
+		const taps: ReturnType<typeof useSetInterested>[] = [];
+		const Tap = () => {
+			taps.push(useSetInterested(KEY));
+			return null;
+		};
+		renderToStaticMarkup(
+			<QueryClientProvider client={client}>
+				<Tap />
+			</QueryClientProvider>
+		);
+		const saving = taps[0]?.mutateAsync({ on: true, target: KEY });
+		await expect(saving).rejects.toThrow("No");
+		expect(whileSaving).toHaveLength(1);
+		expect(whileSaving[0]).toMatchObject({ count: 1, mine: true });
+		expect(now()).toEqual(STATE);
 	});
 });
 

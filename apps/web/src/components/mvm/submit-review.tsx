@@ -210,7 +210,7 @@ export function SubmitReview({
 		onSuccess: (saved, _none, { startedAt }) => {
 			onSaved(draft.id, saved, startedAt);
 			setOpen(true);
-			return refreshMissions();
+			refreshMissions();
 		},
 	});
 

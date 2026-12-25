@@ -210,7 +210,7 @@ export function TrialCard({
 		mutationFn: () =>
 			api.post<{ plusUntil: string }>("/api/commerce/plus/trial"),
 		onError: (e) => toastError(e),
-		onSuccess: async () => {
+		onSuccess: () => {
 			moment.celebrate({
 				big: true,
 				from: claimButton.current,
@@ -220,9 +220,11 @@ export function TrialCard({
 			toast.success(
 				"You have successfully claimed this offer. Welcome to Titan+, good luck and have fun!"
 			);
-			await invalidate();
+			invalidate();
 		},
 	});
+	// Taken now: the page only knows it once it has loaded again.
+	const taken = claimed || claim.isSuccess;
 	return (
 		<Card size="sm">
 			{moment.layer}
@@ -246,14 +248,14 @@ export function TrialCard({
 				{me ? (
 					<Button
 						busy={claim.isPending}
-						disabled={claimed}
+						disabled={taken}
 						onClick={(e) => {
 							claimButton.current = e.currentTarget;
 							claim.mutate();
 						}}
 						variant="plus"
 					>
-						{claimed ? "Already claimed" : "Claim free trial"}
+						{taken ? "Already claimed" : "Claim free trial"}
 					</Button>
 				) : (
 					<Button

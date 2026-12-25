@@ -17,11 +17,7 @@ import {
 } from "@hype/ui/components/empty";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	useInfiniteQuery,
-	useMutation,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -33,9 +29,9 @@ import {
 import { InfiniteEnd, uniqueItems } from "@/components/site/infinite-list";
 import { QueryState } from "@/components/site/query-state";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
-import { api, errorMessage } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
-import { toast } from "@/lib/toast";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 
 import { contestEntriesKey, contestKey, contestPath } from "./contest-queries";
 import { EntryAuthor } from "./entry-author";
@@ -56,41 +52,50 @@ const EMPTY: Record<ContestPhase, string> = {
 	voting: "There is nothing to vote on in this contest.",
 };
 
+interface Vote {
+	contestId: string;
+	/** Null takes the vote back. */
+	entryId: string | null;
+}
+
 /** The viewer's vote: give it, move it, or take it back. */
 function useVote(contest: ContestDetail) {
 	const { id, myVote } = contest;
 	const queryClient = useQueryClient();
 	const key = contestKey(id);
-	const vote = useMutation({
-		mutationFn: (entryId: string | null) =>
-			entryId
-				? api.put<ContestVoteResult>(`${contestPath(id)}/vote`, { entryId })
-				: api.delete<ContestVoteResult>(`${contestPath(id)}/vote`),
-		onError: (error) => {
-			toast.error(errorMessage(error));
-			// Voting may be over, or staff removed the entry.
+	const vote = useInstantSave<Vote, ContestVoteResult>({
+		failed: () => "Your vote was not changed",
+		refresh: () => {
+			// After a refusal voting may be over, or staff removed the entry.
 			queryClient.invalidateQueries({ queryKey: key });
 		},
-		onSuccess: ({ entryId }) => {
-			queryClient.setQueryData<ContestDetail>(key, (old) =>
-				old ? { ...old, myVote: entryId } : old
-			);
-		},
+		save: ({ contestId, entryId }) =>
+			entryId
+				? api.put<ContestVoteResult>(`${contestPath(contestId)}/vote`, {
+						entryId,
+					})
+				: api.delete<ContestVoteResult>(`${contestPath(contestId)}/vote`),
+		scope: ["contest-vote", id],
+		views: [
+			instantView<ContestDetail, Vote, ContestVoteResult>({
+				queryKey: key,
+				saved: (old, _vote, { entryId }) => ({ ...old, myVote: entryId }),
+				show: (old, { entryId }) => ({ ...old, myVote: entryId }),
+			}),
+		],
 	});
-	return {
-		busy: vote.isPending,
-		press: (entryId: string) =>
-			vote.mutate(entryId === myVote ? null : entryId),
-	};
+	return (entryId: string) =>
+		vote.mutate({
+			contestId: id,
+			entryId: entryId === myVote ? null : entryId,
+		});
 }
 
 function VoteButton({
-	busy,
 	entry,
 	onPress,
 	voted,
 }: {
-	busy: boolean;
 	entry: ContestEntry;
 	onPress: () => void;
 	voted: boolean;
@@ -103,7 +108,6 @@ function VoteButton({
 					: `Vote for ${entry.title}`
 			}
 			aria-pressed={voted}
-			busy={busy}
 			className="h-10 pointer-coarse:h-11 w-full max-sm:h-11"
 			onClick={onPress}
 			variant={voted ? "default" : "secondary"}
@@ -116,14 +120,12 @@ function VoteButton({
 
 /** One entry: the picture, its title and maker, and the vote. */
 function EntryCard({
-	busy,
 	canVote,
 	entry,
 	onVote,
 	type,
 	voted,
 }: {
-	busy: boolean;
 	canVote: boolean;
 	entry: ContestEntry;
 	onVote: () => void;
@@ -168,7 +170,7 @@ function EntryCard({
 				</Badge>
 			) : null}
 			{canVote && !mine ? (
-				<VoteButton busy={busy} entry={entry} onPress={onVote} voted={voted} />
+				<VoteButton entry={entry} onPress={onVote} voted={voted} />
 			) : null}
 		</li>
 	);
@@ -278,11 +280,10 @@ export function EntryGallery({
 					<ul className={GRID[type]}>
 						{entries.map((entry) => (
 							<EntryCard
-								busy={vote.busy}
 								canVote={voting && signedIn}
 								entry={entry}
 								key={entry.id}
-								onVote={() => vote.press(entry.id)}
+								onVote={() => vote(entry.id)}
 								type={type}
 								voted={entry.id === myVote}
 							/>

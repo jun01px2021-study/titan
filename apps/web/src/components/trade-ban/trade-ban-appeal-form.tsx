@@ -37,7 +37,7 @@ export function TradeBanAppealForm() {
 		onSuccess: () => {
 			attempt.reset();
 			toast.success("Appeal sent.");
-			return queryClient.invalidateQueries({ queryKey: ["me", "trade-ban"] });
+			queryClient.invalidateQueries({ queryKey: ["me", "trade-ban"] });
 		},
 	});
 	return (
@@ -76,6 +76,8 @@ export function TradeBanAppealForm() {
 			<Button
 				busy={send.isPending}
 				className="justify-self-start"
+				// Sent once per ban: it stays shut while the page loads again.
+				disabled={send.isSuccess}
 				type="submit"
 			>
 				{send.isPending ? "Sending…" : "Send appeal"}

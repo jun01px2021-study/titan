@@ -6,12 +6,7 @@ import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
 import type { FragmentOpenResult, InventoryRow } from "./types";
 
-export type ActionKind =
-	| "sell"
-	| "delete"
-	| "use"
-	| "open-fragment"
-	| "favourite";
+export type ActionKind = "sell" | "delete" | "use" | "open-fragment";
 
 /** Run an owner action and return the toast message. */
 export async function runAction(
@@ -38,14 +33,10 @@ export async function runAction(
 		const { message } = await api.post<{ message: string }>(`${base}/use`);
 		return { message };
 	}
-	if (kind === "open-fragment") {
-		// The server names what the fragment gave in `message`.
-		const { message } = await api.post<FragmentOpenResult>(
-			"/api/inventory/fragments/open",
-			{ id: item.id }
-		);
-		return { message };
-	}
-	await api.post(`${base}/favourite`, { favourite: !item.favourite });
-	return { message: item.favourite ? "Unfavourited" : "Favourited" };
+	// The server names what the fragment gave in `message`.
+	const { message } = await api.post<FragmentOpenResult>(
+		"/api/inventory/fragments/open",
+		{ id: item.id }
+	);
+	return { message };
 }

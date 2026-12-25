@@ -140,7 +140,7 @@ function NewCoinflipDialog({
 				`Coinflip #${res.number} created for ${coinsText(res.coins)}`
 			);
 			onOpenChange(false);
-			await queryClient.invalidateQueries({ queryKey: ["coinflip"] });
+			queryClient.invalidateQueries({ queryKey: ["coinflip"] });
 			router.push(`/arcade/coinflips/${res.number}` as Route);
 		} catch (error) {
 			toast.error(

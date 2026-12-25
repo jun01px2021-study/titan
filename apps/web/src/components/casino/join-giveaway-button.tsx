@@ -43,7 +43,9 @@ export function JoinGiveawayButton({
 				`/api/casino/giveaways/${giveaway.id}/join`
 			),
 		onError: (error) => toast.error(error.message),
-		onSettled: () => queryClient.invalidateQueries({ queryKey: GIVEAWAYS_KEY }),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: GIVEAWAYS_KEY });
+		},
 		onSuccess: (res) =>
 			toast.success(
 				res.won ? "You won this giveaway!" : "You have entered this giveaway."
@@ -60,7 +62,11 @@ export function JoinGiveawayButton({
 			</Button>
 		);
 	}
-	const closed = joinClosed(giveaway);
+	const closed = joinClosed({
+		...giveaway,
+		// In already, while the list still loads again.
+		entered: giveaway.entered || join.isSuccess,
+	});
 	return (
 		<Button
 			aria-label={closed ? undefined : `Join ${giveaway.title}`}

@@ -17,6 +17,7 @@ import { creditsToastIcon } from "@/components/core/credits-toast";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api, errorMessage } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { CONTRACTS_HUB_KEY, NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
@@ -35,15 +36,60 @@ function pinPath(hub: ContractsHub, id: string): string {
 		: `${HUB}/contracts/${id}/pin`;
 }
 
+/** A card tracked or not; `path` is where its pin is saved. */
+interface Pin {
+	id: string;
+	path: string;
+	pinned: boolean;
+}
+
+/**
+ * Track or untrack a contract, shown on the tap. Pinned is tracked: the
+ * in-game side panel shows it (#748).
+ */
+function usePin() {
+	const queryClient = useQueryClient();
+	return useInstantSave<Pin, HubResult>({
+		failed: ({ pinned }) =>
+			pinned ? "The contract is not tracked" : "The contract is still tracked",
+		onSaved: (_result, { pinned }) =>
+			pinned
+				? toast.success("Tracked", {
+						description:
+							"It shows on your in-game side panel, on maps where it can progress.",
+					})
+				: toast.success("Untracked", { description: UNTRACKED_NOTE }),
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+		},
+		save: ({ path, pinned }) => api.put<HubResult>(path, { pinned }),
+		scope: ["contract-pin"],
+		views: [
+			instantView<ContractsHub, Pin, HubResult>({
+				queryKey: QUERY_KEY,
+				saved: (_hub, _pin, answer) => answer.hub,
+				show: (hub, { id, pinned }) => ({
+					...hub,
+					contracts: hub.contracts.map((contract) =>
+						contract.id === id ? { ...contract, pinned } : contract
+					),
+				}),
+			}),
+		],
+	});
+}
+
 /**
  * What a player can do with the contracts of the hub, on every tab: claim,
  * drop, track, report and take. Each action answers with the hub after the
- * change, so the page shows what the server decided, never a guess.
+ * change, so the page shows what the server decided. Only the pin shows
+ * before the answer: it costs nothing and can be undone.
  */
 export function useHubActions(hub: ContractsHub): HubActions {
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const [pending, setPending] = useState<string[]>([]);
+	const pin = usePin();
 	const startClaims = useBulkStart<ContractsJobRequest>(
 		`${HUB}/contracts/claim-jobs`
 	);
@@ -61,7 +107,7 @@ export function useHubActions(hub: ContractsHub): HubActions {
 			done(result);
 		} catch (error) {
 			toast.error(errorMessage(error));
-			await queryClient.invalidateQueries({ queryKey: QUERY_KEY });
+			queryClient.invalidateQueries({ queryKey: QUERY_KEY });
 		} finally {
 			setPending((list) => list.filter((one) => one !== id));
 		}
@@ -121,11 +167,12 @@ export function useHubActions(hub: ContractsHub): HubActions {
 			return null;
 		} catch (error) {
 			const message = errorMessage(error);
-			await queryClient.invalidateQueries({ queryKey: QUERY_KEY });
-			const after = queryClient.getQueryData<ContractsHub>(QUERY_KEY);
-			if (!after?.contracts.some((c) => c.id === id)) {
-				toast.error(message);
-			}
+			queryClient.invalidateQueries({ queryKey: QUERY_KEY }).then(() => {
+				const after = queryClient.getQueryData<ContractsHub>(QUERY_KEY);
+				if (!after?.contracts.some((c) => c.id === id)) {
+					toast.error(message);
+				}
+			});
 			return message;
 		} finally {
 			setPending((list) => list.filter((one) => one !== id));
@@ -154,21 +201,9 @@ export function useHubActions(hub: ContractsHub): HubActions {
 					});
 				}
 			),
-		onPin: (id, pinned) =>
-			act(
-				id,
-				// Daily contracts pin their own entry; market, side and class
-				// contracts their run (#979). Each lives in its own store, and
-				// pinned is tracked: the in-game side panel shows it (#748).
-				api.put<HubResult>(pinPath(hub, id), { pinned }),
-				() =>
-					pinned
-						? toast.success("Tracked", {
-								description:
-									"It shows on your in-game side panel, on maps where it can progress.",
-							})
-						: toast.success("Untracked", { description: UNTRACKED_NOTE })
-			),
+		// Daily contracts pin their own entry; market, side and class contracts
+		// their run (#979). Each lives in its own store.
+		onPin: (id, pinned) => pin.mutate({ id, path: pinPath(hub, id), pinned }),
 		onReport: (id, body) =>
 			act(id, api.post<HubResult>(`${HUB}/quests/${id}/report`, body), () =>
 				toast.success("Report sent", {

@@ -187,11 +187,10 @@ export function CoinflipView({
 				`/api/coinflip/coinflips/${number}/cancel`,
 				{}
 			),
-		onSettled: () =>
-			Promise.all([
-				queryClient.invalidateQueries({ queryKey: ["coinflip"] }),
-				invalidateMe(),
-			]),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: ["coinflip"] });
+			invalidateMe();
+		},
 		onSuccess: (res) => {
 			toast.success(`Coinflip #${res.number} cancelled. ${returnedText(res)}`);
 			if (closeDialog) {
@@ -284,7 +283,7 @@ export function CoinflipView({
 
 					{cf.ended ? null : (
 						<JoinBar
-							cancelling={cancel.isPending}
+							cancelling={cancel.isPending || cancel.isSuccess}
 							coins={cf.coins}
 							isHost={isHost}
 							onCancel={() => cancel.mutate()}

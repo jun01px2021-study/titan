@@ -78,6 +78,7 @@ import { redeemReveal } from "./redeem-reveal";
 import { SiteLookButton } from "./site-look-link";
 import type { InspectResult, InventoryRow } from "./types";
 import { CraftPanels } from "./upgrade-panel";
+import { useFavourite } from "./use-favourite";
 import { useInspect } from "./use-inspect";
 import { useKindOpening } from "./use-kind-opening";
 import { ITEM_TITLE, type PresentControls, usePresent } from "./use-present";
@@ -343,6 +344,7 @@ function ActionBar({
 	previewToggle: ReactNode;
 }) {
 	const invalidate = useInvalidateInventory();
+	const favourite = useFavourite();
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const action = useMutation({
 		mutationFn: (kind: ActionKind) => runAction(kind, item),
@@ -417,8 +419,8 @@ function ActionBar({
 				<CopyCommandButton command={previewCommand(item)} />
 			) : null}
 			<Button
-				busy={action.isPending}
-				onClick={() => action.mutate("favourite")}
+				disabled={action.isPending}
+				onClick={() => favourite(item)}
 				size="icon-sm"
 				title={item.favourite ? "Unfavourite item" : "Favourite item"}
 				variant="ghost"

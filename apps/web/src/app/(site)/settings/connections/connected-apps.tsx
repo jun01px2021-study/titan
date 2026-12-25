@@ -23,8 +23,20 @@ function AppRow({ app }: { app: App }) {
 	const disconnect = useMutation({
 		mutationFn: () => api.delete(`/api/oauth-apps/connected/${app.clientId}`),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSettled: () => queryClient.invalidateQueries({ queryKey: KEY }),
-		onSuccess: () => toast.success(`Stopped sharing with ${app.name}`),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: KEY });
+		},
+		onSuccess: () => {
+			toast.success(`Stopped sharing with ${app.name}`);
+			queryClient.setQueryData<ConnectedAppList>(
+				KEY,
+				(old) =>
+					old && {
+						...old,
+						apps: old.apps.filter(({ clientId }) => clientId !== app.clientId),
+					}
+			);
+		},
 	});
 	const shared = app.sharesProfile
 		? "your Steam ID, name and avatar"

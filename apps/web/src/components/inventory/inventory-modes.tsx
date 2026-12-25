@@ -27,6 +27,7 @@ import { toast } from "@/lib/toast";
 import { ANY, withCategory } from "./category-url";
 import { toastError, useInvalidateInventory } from "./hooks";
 import type { InventoryMode, InventoryRow } from "./types";
+import { useFavourite } from "./use-favourite";
 
 const MODES: {
 	mode: InventoryMode;
@@ -58,7 +59,8 @@ const MODES: {
 /** What a click on an item does in the quick modes. */
 export function useQuickAction(mode: InventoryMode) {
 	const invalidate = useInvalidateInventory();
-	return useMutation({
+	const favourite = useFavourite();
+	const leave = useMutation({
 		mutationFn: async (row: InventoryRow) => {
 			if (mode === "sell") {
 				const res = await api.post<{ payout: number }>(
@@ -66,36 +68,26 @@ export function useQuickAction(mode: InventoryMode) {
 				);
 				return `${row.quality} ${plainText(row.name)} was successfully sold for ${formatCredits(res.payout, { unit: true })}.`;
 			}
-			if (mode === "delete") {
-				await api.delete(`/api/inventory/items/${row.id}`);
-				return `${row.quality} ${plainText(row.name)} was deleted.`;
-			}
-			if (mode === "group") {
-				await api.post("/api/inventory/items/favourite", {
-					favourite: !row.favourite,
-					itemId: row.itemId,
-					// This group only: the plain copies, those with its effect, or
-					// its Shiny ones.
-					shiny: Boolean(row.shiny),
-					unusual: row.unusual?.id ?? null,
-				});
-			} else {
-				await api.post(`/api/inventory/items/${row.id}/favourite`, {
-					favourite: !row.favourite,
-				});
-			}
-			return `${row.quality} ${plainText(row.name)} ${row.favourite ? "unfavourited" : "favourited"}.`;
+			await api.delete(`/api/inventory/items/${row.id}`);
+			return `${row.quality} ${plainText(row.name)} was deleted.`;
 		},
 		onError: toastError,
 		onSuccess: (message) => {
 			toast.success(message, {
 				icon: mode === "sell" ? creditsToastIcon : undefined,
 			});
-			const reload = invalidate();
 			// A sold or deleted item stays locked until it is off the list.
-			return mode === "sell" || mode === "delete" ? reload : undefined;
+			return invalidate();
 		},
 	});
+	return {
+		/** The item that is being sold or deleted. */
+		pendingId: leave.isPending ? leave.variables.id : undefined,
+		run: (row: InventoryRow) =>
+			mode === "sell" || mode === "delete"
+				? leave.mutate(row)
+				: favourite(row, mode === "group"),
+	};
 }
 
 /** Where a mode is, with the search and filters in use now; the category starts over. */

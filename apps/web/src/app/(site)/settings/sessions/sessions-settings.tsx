@@ -23,6 +23,7 @@ import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { formatDate } from "@/lib/format";
+import { changeRows } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 const KEY = ["core", "sessions"] as const;
@@ -61,6 +62,19 @@ const SAMPLE_SESSIONS: SessionList = {
 	recommendedMax: 5,
 };
 
+/** Shows a saved change to the list now, and reads the list again behind it. */
+function useChangeSessions() {
+	const queryClient = useQueryClient();
+	return (change: (row: SessionItem) => SessionItem | null) => {
+		queryClient.setQueryData<SessionList>(
+			KEY,
+			(old) =>
+				old && changeRows<SessionItem, SessionList>(old, () => true, change)
+		);
+		queryClient.invalidateQueries({ queryKey: KEY });
+	};
+}
+
 function DeviceIcon({ session }: { session: SessionItem }) {
 	if (session.browser === "Steam MOTD") {
 		return <Gamepad2Icon aria-label="In-game browser" className="size-4" />;
@@ -73,7 +87,7 @@ function DeviceIcon({ session }: { session: SessionItem }) {
 }
 
 export function SessionsSettings() {
-	const queryClient = useQueryClient();
+	const change = useChangeSessions();
 	const router = useRouter();
 	const list = useQuery({
 		queryFn: () => api.get<SessionList>("/api/core/sessions"),
@@ -83,24 +97,24 @@ export function SessionsSettings() {
 		mutationFn: (id: string) =>
 			api.delete<{ current: boolean }>(`/api/core/sessions/${id}`),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async (result) => {
+		onSuccess: (result, id) => {
 			if (result.current) {
 				router.push("/login");
 				return;
 			}
 			toast.success("Session revoked");
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			change((row) => (row.id === id ? null : row));
 		},
 	});
 	const revokeOthers = useMutation({
 		mutationFn: () =>
 			api.post<{ revoked: number }>("/api/core/sessions/revoke-others"),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async (result) => {
+		onSuccess: (result) => {
 			toast.success(
 				`Signed out of ${result.revoked} other device${result.revoked === 1 ? "" : "s"}`
 			);
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			change((row) => (row.current ? row : null));
 		},
 	});
 	const items = list.data?.items ?? [];
@@ -157,16 +171,16 @@ function SessionRow({
 	onRevoke: () => void;
 	revoking: boolean;
 }) {
-	const queryClient = useQueryClient();
+	const change = useChangeSessions();
 	const [editing, setEditing] = useState(false);
 	const [name, setName] = useState(session.name);
 	const rename = useMutation({
 		mutationFn: () => api.patch(`/api/core/sessions/${session.id}`, { name }),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async () => {
+		onSuccess: () => {
 			setEditing(false);
 			toast.success("Device name saved");
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			change((row) => (row.id === session.id ? { ...row, name } : row));
 		},
 	});
 	return (

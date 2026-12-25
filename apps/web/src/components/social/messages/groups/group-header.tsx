@@ -81,9 +81,10 @@ function Bell({ chat }: { chat: ChatCard }) {
 	return (
 		<Button
 			aria-label={label}
-			busy={mute.isPending}
 			className="rounded-full"
-			onClick={() => mute.mutate(!chat.muted)}
+			onClick={() =>
+				mute.mutate({ id: chat.id, muted: !chat.muted, ref: chat.ref })
+			}
 			size="icon-lg"
 			title={label}
 			variant="ghost"

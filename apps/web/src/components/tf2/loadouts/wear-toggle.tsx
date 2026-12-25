@@ -12,15 +12,12 @@ import type { ComponentProps } from "react";
 import { useActiveLoadouts, useStopWearing } from "./loadout-queries";
 
 export function WearToggle({
-	busy = false,
 	cls,
 	name,
 	onWear,
 	slug,
 	...button
 }: Pick<ComponentProps<typeof Button>, "className" | "disabled" | "size"> & {
-	/** Whether `onWear` is under way. */
-	busy?: boolean;
 	cls: TfClass;
 	name: string;
 	onWear: () => void;
@@ -36,7 +33,6 @@ export function WearToggle({
 			{...button}
 			aria-label={name ? `Use ${name} in game` : undefined}
 			aria-pressed={on}
-			busy={busy || stop.isPending}
 			onClick={() => (on ? stop.mutate(cls) : onWear())}
 			title={on ? "In use. Press to stop." : undefined}
 			variant={on ? "default" : "secondary"}

@@ -192,9 +192,17 @@ export function MySubmissionsDialog({
 	const remove = useMutation({
 		mutationFn: deleteSubmission,
 		onError: (error) => toast.error(errorMessage(error)),
-		onSettled: () =>
-			queryClient.invalidateQueries({ queryKey: mySubmissionsQuery.queryKey }),
-		onSuccess: () => toast.success("Deleted."),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: mySubmissionsQuery.queryKey });
+		},
+		onSuccess: (_answer, id) => {
+			queryClient.setQueryData<GalleryMySubmissions>(
+				mySubmissionsQuery.queryKey,
+				(old) =>
+					old && { ...old, items: old.items.filter((one) => one.id !== id) }
+			);
+			toast.success("Deleted.");
+		},
 	});
 	const canSend = mine.data?.open && !mine.data.ban && leftToday(mine.data) > 0;
 	const send = canSend ? onSubmit : undefined;

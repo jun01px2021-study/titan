@@ -30,9 +30,10 @@ import { COLLECTIONS_PAGES } from "@/config/workshop-pages";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
-import { socialErrorToast } from "./social-feedback";
+import { socialErrorText, socialErrorToast } from "./social-feedback";
 
 const MINE = "/api/workshop/collections/mine";
 
@@ -54,6 +55,28 @@ const SAMPLE_COLLECTIONS: MyCollections = {
 	),
 	max: WORKSHOP_COLLECTIONS_MAX,
 };
+
+interface Tick {
+	add: boolean;
+	collectionId: string;
+	submissionId: string;
+}
+
+const itemPath = ({ collectionId, submissionId }: Omit<Tick, "add">) =>
+	`/api/workshop/collections/${collectionId}/items/${submissionId}`;
+
+/** The viewer's collections with the submission in or out of one of them. */
+const withTick = (
+	mine: MyCollections,
+	{ add, collectionId }: Tick
+): MyCollections => ({
+	...mine,
+	items: mine.items.map((c) =>
+		c.id === collectionId && c.contains !== add
+			? { ...c, contains: add, itemCount: c.itemCount + (add ? 1 : -1) }
+			: c
+	),
+});
 
 /**
  * "Add to collection": the viewer's collections with a tick on the ones that
@@ -87,39 +110,30 @@ export function AddToCollectionDialog({
 			queryKey: ["workshop", "submission", submissionId],
 		});
 	};
-	const itemPath = (collectionId: string) =>
-		`/api/workshop/collections/${collectionId}/items/${submissionId}`;
-
-	const toggle = useMutation({
-		mutationFn: ({
-			add,
-			collectionId,
-		}: {
-			add: boolean;
-			collectionId: string;
-		}) =>
-			add
-				? api.put<CollectionItemsResult>(itemPath(collectionId))
-				: api.delete<CollectionItemsResult>(itemPath(collectionId)),
-		onError: (error) => {
-			socialErrorToast(error);
+	const toggle = useInstantSave<Tick, CollectionItemsResult>({
+		failed: () => "The collection was not changed",
+		reason: socialErrorText,
+		refresh: () => {
 			queryClient.invalidateQueries({ queryKey });
-		},
-		onSuccess: (data, { add, collectionId }) => {
-			queryClient.setQueryData<MyCollections>(queryKey, (old) =>
-				old
-					? {
-							...old,
-							items: old.items.map((c) =>
-								c.id === collectionId
-									? { ...c, contains: add, itemCount: data.itemCount }
-									: c
-							),
-						}
-					: old
-			);
 			changed();
 		},
+		save: (tick) =>
+			tick.add
+				? api.put<CollectionItemsResult>(itemPath(tick))
+				: api.delete<CollectionItemsResult>(itemPath(tick)),
+		scope: ["collection-items", submissionId],
+		views: [
+			instantView<MyCollections, Tick, CollectionItemsResult>({
+				queryKey,
+				saved: (mine, tick, { itemCount }) => ({
+					...mine,
+					items: withTick(mine, tick).items.map((c) =>
+						c.id === tick.collectionId ? { ...c, itemCount } : c
+					),
+				}),
+				show: withTick,
+			}),
+		],
 	});
 
 	const [name, setName] = useState("");
@@ -129,12 +143,16 @@ export function AddToCollectionDialog({
 			const made = await api.post<{ id: string }>("/api/workshop/collections", {
 				title: collectionTitle,
 			});
-			await api.put<CollectionItemsResult>(itemPath(made.id));
+			await api.put<CollectionItemsResult>(
+				itemPath({ collectionId: made.id, submissionId })
+			);
 			return collectionTitle;
 		},
 		onError: socialErrorToast,
 		// Also after a failure: the collection may exist without the item.
-		onSettled: () => queryClient.invalidateQueries({ queryKey }),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey });
+		},
 		onSuccess: (collectionTitle) => {
 			setName("");
 			toast.success(`Added to your new collection "${collectionTitle}".`);
@@ -176,8 +194,6 @@ export function AddToCollectionDialog({
 							{data.items.map((c) => {
 								const full =
 									!c.contains && c.itemCount >= WORKSHOP_COLLECTION_ITEMS_MAX;
-								const saving =
-									toggle.isPending && toggle.variables?.collectionId === c.id;
 								return (
 									<li key={c.id}>
 										<label
@@ -185,18 +201,14 @@ export function AddToCollectionDialog({
 											htmlFor={`collection-${c.id}`}
 										>
 											<Checkbox
-												// What was just picked, while it is being saved (#1533).
-												checked={
-													saving
-														? (toggle.variables?.add ?? c.contains)
-														: c.contains
-												}
-												disabled={full || saving}
+												checked={c.contains}
+												disabled={full}
 												id={`collection-${c.id}`}
 												onCheckedChange={(checked) =>
 													toggle.mutate({
 														add: checked === true,
 														collectionId: c.id,
+														submissionId,
 													})
 												}
 											/>

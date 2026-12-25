@@ -48,11 +48,12 @@ export function FoundItemsWatcher({ unread }: { unread: number }) {
 			api.post<FoundSeenResponse>("/api/inventory/found/seen", { ids }),
 		// The backpack may show "new" marks; the window itself stays closed
 		// until the next page load, even if the player skipped some items.
-		onSettled: () =>
+		onSettled: () => {
 			queryClient.invalidateQueries({
 				predicate: (q) =>
 					q.queryKey[0] === "inventory" && q.queryKey[1] !== "found",
-			}),
+			});
+		},
 	});
 
 	const held = useWindowsHeld();

@@ -49,7 +49,8 @@ export const chatPath = (ref: string) => `${GROUP_CHATS_PATH}/${ref}`;
 /** Where a chat is: its address and its id. */
 export type ChatPlace = Pick<ChatCard, "id" | "ref">;
 
-const messagesKey = (id: string) => [...groupChatKey(id), "messages"] as const;
+export const messagesKey = (id: string) =>
+	[...groupChatKey(id), "messages"] as const;
 
 export function useGroupChats() {
 	return useQuery({

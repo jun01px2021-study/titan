@@ -15,11 +15,23 @@ import {
 	useMinutesUntil,
 } from "@/components/market/posts/auto-bump";
 import { SoldDialog } from "@/components/market/posts/sold-dialog";
+import {
+	changeRows,
+	instantView,
+	instantViews,
+	useInstantSave,
+} from "@/lib/instant-save";
 import { bumpTrade, closeTrade, setAutoBump } from "@/lib/tf2/trading";
 import { toast } from "@/lib/toast";
 
 import { tradeError } from "./trade-errors";
-import { refreshTrades, useTradeUsage } from "./use-trades";
+import {
+	refreshTrades,
+	showTrade,
+	TRADES_KEY,
+	tradeKey,
+	useTradeUsage,
+} from "./use-trades";
 
 /** When the cooldown since the last bump has passed. */
 const nextBumpAt = ({ bumpedAt }: Listing) =>
@@ -28,18 +40,31 @@ const nextBumpAt = ({ bumpedAt }: Listing) =>
 function OpenTradeAutoBump({ listing }: { listing: Listing }) {
 	const client = useQueryClient();
 	const usage = useTradeUsage();
-	const save = useMutation({
-		mutationFn: (on: boolean) => setAutoBump(listing.id, on),
-		onError: (error) =>
-			toast.error(tradeError(error, "Couldn't change auto-bump.")),
-		onSuccess: (_, on) => {
-			toast.success(on ? "Auto-bump is on." : "Auto-bump is off.");
-			return refreshTrades(client);
-		},
+	const { id } = listing;
+	const bumped = (row: Listing, on: boolean): Listing => ({
+		...row,
+		autoBump: on ? "on" : undefined,
+	});
+	const save = useInstantSave<boolean, Listing>({
+		failed: () => "Auto-bump was not changed",
+		reason: (error) => tradeError(error, "Try again."),
+		refresh: () => refreshTrades(client),
+		save: (on) => setAutoBump(id, on),
+		scope: [...tradeKey(id), "auto-bump"],
+		views: () => [
+			instantView<Listing, boolean>({ queryKey: tradeKey(id), show: bumped }),
+			...instantViews<unknown, boolean>(client, [...TRADES_KEY, "mine"], {
+				show: (data, on) =>
+					changeRows<Listing, unknown>(
+						data,
+						(row) => row.id === id,
+						(row) => bumped(row, on)
+					),
+			}),
+		],
 	});
 	return (
 		<AutoBumpSwitch
-			busy={save.isPending}
 			nextBumpAt={nextBumpAt(listing)}
 			onChange={(on) => save.mutate(on)}
 			plus={usage.data?.plus}
@@ -62,17 +87,21 @@ export function TradeOwnerActions({ listing }: { listing: Listing }) {
 	const bump = useMutation({
 		mutationFn: () => bumpTrade(listing.id),
 		onError: (error) => toast.error(tradeError(error, "Couldn't bump it.")),
-		onSuccess: () => {
+		onSuccess: ({ bumpedAt }) => {
 			toast.success("Bumped to the top.");
-			return refreshTrades(client);
+			// The cooldown shows now, so the button can't be pressed again while
+			// the lists reload.
+			showTrade(client, { ...listing, bumpedAt });
+			refreshTrades(client);
 		},
 	});
 	const close = useMutation({
 		mutationFn: (answer: CloseAnswer) => closeTrade(listing.id, answer),
 		onError: (error) => toast.error(tradeError(error, "Couldn't close it.")),
-		onSuccess: () => {
+		onSuccess: (closed) => {
 			toast.success("Trade closed.");
-			return refreshTrades(client);
+			showTrade(client, closed);
+			refreshTrades(client);
 		},
 	});
 	if (listing.status === "closed") {

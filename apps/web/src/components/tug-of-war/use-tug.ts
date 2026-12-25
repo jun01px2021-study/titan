@@ -40,11 +40,11 @@ export function usePickSide() {
 			api.post<TugState>(`${TUG_PATH}/side`, input, {
 				idempotencyKey: attempt.keyFor(input),
 			}),
-		onError: async (error) => {
+		onError: (error) => {
 			attempt.settle(error);
 			toastError(error);
 			// Picked in another tab, or over in the meantime.
-			await queryClient.invalidateQueries({ queryKey: TUG_KEY });
+			queryClient.invalidateQueries({ queryKey: TUG_KEY });
 		},
 		onSuccess: async (state, { side }) => {
 			attempt.reset();

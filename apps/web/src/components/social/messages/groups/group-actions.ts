@@ -8,15 +8,28 @@ import type {
 	EditGroupChatInput,
 	GroupPlayersAdded,
 } from "@hype/contracts/group-chats";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+	type InfiniteData,
+	useMutation,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { useId } from "react";
 
 import { errorToast } from "@/components/social/feedback";
 import { api } from "@/lib/api-client";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { GROUP_CHATS_KEY, groupChatKey } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
-import { type ChatPlace, chatPath, GROUP_CHATS_PATH } from "./group-queries";
+import {
+	type ChatCard,
+	type ChatListView,
+	type ChatPlace,
+	type ChatView,
+	chatPath,
+	GROUP_CHATS_PATH,
+	messagesKey,
+} from "./group-queries";
 
 function useChatWrite<Input, Answer = unknown>({
 	failed,
@@ -93,13 +106,50 @@ export const useLeaveGroup = ({ id, ref }: ChatPlace) =>
 		write: () => api.post<unknown>(`${chatPath(ref)}/leave`),
 	});
 
-export const useMuteChat = ({ id, ref }: ChatPlace) =>
-	useChatWrite({
-		failed: "Could not change the notifications. Try again.",
-		id,
-		write: (muted: boolean) =>
+/** A chat with its notifications off or on. */
+interface Mute {
+	id: string;
+	muted: boolean;
+	ref: string;
+}
+
+const withMute = <Card extends ChatCard>(card: Card, { id, muted }: Mute) =>
+	card.id === id ? { ...card, muted } : card;
+
+export function useMuteChat({ id }: ChatPlace) {
+	const queryClient = useQueryClient();
+	return useInstantSave<Mute, unknown>({
+		failed: ({ muted }) =>
+			muted ? "Notifications are still on" : "Notifications are still off",
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: GROUP_CHATS_KEY });
+			queryClient.invalidateQueries({ queryKey: groupChatKey(id) });
+		},
+		save: ({ muted, ref }) =>
 			api.put<unknown>(`${chatPath(ref)}/muted`, { muted }),
+		scope: ["group-chat-muted", id],
+		views: [
+			instantView<InfiniteData<ChatView>, Mute>({
+				queryKey: messagesKey(id),
+				show: (data, mute) => ({
+					...data,
+					pages: data.pages.map((page) => ({
+						...page,
+						chat: withMute(page.chat, mute),
+					})),
+				}),
+			}),
+			instantView<ChatListView, Mute>({
+				queryKey: GROUP_CHATS_KEY,
+				show: (list, mute) => ({
+					...list,
+					groups: list.groups.map((row) => withMute(row, mute)),
+					guild: list.guild && withMute(list.guild, mute),
+				}),
+			}),
+		],
 	});
+}
 
 export const useRemoveMessage = ({ id, ref }: ChatPlace) =>
 	useChatWrite({

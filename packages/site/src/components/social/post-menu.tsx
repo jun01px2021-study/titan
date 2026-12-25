@@ -22,6 +22,7 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { useInstantSave } from "@/lib/instant-save";
 import { platform } from "@/lib/platform";
 import { toast } from "@/lib/toast";
 import { errorToast } from "./feedback";
@@ -193,7 +194,7 @@ export function PostMenu({
 	const [options, setOptions] = useState<boolean | null>(null);
 	const [editing, setEditing] = useState<boolean | null>(null);
 	const applyEdit = useApplyEdit();
-	const [subscribed, setSubscribed] = useState(post.subscribed);
+	const [saved, setSaved] = useState(post.subscribed);
 	const me = useMe();
 	/** Staff removing someone else's post: say so, not "your post". */
 	const asStaff =
@@ -218,30 +219,27 @@ export function PostMenu({
 			onDeleted?.(post.id);
 		},
 	});
-	const subscribe = useMutation({
-		mutationFn: (next: boolean) =>
-			api.put<{ subscribed: boolean }>(
-				`/api/social/posts/${post.id}/subscription`,
-				{
-					subscribed: next,
-				}
-			),
-		onError: (error, next) => {
-			setSubscribed(!next);
-			errorToast(error);
-		},
-		onMutate: (next) => {
-			setSubscribed(next);
-		},
-		onSuccess: (data) => {
-			setSubscribed(data.subscribed);
+	const subscribe = useInstantSave<boolean, { subscribed: boolean }>({
+		failed: (next) =>
+			next ? "You are not subscribed" : "You are still subscribed",
+		onSaved: (data) => {
+			setSaved(data.subscribed);
 			toast.success(
 				data.subscribed
 					? "You will be notified about new comments."
 					: "Notifications turned off for this post."
 			);
 		},
+		refresh: () => undefined,
+		save: (next) =>
+			api.put(`/api/social/posts/${post.id}/subscription`, {
+				subscribed: next,
+			}),
+		scope: ["post-subscription", post.id],
+		// No list holds it: the menu shows the tap itself.
+		views: [],
 	});
+	const subscribed = subscribe.isPending ? subscribe.variables : saved;
 	const signedIn = post.canReport || post.canDelete || post.canEdit;
 	const copyLink = async () => {
 		try {
@@ -309,8 +307,8 @@ export function PostMenu({
 			{options === null ? null : (
 				<PostOptionsDialog
 					onOpenChange={setOptions}
-					onSaved={(saved) => {
-						const next = withPostOptions(post, saved);
+					onSaved={(changed) => {
+						const next = withPostOptions(post, changed);
 						onEdited?.(next);
 						applyEdit(next);
 					}}

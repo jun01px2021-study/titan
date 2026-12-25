@@ -60,6 +60,8 @@ export function useClaimAll(queryKey: readonly string[]) {
 			let gems = 0;
 			let done = 0;
 			let failed: unknown = null;
+			// The tasks after the last claim, from the answers.
+			let after: Partial<DailiesState> = {};
 			for (const { key, kind } of rewards) {
 				try {
 					if (kind === "task") {
@@ -68,25 +70,32 @@ export function useClaimAll(queryKey: readonly string[]) {
 							`/api/progression/dailies/${key}/claim`
 						);
 						gems += paid.gems;
+						after = paid.state;
 					} else {
-						const { granted } = await api.post<WeeklyClaimResponse>(
-							`/api/progression/dailies/weekly/${key}/claim`
-						);
+						const { granted, weekly, weeklyHours } =
+							await api.post<WeeklyClaimResponse>(
+								`/api/progression/dailies/weekly/${key}/claim`
+							);
 						items.push(granted.reward);
+						after = { ...after, weekly, weeklyHours };
 					}
 					done += 1;
 				} catch (error) {
 					failed = error;
 				}
 			}
-			return { done, failed, gems, items };
+			return { after, done, failed, gems, items };
 		},
 		onSettled: () => {
 			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 			invalidateMe();
-			return queryClient.invalidateQueries({ queryKey });
+			queryClient.invalidateQueries({ queryKey });
 		},
-		onSuccess: ({ done, failed, gems, items }) => {
+		onSuccess: ({ after, done, failed, gems, items }) => {
+			queryClient.setQueryData<DailiesState>(
+				queryKey,
+				(old) => old && { ...old, ...after }
+			);
 			if (done > 0) {
 				toast.success(`${countLabel(done, "reward")} claimed`, {
 					description: claimedWords(gems, items),

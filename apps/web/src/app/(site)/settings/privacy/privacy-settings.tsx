@@ -1,5 +1,6 @@
 "use client";
 
+import type { TradeUrl } from "@hype/contracts/market";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -110,12 +111,15 @@ function TradingCard({ data }: { data: SettingsResponse }) {
 		mutationFn: () =>
 			api.post<{ tradeSecret: string }>("/api/core/settings/trade-secret"),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async () => {
+		onSuccess: ({ tradeSecret }) => {
 			toast.success("New trade URL generated — the old one no longer works");
-			await Promise.all([
-				queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY }),
-				queryClient.invalidateQueries({ queryKey: TRADE_URL_KEY }),
-			]);
+			// The old link must not stay on screen to be copied.
+			queryClient.setQueryData<TradeUrl>(
+				TRADE_URL_KEY,
+				(old) => old && { ...old, secret: tradeSecret }
+			);
+			queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY });
+			queryClient.invalidateQueries({ queryKey: TRADE_URL_KEY });
 		},
 	});
 	const origin = typeof window === "undefined" ? "" : window.location.origin;

@@ -9,6 +9,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { StarIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ApiError, api } from "@/lib/api-client";
+import { changeRows, instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import { Section } from "./emote-cells";
@@ -21,6 +22,11 @@ import {
 } from "./emote-tables";
 import { WaitingEmotes } from "./emotes-waiting";
 import { NewEmoteForm } from "./new-emote-form";
+
+interface Star {
+	id: string;
+	on: boolean;
+}
 
 /** What an emote search reads: name, description and submitter. */
 const emoteText = (e: EmoteItem) =>
@@ -55,18 +61,32 @@ export function EmotesBody({
 	const invalidate = () =>
 		queryClient.invalidateQueries({ queryKey: EMOTES_QUERY_KEY });
 
-	const favourite = useMutation({
-		mutationFn: ({ id, on }: { id: string; on: boolean }) =>
+	const favourite = useInstantSave<Star, unknown>({
+		failed: ({ on }) =>
+			on
+				? "The emote was not added to favourites"
+				: "The emote is still a favourite",
+		onSaved: (_answer, { on }) =>
+			toast.success(
+				on ? "Emote added to favourites." : "Emote removed from favourites."
+			),
+		refresh: invalidate,
+		save: ({ id, on }) =>
 			on
 				? api.post(`/api/chat/emotes/${id}/favourite`)
 				: api.delete(`/api/chat/emotes/${id}/favourite`),
-		onError: (error) => toast.error(error.message),
-		onSuccess: (_d, { on }) => {
-			toast.success(
-				on ? "Emote added to favourites." : "Emote removed from favourites."
-			);
-			invalidate();
-		},
+		scope: ["emote-favourite"],
+		views: [
+			instantView<EmotesResponse, Star>({
+				queryKey: EMOTES_QUERY_KEY,
+				show: (emotes, { id, on }) =>
+					changeRows<EmoteItem, EmotesResponse>(
+						emotes,
+						(emote) => emote.id === id,
+						(emote) => ({ ...emote, isFavourite: on })
+					),
+			}),
+		],
 	});
 	const remove = useMutation({
 		mutationFn: (id: string) => api.delete(`/api/chat/emotes/${id}`),
@@ -94,7 +114,6 @@ export function EmotesBody({
 	const star = (emote: EmoteItem) => (
 		<Button
 			aria-label={emote.isFavourite ? "Unfavourite" : "Favourite"}
-			busy={favourite.isPending}
 			onClick={() => favourite.mutate({ id: emote.id, on: !emote.isFavourite })}
 			size="icon-xs"
 			variant="ghost"

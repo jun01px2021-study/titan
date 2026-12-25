@@ -8,13 +8,15 @@ import {
 } from "@hype/contracts/outpost-limits";
 import { Label } from "@hype/ui/components/label";
 import { Switch } from "@hype/ui/components/switch";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { type ReactNode, useEffect, useId, useState } from "react";
 
 import { api } from "@/lib/api-client";
+import { changeRows, instantViews, useInstantSave } from "@/lib/instant-save";
+import { toast } from "@/lib/toast";
 
-import { useMarketAction } from "../use-market-action";
+import { errorMessage, MARKET_KEY } from "../use-market-action";
 import { POSTS_KEY, type TradePost, type TradePostUsage } from "./types";
 
 /**
@@ -71,13 +73,11 @@ function stateText(
  * off; the server decides.
  */
 export function AutoBumpSwitch({
-	busy,
 	nextBumpAt,
 	onChange,
 	plus,
 	state,
 }: {
-	busy: boolean;
 	nextBumpAt: string;
 	onChange: (on: boolean) => void;
 	/** The owner has Titan+ now; undefined while that is read. */
@@ -92,7 +92,7 @@ export function AutoBumpSwitch({
 			<Switch
 				aria-describedby={`${id}-state`}
 				checked={state !== undefined}
-				disabled={busy || (state === undefined && !plus)}
+				disabled={state === undefined && !plus}
 				id={id}
 				onCheckedChange={onChange}
 				size="sm"
@@ -118,19 +118,43 @@ export function usePostUsage() {
 
 /** The switch of the caller's own open trade post. */
 export function PostAutoBump({ post }: { post: TradePost }) {
+	const client = useQueryClient();
 	const usage = usePostUsage();
-	const save = useMarketAction(
-		(on: boolean, attempt) =>
-			api.put<TradePost>(
-				`/api/market/posts/${post.id}/auto-bump`,
-				{ on },
-				{ idempotencyKey: attempt.idempotencyKey }
+	const { id } = post;
+	const bumped = (row: TradePost, on: boolean): TradePost => ({
+		...row,
+		autoBump: on ? "on" : undefined,
+	});
+	const save = useInstantSave<boolean, TradePost>({
+		failed: () => "Auto-bump was not changed",
+		onSaved: (_post, on) => {
+			toast.success(on ? "Auto-bump is on." : "Auto-bump is off.");
+		},
+		reason: errorMessage,
+		refresh: () => {
+			client.invalidateQueries({ queryKey: MARKET_KEY });
+		},
+		save: (on) =>
+			api.put<TradePost>(`/api/market/posts/${id}/auto-bump`, { on }),
+		scope: [...POSTS_KEY, "auto-bump", id],
+		views: () => [
+			...instantViews<unknown, boolean>(client, [...POSTS_KEY, "mine"], {
+				show: (data, on) =>
+					changeRows<TradePost, unknown>(
+						data,
+						(row) => row.id === id,
+						(row) => bumped(row, on)
+					),
+			}),
+			...instantViews<{ post: TradePost }, boolean>(
+				client,
+				[...POSTS_KEY, "detail", id],
+				{ show: (data, on) => ({ ...data, post: bumped(data.post, on) }) }
 			),
-		{ success: (_, on) => (on ? "Auto-bump is on." : "Auto-bump is off.") }
-	);
+		],
+	});
 	return (
 		<AutoBumpSwitch
-			busy={save.isPending}
 			nextBumpAt={post.nextBumpAt}
 			onChange={(on) => save.mutate(on)}
 			plus={usage.data?.plus}

@@ -178,10 +178,12 @@ export function SaveLoadout({
 			return;
 		}
 		const slug = savedSlug(opened, next);
+		const wearIt = (saved: string) =>
+			wear.mutate({ class: loadout.cls, name: next.name, slug: saved });
 		if (slug) {
-			wear.mutate(slug);
+			wearIt(slug);
 		} else {
-			save.mutate(next, { onSuccess: (saved) => wear.mutate(saved.slug) });
+			save.mutate(next, { onSuccess: (saved) => wearIt(saved.slug) });
 		}
 	};
 
@@ -211,7 +213,6 @@ export function SaveLoadout({
 				</Button>
 			</div>
 			<WearToggle
-				busy={wear.isPending}
 				className="flex-1 sm:flex-none"
 				cls={loadout.cls}
 				disabled={!catalog || save.isPending}

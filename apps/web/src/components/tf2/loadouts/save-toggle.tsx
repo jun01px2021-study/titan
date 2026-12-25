@@ -5,6 +5,7 @@
 // is the way to Steam sign-in and back; on the viewer's own loadout it is the
 // number alone.
 
+import type { SaveState } from "@hype/contracts/tf2-creations/index";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { BookmarkIcon } from "lucide-react";
@@ -59,14 +60,13 @@ export function SaveToggle({
 	slug: string;
 	viewer: SaveViewer;
 }) {
-	const toggle = useSaveToggle();
 	// What the server last answered for this card, over what its list row said.
-	const [answered, setAnswered] = useState<{
-		count: number;
-		saved: boolean;
-	} | null>(null);
-	const kept = answered?.saved ?? saved;
-	const total = answered?.count ?? count;
+	const [answered, setAnswered] = useState<SaveState | null>(null);
+	const answer = answered ?? { saveCount: count, saved };
+	const toggle = useSaveToggle(slug, setAnswered);
+	// What was pressed shows until its save ends.
+	const kept = toggle.isPending ? toggle.variables : answer.saved;
+	const total = answer.saveCount + Number(kept) - Number(answer.saved);
 	const saves = countLabel(total, "save");
 	const mark = (
 		<>
@@ -105,20 +105,11 @@ export function SaveToggle({
 				kept ? `Remove ${name} from your saved loadouts` : `Save ${name}`
 			}
 			aria-pressed={kept}
-			busy={toggle.isPending}
 			className={cn(
 				"shrink-0 aria-pressed:bg-primary aria-pressed:text-primary-foreground",
 				className
 			)}
-			onClick={() =>
-				toggle.mutate(
-					{ saved: !kept, slug },
-					{
-						onSuccess: (state) =>
-							setAnswered({ count: state.saveCount, saved: state.saved }),
-					}
-				)
-			}
+			onClick={() => toggle.mutate(!kept)}
 			size="sm"
 			title={saves}
 			variant="outline"

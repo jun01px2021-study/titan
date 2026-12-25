@@ -91,10 +91,10 @@ function ExportCard({ status }: { status: AccountDataStatus }) {
 	const queryClient = useQueryClient();
 	const exportData = useMutation({
 		mutationFn: () => api.post<AccountExportLink>("/api/core/account/export"),
-		onError: async (error) => {
+		onError: (error) => {
 			toast.error(errorMessage(error));
 			if (needsSignIn(error)) {
-				await queryClient.invalidateQueries({ queryKey: KEY });
+				queryClient.invalidateQueries({ queryKey: KEY });
 			}
 		},
 		onSuccess: (link) => {
@@ -182,16 +182,20 @@ function DeleteForm({ waitDays }: { waitDays: number }) {
 			api.post<AccountDeleteResult>("/api/core/account/deletion", {
 				confirm: ACCOUNT_DELETE_CONFIRM,
 			}),
-		onError: async (error) => {
+		onError: (error) => {
 			toast.error(errorMessage(error));
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			queryClient.invalidateQueries({ queryKey: KEY });
 		},
-		onSuccess: async (result) => {
+		onSuccess: (pending) => {
 			setTyped("");
 			toast.success(
-				`Your account will be deleted on ${formatDate(result.runAfter)}`
+				`Your account will be deleted on ${formatDate(pending.runAfter)}`
 			);
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			queryClient.setQueryData<AccountDataStatus>(
+				KEY,
+				(old) => old && { ...old, pending }
+			);
+			queryClient.invalidateQueries({ queryKey: KEY });
 		},
 	});
 	const confirmed = typed.trim() === ACCOUNT_DELETE_CONFIRM;
@@ -243,9 +247,13 @@ function PendingDeletion({
 		mutationFn: () =>
 			api.delete<{ cancelled: true }>("/api/core/account/deletion"),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success("Deletion cancelled. Your account stays.");
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			queryClient.setQueryData<AccountDataStatus>(
+				KEY,
+				(old) => old && { ...old, pending: null }
+			);
+			queryClient.invalidateQueries({ queryKey: KEY });
 		},
 	});
 	return (

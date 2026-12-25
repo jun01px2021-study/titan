@@ -68,7 +68,7 @@ function MissionRow({
 		onSuccess: () => {
 			toast.success("Mission deleted from your account.");
 			onDeleted(mission.slug);
-			return refresh();
+			refresh();
 		},
 	});
 	const facts = [
@@ -103,7 +103,7 @@ function MissionRow({
 				</Button>
 				{mine ? (
 					<ConfirmButton
-						busy={remove.isPending}
+						busy={remove.isPending || remove.isSuccess}
 						className={TOUCH_ICON}
 						confirmLabel="Delete mission"
 						description="It goes from your account and its link stops working. Drafts in this browser stay."

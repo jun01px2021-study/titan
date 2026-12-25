@@ -105,11 +105,7 @@ export function LookView({ id, onBack }: { id: string; onBack: () => void }) {
 						onWear={(on) =>
 							wear.mutate({ itemId: on ? id : null, kind: item.kind })
 						}
-						pending={
-							unlock.isPending ||
-							wear.isPending ||
-							(balance !== null && mine.isPending)
-						}
+						pending={unlock.isPending || (balance !== null && mine.isPending)}
 						viewer={balance === null ? null : { balance, owned }}
 						worn={mine.data?.equipped[item.kind] === id}
 					/>

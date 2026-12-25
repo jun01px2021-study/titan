@@ -4,13 +4,13 @@ import type {
 	InterestedJoin,
 	InterestedState,
 } from "@hype/contracts/interested";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { INTERESTED_MS } from "@hype/contracts/interested-limits";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
-import { errorMessage } from "@/lib/error-message";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { NOTIFICATIONS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
-import { toast } from "@/lib/toast";
 
 import { INTERESTED_POLL_MS } from "./interested-model";
 
@@ -31,24 +31,50 @@ export const useInterested = (target: string) =>
 		staleTime: WAITING_POLL_MS,
 	});
 
+interface Interest {
+	on: boolean;
+	target: string;
+}
+
+/** The answer with the player in or out; the server's own names them. */
+export const withInterest = (
+	state: InterestedState,
+	on: boolean
+): InterestedState =>
+	state.mine === on
+		? state
+		: {
+				...state,
+				count: Math.max(0, state.count + (on ? 1 : -1)),
+				mine: on,
+				until: on ? new Date(Date.now() + INTERESTED_MS).toISOString() : null,
+			};
+
 /** Says that the player is interested, or not any more. */
 export function useSetInterested(target: string) {
 	const queryClient = useQueryClient();
-	return useMutation({
-		mutationFn: (on: boolean) =>
-			api.post<InterestedState>(
-				on ? INTERESTED_PATH : `${INTERESTED_PATH}/leave`,
-				{ target }
-			),
-		onError: (error) =>
-			toast.error(errorMessage(error, "That did not work. Try again.")),
-		onSuccess: async (state) => {
-			// An answer on its way is older than the one a press brings.
-			await queryClient.cancelQueries({ queryKey: stateKey(target) });
-			queryClient.setQueryData(stateKey(target), state);
+	return useInstantSave<Interest, InterestedState>({
+		failed: ({ on }) =>
+			on ? "You are not on the list" : "You are still on the list",
+		refresh: () => {
 			// Their notice is in the bell already when enough are interested.
 			queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+			// Join shows with the tap, so it may have asked before the save.
+			queryClient.invalidateQueries({ queryKey: joinKey(target) });
 		},
+		save: (interest) =>
+			api.post<InterestedState>(
+				interest.on ? INTERESTED_PATH : `${INTERESTED_PATH}/leave`,
+				{ target: interest.target }
+			),
+		scope: ["interested", target],
+		views: [
+			instantView<InterestedState, Interest, InterestedState>({
+				queryKey: stateKey(target),
+				saved: (_state, _interest, answer) => answer,
+				show: (state, { on }) => withInterest(state, on),
+			}),
+		],
 	});
 }
 

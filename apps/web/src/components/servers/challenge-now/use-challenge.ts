@@ -71,7 +71,7 @@ function useSetChallenge() {
 		if (state) {
 			queryClient.setQueryData(CHALLENGE_QUERY_KEY, state);
 			// A request ends the player's place in the server queue.
-			await queryClient.invalidateQueries({ queryKey: ["servers", "queue"] });
+			queryClient.invalidateQueries({ queryKey: ["servers", "queue"] });
 		} else {
 			queryClient.setQueryData<ChallengeState>(CHALLENGE_QUERY_KEY, (old) =>
 				old ? { ...old, joinedAt: null, match: null, state: "idle" } : old

@@ -19,13 +19,11 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { useMutation } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ClassIcon } from "@/components/core/class-icon";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
-import { errorMessage } from "@/components/core/use-settings";
 import { BackdropArt } from "@/components/flair/art";
 import { ownerAttr } from "@/components/flair/flair-owner";
 import { RelativeTime } from "@/components/site/relative-time";
@@ -38,7 +36,7 @@ import { useCatalog } from "@/components/tf2/use-catalog";
 import { useStill3d } from "@/hooks/use-lite";
 import { useUsable } from "@/hooks/use-usable";
 import { api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
+import { useInstantSave } from "@/lib/instant-save";
 import { useReached } from "./use-reached";
 import { wornNames, wornSpec } from "./worn-spec";
 
@@ -183,7 +181,7 @@ function WornItems({
 
 /** The owner's controls: the backdrop, and whether others see the card. */
 function OwnerControls({
-	hidden,
+	hidden: saved,
 	onBackdrop,
 	onHidden,
 }: {
@@ -191,12 +189,17 @@ function OwnerControls({
 	onBackdrop: () => void;
 	onHidden: (hidden: boolean) => void;
 }) {
-	const hide = useMutation({
-		mutationFn: (next: boolean) =>
-			api.put<WornHideResult>("/api/worn-look", { hidden: next }),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: (result) => onHidden(result.hidden),
+	const hide = useInstantSave<boolean, WornHideResult>({
+		failed: (next) =>
+			next ? "Others can still see the card" : "The card is still hidden",
+		onSaved: (result) => onHidden(result.hidden),
+		refresh: () => undefined,
+		save: (next) => api.put<WornHideResult>("/api/worn-look", { hidden: next }),
+		scope: ["worn-look-hidden"],
+		// No query holds it: the card shows the tap itself.
+		views: [],
 	});
+	const hidden = hide.isPending ? hide.variables : saved;
 	return (
 		<div className="space-y-2">
 			<div className="flex gap-2">
@@ -209,7 +212,6 @@ function OwnerControls({
 					Change backdrop
 				</Button>
 				<Button
-					busy={hide.isPending}
 					className="flex-1"
 					onClick={() => hide.mutate(!hidden)}
 					size="sm"

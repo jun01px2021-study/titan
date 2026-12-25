@@ -21,6 +21,7 @@ import {
 } from "@/components/core/use-settings";
 import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 /** Under the settings key, so saving the profile (new address) refetches it. */
@@ -54,6 +55,19 @@ const CATEGORIES: {
 		key: "digest",
 		label: "Daily digest",
 	},
+];
+
+/** The switches as they were flipped, while that is being saved. */
+const PREFS_VIEWS = [
+	instantView<EmailStatus, UpdateEmailPrefsRequest, EmailStatus>({
+		queryKey: EMAIL_QUERY_KEY,
+		saved: (_data, _change, status) => status,
+		show: (data, { topics, ...categories }) => ({
+			...data,
+			categories: { ...data.categories, ...categories },
+			topics: { ...data.topics, ...topics },
+		}),
+	}),
 ];
 
 /**
@@ -90,11 +104,14 @@ export function EmailCard() {
 			toast.success(t("Email confirmed"));
 		},
 	});
-	const prefs = useMutation({
-		mutationFn: (body: UpdateEmailPrefsRequest) =>
-			api.patch<EmailStatus>(`${PATH}/categories`, body),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: onSaved,
+	const prefs = useInstantSave<UpdateEmailPrefsRequest, EmailStatus>({
+		failed: () => t("{title} was not changed", { title: t("Email") }),
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: EMAIL_QUERY_KEY });
+		},
+		save: (body) => api.patch<EmailStatus>(`${PATH}/categories`, body),
+		scope: EMAIL_QUERY_KEY,
+		views: PREFS_VIEWS,
 	});
 
 	const { data } = status;
@@ -190,12 +207,7 @@ export function EmailCard() {
 						>
 							<Switch
 								aria-label={t(c.label)}
-								// What was just picked, while it is being saved (#1533).
-								checked={
-									(prefs.isPending ? prefs.variables[c.key] : undefined) ??
-									data.categories[c.key]
-								}
-								disabled={prefs.isPending}
+								checked={data.categories[c.key]}
 								onCheckedChange={(on: boolean) => {
 									const change: Partial<Record<EmailCategory, boolean>> = {
 										[c.key]: on,
@@ -228,12 +240,7 @@ export function EmailCard() {
 								aria-label={t("{topic} emails", {
 									topic: t(EMAIL_TOPIC_LABELS[topic].label),
 								})}
-								checked={
-									(prefs.isPending
-										? prefs.variables.topics?.[topic]
-										: undefined) ?? data.topics[topic]
-								}
-								disabled={prefs.isPending}
+								checked={data.topics[topic]}
 								onCheckedChange={(on: boolean) => {
 									const topics: Partial<Record<EmailTopic, boolean>> = {
 										[topic]: on,

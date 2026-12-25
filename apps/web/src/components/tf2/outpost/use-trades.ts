@@ -18,6 +18,7 @@ import {
 	useQuery,
 } from "@tanstack/react-query";
 
+import { changeRows } from "@/lib/instant-save";
 import {
 	getTrade,
 	itemAttributes,
@@ -119,7 +120,24 @@ export function useTrade(id: string) {
 	});
 }
 
-/** After a trade changed (posted, bumped, closed): every list reads again. */
+/** Your trade as the server has it now, on its page and in your lists. */
+export function showTrade(client: QueryClient, trade: Listing) {
+	client.setQueryData<Listing>(tradeKey(trade.id), (old) => old && trade);
+	client.setQueriesData<unknown>(
+		{ queryKey: [...TRADES_KEY, "mine"] },
+		(old: unknown) =>
+			changeRows<Listing, unknown>(
+				old,
+				(row) => row.id === trade.id,
+				() => trade
+			)
+	);
+}
+
+/**
+ * After a trade changed (posted, bumped, closed): every list reads again.
+ * Nothing waits for it.
+ */
 export function refreshTrades(client: QueryClient) {
-	return client.invalidateQueries({ queryKey: TRADES_KEY });
+	client.invalidateQueries({ queryKey: TRADES_KEY });
 }
