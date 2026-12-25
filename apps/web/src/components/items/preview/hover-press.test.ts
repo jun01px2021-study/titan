@@ -5,7 +5,12 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { CARD_ONLY, closeOnMousePress, isUnderWindow } from "./hover-press";
+import {
+	CARD_ONLY,
+	closeOnMousePress,
+	isUnderWindow,
+	opensOnTap,
+} from "./hover-press";
 
 /** A tile's button: an event target with attributes is all that is used. */
 function tile(...attributes: string[]) {
@@ -56,6 +61,26 @@ describe("a press on a tile", () => {
 		slot.stop();
 		slot.press("mouse");
 		expect(slot.closed()).toBe(0);
+	});
+});
+
+describe("a finger's tap on a picture", () => {
+	/** A picture in a button or link with this attribute, or in neither. */
+	const inside = (attribute: string | null) =>
+		({
+			closest: () =>
+				attribute === null
+					? null
+					: { hasAttribute: (name: string) => name === attribute },
+		}) as unknown as Element;
+
+	test("opens the card where the tile does nothing else", () => {
+		expect(opensOnTap(inside(CARD_ONLY))).toBe(true);
+	});
+
+	test("is left to a tile or link with an action, and to a bare picture", () => {
+		expect(opensOnTap(inside("href"))).toBe(false);
+		expect(opensOnTap(inside(null))).toBe(false);
 	});
 });
 

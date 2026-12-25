@@ -3,7 +3,8 @@
 // The item preview on hover: one shared card for every item picture on the
 // page (a hover card handle; each picture passes its item as the payload).
 // Opens on mouse hover, on keyboard focus (of the picture, or of the button
-// or link the picture sits in) and on a long press on touch screens. Escape,
+// or link the picture sits in), on a long press on touch screens, and there on a
+// tap too where the tile does nothing else. Escape,
 // moving away, a tap outside or losing focus close it, and so does a click on
 // the button or link the picture sits in. The focused element points at the
 // card with aria-describedby while it is open.
@@ -23,7 +24,7 @@ import {
 
 import { tabIntoCard } from "./card-tab";
 import { itemPreviewHandle as handle, ITEM_PREVIEW_ID } from "./handle";
-import { closeOnMousePress } from "./hover-press";
+import { closeOnMousePress, opensOnTap } from "./hover-press";
 import type { ShownItem } from "./preview-data";
 import { holdCard } from "./touch-hold";
 
@@ -88,6 +89,8 @@ export function ItemHover({
 		y: number;
 		opened: boolean;
 	} | null>(null);
+	/** The last press was a finger's: a click by itself does not say so. */
+	const finger = useRef(false);
 	/** No button or link around the picture: the picture takes focus itself. */
 	const [ownFocus, setOwnFocus] = useState(false);
 
@@ -167,6 +170,7 @@ export function ItemHover({
 	};
 
 	const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+		finger.current = event.pointerType === "touch";
 		if (event.pointerType !== "touch") {
 			return;
 		}
@@ -192,11 +196,17 @@ export function ItemHover({
 		}
 	};
 
-	/** The tap that ends a long press opens the card, not the tile. */
+	/**
+	 * The tap that ends a long press opens the card, not the tile. A short tap
+	 * opens it where the tile offers nothing else (#1113).
+	 */
 	const onClickCapture = (event: ReactMouseEvent<HTMLElement>) => {
 		if (press.current?.opened) {
 			event.preventDefault();
 			event.stopPropagation();
+		} else if (finger.current && opensOnTap(event.currentTarget)) {
+			holdCard();
+			handle.open(id);
 		}
 		press.current = null;
 	};
