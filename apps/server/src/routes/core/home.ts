@@ -48,7 +48,7 @@ import {
 } from "../../services/core/presence";
 import { toUserHits, USER_HIT_FIELDS } from "../../services/core/search";
 import { isPlus } from "../../services/core/settings";
-import { cached } from "../../services/stats/cache";
+import { BRIEF_STALE_MS, cached } from "../../services/stats/cache";
 import { latestBanAppeal } from "../../services/support/ban-appeals";
 import { homeTitles } from "../../services/titles/page";
 
@@ -110,32 +110,26 @@ export const HOME_STATS_TTL_MS = 30_000;
 async function homeCommunity() {
 	const now = new Date();
 	const since = (ms: number) => new Date(now.getTime() - ms);
-	const [onlineCount, online, joined, seen, totalUsers, birthdays] =
-		await Promise.all([
-			ProfileModel.countDocuments(webOnlineFilter(now)),
-			ProfileModel.find(webOnlineFilter(now))
-				.select(USER_HIT_FIELDS)
-				.sort({ lastSeenWebAt: -1 })
-				.limit(24)
-				.lean(),
-			Promise.all(
-				Object.values(WINDOWS).map((ms) =>
-					ProfileModel.countDocuments({ joinedAt: { $gte: since(ms) } })
-				)
-			),
-			Promise.all(
-				Object.values(WINDOWS).map((ms) =>
-					ProfileModel.countDocuments({ lastSeenWebAt: { $gte: since(ms) } })
-				)
-			),
-			ProfileModel.estimatedDocumentCount(),
-			findBirthdaysToday<Parameters<typeof toUserHits>[0][number]>(
-				USER_HIT_FIELDS,
-				now
-			),
-		]);
+	const [onlineCount, online, joined, seen, totalUsers] = await Promise.all([
+		ProfileModel.countDocuments(webOnlineFilter(now)),
+		ProfileModel.find(webOnlineFilter(now))
+			.select(USER_HIT_FIELDS)
+			.sort({ lastSeenWebAt: -1 })
+			.limit(24)
+			.lean(),
+		Promise.all(
+			Object.values(WINDOWS).map((ms) =>
+				ProfileModel.countDocuments({ joinedAt: { $gte: since(ms) } })
+			)
+		),
+		Promise.all(
+			Object.values(WINDOWS).map((ms) =>
+				ProfileModel.countDocuments({ lastSeenWebAt: { $gte: since(ms) } })
+			)
+		),
+		ProfileModel.estimatedDocumentCount(),
+	]);
 	return {
-		birthdays,
 		joined,
 		online: await toUserHits(online),
 		onlineCount,
@@ -144,14 +138,26 @@ async function homeCommunity() {
 	};
 }
 
+/** Today's birthdays. Read apart from the counters: they leave out private profiles. */
+const homeBirthdays = () =>
+	findBirthdaysToday<Parameters<typeof toUserHits>[0][number]>(USER_HIT_FIELDS);
+
 export const homeRoutes = new Hono<AppEnv>()
 	/** GET /api/core/home → online users, community stats, latest activity, viewer extras. */
 	.get("/home", async (c) => {
 		const [
-			{ birthdays, joined, online, onlineCount, seen, totalUsers },
+			{ joined, online, onlineCount, seen, totalUsers },
+			birthdays,
 			activities,
 		] = await Promise.all([
-			cached("core:home:community", HOME_STATS_TTL_MS, homeCommunity),
+			cached(
+				"core:home:community",
+				HOME_STATS_TTL_MS,
+				homeCommunity,
+				BRIEF_STALE_MS
+			),
+			// No stale time: a player who hides is gone from here as fast as before.
+			cached("core:home:birthdays", HOME_STATS_TTL_MS, homeBirthdays),
 			ActivityModel.find({ visibility: "public" })
 				.sort({ _id: -1 })
 				.limit(10)

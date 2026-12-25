@@ -15,10 +15,10 @@
 //
 // `equippedTitles` / `equippedTitleOf` read the database. The site's player
 // references are built by synchronous mappers, so every worn title is also
-// kept in memory (`wornTitleOf`), reloaded every 30 seconds by the request
-// middleware (titles/holders.ts) and by code outside a request that awaits
-// `loadEquippedTitleCache()`. `forgetEquippedTitle` drops a player's entry
-// after a change of their title slot or their active preset (inventory
+// kept in memory (`wornTitleOf`, ./worn-cache.ts), reloaded every 30 seconds
+// by the request middleware (titles/holders.ts) and by code outside a request
+// that awaits `loadTitleChips()` there. `forgetEquippedTitle` drops a player's
+// entry after a change of their title slot or their active preset (inventory
 // loadout services), so the next read shows it.
 import {
 	type ItemPaint,
@@ -54,6 +54,7 @@ import { readStyleLevels } from "../inventory/style-levels";
 import { hasStyle } from "../inventory/style-view";
 import { type WornCandidate, wornCopyOf } from "../inventory/worn-copy";
 import { NOT_WRAPPED } from "../inventory/wrapped";
+import { createWornCache } from "./worn-cache";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -354,92 +355,39 @@ export async function wornTitleLevels(): Promise<Map<string, number>> {
 
 /* --------------------------------- cache ----------------------------------- */
 
-export const EQUIPPED_TTL_MS = 30_000;
-/**
- * A forget made inside a transaction may run before its commit, and a reload
- * in between would read the old slot. A second forget this much later makes
- * the next read load the committed state.
- */
-const SETTLE_MS = 2000;
-
-interface Cache {
-	/** 0 = stale: the next `loadEquippedTitleCache` reloads. */
-	loadedAt: number;
-	worn: Map<string, EquippedTitle>;
-}
-
-let cache: Cache | null = null;
-let loading: Promise<Cache> | null = null;
-/** Bumped by every forget: a reload that started before one is kept stale. */
-let generation = 0;
-
-async function loadCache(at: number): Promise<Cache> {
-	const started = generation;
-	const worn = await resolveWorn(await titleSlotRows());
-	return { loadedAt: started === generation ? at : 0, worn };
-}
-
-const isFresh = (at: number): boolean =>
-	cache !== null &&
-	cache.loadedAt > 0 &&
-	Math.abs(at - cache.loadedAt) < EQUIPPED_TTL_MS;
+const wornTitles = createWornCache<EquippedTitle>(async (userIds) =>
+	resolveWorn(await titleSlotRows(userIds && toObjectIds(userIds)))
+);
 
 /**
- * Every worn title in memory, reloaded when older than 30 seconds or after a
- * forget (one reload at a time). Awaited by the request middleware and by
- * code outside a request before it calls `wornTitleOf`.
+ * Every worn title in memory, reloaded first when older than 30 seconds, and
+ * the players forgotten since read again.
  */
-export async function loadEquippedTitleCache(
-	now: Date = new Date()
-): Promise<void> {
-	const at = now.getTime();
-	if (isFresh(at)) {
-		return;
-	}
-	if (!loading) {
-		loading = loadCache(at)
-			.then((loaded) => {
-				cache = loaded;
-				return loaded;
-			})
-			.finally(() => {
-				loading = null;
-			});
-	}
-	await loading;
-}
+export const loadEquippedTitleCache = (now?: Date): Promise<void> =>
+	wornTitles.load(now);
+
+/**
+ * The same without the wait: a list past its 30 seconds is reloaded behind
+ * the caller (./worn-cache.ts). `onError` hears of a reload that failed after
+ * the answer. Awaited by every request, and by code outside one before it
+ * calls `wornTitleOf` (titles/holders.ts).
+ */
+export const keepEquippedTitles = (
+	onError: (error: unknown) => void,
+	now?: Date
+): Promise<void> => wornTitles.keep(onError, now);
 
 /** The title `userId` wears, from memory (see the header). Null without one. */
-export function wornTitleOf(userId: unknown): EquippedTitle | null {
-	if (!(cache && userId)) {
-		return null;
-	}
-	return cache.worn.get(String(userId)) ?? null;
-}
-
-function markStale(userId: string | null): void {
-	generation += 1;
-	if (cache) {
-		cache.loadedAt = 0;
-		if (userId) {
-			cache.worn.delete(userId);
-		}
-	}
-}
+export const wornTitleOf = (userId: unknown): EquippedTitle | null =>
+	userId ? wornTitles.get(String(userId)) : null;
 
 /**
  * Forget what `userId` wears: after any change of their title slot (equip,
- * None, a removed copy) or of their active preset. The next read reloads.
+ * None, a removed copy) or of their active preset. The next read loads that
+ * player again.
  */
-export function forgetEquippedTitle(userId: unknown): void {
-	const key = userId ? String(userId) : null;
-	markStale(key);
-	const timer = setTimeout(() => markStale(key), SETTLE_MS);
-	timer.unref?.();
-}
+export const forgetEquippedTitle = (userId: unknown): void =>
+	wornTitles.forget(userId ? String(userId) : null);
 
 /** Drop the whole cache (tests). */
-export function clearEquippedTitleCache(): void {
-	generation += 1;
-	cache = null;
-}
+export const clearEquippedTitleCache = (): void => wornTitles.clear();

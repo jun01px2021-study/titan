@@ -33,7 +33,12 @@ import { describe } from "../lib/route-meta";
 import { readItemCount } from "../services/inventory";
 import { activityLeaderboard } from "../services/stats/activity-leaderboard";
 import { bountyBoard } from "../services/stats/bounty-board";
-import { cached, clearCache, STALE_MS } from "../services/stats/cache";
+import {
+	BRIEF_STALE_MS,
+	cached,
+	clearCache,
+	STALE_MS,
+} from "../services/stats/cache";
 import { casinoLeaderboard } from "../services/stats/casino-leaderboard";
 import {
 	dodgeballLeaderboard,
@@ -326,8 +331,11 @@ const statisticsRoutes = new Hono<AppEnv>()
 	/** GET /statistics/avatars?limit=120 — random avatars for the banner. */
 	.get("/avatars", validate("query", limitQuery(120, 500)), async (c) => {
 		const { limit } = c.req.valid("query");
-		const avatars = await cached(`stats:avatars:${limit}`, 60_000, () =>
-			randomAvatars(limit)
+		const avatars = await cached(
+			`stats:avatars:${limit}`,
+			60_000,
+			() => randomAvatars(limit),
+			BRIEF_STALE_MS
 		);
 		publicCache(c);
 		return c.json({ avatars });

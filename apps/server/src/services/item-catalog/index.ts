@@ -26,7 +26,7 @@ import type { StaffItemDoc } from "../inventory/staff-items/dto";
 import { factsOf, listedByItem } from "../inventory/staff-items/facts";
 import { sellableCopyId } from "../market/sellable-copy";
 import type { TradableDef } from "../market/tradable";
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached } from "../stats/cache";
 import {
 	type CatalogEntry,
 	catalogEntry,
@@ -104,15 +104,10 @@ async function loadSnapshot(): Promise<Snapshot> {
 	return { entries, facets: catalogFacets(entries), noSource, ways };
 }
 
-// Every item popover reads it too: for one more TTL the last snapshot still
-// answers while the next one loads.
+// Every item popover reads it too: past its minute the last snapshot still
+// answers while the next one loads (#1459).
 const snapshot = () =>
-	cached(
-		SNAPSHOT_KEY,
-		CATALOG_SNAPSHOT_TTL_MS,
-		loadSnapshot,
-		CATALOG_SNAPSHOT_TTL_MS
-	);
+	cached(SNAPSHOT_KEY, CATALOG_SNAPSHOT_TTL_MS, loadSnapshot, BRIEF_STALE_MS);
 
 /** An item's ways with the Marketplace as it is right now. */
 async function liveWays(

@@ -4,7 +4,7 @@
 // like a tie in the races.
 import { DailyTitleModel } from "@hype/db";
 
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached } from "../stats/cache";
 
 import { BOARD_TTL_MS } from "./board";
 import { TITLES_CACHE } from "./race";
@@ -28,29 +28,34 @@ const compareHeld = (a: Grouped, b: Grouped): number =>
 
 /** Title id to the player who has held it the most; nobody yet: no entry. */
 export function mostHeldByTitle(now: Date): Promise<Map<string, MostHeld>> {
-	return cached(`${TITLES_CACHE}most-held`, BOARD_TTL_MS, async () => {
-		const groups = await DailyTitleModel.aggregate<Grouped>([
-			{
-				$match: {
-					revokedAt: null,
-					startsAt: { $lte: now },
-					userId: { $ne: null },
+	return cached(
+		`${TITLES_CACHE}most-held`,
+		BOARD_TTL_MS,
+		async () => {
+			const groups = await DailyTitleModel.aggregate<Grouped>([
+				{
+					$match: {
+						revokedAt: null,
+						startsAt: { $lte: now },
+						userId: { $ne: null },
+					},
 				},
-			},
-			{
-				$group: {
-					_id: { titleId: "$titleId", userId: "$userId" },
-					lastAt: { $max: "$startsAt" },
-					times: { $sum: 1 },
+				{
+					$group: {
+						_id: { titleId: "$titleId", userId: "$userId" },
+						lastAt: { $max: "$startsAt" },
+						times: { $sum: 1 },
+					},
 				},
-			},
-		]);
-		const most = new Map<string, MostHeld>();
-		for (const { _id, times } of groups.sort(compareHeld)) {
-			if (!most.has(_id.titleId)) {
-				most.set(_id.titleId, { times, userId: String(_id.userId) });
+			]);
+			const most = new Map<string, MostHeld>();
+			for (const { _id, times } of groups.sort(compareHeld)) {
+				if (!most.has(_id.titleId)) {
+					most.set(_id.titleId, { times, userId: String(_id.userId) });
+				}
 			}
-		}
-		return most;
-	});
+			return most;
+		},
+		BRIEF_STALE_MS
+	);
 }

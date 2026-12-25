@@ -15,7 +15,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
-import { cached } from "../../services/stats/cache";
+import { BRIEF_STALE_MS, cached } from "../../services/stats/cache";
 import {
 	PLAYTIME_CACHE_MS,
 	playtimeAround,
@@ -68,7 +68,8 @@ export const timeAndWealthRoutes = new Hono<AppEnv>()
 						await playtimeLeaderboard(period, PLAYTIME_ROWS)
 					),
 					period,
-				})
+				}),
+				BRIEF_STALE_MS
 			);
 			publicCache(c);
 			return c.json(body);

@@ -10,7 +10,7 @@ import {
 	SafeModel,
 } from "@hype/db";
 
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached } from "../stats/cache";
 import { ensureOpenLottery } from "./lottery";
 import { ensureActiveSafe } from "./safe";
 import type { ObjectId } from "./types";
@@ -132,8 +132,11 @@ export type CasinoLeaderboardRow = Awaited<
 
 /** casino.php leaderboard, shared by every viewer for LEADERBOARD_TTL_MS. */
 export const casinoLeaderboard = (): Promise<CasinoLeaderboardRow[]> =>
-	cached("casino:leaderboard", LEADERBOARD_TTL_MS, () =>
-		computeCasinoLeaderboard()
+	cached(
+		"casino:leaderboard",
+		LEADERBOARD_TTL_MS,
+		() => computeCasinoLeaderboard(),
+		BRIEF_STALE_MS
 	);
 
 /** Live snapshot for the hub cards. */

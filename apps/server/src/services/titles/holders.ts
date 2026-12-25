@@ -8,17 +8,18 @@
 // their Title slot (#945, ./equipped). A title held but not worn shows
 // nothing. `titleRefOf` is synchronous, for the mappers that build a player
 // reference from a profile they already hold (user cards, search hits, feed
-// authors, leaderboard rows). Both lists are kept fresh by the
-// `titleHolders` middleware on every API request (awaited, a few small
-// indexed reads at most every 30 seconds); code that runs outside a request
-// (jobs, chat) awaits `loadTitleChips()` itself.
+// authors, leaderboard rows). The worn titles are kept fresh by the
+// `titleHolders` middleware on every API request, which does not wait for
+// the reload every 30 seconds (./worn-cache.ts); code that runs outside a
+// request (jobs, chat) awaits `loadTitleChips()` itself. The holders are read
+// by the few callers that need them, when they ask.
 import { type TitleRef, titlePriority } from "@hype/contracts/titles-catalog";
 import { DailyTitleModel } from "@hype/db";
 import { createMiddleware } from "hono/factory";
 
 import { logEvent } from "../../lib/request-log";
 
-import { loadEquippedTitleCache, wornTitleOf } from "./equipped";
+import { keepEquippedTitles, wornTitleOf } from "./equipped";
 import { utcDayKey, weekStartKey } from "./periods";
 
 export const HOLDERS_TTL_MS = 30_000;
@@ -164,9 +165,12 @@ export function titleRefOf(userId: unknown): TitleRef | null {
 	};
 }
 
+const logFailed = (error: unknown): void =>
+	logEvent("warn", { action: "titles.holders_failed" }, error);
+
 /** Fresh title chips outside a request (jobs, chat). */
 export async function loadTitleChips(now: Date = new Date()): Promise<void> {
-	await loadEquippedTitleCache(now);
+	await keepEquippedTitles(logFailed, now);
 }
 
 /** The same for code that can wait: refreshes the worn titles when stale. */
@@ -191,19 +195,11 @@ export async function titleXpBoostPctOf(
 }
 
 /**
- * Keeps both lists fresh for the request (so `titleRefOf` is right in every
- * mapper below it). A failed read never fails the request: names are then
- * shown without chips until the next request.
+ * Keeps the worn titles fresh for the request (so `titleRefOf` is right in
+ * every mapper below it). A failed read never fails the request: names are
+ * then shown as last read, or without chips, until the next request.
  */
 export const titleHolders = createMiddleware(async (_c, next) => {
-	const [holders, worn] = await Promise.allSettled([
-		currentRows(),
-		loadEquippedTitleCache(),
-	]);
-	for (const result of [holders, worn]) {
-		if (result.status === "rejected") {
-			logEvent("warn", { action: "titles.holders_failed" }, result.reason);
-		}
-	}
+	await loadTitleChips().catch(logFailed);
 	await next();
 });

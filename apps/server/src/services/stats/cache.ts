@@ -18,6 +18,14 @@ interface Entry {
  */
 export const STALE_MS = 60 * 60_000;
 
+/**
+ * The same for quick reads that every page asks for (#1459): nobody waits for
+ * the reload, and nobody sees a value older than this on top of its own
+ * lifetime. Not for a read that leaves out private or banned players (drops,
+ * titles, bounties, richest): there a player who hides must be gone at once.
+ */
+export const BRIEF_STALE_MS = 5 * 60_000;
+
 const entries = new Map<string, Entry>();
 
 /**

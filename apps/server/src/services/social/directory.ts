@@ -6,7 +6,7 @@ import { BIRTHDAY_PROFILE_FIELDS } from "../core/birthday";
 import { caseInsensitivePrefix } from "../core/text-search";
 import { FLAIR_PROFILE_FIELD, UNUSUAL_PROFILE_FIELD } from "../flair/ref";
 import { NAME_TAG_PROFILE_FIELD } from "../inventory/name-tags";
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached } from "../stats/cache";
 import { countryCode, countryName } from "../stats/countries";
 import { toAuthorSummaries } from "./authors";
 
@@ -16,13 +16,9 @@ export const ONLINE_WINDOW_MS = 600_000;
 /** Unfiltered first pages are the hot path (the /profiles landing page). */
 const DIRECTORY_CACHE_TTL_MS = 30_000;
 const DIRECTORY_CACHE_PAGES = 3;
-const directoryCache = new Map<
-	string,
-	{ at: number; data: Awaited<ReturnType<typeof queryProfiles>> }
->();
 
 /** profiles.php directory: name prefix search, most recently seen first. */
-export async function searchProfiles(
+export function searchProfiles(
 	q: string | undefined,
 	page: number,
 	limit: number
@@ -30,14 +26,12 @@ export async function searchProfiles(
 	if (q || page > DIRECTORY_CACHE_PAGES) {
 		return queryProfiles(q, page, limit);
 	}
-	const key = `${page}:${limit}`;
-	const hit = directoryCache.get(key);
-	if (hit && Date.now() - hit.at < DIRECTORY_CACHE_TTL_MS) {
-		return hit.data;
-	}
-	const data = await queryProfiles(undefined, page, limit);
-	directoryCache.set(key, { at: Date.now(), data });
-	return data;
+	return cached(
+		`social:directory:${page}:${limit}`,
+		DIRECTORY_CACHE_TTL_MS,
+		() => queryProfiles(undefined, page, limit),
+		BRIEF_STALE_MS
+	);
 }
 
 async function queryProfiles(
@@ -131,7 +125,8 @@ export function communityStats() {
 	return cached(
 		"social:community-stats",
 		COMMUNITY_STATS_TTL_MS,
-		readCommunityStats
+		readCommunityStats,
+		BRIEF_STALE_MS
 	);
 }
 

@@ -9,7 +9,7 @@ import { MapEntryModel } from "@hype/db";
 import type { Types } from "mongoose";
 
 import { loadRotations } from "../servers/rotations";
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached, STALE_MS } from "../stats/cache";
 import { loadPeople } from "./detail-people";
 import { loadPlayNumbers, type PlayNumbers } from "./detail-play";
 import { loadRecordParts, type RecordParts } from "./detail-record";
@@ -147,14 +147,32 @@ export async function getMapDetail(
 	const key = mapKey(found.map.name);
 	const at = (part: string) => `${MAP_DETAIL_CACHE}${part}:${key}`;
 	const [record, play, people, heat, live, versions] = await Promise.all([
-		cached(at("record"), RECORD_TTL_MS, () =>
-			loadRecordParts(found.map, found.library)
+		cached(
+			at("record"),
+			RECORD_TTL_MS,
+			() => loadRecordParts(found.map, found.library),
+			BRIEF_STALE_MS
 		),
-		cached(at("play"), PLAY_TTL_MS, () => loadPlayNumbers(found.map.name, now)),
-		cached(at("people"), PLAY_TTL_MS, () => loadPeople(found.map.name, now)),
-		cached(at("heat"), PLAY_TTL_MS, () => readHeat(key, now)),
+		cached(
+			at("play"),
+			PLAY_TTL_MS,
+			() => loadPlayNumbers(found.map.name, now),
+			STALE_MS
+		),
+		cached(
+			at("people"),
+			PLAY_TTL_MS,
+			() => loadPeople(found.map.name, now),
+			BRIEF_STALE_MS
+		),
+		cached(at("heat"), PLAY_TTL_MS, () => readHeat(key, now), STALE_MS),
 		liveMapCounts(now),
-		cached(at("versions"), RECORD_TTL_MS, () => loadVersions(key, now)),
+		cached(
+			at("versions"),
+			RECORD_TTL_MS,
+			() => loadVersions(key, now),
+			BRIEF_STALE_MS
+		),
 	]);
 	return toDetail(found, {
 		heat,

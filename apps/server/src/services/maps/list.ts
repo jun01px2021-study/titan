@@ -28,7 +28,7 @@ import {
 
 import { getServerViews } from "../servers/live";
 import { loadRotations } from "../servers/rotations";
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached, STALE_MS } from "../stats/cache";
 import { loadCatalog } from "./catalog";
 import { mapKey } from "./keys";
 import {
@@ -101,15 +101,23 @@ export function toSummary(
 
 /** Every map and its record facts, shared by the list and the map page. */
 export const mapCatalog = () =>
-	cached(`${MAP_LIST_CACHE}catalog`, CATALOG_TTL_MS, async () => {
-		const maps = await loadCatalog();
-		const facts = await loadEntryFacts(maps.map((m) => mapKey(m.name)));
-		return { facts, maps };
-	});
+	cached(
+		`${MAP_LIST_CACHE}catalog`,
+		CATALOG_TTL_MS,
+		async () => {
+			const maps = await loadCatalog();
+			const facts = await loadEntryFacts(maps.map((m) => mapKey(m.name)));
+			return { facts, maps };
+		},
+		BRIEF_STALE_MS
+	);
 
 const playNumbers = (names: string[], now: Date) =>
-	cached(`${MAP_LIST_CACHE}last30`, LAST30_TTL_MS, () =>
-		last30ByMap(names, now)
+	cached(
+		`${MAP_LIST_CACHE}last30`,
+		LAST30_TTL_MS,
+		() => last30ByMap(names, now),
+		STALE_MS
 	);
 
 /** Players and servers now, and servers in rotation, per map (list and page). */
