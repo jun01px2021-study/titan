@@ -9,7 +9,7 @@ import { ROLE_USERS } from "../env";
 import { type Api, clickUntil, openSession } from "../flows/helpers";
 import { SLOW, write } from "../social-proof/kit";
 import { inDatabase } from "../two-step/kit";
-import { coinsAt, enter, shoot } from "./kit";
+import { coinsAt, enter, giveCoins, shoot } from "./kit";
 
 const GAME = "/arcade/crash";
 const API = "/api/casino/crash";
@@ -76,6 +76,7 @@ test("Crash: a round from the bet to the check of its hash (#155)", async ({
 	browser,
 }) => {
 	test.setTimeout(420_000);
+	giveCoins("user", "user2");
 	const { api, context, page } = await enter(browser, "user2");
 	const other = await openSession(browser, "user");
 	const main = page.getByRole("main").first();

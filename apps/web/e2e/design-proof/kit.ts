@@ -3,7 +3,7 @@
 import type { LedgerItem } from "@hype/contracts/ledger";
 import type { Browser, Locator, Page } from "@playwright/test";
 
-import type { SessionRole } from "../env";
+import { ROLE_USERS, type SessionRole } from "../env";
 import {
 	type Api,
 	clearRewards,
@@ -12,6 +12,15 @@ import {
 } from "../flows/helpers";
 import { DESKTOP, PHONE, shoot as shootPage } from "../new-marks/kit";
 import { onlyLocal } from "../social-proof/kit";
+import { inDatabase } from "../two-step/kit";
+
+const GIVE_COINS = `
+	const { credit } = await import("@hype/db/lib/wallet");
+	await credit(user._id, "luckycoins", 100, {
+		reason: "seed.demo",
+		ref: { type: "Seed" },
+	});
+`;
 
 export const shoot = (page: Page, name: string, at?: Locator) =>
 	shootPage(page, name, [PHONE, DESKTOP], { at, suite: "design-proof" });
@@ -27,6 +36,14 @@ export async function enter(
 	// "You earned a reward!" would cover the page.
 	await clearRewards(session.api);
 	return session;
+}
+
+/** 100 more Lucky Coins for demo players: the demo data leaves them few. */
+export function giveCoins(...roles: SessionRole[]): void {
+	onlyLocal();
+	for (const role of roles) {
+		inDatabase("give Lucky Coins", GIVE_COINS, { KEY: ROLE_USERS[role] });
+	}
 }
 
 /**

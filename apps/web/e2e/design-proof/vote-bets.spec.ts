@@ -9,7 +9,7 @@ import { ROLE_USERS } from "../env";
 import { type Api, openSession, runId } from "../flows/helpers";
 import { SLOW, write } from "../social-proof/kit";
 import { inDatabase } from "../two-step/kit";
-import { coinsAt, dialogWith, enter, shoot } from "./kit";
+import { coinsAt, dialogWith, enter, giveCoins, shoot } from "./kit";
 
 const YES = "Yes, twice a week";
 const NO = "No, day maps only";
@@ -55,6 +55,7 @@ test("Bets on a vote: on by staff, two bets, the winner is paid (#397)", async (
 	browser,
 }) => {
 	test.setTimeout(420_000);
+	giveCoins("user", "user2");
 	const staff = await enter(browser, "mod");
 	const { api, context, page } = await enter(browser, "user2");
 	const other = await openSession(browser, "user");
