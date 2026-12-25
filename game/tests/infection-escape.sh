@@ -8,7 +8,7 @@
 #
 # The real plugins run: titan-infection, titan-modes, titan-law, titan-economy and titan-api. infection-escape-test.sp
 # watches, moves and kills bots. Only players earn anything, so here a bot named "Person..." counts as one: titan-law is
-# built with TITAN_BOTTEST, and one line of titan-economy is changed. A second line writes what it pays into the log, as
+# built with TITAN_BOTTEST, and three lines of titan-economy are changed. Another line writes what it pays into the log, as
 # there is no website here to pay it to.
 #
 # Not shown, as only bots play: the text and the marker of the way out for people, and how it looks and sounds to them.
@@ -44,6 +44,9 @@ for_test() { # file, text, what stands there in the test
 }
 for_test "$SCRIPTING/titan-economy/globals.sp" 'return Titan_IsValidClient(client, false);' \
 	'char testName[8]; return Titan_IsValidClient(client, false) || (Titan_IsValidClient(client) && GetClientName(client, testName, sizeof(testName)) && strncmp(testName, "Person", 6) == 0);'
+# TF2 has no connection time for a bot, and asking for it stops the payment half way.
+for_test "$SCRIPTING/titan-economy/supercharge.sp" 'float connected = GetClientTime(client);' 'float connected = 60.0;'
+for_test "$SCRIPTING/titan-economy/boosts.sp" 'TitanSupercharge_Seconds(GetClientTime(client),' 'TitanSupercharge_Seconds(60.0,'
 for_test "$SCRIPTING/titan-economy/awards.sp" 'TitanAPI_AddCounter(client, key, baseMilli);' 'LogMessage("ZE paid %N %s %d", client, key, baseMilli);'
 plugins() { # options and plugins of compile.sh
 	bash "$ROOT/game/scripts/compile.sh" --out /tmp/plugins "$@" >/tmp/compile.log 2>&1 || { tail -n 60 /tmp/compile.log; die "the plugins do not compile"; }
@@ -282,7 +285,7 @@ pgrep -x srcds_linux >/dev/null || die "the server stopped"
 say "errors"
 keep
 # There is no website here, and titan-economy may say so: only what names the mode or this test is wrong.
-[[ ! -s $OUT/errors.txt ]] || cut -c1-300 "$OUT/errors.txt" | head -n 40
+[[ ! -s $OUT/errors.txt ]] || head -n 40 "$OUT/errors.txt" | cut -c1-300
 if grep -E 'titan-infection|infection-escape-test' "$OUT/errors.txt" >/dev/null 2>&1; then fail "script errors"; else ok "no script errors of the mode"; fi
 
 {

@@ -48,6 +48,7 @@ float g_flShellDamage[2], g_flShellSpeed[2], g_flLoading; // least and most
 int g_iSamples, g_iTooFast, g_iMoving, g_iRolling;
 float g_flTopSpeed;
 float g_flDriven[MAXPLAYERS + 1];
+float g_flSpeed[MAXPLAYERS + 1]; // the speed that his last move had: TF2 works it out again for bots after each move
 float g_flTankSince[MAXPLAYERS + 1];
 float g_flShot[MAXPLAYERS + 1];
 float g_flDied[MAXPLAYERS + 1];
@@ -89,6 +90,20 @@ public void OnPluginStart()
 	RegServerCmd("tt_kick", Command_Kick);
 	RegServerCmd("tt_battle", Command_Battle);
 	CreateTimer(SAMPLE, Timer_Sample, _, TIMER_REPEAT);
+}
+
+public void OnClientPutInServer(int client)
+{
+	SDKHook(client, SDKHook_PreThinkPost, Client_OnMove);
+}
+
+public void Client_OnMove(int client)
+{
+	if (g_bStill && IsPlayerAlive(client))
+	{
+		TF2_RemovePlayerDisguise(client); // a disguised Spy has the speed of the class that he looks like
+	}
+	g_flSpeed[client] = GetEntPropFloat(client, Prop_Send, "m_flMaxspeed");
 }
 
 public void OnConfigsExecuted()
@@ -204,12 +219,13 @@ int Shells()
 	return count;
 }
 
+/** Not the blueprint that an Engineer holds before he builds. */
 int Buildings()
 {
 	int building = -1, count = 0;
 	while ((building = FindEntityByClassname(building, "obj_*")) != -1)
 	{
-		count += GetEntPropEnt(building, Prop_Send, "m_hBuilder") != -1 ? 1 : 0;
+		count += GetEntPropEnt(building, Prop_Send, "m_hBuilder") != -1 && !GetEntProp(building, Prop_Send, "m_bPlacing") ? 1 : 0;
 	}
 	return count;
 }
@@ -265,7 +281,7 @@ public Action Command_State(int args)
 		}
 		int part[Part_Count];
 		LogMessage("Tanks test: state %s: %s health %d speed %.0f weapons%s fx %d camera %d hidden %d parts %d", label,
-			s_sClasses[ClassOf(client)], GetClientHealth(client), GetEntPropFloat(client, Prop_Send, "m_flMaxspeed"),
+			s_sClasses[ClassOf(client)], GetClientHealth(client), g_flSpeed[client],
 			weapons, GetEntProp(client, Prop_Send, "m_nRenderFX"), GetEntProp(client, Prop_Send, "m_nForceTauntCam"),
 			Hidden(client), Parts(client, part));
 	}
