@@ -1,35 +1,48 @@
 // The GitHub releases of titan.tf as updates (#1962): one entry a day, in plain
-// words (./releases/plain.ts), with a link to the full notes. It grows while
-// the day goes on and is written only when its text changes. Staff can edit or
-// hide it in Admin → Updates; from then on it is theirs.
+// words, with a link to the full notes. An AI writes it (./releases/ai.ts,
+// #1999); without one the lines are picked by rules (./releases/plain.ts). It
+// grows while the day goes on and is written only when its notes changed. Staff
+// can edit or hide it in Admin → Updates; from then on it is theirs.
 //
 // Quiet: it shows in the lists, and nobody gets a chat line or a Discord post.
 // The repository is public, so the read needs no token; with one the limit is
 // higher.
+import { createHash } from "node:crypto";
+
 import { UPDATE_BODY_FORMAT } from "@hype/contracts/updates-limits";
 import { UpdateEntryModel } from "@hype/db";
 
 import { ENV } from "../../env.server";
+import { logEvent } from "../../lib/request-log";
 import { type GithubFetch, headersFor } from "../github/contributors";
 import { clip } from "./bbcode/convert";
+import { writeWithAi } from "./releases/ai";
+import { type AskAi, serverAi } from "./releases/opencode";
 import {
 	plainBody,
 	plainNotes,
 	plainSummary,
 	type ReleaseNote,
+	type SourceLine,
+	sourceLines,
 } from "./releases/plain";
 import { freeSlug } from "./slug";
 
 const REPO_URL = "https://github.com/titantf/titan";
 const API_URL = "https://api.github.com/repos/titantf/titan/releases";
 const PER_PAGE = 100;
-/** A busy day has about 200 releases, and a run reads two days. */
-const MAX_PAGES = 8;
+/** A busy day has about 200 releases, and the first run reads every day. */
+const MAX_PAGES = 40;
 const FETCH_TIMEOUT_MS = 20_000;
 const DAY_MS = 86_400_000;
 /** How long a day's entry shows in the games. */
-const IN_GAME_DAYS = 7;
-/** A day with less to say waits until there is more. */
+const IN_GAME_DAYS = 30;
+/** The first day with an entry, and how far back a run looks for unwritten ones. */
+const FIRST_DAY = "2026-12-15";
+const LOOK_BACK_DAYS = 14;
+/** Days written at the same time: the AI needs a minute or two for a busy one. */
+const AT_ONCE = 4;
+/** Today waits until there is this much to say; a day that is over does not. */
 const MIN_LINES = 3;
 
 export interface Release extends ReleaseNote {
@@ -133,88 +146,230 @@ const dayName = (day: string): string =>
 		timeZone: "UTC",
 	});
 
-type DayResult = "created" | "same" | "staff" | "updated" | "waiting";
+type DayResult =
+	| "created"
+	/** The AI did not answer well: the text it has stays until the next run. */
+	| "kept"
+	| "same"
+	| "staff"
+	| "updated"
+	| "waiting";
 
-/** Write the entry of one day (`2026-12-24`, UTC) from its releases, newest first. */
-export async function writeDay(
-	day: string,
-	releases: readonly Release[]
-): Promise<DayResult> {
-	const notes = plainNotes(releases);
-	const lines = notes.added.length + notes.fixed.length + notes.launcher.length;
-	const [newest] = releases;
-	if (!newest || lines < MIN_LINES) {
-		return "waiting";
-	}
-	const text = plainBody(notes);
-	const link = notesLink(releases);
-	const change = {
-		body: { format: UPDATE_BODY_FORMAT, text },
-		link,
-		source: { id: day, kind: "github" as const, url: link },
-		summary: clip(plainSummary(notes)),
-		type: notes.added.length > 0 ? ("new" as const) : ("fix" as const),
-	};
-	const key = { "source.id": day, "source.kind": "github" as const };
-	const row = await UpdateEntryModel.findOne(key)
-		.select("body.text link staffEditedAt")
-		.lean();
-	if (row) {
-		if (row.staffEditedAt) {
-			return "staff";
-		}
-		if (row.body?.text === text && row.link === link) {
-			return "same";
-		}
-		// Guarded: an edit by staff in this moment stays.
-		const { modifiedCount } = await UpdateEntryModel.updateOne(
-			{ ...key, staffEditedAt: null },
-			{ $set: change },
-			{ runValidators: true }
-		);
-		return modifiedCount > 0 ? "updated" : "staff";
-	}
-	const title = `Update of ${dayName(day)}`;
-	// The date stays as the day goes on, so it is new to a player once.
-	const date = newest.at;
-	await UpdateEntryModel.create({
-		...change,
-		date,
-		game: {
-			endsAt: new Date(date.getTime() + IN_GAME_DAYS * DAY_MS),
-			startsAt: date,
-			toldAt: date,
-		},
-		slug: await freeSlug(title, date),
-		title,
-	});
-	return "created";
+interface DayText {
+	body: string;
+	summary: string;
+	title?: string;
+	writtenFrom?: string;
+}
+
+interface DayOptions {
+	/** Null = no AI on this server: the plain lines. */
+	ai?: AskAi | null;
+	/** Which day it is (UTC), for what is past. */
+	now?: Date;
+	signal?: AbortSignal;
 }
 
 const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
 
-/** Today's entry, and yesterday's for the releases of its last hour. */
+/** Raise the number to have every day of the window written again. */
+const WRITER = "1";
+
+/** What the AI reads, as one short mark: the same lines give the same mark. */
+const markOf = (lines: readonly SourceLine[]): string =>
+	`${WRITER}:${createHash("sha256").update(JSON.stringify(lines)).digest("hex")}`;
+
+/** The lines picked by rules, for when there is no AI text. */
+function plainText(
+	releases: readonly Release[],
+	minLines: number
+): DayText | null {
+	const notes = plainNotes(releases);
+	const lines = notes.added.length + notes.fixed.length + notes.launcher.length;
+	return lines < minLines
+		? null
+		: { body: plainBody(notes), summary: clip(plainSummary(notes)) };
+}
+
+/** The AI's text, or null when there is none to use; the reason is logged. */
+async function aiText(
+	day: string,
+	lines: readonly SourceLine[],
+	ai: AskAi,
+	options: { signal?: AbortSignal; title?: string }
+): Promise<DayText | null> {
+	const text = await writeWithAi(day, lines, ai, options);
+	if (typeof text === "string") {
+		logEvent("warn", { action: "updates.ai_text", day, reason: text });
+		return null;
+	}
+	return { ...text, writtenFrom: markOf(lines) };
+}
+
+const endsAt = (date: Date): Date =>
+	new Date(date.getTime() + IN_GAME_DAYS * DAY_MS);
+
+/** What a new text changes in the entry. */
+const fieldsOf = (text: DayText, releases: readonly Release[]) => ({
+	body: { format: UPDATE_BODY_FORMAT, text: text.body },
+	summary: text.summary,
+	type: sourceLines(releases).every((line) => line.fix)
+		? ("fix" as const)
+		: ("new" as const),
+	...(text.title ? { title: text.title } : {}),
+	...(text.writtenFrom ? { writtenFrom: text.writtenFrom } : {}),
+});
+
+const keyOf = (day: string) => ({
+	"source.id": day,
+	"source.kind": "github" as const,
+});
+
+const rowOf = (day: string) =>
+	UpdateEntryModel.findOne(keyOf(day))
+		.select("body.text date game link staffEditedAt title writtenFrom")
+		.lean();
+type Row = Awaited<ReturnType<typeof rowOf>>;
+
+/** The new text of a day, or why it keeps what it has. */
+async function textFor(
+	day: string,
+	releases: readonly Release[],
+	row: Row,
+	{ ai, minLines, signal }: DayOptions & { minLines: number }
+): Promise<DayText | "kept" | "same" | "waiting"> {
+	const lines = sourceLines(releases);
+	const written = row?.writtenFrom;
+	if (lines.length < minLines) {
+		return "waiting";
+	}
+	if (written && written === markOf(lines)) {
+		return "same";
+	}
+	const title = written ? row?.title : undefined;
+	const byAi = ai ? await aiText(day, lines, ai, { signal, title }) : null;
+	if (byAi) {
+		return byAi;
+	}
+	// An entry that is there keeps its text while the AI fails.
+	if (row && (ai || written)) {
+		return "kept";
+	}
+	const plain = plainText(releases, minLines);
+	return row && row.body?.text === plain?.body ? "same" : (plain ?? "waiting");
+}
+
+/** Write the entry of one day (`2026-12-24`, UTC) from its releases, newest first. */
+export async function writeDay(
+	day: string,
+	releases: readonly Release[],
+	{ ai = null, now = new Date(), signal }: DayOptions = {}
+): Promise<DayResult> {
+	const row = await rowOf(day);
+	if (row?.staffEditedAt) {
+		return "staff";
+	}
+	const [newest] = releases;
+	const minLines = day < dayOf(now) ? 1 : MIN_LINES;
+	const text = await textFor(day, releases, row, { ai, minLines, signal });
+	const link = notesLink(releases);
+	if (
+		!newest ||
+		text === "kept" ||
+		text === "waiting" ||
+		(text === "same" && row?.link === link)
+	) {
+		return text === "kept" || text === "same" ? text : "waiting";
+	}
+	const change = {
+		link,
+		source: { id: day, kind: "github" as const, url: link },
+		...(text === "same" ? {} : fieldsOf(text, releases)),
+	};
+	if (row) {
+		// Guarded: an edit by staff in this moment stays.
+		const { modifiedCount } = await UpdateEntryModel.updateOne(
+			{ ...keyOf(day), staffEditedAt: null },
+			{
+				$set: {
+					...change,
+					...(row.game ? { "game.endsAt": endsAt(row.date) } : {}),
+				},
+			},
+			{ runValidators: true }
+		);
+		return modifiedCount > 0 ? "updated" : "staff";
+	}
+	const name = `Update of ${dayName(day)}`;
+	// The date stays as the day goes on, so it is new to a player once.
+	const date = newest.at;
+	await UpdateEntryModel.create({
+		title: name,
+		...change,
+		date,
+		game: { endsAt: endsAt(date), startsAt: date, toldAt: date },
+		// Written up long after: in the lists, but not news to anyone.
+		...(day < dayOf(new Date(now.getTime() - DAY_MS)) ? { movedAt: now } : {}),
+		// The headline can change while the day goes on, the address does not.
+		slug: await freeSlug(name, date),
+	});
+	return "created";
+}
+
+/** The days a run looks at, newest first: today, yesterday, and what is unwritten. */
+async function daysToWrite(now: Date, hasAi: boolean): Promise<string[]> {
+	const ago = (days: number) => dayOf(new Date(now.getTime() - days * DAY_MS));
+	const recent = [ago(0), ago(1)];
+	if (!hasAi) {
+		return recent;
+	}
+	const older = Array.from({ length: LOOK_BACK_DAYS - 1 }, (_, i) =>
+		ago(i + 2)
+	).filter((day) => day >= FIRST_DAY);
+	const done = await UpdateEntryModel.find({
+		$or: [
+			{ staffEditedAt: { $ne: null } },
+			{ writtenFrom: { $regex: `^${WRITER}:` } },
+		],
+		"source.id": { $in: older },
+		"source.kind": "github",
+	})
+		.select("source.id")
+		.lean();
+	const written = new Set(done.map((row) => row.source?.id));
+	return [...recent, ...older.filter((day) => !written.has(day))];
+}
+
+/**
+ * Today's entry, yesterday's for the releases of its last hour, and with an AI
+ * every day since the first one that has no text of it yet.
+ */
 export async function syncGithubReleases({
+	ai = serverAi(),
 	now = new Date(),
 	...options
-}: ReleaseReadOptions & { now?: Date } = {}): Promise<
+}: ReleaseReadOptions & { ai?: AskAi | null; now?: Date } = {}): Promise<
 	{ days: Record<string, DayResult> } | { reason: string }
 > {
-	const days = [dayOf(new Date(now.getTime() - DAY_MS)), dayOf(now)];
+	const days = await daysToWrite(now, ai !== null);
 	const releases = await readReleases(
-		new Date(`${days[0]}T00:00:00Z`),
+		new Date(`${days.at(-1)}T00:00:00Z`),
 		options
 	);
 	if (typeof releases === "string") {
 		return { reason: releases };
 	}
 	const result: Record<string, DayResult> = {};
-	for (const day of days) {
-		// biome-ignore lint/performance/noAwaitInLoops: two days, the older one first
+	const write = async (day: string) => {
 		result[day] = await writeDay(
 			day,
-			releases.filter((release) => dayOf(release.at) === day)
+			releases.filter((release) => dayOf(release.at) === day),
+			{ ai, now, signal: options.signal }
 		);
+	};
+	for (let i = 0; i < days.length; i += AT_ONCE) {
+		// biome-ignore lint/performance/noAwaitInLoops: a few days at once, the newest first
+		await Promise.all(days.slice(i, i + AT_ONCE).map(write));
 	}
 	return { days: result };
 }

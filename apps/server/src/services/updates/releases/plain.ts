@@ -35,6 +35,7 @@ const REFS_RE =
 const PREFIX_RE = /^([a-z]+)(?:\(([^)]*)\))?!?:\s+/;
 const REVERT_RE = /^revert\b[\s:"“]*(.*?)["”]?$/i;
 const END_DOT_RE = /\.$/;
+const LAUNCHER_WORD_RE = /^(?:\w+\([^)]*\):\s+)?launcher\b/i;
 
 /** Kinds of work whose subject says what changed for players. */
 const KINDS = new Set(["feat", "fix"]);
@@ -171,24 +172,65 @@ function pick(lines: readonly Line[], max: number): string[] {
 	return [...first, ...later].slice(0, max).map((line) => line.text);
 }
 
-/** What the releases of one day (newest first) brought players. */
-export function plainNotes(releases: readonly ReleaseNote[]): PlainNotes {
-	const bodies = (tag: RegExp) =>
-		releases.filter((r) => tag.test(r.tag)).flatMap((r) => bullets(r.body));
-	const subjects = [...new Set(bodies(PLUGIN_TAG_RE).map(clean))];
+const bodies = (releases: readonly ReleaseNote[], tag: RegExp): string[] =>
+	releases.filter((r) => tag.test(r.tag)).flatMap((r) => bullets(r.body));
+
+/** The subjects of the day's commits, each once, without what was undone. */
+function subjectsOf(releases: readonly ReleaseNote[]): string[] {
+	const subjects = [...new Set(bodies(releases, PLUGIN_TAG_RE).map(clean))];
 	const undone = new Set(
 		subjects.flatMap((s) => REVERT_RE.exec(s)?.[1]?.trim() ?? [])
 	);
-	const lines = subjects
-		.filter((s) => !(undone.has(s) || REVERT_RE.test(s)))
-		.flatMap((s) => playerLine(s) ?? []);
+	return subjects.filter((s) => !(undone.has(s) || REVERT_RE.test(s)));
+}
+
+/** A line an AI writes the day's text from (./ai.ts). */
+export interface SourceLine {
+	fix: boolean;
+	/** From the launcher's own notes, which are written for players. */
+	launcher: boolean;
+	text: string;
+}
+
+/**
+ * Whether a text says something that is not for players: about a closed hole,
+ * or (not in the launcher's own notes) about work inside the project.
+ */
+export const notForPlayers = (text: string, launcher: boolean): boolean =>
+	HOLE_RE.test(text) || (!launcher && INSIDE_RE.test(text));
+
+/** A commit for the AI: looser than `playerLine`, which has to pick by itself. */
+function sourceLine(subject: string): SourceLine | null {
+	const kind = PREFIX_RE.exec(subject)?.[1];
+	if (
+		notForPlayers(subject, false) ||
+		LAUNCHER_WORD_RE.test(subject) ||
+		(kind && !KINDS.has(kind))
+	) {
+		return null;
+	}
+	const fix = kind ? kind === "fix" : REPAIR_RE.test(subject);
+	return { fix, launcher: false, text: subject };
+}
+
+/** Every line of the day an AI may read, newest first. */
+export function sourceLines(releases: readonly ReleaseNote[]): SourceLine[] {
+	const own = [...new Set(bodies(releases, LAUNCHER_TAG_RE).map(clean))]
+		.filter((line) => !notForPlayers(line, true))
+		.map((text) => ({ fix: REPAIR_RE.test(text), launcher: true, text }));
+	return [...own, ...subjectsOf(releases).flatMap((s) => sourceLine(s) ?? [])];
+}
+
+/** What the releases of one day (newest first) brought players. */
+export function plainNotes(releases: readonly ReleaseNote[]): PlainNotes {
+	const lines = subjectsOf(releases).flatMap((s) => playerLine(s) ?? []);
 	const news = lines.filter((line) => !line.fix);
 	const fixes = lines.filter((line) => line.fix);
 	const added = pick(news, MAX_NEW);
 	const fixed = pick(fixes, MAX_FIXED);
-	const own = [...new Set(bodies(LAUNCHER_TAG_RE).map(launcherLine))].filter(
-		(line) => line.length <= LINE_MAX && !HOLE_RE.test(line)
-	);
+	const own = [
+		...new Set(bodies(releases, LAUNCHER_TAG_RE).map(launcherLine)),
+	].filter((line) => line.length <= LINE_MAX && !HOLE_RE.test(line));
 	const launcher = own.slice(0, MAX_LAUNCHER);
 	return {
 		added,

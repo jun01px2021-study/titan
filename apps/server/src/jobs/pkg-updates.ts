@@ -60,8 +60,9 @@ export const updatesHypeSyncJob = defineJob({
 });
 
 /**
- * The GitHub releases of the day as one update in plain words (#1962). A read
- * that fails changes nothing; the next run tries again.
+ * The GitHub releases of the day as one update in plain words (#1962), written
+ * by an AI (#1999). A read or an answer that fails changes nothing; the next run
+ * tries again. The first run writes every day since 15 December, a few at once.
  */
 export const updatesGithubJob = defineJob({
 	name: "updates-github",
@@ -71,7 +72,7 @@ export const updatesGithubJob = defineJob({
 		return result;
 	},
 	schedule: "23 * * * *", // hourly at :23 UTC
-	timeoutMs: 5 * 60_000,
+	timeoutMs: 30 * 60_000,
 });
 
 export const updatesJobs: Job[] = [

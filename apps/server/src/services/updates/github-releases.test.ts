@@ -1,5 +1,5 @@
 // GitHub releases come in by themselves (#1962): one entry a day, quiet, and
-// staff have the last word.
+// staff have the last word. An AI writes them when there is one (#1999).
 //   cd apps/server && bun src/scripts/test-run.ts bun test --isolate src/services/updates/github-releases.test.ts
 import {
 	afterAll,
@@ -20,6 +20,7 @@ const { mongoose, UpdateEntryModel } = await import("@hype/db");
 const { readReleases, syncGithubReleases } = await import("./github-releases");
 const { activeNews } = await import("./in-game");
 const { listUpdates } = await import("./queries");
+const { newUpdates } = await import("../whats-new/more-lists");
 
 const NOW = new Date();
 NOW.setUTCHours(18, 0, 0, 0);
@@ -152,5 +153,155 @@ describe("GitHub releases", () => {
 		);
 		const page = await listUpdates({ page: 1, sort: "newest" });
 		expect(page.items.map((item) => item.source.kind)).toEqual(["github"]);
+	});
+});
+
+/** A day of the past that is always inside the window and after the first day. */
+const LONG_AGO = new Date("2026-12-28T18:00:00Z");
+const onDay = (day: string, n: number, lines = LINES): Row => ({
+	...release(n, 9, lines),
+	published_at: `${day}T09:00:00Z`,
+});
+const TITLE = "Gift cards for your friends";
+
+/** An AI that writes one good text, and how often it was asked for one. */
+function writer(change: Record<string, unknown> = {}) {
+	const days: string[] = [];
+	const ai = ({ session, user }: { session: string; user: string }) => {
+		if (user.startsWith("id: title")) {
+			return Promise.resolve(JSON.stringify({ wrong: [] }));
+		}
+		days.push(session.slice(-10));
+		return Promise.resolve(
+			JSON.stringify({
+				groups: [
+					{
+						lines: [{ from: [1], text: "Send a gift card to a friend." }],
+						name: "Shop",
+					},
+				],
+				summary: "Send a gift card, and see your pet at the door.",
+				title: TITLE,
+				...change,
+			})
+		);
+	};
+	return { ai, days };
+}
+const down = () => Promise.reject(new Error("the AI answered 503"));
+type Ai = ReturnType<typeof writer>["ai"];
+const syncWith = (ai: Ai, rows: Row[], now = NOW) =>
+	syncGithubReleases({ ai, fetch: answer(rows), now });
+
+describe("GitHub releases written by an AI", () => {
+	test("a day gets its title, summary and groups; a second run changes nothing", async () => {
+		const { ai, days } = writer();
+		const rows = [release(970, 8, LINES)];
+		expect(await syncWith(ai, rows)).toMatchObject({
+			days: { [TODAY]: "created" },
+		});
+		const first = await entries();
+		expect(first).toMatchObject([
+			{
+				body: { text: "## Shop\n\n- Send a gift card to a friend." },
+				summary: "Send a gift card, and see your pet at the door.",
+				title: TITLE,
+			},
+		]);
+		expect(await syncWith(ai, rows)).toMatchObject({
+			days: { [TODAY]: "same" },
+		});
+		expect(await entries()).toEqual(first);
+		expect(days).toEqual([TODAY]);
+	});
+
+	test("a plain entry is written again and keeps its date and address", async () => {
+		const rows = [release(970, 8, LINES)];
+		await sync(rows);
+		const [before] = await entries();
+		expect(await syncWith(writer().ai, rows)).toMatchObject({
+			days: { [TODAY]: "updated" },
+		});
+		expect(await entries()).toMatchObject([
+			{ date: before?.date, slug: before?.slug, title: TITLE },
+		]);
+	});
+
+	test("while the AI is down or answers badly a day keeps its text", async () => {
+		const first = [release(970, 8, LINES)];
+		const more = [
+			release(971, 12, ["feat(guilds): a banner for your guild"]),
+			...first,
+		];
+		const bad = writer({ title: "An exploit is closed" }).ai;
+		// Without an entry yet, the plain lines come first.
+		expect(await syncWith(down, first)).toMatchObject({
+			days: { [TODAY]: "created" },
+		});
+		expect((await entries())[0]?.title).toStartWith("Update of ");
+		await syncWith(writer().ai, first);
+		const written = await entries();
+		const kept = { days: { [TODAY]: "kept" } };
+		expect(await syncWith(down, more)).toMatchObject(kept);
+		expect(await syncWith(bad, more)).toMatchObject(kept);
+		// So does a server that lost its key.
+		expect(await sync(more)).toMatchObject(kept);
+		expect(await entries()).toEqual(written);
+		// The next run that gets an answer writes it.
+		expect(await syncWith(writer().ai, more)).toMatchObject({
+			days: { [TODAY]: "updated" },
+		});
+	});
+
+	test("every day since the first one is written, quietly, once", async () => {
+		const { ai, days } = writer();
+		const rows = [
+			onDay("2026-12-27", 980),
+			onDay("2026-12-18", 972),
+			onDay("2026-12-16", 971, LINES.slice(0, 1)),
+			onDay("2026-12-15", 970),
+			onDay("2026-12-14", 969),
+		];
+		await syncWith(ai, rows, LONG_AGO);
+		const found = await UpdateEntryModel.find({}).sort({ date: 1 }).lean();
+		expect(found.map((entry) => entry.date.toISOString().slice(0, 10))).toEqual(
+			["2026-12-15", "2026-12-16", "2026-12-18", "2026-12-27"]
+		);
+		// Told already, not on Discord, and only yesterday's is new to players.
+		for (const entry of found) {
+			expect(entry.game?.toldAt).toEqual(entry.date);
+			expect(entry.shows?.discord).toBeFalsy();
+		}
+		expect(found.map((entry) => Boolean(entry.movedAt))).toEqual([
+			true,
+			true,
+			true,
+			false,
+		]);
+		const unread = (await newUpdates()).items.map((item) => item.id);
+		for (const entry of found.slice(0, 3)) {
+			expect(unread).not.toContain(String(entry._id));
+		}
+		// The game lists the old days too.
+		expect(await activeNews(LONG_AGO)).toHaveLength(4);
+		expect(days).toHaveLength(4);
+		await syncWith(ai, rows, LONG_AGO);
+		expect(days).toHaveLength(4);
+		expect(await UpdateEntryModel.find({}).sort({ date: 1 }).lean()).toEqual(
+			found
+		);
+	});
+
+	test("what staff edited stays, on old days too", async () => {
+		const rows = [onDay("2026-12-18", 972)];
+		await syncWith(down, rows, LONG_AGO);
+		await UpdateEntryModel.updateOne(
+			{},
+			{ $set: { staffEditedAt: LONG_AGO, title: "Ours" } }
+		);
+		const { ai, days } = writer();
+		await syncWith(ai, rows, LONG_AGO);
+		expect(days).toEqual([]);
+		expect(await entries()).toMatchObject([{ title: "Ours" }]);
 	});
 });

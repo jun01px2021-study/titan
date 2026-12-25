@@ -124,7 +124,10 @@ const updateEntrySchema = new Schema(
 		link: { type: String },
 		major: { default: false, type: Boolean },
 		media: { default: [], type: [updateMediaSchema] },
-		/** When it was moved here from an older list (#1962). Never news again. */
+		/**
+		 * When it was moved here from an older list (#1962), or written up for a
+		 * day long past (#1999). Never news again.
+		 */
 		movedAt: { type: Date },
 		/** Number of an old patch note (/patches/<number> leads here). */
 		patchNumber: { type: String },
@@ -139,6 +142,11 @@ const updateEntrySchema = new Schema(
 		summary: { required: true, type: String },
 		title: { required: true, trim: true, type: String },
 		type: { enum: UPDATE_TYPES, required: true, type: String },
+		/**
+		 * What an AI wrote the text from (a hash of the day's release notes,
+		 * #1999): it writes again only when that changed. Unset: no AI text.
+		 */
+		writtenFrom: { type: String },
 		/** Videos found in the body, in order, with what the host allows. */
 		videos: { default: [], type: [updateVideoSchema] },
 		viewCount: { default: 0, min: 0, type: Number },
