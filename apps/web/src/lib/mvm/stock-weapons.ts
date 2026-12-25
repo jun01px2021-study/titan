@@ -51,3 +51,12 @@ export function stockWeaponIndex(name: string): number | null {
 		: -1;
 	return at === -1 ? null : at;
 }
+
+/** The stock weapons first, as every robot carries them; the rest keep their
+ * order. */
+export function stockFirst<T extends { written: string }>(
+	items: readonly T[]
+): T[] {
+	const isStock = ({ written }: T) => stockWeaponIndex(written) !== null;
+	return [...items.filter(isStock), ...items.filter((item) => !isStock(item))];
+}

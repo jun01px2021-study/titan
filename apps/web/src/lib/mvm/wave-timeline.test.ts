@@ -55,6 +55,12 @@ describe("the wave timeline", () => {
 		});
 	});
 
+	test("credits that split unevenly over the robots add up to a whole number", () => {
+		const one = squad({ maxActive: "22", totalCount: "22" });
+		const { timeline } = run({ ...one, totalCurrency: "600" });
+		expect(timeline.credits).toBe(600);
+	});
+
 	test("a group that needs room waits for kills, which is a guess", () => {
 		const one = squad({ maxActive: "2" });
 		expect(run(one).row(one).groups).toEqual([

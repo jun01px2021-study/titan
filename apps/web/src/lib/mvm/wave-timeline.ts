@@ -436,7 +436,8 @@ export function waveTimeline(
 	}
 	const ends = endOf(run.squads);
 	return {
-		credits: run.credits,
+		// A robot's share is a part of a credit: the sum is whole again.
+		credits: Math.round(run.credits),
 		ends,
 		length: run.now,
 		peak: Math.max(...run.steps.map(({ alive }) => alive)),

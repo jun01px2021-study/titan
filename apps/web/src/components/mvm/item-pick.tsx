@@ -20,7 +20,7 @@ import { ItemPickerDialog } from "@/components/items/picker/item-picker";
 import type { PickerItem } from "@/components/items/picker/model";
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
 import { itemKey } from "@/lib/mvm/item-names";
-import { stockWeaponName } from "@/lib/mvm/stock-weapons";
+import { stockFirst, stockWeaponName } from "@/lib/mvm/stock-weapons";
 import { searchCatalog } from "@/lib/tf2/trading";
 
 import { TypedName } from "./chip-field";
@@ -73,8 +73,12 @@ function pickerItem(catalog: CatalogItem, stock: boolean): RobotPickerItem {
 	};
 }
 
+/** What the item list calls a weapon and is not one: a crafting token. */
+const TOKEN = /^(Slot|Class) Token/;
+
 const wearable = (item: CatalogItem) =>
-	item.kind === "weapon" || item.kind === "cosmetic";
+	(item.kind === "weapon" || item.kind === "cosmetic") &&
+	!TOKEN.test(item.name);
 
 function resultNote(q: string, count: number | undefined): string | null {
 	if (count === undefined || count < MAX_CATALOG_RESULTS) {
@@ -105,12 +109,13 @@ export function RobotItemDialog({
 	onOpenChange: (open: boolean) => void;
 	onToggle: (name: string) => void;
 	open: boolean;
-	/** Whether stock weapons can be picked. */
+	/** Whether stock weapons can be picked: it then opens on the weapons, the
+	 * stock ones first. */
 	stock?: boolean;
 	title: string;
 }) {
 	const [q, setQ] = useState("");
-	const [kind, setKind] = useState<Kind>(only ?? "all");
+	const [kind, setKind] = useState<Kind>(only ?? (stock ? "weapon" : "all"));
 	const found = useQuery({
 		enabled: open,
 		queryFn: () =>
@@ -123,10 +128,12 @@ export function RobotItemDialog({
 		queryKey: ["tf2", "missions", "items", cls ?? "all", kind, q],
 		staleTime: 5 * 60_000,
 	});
-	const items = useMemo(
-		() => found.data?.filter(wearable).map((item) => pickerItem(item, stock)),
-		[found.data, stock]
-	);
+	const items = useMemo(() => {
+		const listed = found.data
+			?.filter(wearable)
+			.map((item) => pickerItem(item, stock));
+		return listed && stock ? stockFirst(listed) : listed;
+	}, [found.data, stock]);
 	const picked = useMemo(() => {
 		const keys = new Set(names.map(itemKey));
 		return (items ?? [])
@@ -136,6 +143,7 @@ export function RobotItemDialog({
 	const note = resultNote(q, found.data?.length);
 	return (
 		<ItemPickerDialog
+			defaultSort={stock ? "given" : undefined}
 			description={description}
 			empty={
 				<p className="text-muted-foreground text-sm">No item by that name.</p>
