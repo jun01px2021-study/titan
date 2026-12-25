@@ -85,6 +85,32 @@ describe("what the AI reads", () => {
 });
 
 describe("what it writes", () => {
+	test("has a place for a weapon that got stronger or weaker", async () => {
+		const lines = sourceLines([
+			{
+				body: [
+					"- fix(x1000): the Force-A-Nature throws a hit player less far (1693d008a)",
+					"- fix(x1000): the Shortstop's extra health no longer stays on a player who changes to another weapon (a52ca7810)",
+				].join("\n"),
+				tag: "plugins-v3.2.3.1094",
+			},
+		]);
+		expect(lines).toHaveLength(2);
+		const text = "On x1000, the Force-A-Nature throws a hit player less far.";
+		const { ask, asked } = answers(
+			{
+				groups: [{ lines: [{ from: [1], text }], name: "Weapons" }],
+				summary: "The Force-A-Nature throws players less far on x1000.",
+				title: "A calmer Force-A-Nature on x1000",
+			},
+			FINE
+		);
+		expect(await writeWithAi(DAY, lines, ask)).toMatchObject({
+			body: `## Weapons\n\n- ${text}`,
+		});
+		expect(asked[0]?.system).toContain('always have the group "Weapons"');
+	});
+
 	test("becomes a title, a summary and a text in groups", async () => {
 		const { ask } = answers(
 			`\`\`\`json\n${JSON.stringify(GOOD)}\n\`\`\``,

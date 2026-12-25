@@ -17,6 +17,7 @@ const GROUPS = [
 	"MvM",
 	"Game modes",
 	"Servers and maps",
+	"Weapons",
 	"Loadout",
 	"Shop",
 	"Trading",
@@ -61,6 +62,7 @@ Rules:
 - Say only what the lines say. Never add a change, number, name, date or reason that is not there. When you are not sure what a line means, leave it out.
 - Leave out everything a player cannot notice: tests, builds, code, files, settings of servers, documents, tools and pages for staff or moderators, work in progress, things not switched on yet, small layout corrections.
 - Leave out anything about security, cheating, exploits, abuse, duplicated items, leaks, bans or legal terms. Do not hint at it.
+- When lines change how a weapon works or how strong it is on the game servers (x1000, x10, MvM), always have the group "Weapons", also on a busy day: players feel it in every fight. Say on which servers, and name the weapon when a line does. Such a change is never too small, and it is not about cheating or abuse.
 - When a later change undoes an earlier one, tell only the result. The first lines are the newest.
 - Plain, simple English: short words, active voice, "you" for the player. No jargon, no hype words, no emoji, no exclamation marks, no dashes as punctuation, no Markdown, no links.
 - Write names as the lines write them, such as Titan+, MvM and !news.`;
