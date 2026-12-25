@@ -20,6 +20,7 @@ import { hydroArt } from "@/components/flair/living-hydro";
 import { launchArt } from "@/components/flair/living-launch";
 import { mercenaryArt } from "@/components/flair/living-mercenary";
 import { pyrolandArt } from "@/components/flair/living-pyroland";
+import { rooftopArt } from "@/components/flair/living-rooftop";
 import { sawmillArt } from "@/components/flair/living-sawmill";
 import { LIVING_VIEWS } from "@/components/flair/living-scene";
 import { siegeArt } from "@/components/flair/living-siege";
@@ -189,6 +190,7 @@ describe("profile themes", () => {
 				workshopArt(night),
 				pyrolandArt(night),
 				mercenaryArt(night),
+				rooftopArt(night),
 				spaceBaseArt(true)(night),
 				spaceBaseArt(false)(night),
 			].flatMap((art) => Object.values<string>(art))

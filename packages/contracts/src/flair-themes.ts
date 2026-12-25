@@ -230,6 +230,13 @@ export const COMING_THEMES: readonly FlairItem[] = [
 		"The launcher fires a rocket that follows you. Two Pyros blow it back and forth, faster each time, until one is too late.",
 		{ animated: true, event: "Not out yet", quality: "Legendary" }
 	),
+	flairItem(
+		"theme",
+		"theme-spy-rooftop",
+		"Spy's Rainy Rooftop",
+		"A wet roof over an old town with warm windows. A Spy smokes at a chimney, cloaks away and comes back at another one. Lightning shows that he is not alone.",
+		{ animated: true, event: "Not out yet", quality: "Legendary" }
+	),
 ];
 
 /** Every theme the site can draw. */

@@ -157,6 +157,15 @@ export const THEME_LAYERS: Readonly<
 		"snow-1"
 	),
 	"space-base": same("sky", "far", "hill", "hill-a", "hill-b"),
+	"spy-rooftop": same(
+		"sky",
+		"far",
+		"hill",
+		"lamp-a",
+		"flash-1",
+		"snow-0",
+		"snow-1"
+	),
 	titan: { banner: ["float"], page: ["glow", "float"] },
 	vault: {
 		banner: ["twinkle", "twinkle-b"],

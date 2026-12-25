@@ -1,0 +1,189 @@
+/* Spy's Rainy Rooftop: its colours, its art, its rain and its small pictures.
+ * What the numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="spy-rooftop"] {
+	--pt-h: 85;
+	--pt-c: 0.014;
+	--pt-primary: oklch(0.42 0.11 25);
+	--pt-brand: oklch(0.74 0.12 78);
+}
+.flair-name--theme-spy-rooftop {
+	--pt-name-1: oklch(0.27 0.03 260);
+	--pt-name-2: oklch(0.43 0.13 25);
+}
+.flair-plate--theme-spy-rooftop {
+	--pt-paper: oklch(0.93 0.01 90);
+	--day: url("/themes/spy-rooftop/plate-day.webp");
+	--night: url("/themes/spy-rooftop/plate-night.webp");
+}
+.dark [data-profile-theme="spy-rooftop"] {
+	--pt-h: 260;
+	--pt-c: 0.026;
+	--pt-primary: oklch(0.84 0.1 80);
+	--pt-brand: oklch(0.8 0.13 75);
+}
+.dark .flair-name--theme-spy-rooftop {
+	--pt-name-1: oklch(0.96 0.02 250);
+	--pt-name-2: oklch(0.83 0.12 72);
+}
+.dark .flair-plate--theme-spy-rooftop {
+	--pt-paper: oklch(0.2 0.025 260);
+}
+.flair-frame--theme-spy-rooftop {
+	--day: url("/themes/spy-rooftop/frame.webp");
+	--lights-a: url("/themes/spy-rooftop/frame-light.webp");
+}
+.flair-backdrop--theme-spy-rooftop {
+	--day: url("/themes/spy-rooftop/backdrop-day.webp");
+	--night: url("/themes/spy-rooftop/backdrop-night.webp");
+}
+.flair-banner--theme-spy-rooftop {
+	--day: url("/themes/spy-rooftop/banner-day.webp");
+	--night: url("/themes/spy-rooftop/banner-night.webp");
+}
+.theme-thumb--spy-rooftop {
+	--day: url("/themes/spy-rooftop/thumb-day.webp");
+	--night: url("/themes/spy-rooftop/thumb-night.webp");
+}
+
+/* The rain is one tile that the act moves straight down, leaned a little. The
+ * box is larger than the scene, so a leaned edge never shows. */
+.living-stage--spy-rooftop > .theme-layer--snow {
+	inset: calc(-1 * var(--tile) - 8cqw) -9cqh -8cqw;
+	opacity: 0;
+	rotate: -5deg;
+	animation: none;
+	will-change: opacity, transform;
+}
+.living-stage--spy-rooftop > .theme-layer--snow-1 {
+	--tile: 640px;
+}
+/* The act sets how bright it is; until then the windows are dark. */
+.living-stage--spy-rooftop .theme-layer--lamp-a {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-spy-rooftop::before,
+.flair-plate--theme-spy-rooftop::before,
+:is(.theme-thumb--spy-rooftop, .flair-banner--theme-spy-rooftop)::before,
+:is(.theme-thumb--spy-rooftop, .flair-banner--theme-spy-rooftop)::after {
+	content: "";
+}
+/* The town as the lightning sees it, for a moment: somebody stands there. */
+:is(.theme-thumb--spy-rooftop, .flair-banner--theme-spy-rooftop)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--flash) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--spy-rooftop {
+	--flash: url("/themes/spy-rooftop/card-flash-day.webp");
+}
+.dark .theme-thumb--spy-rooftop {
+	--flash: url("/themes/spy-rooftop/card-flash-night.webp");
+}
+.flair-banner--theme-spy-rooftop {
+	--flash: url("/themes/spy-rooftop/card-banner-day.webp");
+}
+.dark .flair-banner--theme-spy-rooftop {
+	--flash: url("/themes/spy-rooftop/card-banner-night.webp");
+}
+/* One tile taller than its box: it falls by a tile and starts again unseen. */
+:is(.theme-thumb--spy-rooftop, .flair-banner--theme-spy-rooftop)::after {
+	--tile: 256px;
+	position: absolute;
+	inset: calc(-1 * var(--tile) - 12%) -8% -12%;
+	background:
+		url("/themes/spy-rooftop/snow-1.webp") 0 0 / var(--tile) var(--tile);
+	opacity: 0.5;
+	rotate: -5deg;
+}
+/* A ring of rain on the wet slate, past the end of the name. It is faint, as a
+ * long name reaches it. */
+.flair-plate--theme-spy-rooftop::before {
+	position: absolute;
+	top: 8%;
+	right: 2%;
+	height: 110%;
+	aspect-ratio: 2.1;
+	background: radial-gradient(
+		closest-side,
+		transparent 78%,
+		oklch(1 0 0 / 0.5) 88%,
+		transparent
+	);
+	opacity: 0;
+}
+.dark .flair-plate--theme-spy-rooftop::before {
+	background: radial-gradient(
+		closest-side,
+		transparent 78%,
+		oklch(0.8 0.05 260 / 0.28) 88%,
+		transparent
+	);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.living-stage--spy-rooftop .theme-layer--far {
+		animation: rooftop-drift 44s ease-in-out infinite alternate;
+	}
+	.flair-frame--theme-spy-rooftop::before {
+		animation: rooftop-case 3.8s ease-in-out infinite;
+	}
+	.flair-plate--theme-spy-rooftop::before {
+		animation: rooftop-ring 3.4s ease-out infinite;
+	}
+	:is(.theme-thumb--spy-rooftop, .flair-banner--theme-spy-rooftop)::before {
+		animation: rooftop-flash 7.8s linear infinite;
+	}
+	:is(.theme-thumb--spy-rooftop, .flair-banner--theme-spy-rooftop)::after {
+		animation: theme-fall 0.8s linear infinite;
+	}
+}
+/* The low clouds. The act moves the same layer with the pointer, by its
+ * transform. */
+@keyframes rooftop-drift {
+	from {
+		translate: -1.6% 0;
+	}
+	to {
+		translate: 1.6% 0;
+	}
+}
+/* The screen of the disguise kit. */
+@keyframes rooftop-case {
+	0%,
+	to {
+		opacity: 0.4;
+	}
+	50% {
+		opacity: 1;
+	}
+}
+@keyframes rooftop-ring {
+	0% {
+		opacity: 1;
+		transform: scale(0.1);
+	}
+	60%,
+	to {
+		opacity: 0;
+		transform: scale(1);
+	}
+}
+/* One rise and one slow fall in all this time, never a strobe. */
+@keyframes rooftop-flash {
+	0%,
+	46%,
+	68%,
+	to {
+		opacity: 0;
+	}
+	47.5% {
+		opacity: 0.95;
+	}
+	56% {
+		opacity: 0.6;
+	}
+}

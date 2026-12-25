@@ -1,0 +1,119 @@
+{
+  "smoke-0": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 0
+  },
+  "smoke-1": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 3
+  },
+  "smoke-2": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 5
+  },
+  "smoke-3": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 7
+  },
+  "smoke-4": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 9
+  },
+  "smoke-5": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 12
+  },
+  "smoke-6": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 30
+  },
+  "smoke-7": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 55
+  },
+  "smoke-8": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 62
+  },
+  "smoke-9": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 66
+  },
+  "smoke-10": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 70
+  },
+  "smoke-11": {
+    "model": "models/player/spy.mdl",
+    "skin": 0,
+    "anim": "SelectionMenu_Anim01",
+    "frame": 75
+  },
+  "watch": {
+    "model": "models/player/spy.mdl",
+    "skin": 1,
+    "anim": "SelectionMenu_Idle",
+    "frame": 0
+  },
+  "stacks": {
+    "model": "models/props_rooftop/rooftopcluser06a.mdl"
+  },
+  "pots": {
+    "model": "models/props_rooftop/chimneytoppipe_cluster01c.mdl"
+  },
+  "aerial": {
+    "model": "models/props_rooftop/antenna04a.mdl"
+  },
+  "aerial-2": {
+    "model": "models/props_rooftop/antenna01a.mdl"
+  },
+  "attic": {
+    "model": "models/props_rooftop/attic_window.mdl"
+  },
+  "dome": {
+    "model": "models/props_rooftop/dome_terminal_01.mdl"
+  },
+  "vent": {
+    "model": "models/props_rooftop/roof_vent003.mdl"
+  },
+  "pipes": {
+    "model": "models/props_rooftop/rooftopcluser01a.mdl"
+  },
+  "cowl": {
+    "model": "models/props_2fort/chimney001.mdl"
+  },
+  "vane": {
+    "model": "models/props_2fort/weathervane001.mdl"
+  },
+  "light": {
+    "model": "models/props_manor/clamshell_light_01.mdl"
+  },
+  "case": {
+    "model": "models/weapons/w_models/w_cigarette_case.mdl"
+  },
+  "copper": {
+    "model": "models/props_rooftop/dome_copper.mdl"
+  }
+}

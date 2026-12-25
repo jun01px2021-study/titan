@@ -96,6 +96,7 @@ export const LIVING_VIEWS: Readonly<Record<string, LivingTheme>> = {
 	"skull-island": onLand(() => import("./living-skull")),
 	"smissmas-eve": onLand(() => import("./living-smissmas")),
 	"space-base": onLand(() => import("./living-space-base")),
+	"spy-rooftop": onLand(() => import("./living-rooftop")),
 };
 
 /** The layers behind the land and the ones in front of it. */
