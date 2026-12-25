@@ -112,7 +112,9 @@ stock int Times_Ms(int time)
 /** 62345 is "1:02.345", 3725004 is "1:02:05.004"; a time in whole seconds "1:02". */
 stock void Times_Text(int time, char[] out, int maxlen)
 {
-	int ms = time < 0 ? 0 : Times_Ms(time);
+	// A negative number has the bit of TIMES_WHOLE set too.
+	time = time < 0 ? 0 : time;
+	int ms = Times_Ms(time);
 	Times_Clock(ms / 1000, out, maxlen);
 	if (!Times_IsWhole(time))
 	{

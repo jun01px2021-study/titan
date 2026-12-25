@@ -2,8 +2,8 @@
 // The Legend Eggs of titan-consumables (titantf/titan#1075) hatch a legend of
 // the roster by slot (1-7) where the player aims, through the same spawn path
 // as the admin command sm_spawnlegend. An egg legend never touches the shared
-// pool (no hit counters, no kill, no wave lost) but its robot loot and the
-// loot's anti-farm limits apply. Optional dependency: include with
+// pool (no hit counters, no kill, no wave lost) and drops no robot loot
+// (#1974). Optional dependency: include with
 // REQUIRE_PLUGIN undefined and guard calls with
 // GetFeatureStatus(FeatureType_Native, "TitanLegends_SpawnFromEgg").
 #if defined _titan_legends_included

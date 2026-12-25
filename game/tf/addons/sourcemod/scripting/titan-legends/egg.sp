@@ -8,9 +8,9 @@
 //   the event on or over (#1974): the legends come from egg-roster.sp, not from
 //   the awake ones of the poll. It stays until it is destroyed or its time is up.
 // - An egg legend never touches the shared pool (no `legend:<id>` counters,
-//   no `legend.killed`, no `legend.wave.lost`, no Law code for hitting it);
-//   its robot loot (`legend.loot`) and the API's per-life and daily limits
-//   apply (robot-loot.sp).
+//   no `legend.killed`, no `legend.wave.lost`, no Law code for hitting it)
+//   and drops no robot loot (`legend.loot`) (#1974). Its Legend contract does
+//   count.
 // - Several legends may be out at once (#1080): refused only when the cap of
 //   titan_legends_max_active legends out or coming is reached. Then a
 //   cooldown per player (by Steam account), titan_legends_egg_cooldown seconds
