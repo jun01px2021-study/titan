@@ -5,7 +5,8 @@
 // are in the built files, which code made the browser work out styles and
 // layout, what changed on the page's outermost parts (each such change can
 // style the whole page once more), what the largest paint was, and what moved
-// when the layout shifted.
+// when the layout shifted. What it downloaded comes from web-speed-net.mjs.
+import { downloads, watchRequests } from "./web-speed-net.mjs";
 
 const CATEGORIES = [
 	"devtools.timeline",
@@ -260,6 +261,7 @@ export function recordRoots() {
 export async function watchLoad({ browser, cdp, page, title, visit }) {
 	await page.addInitScript(recordPage);
 	await page.addInitScript(recordRoots);
+	const requests = watchRequests(cdp);
 	await cdp.send("Profiler.enable");
 	await cdp.send("Profiler.setSamplingInterval", { interval: LOOK_EVERY });
 	await browser.startTracing(page, { categories: CATEGORIES });
@@ -338,5 +340,6 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 		"| Layout shift at | Size | Moved |",
 		"| --- | --- | --- |",
 		...moved,
+		...downloads(requests(), paints.at(-1)?.url),
 	];
 }
