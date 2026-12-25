@@ -37,7 +37,7 @@ const KINDS = [
 	["mvm_ironworks", "map"],
 	["Battle call: charge fanfare", "sound"],
 	["Name Tag: The Unkillable", "name-tag"],
-	["Join message: door kicker", "chat-text"],
+	["Join message: grand entrance", "chat-text"],
 	["Nameplate: Sunset Stripes", "nameplate"],
 ] as const;
 
@@ -67,11 +67,11 @@ const LOOKS = [
 		},
 	],
 	[
-		"Join message: door kicker",
+		"Join message: grand entrance",
 		{
 			color: "64e765",
 			kind: "join-message",
-			tagText: "{name} kicked the door in",
+			tagText: "{name} burst through the door",
 		},
 	],
 	[
