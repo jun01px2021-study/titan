@@ -1082,6 +1082,11 @@ Payload:
           "type": "string",
           "maxLength": 480
         },
+        "ownWeapons": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 134217727
+        },
         "panelInterval": {
           "type": "integer",
           "minimum": 0,
@@ -1456,6 +1461,21 @@ Payload:
           ]
         },
         "tradeChat": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "number",
+              "const": 0
+            },
+            {
+              "type": "number",
+              "const": 1
+            }
+          ]
+        },
+        "trailGun": {
           "anyOf": [
             {
               "type": "boolean"
@@ -2298,6 +2318,11 @@ Hot paths: none
       "type": "string",
       "maxLength": 480
     },
+    "ownWeapons": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 134217727
+    },
     "panelInterval": {
       "type": "integer",
       "minimum": 0,
@@ -2422,6 +2447,9 @@ Hot paths: none
     "tradeChat": {
       "type": "boolean"
     },
+    "trailGun": {
+      "type": "boolean"
+    },
     "unreadNotifications": {
       "type": "boolean"
     },
@@ -2510,6 +2538,7 @@ Hot paths: none
     "mvmTimesStars",
     "mvmTimesWr",
     "mvmUpgradeOrder",
+    "ownWeapons",
     "panelInterval",
     "panelMode",
     "petDye",
@@ -2544,6 +2573,7 @@ Hot paths: none
     "torsoSize",
     "tradeAds",
     "tradeChat",
+    "trailGun",
     "unreadNotifications",
     "voiceChat",
     "voicePitch",

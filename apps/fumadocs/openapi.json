@@ -16280,6 +16280,7 @@
 												"maHints": {"type":"boolean","description":"Machine Attacks Hints. Say what to do next when the team is stuck on a Machine Attacks map. Off, !hint still shows it. In game: !hint off. Used by: game."},
 												"tradeChat": {"type":"boolean","description":"Trade Chat. See what players write in trade chat. In game: !togglechat. Used by: game."},
 												"zombieSkin": {"type":"boolean","description":"Zombie Skin. Play as a zombie of your class, with its Halloween voice. In game: !zombie. Used by: game."},
+												"trailGun": {"type":"boolean","description":"Trail Gun. Launch a random prop with a right click of your melee weapon. In game: !propgun. Used by: game. Needs Titan+ to change."},
 												"voicePitch": {"type":"number","enum":[50,70,85,100,115,130,150,200],"description":"Voice Pitch. How high your character's voice sounds, on servers that have it. In game: !pitch. Used by: game."},
 												"appearance": {"type":"string","enum":["system","light","dark","lightsout","navy","classic"],"description":"Appearance. Used by: launcher, site."},
 												"accent": {"type":"string","enum":["grey","red","yellow","green","cyan","teal","blue","indigo","purple","pink","orange","brown"],"description":"Accent Colour. Used by: site."},
@@ -16460,6 +16461,7 @@
 												"maHints",
 												"tradeChat",
 												"zombieSkin",
+												"trailGun",
 												"voicePitch",
 												"appearance",
 												"accent",
@@ -16674,6 +16676,7 @@
 												"maHints": {"type":"boolean","description":"Machine Attacks Hints. Say what to do next when the team is stuck on a Machine Attacks map. Off, !hint still shows it. In game: !hint off. Used by: game."},
 												"tradeChat": {"type":"boolean","description":"Trade Chat. See what players write in trade chat. In game: !togglechat. Used by: game."},
 												"zombieSkin": {"type":"boolean","description":"Zombie Skin. Play as a zombie of your class, with its Halloween voice. In game: !zombie. Used by: game."},
+												"trailGun": {"type":"boolean","description":"Trail Gun. Launch a random prop with a right click of your melee weapon. In game: !propgun. Used by: game. Needs Titan+ to change."},
 												"voicePitch": {"type":"number","enum":[50,70,85,100,115,130,150,200],"description":"Voice Pitch. How high your character's voice sounds, on servers that have it. In game: !pitch. Used by: game."},
 												"appearance": {"type":"string","enum":["system","light","dark","lightsout","navy","classic"],"description":"Appearance. Used by: launcher, site."},
 												"accent": {"type":"string","enum":["grey","red","yellow","green","cyan","teal","blue","indigo","purple","pink","orange","brown"],"description":"Accent Colour. Used by: site."},
@@ -16854,6 +16857,7 @@
 												"maHints",
 												"tradeChat",
 												"zombieSkin",
+												"trailGun",
 												"voicePitch",
 												"appearance",
 												"accent",
@@ -17057,6 +17061,7 @@
 									"maHints": {"type":"boolean","description":"Machine Attacks Hints. Say what to do next when the team is stuck on a Machine Attacks map. Off, !hint still shows it. In game: !hint off. Used by: game."},
 									"tradeChat": {"type":"boolean","description":"Trade Chat. See what players write in trade chat. In game: !togglechat. Used by: game."},
 									"zombieSkin": {"type":"boolean","description":"Zombie Skin. Play as a zombie of your class, with its Halloween voice. In game: !zombie. Used by: game."},
+									"trailGun": {"type":"boolean","description":"Trail Gun. Launch a random prop with a right click of your melee weapon. In game: !propgun. Used by: game. Needs Titan+ to change."},
 									"voicePitch": {"type":"number","enum":[50,70,85,100,115,130,150,200],"description":"Voice Pitch. How high your character's voice sounds, on servers that have it. In game: !pitch. Used by: game."},
 									"appearance": {"type":"string","enum":["system","light","dark","lightsout","navy","classic"],"description":"Appearance. Used by: launcher, site."},
 									"accent": {"type":"string","enum":["grey","red","yellow","green","cyan","teal","blue","indigo","purple","pink","orange","brown"],"description":"Accent Colour. Used by: site."},
@@ -17436,6 +17441,7 @@
 									"engineerPads": {"type":"boolean"},
 									"maHints": {"type":"boolean"},
 									"tradeChat": {"type":"boolean"},
+									"trailGun": {"type":"boolean"},
 									"voicePitch": {"type":"integer","minimum":1,"maximum":255},
 									"zombieSkin": {"type":"boolean"}
 								}
@@ -45993,6 +45999,49 @@
 				"tags": ["progression"],
 				"summary": "Top 100 of a season by season XP (live, or the frozen final standings) or by one season stat (`stat`), globally or in one country",
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","minimum":1,"maximum":100000}},{"in":"query","name":"country","required":false,"schema":{"type":"string","pattern":"^[A-Za-z]{2}$"}},{"in":"query","name":"stat","required":false,"schema":{"type":"string","enum":["xp","kills","robotKills","giantsKilled","assists","deaths","damage","headshots","backstabs","critKills","sentryKills","buildingsBuilt","buildingsDestroyed","healing","uberchargesDeployed","revives","captures","creditsCollected","damageTaken","roundsWon","timePlayed"]}}]
+			}
+		},
+		"/api/progression/seasons/goal": {
+			"get": {
+				"operationId": "get_api_progression_seasons_goal",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"goal": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"boostActiveUntil": {"type":["string","null"]},
+														"milestones": {"type":"array","items":{"type":"object","properties":{"kind":{"type":"string"},"paidToYou":{"type":"boolean"},"percent":{"type":"number"},"reached":{"type":"boolean"},"reward":{"type":"string"}},"required":["kind","paidToYou","percent","reached","reward"],"additionalProperties":false}},
+														"percent": {"type":"number"},
+														"season": {"type":"object","properties":{"endsAt":{"type":"string"},"name":{"type":"string"},"number":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"startsAt":{"type":"string"}},"required":["endsAt","name","number","startsAt"],"additionalProperties":false},
+														"top": {"type":"array","items":{"type":"object","properties":{"amount":{"type":"number"},"avatarUrl":{"type":["string","null"]},"href":{"type":"string"},"name":{"type":"string"},"rank":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["amount","avatarUrl","name","rank"],"additionalProperties":false}},
+														"tracks": {"type":"array","items":{"type":"object","properties":{"current":{"type":"number"},"goal":{"type":"number"},"id":{"type":"string"},"label":{"type":"string"},"unit":{"type":"string"}},"required":["current","goal","id","label","unit"],"additionalProperties":false}},
+														"you": {"anyOf":[{"type":"object","properties":{"contributed":{"type":"boolean"},"hours":{"type":"number"},"qualifies":{"type":"boolean"}},"required":["contributed","hours","qualifies"],"additionalProperties":false},{"type":"null"}]}
+													},
+													"required": ["boostActiveUntil","milestones","percent","season","top","tracks","you"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										}
+									},
+									"required": ["goal"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["progression"],
+				"summary": "The running season's community goal: tracks, milestones, top players and, signed in, your part (null while the season has no goal yet)"
 			}
 		},
 		"/api/progression/seasons/me": {

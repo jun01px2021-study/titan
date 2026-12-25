@@ -323,6 +323,7 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "torsoSize", "Torso Size", 6, TitanSetting_Choice, TitanAccess_Plus, 0, false, 0, 0, 0, "", 130, 5, "", 0 },
 	{ "handSize", "Hand Size", 6, TitanSetting_Choice, TitanAccess_Plus, 0, false, 0, 0, 0, "", 135, 5, "", 0 },
 	{ "zombieSkin", "Zombie Skin", 6, TitanSetting_Boolean, TitanAccess_Everyone, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "trailGun", "Trail Gun", 6, TitanSetting_Boolean, TitanAccess_Plus, 1, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "mute", "Custom Item Sounds", 7, TitanSetting_Boolean, TitanAccess_Everyone, 0, true, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "volume", "Volume", 7, TitanSetting_Integer, TitanAccess_Everyone, 100, false, 0, 100, 10, "%", 0, 0, "", 0 },
 	{ "radioVolume", "Radio Volume", 7, TitanSetting_Integer, TitanAccess_Everyone, 100, false, 10, 100, 10, "%", 0, 0, "", 0 },
