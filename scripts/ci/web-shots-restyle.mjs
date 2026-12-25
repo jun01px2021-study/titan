@@ -10,17 +10,30 @@ const ROUNDS = 15;
 /** Something comes after the element with the `:has()`, which `plain` wrote as "§". */
 const ENDS_ELSEWHERE = /§[^,]*[\s>+~]/;
 
-/** In the page: scrolls to the end until the feed is long enough. */
-async function grow({ long, ms }) {
+/**
+ * In the page: scrolls to the end until the feed is long enough. A feed that
+ * ends before that (signed out it is short) gets copies of its own posts.
+ */
+async function grow({ long, ms, target }) {
 	const end = performance.now() + ms;
 	const count = () => document.getElementsByTagName("*").length;
-	while (count() < long && performance.now() < end) {
+	let before = 0;
+	let still = 0;
+	while (count() < long && still < 10 && performance.now() < end) {
+		still = count() === before ? still + 1 : 0;
+		before = count();
 		window.scrollTo({ behavior: "instant", top: document.body.scrollHeight });
 		await new Promise((resolve) => setTimeout(resolve, 500));
 	}
+	const loaded = count();
+	const posts = [...document.querySelectorAll(target)];
+	for (let at = 0; posts.length > 0 && count() < long; at += 1) {
+		const post = posts[at % posts.length];
+		post.after(post.cloneNode(true));
+	}
 	window.scrollTo({ behavior: "instant", top: 0 });
 	await new Promise((resolve) => setTimeout(resolve, 1500));
-	return count();
+	return { count: count(), loaded };
 }
 
 /**
@@ -128,7 +141,11 @@ function timeChanges(box, { endsElsewhere, rounds }) {
 
 /** Logs the times of the changes, in ms. */
 export async function restyle(page, name, target) {
-	const count = await page.evaluate(grow, { long: LONG_PAGE, ms: GROW_MS });
+	const { count, loaded } = await page.evaluate(grow, {
+		long: LONG_PAGE,
+		ms: GROW_MS,
+		target,
+	});
 	const { asIs, far, near, withoutAny, withoutFar } = await page
 		.locator(target)
 		.first()
@@ -146,7 +163,7 @@ export async function restyle(page, name, target) {
 			.join(", ");
 	console.log(
 		[
-			`${name}: "${target}" on a page of ${count} elements, ${ROUNDS} times each`,
+			`${name}: "${target}" on a page of ${count} elements (${loaded} before posts were copied), ${ROUNDS} times each`,
 			`as it is: ${line(asIs)}`,
 			`without the ${far} :has() rules that style something else: ${line(withoutFar)}`,
 			`without the other ${near} too: ${line(withoutAny)}`,
