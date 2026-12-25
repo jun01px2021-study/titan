@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { useLook } from "@/hooks/use-look";
 import { toast } from "@/lib/toast";
 import { watchSpeed } from "@/lib/watch-speed";
+import { deviceJudged } from "@/lib/when-judged";
 
 const TOAST_MS = 12_000;
 
@@ -19,6 +20,7 @@ export function LiteWatch() {
 
 	useEffect(() => {
 		if (!watching || navigator.webdriver) {
+			deviceJudged();
 			return;
 		}
 		return watchSpeed(() => {

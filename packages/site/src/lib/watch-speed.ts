@@ -1,6 +1,7 @@
 // The "Auto" of low performance mode, in the browser: what this device is and
 // how fast its page draws. What counts as slow is in slow-device.ts.
 import { type Device, isWeakDevice, verdictOf } from "./slow-device";
+import { deviceJudged } from "./when-judged";
 import { whenUsable } from "./when-usable";
 
 /** The first look at its speed waits until the page has loaded and settled. */
@@ -82,7 +83,8 @@ const watched = () =>
 
 /**
  * Calls `onSlow` once: for a weak device as soon as the page can be used, when
- * its heavy 3D would start, or later for a page that stays slow. The website
+ * its heavy 3D would start (that waits for this look: when-judged.ts), or later
+ * for a page that stays slow. The website
  * (components/site/lite-watch.tsx) and the launcher (its lib/lite.ts) use it.
  */
 export function watchSpeed(onSlow: () => void): () => void {
@@ -109,11 +111,15 @@ export function watchSpeed(onSlow: () => void): () => void {
 		look().catch(() => undefined);
 	}, FIRST_LOOK_MS);
 	const forget = whenUsable(() => {
-		if (!stopped && isWeakDevice(readDevice())) {
+		if (stopped) {
+			return;
+		}
+		if (isWeakDevice(readDevice())) {
 			stopped = true;
 			window.clearTimeout(timer);
 			onSlow();
 		}
+		deviceJudged();
 	});
 
 	return () => {

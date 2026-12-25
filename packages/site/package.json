@@ -14,7 +14,8 @@
     "./lib/nav-marks": "./src/lib/nav-marks.ts",
     "./lib/site-own": "./src/lib/site-own.ts",
     "./lib/two-step-confirm": "./src/lib/two-step-confirm.ts",
-    "./lib/watch-speed": "./src/lib/watch-speed.ts"
+    "./lib/watch-speed": "./src/lib/watch-speed.ts",
+    "./lib/when-judged": "./src/lib/when-judged.ts"
   },
   "scripts": {
     "test": "bun test"

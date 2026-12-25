@@ -6,6 +6,7 @@
 // before the first paint.
 import { LITE_ATTRIBUTE } from "@hype/site/lib/a11y";
 import { watchSpeed } from "@hype/site/lib/watch-speed";
+import { deviceJudged } from "@hype/site/lib/when-judged";
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
@@ -73,6 +74,8 @@ function apply() {
 				id: "lite-auto",
 			});
 		});
+	} else {
+		deviceJudged();
 	}
 }
 
