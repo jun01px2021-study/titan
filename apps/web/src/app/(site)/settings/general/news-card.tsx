@@ -1,12 +1,12 @@
 "use client";
 
 import {
-	NEWS_LABEL,
 	NEWS_PATH,
 	NEWS_SECTIONS,
 	type News,
 	type NewsShown,
 } from "@hype/contracts/whats-new";
+import { NEWS_LABEL } from "@hype/contracts/whats-new-labels";
 import { Switch } from "@hype/ui/components/switch";
 
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";

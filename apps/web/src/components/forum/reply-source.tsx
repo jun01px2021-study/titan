@@ -2,14 +2,20 @@
 // data in a comment's shape, and where a reply is saved.
 import { htmlToPlainText } from "@hype/contracts/html-text";
 import { cn } from "@hype/ui/lib/utils";
+import dynamic from "next/dynamic";
 import type { ComponentProps } from "react";
 import type { CommentSource } from "@/components/social/comment-source";
 import type { AuthorSummary, FeedComment } from "@/components/social/types";
 import { api } from "@/lib/api-client";
 import { ForumMarkdown } from "./forum-markdown";
-import { MarkdownEditor } from "./markdown-editor";
 import { replyHref } from "./reply-href";
 import type { CommentItem, ForumAuthor, ForumBadge } from "./types";
+
+// Only for editing a reply: its code comes when a player does that (#966).
+const MarkdownEditor = dynamic(
+	() => import("./markdown-editor").then((module) => module.MarkdownEditor),
+	{ loading: () => <div className="min-h-36" /> }
+);
 
 export const REPLY_MAX_LENGTH = 10_000;
 

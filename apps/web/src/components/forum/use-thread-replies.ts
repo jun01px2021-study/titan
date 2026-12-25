@@ -8,7 +8,7 @@ import type { FeedComment } from "@/components/social/types";
 import { moveFocus, scrollBehavior } from "@/lib/a11y";
 import { commentsKey } from "./comments-query";
 import { quoteMarkdown } from "./quote";
-import { REPLY_INPUT_ID } from "./reply-composer";
+import { REPLY_INPUT_ID } from "./reply-input";
 import { addPosted } from "./reply-sort";
 import { replyComment } from "./reply-source";
 import type { CommentItem } from "./types";

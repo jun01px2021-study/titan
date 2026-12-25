@@ -9,7 +9,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { EMAIL_TOPIC_LABELS } from "@hype/contracts/email-topics";
 import { PUSH_CATEGORIES } from "@hype/contracts/push-limits";
-import { NEWS_LABEL } from "@hype/contracts/whats-new";
+import { NEWS_LABEL } from "@hype/contracts/whats-new-labels";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { categoryOf } from "@/components/core/notification-categories";

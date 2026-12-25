@@ -30,15 +30,13 @@ import { ClosedNote } from "./closed-note";
 import { commentsUrl } from "./comments-query";
 import { MarkdownEditor } from "./markdown-editor";
 import { addQuote } from "./quote";
+import { REPLY_INPUT_ID } from "./reply-input";
 import { REPLY_MAX_LENGTH } from "./reply-source";
 import {
 	type CommentItem,
 	type CreateCommentResponse,
 	rewardMessage,
 } from "./types";
-
-/** The reply composer's textarea (focus target after Post / Cancel / Reply). */
-export const REPLY_INPUT_ID = "reply-input";
 
 type Answered = Pick<FeedComment, "author" | "id">;
 

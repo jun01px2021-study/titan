@@ -40,7 +40,6 @@ import { ThreadComments } from "./comments";
 import type { CommentsData } from "./comments-query";
 import { EmotePicker } from "./emote-picker";
 import { ForumMarkdown } from "./forum-markdown";
-import { NotifyLevelSelect } from "./notify-level";
 import { TagPill } from "./tag-pill";
 import { ThreadInsightsSlot } from "./thread-insights-slot";
 import { Reactions, Stats } from "./thread-stats";
@@ -64,6 +63,12 @@ const PollCard = dynamic(() =>
 /* The same for the answer: most threads have none. */
 const ThreadAnswer = dynamic(() =>
 	import("./thread-answer").then((module) => module.ThreadAnswer)
+);
+
+/* Only a signed-in reader has it; its list and phone drawer are big. */
+const NotifyLevelSelect = dynamic(
+	() => import("./notify-level").then((module) => module.NotifyLevelSelect),
+	{ loading: () => <span className="w-[134px]" /> }
 );
 
 /* Copy link, View source, Report, Delete (#1415), loaded on the first press. */
