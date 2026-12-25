@@ -18,6 +18,9 @@ const NEXT_SELECTOR = /,\s*(?=\[|\.)(?![^()]*\))/;
 const SHEET_KEYFRAMES =
 	/@keyframes (look-rows?) \{\s*to \{\s*([\w-]+):[^;]*;\s*\}\s*\}/g;
 
+/** What an avatar gets and loses as it scrolls by. */
+const PLAYING_MARK = /data-(playing|moving)/;
+
 /** Every selector that holds something in a list still. */
 const heldStill = (sheet: string): string[] =>
 	[
@@ -52,6 +55,18 @@ describe("avatars move in lists too (#1996)", () => {
 			["look-row", "transform"],
 			["look-rows", "translate"],
 		]);
+	});
+
+	test("no :has() looks for a playing avatar: each one that scrolls by would restyle the page", () => {
+		const selectors = [
+			...readFileSync(join(STYLES, "flair-avatar.css"), "utf8")
+				.replace(COMMENT, "")
+				.matchAll(RULE),
+		].map(([, selector]) => selector ?? "");
+		expect(selectors.some((one) => one.includes("[data-moving]"))).toBe(true);
+		for (const selector of selectors.filter((one) => one.includes(":has("))) {
+			expect(selector).not.toMatch(PLAYING_MARK);
+		}
 	});
 });
 

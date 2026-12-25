@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { sheetStyle } from "./sheet-style";
 import type { EffectFilm } from "./unusual-recorder";
-import { useAvatarMotion } from "./use-avatar-motion";
+import { useAvatarMotion, useMovingMark } from "./use-avatar-motion";
 
 /**
  * A worn Unusual in motion over its still (unusual-art.tsx) on the small
@@ -16,6 +16,7 @@ import { useAvatarMotion } from "./use-avatar-motion";
 export function UnusualFilm({ effect }: { effect: DrawnEffect | number }) {
 	const { plays, ref } = useAvatarMotion<HTMLSpanElement>("list");
 	const [film, setFilm] = useState<EffectFilm | null>(null);
+	useMovingMark(ref, film !== null);
 	useEffect(() => {
 		if (!plays) {
 			return;

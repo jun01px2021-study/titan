@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import type { FlairContext } from "./flair-model";
 import { sheetStyle } from "./sheet-style";
-import { useAvatarMotion } from "./use-avatar-motion";
+import { useAvatarMotion, useMovingMark } from "./use-avatar-motion";
 
 /** The address of a picture, once it can be shown at once. */
 async function loaded(address: string): Promise<string> {
@@ -31,6 +31,7 @@ export function LookMotion({
 }) {
 	const { plays, ref } = useAvatarMotion<HTMLSpanElement>(context);
 	const [film, setFilm] = useState<string | null>(null);
+	useMovingMark(ref, film !== null);
 	const first = context === "list" && small ? small : sheet;
 	useEffect(() => {
 		if (!plays) {

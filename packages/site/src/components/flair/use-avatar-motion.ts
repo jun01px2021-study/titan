@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useState } from "react";
 
 import { useLite } from "@/hooks/use-lite";
 import { useOnScreen } from "@/hooks/use-on-screen";
@@ -40,4 +40,22 @@ export function useAvatarMotion<T extends Element>(
 		};
 	}, [context, mayMove, onScreen]);
 	return { plays, ref };
+}
+
+/**
+ * Marks the box that the element of `ref` is in while its film shows, so the
+ * stylesheet hides the still beside it (flair-avatar.css).
+ */
+export function useMovingMark(
+	ref: RefObject<Element | null>,
+	moving: boolean
+): void {
+	useLayoutEffect(() => {
+		const box = ref.current?.parentElement;
+		if (!(moving && box)) {
+			return;
+		}
+		box.setAttribute("data-moving", "");
+		return () => box.removeAttribute("data-moving");
+	}, [moving, ref]);
 }

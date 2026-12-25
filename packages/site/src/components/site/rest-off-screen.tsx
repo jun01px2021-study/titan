@@ -60,11 +60,13 @@ function restOffScreen(): () => void {
 	const boxes = new WeakMap<Element, Element>();
 	const away = new WeakSet<Element>();
 
-	const rest = (box: Element) => {
-		away.add(box);
-		for (const { effect } of box.getAnimations({ subtree: true })) {
+	// All boxes that left at once: asking for the animations makes the browser
+	// work out the styles again after every mark, so it is asked one time.
+	const rest = (left: Set<Element>) => {
+		for (const { effect } of left.size > 0 ? document.getAnimations() : []) {
 			const el = effect instanceof KeyframeEffect ? effect.target : null;
-			if (el && boxes.get(el) === box) {
+			const box = el && boxes.get(el);
+			if (box && left.has(box)) {
 				el.setAttribute(MARK, "");
 			}
 		}
@@ -79,13 +81,17 @@ function restOffScreen(): () => void {
 	};
 	const observer = new IntersectionObserver(
 		(entries) => {
+			const left = new Set<Element>();
 			for (const { isIntersecting, target } of entries) {
 				if (isIntersecting) {
+					left.delete(target);
 					wake(target);
 				} else {
-					rest(target);
+					left.add(target);
+					away.add(target);
 				}
 			}
+			rest(left);
 		},
 		{ rootMargin: MARGIN }
 	);

@@ -64,12 +64,19 @@
 		max-width: none;
 		height: 100%;
 	}
-	.flair-unusual:has(canvas, .unusual-film[data-playing]) img {
+	/* What stands still hides while it moves. The box has the mark itself
+	   (use-avatar-motion.ts): a :has() that looks for one makes the browser work
+	   out the styles of the whole page for every avatar that scrolls by. */
+	[data-moving] > img,
+	.look-motion[data-playing] + [data-slot="avatar-fallback"] {
+		visibility: hidden;
+	}
+	.flair-unusual:has(canvas) img {
 		visibility: hidden;
 	}
 	/* In a list the shared film of the effect plays (#1996). Its edges already
 	   fade: a mask over something that moves is drawn again and again. */
-	.flair-unusual:has(.unusual-film[data-playing]) {
+	.flair-unusual[data-moving] {
 		mask: none;
 	}
 
@@ -98,10 +105,6 @@
 		animation:
 			look-row calc(var(--look-ms) / var(--look-rows)) steps(8) infinite,
 			look-rows var(--look-ms) steps(var(--look-rows)) infinite;
-	}
-	img:has(+ .look-motion[data-playing]),
-	.look-motion[data-playing] + [data-slot="avatar-fallback"] {
-		visibility: hidden;
 	}
 
 	.flair-frame--ring {
