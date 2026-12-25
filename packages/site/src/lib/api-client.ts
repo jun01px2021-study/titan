@@ -19,6 +19,9 @@
  * What the in-game sign-in may not do (403 `SCOPE`, #1561) is thrown as a
  * FullSignInError (./full-sign-in.ts): the shared error states and toasts
  * then offer "Continue with Steam" instead of an error.
+ *
+ * A request the network never answered is thrown as a LostConnectionError
+ * (@hype/contracts/lost-connection), so no notice says "Failed to fetch".
  */
 import {
 	fetchWithTimeout,
@@ -30,6 +33,7 @@ import {
 	isMutation,
 	newIdempotencyKey,
 } from "@hype/contracts/idempotency";
+import { asLostConnection } from "@hype/contracts/lost-connection";
 import {
 	createSingleFlight,
 	mutationFlightKey,
@@ -138,17 +142,19 @@ async function send<T>(
 	// Mutations get a deadline of their own: a request the Next proxy (or
 	// the network) never answers must end in an outcome-unknown error the
 	// UI can retry with the same key, not a spinner.
-	const attempt = async () =>
-		parseApiResponse<T>(
-			isMutation(method)
-				? await fetchWithTimeout(
-						siteFetch,
-						path,
-						requestInit,
-						MUTATION_TIMEOUT_MS
-					)
-				: await siteFetch(path, requestInit)
-		);
+	const answer = () =>
+		isMutation(method)
+			? fetchWithTimeout(siteFetch, path, requestInit, MUTATION_TIMEOUT_MS)
+			: siteFetch(path, requestInit);
+	const attempt = async () => {
+		let res: Response;
+		try {
+			res = await answer();
+		} catch (error) {
+			throw asLostConnection(error);
+		}
+		return await parseApiResponse<T>(res);
+	};
 	return await withTwoStep(attempt, isMutation(method));
 }
 

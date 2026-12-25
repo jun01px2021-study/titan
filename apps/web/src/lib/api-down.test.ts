@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { ApiError, parseApiResponse } from "@hype/contracts/http-client";
+import { LostConnectionError } from "@hype/contracts/lost-connection";
 
 import {
 	API_DOWN_CODE,
@@ -78,6 +79,9 @@ describe("networkFailure", () => {
 			)
 		).toBe("fetch failed");
 		expect(networkFailure(new TypeError("Load failed"))).toBe("fetch failed");
+		expect(
+			networkFailure(new LostConnectionError(new TypeError("Load failed")))
+		).toBe("fetch failed");
 	});
 
 	test("a fetch timeout or abort", () => {

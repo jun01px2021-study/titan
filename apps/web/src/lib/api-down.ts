@@ -13,6 +13,7 @@
  * Real errors of other kinds (an API 500, a bug) stay real errors.
  */
 import { ApiError } from "@hype/contracts/http-client";
+import { LostConnectionError } from "@hype/contracts/lost-connection";
 
 /** `digest` of every API-down error (Next passes a preset digest to the client). */
 export const API_DOWN_DIGEST = "TITAN_API_DOWN";
@@ -101,6 +102,9 @@ const nameOf = (value: unknown): string | undefined => {
 export function networkFailure(error: unknown): string | null {
 	if (!(error instanceof Error || error instanceof DOMException)) {
 		return null;
+	}
+	if (error instanceof LostConnectionError) {
+		return "fetch failed";
 	}
 	const name = nameOf(error);
 	if (name && TIMEOUT_NAMES.has(name)) {
