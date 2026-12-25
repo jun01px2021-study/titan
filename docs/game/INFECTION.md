@@ -103,6 +103,13 @@ The plugin pays nothing. It sets `sm_servertype` to `Zombie Infection` or `Zombi
 - Round win XP comes from TF2's own round win. The winner is decided before the last human changes teams, so the losing
   team is not empty and the win counts.
 
+## How it is tested
+
+- `test-titan-infection.sp`: the rules, without a server.
+- `game/tests/infection-escape.sh`: Zombie Escape from start to end on a real server with bots, on GitHub Actions
+  (workflow "Zombie Escape on a server"). It checks the robots' models, sounds, health and speed, both ways a round
+  ends, the pay and the contract events, and that everything is as before afterwards.
+
 ## What it costs
 
 - Off: one command and two settings.

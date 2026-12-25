@@ -1,0 +1,42 @@
+# Zombie Escape on a real TF2 server with bots (titantf/titan#336): how the robots look, sound and fight, both ways a
+# round ends, what it pays and counts for, and the server afterwards. The runner is the server: no players, gone when
+# the job ends. It downloads the whole game (about 14 GB), so it runs only when these files change, or by hand.
+# Steps: game/tests/infection-escape.sh.
+name: Zombie Escape on a server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/tests/infection-escape*
+      - game/tests/infection-escape/**
+      - game/tf/addons/sourcemod/scripting/titan-infection.sp
+      - game/tf/addons/sourcemod/scripting/titan-infection/**
+      - .github/workflows/infection-escape.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infection-escape
+
+jobs:
+  infection-escape:
+    # Two game server tests at a time over all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-1, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Play Zombie Escape on a server
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/infection-escape.sh "$RUNNER_TEMP/infection-escape"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: infection-escape
+          path: ${{ runner.temp }}/infection-escape
+          retention-days: 14
