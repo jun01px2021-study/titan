@@ -1,0 +1,30 @@
+# The watcher of the farm target (titantf/titan#1950) on Windows, with stand-ins for Steam, TF2, the website and the
+# game server: scripts/game/farm-target/watch-test.ps1. No account, no secrets. Runs when it changes, or by hand.
+name: Farm target watcher
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/game/farm-target/**
+      - .github/workflows/farm-watch.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: farm-watch
+  cancel-in-progress: true
+
+jobs:
+  watcher:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Windows PowerShell 5.1, as on the machine: it is part of Windows.
+      - shell: powershell
+        run: .\scripts\game\farm-target\watch-test.ps1

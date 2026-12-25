@@ -140,6 +140,13 @@ so nobody is the target and `!farmshop` says that there is none.
   `TitanFarmTarget_Is` (`include/titan/farmtarget.inc`); the heartbeat sends it as `hidden`.
 - The log says `Farm target: ... is here as a target`, `... stands on the target spot`, `a player killed ...`,
   `... came back to the target spot ... seconds after its death` and `... leaves (...)`.
+- On the account's own Windows machine `scripts/game/farm-target/watch.ps1` starts and closes TF2. It asks the same
+  address every 5 seconds: TF2 starts on a yes and closes on a no, or after 15 seconds without an answer. It starts TF2 only
+  when the server has at least 8 free slots, and at most twice in 10 minutes. It only starts and closes programs: no key
+  presses, no mouse, nothing in the game's memory or files.
+- The watcher is off until a person makes the file `ON` in its folder; without it TF2 is closed. After 5 faults in an hour,
+  or when Steam waits for a sign-in, it writes `STOPPED` with the reason and waits for a person. `status.json` says what
+  it does now. `farm-watch.yml` tests it on Windows with stand-ins for Steam and the game.
 
 ## Turn a server into an idle server
 
