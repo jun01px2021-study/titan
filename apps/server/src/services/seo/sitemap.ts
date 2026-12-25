@@ -11,6 +11,7 @@ import {
 } from "@hype/contracts/seo-sitemap";
 
 import { cached } from "../stats/cache";
+import { oneAtATime } from "./one-at-a-time";
 import { newestDate } from "./sitemap-dates";
 import {
 	newestProfileChange,
@@ -29,6 +30,9 @@ export const SITEMAP_TTL_MS = 10 * 60_000;
 export const PROFILE_PAGE_TTL_MS = 60 * 60_000;
 
 const CACHE_PREFIX = "seo-sitemap:";
+
+/** Profile pages are built one after the other, however many are asked for. */
+const buildProfilePage = oneAtATime();
 
 const small = (type: SmallCollection): Promise<SourceRow[]> =>
 	cached(`${CACHE_PREFIX}${type}`, SITEMAP_TTL_MS, SMALL_SOURCES[type]);
@@ -90,7 +94,7 @@ export async function sitemapPage(
 		const items = await cached(
 			`${CACHE_PREFIX}profiles:${page}`,
 			PROFILE_PAGE_TTL_MS,
-			() => profilePage(page)
+			() => buildProfilePage(() => profilePage(page))
 		);
 		return { items };
 	}
