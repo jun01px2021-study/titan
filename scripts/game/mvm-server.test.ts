@@ -115,6 +115,12 @@ describe("setup.sh and titan-mvm", () => {
 		);
 	});
 
+	test("server.env TITAN_MVM_BUFFS (0 or 1) sets the buffs for leftover cash (#2006)", () => {
+		expect(setup).toContain("\nTITAN_MVM_BUFFS=1\n");
+		expect(cfg).toContain("TITAN_MVM_BUFFS:=1} == [01] ]]");
+		expect(cfg).toContain("\nsm_cvar titan_mvm_buffs $TITAN_MVM_BUFFS\n");
+	});
+
 	test("setup.sh installs the popfiles where titan-mvm reads them", () => {
 		expect(setup).toContain(
 			'tf2_install "$G"/custom/mvm/population/*.pop "$TF/scripts/population/"'

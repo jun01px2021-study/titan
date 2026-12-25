@@ -1,0 +1,60 @@
+---
+title: In-game chat
+description: Chat on titan.tf servers. Chat prefixes, name and message colours, mentions, hiding chat and the spam limit.
+icon: MessageSquare
+---
+
+What you can do with the chat on our game servers. The commands on this page work with `!` and
+`/`, like all [commands](/docs/commands).
+
+## Chat prefix
+
+Your chat prefix is shown in front of your name in chat. `!chatprefix` (or the chat
+prefix entry of the `!settings` menu) opens a list of the prefixes you can pick, and a pick
+shows you how your messages will look. `!chatprefix rank` picks one by its name.
+`!chatprefix short` switches between full and shortened numbers. The
+default is **Level Tier**.
+
+The prefixes: Off, Random, Level Tier, Level, XP, Rank, National Rank, Credits,
+Gems, Kills, Assists, Deaths, Rounds Won, Kill-Death Ratio, Robot Kills, Robot Assists,
+Robot Deaths, Robot Kill-Death Ratio, 2 Letter Country Code, 3 Letter Country Code,
+YouTuber, Twitch Streamer, Titan+, Staff, Mod, Admin, Developer, Contributor, Season Rank,
+Season High, Season Badge, Guild Tag and Title.
+
+- **Random** picks one from Level Tier to 3 Letter Country Code for every message.
+- **Level Tier** shows your level with a colour and stars that change as you level up.
+- The special tags (YouTuber to Contributor) show only when you hold that status. Otherwise
+  your prefix reads "I ♥ YouTube", "I ♥ Titan+" and so on.
+- Season Rank, Season High, Season Badge, Guild Tag and Title are offered once you have one.
+  Title is the [title](/docs/community/titles) you wear, or else your newest awarded one.
+- On dodgeball servers the prefix shows your dodgeball skill rating and top speed instead.
+  With Off or Random you get no prefix there.
+
+## Name and chat colours
+
+Equipped name tags, name paints and chat paints from your [loadout](/docs/economy/inventory)
+change how your name and your messages look. Titan+ members set a custom chat tag with
+`!tag` and its colour with `!tcolor`.
+
+You can also colour your own message: type `\#` and a 6 digit hex colour in front of the
+text, for example `\#FF0000Hello` for a red "Hello". `\##` followed by 8 hex digits
+(colour plus transparency) works too. The colour applies from that point of the line, until the
+next colour code.
+
+- `Hi \#00FF00there` shows "Hi" in your normal colour and "there" in green.
+- `\##FF000080Hello` shows a half transparent red "Hello": the last two digits go from `00`
+  (invisible) to `FF` (fully visible).
+- Hex digits are `0` to `9` and `A` to `F`. A code that is not valid shows as normal text, and so
+  does one without the backslash.
+- A chat paint colours the start of your message. Your own codes take over from where you put them.
+
+Keep colours readable. Chat still has to follow the [rules](/docs/rules).
+
+## Mentions, hiding chat and spam
+
+- Type `@` and part of a player's name to mention them. When the name matches exactly one
+  player, they get a "has mentioned you" message in the centre of the screen and their
+  name is shown in their colours.
+- `!hidechat` hides other players' chat messages from you. Type it again to show them.
+- Spam is blocked: after you send the same line three times in a row, more copies are not
+  sent, and the sixth copy gets you gagged.

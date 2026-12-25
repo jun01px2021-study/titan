@@ -1644,6 +1644,12 @@
 		"description": "Star times, best runs and your own best of the MvM missions: sm_records [mission]"
 	},
 	{
+		"alias": "",
+		"category": "Mann vs. Machine",
+		"command": "!buffs",
+		"description": "Spend leftover cash on buffs until the wave ends (MvM)"
+	},
+	{
 		"alias": "!machallenges",
 		"category": "Mann vs. Machine",
 		"command": "!mvmc",

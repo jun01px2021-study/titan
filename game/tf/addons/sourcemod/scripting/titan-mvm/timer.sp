@@ -25,6 +25,8 @@
 // and what the running clock of a wave cost (#1832):
 //   timer: wave <n>, clock drawn <n> times every <s> s, <us> us each, <us> us at most
 
+#include "timer-pure.sp"
+
 #define TIMER_OWNER "mvm-timer"
 #define TIMER_ORDER 10            // above tracked contracts (20 to 29)
 #define TIMER_HOLD 12.0           // seconds a final time stays

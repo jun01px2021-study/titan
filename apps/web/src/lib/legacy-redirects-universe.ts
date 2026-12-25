@@ -107,7 +107,7 @@ const PAGES: [string, string][] = [
 	["law/api/parameters-1/maps", ""],
 	["law/api/parameters-1/gamemodes-1", ""],
 	// Chat and seasons.
-	["chat/chat-colors", "commands#name-and-chat-colours"],
+	["chat/chat-colors", "chat#name-and-chat-colours"],
 	["champions/seasons", "progression/seasons"],
 	["champions/bucks", "progression/seasons"],
 	["champions/bucks/trivia", "progression/seasons"],
@@ -144,7 +144,7 @@ const PAGES: [string, string][] = [
 	["events/recurring/daily/twilight-hours", "economy#gems"],
 	// Servers.
 	["servers/commands", "commands#all-commands"],
-	["servers/chat-prefixes", "commands#chat-prefix"],
+	["servers/chat-prefixes", "chat#chat-prefix"],
 	["servers/supplies", "servers/supplies"],
 	["servers/supplies/supply-drops", "servers/supplies#supply-drops"],
 	["servers/supplies/supply-chests", "servers/supplies#supply-chests"],

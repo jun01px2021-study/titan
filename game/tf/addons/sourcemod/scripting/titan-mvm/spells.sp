@@ -12,6 +12,8 @@
 // The rules are in spells-pure.sp. titan-mvm.sp calls Spells_Init, Spells_OnMapStart,
 // Spells_OnMapEnd, Spells_OnPluginEnd, Spells_OnDisconnect and Spells_OnCommand.
 
+#include "spells-pure.sp"
+
 #define SPELLS_MAX_LIVE 6
 #define SPELLS_NONE -1
 #define SPELLS_SOUND_PICKUP "misc/halloween/spell_pickup.wav"

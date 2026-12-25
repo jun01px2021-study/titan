@@ -368,10 +368,10 @@ bool UpExt_Is(int place)
 	return g_bUpExt && place >= g_iUpExtStock;
 }
 
-/** True when the mission that runs now had the extended upgrades: its times are a group of their own. */
+/** True when the mission that runs now had the extended upgrades or a buff (buffs.sp): its times are a group of their own. */
 bool UpExt_Run()
 {
 	char popfile[PLATFORM_MAX_PATH];
 	Mvm_Popfile(popfile, sizeof(popfile));
-	return g_bUpExt || (popfile[0] != '\0' && StrEqual(popfile, s_sUpExtRan));
+	return g_bUpExt || Buffs_InRun() || (popfile[0] != '\0' && StrEqual(popfile, s_sUpExtRan));
 }

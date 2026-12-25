@@ -150,6 +150,8 @@ TITAN_HUB_PLUGINS=
 TITAN_MVM_DEFENDERS=6
 # MvM: 1 = the extended upgrade station on every MvM map without a list of its own (titan#1640), 0 = TF2's own list.
 TITAN_MVM_EXTENDED_UPGRADES=1
+# MvM: 1 = !buffs, leftover cash buys buffs for a wave (titan#2006), 0 = no such menu.
+TITAN_MVM_BUFFS=1
 # Steam server browser region (sv_region): 0 US East, 1 US West, 3 Europe, 4 Asia, 255 world.
 TITAN_SV_REGION=4
 # Where the machine runs, in the server name and the hop list (US, DE, HK: game/server/places.tsv). Empty = from Azure's location.

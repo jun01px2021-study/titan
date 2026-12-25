@@ -15,6 +15,8 @@
 // Log line, once per mission and map, when a mission's menu was filled:
 //   records menu of <mission>: <n> team sizes, <n> waves, <n> runs
 
+#include "records-pure.sp"
+
 #define RECORDS_KEEP 60        // seconds an answer is used again
 #define RECORDS_LOADING 0.4    // seconds without an answer until the player is told
 #define RECORDS_ID 128         // a mission's popfile name
@@ -458,3 +460,8 @@ static void Records_Log(int client)
 		LogMessage("titan-mvm: records menu of %s: %d team sizes, %d waves, %d runs", g_Records[client].mission, teams, waves, runs);
 	}
 }
+
+#include "records-read.sp"
+#include "records-menu.sp"
+#include "records-waves.sp"
+#include "records-run.sp"

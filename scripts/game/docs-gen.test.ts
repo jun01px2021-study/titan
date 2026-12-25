@@ -176,6 +176,7 @@ describe("hand-written docs name only registered commands", () => {
 
 	const pages = [
 		["commands.mdx (hand-written part)", manual],
+		["chat.mdx", read(`${DOCS}/chat.mdx`)],
 		["casino/in-game.mdx", read(`${DOCS}/casino/in-game.mdx`)],
 		["getting-started/levels.mdx", read(`${DOCS}/getting-started/levels.mdx`)],
 		["economy/titan-plus.mdx", read(`${DOCS}/economy/titan-plus.mdx`)],

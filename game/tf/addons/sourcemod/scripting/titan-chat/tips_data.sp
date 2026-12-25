@@ -113,6 +113,7 @@ char g_sTips[][] =
 	"{{NORM}}{{cmd:sm_perks}}The same perk again makes it a level stronger. Type `/perks` to see the ones you have.",
 	"{{NORM}}{{cmd:sm_spell}}Robots drop a spell book now and then. Walk over it, then cast the spell with your action key or `/spell`.",
 	"{{MA}}{{cmd:sm_upgrades}}Type `/upgrades` in an upgrade station to buy your upgrades from a menu.",
+	"{{MVM}}{{cmd:sm_buffs}}Cash left in MvM? Type `/buffs` to buy damage, speed or crits for the team until the wave ends.",
 	"Use a consumable with `/c (1-8)`, or bind a key to `sm_c 1` for slot 1. Guide: `titan.tf/docs/economy/inventory#consumables`",
 	"{{cmd:sm_proposals}}Did someone propose to you? Answer with `/accept` or `/decline`, or see all your proposals with `/proposals`.",
 	"{{MVM}}{{cmd:sm_upgradeorder}}Type `/upgradeorder` to choose what auto-upgrade buys first for each class: weapons, body, canteen or single upgrades.",

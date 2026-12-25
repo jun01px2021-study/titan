@@ -44,7 +44,7 @@ const ARTICLES = `
 26 | help/troubleshooting#find-your-tf-folder | How do I find my tf folder?
 27 | help/troubleshooting#missing-map | Why can't I join because of a missing map?
 28 | help/troubleshooting#missing-models-textures-or-sounds | Why are models, textures or sounds missing?
-29 | commands#name-and-chat-colours | Custom Chat Colors
+29 | chat#name-and-chat-colours | Custom Chat Colors
 30 | servers/game-modes#machine-attacks | What is Machine Attacks?
 31 | getting-started/levels#level-formula | Levels and XP table
 32 | servers/ff2-x10 | Freak Fortress 2 x10 weapon stats

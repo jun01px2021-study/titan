@@ -83,6 +83,22 @@ any Native_NoUpgradesRunning(Handle plugin, int params)
 	return g_iSqKind == SQ_KIND_NOUPGRADES;
 }
 
+/** void TitanMissions_BuffBought(int client, int cost): declared by its caller, titan-mvm/buffs-buy.sp. A buff is a purchase too. */
+any Native_BuffBought(Handle plugin, int params)
+{
+	int client = GetNativeCell(1);
+	if (g_iSqKind != SQ_KIND_NOUPGRADES || client < 1 || client > MaxClients || !IsClientInGame(client) || GetClientTeam(client) != g_iSqTeam)
+	{
+		return 0;
+	}
+	char why[96], player[MAX_NAME_LENGTH];
+	Titan_CleanClientName(client, player, sizeof(player));
+	FormatEx(why, sizeof(why), "%s bought a buff", player);
+	LogMessage("Team contract noupgrades: %N spent %d credits on a buff", client, GetNativeCell(2));
+	SideQuest_Finish(-1, why, false);
+	return 0;
+}
+
 /** Before the game runs a defender's key values command: their credits now. */
 public Action OnClientCommandKeyValues(int client, KeyValues kv)
 {

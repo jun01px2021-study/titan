@@ -8,11 +8,7 @@
 // m_pszCustomUpgradesFile, or the path of the last upgrades_file_changed) and buys through TF2's own upgrade command
 // (FakeClientCommandKeyValues "MVM_Upgrade", inside a MvM_UpgradesBegin/Done session, as the station panel does). TF2
 // keeps every rule: the price, the cap, which item takes which upgrade, standing in the station, refunds and
-// checkpoints. A purchase TF2 turns down leaves the cash where it was; the menu then greys that upgrade out for the
-// item.
-//
-// Rafmod's ExtendedUpgrades was the other option: it needs its own block in every mission file,
-// and these lists are TF2 upgrade files the maps switch between, so it was not used.
+// checkpoints. A purchase TF2 turns down leaves the cash; the menu then greys that upgrade out for the item.
 //
 // The upgrade index TF2 takes is the entry's place in its list: ItemUpgrades first, then
 // PlayerUpgrades (CMannVsMachineUpgradeManager). Where each player has their own list (upgrade-lists.sp, #1675)
@@ -93,7 +89,7 @@ public Action Command_Upgrades(int client, int args)
 	}
 	if (!UpgradeMenu_Refresh())
 	{
-		Titan_PrintToChat(client, "This station uses TF2's standard upgrades, and its panel shows all of them.");
+		Titan_PrintToChat(client, "This station uses TF2's standard upgrades, and its panel shows all of them.%s", Buffs_On() ? " Cash to spare? Type !buffs." : "");
 		return Plugin_Handled;
 	}
 	UpgradeMenu_Own(client);
@@ -248,6 +244,7 @@ static void UpgradeMenu_ShowSlots(int client)
 		UpgradeMenu_SlotName(client, slots[i], name, sizeof(name));
 		menu.AddItem(info, name);
 	}
+	Buffs_AddItem(menu);
 	menu.Display(client, MENU_TIME_FOREVER);
 }
 
@@ -261,6 +258,10 @@ int UpgradeMenu_OnSlot(Menu menu, MenuAction action, int client, int item)
 	{
 		char info[8];
 		menu.GetItem(item, info, sizeof(info));
+		if (Buffs_Chosen(client, info))
+		{
+			return 0;
+		}
 		s_iMenuSlot[client] = StringToInt(info);
 		UpgradeMenu_ShowUpgrades(client, 0);
 	}

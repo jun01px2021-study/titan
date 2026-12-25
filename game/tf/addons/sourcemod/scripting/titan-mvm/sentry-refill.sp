@@ -35,7 +35,7 @@ public Action Timer_SentryRefill(Handle timer)
 }
 
 /** A building that stands and is on: a sapper, the Short Circuit's orb and the Amplifier switch it off. */
-static bool SentryRefill_Works(int building)
+bool SentryRefill_Works(int building)
 {
 	return GetEntProp(building, Prop_Send, "m_bPlacing") == 0 && GetEntProp(building, Prop_Send, "m_bCarried") == 0
 		&& GetEntProp(building, Prop_Send, "m_bBuilding") == 0 && GetEntProp(building, Prop_Send, "m_bDisabled") == 0;
@@ -63,7 +63,7 @@ static void SentryRefill_Fill(int sentry)
  * one follows its ammo in memory: shells, most shells, rockets, most rockets. If the two ammo numbers are
  * not that far apart, TF2 has changed and its own amounts count.
  */
-static void SentryRefill_Room(int sentry, int level, int &maxShells, int &maxRockets)
+void SentryRefill_Room(int sentry, int level, int &maxShells, int &maxRockets)
 {
 	maxShells = Refill_StockShells(level);
 	maxRockets = REFILL_MAX_ROCKETS;

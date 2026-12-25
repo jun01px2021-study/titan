@@ -14,6 +14,8 @@
 //   episode: <map> won, wave <n> of <n>: a finished mission
 //   episode: <map> ended, not a finished mission: <why>
 
+#include "episode-pure.sp"
+
 static char s_sEpisodeId[EPISODE_ID]; // the episode that is played, "" on any other map
 static bool s_bEpisodeLost;           // the last try was lost
 static bool s_bEpisodeSecret;         // its secret ending was taken

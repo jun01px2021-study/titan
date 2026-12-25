@@ -401,6 +401,7 @@ public void Event_MissionComplete(Event event, const char[] name, bool dontBroad
 	Times_Close();
 	g_sSessionKey[0] = '\0';
 	g_iWaveNumber = 0;
+	Buffs_OnMissionEnd();
 }
 
 static void Novus_SendMission(int waves)

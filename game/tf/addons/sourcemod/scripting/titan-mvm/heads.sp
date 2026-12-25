@@ -14,6 +14,8 @@
 // The rules are in heads-pure.sp. titan-mvm.sp calls Heads_Init, Heads_OnMapStart, Heads_OnMapEnd,
 // Heads_OnPluginEnd and Heads_OnDisconnect.
 
+#include "heads-pure.sp"
+
 #define HEADS_MAX_LIVE 12
 #define HEADS_TICK 0.25
 #define HEADS_WAVE_END_SECONDS 10.0

@@ -464,3 +464,12 @@ static void Scale_ProgressWave()
 		Titan_PrintPlainAll("\x07ADFF2FRobots +%d%% health as the mission goes on ($%d spent per defender).", percent, spent);
 	}
 }
+
+/** Cash that went to something else than an upgrade (buffs.sp): the next sample does not count it as spent on one. */
+void Scale_NotUpgrade(int client, int amount)
+{
+	if (g_iScaleCash[client] != -1)
+	{
+		g_iScaleCash[client] = amount > g_iScaleCash[client] ? -1 : g_iScaleCash[client] - amount;
+	}
+}

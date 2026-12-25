@@ -96,6 +96,7 @@ static char s_sAutoMissionHint[MAXPLAYERS + 1][64];
 void AutoUpgrade_MarkOptional()
 {
 	MarkNativeAsOptional("TitanMissions_NoUpgradesRunning");
+	MarkNativeAsOptional("TitanMissions_BuffBought"); // buffs-buy.sp
 	AutoRefund_CreateNative();
 }
 

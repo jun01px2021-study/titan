@@ -2761,6 +2761,14 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"default": "1",
+			"description": "Players spend leftover MvM cash on buffs for a wave with !buffs (#2006, 0 off)",
+			"max": "1",
+			"min": "0",
+			"name": "titan_mvm_buffs",
+			"plugin": "titan-mvm"
+		},
+		{
 			"default": "0",
 			"description": "1: loading panels that ask for the braille spinner draw it. 0: they draw / — \\ | (some TF2 menu fonts have no braille).",
 			"max": "1",
