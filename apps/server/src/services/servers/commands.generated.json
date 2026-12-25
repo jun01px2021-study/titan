@@ -1658,14 +1658,14 @@
 	{
 		"alias": "",
 		"category": "Staff",
-		"command": "sm_fh <0-11>",
-		"description": "Force a holiday: sm_fh <0-11>. Staff only (admin flag i)."
+		"command": "sm_spyops [start / test / stop / status]",
+		"description": "Spy operation: sm_spyops [start / test / stop / status]. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
 		"category": "Staff",
-		"command": "sm_spyops [start / test / stop / status]",
-		"description": "Spy operation: sm_spyops [start / test / stop / status]. Staff only (admin flag i)."
+		"command": "sm_fh <0-11>",
+		"description": "Force a holiday: sm_fh <0-11>. Staff only (admin flag i)."
 	},
 	{
 		"alias": "",
