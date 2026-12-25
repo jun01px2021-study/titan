@@ -253,7 +253,7 @@ describe("a map from the Workshop", () => {
 		await run();
 		const row = await rowOf(id);
 		expect(row.open).toBe(false);
-		expect(row.steps.fetch.message).toContain("koth_newmap_b1.bsp");
+		expect(row.steps.fetch.message).toContain("koth_newmap_b1.");
 		expect(fake.fastdl.size).toBe(0);
 	});
 });

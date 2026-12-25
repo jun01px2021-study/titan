@@ -5,7 +5,7 @@
 import { MAP_FILE_MAX_BYTES } from "@hype/contracts/staff-map-adds";
 
 import { MapAddRefused } from "./errors";
-import { STEAM_AGENT } from "./workshop";
+import { STEAM_AGENT, type SteamName } from "./workshop";
 import { openChunk, type SteamChunk } from "./workshop-chunk";
 
 const TF2 = 440;
@@ -26,6 +26,7 @@ interface ContentServer {
 interface SteamFile {
 	chunks: SteamChunk[];
 	filename: string;
+	sha_filename: string;
 	size: number | string;
 }
 
@@ -170,12 +171,15 @@ async function chunkReader(steam: SteamClient) {
 	};
 }
 
-export interface WorkshopFile {
+export interface WorkshopFile extends SteamName {
 	bytes: AsyncIterable<Uint8Array>;
-	/** As Steam has it: Steam may cut a long one. */
-	name: string;
 	size: number;
 }
+
+const nameOf = (file: SteamFile): SteamName => ({
+	name: file.filename,
+	nameSha1: file.sha_filename,
+});
 
 /** Finds the item's map while `use` runs; signed out of Steam afterwards. */
 async function withMapFile<T>(
@@ -207,12 +211,12 @@ export const withWorkshopFile = <T>(
 		);
 		const read = await chunkReader(steam);
 		return await use({
+			...nameOf(file),
 			bytes: inOrder(chunks, AT_ONCE, read),
-			name: file.filename,
 			size: Number(file.size),
 		});
 	});
 
 /** Only what the item's map file is called; nothing is downloaded. */
-export const workshopFileName = (manifestId: string): Promise<string> =>
-	withMapFile(manifestId, (file) => Promise.resolve(file.filename));
+export const workshopFileName = (manifestId: string): Promise<SteamName> =>
+	withMapFile(manifestId, (file) => Promise.resolve(nameOf(file)));

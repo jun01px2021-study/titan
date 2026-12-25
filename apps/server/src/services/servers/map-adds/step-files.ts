@@ -42,9 +42,9 @@ async function fetchFromSteam(run: MapAddRun) {
 	const { manifestId } = await mapAddTargets().workshopItem(workshopId);
 	let size = 0;
 	await mapAddTargets().workshopFile(manifestId, async (item) => {
-		if (!isFileOfMap(item.name, run.row.map)) {
+		if (!isFileOfMap(item, run.row.map)) {
 			throw new MapAddRefused(
-				`The map file on Steam is ${item.name}, not ${run.row.map}.bsp. Remove this add and add the map again with the name of its file.`
+				`The map file on Steam is not ${run.row.map}.bsp: its name starts with "${item.name}". Remove this add and add the map again with the whole name of its file.`
 			);
 		}
 		({ size } = item);

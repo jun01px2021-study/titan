@@ -139,13 +139,16 @@ async function itemOf(id: string): Promise<WorkshopItem> {
 	}
 }
 
-/** The map name of the item's file; "" when Steam does not say it in time. */
-async function fileMapName(manifestId: string): Promise<string> {
+/**
+ * The map name of the item's file: "" when Steam has cut too much off it, and
+ * the one in the title only when Steam does not answer in time.
+ */
+async function fileMapName({ manifestId, map }: WorkshopItem): Promise<string> {
 	const name = mapAddTargets()
 		.workshopFileName(manifestId)
-		.then(mapNameOfFile)
-		.catch(() => "");
-	return await Promise.race([name, sleep(FILE_NAME_WAIT_MS, "")]);
+		.then((file) => mapNameOfFile(file, map))
+		.catch(() => map);
+	return await Promise.race([name, sleep(FILE_NAME_WAIT_MS, map)]);
 }
 
 /** GET /map-adds/workshop: what a link or an id is, before it is added. */
@@ -156,9 +159,9 @@ export async function workshopMapOf(text: string): Promise<WorkshopMap> {
 			"This is not a Steam Workshop link or id. Copy the address of the map's page"
 		);
 	}
-	const { manifestId, map, pictureUrl, size, title } = await itemOf(id);
-	const fileMap = await fileMapName(manifestId);
-	return { id, map: fileMap || map, pictureUrl, size, title };
+	const item = await itemOf(id);
+	const { pictureUrl, size, title } = item;
+	return { id, map: await fileMapName(item), pictureUrl, size, title };
 }
 
 /** Said before anything is sent; the job looks again before it stores. */

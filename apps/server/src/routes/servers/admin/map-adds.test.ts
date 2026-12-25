@@ -18,7 +18,9 @@ import {
 import {
 	fakeBsp,
 	fakeTargets,
+	steamName,
 } from "../../../services/servers/map-adds/fakes.testing";
+import type { SteamName } from "../../../services/servers/map-adds/workshop";
 import {
 	buildApp,
 	connect,
@@ -205,16 +207,18 @@ describe("a Workshop map", () => {
 		});
 	});
 
-	test("has the name of its file, or the one in its title", async () => {
-		const mapFrom = async (workshopFileName: () => Promise<string>) => {
+	test("has the name of its file, or the one in its title when Steam is down", async () => {
+		const mapFrom = async (workshopFileName: () => Promise<SteamName>) => {
 			setMapAddTargets({ ...fake.targets, workshopFileName });
 			const res = await send(admin, "GET", `${ADDS}/workshop?item=454118349`);
 			return ((await res.json()) as { map: string }).map;
 		};
-		expect(await mapFrom(() => Promise.resolve("koth_newmap_b2.bsp"))).toBe(
-			"koth_newmap_b2"
-		);
-		expect(await mapFrom(() => Promise.resolve("koth_newma"))).toBe(MAP);
+		expect(
+			await mapFrom(() => Promise.resolve(steamName("koth_newmap_b2")))
+		).toBe("koth_newmap_b2");
+		expect(
+			await mapFrom(() => Promise.resolve(steamName("koth_newmap_winter_b2")))
+		).toBe("");
 		expect(
 			await mapFrom(() => Promise.reject(new Error("Steam is down")))
 		).toBe(MAP);

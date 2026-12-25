@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { sleep } from "bun";
 
 import { MapAddRefused } from "./errors";
+import { steamName } from "./fakes.testing";
 import {
 	isFileOfMap,
 	mapNameIn,
@@ -70,19 +71,41 @@ describe("mapNameIn", () => {
 });
 
 describe("the name of Steam's file", () => {
-	test("is the map's name, unless Steam has cut it", () => {
-		expect(mapNameOfFile("CTF_Newmap_v1.bsp")).toBe("ctf_newmap_v1");
-		expect(mapNameOfFile("maps/ctf_newmap_v1.bsp")).toBe("ctf_newmap_v1");
-		expect(mapNameOfFile("ctf_newmap_v")).toBe("");
-		expect(mapNameOfFile("new map.bsp")).toBe("");
+	// As Steam really has them: Workshop items 918607198 and 3778832099.
+	const BINE = {
+		name: "ctf_2bine_v1.bs",
+		nameSha1: "2186e9abec36c3a951740dcd126b1134f55ab96b",
+	};
+	const BADMOON = {
+		name: "koth_badmoon_b8",
+		nameSha1: "3e45a7571e2674a15c4850c34756c2a28220c0ad",
+	};
+
+	test("is found though Steam has cut it, not taken from the title", () => {
+		expect(mapNameOfFile(BINE, "ctf_2bine")).toBe("ctf_2bine_v1");
+		expect(mapNameOfFile(BADMOON, "koth_badmoon")).toBe("koth_badmoon_b8");
+		expect(mapNameOfFile(steamName("pd_gump_rc2"), "")).toBe("pd_gump_rc2");
+	});
+
+	test("gets a few cut characters back, or all from the title", () => {
+		const long = steamName("koth_harvest_winter_b2");
+		expect(mapNameOfFile(steamName("cp_dustbowl_winter"), "")).toBe(
+			"cp_dustbowl_winter"
+		);
+		expect(mapNameOfFile(long, "koth_harvest_winter_b2")).toBe(
+			"koth_harvest_winter_b2"
+		);
+		expect(mapNameOfFile(long, "koth_harvest_winter")).toBe("");
+	});
+
+	test("is no map name when a server could not load it", () => {
+		expect(mapNameOfFile(steamName("new map"), "")).toBe("");
 	});
 
 	test("has to be the name staff add the map with", () => {
-		expect(isFileOfMap("CTF_Newmap_v1.bsp", "ctf_newmap_v1")).toBe(true);
-		expect(isFileOfMap("ctf_newmap_v1.bsp", "ctf_newmap")).toBe(false);
-		expect(isFileOfMap("ctf_newmap_v", "ctf_newmap_v1")).toBe(true);
-		expect(isFileOfMap("ctf_newmap_v1.b", "ctf_newmap_v1")).toBe(true);
-		expect(isFileOfMap("koth_other_v", "ctf_newmap_v1")).toBe(false);
+		expect(isFileOfMap(BINE, "ctf_2bine_v1")).toBe(true);
+		expect(isFileOfMap(BINE, "ctf_2bine")).toBe(false);
+		expect(isFileOfMap(BADMOON, "koth_badmoon_b8a")).toBe(false);
 	});
 });
 
@@ -90,6 +113,7 @@ describe("mapFileOf", () => {
 	const file = (filename: string, size = 10) => ({
 		chunks: [],
 		filename,
+		sha_filename: "",
 		size,
 	});
 

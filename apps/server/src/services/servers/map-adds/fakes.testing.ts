@@ -1,12 +1,17 @@
 // Stand-ins for what a map add talks to (./targets), all in memory: FastDL,
 // the private bucket and Steam. For ./run.test and the route suite
 // (routes/servers/admin/map-adds.test).
+import { createHash } from "node:crypto";
+
 import type { MultipartBucket } from "../../../lib/multipart-bucket";
 import { inPieces } from "./bytes";
 import type { MapAddTargets } from "./targets";
+import type { SteamName } from "./workshop";
 
 const PIECE = 8 * 1024 * 1024;
 const HEADER = 1036;
+/** Steam cuts longer names of files. */
+const STEAM_NAME_MAX = 15;
 
 /** The smallest file that passes as a TF2 map; `mark` makes it another one. */
 export function fakeBsp(mark = 0, size = 2048): Uint8Array<ArrayBuffer> {
@@ -15,6 +20,15 @@ export function fakeBsp(mark = 0, size = 2048): Uint8Array<ArrayBuffer> {
 	new DataView(bytes.buffer).setInt32(4, 20, true);
 	bytes[Math.min(HEADER + 1, size - 1)] = mark;
 	return bytes;
+}
+
+/** What Steam says the file of `map` is called. */
+export function steamName(map: string): SteamName {
+	const file = `${map}.bsp`;
+	return {
+		name: file.slice(0, STEAM_NAME_MAX),
+		nameSha1: createHash("sha1").update(file).digest("hex"),
+	};
 }
 
 export async function* streamOf(...chunks: Uint8Array[]) {
@@ -77,11 +91,11 @@ export function fakeTargets() {
 			const file = fakeBsp();
 			return use({
 				bytes: streamOf(file.subarray(0, 700), file.subarray(700)),
-				name: "koth_newmap_b1.bsp",
+				...steamName("koth_newmap_b1"),
 				size: file.length,
 			});
 		},
-		workshopFileName: () => Promise.resolve("koth_newmap_b1.bsp"),
+		workshopFileName: () => Promise.resolve(steamName("koth_newmap_b1")),
 		workshopItem: (id) =>
 			Promise.resolve({
 				id,

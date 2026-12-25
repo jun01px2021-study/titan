@@ -12,7 +12,7 @@ import { gridFsStorage, type UploadStorage } from "../../../lib/upload-storage";
 import type { Bytes } from "./bytes";
 import { MapAddWait } from "./errors";
 import { packMap } from "./pack";
-import { type WorkshopItem, workshopItem } from "./workshop";
+import { type SteamName, type WorkshopItem, workshopItem } from "./workshop";
 import {
 	type WorkshopFile,
 	withWorkshopFile,
@@ -33,7 +33,7 @@ export interface MapAddTargets {
 		use: (file: WorkshopFile) => Promise<void>
 	) => Promise<void>;
 	/** What the item's map file is called on Steam. */
-	workshopFileName: (manifestId: string) => Promise<string>;
+	workshopFileName: (manifestId: string) => Promise<SteamName>;
 	workshopItem: (id: string) => Promise<WorkshopItem>;
 }
 
