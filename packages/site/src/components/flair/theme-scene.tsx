@@ -43,6 +43,15 @@ export const THEME_LAYERS: Readonly<
 		"blast",
 		"near"
 	),
+	"casino-night": same(
+		"hill",
+		"lamp-a",
+		"neon",
+		"chase-a",
+		"chase-b",
+		"chase-c",
+		"win"
+	),
 	coldfront: {
 		banner: ["snow-0", "snow-1"],
 		page: ["snow-0", "snow-1", "snow-2"],

@@ -1,0 +1,135 @@
+/* Casino Night: its colours, its art and its small pictures. What the numbers
+ * are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="casino-night"] {
+	--pt-h: 72;
+	--pt-c: 0.022;
+	--pt-primary: oklch(0.46 0.15 27);
+	--pt-brand: oklch(0.8 0.14 78);
+}
+.flair-name--theme-casino-night {
+	--pt-name-1: oklch(0.3 0.07 262);
+	--pt-name-2: oklch(0.45 0.15 27);
+}
+.flair-plate--theme-casino-night {
+	--pt-paper: oklch(0.92 0.02 82);
+	--day: url("/themes/casino-night/plate-day.webp");
+	--night: url("/themes/casino-night/plate-night.webp");
+}
+.dark [data-profile-theme="casino-night"] {
+	--pt-h: 266;
+	--pt-c: 0.026;
+	--pt-primary: oklch(0.83 0.12 82);
+	--pt-brand: oklch(0.83 0.14 82);
+}
+.dark .flair-name--theme-casino-night {
+	--pt-name-1: oklch(0.97 0.03 88);
+	--pt-name-2: oklch(0.86 0.12 82);
+}
+.dark .flair-plate--theme-casino-night {
+	--pt-paper: oklch(0.22 0.04 266);
+}
+.flair-frame--theme-casino-night {
+	--day: url("/themes/casino-night/frame.webp");
+	--lights-a: url("/themes/casino-night/frame-light.webp");
+}
+.flair-backdrop--theme-casino-night {
+	--day: url("/themes/casino-night/backdrop-day.webp");
+	--night: url("/themes/casino-night/backdrop-night.webp");
+}
+.flair-banner--theme-casino-night {
+	--day: url("/themes/casino-night/banner-day.webp");
+	--night: url("/themes/casino-night/banner-night.webp");
+}
+.theme-thumb--casino-night {
+	--day: url("/themes/casino-night/thumb-day.webp");
+	--night: url("/themes/casino-night/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then the hall is dim. */
+.living-stage--casino-night
+	:is(
+		.theme-layer--lamp-a,
+		.theme-layer--neon,
+		.theme-layer--chase-a,
+		.theme-layer--chase-b,
+		.theme-layer--chase-c,
+		.theme-layer--win
+	) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-casino-night::before,
+.flair-plate--theme-casino-night::after,
+:is(.theme-thumb--casino-night, .flair-banner--theme-casino-night)::before {
+	content: "";
+}
+/* The same picture in the light of a win fades in and out over the still one. */
+:is(.theme-thumb--casino-night, .flair-banner--theme-casino-night)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--look) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--casino-night {
+	--look: url("/themes/casino-night/card-look-day.webp");
+}
+.dark .theme-thumb--casino-night {
+	--look: url("/themes/casino-night/card-look-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-casino-night {
+	--look: url("/themes/casino-night/banner-look-day.webp");
+}
+.dark .flair-banner--theme-casino-night {
+	--look: url("/themes/casino-night/banner-look-night.webp");
+}
+.flair-banner--theme-casino-night::before {
+	inset: -4%;
+}
+/* A warm light from past the right end of a plate. It is faint, as a long name
+ * reaches it. */
+.flair-plate--theme-casino-night::after {
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(
+		60% 130% at 100% 100%,
+		oklch(0.8 0.13 78 / 0.13),
+		transparent
+	);
+	opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-casino-night::before {
+		animation: casino-light 4.4s ease-in-out infinite;
+	}
+	.flair-plate--theme-casino-night::after {
+		animation: casino-light 4.4s -2s ease-in-out infinite;
+	}
+	:is(.theme-thumb--casino-night, .flair-banner--theme-casino-night)::before {
+		animation: casino-look 5.4s ease-in-out infinite;
+	}
+}
+@keyframes casino-light {
+	0%,
+	to {
+		opacity: 0.35;
+	}
+	45% {
+		opacity: 1;
+	}
+	60% {
+		opacity: 0.85;
+	}
+}
+@keyframes casino-look {
+	0%,
+	to {
+		opacity: 0;
+	}
+	50% {
+		opacity: 1;
+	}
+}

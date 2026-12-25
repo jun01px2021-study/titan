@@ -57,6 +57,7 @@ const onLand = (show: LivingTheme["show"]): LivingTheme => ({
 /** The themes with a living scene, by slug. */
 export const LIVING_VIEWS: Readonly<Record<string, LivingTheme>> = {
 	"carrier-down": onLand(() => import("./living-carrier")),
+	"casino-night": onLand(() => import("./living-casino")),
 	doomsday: onLand(() => import("./living-launch")),
 	"badwater-sundown": onLand(() => import("./living-badwater")),
 	"deep-sea-lab": onLand(() => import("./living-deepsea")),
