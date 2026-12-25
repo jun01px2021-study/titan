@@ -8,7 +8,10 @@ import {
 	expect,
 	test,
 } from "bun:test";
-import { STRANGEABLE_TYPES } from "@hype/contracts/strange-tools";
+import {
+	isStrangeableItemType,
+	STRANGEABLE_TYPES,
+} from "@hype/contracts/strange-tools";
 import type { MapKillRow } from "@hype/game-contract";
 
 import {
@@ -24,7 +27,9 @@ process.env.GAME_REV_WATCHER = "false";
 const { InventoryItemModel, LoadoutSlotModel, mongoose, ProfileModel } =
 	await import("@hype/db");
 const { withTransaction } = await import("@hype/db/lib/tx");
-const { slotsForType } = await import("../../inventory/loadout-slots");
+const { LOADOUT_SLOTS, slotsForType } = await import(
+	"../../inventory/loadout-slots"
+);
 const { countStrangeKills } = await import("./strange-kills");
 
 const ANN = "76561198358100001";
@@ -211,6 +216,15 @@ describe("kills on Strange items", () => {
 	test("every type that can be Strange has a loadout slot", () => {
 		for (const type of STRANGEABLE_TYPES) {
 			expect([type, slotsForType(type).length > 0]).toEqual([type, true]);
+		}
+	});
+
+	test("everything with a loadout slot can be Strange, except consumables", () => {
+		for (const { category } of LOADOUT_SLOTS) {
+			expect([category, isStrangeableItemType(category)]).toEqual([
+				category,
+				category !== "Consumable",
+			]);
 		}
 	});
 });

@@ -45,7 +45,14 @@ describe("Strange ranks (#316)", () => {
 
 describe("Strange tools (#1358)", () => {
 	test("work on what you equip and keep, and not on each other", () => {
-		for (const type of ["Trail", "Player Title", "Name Tag", "Hud Title"]) {
+		for (const type of [
+			"Trail",
+			"Player Title",
+			"Name Tag",
+			"Hud Title",
+			"Medal",
+			"Pet",
+		]) {
 			expect(isStrangeableItemType(type)).toBe(true);
 		}
 		for (const type of [
@@ -54,6 +61,8 @@ describe("Strange tools (#1358)", () => {
 			"Paint Can",
 			"Naming Tag",
 			"Epic Chest",
+			"Pet Egg",
+			"Pet Food",
 			null,
 			...STRANGE_TOOL_KINDS.map((kind) => STRANGE_TOOLS[kind].type),
 		]) {
