@@ -19,6 +19,7 @@
 //   (active personal codes) and the server section `cheats` (the server's
 //   shared code and its cooldown); titan-cheats applies every effect;
 // - `store.showdown.win` (#274, ./store/showdown.ts): the XP of a won Showdown;
+// - `store.buddy` (#935, ./store/buddy.ts): the two of a Buddy Bond are together;
 // - Halloween spells (#1681, `store.consume` of an `Item_Spell…` function): the
 //   player section `spells` lists the ones that are on until the player's
 //   session ends; titan-consumables shows every effect.
@@ -38,6 +39,7 @@ import {
 } from "./store/consumables";
 import { SPELL_KINDS } from "./store/spells";
 
+export * from "./store/buddy";
 export * from "./store/cheat-codes";
 export * from "./store/consumables";
 export * from "./store/showdown";

@@ -39,6 +39,7 @@ void Field_Init()
 	HookEvent("teamplay_round_win", Field_OnRoundEdge, EventHookMode_PostNoCopy);
 	HookEventEx("teamplay_round_stalemate", Field_OnRoundEdge, EventHookMode_PostNoCopy);
 	HookEventEx("arena_win_panel", Field_OnRoundEdge, EventHookMode_PostNoCopy);
+	Extra_Init();
 }
 
 void Field_Precache()
@@ -120,7 +121,7 @@ bool Field_CheckUsable(int client, const char[] fn)
 }
 
 /** The server confirmed the consume. False = refund. */
-bool Field_Apply(int client, const char[] fn, const char[] choice)
+bool Field_Apply(int client, const char[] fn, const char[] choice, const char[] eventId)
 {
 	if (StrEqual(fn, SHIELD_FUNCTION))
 	{
@@ -136,7 +137,7 @@ bool Field_Apply(int client, const char[] fn, const char[] choice)
 	}
 	if (Extra_Is(fn))
 	{
-		return Extra_Apply(client, fn);
+		return Extra_Apply(client, fn, choice, eventId);
 	}
 	if (Trick_Is(fn))
 	{

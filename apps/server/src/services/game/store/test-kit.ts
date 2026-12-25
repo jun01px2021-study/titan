@@ -22,6 +22,7 @@ export const B = "76561198000000001";
 
 /** The models whose indexes the store suites need (`setupGameTests`). */
 export const STORE_MODELS = [
+	"BuddyBond",
 	"CartItem",
 	"CheatCode",
 	"CheatCodeLock",

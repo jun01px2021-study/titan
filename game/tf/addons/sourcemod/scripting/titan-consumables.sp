@@ -78,7 +78,8 @@
 // who can hurt, heal or push whom (showdown_guard). Not the casino's duels.
 // playerboss and playerboss_* (#1229, #1904): the "Be the X" items, a boss both teams fight.
 // trick (#280, #273, #294): Mirror, Black Hole and Time Controller, called the same way.
-// extras (#935): Duck Rain (duckrain) and Moon Boots (moonboots), called the same way.
+// extras (#935): Duck Rain (duckrain), Moon Boots (moonboots), Buddy Bond (buddy) and
+// Fireworks Finale (roundfire), called the same way.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -144,6 +145,8 @@
 #include "titan-consumables/extras.sp"
 #include "titan-consumables/duckrain.sp"
 #include "titan-consumables/moonboots.sp"
+#include "titan-consumables/buddy.sp"
+#include "titan-consumables/roundfire.sp"
 #include "titan-consumables/trick.sp"
 #include "titan-consumables/trick_blackhole.sp"
 #include "titan-consumables/trick_rewind.sp"
@@ -458,6 +461,10 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	else if (StrEqual(type, TITAN_EV_STORE_SHOWDOWN_WIN))
 	{
 		Showdown_OnResult(steamId64, status, code, result);
+	}
+	else if (StrEqual(type, TITAN_EV_STORE_BUDDY))
+	{
+		Buddy_OnResult(steamId64, status, code);
 	}
 }
 

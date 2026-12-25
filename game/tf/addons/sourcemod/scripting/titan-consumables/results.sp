@@ -142,7 +142,7 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	}
 	if (Field_Is(fn))
 	{
-		return Field_Apply(client, fn, pending.choice);
+		return Field_Apply(client, fn, pending.choice, eventId);
 	}
 	if (StrEqual(fn, "Item_Deflator"))
 	{

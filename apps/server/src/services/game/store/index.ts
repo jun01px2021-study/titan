@@ -3,10 +3,11 @@
 // Registers (called once by ../index.ts):
 // - events `store.purchase`, `store.cart.add`, `store.cart.set`,
 //   `store.cart.clear`, `store.cart.checkout`, `store.use`, `store.consume`,
-//   `store.consume.undelivered`, `store.showdown.win` (all class value);
+//   `store.consume.undelivered`, `store.showdown.win`, `store.buddy` (all
+//   class value);
 // - the `chest` reward kind of the kernel (one chest item of a rarity);
-// - a plausibility hook binding `store.consume.undelivered` and
-//   `store.showdown.win` to the install of the consume;
+// - a plausibility hook binding `store.consume.undelivered`,
+//   `store.showdown.win` and `store.buddy` to the install of the consume;
 // - the server section `catalog` (rev + count; `GET /catalog` serves pages);
 // - cheat codes: the player section `cheats` (active personal codes) and the
 //   server section `cheats` (the shared code and its cooldown);
@@ -20,6 +21,7 @@ import {
 	CheatsSectionSchema,
 	CheatsServerSectionSchema,
 	SpellsSectionSchema,
+	storeBuddy,
 	storeCartAdd,
 	storeCartCheckout,
 	storeCartClear,
@@ -38,6 +40,7 @@ import {
 	registerSnapshotSection,
 } from "../core/registry";
 import { registerRewardHandler } from "../core/rewards";
+import { applyBuddy } from "./buddy";
 import { applyCartCheckout, applyCartClear, applyCartSet } from "./cart";
 import { catalogSection } from "./catalog";
 import { cheatsSection, cheatsServerSection } from "./cheats";
@@ -81,6 +84,8 @@ export function register(): void {
 		applyShowdownWin(ctx, payload)
 	);
 	registerPlausibilityHook(storeShowdownWin.type, undeliveredPlausibility);
+	registerEvent(storeBuddy, (ctx, payload) => applyBuddy(ctx, payload));
+	registerPlausibilityHook(storeBuddy.type, undeliveredPlausibility);
 
 	registerRewardHandler("chest", chestRewardHandler);
 

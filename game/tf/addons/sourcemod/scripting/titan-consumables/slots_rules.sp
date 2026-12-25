@@ -220,6 +220,10 @@ bool Slots_OpenChoice(int client, int slot, const char[] fn)
 	{
 		Showdown_Choose(client, slot); // #274: the opponent has to accept first
 	}
+	else if (StrEqual(fn, BUDDY_FUNCTION))
+	{
+		Buddy_Choose(client, slot); // #935: which teammate
+	}
 	else if (StrEqual(fn, "Item_WeatherMachine"))
 	{
 		Weather_Choose(client, slot); // #1299: which weather

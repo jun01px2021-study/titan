@@ -8,6 +8,7 @@
 //   `cheatCode`) and the per-server / per-player activation lock.
 // - PartyPack: a used Party Pack (#1065), +XP for everyone on its server
 //   until `expiresAt` (economy boosts.ts reads it).
+// - BuddyBond: a used Buddy Bond (#935), +XP for two players near each other.
 // - PlayerSpell: a Halloween spell (#1681) that is on for a player's session.
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -141,6 +142,42 @@ partyPackSchema.index(
 
 export const PartyPackModel = defineModel("PartyPack", partyPackSchema);
 export type PartyPack = InferSchemaType<typeof partyPackSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* BuddyBond: one use of a Buddy Bond (#935). The user and the teammate they  */
+/* picked earn +25% XP on this server until `nearUntil`, which `store.buddy`  */
+/* moves on while the two are together, and never after `expiresAt`. Rows are */
+/* TTL-deleted a day after they end.                                          */
+/* -------------------------------------------------------------------------- */
+export const BUDDY_BOND_RETENTION_SECONDS = 86_400;
+
+const buddyBondSchema = new Schema(
+	{
+		buddySteamId: { required: true, type: String },
+		/** Null while the teammate has no titan.tf account. */
+		buddyUserId: { default: null, ref: "User", type: ObjectId },
+		/** `<installId>:<seq>` of the `store.consume` that started it. */
+		eventId: { required: true, type: String },
+		/** The latest possible end; TTL deletes the row a day later. */
+		expiresAt: { required: true, type: Date },
+		/** The boost counts up to here. */
+		nearUntil: { required: true, type: Date },
+		serverId: { ref: "GameServer", required: true, type: ObjectId },
+		steamId: { required: true, type: String },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{ collection: "game_buddy_bonds", timestamps: true }
+);
+buddyBondSchema.index({ eventId: 1 }, { unique: true });
+// The live bonds of a server (the XP boost of each player).
+buddyBondSchema.index({ serverId: 1, nearUntil: -1 });
+buddyBondSchema.index(
+	{ expiresAt: 1 },
+	{ expireAfterSeconds: BUDDY_BOND_RETENTION_SECONDS }
+);
+
+export const BuddyBondModel = defineModel("BuddyBond", buddyBondSchema);
+export type BuddyBond = InferSchemaType<typeof buddyBondSchema>;
 
 /* -------------------------------------------------------------------------- */
 /* PlayerSpell: the Halloween spell (#1681, `store.consume`) of one kind that */

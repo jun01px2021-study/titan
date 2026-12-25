@@ -10,6 +10,11 @@
 
 // ---- event types (use with TitanAPI_Emit*) ----
 
+// store.buddy [value], v1
+#define TITAN_EV_STORE_BUDDY "store.buddy"
+#define TITAN_EV_STORE_BUDDY_CLASS "value"
+#define TITAN_EV_STORE_BUDDY_FLAGS TitanEmit_Default
+
 // store.cart.add [value], v1
 #define TITAN_EV_STORE_CART_ADD "store.cart.add"
 #define TITAN_EV_STORE_CART_ADD_CLASS "value"

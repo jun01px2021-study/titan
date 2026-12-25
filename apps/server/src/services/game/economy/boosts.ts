@@ -3,10 +3,9 @@
 //
 // The plugin never multiplies (§1.7): it sends BASE amounts. This module
 // computes the server-wide boost state (raid, event, sponsor, Party Pack,
-// server boost, player count, MvM fill) and
-// the per-award multiplier registered with the reward kernel
-// (`registerXpBoostProvider`). Legacy boosts are ADDITIVE: total = base × (1 +
-// Σ bonuses).
+// server boost, player count, MvM fill) and the per-award multiplier registered
+// with the reward kernel (`registerXpBoostProvider`). Legacy boosts are ADDITIVE:
+// total = base × (1 + Σ bonuses).
 import { COMMUNITY_BONUS_LIMITS } from "@hype/contracts/community-bonus";
 import { SERVER_BOOST_XP_PCT } from "@hype/contracts/server-boosts-rules";
 import {
@@ -30,6 +29,7 @@ import { findServerSponsor } from "../../servers/sponsored/lookup";
 import { activeWelcomeBoost } from "../../welcome-boost/active";
 import type { XpBoostInput } from "../core/rewards";
 import type { GameServerCtx, ObjectId } from "../core/types";
+import { BUDDY_BOND_PCT, buddyBondPct } from "../store/buddy-active";
 import {
 	hasNameTag,
 	isTwilight,
@@ -48,6 +48,8 @@ import {
 
 /** Additive XP bonuses (×100), legacy values. */
 export const XP_BONUS_PCT = {
+	/** Near the teammate of a Buddy Bond (#935); more bonds never add up. */
+	buddyBond: BUDDY_BOND_PCT,
 	dailyRaid: 200,
 	event: COMMUNITY_BONUS_LIMITS.xp.max,
 	friday: 200,
@@ -352,7 +354,8 @@ export async function economyXpBoost(input: XpBoostInput): Promise<number> {
 		ctx.occurredAt,
 		ctx.session
 	);
-	return 1 + (pct + (welcome?.pct ?? 0)) / 100;
+	const buddy = await buddyBondPct(ctx, input.userId);
+	return 1 + (pct + buddy + (welcome?.pct ?? 0)) / 100;
 }
 
 /* ----------------------------- gem drop bonuses ----------------------------- */

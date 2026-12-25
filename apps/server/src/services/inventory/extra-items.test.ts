@@ -8,8 +8,19 @@ import {
 	CONSUMABLE_FUNCTIONS,
 	SERVER_SIDE_CONSUMABLES,
 } from "@hype/game-contract";
-import { DUCK_RAIN, EXTRA_ITEMS, MOON_BOOTS } from "./extra-items";
-import { deliverableItems, HOT_POTATO, RELEASED_ITEMS } from "./released-items";
+import {
+	BUDDY_BOND,
+	DUCK_RAIN,
+	EXTRA_ITEMS,
+	FIREWORKS_FINALE,
+	MOON_BOOTS,
+} from "./extra-items";
+import {
+	deliverableItems,
+	HOT_POTATO,
+	RANDOM_TELEPORT,
+	RELEASED_ITEMS,
+} from "./released-items";
 
 const cost = (i: { price: number; quality: string }) => [i.quality, i.price];
 
@@ -20,6 +31,13 @@ describe("extra items (#935)", () => {
 		).toEqual([
 			[5060, "Duck Rain", "Item_DuckRain", "art/items/duck-rain.webp"],
 			[5061, "Moon Boots", "Item_MoonBoots", "art/items/moon-boots.webp"],
+			[5062, "Buddy Bond", "Item_BuddyBond", "art/items/buddy-bond.webp"],
+			[
+				5063,
+				"Fireworks Finale",
+				"Item_FireworksFinale",
+				"art/items/fireworks-finale.webp",
+			],
 		]);
 	});
 
@@ -50,5 +68,9 @@ describe("extra items (#935)", () => {
 	test("priced with their closest neighbours", () => {
 		expect(cost(DUCK_RAIN)).toEqual(cost(HOT_POTATO));
 		expect(cost(MOON_BOOTS)).toEqual(cost(HOT_POTATO));
+		expect(cost(FIREWORKS_FINALE)).toEqual(cost(RANDOM_TELEPORT));
+		// A little over the others: it lasts the whole map and gives XP.
+		expect(BUDDY_BOND.quality).toBe(HOT_POTATO.quality);
+		expect(BUDDY_BOND.price).toBe(HOT_POTATO.price + 1000);
 	});
 });

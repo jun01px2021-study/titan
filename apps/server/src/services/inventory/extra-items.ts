@@ -1,11 +1,14 @@
 // The newer items of #935 that titan-consumables extras.sp delivers: the Duck
-// Rain and Moon Boots. The game server delivers them after the API confirms the
-// use, so an undelivered one is refunded. They go on sale with the rest of
-// RELEASED_ITEMS (released-items.ts).
+// Rain, Moon Boots, the Buddy Bond and the Fireworks Finale. The game server
+// delivers them after the API confirms the use, so an undelivered one is
+// refunded. They go on sale with the rest of RELEASED_ITEMS (released-items.ts).
+// The XP of the Buddy Bond: services/game/store/buddy.ts.
 import type { ReleasedItemDef } from "./released-items";
 
 export const DUCK_RAIN_ID = 5060;
 export const MOON_BOOTS_ID = 5061;
+export const BUDDY_BOND_ID = 5062;
+export const FIREWORKS_FINALE_ID = 5063;
 
 /** Duck Rain: 24 XP badges that look like ducks, over the whole map. */
 export const DUCK_RAIN: ReleasedItemDef = {
@@ -33,5 +36,36 @@ export const MOON_BOOTS: ReleasedItemDef = {
 	type: "Consumable",
 };
 
+/** Buddy Bond: +25% XP near one teammate, for the user and that teammate. */
+export const BUDDY_BOND: ReleasedItemDef = {
+	description:
+		"Pick a teammate. Until the map ends you both earn 25% more XP while you are alive and within 1000 units of each other. It ends early if one of you leaves the server, and you can be in one Buddy Bond at a time. Refused and not spent while you are in one, when no teammate can be picked, and in MvM, boss modes, Prop Hunt, Deathrun, Slender and Dodgeball.",
+	function: "Item_BuddyBond",
+	image: "art/items/buddy-bond.webp",
+	legacyId: BUDDY_BOND_ID,
+	name: "Buddy Bond",
+	price: 4999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
+/** Fireworks Finale: fireworks over the user at the next round end. */
+export const FIREWORKS_FINALE: ReleasedItemDef = {
+	description:
+		"When the round ends, fireworks go up from where you stand, or from where you died, while the Round End Music plays. They hurt nobody. They are lost if you leave the server or the map changes before the round ends. Refused and not spent while you already have some ready, and in MvM, boss modes, Prop Hunt, Deathrun, Slender and Dodgeball.",
+	function: "Item_FireworksFinale",
+	image: "art/items/fireworks-finale.webp",
+	legacyId: FIREWORKS_FINALE_ID,
+	name: "Fireworks Finale",
+	price: 2999,
+	quality: "Uncommon",
+	type: "Consumable",
+};
+
 /** All of them in id order. */
-export const EXTRA_ITEMS: ReleasedItemDef[] = [DUCK_RAIN, MOON_BOOTS];
+export const EXTRA_ITEMS: ReleasedItemDef[] = [
+	DUCK_RAIN,
+	MOON_BOOTS,
+	BUDDY_BOND,
+	FIREWORKS_FINALE,
+];

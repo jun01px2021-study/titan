@@ -13,6 +13,7 @@ import {
 } from "./boss-egg-scene.js";
 import { bountyBalloon } from "./bounty-balloon-scene.js";
 import { bountyHead } from "./bounty-head-scene.js";
+import { buddyBond } from "./buddy-bond-scene.js";
 import {
 	bankNote,
 	mvmCashPackHuge,
@@ -42,6 +43,7 @@ import {
 	riseFromTheDead,
 	shield,
 } from "./field-items-scene.js";
+import { fireworksFinale } from "./fireworks-finale-scene.js";
 import { fireworksShow } from "./fireworks-show-scene.js";
 import { floss } from "./floss-scene.js";
 import { ragdollGold } from "./gold-statue-scene.js";
@@ -171,6 +173,7 @@ const items: Record<string, ItemArt> = {
 	"bot-spawner": botSpawner,
 	"bounty-balloon": bountyBalloon,
 	"bounty-head": bountyHead,
+	"buddy-bond": buddyBond,
 	"call-of-sentry": callOfSentry,
 	"cash-magnet": cashMagnet,
 	"chain-lightning": chainLightning,
@@ -186,6 +189,7 @@ const items: Record<string, ItemArt> = {
 	"emote-enlarger": emoteEnlarger,
 	"emote-spray": emoteSpray,
 	"encore-ticket": encoreTicket,
+	"fireworks-finale": fireworksFinale,
 	"fireworks-show": fireworksShow,
 	floss,
 	"giant-yourself": giantYourself,
