@@ -137,18 +137,19 @@ static void NetLimits_FitHands(int client)
  */
 void NetLimits_OnPlayerRunCmd(int client)
 {
-	static int offset;
+	static int offset, tickOffset;
 	if (offset == 0)
 	{
 		offset = FindSendPropInfo("CTFPlayer", "m_nActiveWpnClip");
+		tickOffset = FindSendPropInfo("CTFPlayer", "m_nTickBase");   // only a netprop, not in the data map
 	}
-	if (offset <= 0 || !IsPlayerAlive(client))
+	if (offset <= 0 || tickOffset <= 0 || !IsPlayerAlive(client))
 	{
 		s_iMedicAmmoWeapon[client] = 0;
 		return;
 	}
 	// The clock of the player's command, which the think uses.
-	float now = GetEntProp(client, Prop_Data, "m_nTickBase") * GetTickInterval();
+	float now = GetEntData(client, tickOffset) * GetTickInterval();
 	if (s_iMedicAmmoWeapon[client] != 0)
 	{
 		if (NetLimits_MedicAmmoStays(client))
