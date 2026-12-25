@@ -202,6 +202,21 @@ textures, as WebP, so a robot is about 0.5 MB.
 texture size (1024). It needs Pillow, so run it without `-I` when Pillow is
 in the user site. `mdl_mesh.py` reads the meshes.
 
+## Pets
+
+```sh
+python tools/tf-assets/pet_models.py --tf2 "<Team Fortress 2>" --out E:\party-tf\assets
+```
+
+Writes `pets/<number>.glb` for every species in `pets.cfg`, in about 20
+seconds and without Blender (`mdl_glb.py` does the work): the pet in the first
+frame of its idle animation, at its `modelscale`, facing the viewer, with all
+its skins and its parts. Inspect on the site shows these files. For a new
+species: `--only <number>`, put the file on the site, then raise
+`PETS_WITH_A_MODEL` in `apps/web/src/components/pets/pet-model.ts`. It reads
+the VPKs of TF2 and Half-Life 2 in the game folder, and the Selbyen map for
+the seals.
+
 ## Colour under the alpha
 
 ```sh

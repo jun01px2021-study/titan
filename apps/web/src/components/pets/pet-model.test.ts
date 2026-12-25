@@ -1,50 +1,28 @@
 /// <reference types="bun" />
-// The pets that open in 3D (#2037) are the pets of the game: the model, the
-// size and the effects are those of pets.cfg and of TF2's effect list.
+// The pets that open in 3D (#2037) are the pets of the game: every species has
+// its file, and the effects are those of TF2's effect list.
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
 import { PET_EFFECTS } from "@hype/contracts/pets/gene-looks";
 import { PET_SPECIES } from "@hype/contracts/pets/species";
 import { UNUSUAL_HAT_ROWS } from "@hype/contracts/unusual-hat-rows";
 
-import { PET_EFFECT_IDS, PET_MODELS, petModelOf } from "./pet-model";
-
-const PETS_CFG = readFileSync(
-	new URL(
-		"../../../../../game/tf/addons/sourcemod/configs/pets.cfg",
-		import.meta.url
-	),
-	"utf8"
-);
-
-/** A key of one species in pets.cfg. */
-function inConfig(id: string, key: string): string | undefined {
-	const block = new RegExp(`^\\t"${id}"\\r?\\n\\t\\{([\\s\\S]*?)^\\t\\}`, "m");
-	const line = new RegExp(`^\\t\\t"${key}"\\s+"([^"]*)"`, "m");
-	return line.exec(block.exec(PETS_CFG)?.[1] ?? "")?.[1];
-}
+import { PET_EFFECT_IDS, PETS_WITH_A_MODEL, petModelOf } from "./pet-model";
 
 describe("the models of the pets", () => {
-	for (const [id, row] of Object.entries(PET_MODELS)) {
-		test(`species ${id} has its own model and size`, () => {
-			expect(inConfig(id, "model")).toBe(`models/${row.model}.mdl`);
-			expect(Number(inConfig(id, "modelscale"))).toBe(row.scale);
-			const species = PET_SPECIES.get(Number(id));
-			expect(row.skins ?? 1).toBeLessThanOrEqual(species?.skins ?? 0);
-			// Without its normal skin it would never show.
-			expect(species?.skin).toBeLessThan(row.skins ?? 1);
-		});
-	}
+	test("every number up to the last file is a species of the game", () => {
+		const numbers = Array.from({ length: PETS_WITH_A_MODEL }, (_, i) => i + 1);
+		expect(numbers.filter((id) => !PET_SPECIES.has(id))).toEqual([]);
+	});
 
-	test("a pet in a skin that the file does not have keeps its picture", () => {
-		expect(petModelOf({ skin: 0, species: 69 })).not.toBeNull();
-		expect(petModelOf({ skin: 1, species: 69 })).toBeNull();
-		expect(petModelOf({ skin: 1, species: 70 })).not.toBeNull();
+	test("a pet has the file of its species", () => {
+		expect(petModelOf({ species: 1 })).toBe("pets/1.glb");
+		expect(petModelOf({ species: PETS_WITH_A_MODEL })).not.toBeNull();
 	});
 
 	test("no pet and a species without a file have no model", () => {
 		expect(petModelOf(null)).toBeNull();
-		expect(petModelOf({ skin: 0, species: 1 })).toBeNull();
+		expect(petModelOf({ species: 0 })).toBeNull();
+		expect(petModelOf({ species: PETS_WITH_A_MODEL + 1 })).toBeNull();
 	});
 });
 

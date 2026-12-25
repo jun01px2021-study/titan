@@ -11,9 +11,10 @@ const HEAD = {
 	victim: { name: "Player" },
 } as unknown as PreviewItem["head"];
 
-/** A Lvl 1 Sentry; its file has the red skin only. */
+/** A Lvl 1 Sentry. */
 const PET = { skin: 0, species: 69 } as unknown as PreviewItem["pet"];
-const BLUE_PET = { skin: 1, species: 69 } as unknown as PreviewItem["pet"];
+/** A species that the site has no file of. */
+const NEW_PET = { skin: 0, species: 9999 } as unknown as PreviewItem["pet"];
 
 const SHOWN: readonly [string, PreviewItem, InspectKind][] = [
 	["a kept weapon", { name: "W", serial: 7, type: "Custom Weapon" }, "model"],
@@ -111,7 +112,7 @@ const SHOWN: readonly [string, PreviewItem, InspectKind][] = [
 
 const FLAT: readonly [string, PreviewItem][] = [
 	["a weapon in general", { name: "W", type: "Custom Weapon" }],
-	["a pet without a model", { name: "P", pet: BLUE_PET, type: "Pet" }],
+	["a pet without a model", { name: "P", pet: NEW_PET, type: "Pet" }],
 	["a chest", { name: "C", type: "Chest" }],
 	["a robot head without its picture", { name: "R", type: "Robot Head" }],
 	["an item without a type", { name: "?" }],

@@ -1,0 +1,158 @@
+"""The materials and textures of a TF2 model, as the ones of a GLB: the game's
+.vmt files say how a material is drawn, its .vtf files are the pictures.
+
+Used by mdl_glb.py, which writes the GLB.
+"""
+
+import io
+
+import mdl
+import vmt
+
+_SIDE = {"bump": "$bumpmap", "warp": "$lightwarptexture", "exponent": "$phongexponenttexture"}
+
+
+def _shader(text):
+    for token in vmt.strip_comments(text).replace('"', " ").split():
+        return token.lower()
+    return ""
+
+
+def as_light(image):
+    """A picture the game adds to what is behind it, for a viewer that lays it
+    over: the darker a spot, the more it is seen through."""
+    out = bytearray()
+    for red, green, blue in zip(*[iter(image.convert("RGB").tobytes())] * 3):
+        most = max(red, green, blue)
+        full = 255 / most if most else 0
+        out += bytes((round(red * full), round(green * full), round(blue * full), most))
+    from PIL import Image
+
+    return Image.frombytes("RGBA", image.size, bytes(out))
+
+
+class Textures:
+    """Each game texture once, as a PNG in the GLB (a WebP for the web)."""
+
+    def __init__(self, glb, read, size, warnings, web=False):
+        self.glb, self.read, self.size, self.warnings = glb, read, size, warnings
+        self.web = web
+        self.done = {}
+
+    def _source(self, image, see_through):
+        """The picture's type, its bytes, and how a glTF texture names it."""
+        out = io.BytesIO()
+        if not self.web:
+            image.save(out, "PNG", optimize=True)
+            return "image/png", out.getvalue(), lambda number: {"source": number}
+        if see_through:
+            # exact: the colour under a mask of 0 is seen, so it has to stay.
+            # Method 6 with a perfect alpha takes seconds a picture, for 3%.
+            image.save(out, "WEBP", quality=82, method=4, alpha_quality=80, exact=True)
+        else:
+            image.convert("RGB").save(out, "WEBP", quality=82, method=6)
+        return (
+            "image/webp",
+            out.getvalue(),
+            lambda number: {"extensions": {"EXT_texture_webp": {"source": number}}},
+        )
+
+    def get(self, name, see_through=True, glow=False):
+        """The number of a texture; `glow`: as the light that it adds."""
+        key = vmt.texture_key(name)
+        if (key, glow) in self.done:
+            return self.done[key, glow]
+        self.done[key, glow] = None
+        data = self.read(f"materials/{key}.vtf")
+        if data is None:
+            self.warnings.append(f"missing texture {key}")
+            return None
+        try:
+            import vtf
+
+            image = vtf.load(data)
+        except Exception as error:  # an odd format: left off, noted
+            self.warnings.append(f"texture {key}: {error}")
+            return None
+        if max(image.size) > self.size:
+            scale = self.size / max(image.size)
+            image = image.resize(
+                (max(1, round(image.width * scale)), max(1, round(image.height * scale))), 1
+            )
+        if glow:
+            image = as_light(image)
+        mime, data, named = self._source(image, see_through)
+        g = self.glb.gltf
+        g["images"].append(
+            {"bufferView": self.glb.view(data), "mimeType": mime, "name": key.split("/")[-1]}
+        )
+        g["textures"].append({**named(len(g["images"]) - 1), "sampler": 0})
+        if self.web:
+            g["extensionsUsed"] = g["extensionsRequired"] = ["EXT_texture_webp"]
+        self.done[key, glow] = len(g["textures"]) - 1
+        return self.done[key, glow]
+
+
+# How much of a pane of glass ($additive) is seen: its texture is opaque.
+GLASS_OPACITY = 0.35
+# What glows is laid over, not added: whole, its brightest spots hide what is behind.
+GLOW_OPACITY = 0.6
+
+
+def _alpha_mode(kv):
+    if kv.get("$translucent") == "1" or kv.get("$additive") == "1":
+        return "BLEND"
+    return "MASK" if kv.get("$alphatest") == "1" else None
+
+
+# What the worn look viewer reads the alpha of a colour texture for.
+_MASKS = ("$blendtintbybasealpha", "$basemapalphaphongmask", "$selfillum")
+
+
+def material_of(name, folders, read, textures, warnings, drawn=True, masks=False):
+    """`drawn`: False for a material no shown triangle uses, which gets no
+    textures. `masks`: its alpha stays when the game reads it as a mask."""
+
+    def text(path):
+        data = read(path)
+        return None if data is None else data.decode("latin-1")
+
+    path = mdl.material_path(name, folders, lambda p: read(p) is not None)
+    if path is None:
+        warnings.append(f"missing material {name}")
+        return {"name": name, "pbrMetallicRoughness": {"metallicFactor": 0, "roughnessFactor": 0.75}}
+    vmt_path = f"materials/{path}.vmt"
+    kv = vmt.params(text, vmt_path) or {}
+    shader = _shader(text(vmt_path) or "")
+    eye = shader == "eyerefract"
+    base_name = kv.get("$iris" if eye else "$basetexture")
+    pbr = {"metallicFactor": 0, "roughnessFactor": 0.75}
+    alpha = _alpha_mode(kv)
+    see_through = alpha is not None or (masks and any(kv.get(key) == "1" for key in _MASKS))
+    glow = masks and kv.get("$additive") == "1" and kv.get("$translucent") != "1"
+    base = textures.get(base_name, see_through, glow) if base_name and drawn else None
+    if base is not None:
+        pbr["baseColorTexture"] = {"index": base}
+    side = {}
+    for slot, param in () if textures.web else _SIDE.items():
+        found = textures.get(kv[param]) if kv.get(param) else None
+        if found is not None:
+            side[slot] = found
+    out = {"name": path, "pbrMetallicRoughness": pbr}
+    if alpha:
+        out["alphaMode"] = alpha
+    if alpha == "MASK":
+        out["alphaCutoff"] = float(kv.get("$alphatestreference") or 0.5)
+    elif kv.get("$additive") == "1" and not glow:  # glass: the game adds it to what is behind it
+        pbr["baseColorFactor"] = [1, 1, 1, GLASS_OPACITY]
+    elif glow:
+        pbr["baseColorFactor"] = [1, 1, 1, GLOW_OPACITY]
+    if kv.get("$nocull") == "1":
+        out["doubleSided"] = True
+    extras = {"vmt": vmt_path, "shader": shader}
+    if eye:
+        extras["eye"] = True
+    extras["kv"] = kv
+    extras["tex"] = side
+    out["extras"] = extras
+    return out

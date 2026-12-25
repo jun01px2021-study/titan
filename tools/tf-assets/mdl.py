@@ -3,6 +3,7 @@ its header: the materials it needs, its skins (RED and BLU) and the
 sequences (animations) it has. Shared by pipeline.py, skins.py and anims.py.
 """
 
+import posixpath
 import struct
 
 from vpk import clean_path
@@ -48,7 +49,8 @@ def material_path(name, folders, exists):
     (no .vmt) in the first of the model's folders that has it, or None.
     `exists(game_path)` answers whether "materials/<path>.vmt" is there."""
     for folder in folders:
-        path = clean_path(f"{folder}/{name}")
+        # Some names climb out of the folder ("../../../effects/...").
+        path = posixpath.normpath(clean_path(f"{folder}/{name}"))
         if exists(f"materials/{path}.vmt"):
             return path
     return None

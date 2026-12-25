@@ -7,10 +7,12 @@ import io
 import json
 import struct
 import unittest
+from unittest import mock
 
 from PIL import Image
 
 import mdl_glb
+import mdl_material
 import mdl_mesh
 
 HEADER = 408
@@ -186,7 +188,7 @@ class MdlGlbTest(unittest.TestCase):
 
     def test_glass_is_seen_through(self):
         read = {"materials/models/glass.vmt": VMT.replace(b"$phong", b"$additive")}.get
-        glass = mdl_glb._material("glass", ["models"], read, mdl_glb._Textures(None, read, 64, []), [])
+        glass = mdl_material.material_of("glass", ["models"], read, mdl_material.Textures(None, read, 64, []), [])
         self.assertEqual(glass["alphaMode"], "BLEND")
         self.assertEqual(glass["pbrMetallicRoughness"]["baseColorFactor"][3], mdl_glb.GLASS_OPACITY)
         solid, = self.gltf["materials"]
@@ -197,7 +199,7 @@ class MdlGlbTest(unittest.TestCase):
         for see_through, mode in ((False, "RGB"), (True, "RGBA")):
             glb = mdl_glb._Glb()
             glb.gltf.update(images=[], textures=[])
-            textures = mdl_glb._Textures(glb, {}.get, 64, [], web=True)
+            textures = mdl_material.Textures(glb, {}.get, 64, [], web=True)
             mime, data, named = textures._source(image, see_through)
             self.assertEqual(mime, "image/webp")
             self.assertEqual(Image.open(io.BytesIO(data)).mode, mode)
@@ -206,11 +208,56 @@ class MdlGlbTest(unittest.TestCase):
     def test_web_gives_unused_materials_no_texture(self):
         read = {"materials/models/body.vmt": VMT}.get
         warnings = []
-        textures = mdl_glb._Textures(None, read, 64, warnings, web=True)
-        mdl_glb._material("body", ["models"], read, textures, [], drawn=False)
+        textures = mdl_material.Textures(None, read, 64, warnings, web=True)
+        mdl_material.material_of("body", ["models"], read, textures, [], drawn=False)
         self.assertEqual(warnings, [])
-        mdl_glb._material("body", ["models"], read, textures, [])
+        mdl_material.material_of("body", ["models"], read, textures, [])
         self.assertEqual(warnings, ["missing texture models/test/body"])
+
+    def test_a_look_shows_one_choice_of_each_group(self):
+        for body, meshes in ((0, ["body/0"]), (1, [])):
+            glb, _ = mdl_glb.convert(files().get, "models/test.mdl", look=mdl_glb.Look(body=body))
+            gltf = parse(glb)[0]
+            self.assertEqual([mesh["name"] for mesh in gltf["meshes"]], meshes)
+            self.assertFalse([node for node in gltf["nodes"] if "extras" in node])
+
+    def test_a_look_poses_scales_and_turns(self):
+        turn, pose = (0, 0, 1, 0), {"bip_head": ((1, 0, 0, 0), (0, 7, 1))}
+        look = mdl_glb.Look(rotation=turn, scale=2, sequence="idle")
+        with mock.patch.object(mdl_glb, "_pose", return_value=pose):
+            glb, _ = mdl_glb.convert(files().get, "models/test.mdl", look=look)
+        root, pelvis, head = parse(glb)[0]["nodes"][:3]
+        self.assertEqual(root["scale"], [0.0508] * 3)
+        self.assertEqual(root["rotation"], [0, 0, 1, 0])
+        self.assertEqual(pelvis["translation"], [0, 0, 0])
+        self.assertEqual(head["translation"], [0, 7, 1])
+        self.assertEqual(head["rotation"], [1, 0, 0, 0])
+
+    def test_a_part_hangs_on_the_bones_of_the_model(self):
+        look = mdl_glb.Look(body=0, parts=(("models/test.mdl", None),))
+        glb, _ = mdl_glb.convert(files().get, "models/test.mdl", look=look)
+        gltf = parse(glb)[0]
+        self.assertEqual([skin["joints"] for skin in gltf["skins"]], [[1, 2], [1, 2]])
+        self.assertEqual([node["skin"] for node in gltf["nodes"] if "mesh" in node], [0, 1])
+        self.assertEqual(gltf["extras"]["skins"], [[0, 1], [0, 1]])
+        self.assertEqual(gltf["meshes"][1]["primitives"][0]["extras"], {"skinref": 1})
+
+    def test_a_part_with_fewer_skins_keeps_its_first(self):
+        self.assertEqual(mdl_glb._join_skins([[0, 1], [2, 1]], [[0]]), [[0, 1, 2], [2, 1, 2]])
+        self.assertEqual(mdl_glb._join_skins([[0]], [[0], [1]]), [[0, 1], [0, 2]])
+
+    def test_the_materials_of_more_skins_get_textures(self):
+        f = files()
+        model = mdl_mesh.read(f["models/test.mdl"], f["models/test.vvd"], f["models/test.dx90.vtx"])
+        table = [[0], [3], [5]]
+        self.assertEqual(mdl_glb._drawn_materials(model, table, 1), {0})
+        self.assertEqual(mdl_glb._drawn_materials(model, table, 2), {0, 3})
+
+    def test_what_glows_is_seen_as_far_as_it_is_bright(self):
+        image = Image.new("RGBA", (2, 1), (51, 0, 0, 9))
+        image.putpixel((1, 0), (0, 0, 0, 255))
+        light = mdl_material.as_light(image)
+        self.assertEqual([light.getpixel((x, 0)) for x in (0, 1)], [(255, 0, 0, 51), (0, 0, 0, 0)])
 
     def test_material_and_extras(self):
         mat, = self.gltf["materials"]

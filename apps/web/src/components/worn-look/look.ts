@@ -84,12 +84,10 @@ export interface WornModels {
 	 * `effect` plays over it.
 	 */
 	pet?: {
-		/** How big it is in the game, from the model's own size. */
+		/** How big it is, from the size of its species, which the file has. */
 		scale: number;
 		/** The model's skin number. */
 		skin: number;
-		/** What stands it on its feet: a turn around x, in radians. */
-		upright: number;
 		/** Its tint, "rrggbb", over the whole model. */
 		wash?: string;
 	};

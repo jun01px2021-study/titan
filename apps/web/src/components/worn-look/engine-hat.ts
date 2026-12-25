@@ -2,7 +2,7 @@
 // worn look viewer (engine.ts, which loads this file only for these). They are
 // the game's own models as TF2's files on titan.tf have them (/assets/tf): most
 // lie on their back, are packed with meshopt, and have other notes on their
-// materials than the class models.
+// materials than the class models. A pet's file (pet_models.py) already stands.
 import {
 	Box3,
 	Color,
@@ -64,10 +64,8 @@ const ON_ITS_BACK = Math.PI / 2;
 async function standUp(
 	gltf: GLTF,
 	owned: Owned,
-	{ skin, upright, wash }: Omit<NonNullable<WornModels["pet"]>, "scale"> = {
-		skin: 1,
-		upright: ON_ITS_BACK,
-	}
+	{ skin, wash }: Omit<NonNullable<WornModels["pet"]>, "scale"> = { skin: 1 },
+	upright = ON_ITS_BACK
 ): Promise<Group> {
 	const materials = new Set<MeshStandardMaterial>();
 	gltf.scene.traverse((o) => {
@@ -166,7 +164,7 @@ export async function loadPetFigure(
 	const player = await figureLoader()
 		.setMeshoptDecoder(MeshoptDecoder)
 		.loadAsync(url);
-	const pet = await standUp(player, owned, look);
+	const pet = await standUp(player, owned, look, 0);
 	const box = boxOf(pet);
 	const middle = box.getCenter(new Vector3());
 	const anchor = new Object3D();
