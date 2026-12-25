@@ -9,6 +9,7 @@
 //
 // Pure data and functions: web, native and the server import this file.
 
+import { careerTitle } from "./career-titles";
 import { type ModeCampaignId, modeCampaign } from "./mode-titles";
 
 /** Longest key, dots included. */
@@ -80,6 +81,8 @@ export const TITLE_KEY_FAMILIES = [
 	"season",
 	"leaderboard",
 	"community",
+	"rebirth",
+	"prestige",
 ] as const;
 export type TitleKeyFamily = (typeof TITLE_KEY_FAMILIES)[number];
 
@@ -134,6 +137,7 @@ export function isTitleKey(key: string): boolean {
 		EARNED_KEY.test(key) ||
 		LEGEND_KEY.test(key) ||
 		modeCampaignOf(key) !== null ||
+		careerTitle(key) !== null ||
 		isCommunityTitleKey(key)
 	);
 }
@@ -281,6 +285,12 @@ export function titleKeyLabel(key: string): string | null {
 	const ofMode = modeCampaignOf(key);
 	if (ofMode) {
 		return `Finished the ${ofMode.campaign} campaign`;
+	}
+	const career = careerTitle(key);
+	if (career) {
+		return career.kind === "rebirth"
+			? `Did ${career.from} rebirths`
+			: `Reached lifetime level ${career.from}`;
 	}
 	const rest = key
 		.slice(family.length + 1)

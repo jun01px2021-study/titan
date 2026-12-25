@@ -77,6 +77,8 @@ describe("title key registry", () => {
 		"event.mode.dodgeball",
 		"event.mode.battle-royale",
 		"community.map-designer",
+		"rebirth.10",
+		"prestige.5",
 	])("accepts %s", (key) => {
 		expect(isTitleKey(key)).toBe(true);
 	});
@@ -110,6 +112,11 @@ describe("title key registry", () => {
 		"community.Map-Designer",
 		"community.map-designer.2",
 		"community.map-",
+		"rebirth",
+		"rebirth.11",
+		"rebirth.10.1",
+		"prestige.0",
+		"prestige.6",
 		`season.${"a".repeat(TITLE_KEY_MAX_LENGTH)}`,
 	])("refuses %p", (key) => {
 		expect(isTitleKey(key)).toBe(false);
@@ -155,6 +162,8 @@ describe("title key registry", () => {
 			"Finished the Return to Sender campaign"
 		);
 		expect(titleKeyLabel("contributor.3")).toBe("Contributor level 3");
+		expect(titleKeyLabel("rebirth.25")).toBe("Did 25 rebirths");
+		expect(titleKeyLabel("prestige.2")).toBe("Reached lifetime level 1701");
 		expect(titleKeyLabel("season.2026-s1.top1")).toBe("Season 2026-s1 top1");
 	});
 

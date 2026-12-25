@@ -1,6 +1,7 @@
 import { REBIRTH_PATH, type RebirthStatus } from "@hype/contracts/rebirth";
 import type { Metadata } from "next";
 
+import { PrestigePanel } from "@/components/rebirth/prestige-panel";
 import {
 	RebirthBadges,
 	RebirthRules,
@@ -47,6 +48,7 @@ export default async function RebirthPage() {
 						<div className="space-y-4">
 							<RebirthRules />
 							<RebirthPerksPanel />
+							<PrestigePanel />
 						</div>
 						<RebirthBadges />
 					</div>

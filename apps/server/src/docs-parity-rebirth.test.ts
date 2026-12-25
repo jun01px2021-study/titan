@@ -6,6 +6,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
+	PRESTIGE_STEP_LEVELS,
+	PRESTIGE_TITLES,
+	REBIRTH_TITLES,
+} from "@hype/contracts/career-titles";
+import {
 	REBIRTH_BADGES,
 	REBIRTH_CHEST_TIER,
 	REBIRTH_RULES,
@@ -64,6 +69,18 @@ describe("the rebirth docs quote the rules", () => {
 		for (const m of REBIRTH_MILESTONES) {
 			expect(page).toContain(`| R${m.at} | ${rebirthMilestoneText(m)} |`);
 		}
+	});
+
+	test("the titles and prestige", () => {
+		for (const t of REBIRTH_TITLES) {
+			expect(page).toContain(`| R${t.from} | **${t.name}** |`);
+		}
+		for (const t of PRESTIGE_TITLES) {
+			expect(page).toContain(
+				`| ${t.from.toLocaleString("en-US")} | ${t.metal} | **${t.name}** |`
+			);
+		}
+		expect(page).toContain(`every **${PRESTIGE_STEP_LEVELS} levels**`);
 	});
 
 	test("the !rebirth panel mirrors the milestones", () => {

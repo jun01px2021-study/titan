@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { CAREER_TITLES } from "@hype/contracts/career-titles";
 import {
 	PLAYER_REGIONS,
 	playerRegionName,
@@ -45,6 +46,12 @@ describe("community/titles.mdx", () => {
 		);
 		for (const region of PLAYER_REGIONS) {
 			expect(page).toContain(playerRegionName(region.id));
+		}
+	});
+
+	test("every career title is named", () => {
+		for (const title of CAREER_TITLES) {
+			expect(page).toContain(`**${title.name}**`);
 		}
 	});
 

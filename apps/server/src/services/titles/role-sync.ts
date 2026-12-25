@@ -3,10 +3,11 @@
 // (`Profile.plusUntil`), Contributor (a linked GitHub account with a merged
 // contribution), Sponsor (./role-sources.ts), the admin XP
 // rank (./admin-rank-titles.ts), the contributor level
-// (./contributor-level-titles.ts), the donor level (./donor-level-titles.ts)
-// and Hero, YouTube and Twitch (./role-levels.ts) are granted and taken back
-// through grants.ts. Nothing here equips a title: players choose to wear one.
-// A level-up keeps the look and the slot of the title it swaps (./level-swap.ts).
+// (./contributor-level-titles.ts), the donor level (./donor-level-titles.ts),
+// rebirths and prestige (./career-titles.ts) and Hero, YouTube and Twitch
+// (./role-levels.ts) are granted and taken back through grants.ts. Nothing
+// here equips a title: players choose to wear one. A level-up keeps the look
+// and the slot of the title it swaps (./level-swap.ts).
 //
 // - syncRoleTitlesSoon (./role-sync-soon.ts) runs `syncRoleTitlesOf` after the
 //   write that changes a role: staff console, role grant sync, Titan+ start
@@ -24,7 +25,8 @@
 //   later and have their own marker (ADMIN_RANK_TITLE_BACKFILL_ID): until it
 //   exists the job grants them silently and the per-player sync skips them.
 //   The donor and contributor level titles likewise
-//   (DONOR_LEVEL_TITLE_BACKFILL_ID, CONTRIBUTOR_LEVEL_TITLE_BACKFILL_ID).
+//   (DONOR_LEVEL_TITLE_BACKFILL_ID, CONTRIBUTOR_LEVEL_TITLE_BACKFILL_ID) and
+//   the career titles (CAREER_TITLE_BACKFILL_ID).
 //
 // Only grants this file made (source "role-sync" or "backfill") are taken
 // back; a grant from anywhere else stays with its maker. The exception is a
@@ -48,6 +50,11 @@ import {
 	adminRankHolders,
 } from "./admin-rank-titles";
 import { type BoardTitleSyncResult, runBoardTitleSync } from "./board-items";
+import {
+	CAREER_TITLE_BACKFILL_ID,
+	CAREER_TITLE_KEYS,
+	careerTitleHolders,
+} from "./career-titles";
 import {
 	CONTRIBUTOR_LEVEL_TITLE_BACKFILL_ID,
 	CONTRIBUTOR_LEVEL_TITLE_KEYS,
@@ -80,6 +87,7 @@ export const SYNCED_TITLE_KEYS = [
 	"event.host",
 	"sponsor",
 	...ADMIN_RANK_TITLE_KEYS,
+	...CAREER_TITLE_KEYS,
 	...CONTRIBUTOR_LEVEL_TITLE_KEYS,
 	...DONOR_LEVEL_TITLE_KEYS,
 	...TITLE_LEVEL_ROLES,
@@ -147,29 +155,39 @@ type Holder = readonly [ObjectId, SyncedTitleKey];
 async function roleHolders(now: Date, only?: ObjectId[]): Promise<Holder[]> {
 	const users = only ? { _id: { $in: only } } : {};
 	const owners = only ? { userId: { $in: only } } : {};
-	const [staff, plus, contributors, sponsors, ranks, levels, donors, made] =
-		await Promise.all([
-			UserModel.find({ role: staffRoleQuery(), ...users }, { role: 1 }).lean<
-				{ _id: ObjectId; role?: string | null }[]
-			>(),
-			ProfileModel.find(
-				{ plusUntil: { $gt: now }, ...owners },
-				{ userId: 1 }
-			).lean<{ userId: ObjectId }[]>(),
-			AccountModel.find(
-				{
-					"contributions.0": { $exists: true },
-					providerId: "github",
-					...owners,
-				},
-				{ userId: 1 }
-			).lean<{ userId: ObjectId }[]>(),
-			sponsorIds(now, only),
-			adminRankHolders(only),
-			contributorLevelHolders(only),
-			donorLevelHolders(only),
-			titleRoleHolders(only),
-		]);
+	const [
+		staff,
+		plus,
+		contributors,
+		sponsors,
+		ranks,
+		levels,
+		donors,
+		made,
+		career,
+	] = await Promise.all([
+		UserModel.find({ role: staffRoleQuery(), ...users }, { role: 1 }).lean<
+			{ _id: ObjectId; role?: string | null }[]
+		>(),
+		ProfileModel.find(
+			{ plusUntil: { $gt: now }, ...owners },
+			{ userId: 1 }
+		).lean<{ userId: ObjectId }[]>(),
+		AccountModel.find(
+			{
+				"contributions.0": { $exists: true },
+				providerId: "github",
+				...owners,
+			},
+			{ userId: 1 }
+		).lean<{ userId: ObjectId }[]>(),
+		sponsorIds(now, only),
+		adminRankHolders(only),
+		contributorLevelHolders(only),
+		donorLevelHolders(only),
+		titleRoleHolders(only),
+		careerTitleHolders(only),
+	]);
 	return [
 		...staff.flatMap((user): Holder[] => {
 			const key = staffTitleKey(user.role);
@@ -182,6 +200,7 @@ async function roleHolders(now: Date, only?: ObjectId[]): Promise<Holder[]> {
 		...levels,
 		...donors,
 		...made,
+		...career,
 	];
 }
 
@@ -353,21 +372,26 @@ export const donorLevelTitlesBackfilled = (): Promise<boolean> =>
 export const contributorLevelTitlesBackfilled = (): Promise<boolean> =>
 	hasMarker(CONTRIBUTOR_LEVEL_TITLE_BACKFILL_ID);
 
+/** Whether the career titles' one-time backfill has run in full. */
+export const careerTitlesBackfilled = (): Promise<boolean> =>
+	hasMarker(CAREER_TITLE_BACKFILL_ID);
+
 /**
  * One player's synced titles, right after a role change. Does nothing (null)
  * before the backfill has run: the backfill grants those titles silently.
- * Leaves the admin rank, contributor level and donor level titles alone
- * until their own backfills have run.
+ * Leaves the admin rank, contributor level, donor level and career titles
+ * alone until their own backfills have run.
  */
 export async function syncRoleTitlesOf(
 	userId: Id,
 	now = new Date()
 ): Promise<RoleTitleSyncResult | null> {
-	const [roles, ranks, levels, donors] = await Promise.all([
+	const [roles, ranks, levels, donors, careers] = await Promise.all([
 		roleTitlesBackfilled(),
 		adminRankTitlesBackfilled(),
 		contributorLevelTitlesBackfilled(),
 		donorLevelTitlesBackfilled(),
+		careerTitlesBackfilled(),
 	]);
 	if (!roles) {
 		return null;
@@ -378,6 +402,7 @@ export async function syncRoleTitlesOf(
 			...(ranks ? [] : ADMIN_RANK_TITLE_KEYS),
 			...(levels ? [] : CONTRIBUTOR_LEVEL_TITLE_KEYS),
 			...(donors ? [] : DONOR_LEVEL_TITLE_KEYS),
+			...(careers ? [] : CAREER_TITLE_KEYS),
 		],
 		userIds: [userId],
 	});
@@ -390,7 +415,8 @@ export async function syncRoleTitlesOf(
  * admin rank titles' first run is their own backfill (`rankBackfill`), and
  * so is the donor level titles' (`donorBackfill`: past donors get their
  * level's title silently, with no "New title" notice) and the contributor
- * level titles' (`contributorBackfill`). Then
+ * level titles' (`contributorBackfill`) and the career titles'
+ * (`careerBackfill`). Then
  * the board title items move to their holders (./board-items.ts, its own
  * backfill and marker); `failed` counts both.
  */
@@ -404,22 +430,25 @@ export async function runRoleTitleSync({
 	RoleTitleSyncResult & {
 		backfill: boolean;
 		board: BoardTitleSyncResult;
+		careerBackfill: boolean;
 		contributorBackfill: boolean;
 		donorBackfill: boolean;
 		rankBackfill: boolean;
 	}
 > {
 	await ensureRoleTitleDefinitions();
-	const [roles, ranks, levels, donors] = await Promise.all([
+	const [roles, ranks, levels, donors, careers] = await Promise.all([
 		roleTitlesBackfilled(),
 		adminRankTitlesBackfilled(),
 		contributorLevelTitlesBackfilled(),
 		donorLevelTitlesBackfilled(),
+		careerTitlesBackfilled(),
 	]);
 	const backfill = !roles;
 	const rankBackfill = !ranks;
 	const contributorBackfill = !levels;
 	const donorBackfill = !donors;
+	const careerBackfill = !careers;
 	const result = await reconcileRoleTitles({
 		backfillKeys: [
 			...(rankBackfill ? ADMIN_RANK_TITLE_KEYS : []),
@@ -427,6 +456,7 @@ export async function runRoleTitleSync({
 				? ["contributor", ...CONTRIBUTOR_LEVEL_TITLE_KEYS]
 				: []),
 			...(donorBackfill ? DONOR_LEVEL_TITLE_KEYS : []),
+			...(careerBackfill ? CAREER_TITLE_KEYS : []),
 		],
 		now,
 		signal,
@@ -446,12 +476,16 @@ export async function runRoleTitleSync({
 		if (donorBackfill) {
 			await writeMarker(DONOR_LEVEL_TITLE_BACKFILL_ID, result.granted);
 		}
+		if (careerBackfill) {
+			await writeMarker(CAREER_TITLE_BACKFILL_ID, result.granted);
+		}
 	}
 	const board = await runBoardTitleSync({ now, signal });
 	return {
 		...result,
 		backfill,
 		board,
+		careerBackfill,
 		contributorBackfill,
 		donorBackfill,
 		failed: result.failed + board.failed,

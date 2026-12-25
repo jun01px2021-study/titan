@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ADMIN_RANKS } from "./admin-xp";
+import { CAREER_TITLES } from "./career-titles";
 import { normalizeItemDescription } from "./item-description";
 import { ITEM_QUALITIES } from "./items";
 import { MODE_CAMPAIGNS } from "./mode-titles";
@@ -17,6 +18,7 @@ import { DAILY_TITLE_IDS } from "./titles-catalog";
 const dailyKeys = DAILY_TITLE_IDS.map((id) => `leaderboard.daily.${id}`);
 const regionKeys = PLAYER_REGIONS.map((r) => `leaderboard.region.${r.id}`);
 const modeKeys = Object.keys(MODE_CAMPAIGNS).map((id) => `event.mode.${id}`);
+const careerKeys = CAREER_TITLES.map((title) => title.key);
 const rankKeys = ADMIN_RANKS.map((rank) => `role.rank.${rank}`);
 
 describe("title item quality (#1281)", () => {
@@ -48,6 +50,9 @@ describe("title item quality (#1281)", () => {
 		expect(titleItemQuality("contributor")).toBe("Rare");
 		expect(titleItemQuality("contributor.3")).toBe("Rare");
 		expect(titleItemQuality("donor.3")).toBe("Rare");
+		expect(titleItemQuality("prestige.1")).toBe("Rare");
+		expect(titleItemQuality("rebirth.10")).toBe("Epic");
+		expect(titleItemQuality("rebirth.50")).toBe("Legendary");
 		expect(titleItemQuality("plus")).toBe("Uncommon");
 		expect(titleItemQuality("season.2026-s1.top1")).toBe("Legendary");
 		expect(titleItemQuality("season.2026-s1.top10")).toBe("Epic");
@@ -59,6 +64,7 @@ describe("title item quality (#1281)", () => {
 			...dailyKeys,
 			...regionKeys,
 			...modeKeys,
+			...careerKeys,
 		]) {
 			const quality = titleItemQuality(key);
 			expect(quality).not.toBe("Common");
@@ -86,6 +92,7 @@ describe("title item description (#1281)", () => {
 		...dailyKeys,
 		...regionKeys,
 		...modeKeys,
+		...careerKeys,
 		"contributor.2",
 		"contributor.5",
 		"donor.3",
@@ -119,6 +126,13 @@ describe("title item description (#1281)", () => {
 		expect(titleItemDescription("contributor.3")).toContain("Builder");
 		expect(titleItemDescription("leaderboard.region.sea")).toContain(
 			"Southeast Asia"
+		);
+	});
+
+	test("career titles name the number to reach (#756)", () => {
+		expect(titleItemDescription("rebirth.25")).toContain("do 25 rebirths");
+		expect(titleItemDescription("prestige.2")).toContain(
+			"reach lifetime level 1,701"
 		);
 	});
 

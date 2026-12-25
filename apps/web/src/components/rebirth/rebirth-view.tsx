@@ -22,6 +22,7 @@ import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { toast } from "@/lib/toast";
+import { PrestigePanel } from "./prestige-panel";
 import { RebirthConfirm } from "./rebirth-confirm";
 import { RebirthBadges, RebirthHistory, RebirthRules } from "./rebirth-parts";
 import { RebirthPerksPanel } from "./rebirth-perks";
@@ -174,6 +175,7 @@ export function RebirthView({ initial }: { initial: RebirthStatus }) {
 				</section>
 				<RebirthRules next={status.next.number} />
 				<RebirthPerksPanel count={status.count} />
+				<PrestigePanel lifetimeLevel={status.lifetimeLevel} />
 			</div>
 			<div className="space-y-4">
 				<RebirthBadges badges={status.badges} />

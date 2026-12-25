@@ -13,6 +13,7 @@
 //
 // Pure data and functions: web, native and the server import this file.
 import { ADMIN_RANK_NAMES, ADMIN_RANKS, type AdminRank } from "./admin-xp";
+import { type CareerTitle, careerTitle } from "./career-titles";
 import { CONTRIBUTOR_LEVELS, CONTRIBUTOR_POINTS } from "./contributor-levels";
 import type { ItemQuality } from "./items";
 import { maniacTitleOfKey, maniacWhere } from "./maniac-titles";
@@ -85,6 +86,14 @@ const seasonPlace = (key: string): string | null => {
 	return parts.length > 2 ? (parts.at(-1) ?? null) : null;
 };
 
+/** Career titles (#756): the first steps Rare, the last of each Legendary. */
+const CAREER_QUALITY: Record<string, ItemQuality> = {
+	"prestige.1": "Rare",
+	"prestige.2": "Rare",
+	"prestige.5": "Legendary",
+	"rebirth.50": "Legendary",
+};
+
 /** Quality of a title by its key; a title without one by its `holders`. */
 export function titleItemQuality(
 	key: string | null | undefined,
@@ -115,6 +124,9 @@ export function titleItemQuality(
 	}
 	if (isLegendTitleKey(key) || modeCampaignOf(key) || family === "community") {
 		return "Epic";
+	}
+	if (careerTitle(key)) {
+		return CAREER_QUALITY[key] ?? "Epic";
 	}
 	return FIXED_QUALITY[key as FixedTitleKey] ?? "Common";
 }
@@ -278,6 +290,20 @@ function seasonDescription(key: string, rest: string): string {
 	);
 }
 
+/** A rebirth or prestige title (#756). */
+function careerDescription(title: CareerTitle): string {
+	const from = title.from.toLocaleString("en-US");
+	return title.kind === "rebirth"
+		? lines(
+				`Title of the players who started their level over ${from} times.`,
+				`do ${from} rebirths. It is yours for good.`
+			)
+		: lines(
+				`Title of the players from lifetime level ${from}.`,
+				`reach lifetime level ${from}; rebirths do not lower it. It is yours for good.`
+			);
+}
+
 function keyedDescription(key: string): string | null {
 	const family = titleKeyFamily(key);
 	if (family === null) {
@@ -314,6 +340,10 @@ function keyedDescription(key: string): string | null {
 			`Title of the ${ofMode.campaign} campaign.`,
 			`finish every goal of ${ofMode.campaign}, played in ${ofMode.mode}.`
 		);
+	}
+	const career = careerTitle(key);
+	if (career) {
+		return careerDescription(career);
 	}
 	const fixed = FIXED_DESCRIPTION[key as FixedTitleKey];
 	if (fixed) {

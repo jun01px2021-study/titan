@@ -36,6 +36,8 @@ const KEYS = [
 	"leaderboard.region.eu",
 	"leaderboard.daily.most-kills",
 	"community.map-designer",
+	"rebirth.10",
+	"prestige.1",
 ];
 
 const define = (key: string) =>
