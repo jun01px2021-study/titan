@@ -281,7 +281,15 @@ bool Replace_Rule(char[] text, char[] kept, int mode, const char[] pattern, cons
 	strcopy(text, REPLACE_LINE_SIZE, out);
 	for (int n = 0; n < REPLACE_LINE_SIZE; n++)
 	{
-		kept[n] = n < w ? marks[n] : '\0';
+		// Two lines, not one choice: spcomp makes a number of the choice, and a char cannot take it.
+		if (n < w)
+		{
+			kept[n] = marks[n];
+		}
+		else
+		{
+			kept[n] = 0;
+		}
 	}
 	return true;
 }
