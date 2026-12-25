@@ -10,6 +10,10 @@ const CARD = /I\[\d+,(\[[^\]]*\]),\\"SignInRequired\\"\]/;
 /** Where a module starts in a script: `559385,a=>{`, not `setTimeout(0,a=>{`. */
 const MODULE = /(\d{3,}),\(?\w+(?:,\w+)*\)?=>\{/g;
 
+/** The signed-out page around the part has a title and tabs of its own. */
+const ONE_PAGE =
+	"<style>[data-page]:has([data-page]){max-width:none;padding:0}[data-page]:has([data-page])>:not([data-page]){display:none}</style></head>";
+
 /** The number of the module that exports this component; new in each build. */
 export async function moduleOf(html, component) {
 	const scripts = await Promise.all(
@@ -35,8 +39,7 @@ export const signedInPage = (path, component) => async (html) => {
 	if (!(id && CARD.test(html))) {
 		throw new Error(`${path} has no ${component} to show`);
 	}
-	return html.replace(
-		CARD,
-		(_line, scripts) => `I[${id},${scripts},\\"${component}\\"]`
-	);
+	return html
+		.replace(CARD, (_line, scripts) => `I[${id},${scripts},\\"${component}\\"]`)
+		.replace("</head>", ONE_PAGE);
 };
