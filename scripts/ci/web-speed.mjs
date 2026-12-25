@@ -161,7 +161,11 @@ async function onDevice(browser, device, mode, use) {
 	}
 }
 
-/** The load of a page and the seconds after it: still, then scrolled. */
+/**
+ * The load of a page and the seconds after it: still, then scrolled. The
+ * largest paint is read before the scroll: the browser goes on looking while a
+ * script scrolls, and would take a picture far down the page for it.
+ */
 async function visit(page, path) {
 	await page.goto(addressOf(path), { timeout: 120_000, waitUntil: "load" });
 	await page.waitForTimeout(4000);
@@ -169,11 +173,12 @@ async function visit(page, path) {
 		ms: WATCH_MS,
 		scroll: false,
 	});
+	const lcp = await page.evaluate(() => window.__speed?.lcp ?? 0);
 	const scrolled = await page.evaluate(countFrames, {
 		ms: WATCH_MS,
 		scroll: true,
 	});
-	return { scrolled, still };
+	return { lcp, scrolled, still };
 }
 
 const load = (browser, device, path, mode) =>
@@ -185,8 +190,7 @@ const load = (browser, device, path, mode) =>
 			bytes += event.encodedDataLength;
 			requests += 1;
 		});
-		const { scrolled, still } = await visit(page, path);
-		// Last: the browser stops looking for the largest paint at the first key.
+		const { lcp, scrolled, still } = await visit(page, path);
 		for (let press = 0; press < PRESSES; press += 1) {
 			await page.keyboard.press("Tab");
 			await page.waitForTimeout(500);
@@ -201,7 +205,7 @@ const load = (browser, device, path, mode) =>
 		return {
 			blocked: paints.blocked,
 			heap: usedSize / 1_048_576,
-			lcp: paints.lcp,
+			lcp,
 			loaded: paints.loaded,
 			press: paints.press,
 			requests,

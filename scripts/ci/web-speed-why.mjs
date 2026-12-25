@@ -2,11 +2,13 @@
 // (web-speed.mjs, `SPEED_WHY=1`). One more load of each page, watched by the
 // browser's own profiler. Says what the long tasks were spent on (scripts,
 // styles, layout, paint), which functions took the most time and where they
-// are in the built files, and what moved when the layout shifted.
+// are in the built files, which code made the browser work out styles and
+// layout, what the largest paint was, and what moved when the layout shifted.
 
 const CATEGORIES = [
 	"devtools.timeline",
 	"disabled-by-default-devtools.timeline",
+	"disabled-by-default-devtools.timeline.stack",
 ];
 /** A task of the page longer than this blocks it, in microseconds. */
 const LONG_TASK = 50_000;
@@ -73,6 +75,52 @@ export function blockedBy(events) {
 	return times;
 }
 
+/** `name file:line:column` of a place in the built files. */
+const placeOf = ({ columnNumber, functionName, lineNumber, url = "" }) => {
+	const file = url.split("/").at(-1);
+	const place = file ? ` ${file}:${lineNumber}:${columnNumber}` : "";
+	return `\`${functionName || "(no name)"}${place}\``;
+};
+
+/**
+ * The times the browser worked out styles (how many elements) or the layout
+ * (how many parts were due), each with the code that asked for it at once. No
+ * code: the browser did it on its own for the next frame.
+ */
+export function styleAndLayout(events) {
+	const page = pageEvents(events);
+	const start = page.reduce(
+		(first, { ts }) => Math.min(first, ts),
+		Number.POSITIVE_INFINITY
+	);
+	return page
+		.filter(({ name }) => name === "UpdateLayoutTree" || name === "Layout")
+		.map(({ args = {}, dur = 0, name, ts }) => {
+			const { dirtyObjects = 0, stackTrace = [] } = args.beginData ?? {};
+			return {
+				at: (ts - start) / 1_000_000,
+				by: stackTrace.slice(0, 3).map(placeOf).join(" < ") || "the next frame",
+				count: args.elementCount ?? dirtyObjects,
+				ms: dur / 1000,
+				what: name === "Layout" ? "Layout" : "Styles",
+			};
+		});
+}
+
+/** The same work, added up per kind and code: the most time first. */
+export function perCaller(work) {
+	const callers = new Map();
+	for (const { by, count, ms, what } of work) {
+		const key = `${what} | ${by}`;
+		const sum = callers.get(key) ?? { count: 0, key, ms: 0, times: 0 };
+		sum.count += count;
+		sum.ms += ms;
+		sum.times += 1;
+		callers.set(key, sum);
+	}
+	return [...callers.values()].sort((a, b) => b.ms - a.ms);
+}
+
 /** Time per function, without the functions it called. */
 export function functionTimes({ nodes, samples = [], timeDeltas = [] }) {
 	const names = new Map(
@@ -95,10 +143,15 @@ export function functionTimes({ nodes, samples = [], timeDeltas = [] }) {
 	return times;
 }
 
-/** In the page, before its own code: each layout shift and what it moved. */
-export function recordShifts() {
+/**
+ * In the page, before its own code: each layout shift and what it moved, and
+ * each paint that was the largest so far.
+ */
+export function recordPage() {
 	const shifts = [];
+	const paints = [];
 	window.__shifts = shifts;
+	window.__paints = paints;
 	const nameOf = (node) => {
 		const el = node?.nodeType === 1 ? node : node?.parentElement;
 		if (!el) {
@@ -119,11 +172,16 @@ export function recordShifts() {
 			});
 		}
 	}).observe({ buffered: true, type: "layout-shift" });
+	new PerformanceObserver((list) => {
+		for (const { element, size, startTime, url } of list.getEntries()) {
+			paints.push({ at: startTime, size, url, what: nameOf(element) });
+		}
+	}).observe({ buffered: true, type: "largest-contentful-paint" });
 }
 
 /** Watches one load, which `visit` makes, and returns Markdown lines. */
 export async function watchLoad({ browser, cdp, page, title, visit }) {
-	await page.addInitScript(recordShifts);
+	await page.addInitScript(recordPage);
 	await cdp.send("Profiler.enable");
 	await cdp.send("Profiler.setSamplingInterval", { interval: LOOK_EVERY });
 	await browser.startTracing(page, { categories: CATEGORIES });
@@ -131,7 +189,10 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 	await visit();
 	const { profile } = await cdp.send("Profiler.stop");
 	const trace = await browser.stopTracing();
-	const shifts = await page.evaluate(() => window.__shifts);
+	const { paints, shifts } = await page.evaluate(() => ({
+		paints: window.__paints,
+		shifts: window.__shifts,
+	}));
 	const { traceEvents } = JSON.parse(trace.toString());
 	const moved = shifts
 		.filter(({ value }) => value >= 0.005)
@@ -141,6 +202,7 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 			({ at, moved: what, value }) =>
 				`| ${(at / 1000).toFixed(1)} s | ${value.toFixed(3)} | ${what.join("<br>").replaceAll("|", "\\|")} |`
 		);
+	const work = styleAndLayout(traceEvents);
 	return [
 		"",
 		`### ${title}`,
@@ -152,6 +214,36 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 		"| Function | Time |",
 		"| --- | --- |",
 		...largest(functionTimes(profile), 20),
+		"",
+		"| Work | Asked for by | Times | Elements | Time |",
+		"| --- | --- | --- | --- | --- |",
+		...perCaller(work)
+			.slice(0, MOST)
+			.map(
+				({ count, key, ms, times }) =>
+					`| ${key} | ${times} | ${count} | ${ms.toFixed(0)} ms |`
+			),
+		"",
+		"| Longest at | Work | Asked for by | Elements | Time |",
+		"| --- | --- | --- | --- | --- |",
+		...work
+			.sort((a, b) => b.ms - a.ms)
+			.slice(0, MOST)
+			.map(
+				({ at, by, count, ms, what }) =>
+					`| ${at.toFixed(1)} s | ${what} | ${by} | ${count} | ${ms.toFixed(0)} ms |`
+			),
+		"",
+		"| Largest paint so far at | Size | What |",
+		"| --- | --- | --- |",
+		...paints
+			.slice(-8)
+			.map(({ at, size, url, what }) =>
+				`| ${(at / 1000).toFixed(1)} s | ${size} | ${what} ${url.slice(0, 120)} |`.replaceAll(
+					"\n",
+					" "
+				)
+			),
 		"",
 		"| Layout shift at | Size | Moved |",
 		"| --- | --- | --- |",
