@@ -87,7 +87,8 @@ the trade bot's `TRADEBOT_*` / `TITAN_PLUS_KEYS_*`, the Game API's
 live updates (`LIVE_STREAM`),
 staff email on Cloudflare Email Routing
 (`CLOUDFLARE_EMAIL_ROUTING_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
-`CLOUDFLARE_ZONE_ID`, `STAFF_EMAIL_DOMAIN`), push
+`CLOUDFLARE_ZONE_ID`, `STAFF_EMAIL_DOMAIN`), clearing Cloudflare's copies of
+deleted pictures (`CLOUDFLARE_CACHE_PURGE_TOKEN`), push
 (`PUSH_ENABLED`, `EXPO_ACCESS_TOKEN`; browser notifications: `VAPID_PUBLIC_KEY`,
 `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`), desktop content (`CONTENT_CDN_HOSTS`) and the dev-only `HYPE_TEST_SESSIONS`) are
 documented in `apps/server/.env.schema`. Steam sign-in needs

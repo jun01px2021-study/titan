@@ -6,6 +6,11 @@
 // A bucket alone does not open uploads: they also need a limit (./space).
 
 import { ENV } from "../../env.server";
+import {
+	type CachePurgeEnv,
+	cachePurgeFromEnv,
+	purgeOnDelete,
+} from "../../lib/cache-purge";
 import { s3Storage } from "../../lib/s3-storage";
 import type { UploadStorage } from "../../lib/upload-storage";
 
@@ -18,7 +23,7 @@ export interface MediaBucket {
 	storage: UploadStorage;
 }
 
-export interface MediaEnv {
+export interface MediaEnv extends CachePurgeEnv {
 	MEDIA_PUBLIC_URL?: string;
 	MEDIA_S3_ACCESS_KEY_ID?: string;
 	MEDIA_S3_BUCKET?: string;
@@ -42,14 +47,18 @@ export function mediaBucketFromEnv(env: MediaEnv): MediaBucket | null {
 	if (!(endpoint && accessKeyId && secretAccessKey && bucketName && base)) {
 		return null;
 	}
+	const publicUrl = (key: string) => publicUrlOf(base, key);
+	const storage = s3Storage({
+		accessKeyId,
+		bucket: bucketName,
+		endpoint,
+		secretAccessKey,
+	});
+	// A deleted picture must not stay open from Cloudflare's copy.
+	const purge = cachePurgeFromEnv(env);
 	return {
-		publicUrl: (key) => publicUrlOf(base, key),
-		storage: s3Storage({
-			accessKeyId,
-			bucket: bucketName,
-			endpoint,
-			secretAccessKey,
-		}),
+		publicUrl,
+		storage: purge ? purgeOnDelete(storage, publicUrl, purge) : storage,
 	};
 }
 
