@@ -115,6 +115,8 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/core/notifications/summary",
 	"GET /api/core/player-settings",
 	"GET /api/core/referrals",
+	"GET /api/core/referrals/invite/:code",
+	"GET /api/core/referrals/rules",
 	"GET /api/core/search",
 	"GET /api/core/search/users",
 	"GET /api/core/settings",

@@ -1,4 +1,5 @@
-// The `!referral` menu: the website's /referrals page (titantf/titan#1954).
+// The `!invite` menu: the website's /referrals page (titantf/titan#1954, #2090).
+// `!referral` opens it too. ./referral-invited.ts asks a new player who invited them.
 // A code only records who invited whom; both sides are paid later, once, by
 // services/core/referral-rewards.ts, from its job or from "Collect" here.
 import type {
@@ -16,35 +17,46 @@ import {
 	checkReferralsOf,
 	referralsOverview,
 } from "../../core/referral-rewards";
-import { REFERRAL_RULES } from "../../core/referral-rules";
+import { mayClaimReferral } from "../../core/referral-window";
 import { referralCodeOf } from "../../core/referrals";
-import { hoursOf, stripGameMarkup } from "../players-chat/util";
+import { DAY_MS, hoursOf } from "../players-chat/util";
+import {
+	actInvited,
+	FIND_PAGE,
+	findPage,
+	WHO_PAGE,
+	whoPage,
+} from "./referral-invited";
+import { BAR, gems, pageOf, shownName } from "./referral-text";
 import { fitText, MENU_WIDTH } from "./screen";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
 
 /** Page of one player who joined. */
 const ITEM = "r:";
-const gems = (amount: number) => `${amount.toLocaleString("en-US")} gems`;
-const BAR = `level ${REFERRAL_RULES.minLevel} and ${hoursOf(REFERRAL_RULES.minPlaySeconds)} h of play`;
 
 /** Looks a minute, as in POST /api/core/referral/check, in the same bucket. */
 const CHECKS_PER_MINUTE = 10;
 
-async function load({ userId }: MenuPlayer) {
-	const profile = await ProfileModel.findOne({ userId })
-		.select("steamId")
-		.lean<{ steamId: string } | null>();
-	if (!profile) {
-		throw notFound();
-	}
-	return await referralsOverview({
-		code: referralCodeOf(profile),
-		steamId: profile.steamId,
-	});
-}
+const load = ({ steamId }: MenuPlayer) =>
+	referralsOverview({ code: referralCodeOf({ steamId }), steamId });
 
-const shownName = (name: string | null | undefined) =>
-	stripGameMarkup(name ?? "") || "A player";
+/** A new player who did not say yet who invited them. */
+async function mayAnswer(
+	{ steamId, userId }: MenuPlayer,
+	{ invitedBy }: ReferralsOverview
+): Promise<boolean> {
+	if (invitedBy) {
+		return false;
+	}
+	const profile = await ProfileModel.findOne(
+		{ userId },
+		{ lastPlayedAt: 1, legacyId: 1 }
+	).lean<{ lastPlayedAt?: Date | null; legacyId?: unknown } | null>();
+	return (
+		profile !== null &&
+		(await mayClaimReferral({ ...profile, steamId, userId }))
+	);
+}
 
 const nameOf = ({ user }: Pick<ReferralItem, "user">) =>
 	user ? shownName(user.name) : "A player who left";
@@ -87,17 +99,6 @@ function readyCount(view: ReferralsOverview): number {
 
 /* ---------------------------------- pages ---------------------------------- */
 
-const pageOf = (
-	name: string,
-	text: string[],
-	rows: MenuRow[] = []
-): MenuScreen => ({
-	rows,
-	site: "/referrals",
-	text,
-	title: name ? `Referrals -> ${name}` : "Referrals",
-});
-
 const joinedCount = ({ totals }: ReferralsOverview) =>
 	totals.paid + totals.waiting + totals.notCounted;
 
@@ -125,7 +126,7 @@ function nextText(view: ReferralsOverview): string {
 		: `A new player who uses it gets ${gems(rules.rewardGems)} at ${BAR}, and so do you.`;
 }
 
-function firstPage(view: ReferralsOverview): MenuScreen {
+function firstPage(view: ReferralsOverview, asks: boolean): MenuScreen {
 	const rows: MenuRow[] = [];
 	const ready = readyCount(view);
 	const joined = joinedCount(view);
@@ -140,6 +141,14 @@ function firstPage(view: ReferralsOverview): MenuScreen {
 			yes: "Collect",
 		});
 	}
+	if (asks) {
+		rows.push({
+			gap: true,
+			id: WHO_PAGE,
+			kind: "page",
+			text: "Who invited you?",
+		});
+	}
 	if (joined > 0) {
 		rows.push({ id: "joined", kind: "page", text: `Who joined (${joined})` });
 	}
@@ -147,7 +156,7 @@ function firstPage(view: ReferralsOverview): MenuScreen {
 		rows.push({ id: "mine", kind: "page", text: "Your reward for joining" });
 	}
 	rows.push({ id: "how", kind: "page", text: "How it works" });
-	const code = `Your code: ${view.code}\ntitan.tf/?ref=${view.code}`;
+	const code = `Your code: ${view.code}\ntitan.tf/join/${view.code}`;
 	return pageOf("", [code, earnedText(view), nextText(view)], rows);
 }
 
@@ -219,8 +228,9 @@ function minePage({ invitedBy }: ReferralsOverview): MenuScreen {
 
 function howPage(view: ReferralsOverview): MenuScreen {
 	const { rules } = view;
+	const days = Math.round(rules.claimWindowMs / DAY_MS);
 	return pageOf("How it works", [
-		"A friend who is new here opens your link before they first sign in.",
+		`Your friend types /invite in their first ${days} days here and picks you. No website needed.`,
 		`You both get ${gems(rules.rewardGems)} when they reach ${BAR} within ${rules.qualifyDays} days. Idle time does not count.`,
 		`At most ${rules.maxPaidPer30Days} rewards in 30 days (${rewardsLeft(view)} left) and ${rules.maxPaidTotal} in total.`,
 		"Inviting your own second account gets both banned.",
@@ -244,29 +254,45 @@ async function collect(player: MenuPlayer) {
 	return { message, page: "" };
 }
 
+async function screen(player: MenuPlayer, page: string): Promise<MenuScreen> {
+	const view = await load(player);
+	if (page.startsWith(ITEM)) {
+		return itemPage(view, page.slice(ITEM.length));
+	}
+	const typed = page.startsWith(FIND_PAGE)
+		? page.slice(FIND_PAGE.length).trim()
+		: "";
+	switch (typed ? WHO_PAGE : page) {
+		case "":
+		case FIND_PAGE:
+			return firstPage(view, await mayAnswer(player, view));
+		case "how":
+			return howPage(view);
+		case "joined":
+			return joinedPage(view);
+		case "mine":
+			return minePage(view);
+		case WHO_PAGE:
+			if (!(await mayAnswer(player, view))) {
+				return { ...firstPage(view, false), page: "" };
+			}
+			return typed ? await findPage(player, typed) : await whoPage(player);
+		default:
+			throw notFound();
+	}
+}
+
 export const referralMenu: PlayerMenu = {
-	act: async (player, { action }) => {
-		if (action !== "collect") {
+	act: async (player, input) => {
+		if (input.action === "collect") {
+			return await collect(player);
+		}
+		const done = await actInvited(player, input);
+		if (!done) {
 			throw notFound();
 		}
-		return await collect(player);
+		return done;
 	},
-	screen: async (player, page) => {
-		const view = await load(player);
-		if (page.startsWith(ITEM)) {
-			return itemPage(view, page.slice(ITEM.length));
-		}
-		switch (page) {
-			case "":
-				return firstPage(view);
-			case "how":
-				return howPage(view);
-			case "joined":
-				return joinedPage(view);
-			case "mine":
-				return minePage(view);
-			default:
-				throw notFound();
-		}
-	},
+	finds: true,
+	screen,
 };

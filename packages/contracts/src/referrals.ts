@@ -1,10 +1,11 @@
-// Referrals (GET /api/core/referrals, POST /api/core/referrals/check|claim):
+// Referrals (GET /api/core/referrals, …/rules and …/invite/:code, POST
+// /api/core/referrals/check|claim):
 // response shapes shared by the API server and the web app (types only).
 import type { UserHit } from "./core";
 
 /** The rules as numbers, so the page and the docs quote the server. */
 export interface ReferralRules {
-	/** A new account may claim a referral this long after it was created. */
+	/** How long a new player can say who invited them, from their first join on a game server. */
 	claimWindowMs: number;
 	/** At most this many paid referrals per referrer in any 30 days. */
 	maxPaidPer30Days: number;
@@ -70,6 +71,28 @@ export interface ReferralsOverview {
 		paidLast30Days: number;
 		waiting: number;
 	};
+}
+
+/** The server a friend is on now. */
+export interface ReferralInviteServer {
+	/** `steam://connect/…` */
+	connectUrl: string;
+	hostname: string;
+	id: string;
+	/** Name of the map to read ("Upward"). */
+	mapName: string;
+	players: number;
+	slots: number;
+}
+
+/** GET /api/core/referrals/invite/:code: what an invite link shows to anyone. */
+export interface ReferralInvite {
+	code: string;
+	/** The player who invites. */
+	player: UserHit;
+	rules: ReferralRules;
+	/** Null while they are not on a listed server. */
+	server: ReferralInviteServer | null;
 }
 
 /** POST /api/core/referrals/check. */

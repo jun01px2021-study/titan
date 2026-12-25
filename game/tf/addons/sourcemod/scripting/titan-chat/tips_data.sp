@@ -157,7 +157,7 @@ char g_sTips[][] =
 	"{{cmd:sm_toptime}}Type `/nr` for your rank in your country, `/topnations` for the top countries, and `/toptime` for who has played the most.",
 	"{{REG}}Today's daily raid mode gives +200% XP and +1 gem per gem drop. Find it at `titan.tf/servers`.",
 	"Type `/events` to browse events, and `/news` to read and like the latest updates.",
-	"{{cmd:sm_referral}}Type `/referral` for your invite link. When a new player joins with it and plays, you both get 5,000 gems.",
+	"{{cmd:sm_invite}}Invite a friend with `/invite`. A new player types it too and picks who invited them. Once they play, you both get 5,000 gems.",
 	"{{cmd:sm_ragdoll}}Type `/ragdoll` to pick how your body looks when you die, and those of your kills.",
 	"{{date:1125-0105}}Type `/snow` to turn snow and fog on or off for you.",
 	"%ARCADE%",

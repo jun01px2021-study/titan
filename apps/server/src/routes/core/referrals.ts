@@ -18,11 +18,17 @@ import {
 } from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
+import { referralInvite } from "../../services/core/referral-invite";
 import {
 	checkReferralsOf,
 	referralsOverview,
 } from "../../services/core/referral-rewards";
+import { referralRules } from "../../services/core/referral-window";
 import { claimReferral, referralCodeOf } from "../../services/core/referrals";
+import { referralInviteSchema, referralRulesSchema } from "./referral-schemas";
+
+/** A SteamID64 or an old user number. */
+const codeParam = z.object({ code: z.string().regex(/^\d{1,17}$/) });
 
 export const referralsRoutes = new Hono<AppEnv>()
 	/**
@@ -37,6 +43,29 @@ export const referralsRoutes = new Hono<AppEnv>()
 		});
 		return c.json(body);
 	})
+	/** GET /api/core/referrals/rules: the reward and its rules, for visitors. */
+	.get(
+		"/rules",
+		describe({
+			response: referralRulesSchema,
+			summary: "The referral reward and its rules",
+			tags: ["core"],
+		}),
+		async (c) => c.json(await referralRules())
+	)
+	/** GET /api/core/referrals/invite/:code: the page behind an invite link. */
+	.get(
+		"/invite/:code",
+		describe({
+			errors: [{ code: "NOT_FOUND", status: 404 }],
+			response: referralInviteSchema,
+			summary: "Who invites, and the server they are on now",
+			tags: ["core"],
+		}),
+		rateLimit({ key: "core.referral-invite", max: 60, windowMs: 60_000 }),
+		validate("param", codeParam),
+		async (c) => c.json(await referralInvite(c.req.valid("param").code))
+	)
 	/**
 	 * POST /api/core/referrals/check — look at the caller's waiting referrals
 	 * (either side) now instead of waiting for the job: pays the ones that
@@ -64,7 +93,7 @@ export const referralsRoutes = new Hono<AppEnv>()
 			return c.json(body);
 		}
 	)
-	/** POST /api/core/referrals/claim { code } — new accounts only; records a waiting referral. */
+	/** POST /api/core/referrals/claim { code }: new players only; records a waiting referral. */
 	.post(
 		"/claim",
 		requireUser,

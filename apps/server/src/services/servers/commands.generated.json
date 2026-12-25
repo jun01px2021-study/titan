@@ -222,10 +222,10 @@
 		"description": "See your achievements and what comes next."
 	},
 	{
-		"alias": "!referrals",
+		"alias": "!referral, !referrals",
 		"category": "Profile, settings and stats",
-		"command": "!referral",
-		"description": "See your code, who joined and your rewards."
+		"command": "!invite",
+		"description": "Invite friends, or say who invited you. You both get gems."
 	},
 	{
 		"alias": "",

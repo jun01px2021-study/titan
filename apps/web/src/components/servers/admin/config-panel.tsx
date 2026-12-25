@@ -19,6 +19,7 @@ import { ApiError, api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { AutoSeedForm } from "./auto-seed-form";
 import { PlayerAlertForm } from "./player-alert-form";
+import { ReferralClaimForm } from "./referral-claim-form";
 import { WeeklyDropsForm } from "./weekly-drops-form";
 import { WelcomeBoostForm } from "./welcome-boost-form";
 
@@ -31,10 +32,11 @@ interface Config {
 	siteUrl: string;
 }
 
-/** The whole answer: the texts of this form, the Auto seed, player alert, weekly drops and welcome boost numbers. */
+/** The whole answer: the texts of this form, the Auto seed, player alert, referral, weekly drops and welcome boost numbers. */
 type ConfigResponse = Config & {
 	autoSeed: AutoSeedRules;
 	playerAlertAbove: number;
+	referralClaimDays: number;
 	weeklyDrops: number;
 	welcomeBoost: WelcomeBoostRules;
 };
@@ -132,6 +134,7 @@ export function ConfigPanel() {
 			</Card>
 			<AutoSeedForm queryKey={KEY} rules={data.autoSeed} />
 			<PlayerAlertForm above={data.playerAlertAbove} queryKey={KEY} />
+			<ReferralClaimForm days={data.referralClaimDays} queryKey={KEY} />
 			<WeeklyDropsForm goal={data.weeklyDrops} queryKey={KEY} />
 			<WelcomeBoostForm queryKey={KEY} rules={data.welcomeBoost} />
 		</div>

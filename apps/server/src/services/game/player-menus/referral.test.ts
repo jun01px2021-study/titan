@@ -1,5 +1,5 @@
-// The `!referral` menu (titantf/titan#1954): the code, who joined and a
-// reward that is paid once.
+// The `!invite` menu (titantf/titan#1954, #2090): the code, who joined, a
+// reward that is paid once, and a new player who says who invited them.
 //
 // Run: bun test src/services/game/player-menus/referral.test.ts
 import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
@@ -10,6 +10,7 @@ import {
 	RateLimitModel,
 	REFERRAL_REWARD_GEMS,
 	ReferralModel,
+	ServerConnectModel,
 } from "@hype/db";
 import { PlayerMenuActResponse, PlayerMenuScreen } from "@hype/game-contract";
 
@@ -125,7 +126,9 @@ describe("the pages", () => {
 		expect(first.text).toContain(`Your code: ${A}`);
 		expect(first.text).toContain("Nobody has joined");
 		expect(first.site).toBe("/referrals");
-		expect(ids(first)).toEqual(["how"]);
+		expect(first.text).toContain(`titan.tf/join/${A}`);
+		expect(first.title).toBe("Invite friends");
+		expect(ids(first)).toEqual(["who", "how"]);
 		expect((await read(A, "how")).text).toContain("5,000 gems");
 	});
 
@@ -202,10 +205,91 @@ describe("the reward", () => {
 		await join();
 		const early = await done(await post(A, "collect"));
 		expect(early.message).toBe("There is nothing to collect right now.");
-		expect(await codeOf(await post(A, "code", { text: B }))).toBe(
-			"404 NOT_FOUND"
-		);
 		expect(await codeOf(await post(A, "pay"))).toBe("404 NOT_FOUND");
 		expect(await rewardRows()).toBe(0);
+	});
+});
+
+describe("a new player says who invited them (#2090)", () => {
+	const recorded = () => ReferralModel.find().lean();
+
+	test("picks a friend on the server, and both are paid after the bar", async () => {
+		const who = await read(B, "who");
+		expect(ids(who)).toEqual(["code", `by:${A}`]);
+		expect(who.rows[1]).toMatchObject({ kind: "act", yes: "Yes" });
+		expect(who.rows[1]?.confirm).toContain("Did Player 0101 invite you");
+
+		const { message, screen } = await done(await post(B, `by:${A}`));
+		expect(message).toBe(
+			"Saved: Player 0101 invited you. You both get 5,000 gems at level 5 and 2 h of play."
+		);
+		expect(screen).toMatchObject({ page: "mine" });
+		expect(await recorded()).toMatchObject([
+			{ referredSteamId: B, referrerSteamId: A, status: "waiting" },
+		]);
+		expect(ids(await read(B))).toEqual(["mine", "how"]);
+		expect((await read(A)).text).toContain("1 joined");
+		expect(await rewardRows()).toBe(0);
+
+		await reachBar();
+		await done(await post(A, "collect"));
+		expect(await rewardRows()).toBe(2);
+	});
+
+	test("types a code or a link, sees the name and says yes", async () => {
+		const typed = await done(
+			await post(B, "code", { text: `https://titan.tf/join/${A}` })
+		);
+		expect(typed.screen.page).toBe(`find:${A}`);
+		expect(typed.screen.text).toContain("the code of Player 0101");
+		expect(ids(typed.screen)).toEqual([`by:${A}`]);
+		expect(await recorded()).toHaveLength(0);
+		await done(await post(B, `by:${A}`, { page: `find:${A}` }));
+		expect(await recorded()).toHaveLength(1);
+
+		expect(await codeOf(await post(A, "code", { text: "hello" }))).toBe(
+			"404 NOT_FOUND"
+		);
+		expect(await codeOf(await post(A, "code", { text: "123" }))).toBe(
+			"404 NOT_FOUND"
+		);
+	});
+
+	test("`!invite <name>` finds a player on the server", async () => {
+		expect(ids(await read(B, "find:0101"))).toEqual(["code", `by:${A}`]);
+		const none = await read(B, "find:nobody");
+		expect(ids(none)).toEqual(["code"]);
+		expect(none.text).toContain('No player here is called "nobody".');
+		expect((await read(B, "find:123")).text).toContain("No player has");
+	});
+
+	test("not a player who has been here for longer than 7 days", async () => {
+		await ServerConnectModel.collection.insertOne({
+			createdAt: new Date(Date.now() - 8 * DAY_MS),
+			steamId: B,
+		} as never);
+		expect(ids(await read(B))).toEqual(["how"]);
+		expect((await read(B, "who")).page).toBe("");
+		expect((await read(B, `find:${A}`)).page).toBe("");
+		expect(await codeOf(await post(B, `by:${A}`))).toBe("403 NOT_NEW_ACCOUNT");
+		expect(await recorded()).toHaveLength(0);
+	});
+
+	test("not themselves, and not each other", async () => {
+		expect(await codeOf(await post(B, `by:${B}`))).toBe("400 SELF_REFERRAL");
+		await done(await post(B, `by:${A}`));
+		expect(await codeOf(await post(A, `by:${B}`))).toBe("400 SELF_REFERRAL");
+		expect(await codeOf(await post(B, `by:${A}`))).toBe("409 ALREADY_REFERRED");
+	});
+
+	test("tries on the website and in game count together", async () => {
+		const profile = await ProfileModel.findOne({ steamId: B }).lean();
+		await RateLimitModel.create({
+			count: 5,
+			key: `core.referral-claim:u:${String(profile?.userId)}`,
+			resetAt: new Date(Date.now() + 60_000),
+		});
+		expect(await codeOf(await post(B, `by:${A}`))).toBe("429 RATE_LIMITED");
+		expect(await recorded()).toHaveLength(0);
 	});
 });

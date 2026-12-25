@@ -87,6 +87,15 @@ export const SERVERS_CONFIG_ENTRIES: readonly AdminSetting[] = [
 		title: "Player count alert",
 	},
 	{
+		anchor: "cfg-referralClaimDays",
+		icon: ServerCogIcon,
+		keywords: "referral invite friend new player days claim",
+		minRole: "root",
+		page: "/admin/servers/config",
+		sub: "Server settings · how long a new player can say who invited them",
+		title: "Time to say who invited you",
+	},
+	{
 		anchor: "cfg-weeklyDrops",
 		icon: ServerCogIcon,
 		keywords: "item drop allowance guarantee loot timer week",

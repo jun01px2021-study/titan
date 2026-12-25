@@ -35,6 +35,7 @@ import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { dropMissionArt } from "../economy/art-drops";
 import { dropMissionBlueprints } from "../economy/blueprint-drops";
+import { tellInvite } from "../players-chat/invite-tip";
 import { settleLostWave, settleMissionWon } from "../win-run/missions";
 import { forNobody, judged } from "./mvm-invalid";
 import { paidPlayers, payRating, rateMission } from "./mvm-rating";
@@ -329,6 +330,10 @@ export async function applyMvmMissionComplete(
 		seconds,
 		sessionId,
 	});
+	await tellInvite(
+		ctx,
+		rewarded.map(({ steamId }) => steamId)
+	);
 	const firstTimers = await newToMission(ctx, p, present);
 	await NovusMissionCompletionModel.insertMany(
 		players.map((steamId) => ({

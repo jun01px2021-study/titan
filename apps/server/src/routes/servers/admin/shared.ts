@@ -3,6 +3,7 @@ import { autoSeedRulesSchema } from "@hype/contracts/auto-seed";
 import {
 	pingUrlSchema,
 	playerAlertAboveSchema,
+	referralClaimDaysSchema,
 	weeklyDropsGoalSchema,
 } from "@hype/contracts/servers";
 import { welcomeBoostRulesSchema } from "@hype/contracts/welcome-boost";
@@ -98,6 +99,8 @@ export const configSchema = z.object({
 	patchWebhookUrl: z.string().trim().max(300).optional(),
 	/** Staff alert above this many players (#409); 0 = off. */
 	playerAlertAbove: playerAlertAboveSchema.optional(),
+	/** Days a new player can say who invited them (#2090). */
+	referralClaimDays: referralClaimDaysSchema.optional(),
 	seedRoleId: z.string().trim().regex(/^\d*$/).max(32).optional(),
 	seedWebhookUrl: z.string().trim().max(300).optional(),
 	siteUrl: z.url({ protocol: /^https?$/ }).optional(),

@@ -408,8 +408,8 @@ const SECTIONS: LegalDocSection[] = [
 				<p>
 					The site also keeps settings in your browser's local storage, for
 					example your light or dark theme, chat read state, dismissed banners,
-					sound and game preferences, and a referral code from a link for 3
-					hours. This stays in your browser.
+					sound and game preferences, and the code of an invite link for 7 days.
+					This stays in your browser.
 				</p>
 				<p>
 					The Plausible analytics script sets no cookies and writes nothing to

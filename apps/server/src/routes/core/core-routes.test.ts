@@ -198,6 +198,33 @@ describe("POST /api/core/referrals/claim", () => {
 	});
 });
 
+describe("the referral pages without a sign-in (#2090)", () => {
+	test("the rules, with 7 days to say who invited you", async () => {
+		const res = await app.request("/api/core/referrals/rules");
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({
+			claimWindowMs: 7 * 86_400_000,
+			minLevel: 5,
+			rewardGems: 5000,
+		});
+	});
+
+	test("an invite link shows who invites; a wrong code is not found", async () => {
+		const player = await makeUser();
+		const open = (code: string) =>
+			app.request(`/api/core/referrals/invite/${code}`);
+		const res = await open(player.steamId);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({
+			code: player.steamId,
+			player: { steamId: player.steamId },
+			server: null,
+		});
+		expect((await open("76561198999999999")).status).toBe(404);
+		expect((await open("nobody")).status).toBe(400);
+	});
+});
+
 describe("POST /api/core/settings/trade-secret", () => {
 	test("a retried rotate returns the same secret", async () => {
 		const user = await makeUser();

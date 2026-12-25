@@ -7,6 +7,7 @@ import { join } from "node:path";
 
 import { METAL_ORDER_MAX_REFINED } from "@hype/contracts/exchange-hub";
 import { LEDGER_GROUP_LABELS, LEDGER_GROUPS } from "@hype/contracts/ledger";
+import { REFERRAL_CLAIM_DAYS_DEFAULT } from "@hype/contracts/referral-claim";
 import { REFERRAL_REWARD_GEMS } from "@hype/db";
 
 import { WALLET_SERIES_DAYS } from "./services/commerce/ledger";
@@ -16,7 +17,6 @@ import {
 	METAL_ORDER_TTL_HOURS,
 } from "./services/commerce/metal-orders";
 import {
-	REFERRAL_CLAIM_WINDOW_MS,
 	REFERRAL_MAX_PAID_PER_30_DAYS,
 	REFERRAL_MAX_PAID_TOTAL,
 	REFERRAL_MIN_LEVEL,
@@ -41,9 +41,11 @@ describe("economy/referrals.mdx", () => {
 			`**Level ${REFERRAL_MIN_LEVEL}** and **${REFERRAL_MIN_PLAY_SECONDS / 3600} hours** of play`
 		);
 		expect(page).toContain(
-			`**${REFERRAL_CLAIM_WINDOW_MS / 3_600_000} hours** of being created`
+			`**${REFERRAL_CLAIM_DAYS_DEFAULT} days** after their first game`
 		);
-		expect(page).toContain(`**${REFERRAL_QUALIFY_DAYS} days** from signing up`);
+		expect(page).toContain(
+			`**${REFERRAL_QUALIFY_DAYS} days** from the day they said`
+		);
 		expect(page).toContain(
 			`At most **${REFERRAL_MAX_PAID_PER_30_DAYS}** paid referrals in any 30 days`
 		);

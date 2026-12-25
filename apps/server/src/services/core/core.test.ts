@@ -33,11 +33,7 @@ import {
 	notificationFilterQuery,
 	notificationViewQuery,
 } from "./notifications";
-import {
-	claimReferral,
-	REFERRAL_CLAIM_WINDOW_MS,
-	ReferralError,
-} from "./referrals";
+import { claimReferral, ReferralError } from "./referrals";
 import { parseFlags, roleFromFlags } from "./roles";
 import { escapeRegex, searchUsers } from "./search";
 import { generateSecretKey, STEAM_TRADE_URL_RE } from "./settings";
@@ -149,14 +145,6 @@ describe("referrals", () => {
 		await expect(
 			claimReferral({ code: "99999999", userId: fresh.userId })
 		).rejects.toMatchObject({ code: "INVALID_CODE" });
-		const later = new Date(Date.now() + REFERRAL_CLAIM_WINDOW_MS + 60_000);
-		await expect(
-			claimReferral({
-				code: referrer.steamId,
-				now: later,
-				userId: fresh.userId,
-			})
-		).rejects.toMatchObject({ code: "NOT_NEW_ACCOUNT" });
 		const imported = await makeProfile({ legacyId: 777 });
 		await expect(
 			claimReferral({ code: referrer.steamId, userId: imported.userId })

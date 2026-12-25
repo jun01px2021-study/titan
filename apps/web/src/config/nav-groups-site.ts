@@ -297,10 +297,9 @@ export const siteNavGroups: NavGroup[] = [
 				title: "Settings",
 			},
 			{
-				auth: true,
 				href: "/referrals",
 				icon: GiftIcon,
-				keywords: ["invite"],
+				keywords: ["invite", "friend"],
 				title: "Referrals",
 			},
 			{

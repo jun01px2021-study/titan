@@ -31,7 +31,7 @@
 !giveaways|!give, !giveaway|See the running giveaways and join them (18+).|Profile, settings and stats
 !lottery|!luck, !lucky, !lot|See the lottery and buy tickets (18+).|Profile, settings and stats
 !achievements|!achievement|See your achievements and what comes next.|Profile, settings and stats
-!referral|!referrals|See your code, who joined and your rewards.|Profile, settings and stats
+!invite|!referral, !referrals|Invite friends, or say who invited you. You both get gems.|Profile, settings and stats
 !advent||Open today's door of the advent calendar.|Profile, settings and stats
 !calendar|!cal|See what is on now and next, and sign up for events.|Profile, settings and stats
 !maps||Look up maps: ratings and records, and rate them.|Profile, settings and stats

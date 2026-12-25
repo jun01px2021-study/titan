@@ -9,18 +9,18 @@ import { toast } from "@/lib/toast";
 import { CopyButton } from "./copy-button";
 
 /**
- * The player's referral link with copy, and the device's share sheet where
+ * The player's invite link (app/(site)/join/[code]) with copy, and the device's share sheet where
  * the browser has one (phones); elsewhere "Share" copies the link.
  */
 export function ReferralLink({ code }: { code: string }) {
 	const [origin, setOrigin] = useState("");
 	useEffect(() => setOrigin(window.location.origin), []);
-	const url = `${origin}/?ref=${code}`;
+	const url = `${origin}/join/${code}`;
 	const share = async () => {
 		if (typeof navigator.share === "function") {
 			try {
 				await navigator.share({
-					text: "Join me on titan.tf",
+					text: "Play Team Fortress 2 with me on Titan",
 					title: "titan.tf",
 					url,
 				});
@@ -39,13 +39,13 @@ export function ReferralLink({ code }: { code: string }) {
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			<Input
-				aria-label="Your referral link"
+				aria-label="Your invite link"
 				className="min-w-0 flex-1 basis-56"
 				onFocus={(e) => e.target.select()}
 				readOnly
 				value={url}
 			/>
-			<CopyButton label="Copy referral link" value={url} variant="outline" />
+			<CopyButton label="Copy invite link" value={url} variant="outline" />
 			<Button onClick={share} type="button">
 				<Share2Icon />
 				Share

@@ -145,7 +145,7 @@ export async function giveWelcomeBoost(
 
 /** The chat line. The full-width sign: the game's chat reads "%" as a format. */
 const chatLine = (given: GivenBoost) =>
-	`${given.kind === "new" ? "Welcome to Titan!" : "Welcome back!"} You get ${welcomeBonusText(given.pct, given.creditPct, "％")} for ${daysText(given.days)}, until ${given.untilText}.${given.start ? ` Play ${minutesText(given.start.minutes)} for ${dollarsText(given.start.cents)} in credits.` : ""} Type !boosts to see the time left.`;
+	`${given.kind === "new" ? "Welcome to Titan!" : "Welcome back!"} You get ${welcomeBonusText(given.pct, given.creditPct, "％")} for ${daysText(given.days)}, until ${given.untilText}.${given.start ? ` Play ${minutesText(given.start.minutes)} for ${dollarsText(given.start.cents)} in credits.` : ""} Type !boosts to see the time left.${given.kind === "new" ? " Did a friend invite you? Type !invite." : ""}`;
 
 /**
  * A join on a game server, before anything of it is recorded: this join must

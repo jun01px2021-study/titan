@@ -48,6 +48,8 @@ const gamePlayerSocialSchema = new Schema(
 		},
 		/** When the Discord invite MOTD was shown (legacy `discord_invited`). */
 		discordInvitedAt: { default: null, type: Date },
+		/** When the game told them about `!invite` after a won mission: once (#2090). */
+		inviteToldAt: { default: null, type: Date },
 		/** `occurredAt` of the newest applied `players.name` (last-write-wins). */
 		nameUpdatedAt: { default: null, type: Date },
 		/** Rank cache (10 min) behind `social.rank`. */

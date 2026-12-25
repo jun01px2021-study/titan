@@ -189,6 +189,24 @@ void Tips_Format(const char[] text, char[] out, int maxlength)
 	}
 }
 
+/** Once per player, after a won mission: the website says when, and what (#2090). */
+void Tips_OnInvite(int client, JSONObject data)
+{
+	if (data == null || !Chat_IsHuman(client) || !g_Cache[client].tips)
+	{
+		return;
+	}
+	char text[256];
+	if (!data.GetString("text", text, sizeof(text)))
+	{
+		return;
+	}
+	TitanAPI_SanitizeRemoteText(text, sizeof(text));
+	char tip[512];
+	Tips_Format(text, tip, sizeof(tip));
+	PrintToChat(client, "\x01%s%s", C_GREY, tip);
+}
+
 /** Shows the next tip that applies here; on MvM servers two of three are about MvM. */
 static void Tips_ShowNext()
 {

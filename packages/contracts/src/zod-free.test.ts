@@ -72,6 +72,7 @@ describe("zod-free contract entry points", () => {
 		"poker-rules.ts",
 		"profile-insight-limits.ts",
 		"rebirth.ts",
+		"referral-claim.ts",
 		"request-id.ts",
 		"reward-ticket-limits.ts",
 		"rhythm-rules.ts",

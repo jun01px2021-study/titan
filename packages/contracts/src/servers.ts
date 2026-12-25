@@ -3,6 +3,10 @@
 import { z } from "zod";
 
 import {
+	REFERRAL_CLAIM_DAYS_HINT,
+	REFERRAL_CLAIM_DAYS_MAX,
+} from "./referral-claim";
+import {
 	PING_URL_HINT,
 	PING_URL_MAX_LENGTH,
 	PLAYER_ALERT_HINT,
@@ -159,6 +163,13 @@ export const playerAlertAboveSchema = z
 	.int(PLAYER_ALERT_HINT)
 	.min(0, PLAYER_ALERT_HINT)
 	.max(PLAYER_ALERT_MAX, PLAYER_ALERT_HINT);
+
+/** Days a new player can say who invited them (#2090). */
+export const referralClaimDaysSchema = z
+	.number(REFERRAL_CLAIM_DAYS_HINT)
+	.int(REFERRAL_CLAIM_DAYS_HINT)
+	.min(1, REFERRAL_CLAIM_DAYS_HINT)
+	.max(REFERRAL_CLAIM_DAYS_MAX, REFERRAL_CLAIM_DAYS_HINT);
 
 /** Item drops a week a player who plays gets for sure (#157); 0 = off. */
 export const weeklyDropsGoalSchema = z

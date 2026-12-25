@@ -3,7 +3,6 @@
 import type {
 	ReferralCheckResult,
 	ReferralItem,
-	ReferralRules,
 	ReferralsOverview,
 } from "@hype/contracts/referrals";
 import { cn } from "@hype/ui/lib/utils";
@@ -15,23 +14,19 @@ import { formatPlayTime } from "@/components/commerce/exchange/ledger-format";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
-import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumberFull } from "@/lib/format";
 import { ReferralLink } from "./referral-link";
+import { barText, ReferralSteps } from "./referral-steps";
 import { UserChip } from "./user-chip";
 import { ViewerDate } from "./viewer-date";
 
 const KEY = ["core", "referrals"] as const;
 
 const hours = (seconds: number) => formatPlayTime(seconds);
-
-/** "level 5 and 2 h of play" with the server's numbers. */
-const barText = (rules: ReferralRules) =>
-	`level ${formatNumberFull(rules.minLevel)} and ${hours(rules.minPlaySeconds)} of play on Titan servers`;
 
 function Bar({
 	value,
@@ -172,51 +167,6 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 	);
 }
 
-function Steps({ rules }: { rules: ReferralRules }) {
-	const steps: { art: string; text: ReactNode; title: string }[] = [
-		{
-			art: "/art/drawn/horn.webp",
-			text: "They have to open it before they sign in for the first time. It only works for new accounts.",
-			title: "Share your link",
-		},
-		{
-			art: "/art/tf2/tour-of-duty-ticket.webp",
-			text: `Your friend reaches ${barText(rules)} within ${rules.qualifyDays} days. Idle time does not count.`,
-			title: "They play",
-		},
-		{
-			art: "/art/currency/gems.webp",
-			text: (
-				<>
-					<CurrencyAmount amount={rules.rewardGems} currency="gems" /> for you
-					and <CurrencyAmount amount={rules.rewardGems} currency="gems" /> for
-					them, added by themselves.
-				</>
-			),
-			title: "You both get gems",
-		},
-	];
-	return (
-		<ol className="grid gap-3 md:grid-cols-3">
-			{steps.map((step, i) => (
-				<li
-					className="group flex items-start gap-3 rounded-xl bg-card p-4"
-					key={step.title}
-				>
-					<CardArt size="sm" src={step.art} />
-					<div className="min-w-0">
-						<p className="font-display font-extrabold text-brand-text text-sm uppercase">
-							Step {i + 1}
-						</p>
-						<p className="font-medium">{step.title}</p>
-						<p className="mt-1 text-muted-foreground text-sm">{step.text}</p>
-					</div>
-				</li>
-			))}
-		</ol>
-	);
-}
-
 /** /referrals: the link, how it works, the player's referrals and totals. */
 export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 	const queryClient = useQueryClient();
@@ -285,14 +235,14 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 					Referring your own second account gets both accounts banned.
 				</p>
 			</section>
-			<Steps rules={rules} />
+			<ReferralSteps rules={rules} />
 			{data.invitedBy ? (
 				<section
 					aria-labelledby="invited-heading"
 					className="rounded-xl bg-card p-4"
 				>
 					<h2 className="mb-1 font-medium" id="invited-heading">
-						You joined through a referral
+						Who invited you
 					</h2>
 					<ul>
 						<ReferralRow item={data.invitedBy} />
@@ -324,8 +274,9 @@ export function ReferralsView({ initial }: { initial: ReferralsOverview }) {
 				) : null}
 				{data.items.length === 0 ? (
 					<p className="rounded-xl bg-card px-4 py-6 text-muted-foreground text-sm">
-						Nobody has joined through your link yet. Copy it above and send it
-						to a friend who has never signed in to Titan.
+						Nobody has joined with your invite yet. Send the link above to a
+						friend who is new to Titan, or type <code>!invite</code> in game
+						while they play with you.
 					</p>
 				) : (
 					<ul className="rounded-xl bg-card p-1.5">

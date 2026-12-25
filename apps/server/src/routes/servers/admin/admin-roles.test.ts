@@ -358,6 +358,25 @@ describe("player count alert (#409)", () => {
 		expect(await save(3, buildApp("admin"))).toBe(403);
 		expect(await read()).toBe(0);
 	});
+
+	test("the days to say who invited you: 7 until set, never none", async () => {
+		await ServersConfigModel.deleteMany({});
+		const app = buildApp("root");
+		const read = async () => {
+			const res = await send(app, "GET", "/admin/config");
+			return ((await res.json()) as { referralClaimDays: number })
+				.referralClaimDays;
+		};
+		const save = async (referralClaimDays: unknown, as = app) =>
+			(await send(as, "PUT", "/admin/config", { referralClaimDays })).status;
+		expect(await read()).toBe(7);
+		expect(await save(14)).toBe(200);
+		expect(await read()).toBe(14);
+		expect(await save(0)).toBe(400);
+		expect(await save(31)).toBe(400);
+		expect(await save(3, buildApp("admin"))).toBe(403);
+		expect(await read()).toBe(14);
+	});
 });
 
 describe("PATCH /admin/registry/:id partial edits", () => {

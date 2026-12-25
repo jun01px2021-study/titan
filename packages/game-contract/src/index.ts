@@ -49,6 +49,7 @@ export * from "./domains/players-chat-playtime";
 export * from "./domains/players-chat-replace";
 export * from "./domains/players-chat-throwback";
 export * from "./domains/players-chat-votes";
+export * from "./domains/players-invite";
 export * from "./domains/plugin-uploads";
 export * from "./domains/presentation-gamemodes";
 export * from "./domains/private-messages";

@@ -10,12 +10,10 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { notify } from "./notifications";
 import {
-	REFERRAL_CLAIM_WINDOW_MS,
 	REFERRAL_MIN_LEVEL,
 	REFERRAL_MIN_PLAY_SECONDS,
 } from "./referral-rules";
-
-export { REFERRAL_CLAIM_WINDOW_MS } from "./referral-rules";
+import { mayClaimReferral } from "./referral-window";
 
 type ObjectId = mongoose.Types.ObjectId;
 const LEGACY_ID_RE = /^\d{1,10}$/;
@@ -60,7 +58,7 @@ export const referralCodeOf = (profile: {
 		? String(profile.legacyId)
 		: profile.steamId;
 
-/** Resolve `?ref=` (legacy numeric user id or SteamID64) to the referrer profile. */
+/** Resolve an invite code (legacy numeric user id or SteamID64) to the referrer profile. */
 export function findReferrer(code: string) {
 	if (isSteamId64(code)) {
 		return ProfileModel.findOne({ steamId: code }).lean();
@@ -95,23 +93,30 @@ export async function claimReferral({
 	}
 	const referrer = await findReferrer(code.trim());
 	if (!referrer) {
-		throw new ReferralError("Unknown referral code", { code: "INVALID_CODE" });
+		throw new ReferralError("No player has this code", {
+			code: "INVALID_CODE",
+		});
 	}
 	if (
 		String(referrer.userId) === String(referred.userId) ||
 		referrer.steamId === referred.steamId
 	) {
-		throw new ReferralError("You cannot refer yourself", {
+		throw new ReferralError("You cannot invite yourself", {
 			code: "SELF_REFERRAL",
 		});
 	}
-	const { createdAt } = referred as { createdAt?: Date };
-	const isNew =
-		referred.legacyId === undefined &&
-		createdAt instanceof Date &&
-		now.getTime() - createdAt.getTime() <= REFERRAL_CLAIM_WINDOW_MS;
-	if (!isNew) {
-		throw new ReferralError("Referral links only apply to new accounts", {
+	if (
+		await ReferralModel.exists({
+			referredSteamId: referrer.steamId,
+			referrerSteamId: referred.steamId,
+		})
+	) {
+		throw new ReferralError("You invited this player yourself", {
+			code: "SELF_REFERRAL",
+		});
+	}
+	if (!(await mayClaimReferral(referred, now))) {
+		throw new ReferralError("Only a new player can say who invited them", {
 			code: "NOT_NEW_ACCOUNT",
 		});
 	}
@@ -138,7 +143,7 @@ export async function claimReferral({
 				{
 					category: "support",
 					href: "/referrals",
-					message: `A new player joined through your referral link. You both receive ${reward} gems once they reach ${bar}.`,
+					message: `A new player says you invited them. You both receive ${reward} gems once they reach ${bar}.`,
 					recipientId: referrer.userId,
 					senderId: referred.userId,
 					title: "New referral",
@@ -150,7 +155,7 @@ export async function claimReferral({
 				{
 					category: "support",
 					href: "/referrals",
-					message: `Thank you for signing up through a referral link. You and the player who referred you receive ${reward} gems each once you reach ${bar}.`,
+					message: `Thank you for telling us who invited you. You and the player who invited you receive ${reward} gems each once you reach ${bar}.`,
 					recipientId: referred.userId,
 					senderId: referrer.userId,
 					title: "Referral recorded",
@@ -167,7 +172,7 @@ export async function claimReferral({
 		});
 	} catch (error) {
 		if ((error as { code?: number }).code === 11_000) {
-			throw new ReferralError("Referral already claimed", {
+			throw new ReferralError("You already said who invited you", {
 				cause: error,
 				code: "ALREADY_REFERRED",
 			});

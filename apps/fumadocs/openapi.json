@@ -17643,6 +17643,64 @@
 			}
 		},
 		"/api/core/referrals/claim": {"post":{"operationId":"post_api_core_referrals_claim","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"parameters":[{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],"requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"code":{"type":"string","minLength":1,"maxLength":32}},"required":["code"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/core/referrals/invite/{code}": {
+			"get": {
+				"operationId": "get_api_core_referrals_invite_code",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"code": {"type":"string"},
+										"player": {"type":"object","properties":{"avatar":{"type":"string"},"legacyId":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"level":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"},"userId":{"type":"string"},"username":{"type":["string","null"]}},"required":["avatar","legacyId","level","name","nameColor","steamId","userId","username"],"additionalProperties":false,"description":"The player who invites"},
+										"rules": {
+											"type": "object",
+											"properties": {"claimWindowMs":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Time to say who invited you, from the first join on a server"},"maxPaidPer30Days":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"maxPaidTotal":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"minLevel":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"minPlaySeconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"qualifyDays":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"rewardGems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Gems paid to each side"}},
+											"required": ["claimWindowMs","maxPaidPer30Days","maxPaidTotal","minLevel","minPlaySeconds","qualifyDays","rewardGems"],
+											"additionalProperties": false
+										},
+										"server": {"anyOf":[{"type":"object","properties":{"connectUrl":{"type":"string"},"hostname":{"type":"string"},"id":{"type":"string"},"mapName":{"type":"string"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"slots":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["connectUrl","hostname","id","mapName","players","slots"],"additionalProperties":false},{"type":"null"}],"description":"The listed server they are on now; null when none"}
+									},
+									"required": ["code","player","rules","server"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["core"],
+				"summary": "Who invites, and the server they are on now",
+				"parameters": [{"in":"path","name":"code","required":true,"schema":{"type":"string","pattern":"^\\d{1,17}$"}}]
+			}
+		},
+		"/api/core/referrals/rules": {
+			"get": {
+				"operationId": "get_api_core_referrals_rules",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"claimWindowMs":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Time to say who invited you, from the first join on a server"},"maxPaidPer30Days":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"maxPaidTotal":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"minLevel":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"minPlaySeconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"qualifyDays":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"rewardGems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991,"description":"Gems paid to each side"}},
+									"required": ["claimWindowMs","maxPaidPer30Days","maxPaidTotal","minLevel","minPlaySeconds","qualifyDays","rewardGems"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["core"],
+				"summary": "The referral reward and its rules"
+			}
+		},
 		"/api/core/search": {"get":{"operationId":"get_api_core_search","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"parameters":[{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":64}}]}},
 		"/api/core/search/users": {"get":{"operationId":"get_api_core_search_users","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["core"],"parameters":[{"in":"query","name":"limit","required":false,"schema":{"default":5,"type":"integer","minimum":1,"maximum":10}},{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":64}}]}},
 		"/api/core/seen-badges": {
@@ -49004,6 +49062,7 @@
 									"mapRequestWebhookUrl": {"type":"string","maxLength":300},
 									"patchWebhookUrl": {"type":"string","maxLength":300},
 									"playerAlertAbove": {"type":"integer","minimum":0,"maximum":100},
+									"referralClaimDays": {"type":"integer","minimum":1,"maximum":30},
 									"seedRoleId": {"type":"string","maxLength":32,"pattern":"^\\d*$"},
 									"seedWebhookUrl": {"type":"string","maxLength":300},
 									"siteUrl": {"type":"string","format":"uri"},

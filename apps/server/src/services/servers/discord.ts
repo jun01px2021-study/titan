@@ -1,6 +1,7 @@
 // Minimal Discord webhook client (legacy DiscordClient). Webhook URLs live in
 // ServersConfig (admin-editable, never sent to browsers).
 import type { AutoSeedRules } from "@hype/contracts/auto-seed";
+import { REFERRAL_CLAIM_DAYS_DEFAULT } from "@hype/contracts/referral-claim";
 import { WEEKLY_DROPS_DEFAULT } from "@hype/contracts/weekly-drops";
 import { SERVERS_CONFIG_KEY, ServersConfigModel } from "@hype/db";
 
@@ -66,6 +67,7 @@ export async function getServersConfig() {
 		mapRequestWebhookUrl: doc?.mapRequestWebhookUrl ?? "",
 		patchWebhookUrl: doc?.patchWebhookUrl ?? "",
 		playerAlertAbove: doc?.playerAlertAbove ?? 0,
+		referralClaimDays: doc?.referralClaimDays ?? REFERRAL_CLAIM_DAYS_DEFAULT,
 		seedRoleId: doc?.seedRoleId ?? "",
 		seedWebhookUrl: doc?.seedWebhookUrl ?? "",
 		siteUrl: (doc?.siteUrl ?? "").replace(TRAILING_SLASH_RE, ""),

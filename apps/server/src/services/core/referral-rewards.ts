@@ -39,9 +39,9 @@ import {
 	REFERRAL_MIN_LEVEL,
 	REFERRAL_MIN_PLAY_SECONDS,
 	REFERRAL_QUALIFY_DAYS,
-	REFERRAL_RULES,
 	referralDeadline,
 } from "./referral-rules";
+import { referralRules } from "./referral-window";
 import { toUserHit } from "./search";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -419,7 +419,7 @@ export async function referralsOverview(
 	now = new Date()
 ): Promise<ReferralsOverview> {
 	const since = new Date(now.getTime() - REFERRAL_CAP_WINDOW_MS);
-	const [rows, invitedBy, byState, counts] = await Promise.all([
+	const [rows, invitedBy, byState, counts, rules] = await Promise.all([
 		ReferralModel.find({ referrerSteamId: viewer.steamId })
 			.sort({ createdAt: -1 })
 			.limit(500)
@@ -442,6 +442,7 @@ export async function referralsOverview(
 			},
 		]),
 		paidCounts(viewer.steamId, since),
+		referralRules(),
 	]);
 	const waiting = [...rows, ...(invitedBy ? [invitedBy] : [])].filter(
 		(r) => r.status === "waiting"
@@ -464,7 +465,7 @@ export async function referralsOverview(
 	const of = (state: ReferralState) =>
 		byState.find((s) => s._id === state) ?? { count: 0, gems: 0 };
 	return {
-		claimWindowMs: REFERRAL_RULES.claimWindowMs,
+		claimWindowMs: rules.claimWindowMs,
 		code: viewer.code,
 		invitedBy: invitedBy
 			? toItem(
@@ -480,8 +481,8 @@ export async function referralsOverview(
 				standings.get(String(r._id))
 			)
 		),
-		rewardGems: REFERRAL_RULES.rewardGems,
-		rules: REFERRAL_RULES,
+		rewardGems: rules.rewardGems,
+		rules,
 		totals: {
 			gemsEarned: of("paid").gems,
 			notCounted: of("capped").count + of("expired").count,

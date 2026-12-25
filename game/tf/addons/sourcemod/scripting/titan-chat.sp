@@ -300,6 +300,14 @@ public void TitanAPI_OnBootstrap()
 	Cache_LoadServer();
 }
 
+public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
+{
+	if (StrEqual(kind, "players.invite"))
+	{
+		Tips_OnInvite(client, data);
+	}
+}
+
 public void TitanAPI_OnStateChanged(TitanApiState oldState, TitanApiState newState)
 {
 	if (newState == TitanApi_Online)

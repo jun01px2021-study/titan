@@ -1,5 +1,6 @@
 "use client";
 
+import { REFERRAL_CLAIM_DAYS_DEFAULT } from "@hype/contracts/referral-claim";
 import { useEffect } from "react";
 
 import { useLiveStatus } from "@/hooks/use-live-status";
@@ -11,8 +12,10 @@ import { claimPresenceBeat, presenceBeatDelay } from "./presence-throttle";
 
 const REF_KEY = "hype.ref";
 const REF_CODE_RE = /^\d{1,17}$/;
-/** Legacy `ref` cookie lifetime: 3 hours. */
-const REF_TTL_MS = 3 * 60 * 60 * 1000;
+/** The page behind an invite link, app/(site)/join/[code]. */
+const JOIN_PATH_RE = /^\/join\/(\d{1,17})\/?$/;
+/** As long as a new player can say who invited them by default (#2090). */
+const REF_TTL_MS = REFERRAL_CLAIM_DAYS_DEFAULT * 24 * 60 * 60 * 1000;
 const HEARTBEAT_MS = 5 * 60 * 1000;
 
 function readStoredRef(): string | null {
@@ -36,9 +39,10 @@ function readStoredRef(): string | null {
  * Site-wide background tasks for the signed-in user:
  * - web presence heartbeat (legacy active_session.php on every page load),
  *   only while the live stream does not already mark the user present;
- * - referral attribution: `?ref=<code>` is remembered for 3 h and claimed once
- *   the visitor has signed in (new accounts only; the claim records a waiting
- *   referral, the reward comes later, see /referrals).
+ * - referral attribution: the code of `/join/<code>` or `?ref=<code>` is
+ *   remembered for 7 days and claimed once the visitor has signed in (new
+ *   players only; the claim records a waiting referral, the reward comes
+ *   later, see /referrals).
  */
 export function PresenceHeartbeat() {
 	const { data: me } = useMe();
@@ -47,7 +51,9 @@ export function PresenceHeartbeat() {
 	const firstBeatIn = presenceBeatDelay(signedIn, useLiveStatus());
 
 	useEffect(() => {
-		const code = new URLSearchParams(window.location.search).get("ref");
+		const code =
+			JOIN_PATH_RE.exec(window.location.pathname)?.[1] ??
+			new URLSearchParams(window.location.search).get("ref");
 		if (code && REF_CODE_RE.test(code)) {
 			try {
 				window.localStorage.setItem(
@@ -94,7 +100,7 @@ export function PresenceHeartbeat() {
 			api
 				.post("/api/core/referrals/claim", { code })
 				.then(() => {
-					// Nothing is paid at sign-up: both sides are paid once this
+					// Nothing is paid yet: both sides are paid once this
 					// account has reached the bar shown on /referrals.
 					toast.success("Your referral is recorded.", {
 						description:
