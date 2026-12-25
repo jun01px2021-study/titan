@@ -14,6 +14,7 @@ import {
 	titanLook,
 } from "@hype/contracts/avatar-look";
 import { wornPose } from "@hype/contracts/wardrobe-catalog";
+import { Image } from "bun";
 
 import {
 	db,
