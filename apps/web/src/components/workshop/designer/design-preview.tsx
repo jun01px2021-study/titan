@@ -7,6 +7,7 @@
  */
 
 import { renderEffectTemplate } from "@hype/contracts/item-effect-functions";
+import { PAINTABLE_WORDS } from "@hype/contracts/item-paint";
 import type {
 	DesignerKind,
 	DesignerKindId,
@@ -374,8 +375,8 @@ function PaintCanPreview({ kind, name, v }: PreviewProps) {
 				v={{ ...v, tagText: SAMPLE_TITLE }}
 			/>
 			<p className="text-muted-foreground text-xs">
-				Tried on the title "{SAMPLE_TITLE}". The can paints one name tag or
-				title you own.
+				Tried on the title "{SAMPLE_TITLE}". The can paints one{" "}
+				{PAINTABLE_WORDS} you own.
 			</p>
 		</>
 	);

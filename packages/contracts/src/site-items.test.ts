@@ -127,6 +127,9 @@ describe("site items", () => {
 		expect(siteItemLegacyId({ id: "theme-helltower", source: "flair" })).toBe(
 			10_173
 		);
+		expect(
+			siteItemLegacyId({ id: "theme-engineer-workshop", source: "flair" })
+		).toBe(10_179);
 	});
 	test("a full first block goes on in the second, on nobody else's ids", () => {
 		expect(siteLegacyIdAt("flair", 199)).toBe(4499);

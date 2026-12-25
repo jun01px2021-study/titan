@@ -85,7 +85,7 @@ function BundleItem({
 	return (
 		<li className="flex items-center gap-1.5">
 			<button
-				className="relative flex min-w-0 flex-1 items-center gap-3 rounded-lg bg-tint p-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+				className="relative flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-lg bg-tint p-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={() => onOpen(item.id)}
 				type="button"
 			>

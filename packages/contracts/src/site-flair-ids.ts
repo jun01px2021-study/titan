@@ -289,4 +289,5 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	...Array.from({ length: 10 }, (_, i) => `hat-sleigh-${2026 + i}`),
 	...livingTheme("eyeaduct"),
 	...livingTheme("helltower"),
+	...livingTheme("engineer-workshop"),
 ];

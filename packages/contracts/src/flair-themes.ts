@@ -178,6 +178,13 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"Two carts climb past the old clock tower. When it strikes twelve, green light breaks the ground and the skeletons climb out.",
 		{ animated: true, quality: "Mythic" }
 	),
+	flairItem(
+		"theme",
+		"theme-engineer-workshop",
+		"Engineer's Workshop",
+		"A barn full of tools, with the farm behind the open door. Now and then a Sentry Gun wakes up, looks around with its light and folds asleep again.",
+		{ animated: true, quality: "Legendary" }
+	),
 ];
 
 /**
@@ -188,13 +195,6 @@ export const THEME_FLAIR: readonly FlairItem[] = [
  * ids in ./site-items.
  */
 export const COMING_THEMES: readonly FlairItem[] = [
-	flairItem(
-		"theme",
-		"theme-engineer-workshop",
-		"Engineer's Workshop",
-		"A barn full of tools, with the farm behind the open door. Now and then a Sentry Gun wakes up, looks around with its light and folds asleep again.",
-		{ animated: true, event: "Not out yet", quality: "Legendary" }
-	),
 	flairItem(
 		"theme",
 		"theme-deep-sea-lab",
