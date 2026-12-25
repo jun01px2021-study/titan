@@ -1,0 +1,206 @@
+{
+  "track": {
+    "model": "models/props_mining/track_straight_256.mdl"
+  },
+  "deck": {
+    "model": "models/props_viaduct_event/underworld_bridge04.mdl"
+  },
+  "legs": {
+    "model": "models/props_coalmines/wood_support_128.mdl"
+  },
+  "torch": {
+    "model": "models/props_viaduct_event/underworld_torch01.mdl"
+  },
+  "pumpkin": {
+    "model": "models/props_halloween/pumpkin_01.mdl"
+  },
+  "candles": {
+    "model": "models/props_halloween/candle_cluster.mdl"
+  },
+  "coffin": {
+    "model": "models/props_viaduct_event/coffin_simple_closed.mdl"
+  },
+  "fence": {
+    "model": "models/props_viaduct_event/iron_fence01d.mdl"
+  },
+  "pumpkin-lit": {
+    "model": "models/props_halloween/jackolantern_01.mdl"
+  },
+  "peak-a": {
+    "model": "models/props_halloween/halloween_rock001.mdl"
+  },
+  "peak-b": {
+    "model": "models/props_halloween/halloween_rock003.mdl"
+  },
+  "peak-c": {
+    "model": "models/props_halloween/halloween_rock008.mdl"
+  },
+  "cliff-a": {
+    "model": "models/props_forest/cliff_wall_06.mdl"
+  },
+  "cliff-b": {
+    "model": "models/props_forest/cliff_wall_08.mdl"
+  },
+  "plant": {
+    "model": "models/props_foliage/spikeplant01.mdl"
+  },
+  "cart-red": {
+    "model": "models/props_trainyard/bomb_blutarch.mdl"
+  },
+  "cart-blu": {
+    "model": "models/props_trainyard/bomb_redmond.mdl"
+  },
+  "bell": {
+    "model": "models/props_sunshine/bell001.mdl"
+  },
+  "hand": {
+    "model": "models/props_halloween/halloween_clock_hand.mdl"
+  },
+  "pendulum": {
+    "model": "models/props_halloween/halloween_clock_pendulum.mdl"
+  },
+  "climb-00": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 6
+  },
+  "climb-01": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 8
+  },
+  "climb-02": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 10
+  },
+  "climb-03": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 12
+  },
+  "climb-04": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 14
+  },
+  "climb-05": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 16
+  },
+  "climb-06": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 19
+  },
+  "climb-07": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 22
+  },
+  "climb-08": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 26
+  },
+  "climb-09": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 30
+  },
+  "climb-10": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 36
+  },
+  "climb-11": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn03",
+    "frame": 44
+  },
+  "crawl-00": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 0
+  },
+  "crawl-01": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 4
+  },
+  "crawl-02": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 8
+  },
+  "crawl-03": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 12
+  },
+  "crawl-04": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 16
+  },
+  "crawl-05": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 20
+  },
+  "crawl-06": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 24
+  },
+  "crawl-07": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 28
+  },
+  "crawl-08": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 32
+  },
+  "crawl-09": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 36
+  },
+  "crawl-10": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 40
+  },
+  "crawl-11": {
+    "model": "models/bots/skeleton_sniper/skeleton_sniper.mdl",
+    "skin": 2,
+    "anim": "spawn04",
+    "frame": 44
+  }
+}

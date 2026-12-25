@@ -1,0 +1,158 @@
+/* Helltower at Midnight: its colours, its art and its small pictures. What the
+ * numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="helltower"] {
+	--pt-h: 72;
+	--pt-c: 0.018;
+	--pt-primary: oklch(0.42 0.09 150);
+	--pt-brand: oklch(0.8 0.14 74);
+}
+.flair-name--theme-helltower {
+	--pt-name-1: oklch(0.31 0.045 50);
+	--pt-name-2: oklch(0.395 0.095 48);
+}
+.flair-plate--theme-helltower {
+	--pt-paper: oklch(0.95 0.022 78);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 86%, transparent);
+	--day: url("/themes/helltower/plate-day.webp");
+	--night: url("/themes/helltower/plate-night.webp");
+}
+.dark [data-profile-theme="helltower"] {
+	--pt-h: 185;
+	--pt-c: 0.022;
+	--pt-primary: oklch(0.86 0.14 145);
+	--pt-brand: oklch(0.81 0.14 76);
+}
+.dark .flair-name--theme-helltower {
+	--pt-name-1: oklch(0.96 0.04 90);
+	--pt-name-2: oklch(0.87 0.13 145);
+}
+.dark .flair-plate--theme-helltower {
+	--pt-paper: oklch(0.17 0.025 185);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 70%, transparent);
+}
+.flair-frame--theme-helltower {
+	--day: url("/themes/helltower/frame.webp");
+	--lights-a: url("/themes/helltower/frame-glow.webp");
+	--lights-b: url("/themes/helltower/rider.webp");
+}
+.flair-backdrop--theme-helltower {
+	--day: url("/themes/helltower/backdrop-day.webp");
+	--night: url("/themes/helltower/backdrop-night.webp");
+}
+.flair-banner--theme-helltower {
+	--day: url("/themes/helltower/banner-day.webp");
+	--night: url("/themes/helltower/banner-night.webp");
+}
+.theme-thumb--helltower {
+	--day: url("/themes/helltower/thumb-day.webp");
+	--night: url("/themes/helltower/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then the torches are out. */
+.living-stage--helltower :is(.theme-layer--lamp-a, .theme-layer--lamp-b) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-helltower::before,
+.flair-frame--theme-helltower::after,
+.flair-plate--theme-helltower::before,
+:is(.theme-thumb--helltower, .flair-banner--theme-helltower)::before {
+	content: "";
+}
+/* A small cart rides round the frame. Without motion it stands on top. */
+.flair-frame--theme-helltower::after {
+	opacity: 1;
+}
+/* The green light out of the ground, over the picture. */
+:is(.theme-thumb--helltower, .flair-banner--theme-helltower)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--helltower {
+	--glow: url("/themes/helltower/card-glow-day.webp");
+}
+.dark .theme-thumb--helltower {
+	--glow: url("/themes/helltower/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-helltower {
+	--glow: url("/themes/helltower/banner-lamp-b-day.webp");
+}
+.dark .flair-banner--theme-helltower {
+	--glow: url("/themes/helltower/banner-lamp-b-night.webp");
+}
+.flair-banner--theme-helltower::before {
+	inset: -4%;
+}
+/* The name stands on the left of a plate: the light comes up on the right, and
+ * stays low, for a long name reaches there too. */
+.flair-plate--theme-helltower::before {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		90deg,
+		transparent 55%,
+		oklch(0.87 0.13 145 / 0.35) 88%,
+		transparent
+	);
+	opacity: 0;
+}
+.dark .flair-plate--theme-helltower::before {
+	background: linear-gradient(
+		90deg,
+		transparent 55%,
+		oklch(0.87 0.13 145 / 0.16) 88%,
+		transparent
+	);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-helltower::before {
+		animation: helltower-torch 3.7s ease-in-out infinite;
+	}
+	.flair-frame--theme-helltower::after {
+		animation: helltower-ride 26s linear infinite;
+	}
+	.flair-plate--theme-helltower::before,
+	:is(.theme-thumb--helltower, .flair-banner--theme-helltower)::before {
+		animation: helltower-midnight 8.5s ease-in-out infinite;
+	}
+}
+@keyframes helltower-torch {
+	0%,
+	to {
+		opacity: 1;
+	}
+	38% {
+		opacity: 0.6;
+	}
+	55% {
+		opacity: 0.85;
+	}
+	70% {
+		opacity: 0.65;
+	}
+}
+@keyframes helltower-ride {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@keyframes helltower-midnight {
+	0%,
+	34%,
+	to {
+		opacity: 0;
+	}
+	52%,
+	72% {
+		opacity: 1;
+	}
+	62% {
+		opacity: 0.75;
+	}
+}

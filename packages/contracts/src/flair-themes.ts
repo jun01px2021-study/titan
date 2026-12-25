@@ -181,6 +181,13 @@ export const COMING_THEMES: readonly FlairItem[] = [
 		"The giant eye hangs over the bridge and looks around. When it loses its temper, it shoots an eye of its own across the sky. By day it nods off in the mist.",
 		{ animated: true, event: "Not out yet", quality: "Mythic" }
 	),
+	flairItem(
+		"theme",
+		"theme-helltower",
+		"Helltower at Midnight",
+		"Two carts climb past the old clock tower. When it strikes twelve, green light breaks the ground and the skeletons climb out.",
+		{ animated: true, event: "Not out yet", quality: "Mythic" }
+	),
 ];
 
 /** Every theme the site can draw. */

@@ -12,6 +12,7 @@ import { dovecoteArt } from "@/components/flair/living-dovecote";
 import { egyptArt } from "@/components/flair/living-egypt";
 import { eyeaductArt } from "@/components/flair/living-eyeaduct";
 import { factoryArt } from "@/components/flair/living-factory";
+import { helltowerArt } from "@/components/flair/living-helltower";
 import { hydroArt } from "@/components/flair/living-hydro";
 import { launchArt } from "@/components/flair/living-launch";
 import { sawmillArt } from "@/components/flair/living-sawmill";
@@ -173,6 +174,7 @@ describe("profile themes", () => {
 				factoryArt(night),
 				badwaterArt(night),
 				sawmillArt(night),
+				helltowerArt(night),
 				warehouseArt(night),
 				spaceBaseArt(true)(night),
 				spaceBaseArt(false)(night),
