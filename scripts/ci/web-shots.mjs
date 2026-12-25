@@ -20,6 +20,8 @@
 //   tune:<selector>      give a file field a 40 s made-up tune (test-tune.wav)
 //   drag:<a> -> <b>      drag a past b, by mouse or, on a phone, by finger
 //   tap:<a> -> <css>     click a, log the ms until the css selector is on screen
+//   touch:<selector>     a finger's tap in its middle (phone sizes)
+//   turn                 turn the device on its side, or back
 //   picture:<selector>   give a file field a picture of a map
 //   reload               load the page again
 //   cpu:<times>          a slower processor (4: a mid-range phone, 1: its own speed)
@@ -59,7 +61,7 @@ import { chromium } from "playwright-core";
 
 import { fixturesFor } from "./web-shots-fixtures.mjs";
 import { browserFor, frames } from "./web-shots-gpu.mjs";
-import { double, drag, picture } from "./web-shots-hands.mjs";
+import { hands } from "./web-shots-hands.mjs";
 import { keepPictures } from "./web-shots-kept-pictures.mjs";
 import {
 	changePage,
@@ -291,6 +293,7 @@ async function measure(page, name, target) {
 }
 
 const STEPS = {
+	...hands,
 	away: (page) => page.mouse.move(0, page.viewportSize().height - 1),
 	back: async (page, name) => {
 		await page.goBack({ timeout: 30_000, waitUntil: "domcontentloaded" });
@@ -301,8 +304,6 @@ const STEPS = {
 	css: (page, _name, content) => page.addStyleTag({ content }),
 	click: (page, _name, target) =>
 		page.locator(target).first().click({ timeout: 10_000 }),
-	double,
-	drag,
 	frames,
 	// A long press on a phone, which opens the item card or the player card.
 	hold: async (page, _name, target) => {
@@ -320,7 +321,6 @@ const STEPS = {
 	hover,
 	measure,
 	net,
-	picture,
 	press: (page, _name, target) =>
 		page.locator(target).first().press("Enter", { timeout: 10_000 }),
 	refetch: async (page, _name, _target, loadedAt) => {

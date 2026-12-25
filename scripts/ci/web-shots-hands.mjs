@@ -1,5 +1,5 @@
-// The `double:`, `drag:` and `picture:` steps of web-shots.mjs: what a hand does with
-// the pictures of a post. Same moves as apps/web/e2e/flows/edit-post.spec.ts.
+// The `double:`, `drag:`, `picture:`, `touch:` and `turn` steps of web-shots.mjs: what a
+// hand does with the pictures of a post, a game or the device. Same moves as apps/web/e2e/flows/edit-post.spec.ts.
 import { ADDED } from "./web-shots-post-edit.mjs";
 
 const PHONE_WIDTH = 600;
@@ -15,11 +15,11 @@ async function middle(node) {
 }
 
 /** A double click in the middle of it. */
-export const double = (page, _name, target) =>
+const double = (page, _name, target) =>
 	page.locator(target).first().dblclick({ timeout: 10_000 });
 
 /** `<selector> -> <selector>`: drags one past the other, by mouse or, on a phone, by finger after a hold. */
-export async function drag(page, name, target) {
+async function drag(page, name, target) {
 	const [card, onto] = target
 		.split(" -> ")
 		.map((selector) => page.locator(selector).first());
@@ -59,7 +59,7 @@ export async function drag(page, name, target) {
 }
 
 /** Gives a file field a picture of a map. */
-export async function picture(page, _name, target) {
+async function picture(page, _name, target) {
 	const answer = await page.request.get(ADDED);
 	await page
 		.locator(target)
@@ -73,3 +73,19 @@ export async function picture(page, _name, target) {
 			{ timeout: 10_000 }
 		);
 }
+
+/** A finger's tap: a real touch, which a click is not. */
+async function touch(page, name, target) {
+	const { x, y } = await middle(page.locator(target).first());
+	await page.touchscreen.tap(x, y);
+	console.log(`${name}: tapped "${target}" with a finger`);
+}
+
+/** The device on its side, or back: the window's width and height change places. */
+async function turn(page, name) {
+	const { height, width } = page.viewportSize();
+	await page.setViewportSize({ height: width, width: height });
+	console.log(`${name}: turned to ${height}x${width}`);
+}
+
+export const hands = { double, drag, picture, touch, turn };
