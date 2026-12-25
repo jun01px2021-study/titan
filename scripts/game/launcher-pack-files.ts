@@ -38,12 +38,7 @@ export const LIST_PACK: Readonly<Record<string, string>> = {
 };
 
 /** Known gaps, in no pack yet. Take one out when its files are published. */
-export const KNOWN_GAPS: readonly { issue: string; paths: string }[] = [
-	{ issue: "#2076", paths: "materials/overlays/slender/ghostcamera." },
-	{ issue: "#2076", paths: "materials/overlays/slender/newcamerahud_3." },
-	{ issue: "#2076", paths: "materials/overlays/slender/nofilmgrain." },
-	{ issue: "#2076", paths: "sound/titan/ma_music_ep15/" },
-];
+export const KNOWN_GAPS: readonly { issue: string; paths: string }[] = [];
 
 export interface ListedFile {
 	/** Below `tf/`. */

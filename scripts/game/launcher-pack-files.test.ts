@@ -68,6 +68,11 @@ describe("launcher packs hold the servers' files (#2074)", () => {
 		).toEqual([]);
 	});
 
+	test("a known gap is no problem until its files are published", () => {
+		const gaps = [{ issue: "#1", paths: "models/titan/gold2/" }];
+		expect(problemsOf("core", [{ path: MODEL }], [], gaps)).toEqual([]);
+	});
+
 	test("files an author keeps out of the pack are no problem there", () => {
 		const listed = [{ path: "models/predatorcz/amnesia/grunt.mdl", size: 1 }];
 		expect(problemsOf("mode-sf2", listed, [])).toEqual([]);
