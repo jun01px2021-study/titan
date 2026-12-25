@@ -13,6 +13,7 @@ test.describe.configure({ mode: "default" });
 
 const PHONE = { height: 780, width: 360 };
 const BAR = "[data-quiet-bar]";
+const MENU = `${BAR} button[aria-label^="Menu"]`;
 
 type Seen = Record<string, { max: number; min: number }>;
 
@@ -52,6 +53,13 @@ const IN_PLACE = {
 	zoom: { max: 1, min: 1 },
 };
 
+/** The longest move of the finger in one go. */
+const STROKE = 350;
+
+/** How far down the page the top of what the player sees is. */
+const placeOnPage = (page: Page) =>
+	page.evaluate(() => Math.round(window.visualViewport?.pageTop ?? 0));
+
 async function openPhone(
 	browser: Browser,
 	role: "admin" | "user",
@@ -69,14 +77,37 @@ async function openPhone(
 	await routeDemoCdn(page);
 	await page.addInitScript(watchPlaces, BAR);
 	const touch = await context.newCDPSession(page);
-	const swipe = async (distance: number) => {
-		await touch.send("Input.synthesizeScrollGesture", {
-			gestureSourceType: "touch",
-			speed: 1600,
-			x: PHONE.width / 2,
-			y: PHONE.height / 2,
-			yDistance: distance,
+	const point = (type: "touchEnd" | "touchMove" | "touchStart", y?: number) =>
+		touch.send("Input.dispatchTouchEvent", {
+			touchPoints: y === undefined ? [] : [{ x: PHONE.width / 2, y }],
+			type,
 		});
+	/** A finger moves the page down (below 0) or up; a test that moves nothing fails. */
+	const swipe = async (distance: number) => {
+		const from = await placeOnPage(page);
+		for (let left = Math.abs(distance); left > 0; left -= STROKE) {
+			const length = Math.min(left, STROKE) * Math.sign(distance);
+			const start = distance < 0 ? STROKE + 200 : 200;
+			await point("touchStart", start);
+			for (let step = 1; step <= 10; step += 1) {
+				await point("touchMove", start + (length * step) / 10);
+				await page.waitForTimeout(16);
+			}
+			await point("touchEnd");
+			await page.waitForTimeout(100);
+		}
+		const moved = expect.poll(() => placeOnPage(page), {
+			message: `the page after a swipe of ${distance} from ${from}`,
+		});
+		await (distance < 0
+			? moved.toBeGreaterThan(from)
+			: moved.toBeLessThan(from));
+		// A tap on a page that still rolls only stops it.
+		await expect(async () => {
+			const place = await placeOnPage(page);
+			await page.waitForTimeout(200);
+			expect(await placeOnPage(page)).toBe(place);
+		}).toPass({ timeout: 10_000 });
 	};
 	return { context, page, swipe };
 }
@@ -88,15 +119,68 @@ async function expectInPlace(page: Page, when: string) {
 	expect(places, when).toEqual(IN_PLACE);
 }
 
-/** Something on the page that is wider than the phone. */
+/** Something on the page that is wider than the phone, and room to scroll. */
 async function addWideBox(page: Page) {
 	await page.evaluate(() => {
 		const box = document.createElement("div");
 		box.dataset.wideBox = "";
-		box.style.cssText = "width:900px;height:40px";
+		box.style.cssText = "width:900px;height:2000px";
 		document.querySelector("main")?.append(box);
 	});
 	await expect(page.locator("[data-wide-box]")).toBeAttached();
+}
+
+async function openAndCloseMenu(page: Page) {
+	const menu = page.locator(MENU);
+	await menu.tap();
+	await expect(menu).toHaveAttribute("aria-expanded", "true");
+	// The drawer listens to the keyboard once it is up.
+	await expect(async () => {
+		await page.keyboard.press("Escape");
+		await expect(menu).toHaveAttribute("aria-expanded", "false", {
+			timeout: 1000,
+		});
+	}).toPass({ timeout: 10_000 });
+	// A finger on a drawer that still slides away does not move the page.
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+}
+
+const PLACES = [
+	{ next: "/feed", path: "/forum", role: "user" },
+	{ next: "/admin/users", path: "/admin", role: "admin" },
+] as const;
+
+for (const { next, path, role } of PLACES) {
+	test(`the phone bar stays at the bottom of ${path} with a box wider than the phone`, async ({
+		browser,
+	}) => {
+		const { context, page, swipe } = await openPhone(browser, role);
+		await page.goto(path);
+		await quietNetwork(page, 5000);
+		await expect(page.locator(BAR)).toBeVisible();
+		await addWideBox(page);
+		await swipe(-600);
+		await swipe(300);
+		await expectInPlace(page, "after scrolling");
+
+		await openAndCloseMenu(page);
+		await swipe(-300);
+		await expectInPlace(page, "after the menu");
+
+		await page.goto(next);
+		await quietNetwork(page, 5000);
+		await page.goBack();
+		await quietNetwork(page, 5000);
+		await addWideBox(page);
+		await swipe(-600);
+		await expectInPlace(page, "after Back");
+		await page.goForward();
+		await quietNetwork(page, 5000);
+		await addWideBox(page);
+		await swipe(-400);
+		await expectInPlace(page, "after Forward");
+		await context.close();
+	});
 }
 
 test("the round post button stays above the phone bar beside a wide box", async ({
@@ -116,20 +200,45 @@ test("the round post button stays above the phone bar beside a wide box", async 
 	await context.close();
 });
 
-test("the market's tape of sales never widens the page while it stands still", async ({
-	browser,
-}) => {
-	const { context, page, swipe } = await openPhone(browser, "user", {
-		reducedMotion: "reduce",
+/** The page is as wide as the phone, no wider. */
+async function expectNoWider(page: Page) {
+	await expect
+		.poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+		.toBe(PHONE.width);
+}
+
+// The tape stands still under reduced motion and whenever it is out of view
+// (rest-off-screen.css): the page then got as wide as all of its sales.
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+	test(`the market's tape of sales never widens the page while it stands still (${reducedMotion})`, async ({
+		browser,
+	}) => {
+		const { context, page, swipe } = await openPhone(browser, "user", {
+			reducedMotion,
+		});
+		await page.goto("/market");
+		await quietNetwork(page, 5000);
+		const tape = page.locator(".market-tape-row");
+		await expect(tape).toBeVisible();
+		await swipe(-1200);
+		await expect(tape).not.toBeInViewport();
+		await expect(tape).toHaveCSS("animation-name", "none");
+		await expectNoWider(page);
+		await expectInPlace(page, "with the tape out of view");
+		await swipe(1200);
+		await expectInPlace(page, "back at the top");
+		await context.close();
 	});
-	await page.goto("/market");
+}
+
+test("the ranges of the statistics fit the phone", async ({ browser }) => {
+	const { context, page } = await openPhone(browser, "user");
+	await page.goto("/stats");
 	await quietNetwork(page, 5000);
-	await expect(page.locator(".market-tape-view")).toBeVisible();
-	await swipe(-600);
-	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-		PHONE.width
-	);
-	await expectInPlace(page, "on the market");
+	for (const name of ["Players", "Games"]) {
+		await page.locator("main").getByRole("tab", { name }).first().tap();
+		await expectNoWider(page);
+	}
 	await context.close();
 });
 
