@@ -8,7 +8,7 @@ import { formatUsd } from "../format";
 import type { Pair } from "./pairs";
 import { assetText, packBonus, type SwapFacts, type SwapQuote } from "./quote";
 
-interface Row {
+export interface SwapRow {
 	label: string;
 	value: ReactNode;
 }
@@ -22,7 +22,7 @@ const credits = (amount: number) => (
 	<CurrencyAmount amount={amount} currency="credits" />
 );
 
-function cardRows(pair: Pair, facts: SwapFacts): Row[] {
+function cardRows(pair: Pair, facts: SwapFacts): SwapRow[] {
 	const stock = pair.get === "keys" ? facts.stock.key : facts.stock.refined;
 	return [
 		...(stock.priceCents
@@ -34,7 +34,11 @@ function cardRows(pair: Pair, facts: SwapFacts): Row[] {
 	];
 }
 
-function tradeRate(pair: Pair, facts: SwapFacts, quote: SwapQuote): Row | null {
+function tradeRate(
+	pair: Pair,
+	facts: SwapFacts,
+	quote: SwapQuote
+): SwapRow | null {
 	const { trade } = facts;
 	if (!trade) {
 		return null;
@@ -80,10 +84,10 @@ function tradeRows({
 	pair,
 	quote,
 	way,
-}: DetailsProps): Row[] {
+}: DetailsProps): SwapRow[] {
 	const { trade } = facts;
 	const rate = tradeRate(pair, facts, quote);
-	const rows: Row[] = [
+	const rows: SwapRow[] = [
 		...(rate ? [rate] : []),
 		{ label: "Fee", value: "None" },
 		{
@@ -109,7 +113,7 @@ function tradeRows({
 	return rows;
 }
 
-function rowsOf(props: DetailsProps): Row[] {
+function rowsOf(props: DetailsProps): SwapRow[] {
 	const { facts, pair } = props;
 	switch (pair.kind) {
 		case "convert":
@@ -142,11 +146,11 @@ interface DetailsProps {
 	way: BotOrderWay;
 }
 
-/** Rate, fee and delivery, before the player confirms. */
-export function SwapDetails(props: DetailsProps) {
+/** One small line for each thing to know before the player confirms. */
+export function SwapRows({ rows }: { rows: readonly SwapRow[] }) {
 	return (
 		<dl className="space-y-1.5 px-1 text-sm">
-			{rowsOf(props).map((row) => (
+			{rows.map((row) => (
 				<div className="flex justify-between gap-4" key={row.label}>
 					<dt className="shrink-0 text-muted-foreground">{row.label}</dt>
 					<dd className="text-right tabular-nums">{row.value}</dd>
@@ -155,3 +159,8 @@ export function SwapDetails(props: DetailsProps) {
 		</dl>
 	);
 }
+
+/** Rate, fee and delivery of an exchange. */
+export const SwapDetails = (props: DetailsProps) => (
+	<SwapRows rows={rowsOf(props)} />
+);

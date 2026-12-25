@@ -16,11 +16,15 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 
+import { formatNumberFull } from "@/lib/format";
+
 import { AssetIcon } from "./asset-icon";
 import {
 	ASSET_NAMES,
 	type Asset,
 	assetsOf,
+	type Balances,
+	isWalletAsset,
 	type Pair,
 	type PairKind,
 	pickAsset,
@@ -28,7 +32,7 @@ import {
 	type Side,
 } from "./pairs";
 
-const HOW: Record<PairKind, string> = {
+const HOW: Record<Exclude<PairKind, "colour">, string> = {
 	card: "Card checkout",
 	convert: "At once, no fee",
 	trade: "In a Steam trade",
@@ -39,13 +43,19 @@ const TRIGGER =
 	"flex h-11 shrink-0 items-center gap-2 rounded-full bg-card py-1 pr-3 pl-2 font-semibold text-sm shadow-xs outline-none transition-colors hover:bg-tint-strong focus-visible:ring-3 focus-visible:ring-ring aria-expanded:bg-tint-strong";
 
 interface PickerProps {
+	balances: Balances;
 	offered: readonly Pair[];
 	onPick: (pair: Pair) => void;
 	pair: Pair;
 	side: Side;
 }
 
-function AssetList({ offered, onPick, pair, side }: PickerProps) {
+function AssetList({ balances, offered, onPick, pair, side }: PickerProps) {
+	/** What choosing it means: how it is paid, or how many gems there are. */
+	const about = (kind: PairKind, asset: Asset): string =>
+		kind === "colour"
+			? `You have ${formatNumberFull((isWalletAsset(asset) && balances[asset]) || 0)}`
+			: HOW[kind];
 	return (
 		<ul className="space-y-0.5">
 			{assetsOf(side, offered).map((asset: Asset) => {
@@ -69,7 +79,7 @@ function AssetList({ offered, onPick, pair, side }: PickerProps) {
 								</span>
 								<span className="block text-muted-foreground text-xs">
 									{pickNote(pair, side, asset, offered) ??
-										HOW[picked ? pair.kind : next.kind]}
+										about(picked ? pair.kind : next.kind, asset)}
 								</span>
 							</span>
 							{picked ? (
@@ -96,12 +106,19 @@ function TriggerFace({ asset }: { asset: Asset }) {
 	);
 }
 
-export function AssetPicker({ offered, onPick, pair, side }: PickerProps) {
+export function AssetPicker({
+	balances,
+	offered,
+	onPick,
+	pair,
+	side,
+}: PickerProps) {
 	const [open, setOpen] = useState(false);
 	const phone = useIsMobile();
 	const label = `${TITLES[side]}: ${ASSET_NAMES[pair[side]]}. Change it`;
 	const list = (
 		<AssetList
+			balances={balances}
 			offered={offered}
 			onPick={(next) => {
 				setOpen(false);

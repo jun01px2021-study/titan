@@ -2,14 +2,14 @@
 // may ask for, and the reason when it cannot go on (#1734). Every rate comes
 // from the server. Pure rules, tested in quote.test.ts.
 import type { BotRates } from "@hype/contracts/bot-exchange";
-
+import { currencyWords } from "@/components/core/currency-words";
 import { keysFor, type TradebotConfig } from "@/components/tradebot/types";
 import { formatCreditsFull, formatNumberFull } from "@/lib/format";
 
 import type { MetalDesk } from "../exchange/types";
 import { formatUsd } from "../format";
 import type { ExchangeOverview } from "../types";
-import type { Asset, Pair, Side } from "./pairs";
+import { type Asset, isColouredGem, type Pair, type Side } from "./pairs";
 
 /** The most the server takes in one conversion or checkout. */
 const MOST = 1_000_000;
@@ -95,6 +95,9 @@ const exact = (n: number, one: string): string =>
 
 /** An amount in words: "3 Refined Metal", "2 months of Titan+". */
 export function assetText(asset: Asset, amount: number): string {
+	if (isColouredGem(asset)) {
+		return currencyWords(asset, amount);
+	}
 	switch (asset) {
 		case "gems":
 			return exact(amount, "gem");

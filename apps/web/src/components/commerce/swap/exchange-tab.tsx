@@ -21,6 +21,7 @@ import type { CommerceMeta, ExchangeOverview } from "../types";
 import { GemPackCard } from "./gem-pack-card";
 import { ItemsLink } from "./items-link";
 import { ASSET_NAMES, DEFAULT_PAIR } from "./pairs";
+import { choicesOf, worthText } from "./quote";
 import { SwapAction } from "./swap-action";
 import { SwapCard } from "./swap-card";
 import { SwapDetails } from "./swap-details";
@@ -109,13 +110,14 @@ function Exchange({ data, swap }: { data: ExchangeOverview; swap: Swap }) {
 			) : null}
 			<SwapCard
 				balances={data.wallets}
-				facts={facts}
+				choices={choicesOf(pair, facts)}
 				offered={offered}
 				onPair={swap.setPair}
 				onRaw={swap.setRaw}
 				pair={pair}
 				quote={quote}
 				raw={raw}
+				worth={(asset, amount) => worthText(asset, amount, facts)}
 			>
 				{(reasonId) => (
 					<>

@@ -1,8 +1,9 @@
 "use client";
 
-// The Bank's one exchange (#1734): what you pay on top, what you receive
+// The Bank's one exchange box (#1734): what you pay on top, what you receive
 // below, and a round arrow that turns the two around when the opposite
-// exchange exists.
+// exchange exists. The Exchange page and the Coloured gems page (#2026) each
+// bring their own pairs and their own sums.
 
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
@@ -21,19 +22,19 @@ import { ItemsLink } from "./items-link";
 import {
 	ASSET_NAMES,
 	type Asset,
+	type Balances,
 	flipPair,
 	isItemsForGems,
+	isWalletAsset,
 	type Pair,
 	type Side,
 } from "./pairs";
 import {
 	assetText,
-	choicesOf,
+	type Choice,
 	cleanAmount,
-	type SwapFacts,
 	type SwapQuote,
 	typedSide,
-	worthText,
 } from "./quote";
 
 const AMOUNT = "font-display font-extrabold tabular-nums";
@@ -53,8 +54,7 @@ function amountText(asset: Asset, amount: number): string {
 }
 
 interface SideProps {
-	balance: number | null;
-	facts: SwapFacts;
+	balances: Balances;
 	offered: readonly Pair[];
 	onMax: (() => void) | null;
 	onPair: (pair: Pair) => void;
@@ -64,11 +64,11 @@ interface SideProps {
 	raw: string;
 	reasonId: string;
 	side: Side;
+	worth?: (asset: Asset, amount: number) => string | null;
 }
 
 function SwapSide({
-	balance,
-	facts,
+	balances,
 	offered,
 	onMax,
 	onPair,
@@ -78,12 +78,15 @@ function SwapSide({
 	raw,
 	reasonId,
 	side,
+	worth,
 }: SideProps) {
 	const asset = pair[side];
+	const wallet = isWalletAsset(asset) ? asset : null;
+	const balance = wallet && balances[wallet];
 	const amount = quote[side];
 	const title = side === "pay" ? "You pay" : "You receive";
 	const months = amount === 1 ? "month" : "months";
-	const under = asset === "plus" ? months : worthText(asset, amount, facts);
+	const under = asset === "plus" ? months : worth?.(asset, amount);
 	return (
 		<div
 			className="rounded-xl bg-tint p-4 has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring"
@@ -91,20 +94,16 @@ function SwapSide({
 		>
 			<div className="flex min-h-6 items-center justify-between gap-3 text-muted-foreground text-sm">
 				<span>{title}</span>
-				{balance === null ? null : (
+				{wallet && typeof balance === "number" ? (
 					<span className="flex items-center gap-1.5">
-						Balance{" "}
-						<CurrencyAmount
-							amount={balance}
-							currency={asset === "credits" ? "credits" : "gems"}
-						/>
+						Balance <CurrencyAmount amount={balance} currency={wallet} />
 						{onMax ? (
 							<Button onClick={onMax} size="xs" variant="outline">
 								Max
 							</Button>
 						) : null}
 					</span>
-				)}
+				) : null}
 			</div>
 			<div className="flex items-center gap-3 py-1">
 				{typedSide(pair) === side ? (
@@ -137,6 +136,7 @@ function SwapSide({
 					</output>
 				)}
 				<AssetPicker
+					balances={balances}
 					offered={offered}
 					onPick={onPair}
 					pair={pair}
@@ -216,12 +216,10 @@ function FlipButton({
 
 /** Packs, plans and round amounts, one tap away. */
 function Choices({
-	facts,
+	choices,
 	onRaw,
-	pair,
 	quote,
-}: Pick<SideProps, "facts" | "onRaw" | "pair" | "quote">) {
-	const choices = choicesOf(pair, facts);
+}: Pick<SideProps, "onRaw" | "quote"> & { choices: readonly Choice[] }) {
 	if (choices.length === 0) {
 		return null;
 	}
@@ -251,30 +249,35 @@ function Choices({
 export function SwapCard({
 	balances,
 	children,
-	facts,
+	choices,
+	label = "Exchange",
 	offered,
 	onPair,
 	onRaw,
 	pair,
 	quote,
 	raw,
+	worth,
 }: {
-	balances: { credits: number; gems: number };
+	balances: Balances;
 	/** Details and the button, or what stands in their place. */
 	children: (reasonId: string) => ReactNode;
-	facts: SwapFacts;
+	/** Amounts one tap away. */
+	choices: readonly Choice[];
+	/** The box in words, for a screen reader. */
+	label?: string;
 	offered: readonly Pair[];
 	onPair: (pair: Pair) => void;
 	onRaw: (raw: string) => void;
 	pair: Pair;
 	quote: SwapQuote;
 	raw: string;
+	/** What an amount is worth in dollars, where that is known. */
+	worth?: SideProps["worth"];
 }) {
 	const reasonId = useId();
-	const balanceOf = (asset: Asset) =>
-		asset === "gems" || asset === "credits" ? balances[asset] : null;
 	const side = {
-		facts,
+		balances,
 		offered,
 		onPair,
 		onRaw,
@@ -282,19 +285,19 @@ export function SwapCard({
 		quote,
 		raw,
 		reasonId,
+		worth,
 	};
 	return (
 		<section
-			aria-label="Exchange"
+			aria-label={label}
 			className="space-y-4 rounded-2xl bg-card p-3 shadow-sm"
 			data-swap-card={`${pair.pay}-${pair.get}`}
 		>
 			<div>
 				<SwapSide
 					{...side}
-					balance={balanceOf(pair.pay)}
 					onMax={
-						pair.pay === "gems" && quote.max > 0
+						isWalletAsset(pair.pay) && quote.max > 0
 							? () => onRaw(String(quote.max))
 							: null
 					}
@@ -303,14 +306,9 @@ export function SwapCard({
 				<div className="relative z-10 -my-4 flex justify-center">
 					<FlipButton offered={offered} onPair={onPair} pair={pair} />
 				</div>
-				<SwapSide
-					{...side}
-					balance={balanceOf(pair.get)}
-					onMax={null}
-					side="get"
-				/>
+				<SwapSide {...side} onMax={null} side="get" />
 			</div>
-			<Choices facts={facts} onRaw={onRaw} pair={pair} quote={quote} />
+			<Choices choices={choices} onRaw={onRaw} quote={quote} />
 			{children(reasonId)}
 		</section>
 	);

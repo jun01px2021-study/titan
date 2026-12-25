@@ -4,11 +4,9 @@
 // trade URL that is still missing, or trades that could not be read (#1734,
 // #1738).
 
-import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, useState } from "react";
 
-import { withCurrency } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
 import { BackpackNotice } from "@/components/tradebot/panel/bot-offer";
 import { whyNoOffer } from "@/components/tradebot/panel/bot-offer-view";
@@ -21,6 +19,7 @@ import { TradeUrlNeeded } from "../exchange/trade-url-needed";
 import { formatUsd } from "../format";
 import type { ExchangeOrder } from "../types";
 import { KeysByHand } from "./keys-by-hand";
+import { SwapButton } from "./swap-button";
 import { useCardCheckout, useConvert } from "./use-place";
 import type { Swap } from "./use-swap";
 
@@ -29,40 +28,13 @@ interface PlaceProps {
 	swap: Swap;
 }
 
-/** Why it is off, and the button that keeps the action's name. */
-function MainButton({
-	busy,
-	children,
-	onClick,
-	reasonId,
-	swap: { quote },
-}: PlaceProps & {
-	busy: boolean;
-	children: ReactNode;
-	onClick: () => void;
-}) {
-	return (
-		<div className="space-y-2">
-			<p
-				className="px-1 text-sm text-warning empty:hidden"
-				id={reasonId}
-				role="status"
-			>
-				{withCurrency(quote.reason)}
-			</p>
-			<Button
-				aria-describedby={quote.reason ? reasonId : undefined}
-				busy={busy}
-				className="h-12 w-full text-base"
-				disabled={!quote.ready}
-				onClick={onClick}
-				size="lg"
-			>
-				{children}
-			</Button>
-		</div>
-	);
-}
+/** The button, with the reason of the exchange on screen. */
+const MainButton = ({
+	swap,
+	...props
+}: Omit<ComponentProps<typeof SwapButton>, "quote"> & PlaceProps) => (
+	<SwapButton {...props} quote={swap.quote} />
+);
 
 /** The conversion that just went through. */
 function Receipt({ order }: { order: ExchangeOrder }) {

@@ -1,7 +1,14 @@
 // Which exchanges the Bank's swap card offers, and how it moves from one to
-// the next (#1734). Pure rules, tested in pairs.test.ts.
+// the next (#1734). The Coloured gems page puts its own pairs on the same card
+// (#2026, coloured-gems/gem-math.ts). Pure rules, tested in pairs.test.ts.
+import {
+	COLOURED_GEM_CURRENCIES,
+	COLOURED_GEMS,
+	type ColouredGemCurrency,
+} from "@hype/contracts/coloured-gem-rules";
 
-export const ASSETS = [
+/** What the Exchange page takes and gives: only these are in its address. */
+const EXCHANGE_ASSETS = [
 	"gems",
 	"credits",
 	"refined",
@@ -9,10 +16,30 @@ export const ASSETS = [
 	"plus",
 	"card",
 ] as const;
-export type Asset = (typeof ASSETS)[number];
+type ExchangeAsset = (typeof EXCHANGE_ASSETS)[number];
+export type Asset = ColouredGemCurrency | ExchangeAsset;
 
-/** `convert` at once, `trade` over Steam, `card` at the checkout. */
-export type PairKind = "card" | "convert" | "trade";
+/** In the order the pickers list them. */
+const ASSETS: readonly Asset[] = [
+	...EXCHANGE_ASSETS,
+	...COLOURED_GEM_CURRENCIES,
+];
+
+/** What the player has a balance of on the site. */
+export type WalletAsset = ColouredGemCurrency | "credits" | "gems";
+export type Balances = Partial<Record<WalletAsset, number>>;
+
+export const isColouredGem = (asset: Asset): asset is ColouredGemCurrency =>
+	COLOURED_GEM_CURRENCIES.includes(asset as ColouredGemCurrency);
+
+export const isWalletAsset = (asset: Asset): asset is WalletAsset =>
+	asset === "credits" || asset === "gems" || isColouredGem(asset);
+
+/**
+ * `convert` at once, `trade` over Steam, `card` at the checkout, `colour` for
+ * gems of one colour into another.
+ */
+export type PairKind = "card" | "colour" | "convert" | "trade";
 
 export interface Pair {
 	get: Asset;
@@ -21,12 +48,16 @@ export interface Pair {
 }
 
 export const ASSET_NAMES: Record<Asset, string> = {
+	bluegems: COLOURED_GEMS.blue.name,
 	card: "Card",
 	credits: "Credits",
 	gems: "Gems",
+	greengems: COLOURED_GEMS.green.name,
 	keys: "TF2 keys",
 	plus: "Titan+",
+	redgems: COLOURED_GEMS.red.name,
 	refined: "Refined Metal",
+	yellowgems: COLOURED_GEMS.yellow.name,
 };
 
 /** Always there: gems into credits, at once. */
@@ -87,8 +118,8 @@ export const isOffered = (pair: Pair, offered: readonly Pair[]): boolean =>
 
 /* -------------------------------- the address ------------------------------- */
 
-const isAsset = (value: string | null): value is Asset =>
-	ASSETS.includes(value as Asset);
+const isAsset = (value: string | null): value is ExchangeAsset =>
+	EXCHANGE_ASSETS.includes(value as ExchangeAsset);
 
 export const swapHref = (pair: Pick<Pair, "get" | "pay">): string =>
 	`/bank/exchange?pay=${pair.pay}&get=${pair.get}`;
@@ -141,6 +172,7 @@ export const assetsOf = (side: Side, offered: readonly Pair[]): Asset[] =>
 /**
  * The pair after `asset` is picked on `side`. The other side stays when the
  * two are exchanged; if not it changes too, to the first one that fits.
+ * Picking what the other side has turns the exchange around, where it turns.
  */
 export function pickAsset(
 	current: Pair,
@@ -149,8 +181,13 @@ export function pickAsset(
 	offered: readonly Pair[]
 ): Pair {
 	const fits = offered.filter((pair) => pair[side] === asset);
-	const kept = fits.find((pair) => pair[other(side)] === current[other(side)]);
-	return kept ?? fits[0] ?? current;
+	const across = current[other(side)];
+	const kept = fits.find((pair) => pair[other(side)] === across);
+	const turned =
+		asset === across
+			? fits.find((pair) => pair[other(side)] === current[side])
+			: undefined;
+	return kept ?? turned ?? fits[0] ?? current;
 }
 
 /** "Pay with TF2 keys": what else changes when `asset` is picked, or null. */

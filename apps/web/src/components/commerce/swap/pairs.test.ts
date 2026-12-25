@@ -74,6 +74,8 @@ describe("the address", () => {
 	test("no pair, or nonsense, picks nothing", () => {
 		expect(pairFromAddress(null, null)).toEqual({ note: null, pair: null });
 		expect(pairFromAddress("rubles", "tanks").pair).toBeNull();
+		// Coloured gems change on their own page only.
+		expect(pairFromAddress("redgems", "bluegems").pair).toBeNull();
 	});
 
 	test("two sides that are never exchanged say so", () => {
