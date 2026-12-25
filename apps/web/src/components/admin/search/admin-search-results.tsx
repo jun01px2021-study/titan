@@ -58,6 +58,11 @@ const KIND_ICONS: Record<AdminSearchKind, LucideIcon> = {
 	tickets: LifeBuoyIcon,
 };
 
+/** The rows' names in the list, for whoever lights one up. */
+export const entryValue = (entry: ConsoleEntry) => `console ${entry.href}`;
+export const hitValue = (kind: AdminSearchKind, hit: AdminSearchHit) =>
+	`console ${kind} ${hit.id}`;
+
 /** Console pages and settings listed in the site's search. */
 const SITE_LIMIT = 5;
 
@@ -151,7 +156,7 @@ export function AdminHitGroups({
 					forceMount
 					key={hit.id}
 					onSelect={() => onPick(hit.href)}
-					value={`console ${group.kind} ${hit.id}`}
+					value={hitValue(group.kind, hit)}
 				>
 					<HitIcon hit={hit} kind={group.kind} />
 					<Line sub={hit.sub} title={hit.title} />
@@ -181,7 +186,7 @@ export function ConsoleEntryGroup({
 					forceMount
 					key={entry.href}
 					onSelect={() => onPick(entry.href)}
-					value={`console ${entry.href}`}
+					value={entryValue(entry)}
 				>
 					<entry.icon />
 					<Line sub={entry.sub} title={entry.title} />

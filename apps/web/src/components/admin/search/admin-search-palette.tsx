@@ -22,6 +22,8 @@ import { matchEntries } from "./admin-search-match";
 import {
 	AdminHitGroups,
 	ConsoleEntryGroup,
+	entryValue,
+	hitValue,
 	useAdminSearch,
 	useOpenConsole,
 } from "./admin-search-results";
@@ -32,8 +34,21 @@ const LOCAL_LIMIT = 8;
 /** Pages shown before anything is typed. */
 const START_PAGES = 6;
 
+/** The keys that move through the list. */
+const MOVES = new Set(["ArrowDown", "ArrowUp", "End", "Home"]);
+/** The row that searches the whole site for the same words. */
+const EVERYWHERE = "site search";
+const recentValue = (words: string) => `r ${words}`;
+
 /** Mounted while the search is open, so each opening starts empty. */
-function AdminSearchBody({ onDone }: { onDone: () => void }) {
+function AdminSearchBody({
+	onDone,
+	onLight,
+}: {
+	onDone: () => void;
+	/** Lights up a row: Enter opens it. */
+	onLight: (value: string) => void;
+}) {
 	const open = useOpenConsole();
 	const { data: me } = useMe();
 	const flags = useFlags();
@@ -49,6 +64,35 @@ function AdminSearchBody({ onDone }: { onDone: () => void }) {
 		: entries.filter((e) => !e.href.includes("#")).slice(0, START_PAGES);
 	const { error, groups, searching } = useAdminSearch(trimmed);
 	const list = useRef<HTMLDivElement>(null);
+	// The viewer moved to a row themself: later answers leave it there.
+	const moved = useRef(false);
+	const hold = () => {
+		moved.current = true;
+	};
+	const search = (words: string) => {
+		moved.current = false;
+		setQuery(words);
+	};
+
+	// The best match is lit, also when the server's results land after the
+	// row "Search all of titan.tf" was the only one there.
+	const [page] = local;
+	const [group] = groups;
+	const [hit] = group?.items ?? [];
+	const [last] = recent;
+	let first = EVERYWHERE;
+	if (!trimmed && last) {
+		first = recentValue(last);
+	} else if (page) {
+		first = entryValue(page);
+	} else if (group && hit) {
+		first = hitValue(group.kind, hit);
+	}
+	useEffect(() => {
+		if (!moved.current) {
+			onLight(first);
+		}
+	}, [first, onLight]);
 
 	// New words start at the top. While the rows change, cmdk lights up a row
 	// further down for a moment and scrolls to it, so this waits a frame.
@@ -73,11 +117,17 @@ function AdminSearchBody({ onDone }: { onDone: () => void }) {
 			<CommandInput
 				aria-label="Search the console"
 				maxLength={ADMIN_SEARCH_MAX}
-				onValueChange={setQuery}
+				onKeyDown={(event) => {
+					if (MOVES.has(event.key)) {
+						hold();
+					}
+				}}
+				onValueChange={search}
 				placeholder="Players, orders, items, servers, settings…"
 				value={query}
 			/>
-			<CommandList ref={list}>
+			{/* Before the row under the pointer lights up by itself. */}
+			<CommandList onPointerMoveCapture={hold} ref={list}>
 				{searching ? (
 					<div
 						aria-live="polite"
@@ -104,8 +154,8 @@ function AdminSearchBody({ onDone }: { onDone: () => void }) {
 						{recent.map((r) => (
 							<CommandItem
 								key={r}
-								onSelect={() => setQuery(r)}
-								value={`r ${r}`}
+								onSelect={() => search(r)}
+								value={recentValue(r)}
 							>
 								<HistoryIcon />
 								{r}
@@ -131,7 +181,7 @@ function AdminSearchBody({ onDone }: { onDone: () => void }) {
 					<CommandGroup heading="Everywhere">
 						<CommandItem
 							onSelect={() => go(`/search?q=${encodeURIComponent(trimmed)}`)}
-							value="site search"
+							value={EVERYWHERE}
 						>
 							<SearchIcon />
 							Search all of titan.tf for “{trimmed}”
@@ -158,15 +208,23 @@ export function AdminSearchPalette({
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
+	const [selected, setSelected] = useState("");
 	return (
 		<SearchDialog
 			description="Find players, orders, items, servers, tickets, reports, issues and settings, or jump to a staff page."
 			filter={false}
 			onOpenChange={onOpenChange}
+			onSelectedChange={setSelected}
 			open={open}
+			selected={selected}
 			title="Search the console"
 		>
-			{open ? <AdminSearchBody onDone={() => onOpenChange(false)} /> : null}
+			{open ? (
+				<AdminSearchBody
+					onDone={() => onOpenChange(false)}
+					onLight={setSelected}
+				/>
+			) : null}
 		</SearchDialog>
 	);
 }
