@@ -72,16 +72,18 @@ test.describe("lists whose pages open over them (#2015)", () => {
 			await quietNetwork(page, SETTLE_MS);
 			const path = await firstPageIn(page, pattern);
 			// A coinflip you can join has "#join" behind its address.
-			const link = page
-				.locator(`main a[href="${path}"], main a[href^="${path}#"]`)
-				.first();
+			const links = page.locator(
+				`main a[href="${path}"], main a[href^="${path}#"]`
+			);
+			// A list can have one link for a phone and one for a wide screen.
+			const link = links.filter({ visible: true }).first();
 
 			await link.click();
 			await expect(page).toHaveURL((url) => url.pathname === path);
 			await expect(
 				dialog.locator("[data-slot=page-title], h1").first()
 			).toBeVisible();
-			await expect(link).toBeAttached();
+			await expect(links.first()).toBeAttached();
 			await look(page, info, `${name}-over-list`);
 
 			await page.goBack();
