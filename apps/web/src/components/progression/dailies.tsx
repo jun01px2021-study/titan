@@ -36,6 +36,7 @@ import type {
 	DailyTaskKey,
 	WeeklyClaimResponse,
 } from "./types";
+import { useClaimAll, waitingRewards } from "./use-claim-all";
 import { WeeklyPlaytime } from "./weekly-playtime";
 
 /** The site's own chest picture; the frame takes the colour of its quality. */
@@ -290,10 +291,19 @@ export function Dailies({
 		groupTask?.available ?? false,
 		groupTask?.hint ?? ""
 	);
+	const claimAll = useClaimAll(QUERY_KEY);
+	const waiting = waitingRewards(
+		data,
+		steamGroup.blocked || steamGroup.checking ? "steamGroup" : null
+	);
 	const row = (t: DailyTask) => (
 		<TaskRow
 			blocked={t === groupTask ? steamGroup.blocked : null}
-			claiming={claim.isPending || (t === groupTask && steamGroup.checking)}
+			claiming={
+				claim.isPending ||
+				claimAll.isPending ||
+				(t === groupTask && steamGroup.checking)
+			}
 			key={t.key}
 			onClaim={(k) => claim.mutate(k)}
 			streakDay={data.streak.day}
@@ -305,6 +315,18 @@ export function Dailies({
 		<div className="grid gap-4 lg:grid-cols-2">
 			<div className="space-y-4">
 				<Section
+					action={
+						waiting.length > 1 ? (
+							<Button
+								busy={claimAll.isPending}
+								disabled={claim.isPending || claimWeekly.isPending}
+								onClick={() => claimAll.mutate(waiting)}
+								size="sm"
+							>
+								Claim all {waiting.length}
+							</Button>
+						) : null
+					}
 					description="Each task resets 24 hours after you collect it. The Steam group reward resets at 00:00 UTC."
 					title="Daily tasks"
 				>

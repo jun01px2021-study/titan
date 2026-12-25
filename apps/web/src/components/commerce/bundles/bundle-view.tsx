@@ -14,6 +14,7 @@ import { FlairPreview } from "@/components/flair/flair-preview";
 import { TryThemeButton } from "@/components/flair/try-theme-button";
 import { useMyFlair } from "@/components/flair/use-my-flair";
 import { WearSetButton } from "@/components/flair/wear-button";
+import { ItemActButton } from "@/components/inventory/item-act-button";
 import { ItemName } from "@/components/items/item-name";
 import { ItemTile } from "@/components/items/item-tile";
 import { useMe } from "@/hooks/use-me";
@@ -65,20 +66,26 @@ function ItemsPreview({ bundle }: { bundle: ShopBundle }) {
 	);
 }
 
-/** One item of the bundle: opens its own window, where it sells alone. */
+/**
+ * One item of the bundle: opens its own window, where it sells alone. Beside
+ * one the player has: open, use or equip it (#2030).
+ */
 function BundleItem({
 	item,
 	onOpen,
 	owned,
+	wornAsSet,
 }: {
 	item: ShopBundle["items"][number];
 	onOpen: (itemId: string) => void;
 	owned: boolean;
+	/** A theme's pieces go on together, with the button at the price. */
+	wornAsSet: boolean;
 }) {
 	return (
-		<li>
+		<li className="flex items-center gap-1.5">
 			<button
-				className="relative flex w-full items-center gap-3 rounded-lg bg-tint p-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+				className="relative flex min-w-0 flex-1 items-center gap-3 rounded-lg bg-tint p-2 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
 				onClick={() => onOpen(item.id)}
 				type="button"
 			>
@@ -117,6 +124,9 @@ function BundleItem({
 					/>
 				)}
 			</button>
+			{owned && !wornAsSet ? (
+				<ItemActButton itemId={item.id} name={shownName(item)} />
+			) : null}
 		</li>
 	);
 }
@@ -236,6 +246,7 @@ export function BundleView({ initial }: { initial: ShopBundle }) {
 							key={item.id}
 							onOpen={itemWindow.open}
 							owned={deal.owned.has(item.id)}
+							wornAsSet={theme !== null}
 						/>
 					))}
 				</ul>

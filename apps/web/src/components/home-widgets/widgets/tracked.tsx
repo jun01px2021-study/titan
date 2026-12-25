@@ -3,6 +3,7 @@
 import type { ContractsHub, HubContract } from "@hype/contracts/contracts-hub";
 import { useQuery } from "@tanstack/react-query";
 import { TargetIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -28,9 +29,13 @@ import {
 	WidgetEmpty,
 	WidgetLink,
 	WidgetLoading,
-	WidgetStatus,
 	WidgetThumb,
 } from "../widget-card";
+
+/* Only a finished contract needs it: the home page loads without it. */
+const ClaimTracked = dynamic(() =>
+	import("./claim-tracked").then((m) => m.ClaimTracked)
+);
 
 const LINK = "font-semibold text-brand-text hover:underline";
 
@@ -56,13 +61,10 @@ export function trackedCount(c: HubContract): string {
 	return `${done} / ${c.tasks.length} tasks`;
 }
 
-/** The clock line: ready to claim, time left, or grace time left once late. */
+/** The clock line: time left, or grace time left once late. */
 function clockLine(c: HubContract, nowMs: number): string | null {
 	const state = displayState(c, nowMs);
-	if (state === "ready") {
-		return "Ready to claim";
-	}
-	const end = endsAtMs(c, state);
+	const end = state === "ready" ? null : endsAtMs(c, state);
 	if (end === null) {
 		return null;
 	}
@@ -117,9 +119,9 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 				const done = Math.round(fractionDone(c) * 100);
 				const ready = displayState(c, now) === "ready";
 				return (
-					<li key={c.id}>
+					<li className="flex items-center gap-2" key={c.id}>
 						<Link
-							className="-mx-2 flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-background/70"
+							className="-mx-2 flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2 hover:bg-background/70"
 							href="/contracts"
 						>
 							<TrackedThumb c={c} />
@@ -142,15 +144,11 @@ function TrackedList({ hub }: { hub: ContractsHub }) {
 								</span>
 								<span className="flex items-center justify-between gap-2 text-muted-foreground text-xs tabular-nums">
 									<span>{trackedCount(c)}</span>
-									{ready ? (
-										<WidgetStatus tone="ready">{clock}</WidgetStatus>
-									) : null}
-									{!ready && clock ? (
-										<span className="truncate">{clock}</span>
-									) : null}
+									{clock ? <span className="truncate">{clock}</span> : null}
 								</span>
 							</span>
 						</Link>
+						{ready ? <ClaimTracked contract={c} hub={hub} name={name} /> : null}
 					</li>
 				);
 			})}

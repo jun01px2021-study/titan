@@ -21,6 +21,7 @@ import {
 	listEndedGiveaways,
 } from "./giveaway";
 import { joinGiveaway } from "./giveaway-join";
+import { giveawaysFor } from "./giveaway-viewer";
 import {
 	clearCollections,
 	codeOf,
@@ -407,5 +408,24 @@ describe("active list micro-cache", () => {
 
 		await drawExpiredGiveaways(new Date(Date.now() + 2 * 3600 * 1000));
 		expect(await listActiveGiveaways()).toEqual([]);
+	});
+
+	test("the active list says what a player is in and what they host", async () => {
+		const [host, player] = await Promise.all([makeUser(), makeUser()]);
+		const g = await createGiveaway(
+			host,
+			input(await makeStakeItems(host, [500]))
+		);
+		const seenBy = async (viewer: { id: string } | null) => {
+			const [row] = await giveawaysFor(await listActiveGiveaways(), viewer);
+			return [row?.entered, row?.isHost];
+		};
+		expect(await seenBy(null)).toEqual([undefined, undefined]);
+		expect(await seenBy(player)).toEqual([false, false]);
+		expect(await seenBy(host)).toEqual([false, true]);
+		await joinGiveaway(player, g.id);
+		expect(await seenBy(player)).toEqual([true, false]);
+		// The shared list stays without anyone's own marks.
+		expect(await seenBy(null)).toEqual([undefined, undefined]);
 	});
 });

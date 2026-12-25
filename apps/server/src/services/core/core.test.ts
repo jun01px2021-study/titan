@@ -222,6 +222,19 @@ describe("notifications", () => {
 		).toBe(post);
 	});
 
+	test("a trade offer's notification opens that offer", () => {
+		const tradeId = "c".repeat(24);
+		const title = "Trade Offer #12";
+		expect(
+			linkFor({ payload: { tradeId }, title, type: "trade.received" })
+		).toBe(`/trading#trade-${tradeId}`);
+		expect(
+			linkFor({ payload: { tradeId }, title, type: "trade.accepted" })
+		).toBe(`/trading/history#trade-${tradeId}`);
+		// Old rows without the id keep the list.
+		expect(linkFor({ payload: {}, title })).toBe("/trading");
+	});
+
 	test("year filter selects the calendar year", () => {
 		const q = notificationFilterQuery("u", { kind: "year", year: 2020 }) as {
 			createdAt: { $gte: Date; $lt: Date };

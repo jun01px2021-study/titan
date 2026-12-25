@@ -43,6 +43,7 @@ import { livePoll } from "@/lib/query-policy";
 import { OfferCard } from "./offer-card";
 import type { SearchedPage, TradeOffer, TradeUrl } from "./types";
 import { LoadMore, useCursorList } from "./use-cursor-list";
+import { useLinkedOffer } from "./use-linked-offer";
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
 
 const EMPTY_TEXT: Record<OfferBox, string> = {
@@ -107,6 +108,10 @@ export function OffersList({ box }: { box: OfferBox }) {
 		}
 		seen.current = { ids, q };
 	}, [offers, box, loaded, q]);
+	useLinkedOffer(
+		offers.map((offer) => offer.id),
+		{ answered: box === "received" && !query.hasNextPage, loaded }
+	);
 	// Accept / decline / cancel moves the card out of this box: keep focus
 	// in the list instead of dropping it to <body>.
 	const listRef = useRef<HTMLDivElement>(null);

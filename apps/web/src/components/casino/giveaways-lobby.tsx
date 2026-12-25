@@ -35,6 +35,7 @@ import { GIVEAWAYS_ACTIVE_KEY, GIVEAWAYS_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { Countdown } from "./countdown";
 import { useCursorList } from "./cursor-list";
+import { JoinGiveawayButton } from "./join-giveaway-button";
 import { NewGiveawayDialog } from "./new-giveaway-dialog";
 import { QueryState, SkeletonList } from "./query-state";
 import { priceLine } from "./stake-price";
@@ -74,6 +75,11 @@ function GiveawayTable({
 					<TableHead className="pr-6 text-right">
 						{ended ? "Winner" : "Ends in"}
 					</TableHead>
+					{ended ? null : (
+						<TableHead className="pr-6">
+							<span className="sr-only">Join</span>
+						</TableHead>
+					)}
 				</TableRow>
 			</TableHeader>
 			<TableBody>
@@ -111,6 +117,15 @@ function GiveawayTable({
 						<TableCell className="pr-6 text-right">
 							<Outcome ended={ended} row={g} />
 						</TableCell>
+						{ended ? null : (
+							// Stays in reach where the table scrolls sideways.
+							<TableCell
+								className="pr-6 text-right max-md:sticky max-md:right-0 max-md:bg-card max-md:pr-3"
+								onClick={(event) => event.stopPropagation()}
+							>
+								<JoinGiveawayButton giveaway={g} size="sm" />
+							</TableCell>
+						)}
 					</TableRow>
 				))}
 			</TableBody>
@@ -138,9 +153,7 @@ export function GiveawaysLobby({ initial }: { initial: GiveawayRow[] | null }) {
 			<Card>
 				<CardHeader>
 					<CardTitle>Active giveaways</CardTitle>
-					<CardDescription>
-						Ending soonest first. Click one to join.
-					</CardDescription>
+					<CardDescription>Ending soonest first.</CardDescription>
 					<CardAction>
 						<Button disabled={!me.data} onClick={() => setOpen(true)} size="sm">
 							<PlusIcon />

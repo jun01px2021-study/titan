@@ -29,8 +29,8 @@ import { hqRivalParts } from "./rival-trophies";
 const GuildActions = dynamic(() =>
 	import("@/components/guilds/guild-actions").then((m) => m.GuildActions)
 );
-const GuildContractsLive = dynamic(() =>
-	import("./guild-contracts-live").then((m) => m.GuildContractsLive)
+const MyGuildContracts = dynamic(() =>
+	import("./my-guild-contracts").then((m) => m.MyGuildContracts)
 );
 
 const guildHref = (tag: string) => `/guilds/${encodeURIComponent(tag)}`;
@@ -120,7 +120,7 @@ export function GuildHqLive({
 	const contractsSlot =
 		viewer.rank && contracts ? (
 			<SectionVisit section="guild-contracts">
-				<GuildContractsLive
+				<MyGuildContracts
 					members={guild.memberCount}
 					nowMs={nowMs}
 					tag={guild.tag}

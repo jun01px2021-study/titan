@@ -49,7 +49,7 @@ import {
 	type ReadMark,
 	useMarkNotifications,
 } from "@/components/core/use-mark-notifications";
-import { GuildInviteAnswer } from "@/components/guilds/invite-answer";
+import { GuildNoticeAnswer } from "@/components/guilds/guild-notice-answer";
 import { InterestedAnswer } from "@/components/servers/interested/interested-answer";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useOpenHref } from "@/hooks/use-feature-switches";
@@ -443,7 +443,7 @@ function NotificationRow({
 							size="popover"
 						/>
 					) : null}
-					<GuildInviteAnswer notice={n} onAnswered={openRow} />
+					<GuildNoticeAnswer notice={n} onAnswered={openRow} />
 					<PartyInviteAnswer notice={n} onAnswered={openRow} />
 					<InterestedAnswer notice={n} onAnswered={openRow} />
 				</div>

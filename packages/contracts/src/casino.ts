@@ -275,9 +275,13 @@ export interface GiveawayRow {
 	commentCount: number;
 	endedAt: string | null;
 	endsAt: string;
+	/** The viewer is in it. Only on the active list, for a signed-in player. */
+	entered?: boolean;
 	entryCount: number;
 	host: CasinoUser | null;
 	id: string;
+	/** The viewer hosts it. Sent with `entered`. */
+	isHost?: boolean;
 	items: CasinoItem[];
 	maxEntries: number;
 	number: number;

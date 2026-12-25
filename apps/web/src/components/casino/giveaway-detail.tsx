@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge } from "@hype/ui/components/badge";
-import { Button } from "@hype/ui/components/button";
 import {
 	Card,
 	CardContent,
@@ -9,7 +8,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@hype/ui/components/card";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
@@ -18,14 +17,13 @@ import { Prose } from "@/components/site/prose";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { Comments } from "@/components/social/comments";
-import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
-import { GIVEAWAYS_KEY, giveawayDetailKey } from "@/lib/live/query-keys";
+import { giveawayDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
-import { toast } from "@/lib/toast";
 import { Countdown } from "./countdown";
 import { formatDateTime } from "./format";
+import { JoinGiveawayButton } from "./join-giveaway-button";
 import { SAMPLE_DATE, sampleUser } from "./samples";
 import { PriceLabel, priceLine } from "./stake-price";
 import type { GiveawayDetail, GiveawayEntry } from "./types";
@@ -37,23 +35,6 @@ const SAMPLE_ENTRIES: GiveawayEntry[] = Array.from({ length: 8 }, (_, n) => ({
 	id: `sample-entry-${n}`,
 	user: sampleUser(n),
 }));
-
-function joinLabelFor(
-	g: GiveawayDetail,
-	signedIn: boolean,
-	full: boolean
-): string {
-	if (!signedIn) {
-		return "Sign in to join";
-	}
-	if (g.isHost) {
-		return "Your giveaway";
-	}
-	if (g.entered) {
-		return "Entered";
-	}
-	return full ? "Full" : "Join";
-}
 
 function EntrantsCard({
 	giveawayId,
@@ -181,26 +162,7 @@ export function GiveawayDetailView({ initial }: { initial: GiveawayDetail }) {
 
 /** The message, the items and the entry side of one giveaway. */
 function GiveawayBody({ g }: { g: GiveawayDetail }) {
-	const me = useMe();
-	const queryClient = useQueryClient();
-	const join = useMutation({
-		mutationFn: () =>
-			api.post<{ drawn: boolean; won: boolean; entryCount: number }>(
-				`/api/casino/giveaways/${g.id}/join`
-			),
-		onError: (error) => toast.error(error.message),
-		onSuccess: (res) => {
-			if (res.won) {
-				toast.success("You won this giveaway!");
-			} else {
-				toast.success("You have entered this giveaway.");
-			}
-			queryClient.invalidateQueries({ queryKey: GIVEAWAYS_KEY });
-		},
-	});
 	const activeNow = g.status === "active";
-	const full = g.maxEntries > 0 && g.entryCount >= g.maxEntries;
-	const joinLabel = joinLabelFor(g, Boolean(me.data), full);
 	return (
 		<div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
 			<div className="space-y-4">
@@ -257,14 +219,7 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 								<p>
 									Ends in <Countdown to={g.endsAt} />
 								</p>
-								<Button
-									busy={join.isPending}
-									className="w-full"
-									disabled={!me.data || g.isHost || g.entered || full}
-									onClick={() => join.mutate()}
-								>
-									{joinLabel}
-								</Button>
+								<JoinGiveawayButton className="w-full" giveaway={g} />
 							</>
 						) : (
 							<div className="space-y-1">

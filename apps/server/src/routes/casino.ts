@@ -44,6 +44,7 @@ import {
 	listEndedGiveaways,
 } from "../services/casino/giveaway";
 import { joinGiveaway } from "../services/casino/giveaway-join";
+import { giveawaysFor } from "../services/casino/giveaway-viewer";
 import { casinoLeaderboard, casinoOverview } from "../services/casino/hub";
 import { buyRandomTickets } from "../services/casino/lottery-batch";
 import { buyTickets, contributeItems } from "../services/casino/lottery-play";
@@ -376,9 +377,8 @@ export const casinoRoutes = new Hono<AppEnv>()
 		),
 		async (c) => {
 			const { after } = c.req.valid("query");
-			return c.json({
-				items: await listActiveGiveaways({ afterNumber: after }),
-			});
+			const rows = await listActiveGiveaways({ afterNumber: after });
+			return c.json({ items: await giveawaysFor(rows, viewerOf(c)) });
 		}
 	)
 	/** GET /api/casino/giveaways/ended?cursor=&limit= — history, 15 per page (CursorPage). */

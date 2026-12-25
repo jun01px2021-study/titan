@@ -208,13 +208,14 @@ export function WithdrawItems({
 	const notOpen = stock.delivery === "off";
 	// Closed for everyone, or picks that are gone: said above the items too.
 	const notice = closed ?? (query.data && block?.fix === "trim" ? block : null);
+	const askToOrder = () => {
+		setSheetOpen(false);
+		setConfirming(true);
+	};
 	const action = notOpen ? null : (
 		<OrderAction
 			busy={order.isPending}
-			onOrder={() => {
-				setSheetOpen(false);
-				setConfirming(true);
-			}}
+			onOrder={askToOrder}
 			withdrawal={withdrawal}
 		/>
 	);
@@ -239,7 +240,9 @@ export function WithdrawItems({
 					) : null}
 					<StockPicker gems={gems} withdrawal={withdrawal} />
 					<PicksBar
+						busy={order.isPending}
 						onOpen={() => setSheetOpen(true)}
+						onOrder={askToOrder}
 						open={sheetOpen}
 						withdrawal={withdrawal}
 					/>

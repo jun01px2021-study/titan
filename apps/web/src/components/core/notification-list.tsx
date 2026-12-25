@@ -27,7 +27,7 @@ import { NotificationTypeIcon } from "@/components/birthday/gifts/notice-icon";
 import { PartyInviteAnswer } from "@/components/chat/party-invite-answer";
 import { CurrencyText } from "@/components/core/currency-amount";
 import type { CoreNotification } from "@/components/core/types";
-import { GuildInviteAnswer } from "@/components/guilds/invite-answer";
+import { GuildNoticeAnswer } from "@/components/guilds/guild-notice-answer";
 import { InterestedAnswer } from "@/components/servers/interested/interested-answer";
 import { MoreSkeleton } from "@/components/site/load-more";
 import { useOpenHref } from "@/hooks/use-feature-switches";
@@ -274,7 +274,7 @@ function NotificationRow({
 								text={marked}
 							/>
 						) : null}
-						<GuildInviteAnswer notice={n} onAnswered={openRow} />
+						<GuildNoticeAnswer notice={n} onAnswered={openRow} />
 						<PartyInviteAnswer notice={n} onAnswered={openRow} />
 						<InterestedAnswer notice={n} onAnswered={openRow} />
 					</div>

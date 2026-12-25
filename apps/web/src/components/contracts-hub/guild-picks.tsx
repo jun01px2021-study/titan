@@ -21,7 +21,7 @@ import { CompletedContracts } from "./completed-contracts";
 import { MainAction } from "./contract-card";
 import { ContractCards } from "./contract-cards";
 import { placesFull } from "./contract-places";
-import { finishedGuildRuns, isHeld } from "./hub-board";
+import { finishedGuildRuns, guildPickOf, isHeld } from "./hub-board";
 import { useHubClock } from "./hub-clock";
 import { displayState, ms } from "./hub-model";
 import { guildContracts } from "./hub-tabs";
@@ -72,12 +72,7 @@ export function PickAction({
 	hub: ContractsHub;
 	nowMs: number;
 }) {
-	const mine = guildContracts(hub).filter(
-		(c) => c.guildContractId === contractId
-	);
-	const held = mine.find((c) => isHeld(c, nowMs));
-	const contract =
-		held ?? mine.find((c) => c.status === "offered" || c.status === "locked");
+	const contract = guildPickOf(hub, contractId, nowMs);
 	if (!contract) {
 		return null;
 	}
@@ -97,7 +92,9 @@ export function PickAction({
 						viewer={hub.viewer}
 					/>
 				</div>
-				{held ? <TrackButton contract={held} onPin={actions.onPin} /> : null}
+				{isHeld(contract, nowMs) ? (
+					<TrackButton contract={contract} onPin={actions.onPin} />
+				) : null}
 			</div>
 			<TimeStrip contract={contract} nowMs={nowMs} state={state} />
 		</div>

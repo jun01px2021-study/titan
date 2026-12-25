@@ -131,7 +131,7 @@ export function ContractContributors({
 	);
 }
 
-/** Off the Contracts page: the way to the tab where it is taken and claimed. */
+/** Without a button of its own yet: the tab where it is taken and claimed. */
 function OnContractsPage({ contract }: { contract: GuildPickedContract }) {
 	const status = contract.run?.status;
 	if (!contract.run || status === "active") {
@@ -300,7 +300,7 @@ export function PickedContracts({
 	onPin,
 	week,
 }: {
-	/** What the viewer can do with a pick (the Guild tab: take, claim, drop). */
+	/** What the viewer can do with a pick: take it, claim it. */
 	actionOf?: (contractId: string) => ReactNode;
 	busy?: boolean;
 	members: number;

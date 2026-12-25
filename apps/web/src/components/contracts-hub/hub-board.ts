@@ -25,6 +25,24 @@ export const isHeld = (c: HubContract, nowMs: number): boolean =>
 const isReady = (c: HubContract, nowMs: number): boolean =>
 	isHeld(c, nowMs) && displayState(c, nowMs) === "ready";
 
+/**
+ * The player's side of one of the guild's picks: the run they hold, else the
+ * contract as they could take it.
+ */
+export function guildPickOf(
+	hub: ContractsHub,
+	contractId: string,
+	nowMs: number
+): HubContract | undefined {
+	const mine = guildContracts(hub).filter(
+		(c) => c.guildContractId === contractId
+	);
+	return (
+		mine.find((c) => isHeld(c, nowMs)) ??
+		mine.find((c) => c.status === "offered" || c.status === "locked")
+	);
+}
+
 /** How many finished contracts wait for their claim on each big tab. */
 export function claimCounts(
 	hub: ContractsHub,

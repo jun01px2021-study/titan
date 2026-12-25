@@ -7,6 +7,7 @@ import { MAX_WITHDRAW_ITEMS } from "@hype/contracts/item-withdrawals";
 import { BottomSheet } from "@hype/ui/components/bottom-sheet";
 import { Button } from "@hype/ui/components/button";
 import { SheetBody, SheetFooter } from "@hype/ui/components/sheet-parts";
+import { ChevronUpIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
@@ -89,36 +90,62 @@ export function ConfirmOrder({
 	);
 }
 
-/** The way to the picks on a phone, always in reach. */
+/**
+ * The picks on a phone, always in reach. A press on the count shows them, the
+ * button asks to place the order (#2030); while something still stops the
+ * order, the button shows the picks with what it is.
+ */
 export function PicksBar({
+	busy,
 	onOpen,
+	onOrder,
 	open,
-	withdrawal: { block, count, total },
+	withdrawal: { block, count, ready, total },
 }: {
+	busy: boolean;
 	onOpen: () => void;
+	onOrder: () => void;
 	open: boolean;
 	withdrawal: Withdrawal;
 }) {
 	if (count === 0) {
 		return null;
 	}
+	const orders = ready && !block;
 	return (
 		<div
 			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4 lg:hidden"
 			data-bottom-bar=""
 		>
-			<div className="flex items-center gap-3 rounded-2xl bg-card p-2.5 pl-4 shadow-lg">
-				<div className="min-w-0 flex-1 leading-tight">
-					<p className="font-semibold text-sm">{countLabel(count, "item")}</p>
-					<ExactGems className="text-muted-foreground text-sm" value={total} />
-				</div>
-				<Button
+			<div className="flex items-center gap-2 rounded-2xl bg-card p-2.5 shadow-lg">
+				<button
 					aria-expanded={open}
-					className="h-10 px-4"
+					className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 text-left leading-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
 					onClick={onOpen}
+					type="button"
+				>
+					<ChevronUpIcon
+						aria-hidden="true"
+						className="size-4 shrink-0 text-muted-foreground"
+					/>
+					<span className="min-w-0">
+						<span className="sr-only">Show </span>
+						<span className="block font-semibold text-sm">
+							{countLabel(count, "item")}
+						</span>
+						<ExactGems
+							className="text-muted-foreground text-sm"
+							value={total}
+						/>
+					</span>
+				</button>
+				<Button
+					busy={busy}
+					className="h-10 px-4"
+					onClick={orders ? onOrder : onOpen}
 					size="lg"
 				>
-					{block ? "View items" : "Review"}
+					{orders ? "Withdraw" : "View items"}
 				</Button>
 			</div>
 		</div>

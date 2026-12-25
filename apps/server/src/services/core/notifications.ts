@@ -211,6 +211,7 @@ export function linkFor(
 		href?: unknown;
 		parameters?: unknown;
 		targetId?: unknown;
+		tradeId?: unknown;
 	};
 	if (typeof payload.href === "string" && SAFE_PATH.test(payload.href)) {
 		// Likes of a comment were stored with the post's address only (#1662).
@@ -222,6 +223,11 @@ export function linkFor(
 			return `${payload.href}#comment-${payload.targetId}`;
 		}
 		return payload.href;
+	}
+	if (ROW_ID.test(String(payload.tradeId))) {
+		// The offer itself: a new one waits for an answer, any other is history.
+		const list = n.type === "trade.received" ? "/trading" : "/trading/history";
+		return `${list}#trade-${payload.tradeId}`;
 	}
 	const title = n.title ?? "";
 	const message = n.message ?? "";

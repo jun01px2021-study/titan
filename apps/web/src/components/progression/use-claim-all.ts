@@ -1,0 +1,99 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { useInvalidateMe } from "@/hooks/use-me";
+import { api, errorMessage } from "@/lib/api-client";
+import { countLabel } from "@/lib/format";
+import { NEWS_KEY } from "@/lib/live/query-keys";
+import { toast } from "@/lib/toast";
+
+import type {
+	DailiesState,
+	DailyClaimResponse,
+	DailyTaskKey,
+	WeeklyClaimResponse,
+} from "./types";
+
+type WeeklyKey = DailiesState["weekly"][number]["key"];
+
+/** One reward that waits for a press. */
+export type WaitingReward =
+	| { key: DailyTaskKey; kind: "task" }
+	| { key: WeeklyKey; kind: "week" };
+
+/** Everything the player can claim now; `blocked` cannot be yet. */
+export function waitingRewards(
+	{ tasks, weekly }: Pick<DailiesState, "tasks" | "weekly">,
+	blocked: DailyTaskKey | null
+): WaitingReward[] {
+	return [
+		...tasks
+			.filter((t) => t.available && t.manual && t.key !== blocked)
+			.map((t) => ({ key: t.key, kind: "task" as const })),
+		...weekly
+			.filter((tier) => tier.claimable && !tier.claimed)
+			.map((tier) => ({ key: tier.key, kind: "week" as const })),
+	];
+}
+
+/** What the claims paid, in one line. */
+export function claimedWords(gems: number, items: readonly string[]): string {
+	const paid = gems > 0 ? [countLabel(gems, "gem"), ...items] : items;
+	return paid.length > 0 ? `You collected ${paid.join(", ")}.` : "";
+}
+
+/**
+ * Claims the waiting daily and weekly rewards with one press (#2030), one
+ * after the other: each is its own claim on the server, so one that fails
+ * does not stop the rest.
+ */
+export function useClaimAll(queryKey: readonly string[]) {
+	const queryClient = useQueryClient();
+	const invalidateMe = useInvalidateMe();
+	return useMutation({
+		mutationFn: async (rewards: readonly WaitingReward[]) => {
+			const items: string[] = [];
+			let gems = 0;
+			let done = 0;
+			let failed: unknown = null;
+			for (const { key, kind } of rewards) {
+				try {
+					if (kind === "task") {
+						// biome-ignore lint/performance/noAwaitInLoops: one claim after the other, they pay the same balance
+						const paid = await api.post<DailyClaimResponse>(
+							`/api/progression/dailies/${key}/claim`
+						);
+						gems += paid.gems;
+					} else {
+						const { granted } = await api.post<WeeklyClaimResponse>(
+							`/api/progression/dailies/weekly/${key}/claim`
+						);
+						items.push(granted.reward);
+					}
+					done += 1;
+				} catch (error) {
+					failed = error;
+				}
+			}
+			return { done, failed, gems, items };
+		},
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
+			invalidateMe();
+			return queryClient.invalidateQueries({ queryKey });
+		},
+		onSuccess: ({ done, failed, gems, items }) => {
+			if (done > 0) {
+				toast.success(`${countLabel(done, "reward")} claimed`, {
+					description: claimedWords(gems, items),
+				});
+			}
+			if (failed) {
+				toast.error(
+					errorMessage(failed, "Could not claim every reward. Try again.")
+				);
+			}
+		},
+	});
+}
