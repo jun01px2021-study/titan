@@ -219,9 +219,7 @@ describe("ruleNotes", () => {
 		const on = (pattern: string) =>
 			ruleNotes({ maps: { any: [{ match: "exact", pattern }] } });
 		expect(on("mvm_decoy_Ambush")).toEqual(["On Decoy Ambush"]);
-		expect(on("mvm_ma_ep10b_3_v4")).toEqual([
-			"On Machine Attacks Episode 10B 3",
-		]);
+		expect(on("mvm_ma_ep10b_3_v4")).toEqual(["On Machine Attacks Episode 10B"]);
 		expect(contractWords("on mvm_skullcove_ultimate")).toBe(
 			"on Skullcove Ultimate"
 		);
