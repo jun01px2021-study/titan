@@ -7,6 +7,10 @@ run-name: Notification proof ${{ inputs.device }} ${{ inputs.commit || 'main' }}
 # service or the launcher's own connection, and a click opens the thread.
 #   gh workflow run push-proof.yml --ref main -f commit=<live commit>
 #   gh workflow run push-proof.yml --ref main -f device=android
+#   gh workflow run push-proof.yml --ref main -f device=windows -f proof=chats
+# `chats` (#2034): the private chats of the released launcher next to the
+# website in Chrome: both ways live, one unread count, a removed player, a
+# block, a click on a message notification, and no message in a log file.
 # The site is this run's own, with demo players and keys that end with the run:
 # there is no test account on titan.tf. It needs no secrets.
 # An emulator is not a phone. It leaves open: the battery savers of phone
@@ -20,6 +24,11 @@ on:
         type: choice
         options: [both, windows, android]
         default: both
+      proof:
+        description: What to prove on Windows
+        type: choice
+        options: [notifications, chats]
+        default: notifications
       commit:
         description: Site code to test, a full commit id, such as the live one (empty is main)
         required: false
@@ -29,7 +38,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: push-proof-${{ github.ref }}-${{ inputs.device }}
+  group: push-proof-${{ github.ref }}-${{ inputs.device }}-${{ inputs.proof }}
   cancel-in-progress: true
 
 env:
@@ -49,7 +58,7 @@ env:
   TURBO_TELEMETRY_DISABLED: "1"
   NEXT_TELEMETRY_DISABLED: "1"
   # The parts of the proof itself; the site around them can be an older commit.
-  PROOF_FILES: scripts/ci/push-proof* scripts/e2e.ts scripts/e2e-push.ts
+  PROOF_FILES: scripts/ci/push-proof* scripts/ci/chat-proof* scripts/e2e.ts scripts/e2e-push.ts
 
 defaults:
   run:
@@ -136,12 +145,12 @@ jobs:
         env:
           PROOF_DIR: ${{ runner.temp }}/push-proof
           SHOT_OUT: ${{ github.workspace }}/shots
-        run: node scripts/ci/push-proof-windows.mjs
+        run: node scripts/ci/${{ inputs.proof == 'chats' && 'chat-proof' || 'push-proof' }}-windows.mjs
       # Pictures only: the logs and the demo sessions stay on the runner.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: push-proof-windows
+          name: ${{ inputs.proof == 'chats' && 'chat-proof' || 'push-proof' }}-windows
           path: shots/*.png
           if-no-files-found: ignore
           retention-days: 30

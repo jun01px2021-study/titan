@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The site of push-proof.yml (#1532), in Bash on Linux and Windows: builds and
 # seeds it (scripts/e2e.ts), leaves it running with real web push, and signs
-# two demo players in. Their sessions work on this machine only; they stay in
+# three demo players in. Their sessions work on this machine only; they stay in
 # $PROOF_DIR and are never printed or uploaded.
 set -euo pipefail
 
@@ -32,4 +32,7 @@ bun src/scripts/test-session.ts --user u06 --format storage-state \
 	--origin http://localhost:3101 --out "$PROOF_DIR/receiver.json" > /dev/null
 bun src/scripts/test-session.ts --user u07 --format storage-state \
 	--origin http://localhost:3101 --out "$PROOF_DIR/sender.json" > /dev/null
-echo "The site is up, two demo players are signed in."
+# In the guild of the receiver.
+bun src/scripts/test-session.ts --user u10 --format storage-state \
+	--origin http://localhost:3101 --out "$PROOF_DIR/mate.json" > /dev/null
+echo "The site is up, three demo players are signed in."

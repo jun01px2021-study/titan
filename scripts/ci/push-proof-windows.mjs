@@ -2,11 +2,8 @@
 // the site's tab closed, then the released launcher minimized with Chrome
 // still open: each shows one real Windows notification, and a real mouse click
 // on it opens the thread.
-import { execFile, spawn } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { promisify } from "node:util";
 
 import {
 	browser,
@@ -15,7 +12,6 @@ import {
 	prove,
 	proven,
 	readAll,
-	receiver,
 	reply,
 	SITE,
 	startThread,
@@ -23,45 +19,21 @@ import {
 	turnOn,
 	until,
 } from "./push-proof-cdp.mjs";
+import {
+	execute,
+	LAUNCHER_ID,
+	launcherShows,
+	shot,
+	start,
+	startLauncher,
+	toasts,
+	windows,
+} from "./push-proof-launcher.mjs";
 
-const { APPDATA, CHROME, LAUNCHER, SHOT_OUT } = process.env;
+const { CHROME, SHOT_OUT } = process.env;
 const CHROME_PORT = 9333;
-const LAUNCHER_PORT = 9222;
-/**
- * The site for the launcher. Chrome is told that localhost is 127.0.0.1; the
- * launcher could take ::1, and the server would see two networks: two PCs.
- */
-const LAUNCHER_SITE = SITE.replace("localhost", "127.0.0.1");
-/** The ids Windows knows the two apps by. */
+/** The id Windows knows Chrome by. */
 const CHROME_ID = "Chrome";
-const LAUNCHER_ID = "tf.titan.desktop";
-/** The launcher's first answer only says what is old; it asks every minute. */
-const LAUNCHER_READY_MS = 90_000;
-
-const execute = promisify(execFile);
-/** Windows PowerShell 5.1: the newer one can't read Windows' own classes. */
-async function windows(args, env = {}) {
-	const { stdout } = await execute(
-		"powershell.exe",
-		[
-			"-NoProfile",
-			"-ExecutionPolicy",
-			"Bypass",
-			"-File",
-			join(import.meta.dirname, "push-proof-windows.ps1"),
-			...args,
-		],
-		{ env: { ...process.env, ...env }, windowsHide: true }
-	);
-	return stdout.trim();
-}
-const shot = (name) => windows(["shot", join(SHOT_OUT, `${name}.png`)]);
-const toasts = async (app) => Number(await windows(["toasts", app, TITLE]));
-
-function start(program, args = []) {
-	spawn(program, args, { detached: true, stdio: "ignore" }).unref();
-}
-
 /** Clicks that failed: the run goes on, and ends red with all of them. */
 const missed = [];
 async function clicking(name, run) {
@@ -80,11 +52,11 @@ async function closedTab(chrome, thread) {
 	// The picture first: a toast leaves the screen by itself.
 	await until(
 		"Chrome's notification",
-		async () => (await toasts(CHROME_ID)) > 0,
+		async () => (await toasts(CHROME_ID, TITLE)) > 0,
 		120
 	);
 	await shot("windows-2-tab-closed");
-	await exactlyOne("Chrome's notification", () => toasts(CHROME_ID));
+	await exactlyOne("Chrome's notification", () => toasts(CHROME_ID, TITLE));
 	proven("Windows, Chrome: one notification with the site's tab closed");
 	await clicking("windows-3-clicked", async () => {
 		const where = await windows(["click", TITLE]);
@@ -96,29 +68,8 @@ async function closedTab(chrome, thread) {
 	await windows(["clear", CHROME_ID]);
 	await until(
 		"Chrome's notification taken away",
-		async () => (await toasts(CHROME_ID)) === 0
+		async () => (await toasts(CHROME_ID, TITLE)) === 0
 	);
-}
-
-/** The launcher players install, on this run's site and signed in there. */
-async function startLauncher() {
-	const folder = join(APPDATA, LAUNCHER_ID);
-	mkdirSync(folder, { recursive: true });
-	writeFileSync(
-		join(folder, "settings.json"),
-		JSON.stringify({ siteUrl: LAUNCHER_SITE })
-	);
-	await windows(["credential"], {
-		PROOF_CREDENTIAL: JSON.stringify({
-			cookie: receiver.header,
-			origin: LAUNCHER_SITE,
-		}),
-	});
-	start(LAUNCHER);
-	const launcher = browser(LAUNCHER_PORT);
-	await until("the launcher", async () => (await launcher.pages()).length > 0);
-	await sleep(LAUNCHER_READY_MS);
-	return launcher;
 }
 
 /** Whether the server sees the launcher running next to this Chrome. */
@@ -139,17 +90,6 @@ async function besideChrome() {
 	return stdout.trim();
 }
 
-const launcherShows = (launcher, path) =>
-	until(`the launcher on ${path}`, async () =>
-		(await launcher.pages()).some(({ url }) => {
-			const { hash, hostname } = new URL(url);
-			return (
-				hostname === "tauri.localhost" &&
-				decodeURIComponent(hash).startsWith(`#site${path}`)
-			);
-		})
-	);
-
 async function minimizedLauncher(chrome, thread) {
 	for (const page of await chrome.pages()) {
 		if (page.url.startsWith(SITE)) {
@@ -167,16 +107,18 @@ async function minimizedLauncher(chrome, thread) {
 	await reply(thread, "Answer while the launcher is minimized.");
 	await until(
 		"the launcher's notification",
-		async () => (await toasts(LAUNCHER_ID)) > 0,
+		async () => (await toasts(LAUNCHER_ID, TITLE)) > 0,
 		180
 	);
 	await shot("windows-5-launcher-minimized");
-	await exactlyOne("the launcher's notification", () => toasts(LAUNCHER_ID));
+	await exactlyOne("the launcher's notification", () =>
+		toasts(LAUNCHER_ID, TITLE)
+	);
 	if ((await windows(["minimized"])) !== "True") {
 		throw new Error("the launcher did not stay minimized");
 	}
 	proven("Windows, launcher: one notification while it is minimized");
-	if ((await toasts(CHROME_ID)) > 0) {
+	if ((await toasts(CHROME_ID, TITLE)) > 0) {
 		throw new Error("Chrome showed the launcher's notification too");
 	}
 	proven("Windows: Chrome stays quiet while the launcher runs");

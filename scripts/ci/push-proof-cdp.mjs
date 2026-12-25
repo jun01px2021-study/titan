@@ -1,4 +1,4 @@
-// What both parts of push-proof.yml (#1532) need: a small client for Chrome's
+// What every part of push-proof.yml (#1532) needs: a small client for Chrome's
 // debugging port, the reply that makes a notification, and the switch in the
 // settings. No packages: Playwright drives a Chromium of its own, and this
 // proof needs the Chrome that players have.
@@ -53,16 +53,17 @@ export async function exactlyOne(what, count, seconds = 120) {
 
 /* --------------------------------- players -------------------------------- */
 
-function player(name) {
+/** A demo player that push-proof-site.sh signed in. */
+export function player(name) {
 	const file = join(process.env.PROOF_DIR, `${name}.json`);
 	const [cookie] = JSON.parse(readFileSync(file, "utf8")).cookies;
 	return { cookie, header: `${cookie.name}=${cookie.value}` };
 }
 
 export const receiver = player("receiver");
-const sender = player("sender");
+export const sender = player("sender");
 
-async function call(who, method, path, body) {
+export async function call(who, method, path, body) {
 	const response = await fetch(`${SITE}${path}`, {
 		body: body ? JSON.stringify(body) : undefined,
 		headers: {
