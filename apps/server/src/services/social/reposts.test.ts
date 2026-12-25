@@ -106,6 +106,24 @@ describe("pressing repost", () => {
 		expect(await noticesTo(author)).toHaveLength(1);
 	});
 
+	test("an id in capitals is the same post", async () => {
+		const author = await viewer("cap-op");
+		const fan = await viewer("cap-fan");
+		const postId = await postAt(author, "written in capitals");
+		await setRepost(fan, postId, true);
+		expect(await setRepost(fan, postId.toUpperCase(), false)).toEqual({
+			repostCount: 0,
+			reposted: false,
+		});
+		expect((await shown(postId, fan))?.reposted).toBe(false);
+		expect(await setRepost(fan, postId.toUpperCase(), true)).toEqual({
+			repostCount: 1,
+			reposted: true,
+		});
+		expect(await rowsOf(postId)).toBe(1);
+		expect(await noticesTo(author)).toHaveLength(1);
+	});
+
 	test("your own post: counted, but no notice and nothing in its insights", async () => {
 		const author = await viewer("own-op");
 		const fan = await viewer("own-fan");

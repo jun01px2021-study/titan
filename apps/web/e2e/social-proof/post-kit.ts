@@ -66,6 +66,29 @@ export const optionId = (poll: Poll, name: string): string => {
 	return option.id;
 };
 
+/** Presses Post in the composer `dialog`, which closes; the post's id. */
+export async function sendPost(screen: Look, dialog: Locator): Promise<string> {
+	const { page } = screen;
+	const sent = page.waitForResponse(
+		(res) =>
+			res.request().method() === "POST" &&
+			new URL(res.url()).pathname === POSTS_API
+	);
+	await screen.press(dialog.getByRole("button", { exact: true, name: "Post" }));
+	// About once a week the posting rules come first.
+	const agree = page.getByRole("button", { name: "Agree and post" });
+	await expect(
+		agree.or(page.getByText("Posted", { exact: true })).first()
+	).toBeVisible(SLOW);
+	if (await agree.isVisible()) {
+		await screen.press(agree);
+	}
+	const answer = await sent;
+	expect(answer.ok(), `${answer.status()}`).toBe(true);
+	await expect(dialog).toBeHidden();
+	return ((await answer.json()) as { post: { id: string } }).post.id;
+}
+
 /** Writes a post with a poll of one day in the composer; the post's id. */
 export async function postPoll(
 	screen: Look,
@@ -96,25 +119,7 @@ export async function postPoll(
 	await screen.press(day);
 	await expect(length).toContainText("1 day");
 	await screen.shoot("354-composer");
-
-	const sent = page.waitForResponse(
-		(res) =>
-			res.request().method() === "POST" &&
-			new URL(res.url()).pathname === POSTS_API
-	);
-	await screen.press(dialog.getByRole("button", { exact: true, name: "Post" }));
-	// About once a week the posting rules come first.
-	const agree = page.getByRole("button", { name: "Agree and post" });
-	await expect(
-		agree.or(page.getByText("Posted", { exact: true })).first()
-	).toBeVisible(SLOW);
-	if (await agree.isVisible()) {
-		await screen.press(agree);
-	}
-	const answer = await sent;
-	expect(answer.ok(), `${answer.status()}`).toBe(true);
-	await expect(dialog).toBeHidden();
-	return ((await answer.json()) as { post: { id: string } }).post.id;
+	return sendPost(screen, dialog);
 }
 
 /** Ends a poll of one day: as if it was started two days ago. */

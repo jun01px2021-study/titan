@@ -77,9 +77,12 @@ async function removeRepost(viewer: Reposter, postId: string): Promise<void> {
  */
 export async function setRepost(
 	viewer: Reposter,
-	postId: string,
+	asked: string,
 	reposted: boolean
 ): Promise<RepostResult> {
+	// An id is read in capitals too, but the repost's own id, the author's
+	// notice and the count go by how it is written.
+	const postId = asked.toLowerCase();
 	if (reposted) {
 		const post = await shareablePost(postId, viewer);
 		const added = await addRepost(viewer, post);
