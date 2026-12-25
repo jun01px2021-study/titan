@@ -26,6 +26,7 @@ import { ArcadeSignInCard } from "@/components/age/arcade-sign-in-card";
 import { FarmTeaser } from "@/components/arcade/farm/farm-teaser";
 import {
 	AllGameCards,
+	GameGrid,
 	OpenGameCards,
 	SleighCard,
 } from "@/components/arcade/hub/game-cards";
@@ -77,10 +78,10 @@ export default async function ArcadePage() {
 				<FarmTeaser />
 				<SectionVisit section="arcade">
 					<ArcadeOverviewProvider initial={overview}>
-						<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+						<GameGrid>
 							{overview?.sleigh ? <SleighCard /> : null}
 							<OpenGameCards flags={flags} />
-						</div>
+						</GameGrid>
 					</ArcadeOverviewProvider>
 				</SectionVisit>
 			</PageContainer>
@@ -107,10 +108,10 @@ export default async function ArcadePage() {
 			<FarmTeaser />
 			<SectionVisit section="arcade">
 				<ArcadeOverviewProvider initial={overview}>
-					<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+					<GameGrid>
 						{overview?.sleigh ? <SleighCard /> : null}
 						<AllGameCards flags={flags} />
-					</div>
+					</GameGrid>
 				</ArcadeOverviewProvider>
 			</SectionVisit>
 

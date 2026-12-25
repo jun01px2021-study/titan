@@ -10,6 +10,7 @@ import {
 } from "@hype/ui/components/card";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { CurrencyText } from "@/components/core/currency-amount";
 import { CardArt } from "@/components/site/card-art";
@@ -74,6 +75,20 @@ function GameCard({
 				</CardContent>
 			</Card>
 		</Link>
+	);
+}
+
+/**
+ * The cards side by side, by the room beside the menu and not by the screen: an
+ * iPad with the wide menu open has room for one card in a row (#2044).
+ */
+export function GameGrid({ children }: { children: ReactNode }) {
+	return (
+		<div className="@container">
+			<div className="grid @4xl:grid-cols-3 @xl:grid-cols-2 gap-3">
+				{children}
+			</div>
+		</div>
 	);
 }
 

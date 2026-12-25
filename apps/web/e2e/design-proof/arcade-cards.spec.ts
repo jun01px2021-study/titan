@@ -7,7 +7,13 @@ import type { ArcadeOverview } from "@hype/contracts/arcade-overview";
 import type { JackpotCurrent } from "@hype/contracts/coinflip";
 import type { FarmState } from "@hype/contracts/farm";
 import { sleighSeason } from "@hype/contracts/sleigh-season";
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import {
+	type Browser,
+	expect,
+	type Locator,
+	type Page,
+	test,
+} from "@playwright/test";
 
 import { BASE_URL, ROLE_USERS, SCREENSHOT_DIR } from "../env";
 import { forceTheme } from "../fixtures";
@@ -32,6 +38,18 @@ const card = (page: Page, game: string) =>
 		.locator(`main a[href="/arcade/${game}"]:not(.tf-teaser)`)
 		.filter({ has: page.locator("img") });
 
+/** The cards whose picture's plate runs past the card's edge. */
+const cutOff = (cards: Locator) =>
+	cards.evaluate((grid) =>
+		[...grid.children].flatMap((link) => {
+			const plate = link.querySelector('[data-slot="card-action"]');
+			const edge = link.getBoundingClientRect().right;
+			return plate && plate.getBoundingClientRect().right > edge
+				? [link.getAttribute("href")]
+				: [];
+		})
+	);
+
 /** Every card, light and dark, on a phone, an iPad and a desktop. */
 async function shootCards(page: Page, name: string) {
 	mkdirSync(SHOTS, { recursive: true });
@@ -47,6 +65,7 @@ async function shootCards(page: Page, name: string) {
 				animations: "disabled",
 				path: join(SHOTS, `${name}-${theme}-${width}.png`),
 			});
+			expect(await cutOff(cards)).toEqual([]);
 			// No card is wider than its column.
 			expect(
 				await page.evaluate(
