@@ -248,11 +248,20 @@ test("an ended session shows one sign-in toast and the shell signs out", async (
 		.getByRole("dialog")
 		.getByRole("button", { name: /Buy now/ });
 	await expect(buyNow).toBeEnabled();
-	// The session ends while the page is open (expiry, sign-out elsewhere).
-	await context.clearCookies();
 	const buy = page.waitForResponse((r) =>
 		r.url().endsWith("/api/commerce/shop/buy")
 	);
+	// The purchase has to be the first request without a session. One of the
+	// page's own loads could find out before it, and the dialog then offers
+	// sign-in with nothing left to press: they wait for its answer.
+	await page.route("**/api/**", async (route) => {
+		if (route.request().method() === "GET") {
+			await buy;
+		}
+		await route.fallback();
+	});
+	// The session ends while the page is open (expiry, sign-out elsewhere).
+	await context.clearCookies();
 	await buyNow.click();
 	expect((await buy).status()).toBe(401);
 	const toast = page.locator("[data-sonner-toast]", {
