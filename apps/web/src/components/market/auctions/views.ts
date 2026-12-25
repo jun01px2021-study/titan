@@ -44,6 +44,9 @@ export const AUCTIONS_API = "/api/market/auctions";
 /** The page of one auction. */
 export const auctionHref = (id: string) => `/market/auctions/${id}` as Route;
 
+/** Behind that address it opens the bid window (useHashPress). */
+export const BID_HASH = "#bid";
+
 /** What `pageMetadata` takes for one of the lists. */
 export const auctionsSeo = (view: AuctionScope) => ({
 	description: AUCTION_VIEWS[view].description,

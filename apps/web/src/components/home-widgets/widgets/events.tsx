@@ -1,15 +1,12 @@
 "use client";
 
-import type {
-	EventItem,
-	LiveAndSoon,
-	RsvpResult,
-} from "@hype/contracts/events";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { EventItem, LiveAndSoon } from "@hype/contracts/events";
+import { useQuery } from "@tanstack/react-query";
 import { BellIcon, BellRingIcon, CalendarClockIcon } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useMemo } from "react";
 
+import { useEventAnswer } from "@/components/events/use-event-answer";
 import {
 	addDays,
 	formatDate,
@@ -19,15 +16,10 @@ import {
 import { durationLabel } from "@/components/supply/format";
 import { useMe } from "@/hooks/use-me";
 import { useNow } from "@/hooks/use-now";
-import { api, errorMessage } from "@/lib/api-client";
+import { api } from "@/lib/api-client";
 import { HOME_WIDGET_TITLES } from "@/lib/home-widgets";
-import {
-	EVENTS_LIVE_KEY,
-	EVENTS_RANGE_KEY,
-	eventsRangeKey,
-} from "@/lib/live/query-keys";
+import { EVENTS_LIVE_KEY, eventsRangeKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
-import { toast } from "@/lib/toast";
 import { formatViewerDateTime } from "@/lib/utc";
 
 import {
@@ -66,32 +58,8 @@ export function nextEvents(week: EventItem[], nowMs: number): EventItem[] {
  * on), off clears it. Both cached lists change at once, then are read again.
  */
 function RemindToggle({ event }: { event: EventItem }) {
-	const queryClient = useQueryClient();
-	const keys = [EVENTS_LIVE_KEY, EVENTS_RANGE_KEY];
 	const on = event.myRsvp === "yes" || event.myRsvp === "maybe";
-	const remind = useMutation({
-		mutationFn: (response: "maybe" | null) =>
-			api.put<RsvpResult>(`/api/events/${event.id}/rsvp`, { response }),
-		onError: (error) => toast.error(errorMessage(error)),
-		onMutate: async (response) => {
-			await Promise.all(
-				keys.map((queryKey) => queryClient.cancelQueries({ queryKey }))
-			);
-			const set = (e: EventItem) =>
-				e.id === event.id ? { ...e, myRsvp: response } : e;
-			queryClient.setQueryData<LiveAndSoon>(EVENTS_LIVE_KEY, (d) =>
-				d ? { ...d, live: d.live.map(set), soon: d.soon.map(set) } : d
-			);
-			queryClient.setQueriesData<{ items: EventItem[] }>(
-				{ queryKey: EVENTS_RANGE_KEY },
-				(d) => (d ? { items: d.items.map(set) } : d)
-			);
-		},
-		onSettled: () =>
-			Promise.all(
-				keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))
-			),
-	});
+	const remind = useEventAnswer(event.id);
 	const Icon = on ? BellRingIcon : BellIcon;
 	return (
 		<button

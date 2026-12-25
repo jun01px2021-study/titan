@@ -1,10 +1,9 @@
-import { Button } from "@hype/ui/components/button";
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { ChatPrompt } from "@/components/chat/chat-prompt";
 import { PageContainer } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
+import { NewMessageButton } from "@/components/social/messages/new-message-button";
 import { NOINDEX } from "@/lib/seo";
 import { getMe } from "@/lib/session";
 
@@ -26,15 +25,7 @@ export default async function MessagesPage() {
 	}
 	return (
 		<ChatPrompt
-			action={
-				<Button
-					nativeButton={false}
-					render={<Link href="/profiles" />}
-					size="lg"
-				>
-					Find a player
-				</Button>
-			}
+			action={<NewMessageButton size="lg">New message</NewMessageButton>}
 			text="Only you and the other player can read a conversation."
 			title="Pick a player to write to"
 		/>

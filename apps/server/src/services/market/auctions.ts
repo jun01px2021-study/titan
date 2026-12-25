@@ -243,6 +243,7 @@ async function moveEscrow(
 	});
 	const label = await auctionLabel(auction, session);
 	const back = `Your ${dollars(held)} is back in your balance.`;
+	const payload = auctionPayload(auction._id);
 	await notify(
 		[
 			{
@@ -250,7 +251,10 @@ async function moveEscrow(
 				message: bid.wins
 					? `Somebody bought ${label} for ${dollars(bid.amount)}. ${back}`
 					: `Somebody bid ${dollars(bid.amount)} on ${label}. ${back}`,
-				payload: auctionPayload(auction._id),
+				// `#bid` opens the bid window of the page, to bid again at once.
+				payload: bid.wins
+					? payload
+					: { ...payload, href: `${payload.href}#bid` },
 				recipientId: auction.leaderId,
 				title: "You Were Outbid",
 				type: "market.auction.outbid",

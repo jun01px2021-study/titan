@@ -26,6 +26,7 @@ import { DateTile } from "./date-tile";
 import { LiveBadge } from "./event-banner";
 import { EventCover } from "./event-cover";
 import { HostAvatar, HostName } from "./host-avatar";
+import { RegisterButton } from "./register-button";
 import type { EventItem, RsvpResponse } from "./types";
 import { countdown, steamConnectUrl, whenLines } from "./utils";
 
@@ -211,7 +212,10 @@ export function EventCard({
 							<span className="rounded-full bg-muted px-2 py-0.5">{type}</span>
 						) : null}
 					</div>
-					<EventActions event={event} />
+					<div className="flex flex-wrap gap-2">
+						<RegisterButton event={event} />
+						<EventActions event={event} />
+					</div>
 				</div>
 			</div>
 		</article>

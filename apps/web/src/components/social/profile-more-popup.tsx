@@ -10,6 +10,7 @@ import { isOwnPieceId } from "@hype/contracts/flair-piece-id";
 import {
 	BackpackIcon,
 	FlagIcon,
+	GiftIcon,
 	HandHeartIcon,
 	LibraryIcon,
 	LinkIcon,
@@ -127,6 +128,12 @@ export function ProfileMorePopup({
 			id: "collection",
 			label: "Collection",
 		},
+		...when(Boolean(viewer) && viewer !== steamId, {
+			href: `/gifts?to=${steamId}`,
+			icon: <GiftIcon />,
+			id: "gift",
+			label: "Send a gift",
+		}),
 		// While the viewer has a party on the board, never on their own profile.
 		...when(Boolean(party) && viewer !== steamId, {
 			disabled: partyInvite.isPending,

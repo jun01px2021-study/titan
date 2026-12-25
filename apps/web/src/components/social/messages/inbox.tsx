@@ -4,7 +4,7 @@
 // chat and your groups (#1964), then one row per player you wrote with (#249),
 // the latest message first. A row opens the conversation at its own address.
 import { Button } from "@hype/ui/components/button";
-import { SettingsIcon, UserSearchIcon } from "lucide-react";
+import { SettingsIcon, SquarePenIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode, Ref } from "react";
 
@@ -19,6 +19,7 @@ import { GroupChats } from "./groups/group-chats";
 import { NewGroupButton } from "./groups/new-group-button";
 import { emotesOf, type InboxRow, useInbox } from "./message-queries";
 import { SAMPLE_INBOX } from "./message-samples";
+import { NewMessageButton } from "./new-message-button";
 
 function PlayerRow({
 	active,
@@ -66,7 +67,7 @@ function HeadLink({
 	label,
 }: {
 	children: ReactNode;
-	href: "/profiles" | "/settings/privacy";
+	href: "/settings/privacy";
 	label: string;
 }) {
 	return (
@@ -115,9 +116,15 @@ export function Inbox({
 					Messages
 				</h3>
 				<NewGroupButton />
-				<HeadLink href="/profiles" label="Find a player">
-					<UserSearchIcon />
-				</HeadLink>
+				<NewMessageButton
+					aria-label="New message"
+					className="rounded-full"
+					size="icon"
+					title="New message"
+					variant="ghost"
+				>
+					<SquarePenIcon />
+				</NewMessageButton>
 				<HeadLink href="/settings/privacy" label="Who can write to me">
 					<SettingsIcon />
 				</HeadLink>
@@ -129,7 +136,7 @@ export function Inbox({
 					<p className="px-3 py-6 text-center text-muted-foreground text-sm">
 						{q
 							? "No player you wrote with matches that search."
-							: "No messages yet. Press Message on a player's profile to write to them."}
+							: "No messages yet. Press New message to write to a player."}
 					</p>
 				}
 				error={list.data ? null : list.error}

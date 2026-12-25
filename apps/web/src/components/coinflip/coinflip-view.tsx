@@ -17,6 +17,7 @@ import {
 } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useHashPress } from "@/hooks/use-hash-press";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
 import { coinflipDetailKey } from "@/lib/live/query-keys";
@@ -195,6 +196,14 @@ export function CoinflipView({
 		},
 	});
 	const cf = query.data;
+	const viewerId = me.data?.user.id;
+	const isHost = viewerId !== undefined && cf?.host?.userId === viewerId;
+	// "Join" in the lobby: the stake to confirm is on screen at once.
+	useHashPress(
+		"#join",
+		Boolean(viewerId && cf && !cf.ended && cf.coins > 0) && !isHost,
+		() => setJoining(true)
+	);
 	if (!cf) {
 		if (query.isPending) {
 			return <Skeleton className="h-64" />;
@@ -223,8 +232,6 @@ export function CoinflipView({
 		setLive(true);
 	}
 	const settled = cf.ended && landed;
-	const viewerId = me.data?.user.id;
-	const isHost = viewerId !== undefined && cf.host?.userId === viewerId;
 
 	const join = async (coins: number) => {
 		setSubmitting(true);

@@ -2,6 +2,7 @@
 
 import { auctionPhase, msLeft } from "@hype/contracts/auction-rules";
 import { shownCopyName } from "@hype/contracts/shiny";
+import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import Link from "next/link";
@@ -16,6 +17,7 @@ import { rowNote, shownState } from "./auction-list";
 import { Panel } from "./panel";
 import { StatePill } from "./state-pill";
 import type { Auction } from "./types";
+import { BID_HASH } from "./views";
 
 /**
  * "My bids" and "My auctions": one row per auction with the viewer's state,
@@ -52,9 +54,9 @@ export function AuctionRows({
 						const state = shownState(auction, now);
 						const phase = auctionPhase(auction, now);
 						return (
-							<li key={auction.id}>
+							<li className="flex items-center gap-1" key={auction.id}>
 								<Link
-									className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-2 hover:bg-tint"
+									className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-2 hover:bg-tint"
 									href={hrefOf(auction)}
 									prefetch={false}
 								>
@@ -86,6 +88,20 @@ export function AuctionRows({
 										</span>
 									</div>
 								</Link>
+								{state === "outbid" ? (
+									<Button
+										nativeButton={false}
+										render={
+											<Link
+												href={`${hrefOf(auction)}${BID_HASH}` as Route}
+												prefetch={false}
+											/>
+										}
+										size="sm"
+									>
+										Bid again
+									</Button>
+								) : null}
 							</li>
 						);
 					})}

@@ -96,7 +96,7 @@ function CoinflipRow({
 					<Button
 						aria-label={`Join coinflip #${cf.number}`}
 						nativeButton={false}
-						render={<Link href={href} />}
+						render={<Link href={`${href}#join` as Route} />}
 						size="sm"
 					>
 						Join

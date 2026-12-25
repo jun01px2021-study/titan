@@ -1,6 +1,10 @@
 "use client";
 
-import { auctionPhase } from "@hype/contracts/auction-rules";
+import {
+	auctionPhase,
+	holdForBid,
+	nextMinBid,
+} from "@hype/contracts/auction-rules";
 import { PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
 import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
@@ -10,6 +14,7 @@ import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { EggOddsNote } from "@/components/pets/egg-odds-note";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
+import { useHashPress } from "@/hooks/use-hash-press";
 import { AuctionHero } from "./auction-hero";
 import { RulesPanel } from "./auction-howto";
 import { isHouse, shownState } from "./auction-list";
@@ -17,6 +22,7 @@ import { PayoutPanel, YourBidPanel } from "./auction-side";
 import { AuctionStats } from "./auction-stats";
 import { BidHistory } from "./bid-history";
 import type { AuctionDetail, MarketViewer } from "./types";
+import { BID_HASH } from "./views";
 
 /* The bid dialog loads the first time it opens. */
 const BidDialog = dynamic(
@@ -59,6 +65,21 @@ export function AuctionView({
 	const ended = phase === "ended";
 	const house = isHouse(auction);
 	const canBid = ["leading", "outbid", "watching"].includes(state);
+	const openBid = () => {
+		setOpened((n) => n + 1);
+		setBidOpen(true);
+	};
+	const min = nextMinBid(auction);
+	// "Bid again" on My bids and in the notification, while the page has its
+	// bid button and the viewer has the credits.
+	useHashPress(
+		BID_HASH,
+		viewer !== null &&
+			canBid &&
+			(auction.buyout === null || min < auction.buyout) &&
+			holdForBid(min, auction.viewer) <= viewer.credits,
+		openBid
+	);
 	// The viewer's money in this auction; nothing for visitors or after the end.
 	let side: ReactNode = null;
 	if (viewer && canBid) {
@@ -74,10 +95,7 @@ export function AuctionView({
 				auction={auction}
 				backHref={backHref}
 				now={now}
-				onBid={() => {
-					setOpened((n) => n + 1);
-					setBidOpen(true);
-				}}
+				onBid={openBid}
 				onBuyout={() => {
 					if (auction.buyout !== null) {
 						onBid(auction.buyout);
