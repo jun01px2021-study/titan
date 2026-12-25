@@ -71,6 +71,8 @@ creator GiveToCaller                   # titan-api/natives.sp (clone owned by th
 handoff GiveToCaller 2                 # titan-api/natives.sp: clones to the caller, deletes the node
 handoff Menu_DisplayPage 1             # titan-hop/menu.sp, titan-hire/menu.sp: shows the menu at a page, its handler deletes it on MenuAction_End
 handoff Events_SendList 2              # titan-players/events.sp: the same, Menu_EventList deletes it
+handoff Records_Display 1              # titan-mvm/records-menu.sp: shows the menu at a page, its handler deletes it on MenuAction_End
+handoff Records_Fetch 2                # titan-mvm/records.sp: sends the query, then deletes it on its only path
 handoff Menu_Send 1                    # titan-mvm/menu.sp: displays the menu, its handler deletes it on MenuAction_End
 handoff DmMenu_Send 2                  # titan-chat/dm_menu.sp: sends the panel, then deletes it on its only path
 handoff DmMenu_ShowPick 2              # titan-chat/dm_pick.sp: deletes an empty menu, shows the others: DmMenu_PickHandler deletes them on MenuAction_End

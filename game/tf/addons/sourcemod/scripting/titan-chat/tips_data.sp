@@ -39,6 +39,7 @@ char g_sTips[][] =
 	"New here? Type `/help` and pick Start here. `/cmd` lists every command.",
 	"{{cmd:sm_raids}}Type `/raids` to see the raids on every Titan server, now and in the next 7 days, and pick one to join.",
 	"Type `/today` for your contracts, updates and new shop items in one menu.",
+	"{{MVM}}{{cmd:sm_records}}Type `/records` to see the star times and best runs of this mission, and your own best.",
 	"{{MVM}}{{cmd:sm_mission}}Type `/mission` between waves to vote for another mission, sorted by difficulty: Normal, Intermediate, Advanced, Expert and 666.",
 	"{{MVM}}{{map:mvm_}}{{cmd:sm_fastmode}}In a hurry? Type `/fastmode` between waves to vote: 30,000 cash each, waves ready up on their own, half the wave and mission XP.",
 	"{{MVM}}{{map:mvm_}}{{cmd:sm_rtv}}Want another map? Type `/mission` and pick Another map to nominate one or call the map vote.",

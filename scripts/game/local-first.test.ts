@@ -63,20 +63,22 @@ function args(text: string): string[] {
 	return out;
 }
 
-/** Every `TitanAPI_Get(...)` call of the plugin sources: file, args, offset. */
-function getCalls(): {
-	file: string;
+interface Call {
 	args: string[];
 	at: number;
+	file: string;
 	src: string;
-}[] {
-	const calls: { file: string; args: string[]; at: number; src: string }[] = [];
+}
+
+/** Every call of `name` in the plugin sources: file, args, offset. */
+function getCalls(name = "TitanAPI_Get"): Call[] {
+	const calls: Call[] = [];
 	const files = readdirSync(SCRIPTING, { recursive: true, encoding: "utf8" })
 		.filter((f) => f.endsWith(".sp") && !f.startsWith("include"))
 		.map((f) => f.replaceAll("\\", "/"));
 	for (const file of files) {
 		const src = read(file);
-		for (const m of src.matchAll(/TitanAPI_Get\(/gu)) {
+		for (const m of src.matchAll(new RegExp(`\\b${name}\\(`, "gu"))) {
 			let depth = 1;
 			let i = m.index + m[0].length;
 			const start = i;
@@ -96,6 +98,39 @@ function getCalls(): {
 		}
 	}
 	return calls;
+}
+
+/** The paths a call asks for, as they stand in the source; "" for one not found. */
+function pathsOf(call: Call): string[] {
+	const path = call.args[0] ?? "";
+	if (path.startsWith('"')) {
+		return [path];
+	}
+	// A built path: the last Format into it before the call.
+	const before = call.src.slice(0, call.at);
+	const formats = [
+		...before.matchAll(
+			new RegExp(
+				`Format(?:Ex)?\\(${path}, sizeof\\(${path}\\), ("[^"]*")`,
+				"gu"
+			)
+		),
+	];
+	// Or a constant of the same file.
+	const found =
+		formats.at(-1)?.[1] ??
+		call.src.match(new RegExp(`^#define ${path}\\s+("[^"]*")`, "mu"))?.[1];
+	if (found) {
+		return [found];
+	}
+	// Or a parameter of the function around it: the paths of that one's callers.
+	const around = [
+		...before.matchAll(/^(?:static |stock )*void (\w+)\(([^;{]*?)\)\s*\{/gmu),
+	].at(-1);
+	const callers = around?.[2]?.startsWith(`const char[] ${path},`)
+		? getCalls(around[1]).filter((c) => !c.args[0]?.startsWith("const char"))
+		: [];
+	return callers.length > 0 ? callers.flatMap(pathsOf) : [""];
 }
 
 const http = read("titan-api/http.sp");
@@ -215,27 +250,17 @@ describe("TitanAPI_Get: no recursion, bounded cache key (heap)", () => {
 		const fresh = getCalls().filter((c) => c.args.length >= 7);
 		expect(fresh.length).toBeGreaterThanOrEqual(15);
 		for (const call of fresh) {
-			let path = call.args[0] ?? "";
-			if (!path.startsWith('"')) {
-				// A built path: the last Format into it before the call.
-				const before = call.src.slice(0, call.at);
-				const formats = [
-					...before.matchAll(
-						new RegExp(`Format\\(${path}, sizeof\\(${path}\\), ("[^"]*")`, "gu")
-					),
-				];
-				// Or a constant of the same file.
-				path =
-					formats.at(-1)?.[1] ??
-					call.src.match(
-						new RegExp(`^#define ${path}\\s+("[^"]*")`, "mu")
-					)?.[1] ??
-					"";
+			for (const path of pathsOf(call)) {
+				expect(`${call.file}: ${path}`).toMatch(/: "\/(?!players|me\b)/u);
 			}
-			expect(`${call.file}: ${path}`).toMatch(/: "\/(?!players|me\b)/u);
 			expect(Number.isNaN(Number(call.args[5]))).toBe(false);
 			expect(call.args[5]).toBe("0"); // never on a long poll
 		}
+		// The mission board has the player's own best: always from the website.
+		const board = getCalls("Records_Fetch").filter(
+			(c) => c.args[0] === '"/mvm/records/board"'
+		);
+		expect(board.map((c) => c.args[4])).toEqual(["0"]);
 	});
 });
 

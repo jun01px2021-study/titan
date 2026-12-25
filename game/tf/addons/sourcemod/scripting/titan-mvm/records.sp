@@ -4,7 +4,8 @@
 //
 // Everything in the menu comes from the website: GET /mvm/star-times has the time each star needs,
 // GET /mvm/records/* the missions, the best runs, a player's own best and a run. Its answers stay
-// for a minute, so going back and forth does not ask again. records-menu.sp draws the lists and a
+// for a minute, so going back and forth does not ask again; only the board, which has the player's
+// own best, is asked for each time. records-menu.sp draws the lists and a
 // mission, records-waves.sp its waves, records-run.sp the runs; records-read.sp reads the answers and
 // records-pure.sp has the texts.
 //
@@ -221,11 +222,12 @@ public Action Timer_RecordsLoading(Handle timer, any data)
 	return Plugin_Stop;
 }
 
-void Records_Fetch(const char[] path, StringMap query, TitanHttpCallback callback, int data)
+/** Asks the website and deletes `query`. `fresh`: seconds an answer from before is used without asking. */
+void Records_Fetch(const char[] path, StringMap query, TitanHttpCallback callback, int data, int fresh = RECORDS_KEEP)
 {
 	if (g_bApi)
 	{
-		TitanAPI_Get(path, query, callback, data, RECORDS_KEEP, 0, RECORDS_KEEP);
+		TitanAPI_Get(path, query, callback, data, RECORDS_KEEP, 0, fresh);
 	}
 	else
 	{
@@ -413,7 +415,8 @@ public void Records_OnTimes(int httpStatus, JSON body, const char[] error, any d
 	{
 		query.SetString("steamId", text);
 	}
-	Records_Fetch("/mvm/records/board", query, Records_OnBoard, data);
+	// It has the player's own best: a run that was just won must be in it.
+	Records_Fetch("/mvm/records/board", query, Records_OnBoard, data, 0);
 }
 
 public void Records_OnBoard(int httpStatus, JSON body, const char[] error, any data)
