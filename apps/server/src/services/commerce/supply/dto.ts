@@ -14,7 +14,7 @@ import type {
 	SupplyLimitPeriod,
 	SupplyRotation,
 } from "@hype/contracts/supply-limits";
-import { ProfileModel, StoreItemModel } from "@hype/db";
+import { InventoryItemModel, ProfileModel, StoreItemModel } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
 
 import { cleanItemName, type StoreItemLean } from "../items";
@@ -222,9 +222,37 @@ const unknownPlayer = (id: Id): SupplyPlayer => ({
 const isGift = (order: OrderLean): boolean =>
 	String(order.recipientId) !== String(order.buyerId);
 
+/** The copies each order brought its buyer and the buyer still has, by order. */
+async function loadGot(
+	orders: OrderLean[]
+): Promise<Map<string, SupplyOrder["got"]>> {
+	const arrived = orders.filter((o) => o.status === "delivered" && !isGift(o));
+	const ids = arrived.flatMap((o) => o.inventoryIds ?? []);
+	if (ids.length === 0) {
+		return new Map();
+	}
+	const rows = await InventoryItemModel.find(
+		{ _id: { $in: ids } },
+		{ itemId: 1, userId: 1 }
+	).lean();
+	const copies = new Map(rows.map((row) => [String(row._id), row]));
+	return new Map(
+		arrived.map((o) => [
+			String(o._id),
+			(o.inventoryIds ?? []).flatMap((id) => {
+				const copy = copies.get(String(id));
+				return copy && String(copy.userId) === String(o.buyerId)
+					? [{ copyId: String(id), itemId: String(copy.itemId) }]
+					: [];
+			}),
+		])
+	);
+}
+
 export function toOrderDto(
 	order: OrderLean,
-	players: Map<string, SupplyPlayer>
+	players: Map<string, SupplyPlayer>,
+	got: SupplyOrder["got"] = []
 ): SupplyOrder {
 	const closedAt =
 		order.status === "cancelled"
@@ -239,6 +267,7 @@ export function toOrderDto(
 		currency: order.currency,
 		deliverAt: new Date(order.deliverAt).toISOString(),
 		deliveredAt: isoOrNull(order.deliveredAt),
+		got,
 		id: String(order._id),
 		items: order.items.map((l) => ({
 			id: String(l.itemId),
@@ -270,14 +299,18 @@ export const toAdminOrderDto = (
 	reason: order.reason ?? "",
 });
 
-/** Orders with the player cards their DTOs need, in one profile lookup. */
+/**
+ * The buyer's own orders, with the player cards and the arrived copies they
+ * need, in one lookup each. Staff lists leave the copies out.
+ */
 export async function serializeOrders(
 	orders: OrderLean[]
 ): Promise<SupplyOrder[]> {
-	const players = await loadPlayers(
-		orders.filter(isGift).map((o) => o.recipientId)
-	);
-	return orders.map((o) => toOrderDto(o, players));
+	const [players, got] = await Promise.all([
+		loadPlayers(orders.filter(isGift).map((o) => o.recipientId)),
+		loadGot(orders),
+	]);
+	return orders.map((o) => toOrderDto(o, players, got.get(String(o._id))));
 }
 
 export async function serializeAdminOrders(

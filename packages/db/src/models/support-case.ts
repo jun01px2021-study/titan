@@ -96,6 +96,8 @@ export function supportCaseSchema(collection: string) {
 			priority: { enum: TICKET_PRIORITIES, type: String },
 			ref: {
 				id: { type: String },
+				/** Player reports: the reported player's SteamID64 (new, #2061). */
+				steamId: { type: String },
 				type: { enum: TICKET_REF_TYPES, type: String },
 			},
 			replyCount: { default: 0, type: Number }, // derived

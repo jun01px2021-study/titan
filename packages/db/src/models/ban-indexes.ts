@@ -1,6 +1,17 @@
-// Ban indexes, kept out of core.ts (that file is on the file-length list and
-// may only shrink).
+// Ban indexes and the fields that say where a ban came from, kept out of
+// core.ts (that file is on the file-length list and may only shrink).
 import type { Schema } from "mongoose";
+
+/** Where a ban came from. */
+export const banSourceFields = {
+	/** Number of the player or content report staff gave it from (#2066). */
+	reportNumber: { type: Number },
+	/**
+	 * SourceBans++ `bid` of an imported legacy in-game ban; set only by the
+	 * import (packages/migrate/src/sbpp.ts), which upserts by it.
+	 */
+	sbppId: { type: Number },
+} as const;
 
 /** Declares the indexes of the Ban schema. */
 export function indexBanSchema(schema: Schema): void {
@@ -11,6 +22,11 @@ export function indexBanSchema(schema: Schema): void {
 	schema.index(
 		{ discordUserId: 1, createdAt: -1 },
 		{ partialFilterExpression: { discordUserId: { $exists: true } } }
+	);
+	// The bans a report shows (apps/server services/admin/ban-report.ts).
+	schema.index(
+		{ reportNumber: 1 },
+		{ partialFilterExpression: { reportNumber: { $exists: true } } }
 	);
 	// One document per imported SourceBans++ ban. These carry no `legacyId`:
 	// in this collection every `legacyId` is a row of the legacy `ban` table.

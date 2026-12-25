@@ -16,12 +16,14 @@ import { PictureField } from "@/components/core/picture-field";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { roleOf } from "@/lib/staff-role";
 import { toViewerInput } from "@/lib/utc";
 import { viewerZone, zonePlace } from "@/lib/zone";
 import { EventBoostsEditor } from "./event-boosts-editor";
 import {
+	type CampaignDraft,
 	campaignDraft,
 	campaignHours,
 	campaignInput,
@@ -52,7 +54,12 @@ import {
 import { EventHostField, pickedFromProfile } from "./event-host-field";
 import { EventServerField } from "./event-server-field";
 import { EventTagsInput } from "./event-tags-input";
-import type { EventForEdit, EventFormValues, RepeatInterval } from "./types";
+import type {
+	EventForEdit,
+	EventFormValues,
+	PublicProfile,
+	RepeatInterval,
+} from "./types";
 import { useEventFee } from "./use-event-fee";
 import { useEventTimes } from "./use-event-times";
 import { useSaveEvent } from "./use-save-event";
@@ -66,12 +73,34 @@ type TextKey = {
 		: never;
 }[keyof EventFormValues];
 
+/** A new event, kept while the player gets the gems it costs (#2057). */
+interface EventChoices {
+	campaign: CampaignDraft;
+	coHosts: PublicProfile[];
+	hostPick: PickedPlayer | null;
+	values: EventFormValues;
+}
+const NEW_EVENT_PLACE = "event-new";
+
 /** The most of one reward item this role can give: staff only, root the most. */
 function maxRewardOf(role: string | null | undefined): number {
 	if (hasRole(role, "root")) {
 		return 1_000_000;
 	}
 	return hasRole(role, "mod") ? 5 : 0;
+}
+
+/** Tells players that staff look at their event first. */
+function ReviewNotice({ staff }: { staff: boolean }) {
+	return staff ? null : (
+		<Alert>
+			<InfoIcon />
+			<AlertDescription>
+				Events created by players must go through a review process by the
+				moderation team before they appear to the public in the calendar.
+			</AlertDescription>
+		</Alert>
+	);
 }
 
 /** Create / edit form (legacy 5-step event_new / event_edit). */
@@ -105,6 +134,7 @@ export function EventForm({
 	// The event's own campaign: as it was saved, and as it is being edited.
 	const [savedCampaign] = useState(() => campaignDraft(initial?.campaign));
 	const [campaign, setCampaign] = useState(savedCampaign);
+	const [coHosts, setCoHosts] = useState<PublicProfile[]>([]);
 	const hours = campaignHours(values, zone);
 	const set = <K extends keyof EventFormValues>(
 		key: K,
@@ -112,6 +142,16 @@ export function EventForm({
 	) => setValues((v) => ({ ...v, [key]: value }));
 	const allDay = isAllDay(values);
 	const times = useEventTimes(values, setValues, zone);
+	useKeptChoices<EventChoices>(
+		eventId ? null : NEW_EVENT_PLACE,
+		hydrated,
+		(kept) => {
+			times.replace({ ...values, ...kept.values });
+			setCampaign((c) => ({ ...c, ...kept.campaign }));
+			setCoHosts(kept.coHosts ?? []);
+			setHostPick(kept.hostPick ?? null);
+		}
+	);
 	// A scheduled raid on the event's server (#383): the `raid` tag.
 	const isRaidTag = (tag: string) => tag.toLowerCase() === "raid";
 	const raid = values.tags.some(isRaidTag);
@@ -177,15 +217,7 @@ export function EventForm({
 				})
 			)}
 		>
-			{staff ? null : (
-				<Alert>
-					<InfoIcon />
-					<AlertDescription>
-						Events created by players must go through a review process by the
-						moderation team before they appear to the public in the calendar.
-					</AlertDescription>
-				</Alert>
-			)}
+			<ReviewNotice staff={staff} />
 
 			<Section step={1} title="Event details">
 				{eventId ? null : (
@@ -282,6 +314,8 @@ export function EventForm({
 					initial={initial}
 					meId={me?.user.id}
 					onChange={(ids) => set("coHostIds", ids)}
+					onPicked={(player) => setCoHosts((all) => [...all, player])}
+					picked={coHosts}
 				/>
 				<FieldBox
 					error={form.error("tags")}
@@ -402,7 +436,18 @@ export function EventForm({
 				</Section>
 			) : null}
 
-			<EventFeeNotice fee={fee} />
+			<EventFeeNotice
+				fee={fee}
+				keep={{
+					choices: {
+						campaign,
+						coHosts,
+						hostPick,
+						values,
+					} satisfies EventChoices,
+					place: NEW_EVENT_PLACE,
+				}}
+			/>
 
 			<div className="flex justify-end gap-2">
 				<Button onClick={() => router.back()} type="button" variant="ghost">

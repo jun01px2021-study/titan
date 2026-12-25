@@ -16,6 +16,8 @@
 //                                 its map's gallery
 //   POST   /admin/:id/reject      turn down with a reason         mod
 //   POST   /admin/:id/take-down   take an accepted one down again mod
+//   POST   /admin/pictures/:set/:key/take-down  take any picture down  mod
+//                                 (./gallery-picture-take-down.ts)
 //   GET    /admin/bans            who may not submit              mod
 //   PUT    /admin/bans/:userId    stop a player submitting        mod
 //   DELETE /admin/bans/:userId    let them submit again           mod
@@ -88,6 +90,7 @@ import {
 import { deleteMySubmission } from "../services/gallery/submissions-delete";
 import { takeDownSubmission } from "../services/gallery/submissions-take-down";
 import { assertNotBanned } from "./chat/context";
+import { pictureTakeDownRoutes } from "./gallery-picture-take-down";
 import { galleryVideoRoutes } from "./gallery-videos";
 
 const tags = ["gallery"];
@@ -483,5 +486,6 @@ const staffRoutes = new Hono<AppEnv>()
 
 export const gallerySubmissionRoutes = new Hono<AppEnv>()
 	.route("/admin", staffRoutes)
+	.route("/admin", pictureTakeDownRoutes(staffLimit))
 	.route("/", galleryVideoRoutes)
 	.route("/", playerRoutes);

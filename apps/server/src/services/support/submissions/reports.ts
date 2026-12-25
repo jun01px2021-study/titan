@@ -27,6 +27,11 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { reportedTheme } from "../../flair/own-theme/reported";
 import { reportedLook } from "../../flair/pieces/pictures";
+import {
+	reportedImage,
+	reportedImageHref,
+	reportedImageUrl,
+} from "../../gallery/reported";
 import { type GuildPostScope, guildPostAccess } from "../../guilds/post-access";
 import { SITE_URL } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
@@ -44,6 +49,7 @@ import {
 	mayReportGroupMessage,
 } from "./group-message-record";
 import { mayReportMessage, messageRecord } from "./message-record";
+import { reportedPlayer } from "./reported-player";
 import { withTicketStatus } from "./shared";
 import { mayReportTrade, tradeRecord } from "./trade-record";
 
@@ -54,20 +60,27 @@ export interface PlayerReportInput {
 	evidence: string;
 	identity: string;
 	nickname: string;
+	/** The reported player, when the form was opened for one (#2061). */
+	steamId?: string;
 }
 
 export async function submitPlayerReport(
 	actor: Actor,
 	input: PlayerReportInput
 ) {
-	const subject = `Player Report (${input.nickname})`;
-	const message = `**Player Information**\n\n${input.identity}\n\n\n\n**Evidence**\n\n${input.evidence}\n\n\n\n**Details**\n\n${input.description}`;
+	const { intro, nickname } = await reportedPlayer(actor, input);
+	const subject = `Player Report (${nickname})`;
+	const message = `**Player Information**\n\n${intro}${input.identity}\n\n\n\n**Evidence**\n\n${input.evidence}\n\n\n\n**Details**\n\n${input.description}`;
 	const ticket = await withTransaction(async (session) => {
 		const t = await openTicket({
 			actor,
 			category: "Player Report",
 			message,
-			ref: { id: input.nickname.toLowerCase(), type: "player" },
+			ref: {
+				id: nickname.toLowerCase(),
+				steamId: input.steamId,
+				type: "player",
+			},
 			session,
 			subject,
 		});
@@ -89,7 +102,7 @@ export async function submitPlayerReport(
 		color: DISCORD_COLORS.created,
 		description: input.description,
 		ticketNumber: ticket.number,
-		title: `New Player Report #${ticket.number}: ${input.nickname}`,
+		title: `New Player Report #${ticket.number}: ${nickname}`,
 	});
 	return { number: ticket.number };
 }
@@ -204,6 +217,25 @@ const CONTENT_TARGETS: Record<
 		linkText: "Link to Thread",
 		find: (f) => ForumThreadModel.findOne(f).lean<TargetDoc>(),
 		subject: (id) => `Thread #${id}`,
+	},
+	gallery_picture: {
+		category: "Report Picture",
+		discord: "New Gallery Picture Report",
+		label: "Picture",
+		link: (_id, doc) => String(doc?.href ?? SITE_URL),
+		linkText: "Link to Picture",
+		// By its set and key: no ObjectId, and no old number.
+		find: async ({ legacyId }) => {
+			const image =
+				typeof legacyId === "string" ? await reportedImage(legacyId) : null;
+			return image
+				? {
+						file: reportedImageUrl(image, 1600),
+						href: `${SITE_URL}${reportedImageHref(image)}`,
+					}
+				: null;
+		},
+		subject: (id) => `Gallery Picture ${id}`,
 	},
 	group_message: {
 		category: "Report Message",
@@ -390,6 +422,9 @@ async function recordOf(
 	}
 	if (type === "group_message") {
 		return `${await groupMessageRecord(actor, doc)}\n\n**Report**\n\n`;
+	}
+	if (type === "gallery_picture") {
+		return `[Picture file](${String(doc.file)})\n\n`;
 	}
 	if (type === "profile_look" && Array.isArray(doc.pictures)) {
 		const links = doc.pictures.map((url) => `[Picture in the design](${url})`);

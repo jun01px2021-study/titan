@@ -158,6 +158,8 @@ export const banInputSchema = z.object({
 		.max(3650 * 24 * 60)
 		.optional(),
 	reason: z.string().trim().min(1).max(500),
+	/** The report it is given from (#2066); that report shows the ban. */
+	reportNumber: z.number().int().positive().optional(),
 	/** Omitted/`["*"]`: every server and the website; else those game servers only. */
 	servers: serverScopeSchema.optional(),
 });

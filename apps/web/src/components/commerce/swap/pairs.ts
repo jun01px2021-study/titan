@@ -6,6 +6,7 @@ import {
 	COLOURED_GEMS,
 	type ColouredGemCurrency,
 } from "@hype/contracts/coloured-gem-rules";
+import { safeReturnPage } from "@hype/contracts/return-page";
 
 /** What the Exchange page takes and gives: only these are in its address. */
 const EXCHANGE_ASSETS = [
@@ -121,8 +122,61 @@ export const isOffered = (pair: Pair, offered: readonly Pair[]): boolean =>
 const isAsset = (value: string | null): value is ExchangeAsset =>
 	EXCHANGE_ASSETS.includes(value as ExchangeAsset);
 
-export const swapHref = (pair: Pick<Pair, "get" | "pay">): string =>
-	`/bank/exchange?pay=${pair.pay}&get=${pair.get}`;
+/** What the player is short of for something they want to buy (#2057). */
+export interface SwapNeed {
+	/** What they still have to receive: credits in cents, or whole gems. */
+	amount: number;
+	/** The page of the thing they want to buy, where the way back leads. */
+	back?: string;
+	currency: NeedCurrency;
+}
+export type NeedCurrency = "credits" | "gems";
+
+/** `credits-1500`, `gems-40`. */
+const NEED_RE = /^(credits|gems)-([1-9]\d{0,14})$/;
+
+const needText = ({ amount, currency }: SwapNeed): string =>
+	`${currency}-${Math.max(1, Math.ceil(amount))}`;
+
+export function swapHref(
+	pair: Pick<Pair, "get" | "pay">,
+	need?: SwapNeed | null
+): string {
+	const href = `/bank/exchange?pay=${pair.pay}&get=${pair.get}`;
+	if (!need) {
+		return href;
+	}
+	const back = safeReturnPage(need.back);
+	return `${href}&need=${needText(need)}${back ? `&back=${encodeURIComponent(back)}` : ""}`;
+}
+
+/** The exchange that gives `need`: gems for credits, metal for gems. */
+export const needHref = (need: SwapNeed): string =>
+	swapHref(
+		{
+			get: need.currency,
+			pay: need.currency === "credits" ? "gems" : "refined",
+		},
+		need
+	);
+
+/**
+ * The need an address names, or null. Anyone can write an address: only a
+ * whole amount counts, and the way back is a page of this site or nothing.
+ */
+export function needFromAddress(
+	need: string | null | undefined,
+	back: string | null | undefined
+): SwapNeed | null {
+	const [, currency, amount] = NEED_RE.exec(need ?? "") ?? [];
+	return currency && amount
+		? {
+				amount: Number(amount),
+				back: safeReturnPage(back),
+				currency: currency as NeedCurrency,
+			}
+		: null;
+}
 
 /** Metal and keys for gems: picked on Withdraw items, not on this card. */
 export const isItemsForGems = (

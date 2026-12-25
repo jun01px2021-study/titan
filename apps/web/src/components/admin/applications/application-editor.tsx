@@ -267,7 +267,7 @@ export function EditApplicationButton({
 			</Button>
 			<EditorDialog
 				busy={update.isPending}
-				description="Changes are logged in the staff log. Accepting records the decision; give the staff role on the player's page."
+				description="Changes are logged in the staff log. Accepting records the decision; the staff role is given after it, on this page."
 				onOpenChange={setOpen}
 				onSubmit={() =>
 					update.mutate({

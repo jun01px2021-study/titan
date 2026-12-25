@@ -26,6 +26,8 @@ export const CONTENT_REPORT_TYPES = [
 	"group_message",
 	// Pictures in a member's own nameplate or avatar frame, by their SteamID (#1630).
 	"profile_look",
+	// A picture of a wall or a map's gallery (./gallery-picture-report, #2062).
+	"gallery_picture",
 ] as const;
 export type ContentReportType = (typeof CONTENT_REPORT_TYPES)[number];
 
@@ -273,6 +275,8 @@ export interface InvoiceView {
 	order: SponsoredServer | null;
 	owner: Person;
 	pay: PayOptions | null;
+	/** Unpaid: when it expires (#2065). Null when paid or expired. */
+	payBy: string | null;
 	transaction: {
 		amount: string;
 		date: string | null;

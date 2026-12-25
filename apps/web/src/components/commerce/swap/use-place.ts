@@ -4,7 +4,7 @@
 // or metal by card. A retry keeps its key, so nothing is ever charged twice.
 // Steam trades are placed by use-bot-order and metal-desk.
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import {
 	isAdultGateClosed,
@@ -13,16 +13,20 @@ import {
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { api } from "@/lib/api-client";
 import { formatCredits } from "@/lib/format";
+import { CONTRACTS_HUB_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
 import { useAttemptKeys, useInvalidateCommerce } from "../hooks";
 import type { ExchangeOrder } from "../types";
 import { toastError } from "../use-api-error";
 
-/** Gems into credits, at once. */
-export function useConvert(onDone: (order: ExchangeOrder) => void) {
+/** Gems into credits, at once. `onDone` gets the credits they became. */
+export function useConvert(
+	onDone: (order: ExchangeOrder, creditsCents: number) => void
+) {
 	const attempts = useAttemptKeys();
 	const invalidate = useInvalidateCommerce();
+	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (gems: number) =>
 			api.post<{ creditsCents: number; order: ExchangeOrder }>(
@@ -44,7 +48,11 @@ export function useConvert(onDone: (order: ExchangeOrder) => void) {
 				}
 			);
 			invalidate();
-			onDone(res.order);
+			// These pages read the balance with their own numbers, and the player
+			// may be on the way back to one of them (#2057).
+			queryClient.invalidateQueries({ queryKey: CONTRACTS_HUB_KEY });
+			queryClient.invalidateQueries({ queryKey: ["hire"] });
+			onDone(res.order, res.creditsCents);
 		},
 	});
 }

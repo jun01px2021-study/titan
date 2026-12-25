@@ -15,6 +15,8 @@ export type GameId = (typeof GAME_IDS)[number];
 
 /** An item a play or the weekly bonus can give (lands in the inventory). */
 export interface RewardItem {
+	/** The player's own copy, once it is paid. */
+	copyId?: string;
 	id: string;
 	/** Asset path, e.g. "images/items/exppacks/small.png". */
 	image: string;

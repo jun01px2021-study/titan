@@ -7,8 +7,11 @@ import Link from "next/link";
 import { ItemActButton } from "./item-act-button";
 
 export interface GotItem {
-	/** The player's own copy, when it is known. */
-	copyId?: string;
+	/**
+	 * The player's own copy: the button acts on it and on no other. Null: which
+	 * one arrived is not known, so there is only the way to the inventory.
+	 */
+	copyId?: string | null;
 	itemId: string;
 }
 
@@ -24,7 +27,8 @@ export function gotHref(items: readonly GotItem[]): Route {
 /**
  * The buttons after items arrived (a trade, an auction, a present, a craft):
  * "Open", "Use" or "Equip" for a single item, right there, and the way to
- * what arrived in the inventory (#2030). Place it in a row of buttons.
+ * what arrived in the inventory (#2030). Every place where a player gets
+ * something uses it (#2058). Place it in a row of buttons.
  */
 export function GotItems({
 	act = "default",
@@ -40,7 +44,7 @@ export function GotItems({
 	link?: "ghost" | "outline";
 	/** Closes the window these buttons are in. */
 	onLeave?: () => void;
-	size?: "default" | "sm";
+	size?: "default" | "lg" | "sm";
 }) {
 	const [only] = items;
 	if (!only) {
@@ -48,7 +52,7 @@ export function GotItems({
 	}
 	return (
 		<>
-			{items.length === 1 ? (
+			{items.length === 1 && only.copyId !== null ? (
 				<ItemActButton
 					copyId={only.copyId}
 					itemId={only.itemId}
@@ -60,6 +64,7 @@ export function GotItems({
 			<Link
 				className={buttonVariants({ size, variant: link })}
 				href={gotHref(items)}
+				onNavigate={onLeave}
 			>
 				Show in inventory
 			</Link>

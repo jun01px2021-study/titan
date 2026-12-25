@@ -2,7 +2,8 @@
 // item, the window stays open on the present, finds it in the grid with what is
 // inside in its corner, and sends it as a gift; the other has it at once, sees a
 // present and not what is inside, unwraps it, and the item says who gave it. With
-// E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches shots, as close proof.
+// E2E_PROOF_SHOTS=1 (e2e-one.yml) it also attaches shots, as close proof. A second
+// test wraps an item from the window of the Gift Wrap itself (#2060).
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
@@ -193,5 +194,64 @@ for (const { size, theme } of VIEWS) {
 
 		await giver.context.close();
 		await friend.context.close();
+	});
+}
+
+for (const { size, theme } of [VIEWS[0], VIEWS[2]]) {
+	const at = `${size.width}-${theme}`;
+	test(`a Gift Wrap wraps an item chosen in its own window (#2060, ${at})`, async ({
+		browser,
+	}, info) => {
+		test.setTimeout(120_000);
+		const { inventoryId, name } = giveItem();
+		const touch = size.width < 768;
+		const { api, context, page } = await openSession(browser, "user", {
+			touch,
+		});
+		const press = (target: Locator) => (touch ? target.tap() : target.click());
+		await page.setViewportSize(size);
+		await forceTheme(page, theme);
+		await clearRewards(api);
+
+		await page.goto(NEWEST);
+		await press(tileOf(page, "Gift Wrap"));
+		const inspect = page
+			.getByRole("dialog")
+			.filter({ hasText: "Wraps one item" });
+		const choose = inspect.getByRole("button", {
+			name: "Choose an item to wrap",
+		});
+		await expect(choose).toBeVisible();
+		await look(page, info, `6-gift-wrap-${at}`);
+		await press(choose);
+
+		// Newest first: the item that was just given.
+		const picker = page.getByRole("dialog", { name: "Choose an item to wrap" });
+		await press(
+			picker
+				.locator("li button", { has: page.getByRole("img", { name }) })
+				.first()
+		);
+		await expect(picker).toBeHidden();
+		await expect(inspect).toContainText(name);
+		await expect(inspect).toContainText("Uses 1 of your");
+		await look(page, info, `7-chosen-${at}`);
+
+		const hold = inspect.getByRole("button", {
+			name: "Hold to wrap as a present",
+		});
+		const wrapped = answerOf(page, `/items/${inventoryId}/wrap`);
+		await hold.focus();
+		await page.keyboard.down("Space");
+		expect((await wrapped).status()).toBe(200);
+		await page.keyboard.up("Space");
+		await expect(inspect).toBeHidden();
+
+		// The message leads to the present.
+		await press(page.getByRole("button", { name: "Open present" }));
+		await expect(
+			page.getByRole("dialog").getByRole("heading", { name: PRESENT })
+		).toBeVisible();
+		await context.close();
 	});
 }

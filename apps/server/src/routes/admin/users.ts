@@ -25,6 +25,7 @@ import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { auth } from "../../services";
 import { adjustBalance } from "../../services/admin/balance";
+import { assertReportExists } from "../../services/admin/ban-report";
 import { requestUnban } from "../../services/admin/ban-unban";
 import { banFromWebsite } from "../../services/admin/bans";
 import { AdminError } from "../../services/admin/errors";
@@ -140,9 +141,10 @@ export const usersRoutes = new Hono<AppEnv>()
 		}
 	)
 	/**
-	 * POST /api/admin/users/:id/ban { reason, expiresInDays?, expiresInMinutes?, servers? }
+	 * POST /api/admin/users/:id/ban { reason, expiresInDays?, expiresInMinutes?, servers?, reportNumber? }
 	 * — mod+. Every server (default) also locks the website; a ban limited to
 	 * some servers is game-only. Online servers it covers recheck their players.
+	 * `reportNumber`: the report it is given from, which then shows the ban.
 	 */
 	.post(
 		"/users/:id/ban",
@@ -153,16 +155,20 @@ export const usersRoutes = new Hono<AppEnv>()
 		validate("json", banInputSchema),
 		async (c) => {
 			const { id } = c.req.valid("param");
-			const { reason, expiresInDays, expiresInMinutes, servers } =
+			const { reason, expiresInDays, expiresInMinutes, reportNumber, servers } =
 				c.req.valid("json");
 			const target = await loadTarget(id);
 			assertCanModerate(c, target);
+			if (reportNumber) {
+				await assertReportExists(reportNumber);
+			}
 			// Ban row (history) + User mirror, one transaction;
 			// a long ban also opens a staff vote (services/admin/ban-reviews.ts).
 			const { banId, refreshed, reviewId } = await banFromWebsite(actorOf(c), {
 				expiresInDays: expiresInDays || undefined,
 				expiresInMinutes: expiresInMinutes || undefined,
 				reason,
+				reportNumber,
 				servers,
 				target: {
 					id,

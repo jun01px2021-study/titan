@@ -1,10 +1,9 @@
 "use client";
 
 import type { Reward } from "@hype/contracts/daily-games/types";
-import type { Route } from "next";
-import Link from "next/link";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CurrencyIcon } from "@/components/core/currency-icon";
+import { GotItems } from "@/components/inventory/got-items";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -12,38 +11,52 @@ import { ColouredText } from "@/components/name-tags/coloured-text";
 const ICON_BOX = "flex size-11 shrink-0 items-center justify-center";
 
 function Row({
+	buttons,
 	icon,
 	title,
 	where,
 }: {
+	/** What to do with an item, under its name on a phone. */
+	buttons?: React.ReactNode;
 	icon: React.ReactNode;
 	title: React.ReactNode;
-	where: React.ReactNode;
+	where?: React.ReactNode;
 }) {
 	return (
-		<li className="flex items-center gap-3 px-4 py-2.5">
+		<li className="flex flex-wrap items-center gap-3 px-4 py-2.5">
 			{icon}
 			<div className="min-w-0 flex-1 font-semibold text-[15px] tabular-nums">
 				{title}
 			</div>
-			<div className="text-right text-muted-foreground text-xs tabular-nums">
-				{where}
-			</div>
+			{where ? (
+				<div className="text-right text-muted-foreground text-xs tabular-nums">
+					{where}
+				</div>
+			) : null}
+			{buttons ? (
+				<div className="flex flex-wrap gap-2 max-sm:w-full max-sm:pl-14">
+					{buttons}
+				</div>
+			) : null}
 		</li>
 	);
 }
 
 /**
- * A payout, one row per reward: what it is and where it went. `balances` are
+ * A payout, one row per reward: what it is and where it went, and for an
+ * item what to do with it, right there (#2058). `balances` are
  * the totals after the payout; leave them out for a reward that is only
  * promised (the weekly bonus on the week card).
  */
 export function RewardRows({
-	rewards,
 	balances,
+	onLeave,
+	rewards,
 }: {
 	rewards: readonly Reward[];
 	balances?: { gems: number; xp: number };
+	/** Closes the window the rows are in. */
+	onLeave?: () => void;
 }) {
 	return (
 		<ul className="space-y-1">
@@ -51,6 +64,22 @@ export function RewardRows({
 				if (reward.kind === "item") {
 					return (
 						<Row
+							buttons={
+								balances ? (
+									<GotItems
+										act="secondary"
+										items={[
+											{
+												copyId: reward.item.copyId ?? null,
+												itemId: reward.item.id,
+											},
+										]}
+										link="ghost"
+										onLeave={onLeave}
+										size="sm"
+									/>
+								) : null
+							}
 							icon={
 								<ItemTile
 									item={{ ...reward.item, itemId: reward.item.id }}
@@ -64,18 +93,7 @@ export function RewardRows({
 									<QualityTag className="flex" quality={reward.item.quality} />
 								</>
 							}
-							where={
-								balances ? (
-									<Link
-										className="font-semibold text-brand-text hover:underline"
-										href={"/inventory" as Route}
-									>
-										In your inventory
-									</Link>
-								) : (
-									"Goes to your inventory"
-								)
-							}
+							where={balances ? null : "Goes to your inventory"}
 						/>
 					);
 				}

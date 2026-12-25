@@ -15,8 +15,6 @@ import { findFlairItem } from "@hype/contracts/flair-catalog";
 import { FLAIR_KIND_LABEL } from "@hype/contracts/flair-item";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Route } from "next";
-import Link from "next/link";
 import { useId, useState } from "react";
 
 import { ITEM_TILES } from "@/components/commerce/item-tiles";
@@ -25,6 +23,7 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { MY_FLAIR_QUERY_KEY } from "@/components/flair/flair-key";
+import { WearButton } from "@/components/flair/wear-button";
 import { SiteLookArt } from "@/components/items/site-look-art";
 import { SectionTitle } from "@/components/site/section-title";
 import { api } from "@/lib/api-client";
@@ -53,7 +52,9 @@ function useSpend() {
 		},
 		onSuccess: (res) => {
 			attempts.done(res.itemId);
-			toast.success(`${nameOf(res.itemId)} is yours. Wear it in your Loadout.`);
+			toast.success(`${nameOf(res.itemId)} is yours`, {
+				description: "Press Wear it to put it on.",
+			});
 			queryClient.invalidateQueries({ queryKey: MY_FLAIR_QUERY_KEY });
 			refresh();
 		},
@@ -77,15 +78,7 @@ function LookAction({
 }) {
 	if (owned) {
 		return (
-			<Button
-				className="w-full"
-				nativeButton={false}
-				render={<Link href={"/loadout/website#look" as Route} />}
-				size="sm"
-				variant="outline"
-			>
-				Wear it
-			</Button>
+			<WearButton className="w-full" id={id} size="sm" variant="outline" />
 		);
 	}
 	if (balance < price) {

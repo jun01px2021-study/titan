@@ -11,12 +11,16 @@ import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { useSubmit } from "@/components/support/use-submit";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
+
+import { ticketPath } from "./format";
 
 const THANKS =
 	"Thank you for making the servers a better place to play. We will get back to you as soon as we review the report.";
+
+const NICKNAME_MAX = 100;
 
 function Disclaimer({ children }: { children: string }) {
 	return (
@@ -27,20 +31,49 @@ function Disclaimer({ children }: { children: string }) {
 	);
 }
 
-export function PlayerReportForm() {
+/**
+ * What the player types stays in this tab until the report is sent, so signing
+ * in again or a refresh keeps it; `userId` keeps it from the next account in
+ * the same tab. Sent, it opens the report (#2065).
+ */
+export function PlayerReportForm({
+	name,
+	steamId,
+	userId,
+}: {
+	/** The site's name of the player of `steamId`, when they have an account. */
+	name?: string;
+	/** Who it is about, when it was opened from a player (#2061). */
+	steamId?: string;
+	userId: string;
+}) {
 	const router = useRouter();
-	const [form, setForm] = useState({
-		description: "",
-		evidence: "",
-		identity: "",
-		nickname: "",
-	});
+	const [form, setForm, clearDraft] = useSessionDraft(
+		`titan:player-report-draft:${userId}:${steamId ?? ""}`,
+		{
+			description: "",
+			evidence: "",
+			identity: steamId ?? "",
+			nickname: "",
+		}
+	);
+	const nickname = name ?? form.nickname;
 	const set = (k: keyof typeof form) => (v: string) =>
 		setForm((f) => ({ ...f, [k]: v }));
 	const submit = useSubmit(
-		() => api.post<{ number: number }>("/api/support/reports/player", form),
+		() =>
+			api.post<{ number: number }>("/api/support/reports/player", {
+				description: form.description,
+				evidence: form.evidence,
+				identity: form.identity,
+				nickname: nickname.slice(0, NICKNAME_MAX),
+				steamId,
+			}),
 		{
-			onSuccess: () => router.push("/support/report" as Route),
+			onSuccess: (r) => {
+				clearDraft();
+				router.push(ticketPath(r.number) as Route);
+			},
 			success: THANKS,
 		}
 	);
@@ -56,11 +89,12 @@ export function PlayerReportForm() {
 					<FieldLabel htmlFor="r-nickname">Name</FieldLabel>
 					<Input
 						id="r-nickname"
-						maxLength={100}
+						maxLength={NICKNAME_MAX}
 						onChange={(e) => set("nickname")(e.target.value)}
 						placeholder="of the offender(s)"
+						readOnly={name !== undefined}
 						required
-						value={form.nickname}
+						value={nickname}
 					/>
 				</Field>
 				<Field>
@@ -125,10 +159,17 @@ export function PlayerReportForm() {
 	);
 }
 
-export function BugReportForm() {
+const EMPTY_BUG = { description: "", evidence: "" };
+
+export function BugReportForm({ userId }: { userId: string }) {
 	const router = useRouter();
-	const [evidence, setEvidence] = useState("");
-	const [description, setDescription] = useState("");
+	const [draft, setDraft, clearDraft] = useSessionDraft(
+		`titan:bug-report-draft:${userId}`,
+		EMPTY_BUG
+	);
+	const { description, evidence } = draft;
+	const change = (next: Partial<typeof EMPTY_BUG>) =>
+		setDraft((now) => ({ ...now, ...next }));
 	const submit = useSubmit(
 		() =>
 			api.post<{ number: number }>("/api/support/reports/bug", {
@@ -136,7 +177,10 @@ export function BugReportForm() {
 				evidence,
 			}),
 		{
-			onSuccess: () => router.push("/support/report" as Route),
+			onSuccess: (r) => {
+				clearDraft();
+				router.push(ticketPath(r.number) as Route);
+			},
 			success: THANKS,
 		}
 	);
@@ -153,7 +197,7 @@ export function BugReportForm() {
 					<Input
 						id="b-evidence"
 						maxLength={2000}
-						onChange={(e) => setEvidence(e.target.value)}
+						onChange={(e) => change({ evidence: e.target.value })}
 						placeholder="Links to YouTube videos, imgur, Dropbox…"
 						required
 						value={evidence}
@@ -168,7 +212,7 @@ export function BugReportForm() {
 					<Textarea
 						id="b-description"
 						maxLength={8000}
-						onChange={(e) => setDescription(e.target.value)}
+						onChange={(e) => change({ description: e.target.value })}
 						placeholder="Give a detailed explanation of the bug, exploit or issue."
 						required
 						rows={7}

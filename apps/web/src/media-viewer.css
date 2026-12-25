@@ -118,3 +118,13 @@
 		}
 	}
 }
+
+/*
+ * A window opened from the viewer (the report of a picture, #2062) lies over
+ * it. Outside the layer: the windows' own `z-50` is a utility, which wins from
+ * every rule in `components`.
+ */
+body:has(.mv-content[data-open])
+	:is([data-slot="dialog-overlay"], [data-slot="dialog-content"]) {
+	z-index: 110;
+}

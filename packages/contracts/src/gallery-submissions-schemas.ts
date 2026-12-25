@@ -3,7 +3,7 @@
 // their types. Limits, paths and codes are in ./gallery-submissions.
 import { z } from "zod";
 
-import { GALLERY_KEY_RE } from "./gallery";
+import { GALLERY_KEY_RE, galleryStoredSetSchema } from "./gallery";
 import {
 	GALLERY_SUBMISSION_FIELDS as FIELDS,
 	GALLERY_BAN_REASON_MAX,
@@ -251,6 +251,16 @@ export const galleryBanParamSchema = z.object({ userId: objectId });
 /** A picture in a map's gallery: its id in `GET /api/gallery/maps`. */
 export const galleryPictureKeyParamSchema = z.object({
 	key: z.string().regex(GALLERY_KEY_RE, "Invalid picture"),
+});
+
+/** Any picture the site shows, by its set and key (#2062). */
+export const galleryPictureParamSchema = galleryPictureKeyParamSchema.extend({
+	set: galleryStoredSetSchema,
+});
+
+/** POST /admin/pictures/:set/:key/take-down: the site does not show it now. */
+export const galleryPictureTakeDownSchema = z.object({
+	takenDown: z.literal(true),
 });
 
 /** PUT and DELETE /admin/map-pictures/:key/thumbnail. */

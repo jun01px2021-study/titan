@@ -1,3 +1,4 @@
+import { hasRole } from "@hype/auth/role-rank";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -14,9 +15,9 @@ export default async function Page({
 	params: Promise<{ server: string }>;
 }) {
 	const { server } = await params;
-	await requireAdminRole("mod", `/admin/servers/${server}`);
+	const me = await requireAdminRole("mod", `/admin/servers/${server}`);
 	if (!isObjectId(server)) {
 		notFound();
 	}
-	return <ServerPage id={server} />;
+	return <ServerPage canEdit={hasRole(me.user.role, "admin")} id={server} />;
 }

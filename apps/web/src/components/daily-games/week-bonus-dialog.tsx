@@ -47,7 +47,11 @@ export function WeekBonusDialog({
 					</DialogDescription>
 				</DialogHeader>
 				<div className="-mx-4">
-					<RewardRows balances={balances} rewards={bonus ?? []} />
+					<RewardRows
+						balances={balances}
+						onLeave={onClose}
+						rewards={bonus ?? []}
+					/>
 				</div>
 				<DialogFooter>
 					<Button className="max-sm:h-11" onClick={onClose}>

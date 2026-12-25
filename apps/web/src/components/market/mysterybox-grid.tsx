@@ -12,12 +12,21 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 import { docsUrl } from "@/components/core/docs-link";
+import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
+import { BundleBought } from "./bundle-bought";
 import { BundleCard } from "./bundle-card";
-import { BundleDialog } from "./bundle-dialog";
-import type { BuyMysteryboxResult, CursorPage, Mysterybox } from "./types";
+import { BUNDLE_PLACE, BundleDialog } from "./bundle-dialog";
+import type {
+	BuyMysteryboxResult,
+	CursorPage,
+	Mysterybox,
+	MysteryboxDetail,
+} from "./types";
 import { LoadMore, useCursorList } from "./use-cursor-list";
 import { MARKET_KEY, useMarketAction } from "./use-market-action";
 
@@ -35,18 +44,32 @@ export function MysteryboxGrid({
 }) {
 	const { data: me } = useMe();
 	const [open, setOpen] = useState<Mysterybox | null>(null);
+	const [bought, setBought] = useState<BuyMysteryboxResult | null>(null);
+	const invalidateInventory = useInvalidateInventory();
 	const { items: boxes, query } = useCursorList<Mysterybox>({
 		initial,
 		path: PATH,
 		queryKey: [...MARKET_KEY, "mysteryboxes"],
 	});
+	// Back from getting credits: the same bundle again (#2057). It may be
+	// further down than the first page of the list.
+	useKeptChoices<{ id: string }>(BUNDLE_PLACE, true, ({ id }) => {
+		if (id) {
+			api
+				.get<MysteryboxDetail>(`${PATH}/${encodeURIComponent(id)}`)
+				.then(setOpen)
+				.catch(() => toast.error("Couldn't open the bundle again"));
+		}
+	});
 	const buy = useMarketAction(
 		(id: string, attempt) =>
 			api.post<BuyMysteryboxResult>(`${PATH}/${id}/buy`, undefined, attempt),
 		{
-			onSuccess: () => setOpen(null),
-			success: (d) =>
-				`You bought "${d.name}". Its items are in your inventory.`,
+			onSuccess: (result) => {
+				setOpen(null);
+				setBought(result);
+				invalidateInventory();
+			},
 		}
 	);
 	const withdraw = useMarketAction(
@@ -132,6 +155,7 @@ export function MysteryboxGrid({
 					}
 				}}
 			/>
+			<BundleBought onClose={() => setBought(null)} result={bought} />
 		</div>
 	);
 }

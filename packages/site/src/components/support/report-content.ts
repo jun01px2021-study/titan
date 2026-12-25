@@ -10,6 +10,7 @@ export const REPORT_LABEL: Record<ContentReportType, string> = {
 	profile_comment: "comment",
 	forum_comment: "comment",
 	forum_thread: "thread",
+	gallery_picture: "picture",
 	group_message: "message",
 	post: "post",
 	private_message: "message",

@@ -26,7 +26,7 @@ export default async function OrderPage() {
 				title="Order a server"
 			/>
 			{me ? (
-				<OrderBody meta={meta} />
+				<OrderBody meta={meta} userId={me.user.id} />
 			) : (
 				<SignInRequired description="Sign in with Steam to order a sponsored server." />
 			)}
@@ -34,9 +34,15 @@ export default async function OrderPage() {
 	);
 }
 
-function OrderBody({ meta }: { meta: StartupMeta | null }) {
+function OrderBody({
+	meta,
+	userId,
+}: {
+	meta: StartupMeta | null;
+	userId: string;
+}) {
 	if (meta) {
-		return <OrderForm meta={meta} />;
+		return <OrderForm meta={meta} userId={userId} />;
 	}
 	return (
 		<p className="text-muted-foreground text-sm">

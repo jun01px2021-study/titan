@@ -59,6 +59,7 @@ const ABOUT_WORDS: Record<ContentReportType, string> = {
 	contract: "A contract",
 	forum_comment: "A forum reply",
 	forum_thread: "A forum thread",
+	gallery_picture: "A gallery picture",
 	group_message: "A guild or group message",
 	post: "A post",
 	private_message: "A private message",
@@ -73,6 +74,30 @@ const ABOUT_WORDS: Record<ContentReportType, string> = {
 /** About a private message: the staff log says who read it. */
 export const isMessageReport = (about: ReportRow["about"]): boolean =>
 	about?.type === "private_message" || about?.type === "group_message";
+
+/** The reason a ban from a player report starts with, by its category. */
+const BAN_REASONS: Partial<Record<string, string>> = {
+	"Abuse of Power": "Abuse of power",
+	"Abusive Chat": "Abusive chat",
+	Cheating: "Cheating",
+	Griefing: "Griefing",
+	Harrassment: "Harassment",
+	Spam: "Spam",
+};
+
+/**
+ * The reason the ban window opens with from a report (#2066). The banned
+ * player reads it, so it never says who reported them.
+ */
+export function banReasonOf({
+	about,
+	category,
+}: Pick<ReportRow, "about" | "category">): string {
+	const words = about && about.type !== "player" ? aboutWords(about) : null;
+	return words
+		? `Broke the rules with ${words.charAt(0).toLowerCase()}${words.slice(1)}`
+		: (BAN_REASONS[category] ?? "Broke the rules");
+}
 
 /** What was reported, in a few words: a player by name, or the kind. */
 export function aboutWords(about: ReportRow["about"]): string | null {

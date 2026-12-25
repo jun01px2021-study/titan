@@ -385,8 +385,9 @@ export const shownMarks = (marks: CopyMarks | undefined): CopyMarks => ({
 });
 
 /**
- * The Gift Wrap is used from the item it wraps (the inspect view's Wrap
- * button), not on its own: its inspect view has no main button.
+ * The Gift Wrap is used on another item: from that item's window, or from its
+ * own (#2060), where a card picks the item. So its inspect view has no main
+ * button.
  */
 export const isGiftWrap = (view: { function: string }): boolean =>
 	view.function === GIFT_WRAP_FUNCTION;

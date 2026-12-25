@@ -1,7 +1,6 @@
 "use client";
 
 import type { InventoryRow } from "@hype/contracts/inventory";
-import { PET_SLOT_ID } from "@hype/contracts/pets";
 import type {
 	OwnPet,
 	PetFoodStock,
@@ -16,19 +15,17 @@ import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { PenLineIcon, ShirtIcon, SparklesIcon, TagIcon } from "lucide-react";
+import { PenLineIcon, SparklesIcon, TagIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { loadoutName } from "@/components/inventory/equip-words";
-import { useLoadout, useSaveSlots } from "@/components/inventory/use-loadout";
 import { QueryError } from "@/components/site/query-state";
-import { toast } from "@/lib/toast";
 
 import { useFeedPet, useOwnPets } from "./pet-api";
 import { PetLookDialog } from "./pet-look-dialog";
 import { PetNameDialog } from "./pet-name-dialog";
 import { PetTitleDialog, PetTitleWords } from "./pet-title-dialog";
+import { PetWearButton } from "./pet-wear-button";
 
 function FoodRow({
 	disabled,
@@ -120,55 +117,6 @@ export function PetFood({
 	);
 }
 
-/** Put this pet on in the loadout in use, or take it off. */
-function WearButton({ item, worn }: { item: InventoryRow; worn: boolean }) {
-	const loadout = useLoadout();
-	const save = useSaveSlots((_answers, { changes, preset: saved }) =>
-		toast.success(
-			changes[0]?.body
-				? `Your pet is on in ${loadoutName(saved)}`
-				: `Your pet is off in ${loadoutName(saved)}`
-		)
-	);
-	const preset = loadout.data?.activePreset ?? 0;
-	const slot = loadout.data?.presets
-		.find((one) => one.preset === preset)
-		?.slots.find((one) => one.slot === PET_SLOT_ID);
-	const wear = () => {
-		if (slot) {
-			const body = worn ? null : { inventoryId: item.id };
-			save.mutate({
-				changes: [{ body, item, itemId: item.itemId, slot }],
-				preset,
-			});
-		}
-	};
-	if (loadout.error && !loadout.data) {
-		return (
-			<Button
-				busy={loadout.isFetching}
-				onClick={() => loadout.refetch()}
-				size="sm"
-				variant="outline"
-			>
-				Load your loadout again
-			</Button>
-		);
-	}
-	return (
-		<Button
-			busy={loadout.isPending || save.isPending}
-			disabled={!slot}
-			onClick={wear}
-			size="sm"
-			variant={worn ? "outline" : "default"}
-		>
-			<ShirtIcon />
-			{worn ? "Take off" : "Put on"}
-		</Button>
-	);
-}
-
 const ownOf = (pets: PetsResponse, id: string): OwnPet | null =>
 	pets.pets.find((pet) => pet.id === id) ??
 	(pets.worn?.id === id ? pets.worn : null);
@@ -203,7 +151,11 @@ export function PetCare({
 	return (
 		<div className="grid gap-3 rounded-lg bg-tint p-3">
 			<div className="flex flex-wrap gap-2">
-				<WearButton item={item} worn={pets.data.worn?.id === item.id} />
+				<PetWearButton
+					copyId={item.id}
+					item={item}
+					worn={pets.data.worn?.id === item.id}
+				/>
 				<Button onClick={() => setNaming(true)} size="sm" variant="outline">
 					<PenLineIcon />
 					{pet.name ? "Change name" : "Give a name"}

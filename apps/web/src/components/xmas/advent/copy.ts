@@ -63,9 +63,7 @@ export function rewardHelp(part: AdventRewardView): string {
 		case "plus":
 			return "Added to your account at once, on top of any Titan+ time you have left.";
 		default:
-			return part.blurb
-				? `${part.blurb} Wear it from your flair settings.`
-				: "Wear it from your flair settings.";
+			return part.blurb || "Yours to keep.";
 	}
 }
 

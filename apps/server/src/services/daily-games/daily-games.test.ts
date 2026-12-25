@@ -179,6 +179,9 @@ describe("the weekly bonus", () => {
 		});
 		expect(held.xp[0]).toMatchObject({ reason: "daily-games.week" });
 		expect(held.items.map((row) => String(row.itemId))).toEqual([packId]);
+		expect(weeklyBonus?.[2]).toMatchObject({
+			item: { copyId: String(held.items[0]?._id) },
+		});
 		const history = await ItemHistoryModel.findOne({
 			rowId: held.items[0]?._id,
 		}).lean();
@@ -265,12 +268,15 @@ describe("a play", () => {
 			seed,
 		});
 		const done = await move(player, play, { crate: 2 });
+		const { items } = await holdings(player);
+		const pack = items.find((row) => String(row.itemId) === packId);
+		expect(pack).toBeDefined();
 		expect(done.play.result?.rewards[2]).toMatchObject({
-			item: { id: packId },
+			item: { copyId: String(pack?._id), id: packId },
 			kind: "item",
 		});
-		const { items } = await holdings(player);
-		expect(items.map((row) => String(row.itemId))).toContain(packId);
+		// The same copy after a reload, from the stored play.
+		expect(done.state.games[0]?.playedToday).toEqual(done.play.result);
 	});
 
 	test("eight starts at once take one coin and make one play", async () => {

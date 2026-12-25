@@ -7,20 +7,17 @@ import type {
 } from "@hype/contracts/staff-server-templates";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { Spinner } from "@hype/ui/components/spinner";
-import { useMutation } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { RelativeTime } from "@/components/site/relative-time";
-import { api, errorMessage } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
 
 import { LeaveGuard } from "../leave-guard";
 import { ServerPlaceName } from "../server-place-name";
 import { assignText, serverPill } from "./template-draft";
-import { TEMPLATES_API, useKeepTemplate } from "./template-queries";
+import { useAssignServers } from "./use-assign-servers";
 
 function ServerRow({
 	server,
@@ -89,7 +86,6 @@ export function TemplateServersPanel({
 	list: ServerTemplateList;
 	template: ServerTemplate;
 }) {
-	const keep = useKeepTemplate();
 	/** What was ticked or cleared here and is not saved yet. */
 	const [ticked, setTicked] = useState<Record<string, boolean>>({});
 	const names = new Map(list.items.map((item) => [item.id, item.name]));
@@ -100,18 +96,13 @@ export function TemplateServersPanel({
 	const moved = turnedOn.filter((s) => s.templateId !== null);
 	const turnedOff = servers.filter((s) => !isOn(s) && mine(s));
 	const changed = turnedOn.length + turnedOff.length > 0;
-	const assign = useMutation({
-		mutationFn: () =>
-			api.put<ServerTemplate>(`${TEMPLATES_API}/${template.id}/servers`, {
-				serverIds: servers.filter(isOn).map((server) => server.id),
-			}),
-		onError: (error) =>
-			toast.error(errorMessage(error, "Could not save the servers")),
-		onSuccess: async (saved) => {
-			await keep(saved);
-			setTicked({});
-			toast.success("Servers saved");
-		},
+	const assign = useAssignServers({
+		assignment: () => ({
+			serverIds: servers.filter(isOn).map((server) => server.id),
+			templateId: template.id,
+		}),
+		onSaved: () => setTicked({}),
+		saved: "Servers saved",
 	});
 	return (
 		<Panel aria-label="Servers">

@@ -24,6 +24,7 @@ import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { TilePrice } from "../front/tile-parts";
 import { QualityTag } from "../item-visuals";
 import { SaleRuleBadges } from "../sale-rules";
+import { GetCurrencyButton, MissingNote } from "../swap/get-currency-button";
 import { useItemDialog } from "../use-item-dialog";
 import {
 	type BundleDeal,
@@ -175,16 +176,29 @@ function BuyButton({
 			</Button>
 		);
 	}
-	const affordable = (me?.balances.credits ?? 0) >= price;
+	const missing = price - (me?.balances.credits ?? 0);
+	if (me && ready && missing > 0) {
+		return (
+			<>
+				<MissingNote amount={missing} currency="credits" />
+				<GetCurrencyButton
+					amount={missing}
+					back={bundlePath(bundle.slug)}
+					currency="credits"
+					size="lg"
+				/>
+			</>
+		);
+	}
 	return (
 		<Button
 			busy={buy.isPending}
-			disabled={!(ready && affordable)}
+			disabled={!(ready && me)}
 			onClick={() => buy.mutate(price)}
 			size="lg"
 		>
 			<ShoppingCartIcon />
-			{ready && !affordable ? "Not enough credits" : "Buy the bundle"}
+			Buy the bundle
 		</Button>
 	);
 }

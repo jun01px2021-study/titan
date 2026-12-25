@@ -50,6 +50,8 @@ const moveSchema = new Schema(
 /** The item as it was when it was paid. */
 const rewardItemSchema = new Schema(
 	{
+		/** The inventory row it became. */
+		copyId: { type: String },
 		id: { required: true, type: String },
 		image: { default: "", type: String },
 		name: { required: true, type: String },

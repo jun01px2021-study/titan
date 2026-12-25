@@ -1,19 +1,23 @@
 "use client";
 
+import type { FarmBuildingId } from "@hype/contracts/farm-buildings";
 /**
  * The farm's Land menu: the next plot of land, the buildings and the soil of
  * every bed, bought with credits. Presentational like the other menus
  * (farm-sheets.tsx): it shows the rows it is given and reports what was
  * bought. All ask once more before they take the credits.
  */
-import type { FarmBuildingId } from "@hype/contracts/farm-buildings";
+import {
+	GetCurrencyButton,
+	MissingNote,
+} from "@/components/commerce/swap/get-currency-button";
 
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { Credits, Num } from "@/components/core/num";
 import { formatCredits } from "@/lib/format";
 
 import { CropArt } from "./farm-art-crops";
-import { FarmSheet, type FarmSheetProps } from "./farm-sheets";
+import { FarmSheet, type FarmSheetProps, farmKeep } from "./farm-sheets";
 
 export interface FarmPlotForSale {
 	/** The number the new bed gets. */
@@ -75,23 +79,35 @@ function BuyButton({
 			<span className="flex items-center gap-1 font-display font-extrabold text-base tabular-nums">
 				<Credits cents={price} />
 			</span>
-			<ConfirmButton
-				busy={pending}
-				className="tf-sheet-button"
-				confirmLabel="Buy"
-				description={`This costs ${formatCredits(price, { unit: true })}.`}
-				disabled={credits === null || short}
-				label={label}
-				onConfirm={onBuy}
-				title={title}
-				variant="default"
-			>
-				{shown}
-			</ConfirmButton>
 			{short ? (
-				<span className="tf-sheet-accent font-medium text-[11px]">
-					Not enough credits
-				</span>
+				<GetCurrencyButton
+					amount={price - credits}
+					className="tf-sheet-button"
+					currency="credits"
+					keep={farmKeep("land")}
+					size="sm"
+				/>
+			) : (
+				<ConfirmButton
+					busy={pending}
+					className="tf-sheet-button"
+					confirmLabel="Buy"
+					description={`This costs ${formatCredits(price, { unit: true })}.`}
+					disabled={credits === null}
+					label={label}
+					onConfirm={onBuy}
+					title={title}
+					variant="default"
+				>
+					{shown}
+				</ConfirmButton>
+			)}
+			{short ? (
+				<MissingNote
+					amount={price - credits}
+					className="tf-sheet-accent font-medium text-[11px]"
+					currency="credits"
+				/>
 			) : null}
 		</div>
 	);

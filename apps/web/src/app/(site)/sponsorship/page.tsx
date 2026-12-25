@@ -21,6 +21,7 @@ import { load } from "@/components/support/server-api";
 import { YoutubeSponsorshipForm } from "@/components/support/sponsorship-form";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { pageMetadata } from "@/lib/seo";
+import { getMe } from "@/lib/session";
 
 export const metadata: Metadata = pageMetadata({
 	description: "Get rewarded for publishing videos about our servers.",
@@ -61,10 +62,11 @@ export default async function SponsorshipPage({
 	searchParams: Promise<{ youtube?: string }>;
 }) {
 	const { youtube } = await searchParams;
-	const mine = await load<CursorPage<SubmissionRow>>(
-		"/api/support/sponsorships"
-	);
-	if (!mine.ok) {
+	const [mine, me] = await Promise.all([
+		load<CursorPage<SubmissionRow>>("/api/support/sponsorships"),
+		getMe(),
+	]);
+	if (!(mine.ok && me)) {
 		return (
 			<PageContainer>
 				<SupportTabs />
@@ -118,7 +120,7 @@ export default async function SponsorshipPage({
 					</div>
 				</div>
 				<div className="rounded-2xl bg-card p-5 md:p-6">
-					<YoutubeSponsorshipForm />
+					<YoutubeSponsorshipForm userId={me.user.id} />
 				</div>
 			</PageContainer>
 		);

@@ -127,9 +127,12 @@ export function StaffRoleDialog({
 	userId,
 	onDone,
 	current,
+	initialRole,
 	userName,
 }: {
 	current: StaffMeta | null;
+	/** The role to start on, such as the one applied for; still to be saved. */
+	initialRole?: StaffRoleKey;
 	onDone: () => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
@@ -138,15 +141,20 @@ export function StaffRoleDialog({
 }) {
 	const formId = useId();
 	const [role, setRole] = useState<StaffRoleKey>(
-		ROLE_OPTIONS.find((r) => r.value === current?.role)?.value ?? "mod"
+		initialRole ??
+			ROLE_OPTIONS.find((r) => r.value === current?.role)?.value ??
+			"mod"
+	);
+	// Another role than the one they have starts from its own preset.
+	const [start] = useState(() =>
+		initialFlags(
+			initialRole && initialRole !== current?.role ? null : current,
+			role
+		)
 	);
 	const [nickname, setNickname] = useState(current?.nickname ?? userName);
-	const [letters, setLetters] = useState(
-		() => initialFlags(current, role).letters
-	);
-	const [immunity, setImmunity] = useState(
-		() => initialFlags(current, role).immunity
-	);
+	const [letters, setLetters] = useState(start.letters);
+	const [immunity, setImmunity] = useState(start.immunity);
 	const [allServers, setAllServers] = useState(isAllServers(current?.servers));
 	const [picked, setPicked] = useState<string[]>(
 		isAllServers(current?.servers) ? [] : (current?.servers ?? [])

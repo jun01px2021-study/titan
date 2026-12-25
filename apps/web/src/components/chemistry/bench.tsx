@@ -1,7 +1,7 @@
 "use client";
 
 import type {
-	ChemistryCraftView,
+	ChemistryCompleteResult,
 	ChemistryProgressView,
 } from "@hype/contracts/chemistry";
 import { plainText } from "@hype/contracts/colour-codes";
@@ -10,18 +10,25 @@ import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
+	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { GotItems } from "@/components/inventory/got-items";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { qualityTextColor } from "@/lib/name-color";
 
-import { AddCopiesDialog } from "./add-dialog";
+import {
+	type AddChoices,
+	AddCopiesDialog,
+	CHEMISTRY_PLACE,
+} from "./add-dialog";
 import { Flask } from "./flask";
 import { useAbandonSet, useCompleteSet } from "./hooks";
 
@@ -36,11 +43,17 @@ export function Bench({
 }) {
 	// By id: buying copies from the window refreshes the numbers in it.
 	const [adding, setAdding] = useState<string | null>(null);
+	// Back from getting credits: the same set with what was picked (#2057).
+	const [start, setStart] = useState<Partial<AddChoices> | null>(null);
+	useKeptChoices<AddChoices>(CHEMISTRY_PLACE, true, (kept) => {
+		setStart(kept);
+		setAdding(kept.run ?? null);
+	});
 	const [abandoning, setAbandoning] = useState<ChemistryProgressView | null>(
 		null
 	);
-	const [crafted, setCrafted] = useState<ChemistryCraftView | null>(null);
-	const complete = useCompleteSet((res) => setCrafted(res.craft));
+	const [crafted, setCrafted] = useState<ChemistryCompleteResult | null>(null);
+	const complete = useCompleteSet(setCrafted);
 	const abandon = useAbandonSet();
 
 	return (
@@ -115,8 +128,14 @@ export function Bench({
 			/>
 
 			<AddCopiesDialog
-				onOpenChange={(open) => (open ? null : setAdding(null))}
+				onOpenChange={(open) => {
+					if (!open) {
+						setAdding(null);
+						setStart(null);
+					}
+				}}
 				run={runs.find((run) => run.id === adding) ?? null}
+				start={start}
 			/>
 			<ConfirmDialog
 				confirmLabel="Abandon set"
@@ -150,19 +169,32 @@ export function Bench({
 						<DialogTitle>Crafted</DialogTitle>
 						<DialogDescription>
 							{crafted
-								? `A ${crafted.rarity} ${plainText(crafted.item.name)} is now in your inventory.`
+								? `A ${crafted.craft.rarity} ${plainText(crafted.craft.item.name)} is now in your inventory.`
 								: null}
 						</DialogDescription>
 					</DialogHeader>
 					{crafted ? (
 						<div className="flex justify-center py-2">
 							<ItemTile
-								item={crafted.item}
+								item={crafted.craft.item}
 								preview={false}
 								size="lg"
 								tooltip={false}
 							/>
 						</div>
+					) : null}
+					{crafted ? (
+						<DialogFooter>
+							<GotItems
+								items={[
+									{
+										copyId: crafted.inventoryId,
+										itemId: crafted.craft.item.itemId,
+									},
+								]}
+								onLeave={() => setCrafted(null)}
+							/>
+						</DialogFooter>
 					) : null}
 				</DialogContent>
 			</Dialog>

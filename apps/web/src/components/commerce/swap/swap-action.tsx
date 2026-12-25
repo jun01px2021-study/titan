@@ -51,9 +51,9 @@ function Receipt({ order }: { order: ExchangeOrder }) {
 function ConvertAction(props: PlaceProps) {
 	const { swap } = props;
 	const [done, setDone] = useState<ExchangeOrder | null>(null);
-	const convert = useConvert((order) => {
+	const convert = useConvert((order, creditsCents) => {
 		setDone(order);
-		swap.setRaw("");
+		swap.converted(creditsCents);
 	});
 	return (
 		<div className="space-y-3">

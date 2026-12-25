@@ -4713,7 +4713,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["admin"],
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"expiresInDays":{"type":"integer","minimum":0,"maximum":3650},"expiresInMinutes":{"type":"integer","minimum":1,"maximum":5256000},"reason":{"type":"string","minLength":1,"maxLength":500},"servers":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","pattern":"^(?:\\*|[a-f0-9]{24}|tag:[a-z0-9_-]{1,32})$"}}},"required":["reason"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"expiresInDays":{"type":"integer","minimum":0,"maximum":3650},"expiresInMinutes":{"type":"integer","minimum":1,"maximum":5256000},"reason":{"type":"string","minLength":1,"maxLength":500},"reportNumber":{"type":"integer","exclusiveMinimum":0,"maximum":9007199254740991},"servers":{"minItems":1,"maxItems":100,"type":"array","items":{"type":"string","pattern":"^(?:\\*|[a-f0-9]{24}|tag:[a-z0-9_-]{1,32})$"}}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -6088,7 +6088,15 @@
 																		"anyOf": [
 																			{
 																				"type": "object",
-																				"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																				"properties": {
+																					"outcome": {"type":"number"},
+																					"rewards": {
+																						"type": "array",
+																						"items": {
+																							"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																						}
+																					}
+																				},
 																				"required": ["outcome","rewards"],
 																				"additionalProperties": false
 																			},
@@ -6116,7 +6124,15 @@
 																					"anyOf": [
 																						{
 																							"type": "object",
-																							"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																							"properties": {
+																								"outcome": {"type":"number"},
+																								"rewards": {
+																									"type": "array",
+																									"items": {
+																										"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																									}
+																								}
+																							},
 																							"required": ["outcome","rewards"],
 																							"additionalProperties": false
 																						},
@@ -6139,7 +6155,15 @@
 																					"anyOf": [
 																						{
 																							"type": "object",
-																							"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																							"properties": {
+																								"outcome": {"type":"number"},
+																								"rewards": {
+																									"type": "array",
+																									"items": {
+																										"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																									}
+																								}
+																							},
 																							"required": ["outcome","rewards"],
 																							"additionalProperties": false
 																						},
@@ -6162,7 +6186,15 @@
 																					"anyOf": [
 																						{
 																							"type": "object",
-																							"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																							"properties": {
+																								"outcome": {"type":"number"},
+																								"rewards": {
+																									"type": "array",
+																									"items": {
+																										"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																									}
+																								}
+																							},
 																							"required": ["outcome","rewards"],
 																							"additionalProperties": false
 																						},
@@ -6184,7 +6216,10 @@
 														"week": {
 															"type": "object",
 															"properties": {
-																"bonus": {"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}},
+																"bonus": {
+																	"type": "array",
+																	"items": {"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}
+																},
 																"bonusCosmeticOneIn": {"type":"number"},
 																"completed": {"type":"number"},
 																"size": {"type":"number"},
@@ -6200,7 +6235,10 @@
 												{"type":"null"}
 											]
 										},
-										"weeklyBonus": {"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}
+										"weeklyBonus": {
+											"type": "array",
+											"items": {"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}
+										}
 									},
 									"required": ["state","weeklyBonus"],
 									"additionalProperties": false
@@ -6242,7 +6280,15 @@
 																"anyOf": [
 																	{
 																		"type": "object",
-																		"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																		"properties": {
+																			"outcome": {"type":"number"},
+																			"rewards": {
+																				"type": "array",
+																				"items": {
+																					"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																				}
+																			}
+																		},
 																		"required": ["outcome","rewards"],
 																		"additionalProperties": false
 																	},
@@ -6270,7 +6316,15 @@
 																			"anyOf": [
 																				{
 																					"type": "object",
-																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"properties": {
+																						"outcome": {"type":"number"},
+																						"rewards": {
+																							"type": "array",
+																							"items": {
+																								"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																							}
+																						}
+																					},
 																					"required": ["outcome","rewards"],
 																					"additionalProperties": false
 																				},
@@ -6293,7 +6347,15 @@
 																			"anyOf": [
 																				{
 																					"type": "object",
-																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"properties": {
+																						"outcome": {"type":"number"},
+																						"rewards": {
+																							"type": "array",
+																							"items": {
+																								"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																							}
+																						}
+																					},
 																					"required": ["outcome","rewards"],
 																					"additionalProperties": false
 																				},
@@ -6316,7 +6378,15 @@
 																			"anyOf": [
 																				{
 																					"type": "object",
-																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"properties": {
+																						"outcome": {"type":"number"},
+																						"rewards": {
+																							"type": "array",
+																							"items": {
+																								"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																							}
+																						}
+																					},
 																					"required": ["outcome","rewards"],
 																					"additionalProperties": false
 																				},
@@ -6338,7 +6408,10 @@
 												"week": {
 													"type": "object",
 													"properties": {
-														"bonus": {"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}},
+														"bonus": {
+															"type": "array",
+															"items": {"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}
+														},
 														"bonusCosmeticOneIn": {"type":"number"},
 														"completed": {"type":"number"},
 														"size": {"type":"number"},
@@ -6351,7 +6424,15 @@
 											"required": ["balances","claimedToday","coins","daysInRow","games","maxCoins","missedDays","nextResetAt","openPlay","week"],
 											"additionalProperties": false
 										},
-										"weeklyBonus": {"anyOf":[{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}},{"type":"null"}]}
+										"weeklyBonus": {
+											"anyOf": [
+												{
+													"type": "array",
+													"items": {"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}
+												},
+												{"type":"null"}
+											]
+										}
 									},
 									"required": ["state","weeklyBonus"],
 									"additionalProperties": false
@@ -6393,7 +6474,15 @@
 															"anyOf": [
 																{
 																	"type": "object",
-																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"properties": {
+																		"outcome": {"type":"number"},
+																		"rewards": {
+																			"type": "array",
+																			"items": {
+																				"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																			}
+																		}
+																	},
 																	"required": ["outcome","rewards"],
 																	"additionalProperties": false
 																},
@@ -6416,7 +6505,15 @@
 															"anyOf": [
 																{
 																	"type": "object",
-																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"properties": {
+																		"outcome": {"type":"number"},
+																		"rewards": {
+																			"type": "array",
+																			"items": {
+																				"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																			}
+																		}
+																	},
 																	"required": ["outcome","rewards"],
 																	"additionalProperties": false
 																},
@@ -6439,7 +6536,15 @@
 															"anyOf": [
 																{
 																	"type": "object",
-																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"properties": {
+																		"outcome": {"type":"number"},
+																		"rewards": {
+																			"type": "array",
+																			"items": {
+																				"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																			}
+																		}
+																	},
 																	"required": ["outcome","rewards"],
 																	"additionalProperties": false
 																},
@@ -6472,7 +6577,15 @@
 																"anyOf": [
 																	{
 																		"type": "object",
-																		"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																		"properties": {
+																			"outcome": {"type":"number"},
+																			"rewards": {
+																				"type": "array",
+																				"items": {
+																					"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																				}
+																			}
+																		},
 																		"required": ["outcome","rewards"],
 																		"additionalProperties": false
 																	},
@@ -6500,7 +6613,15 @@
 																			"anyOf": [
 																				{
 																					"type": "object",
-																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"properties": {
+																						"outcome": {"type":"number"},
+																						"rewards": {
+																							"type": "array",
+																							"items": {
+																								"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																							}
+																						}
+																					},
 																					"required": ["outcome","rewards"],
 																					"additionalProperties": false
 																				},
@@ -6523,7 +6644,15 @@
 																			"anyOf": [
 																				{
 																					"type": "object",
-																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"properties": {
+																						"outcome": {"type":"number"},
+																						"rewards": {
+																							"type": "array",
+																							"items": {
+																								"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																							}
+																						}
+																					},
 																					"required": ["outcome","rewards"],
 																					"additionalProperties": false
 																				},
@@ -6546,7 +6675,15 @@
 																			"anyOf": [
 																				{
 																					"type": "object",
-																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"properties": {
+																						"outcome": {"type":"number"},
+																						"rewards": {
+																							"type": "array",
+																							"items": {
+																								"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																							}
+																						}
+																					},
 																					"required": ["outcome","rewards"],
 																					"additionalProperties": false
 																				},
@@ -6568,7 +6705,10 @@
 												"week": {
 													"type": "object",
 													"properties": {
-														"bonus": {"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}},
+														"bonus": {
+															"type": "array",
+															"items": {"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}
+														},
 														"bonusCosmeticOneIn": {"type":"number"},
 														"completed": {"type":"number"},
 														"size": {"type":"number"},
@@ -6623,7 +6763,15 @@
 															"anyOf": [
 																{
 																	"type": "object",
-																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"properties": {
+																		"outcome": {"type":"number"},
+																		"rewards": {
+																			"type": "array",
+																			"items": {
+																				"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																			}
+																		}
+																	},
 																	"required": ["outcome","rewards"],
 																	"additionalProperties": false
 																},
@@ -6646,7 +6794,15 @@
 															"anyOf": [
 																{
 																	"type": "object",
-																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"properties": {
+																		"outcome": {"type":"number"},
+																		"rewards": {
+																			"type": "array",
+																			"items": {
+																				"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																			}
+																		}
+																	},
 																	"required": ["outcome","rewards"],
 																	"additionalProperties": false
 																},
@@ -6669,7 +6825,15 @@
 															"anyOf": [
 																{
 																	"type": "object",
-																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"properties": {
+																		"outcome": {"type":"number"},
+																		"rewards": {
+																			"type": "array",
+																			"items": {
+																				"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																			}
+																		}
+																	},
 																	"required": ["outcome","rewards"],
 																	"additionalProperties": false
 																},
@@ -6702,7 +6866,15 @@
 																"anyOf": [
 																	{
 																		"type": "object",
-																		"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																		"properties": {
+																			"outcome": {"type":"number"},
+																			"rewards": {
+																				"type": "array",
+																				"items": {
+																					"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																				}
+																			}
+																		},
 																		"required": ["outcome","rewards"],
 																		"additionalProperties": false
 																	},
@@ -6730,7 +6902,15 @@
 																			"anyOf": [
 																				{
 																					"type": "object",
-																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"properties": {
+																						"outcome": {"type":"number"},
+																						"rewards": {
+																							"type": "array",
+																							"items": {
+																								"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																							}
+																						}
+																					},
 																					"required": ["outcome","rewards"],
 																					"additionalProperties": false
 																				},
@@ -6753,7 +6933,15 @@
 																			"anyOf": [
 																				{
 																					"type": "object",
-																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"properties": {
+																						"outcome": {"type":"number"},
+																						"rewards": {
+																							"type": "array",
+																							"items": {
+																								"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																							}
+																						}
+																					},
 																					"required": ["outcome","rewards"],
 																					"additionalProperties": false
 																				},
@@ -6776,7 +6964,15 @@
 																			"anyOf": [
 																				{
 																					"type": "object",
-																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"properties": {
+																						"outcome": {"type":"number"},
+																						"rewards": {
+																							"type": "array",
+																							"items": {
+																								"oneOf": [{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]
+																							}
+																						}
+																					},
 																					"required": ["outcome","rewards"],
 																					"additionalProperties": false
 																				},
@@ -6798,7 +6994,10 @@
 												"week": {
 													"type": "object",
 													"properties": {
-														"bonus": {"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}},
+														"bonus": {
+															"type": "array",
+															"items": {"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"copyId":{"description":"The player's own copy, once it is paid","type":"string"},"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}
+														},
 														"bonusCosmeticOneIn": {"type":"number"},
 														"completed": {"type":"number"},
 														"size": {"type":"number"},
@@ -13013,6 +13212,7 @@
 													"currency": {"type":"string","enum":["credits","gems"]},
 													"deliverAt": {"type":"string"},
 													"deliveredAt": {"type":["string","null"]},
+													"got": {"type":"array","items":{"type":"object","properties":{"copyId":{"type":"string"},"itemId":{"type":"string"}},"required":["copyId","itemId"],"additionalProperties":false}},
 													"id": {"type":"string"},
 													"items": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string"}},"required":["id","image","name","quality","quantity","type"],"additionalProperties":false}},
 													"offerId": {"type":"string"},
@@ -13025,7 +13225,7 @@
 													"handledAt": {"type":["string","null"]},
 													"reason": {"type":"string"}
 												},
-												"required": ["cancellable","closedAt","currency","deliverAt","deliveredAt","id","items","offerId","orderedAt","price","recipient","status","title","buyer","handledAt","reason"],
+												"required": ["cancellable","closedAt","currency","deliverAt","deliveredAt","got","id","items","offerId","orderedAt","price","recipient","status","title","buyer","handledAt","reason"],
 												"additionalProperties": false
 											}
 										},
@@ -13068,6 +13268,7 @@
 												"currency": {"type":"string","enum":["credits","gems"]},
 												"deliverAt": {"type":"string"},
 												"deliveredAt": {"type":["string","null"]},
+												"got": {"type":"array","items":{"type":"object","properties":{"copyId":{"type":"string"},"itemId":{"type":"string"}},"required":["copyId","itemId"],"additionalProperties":false}},
 												"id": {"type":"string"},
 												"items": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string"}},"required":["id","image","name","quality","quantity","type"],"additionalProperties":false}},
 												"offerId": {"type":"string"},
@@ -13080,7 +13281,7 @@
 												"handledAt": {"type":["string","null"]},
 												"reason": {"type":"string"}
 											},
-											"required": ["cancellable","closedAt","currency","deliverAt","deliveredAt","id","items","offerId","orderedAt","price","recipient","status","title","buyer","handledAt","reason"],
+											"required": ["cancellable","closedAt","currency","deliverAt","deliveredAt","got","id","items","offerId","orderedAt","price","recipient","status","title","buyer","handledAt","reason"],
 											"additionalProperties": false
 										},
 										"refunded": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
@@ -15057,6 +15258,7 @@
 												"currency": {"type":"string","enum":["credits","gems"]},
 												"deliverAt": {"type":"string"},
 												"deliveredAt": {"type":["string","null"]},
+												"got": {"type":"array","items":{"type":"object","properties":{"copyId":{"type":"string"},"itemId":{"type":"string"}},"required":["copyId","itemId"],"additionalProperties":false}},
 												"id": {"type":"string"},
 												"items": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string"}},"required":["id","image","name","quality","quantity","type"],"additionalProperties":false}},
 												"offerId": {"type":"string"},
@@ -15066,7 +15268,7 @@
 												"status": {"type":"string","enum":["queued","delivered","cancelled","refunded","failed"]},
 												"title": {"type":"string"}
 											},
-											"required": ["cancellable","closedAt","currency","deliverAt","deliveredAt","id","items","offerId","orderedAt","price","recipient","status","title"],
+											"required": ["cancellable","closedAt","currency","deliverAt","deliveredAt","got","id","items","offerId","orderedAt","price","recipient","status","title"],
 											"additionalProperties": false
 										},
 										"replayed": {"type":"boolean"}
@@ -15110,6 +15312,7 @@
 													"currency": {"type":"string","enum":["credits","gems"]},
 													"deliverAt": {"type":"string"},
 													"deliveredAt": {"type":["string","null"]},
+													"got": {"type":"array","items":{"type":"object","properties":{"copyId":{"type":"string"},"itemId":{"type":"string"}},"required":["copyId","itemId"],"additionalProperties":false}},
 													"id": {"type":"string"},
 													"items": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string"}},"required":["id","image","name","quality","quantity","type"],"additionalProperties":false}},
 													"offerId": {"type":"string"},
@@ -15119,7 +15322,7 @@
 													"status": {"type":"string","enum":["queued","delivered","cancelled","refunded","failed"]},
 													"title": {"type":"string"}
 												},
-												"required": ["cancellable","closedAt","currency","deliverAt","deliveredAt","id","items","offerId","orderedAt","price","recipient","status","title"],
+												"required": ["cancellable","closedAt","currency","deliverAt","deliveredAt","got","id","items","offerId","orderedAt","price","recipient","status","title"],
 												"additionalProperties": false
 											}
 										},
@@ -15160,6 +15363,7 @@
 												"currency": {"type":"string","enum":["credits","gems"]},
 												"deliverAt": {"type":"string"},
 												"deliveredAt": {"type":["string","null"]},
+												"got": {"type":"array","items":{"type":"object","properties":{"copyId":{"type":"string"},"itemId":{"type":"string"}},"required":["copyId","itemId"],"additionalProperties":false}},
 												"id": {"type":"string"},
 												"items": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"quantity":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"type":{"type":"string"}},"required":["id","image","name","quality","quantity","type"],"additionalProperties":false}},
 												"offerId": {"type":"string"},
@@ -15169,7 +15373,7 @@
 												"status": {"type":"string","enum":["queued","delivered","cancelled","refunded","failed"]},
 												"title": {"type":"string"}
 											},
-											"required": ["cancellable","closedAt","currency","deliverAt","deliveredAt","id","items","offerId","orderedAt","price","recipient","status","title"],
+											"required": ["cancellable","closedAt","currency","deliverAt","deliveredAt","got","id","items","offerId","orderedAt","price","recipient","status","title"],
 											"additionalProperties": false
 										},
 										"refunded": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
@@ -23843,6 +24047,18 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/gallery/submissions/admin/pictures/{set}/{key}/take-down": {
+			"post": {
+				"operationId": "post_api_gallery_submissions_admin_pictures_set_key_take_down",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"takenDown":{"type":"boolean","const":true}},"required":["takenDown"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PICTURE_NOT_FOUND`","x-error-codes":["PICTURE_NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["gallery"],
+				"summary": "Take a picture off its wall or out of its map's gallery",
+				"description": "The picture is hidden from its wall or its map's gallery (and is not the map's thumbnail anymore). One a player sent in is taken down with its submission. A second call changes nothing.",
+				"parameters": [{"in":"path","name":"set","required":true,"schema":{"type":"string","enum":["weare","history","maps"]}},{"in":"path","name":"key","required":true,"schema":{"type":"string","pattern":"^[0-9a-f]{12}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/gallery/submissions/mine": {
 			"get": {
 				"operationId": "get_api_gallery_submissions_mine",
@@ -29314,10 +29530,11 @@
 										"finished": {"type":"integer","minimum":0,"maximum":9007199254740991,"description":"How many times the player finished this artwork"},
 										"id": {"type":"string"},
 										"pieces": {"type":"array","items":{"type":"object","properties":{"copies":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"All copies in the player's inventory"},"free":{"type":"integer","minimum":0,"maximum":9007199254740991,"description":"Copies the finish button may use: not a favourite, gift wrapped or in an open trade"},"number":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["copies","free","number"],"additionalProperties":false}},
+										"item": {"type":"object","properties":{"copyId":{"description":"The artwork the last finish made, null when the player no longer has it","type":["string","null"]},"itemId":{"type":"string"}},"required":["copyId","itemId"],"additionalProperties":false},
 										"repeated": {"type":"boolean","description":"The artwork was already made by an earlier press"},
 										"xp": {"type":"integer","minimum":0,"maximum":9007199254740991}
 									},
-									"required": ["finished","id","pieces","repeated","xp"],
+									"required": ["finished","id","pieces","item","repeated","xp"],
 									"additionalProperties": false
 								}
 							}
@@ -31488,6 +31705,111 @@
 				]
 			}
 		},
+		"/api/inventory/wrappable": {
+			"get": {
+				"operationId": "get_api_inventory_wrappable",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"customName": {"type":["string","null"]},
+													"customText": {"type":["string","null"]},
+													"gift": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"giver":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"kind":{"type":"string","enum":["gift","giveaway","staff-grant"]},"via":{"anyOf":[{"type":"string","enum":["shop","secret-santa","birthday","giveaway","staff","supply","basket-of-eggs","stack-of-chests","gift_wrap","giftapult","trade"]},{"type":"null"}]}},"required":["at","giver","kind","via"],"additionalProperties":false},{"type":"null"}]},
+													"head": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"class": {"type":"string","enum":["scout","soldier","pyro","demoman","heavy","engineer","medic","sniper","spy"]},
+																	"items": {"type":"array","items":{"type":"object","properties":{"def":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"effect":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"model":{"type":["string","null"]},"paint":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"quality":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"style":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}},"required":["def","effect","model","paint","quality","style"],"additionalProperties":false}},
+																	"team": {"type":"string","enum":["red","blu"]},
+																	"amountCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"claimedAt": {"type":"string"},
+																	"server": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+																	"victim": {"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false}
+																},
+																"required": ["class","items","team","amountCents","claimedAt","server","victim"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"level": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"opensAt": {"type":["string","null"]},
+													"paint": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"key":{"type":"string"},"spec":{"type":"string"}},"required":["at","key","spec"],"additionalProperties":false},{"type":"null"}]},
+													"pet": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"colour": {"type":"string"},
+																	"effect": {"type":"string"},
+																	"generation": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"hunger": {"type":"string","enum":["fed","hungry","starving"]},
+																	"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"mood": {"type":"string","enum":["calm","playful","shy","brave","lazy","curious"]},
+																	"name": {"type":"string"},
+																	"parents": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+																	"perks": {"type":"array","items":{"type":"object","properties":{"key":{"type":"string","enum":["xp","credits","contracts","luck","present","wear","cash"]},"tenths":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["key","tenths"],"additionalProperties":false}},
+																	"rarity": {"type":"string","enum":["Common","Uncommon","Rare","Epic","Legendary","Mythic"]},
+																	"size": {"type":"number"},
+																	"skin": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"species": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																	"speciesName": {"type":"string"},
+																	"title": {"type":"string"}
+																},
+																"required": ["colour","effect","generation","hunger","level","mood","name","parents","perks","rarity","size","skin","species","speciesName","title"],
+																"additionalProperties": false
+															},
+															{"type":"null"}
+														]
+													},
+													"serial": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"shiny": {"type":"boolean"},
+													"strange": {"anyOf":[{"type":"object","properties":{"kills":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["kills"],"additionalProperties":false},{"type":"null"}]},
+													"styles": {"anyOf":[{"type":"object","properties":{"level":{"type":["number","null"]},"offered":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}},"picked":{"type":"array","items":{"type":"string","enum":["level","still","quiet"]}}},"required":["level","offered","picked"],"additionalProperties":false},{"type":"null"}]},
+													"titleKey": {"type":"string"},
+													"titleSize": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"percent":{"type":"number"}},"required":["at","percent"],"additionalProperties":false},{"type":"null"}]},
+													"unusual": {"anyOf":[{"type":"object","properties":{"id":{"type":"number"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
+													"weaponName": {"type":["string","null"]},
+													"wear": {"anyOf":[{"type":"object","properties":{"left":{"type":"integer","minimum":0,"maximum":9007199254740991},"max":{"type":"integer","minimum":1,"maximum":9007199254740991},"name":{"type":"string"},"percent":{"type":"integer","minimum":0,"maximum":200}},"required":["left","max","name","percent"],"additionalProperties":false},{"type":"null"}]},
+													"wrap": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"by":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},{"type":"null"}]},"self":{"type":"boolean"}},"required":["at","by","self"],"additionalProperties":false},{"type":"null"}]},
+													"addedAt": {"type":"string"},
+													"id": {"type":"string"},
+													"image": {"type":"string"},
+													"itemId": {"type":"string"},
+													"name": {"type":"string"},
+													"quality": {"type":"string"},
+													"type": {"type":"string"}
+												},
+												"required": ["addedAt","id","image","itemId","name","quality","type"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["inventory"],
+				"summary": "Your items that can be wrapped with a Gift Wrap (newest first)",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/items/{storeItemId}/recent-history": {
 			"get": {
 				"operationId": "get_api_items_storeItemId_recent_history",
@@ -31689,7 +32011,7 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"copies":{"type":"number"},"copy":{"anyOf":[{"type":"object","properties":{"action":{"anyOf":[{"type":"string","enum":["open","open-fragment","use"]},{"type":"null"}]},"id":{"type":"string"}},"required":["action","id"],"additionalProperties":false},{"type":"null"}]},"sellableId":{"type":["string","null"]}},"required":["copies","copy","sellableId"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["items"],
 				"summary": "Copies of a catalog item the signed-in player owns",
-				"parameters": [{"in":"path","name":"ref","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}}],
+				"parameters": [{"in":"path","name":"ref","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}},{"in":"query","name":"copy","required":false,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -34539,6 +34861,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"copyId": {"type":["string","null"]},
 										"item": {
 											"anyOf": [
 												{
@@ -34627,7 +34950,7 @@
 										"level": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
 										"price": {"type":"number"}
 									},
-									"required": ["item","label","price"],
+									"required": ["copyId","item","label","price"],
 									"additionalProperties": false
 								}
 							}
@@ -34846,6 +35169,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"copyId": {"type":["string","null"]},
 										"credits": {"type":"number"},
 										"gave": {"type":"number"},
 										"item": {
@@ -34934,7 +35258,7 @@
 										},
 										"label": {"type":"string"}
 									},
-									"required": ["credits","gave","item","label"],
+									"required": ["copyId","credits","gave","item","label"],
 									"additionalProperties": false
 								}
 							}
@@ -35881,6 +36205,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
+										"got": {"type":"array","items":{"type":"object","properties":{"copyId":{"type":"string"},"itemId":{"type":"string"}},"required":["copyId","itemId"],"additionalProperties":false}},
 										"id": {"type":"string"},
 										"items": {
 											"type": "array",
@@ -35981,7 +36306,7 @@
 										"name": {"type":"string"},
 										"price": {"type":"number"}
 									},
-									"required": ["id","items","name","price"],
+									"required": ["got","id","items","name","price"],
 									"additionalProperties": false
 								}
 							}
@@ -59169,7 +59494,7 @@
 											"items": {
 												"type": "object",
 												"properties": {
-													"about": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"type":{"type":"string"}},"required":["id","type"],"additionalProperties":false},{"type":"null"}]},
+													"about": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"steamId":{"type":"string"},"type":{"type":"string"}},"required":["id","type"],"additionalProperties":false},{"type":"null"}]},
 													"category": {"type":"string"},
 													"createdAt": {"type":"string"},
 													"lastReplyAt": {"type":["string","null"]},
@@ -59201,7 +59526,7 @@
 				"tags": ["support"],
 				"summary": "Player and content reports, newest first, with status, category and reporter filters",
 				"parameters": [
-					{"in":"query","name":"category","required":false,"schema":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message"]}},
+					{"in":"query","name":"category","required":false,"schema":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message","Report Picture"]}},
 					{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},
 					{"in":"query","name":"limit","required":false,"schema":{"default":25,"type":"integer","minimum":1,"maximum":100}},
 					{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},
@@ -59218,7 +59543,7 @@
 				"tags": ["support"],
 				"summary": "Log a report for a player (staff log)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"default":"Player Report","type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message"]},"message":{"type":"string","minLength":1,"maxLength":8000},"player":{"default":"","type":"string","maxLength":64},"reporterId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"subject":{"type":"string","minLength":1,"maxLength":150}},"required":["message","reporterId","subject"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"default":"Player Report","type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message","Report Picture"]},"message":{"type":"string","minLength":1,"maxLength":8000},"player":{"default":"","type":"string","maxLength":64},"reporterId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"subject":{"type":"string","minLength":1,"maxLength":150}},"required":["message","reporterId","subject"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -59242,7 +59567,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"about": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"type":{"type":"string"}},"required":["id","type"],"additionalProperties":false},{"type":"null"}]},
+										"about": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"steamId":{"type":"string"},"type":{"type":"string"}},"required":["id","type"],"additionalProperties":false},{"type":"null"}]},
 										"category": {"type":"string"},
 										"createdAt": {"type":"string"},
 										"lastReplyAt": {"type":["string","null"]},
@@ -59253,6 +59578,15 @@
 										"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"statusLabel": {"type":"string"},
 										"subject": {"type":"string"},
+										"bans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"by":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"createdAt":{"type":"string"},"expiresAt":{"type":["string","null"]},"id":{"type":"string"},"permanent":{"type":"boolean"},"player":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"banned":{"type":"boolean"},"id":{"type":"string"},"name":{"type":"string"},"role":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","banned","id","name","role","steamId"],"additionalProperties":false},{"type":"null"}]},"reason":{"type":"string"},"revokedAt":{"type":["string","null"]},"servers":{"type":"array","items":{"type":"string"}}},
+												"required": ["by","createdAt","expiresAt","id","permanent","player","reason","revokedAt","servers"],
+												"additionalProperties": false
+											}
+										},
 										"content": {
 											"anyOf": [
 												{
@@ -59268,6 +59602,7 @@
 																		"createdAt": {"type":"string"},
 																		"href": {"type":["string","null"]},
 																		"id": {"type":"string"},
+																		"picture": {"type":"object","properties":{"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"},"video":{"type":"string"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["height","url","width"],"additionalProperties":false},
 																		"removalReason": {"type":["string","null"]},
 																		"removedAt": {"type":["string","null"]},
 																		"removedBy": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
@@ -59284,7 +59619,7 @@
 															]
 														},
 														"otherOpenReports": {"type":"integer","minimum":0,"maximum":9007199254740991},
-														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look"]}
+														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look","gallery_picture"]}
 													},
 													"required": ["item","otherOpenReports","type"],
 													"additionalProperties": false
@@ -59292,7 +59627,8 @@
 												{"type":"null"}
 											]
 										},
-										"message": {"type":"string"}
+										"message": {"type":"string"},
+										"reported": {"anyOf":[{"type":"object","properties":{"match":{"type":"string","enum":["certain","name","unsure","none"]},"players":{"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"banned":{"type":"boolean"},"id":{"type":"string"},"name":{"type":"string"},"role":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","banned","id","name","role","steamId"],"additionalProperties":false}},"typed":{"type":["string","null"]}},"required":["match","players","typed"],"additionalProperties":false},{"type":"null"}]}
 									},
 									"required": ["about","category","createdAt","lastReplyAt","number","replyCount","reporter","source","status","statusLabel","subject","content","message"],
 									"additionalProperties": false
@@ -59319,7 +59655,7 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"about": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"type":{"type":"string"}},"required":["id","type"],"additionalProperties":false},{"type":"null"}]},
+										"about": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"steamId":{"type":"string"},"type":{"type":"string"}},"required":["id","type"],"additionalProperties":false},{"type":"null"}]},
 										"category": {"type":"string"},
 										"createdAt": {"type":"string"},
 										"lastReplyAt": {"type":["string","null"]},
@@ -59330,6 +59666,15 @@
 										"status": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"statusLabel": {"type":"string"},
 										"subject": {"type":"string"},
+										"bans": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"by":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"createdAt":{"type":"string"},"expiresAt":{"type":["string","null"]},"id":{"type":"string"},"permanent":{"type":"boolean"},"player":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"banned":{"type":"boolean"},"id":{"type":"string"},"name":{"type":"string"},"role":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","banned","id","name","role","steamId"],"additionalProperties":false},{"type":"null"}]},"reason":{"type":"string"},"revokedAt":{"type":["string","null"]},"servers":{"type":"array","items":{"type":"string"}}},
+												"required": ["by","createdAt","expiresAt","id","permanent","player","reason","revokedAt","servers"],
+												"additionalProperties": false
+											}
+										},
 										"content": {
 											"anyOf": [
 												{
@@ -59345,6 +59690,7 @@
 																		"createdAt": {"type":"string"},
 																		"href": {"type":["string","null"]},
 																		"id": {"type":"string"},
+																		"picture": {"type":"object","properties":{"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"},"video":{"type":"string"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["height","url","width"],"additionalProperties":false},
 																		"removalReason": {"type":["string","null"]},
 																		"removedAt": {"type":["string","null"]},
 																		"removedBy": {"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},
@@ -59361,7 +59707,7 @@
 															]
 														},
 														"otherOpenReports": {"type":"integer","minimum":0,"maximum":9007199254740991},
-														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look"]}
+														"type": {"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look","gallery_picture"]}
 													},
 													"required": ["item","otherOpenReports","type"],
 													"additionalProperties": false
@@ -59369,7 +59715,8 @@
 												{"type":"null"}
 											]
 										},
-										"message": {"type":"string"}
+										"message": {"type":"string"},
+										"reported": {"anyOf":[{"type":"object","properties":{"match":{"type":"string","enum":["certain","name","unsure","none"]},"players":{"type":"array","items":{"type":"object","properties":{"avatar":{"type":"string"},"banned":{"type":"boolean"},"id":{"type":"string"},"name":{"type":"string"},"role":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","banned","id","name","role","steamId"],"additionalProperties":false}},"typed":{"type":["string","null"]}},"required":["match","players","typed"],"additionalProperties":false},{"type":"null"}]}
 									},
 									"required": ["about","category","createdAt","lastReplyAt","number","replyCount","reporter","source","status","statusLabel","subject","content","message"],
 									"additionalProperties": false
@@ -59384,7 +59731,7 @@
 				"tags": ["support"],
 				"summary": "Edit a report: subject, text, category, status (staff log)",
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","exclusiveMinimum":0,"maximum":2147483647}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message"]},"message":{"type":"string","minLength":1,"maxLength":8000},"status":{"type":"string","enum":["open","waiting","closed"]},"subject":{"type":"string","minLength":1,"maxLength":150}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"category":{"type":"string","enum":["Player Report","Cheating","Griefing","Harrassment","Spam","Abusive Chat","Abuse of Power","Report Post","Report Comment","Report Thread","Report Contract","Report Trade Post","Report Trade","Report Profile Theme","Report Profile Design","Report Message","Report Picture"]},"message":{"type":"string","minLength":1,"maxLength":8000},"status":{"type":"string","enum":["open","waiting","closed"]},"subject":{"type":"string","minLength":1,"maxLength":150}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}
@@ -60252,7 +60599,7 @@
 				"tags": ["support"],
 				"summary": "Report a post, comment or thread",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look"]}},"required":["reason","targetId","type"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look","gallery_picture"]}},"required":["reason","targetId","type"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -60266,7 +60613,7 @@
 				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["support"],
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look"]}},"required":["reason","targetId","type"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":4000},"targetId":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"type":{"type":"string","enum":["post","comment","profile_comment","forum_comment","forum_thread","trade_post","trade_offer","trade_rating","contract","profile_theme","private_message","group_message","profile_look","gallery_picture"]}},"required":["reason","targetId","type"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -60277,7 +60624,7 @@
 				"responses": {"201":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["support"],
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"description":{"type":"string","maxLength":16000},"evidence":{"type":"string"},"identity":{"type":"string","maxLength":16000},"nickname":{"type":"string"}},"required":["description","evidence","identity","nickname"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"description":{"type":"string","maxLength":16000},"evidence":{"type":"string"},"identity":{"type":"string","maxLength":16000},"nickname":{"type":"string"},"steamId":{"type":"string","pattern":"^7656119\\d{10}$"}},"required":["description","evidence","identity","nickname"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

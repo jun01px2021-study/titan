@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import type { AdminUserDetail } from "@hype/contracts/admin";
 
-import { playerActions } from "./player-actions";
+import {
+	canModerate,
+	playerActions,
+	roleDialogCurrent,
+} from "./player-actions";
 
 const DAY = 86_400_000;
 const until = (days: number) => new Date(Date.now() + days * DAY).toISOString();
@@ -26,6 +30,38 @@ function player({
 }
 
 const as = (role: string, id = "staff") => ({ id, role });
+
+describe("who may be banned from a report (#2066)", () => {
+	const user = (role: string) => ({ user: { id: "player", role } });
+
+	test("only players below your own role, an owner everybody", () => {
+		expect(canModerate(user("user"), as("mod"))).toBe(true);
+		expect(canModerate(user("mod"), as("mod"))).toBe(false);
+		expect(canModerate(user("admin"), as("mod"))).toBe(false);
+		expect(canModerate(user("root"), as("root"))).toBe(true);
+	});
+
+	test("never yourself", () => {
+		expect(canModerate(user("user"), as("root", "player"))).toBe(false);
+	});
+});
+
+describe("the role the role window starts from (#2067)", () => {
+	test("a player has none, staff keep their record", () => {
+		expect(roleDialogCurrent(player())).toBeNull();
+		const staff = { flags: "z", role: "mod" } as AdminUserDetail["staff"];
+		expect(roleDialogCurrent({ ...player({ role: "mod" }), staff })).toBe(
+			staff
+		);
+	});
+
+	test("a role with no staff record covers every server", () => {
+		expect(roleDialogCurrent(player({ role: "mod" }))).toMatchObject({
+			role: "mod",
+			servers: ["*"],
+		});
+	});
+});
 
 describe("actions on a player's staff page (#1702)", () => {
 	test("a moderator never sees Titan+, balance, role or season", () => {

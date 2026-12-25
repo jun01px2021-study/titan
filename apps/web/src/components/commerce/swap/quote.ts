@@ -118,7 +118,7 @@ const stockOf = (pair: Pair, { stock }: SwapFacts) =>
 	pair.get === "keys" ? stock.key : stock.refined;
 
 /** The most of the typed side one order takes, whatever the balance. */
-function mostOf(pair: Pair, facts: SwapFacts): number {
+export function mostOf(pair: Pair, facts: SwapFacts): number {
 	const { trade } = facts;
 	if (pair.kind === "convert") {
 		return MOST;

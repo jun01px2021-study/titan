@@ -180,6 +180,8 @@ describe("trade for it", () => {
 			userId: buyer.userId,
 		}).lean();
 		expect(got?.paidPrice).toBe(700);
+		// The buttons after the trade act on this copy and no other (#2058).
+		expect(result.copyId).toBe(String(got?._id));
 		// Recorded with a flag and no credit price, outside every price figure.
 		const [sale] = await MarketSaleModel.find({}).lean();
 		expect(sale).toMatchObject({
@@ -198,7 +200,8 @@ describe("trade for it", () => {
 		const [note] = await NotificationModel.find({}).lean();
 		expect(String(note?.recipientId)).toBe(String(seller.userId));
 		// A repeated request of the same buyer answers the trade, moves nothing.
-		await tradeForListing(buyer, id);
+		const again = await tradeForListing(buyer, id);
+		expect(again).toMatchObject({ copyId: result.copyId, gave: 0 });
 		expect(await copiesOf(seller, key._id)).toBe(2);
 		expect(await creditsOf(buyer)).toBe(4750);
 	});

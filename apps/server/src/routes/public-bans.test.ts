@@ -61,6 +61,7 @@ const PRIVATE_KEYS = [
 	"email",
 	"ip",
 	"notes",
+	"reportNumber",
 	"revokedById",
 	"sbppId",
 	"userId",

@@ -63,6 +63,8 @@ export interface WebBanInput {
 		session: mongoose.ClientSession
 	) => Promise<void>;
 	reason: string;
+	/** The report it is given from (#2066, ./ban-report.ts). */
+	reportNumber?: number;
 	/** Unset/`["*"]`: every server and the website; else those game servers only. */
 	servers?: string[];
 	target: { id: Id; label: string; steamId: string | null };
@@ -99,6 +101,7 @@ interface BanWrite {
 	lengthSeconds: number;
 	now: Date;
 	reason: string;
+	reportNumber?: number;
 	servers: string[];
 	siteWide: boolean;
 	target: WebBanInput["target"];
@@ -132,6 +135,7 @@ async function writeBan(w: BanWrite, session: mongoose.ClientSession) {
 				lengthSeconds: w.lengthSeconds,
 				permanent: w.lengthSeconds === 0,
 				reason: w.reason,
+				reportNumber: w.reportNumber,
 				servers: w.siteWide ? undefined : w.servers,
 				steamId: target.steamId,
 				userId: target.id,
@@ -172,7 +176,7 @@ export async function banFromWebsite(
 	input: WebBanInput,
 	now = new Date()
 ): Promise<{ banId: string; refreshed: number; reviewId: string | null }> {
-	const { reason, target } = input;
+	const { reason, reportNumber, target } = input;
 	const servers = normalizeServers(input.servers);
 	const siteWide = isAllServers(servers);
 	if (!(siteWide || target.steamId)) {
@@ -195,11 +199,13 @@ export async function banFromWebsite(
 		lengthSeconds,
 		now,
 		reason,
+		reportNumber,
 		servers,
 		siteWide,
 		target,
 	};
 	const where = siteWide ? "" : ` on ${await scopeLabel(servers)}`;
+	const from = reportNumber ? ` for report #${reportNumber}` : "";
 	let closed: BanCleanup | null = null;
 	let reviewId: string | null = null;
 	const banId = await withTransaction(async (session) => {
@@ -207,7 +213,7 @@ export async function banFromWebsite(
 		closed = siteWide ? await endWebsiteAccess(w, id, session) : null;
 		await logStaffAction(
 			actor,
-			`banned ${target.label}${where} ${banLengthText(lengthSeconds)} (${reason})${closed ? banCleanupNote(closed) : ""}`,
+			`banned ${target.label}${where} ${banLengthText(lengthSeconds)} (${reason})${from}${closed ? banCleanupNote(closed) : ""}`,
 			{ session }
 		);
 		reviewId = await reviewNewBan(

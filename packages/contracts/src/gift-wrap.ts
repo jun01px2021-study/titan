@@ -4,6 +4,7 @@
 // origin, via `gift_wrap`). The server decides everything
 // (apps/server/src/services/inventory/gift-wrap.ts); these are the shapes
 // and the words the clients share. zod-free: item tiles import it.
+import type { ItemCopyView } from "./item-copy";
 import type { ItemGiver } from "./item-origin";
 
 /**
@@ -39,6 +40,24 @@ export interface GiftWrapState {
 export interface GiftWrapResult {
 	itemId: string;
 	message: string;
+}
+
+/** One copy its owner can wrap now. */
+export interface WrappableItem extends ItemCopyView {
+	/** When it came into the inventory (ISO). */
+	addedAt: string;
+	/** The copy (inventory id). */
+	id: string;
+	image: string;
+	itemId: string;
+	name: string;
+	quality: string;
+	type: string;
+}
+
+/** `GET /api/inventory/wrappable`: every such copy, newest first. */
+export interface WrappableList {
+	items: WrappableItem[];
 }
 
 /** `GET /api/inventory/items/:id/send-gift?to=`: whether that player can get it. */

@@ -45,6 +45,7 @@ export async function tradeForListing(
 				if (own) {
 					// A retry of the caller's own trade: the result, nothing moves again.
 					const replay = {
+						copyId: own.copyId,
 						credits: own.price,
 						gave: 0,
 						item: own.item,
@@ -121,7 +122,7 @@ export async function tradeForListing(
 					session,
 				}));
 			}
-			await moveFromMarket(listing, actor, "sold", session);
+			const copyId = await moveFromMarket(listing, actor, "sold", session);
 			// Recorded with no credit price: it counts in no median or chart.
 			await recordSale(
 				{
@@ -166,7 +167,13 @@ export async function tradeForListing(
 				sellerId: listing.sellerId,
 				soldAt: now,
 			};
-			const view = { credits: listing.price, gave: given.length, item, label };
+			const view = {
+				copyId: String(copyId),
+				credits: listing.price,
+				gave: given.length,
+				item,
+				label,
+			};
 			return { sale, view };
 		})
 	);

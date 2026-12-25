@@ -1,9 +1,11 @@
 // Words and tones of a staff application, shared by the list, the page and
 // the editor (/admin/applications, #1363).
+import { hasRole } from "@hype/auth/role-rank";
 import type {
 	ApplicationDateFilter,
 	ApplicationEligibilityFilter,
 	ApplicationRoleFilter,
+	ApplicationRow,
 	ApplicationStatus,
 	ApplicationStatusFilter,
 } from "@hype/contracts/admin-applications";
@@ -62,6 +64,46 @@ export const ELIGIBILITY_OPTIONS: {
 /** "Moderator", "Card designer". */
 export const positionText = (position: StaffPosition) =>
 	STAFF_POSITION_TITLES[position];
+
+/** The staff role behind each position; a title or a design is no role. */
+const POSITION_ROLE: Record<StaffPosition, "admin" | "mod" | null> = {
+	admin: "admin",
+	"card-designer": null,
+	hero: null,
+	moderator: "mod",
+};
+
+/**
+ * The staff role an accepted applicant should have and does not; null when
+ * it is not accepted, they have it (or a higher one), or there is none.
+ */
+export function missingRole({
+	applicant,
+	position,
+	status,
+}: Pick<ApplicationRow, "position" | "status"> & {
+	applicant: { role: string };
+}): "admin" | "mod" | null {
+	const role = POSITION_ROLE[position];
+	return status === "accepted" && role && !hasRole(applicant.role, role)
+		? role
+		: null;
+}
+
+/**
+ * Staff still have to decide: it is new or in review, or its conversation was
+ * closed and nobody set a decision.
+ */
+export const isUndecided = ({
+	status,
+	statusSet,
+}: {
+	status: ApplicationStatus;
+	statusSet: boolean;
+}): boolean =>
+	status === "new" ||
+	status === "reviewing" ||
+	(status === "rejected" && !statusSet);
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 

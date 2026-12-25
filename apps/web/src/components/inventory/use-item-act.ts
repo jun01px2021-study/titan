@@ -48,21 +48,22 @@ export function useItemAct({
 	copyId,
 	itemId,
 }: {
-	/** The copy to equip. Without it: one of the player's. */
+	/** The copy to act on, and no other. Without it: one of the player's. */
 	copyId?: string;
 	itemId: string;
 }) {
 	const { minor } = useFlags();
-	const copy = useMine(itemId)?.copy;
+	const copy = useMine(itemId, copyId)?.copy;
 	const wearable = useOwnedWearables()?.items.get(itemId);
 	const { busy, equip } = useQuickEquip();
 	const working = useWishBusy(copy?.id ?? itemId);
-	const act = actOf(copy, wearable, minor);
+	// A named copy the player no longer has gets no button for another one.
+	const act = copyId && !copy ? null : actOf(copy, wearable, minor);
 	/** `onLeave` runs before another window opens over this one. */
 	const press = (onLeave?: () => void) => {
 		if (act?.label !== "Equip") {
 			onLeave?.();
-			// One is as good as the other: the server names the copy.
+			// Without a named copy one is as good as the other: the server picks.
 			itemNow({ copyId: copy?.id, itemId, want: "now" });
 		} else if (wearable) {
 			const worn = { id: copyId ?? wearable.id, itemId };

@@ -1,10 +1,9 @@
 "use client";
 
+import { pictureReportId } from "@hype/contracts/gallery-picture-report";
 import { galleryVideoFile } from "@hype/contracts/gallery-videos";
 import { linkTargetProps } from "@hype/contracts/own-site";
 import { ExpandIcon, FlagIcon, LinkIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import {
@@ -12,6 +11,7 @@ import {
 	VIEWER_BUTTON,
 	type ViewerItem,
 } from "@/components/media-viewer/media-viewer";
+import { ReportContentDialog } from "@/components/support/report-content-dialog";
 import { toast } from "@/lib/toast";
 
 import type { GalleryImage, GalleryStoredSetId } from "./types";
@@ -58,7 +58,8 @@ export function galleryItem(
  * The gallery's viewer around its wall (`children`, whose tiles are
  * `ViewerTrigger`s). Arrow keys, the side buttons or a swipe go to the
  * neighbours; Esc closes. The open picture has buttons to copy its link
- * (the address has `?photo=`), open the full-size file and report it.
+ * (the address has `?photo=`), open the full-size file and report it: the
+ * report window of posts opens over the picture (#2062, media-viewer.css).
  */
 export function Lightbox({
 	images,
@@ -69,7 +70,6 @@ export function Lightbox({
 	openId,
 	onOpenChange,
 	onOpenIdChange,
-	reportHref,
 	children,
 }: {
 	images: GalleryImage[];
@@ -81,15 +81,11 @@ export function Lightbox({
 	openId: string | null;
 	onOpenChange: (open: boolean) => void;
 	onOpenIdChange: (id: string) => void;
-	/** Where "Report" goes for a picture (a support form with the id). */
-	reportHref?: (image: GalleryImage) => Route;
 	children: ReactNode;
 }) {
-	const byId = new Map(images.map((image) => [image.id, image]));
 	return (
 		<MediaViewer
 			actions={(item) => {
-				const image = byId.get(item.id);
 				const file = item.video ?? item.src;
 				const openLabel = item.video ? "Open the video file" : "Open full size";
 				return (
@@ -112,16 +108,21 @@ export function Lightbox({
 						>
 							<ExpandIcon aria-hidden="true" />
 						</a>
-						{image && reportHref ? (
-							<Link
-								aria-label="Report"
-								className={VIEWER_BUTTON}
-								href={reportHref(image)}
-								title="Report"
-							>
-								<FlagIcon aria-hidden="true" />
-							</Link>
-						) : null}
+						<ReportContentDialog
+							key={item.id}
+							targetId={pictureReportId({ key: item.id, set })}
+							trigger={
+								<button
+									aria-label="Report"
+									className={VIEWER_BUTTON}
+									title="Report"
+									type="button"
+								/>
+							}
+							type="gallery_picture"
+						>
+							<FlagIcon aria-hidden="true" />
+						</ReportContentDialog>
 					</>
 				);
 			}}

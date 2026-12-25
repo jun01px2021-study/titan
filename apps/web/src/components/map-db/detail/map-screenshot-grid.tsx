@@ -4,7 +4,6 @@ import { GALLERY_MAP_SET } from "@hype/contracts/gallery-submissions";
 import type { GallerySubmission } from "@hype/contracts/gallery-submissions-schemas";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import type { Route } from "next";
 import { useState } from "react";
 
 import { Lightbox } from "@/components/gallery/lightbox";
@@ -129,7 +128,6 @@ export function MapScreenshotGrid({
 			{...viewer}
 			base={BASE}
 			images={images}
-			reportHref={() => "/support/report" as Route}
 			set={GALLERY_MAP_SET}
 			total={total}
 		>

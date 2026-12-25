@@ -74,7 +74,19 @@ describe("the copy on the Marketplace", () => {
 		const [listed] = (await listingsForItem(item._id)).items;
 		expect(listed?.item).toMatchObject(COPY);
 		expect(listed?.item?.serial).toBe(listed?.serial);
-		expect((await buyListing(buyer, made.id)).item).toMatchObject(COPY);
+		// Next to another copy of the buyer's, the answer names the bought one,
+		// also when it is asked again (#2058).
+		const own = await giveCopy(buyer, item._id);
+		const bought = await buyListing(buyer, made.id);
+		expect(bought.item).toMatchObject(COPY);
+		const fresh = await InventoryItemModel.findOne({
+			_id: { $ne: own._id },
+			userId: buyer.userId,
+		}).lean();
+		expect(bought.copyId).toBe(String(fresh?._id));
+		expect((await buyListing(buyer, made.id)).copyId).toBe(bought.copyId);
+		await InventoryItemModel.deleteOne({ _id: fresh?._id });
+		expect((await buyListing(buyer, made.id)).copyId).toBeNull();
 		for (const [who, side] of [
 			[buyer, "bought"],
 			[seller, "sold"],

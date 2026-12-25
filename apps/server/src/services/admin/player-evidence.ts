@@ -35,7 +35,12 @@ export async function reportsAbout({
 		...(names.length > 0
 			? [{ "ref.id": { $in: names }, "ref.type": "player" as const }]
 			: []),
-		...(steamId ? [{ message: { $regex: escapeRegex(steamId) } }] : []),
+		...(steamId
+			? [
+					{ "ref.steamId": steamId, "ref.type": "player" as const },
+					{ message: { $regex: escapeRegex(steamId) } },
+				]
+			: []),
 	];
 	if (or.length === 0) {
 		return [];

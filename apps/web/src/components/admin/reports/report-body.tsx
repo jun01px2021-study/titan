@@ -1,8 +1,8 @@
 "use client";
 
 // All of one open report on its card (#2002): what was reported with Remove or
-// Restore, the report and its replies, and the reward for the reporter. The
-// parts are those of its own page.
+// Restore, the reported player with Ban (#2066), the report and its replies,
+// and the reward for the reporter. The parts are those of its own page.
 import type { ReportRow } from "@hype/contracts/admin-reports";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import { ReportedCommentPanel } from "@/components/support/reported-comment";
 
 import { REPORTS_KEY } from "./report-text";
 import { ReportedContentPanel } from "./reported-content";
+import { ReportedPlayerPanel } from "./reported-player";
 import { useReport } from "./use-reports";
 
 export function ReportBody({
@@ -50,6 +51,7 @@ export function ReportBody({
 			{content ? (
 				<ReportedContentPanel content={content} viewerId={viewerId} />
 			) : null}
+			<ReportedPlayerPanel onChanged={changed} report={data} />
 			<CardConversation
 				label="Report"
 				name="report"

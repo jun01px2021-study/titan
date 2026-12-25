@@ -84,9 +84,12 @@ function AcceptDialog({
  */
 export function CardDesignerReviewPanel({
 	number,
+	onAccepted,
 	owner,
 }: {
 	number: number;
+	/** After an accept, for what else shows the status. */
+	onAccepted?: () => void;
 	owner: string;
 }) {
 	const [open, setOpen] = useState(false);
@@ -148,6 +151,7 @@ export function CardDesignerReviewPanel({
 					onAccepted={(r) => {
 						client.setQueryData(reviewKey(number), r);
 						router.refresh();
+						onAccepted?.();
 					}}
 					onOpenChange={setOpen}
 					owner={owner}

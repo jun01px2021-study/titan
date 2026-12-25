@@ -20,6 +20,7 @@ import { LastOrder, WaitingOrder } from "../exchange/metal-desk";
 import type { CommerceMeta, ExchangeOverview } from "../types";
 import { GemPackCard } from "./gem-pack-card";
 import { ItemsLink } from "./items-link";
+import { NeedStrip } from "./need-strip";
 import { ASSET_NAMES, DEFAULT_PAIR } from "./pairs";
 import { choicesOf, worthText } from "./quote";
 import { SwapAction } from "./swap-action";
@@ -28,11 +29,13 @@ import { SwapDetails } from "./swap-details";
 import { type Swap, useSwap } from "./use-swap";
 
 /** The started trade: what to send, and how far it is. */
-function OpenTrade({ swap: { setPair, trades } }: { swap: Swap }) {
+function OpenTrade({ swap }: { swap: Swap }) {
+	const { setPair, trades } = swap;
 	const { bot, config, desk, shown } = trades;
 	const online = config?.mode === "bot" && config.botOnline;
 	return (
 		<div className="space-y-4">
+			<NeedStrip done={shown?.status === "fulfilled"} swap={swap} />
 			{desk?.order ? <WaitingOrder desk={desk} /> : null}
 			{shown ? (
 				<OrderCard
@@ -99,6 +102,7 @@ function Exchange({ data, swap }: { data: ExchangeOverview; swap: Swap }) {
 	return (
 		<div className="space-y-4">
 			{trade ? <TradeNotices swap={swap} /> : <TradeLink swap={swap} />}
+			<NeedStrip swap={swap} />
 			{note ? (
 				<div
 					className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-tint px-4 py-2.5 text-sm"

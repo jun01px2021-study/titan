@@ -1,0 +1,206 @@
+/// <reference types="bun" />
+// A pet food and a pet title used from their own window (#2060): the pet that
+// is out comes first, what is used up is named, and a player without a pet is
+// told so.
+import { describe, expect, test } from "bun:test";
+import type {
+	OwnPet,
+	PetFoodStock,
+	PetsResponse,
+	PetTitleStock,
+} from "@hype/contracts/pets/api";
+
+import {
+	allSwitches,
+	renderWithSwitches,
+} from "@/lib/testing/render-with-switches";
+
+import { type PetUse, petChoices, UseOnPetCard } from "./use-on-pet";
+
+const pet = (over: Partial<OwnPet>): OwnPet => ({
+	born: "2026-12-01T00:00:00.000Z",
+	colour: "",
+	earnedTitles: [],
+	effect: "",
+	equipped: false,
+	favourite: false,
+	favouriteFood: "sandvich",
+	food: 40,
+	generation: 1,
+	hunger: "hungry",
+	id: "rex",
+	item: {
+		description: "",
+		function: "",
+		image: "",
+		itemId: "6b17c15cc0fdef37b62cd290",
+		legacyId: null,
+		limited: false,
+		name: "Seal",
+		price: 0,
+		quality: "Rare",
+		sale: 0,
+		type: "Pet",
+	},
+	level: 4,
+	mood: "playful",
+	name: "Rex",
+	nextLevelXp: null,
+	parents: [],
+	perks: [],
+	perksNow: [],
+	rarity: "Rare",
+	serial: 12_045,
+	size: 100,
+	skin: 0,
+	species: 1,
+	speciesName: "Seal",
+	title: null,
+	unusual: null,
+	xp: 0,
+	...over,
+});
+
+const REX = pet({ equipped: true });
+const BOB = pet({ id: "bob", level: 9, name: "Bob" });
+
+const FISHCAKE: PetFoodStock = {
+	count: 3,
+	fill: 35,
+	item: { ...REX.item, name: "Fishcake", type: "Pet Food" },
+	key: "fishcake",
+	name: "Fishcake",
+};
+const TITLE: PetTitleStock = {
+	colour: "4BDEFF",
+	id: "title",
+	item: { ...REX.item, name: "Tiny Terror", type: "Pet Title" },
+	onPet: null,
+	text: "Tiny Terror",
+	unusual: null,
+};
+
+const FEED: PetUse = { food: "fishcake" };
+const PUT_ON: PetUse = { titleId: TITLE.id };
+
+const answer = (over: Partial<PetsResponse> = {}): PetsResponse => ({
+	eggs: [],
+	foods: [FISHCAKE],
+	page: 1,
+	pages: 1,
+	pets: [BOB, REX],
+	titles: [TITLE],
+	total: 2,
+	worn: REX,
+	...over,
+});
+
+const card = (use: PetUse, over?: Partial<PetsResponse>) =>
+	renderWithSwitches(
+		<UseOnPetCard onDone={() => undefined} pets={answer(over)} use={use} />,
+		allSwitches(true)
+	);
+
+/** A shared `Button` that is off keeps focus, so it is never natively disabled. */
+const OFF = 'aria-disabled="true"';
+
+describe("the pet that is offered", () => {
+	test("is the one that is out, with a way to pick another", () => {
+		for (const use of [FEED, PUT_ON]) {
+			const html = card(use);
+			expect(html).toContain("Out now. Level 4, 40% full");
+			expect(html).toContain("Pick another pet");
+		}
+	});
+
+	test("comes first in the picker, once", () => {
+		expect(petChoices(answer()).map(({ id }) => id)).toEqual(["rex", "bob"]);
+		// The worn pet may be on another page of the list.
+		expect(petChoices(answer({ pets: [BOB] })).map(({ id }) => id)).toEqual([
+			"rex",
+			"bob",
+		]);
+	});
+
+	test("is asked for when none is out", () => {
+		const html = card(FEED, { worn: null });
+		expect(html).toContain("You have no pet out.");
+		expect(html).toContain("Pick a pet");
+		expect(html).not.toContain("Feed Fishcake");
+	});
+
+	test("needs no picker when it is the only one", () => {
+		expect(card(FEED, { pets: [REX], total: 1 })).not.toContain("Pick another");
+	});
+
+	test("is missing for a player without a pet, who reads how to get one", () => {
+		const html = card(FEED, { pets: [], total: 0, worn: null });
+		expect(html).toContain("You have no pet yet.");
+		expect(html).toContain('href="/shop?q=Pet+Egg"');
+		expect(html).not.toContain("<button");
+	});
+});
+
+describe("a food", () => {
+	test("says what it uses up and what it fills", () => {
+		const html = card(FEED);
+		expect(html).toContain("Uses 1 Fishcake, you have 3. It fills 35%.");
+		expect(html).toContain('aria-label="Feed Fishcake to Rex"');
+		expect(html).not.toContain(OFF);
+	});
+
+	test("fills more when it is the favourite", () => {
+		const worn = pet({ favouriteFood: "fishcake" });
+		expect(card(FEED, { worn })).toContain("It fills 52.5%, its favourite.");
+	});
+
+	test("is kept when the pet is full", () => {
+		const html = card(FEED, { worn: pet({ food: 100 }) });
+		expect(html).toContain("Your pet is full.");
+		expect(html).toContain(OFF);
+	});
+
+	test("that is gone has no button", () => {
+		const html = card(FEED, { foods: [] });
+		expect(html).toContain("You have none of this food left.");
+		expect(html).not.toContain("Feed Fishcake");
+	});
+});
+
+describe("a pet title", () => {
+	test("goes on the pet", () => {
+		const html = card(PUT_ON);
+		expect(html).toContain('aria-label="Put this title on Rex"');
+		expect(html).toContain("Put on");
+	});
+
+	test("says that it leaves another pet", () => {
+		expect(card(PUT_ON, { titles: [{ ...TITLE, onPet: "bob" }] })).toContain(
+			"This title is on another pet and moves here."
+		);
+	});
+
+	test("says which title it replaces", () => {
+		const title = {
+			colour: "FFFFFF",
+			earned: null,
+			id: "old",
+			text: "Loud Lunchbox",
+			unusual: null,
+		};
+		expect(card(PUT_ON, { worn: pet({ title }) })).toContain("Loud Lunchbox");
+	});
+
+	test("that is on this pet has no button", () => {
+		const title = {
+			colour: TITLE.colour,
+			earned: null,
+			id: TITLE.id,
+			text: TITLE.text,
+			unusual: null,
+		};
+		const html = card(PUT_ON, { worn: pet({ title }) });
+		expect(html).toContain("This title is on this pet.");
+		expect(html).not.toContain("Put this title on");
+	});
+});

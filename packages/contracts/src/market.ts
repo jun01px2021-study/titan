@@ -218,6 +218,10 @@ export const createListingResultSchema = z.object({
 export type CreateListingResult = z.infer<typeof createListingResultSchema>;
 
 export const buyListingResultSchema = z.object({
+	/**
+	 * The buyer's own copy (#2058); null on a retried buy when it has moved on.
+	 */
+	copyId: z.string().nullable(),
 	item: marketItemSchema.nullable(),
 	label: z.string(),
 	/** The bought copy's level (null: none, #852); a retried buy sends it too. */
@@ -264,6 +268,8 @@ export const mysteryboxDetailSchema = mysteryboxSchema.extend({
 export type MysteryboxDetail = z.infer<typeof mysteryboxDetailSchema>;
 
 export const buyMysteryboxResultSchema = z.object({
+	/** What came out of it as the buyer's own copies (#2058). */
+	got: z.array(z.object({ copyId: z.string(), itemId: z.string() })),
 	id: z.string(),
 	items: z.array(boxContentSchema),
 	name: z.string(),

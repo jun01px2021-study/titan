@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 import { PlusCrest } from "@/components/commerce/plus-crest";
 import { CurrencyIcon } from "@/components/core/currency-icon";
+import { WearButton } from "@/components/flair/wear-button";
 import { ItemActButton } from "@/components/inventory/item-act-button";
 import { ItemTile } from "@/components/items/item-tile";
 
@@ -62,7 +63,10 @@ export function RewardArt({
 	);
 }
 
-/** Art, name, what it does and, for an item, its action: one row per part. */
+/**
+ * Art, name, what it does and, for an item or a look, its action: one row per
+ * part. Only for a reward the player has got: a look can be worn from here.
+ */
 export function RewardList({
 	onLeave,
 	parts,
@@ -93,6 +97,9 @@ export function RewardList({
 							onLeave={onLeave}
 							variant="outline"
 						/>
+					) : null}
+					{part.kind === "flair" ? (
+						<WearButton id={part.flairId} size="sm" variant="outline" />
 					) : null}
 				</li>
 			))}

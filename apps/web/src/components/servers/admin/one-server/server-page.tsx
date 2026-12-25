@@ -8,6 +8,7 @@ import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { PuzzleIcon, ServerIcon } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import {
@@ -26,26 +27,43 @@ import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { serverPill } from "../templates/template-draft";
 import { templateListQuery } from "../templates/template-queries";
 import { BackToServers } from "./back-to-servers";
+import { ChangeTemplateDialog } from "./change-template-dialog";
 import { ServerTabs } from "./server-tabs";
 import { ServerTitle } from "./server-title";
 
 function TemplatePanel({
+	canEdit,
 	list,
 	server,
 }: {
+	canEdit: boolean;
 	list: ServerTemplateList;
 	server: TemplateServer;
 }) {
 	const template = list.items.find((item) => item.id === server.templateId);
 	const pill = template ? serverPill(server, template) : null;
+	const [changing, setChanging] = useState(false);
 	return (
 		<Panel aria-label="Template" className="space-y-2">
 			<PanelTitle
-				actions={pill ? <StatusPill {...pill}>{pill.label}</StatusPill> : null}
+				actions={
+					<>
+						{pill ? <StatusPill {...pill}>{pill.label}</StatusPill> : null}
+						{canEdit && (template || list.items.length > 0) ? (
+							<Button
+								onClick={() => setChanging(true)}
+								size="sm"
+								variant="outline"
+							>
+								{template ? "Change template" : "Pick a template"}
+							</Button>
+						) : null}
+					</>
+				}
 				hint={
 					template
-						? "What this server runs. Change it on the Servers tab of a template."
-						: "No template: it has All servers and its own exceptions, and keeps its own map rotation. Pick it on the Servers tab of a template."
+						? "What this server runs. A change arrives at its next map change."
+						: "No template: it has All servers and its own exceptions, and keeps its own map rotation."
 				}
 				title="Template"
 			/>
@@ -64,12 +82,20 @@ function TemplatePanel({
 					) : null}
 				</p>
 			) : null}
+			{canEdit ? (
+				<ChangeTemplateDialog
+					list={list}
+					onOpenChange={setChanging}
+					open={changing}
+					server={server}
+				/>
+			) : null}
 		</Panel>
 	);
 }
 
 /** One game server: its template, and what it runs on a map. */
-export function ServerPage({ id }: { id: string }) {
+export function ServerPage({ canEdit, id }: { canEdit: boolean; id: string }) {
 	const list = useQuery(templateListQuery);
 	const server = list.data?.servers.find((s) => s.id === id);
 	if (list.data && server) {
@@ -92,7 +118,7 @@ export function ServerPage({ id }: { id: string }) {
 				title={<ServerTitle place={server} />}
 			>
 				<ServerTabs id={id} />
-				<TemplatePanel list={list.data} server={server} />
+				<TemplatePanel canEdit={canEdit} list={list.data} server={server} />
 				<ConfigResultPanel server={id} />
 			</StaffPage>
 		);

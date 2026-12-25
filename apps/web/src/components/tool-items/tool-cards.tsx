@@ -17,6 +17,7 @@ import { toast } from "@/lib/toast";
 
 /** A tool you own: what it does, and Use. `children` is its picker. */
 export function ToolCard({
+	busy,
 	icon,
 	name,
 	text,
@@ -24,6 +25,8 @@ export function ToolCard({
 	onUse,
 	children,
 }: {
+	/** What it was used for is still being saved. */
+	busy?: boolean;
 	icon: ReactNode;
 	name: string;
 	text: string;
@@ -39,7 +42,7 @@ export function ToolCard({
 				<p className="font-medium text-sm">{name}</p>
 				<p className="text-muted-foreground text-xs">{text}</p>
 			</div>
-			<Button className="max-sm:w-full" onClick={onUse} size="sm">
+			<Button busy={busy} className="max-sm:w-full" onClick={onUse} size="sm">
 				{use}
 			</Button>
 			{children}

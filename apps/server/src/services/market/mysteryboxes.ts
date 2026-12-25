@@ -5,7 +5,11 @@
 // new_mysterybox.php, buy_mysterybox.php). A box holds its items (see
 // ../inventory/holds.ts): they leave the seller's inventory when the box is
 // made and go to the buyer's inventory, or back to the seller's on withdraw.
-import { MYSTERYBOX_MAX_ITEMS, type StakeItem } from "@hype/contracts/market";
+import {
+	type BuyMysteryboxResult,
+	MYSTERYBOX_MAX_ITEMS,
+	type StakeItem,
+} from "@hype/contracts/market";
 import {
 	ActivityModel,
 	InventoryItemModel,
@@ -219,7 +223,7 @@ export const createMysterybox = (actor: Actor, input: CreateBoxInput) =>
 /**
  * Release the items held by `box` (still the seller's): to the buyer's
  * inventory on a sale, else back to the seller's. Scoped by the hold, so items
- * held by anything else are never touched.
+ * held by anything else are never touched. Answers the buyer's new copies.
  */
 const releaseBoxItems = Effect.fnUntraced(function* (
 	box: BoxLean,
@@ -235,16 +239,28 @@ const releaseBoxItems = Effect.fnUntraced(function* (
 	);
 	// Only the rows this box names, still owned by the seller.
 	const scope = { ids: rows.map((r) => r.bankItemId), userId: box.sellerId };
-	if (newOwner) {
-		yield* fromPromise(() =>
-			awardHeldItems(boxRef(box._id), newOwner, session, {
-				event: "sold",
-				scope,
-			})
-		);
-	} else {
+	const none: BuyMysteryboxResult["got"] = [];
+	if (!newOwner) {
 		yield* fromPromise(() => releaseHeldItems(boxRef(box._id), session, scope));
+		return none;
 	}
+	const ids = yield* fromPromise(() =>
+		awardHeldItems(boxRef(box._id), newOwner, session, {
+			event: "sold",
+			scope,
+		})
+	);
+	const copies = yield* fromPromise(() =>
+		InventoryItemModel.find(
+			{ _id: { $in: ids }, userId: newOwner.userId },
+			{ itemId: 1 },
+			{ session }
+		).lean()
+	);
+	return copies.map((copy) => ({
+		copyId: String(copy._id),
+		itemId: String(copy.itemId),
+	}));
 });
 
 /** buy_mysterybox.php: pay the creator, move the box's items to the buyer's inventory. */
@@ -252,7 +268,7 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 	actor: Actor,
 	boxId: Id
 ) {
-	const result = yield* transaction((session) =>
+	const { box: sold, got } = yield* transaction((session) =>
 		Effect.gen(function* () {
 			const at = yield* now;
 			// Only a bundle whose items are in view is for sale.
@@ -306,7 +322,7 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 					}),
 				isInsufficientFunds
 			);
-			yield* releaseBoxItems(box, session, actor);
+			const copies = yield* releaseBoxItems(box, session, actor);
 			yield* notifyEffect(
 				[
 					{
@@ -320,14 +336,15 @@ export const buyMysteryboxEffect = Effect.fn("market.buyMysterybox")(function* (
 				],
 				session
 			);
-			return box;
+			return { box, got: copies };
 		})
 	);
 	return {
-		id: String(result._id),
-		items: yield* boxContents(result._id, actor.userId),
-		name: result.name,
-		price: result.price,
+		got,
+		id: String(sold._id),
+		items: yield* boxContents(sold._id, actor.userId),
+		name: sold.name,
+		price: sold.price,
 	};
 });
 

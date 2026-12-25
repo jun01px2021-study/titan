@@ -97,6 +97,11 @@ export const supplyOrderSchema = z.object({
 	currency: z.enum(SUPPLY_CURRENCIES),
 	deliverAt: z.string(),
 	deliveredAt: z.string().nullable(),
+	/**
+	 * The copies that arrived and that the buyer still has (#2058). Empty until
+	 * it arrived, and for a gift: those belong to somebody else.
+	 */
+	got: z.array(z.object({ copyId: z.string(), itemId: z.string() })),
 	id: z.string(),
 	items: z.array(supplyItemLineSchema),
 	offerId: z.string(),

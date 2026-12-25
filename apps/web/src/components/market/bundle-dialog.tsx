@@ -11,6 +11,10 @@ import {
 } from "@hype/ui/components/dialog";
 import { useQuery } from "@tanstack/react-query";
 
+import {
+	GetCurrencyButton,
+	MissingNote,
+} from "@/components/commerce/swap/get-currency-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ItemFullName } from "@/components/inventory/item-full-name";
 import { ItemTile } from "@/components/items/item-tile";
@@ -21,8 +25,11 @@ import { countLabel } from "@/lib/format";
 import type { BoxContent, Mysterybox, MysteryboxDetail } from "./types";
 import { MARKET_KEY } from "./use-market-action";
 
+/** Which bundle was open while the player got credits for it (#2057). */
+export const BUNDLE_PLACE = "market-bundle";
+
 /** Every item of a bundle with its full name; its picture opens the preview card. */
-function BundleItems({ contents }: { contents: BoxContent[] }) {
+export function BundleItems({ contents }: { contents: BoxContent[] }) {
 	return (
 		<ul className="grid gap-1.5 sm:grid-cols-2">
 			{contents.map(({ id, item }) => (
@@ -74,7 +81,7 @@ export function BundleDialog({
 		queryKey: [...MARKET_KEY, "mysteryboxes", "one", id],
 	});
 	const contents = query.data?.contents ?? [];
-	const short = box !== null && credits !== null && credits < box.price;
+	const missing = box !== null && credits !== null ? box.price - credits : 0;
 	return (
 		<Dialog onOpenChange={onOpenChange} open={box !== null}>
 			<DialogContent className="sm:max-w-2xl">
@@ -112,20 +119,32 @@ export function BundleDialog({
 								<BundleItems contents={contents} />
 							</QueryState>
 						</div>
+						{missing > 0 ? (
+							<MissingNote
+								amount={missing}
+								className="text-muted-foreground text-sm sm:text-right"
+								currency="credits"
+							/>
+						) : null}
 						<DialogFooter>
 							<Button onClick={() => onOpenChange(false)} variant="outline">
 								Close
 							</Button>
-							{credits === null ? null : (
+							{missing > 0 ? (
+								<GetCurrencyButton
+									amount={missing}
+									currency="credits"
+									keep={{ choices: { id: box.id }, place: BUNDLE_PLACE }}
+								/>
+							) : null}
+							{credits === null || missing > 0 ? null : (
 								<Button
 									busy={buying}
-									disabled={short || contents.length === 0}
+									disabled={contents.length === 0}
 									onClick={() => onBuy(box.id)}
 								>
-									{short ? "Not enough credits" : "Buy for "}
-									{short ? null : (
-										<CurrencyAmount amount={box.price} currency="credits" />
-									)}
+									Buy for{" "}
+									<CurrencyAmount amount={box.price} currency="credits" />
 								</Button>
 							)}
 						</DialogFooter>

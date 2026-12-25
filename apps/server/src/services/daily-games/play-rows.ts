@@ -25,6 +25,7 @@ interface MoveRow {
 interface RewardRow {
 	amount?: number | null;
 	item?: {
+		copyId?: string | null;
 		id: string;
 		image?: string | null;
 		name: string;
@@ -72,6 +73,7 @@ function rewardOf({ amount, item, kind }: RewardRow): Reward {
 	if (item) {
 		return {
 			item: {
+				...(item.copyId ? { copyId: item.copyId } : {}),
 				id: item.id,
 				image: item.image ?? "",
 				name: item.name,

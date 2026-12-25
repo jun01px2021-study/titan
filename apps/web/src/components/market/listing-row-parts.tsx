@@ -7,6 +7,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftRightIcon, PencilIcon, XIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import { GetCurrencyButton } from "@/components/commerce/swap/get-currency-button";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import {
 	CurrencyAmount,
@@ -58,13 +59,25 @@ export function blockedReason(
 	viewer: ListingViewer,
 	forItems: boolean
 ): string | null {
-	if (viewer.credits < listing.price) {
-		return `You need ${formatCredits(listing.price - viewer.credits, { unit: true })} more.`;
-	}
 	if (forItems && listing.viewerCanFulfil === false) {
 		return "You do not own everything this seller asks for.";
 	}
-	return null;
+	const missing = missingCredits(listing, viewer, forItems);
+	return missing > 0
+		? `You need ${formatCredits(missing, { unit: true })} more.`
+		: null;
+}
+
+/** The credits, in cents, that are all the viewer still needs; 0: none. */
+export function missingCredits(
+	listing: ListingRowData,
+	viewer: ListingViewer | null,
+	forItems: boolean
+): number {
+	if (!viewer || (forItems && listing.viewerCanFulfil === false)) {
+		return 0;
+	}
+	return Math.max(0, listing.price - viewer.credits);
 }
 
 /** The item at the start of a row: tile, name and quality, linked to its page. */
@@ -278,7 +291,8 @@ export function OwnActions({
 /**
  * Another player's listing: Buy now (asks first, restating the price) or
  * Trade for it (opens the caller's dialog, which asks which copies to give
- * and confirms there). Signed out it is a link to sign in.
+ * and confirms there). Signed out it is a link to sign in; short of credits
+ * it opens the exchange (#2057).
  */
 export function DealAction({
 	listing,
@@ -286,6 +300,7 @@ export function DealAction({
 	forItems,
 	signedIn,
 	blocked,
+	missing,
 	pending,
 	signInTo,
 	onBuy,
@@ -297,6 +312,8 @@ export function DealAction({
 	signedIn: boolean;
 	/** The viewer lacks the credits or the wanted items. */
 	blocked: boolean;
+	/** The credits the viewer is short of (`missingCredits`). */
+	missing: number;
 	pending: boolean;
 	signInTo: string;
 	onBuy?: ListingHandler;
@@ -314,6 +331,9 @@ export function DealAction({
 				{forItems ? "Sign in to trade" : "Sign in to buy"}
 			</a>
 		);
+	}
+	if (missing > 0 && (forItems ? onTrade : onBuy)) {
+		return <GetCurrencyButton amount={missing} currency="credits" size="sm" />;
 	}
 	if (forItems) {
 		return onTrade ? (

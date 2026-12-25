@@ -126,6 +126,13 @@ const giveSet = async (user: User, copies = 1) => {
 	}
 };
 
+/** The player's framed artworks. */
+const artworkOf = async (user: User) =>
+	await InventoryItemModel.find({
+		itemId: await itemId(ART.legacyId),
+		userId: user.userId,
+	}).lean();
+
 const finishedCopies = async (user: User) =>
 	await InventoryItemModel.countDocuments({
 		itemId: await itemId(ART.legacyId),
@@ -194,6 +201,11 @@ describe("finishing an artwork", () => {
 		]);
 		expect(await finishedCopies(ann)).toBe(1);
 		expect(await scoreOf(ann)).toBe(ART_FINISH_XP);
+		const { item } = first.json as ArtFinishResult;
+		expect(item).toEqual({
+			copyId: String((await artworkOf(ann))[0]?._id),
+			itemId: String(await itemId(ART.legacyId)),
+		});
 
 		// A second one, on purpose: another artwork, no more XP.
 		const second = await call(ann, FINISH, { finished: 1 });
@@ -202,6 +214,12 @@ describe("finishing an artwork", () => {
 			0, 0, 1, 0, 0, 0, 0, 0, 0,
 		]);
 		expect(await finishedCopies(ann)).toBe(2);
+		// Its answer names the new one, not the one from before (#2058).
+		const made = (second.json as ArtFinishResult).item.copyId;
+		expect((await artworkOf(ann)).map(({ _id }) => String(_id))).toContain(
+			made as string
+		);
+		expect(made).not.toBe(item.copyId);
 		expect(await scoreOf(ann)).toBe(ART_FINISH_XP);
 	});
 
@@ -222,6 +240,14 @@ describe("finishing an artwork", () => {
 		);
 		expect(await finishedCopies(ann)).toBe(1);
 		expect(await scoreOf(ann)).toBe(ART_FINISH_XP);
+		// Every answer names the one artwork, until it has left the player.
+		const [made] = await artworkOf(ann);
+		for (const { json } of [...presses, late]) {
+			expect((json as ArtFinishResult).item.copyId).toBe(String(made?._id));
+		}
+		await InventoryItemModel.deleteOne({ _id: made?._id });
+		const gone = await call(ann, FINISH, { finished: 0 });
+		expect((gone.json as ArtFinishResult).item.copyId).toBeNull();
 	});
 
 	test("takes nothing when a piece is missing or a favourite", async () => {

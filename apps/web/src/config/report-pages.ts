@@ -1,3 +1,5 @@
+import type { Route } from "next";
+
 /**
  * The two report forms (#1637): the one list behind their cards on
  * /support/report, the forms' own pages and the redirects of the old
@@ -18,3 +20,10 @@ export const REPORT_PAGES = {
 } as const;
 
 export type ReportType = keyof typeof REPORT_PAGES;
+
+/**
+ * The player form about one player (#2061), from their menu or profile. Only
+ * the Steam ID is in the address: the page looks up who it is.
+ */
+export const reportPlayerHref = (steamId: string) =>
+	`${REPORT_PAGES.player.path}?player=${steamId}` as Route;

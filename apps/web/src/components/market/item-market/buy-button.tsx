@@ -1,8 +1,13 @@
 "use client";
 
 import { buttonVariants } from "@hype/ui/components/button";
+import { cn } from "@hype/ui/lib/utils";
 import Link from "next/link";
 import type { ComponentProps } from "react";
+import {
+	GetCurrencyButton,
+	MissingNote,
+} from "@/components/commerce/swap/get-currency-button";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
@@ -14,8 +19,8 @@ type Size = ComponentProps<typeof ConfirmButton>["size"];
 
 /**
  * Buys one listing after a confirmation that restates the price. Signed out
- * it is a link to the login page; on the viewer's own listing, or without
- * enough credits, it is disabled.
+ * it is a link to the login page; without enough credits it opens the exchange
+ * (#2057); on the viewer's own listing it is disabled and says so.
  */
 export function BuyButton({
 	item,
@@ -50,6 +55,21 @@ export function BuyButton({
 		);
 	}
 	const own = viewer.userId === listing.seller.userId;
+	const verb = own ? "Your listing" : label;
+	const missing = listing.price - viewer.credits;
+	if (!own && missing > 0) {
+		return (
+			<div className={cn("flex max-w-44 flex-col items-end gap-1", className)}>
+				<GetCurrencyButton amount={missing} currency="credits" size={size} />
+				<MissingNote
+					amount={missing}
+					className="text-right text-muted-foreground text-xs"
+					currency="credits"
+					price={listing.price}
+				/>
+			</div>
+		);
+	}
 	return (
 		<ConfirmButton
 			busy={pending}
@@ -62,13 +82,13 @@ export function BuyButton({
 					<PetBrief className="mt-1.5" pet={listing.item?.pet} />
 				</>
 			}
-			disabled={own || viewer.credits < listing.price}
+			disabled={own}
 			onConfirm={() => onBuy(listing)}
 			size={size}
 			title={`Buy ${[item.quality, item.name].filter(Boolean).join(" ")} from ${listing.seller.name}?`}
 			variant="default"
 		>
-			{label} {price}
+			{verb} {price}
 		</ConfirmButton>
 	);
 }

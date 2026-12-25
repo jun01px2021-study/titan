@@ -1,16 +1,10 @@
 "use client";
 
 import type { InventoryRow } from "@hype/contracts/inventory";
-import {
-	PET_EGG_ITEM_TYPE,
-	PET_FOOD_ITEM_TYPE,
-	PET_ITEM_TYPE,
-} from "@hype/contracts/pets";
+import { PET_EGG_ITEM_TYPE, PET_FOOD_ITEM_TYPE } from "@hype/contracts/pets";
 import { petFoodOf } from "@hype/contracts/pets/care";
 import { isPetTitleItemType } from "@hype/contracts/pets/title-item";
 import { EggIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { useState } from "react";
 
 import { ToolCard } from "@/components/tool-items/tool-cards";
@@ -19,6 +13,7 @@ import { useFlags } from "@/hooks/use-flags";
 import { EggOddsNote } from "./egg-odds-note";
 import { HatchDialog } from "./hatch-dialog";
 import { PetCare } from "./pet-care";
+import { UseOnPet } from "./use-on-pet";
 import { usePetsShown } from "./use-pets-shown";
 
 interface PetPanelProps {
@@ -56,36 +51,21 @@ function EggCard({ item, onDone }: PetPanelProps) {
 	);
 }
 
-/** An item that is used from the window of a pet. */
-function OnAPet({ what }: { what: string }) {
-	return (
-		<p className="text-muted-foreground text-sm">
-			Open one of{" "}
-			<Link
-				className="underline underline-offset-2"
-				href={`/inventory/me?category=${PET_ITEM_TYPE}` as Route}
-			>
-				your pets
-			</Link>{" "}
-			{what}. No pet yet? Hatch one from a Pet Egg.
-		</p>
-	);
-}
-
 /** What the owner of a pet, an egg, a food or a pet title can do with it. */
 export function PetActions(props: PetPanelProps) {
-	const { item } = props;
+	const { item, onDone } = props;
 	if (item.pet) {
 		return <PetCare item={item} pet={item.pet} />;
 	}
 	if (item.type === PET_EGG_ITEM_TYPE) {
 		return <EggCard {...props} />;
 	}
-	if (item.type === PET_FOOD_ITEM_TYPE && petFoodOf(item.function)) {
-		return <OnAPet what="to feed it" />;
+	const food = item.type === PET_FOOD_ITEM_TYPE && petFoodOf(item.function);
+	if (food) {
+		return <UseOnPet onDone={onDone} use={{ food }} />;
 	}
 	return isPetTitleItemType(item.type) ? (
-		<OnAPet what="to put this title over its head" />
+		<UseOnPet onDone={onDone} use={{ titleId: item.id }} />
 	) : null;
 }
 

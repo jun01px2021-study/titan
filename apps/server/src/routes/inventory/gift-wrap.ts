@@ -1,6 +1,8 @@
 // Gift Wrap (#1351): wrap one of your items into a present with a Gift Wrap
 // from the shop, unwrap a present you hold, or send it to a player as a gift
 // (#1778). Presents also go in trade offers; the services decide everything.
+import type { WrappableItem, WrappableList } from "@hype/contracts/gift-wrap";
+import { itemCopySchema } from "@hype/contracts/item-copy";
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -13,6 +15,7 @@ import {
 	unwrapItem,
 	wrapItem,
 } from "../../services/inventory/gift-wrap";
+import { listWrappable } from "../../services/inventory/gift-wrap-list";
 import { idParam, itemActionLimit, me } from "./shared";
 
 const giverView = z
@@ -41,9 +44,37 @@ const resultView = z.object({ itemId: z.string(), message: z.string() });
 
 const sendView = z.object({ blocked: z.string().nullable() });
 
+const wrappableItem: z.ZodType<WrappableItem> = z.object({
+	...itemCopySchema.shape,
+	addedAt: z.string(),
+	id: z.string(),
+	image: z.string(),
+	itemId: z.string(),
+	name: z.string(),
+	quality: z.string(),
+	type: z.string(),
+});
+
+const wrappableList: z.ZodType<WrappableList> = z.object({
+	items: z.array(wrappableItem),
+});
+
 const ERRORS = [{ code: "ITEM_NOT_FOUND", status: 404 }];
 
 export const giftWrapRoutes = new Hono<AppEnv>()
+	.get(
+		"/wrappable",
+		describe({
+			response: wrappableList,
+			summary: "Your items that can be wrapped with a Gift Wrap (newest first)",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		async (c) => {
+			const body: WrappableList = { items: await listWrappable(me(c)) };
+			return c.json(body);
+		}
+	)
 	.get(
 		"/items/:id/wrap",
 		describe({

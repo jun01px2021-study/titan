@@ -18,6 +18,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { PAGE_FLUSH } from "@/components/site/page-header";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { formatCredits, formatDateTime } from "@/lib/format";
 import type { FarmPanel, FarmPending } from "./farm-belt";
@@ -40,7 +41,7 @@ import {
 	weekNote,
 } from "./farm-rows";
 import { FarmScene, FarmSceneSkeleton } from "./farm-scene";
-import { FarmShopSheet } from "./farm-sheets";
+import { FARM_PLACE, type FarmChoices, FarmShopSheet } from "./farm-sheets";
 import { FarmIdleSheet } from "./farm-sheets-idle";
 import { type FarmLandPending, FarmLandSheet } from "./farm-sheets-land";
 import { FarmDailySheet, FarmFriendsSheet } from "./farm-sheets-social";
@@ -99,6 +100,9 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 	const me = useMe();
 	const actions = useFarmActions();
 	const [panel, setPanel] = useState<FarmPanel | null>(null);
+	useKeptChoices<FarmChoices>(FARM_PLACE, hydrated, (kept) =>
+		setPanel(kept.panel ?? null)
+	);
 	const friends = useFarmFriends(panel === "friends");
 	const [chosen, setChosen] = useState(() => startBed(initial));
 	const [checkInSeed, setCheckInSeed] = useState<FarmCropId | null>(null);

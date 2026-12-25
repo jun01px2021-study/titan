@@ -9,6 +9,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import type { Route } from "next";
 import Link from "next/link";
+import { GetCurrencyButton } from "@/components/commerce/swap/get-currency-button";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
@@ -18,7 +19,7 @@ import { formatCredits } from "@/lib/format";
 
 import { isHouse } from "./auction-list";
 import type { Auction, MarketViewer } from "./types";
-import { auctionHref } from "./views";
+import { auctionHref, bidKeep } from "./views";
 
 const BID_LABEL: Partial<Record<ViewerState, string>> = {
 	leading: "Raise your bid",
@@ -132,7 +133,35 @@ export function AuctionActions({
 	);
 }
 
-/** Bid and, with a buyout price, buy now. Short of credits: why not. */
+/** What the viewer has and still needs, for the next bid and for buying now. */
+function ShortNotes({
+	bidShort,
+	buyoutCost,
+	credits,
+}: {
+	bidShort: number;
+	buyoutCost: number;
+	credits: number;
+}) {
+	return (
+		<>
+			{bidShort > 0 ? (
+				<p className="basis-full text-muted-foreground text-xs">
+					You have <Credits cents={credits} />. You need{" "}
+					<Credits cents={bidShort} /> more for the next bid.
+				</p>
+			) : null}
+			{buyoutCost > credits ? (
+				<p className="basis-full text-muted-foreground text-xs">
+					Buying now takes <Credits cents={buyoutCost} />. You have{" "}
+					<Credits cents={credits} />.
+				</p>
+			) : null}
+		</>
+	);
+}
+
+/** Bid and, with a buyout price, buy now. Short of credits: get them (#2057). */
 function BidderActions({
 	auction,
 	bidLabel,
@@ -154,13 +183,23 @@ function BidderActions({
 	const buyoutCost = buyout === null ? 0 : holdForBid(buyout, auction.viewer);
 	// Once the next bid would reach the buyout, buying is the only bid left.
 	const onlyBuyout = buyout !== null && min >= buyout;
+	const bidShort = onlyBuyout ? 0 : short;
+	const buyoutShort = buyoutCost - viewer.credits;
 	return (
 		<>
-			{onlyBuyout ? null : (
+			{bidShort > 0 ? (
+				<GetCurrencyButton
+					amount={bidShort}
+					back={auctionHref(auction.id)}
+					className="max-sm:flex-1"
+					currency="credits"
+					keep={bidKeep(auction.id, min)}
+				/>
+			) : null}
+			{onlyBuyout || bidShort > 0 ? null : (
 				<Button
 					busy={pending}
 					className="max-sm:flex-1"
-					disabled={short > 0}
 					onClick={onBid}
 					variant={leading ? "outline" : "default"}
 				>
@@ -170,7 +209,18 @@ function BidderActions({
 					</span>
 				</Button>
 			)}
-			{buyout === null ? null : (
+			{buyoutShort > 0 ? (
+				<GetCurrencyButton
+					amount={buyoutShort}
+					back={auctionHref(auction.id)}
+					className="max-sm:flex-1"
+					currency="credits"
+					variant={onlyBuyout ? "default" : "outline"}
+				>
+					{onlyBuyout ? "Get credits" : "Get credits to buy now"}
+				</GetCurrencyButton>
+			) : null}
+			{buyout === null || buyoutShort > 0 ? null : (
 				<ConfirmButton
 					busy={pending}
 					className="max-sm:flex-1"
@@ -184,7 +234,6 @@ function BidderActions({
 							The auction ends and the item is yours.
 						</>
 					}
-					disabled={buyoutCost > viewer.credits}
 					onConfirm={onBuyout}
 					size="default"
 					title={`Buy ${name} now for ${formatCredits(buyout, { unit: true })}?`}
@@ -196,18 +245,11 @@ function BidderActions({
 					</span>
 				</ConfirmButton>
 			)}
-			{short > 0 ? (
-				<p className="basis-full text-muted-foreground text-xs">
-					You have <Credits cents={viewer.credits} />. You need{" "}
-					<Credits cents={short} /> more for the next bid.
-				</p>
-			) : null}
-			{short <= 0 && buyoutCost > viewer.credits ? (
-				<p className="basis-full text-muted-foreground text-xs">
-					Buying now takes <Credits cents={buyoutCost} />. You have{" "}
-					<Credits cents={viewer.credits} />.
-				</p>
-			) : null}
+			<ShortNotes
+				bidShort={bidShort}
+				buyoutCost={buyoutCost}
+				credits={viewer.credits}
+			/>
 		</>
 	);
 }

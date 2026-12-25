@@ -15,15 +15,24 @@ import { Input } from "@hype/ui/components/input";
 import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { useSubmit } from "@/components/support/use-submit";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api } from "@/lib/api-client";
 
-export function YoutubeSponsorshipForm() {
+import { ticketPath } from "./format";
+
+const EMPTY = { description: "", handle: "", link: "" };
+
+/** Kept in this tab until it is sent; then the request opens (#2065). */
+export function YoutubeSponsorshipForm({ userId }: { userId: string }) {
 	const router = useRouter();
-	const [link, setLink] = useState("");
-	const [handle, setHandle] = useState("");
-	const [description, setDescription] = useState("");
+	const [draft, setDraft, clearDraft] = useSessionDraft(
+		`titan:sponsorship-draft:${userId}`,
+		EMPTY
+	);
+	const { description, handle, link } = draft;
+	const change = (next: Partial<typeof EMPTY>) =>
+		setDraft((now) => ({ ...now, ...next }));
 	const submit = useSubmit(
 		() =>
 			api.post<{ number: number }>("/api/support/sponsorships/youtube", {
@@ -32,7 +41,10 @@ export function YoutubeSponsorshipForm() {
 				youtubeHandle: handle,
 			}),
 		{
-			onSuccess: () => router.push("/sponsorship" as Route),
+			onSuccess: (r) => {
+				clearDraft();
+				router.push(ticketPath(r.number) as Route);
+			},
 			success: "Your sponsorship request has been submitted.",
 		}
 	);
@@ -49,7 +61,7 @@ export function YoutubeSponsorshipForm() {
 					<Input
 						id="sp-link"
 						maxLength={300}
-						onChange={(e) => setLink(e.target.value)}
+						onChange={(e) => change({ link: e.target.value })}
 						placeholder="https://www.youtube.com/watch?v=…"
 						required
 						type="url"
@@ -62,7 +74,7 @@ export function YoutubeSponsorshipForm() {
 						autoComplete="off"
 						id="sp-handle"
 						maxLength={129}
-						onChange={(e) => setHandle(e.target.value)}
+						onChange={(e) => change({ handle: e.target.value })}
 						pattern={CREATOR_HANDLE_PATTERN}
 						placeholder="@YourChannel"
 						required
@@ -79,7 +91,7 @@ export function YoutubeSponsorshipForm() {
 					<Textarea
 						id="sp-description"
 						maxLength={8000}
-						onChange={(e) => setDescription(e.target.value)}
+						onChange={(e) => change({ description: e.target.value })}
 						placeholder="Give a brief description of what the video is about"
 						required
 						rows={6}

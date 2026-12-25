@@ -46,7 +46,7 @@ import {
 	toObjectId,
 } from "./common";
 import { validateWants, type WantInput } from "./item-trades";
-import { listingCopies } from "./listing-copies";
+import { boughtCopyId, listingCopies } from "./listing-copies";
 import { type ListingLean, listedItemEffect } from "./listing-views";
 import { referencePrice, validateListingPrice } from "./price-cap";
 import {
@@ -289,6 +289,9 @@ export const ownRecentPurchaseEffect = Effect.fnUntraced(function* (
 	}
 	const item = yield* listedItemEffect(listing, actor.userId, session);
 	return {
+		copyId: yield* fromPromise(() =>
+			boughtCopyId(listing, actor.userId, session)
+		),
 		item,
 		label: itemLabel(item),
 		// The same answer as the first response, level included (#852).
@@ -376,7 +379,11 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 					session,
 				})
 			);
-			yield* fromPromise(() => moveFromMarket(listing, actor, "sold", session));
+			const copyId = String(
+				yield* fromPromise(() =>
+					moveFromMarket(listing, actor, "sold", session)
+				)
+			);
 			// The sale row commits with the purchase, or not at all.
 			yield* fromPromise(() =>
 				recordSale(
@@ -423,7 +430,7 @@ export const buyListingEffect = Effect.fn("market.buyListing")(function* (
 			};
 			// The copy keeps the level it rolled when it was made (#852).
 			const level = shownLevel(listing.snapshot?.level, item?.type);
-			const view = { item, label, level, price: listing.price };
+			const view = { copyId, item, label, level, price: listing.price };
 			return { sale, view };
 		})
 	);

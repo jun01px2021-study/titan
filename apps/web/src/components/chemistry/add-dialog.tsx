@@ -17,6 +17,10 @@ import { Label } from "@hype/ui/components/label";
 import { useState } from "react";
 
 import {
+	GetCurrencyButton,
+	MissingNote,
+} from "@/components/commerce/swap/get-currency-button";
+import {
 	toastBought,
 	useItemPurchase,
 } from "@/components/commerce/use-item-purchase";
@@ -26,6 +30,15 @@ import { clampAmount } from "@/lib/amount";
 
 import { useAddCopies } from "./hooks";
 
+/** What the player picked for a set, kept while they get credits (#2057). */
+export interface AddChoices {
+	/** null: all of them. */
+	count: number | null;
+	includeProtected: boolean;
+	run: string;
+}
+export const CHEMISTRY_PLACE = "chemistry";
+
 /**
  * Pour copies into a running set: how many, the running total, confirm. The
  * copies the player does not have yet are bought here in one go (#1823).
@@ -33,15 +46,22 @@ import { useAddCopies } from "./hooks";
 export function AddCopiesDialog({
 	onOpenChange,
 	run,
+	start,
 }: {
 	onOpenChange: (open: boolean) => void;
 	run: ChemistryProgressView | null;
+	/** What was picked before; null: nothing yet. */
+	start: Partial<AddChoices> | null;
 }) {
 	return (
 		<Dialog onOpenChange={onOpenChange} open={run !== null}>
 			<DialogContent className="sm:max-w-md">
 				{run ? (
-					<AddCopiesForm onDone={() => onOpenChange(false)} run={run} />
+					<AddCopiesForm
+						onDone={() => onOpenChange(false)}
+						run={run}
+						start={start}
+					/>
 				) : null}
 			</DialogContent>
 		</Dialog>
@@ -53,16 +73,20 @@ const copies = (n: number) => `${n} ${n === 1 ? "copy" : "copies"}`;
 function AddCopiesForm({
 	onDone,
 	run,
+	start,
 }: {
 	onDone: () => void;
 	run: ChemistryProgressView;
+	start: Partial<AddChoices> | null;
 }) {
-	const [includeProtected, setIncludeProtected] = useState(false);
+	const [includeProtected, setIncludeProtected] = useState(
+		start?.includeProtected === true
+	);
 	const room = run.needed - run.added;
 	const available = run.eligible + (includeProtected ? run.protectedCopies : 0);
 	const max = Math.min(room, available);
 	// null: all of them, also after more were bought.
-	const [count, setCount] = useState<number | null>(null);
+	const [count, setCount] = useState<number | null>(start?.count ?? null);
 	const value = max === 0 ? 0 : clampAmount(count ?? max, 1, max);
 	const add = useAddCopies(onDone);
 	const { name } = run.target;
@@ -111,7 +135,11 @@ function AddCopiesForm({
 						</Label>
 					</div>
 				) : null}
-				<BuyMissing itemId={run.target.itemId} missing={room - available} />
+				<BuyMissing
+					choices={{ count, includeProtected, run: run.id }}
+					itemId={run.target.itemId}
+					missing={room - available}
+				/>
 				<p className="font-display text-2xl tabular-nums">
 					{run.added + value} of {run.needed}
 				</p>
@@ -137,7 +165,15 @@ function AddCopiesForm({
 }
 
 /** Buys the copies the set still needs, when the shop sells the item. */
-function BuyMissing({ itemId, missing }: { itemId: string; missing: number }) {
+function BuyMissing({
+	choices,
+	itemId,
+	missing,
+}: {
+	choices: AddChoices;
+	itemId: string;
+	missing: number;
+}) {
 	const amount = Math.min(missing, MAX_BUY_AMOUNT);
 	const buying = useItemPurchase(
 		missing > 0 ? itemId : null,
@@ -148,25 +184,35 @@ function BuyMissing({ itemId, missing }: { itemId: string; missing: number }) {
 		return null;
 	}
 	const total = buying.item.salePrice * amount;
-	const affordable = buying.credits >= total;
+	const credits = total - buying.credits;
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted px-3 py-2.5 text-sm">
-			<p>
-				You are {copies(missing)} short.
-				{missing > amount ? ` The shop sells ${amount} at a time.` : ""}
-			</p>
-			<Button
-				busy={buying.buyPending}
-				disabled={!affordable}
-				onClick={buying.onBuy}
-				variant="secondary"
-			>
-				{affordable
-					? `Buy ${missing > amount ? amount : `the ${amount} missing`}`
-					: "Not enough credits"}{" "}
-				·
-				<Credits cents={total} />
-			</Button>
+			<div className="space-y-1">
+				<p>
+					You are {copies(missing)} short.
+					{missing > amount ? ` The shop sells ${amount} at a time.` : ""}
+				</p>
+				{credits > 0 ? (
+					<MissingNote amount={credits} currency="credits" price={total} />
+				) : null}
+			</div>
+			{credits > 0 ? (
+				<GetCurrencyButton
+					amount={credits}
+					currency="credits"
+					keep={{ choices, place: CHEMISTRY_PLACE }}
+					variant="secondary"
+				/>
+			) : (
+				<Button
+					busy={buying.buyPending}
+					onClick={buying.onBuy}
+					variant="secondary"
+				>
+					Buy {missing > amount ? amount : `the ${amount} missing`} ·
+					<Credits cents={total} />
+				</Button>
+			)}
 		</div>
 	);
 }

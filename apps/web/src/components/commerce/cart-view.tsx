@@ -37,6 +37,7 @@ import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits } from "@/lib/format";
@@ -56,9 +57,16 @@ import {
 import { QualityTag } from "./item-visuals";
 import { SaleRuleBadges } from "./sale-rules";
 import { PictureOrBlock } from "./sample-art";
+import { GetCurrencyButton, MissingNote } from "./swap/get-currency-button";
 import type { CartLine, PurchaseResult, Recipient } from "./types";
 import { toastBuyError } from "./use-api-error";
 import { useChangeCart } from "./use-change-cart";
+
+/** What the cart page asks next to the items, which the server keeps. */
+interface CartChoices {
+	offFeed: boolean;
+	recipient: Recipient | null;
+}
 
 /** cart.php + load_user_cart.php + increment/decrement/remove/checkout_cart.php. */
 export function CartView() {
@@ -67,6 +75,11 @@ export function CartView() {
 	const invalidate = useInvalidateCommerce();
 	const [recipient, setRecipient] = useState<Recipient | null>(null);
 	const [offFeed, setOffFeed] = useState(false);
+	// Back from getting credits: the same friend again (#2057).
+	useKeptChoices<CartChoices>("cart", true, (kept) => {
+		setRecipient(kept.recipient ?? null);
+		setOffFeed(kept.offFeed === true);
+	});
 	// Only a gift to another player can be kept off the drops feed (#1061).
 	const toFriend = recipient !== null && recipient.id !== me?.user.id;
 	const keepOff = toFriend && offFeed;
@@ -291,26 +304,40 @@ export function CartView() {
 										<Credits cents={shown.total} />
 									</span>
 								</div>
-								<Button
-									busy={checkout.isPending}
-									className="w-full"
-									disabled={drafts.size > 0 || credits < shown.total}
-									onClick={(e) => {
-										checkoutButton.current = e.currentTarget;
-										checkout.mutate();
-									}}
-								>
-									{credits < shown.total ? (
-										"Not enough credits"
-									) : (
-										<>
-											{recipient ? "Send gift" : "Checkout"}
-											<span className="inline-flex items-center">
-												(<Credits cents={shown.total} />)
-											</span>
-										</>
-									)}
-								</Button>
+								{me && credits < shown.total ? (
+									<MissingNote
+										amount={shown.total - credits}
+										currency="credits"
+									/>
+								) : null}
+								{me && credits < shown.total && drafts.size === 0 ? (
+									<GetCurrencyButton
+										amount={shown.total - credits}
+										back="/cart"
+										className="w-full"
+										currency="credits"
+										keep={{
+											choices: { offFeed, recipient } satisfies CartChoices,
+											place: "cart",
+										}}
+									/>
+								) : (
+									<Button
+										busy={checkout.isPending}
+										className="w-full"
+										// A changed amount is saved first, in a moment.
+										disabled={drafts.size > 0 || credits < shown.total}
+										onClick={(e) => {
+											checkoutButton.current = e.currentTarget;
+											checkout.mutate();
+										}}
+									>
+										{recipient ? "Send gift" : "Checkout"}
+										<span className="inline-flex items-center">
+											(<Credits cents={shown.total} />)
+										</span>
+									</Button>
+								)}
 							</CardContent>
 						</Card>
 					</div>

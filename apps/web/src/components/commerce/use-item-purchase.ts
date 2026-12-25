@@ -1,9 +1,11 @@
 "use client";
 
 import { plainText } from "@hype/contracts/colour-codes";
+import { MAX_BUY_AMOUNT } from "@hype/contracts/commerce";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -62,6 +64,16 @@ export function useItemPurchase(
 			api.get<ShopItemDetail>(`/api/commerce/shop/items/${itemId}`),
 		queryKey: ["commerce", "item", itemId],
 	});
+	// Back from getting credits: the same amount again (#2057).
+	useKeptChoices<{ amount: number }>(
+		item ? `item:${item.id}` : null,
+		true,
+		(kept) =>
+			setPicked({
+				amount: Math.min(MAX_BUY_AMOUNT, Math.max(1, kept.amount ?? 1)),
+				itemId,
+			})
+	);
 	const buy = useMutation({
 		mutationFn: () =>
 			api.post<PurchaseResult>(

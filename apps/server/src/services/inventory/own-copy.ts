@@ -28,14 +28,22 @@ function siteAction({
 /**
  * The copy of `def` to take first: a plain one before a favourite, an Unusual
  * or a Shiny one, and the newest of those. Null without a copy that is neither
- * a wrapped present nor broken.
+ * a wrapped present nor broken. With `copyId`: that copy, on the same terms,
+ * and never another one.
  */
 export async function ownCopy(
 	def: OwnDef,
-	userId: ObjectId
+	userId: ObjectId,
+	copyId?: string
 ): Promise<CatalogMine["copy"]> {
 	const copy = await InventoryItemModel.findOne(
-		{ ...NOT_BROKEN, ...NOT_WRAPPED, itemId: def._id, userId },
+		{
+			...NOT_BROKEN,
+			...NOT_WRAPPED,
+			...(copyId ? { _id: copyId } : {}),
+			itemId: def._id,
+			userId,
+		},
 		{ _id: 1, opensAt: 1 }
 	)
 		.sort({ favourite: 1, unusual: 1, shiny: 1, _id: -1 })

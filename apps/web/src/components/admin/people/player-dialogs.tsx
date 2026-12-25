@@ -14,7 +14,7 @@ import { toast } from "@/lib/toast";
 
 import { MoveAccountDialog } from "./move-account-dialog";
 import { plusState } from "./people-format";
-import type { PlayerAction } from "./player-actions";
+import { type PlayerAction, roleDialogCurrent } from "./player-actions";
 import { PlusGrantDialog } from "./plus-grant-dialog";
 import { EndDialog } from "./subscriber-parts";
 
@@ -145,21 +145,6 @@ function SeasonDialog({ data, onClose, onDone, open }: DialogProps) {
 			}
 		/>
 	);
-}
-
-function roleDialogCurrent(data: AdminUserDetail) {
-	if (data.staff) {
-		return data.staff;
-	}
-	return data.user.role === "user"
-		? null
-		: {
-				expiresAt: null,
-				flags: "",
-				nickname: "",
-				role: data.user.role,
-				servers: ["*"],
-			};
 }
 
 /**

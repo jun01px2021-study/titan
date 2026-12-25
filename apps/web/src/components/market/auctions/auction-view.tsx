@@ -15,6 +15,7 @@ import { EggOddsNote } from "@/components/pets/egg-odds-note";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { useHashPress } from "@/hooks/use-hash-press";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { AuctionHero } from "./auction-hero";
 import { RulesPanel } from "./auction-howto";
 import { isHouse, shownState } from "./auction-list";
@@ -22,7 +23,7 @@ import { PayoutPanel, YourBidPanel } from "./auction-side";
 import { AuctionStats } from "./auction-stats";
 import { BidHistory } from "./bid-history";
 import type { AuctionDetail, MarketViewer } from "./types";
-import { BID_HASH } from "./views";
+import { BID_HASH, bidPlace } from "./views";
 
 /* The bid dialog loads the first time it opens. */
 const BidDialog = dynamic(
@@ -59,16 +60,25 @@ export function AuctionView({
 	// Counts openings: each one mounts a fresh dialog at the minimum bid.
 	const [opened, setOpened] = useState(0);
 	const [bidOpen, setBidOpen] = useState(false);
+	const [bidStart, setBidStart] = useState(0);
 	const bidMounted = useOpenedOnce(bidOpen);
 	const state = shownState(auction, now);
 	const phase = auctionPhase(auction, now);
 	const ended = phase === "ended";
 	const house = isHouse(auction);
 	const canBid = ["leading", "outbid", "watching"].includes(state);
-	const openBid = () => {
+	const openBidAt = (start: number) => {
+		setBidStart(start);
 		setOpened((n) => n + 1);
 		setBidOpen(true);
 	};
+	const openBid = () => openBidAt(0);
+	// Back from getting credits: the same bid again (#2057).
+	useKeptChoices<{ amount: number }>(
+		bidPlace(auction.id),
+		viewer !== null && canBid,
+		(kept) => openBidAt(kept.amount ?? 0)
+	);
 	const min = nextMinBid(auction);
 	// "Bid again" on My bids and in the notification, while the page has its
 	// bid button and the viewer has the credits.
@@ -141,6 +151,7 @@ export function AuctionView({
 					}}
 					open={bidOpen}
 					pending={pending}
+					start={bidStart}
 				/>
 			) : null}
 		</PageContainer>

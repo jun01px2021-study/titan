@@ -55,6 +55,7 @@ import {
 	toPerson,
 } from "../staff-content/shared";
 import type { ObjectIdType } from "./mongo";
+import { pictureItem } from "./reported-picture";
 
 type Read = (id: string, actor: StaffModerator) => Promise<ReportedItem | null>;
 
@@ -378,6 +379,7 @@ const READ: Record<ContentReportType, Read> = {
 		const row = await orNull(getStaffThread(id, actor));
 		return row && forumItem("thread", row, row.title);
 	},
+	gallery_picture: pictureItem,
 	group_message: async (id) =>
 		messageItem(
 			id,
@@ -426,8 +428,12 @@ async function currentId(
 	type: ContentReportType,
 	id: string
 ): Promise<string | null> {
-	// A design is reported by its owner's SteamID.
-	if (type === "profile_look" || isObjectIdString(id)) {
+	// A design is reported by its owner's SteamID, a picture by set and key.
+	if (
+		type === "profile_look" ||
+		type === "gallery_picture" ||
+		isObjectIdString(id)
+	) {
 		return id;
 	}
 	const old = Number(id);

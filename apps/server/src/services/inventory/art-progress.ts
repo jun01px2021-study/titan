@@ -181,13 +181,35 @@ async function finishIn(
 		// The page is ahead of the record, which never goes down.
 		throw notReady();
 	}
+	const finished = await StoreItemModel.findOne(
+		{ legacyId: artwork.legacyId },
+		{ _id: 1 },
+		{ session }
+	).lean();
+	if (!finished) {
+		throw new Error(`art: ${artwork.id} is not in the catalog`);
+	}
+	const itemId = String(finished._id);
 	if (row.times > before + 1) {
 		await ArtFinishModel.updateOne(
 			{ _id: row._id },
 			{ $inc: { times: -1 } },
 			{ session }
 		);
-		return { ...(await state(row.times - 1)), repeated: true, xp: 0 };
+		// What the earlier press made, for the page that never got its answer.
+		const made = row.lastCopyId
+			? await InventoryItemModel.exists({
+					_id: row.lastCopyId,
+					itemId: finished._id,
+					userId: owner.userId,
+				}).session(session)
+			: null;
+		return {
+			...(await state(row.times - 1)),
+			item: { copyId: made ? String(made._id) : null, itemId },
+			repeated: true,
+			xp: 0,
+		};
 	}
 	const copies = await pieceCopies(owner.userId, [artwork], session);
 	const used = ART_PIECE_NUMBERS.flatMap((number) => {
@@ -201,14 +223,6 @@ async function finishIn(
 	if (used.length !== ART_PIECE_NUMBERS.length) {
 		throw notReady();
 	}
-	const finished = await StoreItemModel.findOne(
-		{ legacyId: artwork.legacyId },
-		{ _id: 1 },
-		{ session }
-	).lean();
-	if (!finished) {
-		throw new Error(`art: ${artwork.id} is not in the catalog`);
-	}
 	const ref = { id: row._id, type: "ArtFinish" };
 	const ended = await endCopies(
 		owner.userId,
@@ -220,13 +234,26 @@ async function finishIn(
 	if (ended.length !== used.length) {
 		throw notReady();
 	}
-	await grantItems(owner, finished._id, 1, session, {
+	const [copyId] = await grantItems(owner, finished._id, 1, session, {
 		cause: { activity: "art", origin: "craft", ref },
 		...madeFrom(used),
 	});
+	if (!copyId) {
+		throw new Error(`art: ${artwork.id} was not given`);
+	}
+	await ArtFinishModel.updateOne(
+		{ _id: row._id },
+		{ $set: { lastCopyId: copyId } },
+		{ session }
+	);
 	const xp =
 		row.times === 1 ? await payFirst(owner, artwork, row._id, session) : 0;
-	return { ...(await state(row.times)), repeated: false, xp };
+	return {
+		...(await state(row.times)),
+		item: { copyId: String(copyId), itemId },
+		repeated: false,
+		xp,
+	};
 }
 
 /**

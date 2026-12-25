@@ -32,6 +32,7 @@ import { ServerPlaceName } from "../server-place-name";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { CreateTemplateDialog } from "./create-template-dialog";
 import { GameModesPanel } from "./game-modes-panel";
+import { templateContentLine } from "./template-assign";
 import { serverPill } from "./template-draft";
 import { templateListQuery } from "./template-queries";
 
@@ -52,27 +53,6 @@ const SERVER_FILTERS: readonly ListFilter<TemplateServer>[] = [
 	},
 	{ label: "No template", match: (s) => !s.templateId, value: "off" },
 ];
-
-/** "Pool: MvM rotation · Game modes: MvM, VSH · 12 plugins". */
-function contentLine(
-	template: ServerTemplateSummary,
-	data: ServerTemplateList
-): string {
-	const pools = new Map(data.pools.map((p) => [p.id, p.name]));
-	const packs = new Map(data.packs.map((p) => [p.id, p.name]));
-	const pool = template.poolId ? pools.get(template.poolId) : null;
-	const packNames = template.packIds
-		.map((id) => packs.get(id))
-		.filter((name): name is string => Boolean(name));
-	return [
-		pool ? `Pool: ${pool}` : "No pool: servers keep their own",
-		packNames.length > 0
-			? `Game modes: ${packNames.join(", ")}`
-			: "No game modes",
-		countLabel(template.pluginCount, "plugin"),
-		countLabel(template.settingCount, "setting"),
-	].join(" · ");
-}
 
 function TemplateCard({
 	template,
@@ -96,7 +76,7 @@ function TemplateCard({
 						</p>
 					) : null}
 					<p className="text-muted-foreground text-sm">
-						{contentLine(template, data)}
+						{templateContentLine(template, data)}
 					</p>
 					<p className="text-muted-foreground text-sm tabular-nums">
 						Version {template.revision}
@@ -269,7 +249,9 @@ export function TemplatesView({ canEdit }: { canEdit: boolean }) {
 		rows: data?.items,
 		sorts: TEMPLATE_SORTS,
 		textOf: (t) =>
-			data ? [t.name, t.description, contentLine(t, data)].join(" ") : t.name,
+			data
+				? [t.name, t.description, templateContentLine(t, data)].join(" ")
+				: t.name,
 	});
 	if (!data) {
 		return list.error ? (

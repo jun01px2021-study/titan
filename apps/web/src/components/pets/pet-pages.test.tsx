@@ -345,18 +345,14 @@ describe("the owner's card", () => {
 		);
 	});
 
-	test("of a food says where to feed it", () => {
+	test("of a food and of a pet title read your pets first (#2060)", () => {
 		const food = { ...EGG, function: "PetFood_bread", type: "Pet Food" };
-		expect(render(<PetActions {...props} item={food} />)).toContain(
-			'href="/inventory/me?category=Pet"'
-		);
-	});
-
-	test("of a pet title says where to put it on", () => {
 		const title = { ...EGG, function: "E7B53B", type: "Pet Title" };
-		const html = render(<PetActions {...props} item={title} />);
-		expect(html).toContain("to put this title over its head");
-		expect(html).toContain('href="/inventory/me?category=Pet"');
+		for (const item of [food, title]) {
+			expect(render(<PetActions {...props} item={item} />)).toContain(
+				'data-slot="skeleton"'
+			);
+		}
 	});
 
 	test("waits for the release, and is never someone else's", () => {
@@ -432,6 +428,8 @@ describe("what hatched, without the animation", () => {
 		expect(html).toContain("width:88%");
 		expect(html).toContain("feComponentTransfer");
 		expect(html).toContain("Open pet");
+		expect(html).toContain("Put on");
+		expect(html).toContain(`/inventory?item=${PET.itemId}`);
 		expect(html).not.toContain("Every pet</p>");
 		expect(html).not.toContain('class="hatch"');
 	});
@@ -443,6 +441,7 @@ describe("what hatched, without the animation", () => {
 			expect(html).toContain(text);
 		}
 		expect(html).not.toContain("Open pet");
+		expect(html).not.toContain("Put on");
 	});
 });
 

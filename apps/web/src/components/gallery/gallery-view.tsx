@@ -9,7 +9,6 @@ import {
 } from "@hype/ui/components/empty";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { defineList, oneOf, word } from "@hype/ui/lib/list-memory";
-import type { Route } from "next";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Num } from "@/components/core/num";
 import { PageContainer } from "@/components/site/page-header";
@@ -78,7 +77,6 @@ export function GalleryView({
 	seed = 1,
 	loading = false,
 	onLoadMore,
-	reportHref,
 }: {
 	set: GallerySet;
 	title: string;
@@ -97,7 +95,6 @@ export function GalleryView({
 	/** The rest of the wall is being read. */
 	loading?: boolean;
 	onLoadMore?: () => void;
-	reportHref?: (image: GalleryImage) => Route;
 }) {
 	const list = useMemo(
 		() => wallList(set.id, defaultOrder),
@@ -226,7 +223,6 @@ export function GalleryView({
 					onOpenIdChange={show}
 					open={isOpen}
 					openId={openId}
-					reportHref={reportHref}
 					set={set.id}
 					total={totalInView}
 				>

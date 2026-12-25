@@ -12,7 +12,7 @@ import type {
 
 import { formatCountdown } from "../shared/countdown";
 import { utcDayLabel, utcDayRange } from "../shared/season";
-import { bandLine, doorLabel, glyphOf, rewardText } from "./copy";
+import { bandLine, doorLabel, glyphOf, rewardHelp, rewardText } from "./copy";
 
 const door = (extra: Partial<AdventDoor> = {}): AdventDoor => ({
 	date: "2026-12-12",
@@ -92,6 +92,19 @@ describe("rewards", () => {
 		expect(rewardText({ amount: 12, kind: "plus" })).toBe(
 			"12 months of Titan+"
 		);
+	});
+
+	test("a look says what it is, and never sends the player elsewhere", () => {
+		const look = {
+			blurb: "Snow on your picture.",
+			flairId: "a",
+			flairKind: "Avatar hat",
+			kind: "flair" as const,
+			name: "Snow cap",
+			quality: "Rare",
+		};
+		expect(rewardHelp(look)).toBe("Snow on your picture.");
+		expect(rewardHelp({ ...look, blurb: "" })).toBe("Yours to keep.");
 	});
 
 	test("the cut-out in an opened window is the most special part", () => {

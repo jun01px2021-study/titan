@@ -158,6 +158,11 @@ export interface ArtState {
 
 /** The answer of `POST /api/inventory/art/:artwork/finish`. */
 export interface ArtFinishResult extends ArtProgress {
+	/**
+	 * The framed artwork: the player's own copy that the last finish made
+	 * (#2058). `copyId` is null when a repeat finds that copy gone.
+	 */
+	item: { copyId: string | null; itemId: string };
 	/** This press was a repeat: the artwork was already made, nothing changed. */
 	repeated: boolean;
 	/** XP the player got, with their rebirth boost. 0 after the first time. */

@@ -7,6 +7,12 @@ export const metadata = pageMetadata({
 	noindex: true,
 });
 
-export default function ReportPlayerPage() {
-	return <ReportFormPage type="player" />;
+/** `?player=<Steam ID>` fills in who it is about (`reportPlayerHref`). */
+export default async function ReportPlayerPage({
+	searchParams,
+}: {
+	searchParams: Promise<{ player?: string | string[] }>;
+}) {
+	const { player } = await searchParams;
+	return <ReportFormPage player={player} type="player" />;
 }

@@ -3,8 +3,8 @@
 // The menu of the "…" button in a profile header (profile-more-menu.tsx), a
 // chunk of its own: the links that used to sit in the sidebar's status card
 // and Featured Items card, copying the profile link, party and guild invites,
-// thanking a helper (#178), Send trade offer (#1738) and Block / Unblock
-// (#216). A drop menu, on phones a bottom sheet. It mounts open.
+// thanking a helper (#178), Send trade offer (#1738), Report player (#2061)
+// and Block / Unblock (#216). A drop menu, on phones a bottom sheet. It mounts open.
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import { isOwnPieceId } from "@hype/contracts/flair-piece-id";
 import {
@@ -18,6 +18,7 @@ import {
 	PlugIcon,
 	SwatchBookIcon,
 	UsersIcon,
+	UserXIcon,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -33,6 +34,7 @@ import { useHelpers, useThankHelper } from "@/components/helpers/use-helpers";
 import { SteamIcon } from "@/components/site/steam-sign-in-button";
 import { useViewerSteamId } from "@/components/social/follow-queries";
 import { ReportContentDialog } from "@/components/support/report-content-dialog";
+import { reportPlayerHref } from "@/config/report-pages";
 import { useInviteTag } from "@/hooks/use-my-guild";
 import { steamConnectUrl } from "@/lib/steam-connect";
 import { toast } from "@/lib/toast";
@@ -172,6 +174,13 @@ export function ProfileMorePopup({
 			id: "report-look",
 			label: "Report design",
 			onSelect: () => setReportingLook(true),
+		}),
+		// Signed out too: the form's page asks to sign in first (#2061).
+		...when(viewer !== steamId, {
+			href: reportPlayerHref(steamId),
+			icon: <UserXIcon />,
+			id: "report-player",
+			label: "Report player",
 		}),
 		...(block ? [block] : []),
 	];

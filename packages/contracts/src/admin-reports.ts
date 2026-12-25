@@ -7,6 +7,7 @@
 // are the ones of the bug reports (./bug-reports.ts).
 import { z } from "zod";
 
+import { reportBanSchema, reportedSchema } from "./admin-report-player";
 import {
 	BUG_REPORT_LIMITS,
 	BUG_REPORT_SET_STATUSES,
@@ -40,6 +41,7 @@ export const REPORT_CATEGORIES = [
 	"Report Profile Theme",
 	"Report Profile Design",
 	"Report Message",
+	"Report Picture",
 ] as const;
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 
@@ -91,7 +93,14 @@ export type ReportUpdateInput = z.input<typeof reportUpdateInput>;
 
 export const reportRowSchema = z.object({
 	/** What it is about: a player by name, or a post, comment, thread… by id. */
-	about: z.object({ id: z.string(), type: z.string() }).nullable(),
+	about: z
+		.object({
+			id: z.string(),
+			/** The reported player, when the report names one by Steam ID (#2061). */
+			steamId: z.string().optional(),
+			type: z.string(),
+		})
+		.nullable(),
 	category: z.string(),
 	createdAt: z.string(),
 	lastReplyAt: z.string().nullable(),
@@ -137,6 +146,17 @@ export const reportedItemSchema = z.object({
 	/** Where it is on the site; null when staff cannot open it. */
 	href: z.string().nullable(),
 	id: z.string(),
+	/** A gallery picture, for staff to look at (#2062). */
+	picture: z
+		.object({
+			height: z.number().int(),
+			/** The stored picture; of a video, its still. */
+			url: z.string(),
+			/** The video file. */
+			video: z.string().optional(),
+			width: z.number().int(),
+		})
+		.optional(),
 	removalReason: z.string().nullable(),
 	removedAt: z.string().nullable(),
 	removedBy: personRef.nullable(),
@@ -165,10 +185,14 @@ export const reportedContentSchema = z.object({
 export type ReportedContent = z.infer<typeof reportedContentSchema>;
 
 export const reportDetailSchema = reportRowSchema.extend({
+	/** Bans given from it, newest first (older API builds omit it). */
+	bans: z.array(reportBanSchema).optional(),
 	/** The post, comment, thread… it is about; null for reports of a player. */
 	content: reportedContentSchema.nullable(),
 	/** The report as written (markdown), for the edit dialog. */
 	message: z.string(),
+	/** The player it is about; null for a post of the site (#2066). */
+	reported: reportedSchema.nullable().optional(),
 });
 export type ReportDetail = z.infer<typeof reportDetailSchema>;
 

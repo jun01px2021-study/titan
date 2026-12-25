@@ -203,6 +203,7 @@ const CATEGORIES: readonly CategoryDef[] = [
 	{ group: "reports", name: "Report Profile Theme" },
 	{ group: "reports", name: "Report Profile Design" },
 	{ group: "reports", name: "Report Message" },
+	{ group: "reports", name: "Report Picture" },
 	// "Moderator Application", "Admin Application", "Hero Application",
 	// "Card designer Application".
 	...STAFF_POSITIONS.map(

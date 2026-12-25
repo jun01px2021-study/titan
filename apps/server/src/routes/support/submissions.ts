@@ -4,6 +4,7 @@ import {
 	CONTENT_REPORT_TYPES,
 	REPORT_REASON_MAX,
 } from "@hype/contracts/support";
+import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -49,7 +50,11 @@ export const reportRoutes = new Hono<AppEnv>()
 	.get("/", validate("query", cursorQuerySchema), async (c) =>
 		c.json(await listMyReports(actorOf(c).userId, c.req.valid("query")))
 	)
-	/** POST /reports/player { nickname, identity, evidence, description } */
+	/**
+	 * POST /reports/player { nickname, identity, evidence, description, steamId? }
+	 * With `steamId` (the form opened from a player, #2061) the report is about
+	 * that account: its name comes from the server, and never your own.
+	 */
 	.post(
 		"/player",
 		describe({ status: 201 }),
@@ -62,6 +67,7 @@ export const reportRoutes = new Hono<AppEnv>()
 				evidence: line(2000),
 				identity: text(MAX_TEXT),
 				nickname: line(100),
+				steamId: steamId64Schema.optional(),
 			})
 		),
 		async (c) =>
@@ -81,7 +87,7 @@ export const reportRoutes = new Hono<AppEnv>()
 			c.json(await submitBugReport(actorOf(c), c.req.valid("json")), 201)
 	)
 	/**
-	 * POST /reports { type: post|comment|profile_comment|forum_comment|forum_thread, targetId, reason }
+	 * POST /reports { type: post|comment|forum_thread|gallery_picture|…, targetId, reason }
 	 * (legacy report_post / report_comment / report_forum_comment / report_thread).
 	 * The target must exist; one open report per user and target. `/reports/content` is an alias.
 	 */

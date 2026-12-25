@@ -1,7 +1,7 @@
 // What staff may do to a player on their staff page (#1702). Pure (bun-tested
 // in player-actions.test.ts); the server checks each action again.
 import { hasRole, outranks } from "@hype/auth/role-rank";
-import type { AdminUserDetail } from "@hype/contracts/admin";
+import type { AdminUserDetail, StaffMeta } from "@hype/contracts/admin";
 
 import { plusState } from "./people-format";
 
@@ -27,7 +27,10 @@ type Player = Pick<
 >;
 
 /** Same rule as the API: never yourself, only below your own role (an owner: anyone). */
-export const canModerate = ({ user }: Pick<Player, "user">, viewer: Viewer) =>
+export const canModerate = (
+	{ user }: { user: Pick<Player["user"], "id" | "role"> },
+	viewer: Viewer
+) =>
 	viewer.id !== user.id &&
 	(hasRole(viewer.role, "root") || outranks(viewer.role, user.role));
 
@@ -46,6 +49,25 @@ function plusActions(player: Player): PlayerAction[] {
 		default:
 			return ["grant-plus"];
 	}
+}
+
+/** The role a player has now, as the role window starts from it. */
+export function roleDialogCurrent({
+	staff,
+	user,
+}: Pick<Player, "staff" | "user">): StaffMeta | null {
+	if (staff) {
+		return staff;
+	}
+	return user.role === "user"
+		? null
+		: {
+				expiresAt: null,
+				flags: "",
+				nickname: "",
+				role: user.role,
+				servers: ["*"],
+			};
 }
 
 /** Everything this viewer may do to this player, in the order of the menu. */

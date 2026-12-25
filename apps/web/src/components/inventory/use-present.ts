@@ -90,7 +90,11 @@ export function usePresent(id: string) {
 	return {
 		phase,
 		unwrap: () => unwrap.mutate(),
-		wrap: () => wrap.mutate(),
+		/** `onWrapped` runs only while the window it was held in is still open. */
+		wrap: (onWrapped?: (result: GiftWrapResult) => void) =>
+			wrap.mutate(undefined, {
+				onSuccess: (result) => onWrapped?.(result),
+			}),
 		wrapping: wrap.isPending,
 	};
 }

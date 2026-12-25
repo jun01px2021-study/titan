@@ -34,6 +34,7 @@ import { Textarea } from "@hype/ui/components/textarea";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 
+import { ticketPath } from "@/components/support/format";
 import { useSubmit } from "@/components/support/use-submit";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -161,7 +162,7 @@ export function StaffApplicationForm({
 				router.push(
 					(r.candidateId
 						? `/apply/candidates/${r.candidateId}`
-						: "/apply") as Route
+						: ticketPath(r.number)) as Route
 				);
 			},
 			success: "Your application has been submitted. Good luck!",

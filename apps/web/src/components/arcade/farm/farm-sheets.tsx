@@ -24,10 +24,24 @@ import { cn } from "@hype/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import {
+	GetCurrencyButton,
+	MissingNote,
+} from "@/components/commerce/swap/get-currency-button";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { Credits, Num } from "@/components/core/num";
 import { PacketArt } from "./farm-art-items";
 import { FarmArtDefs } from "./farm-art-parts";
+
+/** The menu to open again after getting credits for it (#2057). */
+export interface FarmChoices {
+	panel: "land" | "shop";
+}
+export const FARM_PLACE = "farm";
+export const farmKeep = (panel: FarmChoices["panel"]) => ({
+	choices: { panel } satisfies FarmChoices,
+	place: FARM_PLACE,
+});
 
 export interface FarmSheetProps {
 	onOpenChange: (open: boolean) => void;
@@ -194,19 +208,31 @@ export function FarmShopSheet({
 								<span className="flex items-center gap-1 font-display font-extrabold text-base tabular-nums">
 									<Credits cents={item.price} />
 								</span>
-								<Button
-									busy={pendingId !== null}
-									className="tf-sheet-button"
-									disabled={credits === null || short}
-									onClick={() => onBuy(item.id)}
-									size="sm"
-								>
-									{pendingId === item.id ? "Buying" : "Buy seed"}
-								</Button>
 								{short ? (
-									<span className="tf-sheet-accent font-medium text-[11px]">
-										Not enough credits
-									</span>
+									<GetCurrencyButton
+										amount={item.price - credits}
+										className="tf-sheet-button"
+										currency="credits"
+										keep={farmKeep("shop")}
+										size="sm"
+									/>
+								) : (
+									<Button
+										busy={pendingId !== null}
+										className="tf-sheet-button"
+										disabled={credits === null}
+										onClick={() => onBuy(item.id)}
+										size="sm"
+									>
+										{pendingId === item.id ? "Buying" : "Buy seed"}
+									</Button>
+								)}
+								{short ? (
+									<MissingNote
+										amount={item.price - credits}
+										className="tf-sheet-accent font-medium text-[11px]"
+										currency="credits"
+									/>
 								) : null}
 							</div>
 						</li>

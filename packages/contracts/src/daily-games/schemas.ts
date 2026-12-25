@@ -32,6 +32,10 @@ const rewardSchema = z.discriminatedUnion("kind", [
 	z.object({ amount: z.number(), kind: z.literal("xp") }),
 	z.object({
 		item: z.object({
+			copyId: z
+				.string()
+				.optional()
+				.describe("The player's own copy, once it is paid"),
 			id: z.string(),
 			image: z.string(),
 			name: z.string(),

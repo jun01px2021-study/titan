@@ -40,7 +40,7 @@ type ObjectId = mongoose.Types.ObjectId;
 const oid = (id: Id): ObjectId => new mongoose.Types.ObjectId(String(id));
 
 /** The catalog id of the Gift Wrap (null until the job has added it). */
-async function giftWrapItemId(): Promise<ObjectId | null> {
+export async function giftWrapItemId(): Promise<ObjectId | null> {
 	const def = await StoreItemModel.findOne(
 		{ legacyId: GIFT_WRAP_ID },
 		{ _id: 1 }
@@ -59,7 +59,10 @@ interface WrapRow {
 	wrap?: StoredItemWrap | null;
 }
 
-/** Why this copy cannot be wrapped (`worn`: it is equipped), or null. */
+/**
+ * Why this copy cannot be wrapped (`worn`: it is equipped), or null. The list
+ * of what can be wrapped (./gift-wrap-list.ts) asks here too.
+ */
 export function wrapBlockReason(
 	item: WrapDef,
 	row: WrapRow,

@@ -62,6 +62,38 @@ function RowNote({ user }: { user: AdminUserRow }) {
 	);
 }
 
+/** One player to pick: a button with their face, name and a quiet line. */
+export function PlayerRowButton({
+	blocked,
+	note,
+	onPick,
+	trailing,
+	user,
+}: {
+	/** Why the player cannot be picked, shown under the name, or null. */
+	blocked: string | null;
+	note: ReactNode;
+	onPick: () => void;
+	trailing?: ReactNode;
+	user: Pick<AdminUserRow, "avatar" | "name">;
+}) {
+	return (
+		<button
+			className="flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left outline-none hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60"
+			disabled={blocked !== null}
+			onClick={onPick}
+			type="button"
+		>
+			<Person
+				avatar={user.avatar}
+				name={user.name || "No name"}
+				sub={blocked ?? note}
+			/>
+			{trailing}
+		</button>
+	);
+}
+
 function Results({
 	q,
 	onPick,
@@ -113,26 +145,17 @@ function Results({
 						</p>
 					) : null}
 					<ul className="max-h-80 space-y-1 overflow-y-auto">
-						{page.items.map((u) => {
-							const blocked = blockedReason?.(u) ?? null;
-							return (
-								<li key={u.id}>
-									<button
-										className="flex w-full items-center justify-between gap-3 rounded-lg p-2 text-left outline-none hover:bg-tint focus-visible:bg-tint focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60"
-										disabled={blocked !== null}
-										onClick={() => onPick(u)}
-										type="button"
-									>
-										<Person
-											avatar={u.avatar}
-											name={u.name || "No name"}
-											sub={blocked ?? <RowNote user={u} />}
-										/>
-										{trailing?.(u)}
-									</button>
-								</li>
-							);
-						})}
+						{page.items.map((u) => (
+							<li key={u.id}>
+								<PlayerRowButton
+									blocked={blockedReason?.(u) ?? null}
+									note={<RowNote user={u} />}
+									onPick={() => onPick(u)}
+									trailing={trailing?.(u)}
+									user={u}
+								/>
+							</li>
+						))}
 					</ul>
 				</div>
 			)}
@@ -148,9 +171,14 @@ function Results({
 export function PlayerSearch({
 	onPick,
 	blockedReason,
+	initial = "",
 	trailing,
-}: PlayerRowRules & { onPick: (user: AdminUserRow) => void }) {
-	const [text, setText] = useState("");
+}: PlayerRowRules & {
+	/** Already typed when it opens. */
+	initial?: string;
+	onPick: (user: AdminUserRow) => void;
+}) {
+	const [text, setText] = useState(initial);
 	const q = useDebouncedValue(text.trim(), 300);
 	const read = readPlayerQuery(q);
 	const typed = readPlayerQuery(text);

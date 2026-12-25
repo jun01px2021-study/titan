@@ -26,6 +26,7 @@ import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
+import { GetCurrencyButton } from "@/components/commerce/swap/get-currency-button";
 import { CreditsIcon } from "@/components/core/currency-icon";
 import { Credits } from "@/components/core/num";
 import { ItemTile } from "@/components/items/item-tile";
@@ -35,6 +36,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { clockText } from "./auction-clock";
 import { bidProblemText } from "./auction-copy";
 import type { Auction } from "./types";
+import { auctionHref, bidKeep } from "./views";
 
 /** The submit button: the amount charged, and whether it buys the item. */
 function submitLabel(charged: number | null, buysOut: boolean): ReactNode {
@@ -111,7 +113,9 @@ function BidHoldFacts({
 				<dt className="text-muted-foreground">Balance after</dt>
 				<dd className="tabular-nums">
 					{hold !== null && hold > credits ? (
-						"Not enough credits"
+						<>
+							You need <Credits cents={hold - credits} /> more
+						</>
 					) : (
 						<Credits cents={credits - (hold ?? 0)} />
 					)}
@@ -129,7 +133,8 @@ function BidHoldFacts({
  * "Place a bid": the amount, what is held from the balance now and when it
  * comes back. The minimum follows the auction while the dialog is open: if
  * someone bids first, the dialog says so instead of failing on submit.
- * Mount it with a new `key` per opening, so it starts from the minimum bid.
+ * Mount it with a new `key` per opening, so it starts from the minimum bid,
+ * or from `start`: the bid the player went to get credits for (#2057).
  */
 export function BidDialog({
 	open,
@@ -138,6 +143,7 @@ export function BidDialog({
 	credits,
 	now,
 	pending = false,
+	start = 0,
 	onSubmit,
 }: {
 	open: boolean;
@@ -147,11 +153,13 @@ export function BidDialog({
 	credits: number;
 	now: number;
 	pending?: boolean;
+	/** The first amount in cents; the minimum bid when that is more. */
+	start?: number;
 	/** The bid in cents, already checked against the rules. */
 	onSubmit: (amount: number) => void;
 }) {
 	const min = nextMinBid(auction);
-	const [amount, setAmount] = useState(toInput(min));
+	const [amount, setAmount] = useState(() => toInput(Math.max(min, start)));
 	const [seenMin, setSeenMin] = useState(min);
 	const form = useFormErrors();
 	const stake = auction.viewer;
@@ -261,9 +269,18 @@ export function BidDialog({
 						</p>
 					)}
 					<DialogFooter>
-						<Button busy={pending} type="submit">
-							{submitLabel(charged, buysOut)}
-						</Button>
+						{problem === "funds" && charged !== null && hold !== null ? (
+							<GetCurrencyButton
+								amount={hold - credits}
+								back={auctionHref(auction.id)}
+								currency="credits"
+								keep={bidKeep(auction.id, charged)}
+							/>
+						) : (
+							<Button busy={pending} type="submit">
+								{submitLabel(charged, buysOut)}
+							</Button>
+						)}
 					</DialogFooter>
 				</form>
 			</DialogContent>

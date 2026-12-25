@@ -7,6 +7,8 @@ import {
 	flipPair,
 	isItemsForGems,
 	isOffered,
+	needFromAddress,
+	needHref,
 	type Offer,
 	offeredPairs,
 	type Pair,
@@ -63,6 +65,51 @@ describe("the address", () => {
 				note: null,
 				pair: each,
 			});
+		}
+	});
+
+	test("the need of a purchase survives with its way back", () => {
+		const back = "/market/item/key?sort=price";
+		for (const need of [
+			{ amount: 1550, back, currency: "credits" },
+			{ amount: 12, back: undefined, currency: "gems" },
+		] as const) {
+			const query = new URL(needHref(need), "https://titan.tf").searchParams;
+			expect(query.get("get")).toBe(need.currency);
+			expect(query.get("pay")).toBe(
+				need.currency === "credits" ? "gems" : "refined"
+			);
+			expect(needFromAddress(query.get("need"), query.get("back"))).toEqual(
+				need
+			);
+		}
+	});
+
+	test("a need anyone could write is checked", () => {
+		for (const bad of [
+			null,
+			"",
+			"credits",
+			"credits-0",
+			"credits--5",
+			"credits-1.5",
+			"plus-3",
+			"gems-1e9",
+			"gems-1234567890123456",
+		]) {
+			expect(needFromAddress(bad, "/cart")).toBeNull();
+		}
+		for (const bad of [
+			"https://evil.example",
+			"//evil.example",
+			"/\\evil.example",
+			"/api/auth/sign-out",
+			"cart",
+		]) {
+			expect(needFromAddress("gems-5", bad)?.back).toBeUndefined();
+			expect(
+				needHref({ amount: 5, back: bad, currency: "gems" })
+			).not.toContain("back=");
 		}
 	});
 

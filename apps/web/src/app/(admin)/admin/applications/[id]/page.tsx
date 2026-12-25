@@ -38,6 +38,7 @@ export default async function ApplicationPage({
 						canDelete={hasRole(me.user.role, "admin")}
 						id={id}
 						initial={res.data}
+						viewer={{ id: me.user.id, role: me.user.role ?? "user" }}
 					/>
 					<StaffConversation number={res.data.ticketNumber} />
 				</>

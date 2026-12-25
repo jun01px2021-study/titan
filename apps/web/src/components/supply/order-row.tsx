@@ -5,6 +5,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { ViewerDate } from "@/components/core/viewer-date";
+import { GotItems } from "@/components/inventory/got-items";
 import { RelativeTime } from "@/components/site/relative-time";
 
 import { DeliveryTrack } from "./delivery-track";
@@ -144,6 +145,11 @@ export function OrderRow({
 							</p>
 						)}
 					</div>
+					{order.got.length > 0 ? (
+						<div className="flex flex-wrap gap-2 pt-1.5">
+							<GotItems items={order.got} size="sm" />
+						</div>
+					) : null}
 				</div>
 			) : (
 				<Outcome order={order} />

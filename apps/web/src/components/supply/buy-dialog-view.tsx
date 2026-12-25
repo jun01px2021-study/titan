@@ -15,6 +15,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 import { OwnedCount } from "@/components/commerce/owned-count";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
+import { GetCurrencyButton } from "@/components/commerce/swap/get-currency-button";
 import type { Recipient } from "@/components/commerce/types";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { NAME_WRAP } from "@/components/items/item-name";
@@ -22,6 +23,7 @@ import { ItemTile } from "@/components/items/item-tile";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { ColouredText } from "@/components/name-tags/coloured-text";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { ApiError } from "@/lib/api-client";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
@@ -232,6 +234,54 @@ function useSingleBuy(onDone: () => void) {
 	return { buy, pay };
 }
 
+/** What the player picks here, kept while they get credits or gems. */
+interface OrderChoices {
+	gift: boolean;
+	offFeed: boolean;
+	recipient: Recipient | null;
+}
+
+/** Pays for the order; short of credits or gems it gets them first (#2057). */
+function OrderButton({
+	busy,
+	choices,
+	missing,
+	offer,
+	onPay,
+	stopped,
+}: {
+	busy: boolean;
+	choices: OrderChoices;
+	/** What the balance is short of; 0 or less: enough. */
+	missing: number;
+	offer: SupplyOffer;
+	onPay: () => void;
+	/** The offer cannot be ordered now. */
+	stopped: boolean;
+}) {
+	const [first] = offer.items;
+	if (missing > 0 && !stopped) {
+		return (
+			<GetCurrencyButton
+				amount={missing}
+				back={first ? `/supply?item=${first.id}` : undefined}
+				currency={offer.currency}
+				keep={{ choices, place: `supply:${offer.id}` }}
+			/>
+		);
+	}
+	return (
+		<Button
+			busy={busy}
+			disabled={stopped || (choices.gift && !choices.recipient)}
+			onClick={onPay}
+		>
+			Pay <CurrencyAmount amount={offer.price} currency={offer.currency} /> and
+			order
+		</Button>
+	);
+}
+
 export interface BuyDialogProps {
 	/** Where signing in returns to. */
 	callbackURL?: string;
@@ -256,6 +306,15 @@ export function BuyDialogView({
 	const [gift, setGift] = useState(false);
 	const [offFeed, setOffFeed] = useState(false);
 	const [recipient, setRecipient] = useState<Recipient | null>(null);
+	useKeptChoices<OrderChoices>(
+		offer ? `supply:${offer.id}` : null,
+		true,
+		(kept) => {
+			setGift(kept.gift === true);
+			setOffFeed(kept.offFeed === true);
+			setRecipient(kept.recipient ?? null);
+		}
+	);
 	const { buy, pay } = useSingleBuy(() => close());
 	function close() {
 		setGift(false);
@@ -268,7 +327,7 @@ export function BuyDialogView({
 		return null;
 	}
 	const balance = balanceOf(me, offer.currency);
-	const affordable = balance !== null && balance >= offer.price;
+	const missing = balance === null ? 0 : offer.price - balance;
 	const to = gift ? recipient : null;
 	const [first] = offer.items;
 	const charge = (
@@ -276,7 +335,7 @@ export function BuyDialogView({
 	);
 	const refusal = refusalOf(offer, buy.error, buy.variables?.offer.id);
 	let notice: ReactNode = refusal.reason;
-	if (notice === null && me && !affordable) {
+	if (notice === null && missing > 0) {
 		notice = (
 			<>
 				You have{" "}
@@ -336,19 +395,16 @@ export function BuyDialogView({
 						Not now
 					</Button>
 					{me ? (
-						<Button
+						<OrderButton
 							busy={buy.isPending}
-							disabled={!affordable || refusal.stopped || (gift && !recipient)}
-							onClick={() =>
+							choices={{ gift, offFeed, recipient }}
+							missing={missing}
+							offer={offer}
+							onPay={() =>
 								pay({ offFeed: gift && offFeed, offer, recipient: to })
 							}
-						>
-							{affordable ? (
-								<>Pay {charge} and order</>
-							) : (
-								`Not enough ${offer.currency}`
-							)}
-						</Button>
+							stopped={refusal.stopped}
+						/>
 					) : (
 						<Button
 							nativeButton={false}

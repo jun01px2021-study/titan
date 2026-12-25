@@ -1,7 +1,5 @@
 "use client";
 
-import type { Route } from "next";
-
 import { Num } from "@/components/core/num";
 
 import type { GalleryTab } from "./gallery-hero";
@@ -83,7 +81,6 @@ export function GalleryPage({
 			loading={loading}
 			montage={set.total > 0 ? `${base}/${set.id}/montage.webp` : undefined}
 			onLoadMore={onLoadMore}
-			reportHref={() => "/support/report" as Route}
 			seed={seed}
 			set={set}
 			tabs={tabs}

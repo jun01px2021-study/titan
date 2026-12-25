@@ -253,10 +253,14 @@ export async function catalogNumbers(ref: string): Promise<ItemNumbers | null> {
 	return doc && isCatalogItem(doc) ? itemNumbers(String(doc._id)) : null;
 }
 
-/** Copies of an item in one player's backpack (the "You own it" line). */
+/**
+ * Copies of an item in one player's backpack (the "You own it" line). With
+ * `copyId`, `copy` is that one or nothing.
+ */
 export async function ownedCopies(
 	ref: string,
-	userId: ObjectId
+	userId: ObjectId,
+	copyId?: string
 ): Promise<CatalogMine | null> {
 	const doc = await StoreItemModel.findOne(itemRefFilter(ref), {
 		_id: 1,
@@ -269,7 +273,7 @@ export async function ownedCopies(
 	}
 	const [copies, copy, sellableId] = await Promise.all([
 		InventoryItemModel.countDocuments({ itemId: doc._id, userId }),
-		ownCopy(doc, userId),
+		ownCopy(doc, userId, copyId),
 		sellableCopyId(doc, userId),
 	]);
 	return { copies, copy, sellableId };

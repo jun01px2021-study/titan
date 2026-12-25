@@ -5,7 +5,7 @@ import { type InferSchemaType, Schema } from "mongoose";
 
 import { legacyField, legacyPlugin } from "../lib/legacy";
 import { defineModel } from "../lib/model";
-import { indexBanSchema } from "./ban-indexes";
+import { banSourceFields, indexBanSchema } from "./ban-indexes";
 import { flairLoadoutSchema } from "./flair";
 import { gameSettingsSchema } from "./game-settings";
 import { indexLedgerEntrySchema } from "./ledger-indexes";
@@ -364,7 +364,7 @@ const banSchema = new Schema(
 		revokedAt: { type: Date }, // (new) unban
 		servers: { default: undefined, type: [String] }, // (new) unset/["*"]: every server and the site; else game servers only (@hype/db/lib/server-scope)
 		revokedById: { ref: "User", type: ObjectId }, // (new) staff member who lifted it (website unban)
-		sbppId: { type: Number }, // SourceBans++ `bid` of an imported legacy in-game ban; set only by the import (packages/migrate/src/sbpp.ts), which upserts by it
+		...banSourceFields, // reportNumber, sbppId: where the ban came from
 		steamId: { required: true, type: String }, // steamid (Steam3 → SteamID64)
 		userId: { ref: "User", type: ObjectId }, // resolved from steamid (unset if the user never signed in)
 	},

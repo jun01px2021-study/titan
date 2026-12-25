@@ -43,7 +43,7 @@ async function payOne(
 		}
 		return { amount: added, kind: "xp" };
 	}
-	await grantItems(player, reward.item.id, 1, session, {
+	const [copyId] = await grantItems(player, reward.item.id, 1, session, {
 		cause: {
 			activity: "daily-games",
 			earned: { kind: "daily-games" },
@@ -53,12 +53,14 @@ async function payOne(
 		// Free, like the farm's drops: no credits when it is sold back.
 		paidPrice: 0,
 	});
-	return reward;
+	return copyId
+		? { item: { ...reward.item, copyId: String(copyId) }, kind: "item" }
+		: reward;
 }
 
 /**
  * Pays `rewards` and returns them as they were paid: the XP includes the
- * player's rebirth boost.
+ * player's rebirth boost, and an item names the copy it became (#2058).
  */
 export async function payRewards(
 	player: DailyPlayer,

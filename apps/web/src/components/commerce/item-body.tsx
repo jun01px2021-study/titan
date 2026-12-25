@@ -59,6 +59,8 @@ import { QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
 import { SaleRuleBadges } from "./sale-rules";
 import { PictureOrBlock } from "./sample-art";
+import { shopItemHref } from "./shop-filters";
+import { GetCurrencyButton, MissingNote } from "./swap/get-currency-button";
 import type { ShopItemDetail, ShopVariant } from "./types";
 import type { ItemPurchase } from "./use-item-purchase";
 import { SALE_BLOCK_TEXT, useSaleBlock } from "./use-sale-block";
@@ -256,10 +258,10 @@ export function ItemBody({
 					<OldPrice amount={buying.amount} item={item} />
 					<ItemActions
 						addPending={buying.addPending}
-						affordable={buying.credits >= item.salePrice * buying.amount}
 						amount={buying.amount}
 						buyPending={buying.buyPending}
 						item={item}
+						missing={item.salePrice * buying.amount - buying.credits}
 						onAdd={buying.onAdd}
 						onBuy={buying.onBuy}
 						signedIn={buying.signedIn}
@@ -320,7 +322,7 @@ function Variants({
 function ItemActions({
 	item,
 	signedIn,
-	affordable,
+	missing,
 	amount,
 	onBuy,
 	onAdd,
@@ -329,7 +331,8 @@ function ItemActions({
 }: {
 	item: ShopItemDetail;
 	signedIn: boolean;
-	affordable: boolean;
+	/** The credits the player is short of, in cents; 0 or less: enough. */
+	missing: number;
 	amount: number;
 	onBuy: () => void;
 	onAdd: () => void;
@@ -378,9 +381,12 @@ function ItemActions({
 			</Button>
 		);
 	}
-	const buyLabel = amount > 1 ? `Buy ${amount} now` : "Buy now";
+	const price = item.salePrice * amount;
 	return (
-		<div className="flex gap-2">
+		<div className="flex flex-wrap items-center gap-2">
+			{missing > 0 ? (
+				<MissingNote amount={missing} currency="credits" price={price} />
+			) : null}
 			<Button
 				aria-label={amount > 1 ? `Add ${amount} to cart` : "Add to cart"}
 				busy={addPending}
@@ -390,16 +396,21 @@ function ItemActions({
 			>
 				<ShoppingBasketIcon />
 			</Button>
-			<Button
-				busy={buyPending}
-				disabled={!affordable}
-				onClick={onBuy}
-				size="sm"
-			>
-				<ShoppingCartIcon />
-				{affordable ? buyLabel : "Not enough credits"} ·
-				<Credits cents={item.salePrice * amount} />
-			</Button>
+			{missing > 0 ? (
+				<GetCurrencyButton
+					amount={missing}
+					back={shopItemHref(item)}
+					currency="credits"
+					keep={{ choices: { amount }, place: `item:${item.id}` }}
+					size="sm"
+				/>
+			) : (
+				<Button busy={buyPending} onClick={onBuy} size="sm">
+					<ShoppingCartIcon />
+					{amount > 1 ? `Buy ${amount} now` : "Buy now"} ·
+					<Credits cents={price} />
+				</Button>
+			)}
 		</div>
 	);
 }

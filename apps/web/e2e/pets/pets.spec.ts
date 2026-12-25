@@ -179,6 +179,10 @@ test("an egg hatches one pet, clicked twice and sent again", async () => {
 	const result = page.getByRole("dialog", { name: HATCHED });
 	await expect(result).toContainText("It is in your inventory.");
 	await skipHatching(result);
+	await expect(button(result, "Put on")).toBeVisible();
+	await expect(
+		result.getByRole("link", { name: "Show in inventory" })
+	).toHaveAttribute("href", `/inventory?item=${pet.item.itemId}`);
 	await shoot(page, "04-hatched");
 	await button(result, "Done").click();
 	await expect(result).toBeHidden();

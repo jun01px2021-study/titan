@@ -4,7 +4,8 @@
 // offers, the player's open trade, and the amount typed for each pair.
 
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
+import type { Route } from "next";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { useIsMinor } from "@/components/age/use-minor";
@@ -20,11 +21,13 @@ import { api } from "@/lib/api-client";
 
 import { useDesk } from "../exchange/metal-desk";
 import type { CommerceMeta, ExchangeOverview, PlusPage } from "../types";
+import { afterGain, needAmount, wayFor } from "./need";
 import {
 	DEFAULT_PAIR,
 	findPair,
 	isItemsForGems,
 	isOffered,
+	needFromAddress,
 	offeredPairs,
 	type Pair,
 	pairFromAddress,
@@ -79,6 +82,7 @@ function useTrades() {
 
 export function useSwap(data: ExchangeOverview, meta: CommerceMeta) {
 	const params = useSearchParams();
+	const router = useRouter();
 	// Card payments are 18+: hidden for a player who said they are under 18.
 	const minor = useIsMinor();
 	const trades = useTrades();
@@ -113,21 +117,49 @@ export function useSwap(data: ExchangeOverview, meta: CommerceMeta) {
 		trade: terms,
 	};
 	const key = pairKey(pair);
-	const raw = amounts[key] ?? startAmount(pair, facts);
+	// What something the player wants to buy still costs them (#2057).
+	const need = needFromAddress(params.get("need"), params.get("back"));
+	const raw =
+		amounts[key] ??
+		(need && needAmount(pair, need, facts)) ??
+		startAmount(pair, facts);
+	const setRaw = (next: string) =>
+		setAmounts((all) => ({ ...all, [key]: next }));
 	return {
+		/** Gems became `cents`: back to the purchase once it can be paid. */
+		converted: (cents: number) => {
+			const left = need && afterGain(need, "credits", cents);
+			if (need?.back && !left) {
+				// In place of the exchange: Back from there leads past it.
+				router.replace(need.back as Route);
+				return;
+			}
+			if (need) {
+				window.history.replaceState(null, "", swapHref(pair, left));
+			}
+			if (left) {
+				// Start again on what is still missing.
+				setAmounts(({ [key]: _done, ...others }) => others);
+			} else {
+				setRaw("");
+			}
+		},
 		facts,
 		firstTime: Boolean(plus.data?.status?.firstTimeOffer),
 		/** The address asks for items that gems buy on Withdraw items. */
 		itemsAsked: isItemsForGems(params.get("pay"), params.get("get")),
+		need,
 		/** Why the address shows another exchange than it asks for. */
 		note: asked.note,
 		offered,
+		/** Another exchange that covers the need when this one can't. */
+		otherWay: need && wayFor(pair, need, offered, facts),
 		pair,
 		quote: swapQuote(pair, raw, facts),
 		raw,
 		setPair: (next: Pair) =>
-			window.history.replaceState(null, "", swapHref(next)),
-		setRaw: (next: string) => setAmounts((all) => ({ ...all, [key]: next })),
+			window.history.replaceState(null, "", swapHref(next, need)),
+		setRaw,
 		/** Without a pair in the address the open order picks it. */
 		settling: !asked.pair && trades.settling,
 		trades,

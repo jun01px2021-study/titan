@@ -11,6 +11,8 @@ const artFinishSchema = new Schema(
 	{
 		/** The id of the artwork (@hype/contracts/art-pieces). */
 		artwork: { required: true, type: String },
+		/** The inventory row the last finish made: a repeated press names it. */
+		lastCopyId: { type: ObjectId },
 		/** How many times the player finished it. */
 		times: { default: 0, min: 0, required: true, type: Number },
 		userId: { ref: "User", required: true, type: ObjectId },

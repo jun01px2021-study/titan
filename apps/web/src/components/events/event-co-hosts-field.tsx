@@ -118,6 +118,8 @@ export function EventCoHostsField({
 	initial,
 	meId,
 	onChange,
+	onPicked,
+	picked,
 }: {
 	/** The main host, staff, or whoever creates the event. */
 	canChange: boolean;
@@ -127,11 +129,14 @@ export function EventCoHostsField({
 	initial?: EventForEdit;
 	meId: string | undefined;
 	onChange: (ids: string[]) => void;
+	onPicked: (player: PublicProfile) => void;
+	/** Everybody added while the form is open. */
+	picked: readonly PublicProfile[];
 }) {
 	const [picking, setPicking] = useState(false);
 	// Who the ids are: those saved on the event, then each one added here.
-	const [known, setKnown] = useState<ReadonlyMap<string, PublicProfile>>(
-		() => new Map((initial?.coHosts ?? []).map((p) => [p.userId, p]))
+	const known = new Map(
+		[...(initial?.coHosts ?? []), ...picked].map((p) => [p.userId, p])
 	);
 	return (
 		<FieldBox
@@ -182,7 +187,7 @@ export function EventCoHostsField({
 					<CoHostPicker
 						onOpenChange={setPicking}
 						onPick={(player) => {
-							setKnown((k) => new Map(k).set(player.userId, player));
+							onPicked(player);
 							onChange([...ids, player.userId]);
 							setPicking(false);
 						}}

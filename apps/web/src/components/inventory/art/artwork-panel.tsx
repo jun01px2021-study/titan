@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
+import { GotItems } from "@/components/inventory/got-items";
 import { QualityDot } from "@/components/items/item-image";
 import { toast } from "@/lib/toast";
 
@@ -68,8 +69,11 @@ function OwnPieces({
 	progress: ArtProgress;
 }) {
 	const [asking, setAsking] = useState(false);
+	/** The artwork the last press made, with its buttons (#2058). */
+	const [made, setMade] = useState<ArtFinishResult["item"] | null>(null);
 	const finish = useFinishArt((result) => {
 		tellFinished(artwork, result);
+		setMade(result.item);
 		if (!result.repeated) {
 			onFinished();
 		}
@@ -94,6 +98,11 @@ function OwnPieces({
 				<p>{needed ?? "You have every piece."}</p>
 				{spares ? <p>{spares}</p> : null}
 			</div>
+			{made ? (
+				<div className="flex flex-wrap gap-2 pt-1">
+					<GotItems items={[made]} />
+				</div>
+			) : null}
 			<div className="flex flex-wrap gap-2 pt-1">
 				<Button
 					disabled={!canFinish(pieces) || finish.isPending}

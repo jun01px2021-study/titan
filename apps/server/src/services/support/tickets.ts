@@ -72,7 +72,8 @@ export interface OpenTicketInput {
 	attachments?: StoredAttachment[];
 	category: string;
 	message: string;
-	ref?: { id: string; type: TicketRefType };
+	/** What it is about; `steamId`: the reported player of a player report. */
+	ref?: { id: string; steamId?: string; type: TicketRefType };
 	session?: ClientSession;
 	/** Where it was opened; left out for the website. */
 	source?: Exclude<TicketSource, "site">;

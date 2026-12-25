@@ -175,6 +175,10 @@ describe("sponsored server orders", () => {
 		});
 		const view = await getInvoice(res.invoiceNumber, owner);
 		expect(view.display).toBe("unpaid");
+		// The day the page names is the day the billing job expires it (#2065).
+		expect(view.payBy?.getTime()).toBe(
+			view.invoice.issuedAt.getTime() + 10 * DAY
+		);
 		// Six months of Small, live price × months; keys at 3.00 USD, rounded up.
 		expect(view.invoice.totals.totalCents).toBe(14_394);
 		expect(view.pay?.keys).toBe(48);

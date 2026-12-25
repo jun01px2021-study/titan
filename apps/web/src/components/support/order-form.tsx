@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSubmit } from "@/components/support/use-submit";
+import { useSessionDraft } from "@/hooks/use-session-draft";
 import { api, newIdempotencyKey } from "@/lib/api-client";
 import { usd } from "./format";
 import { hostingText } from "./sponsored-price";
@@ -29,19 +30,40 @@ const PLAN_LABEL = {
 	Monthly: "Monthly",
 };
 
-/** Sponsored server order (legacy order.php: Server → Customization → Confirm). */
-export function OrderForm({ meta }: { meta: StartupMeta }) {
+const EMPTY = {
+	files: "",
+	gamemode: "",
+	plan: "Monthly",
+	region: "",
+	settings: "",
+	slots: "24",
+};
+
+/**
+ * Sponsored server order (legacy order.php: Server → Customization → Confirm).
+ * Kept in this tab until it is placed; then its invoice opens (#2065).
+ */
+export function OrderForm({
+	meta,
+	userId,
+}: {
+	meta: StartupMeta;
+	userId: string;
+}) {
 	const router = useRouter();
 	// One Idempotency-Key per form instance: a double click or a retry after a
 	// lost response re-sends the same key and the API replays the first order.
 	const [idempotencyKey] = useState(newIdempotencyKey);
-	const [plan, setPlan] =
-		useState<StartupMeta["plans"][number]["id"]>("Monthly");
-	const [region, setRegion] = useState("");
-	const [slots, setSlots] = useState("24");
-	const [gamemode, setGamemode] = useState("");
-	const [files, setFiles] = useState("");
-	const [settings, setSettings] = useState("");
+	const [draft, setDraft, clearDraft] = useSessionDraft(
+		`titan:server-order-draft:${userId}`,
+		EMPTY
+	);
+	const change = (next: Partial<typeof EMPTY>) =>
+		setDraft((now) => ({ ...now, ...next }));
+	const { files, gamemode, settings, slots } = draft;
+	// A kept plan or region may be gone from the lists since.
+	const plan = meta.plans.find((p) => p.id === draft.plan)?.id ?? "Monthly";
+	const region = meta.regions.includes(draft.region) ? draft.region : "";
 	const submit = useSubmit(
 		() =>
 			api.post<{ number: number; invoiceNumber: number }>(
@@ -50,8 +72,15 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 				{ idempotencyKey }
 			),
 		{
-			onSuccess: () =>
-				router.push("/servers/sponsored/billing?created=1" as Route),
+			onSuccess: (r) => {
+				clearDraft();
+				router.push(
+					// 0: a replayed order whose invoice is gone.
+					(r.invoiceNumber > 0
+						? `/servers/sponsored/invoices/${r.invoiceNumber}?created=1`
+						: "/servers/sponsored/billing?created=1") as Route
+				);
+			},
 			success: (r) =>
 				`Order #${r.number} placed. Invoice #${r.invoiceNumber} must be paid within 10 days.`,
 		}
@@ -78,7 +107,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 										plan === p.id && "ring-1 ring-foreground"
 									)}
 									key={p.id}
-									onClick={() => setPlan(p.id)}
+									onClick={() => change({ plan: p.id })}
 									type="button"
 								>
 									<div className="font-medium text-sm">{PLAN_LABEL[p.id]}</div>
@@ -101,7 +130,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 							<FieldLabel htmlFor="o-region">Region</FieldLabel>
 							<OptionSelect
 								id="o-region"
-								onValueChange={setRegion}
+								onValueChange={(next) => change({ region: next })}
 								options={meta.regions.map((r) => ({ label: r, value: r }))}
 								placeholder="Select a region"
 								required
@@ -114,7 +143,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 								id="o-slots"
 								max={32}
 								min={1}
-								onChange={(e) => setSlots(e.target.value)}
+								onChange={(e) => change({ slots: e.target.value })}
 								required
 								type="number"
 								value={slots}
@@ -129,7 +158,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 						<Input
 							id="o-gamemode"
 							maxLength={100}
-							onChange={(e) => setGamemode(e.target.value)}
+							onChange={(e) => change({ gamemode: e.target.value })}
 							placeholder="Freak Fortress"
 							required
 							value={gamemode}
@@ -141,7 +170,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 								<span key={s.name}>
 									<button
 										className="underline underline-offset-2 hover:text-foreground"
-										onClick={() => setGamemode(s.name)}
+										onClick={() => change({ gamemode: s.name })}
 										type="button"
 									>
 										{s.name}
@@ -164,7 +193,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 							className="font-mono text-xs"
 							id="o-files"
 							maxLength={8000}
-							onChange={(e) => setFiles(e.target.value)}
+							onChange={(e) => change({ files: e.target.value })}
 							placeholder={
 								"Plugins:\n 1. FF2 Unofficial 1.20.2\n\nMaps:\nvsh_2fortdesk_v8\nvsh_manncohq_v14"
 							}
@@ -185,7 +214,7 @@ export function OrderForm({ meta }: { meta: StartupMeta }) {
 							className="font-mono text-xs"
 							id="o-settings"
 							maxLength={8000}
-							onChange={(e) => setSettings(e.target.value)}
+							onChange={(e) => change({ settings: e.target.value })}
 							placeholder={"mp_timelimit 45\nmp_waitingforplayers_time 60"}
 							rows={5}
 							value={settings}

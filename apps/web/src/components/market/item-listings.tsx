@@ -3,13 +3,13 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { type ReactNode, useRef } from "react";
 
-import { useEquipDialog } from "@/components/inventory/equip-button";
+import { GotItems } from "@/components/inventory/got-items";
+import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { useItemReveal } from "@/components/unbox/item-reveal";
 import { useMe } from "@/hooks/use-me";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { api } from "@/lib/api-client";
 
-import { BoughtActions } from "./bought-actions";
 import { MarketItemView } from "./item-market/market-item-view";
 import type {
 	Block,
@@ -66,7 +66,36 @@ export function ItemListings({
 	});
 	const market = useItemMarket(item.id, initialMarket, Boolean(me));
 	const itemReveal = useItemReveal();
-	const equipDialog = useEquipDialog();
+	const invalidateInventory = useInvalidateInventory();
+	/** The copy turns over with its buttons, bought or traded for (#2058). */
+	const showGot = (
+		got: MarketItem,
+		copyId: string | null,
+		{
+			level = null,
+			seller,
+			title,
+		}: { level?: number | null; seller?: string; title: string }
+	) => {
+		itemReveal.reveal({
+			action: <GotItems items={[{ copyId, itemId: got.id }]} size="lg" />,
+			item: {
+				function: got.effect,
+				image: got.image,
+				level,
+				name: got.name,
+				quality: got.quality,
+				shiny: got.shiny,
+				type: got.type,
+				unusual: got.unusual ?? null,
+			},
+			line: seller
+				? `From ${plainText(seller)}. It is in your inventory.`
+				: "It is in your inventory.",
+			title,
+		});
+		invalidateInventory();
+	};
 	const buy = useMarketAction(
 		(id: string, attempt) => {
 			market.touch();
@@ -79,27 +108,13 @@ export function ItemListings({
 		{
 			// With the item known, the item card turns over instead (#852).
 			onSuccess: (d, id) => {
-				if (!d.item) {
-					return;
+				if (d.item) {
+					showGot(d.item, d.copyId, {
+						level: d.level,
+						seller: listings.find((l) => l.id === id)?.seller.name,
+						title: "Bought",
+					});
 				}
-				const seller = listings.find((l) => l.id === id)?.seller.name;
-				itemReveal.reveal({
-					action: <BoughtActions item={d.item} onEquip={equipDialog.equip} />,
-					item: {
-						function: d.item.effect,
-						image: d.item.image,
-						level: d.level ?? null,
-						name: d.item.name,
-						quality: d.item.quality,
-						shiny: d.item.shiny,
-						type: d.item.type,
-						unusual: d.item.unusual ?? null,
-					},
-					line: seller
-						? `From ${plainText(seller)}. It is in your inventory.`
-						: "It is in your inventory.",
-					title: "Bought",
-				});
 			},
 			success: (d) =>
 				d.item ? null : `${d.label} was successfully purchased.`,
@@ -114,7 +129,19 @@ export function ItemListings({
 				attempt
 			);
 		},
-		{ success: (d) => `Traded. ${d.label} is in your inventory.` }
+		{
+			onSuccess: (d, { id }) => {
+				if (d.item) {
+					showGot(d.item, d.copyId, {
+						level: d.item.level,
+						seller: trades.items.find((l) => l.id === id)?.seller.name,
+						title: "Traded",
+					});
+				}
+			},
+			success: (d) =>
+				d.item ? null : `Traded. ${d.label} is in your inventory.`,
+		}
 	);
 	const listingsBlock: Block<Listing[]> = {
 		data: first === undefined ? undefined : listings,
@@ -134,7 +161,6 @@ export function ItemListings({
 	return (
 		<>
 			{itemReveal.layer}
-			{equipDialog.layer}
 			<MarketItemView
 				buyPending={buy.isPending}
 				count={

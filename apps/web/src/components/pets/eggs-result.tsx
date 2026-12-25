@@ -16,6 +16,7 @@ import { bulkTitle, kindNote } from "@/components/bulk-jobs/bulk-words";
 import { useMarkSeen } from "@/components/bulk-jobs/use-bulk-jobs";
 import { OpeningFooter } from "@/components/inventory/chest-reel/opening-footer";
 import { readSkipRollChoice } from "@/components/inventory/chest-reel/skip-roll";
+import { GotItems } from "@/components/inventory/got-items";
 import {
 	UnusualBehind,
 	UnusualEffectLine,
@@ -36,6 +37,7 @@ import { HatchStage } from "./hatch-stage";
 import { useOwnPets } from "./pet-api";
 import { PetFacts } from "./pet-facts";
 import { PetPortrait } from "./pet-portrait";
+import { PetWearButton } from "./pet-wear-button";
 import { useEggHatching } from "./use-egg-hatching";
 
 /** The pet's cry comes as it stands up, after the shell broke. */
@@ -120,15 +122,48 @@ function Title({ job, settled }: { job: BulkJob; settled: boolean }) {
 	);
 }
 
+/** Put the new pet on, or see it in the inventory, right there (#2058). */
+function PetButtons({
+	copyId,
+	item,
+	onLeave,
+}: {
+	copyId: string;
+	item: BulkDrop["item"];
+	onLeave: () => void;
+}) {
+	const pets = useOwnPets();
+	return (
+		<div className="flex flex-wrap gap-2 pt-1">
+			<PetWearButton
+				copyId={copyId}
+				item={item}
+				worn={pets.data?.worn?.id === copyId}
+			/>
+			{/* A pet has its own "Put on", so only the way to it comes from here. */}
+			<GotItems
+				items={[{ copyId: null, itemId: item.itemId }]}
+				onLeave={onLeave}
+				size="sm"
+			/>
+		</div>
+	);
+}
+
 /** The only pet with all of its facts, or the rarest one of a batch. */
 function Best({
 	alone,
+	copyId,
 	item,
+	onLeave,
 	pet,
 	unusual,
 }: {
 	alone: boolean;
+	copyId: string | undefined;
 	item: BulkDrop["item"];
+	/** Closes the window. */
+	onLeave: () => void;
 	pet: PetCopyView;
 	unusual: BulkDrop["unusual"];
 }) {
@@ -143,6 +178,9 @@ function Best({
 				<div className="min-w-56 flex-1 space-y-2">
 					<UnusualEffectLine unusual={unusual} />
 					<PetFacts pet={pet} />
+					{copyId ? (
+						<PetButtons copyId={copyId} item={item} onLeave={onLeave} />
+					) : null}
 				</div>
 			) : (
 				<div className="min-w-0 space-y-1">
@@ -263,7 +301,9 @@ export function EggsResult({
 					{best && pet ? (
 						<Best
 							alone={alone}
+							copyId={best.copyId}
 							item={best.item}
+							onLeave={onClose}
 							pet={pet}
 							unusual={best.unusual}
 						/>

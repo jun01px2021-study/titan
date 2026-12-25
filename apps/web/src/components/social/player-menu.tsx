@@ -2,9 +2,9 @@
 
 // The menu on a right-click on any player (avatar or name): their profile,
 // its link, their inventory, an invite to your open party (#494), for guild
-// officers a guild invite, Send trade offer (#1738), and Block / Unblock
-// (#216), so the author of a comment or chat line can be blocked where they
-// are. One menu is mounted for the whole site (in the providers); every
+// officers a guild invite, Send trade offer (#1738), Report player (#2061),
+// and Block / Unblock (#216), so the author of a comment or chat line can be
+// reported or blocked where they are. One menu is mounted for the whole site (in the providers); every
 // `PlayerLink` opens it.
 // Shift and right-click keeps the browser's own menu.
 import {
@@ -17,6 +17,7 @@ import {
 	ExternalLinkIcon,
 	LinkIcon,
 	UserRoundIcon,
+	UserXIcon,
 } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -24,10 +25,12 @@ import { useEffect, useMemo, useState } from "react";
 
 import { PartyInviteMenuItem } from "@/components/chat/party-invite-menu-item";
 import { InviteMenuItem } from "@/components/guilds/invite-menu-item";
+import { useViewerSteamId } from "@/components/social/follow-queries";
 import {
 	onPlayerMenu,
 	type PlayerMenuTarget,
 } from "@/components/social/player-menu-store";
+import { reportPlayerHref } from "@/config/report-pages";
 import { toast } from "@/lib/toast";
 
 import { BlockConfirmDialog, BlockMenuItem } from "./block-menu";
@@ -54,6 +57,7 @@ export function PlayerMenu() {
 		[target]
 	);
 	const [open, setOpen] = useState(false);
+	const viewer = useViewerSteamId();
 	/** The player a block is asked for; the dialog outlives the menu. */
 	const [blocking, setBlocking] = useState<string | null>(null);
 	const [confirming, setConfirming] = useState(false);
@@ -101,6 +105,16 @@ export function PlayerMenu() {
 					<PartyInviteMenuItem steamId={steamId} />
 					<InviteMenuItem steamId={steamId} />
 					<TradeOfferMenuItems steamId={steamId} />
+					{/* Signed out too: the form's page asks to sign in first. */}
+					{viewer === steamId ? null : (
+						<DropdownMenuItem
+							render={
+								<Link href={reportPlayerHref(steamId)} prefetch={false} />
+							}
+						>
+							<UserXIcon /> Report player
+						</DropdownMenuItem>
+					)}
 					<BlockMenuItem
 						onBlock={() => {
 							setBlocking(steamId);

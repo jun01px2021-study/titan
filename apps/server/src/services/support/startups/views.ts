@@ -10,7 +10,7 @@ import {
 	cursorPage,
 } from "@hype/db/lib/pagination";
 
-import { payOptions } from "../constants";
+import { INVOICE_WINDOW_MS, payOptions } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError, supportNotFound } from "../errors";
 import { loadPeople, personOrUnknown } from "../people";
@@ -193,6 +193,11 @@ export async function getInvoice(number: number, actor: Actor) {
 		order: order ? toServer(order) : null,
 		owner: personOrUnknown(people, invoice.userId),
 		pay: display === "unpaid" ? payOptions(invoice.priceCents, key) : null,
+		/** The billing job expires an unpaid invoice from this moment (#2065). */
+		payBy:
+			display === "unpaid"
+				? new Date(invoice.issuedAt.getTime() + INVOICE_WINDOW_MS)
+				: null,
 		transaction: invoice.txId
 			? {
 					amount: invoice.txAmount ?? "",

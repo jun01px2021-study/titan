@@ -25,8 +25,14 @@ const give = async (def: Def, fields: Record<string, unknown> = {}) => {
 	return String(copy._id);
 };
 
-const copyOf = async (def: Def) =>
-	(await ownedCopies(String(def._id), toObjectId(currentOwner().userId)))?.copy;
+const copyOf = async (def: Def, copyId?: string) =>
+	(
+		await ownedCopies(
+			String(def._id),
+			toObjectId(currentOwner().userId),
+			copyId
+		)
+	)?.copy;
 
 const CHEST = { function: "Item_Chest_Common", type: "Miscellaneous" };
 const PACK = { function: "Item_EXPPack100", type: "Miscellaneous" };
@@ -52,6 +58,22 @@ describe("the copy Open and Use take", () => {
 		expect(await copyOf(def)).toMatchObject({ id: unusual });
 		await InventoryItemModel.deleteOne({ _id: unusual });
 		expect(await copyOf(def)).toMatchObject({ id: favourite });
+	});
+
+	test("a named copy is that one, or none at all", async () => {
+		const def = await makeItem(CHEST);
+		const hat = await makeItem({ type: "Hat" });
+		const favourite = await give(def, { favourite: true });
+		await give(def);
+		const worn = await give(hat);
+		expect(await copyOf(def, favourite)).toMatchObject({ id: favourite });
+		// A copy of another item, and one the player no longer has.
+		expect(await copyOf(def, worn)).toBeNull();
+		await InventoryItemModel.updateOne(
+			{ _id: favourite },
+			{ $set: { userId: toObjectId("0".repeat(24)) } }
+		);
+		expect(await copyOf(def, favourite)).toBeNull();
 	});
 
 	test("never a wrapped present", async () => {

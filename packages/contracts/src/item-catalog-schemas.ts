@@ -188,6 +188,16 @@ export const catalogMineSchema = z.object({
 });
 export type CatalogMine = z.infer<typeof catalogMineSchema>;
 
+/** GET /api/items/catalog/:ref/mine query. */
+export const catalogMineQuerySchema = z.object({
+	/** Only this copy: `copy` is it, or null when the player cannot use it. */
+	copy: z
+		.string()
+		.regex(/^[a-f0-9]{24}$/i, "Invalid item")
+		.optional(),
+});
+export type CatalogMineQuery = z.infer<typeof catalogMineQuerySchema>;
+
 /** GET /api/items/catalog/:ref/owners query. */
 export const catalogOwnersQuerySchema = z.object({
 	limit: z.coerce.number().int().min(1).max(100).default(CATALOG_OWNERS_PAGE),

@@ -257,6 +257,11 @@ export const tradeOptionsSchema = z.object({
 export type TradeOptions = z.infer<typeof tradeOptionsSchema>;
 
 export const tradeForListingResultSchema = z.object({
+	/**
+	 * The buyer's own copy (#2058); null on a retried trade when it has moved
+	 * on.
+	 */
+	copyId: z.string().nullable(),
 	/** Credits paid on top, in cents. */
 	credits: z.number(),
 	/** How many inventory copies went to the seller. */

@@ -47,7 +47,7 @@ export const closedBefore = (cutoff: Date): Filter => ({
 export interface TicketRow {
 	_id: Id;
 	message?: string;
-	ref?: { id?: string; type?: string };
+	ref?: { id?: string; steamId?: string; type?: string };
 	subject?: string;
 }
 
@@ -68,7 +68,13 @@ function namesHeldPlayer(
 	if (ticket.ref?.type === "player" && ctx.holds.names.has(refId)) {
 		return true;
 	}
-	const texts = [ticket.subject, ticket.message, ticket.ref?.id, ...replyTexts];
+	const texts = [
+		ticket.subject,
+		ticket.message,
+		ticket.ref?.id,
+		ticket.ref?.steamId,
+		...replyTexts,
+	];
 	return texts.some((text) =>
 		steamIdsIn(text ?? "").some((id) => ctx.holds.steamIds.has(id))
 	);

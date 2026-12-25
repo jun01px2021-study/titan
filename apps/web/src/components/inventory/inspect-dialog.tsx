@@ -271,7 +271,9 @@ function ItemBody({
 			<ItemEffectPanel item={item} owned={Boolean(actions)} />
 			<ToolPanels item={item} onDone={onDone} owned={Boolean(actions)} />
 			<StylePicker item={item} owned={Boolean(actions)} />
-			{actions ? <GiftWrapPanel item={item} present={present} /> : null}
+			{actions ? (
+				<GiftWrapPanel item={item} onDone={onDone} present={present} />
+			) : null}
 			{actions && equipping ? (
 				<EquipPanel
 					copy={item}

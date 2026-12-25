@@ -6,6 +6,8 @@
  */
 import type { Route } from "next";
 
+import type { Keep } from "@/lib/kept-choices";
+
 export const AUCTION_VIEWS = {
 	all: {
 		description:
@@ -46,6 +48,13 @@ export const auctionHref = (id: string) => `/market/auctions/${id}` as Route;
 
 /** Behind that address it opens the bid window (useHashPress). */
 export const BID_HASH = "#bid";
+
+/** The bid window of one auction, and the bid kept for it (#2057). */
+export const bidPlace = (id: string) => `bid:${id}`;
+export const bidKeep = (id: string, amount: number): Keep => ({
+	choices: { amount },
+	place: bidPlace(id),
+});
 
 /** What `pageMetadata` takes for one of the lists. */
 export const auctionsSeo = (view: AuctionScope) => ({

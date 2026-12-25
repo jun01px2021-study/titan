@@ -24,6 +24,8 @@
  *   POST   /admin/:id/accept         put it on the wall or in its map's gallery (mod)
  *   POST   /admin/:id/reject         reject with a reason (mod)
  *   POST   /admin/:id/take-down      take an accepted one down again (mod)
+ *   POST   /admin/pictures/:set/:key/take-down   take any picture down, also one
+ *                                    nobody sent in here (mod)
  *   GET    /admin/bans               who may not submit (mod)
  *   PUT    /admin/bans/:userId       stop a player submitting (mod)
  *   DELETE /admin/bans/:userId       let them submit again (mod)

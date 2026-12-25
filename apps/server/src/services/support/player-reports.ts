@@ -20,12 +20,14 @@ import type { TicketSource } from "@hype/contracts/support";
 import { PlayerReportModel } from "@hype/db";
 import { cursorPage } from "@hype/db/lib/pagination";
 
+import { bansOfReport } from "../admin/ban-report";
 import { bugCursorFilter, personOf } from "./bug-reports";
 import { supportNotFound } from "./errors";
 import { noteMessageRead } from "./message-report-audit";
 import { type ClientSession, ObjectId, type ObjectIdType } from "./mongo";
 import { loadPeople, type PersonSummary, personOrUnknown } from "./people";
 import { reportedContent } from "./reported-content";
+import { reportedPlayer } from "./reported-player";
 import type { StoredAttachment } from "./ticket-attachments";
 import { statusLabel } from "./ticket-list";
 import { allOf, searchFilter, statusFilter } from "./ticket-query";
@@ -73,7 +75,12 @@ export interface ReportDoc {
 	lastReplyAt?: Date | null;
 	message?: string;
 	number: number;
-	ref?: { id?: string | null; type?: string | null } | null;
+	ref?: {
+		id?: string | null;
+		/** Player reports: the reported player's SteamID64 (#2061). */
+		steamId?: string | null;
+		type?: string | null;
+	} | null;
 	replyCount?: number;
 	source?: TicketSource | null;
 	status: number;
@@ -85,9 +92,9 @@ function reportRowOf(
 	t: ReportDoc,
 	people: Map<string, PersonSummary>
 ): ReportRow {
-	const { id, type } = t.ref ?? {};
+	const { id, steamId, type } = t.ref ?? {};
 	return {
-		about: id && type ? { id, type } : null,
+		about: id && type ? { id, ...(steamId ? { steamId } : {}), type } : null,
 		category: t.category,
 		createdAt: new Date(t.createdAt).toISOString(),
 		lastReplyAt: t.lastReplyAt ? new Date(t.lastReplyAt).toISOString() : null,
@@ -147,7 +154,7 @@ export async function loadReport(
 
 /**
  * GET /api/support/admin/reports/:number, with what it is about as `actor`
- * may see and moderate it.
+ * may see and moderate it, the reported player and the bans given from it.
  */
 export async function getReport(
 	number: number,
@@ -162,5 +169,15 @@ export async function getReport(
 		role: highestRole(actor.role),
 		steamId: actor.steamId,
 	});
-	return { ...row, content, message: report.message ?? "" };
+	const message = report.message ?? "";
+	const [bans, reported] = await Promise.all([
+		bansOfReport(number),
+		reportedPlayer({
+			about: row.about,
+			content,
+			message,
+			reporterId: String(report.userId),
+		}),
+	]);
+	return { ...row, bans, content, message, reported };
 }

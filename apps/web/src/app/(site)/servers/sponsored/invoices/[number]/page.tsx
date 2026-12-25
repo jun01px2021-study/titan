@@ -1,10 +1,12 @@
 import type { InvoiceView } from "@hype/contracts/support";
+import { Alert, AlertDescription, AlertTitle } from "@hype/ui/components/alert";
 import { buttonVariants } from "@hype/ui/components/button";
 import { Card, CardContent } from "@hype/ui/components/card";
-import { PencilIcon, PrinterIcon } from "lucide-react";
+import { CheckCircleIcon, PencilIcon, PrinterIcon } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { SignInRequired } from "@/components/site/sign-in-required";
@@ -29,12 +31,27 @@ const DISPLAY = {
 	unpaid: { label: "Unpaid", tone: "negative" },
 } as const;
 
+/** By when an unpaid invoice must be paid, on the viewer's clock. */
+function PayBy({ at }: { at: string | null }) {
+	return at ? (
+		<>
+			by <ViewerDate at={at} format="time" />
+		</>
+	) : (
+		"within 10 days"
+	);
+}
+
 export default async function InvoicePage({
 	params,
+	searchParams,
 }: {
 	params: Promise<{ number: string }>;
+	/** `created`: the order form just opened it (#2065). */
+	searchParams: Promise<{ created?: string }>;
 }) {
-	const n = Number.parseInt((await params).number, 10);
+	const [{ number }, { created }] = await Promise.all([params, searchParams]);
+	const n = Number.parseInt(number, 10);
 	if (!(n > 0)) {
 		notFound();
 	}
@@ -85,6 +102,17 @@ export default async function InvoicePage({
 				description={<StatusBadge label={display.label} tone={display.tone} />}
 				title={`Invoice #${n}`}
 			/>
+			{created && view.display === "unpaid" ? (
+				<Alert className="mb-4">
+					<CheckCircleIcon />
+					<AlertTitle>Your order has been placed.</AlertTitle>
+					<AlertDescription>
+						Pay this invoice <PayBy at={view.payBy} /> or the order is
+						cancelled. Payment status may take up to 24 hours to update. A
+						support ticket was opened for your order.
+					</AlertDescription>
+				</Alert>
+			) : null}
 			{view.pay ? (
 				<Card className="mb-4" size="sm">
 					<CardContent className="flex flex-wrap items-start justify-between gap-3">
@@ -94,7 +122,7 @@ export default async function InvoicePage({
 							{view.pay.keys
 								? ` (${view.pay.keys} Mann Co. Supply Crate Keys)`
 								: ""}
-							. Unpaid invoices expire 10 days after they are issued.
+							. Pay it <PayBy at={view.payBy} />, or it expires.
 						</p>
 						<PayWith invoiceNumber={n} pay={view.pay} />
 					</CardContent>

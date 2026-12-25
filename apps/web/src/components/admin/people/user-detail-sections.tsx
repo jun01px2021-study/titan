@@ -1,10 +1,6 @@
 "use client";
 
-import type {
-	AdminUserDetail,
-	BanHistoryRow,
-	ServerLogStatus,
-} from "@hype/contracts/admin";
+import type { AdminUserDetail, ServerLogStatus } from "@hype/contracts/admin";
 import { Button } from "@hype/ui/components/button";
 import {
 	Table,
@@ -26,8 +22,8 @@ import { CopyButton } from "@/components/core/copy-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { playerBansHref } from "@/lib/ban-board";
 import { formatNumber } from "@/lib/format";
-import { formatViewerDate } from "@/lib/utc";
 
+import { banState } from "./ban-state";
 import { isAllServers, scopeText } from "./server-scope";
 import { useServerChoices } from "./server-scope-picker";
 
@@ -182,21 +178,6 @@ export function LedgerPanel({
 			</Table>
 		</ListPanel>
 	);
-}
-
-function banState(b: BanHistoryRow): { label: string; tone: Tone } {
-	if (b.revokedAt) {
-		return {
-			label: `Lifted ${formatViewerDate(b.revokedAt)}`,
-			tone: "neutral",
-		};
-	}
-	if (b.permanent) {
-		return { label: "For good", tone: "bad" };
-	}
-	return b.expiresAt && new Date(b.expiresAt).getTime() > Date.now()
-		? { label: `Until ${formatViewerDate(b.expiresAt)}`, tone: "bad" }
-		: { label: "Expired", tone: "neutral" };
 }
 
 const ROWS = "space-y-1.5 px-2 pb-2 md:px-3 md:pb-3";

@@ -27,6 +27,7 @@ import { formatDate } from "@/lib/format";
 import {
 	DATE_OPTIONS,
 	ELIGIBILITY_OPTIONS,
+	missingRole,
 	positionText,
 	ROLE_OPTIONS,
 	STATUS_OPTIONS,
@@ -168,10 +169,13 @@ function Row({ row }: { row: ApplicationRow }) {
 					{formatDate(row.createdAt)}
 				</span>
 				<Eligible row={row} />
-				<span>
+				<span className="flex flex-wrap gap-1">
 					<StatusPill tone={STATUS_TONE[row.status]}>
 						{APPLICATION_STATUS_TEXT[row.status]}
 					</StatusPill>
+					{missingRole(row) ? (
+						<StatusPill tone="wait">No role yet</StatusPill>
+					) : null}
 				</span>
 			</Link>
 		</div>

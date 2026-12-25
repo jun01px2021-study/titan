@@ -18,6 +18,7 @@ import { useFormErrors } from "@/hooks/use-form-errors";
 import { api, errorMessage } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
+import { Person } from "./kit/person";
 import {
 	BAN_LENGTHS,
 	BAN_UNITS,
@@ -37,21 +38,32 @@ const SCOPE = "ban-servers";
 /**
  * Ban a player (mod+): reason, length (presets or a custom number of
  * minutes, hours or days) and the servers. A ban on every server also signs
- * the player out of the website; a ban on chosen servers is game only.
+ * the player out of the website; a ban on chosen servers is game only. From
+ * a report (#2066) it names the player, starts with a reason and saves the
+ * report's number.
  */
 export function BanDialog({
 	open,
 	onOpenChange,
 	userId,
 	onDone,
+	player,
+	reason: initialReason = "",
+	reportNumber,
 }: {
 	onDone: () => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
+	/** Shown in the window, where the page behind it is not the player's. */
+	player?: { avatar: string; name: string; steamId: string };
+	/** The reason it opens with; staff can change it. */
+	reason?: string;
+	/** The report the ban is given from. */
+	reportNumber?: number;
 	userId: string;
 }) {
 	const id = useId();
-	const [reason, setReason] = useState("");
+	const [reason, setReason] = useState(initialReason);
 	const [length, setLength] = useState<BanLength>("0");
 	const [amount, setAmount] = useState("");
 	const [unit, setUnit] = useState<BanUnit>("hours");
@@ -64,6 +76,7 @@ export function BanDialog({
 			api.post(`/api/admin/users/${userId}/ban`, {
 				expiresInMinutes: minutes ?? undefined,
 				reason: reason.trim(),
+				reportNumber,
 				servers: scopeValue(allServers, picked),
 			}),
 		onError: (e) => toast.error(errorMessage(e)),
@@ -101,6 +114,22 @@ export function BanDialog({
 							log. Online game servers check their players at once.
 						</DialogDescription>
 					</DialogHeader>
+					{player ? (
+						<div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tint p-3">
+							<Person
+								avatar={player.avatar}
+								id={userId}
+								name={player.name || "No name"}
+								steamId={player.steamId}
+								sub={player.steamId}
+							/>
+							{reportNumber ? (
+								<span className="text-muted-foreground text-sm tabular-nums">
+									For report #{reportNumber}
+								</span>
+							) : null}
+						</div>
+					) : null}
 					<Field>
 						<FieldLabel htmlFor={REASON}>Reason</FieldLabel>
 						<Textarea

@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { withReplay } from "@/components/arcade/fortune/fortune-replay";
-import { useInvalidateMe } from "@/hooks/use-me";
+import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { ApiError, api, outcomeUncertain } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
@@ -83,7 +83,8 @@ const dayIsOver = (data: DailyGamesResponse | undefined): boolean =>
  */
 export function useDailyGames(initial: DailyGamesResponse, serverNow: number) {
 	const queryClient = useQueryClient();
-	const invalidateMe = useInvalidateMe();
+	// The balances and the items: a payout can hold both.
+	const refreshPaid = useInvalidateInventory();
 	const now = useClock(serverNow);
 	const [finished, setFinished] = useState<PlayView | null>(null);
 	const [weeklyBonus, setWeeklyBonus] = useState<Reward[] | null>(null);
@@ -107,7 +108,7 @@ export function useDailyGames(initial: DailyGamesResponse, serverNow: number) {
 			queryClient.invalidateQueries({ queryKey: DAILY_KEY });
 			// It may have gone through and paid.
 			if (outcomeUncertain(error)) {
-				invalidateMe();
+				refreshPaid();
 			}
 		},
 		onSettled: () => {
@@ -126,7 +127,7 @@ export function useDailyGames(initial: DailyGamesResponse, serverNow: number) {
 				weeklyBonus: old?.weeklyBonus ?? initial.weeklyBonus,
 			}));
 			if ("play" in answer ? answer.play.done : answer.weeklyBonus) {
-				invalidateMe();
+				refreshPaid();
 			}
 		},
 	});

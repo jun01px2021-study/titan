@@ -98,6 +98,14 @@ describe("bundles", () => {
 		);
 		expect((await balanceOf(seller)).credits).toBe(2500);
 		const winner = buyers.find((_, i) => results[i]?.status === "fulfilled");
+		// The answer names the buyer's own copies, not the held ones (#2058).
+		const bought = await InventoryItemModel.find({
+			userId: winner?.userId,
+		}).lean();
+		expect(ok[0]?.value.got.map((c) => c.copyId).sort()).toEqual(
+			bought.map((row) => String(row._id)).sort()
+		);
+		expect(ok[0]?.value.got[0]?.itemId).toBe(String(item._id));
 		expect(
 			await InventoryItemModel.countDocuments({
 				itemId: item._id,

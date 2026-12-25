@@ -13,9 +13,11 @@ import { CheckIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
+import { GetCurrencyButton } from "@/components/commerce/swap/get-currency-button";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 
 import { dropWords } from "./hub-words";
 import type { HubActions, HubContract } from "./types";
@@ -42,6 +44,9 @@ export function DropAction({
 }) {
 	const [open, setOpen] = useState(false);
 	const words = dropWords(contract, credits);
+	// Back from getting credits: the window opens again (#2057).
+	const place = `drop:${contract.id}`;
+	useKeptChoices(place, true, () => setOpen(true));
 	return (
 		<>
 			<Button
@@ -83,6 +88,11 @@ export function DropAction({
 							<Button onClick={() => setOpen(false)} variant="outline">
 								Close
 							</Button>
+							<GetCurrencyButton
+								amount={(contract.dropFeeCents ?? 0) - credits}
+								currency="credits"
+								keep={{ choices: {}, place }}
+							/>
 						</DialogFooter>
 					</DialogContent>
 				</Dialog>

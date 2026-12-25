@@ -2,8 +2,8 @@
 
 // One staff application (/admin/applications/:id, #1363): who applied for
 // what, their eligibility as a pass or fail checklist (#500), the answers to
-// each question, the public pitch, the card designer accept panel, edit and
-// delete. The page shows its conversation below (#1629).
+// each question, the public pitch, the card designer accept panel, accept,
+// decline, edit and delete. The page shows its conversation below (#1629).
 import {
 	APPLICATION_STATUS_TEXT,
 	type ApplicantEligibility,
@@ -18,12 +18,18 @@ import type { ReactNode } from "react";
 import { Person } from "@/components/admin/kit/person";
 import { RolePill, StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
+import type { Viewer } from "@/components/admin/people/player-actions";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useCloseDialog } from "@/components/site/route-dialog/context";
 import { CardDesignerReviewPanel } from "@/components/support/card-designer-review";
 import { toast } from "@/lib/toast";
 
+import {
+	DecisionButtons,
+	RoleMissingNotice,
+	useGiveRole,
+} from "./application-decision";
 import { EditApplicationButton } from "./application-editor";
 import { checkProgress, positionText, STATUS_TONE } from "./application-text";
 import { useApplication, useDeleteApplication } from "./use-applications";
@@ -140,13 +146,16 @@ export function ApplicationDetailView({
 	id,
 	initial,
 	canDelete,
+	viewer,
 }: {
 	id: string;
 	initial: Detail;
 	/** Admins delete (the API checks the same). */
 	canDelete: boolean;
+	viewer: Viewer;
 }) {
-	const { data: a } = useApplication(id, initial);
+	const { data: a, refetch } = useApplication(id, initial);
+	const give = useGiveRole(a, viewer);
 	return (
 		<div className="grid min-w-0 gap-4">
 			<Panel className="grid gap-4">
@@ -162,10 +171,12 @@ export function ApplicationDetailView({
 						<StatusPill tone={STATUS_TONE[a.status]}>
 							{APPLICATION_STATUS_TEXT[a.status]}
 						</StatusPill>
+						<DecisionButtons application={a} give={give} />
 						<EditApplicationButton application={a} key={a.id} />
 						{canDelete ? <DeleteButton application={a} /> : null}
 					</div>
 				</div>
+				<RoleMissingNotice application={a} give={give} />
 				<dl className="grid gap-3 text-sm">
 					<Fact label="Role">{positionText(a.position)}</Fact>
 					<Fact label="Sent">
@@ -207,10 +218,12 @@ export function ApplicationDetailView({
 			{a.position === CARD_DESIGNER_POSITION && a.ticketNumber !== null ? (
 				<CardDesignerReviewPanel
 					number={a.ticketNumber}
+					onAccepted={() => refetch()}
 					owner={a.applicant.name}
 				/>
 			) : null}
 			<Answers sections={a.answers} />
+			{give.window}
 		</div>
 	);
 }

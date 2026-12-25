@@ -4,7 +4,6 @@ import { shownName } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import {
 	Card,
-	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -32,9 +31,8 @@ import { BirthdayGiftNote } from "@/components/birthday/birthday-gift-note";
 import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
-import { BrandCard } from "@/components/items/brand-cards/brand-card";
 import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal";
-import { brandCardOf, giftSpec } from "@/components/items/brand-cards/spec";
+import { brandCardOf } from "@/components/items/brand-cards/spec";
 import { ItemTile } from "@/components/items/item-tile";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
@@ -42,11 +40,13 @@ import { giftOf } from "@/components/items/share/shared-item";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryView } from "@/components/site/query-state";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 import { toast } from "@/lib/toast";
 import { SAMPLE_GIFT_SHOP } from "./commerce-sample";
+import { GiftBuyButton, type GiftChoices, giftPlace } from "./gift-buy-button";
 import { boughtWords, buyGift, currencyOf, type Kind } from "./gift-purchase";
 import {
 	useAttemptKeys,
@@ -58,6 +58,8 @@ import { ITEM_TILES } from "./item-tiles";
 import { QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
 import { useCheckout } from "./polar-checkout";
+import { RealMoneyGiftCard } from "./real-money-gift-card";
+import { MissingNote } from "./swap/get-currency-button";
 import type { GiftShop, Recipient, ShopItem } from "./types";
 import { toastError } from "./use-api-error";
 
@@ -265,38 +267,6 @@ function GiftRecipient({
 	);
 }
 
-function GiftBuyButton({
-	affordable,
-	busy,
-	kind,
-	onBuy,
-	price,
-}: {
-	affordable: boolean;
-	/** Buying already, or no player picked yet. */
-	busy: boolean;
-	kind: Kind;
-	onBuy: (button: HTMLElement) => void;
-	price: number;
-}) {
-	return (
-		<Button
-			busy={busy}
-			disabled={!affordable}
-			onClick={(e) => onBuy(e.currentTarget)}
-		>
-			{affordable ? (
-				<>
-					{kind === "exppack" ? "Buy" : "Send"} for
-					<CurrencyAmount amount={price} currency={currencyOf(kind)} />
-				</>
-			) : (
-				`Not enough ${currencyOf(kind)}`
-			)}
-		</Button>
-	);
-}
-
 function GiftDialog({
 	selected,
 	onClose,
@@ -315,6 +285,15 @@ function GiftDialog({
 	);
 	const recipient = picked === undefined ? (preset ?? null) : picked;
 	const [offFeed, setOffFeed] = useState(false);
+	// Back from getting credits or gems: the same friend again (#2057).
+	useKeptChoices<GiftChoices>(
+		selected ? giftPlace(selected.item) : null,
+		true,
+		(kept) => {
+			setRecipient(kept.recipient ?? undefined);
+			setOffFeed(kept.offFeed === true);
+		}
+	);
 	const toFriend = recipient !== null && recipient.id !== me?.user.id;
 	const keepOff = toFriend && offFeed;
 	const attempts = useAttemptKeys();
@@ -382,7 +361,6 @@ function GiftDialog({
 		kind === "giftcard"
 			? (me?.balances.credits ?? 0)
 			: (me?.balances.gems ?? 0);
-	const affordable = balance >= item.price;
 	const needsRecipient = kind !== "exppack";
 
 	return (
@@ -429,6 +407,14 @@ function GiftDialog({
 					{needsRecipient && toFriend ? (
 						<OffFeedSwitch checked={offFeed} onCheckedChange={setOffFeed} />
 					) : null}
+					{me && balance < item.price ? (
+						<MissingNote
+							amount={item.price - balance}
+							className="text-muted-foreground text-sm sm:text-right"
+							currency={currencyOf(kind)}
+							price={item.price}
+						/>
+					) : null}
 					<DialogFooter>
 						<ShareToFeedButton
 							name={item.name}
@@ -438,14 +424,15 @@ function GiftDialog({
 						/>
 						{me ? (
 							<GiftBuyButton
-								affordable={affordable}
+								balance={balance}
 								busy={buy.isPending || (needsRecipient && !recipient)}
+								choices={{ offFeed, recipient }}
+								item={item}
 								kind={kind}
 								onBuy={(button) => {
 									buyButton.current = button;
 									buy.mutate();
 								}}
-								price={item.price}
 							/>
 						) : (
 							<Button
@@ -459,40 +446,5 @@ function GiftDialog({
 				</DialogContent>
 			</Dialog>
 		</>
-	);
-}
-
-function RealMoneyGiftCard() {
-	const { data: me } = useMe();
-	const [recipient, setRecipient] = useState<Recipient | null>(null);
-	const { pending, start } = useCheckout();
-	return (
-		<Card size="sm">
-			<CardHeader>
-				<CardTitle>Digital gift card</CardTitle>
-				<CardDescription>
-					Pay by card and get a redeemable code worth site credits. Optionally
-					pick a friend and we will send them the code.
-				</CardDescription>
-				<CardAction className="aspect-[1000/630] w-28 sm:w-36">
-					<BrandCard label="Digital gift card" spec={giftSpec(null)} />
-				</CardAction>
-			</CardHeader>
-			<CardContent className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-				{me ? (
-					<RecipientPicker onChange={setRecipient} value={recipient} />
-				) : (
-					<div />
-				)}
-				<Button
-					busy={pending}
-					disabled={!me}
-					onClick={() => start("giftcard", { recipientId: recipient?.id })}
-				>
-					<CreditCardIcon />
-					{me ? "Buy gift card" : "Sign in to buy"}
-				</Button>
-			</CardContent>
-		</Card>
 	);
 }

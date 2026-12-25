@@ -107,6 +107,29 @@ describe("delivery job", () => {
 		expect((await profileOf(u))?.credits).toBe(0);
 	});
 
+	test("an arrived order names the copies the buyer still has", async () => {
+		const u = await makeUser({ credits: 500 });
+		const itemId = await makeItem({ price: 2000 });
+		await queuedOrder(u, { items: [{ itemId, quantity: 2 }] });
+		const got = async () =>
+			(await listMyOrders(u, { limit: 20 })).items[0]?.got;
+		expect(await got()).toEqual([]);
+		await deliverDueOrders(later(25));
+		const rows = await InventoryItemModel.find({ userId: u }).lean();
+		const names = rows.map((row) => ({
+			copyId: String(row._id),
+			itemId: String(itemId),
+		}));
+		expect(await got()).toHaveLength(2);
+		expect(await got()).toEqual(expect.arrayContaining(names));
+		// Given away since: the buttons may not act on it any more.
+		await InventoryItemModel.updateOne(
+			{ _id: rows[0]?._id },
+			{ $set: { userId: await makeUser() } }
+		);
+		expect(await got()).toEqual(names.slice(1));
+	});
+
 	test("supply goods sell back for at most 60% of what was paid", async () => {
 		const u = await makeUser({ gems: 10 });
 		// A 20.00 item bought for 10 gems (worth 3.00): the buy-back is 1.80.
@@ -240,6 +263,9 @@ describe("gifting", () => {
 		await deliverDueOrders(later(25));
 		expect(await inventoryCount(friend)).toBe(1);
 		expect(await inventoryCount(buyer)).toBe(0);
+		// The sender gets no buttons for the friend's items.
+		const [sent] = (await listMyOrders(buyer, { limit: 20 })).items;
+		expect(sent).toMatchObject({ got: [], status: "delivered" });
 		expect((await profileOf(buyer))?.credits).toBe(0);
 		const note = await NotificationModel.findOne({
 			recipientId: friend,

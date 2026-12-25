@@ -74,6 +74,7 @@ describe("who may review", () => {
 			["POST", `/admin/${id}/accept`, {}],
 			["POST", `/admin/${id}/reject`, { reason: "rules" }],
 			["POST", `/admin/${id}/take-down`],
+			["POST", "/admin/pictures/weare/0a1b2c3d4e5f/take-down"],
 			["GET", "/admin/bans"],
 			["PUT", `/admin/bans/${stranger.id}`, { reason: "spam" }],
 			["DELETE", `/admin/bans/${stranger.id}`],
@@ -315,6 +316,8 @@ describe("reject", () => {
 describe("taking down", () => {
 	const takeDown = (staff: SessionUser, id: string) =>
 		call("POST", `/admin/${id}/take-down`, staff);
+	const takeDownPicture = (staff: SessionUser, set: string, key: string) =>
+		call("POST", `/admin/pictures/${set}/${key}/take-down`, staff);
 
 	test("an accepted one leaves the wall, and its player's list says so", async () => {
 		const [owner, mod] = await Promise.all([makeUser(), makeUser("mod")]);
@@ -354,6 +357,53 @@ describe("taking down", () => {
 	test("an unknown submission: 404", async () => {
 		const mod = await makeUser("mod");
 		await expectError(await takeDown(mod, "a".repeat(24)), 404, CODES.notFound);
+	});
+
+	test("by its picture (#2062): a player's goes with its submission", async () => {
+		const [owner, mod] = await Promise.all([makeUser(), makeUser("mod")]);
+		const sent = await submitted(owner);
+		const { submission } = galleryDecisionSchema.parse(
+			await (await accept(mod, sent.id)).json()
+		);
+		const key = submission.galleryKey as string;
+		for (let click = 0; click < 2; click += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one click after another
+			const res = await takeDownPicture(mod, "weare", key);
+			expect(res.status).toBe(200);
+			expect(await res.json()).toEqual({ takenDown: true });
+		}
+		expect(await onWall(key)).toBeUndefined();
+		expect((await mine(owner)).items.at(0)?.takenDown).toBe(true);
+		expect(await staffLog(`took screenshot submission ${sent.id}`)).toBe(1);
+	});
+
+	test("by its picture: one of the archive is hidden, an unknown one 404", async () => {
+		const mod = await makeUser("mod");
+		const key = "0a1b2c3d4e5f";
+		const { _id } = await db.GalleryImageModel.create({
+			height: 1080,
+			key,
+			name: "20200101000001_1.jpg",
+			set: "history",
+			source: "archive",
+			takenAt: new Date("2020-01-01T00:00:00Z"),
+			width: 1920,
+		});
+		// The same key on the other wall is another picture.
+		await expectError(
+			await takeDownPicture(mod, "weare", key),
+			404,
+			CODES.pictureNotFound
+		);
+		for (let click = 0; click < 2; click += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: one click after another
+			const res = await takeDownPicture(mod, "history", key);
+			expect(res.status).toBe(200);
+		}
+		const row = await db.GalleryImageModel.findById(_id).lean();
+		expect(row?.hidden).toBe(true);
+		expect(String(row?.hiddenBy)).toBe(mod.id);
+		expect(await staffLog(`took gallery picture ${key}`)).toBe(1);
 	});
 });
 

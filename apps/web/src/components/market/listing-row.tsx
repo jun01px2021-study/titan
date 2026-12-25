@@ -19,6 +19,7 @@ import {
 	type ListingHandler,
 	type ListingRowData,
 	type ListingViewer,
+	missingCredits,
 	OwnActions,
 	priceOnTop,
 	RowAttributes,
@@ -182,6 +183,7 @@ export function ListingRow({
 							forItems={forItems}
 							label={label}
 							listing={listing}
+							missing={missingCredits(listing, buyer, forItems)}
 							onBuy={onBuy}
 							onTrade={onTrade}
 							pending={pending}

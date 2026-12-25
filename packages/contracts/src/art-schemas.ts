@@ -25,6 +25,15 @@ export const artStateSchema = z.object({
 }) satisfies z.ZodType<ArtState>;
 
 export const artFinishSchema = artProgressSchema.extend({
+	item: z.object({
+		copyId: z
+			.string()
+			.nullable()
+			.describe(
+				"The artwork the last finish made, null when the player no longer has it"
+			),
+		itemId: z.string(),
+	}),
 	repeated: z
 		.boolean()
 		.describe("The artwork was already made by an earlier press"),

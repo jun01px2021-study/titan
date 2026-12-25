@@ -4,6 +4,7 @@
 // with its Edit and Delete buttons. The page puts the conversation under it.
 import { REPORTS_PATH, type ReportDetail } from "@hype/contracts/admin-reports";
 import { Button } from "@hype/ui/components/button";
+import { useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -23,8 +24,9 @@ import { Panel } from "@/components/admin/kit/surface";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { toast } from "@/lib/toast";
 
-import { aboutWords } from "./report-text";
+import { aboutWords, REPORTS_KEY } from "./report-text";
 import { ReportedContentPanel } from "./reported-content";
+import { ReportedPlayerPanel } from "./reported-player";
 import { useDeleteReport, useReport } from "./use-reports";
 
 /** The Edit button brings its whole form, so it loads after the page. */
@@ -60,7 +62,10 @@ function DeleteButton({ number }: { number: number }) {
 	);
 }
 
-/** The facts of a report and, under them, the content it is about (#529). */
+/**
+ * The facts of a report and, under them, the content it is about (#529) and
+ * the reported player with Ban (#2066).
+ */
 export function ReportDetailView({
 	initial,
 	canDelete,
@@ -71,6 +76,7 @@ export function ReportDetailView({
 	canDelete: boolean;
 	viewerId: string;
 }) {
+	const client = useQueryClient();
 	const { data: r = initial } = useReport(initial.number, initial);
 	return (
 		<>
@@ -111,6 +117,10 @@ export function ReportDetailView({
 			{r.content ? (
 				<ReportedContentPanel content={r.content} viewerId={viewerId} />
 			) : null}
+			<ReportedPlayerPanel
+				onChanged={() => client.invalidateQueries({ queryKey: REPORTS_KEY })}
+				report={r}
+			/>
 		</>
 	);
 }

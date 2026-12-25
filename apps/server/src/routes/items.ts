@@ -3,6 +3,7 @@
 // and the item definitions; nothing here moves an item or edits an entry.
 import {
 	catalogDetailSchema,
+	catalogMineQuerySchema,
 	catalogMineSchema,
 	catalogOwnersQuerySchema,
 	catalogOwnersSchema,
@@ -163,7 +164,7 @@ export const itemsRoutes = new Hono<AppEnv>()
 		}
 	)
 
-	/** Copies of the item the signed-in player owns. */
+	/** Copies of the item the signed-in player owns; `?copy=` asks for one. */
 	.get(
 		"/catalog/:ref/mine",
 		describe({
@@ -174,12 +175,14 @@ export const itemsRoutes = new Hono<AppEnv>()
 		requireUser,
 		readLimit,
 		validate("param", catalogRefParam),
+		validate("query", catalogMineQuerySchema),
 		async (c) => {
 			const userId = c.get("profile")?.userId;
 			if (!userId) {
 				return c.json({ copies: 0, copy: null, sellableId: null });
 			}
-			const mine = await ownedCopies(c.req.valid("param").ref, userId);
+			const { copy } = c.req.valid("query");
+			const mine = await ownedCopies(c.req.valid("param").ref, userId, copy);
 			if (mine === null) {
 				throw notFound("This item does not exist.");
 			}

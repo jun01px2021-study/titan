@@ -16,17 +16,23 @@ import {
 import { Field, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
 import { Slider } from "@hype/ui/components/slider";
-import type { Route } from "next";
-import Link from "next/link";
 import { useState } from "react";
 
+import { GetCurrencyButton } from "@/components/commerce/swap/get-currency-button";
 import { withCurrency } from "@/components/core/currency-amount";
 import { useFormErrors } from "@/hooks/use-form-errors";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { formatNumberFull } from "@/lib/format";
 
 import { DealSummary } from "./deal-summary";
 import { startMinutes, takerSide, wholeIn } from "./hire-model";
 import { useAsk } from "./use-hire";
+
+/** The minutes as typed, kept while I get gems (#2057). */
+interface HireChoices {
+	text: string;
+}
+const hirePlace = (offer: HireOfferView) => `hire:${offer.id}`;
 
 /** What stops me from asking at all, in full sentences. */
 function stops(offer: HireOfferView, mine: HireMine, steamId: string) {
@@ -47,17 +53,20 @@ function AskForm({
 	mine,
 	offer,
 	onAsked,
+	start,
 	steamId,
 }: {
 	feePercent: number;
 	mine: HireMine;
 	offer: HireOfferView;
 	onAsked: () => void;
+	/** The minutes from before I went for gems. */
+	start: string | null;
 	steamId: string;
 }) {
 	const id = `hire-minutes-${offer.id}`;
 	const { maxMinutes, minMinutes, player, pricePerMinute } = offer;
-	const [text, setText] = useState(() => String(startMinutes(offer)));
+	const [text, setText] = useState(() => start ?? String(startMinutes(offer)));
 	const form = useFormErrors();
 	const ask = useAsk(onAsked);
 	const typed = wholeIn(text, minMinutes, maxMinutes);
@@ -144,23 +153,31 @@ function AskForm({
 				<p className="text-destructive text-sm">
 					{withCurrency(
 						`This costs ${formatNumberFull(total)} gems and you have ${formatNumberFull(mine.gems)} gems.`
-					)}{" "}
-					<Link className="font-semibold underline" href={"/bank" as Route}>
-						Open the bank
-					</Link>
+					)}
 				</p>
 			) : null}
 			<DialogFooter className="max-sm:flex-row max-sm:*:flex-1">
 				<DialogClose render={<Button type="button" variant="outline" />}>
 					Cancel
 				</DialogClose>
-				<Button
-					busy={ask.isPending}
-					disabled={short || reasons.length > 0}
-					type="submit"
-				>
-					Ask {player.name}
-				</Button>
+				{short && reasons.length === 0 ? (
+					<GetCurrencyButton
+						amount={total - mine.gems}
+						currency="gems"
+						keep={{
+							choices: { text } satisfies HireChoices,
+							place: hirePlace(offer),
+						}}
+					/>
+				) : (
+					<Button
+						busy={ask.isPending}
+						disabled={reasons.length > 0}
+						type="submit"
+					>
+						Ask {player.name}
+					</Button>
+				)}
 			</DialogFooter>
 		</form>
 	);
@@ -179,6 +196,11 @@ export function HireDialog({
 	steamId: string;
 }) {
 	const [open, setOpen] = useState(false);
+	const [start, setStart] = useState<string | null>(null);
+	useKeptChoices<HireChoices>(hirePlace(offer), true, (kept) => {
+		setStart(kept.text ?? null);
+		setOpen(true);
+	});
 	return (
 		<Dialog onOpenChange={setOpen} open={open}>
 			<DialogTrigger render={<Button size="sm" />}>
@@ -190,6 +212,7 @@ export function HireDialog({
 					mine={mine}
 					offer={offer}
 					onAsked={() => setOpen(false)}
+					start={start}
 					steamId={steamId}
 				/>
 			</DialogContent>

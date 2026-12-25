@@ -42,6 +42,7 @@ import { ReasonDialog } from "@/components/core/reason-dialog";
 import { countLabel } from "@/lib/format";
 
 import { REPORTS_KEY } from "./report-text";
+import { ReportedPicture } from "./reported-picture";
 
 type StaffKind = NonNullable<ReportedItem["staffKind"]>;
 
@@ -50,6 +51,7 @@ const TITLE: Record<ContentReportType, string> = {
 	contract: "Reported contract",
 	forum_comment: "Reported forum reply",
 	forum_thread: "Reported forum thread",
+	gallery_picture: "Reported picture",
 	group_message: "Reported group message",
 	post: "Reported post",
 	private_message: "Reported private message",
@@ -234,6 +236,18 @@ function Item({
 	viewerId: string;
 }) {
 	const elsewhere = item.state === "visible" ? ELSEWHERE[type] : null;
+	if (item.picture) {
+		return (
+			<>
+				<ItemRemoval item={item} />
+				<ReportedPicture
+					item={item}
+					picture={item.picture}
+					sender={item.author ? <ItemAuthor author={item.author} /> : null}
+				/>
+			</>
+		);
+	}
 	return (
 		<>
 			<ItemRemoval item={item} />
