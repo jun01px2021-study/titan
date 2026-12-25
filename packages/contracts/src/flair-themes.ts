@@ -185,6 +185,20 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"A barn full of tools, with the farm behind the open door. Now and then a Sentry Gun wakes up, looks around with its light and folds asleep again.",
 		{ animated: true, quality: "Legendary" }
 	),
+	flairItem(
+		"theme",
+		"theme-deep-sea-lab",
+		"Deep Sea Lab",
+		"Glass domes glow on the sea floor. Then something huge swims past behind them, and the lamps fail one by one.",
+		{ animated: true, quality: "Mythic" }
+	),
+	flairItem(
+		"theme",
+		"theme-pyroland",
+		"Pyroland",
+		"An organ on a candy hill blows bubbles, and a balloon snail drifts by. When it plays, a ribbon in five colours streams over the land.",
+		{ animated: true, quality: "Legendary" }
+	),
 ];
 
 /**
@@ -194,22 +208,7 @@ export const THEME_FLAIR: readonly FlairItem[] = [
  * and comes out by moving to THEME_FLAIR without it, and its set getting store
  * ids in ./site-items.
  */
-export const COMING_THEMES: readonly FlairItem[] = [
-	flairItem(
-		"theme",
-		"theme-deep-sea-lab",
-		"Deep Sea Lab",
-		"Glass domes glow on the sea floor. Then something huge swims past behind them, and the lamps fail one by one.",
-		{ animated: true, event: "Not out yet", quality: "Mythic" }
-	),
-	flairItem(
-		"theme",
-		"theme-pyroland",
-		"Pyroland",
-		"An organ on a candy hill blows bubbles, and a balloon snail drifts by. When it plays, a ribbon in five colours streams over the land.",
-		{ animated: true, event: "Not out yet", quality: "Legendary" }
-	),
-];
+export const COMING_THEMES: readonly FlairItem[] = [];
 
 /** Every theme the site can draw. */
 export const DRAWN_THEMES: readonly FlairItem[] = [

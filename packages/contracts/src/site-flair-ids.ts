@@ -290,4 +290,6 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	...livingTheme("eyeaduct"),
 	...livingTheme("helltower"),
 	...livingTheme("engineer-workshop"),
+	...livingTheme("deep-sea-lab"),
+	...livingTheme("pyroland"),
 ];
