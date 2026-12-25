@@ -153,6 +153,7 @@ public Action Event_ProgressionDeath(Event event, const char[] name, bool dontBr
 		return Plugin_Continue;
 	}
 	Stats_OnKill(event, attacker);
+	Breakthroughs_OnKill(attacker, assister, victim);
 	bool giant = botVictim && mvm && Gamemode_IsGiantBot(victim);
 	if (Titan_IsValidClient(assister, false))
 	{

@@ -16,6 +16,7 @@ import {
 import {
 	type BoostsSection,
 	BoostsSectionSchema,
+	BREAKTHROUGHS,
 	catalogue,
 	ECONOMY_XP_BASE,
 } from "@hype/game-contract";
@@ -66,11 +67,13 @@ export const SUPERCHARGE_TIERS = [
 ] as const;
 
 /**
- * XP rewards granted without boosts (legacy `bIgnoreBoost = true`), and the
- * Auto seed extra, which is a share of the base XP by itself (#1691).
+ * XP rewards granted without boosts (legacy `bIgnoreBoost = true`), the
+ * Auto seed extra, which is a share of the base XP by itself (#1691), and
+ * breakthroughs, which pay the XP they name (#150).
  */
 export const UNBOOSTED_REASONS = new Set([
 	"autoSeed",
+	"breakthrough",
 	"loot:xpVial",
 	"loot:faucet",
 ]);
@@ -398,6 +401,7 @@ export async function buildBoostsSection(
 		}))
 		.sort((a, b) => a.reason.localeCompare(b.reason));
 	return BoostsSectionSchema.parse({
+		breakthroughs: BREAKTHROUGHS,
 		gems: {
 			ads: 1,
 			dailyRaid: state.raid.active,

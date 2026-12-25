@@ -2,8 +2,8 @@
 //
 // Registers (called once by ../index.ts):
 // - counter prefixes `xp` (base milli-XP → reward kernel) and `stat`;
-// - events `economy.loot` and `economy.rebirth` (the in-game rebirth confirm,
-//   services/rebirth);
+// - events `economy.breakthrough` (XP for streaks, #150), `economy.loot` and
+//   `economy.rebirth` (the in-game rebirth confirm, services/rebirth);
 // - the XP boost provider and the level-up rewards hook of the reward kernel;
 // - snapshot sections `wallet`, `stats` (+ rev watches on Profile), `season`
 //   (+ rev watch on season_players) and the server section `boosts`.
@@ -15,6 +15,7 @@
 // #1608), so what they pay out already knows whether the player is AFK.
 import {
 	BoostsSectionSchema,
+	economyBreakthrough,
 	economyLoot,
 	economyRebirth,
 	SeasonSectionSchema,
@@ -35,6 +36,7 @@ import {
 import { registerLevelUpHook, registerXpBoostProvider } from "../core/rewards";
 import { onPlaytime } from "../players-chat";
 import { buildBoostsSection, economyXpBoost } from "./boosts";
+import { applyBreakthrough } from "./breakthroughs";
 import { countItemPlay } from "./item-play";
 import { grantLevelUpRewards } from "./levelup";
 import { applyLoot } from "./loot";
@@ -79,6 +81,9 @@ export function register(): void {
 	);
 	registerCounterPrefix("amount", (ctx, entries) =>
 		applyAmountCounters(ctx, entries)
+	);
+	registerEvent(economyBreakthrough, (ctx, payload) =>
+		applyBreakthrough(ctx, payload)
 	);
 	registerEvent(economyLoot, (ctx, payload) => applyLoot(ctx, payload));
 	registerEvent(economyRebirth, (ctx, payload) =>

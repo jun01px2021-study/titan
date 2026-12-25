@@ -205,6 +205,70 @@ int Boosts_MvMPct(int defenders, int visibleSlots)
 	return MVM_BOOST_BASE_PCT + steps * MVM_BOOST_STEP_PCT;
 }
 
+/* --------------------------- breakthroughs (#150) -------------------------- */
+// The ids and the default goals of BREAKTHROUGHS in
+// packages/game-contract/src/domains/economy/breakthroughs.ts; the bootstrap
+// `boosts.breakthroughs` replaces the goals (breakthroughs.sp).
+
+enum
+{
+	Breakthrough_LastSurvivor = 0,
+	Breakthrough_GalacticDestroyer,
+	Breakthrough_Mastermind,
+	Breakthrough_MasterOfPrecision,
+	Breakthrough_PhantomSiege,
+	Breakthrough_Count
+}
+
+char g_sBreakthroughIds[Breakthrough_Count][] = { "lastSurvivor", "galacticDestroyer", "mastermind", "masterOfPrecision", "phantomSiege" };
+/** Active seconds, kills, assists, damage, rounds won in a row. */
+int g_iBreakthroughGoals[Breakthrough_Count] = { 1800, 10, 5, 3000, 3 };
+/** The same in Mann vs. Machine (robots, waves). */
+int g_iBreakthroughMvmGoals[Breakthrough_Count] = { 1800, 100, 50, 30000, 3 };
+
+/** The breakthrough with this id, -1 for one this plugin does not know. */
+int Breakthroughs_Find(const char[] id)
+{
+	for (int i = 0; i < Breakthrough_Count; i++)
+	{
+		if (StrEqual(id, g_sBreakthroughIds[i]))
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+/** What the player did for it: "10 kills in one life", "3 waves won in a row". */
+void Breakthroughs_Describe(int streak, int goal, bool mvm, char[] out, int maxlen)
+{
+	char amount[16];
+	Titan_FormatNumber(streak == Breakthrough_LastSurvivor ? goal / 60 : goal, amount, sizeof(amount));
+	switch (streak)
+	{
+		case Breakthrough_LastSurvivor:
+		{
+			Format(out, maxlen, "%s minutes on the server", amount);
+		}
+		case Breakthrough_GalacticDestroyer:
+		{
+			Format(out, maxlen, "%s kills in one life", amount);
+		}
+		case Breakthrough_Mastermind:
+		{
+			Format(out, maxlen, "%s assists in one life", amount);
+		}
+		case Breakthrough_MasterOfPrecision:
+		{
+			Format(out, maxlen, "%s damage in one life", amount);
+		}
+		default:
+		{
+			Format(out, maxlen, "%s %s won in a row", amount, mvm ? "waves" : "rounds");
+		}
+	}
+}
+
 /* --------------------------------- display --------------------------------- */
 
 /**

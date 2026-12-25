@@ -75,6 +75,7 @@ coming after that.
 | [Collection book](/docs/economy/collection) | Slotting an item awards XP by its rarity, once per item |
 | [Mission ratings](#mvm-mission-ratings) | Finishing a Mann vs. Machine mission fast, and picking up its money, adds up to **+75%** of the mission's XP |
 | [MvM record rewards](#mvm-record-rewards) | New best times, players you pass on a mission's board, first stars and good places of the week pay XP and chests |
+| [Breakthroughs](#breakthroughs) | A streak in one life or one visit, such as 10 kills without dying: **1,500 to 3,000 XP** |
 | [Arcade play XP](#arcade-play-xp) | Each play of a website arcade game, up to **500 XP a day** per game |
 
 ## Base XP
@@ -93,6 +94,29 @@ This is what each action pays before your boosts:
 | Mission completed | 2,000 |
 
 Daily contracts, other contracts and Campaign contracts pay XP on top.
+
+## Breakthroughs
+
+A breakthrough is a streak on the servers that pays XP the moment you reach it. Chat and your
+screen tell you which one it was and how much XP you got.
+
+| Breakthrough | What to do | Goal | In Mann vs. Machine | XP | Times a day |
+| --- | --- | --- | --- | --- | --- |
+| **Last Survivor** | Play on one server without leaving it | 30 minutes | 30 minutes | **3,000** | 2 |
+| **Galactic Destroyer** | Kills in one life | 10 | 100 | **2,000** | 3 |
+| **Mastermind** | Assists in one life | 5 | 50 | **1,500** | 3 |
+| **Master of Precision** | Damage in one life | 3,000 | 30,000 | **1,500** | 3 |
+| **Phantom Siege** | Rounds or waves won in a row | 3 | 3 | **2,000** | 3 |
+
+- A life ends when you die or spawn again. Each breakthrough pays once per life, Last Survivor once
+  per visit to a server. A map change does not end your visit.
+- Phantom Siege starts over after it pays, and after a lost round or wave. Rounds shorter than a
+  minute, or without a real player on the other team, count for nothing.
+- Outside Mann vs. Machine only kills, assists and damage on real players who are not AFK count.
+- Time you are AFK does not count, and you can't reach a breakthrough while AFK.
+- The daily limit is for all servers together and starts again at midnight UTC.
+- [The Idle server](/docs/servers#the-idle-server) has no breakthroughs, and neither have zombie and
+  bowling modes.
 
 ## Level-up rewards
 
@@ -273,7 +297,8 @@ New players also get credits: see [Welcome credits](/docs/economy#welcome-credit
 <Figure name="boost-stack" />
 
 Apart from a rebirth, XP vials and supply faucets from the supply drops are never boosted, and
-EXP packs and the collection book add their XP directly, without boosts. Gem drops have bonuses of their
+EXP packs and the collection book add their XP directly, without boosts. [Breakthroughs](#breakthroughs)
+pay the XP in their table, without boosts too. Gem drops have bonuses of their
 own, see [Currencies](/docs/economy).
 
 ## AFK players
@@ -283,7 +308,7 @@ name gets the `AFK | ` tag, and your next input clears it.
 
 | Situation | What happens |
 | --- | --- |
-| You are AFK | **Nothing is cut.** You keep all your XP, "Time Played" XP, gems and lucky coins, and AFK time counts for titles, contracts, achievements, farm seeds and the advent calendar |
+| You are AFK | **Nothing is cut**, only [breakthroughs](#breakthroughs) wait until you are back. You keep all your XP, "Time Played" XP, gems and lucky coins, and AFK time counts for titles, contracts, achievements, farm seeds and the advent calendar |
 | You kill an AFK player, or assist on the kill | **0 XP**. The kill or assist still counts in your stats, contracts and achievements |
 
 The in-game XP message shows **(AFK player: no XP)** for a kill on an AFK player.

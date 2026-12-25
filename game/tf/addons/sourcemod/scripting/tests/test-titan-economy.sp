@@ -36,6 +36,8 @@ public void OnPluginStart()
 	Tests_Run("Boosts_TierFor", Test_TierFor);
 	Tests_Run("supercharge after a server switch (#319)", Test_SuperchargeCarried);
 	Tests_Run("Boosts_MvMPct", Test_MvMPct);
+	Tests_Run("Breakthroughs_Find", Test_BreakthroughFind);
+	Tests_Run("Breakthroughs_Describe", Test_BreakthroughDescribe);
 	Tests_Run("Display_RarityColor", Test_RarityColor);
 	Tests_Run("Display_Xp", Test_DisplayXp);
 	Tests_Run("Display_Progression", Test_Progression);
@@ -263,6 +265,33 @@ void Test_Progression()
 	AssertStrEq("later levels span 20,000", text, "[1/20,000]");
 	Display_Progression(70000, text, sizeof(text));
 	AssertStrEq("later level", text, "[5,000/20,000]");
+}
+
+// #150: ids as in BREAKTHROUGHS of @hype/game-contract.
+void Test_BreakthroughFind()
+{
+	AssertEq("first", Breakthroughs_Find("lastSurvivor"), Breakthrough_LastSurvivor);
+	AssertEq("last", Breakthroughs_Find("phantomSiege"), Breakthrough_PhantomSiege);
+	AssertEq("unknown", Breakthroughs_Find("nope"), -1);
+	AssertEq("kills in one life", g_iBreakthroughGoals[Breakthrough_GalacticDestroyer], 10);
+	AssertEq("robots in one life", g_iBreakthroughMvmGoals[Breakthrough_GalacticDestroyer], 100);
+}
+
+void Test_BreakthroughDescribe()
+{
+	char text[64];
+	Breakthroughs_Describe(Breakthrough_LastSurvivor, 1800, false, text, sizeof(text));
+	AssertStrEq("time", text, "30 minutes on the server");
+	Breakthroughs_Describe(Breakthrough_GalacticDestroyer, 10, false, text, sizeof(text));
+	AssertStrEq("kills", text, "10 kills in one life");
+	Breakthroughs_Describe(Breakthrough_Mastermind, 50, true, text, sizeof(text));
+	AssertStrEq("assists", text, "50 assists in one life");
+	Breakthroughs_Describe(Breakthrough_MasterOfPrecision, 30000, true, text, sizeof(text));
+	AssertStrEq("damage", text, "30,000 damage in one life");
+	Breakthroughs_Describe(Breakthrough_PhantomSiege, 3, false, text, sizeof(text));
+	AssertStrEq("rounds", text, "3 rounds won in a row");
+	Breakthroughs_Describe(Breakthrough_PhantomSiege, 3, true, text, sizeof(text));
+	AssertStrEq("waves", text, "3 waves won in a row");
 }
 
 // #816: a wallet past 32 bits showed "-$0.01"; a balance never shows a minus.

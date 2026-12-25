@@ -10,6 +10,11 @@
 
 // ---- event types (use with TitanAPI_Emit*) ----
 
+// economy.breakthrough [value], v1
+#define TITAN_EV_ECONOMY_BREAKTHROUGH "economy.breakthrough"
+#define TITAN_EV_ECONOMY_BREAKTHROUGH_CLASS "value"
+#define TITAN_EV_ECONOMY_BREAKTHROUGH_FLAGS TitanEmit_Default
+
 // economy.loot [value], v1
 #define TITAN_EV_ECONOMY_LOOT "economy.loot"
 #define TITAN_EV_ECONOMY_LOOT_CLASS "value"

@@ -172,6 +172,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"fortune.map_reward": { group: "rewards", text: "Arcade map reward" },
 	"game:battlepass.levelUp": { group: "rewards", text: "Battle pass level" },
 	"game:bossDefeated": { group: "rewards", text: "Boss defeated" },
+	"game:breakthrough": { group: "rewards", text: "Breakthrough" },
 	"game:challenges.completed": {
 		group: "rewards",
 		text: "Campaign goal completed",

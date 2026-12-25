@@ -110,6 +110,7 @@ export function refuseIdleLaw(
 /** Events that pay for play: refused as a whole. */
 const PLAY_EVENTS = new Set([
 	"casino.bounty.claim",
+	"economy.breakthrough",
 	"legend.loot",
 	"missions.complete",
 	"mvm.challenge.complete",

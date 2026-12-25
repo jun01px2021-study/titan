@@ -72,6 +72,7 @@ describe("rules", () => {
 		expect(loot("timer")).toBe(false);
 		expect(loot("drop")).toBe(true);
 		expect(paysForPlay("sidequests.complete", {})).toBe(true);
+		expect(paysForPlay("economy.breakthrough", {})).toBe(true);
 		expect(paysForPlay("store.showdown.win", {})).toBe(true);
 		expect(paysForPlay("session.start", {})).toBe(false);
 	});
@@ -143,6 +144,30 @@ describe("challenge progress", () => {
 
 	test("both move on a normal server", async () => {
 		expect(await progressOn([])).toEqual({ kill: 3, time: 1 });
+	});
+});
+
+describe("breakthroughs", () => {
+	async function breakthroughOn(tags: string[]) {
+		const sim = await serverOf(tags);
+		await join(A);
+		const row = sim.emit("economy.breakthrough", A, {
+			id: "galacticDestroyer",
+		});
+		const { results } = await sim.flush();
+		return results.get(sim.eventId(row.seq));
+	}
+
+	test("a streak is refused on an idle server", async () => {
+		expect(await breakthroughOn(["idle"])).toMatchObject({
+			code: "IDLE_SERVER",
+			status: "rejected",
+		});
+		expect((await profile())?.score ?? 0).toBe(0);
+	});
+
+	test("a streak pays on a normal server", async () => {
+		expect((await breakthroughOn([]))?.status).toBe("applied");
 	});
 });
 

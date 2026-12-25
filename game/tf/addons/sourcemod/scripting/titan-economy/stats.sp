@@ -162,6 +162,7 @@ public void Hook_StatsTakeDamagePost(int victim, int attacker, int inflictor, fl
 	if (!IsFakeClient(attacker))
 	{
 		Stats_Add(attacker, StatsAmount_Damage, dealt);
+		Breakthroughs_OnDamage(attacker, victim, dealt);
 	}
 	if (!IsFakeClient(victim))
 	{

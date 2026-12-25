@@ -5,7 +5,7 @@ import { describe, expect, test } from "bun:test";
 
 import { LEVEL_TIERS } from "@hype/contracts/level-tiers";
 import { SAFE_RULES } from "@hype/db";
-import { LIMITS } from "@hype/game-contract";
+import { BREAKTHROUGHS, LIMITS } from "@hype/game-contract";
 
 import {
 	BUY_GEMS_PER_REFINED,
@@ -106,12 +106,25 @@ describe("levels docs quote the boosts the server applies", () => {
 		}
 		expect([...UNBOOSTED_REASONS].sort()).toEqual([
 			"autoSeed",
+			"breakthrough",
 			"loot:faucet",
 			"loot:xpVial",
 		]);
 		expect(page).toContain(
 			"Apart from a rebirth, XP vials and supply faucets from the supply drops are never boosted"
 		);
+	});
+
+	test("the breakthroughs table (#150)", () => {
+		const n = (value: number) => value.toLocaleString("en-US");
+		for (const { goal, id, mvmGoal, name, perDay, xp } of BREAKTHROUGHS) {
+			const amounts =
+				id === "lastSurvivor"
+					? `${goal / 60} minutes | ${mvmGoal / 60} minutes`
+					: `${n(goal)} | ${n(mvmGoal)}`;
+			expect(page).toContain(`| **${name}** |`);
+			expect(page).toContain(`| ${amounts} | **${n(xp)}** | ${perDay} |`);
+		}
 	});
 
 	test("bonuses add up: the worked example", () => {

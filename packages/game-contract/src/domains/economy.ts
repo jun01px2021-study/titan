@@ -22,8 +22,10 @@ import {
 	defineXpReasons,
 	type XpReasonRate,
 } from "../registry";
+import { BreakthroughSchema } from "./economy/breakthroughs";
 
 export * from "./economy/amounts";
+export * from "./economy/breakthroughs";
 export * from "./economy/loot";
 export * from "./economy/reads";
 export * from "./economy/season";
@@ -361,6 +363,8 @@ const BoostFlag = z.object({
 });
 
 export const BoostsSectionSchema = z.object({
+	/** Streaks that pay XP (#150): the game counts them against these goals. */
+	breakthroughs: z.array(BreakthroughSchema),
 	/** Server-side additive XP boosts in force now (display; the server recomputes per award). */
 	xp: z.object({
 		dailyRaid: BoostFlag,
@@ -419,7 +423,7 @@ export type BoostsSection = z.infer<typeof BoostsSectionSchema>;
 
 export const boostsServerSection = defineServerSection({
 	description:
-		"XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), time-reward rates, supercharge tiers, XP reasons and the level curve (display only; every value is recomputed server-side).",
+		"XP/gem/lucky-coin boosts in force for the calling server (daily raid, event boosts, twilight, Friday, weekend, sponsor, MvM fill), time-reward rates, supercharge tiers, breakthrough goals, XP reasons and the level curve (display only; every value is recomputed server-side).",
 	domain: "economy",
 	name: "boosts",
 	schema: BoostsSectionSchema,

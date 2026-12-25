@@ -18,7 +18,8 @@
 // boosts (display mirror, sm_boosts, daily raid), awards, natives,
 // progression (kills/rounds/waves), multikill (double, triple and quad kills, #348), stats (season board stats: damage,
 // healing, headshots, buildings, captures, #472), round, supercharge, levelup (also the
-// rebirth notice), rebirth (!rebirth), wallet (drop notices + commands),
+// rebirth notice), rebirth (!rebirth), breakthroughs (#150: streaks that pay XP),
+// wallet (drop notices + commands),
 // botlevel (#55: bots on PvP maps level up just for show, never sent to the API).
 #pragma semicolon 1
 #pragma newdecls required
@@ -71,6 +72,7 @@
 #include "titan-economy/levelup.sp"
 #include "titan-economy/levelreward.sp"
 #include "titan-economy/rebirth.sp"
+#include "titan-economy/breakthroughs.sp"
 #include "titan-economy/wallet.sp"
 #include "titan-economy/botlevel.sp"
 
@@ -99,6 +101,7 @@ public void OnPluginStart()
 	Wallet_Init();
 	Boosts_Init();
 	Rebirth_Init();
+	Breakthroughs_Init();
 	BotLevel_Init();
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
@@ -158,6 +161,7 @@ public void OnMapStart()
 	Boosts_OnMapStart();
 	LevelUp_Precache();
 	Stats_OnMapStart();
+	Breakthroughs_OnMapStart();
 }
 
 public void OnMapEnd()
@@ -172,6 +176,7 @@ public void OnClientPutInServer(int client)
 	BotLevel_Reset(client);
 	MultiKill_Reset(client);
 	Stats_OnClientPutInServer(client);
+	Breakthroughs_OnClientPutInServer(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -217,6 +222,7 @@ public void TitanAPI_OnPlayerSectionUpdated(int client, const char[] section)
 public void TitanAPI_OnBootstrap()
 {
 	Boosts_OnBootstrap();
+	Breakthroughs_OnBootstrap();
 }
 
 public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
@@ -236,5 +242,9 @@ public void TitanAPI_OnNotice(int client, const char[] kind, JSONObject data)
 	else if (StrEqual(kind, "economy.welcomeBoost"))
 	{
 		Boosts_OnWelcome(client, data);
+	}
+	else if (StrEqual(kind, "economy.breakthrough"))
+	{
+		Breakthroughs_OnNotice(client, data);
 	}
 }
