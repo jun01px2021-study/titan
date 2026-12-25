@@ -36,6 +36,7 @@ import { lookDesigner } from "./web-shots-look-pieces.mjs";
 import { marketBuy } from "./web-shots-market-buy.mjs";
 import { marks } from "./web-shots-marks.mjs";
 import { miniHats } from "./web-shots-mini-hats.mjs";
+import { nameMarks } from "./web-shots-names.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
 import { onePress } from "./web-shots-one-press.mjs";
@@ -414,6 +415,7 @@ export const FIXTURES = {
 	"market-buy": marketBuy(TEST_VIEWER),
 	marks: marks(TEST_VIEWER),
 	"mini-hats": miniHats(TEST_VIEWER, inventory, chestOpen),
+	names: nameMarks(TEST_VIEWER),
 	notifications: notifications(TEST_VIEWER),
 	"one-copy": oneCopy(TEST_VIEWER, inventory, chestOpen),
 	"one-press": onePress(TEST_VIEWER, inventory, chestOpen),
