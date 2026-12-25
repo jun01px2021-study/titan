@@ -46,19 +46,22 @@ import { InItemHover, ItemHover } from "./preview/item-hover";
 import type { ShownItem } from "./preview/preview-data";
 import { tagColours } from "./preview/tag-colours";
 
-// titan.tf's own cards, loaded with the first one.
+// These four load with the first one of their kind. `dynamic` alone puts no
+// boundary around them, and React would hide all of the page up to the next one
+// meanwhile (#2081): draw them only inside <Suspense>.
+// titan.tf's own cards.
 const BrandCard = dynamic(() =>
 	import("./brand-cards/brand-card").then((m) => m.BrandCard)
 );
-// A bounty head (#52) is drawn in 3D, loaded with the first one.
+// A bounty head (#52) is drawn in 3D.
 const HeadArt = dynamic(() =>
 	import("@/components/bounty-heads/head-art").then((m) => m.HeadArt)
 );
-// A site look (#933) is drawn by the Flair parts, loaded with the first one.
+// A site look (#933) is drawn by the Flair parts.
 const SiteLookArt = dynamic(() =>
 	import("./site-look-art").then((m) => m.SiteLookArt)
 );
-// One of TF2's own effects or stances (#1888), loaded with the first one.
+// One of TF2's own effects or stances (#1888).
 const LookImage = dynamic(() =>
 	import("@/components/wardrobe/look-image").then((m) => m.LookImage)
 );
@@ -281,7 +284,9 @@ function useItemArt({
 	if (brand) {
 		return (
 			<span className={cn("block size-full select-none", className)}>
-				<BrandCard label={alt} spec={brand} />
+				<Suspense>
+					<BrandCard label={alt} spec={brand} />
+				</Suspense>
 			</span>
 		);
 	}
@@ -289,7 +294,7 @@ function useItemArt({
 	if (own) {
 		return (
 			<span className={cn("block size-full select-none", className)}>
-				{own}
+				<Suspense>{own}</Suspense>
 			</span>
 		);
 	}

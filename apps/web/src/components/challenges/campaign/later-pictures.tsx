@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { ComponentProps } from "react";
+import { type ComponentProps, Suspense } from "react";
 
 import type { RewardTile } from "../reward-tile";
 import type { UserChip } from "../user-chip";
@@ -10,7 +10,9 @@ import type { UserChip } from "../user-chip";
  * The reward pictures and the player chip bring the item preview card and the
  * avatar effects with them. They are in the first HTML; their code comes after
  * the page's first load, which has a size limit (titan#966). Each one's place
- * keeps its size meanwhile, so a jump to a campaign lands right.
+ * keeps its size meanwhile, so a jump to a campaign lands right, and has a
+ * boundary: without one React hides the whole list until the code is there,
+ * and the page is thrown back to its top (titan#2081).
  */
 const Tile = dynamic(() => import("../reward-tile").then((m) => m.RewardTile));
 const Chip = dynamic(() => import("../user-chip").then((m) => m.UserChip));
@@ -25,7 +27,9 @@ export function LaterRewardTile({
 			className="inline-flex shrink-0"
 			style={{ minHeight: size, minWidth: size }}
 		>
-			<Tile size={size} {...props} />
+			<Suspense>
+				<Tile size={size} {...props} />
+			</Suspense>
 		</span>
 	);
 }
@@ -34,7 +38,9 @@ export function LaterRewardTile({
 export function LaterUserChip(props: ComponentProps<typeof UserChip>) {
 	return (
 		<span className="inline-flex min-h-6 min-w-0">
-			<Chip {...props} />
+			<Suspense>
+				<Chip {...props} />
+			</Suspense>
 		</span>
 	);
 }
