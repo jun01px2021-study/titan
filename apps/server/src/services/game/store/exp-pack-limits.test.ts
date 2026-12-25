@@ -51,7 +51,7 @@ import {
 
 /** The largest pack in the store (MEGA EXP Pack). */
 const MEGA_XP = 4_000_000;
-/** Far above every boost together (42 was the most seen in a real hour). */
+/** A boost on packs: it must never count (#2050). */
 const BOOST = 100;
 const HOUR = 3_600_000;
 const LIMITS = DEFAULT_BUDGETS.official;
@@ -127,7 +127,7 @@ async function almostNextLevel(): Promise<number> {
 const levelOfA = async () => calculateLevel((await profileOf(A))?.score ?? 0);
 
 describe("EXP packs and the hourly limits", () => {
-	test("the largest pack at the highest boost is used while the hour is almost full", async () => {
+	test("the largest pack is used while the hour is almost full", async () => {
 		await seedChests();
 		const sim = await almostFull();
 		const [pack] = await givePacks(1);
@@ -143,7 +143,7 @@ describe("EXP packs and the hourly limits", () => {
 		expect((used.result as StoreUseResult).message).toEndWith(EXP_PACK_NOTE);
 
 		const { xp } = used.result as StoreUseResult;
-		expect(xp).toBeGreaterThanOrEqual(MEGA_XP * BOOST);
+		expect(xp).toBe(MEGA_XP);
 		const profile = await profileOf(A);
 		expect(profile?.score).toBe(xp);
 		expect(calculateLevel(xp)).toBeGreaterThan(LIMITS.levelUps);
@@ -210,7 +210,7 @@ describe("EXP packs and the hourly limits", () => {
 		);
 		await sim.flush({ dropResponse: true });
 		const profile = await profileOf(A);
-		expect(profile?.score).toBeGreaterThanOrEqual(MEGA_XP * BOOST);
+		expect(profile?.score).toBe(MEGA_XP);
 
 		const again = await sim.flush({ duplicate: true });
 		expect(only(again.results, sim, row.seq).status).toBe("duplicate");

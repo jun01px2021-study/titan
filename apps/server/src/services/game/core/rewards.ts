@@ -49,7 +49,7 @@ export type Reward =
 	/**
 	 * Base milli-XP; boosts from the registered XP boost providers, then rebirth.
 	 * `exact`: this much XP and no more, whatever boosts the player has (what a
-	 * bought item promises, #1770).
+	 * bought item promises, #1770; an EXP pack, #2050).
 	 * `noLevelRewards`: the levels this XP reaches pay no credits and no chests.
 	 * For the XP of an item that can be bought or gifted (#1938).
 	 * `ownedItem`: XP of an owned item that is used up (an EXP pack). It does not

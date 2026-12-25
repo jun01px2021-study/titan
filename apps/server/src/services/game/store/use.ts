@@ -321,6 +321,8 @@ export async function applyUse(
 				[
 					{
 						baseMilliXp: exp * MILLI,
+						// The XP on the label: no boost of any kind, rebirth included (#2050).
+						exact: true,
 						kind: "xp",
 						ownedItem: true,
 						reason: "expPack",

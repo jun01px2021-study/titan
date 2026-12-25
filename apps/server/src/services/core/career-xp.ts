@@ -1,7 +1,8 @@
 // The one place that raises a player's career XP (`Profile.score`). Game
 // events, EXP packs, the collection book and the arcade all end here, so the
 // permanent rebirth boost (#675) is applied once, after every other boost, and
-// the XP ledger row is always written with it.
+// the XP ledger row is always written with it. An EXP pack is `flat`: it gives
+// the XP on its label (#2050).
 //
 // Career XP only. Season XP takes the amount without the rebirth boost: the
 // caller passes its own amount to `addSeasonXp`.

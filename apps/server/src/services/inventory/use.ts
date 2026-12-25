@@ -225,14 +225,15 @@ async function applyGiftCard(ctx: UseContext): Promise<UseResult> {
 	};
 }
 
-/** Item_EXPPack<N>: +N XP, times the player's rebirth boost. */
+/** Item_EXPPack<N>: +N XP, career and season, whatever boosts the player has (#2050). */
 async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 	const exp = Number(EXP_RE.exec(ctx.item.function ?? "")?.[1]);
 	if (!(Number.isSafeInteger(exp) && exp > 0)) {
 		throw notUsable();
 	}
 	const used = await consume(ctx.owner, ctx.inventoryId, ctx.session, APPLIED);
-	const career = await raiseCareerXp({
+	await raiseCareerXp({
+		flat: true,
 		line: {
 			meta: { itemId: String(ctx.item._id), serial: used.serial ?? null },
 			reason: "inventory.use.exppack",
@@ -242,8 +243,7 @@ async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 		session: ctx.session,
 		userId: ctx.owner.userId,
 	});
-	const xp = career?.xp ?? exp;
-	await recordXpDay(ctx.owner.steamId, xp, "other", ctx.session);
+	await recordXpDay(ctx.owner.steamId, exp, "other", ctx.session);
 	await addSeasonXp({
 		now: new Date(),
 		session: ctx.session,
@@ -253,7 +253,7 @@ async function applyExpPack(ctx: UseContext): Promise<UseResult> {
 	});
 	return {
 		consumed: true,
-		message: expPackMessage(xp),
+		message: expPackMessage(exp),
 	};
 }
 

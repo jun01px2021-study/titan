@@ -241,7 +241,7 @@ describe("use item", () => {
 		expect(await score()).toBe(250);
 	});
 
-	test("EXP packs and collection XP get the rebirth boost and say so", async () => {
+	test("collection XP gets the rebirth boost, an EXP pack gives its label XP", async () => {
 		await ProfileModel.updateOne(
 			{ userId: owner.userId },
 			{
@@ -254,14 +254,14 @@ describe("use item", () => {
 		const pack = await makeItem({ function: "Item_EXPPack250" });
 		const [packId] = await grantItems(owner, pack._id);
 		expect((await applyItem(owner, String(packId))).message).toBe(
-			"You have applied 375 XP onto your account. Levels from packs don't give level rewards."
+			"You have applied 250 XP onto your account. Boosts don't apply to packs, and levels from packs don't give level rewards."
 		);
 		const emote = await makeItem({ quality: "Epic", type: "Emote" });
 		const [emoteId] = await grantItems(owner, emote._id);
 		const slotted = await slotIntoCollection(owner, String(emoteId));
 		expect(slotted.reward).toBe(750);
 		const profile = await ProfileModel.findOne({ userId: owner.userId }).lean();
-		expect(profile?.score).toBe(1125);
+		expect(profile?.score).toBe(1000);
 	});
 
 	test("a cheat code is refused on the website and kept (used in game only)", async () => {

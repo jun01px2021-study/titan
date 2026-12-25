@@ -346,7 +346,7 @@ describe("store.use", () => {
 		);
 		expect(gift?.creditsCents).toBe(2500);
 		expect(refund?.creditsCents).toBe(1500);
-		expect(exp?.xp).toBeGreaterThanOrEqual(500);
+		expect(exp?.xp).toBe(500);
 		expect(expander?.maxSlots).toBeGreaterThan(0);
 		expect(plus?.plusUntil).toBeGreaterThan(Date.now() / 1000);
 		const p = await profileOf(A);

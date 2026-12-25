@@ -139,7 +139,7 @@ export function GiftShopView({
 						/>
 						{meta?.checkout.giftcard && !minor ? <RealMoneyGiftCard /> : null}
 						<Section
-							description="Paid in gems. Use them from your inventory for bonus EXP."
+							description="Paid in gems. Use one from your inventory for exactly the XP on its label. Boosts don't apply."
 							items={shop.exppacks}
 							kind="exppack"
 							onSelect={setSelected}
