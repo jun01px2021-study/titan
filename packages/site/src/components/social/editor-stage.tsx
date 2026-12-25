@@ -50,8 +50,10 @@ export function EditorStage({
 	return (
 		<div className={cn("flex flex-col md:min-h-0", className)}>
 			{/* The picture stays outside the part that scrolls, which would cut
-			    off a hat or frame that stands out above it. */}
-			<div className="flex gap-3 px-4 pt-2 md:min-h-0">
+			    off a hat or frame that stands out above it. On a phone the row
+			    starts 16px down, so a hat stays clear of the header's buttons
+			    (#2005). */}
+			<div className="flex gap-3 px-4 pt-4 md:min-h-0 md:pt-2">
 				{stage.lead}
 				<div className="-mr-4 -ml-1 min-w-0 flex-1 pr-4 pl-1 md:overflow-y-auto">
 					{stage.above}

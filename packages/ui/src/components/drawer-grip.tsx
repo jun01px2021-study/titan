@@ -30,6 +30,19 @@ export function DrawerGrip({
 	const dismiss = useRef(onDismiss);
 	dismiss.current = onDismiss;
 
+	// The header is solid only while content is under it (drawer-phone.css).
+	useEffect(() => {
+		const popup = grip.current?.parentElement;
+		if (!popup) {
+			return;
+		}
+		const mark = () =>
+			popup.toggleAttribute("data-scrolled", popup.scrollTop > 0);
+		mark();
+		popup.addEventListener("scroll", mark, { passive: true });
+		return () => popup.removeEventListener("scroll", mark);
+	}, []);
+
 	useEffect(() => {
 		const popup = grip.current?.parentElement;
 		if (!(popup && dismiss.current)) {

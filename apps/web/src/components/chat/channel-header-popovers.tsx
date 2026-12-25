@@ -78,7 +78,13 @@ export function ChannelPlayersPopover({
 	label: ReactNode;
 }) {
 	const list = (sheet: boolean) => (
-		<div className={cn("-mx-1", sheet ? null : "max-h-72 overflow-y-auto")}>
+		// The room on top is for a hat or a flame on the first player's picture.
+		<div
+			className={cn(
+				"-mx-2 px-1 pt-2.5",
+				sheet ? null : "max-h-72 overflow-y-auto"
+			)}
+		>
 			{players.length === 0 ? (
 				<p className="px-1 text-muted-foreground text-sm">
 					Nobody is playing here right now.

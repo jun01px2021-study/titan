@@ -397,7 +397,11 @@ export function MarkdownEditor({
 			>
 				<RichEditor
 					{...editorProps}
-					className={cn("min-h-28 py-2 text-base leading-6", ONE_LINE_PROMPT)}
+					className={cn(
+						// 8px less on a phone: the row over it has them (editor-stage.tsx).
+						"min-h-26 py-2 text-base leading-6 md:min-h-28",
+						ONE_LINE_PROMPT
+					)}
 				/>
 				{pictures}
 				{livePreview}

@@ -106,6 +106,14 @@
 		.drawer-on-phone:not(:has(> .drawer-grip)) > [data-slot$="-header"] {
 			top: 0;
 		}
+		/* At the top of the content nothing is under the header, so it has no
+		   colour there: a hat, a glow or a flame on the first picture stands
+		   out over it whole (#2005). drawer-grip.tsx sets `data-scrolled`. */
+		.drawer-on-phone:has(> .drawer-grip):not([data-scrolled])
+			> [data-slot$="-header"] {
+			background-color: transparent;
+			box-shadow: none;
+		}
 		/* A phone on its side: half the screen is about 195px, so the header
 		   scrolls away with the content instead of keeping most of it. */
 		@media (max-height: 500px) {

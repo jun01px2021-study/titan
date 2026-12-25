@@ -172,7 +172,7 @@ function EditForm({
 				</>
 			}
 			autoFocus
-			className="mx-0 my-0"
+			className="mx-0 mb-0"
 			draft={draft}
 			keepOpen={optionsOpen}
 			locked={busy}

@@ -195,7 +195,10 @@
 	}
 
 	/* ------------------------------- strip -------------------------------- */
+	/* No picture to cut off here, and a hat or a flame on the player's
+	   picture stands out above a low strip (#2005). */
 	.ann[data-tier="strip"] {
+		overflow: visible;
 		border-radius: 1rem;
 	}
 	.ann[data-tier="strip"] .ann-copy {
@@ -208,6 +211,18 @@
 		align-items: center;
 		min-height: 0;
 		padding: 0.7rem 0.85rem;
+	}
+	/* The ground of Titan+ drifts past the edges of a banner
+	   (announce-themes.css): on a strip it stands still inside them. */
+	.ann[data-tier="strip"][data-theme="plus"]::before {
+		width: 100%;
+		background-position: 40% 0;
+		background-size: 400% 100%;
+		border-radius: inherit;
+		animation: none;
+	}
+	.ann[data-tier="strip"][data-theme="plus"]::after {
+		border-radius: inherit;
 	}
 	.ann[data-tier="strip"] .ann-label {
 		display: contents;

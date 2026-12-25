@@ -119,9 +119,10 @@ export function TradeRow({
 	return (
 		<article
 			aria-label={`Trade by ${listing.owner.name}`}
-			className="overflow-hidden rounded-xl bg-card"
+			className="rounded-xl bg-card"
 		>
-			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-tint px-3 py-2 sm:px-4">
+			{/* Its own corners, not a cut on the card: a hat stands out above it. */}
+			<header className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-t-xl bg-tint px-3 py-2 sm:px-4">
 				<KindBadge kind="tf2" />
 				<NewHere id={listing.id} />
 				<TraderChip trader={listing.owner} />

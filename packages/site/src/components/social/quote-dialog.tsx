@@ -38,7 +38,7 @@ export function QuoteDialog({
 			{({ guard, onSaved }) => (
 				<Composer
 					autoFocus
-					className="mx-0 my-0"
+					className="mx-0 mb-0"
 					onCancel={onSaved}
 					onPosted={(quote) => {
 						onPosted(quote);

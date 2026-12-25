@@ -158,6 +158,73 @@ test("it stands 16 px from the corner at every desktop width", async ({
 	}
 });
 
+test("on a phone a hat on the picture shows whole, and long text hides under the header", async ({
+	browser,
+}) => {
+	const { page } = await openSession(browser, "user");
+	await page.setViewportSize({ height: 844, width: 390 });
+	await page.goto("/forum");
+	await page.getByRole("button", PLUS).click();
+	const dialog = page.getByRole("dialog", { name: "New post" });
+	const box = dialog.getByRole("textbox").first();
+	await expect(box).toBeVisible();
+	await box.click();
+	const measure = () =>
+		dialog.evaluate((drawer) => {
+			const rect = (selector: string) => {
+				const part = drawer.querySelector(selector);
+				if (!part) {
+					throw new Error(`No ${selector} in the drawer`);
+				}
+				return part.getBoundingClientRect();
+			};
+			const picture = rect('[data-slot="avatar"]');
+			const header = rect('[data-slot="dialog-header"]');
+			const text = rect('[role="textbox"]');
+			return {
+				header: header.bottom,
+				picture: picture.height,
+				room: picture.top - header.bottom,
+				text: text.top,
+				textFromPicture: text.top - picture.top,
+			};
+		});
+	// A hat or a glow is up to 37% of the picture's height above it and stays
+	// clear of the header. A streak's flame is higher: the header has no colour
+	// until the text is under it (#2005).
+	await expect
+		.poll(async () => {
+			const { picture, room } = await measure();
+			return room / picture;
+		})
+		.toBeGreaterThanOrEqual(0.375);
+	expect(Math.abs((await measure()).textFromPicture)).toBeLessThanOrEqual(1);
+	const header = dialog.locator('[data-slot="dialog-header"]').first();
+	const clear = "rgba(0, 0, 0, 0)";
+	await expect(header).toHaveCSS("background-color", clear);
+
+	for (let line = 0; line < 24; line += 1) {
+		await page.keyboard.type(`Line ${line}`);
+		await page.keyboard.press("Enter");
+	}
+	await dialog.evaluate((drawer) => {
+		drawer.scrollTop = drawer.scrollHeight;
+	});
+	await expect(header).not.toHaveCSS("background-color", clear);
+	const scrolled = await measure();
+	expect(scrolled.text).toBeLessThan(scrolled.header);
+	// What shows in the middle of the header is the header, not the text.
+	const onTop = await dialog.evaluate((drawer) => {
+		const bar = drawer.querySelector('[data-slot="dialog-header"]');
+		const area = bar?.getBoundingClientRect();
+		const hit =
+			area &&
+			document.elementFromPoint(area.left + area.width / 2, area.bottom - 2);
+		return Boolean(hit && bar?.contains(hit));
+	});
+	expect(onTop).toBe(true);
+});
+
 test("on a phone it stands clear of the bar, and chat has none", async ({
 	browser,
 }) => {
