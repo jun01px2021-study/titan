@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useFocusReturn } from "./focus-return";
 import { useOutsideClose } from "./outside-close";
+import { useViewerOpen } from "./viewer-open";
 import type {
 	MediaViewerProps,
 	ViewerHandle,
@@ -194,6 +195,7 @@ export function LightboxViewer({
 
 	const giveFocusBack = useFocusReturn(isOpen, () => returnFocus?.(active));
 	const outsideClose = useOutsideClose(handle.lightbox);
+	useViewerOpen(isOpen);
 
 	/** A picture's own size from its loaded file, when the item has none. */
 	const measure = (id: string, img: HTMLImageElement | null) => {

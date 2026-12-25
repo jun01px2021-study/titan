@@ -126,7 +126,7 @@ function Choice({
 				</span>
 			</label>
 			{children ? (
-				<div aria-live="polite" className="mt-2.5 pl-7">
+				<div aria-live="polite" className="mt-2.5 pl-7" role="status">
 					{children}
 				</div>
 			) : null}

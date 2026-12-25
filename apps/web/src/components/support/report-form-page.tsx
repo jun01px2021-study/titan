@@ -59,14 +59,17 @@ export async function ReportFormPage({
 	const [mine, me] = await Promise.all([load("/api/support/reports"), getMe()]);
 	if (!(mine.ok && me)) {
 		const steamId = isPlayer ? askedSteamId(player) : undefined;
+		// A plain string: a union with the typed routes is too big for the types.
+		let here: string = page.path;
+		if (steamId) {
+			here = reportPlayerHref(steamId);
+		}
 		return (
 			<PageContainer>
 				<SupportTabs />
 				<PageHeader title={page.title} />
 				<SignInRequired
-					callbackURL={safeReturnPage(
-						steamId ? reportPlayerHref(steamId) : page.path
-					)}
+					callbackURL={safeReturnPage(here)}
 					description="Sign in with Steam to file a report."
 				/>
 			</PageContainer>

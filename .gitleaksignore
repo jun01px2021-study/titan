@@ -19,3 +19,6 @@ eee691889832712b1353bc7079d3522eec491b5a:apps/server/src/services/servers/consol
 56a1c208428fbd28064688aaaad6ad16240ff5ec:packages/contracts/src/staff-server-hosts.test.ts:generic-api-key:123
 # A made-up token ("titan_token_...") in a curl example of the Login with Titan docs, not a secret.
 0e2b2d9fd630e3efdc3e6dc386ead9e5f8d2e7d0:apps/fumadocs/content/docs/api/login-with-titan.mdx:curl-auth-header:190
+# A made-up picture key (0a1b2c...) in two gallery report tests, not a secret (#2062).
+aa34d3fb2d630f8d4367a41d395f9dc1a1b43936:apps/server/src/routes/gallery-submissions-admin.routes.test.ts:generic-api-key:382
+aa34d3fb2d630f8d4367a41d395f9dc1a1b43936:packages/contracts/src/gallery-picture-report.test.ts:generic-api-key:6

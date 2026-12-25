@@ -9,6 +9,7 @@ import { type ReactNode, useState } from "react";
 import { useFocusReturn } from "./focus-return";
 import { VIEWER_BUTTON, viewerCount } from "./media-viewer";
 import { useOutsideClose } from "./outside-close";
+import { useViewerOpen } from "./viewer-open";
 
 /** One slide that is not a picture: a 3D model, a canvas, a drawing. */
 export interface StageItem {
@@ -49,6 +50,7 @@ export function StageViewer<T extends StageItem>({
 	const [handle] = useState(() => Lightbox.createHandle());
 	const giveFocusBack = useFocusReturn(open);
 	const outsideClose = useOutsideClose(handle);
+	useViewerOpen(open);
 	return (
 		<Lightbox.Root
 			handle={handle}

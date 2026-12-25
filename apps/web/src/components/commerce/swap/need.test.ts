@@ -1,6 +1,8 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
+import type { TradebotConfig } from "@/components/tradebot/types";
+
 import { afterGain, needAmount, wayFor } from "./need";
 import {
 	type Asset,
@@ -13,6 +15,33 @@ import {
 } from "./pairs";
 import { type SwapFacts, swapQuote } from "./quote";
 
+const config: TradebotConfig = {
+	botOffersOff: "off",
+	botOnline: true,
+	botSendsOffers: false,
+	botSteamId: "76561198000000001",
+	enabled: true,
+	exchange: {
+		creditPackages: [
+			{ creditsCents: 81_000, refined: 3 },
+			{ creditsCents: 648_000, refined: 24 },
+			{ creditsCents: 818_000, refined: 30 },
+		],
+		gemsPerKey: 38_025,
+		gemsPerRefined: 900,
+		maxKeys: 26,
+		maxRefined: 200,
+	},
+	keysPerMonth: 1,
+	keysPerYear: 10,
+	maxMonths: 12,
+	mode: "bot",
+	orderTtlMinutes: 30,
+	ordersPaused: false,
+	plans: [{ keys: 1, months: 1 }],
+	tradeUrl: "https://steamcommunity.com/tradeoffer/new/?partner=1&token=x",
+};
+
 const facts = (over: Partial<SwapFacts> = {}): SwapFacts => ({
 	cards: true,
 	gemCreditCents: 30,
@@ -22,22 +51,7 @@ const facts = (over: Partial<SwapFacts> = {}): SwapFacts => ({
 		key: { priceCents: 250, quantity: 8 },
 		refined: { priceCents: 5, quantity: 40 },
 	},
-	trade: {
-		bot: true,
-		config: null,
-		open: true,
-		rates: {
-			creditPackages: [
-				{ creditsCents: 81_000, refined: 3 },
-				{ creditsCents: 648_000, refined: 24 },
-				{ creditsCents: 818_000, refined: 30 },
-			],
-			gemsPerKey: 38_025,
-			gemsPerRefined: 900,
-			maxKeys: 26,
-			maxRefined: 200,
-		},
-	},
+	trade: { bot: true, config, open: true, rates: config.exchange },
 	...over,
 });
 

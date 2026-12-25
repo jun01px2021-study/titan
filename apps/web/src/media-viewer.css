@@ -124,7 +124,7 @@
  * it. Outside the layer: the windows' own `z-50` is a utility, which wins from
  * every rule in `components`.
  */
-body:has(.mv-content[data-open])
+html[data-viewer-open]
 	:is([data-slot="dialog-overlay"], [data-slot="dialog-content"]) {
 	z-index: 110;
 }

@@ -75,7 +75,7 @@ type TextKey = {
 
 /** A new event, kept while the player gets the gems it costs (#2057). */
 interface EventChoices {
-	campaign: CampaignDraft;
+	campaign: CampaignDraft | null;
 	coHosts: PublicProfile[];
 	hostPick: PickedPlayer | null;
 	values: EventFormValues;
@@ -147,7 +147,7 @@ export function EventForm({
 		hydrated,
 		(kept) => {
 			times.replace({ ...values, ...kept.values });
-			setCampaign((c) => ({ ...c, ...kept.campaign }));
+			setCampaign(kept.campaign ?? null);
 			setCoHosts(kept.coHosts ?? []);
 			setHostPick(kept.hostPick ?? null);
 		}
