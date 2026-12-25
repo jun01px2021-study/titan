@@ -2,7 +2,7 @@
 // ./staff-item-kinds so that file stays short. Its function is one of the
 // rows of ./mini-hats.
 
-import { MINI_HAT_ITEM_TYPE } from "./mini-hats";
+import { MINI_HAT_ITEM_TYPE } from "./mini-hat-type";
 import type { ItemKindDef } from "./staff-item-kinds";
 
 export const MINI_HAT_ITEM_KIND: ItemKindDef = {

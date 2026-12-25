@@ -1,23 +1,28 @@
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { TradingNav } from "@/components/market/trading-nav";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { getMe } from "@/lib/session";
 
-/** Around the pages of the trade offers (config/trading-pages.ts). */
-export default async function TradingLayout({
-	children,
-}: {
-	children: ReactNode;
-}) {
-	const me = await getMe();
+/** The tabs are for members: a guest reads "Sign in to trade" alone. */
+async function MemberNav() {
+	return (await getMe()) ? <TradingNav /> : null;
+}
+
+/**
+ * Around the pages of the trade offers (config/trading-pages.ts). It waits for
+ * nothing itself: a click shows it at once, with loading.tsx in it.
+ */
+export default function TradingLayout({ children }: { children: ReactNode }) {
 	return (
 		<PageContainer>
 			<PageHeader
 				description="Send and receive offers of items, credits and gems. Offers expire after 2 weeks."
 				title="Trade"
 			/>
-			{me ? <TradingNav /> : null}
+			<Suspense fallback={<TradingNav />}>
+				<MemberNav />
+			</Suspense>
 			{children}
 		</PageContainer>
 	);

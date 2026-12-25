@@ -16,7 +16,7 @@ import { AFK_SPRITE_FUNCTION_FORMAT } from "./afk-sprites";
 import { BACKBLING_FUNCTION_FORMAT } from "./backblings";
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
 import { DEATH_RAGDOLL_FUNCTION_FORMAT } from "./death-ragdolls";
-import { MINI_HAT_FUNCTION_FORMAT } from "./mini-hats";
+import { MINI_HAT_FUNCTION_FORMAT } from "./mini-hat-names";
 import { PET_TITLE_ITEM_TYPE } from "./pets/title-item";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { AFK_SPRITE_ITEM_KIND } from "./staff-item-kind-afk";

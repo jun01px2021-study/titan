@@ -9,7 +9,7 @@ import type {
 	OwnedWearablesResponse,
 } from "@hype/contracts/inventory";
 import type { SetServerPresetResponse } from "@hype/contracts/loadout-presets";
-import { isMiniHatSlot } from "@hype/contracts/mini-hats";
+import { isMiniHatSlot } from "@hype/contracts/mini-hat-type";
 
 /** One slot to change: what is sent, and what is shown meanwhile. */
 export interface SlotChange {

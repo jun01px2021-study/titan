@@ -4,7 +4,7 @@ import {
 	KILL_RAGDOLL_SLOT_ID,
 } from "@hype/contracts/death-ragdolls";
 import type { WornSlot } from "@hype/contracts/inventory";
-import { isMiniHatSlot } from "@hype/contracts/mini-hats";
+import { isMiniHatSlot } from "@hype/contracts/mini-hat-type";
 import { PRESETS } from "./constants";
 import type { LoadoutSlotDef, LoadoutSlotView } from "./types";
 

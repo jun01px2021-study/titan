@@ -1,7 +1,7 @@
 import { AFK_SPRITES } from "@hype/contracts/afk-sprites";
 import { BACKBLING_NAMES } from "@hype/contracts/backblings";
 import { DEATH_RAGDOLL_LOOKS } from "@hype/contracts/death-ragdolls";
-import { MINI_HAT_NAMES } from "@hype/contracts/mini-hats";
+import { MINI_HAT_NAMES } from "@hype/contracts/mini-hat-names";
 import {
 	PET_FOOD_KEYS,
 	PET_FOODS,

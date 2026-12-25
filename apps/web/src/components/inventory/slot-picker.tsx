@@ -3,7 +3,10 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { itemTypeName } from "@hype/contracts/item-type-names";
 import { MEDAL_ITEM_TYPE } from "@hype/contracts/medal-items";
-import { isMiniHatType, MINI_HAT_SLOT_IDS } from "@hype/contracts/mini-hats";
+import {
+	isMiniHatType,
+	MINI_HAT_SLOT_IDS,
+} from "@hype/contracts/mini-hat-type";
 import { PET_SLOT_ID } from "@hype/contracts/pets";
 import { petLines } from "@hype/contracts/pets/words";
 import { unusualLine } from "@hype/contracts/unusual-effects";

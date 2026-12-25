@@ -8,7 +8,7 @@
 // native import this file.
 import { AFK_SPRITE_ITEM_TYPE } from "./afk-sprites";
 import { BUILDING_TITLE_ITEM_TYPE } from "./building-titles";
-import { MINI_HAT_ITEM_TYPE } from "./mini-hats";
+import { MINI_HAT_ITEM_TYPE } from "./mini-hat-type";
 import { PET_TITLE_ITEM_TYPE } from "./pets/title-item";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { TAUNT_ITEM_TYPE } from "./taunt-type";
