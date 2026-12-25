@@ -475,7 +475,7 @@ to the downloads list, and setup-addons.sh installs them into `tf/` from `dances
 
 Left out on purpose: `updater`, `UpdateCheck` and `auto_steam_update` (download and run code; setup.sh
 and tf2-update.sh do updates), `sbpp_*` (titan-admin owns bans), `discord*` and `calladmin` (webhook
-secrets; Titan has `!report`), plugins that Titan plugins replace (`serverhop`: its list points to
+secrets; titan-admin has its own `!calladmin` and `!call`, #1875), plugins that Titan plugins replace (`serverhop`: its list points to
 retired servers, `chat-processor`, `default_prefix`, `ignore` (needs chat-processor), `mapconfigs`,
 `mostactive`, `core`, `base`, `role`), plugins that a game mode config loads itself (`rtd`: on x1000 see
 `TITAN_MODE`; `tf_econ_data`, `tf2items_giveweapon`), and ones that do not work here: `ioncannon_alt`

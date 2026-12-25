@@ -156,7 +156,7 @@ Its interface is `scripting/include/titan/api.inc`.
 ### 4.1 Local SQLite (`data/sqlite/titan_local.sq3`)
 
 SourceMod runs **every** threaded SQL query of **every** plugin on one DB worker thread. The
-third-party plugins that stay (SBPP during transition, calladmin) do remote MySQL on
+third-party plugins that stay (SBPP during transition) do remote MySQL on
 that thread, and a slow or hung MySQL connect would stall threaded SQLite work behind it.
 Threaded callbacks also arrive on game frames, which stop while the server hibernates.
 
@@ -1369,7 +1369,7 @@ implements the UI):
 | `titan-casino` | casino | `titan/casino/*` (map-end refunds from `core.sp:1196,1205` / `titan-core.sp:1163,1172` become `casino.mapEnd`) |
 | `titan-bounty` | casino | `titan/bounty/*` |
 | `titan-server` | server-admin | `titan/heartbeat.sp`, `titan/rcon.sp`, `titan/update.sp`, `titan/seed.sp`, `titan/news.sp`, `titan/welcome.sp`, `titan/command/*` **except `plus.sp`**, `titan/precache.sp`, `titan/download.sp`, `titan/sponsored/*`, `titan/restart.sp`, `titan/fix/*`, `titan/global.sp`, cvar enforcement from `core.sp`/`titan-core.sp`, the `core.sp` team auto-assign + class panel and empty-server map change (`join.sp`; cvars `titan_join_autoteam`, `titan_empty_reload`), stock broadcast suppression and the buyback/canteen/autobalance/disconnect lines of `titan/function/block.sp` + `broadcast.sp` (`gameevents.sp`; cvar `titan_custom_broadcasts`) |
-| `titan-admin` | server-admin | `role.sp`, `titan/admin/*`, `titan/event.sp` (`OnLogAction`, ban message, `SBPP_OnBanPlayer` mirror during transition), `OnClientPreAdminCheck` role gating, Plus expiry reminders |
+| `titan-admin` | server-admin | `role.sp`, `titan/admin/*`, `titan/event.sp` (`OnLogAction`, ban message, `SBPP_OnBanPlayer` mirror during transition), `OnClientPreAdminCheck` role gating, Plus expiry reminders, `!calladmin` / `!call` (#1875) |
 | `titan-hud` | presentation-gamemodes | `titan/hud.sp`, `titan/panel.sp` (the supply faucet / April Fools bomb lines come from titan-supply, the reanimator lines from titan-consumables, through `TitanHud_SetPanelLine`) |
 | `titan-plus` | presentation-gamemodes | `titan/plus/**` (**recursive**, incl. `titan/plus/trail/*`), `titan/command/plus.sp` (sole owner) |
 | `titan-cosmetics` | presentation-gamemodes | `titan/misc/**` **except `soldierstatue.sp`**, `titan/radio/*`, `titan/spray.sp`, `titan/effect.sp`, `titan/content.sp` (visibility), spawn cosmetics (`Event_PlayerSpawn` in `titan/event.sp`), and **new** the account choices behind the third-party footprints, killstreak, sheens, building hats, say sounds and spray rules plugins (`choices.sp`, #1494, #416) and behind the pets of `pets_tf2` (`pets.sp`, #419; the mini hats on pets and buildings are read by `pets_tf2` and `buildinghats` themselves, with `titan/minihats-worn.inc`, #1998), and the Titan+ sizes and the glow, which the third-party resize and rainbowglow plugins forgot at each map change (`resize.sp`, `glow.sp`, #1376), and trade chat, Engineer pads, Machine Attacks hints, the Amplifier, the zombie skin and the voice pitch (`choices.sp`, `server_choices.sp`, #1828) |
@@ -1801,7 +1801,7 @@ is in brackets where it is not obvious.
   - events: `admin.log`, `admin.ban {targetSteamId, minutes, reason}` and `admin.unban`
     [admin] (rules in §9.3 item 7)
   - endpoints: `GET /server/welcome`, `GET /server/commands`, `GET /server/content`,
-    `POST /server/staff-alert` (the host's scripts tell staff, official servers only), `POST /server/console` (the host's service sends new console lines, #1748), plus
+    `POST /server/staff-alert` (the host's scripts tell staff, official servers only), `POST /server/staff-call` (a player calls staff with `!calladmin`, official servers only, #1875), `POST /server/console` (the host's service sends new console lines, #1748), plus
     heartbeat/rcon/seed/news/version through §8, plugins `POST /plugins/report` + `GET /plugins/wanted`, its other files `POST /plugins/files` (#1076), plugins uploaded in the portal `GET /plugins/uploads`, `GET /plugins/uploads/files/:sha` and `POST /plugins/uploads/state` (the host's script, #1749), server templates `GET /configs/current?map=` (docs/game/MAP-POOL-AND-PLUGINS.md), the theme of its map `POST /themes/report` (#330), the theme presets of staff `GET /themes/presets`, `POST /themes/presets/save`, `POST /themes/presets/delete` and `POST /themes/every` (#1857)
   - server hop (`titan-hop`): `GET /servers/hop` (every enabled server from the live server
     views with a per-request "you are here" flag, regions and modes online and the advert

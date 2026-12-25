@@ -40,8 +40,6 @@ const registered = new Set(commands.flatMap((c) => c.names));
  * or the page names them only to say they are gone.
  */
 const EXTERNAL_COMMANDS: Record<string, string> = {
-	call: "old name of /calladmin, mentioned as such",
-	calladmin: "CallAdmin (game/vendor/plugins.json)",
 	dp: "old Novus HUD command, documented as gone",
 	farmshop: "Idle server (game/server/plugins/achievement_strange.sp)",
 	farmspot: "Idle server (game/server/plugins/achievement_strange.sp)",
@@ -134,6 +132,9 @@ describe("generated references", () => {
 		expect(owner("sm_servers")).toEqual(["titan-hop"]);
 		expect(owner("sm_serverhop")).toEqual(["titan-hop"]);
 		expect(owner("sm_online")).toEqual(["titan-server"]);
+		// Our own, not the third-party CallAdmin (#1875).
+		expect(owner("sm_call")).toEqual(["titan-admin"]);
+		expect(owner("sm_calladmin")).toEqual(["titan-admin"]);
 		expect(owner("sm_say")).toEqual([]); // stock basechat owns it
 	});
 

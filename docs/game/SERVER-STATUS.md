@@ -145,6 +145,12 @@ minute and checks each enabled server with a game API key that is not `dev` or s
   see (StAC is off: `stac-watch.py`; the gamedata check failed after a TF2 update:
   `tf2-update.sh`) to `POST /server/staff-alert` with the server's API key, and the API posts it in
   the same channel as the titan.tf bot (#1339). No game server holds the bot's token.
+- **Player calls** (#1875). `!calladmin` or `!call` in game (`titan-admin/call.sp`) goes to
+  `POST /server/staff-call`: the call is kept as a player report (`/admin/reports`) and posted in the
+  same channel with the server, map, both players, the reason and a join link. A player waits 3
+  minutes between two calls, and one player called for on one server is one alert per 10 minutes
+  (`staff-call.ts`). When the alert is given up both waits end at once; when it is queued the feed
+  tries again for 15 minutes. Staff on that server read the call in chat, also while the website does not answer.
 - A server that is switched off for good must be disabled in the registry; that closes its alerts.
 
 ## Presence

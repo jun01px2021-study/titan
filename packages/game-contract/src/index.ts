@@ -64,6 +64,7 @@ export * from "./domains/server-files";
 export * from "./domains/server-hop";
 export * from "./domains/server-plugins";
 export * from "./domains/server-staff-alert";
+export * from "./domains/server-staff-call";
 export * from "./domains/server-status";
 export * from "./domains/server-templates";
 export * from "./domains/server-themes";

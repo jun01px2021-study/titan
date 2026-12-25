@@ -18,6 +18,8 @@
 //   with `action` set for mutes, gags, silences, kicks and `sm_warn` (#1164);
 // - strikes (`sm_strike`, "Give a strike" in the admin menu) become
 //   `admin.strike`; the website counts them and bans at the limit (#221);
+// - `!calladmin` / `!call`: a player calls staff, on Discord through
+//   `POST /server/staff-call` and in the chat of staff in game (#1875, call.sp);
 // - `admin.presence` every 5 minutes: the staff in game and their active
 //   seconds, for admin XP (#1164, presence.sp);
 // - Titan+ expiry reminder at round end (legacy role.sp);
@@ -71,6 +73,7 @@
 #include "titan-admin/commands.sp"
 #include "titan-admin/warn.sp"
 #include "titan-admin/strike.sp"
+#include "titan-admin/call.sp"
 #include "titan-admin/testmenu.sp"
 #include "titan-admin/extend.sp"
 #include "titan-admin/presence.sp"
@@ -108,6 +111,7 @@ public void OnPluginStart()
 	AdminCommands_Init();
 	Warn_Init();
 	Strike_Init();
+	StaffCall_Init();
 	Extend_Init();
 	Presence_Init();
 	RtdGuard_Init();
@@ -187,6 +191,7 @@ public void OnClientConnected(int client)
 	Presence_Reset(client);
 	Strike_Reset(client);
 	ShadowBan_Reset(client);
+	StaffCall_Reset(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -196,6 +201,7 @@ public void OnClientDisconnect(int client)
 	Presence_Reset(client);
 	Strike_Reset(client);
 	ShadowBan_Reset(client);
+	StaffCall_Reset(client);
 }
 
 public void OnClientPutInServer(int client)

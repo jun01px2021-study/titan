@@ -6,6 +6,7 @@
 //   GET /server/commands   ?category&page              categories, or one category's commands
 //   GET /server/content    ?page                       download/precache list (paged)
 //   POST /server/staff-alert   the host's own scripts tell staff on Discord (official servers)
+//   POST /server/staff-call    a player calls staff with !calladmin (official servers)
 //   GET /servers/hop, GET /servers/hop/:id/players,
 //   GET /players/:steamId64/favorite-servers   server hop (./server-hop.ts)
 //
@@ -21,6 +22,8 @@ import {
 	ServerWelcomeResponse,
 	StaffAlertBody,
 	StaffAlertResponse,
+	StaffCallBody,
+	StaffCallResponse,
 } from "@hype/game-contract";
 import { Hono } from "hono";
 
@@ -32,6 +35,7 @@ import {
 	welcomeText,
 } from "../../../services/game/server-admin/reads";
 import { postStaffAlert } from "../../../services/game/server-admin/staff-alert";
+import { callStaff } from "../../../services/game/server-admin/staff-call";
 import { type GameEnv, gameServer, perServerLimit } from "../auth";
 import { serverHopGameRoutes } from "./server-hop";
 
@@ -91,6 +95,29 @@ export const serverAdminGameRoutes = new Hono<GameEnv>()
 				throw new HttpError(503, "ALERT_NOT_SENT", "Discord did not take it");
 			}
 			return c.json(StaffAlertResponse.parse({ ok: true }));
+		}
+	)
+	.post(
+		"/server/staff-call",
+		describe({
+			errors: [
+				{ code: "FORBIDDEN", status: 403 },
+				{ code: "NOT_PRESENT", status: 403 },
+			],
+			response: StaffCallResponse,
+			summary: "A player on the calling server asks for staff (official only)",
+			tags: ["game"],
+		}),
+		perServerLimit("game.server.staff-call", 30),
+		validate("json", StaffCallBody),
+		async (c) => {
+			const server = gameServer(c);
+			if (server.trust !== "official") {
+				throw new HttpError(403, "FORBIDDEN", "Official servers only");
+			}
+			return c.json(
+				StaffCallResponse.parse(await callStaff(server, c.req.valid("json")))
+			);
 		}
 	)
 	.route("/", serverHopGameRoutes);
