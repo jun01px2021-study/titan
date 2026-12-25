@@ -146,7 +146,10 @@ describe("EXP packs and the hourly limits", () => {
 		expect(xp).toBe(MEGA_XP);
 		const profile = await profileOf(A);
 		expect(profile?.score).toBe(xp);
-		expect(calculateLevel(xp)).toBeGreaterThan(LIMITS.levelUps);
+		// More levels than the hour has room for.
+		expect(calculateLevel(xp) - calculateLevel(0)).toBeGreaterThan(
+			LIMITS.levelUps - ALMOST_FULL.levelUps
+		);
 
 		// The pack is gone, and its levels paid no credits and no chests.
 		expect(profile?.credits).toBe(0);
