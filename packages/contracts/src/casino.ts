@@ -326,17 +326,6 @@ export interface CasinoLeaderboardRow {
 	user: CasinoUser & { country: string };
 }
 
-export interface CasinoOverview {
-	giveaways: { active: number; pot: number };
-	lottery: { drawAt: string; number: number; pot: number; ticketCount: number };
-	safe: {
-		attemptCount: number;
-		number: number;
-		pot: number;
-		startedAt: string;
-	};
-}
-
 export interface ContributeResult {
 	items: number;
 	pot: number;

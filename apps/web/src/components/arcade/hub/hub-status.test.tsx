@@ -1,0 +1,130 @@
+/// <reference types="bun" />
+
+import { describe, expect, test } from "bun:test";
+import type { ArcadeOverview } from "@hype/contracts/arcade-overview";
+import { renderToStaticMarkup } from "react-dom/server";
+
+import { gameStatus, StatusView } from "./hub-status";
+import { overviewPoll } from "./overview-poll";
+
+const NOW = Date.parse("2026-12-25T12:00:00.000Z");
+const at = (seconds: number) => new Date(NOW + seconds * 1000).toISOString();
+/** Far from now on any clock, for what the test does not look at. */
+const FAR = "2099-01-01T00:00:00.000Z";
+
+const QUIET: ArcadeOverview = {
+	bingo: {
+		cards: 0,
+		mine: null,
+		phase: "sale",
+		players: 0,
+		pot: 0,
+		startsAt: FAR,
+	},
+	blackjack: null,
+	climb: { best: null, leader: null, nextAt: FAR },
+	coinflips: { best: 0, open: 0 },
+	crash: null,
+	daily: { me: null, nextResetAt: FAR },
+	farm: { me: null },
+	fishing: { best: null, me: null, total: 24 },
+	fortune: { me: null },
+	giveaways: { active: 0, nextEndsAt: null, pot: 0 },
+	jackpot: { coins: 0, drawAt: null, entered: false, players: 0 },
+	lottery: {
+		drawAt: FAR,
+		mine: null,
+		number: 277,
+		pot: 1500,
+		ticketCount: 1,
+	},
+	mine: { me: null },
+	poker: null,
+	rhythm: { best: null, leader: null },
+	roulette: null,
+	safe: { attemptCount: 1309, number: 136, pot: 1500, startedAt: at(-60) },
+};
+
+const TAGS = /<[^>]*>/g;
+const seen = (
+	game: keyof ArcadeOverview,
+	overview: Partial<ArcadeOverview> = {}
+) =>
+	renderToStaticMarkup(
+		<StatusView {...gameStatus(game, { ...QUIET, ...overview })} />
+	).replace(TAGS, " ");
+
+describe("the live part of a game's card", () => {
+	test("nothing running says what to do, never a bare 0", () => {
+		expect(seen("coinflips")).toContain("No open flips. Start one.");
+		expect(seen("jackpot")).toContain("Put in the first coins.");
+		expect(seen("giveaways")).toContain("Host one.");
+		expect(seen("climb")).toContain("Be the first.");
+	});
+
+	test("a game that could not be read says so", () => {
+		expect(seen("poker")).toContain("not available right now");
+	});
+
+	test("a visitor is asked to sign in where the status is a player's own", () => {
+		for (const game of [
+			"daily",
+			"farm",
+			"fishing",
+			"fortune",
+			"mine",
+		] as const) {
+			expect(seen(game)).toContain("Sign in");
+		}
+	});
+
+	test("a running round shows its numbers", () => {
+		const jackpot = seen("jackpot", {
+			jackpot: { coins: 40, drawAt: null, entered: true, players: 1 },
+		});
+		expect(jackpot).toContain("40");
+		expect(jackpot).toContain("player in");
+		expect(jackpot).toContain("waiting for players");
+		expect(jackpot).toContain("you are in");
+		expect(seen("coinflips", { coinflips: { best: 25, open: 3 } })).toContain(
+			"open flips to join"
+		);
+	});
+
+	test("ripe crops go before growing ones", () => {
+		const farm = seen("farm", {
+			farm: {
+				me: { dripCap: 24, drips: 7, growing: 2, nextNeeds: 3, ready: 1 },
+			},
+		});
+		expect(farm).toContain("ready to harvest");
+		expect(farm).toContain("2 growing");
+		expect(farm).toContain("water tank 7 of 24");
+	});
+});
+
+describe("when the page reads the status again", () => {
+	test("every 20 seconds while no countdown ends", () => {
+		expect(overviewPoll(undefined, NOW)).toBe(20_000);
+		expect(overviewPoll(QUIET, NOW)).toBe(20_000);
+	});
+
+	test("right after a countdown ends, and soon while the next round starts", () => {
+		const draw = (seconds: number) =>
+			overviewPoll(
+				{
+					...QUIET,
+					jackpot: {
+						coins: 40,
+						drawAt: at(seconds),
+						entered: false,
+						players: 2,
+					},
+				},
+				NOW
+			);
+		expect(draw(5)).toBe(6500);
+		expect(draw(-3)).toBe(4000);
+		expect(draw(-600)).toBe(20_000);
+	});
+});

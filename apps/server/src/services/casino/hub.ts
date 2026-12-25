@@ -1,6 +1,6 @@
 // Casino hub (legacy casino.php "Casino Leaderboards"): top 25 players by
-// score with coinflip wins/losses, jackpot wins, safes opened, lotteries won —
-// plus a snapshot of the live games for the hub cards.
+// score with coinflip wins/losses, jackpot wins, safes opened, lotteries won.
+// What the hub's cards show live is ../arcade/overview.ts.
 import {
 	CoinflipModel,
 	GiveawayModel,
@@ -11,8 +11,6 @@ import {
 } from "@hype/db";
 
 import { BRIEF_STALE_MS, cached } from "../stats/cache";
-import { ensureOpenLottery } from "./lottery";
-import { ensureActiveSafe } from "./safe";
 import type { ObjectId } from "./types";
 
 /** Leaderboard cache TTL (public, identical for every viewer). */
@@ -138,31 +136,3 @@ export const casinoLeaderboard = (): Promise<CasinoLeaderboardRow[]> =>
 		() => computeCasinoLeaderboard(),
 		BRIEF_STALE_MS
 	);
-
-/** Live snapshot for the hub cards. */
-export async function casinoOverview() {
-	const [safe, lottery, activeGiveaways, giveawayPot] = await Promise.all([
-		ensureActiveSafe(),
-		ensureOpenLottery(),
-		GiveawayModel.countDocuments({ status: "active" }),
-		GiveawayModel.aggregate<{ pot: number }>([
-			{ $match: { status: "active" } },
-			{ $group: { _id: null, pot: { $sum: "$pot" } } },
-		]),
-	]);
-	return {
-		giveaways: { active: activeGiveaways, pot: giveawayPot[0]?.pot ?? 0 },
-		lottery: {
-			drawAt: lottery.drawAt,
-			number: lottery.number,
-			pot: lottery.pot,
-			ticketCount: lottery.ticketCount,
-		},
-		safe: {
-			attemptCount: safe.attemptCount,
-			number: safe.number,
-			pot: safe.pot,
-			startedAt: safe.startedAt,
-		},
-	};
-}

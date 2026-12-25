@@ -4,6 +4,7 @@
 // Business logic lives in ../services/casino/*; this file validates input,
 // enforces auth / rate limits / idempotency and shapes responses. Domain
 // errors (CasinoError extends DomainError) are rendered by the global onError.
+import { isMinor } from "@hype/contracts/age";
 import {
 	casinoStakeGroupsSchema,
 	casinoStakeItemsSchema,
@@ -20,6 +21,7 @@ import { GIVEAWAY_RULES, LOTTERY_RULES } from "@hype/db";
 import { cursorQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
 import { z } from "zod";
+import { ageBracketOf } from "../lib/age-gate";
 import {
 	type AppContext,
 	type AppEnv,
@@ -35,6 +37,7 @@ import { idempotent } from "../lib/idempotency";
 import { historySort, listFilter } from "../lib/list-options-query";
 import { listSearchQ } from "../lib/list-search-query";
 import { describe } from "../lib/route-meta";
+import { arcadeOverview } from "../services/arcade/overview";
 import {
 	createGiveaway,
 	giveawayDetail,
@@ -45,7 +48,7 @@ import {
 } from "../services/casino/giveaway";
 import { joinGiveaway } from "../services/casino/giveaway-join";
 import { giveawaysFor } from "../services/casino/giveaway-viewer";
-import { casinoLeaderboard, casinoOverview } from "../services/casino/hub";
+import { casinoLeaderboard } from "../services/casino/hub";
 import { buyRandomTickets } from "../services/casino/lottery-batch";
 import { buyTickets, contributeItems } from "../services/casino/lottery-play";
 import {
@@ -111,8 +114,19 @@ const actor = (c: AppContext) => {
 
 export const casinoRoutes = new Hono<AppEnv>()
 	/* ---------------------------------- hub ---------------------------------- */
-	/** GET /api/casino/overview — live snapshot for the hub cards. */
-	.get("/overview", async (c) => c.json(await casinoOverview()))
+	/** GET /api/casino/overview: what the arcade page's cards show live. */
+	.get("/overview", async (c) => {
+		const user = c.get("user");
+		return c.json(
+			await arcadeOverview(
+				user && {
+					id: user.id,
+					minor: isMinor(ageBracketOf(user)),
+					steamId: user.steamId,
+				}
+			)
+		);
+	})
 	/** GET /api/casino/leaderboard — casino.php (top 25 by score), cached 60 s. */
 	.get("/leaderboard", async (c) => {
 		const items = await casinoLeaderboard();

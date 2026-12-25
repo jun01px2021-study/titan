@@ -17,6 +17,7 @@ import type {
 	SitePromo,
 } from "@hype/contracts/admin";
 import type { AdminSearchResult } from "@hype/contracts/admin-search";
+import type { ArcadeOverview } from "@hype/contracts/arcade-overview";
 import type {
 	BulkDrop,
 	BulkJob,
@@ -27,7 +28,6 @@ import type {
 	EggsJobStart,
 } from "@hype/contracts/bulk-jobs";
 import type {
-	CasinoOverview,
 	GiveawayDetail,
 	GiveawayOptions,
 	LotteryBatchResult,
@@ -223,7 +223,7 @@ export type ContractConformance = [
 		Check<Json<"/progression/hub/contracts/claim-jobs", "$post">, BulkJobStart>
 	>,
 	// casino
-	Expect<Check<Json<"/casino/overview", "$get">, CasinoOverview>>,
+	Expect<Check<Json<"/casino/overview", "$get">, ArcadeOverview>>,
 	Expect<Check<Json<"/casino/giveaways/:id", "$get">, GiveawayDetail>>,
 	Expect<Check<Json<"/casino/giveaways/options", "$get">, GiveawayOptions>>,
 	Expect<Check<Json<"/casino/lottery", "$get">, LotteryView>>,
