@@ -1,5 +1,6 @@
 // The private chats of the released launcher (#2034), next to the website in
 // Chrome, on this run's own site: demo players and made-up messages only.
+//   - the servers in the list with their newest message (#2036)
 //   - an invite accepted in the launcher; unread counts the same in both
 //   - a message from the website shows live in the launcher, and back
 //   - reading in one place clears the count in the other
@@ -45,6 +46,7 @@ const STEAM_ID = /^\d{17}$/u;
 const mate = player("mate");
 const messages = "/api/social/messages";
 const groups = "/api/social/group-chats";
+const settings = "/api/core/player-settings";
 
 const text = (words) => `${words} ${MARK}`;
 const say = (who, path, words) =>
@@ -148,14 +150,15 @@ async function pictures(tab, name) {
 /** Unread chats by the count on Chat in the launcher's sidebar; 0 without. */
 const launcherCount = (tab) =>
 	tab.evaluate(`(() => {
-		const link = document.querySelector("nav[aria-label=Pages] .badge-pop");
-		return Number(link?.innerText.match(/\\d+/u)?.[0] ?? 0);
+		const marks = [...document.querySelectorAll("nav[aria-label=Pages] .badge-pop")];
+		const mark = marks.find((one) => one.closest("button")?.innerText.includes("Chat"));
+		return Number(mark?.innerText.match(/\\d+/u)?.[0] ?? 0);
 	})()`);
 
 /** Every chat in the list with what its row says of unread messages. */
 const unreadRows = (tab) =>
 	tab.evaluate(`[...document.querySelectorAll("[data-chat-player]")]
-		.map((one) => one.innerText.match(/(\\d+)\\+? unread/u)?.[1])
+		.map((one) => one.innerText.match(/(\\d+)\\+?\\s*unread/u)?.[1])
 		.filter(Boolean).sort().join(",")`);
 
 /** The website in Chrome, signed in as one demo player. */
@@ -215,6 +218,27 @@ const steamId = async (who) => {
 	}
 	return user.steamId;
 };
+
+/** A made-up message on a server that is on, in the launcher's list. */
+async function servers(launcher) {
+	const { channels } = await call(sender, "GET", "/api/chat/channels");
+	const on = channels.find(({ kind, online }) => kind === "server" && online);
+	if (!on) {
+		throw new Error("no demo server is on");
+	}
+	const message = "Good game, one more map?";
+	await call(sender, "POST", "/api/chat/messages", {
+		channel: on.id,
+		message,
+	});
+	await until(
+		"the server's newest message in the list",
+		() => has(launcher, message),
+		90
+	);
+	proven("a server's row shows its newest message in the launcher");
+	await pictures(launcher, "chats-0-servers");
+}
 
 async function counts(launcher, chrome, me, group) {
 	await go(launcher, "#home");
@@ -346,7 +370,11 @@ await prove(async () => {
 	]);
 	const chrome = browser(CHROME_PORT);
 	await until("Chrome", async () => (await chrome.pages()).length > 0);
+	// Whoever takes messages from everyone is in a new group at once: an invite
+	// only goes to a player who doesn't.
+	await call(receiver, "PATCH", settings, { privateMessages: "nobody" });
 	await call(sender, "POST", groups, { name: "Proof crew", players: [me] });
+	await call(receiver, "PATCH", settings, { privateMessages: "everyone" });
 	const { groups: made } = await call(sender, "GET", groups);
 	const group = made.find(({ name }) => name === "Proof crew")?.id;
 	if (!group) {
@@ -356,6 +384,7 @@ await prove(async () => {
 	const launcher = await connect((await app.pages())[0]);
 	try {
 		await go(launcher, "#chat");
+		await servers(launcher);
 		await press(
 			launcher,
 			"the invite",

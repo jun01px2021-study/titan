@@ -1,7 +1,8 @@
 # What push-proof-windows.mjs (#1532) asks of Windows itself. Windows
 # PowerShell 5.1 only: PowerShell 7 can't load Windows' own classes.
 #   prepare                  notifications on, for a minute on the screen; prints
-#                            what the clock's corner says of them
+#                            what the clock's corner says of them; every open
+#                            window out of the way of the pictures
 #   credential               the launcher's sign-in, from $env:PROOF_CREDENTIAL
 #   minimize | minimized     the launcher's window; prints True or False
 #   toasts <app id> <title>  how many of its notifications Windows has
@@ -174,6 +175,7 @@ switch ($Do) {
       Start-Sleep 2
       $bell = Get-Bell
     }
+    (New-Object -ComObject Shell.Application).MinimizeAll()
     $bell
   }
   'credential' {
