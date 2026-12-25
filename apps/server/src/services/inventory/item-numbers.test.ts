@@ -42,6 +42,7 @@ test("no two catalogue items share a legacy number", () => {
 
 test("the party and zombie items have free numbers and their prices", () => {
 	expect(PARTY_ITEMS.map((i) => [i.legacyId, i.quality, i.price])).toEqual([
+		[4997, "Rare", 3999],
 		[5070, "Rare", 3999],
 		[5071, "Rare", 3999],
 		[5072, "Rare", 3999],
