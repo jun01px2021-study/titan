@@ -112,7 +112,7 @@ function sectionFilter(
 	const titles = new Map(sections.map((one) => [one.key, one.title]));
 	const facets = sections.map((one) => ({ count: one.total, value: one.key }));
 	if (weapons > 0) {
-		titles.set(WEAPONS_SECTION, "MvM Weapons");
+		titles.set(WEAPONS_SECTION, "Titan Weapons");
 		facets.push({ count: weapons, value: WEAPONS_SECTION });
 	}
 	return {

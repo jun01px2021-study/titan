@@ -175,7 +175,7 @@ export function Tf2SlotPicker({
 	);
 }
 
-/** A weapon slot has two lists: all of TF2, and what was kept in MvM. */
+/** A weapon slot has two lists: all of TF2, and the Titan inventory. */
 function WeaponLists(picker: ListProps & { slot: WeaponSlot }) {
 	const { cls, keptCount, keptInUse, preset, slot } = picker;
 	return (
@@ -186,7 +186,7 @@ function WeaponLists(picker: ListProps & { slot: WeaponSlot }) {
 		>
 			<TabsList aria-label="Weapons to pick from">
 				<TabsTrigger value="all">All of TF2</TabsTrigger>
-				<TabsTrigger value="kept">Kept from MvM ({keptCount})</TabsTrigger>
+				<TabsTrigger value="kept">Titan inventory ({keptCount})</TabsTrigger>
 			</TabsList>
 			<TabsContent value="all">
 				<ItemList {...picker} />
@@ -220,8 +220,8 @@ function ItemList({
 		<div className="space-y-3">
 			{keptInUse ? (
 				<p className="text-pretty text-muted-foreground text-sm">
-					You hold {keptInUse.name}, a weapon you kept. Pick one here to hold it
-					instead.
+					You hold {keptInUse.name} from your Titan inventory. Pick one here to
+					hold it instead.
 				</p>
 			) : null}
 			<SkeletonOf
@@ -296,7 +296,9 @@ function WhereToFind({ className }: { className: string }) {
 	const link = "font-medium text-foreground underline underline-offset-4";
 	return (
 		<div className="space-y-1 text-sm">
-			<p className="font-medium">You have no kept weapon for this slot yet.</p>
+			<p className="font-medium">
+				Your Titan inventory has no weapon for this slot yet.
+			</p>
 			<p className="text-pretty text-muted-foreground">
 				In{" "}
 				<Link className={link} href="/servers">

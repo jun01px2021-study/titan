@@ -84,7 +84,7 @@ export function WeaponShelf({
 	onPick: (inventoryId: string | null) => void;
 	slot: number;
 }) {
-	const title = `Kept ${weaponSlotLabel(slot).toLowerCase()} weapons`;
+	const title = `${weaponSlotLabel(slot)} weapons in your Titan inventory`;
 	const picked = current ? [current.inventoryId] : [];
 	const shared = {
 		items: copies.map(

@@ -43,8 +43,10 @@ async function keptPrimaries(
 	press: (target: Locator) => Promise<void>
 ): Promise<Locator> {
 	const picker = page.getByRole("dialog").filter({ hasText: ": Primary" });
-	await press(picker.getByRole("tab", { name: /^Kept from MvM/ }));
-	return picker.getByRole("group", { name: "Kept primary weapons" });
+	await press(picker.getByRole("tab", { name: /^Titan inventory/ }));
+	return picker.getByRole("group", {
+		name: "Primary weapons in your Titan inventory",
+	});
 }
 
 /** Closes the picker of a slot. */
@@ -172,8 +174,10 @@ test("an Acrylic Sword goes in the Demoman's melee slot (#1650)", async ({
 		await slot.scrollIntoViewIfNeeded();
 		await press(slot);
 		const picker = page.getByRole("dialog").filter({ hasText: ": Melee" });
-		await press(picker.getByRole("tab", { name: /^Kept from MvM/ }));
-		const kept = picker.getByRole("group", { name: "Kept melee weapons" });
+		await press(picker.getByRole("tab", { name: /^Titan inventory/ }));
+		const kept = picker.getByRole("group", {
+			name: "Melee weapons in your Titan inventory",
+		});
 		await expect(kept.getByText(SWORD).first()).toBeVisible();
 		await look(page, info, `1650-picker-${at}`);
 		const saved = page.waitForResponse(

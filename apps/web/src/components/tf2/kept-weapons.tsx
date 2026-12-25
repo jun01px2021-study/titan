@@ -61,8 +61,8 @@ export function KeptWeapons({
 		<section className="min-w-0 space-y-2">
 			<p className="text-pretty text-muted-foreground text-sm">
 				{current
-					? `In game you hold ${current.name}, the weapon you kept, not the one of this loadout.`
-					: "Pick a weapon you kept in MvM and you hold it in game, not the one of this loadout."}
+					? `In game you hold ${current.name} from your Titan inventory, not the weapon of this loadout.`
+					: "Pick a weapon from your Titan inventory and you hold it in game, not the one of this loadout."}
 			</p>
 			<WeaponShelf
 				copies={copies}

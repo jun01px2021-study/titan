@@ -246,8 +246,8 @@ export function WeaponsPanel({
 				</span>
 			}
 			open={open}
-			subtitle="Kept from Mann vs. Machine. They don't count toward the percentage."
-			title="MvM Weapons"
+			subtitle="Weapons from your Titan inventory. They don't count toward the percentage."
+			title="Titan Weapons"
 		>
 			{items.map((item) => (
 				<BookTile item={item} key={item.itemId} />
