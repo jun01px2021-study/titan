@@ -95,7 +95,7 @@ describe("catalog", () => {
 		expect(FORTUNE_NAME).toBe("Fort Fortune");
 	});
 
-	test("ten maps of five landmarks, every id a unique slug on its map", () => {
+	test("fifteen maps of five landmarks, every id a unique slug on its map", () => {
 		expect(FORTUNE_MAPS.map((m) => m.id)).toEqual([
 			"2fort",
 			"well",
@@ -107,15 +107,20 @@ describe("catalog", () => {
 			"thundermountain",
 			"harvest",
 			"viaduct",
+			"hoodoo",
+			"hightower",
+			"gorge",
+			"lakeside",
+			"frontier",
 		]);
-		expect(new Set(FORTUNE_MAPS.map((m) => m.bsp)).size).toBe(10);
+		expect(new Set(FORTUNE_MAPS.map((m) => m.bsp)).size).toBe(15);
 		// Designer's five scene slots, filled in order on every map.
 		for (const map of FORTUNE_MAPS) {
 			expect(map.landmarks.map(({ x, y }) => ({ x, y }))).toEqual(
 				FORTUNE_SLOTS.map(({ x, y }) => ({ x, y }))
 			);
 		}
-		// Designer's final landmarks (DESIGN-ANSWERS, 9 Dec 2026), in slot order.
+		// The landmarks of every map, in slot order.
 		const landmarkIds = FORTUNE_MAPS.map((m) =>
 			m.landmarks.map((l) => l.id).join(" ")
 		);
@@ -130,6 +135,11 @@ describe("catalog", () => {
 			"log-house spiral sawmill barn binksi-logging",
 			"red-farmhouse center-shed blu-farmhouse red-side-shed blu-side-shed",
 			"red-scullery viaduct blu-scullery shack transition-building",
+			"red-house tin-mill blu-warehouse lookout final-depot",
+			"red-warehouse tower blu-warehouse cliff-shack lifts",
+			"gatehouse mountain-yard silo point-b loading-bay",
+			"red-house temple blu-house point ruins",
+			"blu-station towers hill-house cart-shed grain-mill",
 		]);
 		expect(FORTUNE_SLOTS).toEqual([
 			{ x: 18, y: 39 },
@@ -155,15 +165,15 @@ describe("catalog", () => {
 	});
 
 	test("every map in the catalog has its art and is playable", () => {
-		expect(FORTUNE_PLAYABLE_MAPS).toBe(10);
-		expect(FORTUNE_LAST_MAP).toBe(9);
+		expect(FORTUNE_PLAYABLE_MAPS).toBe(15);
+		expect(FORTUNE_LAST_MAP).toBe(14);
 		expect(FORTUNE_MAPS).toHaveLength(FORTUNE_PLAYABLE_MAPS);
 	});
 
 	test("a map index is clamped into the playable maps, a landmark is found by id", () => {
 		expect(fortuneMap(-4).id).toBe("2fort");
 		expect(fortuneMap(3.9).id).toBe("badwater");
-		expect(fortuneMap(99).id).toBe("viaduct");
+		expect(fortuneMap(99).id).toBe("frontier");
 		expect(fortuneLandmarkIndex(fortuneMap(0), "intel-room")).toBe(4);
 		expect(fortuneLandmarkIndex(fortuneMap(0), "rocket")).toBe(-1);
 	});

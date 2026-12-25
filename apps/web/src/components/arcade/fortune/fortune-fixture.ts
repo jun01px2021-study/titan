@@ -7,7 +7,7 @@
 // Query (with `?fixture=1`):
 //   line=attack|raid|shield|spins|coins|jackpot|none   every spin lands this line
 //   coins=<number>                                     coins to start with
-//   map=<0 to 9>                                       map to start on
+//   map=<0 to 14>                                      map to start on
 //   paid=<cents>                                       credits already paid this week
 import { farmWeeklyPay, farmWeekState } from "@hype/contracts/farm-catalog";
 import type { FortunePending, FortuneState } from "@hype/contracts/fortune";

@@ -108,7 +108,10 @@ export const FORTUNE_RULES = {
 	/** Coins for 0, 1, 2 and 3 coins on the line (base). */
 	coinLineCoins: [0, 25, 70, 500],
 	/** Stage and repair costs of each map, in percent of the first map's. */
-	costScalePercent: [100, 160, 250, 380, 560, 800, 1150, 1600, 2200, 3000],
+	costScalePercent: [
+		100, 160, 250, 380, 560, 800, 1150, 1600, 2200, 3000, 4000, 5200, 6600,
+		8200, 10_000,
+	],
 	/**
 	 * Spins of the daily goal, counted per UTC day. A bet counts as the spins it
 	 * uses, so one full tank (`regenCap`) reaches it.
@@ -128,11 +131,17 @@ export const FORTUNE_RULES = {
 	 * Credits (cents) for finishing each map, paid once per player and map and
 	 * only inside the weekly credit cap Titan Farm uses (one cap for both).
 	 */
-	mapCreditsCents: [500, 600, 700, 800, 1000, 1200, 1400, 1600, 1800, 2000],
+	mapCreditsCents: [
+		500, 600, 700, 800, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2400, 2600,
+		2800, 3000,
+	],
 	/** Stars for finishing a map, once per player and map, on top of its stages. */
 	mapFinishStars: 5,
 	/** XP for finishing each map, paid once per player and map. */
-	mapXp: [300, 350, 400, 500, 600, 700, 800, 900, 1050, 1200],
+	mapXp: [
+		300, 350, 400, 500, 600, 700, 800, 900, 1050, 1200, 1350, 1500, 1700, 1900,
+		2100,
+	],
 	/** Stages of a landmark. */
 	maxStage: 3,
 	/** A new player cannot be attacked or raided for this long after the first spin. */
@@ -140,7 +149,10 @@ export const FORTUNE_RULES = {
 	/** One attacker may hit the same target once per this long (attack or raid). */
 	pairCooldownMs: 8 * HOUR_MS,
 	/** Coins every win pays on each map, in percent of the first map's. */
-	payScalePercent: [100, 130, 170, 220, 280, 350, 440, 550, 680, 840],
+	payScalePercent: [
+		100, 130, 170, 220, 280, 350, 440, 550, 680, 840, 1030, 1250, 1500, 1800,
+		2150,
+	],
 	/** A pending attack or raid not played for this long resolves itself. */
 	pendingMs: 30 * MINUTE_MS,
 	/** Share of a raid's pot in each of the four crates (shuffled by the server). */
@@ -246,8 +258,9 @@ const mapEntry = (
 });
 
 /**
- * The levels, in order, with Designer's landmarks in slot order (DESIGN-ANSWERS,
- * 9 Dec 2026). A map is finished when all its landmarks are built and repaired.
+ * The levels, in order, with their landmarks in slot order (the first ten from
+ * DESIGN-ANSWERS, 9 Dec 2026). A map is finished when all its landmarks are
+ * built and repaired.
  */
 export const FORTUNE_MAPS: readonly FortuneMap[] = [
 	mapEntry("ctf_2fort", "2fort", "2Fort", [
@@ -320,6 +333,41 @@ export const FORTUNE_MAPS: readonly FortuneMap[] = [
 		["shack", "The Shack"],
 		["transition-building", "Transition Building"],
 	]),
+	mapEntry("pl_hoodoo_final", "hoodoo", "Hoodoo", [
+		["red-house", "RED House"],
+		["tin-mill", "The Tin Mill"],
+		["blu-warehouse", "BLU Warehouse"],
+		["lookout", "The Lookout"],
+		["final-depot", "The Final Depot"],
+	]),
+	mapEntry("plr_hightower", "hightower", "Hightower", [
+		["red-warehouse", "RED Warehouse"],
+		["tower", "The Tower"],
+		["blu-warehouse", "BLU Warehouse"],
+		["cliff-shack", "The Cliff Shack"],
+		["lifts", "The Lifts"],
+	]),
+	mapEntry("cp_gorge", "gorge", "Gorge", [
+		["gatehouse", "The Gatehouse"],
+		["mountain-yard", "The Mountain Yard"],
+		["silo", "The Silo"],
+		["point-b", "Point B"],
+		["loading-bay", "The Loading Bay"],
+	]),
+	mapEntry("koth_lakeside_final", "lakeside", "Lakeside", [
+		["red-house", "RED House"],
+		["temple", "The Temple"],
+		["blu-house", "BLU House"],
+		["point", "The Point"],
+		["ruins", "The Ruins"],
+	]),
+	mapEntry("pl_frontier_final", "frontier", "Frontier", [
+		["blu-station", "BLU Station"],
+		["towers", "The Towers"],
+		["hill-house", "The Hill House"],
+		["cart-shed", "The Cart Shed"],
+		["grain-mill", "The Grain Mill"],
+	]),
 ];
 
 /**
@@ -327,7 +375,7 @@ export const FORTUNE_MAPS: readonly FortuneMap[] = [
  * the next map's art lands; a player waiting on the last finished map moves on
  * at their next load (fortuneCatchUp).
  */
-export const FORTUNE_PLAYABLE_MAPS = 10;
+export const FORTUNE_PLAYABLE_MAPS = 15;
 
 /** Index of the last playable map: a player who finished it stays on it. */
 export const FORTUNE_LAST_MAP =

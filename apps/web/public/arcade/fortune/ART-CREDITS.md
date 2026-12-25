@@ -9,7 +9,19 @@ Game files: `Team Fortress 2/tf/tf2_textures_dir.vpk` (textures) and
 `tf2_misc_dir.vpk` (models), read with srctools. Maps are the `.bsp` files in
 `tf/maps/`. The landmark renders were made with the shared titan-tf2-render
 pipeline (Blender 4.5 with the SourceIO add-on): the map's own brushes, props
-and textures, cut to a box, lit in the backpack icon style.
+and textures, cut to a box, lit in the backpack icon style. Hoodoo, Hightower,
+Gorge, Lakeside and Frontier were drawn by `tools/fortune-art`, a small path
+tracer that reads the same kind of map data and follows the same light and looks.
+
+Makers of these five maps, as the Official TF2 Wiki names them:
+
+| Map | Made by |
+| --- | --- |
+| Hoodoo | Tim "YM" Johnson, Jeroen "Snipergen" Dessaux, Fay L. "nineaxis" Fabry, Drew "Oxy" Fletcher |
+| Hightower | Valve |
+| Gorge | Valve |
+| Lakeside | Valentin "3DNJ" Levillain |
+| Frontier | Patrick "MangyCarface" Mulholland, Arhurt |
 
 ## Reel symbols (`symbols/`)
 
@@ -60,6 +72,11 @@ Each map's own 2D skybox, its four side faces joined into one strip.
 | `thundermountain.webp` | `materials/skybox/sky_alpinestorm_01{ft,rt,bk,lf}.vtf` |
 | `harvest.webp` | `materials/skybox/sky_harvest_01_side.vtf` (and its mirror image) |
 | `viaduct.webp` | `materials/skybox/sky_morningsnow_01{ft,rt,bk,lf}.vtf` |
+| `hoodoo.webp` | `materials/skybox/sky_goldrush_01{ft,rt,bk,lf}.vtf` |
+| `hightower.webp` | `materials/skybox/sky_badlands_01{ft,rt,bk,lf}.vtf` |
+| `gorge.webp` | `materials/skybox/sky_trainyard_01{ft,rt,bk,lf}.vtf` |
+| `lakeside.webp` | `materials/skybox/sky_hydro_01{ft,rt,bk,lf}.vtf` |
+| `frontier.webp` | `materials/skybox/sky_hydro_01{ft,rt,bk,lf}.vtf` |
 
 ## Ground (`ground/`)
 
@@ -77,6 +94,11 @@ The base texture of each map's main ground material.
 | `thundermountain.webp` | `materials/nature/blendgroundtograss008.vmt` (`$basetexture2`) |
 | `harvest.webp` | `materials/harvest/ground_to_green_grass_001.vmt` (`$basetexture`) |
 | `viaduct.webp` | `materials/nature/blendgrasstosnow001.vmt` (`$basetexture`) |
+| `hoodoo.webp` | `materials/nature/blendgroundtogravel005.vmt` (`$basetexture`) |
+| `hightower.webp` | `materials/nature/blendgroundtogravel005.vmt` (`$basetexture`) |
+| `gorge.webp` | `materials/nature/blendgroundtograss007.vmt` (`$basetexture`) |
+| `lakeside.webp` | `materials/egypt/sand_floor_blend_04_with_grass.vmt` (`$basetexture`) |
+| `frontier.webp` | `materials/nature/blendgroundtogravel004.vmt` (`$basetexture`) |
 
 ## Landmarks (`maps/<map>/`)
 
@@ -137,6 +159,31 @@ part of the map kept, in Source units `[x0, y0, z0, x1, y1, z1]`.
 | | `viaduct/blu-scullery` BLU Scullery | `[-1000, -2380, -80, 160, -1480, 1600]` |
 | | `viaduct/shack` The Shack | `[-2850, -520, -60, -2100, 520, 480]` |
 | | `viaduct/transition-building` Transition Building | `[-2870, 1540, -60, -1380, 2260, 1600]` |
+| `maps/pl_hoodoo_final.bsp` | `hoodoo/red-house` RED House | `[2100, 815, 100, 3700, 2000, 1000]` |
+| | `hoodoo/tin-mill` The Tin Mill | `[1450, -3700, -60, 2680, -2660, 950]` |
+| | `hoodoo/blu-warehouse` BLU Warehouse | `[4900, 285, -60, 6050, 1460, 900]` |
+| | `hoodoo/lookout` The Lookout | `[-7300, 440, 40, -5850, 1780, 900]` |
+| | `hoodoo/final-depot` The Final Depot | `[-8690, -1330, 100, -7740, -130, 960]` |
+| `maps/plr_hightower.bsp` | `hightower/red-warehouse` RED Warehouse | `[6600, 5750, -120, 8000, 6950, 1200]` |
+| | `hightower/tower` The Tower | `[6000, 6900, -150, 7250, 8300, 1800]` |
+| | `hightower/blu-warehouse` BLU Warehouse | `[6700, 8250, -120, 7950, 9600, 1200]` |
+| | `hightower/cliff-shack` The Cliff Shack | `[8000, 7050, -300, 8950, 8050, 900]` |
+| | `hightower/lifts` The Lifts | `[4950, 6750, -60, 6000, 8450, 1700]` |
+| `maps/cp_gorge.bsp` | `gorge/gatehouse` The Gatehouse | `[-6950, 4700, -120, -5100, 6140, 1200]` |
+| | `gorge/mountain-yard` The Mountain Yard | `[-6950, 6600, -120, -5200, 8180, 1200]` |
+| | `gorge/silo` The Silo | `[-5700, 2950, -130, -4810, 3930, 1300]` |
+| | `gorge/point-b` Point B | `[-6450, 950, -140, -5570, 1850, 240]` |
+| | `gorge/loading-bay` The Loading Bay | `[-5000, 2600, -140, -3590, 3480, 1200]` |
+| `maps/koth_lakeside_final.bsp` | `lakeside/red-house` RED House | `[900, -300, -60, 1750, 1200, 900]` |
+| | `lakeside/temple` The Temple | `[-700, -1960, -60, 700, -500, 900]` |
+| | `lakeside/blu-house` BLU House | `[-1750, -300, -60, -900, 1200, 900]` |
+| | `lakeside/point` The Point | `[-600, -560, -120, 600, 880, 900]` |
+| | `lakeside/ruins` The Ruins | `[560, 720, -60, 2050, 1260, 900]` |
+| `maps/pl_frontier_final.bsp` | `frontier/blu-station` BLU Station | `[1700, -4690, -900, 2500, -3650, 600]` |
+| | `frontier/towers` The Towers | `[-3000, 700, 300, -1600, 2500, 1900]` |
+| | `frontier/hill-house` The Hill House | `[2900, 520, 150, 3650, 1350, 900]` |
+| | `frontier/cart-shed` The Cart Shed | `[392, -4090, -215, 1300, -2560, 600]` |
+| | `frontier/grain-mill` The Grain Mill | `[3100, -2612, -200, 4026, -1680, 900]` |
 
 Scenery that is never built:
 

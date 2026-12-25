@@ -185,7 +185,7 @@ describe("lines", () => {
 describe("the pay table", () => {
 	test("the tables cover every map", () => {
 		expect(fortuneTablesCoverMaps()).toBe(true);
-		expect(FORTUNE_MAPS).toHaveLength(10);
+		expect(FORTUNE_MAPS).toHaveLength(15);
 	});
 
 	test("the exact odds sit inside the stated bounds and add up to 1", () => {
@@ -284,7 +284,7 @@ describe("the pay table", () => {
 		expect(fortuneCoins(25, 0, 5)).toBe(125);
 		expect(fortuneCoins(25, 1, 1)).toBe(32);
 		expect(fortuneCoins(25, 1, 5)).toBe(160);
-		expect(fortuneCoins(800, 99, 1)).toBe(fortuneCoins(800, 9, 1));
+		expect(fortuneCoins(800, 99, 1)).toBe(fortuneCoins(800, 14, 1));
 		expect(fortuneCoins(800, -3, 1)).toBe(800);
 		expect(fortuneCoins(100, 0, 0)).toBe(0);
 	});
@@ -298,11 +298,11 @@ describe("the pay table", () => {
 	});
 
 	test("XP and map credits are all that leave, bounded for good", () => {
-		expect(fortuneTotalXp()).toBe(6800);
+		expect(fortuneTotalXp()).toBe(15_350);
 		expect(fortuneMapXp(0)).toBe(300);
 		expect(fortuneMapXp(FORTUNE_MAPS.length)).toBe(0);
 		expect(fortuneMapXp(-1)).toBe(0);
-		expect(fortuneTotalCredits()).toBe(11_600);
+		expect(fortuneTotalCredits()).toBe(24_600);
 		expect(fortuneMapCredits(0)).toBe(500);
 		expect(fortuneMapCredits(FORTUNE_MAPS.length)).toBe(0);
 		expect(fortuneMapCredits(-1)).toBe(0);
@@ -477,7 +477,7 @@ describe("raids", () => {
 	test("the weekly raid bound is a stated number", () => {
 		expect(fortuneRaidWeeklyCap(0)).toBe(60_000);
 		expect(fortuneRaidPairDailyCap(0)).toBe(6000);
-		expect(fortuneWeeklyRaidBound()).toBe(504_000);
-		expect(fortuneWeeklyRaidBound()).toBe(fortuneRaidWeeklyCap(9));
+		expect(fortuneWeeklyRaidBound()).toBe(1_290_000);
+		expect(fortuneWeeklyRaidBound()).toBe(fortuneRaidWeeklyCap(14));
 	});
 });
