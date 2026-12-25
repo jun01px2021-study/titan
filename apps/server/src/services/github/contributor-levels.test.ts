@@ -27,6 +27,8 @@ const REPO = "https://api.github.com/repos/titantf/titan";
 const PAGE_2 = "https://api.github.com/search/issues?q=x&page=2";
 
 interface Item {
+	created?: string;
+	id?: number;
 	labels?: string[];
 	merged?: boolean;
 	pr?: boolean;
@@ -37,6 +39,8 @@ interface Item {
 }
 const reasonOf = (i: Item) => (i.reason === undefined ? "completed" : i.reason);
 const item = (i: Item) => ({
+	...(i.id === undefined ? {} : { id: i.id }),
+	...(i.created === undefined ? {} : { created_at: i.created }),
 	labels: (i.labels ?? []).map((name) => ({ name })),
 	repository_url: i.repo ?? REPO,
 	state_reason: i.pr ? null : reasonOf(i),
@@ -170,6 +174,62 @@ describe("syncContributorLevels", () => {
 		expect(new URL(github.calls[0] ?? "").searchParams.get("q")).toContain(
 			"org:titantf is:public is:closed author:alice"
 		);
+	});
+
+	test("an account past GitHub's 1000 results is counted to the end", async () => {
+		const ivan = await linkedPlayer(110, "ivan");
+		const meet = "2026-12-20T10:00:00Z";
+		const page = (n: number) =>
+			`https://api.github.com/search/issues?q=ivan&page=${n}`;
+		// Ten pages of 100, the last item opened in the second `meet`.
+		const pages: Record<string, FakePage> = {};
+		for (let n = 1; n <= 10; n += 1) {
+			pages[n === 1 ? searchUrl("ivan") : page(n)] = {
+				body: {
+					incomplete_results: false,
+					items: Array.from({ length: 100 }, (_, i) =>
+						item({
+							created: n === 10 && i === 99 ? meet : "2026-12-01T00:00:00Z",
+							id: n * 1000 + i,
+							userId: 110,
+						})
+					),
+					total_count: 1003,
+				},
+				next: n < 10 ? page(n + 1) : undefined,
+			};
+		}
+		// The second query starts in that second, so it repeats that item.
+		pages[searchUrl("ivan", meet)] = {
+			body: {
+				incomplete_results: false,
+				items: [
+					item({ created: meet, id: 10_099, userId: 110 }),
+					item({ created: meet, id: 20_001, userId: 110 }),
+					item({ created: meet, id: 20_002, userId: 110 }),
+					item({
+						created: "2026-12-21T00:00:00Z",
+						id: 20_003,
+						merged: true,
+						pr: true,
+						userId: 110,
+					}),
+				],
+				total_count: 4,
+			},
+		};
+		const github = fakeGithub(pages);
+		await syncContributorLevels({
+			fetch: github.fetch,
+			token: "t",
+			wait: noWait,
+		});
+		expect(await countsOf(ivan)).toEqual({
+			completedIssues: 1002,
+			mergedPrs: 1,
+		});
+		expect(github.calls).toHaveLength(11);
+		expect(github.calls.at(-1)).toBe(searchUrl("ivan", meet));
 	});
 
 	test("a dry run writes nothing; a rerun writes the same numbers", async () => {

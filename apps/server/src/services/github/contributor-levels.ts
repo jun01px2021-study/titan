@@ -9,11 +9,13 @@
 // so the first run is the backfill of past work and a rerun changes nothing;
 // src/scripts/backfill-contributor-levels.ts runs it by hand with a dry run.
 //
-// Read from GitHub's public search API, one query per account (one more per
-// hundred results), paced under the search rate limit (30 a minute with
-// GITHUB_SYNC_TOKEN, 10 without). Items count only when GitHub's numeric user
-// id matches the linked account, so a login taken over by someone else counts
-// nothing. A failed request stops the run before anything is written.
+// Read from GitHub's public search API, one request per hundred results, oldest
+// first. A query ends at 1000 results, so a bigger account gets another query
+// from the date the last one reached. Paced under the search rate limit (30 a
+// minute with GITHUB_SYNC_TOKEN, 10 without). Items count only when GitHub's
+// numeric user id matches the linked account, so a login taken over by someone
+// else counts nothing. A failed request stops the run before anything is
+// written.
 
 import { setTimeout as delay } from "node:timers/promises";
 import {
@@ -30,6 +32,8 @@ import { GithubApiError, type GithubFetch, headersFor } from "./contributors";
 const API = "https://api.github.com";
 /** GitHub's search answers at most 1000 results per query. */
 const MAX_PAGES = 10;
+/** Queries of 1000 for one account: 20,000 items before the count gives up. */
+const MAX_QUERIES = 20;
 const NEXT_LINK_RE = /<([^>]+)>;\s*rel="next"/;
 const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 /** Gap between search requests: 30 a minute with a token, 10 without. */
@@ -65,6 +69,9 @@ export interface LevelSyncOptions {
 }
 
 interface SearchItem {
+	createdAt: string;
+	/** GitHub's id of the issue or pull request; null when it sent none. */
+	id: number | null;
 	labels: string[];
 	merged: boolean;
 	pr: boolean;
@@ -89,6 +96,8 @@ function searchItem(value: unknown): SearchItem | null {
 		: [];
 	const pr = isRecord(value.pull_request) ? value.pull_request : null;
 	return {
+		createdAt: typeof value.created_at === "string" ? value.created_at : "",
+		id: typeof value.id === "number" ? value.id : null,
 		labels,
 		merged: typeof pr?.merged_at === "string",
 		pr: pr !== null,
@@ -128,10 +137,14 @@ export function countItems(
 	return counts;
 }
 
-/** The first search page of a login's closed issues and pull requests. */
-export function searchUrl(login: string): string {
-	const q = `org:${CONTRIBUTOR_GITHUB_ORG} is:public is:closed author:${login}`;
-	return `${API}/search/issues?${new URLSearchParams({ per_page: "100", q })}`;
+/**
+ * The first search page of a login's closed issues and pull requests, oldest
+ * first; `from` (GitHub's `created_at`) leaves out what was opened before it.
+ */
+export function searchUrl(login: string, from?: string): string {
+	const since = from ? ` created:>=${from}` : "";
+	const q = `org:${CONTRIBUTOR_GITHUB_ORG} is:public is:closed author:${login}${since}`;
+	return `${API}/search/issues?${new URLSearchParams({ order: "asc", per_page: "100", q, sort: "created" })}`;
 }
 
 /**
@@ -182,18 +195,22 @@ function searcher(options: LevelSyncOptions) {
 
 type Search = ReturnType<typeof searcher>;
 
-/**
- * One account's counts, or null when GitHub cannot search that login (422:
- * renamed or deleted; the count is kept until the login is known again).
- */
-async function countAccount(
+interface QueryResult {
+	items: SearchItem[];
+	/** GitHub matched more than the 1000 it hands out. */
+	more: boolean;
+}
+
+/** One query's results, at most 1000, or null when the login is unknown. */
+async function runQuery(
 	search: Search,
-	login: string,
-	githubId: string,
+	first: string,
 	signal?: AbortSignal
-): Promise<ContributorCounts | null> {
+): Promise<QueryResult | null> {
 	const items: SearchItem[] = [];
-	let url: string | null = searchUrl(login);
+	let handedOut = 0;
+	let total = 0;
+	let url: string | null = first;
 	for (let page = 0; url && page < MAX_PAGES; page += 1) {
 		signal?.throwIfAborted();
 		// biome-ignore lint/performance/noAwaitInLoops: each page names the next, paced
@@ -212,17 +229,55 @@ async function countAccount(
 		if (body.incomplete_results === true) {
 			throw new GithubApiError(res.status, url, "incomplete results");
 		}
-		for (const raw of body.items) {
-			const item = searchItem(raw);
-			if (item) {
-				items.push(item);
-			}
-		}
+		handedOut += body.items.length;
+		total = typeof body.total_count === "number" ? body.total_count : handedOut;
+		items.push(...body.items.flatMap((raw) => searchItem(raw) ?? []));
 		const next = res.headers.get("link")?.match(NEXT_LINK_RE)?.[1];
 		// The token goes to the next page too: only ever to GitHub's API host.
 		url = next?.startsWith(`${API}/`) ? next : null;
 	}
-	return countItems(items, githubId);
+	return { items, more: total > handedOut };
+}
+
+/**
+ * One account's counts, or null when GitHub cannot search that login (422:
+ * renamed or deleted; the count is kept until the login is known again).
+ */
+async function countAccount(
+	search: Search,
+	login: string,
+	githubId: string,
+	signal?: AbortSignal
+): Promise<ContributorCounts | null> {
+	const items: SearchItem[] = [];
+	const seen = new Set<number>();
+	let from: string | undefined;
+	for (let query = 0; query < MAX_QUERIES; query += 1) {
+		const url = searchUrl(login, from);
+		// biome-ignore lint/performance/noAwaitInLoops: each query starts where the last one ended
+		const found = await runQuery(search, url, signal);
+		if (!found) {
+			return null;
+		}
+		for (const item of found.items) {
+			// Queries overlap in the second they meet.
+			if (item.id === null || !seen.has(item.id)) {
+				items.push(item);
+			}
+			if (item.id !== null) {
+				seen.add(item.id);
+			}
+		}
+		if (!found.more) {
+			return countItems(items, githubId);
+		}
+		const last = found.items.at(-1)?.createdAt;
+		if (!last || last === from) {
+			throw new GithubApiError(200, url, "results without a next date");
+		}
+		from = last;
+	}
+	throw new GithubApiError(200, searchUrl(login, from), "too many results");
 }
 
 export interface LevelSyncResult {
