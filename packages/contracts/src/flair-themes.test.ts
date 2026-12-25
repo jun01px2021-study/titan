@@ -40,12 +40,12 @@ const OWN: FlairLoadout = {
 };
 
 describe("profile themes", () => {
-	test("26 for sale, 24 of them animated, over 5 qualities", () => {
+	test("27 for sale, 25 of them animated, over 5 qualities", () => {
 		expect(flairOfKind("theme")).toEqual([...THEME_FLAIR]);
-		expect(THEME_FLAIR).toHaveLength(26);
-		expect(THEME_FLAIR.filter((i) => i.animated)).toHaveLength(24);
+		expect(THEME_FLAIR).toHaveLength(27);
+		expect(THEME_FLAIR.filter((i) => i.animated)).toHaveLength(25);
 		expect(new Set(THEME_FLAIR.map((i) => i.quality)).size).toBe(5);
-		expect(new Set(THEME_FLAIR.map((i) => i.name)).size).toBe(26);
+		expect(new Set(THEME_FLAIR.map((i) => i.name)).size).toBe(27);
 		for (const theme of THEME_FLAIR) {
 			expect(theme.id).toStartWith("theme-");
 			expect(flairTradeable(theme)).toBe(true);
@@ -69,7 +69,7 @@ describe("profile themes", () => {
 	});
 
 	test("every theme has five pieces, each an item of its own", () => {
-		expect(THEME_PIECE_FLAIR).toHaveLength(130);
+		expect(THEME_PIECE_FLAIR).toHaveLength(135);
 		for (const theme of THEME_FLAIR) {
 			const set = themeSetIds(theme.id);
 			expect(set[0]).toBe(theme.id);
@@ -90,7 +90,7 @@ describe("profile themes", () => {
 				expect(themePieceId(theme.id, kind)).toBeUndefined();
 			}
 		}
-		expect(new Set(THEME_PIECE_FLAIR.map((i) => i.name)).size).toBe(130);
+		expect(new Set(THEME_PIECE_FLAIR.map((i) => i.name)).size).toBe(135);
 		expect(themeOfSetItem("frame-ring")).toBeUndefined();
 	});
 

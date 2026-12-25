@@ -199,6 +199,13 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"An organ on a candy hill blows bubbles, and a balloon snail drifts by. When it plays, a ribbon in five colours streams over the land.",
 		{ animated: true, quality: "Legendary" }
 	),
+	flairItem(
+		"theme",
+		"theme-casino-night",
+		"Casino Night",
+		"A warm hall under a neon sign, with rows of bulbs and three slot machines. Now and then all of them stop at sevens and the coins pour out.",
+		{ animated: true, quality: "Legendary" }
+	),
 ];
 
 /**
@@ -211,9 +218,9 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 export const COMING_THEMES: readonly FlairItem[] = [
 	flairItem(
 		"theme",
-		"theme-casino-night",
-		"Casino Night",
-		"A warm hall under a neon sign, with rows of bulbs and three slot machines. Now and then all of them stop at sevens and the coins pour out.",
+		"theme-mercenary-park",
+		"Mercenary Park",
+		"The yeti park, right under a volcano. When it rumbles, the tram cars stop, the gulls take off and lava stones fly.",
 		{ animated: true, event: "Not out yet", quality: "Legendary" }
 	),
 ];

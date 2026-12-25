@@ -1,0 +1,147 @@
+/* Mercenary Park: its colours, its art and its small pictures. What the
+ * numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="mercenary-park"] {
+	--pt-h: 205;
+	--pt-c: 0.018;
+	--pt-primary: oklch(0.45 0.09 215);
+	--pt-brand: oklch(0.77 0.15 48);
+}
+.flair-name--theme-mercenary-park {
+	--pt-name-1: oklch(0.32 0.07 225);
+	--pt-name-2: oklch(0.4 0.125 32);
+}
+.flair-plate--theme-mercenary-park {
+	--pt-paper: oklch(0.96 0.018 205);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 86%, transparent);
+	--day: url("/themes/mercenary-park/plate-day.webp");
+	--night: url("/themes/mercenary-park/plate-night.webp");
+}
+.dark [data-profile-theme="mercenary-park"] {
+	--pt-h: 305;
+	--pt-c: 0.026;
+	--pt-primary: oklch(0.83 0.11 200);
+	--pt-brand: oklch(0.78 0.15 50);
+}
+.dark .flair-name--theme-mercenary-park {
+	--pt-name-1: oklch(0.95 0.05 80);
+	--pt-name-2: oklch(0.82 0.13 50);
+}
+.dark .flair-plate--theme-mercenary-park {
+	--pt-paper: oklch(0.17 0.03 305);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 70%, transparent);
+}
+.flair-frame--theme-mercenary-park {
+	--day: url("/themes/mercenary-park/frame.webp");
+	--lights-a: url("/themes/mercenary-park/frame-glow.webp");
+}
+.flair-backdrop--theme-mercenary-park {
+	--day: url("/themes/mercenary-park/backdrop-day.webp");
+	--night: url("/themes/mercenary-park/backdrop-night.webp");
+}
+.flair-banner--theme-mercenary-park {
+	--day: url("/themes/mercenary-park/banner-day.webp");
+	--night: url("/themes/mercenary-park/banner-night.webp");
+}
+.theme-thumb--mercenary-park {
+	--day: url("/themes/mercenary-park/thumb-day.webp");
+	--night: url("/themes/mercenary-park/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then they are out. */
+.living-stage--mercenary-park :is(.theme-layer--lamp-a, .theme-layer--lamp-b) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-mercenary-park::before,
+.flair-plate--theme-mercenary-park::before,
+:is(.theme-thumb--mercenary-park, .flair-banner--theme-mercenary-park)::before {
+	content: "";
+}
+/* The light of the lava, over the picture. */
+:is(.theme-thumb--mercenary-park, .flair-banner--theme-mercenary-park)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--mercenary-park {
+	--glow: url("/themes/mercenary-park/card-glow-day.webp");
+}
+.dark .theme-thumb--mercenary-park {
+	--glow: url("/themes/mercenary-park/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-mercenary-park {
+	--glow: url("/themes/mercenary-park/banner-lamp-b-day.webp");
+}
+.dark .flair-banner--theme-mercenary-park {
+	--glow: url("/themes/mercenary-park/banner-lamp-b-night.webp");
+}
+.flair-banner--theme-mercenary-park::before {
+	inset: -4%;
+}
+/* The name stands on the left of a plate: the light comes up on the right, and
+ * stays low, for a long name reaches there too. */
+.flair-plate--theme-mercenary-park::before {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		90deg,
+		transparent 55%,
+		oklch(0.76 0.17 45 / 0.35) 88%,
+		transparent
+	);
+	opacity: 0;
+}
+.dark .flair-plate--theme-mercenary-park::before {
+	background: linear-gradient(
+		90deg,
+		transparent 55%,
+		oklch(0.76 0.17 45 / 0.16) 88%,
+		transparent
+	);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-mercenary-park::before {
+		animation: mercenary-park-ember 3.7s ease-in-out infinite;
+	}
+	.flair-plate--theme-mercenary-park::before,
+	:is(
+		.theme-thumb--mercenary-park,
+		.flair-banner--theme-mercenary-park
+	)::before {
+		animation: mercenary-park-rumble 8.5s ease-in-out infinite;
+	}
+}
+@keyframes mercenary-park-ember {
+	0%,
+	to {
+		opacity: 1;
+	}
+	38% {
+		opacity: 0.6;
+	}
+	55% {
+		opacity: 0.85;
+	}
+	70% {
+		opacity: 0.65;
+	}
+}
+@keyframes mercenary-park-rumble {
+	0%,
+	34%,
+	to {
+		opacity: 0;
+	}
+	52%,
+	72% {
+		opacity: 1;
+	}
+	62% {
+		opacity: 0.75;
+	}
+}

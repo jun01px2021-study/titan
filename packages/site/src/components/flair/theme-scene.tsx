@@ -118,6 +118,7 @@ export const THEME_LAYERS: Readonly<
 		"near",
 		"near-a"
 	),
+	"mercenary-park": same("sky", "far", "hill", "lamp-a", "lamp-b", "near"),
 	midnight: {
 		banner: [
 			"sky",
