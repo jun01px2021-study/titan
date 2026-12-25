@@ -9667,7 +9667,17 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/chat/stream": {"get":{"operationId":"get_api_chat_stream","responses":{"200":{"content":{"text/event-stream":{"schema":{"type":"string"}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["chat"],"summary":"Live chat stream (Server-Sent Events)","parameters":[{"in":"query","name":"channel","required":true,"schema":{"type":"string","minLength":1,"maxLength":260}},{"in":"query","name":"list","required":false,"schema":{"type":"string","const":"1"}},{"in":"query","name":"live","required":false,"schema":{"type":"string","maxLength":64}},{"in":"query","name":"viewer","required":false,"schema":{"type":"string","const":"1"}}],"security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/chat/stream": {
+			"get": {
+				"operationId": "get_api_chat_stream",
+				"responses": {"200":{"content":{"text/event-stream":{"schema":{"type":"string"}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["chat"],
+				"summary": "Live chat stream (Server-Sent Events)",
+				"parameters": [{"in":"query","name":"channel","required":true,"schema":{"type":"string","minLength":1,"maxLength":260}},{"in":"query","name":"list","required":false,"schema":{"type":"string","const":"1"}},{"in":"query","name":"live","required":false,"schema":{"type":"string","maxLength":64}},{"in":"query","name":"viewer","required":false,"schema":{"type":"string","const":"1"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/chat/typing": {"post":{"operationId":"post_api_chat_typing","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["chat"],"summary":"Tell a channel that the viewer is typing","requestBody":{"content":{"application/json":{"schema":{"type":"object","properties":{"channel":{"type":"string","minLength":1,"maxLength":260}},"required":["channel"]}}},"required":true},"security":[{"session":[]}],"x-required-role":"user"}},
 		"/api/chemistry": {
 			"get": {
@@ -24953,9 +24963,9 @@
 				"operationId": "post_api_game_v1_players_steamId64_inbox_read",
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"unread":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["unread"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["game"],
-				"summary": "Mark a notification of a present player read",
+				"summary": "Mark one notification of a present player read, or all of them",
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["id"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"anyOf":[{"type":"object","properties":{"id":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["id"]},{"type":"object","properties":{"all":{"type":"boolean","const":true}},"required":["all"]}]}}},"required":true},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}

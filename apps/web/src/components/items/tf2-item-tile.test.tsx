@@ -37,10 +37,10 @@ test("a picture address is drawn as it is, with the name as its title", () => {
 	expect(html).not.toContain(HOVER);
 });
 
-test("an item without a picture shows a box, not a broken picture", () => {
+test("an item without a picture shows the default picture", () => {
 	const html = draw(<Tf2ItemTile name="Unknown Hat" src="" />);
-	expect(html).toContain("<svg");
-	expect(html).not.toContain("<img");
+	expect(html).toContain("data-no-picture");
+	expect(html).not.toContain('src=""');
 });
 
 test("a paint, a count and the place's own mark are on the tile", () => {
