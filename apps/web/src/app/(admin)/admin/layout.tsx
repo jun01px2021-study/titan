@@ -9,6 +9,8 @@ import { requireAdminRole } from "@/components/admin/require-role";
 import { HashReveal } from "@/components/admin/search/hash-reveal";
 import { StaffTwoStepNotice } from "@/components/security/two-step/staff-notice";
 import { RailSidebarProvider } from "@/components/site/rail-sidebar-provider";
+import { PageBehind } from "@/components/site/route-dialog/behind";
+import { RouteDialogHost } from "@/components/site/route-dialog/host";
 import {
 	RailBalance,
 	SHELL_MEASURES,
@@ -44,11 +46,16 @@ export const metadata: Metadata = {
  * <main> keeps its height free at the bottom as the site shell does. Its
  * last slot opens the site's phone drawer with every staff page
  * (AdminSidebar).
+ * One record of a list opens over it in the site's route dialog, from a slot
+ * of its own (@modal, #2015).
  */
 export default async function AdminLayout({
 	children,
+	modal,
 }: {
 	children: ReactNode;
+	/** The @modal slot: a page opened over this one. */
+	modal: ReactNode;
 }) {
 	const me = await requireAdminRole("mod");
 	const cookieStore = await cookies();
@@ -71,7 +78,10 @@ export default async function AdminLayout({
 					data-shell=""
 				>
 					<TopBar />
-					<ShellColumn notices={<StaffTwoStepNotice />}>{children}</ShellColumn>
+					<ShellColumn notices={<StaffTwoStepNotice />}>
+						<PageBehind>{children}</PageBehind>
+					</ShellColumn>
+					<RouteDialogHost>{modal}</RouteDialogHost>
 				</div>
 				<RailBalance />
 				<AdminBottomTabs role={me.user.role} />

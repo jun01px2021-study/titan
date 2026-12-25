@@ -3,6 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useDialogGuard } from "@/components/site/route-dialog/context";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import {
 	CloseTicketButton,
@@ -52,6 +53,7 @@ export function TicketReplyBox({
 		}
 	);
 	const empty = message.trim().length === 0;
+	useDialogGuard({ busy: reply.isPending, dirty: !empty });
 
 	return (
 		<div className="space-y-3">

@@ -14,6 +14,7 @@ import {
 } from "./routes";
 
 const SITE = join(import.meta.dir, "../../../app/(site)");
+const CONSOLE = join(import.meta.dir, "../../../app/(admin)/admin");
 const PAGE = /[\\/]page\.tsx$/;
 const GROUP = /\/\([^)]+\)(?=\/)/g;
 const VOTE = "0123456789abcdef01234567";
@@ -28,9 +29,12 @@ const addresses = (dir: string) =>
 		.map((file) => `/${file.replace(PAGE, "").replaceAll("\\", "/")}`);
 
 describe("the pages of the route dialog (#2015)", () => {
-	const inSlot = addresses(join(SITE, "@modal")).map((page) =>
-		page.replace("(.)", "")
-	);
+	const slotOf = (dir: string) =>
+		addresses(join(dir, "@modal")).map((page) => page.replace("(.)", ""));
+	const inSlot = [
+		...slotOf(SITE),
+		...slotOf(CONSOLE).map((page) => `/admin${page}`),
+	];
 
 	test("every page in the slot is in the table, and the other way round", () => {
 		const listed: string[] = [...DIALOG_ROUTES, ...OWN_DIALOG];
@@ -38,8 +42,8 @@ describe("the pages of the route dialog (#2015)", () => {
 	});
 
 	const full = new Set(
-		addresses(SITE)
-			.filter((page) => !page.startsWith("/@modal"))
+		[...addresses(SITE), ...addresses(CONSOLE).map((page) => `/admin${page}`)]
+			.filter((page) => !page.includes("/@modal"))
 			.map((page) => page.replace(GROUP, ""))
 	);
 
@@ -64,6 +68,8 @@ describe("the pages of the route dialog (#2015)", () => {
 	test("a page of the site does not open over the staff console", () => {
 		expect(opensOver("/admin/reports", `/forum/votes/${VOTE}`)).toBe(false);
 		expect(needsFullPage("/admin", `/forum/votes/${VOTE}`)).toBe(true);
+		expect(opensOver("/admin/bug-reports", "/admin/bug-reports/7")).toBe(true);
+		expect(opensOver("/forum/votes", "/admin/bug-reports/7")).toBe(false);
 		expect(opensOver("/administrators", `/forum/votes/${VOTE}`)).toBe(true);
 	});
 
@@ -71,6 +77,7 @@ describe("the pages of the route dialog (#2015)", () => {
 		expect(DIALOG_ROUTES.filter((route) => !full.has(route))).toEqual([]);
 		// Without it a link from the staff console would show a 404.
 		expect(existsSync(join(SITE, "default.tsx"))).toBe(true);
+		expect(existsSync(join(CONSOLE, "default.tsx"))).toBe(true);
 	});
 
 	test("an address finds its own page", () => {
@@ -112,6 +119,9 @@ describe("the pages of the route dialog (#2015)", () => {
 	test("the slot's segments give the address it holds", () => {
 		expect(slotPath(["(.)workshop", "balance", VOTE])).toBe(
 			`/workshop/balance/${VOTE}`
+		);
+		expect(slotPath(["(.)titanium", "requests", "12"], true)).toBe(
+			"/admin/titanium/requests/12"
 		);
 		expect(slotPath(["(.)workshop", "balance", "new", "ff2/45"])).toBe(
 			"/workshop/balance/new/ff2/45"

@@ -8,7 +8,7 @@ import {
 import { useSelectedLayoutSegments } from "next/navigation";
 import { type ReactNode, useContext, useState } from "react";
 
-import { dialogRouteOf, slotPath } from "./routes";
+import { dialogRouteOf, isConsolePage, slotPath } from "./routes";
 
 /** True while the address is that of the dialog, not of the page behind it. */
 export function useIsBehind(): boolean {
@@ -16,7 +16,7 @@ export function useIsBehind(): boolean {
 	const pathname = useContext(PathnameContext) ?? "";
 	return (
 		dialogRouteOf(pathname) !== null &&
-		dialogRouteOf(slotPath(segments)) !== null
+		dialogRouteOf(slotPath(segments, isConsolePage(pathname))) !== null
 	);
 }
 

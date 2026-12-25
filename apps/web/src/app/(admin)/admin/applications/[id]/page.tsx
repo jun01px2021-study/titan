@@ -1,14 +1,12 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { ApplicationDetail } from "@hype/contracts/admin-applications";
-import { buttonVariants } from "@hype/ui/components/button";
-import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ApplicationDetailView } from "@/components/admin/applications/application-detail";
 import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
+import { BackLink } from "@/components/site/back-link";
 import { load } from "@/components/support/server-api";
 import { StaffConversation } from "@/components/support/staff-conversation";
 import { StaffDenied } from "@/components/support/staff-denied";
@@ -33,16 +31,7 @@ export default async function ApplicationPage({
 				res.ok ? `Application of ${res.data.applicant.name}` : "Application"
 			}
 		>
-			<Link
-				className={buttonVariants({
-					className: "-ml-2 w-fit",
-					size: "sm",
-					variant: "ghost",
-				})}
-				href="/admin/applications"
-			>
-				<ArrowLeftIcon /> Staff applications
-			</Link>
+			<BackLink href="/admin/applications">Staff applications</BackLink>
 			{res.ok ? (
 				<>
 					<ApplicationDetailView

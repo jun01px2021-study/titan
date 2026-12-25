@@ -5,6 +5,12 @@
 
 /** In this order: a fixed name comes before the `[id]` that would take it. */
 export const DIALOG_ROUTES = [
+	"/admin/applications/[id]",
+	"/admin/bug-reports/[number]",
+	"/admin/commerce/orders/[userId]",
+	"/admin/servers/maps/requests/[number]",
+	"/admin/sponsorships/orders/[number]",
+	"/admin/titanium/requests/[number]",
 	"/activity/[id]",
 	"/arcade/coinflips/[number]",
 	"/arcade/giveaways/[id]",
@@ -65,6 +71,9 @@ export const dialogRouteOf = (pathname: string): DialogRoute | null =>
 
 const STAFF = /^\/admin(?:\/|$)/;
 
+/** A page of the staff console, which has its own layout and slot. */
+export const isConsolePage = (pathname: string) => STAFF.test(pathname);
+
 /** A page that is a form and nothing else. */
 const FORM = /\/(?:new|edit|designer)$|^\/workshop\/balance\/new\//;
 
@@ -90,13 +99,20 @@ export const needsFullPage = (behind: string, to: string): boolean =>
 
 const INTERCEPTED = "(.)";
 
+const CONSOLE = "/admin";
+
 /**
  * The address the @modal slot holds a page for, from its segments: "" while it
  * is empty. It keeps that page when you go on to a page it does not know.
+ * The console has a slot of its own (`isConsole`), below /admin.
  */
-export const slotPath = (segments: readonly string[]): string =>
+export const slotPath = (
+	segments: readonly string[],
+	isConsole = false
+): string =>
 	segments.some((segment) => segment.startsWith(INTERCEPTED))
-		? segments
+		? (isConsole ? CONSOLE : "") +
+			segments
 				.map((segment) =>
 					segment.startsWith(INTERCEPTED)
 						? segment.slice(INTERCEPTED.length)

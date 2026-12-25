@@ -190,3 +190,25 @@ export const SubmissionShape = () => (
 		</div>
 	</>
 );
+
+/** One record of the staff console: its facts, then its conversation. */
+export const RecordShape = () => (
+	<div className="space-y-5">
+		<Head />
+		<Skeleton className="h-56 rounded-xl" />
+		<Skeleton className="h-40 rounded-xl" />
+		<Skeleton className="h-32 rounded-xl" />
+	</div>
+);
+
+/** A table of the staff console. */
+export const RowsShape = () => (
+	<>
+		<Head />
+		<div className="space-y-2">
+			{ROWS.map((row) => (
+				<Skeleton className="h-11 rounded-lg" key={row} />
+			))}
+		</div>
+	</>
+);

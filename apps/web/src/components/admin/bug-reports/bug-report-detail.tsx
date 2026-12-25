@@ -18,6 +18,7 @@ import { StaffTime } from "@/components/admin/kit/staff-time";
 import { StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel } from "@/components/admin/kit/surface";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { useCloseDialog } from "@/components/site/route-dialog/context";
 import { toast } from "@/lib/toast";
 
 import { EditBugReportButton } from "./bug-report-editor";
@@ -52,9 +53,14 @@ export function Fact({
 
 function DeleteButton({ number }: { number: number }) {
 	const router = useRouter();
+	const closeDialog = useCloseDialog();
 	const remove = useDeleteBugReport(number, () => {
 		toast.success(`Bug report #${number} deleted.`);
-		router.replace(BUG_REPORTS_PATH as Route);
+		if (closeDialog) {
+			closeDialog({ refresh: true });
+		} else {
+			router.replace(BUG_REPORTS_PATH as Route);
+		}
 	});
 	return (
 		<ConfirmDialog

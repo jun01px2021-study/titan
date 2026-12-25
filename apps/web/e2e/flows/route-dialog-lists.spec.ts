@@ -2,7 +2,7 @@
 // the dialog at its own address, Back closes it, and a refresh gets the full
 // page. route-dialog.spec.ts has the rest of what the dialog does.
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
-
+import type { SessionRole } from "../env";
 import { quietNetwork } from "../quiet-network";
 import { openSession } from "./helpers";
 
@@ -14,15 +14,22 @@ const SIZES = [
 /** Long enough for a page to answer a press; some requests here never end. */
 const SETTLE_MS = 2000;
 
-/** A list, and the addresses of the pages in it. */
-const LISTS: [name: string, list: string, page: RegExp][] = [
-	["calendar", "/calendar", /^\/calendar\/[a-f\d]{24}$/u],
-	["votes", "/forum/votes", /^\/forum\/votes\/[a-f\d]{24}$/u],
-	["workshop", "/workshop", /^\/workshop\/[a-f\d]{24}$/u],
-	["catalog", "/items", /^\/items\/[^/]+$/u],
-	["coinflips", "/arcade/coinflips", /^\/arcade\/coinflips\/\d+$/u],
-	["giveaways", "/arcade/giveaways", /^\/arcade\/giveaways\/[a-f\d]{24}$/u],
-];
+/** A list, the addresses of the pages in it, and who looks (a player). */
+const LISTS: [name: string, list: string, page: RegExp, role?: SessionRole][] =
+	[
+		["calendar", "/calendar", /^\/calendar\/[a-f\d]{24}$/u],
+		["votes", "/forum/votes", /^\/forum\/votes\/[a-f\d]{24}$/u],
+		["workshop", "/workshop", /^\/workshop\/[a-f\d]{24}$/u],
+		["catalog", "/items", /^\/items\/[^/]+$/u],
+		["coinflips", "/arcade/coinflips", /^\/arcade\/coinflips\/\d+$/u],
+		["giveaways", "/arcade/giveaways", /^\/arcade\/giveaways\/[a-f\d]{24}$/u],
+		[
+			"staff-bugs",
+			"/admin/bug-reports",
+			/^\/admin\/bug-reports\/\d+$/u,
+			"admin",
+		],
+	];
 
 const dialogOf = (page: Page) => page.locator("[data-route-dialog]");
 
@@ -56,10 +63,10 @@ async function firstPageIn(page: Page, pattern: RegExp): Promise<string> {
 }
 
 test.describe("lists whose pages open over them (#2015)", () => {
-	for (const [name, list, pattern] of LISTS) {
+	for (const [name, list, pattern, role = "user"] of LISTS) {
 		test(`${name}: open, Back, refresh`, async ({ browser }, info) => {
 			test.setTimeout(120_000);
-			const { context, page } = await openSession(browser, "user");
+			const { context, page } = await openSession(browser, role);
 			const dialog = dialogOf(page);
 			await page.goto(list);
 			await quietNetwork(page, SETTLE_MS);

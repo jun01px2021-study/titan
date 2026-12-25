@@ -1,12 +1,10 @@
 import type { TicketThread } from "@hype/contracts/support";
-import { buttonVariants } from "@hype/ui/components/button";
-import { ArrowLeftIcon } from "lucide-react";
 import type { Route } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
+import { BackLink } from "@/components/site/back-link";
 import { adminTicketPath } from "@/components/support/format";
 import { load } from "@/components/support/server-api";
 import { StaffConversation } from "@/components/support/staff-conversation";
@@ -43,16 +41,7 @@ export async function RequestPage({
 	}
 	return (
 		<StaffPage title={res.ok ? `#${n} ${res.data.ticket.subject}` : `#${n}`}>
-			<Link
-				className={buttonVariants({
-					className: "-ml-2 w-fit",
-					size: "sm",
-					variant: "ghost",
-				})}
-				href={back.href}
-			>
-				<ArrowLeftIcon /> {back.label}
-			</Link>
+			<BackLink href={back.href}>{back.label}</BackLink>
 			{res.ok ? (
 				<StaffConversation number={n} />
 			) : (

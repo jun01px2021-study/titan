@@ -20,7 +20,13 @@ import {
 import { closeLayerThen } from "./close-layer";
 import { type DialogGuard, NOTHING_LOST } from "./context";
 import { clickedAddress } from "./link-click";
-import { type DialogRoute, dialogRouteOf, opensOver, slotPath } from "./routes";
+import {
+	type DialogRoute,
+	dialogRouteOf,
+	isConsolePage,
+	opensOver,
+	slotPath,
+} from "./routes";
 
 const loadDialog = () => import("./dialog").then((m) => m.RouteDialog);
 const RouteDialog = dynamic(loadDialog, { ssr: false });
@@ -35,7 +41,8 @@ const isSeeded = ({ options }: Query) => options.initialData !== undefined;
 const KEEPS_ITS_LIST: DialogRoute = "/activity/[id]";
 
 /**
- * The one dialog that pages open in (#2015), around the site's @modal slot.
+ * The one dialog that pages open in (#2015), around the @modal slot of the
+ * site and that of the staff console.
  * Its address is the page's own (routes.ts), so a refresh, a shared link and a
  * new tab get the full page, and Back closes it. A plain click on a link to
  * such a page opens the dialog at once, with the page's shape in it until the
@@ -49,7 +56,8 @@ export function RouteDialogHost({ children }: { children: ReactNode }) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
 	const pathname = usePathname();
-	const inSlot = dialogRouteOf(slotPath(useSelectedLayoutSegments("modal")));
+	const segments = useSelectedLayoutSegments("modal");
+	const inSlot = dialogRouteOf(slotPath(segments, isConsolePage(pathname)));
 	const isHere = inSlot !== null && dialogRouteOf(pathname) !== null;
 	const [isPending, startTransition] = useTransition();
 	const [target, setTarget] = useState("");

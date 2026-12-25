@@ -20,6 +20,8 @@ import {
 	ItemHistoryShape,
 	MissionRunShape,
 	PostShape,
+	RecordShape,
+	RowsShape,
 	SubmissionShape,
 	TradePostShape,
 	VoteShape,
@@ -46,6 +48,36 @@ const POST =
 	"sm:max-w-2xl md:[--dialog-inset:1rem] xl:has-data-post-wide:max-w-5xl xl:has-data-post-wide:[--dialog-inset:1.5rem]";
 
 export const DIALOG_LOOKS: Record<DialogRoute, DialogLook> = {
+	"/admin/applications/[id]": {
+		Skeleton: RecordShape,
+		title: "Application",
+		width: WIDE,
+	},
+	"/admin/bug-reports/[number]": {
+		Skeleton: RecordShape,
+		title: "Bug report",
+		width: WIDE,
+	},
+	"/admin/commerce/orders/[userId]": {
+		Skeleton: RowsShape,
+		title: "Player orders",
+		width: WIDE,
+	},
+	"/admin/servers/maps/requests/[number]": {
+		Skeleton: RecordShape,
+		title: "Map request",
+		width: WIDE,
+	},
+	"/admin/sponsorships/orders/[number]": {
+		Skeleton: RecordShape,
+		title: "Server order",
+		width: WIDE,
+	},
+	"/admin/titanium/requests/[number]": {
+		Skeleton: RecordShape,
+		title: "Titanium request",
+		width: WIDE,
+	},
 	"/activity/[id]": {
 		Skeleton: PostShape,
 		title: "Post",

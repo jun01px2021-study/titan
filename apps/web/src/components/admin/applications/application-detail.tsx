@@ -20,6 +20,7 @@ import { RolePill, StatusPill } from "@/components/admin/kit/status-pill";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useCloseDialog } from "@/components/site/route-dialog/context";
 import { CardDesignerReviewPanel } from "@/components/support/card-designer-review";
 import { toast } from "@/lib/toast";
 
@@ -38,9 +39,14 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 
 function DeleteButton({ application }: { application: Detail }) {
 	const router = useRouter();
+	const closeDialog = useCloseDialog();
 	const remove = useDeleteApplication(application.id, () => {
 		toast.success("Application deleted. Its conversation is closed.");
-		router.replace("/admin/applications");
+		if (closeDialog) {
+			closeDialog({ refresh: true });
+		} else {
+			router.replace("/admin/applications");
+		}
 	});
 	return (
 		<ReasonDialog

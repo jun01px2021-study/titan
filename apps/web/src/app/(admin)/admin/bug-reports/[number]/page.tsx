@@ -1,15 +1,13 @@
 import { hasRole } from "@hype/auth/role-rank";
 import type { BugReportDetail } from "@hype/contracts/bug-reports";
 import type { TicketThread } from "@hype/contracts/support";
-import { buttonVariants } from "@hype/ui/components/button";
-import { ArrowLeftIcon } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { BugReportDetailView } from "@/components/admin/bug-reports/bug-report-detail";
 import { StaffPage } from "@/components/admin/kit/surface";
 import { requireAdminRole } from "@/components/admin/require-role";
+import { BackLink } from "@/components/site/back-link";
 import { ReportReviewPanel } from "@/components/support/report-review";
 import { load } from "@/components/support/server-api";
 import { StaffDenied } from "@/components/support/staff-denied";
@@ -62,16 +60,7 @@ export default async function BugReportPage({
 	}
 	return (
 		<StaffPage title={res.ok ? `#${n} ${res.data.subject}` : "Bug report"}>
-			<Link
-				className={buttonVariants({
-					className: "-ml-2 w-fit",
-					size: "sm",
-					variant: "ghost",
-				})}
-				href="/admin/bug-reports"
-			>
-				<ArrowLeftIcon /> Bug reports
-			</Link>
+			<BackLink href="/admin/bug-reports">Bug reports</BackLink>
 			{res.ok ? (
 				<BugReportDetailView
 					canDelete={hasRole(me.user.role, "admin")}
