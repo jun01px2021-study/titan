@@ -1868,6 +1868,12 @@
 	{
 		"alias": "",
 		"category": "Staff",
+		"command": "sm_tanks [start / stop / status]",
+		"description": "Tank battles: sm_tanks [start / stop / status]. Staff only (admin flag i)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
 		"command": "sm_infection [infection / escape / stop / status]",
 		"description": "Zombie modes: sm_infection [infection / escape / stop / status]. Staff only (admin flag i)."
 	},

@@ -445,6 +445,12 @@
 			"plugin": "titan-tf2loadout"
 		},
 		{
+			"args": "[start | stop | status]",
+			"description": "Tank battles: sm_tanks [start | stop | status]",
+			"name": "sm_tanks",
+			"plugin": "titan-tanks"
+		},
+		{
 			"args": "[infection | escape | stop | status]",
 			"description": "Zombie modes: sm_infection [infection | escape | stop | status]",
 			"name": "sm_infection",
@@ -3635,6 +3641,30 @@
 			"min": "0",
 			"name": "titan_tf2loadout_random",
 			"plugin": "titan-tf2loadout"
+		},
+		{
+			"default": "600",
+			"description": "Health of a tank in tank battles (sm_tanks)",
+			"max": "5000",
+			"min": "100",
+			"name": "titan_tanks_health",
+			"plugin": "titan-tanks"
+		},
+		{
+			"default": "2.5",
+			"description": "Seconds a tank needs to load its cannon (sm_tanks)",
+			"max": "10",
+			"min": "1",
+			"name": "titan_tanks_reload",
+			"plugin": "titan-tanks"
+		},
+		{
+			"default": "30",
+			"description": "Enemy tanks a team has to wreck to win the round, 0 for the goal of the map only (sm_tanks)",
+			"max": "200",
+			"min": "0",
+			"name": "titan_tanks_wrecks",
+			"plugin": "titan-tanks"
 		},
 		{
 			"default": "420",
