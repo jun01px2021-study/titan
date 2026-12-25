@@ -148,6 +148,22 @@ async function cutScore(userId: Oid, progress = 120) {
 	);
 }
 
+/** A short run, and the step of the tree as a longer one would have left it. */
+async function flyShort(p: Awaited<ReturnType<typeof player>>) {
+	await fly(p.id, NOW, 600);
+	const step = await ChallengeModel.findOne({
+		name: "Home by Midnight",
+	}).lean();
+	await UserChallengeModel.create({
+		challengeId: step?._id,
+		progress: 0,
+		setId: step?.setId,
+		status: "active",
+		steamId: p.steamId,
+		userId: p.userId,
+	});
+}
+
 const savedRun = (userId: Oid, finishedAt: string, delivered: number) => ({
 	delivered,
 	finished: delivered > 0,
@@ -223,7 +239,7 @@ describe("runs that were counted short", () => {
 
 	test("only finished runs of this December with a delivery count", async () => {
 		const p = await player();
-		await fly(p.id, NOW, 600);
+		await flyShort(p);
 		await SleighRunModel.deleteMany({ userId: p.userId });
 		await SleighRunModel.insertMany([
 			...Array.from({ length: 12 }, () =>
@@ -247,7 +263,7 @@ describe("runs that were counted short", () => {
 
 	test("the last step gives the cap and the Gems once", async () => {
 		const p = await player();
-		await fly(p.id, NOW, 600);
+		await flyShort(p);
 		await SleighRunModel.insertMany(
 			["2026-12-22", "2026-12-23", "2026-12-24"].map((day) => ({
 				...savedRun(p.userId, `${day}T12:00:00Z`, 90),
