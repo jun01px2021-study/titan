@@ -179,7 +179,11 @@ export async function rouletteStatus(): Part<"roulette"> {
 /* ------------------------------ Hold the Beat ------------------------------ */
 
 /** Rounds that count for a best score: played to the end, by a person. */
-const PLAYED = { outcome: "played", status: "settled", tooExact: false };
+const PLAYED = {
+	outcome: "played",
+	status: "settled",
+	tooExact: false,
+} as const;
 
 /** The best score of the UTC day. Rounds of today also closed today or later. */
 const rhythmLeader = () =>

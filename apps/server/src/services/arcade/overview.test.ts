@@ -25,11 +25,7 @@ beforeEach(async () => {
 	await ClimbBestModel.deleteMany({});
 });
 
-const viewerOf = ({ id, steamId }: TestUser, minor = false) => ({
-	id,
-	minor,
-	steamId,
-});
+const viewerOf = ({ id }: TestUser, minor = false) => ({ id, minor });
 
 const climbed = (user: TestUser, floor: number) =>
 	ClimbBestModel.create({

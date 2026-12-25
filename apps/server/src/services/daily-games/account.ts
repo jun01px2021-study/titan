@@ -60,7 +60,9 @@ const coreOf = (row: AccountRow): CoinAccount => ({
 });
 
 /** The player's account; a new one when they never claimed (writes nothing). */
-export async function readAccount(player: DailyPlayer): Promise<CoinAccount> {
+export async function readAccount(
+	player: Pick<DailyPlayer, "userId">
+): Promise<CoinAccount> {
 	const row = await DailyGamesAccountModel.findOne({
 		userId: player.userId,
 	}).lean<AccountRow>();

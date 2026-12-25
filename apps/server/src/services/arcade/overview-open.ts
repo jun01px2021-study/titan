@@ -45,9 +45,7 @@ type Part<Game extends keyof ArcadeOverview> = Promise<
 export async function dailyStatus(viewer: Viewer): Part<"daily"> {
 	const now = Date.now();
 	const today = dayKey(now);
-	const account = viewer
-		? await readAccount({ steamId: viewer.steamId, userId: viewer.id })
-		: null;
+	const account = viewer ? await readAccount({ userId: viewer.id }) : null;
 	return {
 		me: account && {
 			claim: claimStatus(account, today),

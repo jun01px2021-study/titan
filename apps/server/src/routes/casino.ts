@@ -122,7 +122,6 @@ export const casinoRoutes = new Hono<AppEnv>()
 				user && {
 					id: user.id,
 					minor: isMinor(ageBracketOf(user)),
-					steamId: user.steamId,
 				}
 			)
 		);

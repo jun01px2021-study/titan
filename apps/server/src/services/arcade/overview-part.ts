@@ -10,7 +10,6 @@ export interface OverviewViewer {
 	id: string;
 	/** Games of chance stay hidden from a player under 18. */
 	minor: boolean;
-	steamId: string;
 }
 
 /** Numbers that are the same for every viewer. Never for a player's own. */
