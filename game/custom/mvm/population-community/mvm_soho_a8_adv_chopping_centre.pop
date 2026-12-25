@@ -1337,8 +1337,7 @@ WaveSchedule
 				}
 				TFBot
 				{
-					Class
-					Soldier
+					Class Soldier
 					Skill Hard
 					Tag nav_prefer_flank_left
 					BehaviorModifiers push

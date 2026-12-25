@@ -1125,7 +1125,7 @@ population
 					Template  T_TFBot_Giant_Scout
 					WeaponRestrictions MeleeOnly
 					Attributes "SuppressFire"
-					Name  Big Scout
+					Name "Big Scout"
 					Health     300
 				}
 			}

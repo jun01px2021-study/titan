@@ -97,7 +97,7 @@ WaveSchedule
 				"faster reload rate" 0.5
 				"fire rate bonus" 2
 				"Projectile speed increased" 0.75
-				"clip size bonuse" 2
+				"clip size bonus" 2
 				"damage bonus" 3
 				"use large smoke explosion" 1
 			}
@@ -2362,7 +2362,7 @@ WaveSchedule
 				{
 					ItemName "TF_WEAPON_SCATTERGUN"
 					"faster reload rate" 0.8
-					"clip size atomic" 2
+					"clip size upgrade atomic" 2
 					"fire rate bonus" 0.80
 					"damage bonus" 1.25
 				}

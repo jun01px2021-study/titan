@@ -646,11 +646,10 @@ WaveSchedule
 			ItemAttributes {
 				ItemName "Direct Hit"
 				"clip size penalty" 75
-				"reload"
 				"damage bonus" 0.85
 				"Reload time increased" 1.7
 				"Projectile speed increased" 2
-				"damage causes airblast"
+				"damage causes airblast" 1
 			}
 			
 			CharacterAttributes {

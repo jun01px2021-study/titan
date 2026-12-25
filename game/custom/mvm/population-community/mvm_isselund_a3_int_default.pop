@@ -260,7 +260,7 @@ WaveSchedule
 			
 			TFBot
 			{
-				T_TFBot_SmgSniper
+				Template T_TFBot_SmgSniper
 			}
 			
 		}

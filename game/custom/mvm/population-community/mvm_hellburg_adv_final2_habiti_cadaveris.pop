@@ -27,7 +27,7 @@ population
 			ItemAttributes
 			{
 				ItemName	"letch's led"
-				"set item tint RGB 1"	3329330
+				"set item tint RGB"	3329330
 			}
 			ItemAttributes
 			{

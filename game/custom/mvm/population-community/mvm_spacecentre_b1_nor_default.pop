@@ -515,8 +515,8 @@ WaveSchedule
 			MaxActive 5
 			SpawnCount 5
 			WaitForAllDead "wave05a"
-			WaitBeforeStarting
-			WaitBetweenSpawns
+			WaitBeforeStarting 0
+			WaitBetweenSpawns 0
 			TotalCurrency 200
 			
 			TFBot

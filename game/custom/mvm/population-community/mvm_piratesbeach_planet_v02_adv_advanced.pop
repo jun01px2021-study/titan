@@ -9,8 +9,6 @@ population
 	AddSentryBusterWhenDamageDealtExceeds	2500
 	AddSentryBusterWhenKillCountExceeds	15
 	Advanced	1
-	Templates
-	{
 	Mission
 	{
 		Objective	DestroySentries
@@ -91,6 +89,20 @@ population
 			Template	T_TFBot_Sniper_Sydney_Sleeper
 		}
 	}
+	Wave
+	{
+		WaitWhenDone	65
+		Checkpoint	Yes
+		StartWaveOutput
+		{
+			Target	wave_start_relay
+			Action	Trigger
+		}
+		DoneOutput
+		{
+			Target	wave_finished_relay
+			Action	Trigger
+		}
 		WaveSpawn
 		{
 			Name	w_1

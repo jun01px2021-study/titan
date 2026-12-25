@@ -88,3 +88,38 @@ mvm_rustvalley_rc4_adv_smoked_souls	MaxActive 15	MaxActive 9
 // Wave 3 never ended. Ten of its robots use a spawn point the mission adds itself, and on this version of the map none
 // of them ever came. They use the map's right spawn now, and so do the bats of the last wave.
 mvm_tensai_rc6a_adv_scarlet_embodiment	Where whatever	Where spawnbot_right
+
+// Names of weapon and robot settings with a typing mistake: the game ignored the setting (titantf/titan#2070)
+*	"bleed duration"	"bleeding duration"
+*	"rage_giving_scale"	"rage giving scale"
+*	"cannot carry intelligence"	"cannot pick up intelligence"
+*	"airblast vulnerabilty multiplier"	"airblast vulnerability multiplier"
+*	"airblast vulernabilty multiplier"	"airblast vulnerability multiplier"
+*	"crits vs burning players"	"crit vs burning players"
+*	"dmg penalty vs player"	"dmg penalty vs players"
+*	"override item style"	"item style override"
+*	"item style overide"	"item style override"
+*	"projectile override"	"override projectile type"
+*	"atttach particle effect"	"attach particle effect"
+*	"health on kill"	"heal on kill"
+*	"ragdolls turn to ash"	"ragdolls become ash"
+*	"damage bouns"	"damage bonus"
+*	"killstreak idle effect"	"killstreak idleeffect"
+*	"dmg pierces resist absorbs"	"dmg pierces resists absorbs"
+*	"jump height increased"	"increased jump height"
+*	"melee range mulitplier"	"melee range multiplier"
+*	"bullets per shot penalty"	"bullets per shot bonus"
+*	"dmg taken from sentry reduced"	"dmg from sentry reduced"
+*	"extended buff duration"	"increase buff duration"
+
+// A setting without its number, a robot without the word Template, a quote that never ends and a ) in place of a }
+// (Scrap Metal's last two waves): the game skipped what stands after them. The second row of a pair keeps right lines right.
+robot_ferrous	"minicrit vs burning player"	"minicrit vs burning player" 1
+robot_ferrous	"minicrit vs burning player" 1 1	"minicrit vs burning player" 1
+robot_oxidize	"minicrit vs burning player"	"minicrit vs burning player" 1
+robot_oxidize	"minicrit vs burning player" 1 1	"minicrit vs burning player" 1
+mvm_mannworks_adv_meltdown	T_TFBot_Soldier_BurstFire	Template T_TFBot_Soldier_BurstFire
+mvm_mannworks_adv_meltdown	Template Template	Template
+robot_highlander	"The Fists of Steel	"The Fists of Steel"
+robot_highlander	"The Fists of Steel""	"The Fists of Steel"
+mvm_bigrock_exp_scrap_metal	)	}

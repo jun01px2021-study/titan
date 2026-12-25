@@ -838,7 +838,7 @@ WaveSchedule
 			CharacterAttributes
 			{
 			    "move speed bonus"  2.0
-				"cannot pick up the intelligence" 1
+				"cannot pick up intelligence" 1
 				"health regen" 15
 			}
 			Item	"bonk leadwear"
@@ -3665,7 +3665,7 @@ WaveSchedule
 				"bleeding duration" 80
 				"dmg pierces resists absorbs" 1
 				"dmg falloff increased" 0.15
-				"minicrits turn to crits" 1
+				"minicrits become crits" 1
 			}
 			CharacterAttributes
 			{

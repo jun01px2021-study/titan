@@ -40,7 +40,7 @@ WaveSchedule
 
 		TFBot
 		{
-			T_TFBot_Sniper_Razorback
+			Template T_TFBot_Sniper_Razorback
 			MaxVisionRange 3000
 		}
 	}

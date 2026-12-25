@@ -813,7 +813,7 @@ population
 					{
 						ItemName     "the flare gun"
                                                 "is_passive_weapon"	1
-                                                "disable airblast"      1
+                                                "airblast disabled"      1
 					}
 				}
 			}

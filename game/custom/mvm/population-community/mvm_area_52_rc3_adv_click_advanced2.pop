@@ -958,17 +958,17 @@ WaveSchedule
 				{
 					Template	T_TFBot_Scout_Batsaber
 					Attributes	"AlwaysCrit"
-					nav_prefer_flank_2
-					nav_prefer_flank_3
-					nav_prefer_flank_5
+					Tag nav_prefer_flank_2
+					Tag nav_prefer_flank_3
+					Tag nav_prefer_flank_5
 				}
 				TFBot
 				{
 					Template	T_TFBot_Scout_Batsaber
 					Attributes	"AlwaysCrit"
-					nav_prefer_flank_2
-					nav_prefer_flank_3
-					nav_prefer_flank_5
+					Tag nav_prefer_flank_2
+					Tag nav_prefer_flank_3
+					Tag nav_prefer_flank_5
 				}
 				TFBot
 				{

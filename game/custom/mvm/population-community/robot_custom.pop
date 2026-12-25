@@ -64,11 +64,11 @@ WaveSchedule
 				ItemName "TF_WEAPON_SHOTGUN_PYRO"
 				"killstreak idleeffect" 2
 				"damage bonus" 1.5 //50% damage bonus
-				"energy weapon no ammo"
-				"crit vs wet players"
+				"energy weapon no ammo" 1
+				"crit vs wet players" 1
 				"attach particle effect" 704
-				"energy weapon penetration"
-				"ragdolls plasma effect"
+				"energy weapon penetration" 1
+				"ragdolls plasma effect" 1
 				"override projectile type" 13
 				"faster reload rate" 10
 				"fire rate bonus" 1.2 //20% firing speed bonus
@@ -89,18 +89,18 @@ WaveSchedule
 			Tag "bot_flanker"
 			CharacterAttributes
 			{
-				"airblast disabled"
+				"airblast disabled" 1
 			}
 			ItemAttributes
 			{
 				ItemName "The Nostromo Napalmer"
 				"damage penalty" 0.2 //80% damage penalty
 				"slow enemy on hit" 1
-				"crit vs wet players"
+				"crit vs wet players" 1
 				"attach particle effect" 703
-				"airblast disabled"
+				"airblast disabled" 1
 				"weapon burn time reduced" 0 //100% reduced burn time. Basically no afterburn at all.
-				"weapon burn dmg reduce" 0.1
+				"weapon burn dmg reduced" 0.1
 			}
 		}
 		
@@ -129,7 +129,7 @@ WaveSchedule
 			{
 				ItemName "TF_WEAPON_FISTS"
 				"damage bonus" 0
-				"turn to gold"
+				"turn to gold" 1
 			
 			}
 		}
@@ -183,7 +183,7 @@ WaveSchedule
 				ItemName "The Direct Hit"
 				"ubercharge rate bonus" 100
 				"uber duration bonus" 200
-				"rocket specialist"
+				"rocket specialist" 1
 			}
 		}
 }

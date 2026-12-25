@@ -128,8 +128,7 @@ population
 						"airblast vulnerability multiplier"	.1
 						"airblast vertical vulnerability multiplier"	.4
 						"fire rate bonus"	.3
-						"melee range multiplier"	
-1.12
+						"melee range multiplier" 1.12
 						"heal rate bonus" 1337
 						"damage penalty"	.1
 						"bot medic uber health threshold"	5000

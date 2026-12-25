@@ -722,7 +722,7 @@ WaveSchedule
 					"no self blast dmg" 1
 					"grenade launcher mortar mode"    -1
 					"sticky air burst mode" 2
-					"grenade_no_spin" 1
+					"grenade no spin" 1
 				}	
 				
 				CharacterAttributes

@@ -1608,8 +1608,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Trail_Buster
-				Attributes
-				AlwaysCrit
+				Attributes AlwaysCrit
 			}
 		}
 	}
@@ -1928,8 +1927,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Trail_Buster
-				Attributes
-				AlwaysCrit
+				Attributes AlwaysCrit
 			}
 		}
 	
@@ -2332,8 +2330,7 @@ WaveSchedule
 			TFBot
 			{
 				Template T_TFBot_Trail_Buster
-				Attributes
-				AlwaysCrit
+				Attributes AlwaysCrit
 			}
 		}
 		WaveSpawn //FAKE All Support
