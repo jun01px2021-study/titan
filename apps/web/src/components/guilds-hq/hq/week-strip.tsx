@@ -41,7 +41,7 @@ export function WeekStrip({
 						</span>
 						<span
 							className={cn(
-								"mt-1 block text-center text-[10px] leading-none",
+								"mt-1 block whitespace-nowrap text-center text-[10px] leading-none tracking-tighter",
 								day === today
 									? "font-semibold text-foreground"
 									: "text-muted-foreground"

@@ -1,6 +1,7 @@
 "use client";
 
 // Pick the duplicates that go into a copy (#265), with the level it has after.
+import { formatSerial } from "@hype/contracts/item-history-limits";
 import type {
 	CombineView,
 	Duplicate,
@@ -50,7 +51,7 @@ function DuplicateRow({
 				{copy.serial === null ? null : (
 					<span className="text-muted-foreground">
 						{" "}
-						· #{formatNumber(copy.serial)}
+						· {formatSerial(copy.serial)}
 					</span>
 				)}
 			</span>
