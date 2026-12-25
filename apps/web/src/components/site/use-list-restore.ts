@@ -26,9 +26,15 @@ interface Saved {
 let poppedAt = 0;
 let firstLoadUsed = false;
 if (typeof window !== "undefined") {
-	window.addEventListener("popstate", () => {
-		poppedAt = Date.now();
-	});
+	// Capture: the router's own listener is older and draws a page it still has
+	// at once, so a plain listener hears of the Back only after the list is there.
+	window.addEventListener(
+		"popstate",
+		() => {
+			poppedAt = Date.now();
+		},
+		{ capture: true }
+	);
 }
 
 /** True when this page view came from Back or Forward. */
