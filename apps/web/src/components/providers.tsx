@@ -188,10 +188,12 @@ function makeQueryClient(hooks: QueryClientHooks = {}) {
 					toast.error(FULL_SIGN_IN_LINE);
 					return;
 				}
+				// An `AbortError` was stopped on purpose (#1141): nothing failed.
 				if (
 					mutation.options.onError ||
 					mutation.meta?.silent ||
-					isUnauthorized(error)
+					isUnauthorized(error) ||
+					error.name === "AbortError"
 				) {
 					return;
 				}

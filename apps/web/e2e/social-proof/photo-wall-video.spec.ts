@@ -127,6 +127,8 @@ async function stopAndGoOn({ page, press, shoot }: Screen, dialog: Locator) {
 		SLOW
 	);
 	await shoot("1141-stopped");
+	// Stopped by the player: that is no error.
+	await expect(page.getByText("aborted")).toHaveCount(0);
 	await page.unroute(isPart);
 
 	const sent: (string | null)[] = [];

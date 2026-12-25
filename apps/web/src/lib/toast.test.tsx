@@ -154,6 +154,22 @@ describe("lazy toast", () => {
 		expect(calls.map((c) => c.options?.id)).toEqual([FULL_SIGN_IN_TOAST_ID]);
 	});
 
+	test("a mutation stopped on purpose shows no error (#1141)", async () => {
+		await shown();
+		calls.length = 0;
+		const client = createQueryClient();
+		const fail = (error: Error) =>
+			client
+				.getMutationCache()
+				.build(client, { mutationFn: () => Promise.reject(error) })
+				.execute(undefined)
+				.catch(() => undefined);
+		await fail(new DOMException("aborted", "AbortError"));
+		await fail(new Error("The upload failed"));
+		await shown();
+		expect(calls.map((c) => c.message)).toEqual(["The upload failed"]);
+	});
+
 	test("every custom toast is the shared titan toast (ToastCard)", () => {
 		const offenders = sources()
 			.filter(
