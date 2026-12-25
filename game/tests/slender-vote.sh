@@ -64,7 +64,7 @@ cp -r "$ROOT"/game/tf/addons/sourcemod/translations/. $SM/translations/
 cp -r "$ROOT"/game/tf/addons/sourcemod/configs/sf2 $SM/configs/
 cp /tmp/{nativevotes,tf2attributes,slender-vote-test}.smx $SM/plugins/
 mkdir -p $SM/logs $TF/cfg/sourcemod
-printf 'hostname "slender vote"\nsv_lan 1\nmp_timelimit 3\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_waitingforplayers_time 1\ntf_bot_quota 4\ntf_bot_quota_mode normal\nlog on\nsf2_slendermapsonly 0\nsf2_boss_profile_pack_default pack1\nsf2_boss_profile_pack_endvote 1\nsf2_boss_profile_pack_endvote_start 2\n' >$TF/cfg/server.cfg
+printf 'hostname "slender vote"\nsv_lan 1\nmp_timelimit 3\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_waitingforplayers_time 1\ntf_bot_join_after_player 0\ntf_bot_quota 4\ntf_bot_quota_mode normal\nlog on\nsf2_slendermapsonly 0\nsf2_boss_profile_pack_default pack1\nsf2_boss_profile_pack_endvote 1\nsf2_boss_profile_pack_endvote_start 2\n' >$TF/cfg/server.cfg
 chown -R tf2:tf2 $TF/addons $TF/cfg
 mkfifo $FIFO; exec 9<>$FIFO
 
@@ -87,7 +87,8 @@ play() { # new or old: a server from its start until ten seconds after the vote
 	until pgrep -x srcds_linux >/dev/null; do ((SECONDS < end)) || die "the server did not start"; sleep 1; done
 	wait_for 240 'Slender vote test: ready' || die "the map did not start"
 	echo 'sm plugins list' >&9
-	wait_for 200 'Slender vote test: vote started' || die "no vote"
+	# The map time runs only once the bots play: without them no round starts and the vote's timer is never set.
+	wait_for 200 'Slender vote test: vote started' || { printf 'status\ntimeleft\nmp_timelimit\nsf2_boss_profile_pack_endvote\n' >&9; sleep 3; die "no vote"; }
 	sleep 10
 	pgrep -x srcds_linux >/dev/null || die "the server stopped after the vote"
 	echo quit >&9
