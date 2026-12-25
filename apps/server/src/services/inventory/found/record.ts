@@ -26,8 +26,19 @@ import { displayRefs } from "./view";
 /** Machine type of the notification a batch makes. */
 export const FOUND_NOTIFICATION_TYPE = "items.found";
 
-/** Where the notification links (the found window opens on top of any page). */
-export const FOUND_HREF = "/inventory";
+/** Where the notification links when it is about more than a single item. */
+export const FOUND_HREF = "/inventory?new=1";
+
+/**
+ * A single item: its own window, where it can be opened or worn at once
+ * (#2030). Several, or a flair, which has no window: all that is new.
+ */
+function foundHref(refs: readonly FoundRef[]): string {
+	const [only] = refs;
+	return refs.length === 1 && only?.kind === "item"
+		? `/inventory/me?inspect=${only.id}`
+		: FOUND_HREF;
+}
 
 const toObjectId = (id: Id) =>
 	typeof id === "string" ? new mongoose.Types.ObjectId(id) : id;
@@ -190,7 +201,7 @@ export async function recordFound(
 		await notify(
 			{
 				category: "items",
-				href: text.href ?? FOUND_HREF,
+				href: text.href ?? foundHref(recipient.refs),
 				message: text.message,
 				payload: { ...text.payload, found: count, method: batch.method },
 				recipientId: recipient.userId,

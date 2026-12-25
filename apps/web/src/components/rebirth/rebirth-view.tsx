@@ -150,6 +150,8 @@ export function RebirthView({ initial }: { initial: RebirthStatus }) {
 			queryClient.setQueryData(QUERY_KEY, after);
 			invalidateMe();
 			queryClient.invalidateQueries({ queryKey: ["social", "profiles"] });
+			// The new items window shows the chests at once, with Open (#2030).
+			queryClient.invalidateQueries({ queryKey: ["inventory"] });
 			toast.success(`You are R${rebirth.to} now`, {
 				description: `${rebirth.boost}x career XP from here on. ${
 					rebirth.chests === 1

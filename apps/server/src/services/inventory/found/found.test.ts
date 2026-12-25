@@ -149,6 +149,7 @@ describe("recordFound", () => {
 		expect(notes[0]).toMatchObject({
 			category: "items",
 			message: "Crown and 1 more",
+			payload: { href: "/inventory?new=1" },
 			title: "You earned a reward!",
 			type: "items.found",
 		});
@@ -213,6 +214,10 @@ describe("what the player did for an item (#1963)", () => {
 		expect((await listFound(owner))[0]?.earned).toEqual(LEVEL);
 		const note = await NotificationModel.findOne().lean();
 		expect(note?.message).toBe("Crown. Reached level 42.");
+		// One item: its own window, where it can be opened or worn (#2030).
+		expect(note?.payload).toMatchObject({
+			href: `/inventory/me?inspect=${String(id)}`,
+		});
 	});
 
 	test("a gift and a wrapped present never tell it", async () => {
