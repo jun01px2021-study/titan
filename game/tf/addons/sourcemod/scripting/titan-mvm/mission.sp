@@ -341,6 +341,7 @@ ArrayList Mission_CurrentPopfiles()
 void Mission_LoadRandom()
 {
 	ArrayList list = Mvm_Playing() ? Mission_CurrentPopfiles() : null;
+	MissionOffer_Picked("");
 	if (list == null)
 	{
 		return;
@@ -353,6 +354,7 @@ void Mission_LoadRandom()
 	char popfile[PLATFORM_MAX_PATH];
 	int wanted = Challenge_MissionIn(list);
 	list.GetString(wanted == -1 ? Pool_Pick(list) : wanted, popfile, sizeof(popfile));
+	MissionOffer_Picked(popfile);
 	Mission_Load(popfile);
 }
 

@@ -34,6 +34,11 @@ bool MissionFiles_Room(const char[] table, const char[] entry)
 
 void MissionFiles_Download(const char[] name)
 {
+	if (!g_bMissionFilesOffer)
+	{
+		g_iMissionFilesLater++;
+		return;
+	}
 	if (!MissionFiles_Room("downloadables", name))
 	{
 		return;

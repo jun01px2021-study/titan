@@ -41,4 +41,23 @@ describe("precache table room (#1579)", () => {
 			'"%d mission files were left out: a table is full, for example %s"'
 		);
 	});
+
+	test("the missions a first join downloads are looked up before the rest of the map's (#1690)", () => {
+		const files = read("titan-mvm/mission-files.sp");
+		const offered = files.indexOf("int next = MissionFiles_Work(0);");
+		expect(files.indexOf("if (MissionOffer_Wants(name))")).toBeLessThan(
+			offered
+		);
+		expect(files.indexOf("g_bMissionFilesOffer = false;")).toBeGreaterThan(
+			offered
+		);
+		expect(read("titan-mvm/mission-files-assets.sp")).toContain(
+			"if (!g_bMissionFilesOffer)\n\t{\n\t\tg_iMissionFilesLater++;\n\t\treturn;"
+		);
+		// The mission is picked before its files are looked up.
+		const plugin = read("titan-mvm.sp");
+		expect(plugin.indexOf("\tMission_LoadRandom();")).toBeLessThan(
+			plugin.indexOf("\tMissionFiles_OnMapStart();")
+		);
+	});
 });

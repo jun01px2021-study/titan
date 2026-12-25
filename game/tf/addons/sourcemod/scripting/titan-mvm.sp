@@ -5,10 +5,10 @@
 // and fewer robots alive at once (#1073). With TF2x1000 the mission's difficulty counts too (scale-x1000.sp, #1464).
 // !mission changes the mission between waves (#683). Escort, Raid and the like are team contracts of titan-missions (#1290).
 // Modules (titan-mvm/*.sp): globals, mission, mission-pool, mission-pool-list, mission-pool-files, catalog, menu, vote,
-// wave, entities, novus, upgrade-files, mission-files, -files-assets, scale-pure, scale, scale-x1000, scale-wave,
+// wave, entities, novus, upgrade-files, mission-files, -assets, -offer, scale-pure, scale, scale-x1000, scale-wave,
 // ma-intel. scale-big: less of the x1000 factor for robots with very high health. scale-result: one log line for
 // every wave that ends, on every map (#1855). tank-line and tank-line-pure: the health of a new tank in chat and in
-// the HUD (#1694). mission-files: the custom files of the map's missions are downloaded and precached (#890).
+// the HUD (#1694). mission-files: custom files of the map's missions, downloaded and precached (#890, #1690).
 // mission-pool, -list and -files: the missions staff switched on for this server, and files that do not ship with it
 // (#1488). ma-intel lets RED humans take the buff intel of the Machine Attacks maps (#987); ma-bonus, -pure: one on
 // other maps (#1792). chaos, chaos-pure and chaos-effects: Chaos mode in every MvM game (#1645), voted on with

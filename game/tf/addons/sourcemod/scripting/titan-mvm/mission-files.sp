@@ -4,9 +4,11 @@
 // missing textures. On every MvM map start this reads each popfile of the map (and those they
 // #base) and finds the files that are custom on this server: loose in tf/ or in a folder of
 // tf/custom (stock files and files packed in the map are left alone). Those files, and what they
-// need (a model's .vvd/.vtx/.phy and materials, a material's textures), go in the download list,
-// and the models, sounds and particles are precached. A vote can switch to any mission of the map
-// and players get the list only when they connect, so every mission's files go in.
+// need (a model's .vvd/.vtx/.phy and materials, a material's textures), are looked up, and the
+// models, sounds and particles are precached. The files of the mission this map starts with and of
+// those players switch to here go in the download list (mission-files-offer.sp, #1690).
+
+#include "mission-files-offer.sp"
 
 #define MISSION_FILES_LINE 2048
 // Entries of a precache or download table left free for the game and the other plugins.
@@ -18,6 +20,9 @@ StringMap g_hMissionFilesSeen;
 ArrayList g_hMissionFilesQueue;
 ArrayList g_hMissionFilesFolders;
 int g_iMissionFilesDownloads;
+/** The files found now go in the download list; the others are counted in g_iMissionFilesLater. */
+bool g_bMissionFilesOffer;
+int g_iMissionFilesLater;
 int g_iMissionFilesModels;
 int g_iMissionFilesSounds;
 int g_iMissionFilesMissing;
@@ -33,22 +38,34 @@ void MissionFiles_OnMapStart()
 		return;
 	}
 	MissionFiles_Reset();
-	char name[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
+	MissionOffer_OnMapStart();
+	char name[PLATFORM_MAX_PATH];
+	ArrayList rest = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+	g_bMissionFilesOffer = true;
 	for (int i = 0; i < popfiles.Length; i++)
 	{
 		popfiles.GetString(i, name, sizeof(name));
-		FormatEx(path, sizeof(path), "%s%s.pop", POPULATION_PATH, name);
-		MissionFiles_Queue(path, false);
+		if (MissionOffer_Wants(name))
+		{
+			MissionFiles_QueueMission(name);
+		}
+		else
+		{
+			rest.PushString(name);
+		}
 	}
-	// Reading a file queues the files it names; the queue grows while it is read.
-	char entry[PLATFORM_MAX_PATH + 1];
-	for (int i = 0; i < g_hMissionFilesQueue.Length; i++)
+	// The offered missions first: a file that another mission names too is in the list then.
+	int next = MissionFiles_Work(0);
+	g_bMissionFilesOffer = false;
+	for (int i = 0; i < rest.Length; i++)
 	{
-		g_hMissionFilesQueue.GetString(i, entry, sizeof(entry));
-		MissionFiles_Process(entry);
+		rest.GetString(i, name, sizeof(name));
+		MissionFiles_QueueMission(name);
 	}
-	LogMessage("titan-mvm: %d custom files of %d missions in the download list, %d models and %d sounds precached",
-		g_iMissionFilesDownloads, popfiles.Length, g_iMissionFilesModels, g_iMissionFilesSounds);
+	MissionFiles_Work(next);
+	LogMessage("titan-mvm: %d custom files of %d of %d missions in the download list, %d of the others not, %d models and %d sounds precached",
+		g_iMissionFilesDownloads, popfiles.Length - rest.Length, popfiles.Length, g_iMissionFilesLater, g_iMissionFilesModels, g_iMissionFilesSounds);
+	delete rest;
 	if (g_iMissionFilesMissing > 0)
 	{
 		LogMessage("titan-mvm: %d files the missions name are not on the server, for example %s",
@@ -62,6 +79,37 @@ void MissionFiles_OnMapStart()
 	delete g_hMissionFilesQueue;
 }
 
+/** Players switched to this mission: its files go in the download list too. */
+void MissionFiles_AddMission(const char[] popfile)
+{
+	MissionFiles_Reset();
+	g_bMissionFilesOffer = true;
+	MissionFiles_QueueMission(popfile);
+	MissionFiles_Work(0);
+	delete g_hMissionFilesSeen;
+	delete g_hMissionFilesQueue;
+}
+
+void MissionFiles_QueueMission(const char[] popfile)
+{
+	char path[PLATFORM_MAX_PATH];
+	FormatEx(path, sizeof(path), "%s%s.pop", POPULATION_PATH, popfile);
+	MissionFiles_Queue(path, false);
+}
+
+/** Looks at the queue from this place on; reading a file queues the files it names. Returns where the queue ends. */
+int MissionFiles_Work(int from)
+{
+	char entry[PLATFORM_MAX_PATH + 1];
+	int i = from;
+	for (; i < g_hMissionFilesQueue.Length; i++)
+	{
+		g_hMissionFilesQueue.GetString(i, entry, sizeof(entry));
+		MissionFiles_Process(entry);
+	}
+	return i;
+}
+
 void MissionFiles_Reset()
 {
 	delete g_hMissionFilesSeen;
@@ -71,6 +119,7 @@ void MissionFiles_Reset()
 	delete g_hMissionFilesFolders;
 	g_hMissionFilesFolders = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	g_iMissionFilesDownloads = 0;
+	g_iMissionFilesLater = 0;
 	g_iMissionFilesModels = 0;
 	g_iMissionFilesSounds = 0;
 	g_iMissionFilesMissing = 0;
