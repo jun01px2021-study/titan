@@ -8,6 +8,7 @@ import {
 	TabsTrigger,
 } from "@hype/ui/components/tabs";
 import type { ReactNode } from "react";
+import "@/docs.css";
 
 /**
  * `<Tabs items={["JavaScript", "Python"]}>` of a docs page, drawn with the

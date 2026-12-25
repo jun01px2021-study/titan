@@ -21,6 +21,7 @@ import { PlayerChip } from "./bits";
 import { type DrawStrip, drawStrip, shadeAt } from "./jackpot-lib";
 import { StakeAmount } from "./stake-amount";
 import type { JackpotParticipant, JackpotResult, PlayerCard } from "./types";
+import "@/arcade.css";
 
 /** Length of the run-down (`pot-land` in arcade.css). */
 const LAND_MS = 5200;

@@ -5,7 +5,7 @@
  * for sale, are in arcade-box.css.
  * Plain CSS, no animation library (curves from micro.css). Reduced motion
  * and the Quiet look: states still change, nothing travels. Imported by
- * index.css.
+ * the components that draw it.
  */
 @layer components {
 	/* A row or tile that has just arrived (a deposit, an entrant). */

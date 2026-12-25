@@ -18,6 +18,7 @@ import { ListSearch } from "@/components/site/list-search";
 import { type HubParams, hubHref } from "./hub-params";
 import { kindClass } from "./update-card";
 import { YearsRow } from "./years-row";
+import "@/updates.css";
 
 /**
  * One link per label that has updates (and "All"), each in its own colour with

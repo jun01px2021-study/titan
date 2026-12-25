@@ -46,6 +46,7 @@ import type {
 	JackpotResult,
 	JackpotRound,
 } from "./types";
+import "@/arcade.css";
 
 function useCountdown(target: string) {
 	const [now, setNow] = useState<number | null>(null);

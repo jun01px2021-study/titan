@@ -10,6 +10,8 @@ import { DetailHero } from "@/components/site/detail-hero";
 import { formatDayUtc } from "@/lib/format";
 
 import { kindClass, LabelChip, MajorBadge } from "./update-card";
+import "@/updates.css";
+import "@/updates-entry.css";
 
 /** Words a minute for the reading time of a long body. */
 const READ_WPM = 230;

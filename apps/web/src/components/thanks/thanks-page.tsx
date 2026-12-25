@@ -21,6 +21,7 @@ import { GroupPhoto } from "./group-photo";
 import { GuestCard } from "./guest-card";
 import { GATHERING, type GatheringGuest, GUESTS, guestKey } from "./guests";
 import { PHOTO_CLASSES } from "./photo-spots";
+import "@/thanks.css";
 
 const DISPLAY = "font-display font-black uppercase";
 const KICKER = "font-bold font-display text-sm uppercase tracking-[0.12em]";

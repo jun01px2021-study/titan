@@ -19,6 +19,7 @@ import { GemWithdrawals } from "./gem-withdrawals";
 import { LauncherReleases } from "./launcher-releases";
 import { Mermaid } from "./mermaid";
 import { SponsoredPrices } from "./sponsored-prices";
+import "@/docs.css";
 
 /**
  * What the docs' MDX files are drawn with on this site: the site's own

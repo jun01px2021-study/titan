@@ -1,6 +1,7 @@
 "use client";
 
 import { useShownZone } from "@/hooks/use-viewer-zone";
+import "@/updates.css";
 
 /**
  * Day, month and year of an entry, large day first: the UTC day, or with

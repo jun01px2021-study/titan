@@ -20,6 +20,7 @@ import {
 } from "@/lib/og/battlepass-model";
 import { searchQueryOf } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
+import "@/battlepass.css";
 
 async function load(slug: string) {
 	if (!BATTLEPASS_SLUG_RE.test(slug)) {

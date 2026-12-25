@@ -19,6 +19,7 @@ import {
 	tileShape,
 	whenLabel,
 } from "./wall-layout";
+import "@/gallery.css";
 
 /** Tile widths on screen, for the browser's pick between the 480 and 960 px files. */
 const SIZES =

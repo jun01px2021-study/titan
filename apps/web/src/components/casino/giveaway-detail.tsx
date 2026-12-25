@@ -28,6 +28,7 @@ import { SAMPLE_DATE, sampleUser } from "./samples";
 import { PriceLabel, priceLine } from "./stake-price";
 import type { GiveawayDetail, GiveawayEntry } from "./types";
 import { UserChip } from "./user-chip";
+import "@/arcade.css";
 
 /** Layout only (never shown): entrants while they load. */
 const SAMPLE_ENTRIES: GiveawayEntry[] = Array.from({ length: 8 }, (_, n) => ({

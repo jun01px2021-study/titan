@@ -4,6 +4,8 @@
 // (pine planks, steel lid and posts, seams that glow knock by knock) and the
 // burst of sparks, splinters and embers when the lid pops.
 import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import "@/unbox.css";
+import "@/brand-cards.css";
 
 interface Piece {
 	kind: "spark" | "splinter" | "ember";

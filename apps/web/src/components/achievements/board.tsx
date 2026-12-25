@@ -23,6 +23,7 @@ import { AchievementCoin } from "./coin";
 import { daysUntil, type Service, serviceOf, serviceTitle } from "./service";
 import { ServicePatch } from "./service-patch";
 import { useStruckToasts } from "./struck";
+import "@/achievements.css";
 
 type Filter = "all" | "struck" | "togo";
 

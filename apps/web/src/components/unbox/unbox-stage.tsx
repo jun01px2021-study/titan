@@ -22,6 +22,8 @@ import {
 	type UnboxItem,
 } from "./types";
 import { Burst, CratePit } from "./unbox-crate";
+import "@/unbox.css";
+import "@/brand-cards.css";
 
 type Phase = "crate" | "burst" | "reveal" | "done";
 

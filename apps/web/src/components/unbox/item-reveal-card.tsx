@@ -17,6 +17,8 @@ import { prefersReducedMotion } from "@/lib/a11y";
 import { shineRef } from "@/lib/item-shine";
 import { normalizeQuality, qualityColor } from "@/lib/items";
 import { playSfx, rarityTier, revealSfxFor } from "@/lib/sfx";
+import "@/unbox.css";
+import "@/brand-cards.css";
 
 /**
  * One item as the reveal shows it: what was bought or pulled, as the API sent

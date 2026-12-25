@@ -14,6 +14,7 @@ import type { CSSProperties } from "react";
 import { CreditsIcon } from "@/components/core/currency-icon";
 
 import type { CommunityMilestone, CommunityMilestoneKind } from "./types";
+import "@/community.css";
 
 export const KIND_ICONS: Record<CommunityMilestoneKind, LucideIcon> = {
 	badge: ShieldIcon,

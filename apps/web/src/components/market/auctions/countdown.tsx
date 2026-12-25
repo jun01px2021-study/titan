@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 
 import { ViewerDate } from "@/components/core/viewer-date";
 import { clockText, startsInWords, timeLeftWords } from "./auction-clock";
+import "@/auctions.css";
 
 /** "Ended Dec 3, 2026, 8:14 PM SGT" in the viewer's time zone. */
 export function EndTime({

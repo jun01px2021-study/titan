@@ -23,6 +23,7 @@ import {
 } from "./logic";
 import { MilestoneToken, tokenState } from "./milestone-token";
 import type { CommunityMilestone } from "./types";
+import "@/community.css";
 
 /** How long the fill takes to pour in (keep in step with `.cg-fill`). */
 const FILL_MS = 1800;

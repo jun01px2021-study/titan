@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { preloadChunk, useOpenedOnce } from "@/components/core/lazy-dialog";
 import { isNumbered, type NumberedCard } from "./numbered";
+import "@/member-card.css";
 
 // The card opens on a tap, so the dialog (card, tilt, share) is its own chunk,
 // loaded the first time it opens: the profile's first load stays as it was.

@@ -28,6 +28,7 @@ import { Settled } from "@/components/site/settled";
 import type { GroupSceneProps, SceneProblem } from "./group-scene";
 import { type GatheringGuest, GUESTS, guestKey } from "./guests";
 import { guestAt, SPOTS } from "./photo-spots";
+import "@/thanks.css";
 
 /** Changes with the picture, so no browser keeps an old one. */
 const SHOT = "1";

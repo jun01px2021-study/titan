@@ -45,6 +45,7 @@ import { QuickItemPick } from "./quick-stake-bar";
 import { StakePicker, useInvalidateStakeItems } from "./stake-picker";
 import { priceLine } from "./stake-price";
 import type { BuyTicketsResult, LotteryView } from "./types";
+import "@/arcade.css";
 
 /** Tickets per grid page (2,000-number grid → 10 pages; ~50 rows on a phone). */
 const PAGE = 200;

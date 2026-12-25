@@ -9,6 +9,7 @@ import { ItemPicture } from "@/components/items/item-picture";
 import { qualityColor } from "@/lib/items";
 
 import { slotLabel } from "./labels";
+import "@/blueprints.css";
 
 /** A dimension line over a row of slots, with what the row takes. */
 export function Dimension({ label }: { label: string }) {

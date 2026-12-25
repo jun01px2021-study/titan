@@ -30,6 +30,7 @@ import { NewHere, SectionVisit } from "@/components/site/section-visit";
 import { apiGet, apiGetOrNull } from "@/lib/api";
 import { artSrc } from "@/lib/art-src";
 import { pageMetadata } from "@/lib/seo";
+import "@/battlepass.css";
 
 export const metadata: Metadata = pageMetadata({
 	description:

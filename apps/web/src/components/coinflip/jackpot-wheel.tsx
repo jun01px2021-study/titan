@@ -2,6 +2,7 @@
 
 import { partOf, shadeAt, sliceTitle } from "./jackpot-lib";
 import type { JackpotParticipant } from "./types";
+import "@/arcade.css";
 
 const R = 42;
 const C = 2 * Math.PI * R;

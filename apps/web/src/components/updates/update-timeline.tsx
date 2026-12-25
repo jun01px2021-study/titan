@@ -3,6 +3,7 @@ import type { UpdateCard as Card } from "@hype/contracts/updates";
 import { countLabel } from "@/lib/format";
 
 import { UpdateCard } from "./update-card";
+import "@/updates.css";
 
 /** Cards whose cover loads eagerly (the first screen). */
 const EAGER = 3;

@@ -18,6 +18,7 @@ import { serviceOf } from "./service";
 import { ServicePatch } from "./service-patch";
 import { ShelfLevel, ShelfMedal } from "./shelf-badge-lazy";
 import { ShelfCoin } from "./shelf-coin";
+import "@/achievements.css";
 
 /** The coins of the automatic row. */
 const AUTO_COINS = 4;

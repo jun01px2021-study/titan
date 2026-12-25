@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef } from "react";
+import "@/updates.css";
 
 /**
  * The row of year chips on a phone. It scrolls sideways, so the chosen year

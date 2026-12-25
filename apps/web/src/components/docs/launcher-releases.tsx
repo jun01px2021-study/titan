@@ -1,6 +1,7 @@
 import { cache } from "react";
 
 import { launcherReleases } from "../../../../fumadocs/src/lib/launcher-notes";
+import "@/docs.css";
 
 const readReleases = cache(launcherReleases);
 

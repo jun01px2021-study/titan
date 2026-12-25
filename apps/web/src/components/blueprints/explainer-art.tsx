@@ -3,6 +3,8 @@ import type { CSSProperties } from "react";
 
 import { ItemTile } from "@/components/items/item-tile";
 import { qualityColor } from "@/lib/items";
+import "@/blueprints.css";
+import "@/blueprints-press.css";
 
 /**
  * The small scenes of "How crafting works", one per step, each about

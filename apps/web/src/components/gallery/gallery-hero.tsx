@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
+import "@/gallery.css";
 
 export interface GalleryTab {
 	current: boolean;

@@ -3,6 +3,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, LockIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import type { RewardState } from "./pass-look";
+import "@/battlepass.css";
 
 /**
  * A battle pass reward as a card (#1335): a frame in the item's rarity, a lit

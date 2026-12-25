@@ -9,6 +9,7 @@ import { itemImageUrl } from "@/lib/items";
 import { type RewardState, rewardAmount } from "./pass-look";
 import { RewardCard } from "./reward-card";
 import type { PassReward, PassRewardKind } from "./types";
+import "@/battlepass.css";
 
 const ITEM_KINDS = new Set<PassRewardKind>(["crate", "flair", "wardrobe"]);
 

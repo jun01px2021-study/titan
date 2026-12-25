@@ -4,6 +4,8 @@ import type { CSSProperties } from "react";
 import { itemImageUrl, qualityColor } from "@/lib/items";
 
 import { Box, Leader } from "./press-parts";
+import "@/blueprints.css";
+import "@/blueprints-press.css";
 
 interface Art {
 	image: string;

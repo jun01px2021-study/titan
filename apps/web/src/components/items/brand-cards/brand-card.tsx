@@ -6,6 +6,7 @@ import { useRef } from "react";
 import { BrandCardArt } from "./brand-card-art";
 import type { BrandCardSpec } from "./spec";
 import { useCardTilt } from "./use-card-tilt";
+import "@/brand-cards.css";
 
 /**
  * One of titan.tf's own cards (Titan+ Access Pass, gift cards) as a held

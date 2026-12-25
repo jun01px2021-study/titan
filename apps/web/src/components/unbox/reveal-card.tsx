@@ -10,6 +10,8 @@ import { qualityColor } from "@/lib/items";
 import { playSfx, rarityTier, revealSfxFor } from "@/lib/sfx";
 
 import type { UnboxItem } from "./types";
+import "@/unbox.css";
+import "@/brand-cards.css";
 
 /*
  * Flip sounds are shared by every card on the page: a ripple of many cards

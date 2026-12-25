@@ -12,6 +12,8 @@ import Link from "next/link";
 
 import { Prose } from "@/components/site/prose";
 import { formatDayUtc } from "@/lib/format";
+import "@/updates.css";
+import "@/updates-entry.css";
 
 /** Steam emoticons sit in the line at text height, not as block pictures. */
 const EMOTE_CLASSES =

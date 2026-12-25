@@ -4,7 +4,7 @@
  * coin toss is in arcade-coin.css, the rest of the arcade (jackpot draw,
  * lottery) in arcade.css.
  * Reduced motion and the Quiet look: states still change, nothing travels.
- * Imported by index.css.
+ * Imported by the components that draw it.
  */
 @layer components {
 	/*

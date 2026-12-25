@@ -10,6 +10,8 @@ import { ItemTile } from "@/components/items/item-tile";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { playSfx } from "@/lib/sfx";
 import type { StakeItem } from "./types";
+import "@/arcade.css";
+import "@/arcade-box.css";
 
 /** How long the box takes to close, tape and stamp (`.pack-box` in arcade-box.css). */
 export const SEAL_MS = 1500;

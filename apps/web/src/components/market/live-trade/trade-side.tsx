@@ -22,6 +22,7 @@ import { formatClock, joinedText, type SideMarks } from "./table-view";
 import { graceLeft, type Presence, type TradeState } from "./trade-machine";
 import { estimateOffer } from "./trade-safety";
 import type { LiveTradeSession, Seat } from "./types";
+import "@/live-trade.css";
 
 export const TEAM_NAME: Record<Seat, string> = { blu: "BLU", red: "RED" };
 

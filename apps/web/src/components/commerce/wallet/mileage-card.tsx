@@ -13,6 +13,7 @@ import type { Me } from "@/lib/types";
 
 import type { PocketCard } from "./pocket-wallet";
 import { CardFace, type CardStat } from "./wallet-card-body";
+import "@/pocket-wallet.css";
 
 /** Shown while the figures are loading or could not be read. */
 const NONE = "…";

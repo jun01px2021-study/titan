@@ -19,6 +19,7 @@ import {
 	type RevealItem,
 	wantsCalmMotion,
 } from "./item-reveal-card";
+import "@/brand-cards.css";
 
 export interface ItemRevealOptions {
 	/** A button before Done, e.g. Equip. Pressing it closes the card too. */

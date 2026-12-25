@@ -26,6 +26,7 @@ import {
 } from "./trade-machine";
 import { TEAM_NAME } from "./trade-side";
 import { type LiveTradeSession, otherSeat, type Seat } from "./types";
+import "@/live-trade.css";
 
 const minutes = (ms: number) => {
 	const n = Math.round(ms / 60_000);

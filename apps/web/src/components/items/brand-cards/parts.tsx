@@ -5,6 +5,7 @@ import { MarkShapes } from "@/components/site/logo";
 import { MARK_VIEW_BOX } from "@/lib/brand-mark";
 
 import type { BrandMaterial } from "./spec";
+import "@/brand-cards.css";
 
 /**
  * Shared pieces of the brand card art (brand-card-art.tsx): sizes, the

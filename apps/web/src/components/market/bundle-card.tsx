@@ -13,6 +13,8 @@ import { countLabel } from "@/lib/format";
 import { BoxArt } from "./mysterybox-pack";
 import type { Mysterybox } from "./types";
 import { UserChip } from "./user-chip";
+import "@/arcade.css";
+import "@/arcade-box.css";
 
 function Price({ cents, word }: { cents: number; word: string }) {
 	return (

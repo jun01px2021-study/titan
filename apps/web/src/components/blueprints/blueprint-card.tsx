@@ -23,6 +23,7 @@ import {
 	sheetNumber,
 } from "./labels";
 import { blueprintItemOf } from "./owned";
+import "@/blueprints.css";
 
 /** What the list knows about one blueprint for the signed-in player. */
 export interface BlueprintStatus {

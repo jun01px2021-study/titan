@@ -5,6 +5,7 @@ import { ItemTile } from "@/components/items/item-tile";
 import type { MarketItem } from "@/components/market/types";
 
 import type { StallEntry } from "./types";
+import "@/auctions.css";
 
 export const stallItemOf = (entry: StallEntry): MarketItem | null =>
 	entry.kind === "auction" ? entry.auction.item : entry.listing.item;

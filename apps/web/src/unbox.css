@@ -5,7 +5,8 @@
  * wear the 2026 accent gradient, drawn four times wider than its box and
  * drifting, so a couple of its colours show at once. Reduced motion and the
  * Quiet look get the calm version at the bottom: fades, no shake, nothing
- * flying. Imported by index.css.
+ * flying. Imported by the components
+ * that draw it.
  */
 
 @import "./unbox-stage.css";

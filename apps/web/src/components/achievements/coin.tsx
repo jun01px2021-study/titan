@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { CSSProperties } from "react";
 import { type Achievement, COIN_METALS, type CoinEmblem } from "./catalog";
+import "@/achievements.css";
 
 const EMBLEMS: Record<CoinEmblem, LucideIcon> = {
 	coins: CoinsIcon,

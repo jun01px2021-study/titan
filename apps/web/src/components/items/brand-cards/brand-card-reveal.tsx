@@ -17,6 +17,7 @@ import { BrandCard } from "./brand-card";
 import { BrandCardArt } from "./brand-card-art";
 import { MATERIALS, TITAN_BLUE } from "./parts";
 import type { BrandCardSpec } from "./spec";
+import "@/brand-cards.css";
 
 export interface RevealOptions {
 	/** One line under it, e.g. who it was sent to. */

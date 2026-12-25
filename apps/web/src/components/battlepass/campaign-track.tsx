@@ -22,6 +22,7 @@ import {
 } from "./campaign-look";
 import type { RewardState } from "./pass-look";
 import { RewardCard } from "./reward-card";
+import "@/battlepass.css";
 
 /** How far a key moves the picked reward along the track, null for others. */
 function keyStep(key: string, count: number): number | null {

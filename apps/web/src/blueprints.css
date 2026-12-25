@@ -4,7 +4,7 @@
  * outlines for the empty input slots with a dimension line over each row,
  * and the output drawn as an outline that fills with its quality colour as
  * the slots fill (blueprints-output.css). The "how crafting works" figure is
- * in blueprints-press.css. Plain CSS, imported by index.css. `--q` is a
+ * in blueprints-press.css. Plain CSS, imported by its components. `--q` is a
  * quality colour (itemFrame()). The paper is set apart by its fill, never by
  * a border. Under reduced motion every state still changes, without the
  * movement.

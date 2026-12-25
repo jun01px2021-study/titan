@@ -25,6 +25,8 @@ import {
 } from "./labels";
 import { OutputDrawing, type SheetPhase } from "./output-drawing";
 import { Dimension, SheetArrow, SlotButton } from "./sheet-parts";
+import "@/blueprints.css";
+import "@/blueprints-output.css";
 
 function Cell({ label, children }: { label: string; children: ReactNode }) {
 	return (

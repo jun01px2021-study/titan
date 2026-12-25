@@ -15,6 +15,7 @@ import {
 } from "./pass-look";
 import { PassRewardTile } from "./pass-reward";
 import type { PassData } from "./types";
+import "@/battlepass.css";
 
 const reducedMotion = () =>
 	typeof window !== "undefined" &&

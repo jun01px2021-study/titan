@@ -22,6 +22,7 @@ import { startsInWords, timeLeftText, timeLeftWords } from "./auction-clock";
 import { isHouse, priceOf } from "./auction-list";
 import { StatePill } from "./state-pill";
 import type { Auction } from "./types";
+import "@/auctions.css";
 
 /**
  * One auction in the browse grid: the item, the leading bid, the bids so far

@@ -13,6 +13,7 @@ import type {
 	RewardItem,
 } from "@/components/progression/types";
 import type { TierState } from "./campaign-look";
+import "@/battlepass.css";
 
 const NO_DESCRIPTION = "No description.";
 

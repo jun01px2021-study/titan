@@ -17,6 +17,7 @@ import type { PocketCard } from "../wallet/pocket-wallet";
 import { CardFace } from "../wallet/wallet-card-body";
 import { gemsOf } from "./gem-math";
 import { useColouredGems } from "./use-coloured-gems";
+import "@/pocket-wallet.css";
 
 /** Shown while a figure is still loading or could not be read. */
 const NONE = "—";

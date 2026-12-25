@@ -9,6 +9,7 @@ import type {
 } from "@/components/progression/types";
 import { seasonAt, seasonColor } from "@/components/seasons/season-look";
 import { passProgress, passWhen } from "./campaign-look";
+import "@/battlepass.css";
 
 /**
  * The top of a campaign pass, a major-update poster: a night stage with the

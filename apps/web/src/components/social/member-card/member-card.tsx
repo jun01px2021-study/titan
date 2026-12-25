@@ -6,6 +6,7 @@ import { type CSSProperties, useRef } from "react";
 
 import { useCardTilt } from "@/components/items/brand-cards/use-card-tilt";
 import type { NumberedCard } from "./numbered";
+import "@/member-card.css";
 
 /**
  * The Titan 3 player card (#967): brushed metal (gold for #1 to #100, silver

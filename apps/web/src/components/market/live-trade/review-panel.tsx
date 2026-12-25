@@ -7,6 +7,7 @@ import { SideWords } from "@/components/market/side-words";
 import { confirmOpensIn, type TradeState } from "./trade-machine";
 import { estimateOffer } from "./trade-safety";
 import { type LiveTradeSession, otherSeat } from "./types";
+import "@/live-trade.css";
 
 /**
  * The final review, in words: what leaves, what arrives, and what Confirm

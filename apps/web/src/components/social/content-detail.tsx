@@ -22,6 +22,8 @@ import { kindClass } from "@/components/updates/update-card";
 import { formatNumber } from "@/lib/format";
 import { LivePostLike } from "./live-post-like";
 import { ViewCount } from "./view-count";
+import "@/updates.css";
+import "@/updates-entry.css";
 
 /**
  * The layout of a blog post: the shared detail hero in the blog's colour

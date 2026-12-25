@@ -2,6 +2,7 @@ import { Skeleton } from "@hype/ui/components/skeleton";
 
 import { PageContainer } from "@/components/site/page-header";
 import { SectionTabs } from "@/components/site/section-tabs";
+import "@/blueprints.css";
 
 const CARDS = ["a", "b"];
 

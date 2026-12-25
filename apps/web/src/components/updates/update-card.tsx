@@ -11,6 +11,7 @@ import { formatDayUtc } from "@/lib/format";
 
 import { CoverImage } from "./cover-image";
 import { DateStub } from "./date-stub";
+import "@/updates.css";
 
 /**
  * The class that gives an element its colour (updates.css): a label, the blog

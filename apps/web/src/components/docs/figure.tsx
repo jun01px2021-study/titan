@@ -13,6 +13,7 @@ import {
 } from "@/lib/docs/figures";
 
 import { DiagramPanel } from "./diagram-panel";
+import "@/docs.css";
 
 interface FigureProps {
 	/** Replaces the alt text of the registry. */

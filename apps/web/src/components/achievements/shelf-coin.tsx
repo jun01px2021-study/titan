@@ -6,6 +6,7 @@ import {
 	openBadgeWindow,
 	preloadBadgeWindow,
 } from "@/components/badges/badge-window-store";
+import "@/achievements.css";
 
 /** Loaded when a coin is pointed at: most visitors never open one. */
 const loadSheet = () => import("./coin-sheet");

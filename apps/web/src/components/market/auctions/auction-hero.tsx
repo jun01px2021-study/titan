@@ -29,6 +29,8 @@ import { ClosingStrip, Countdown } from "./countdown";
 import { ResultStrip } from "./result-strip";
 import { StatePill } from "./state-pill";
 import type { Auction, MarketViewer } from "./types";
+import "@/auctions.css";
+import "@/market.css";
 
 /**
  * Top of the auction page: the item in its quality colour, like the market

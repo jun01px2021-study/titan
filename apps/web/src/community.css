@@ -6,7 +6,7 @@
  * Milestones are stamped tokens: lit gold when reached, a gentle pulse on the
  * next. The season goal is a night stage in the season's colour
  * (`.season-paint`, `--season-at`). Reduced motion and the Quiet look get a
- * still meter. Imported by index.css.
+ * still meter. Imported by the components that draw it.
  */
 
 @import "./community-meter.css";

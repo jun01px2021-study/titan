@@ -3,6 +3,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
+import "@/docs.css";
 
 /** How long the tick stays after a copy, in ms. */
 const COPIED_MS = 1600;

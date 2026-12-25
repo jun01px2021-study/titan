@@ -10,7 +10,7 @@
  *
  * The rules are in the `utilities` layer, not `components`: `prose` is a
  * utility, and a lower layer could not change what it sets.
- * Imported by index.css.
+ * Imported by the components that draw it.
  */
 @layer utilities {
 	.prose.docs-prose {

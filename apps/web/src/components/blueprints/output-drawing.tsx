@@ -7,6 +7,8 @@ import { ItemPicture } from "@/components/items/item-picture";
 import { itemImageUrl, qualityColor } from "@/lib/items";
 
 import { outputPhrase, outputQuality } from "./labels";
+import "@/blueprints.css";
+import "@/blueprints-output.css";
 
 export type SheetPhase = "edit" | "crafting" | "revealed";
 

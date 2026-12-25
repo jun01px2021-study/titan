@@ -18,6 +18,7 @@ import { absoluteUrl, describe, pageMetadata } from "@/lib/seo";
 
 import { DocsToc, DocsTocFold } from "./docs-toc";
 import { docsMdxComponents } from "./mdx";
+import "@/docs.css";
 
 /** Sections and their parts; deeper headings stay out of "On this page". */
 const TOC_DEPTH = 3;

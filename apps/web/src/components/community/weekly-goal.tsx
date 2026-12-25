@@ -13,6 +13,7 @@ import { useMilestoneToast } from "./milestone-toast";
 import { TopContributors } from "./top-contributors";
 import type { WeeklyGoalData } from "./types";
 import { useNow } from "./use-now";
+import "@/community.css";
 
 /** "Your part": the amount, a rubber stamp and what is left to qualify. */
 function YourPart({ goal }: { goal: WeeklyGoalData }) {

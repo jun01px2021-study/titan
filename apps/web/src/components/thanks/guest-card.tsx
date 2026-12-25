@@ -20,6 +20,7 @@ import { StreakChip } from "@/components/streaks/streak-fire";
 import { classTitle } from "@/components/tf2/classes";
 
 import type { GatheringGuest } from "./guests";
+import "@/thanks.css";
 
 /** Host, the class they stand as, and who finished the pack. */
 function metaOf(guest: GatheringGuest, cls: TfClass | undefined): string {

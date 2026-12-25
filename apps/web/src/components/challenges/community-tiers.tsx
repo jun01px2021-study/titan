@@ -12,6 +12,7 @@ import { useId } from "react";
 
 import { CurrencyText } from "@/components/core/currency-amount";
 import { CommunityRewardTiles, type RewardArt } from "./community-reward-tiles";
+import "@/community.css";
 
 /** "Rewards are x1.5 this week, ..." or nothing in a week that pays x1 (#148). */
 function multiplierNote(multiplier: number): string {

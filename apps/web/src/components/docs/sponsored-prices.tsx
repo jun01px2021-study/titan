@@ -3,6 +3,7 @@
 import type { StartupMeta } from "@hype/contracts/support";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import "@/docs.css";
 
 /** Give up on the price request after five seconds. */
 const TIMEOUT_MS = 5000;

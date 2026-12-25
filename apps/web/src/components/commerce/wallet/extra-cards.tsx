@@ -21,6 +21,7 @@ import { useColouredGemCard } from "../coloured-gems/coloured-gem-card";
 import { useMileageCard } from "./mileage-card";
 import type { PocketCard } from "./pocket-wallet";
 import { CardFace, type CardStat, SparkStat } from "./wallet-card-body";
+import "@/pocket-wallet.css";
 
 /** Days of XP on the XP card's line and in its total. */
 const XP_DAYS = 30;

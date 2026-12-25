@@ -9,6 +9,7 @@ import { headline, openingTier, tierState } from "./campaign-look";
 import { CampaignShowcase } from "./campaign-showcase";
 import { CampaignTrack } from "./campaign-track";
 import { showTierUp } from "./tier-up";
+import "@/battlepass.css";
 
 /**
  * The playable part of a campaign pass: the showcase of the picked reward on

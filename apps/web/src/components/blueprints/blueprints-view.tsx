@@ -33,6 +33,7 @@ import { CraftingRules } from "./crafting-rules";
 import { craftableTimes, needsOf } from "./fill";
 import { CATEGORY_LABEL, outputQuality, takesWeapons } from "./labels";
 import { blueprintItemOf, ownedBlueprints, ownedFirst } from "./owned";
+import "@/blueprints.css";
 
 const ON =
 	"bg-tint aria-pressed:bg-brand aria-pressed:text-brand-foreground aria-pressed:hover:bg-brand";

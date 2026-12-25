@@ -9,6 +9,7 @@ import { BirthdayCake } from "@/components/birthday/cake";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
 import { useFlags } from "@/hooks/use-flags";
 import { PROMISES, STATUS_LABEL, statusNow } from "./titan2-data";
+import "@/achievements.css";
 
 /**
  * The 2017 promise ledger under the header: one line per trailer promise.

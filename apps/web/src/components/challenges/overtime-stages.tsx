@@ -8,6 +8,7 @@ import { useId } from "react";
 
 import { Num } from "@/components/core/num";
 import { CommunityRewardTiles, type RewardArt } from "./community-reward-tiles";
+import "@/community.css";
 
 /**
  * What each stage of Overtime gives (#1970), in pictures and words, with the

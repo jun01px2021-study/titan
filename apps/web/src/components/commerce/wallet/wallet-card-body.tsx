@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { IntentLink } from "@/components/site/intent-link";
 
 import { Sparkline } from "../exchange/sparkline";
+import "@/pocket-wallet.css";
 
 /** Lit segments of the meter: today's balance against the 30 day high. */
 const SEGMENTS = 28;

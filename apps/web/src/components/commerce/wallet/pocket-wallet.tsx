@@ -41,11 +41,11 @@ import {
 	useState,
 } from "react";
 import { PictureLabel } from "@/components/core/picture-label";
-
 import { useLook } from "@/hooks/use-look";
 import { usePrefersReducedMotion } from "@/hooks/use-seasonal-theme";
 
 import { PocketSprings } from "./pocket-springs";
+import "@/pocket-wallet.css";
 
 export const LEATHERS = ["onyx", "saddle", "oxblood", "sage"] as const;
 export type Leather = (typeof LEATHERS)[number];

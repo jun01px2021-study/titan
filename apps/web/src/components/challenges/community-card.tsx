@@ -39,6 +39,7 @@ import { OvertimeStages } from "./overtime-stages";
 import { PastWeeks } from "./past-weeks";
 import { pastWeeks } from "./past-weeks-model";
 import type { CommunityOverview, CommunityPart } from "./types";
+import "@/community.css";
 
 // The inspect window is a chunk of its own, mounted at the first inspect.
 const ItemDialog = dynamic(

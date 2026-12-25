@@ -11,6 +11,7 @@ import { ItemTile } from "@/components/items/item-tile";
 
 import type { Swap } from "./trade-safety";
 import type { LiveTradeSession, TradeItem } from "./types";
+import "@/live-trade.css";
 
 const TONE = {
 	danger: "bg-destructive/10",

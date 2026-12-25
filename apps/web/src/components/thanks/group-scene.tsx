@@ -29,6 +29,7 @@ import {
 import { type GatheringGuest, GUESTS, guestKey } from "./guests";
 import looks from "./looks.json";
 import { PHOTO_CLASSES } from "./photo-spots";
+import "@/thanks.css";
 
 /** Why the page went back to the picture. */
 export type SceneProblem = "broken" | "slow";

@@ -24,6 +24,7 @@ import { useMilestoneToast } from "./milestone-toast";
 import { TopContributors } from "./top-contributors";
 import type { CommunityTrack, SeasonGoalData } from "./types";
 import { useNow } from "./use-now";
+import "@/community.css";
 
 function TrackGauge({
 	track,

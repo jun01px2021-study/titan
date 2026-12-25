@@ -16,6 +16,7 @@ import {
 	staffShelves,
 } from "@/components/social/profile-medals-staff";
 import { useProfileMedals } from "@/components/social/use-profile-medals";
+import "@/achievements.css";
 
 /** As big as the coins beside it (px). */
 const ART = 36;

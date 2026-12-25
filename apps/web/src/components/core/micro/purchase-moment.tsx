@@ -18,6 +18,7 @@ import {
 	placeChipY,
 	seedCoins,
 } from "./purchase-coins";
+import "@/purchase.css";
 
 export interface CelebrateOptions {
 	/** A big buy (Titan+, bundles, top rarities): more coins and a ring. */

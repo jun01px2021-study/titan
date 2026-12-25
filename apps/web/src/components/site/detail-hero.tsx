@@ -1,6 +1,8 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 import { preload } from "react-dom";
+import "@/updates.css";
+import "@/updates-entry.css";
 
 /**
  * The top of a detail page (12 Dec 2026): the hero card of an Updates entry,

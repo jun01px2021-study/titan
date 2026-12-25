@@ -20,6 +20,7 @@ import { PlayerLink } from "@/components/social/profile-hover";
 import { CommunityRewardTiles, type RewardArt } from "./community-reward-tiles";
 import { weekResult } from "./past-weeks-model";
 import type { CommunityWeekPaid, RecentCommunityWeek } from "./types";
+import "@/community.css";
 
 /** "Week 12", or "Week 12 · Rewards x1.5" (#148). */
 function weekLabel({ rewardMultiplier, week }: RecentCommunityWeek): string {

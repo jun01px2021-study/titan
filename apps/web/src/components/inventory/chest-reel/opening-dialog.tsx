@@ -35,6 +35,8 @@ import type { ChestResult, ItemDef } from "../types";
 import { ChestReel } from "./chest-reel";
 import { OpeningFooter } from "./opening-footer";
 import { bestPull } from "./reel-model";
+import "@/unbox.css";
+import "@/brand-cards.css";
 
 /** One press of "Unbox": what came out, and tiles for the reel. */
 export interface OpeningSession {

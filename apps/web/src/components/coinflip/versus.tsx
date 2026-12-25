@@ -8,6 +8,7 @@ import { CoinToss } from "./coin-toss";
 import { SIDE_LABEL } from "./lib";
 import { StakeAmount } from "./stake-amount";
 import type { CoinflipDetail, ItemView, PlayerCard, Side } from "./types";
+import "@/arcade.css";
 
 /** What the coin announces once it lands (host and spectators learn the result by polling). */
 export function coinResultText(

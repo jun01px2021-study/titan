@@ -1,3 +1,6 @@
+import "@/blueprints.css";
+import "@/blueprints-press.css";
+
 /**
  * Drawing parts of the crafting press (crafting-press.tsx), in SVG user
  * units. The press is drawn front on with a short oblique depth: each box

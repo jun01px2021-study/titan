@@ -9,6 +9,7 @@ import { PlayerPicture } from "@/components/player/player-picture";
 import { steamIdOfHref } from "@/lib/profile-href";
 import { formatWhole } from "./logic";
 import type { CommunityContributor } from "./types";
+import "@/community.css";
 
 const METALS = ["gold", "silver", "bronze"] as const;
 

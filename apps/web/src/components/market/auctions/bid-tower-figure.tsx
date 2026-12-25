@@ -11,6 +11,7 @@ import {
 	towerLabel,
 	towerSummary,
 } from "./bid-tower";
+import "@/auctions.css";
 
 /** Rivals in the TF2 team colours of the site (RED, YLW, GRN). */
 const RIVAL_FILLS = ["fill-chart-2", "fill-chart-3", "fill-chart-4"];

@@ -30,6 +30,7 @@ import type {
 import { useExtraCards } from "./extra-cards";
 import { LEATHERS, type PocketCard, PocketWallet } from "./pocket-wallet";
 import { type CardAction, WalletCardBody } from "./wallet-card-body";
+import "@/pocket-wallet.css";
 
 const LeatherChoice = dynamic(
 	() => import("./leather-choice").then((m) => m.LeatherChoice),

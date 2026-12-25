@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import "@/achievements.css";
 
 /*
  * The picked medals and level badges of the header's badge row, loaded only
