@@ -254,6 +254,45 @@ describe("who can read a conversation", () => {
 });
 
 describe("who can write", () => {
+	test("a block and an unblock reach the open conversation of both, and no other", async () => {
+		const [ana, ben] = await pair();
+		const cleo = await player();
+		await written(ana, ben, "hello ben");
+		await written(ana, cleo, "hello cleo");
+		// The live topic `messages` tells the owner of each row that changed.
+		const told = async () => {
+			const rows = await ConversationModel.collection
+				.find({ blocksAt: { $exists: true } })
+				.toArray();
+			const ours = new Set([ana.id, ben.id, cleo.id]);
+			return rows
+				.filter((row) => ours.has(String(row.userId)))
+				.map((row) => ({
+					at: (row.blocksAt as Date).getTime(),
+					sides: [String(row.userId), String(row.partnerId)],
+				}));
+		};
+		expect(await told()).toEqual([]);
+
+		await block(ben, ana);
+		const blocked = await told();
+		expect(blocked.map(({ sides }) => sides).sort()).toEqual(
+			[
+				[ana.id, ben.id],
+				[ben.id, ana.id],
+			].sort()
+		);
+
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		await block(ben, ana, false);
+		const unblocked = await told();
+		expect(unblocked).toHaveLength(2);
+		const last = Math.max(...blocked.map(({ at }) => at));
+		for (const { at } of unblocked) {
+			expect(at).toBeGreaterThan(last);
+		}
+	});
+
 	test("a block stops both, and the conversation stays readable", async () => {
 		const [ana, ben] = await pair();
 		await written(ana, ben, "before the block");

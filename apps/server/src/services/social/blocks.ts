@@ -11,6 +11,7 @@ import {
 	BLOCKS_SIGNAL,
 	BlockModel,
 	ChatSignalModel,
+	ConversationModel,
 	FollowModel,
 	type mongoose,
 } from "@hype/db";
@@ -100,6 +101,31 @@ async function signalBlocks(userId: ObjectId): Promise<void> {
 	}
 }
 
+/**
+ * Tell the open private conversation of both players that who may write in it
+ * changed (the live topic `messages` follows its rows). The block stands
+ * without it: the server refuses the message either way.
+ */
+async function signalConversation(a: ObjectId, b: ObjectId): Promise<void> {
+	try {
+		await ConversationModel.updateMany(
+			{
+				$or: [
+					{ partnerId: b, userId: a },
+					{ partnerId: a, userId: b },
+				],
+			},
+			{ $set: { blocksAt: new Date() } }
+		);
+	} catch (error) {
+		log.warn({
+			action: "social.blocks",
+			error: error instanceof Error ? error.message : undefined,
+			phase: "conversation-signal",
+		});
+	}
+}
+
 /** Block (`blocked: true`) or unblock a player. Idempotent. */
 export async function setBlock(
 	viewerId: ObjectId,
@@ -122,7 +148,10 @@ export async function setBlock(
 			blockerId: viewerId,
 		});
 	}
-	await signalBlocks(viewerId);
+	await Promise.all([
+		signalBlocks(viewerId),
+		signalConversation(viewerId, target.userId),
+	]);
 	return { blocked, steamId: target.steamId };
 }
 

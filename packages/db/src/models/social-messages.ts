@@ -54,6 +54,11 @@ privateMessageSchema.index({ "mentions.steamId": 1 }, { sparse: true });
  */
 const conversationSchema = new Schema(
 	{
+		/**
+		 * When one of the two last blocked or unblocked the other. The write is
+		 * what tells the open pages of both to ask again who may write.
+		 */
+		blocksAt: { select: false, type: Date },
 		createdAt: { default: () => new Date(), type: Date },
 		lastAt: { required: true, type: Date },
 		lastMessageId: { required: true, type: Schema.Types.ObjectId },

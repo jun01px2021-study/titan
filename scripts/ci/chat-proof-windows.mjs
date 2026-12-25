@@ -320,14 +320,18 @@ async function losing(launcher, me, other, group) {
 	await go(launcher, `#chat/messages/${other}`);
 	await arrives(launcher, "First.", 30);
 	await call(sender, "PUT", `/api/social/blocks/${me}`, { blocked: true });
-	await until(
-		"the blocked player can't write",
-		() => has(launcher, "they blocked you"),
-		60
-	);
-	proven("a blocked player can't write any more");
-	await picture(launcher, "chats-6-blocked");
-	await call(sender, "PUT", `/api/social/blocks/${me}`, { blocked: false });
+	try {
+		await until(
+			"the blocked player can't write",
+			() => has(launcher, "they blocked you"),
+			60
+		);
+		proven("a blocked player can't write any more");
+		await picture(launcher, "chats-6-blocked");
+	} finally {
+		// The notification part needs the two to write to each other.
+		await call(sender, "PUT", `/api/social/blocks/${me}`, { blocked: false });
+	}
 }
 
 async function notice(app, other, me) {
