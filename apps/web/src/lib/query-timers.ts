@@ -12,10 +12,12 @@ const SLOT_MS = 50;
 /** A shorter wait is somebody waiting: it keeps a timer of its own. */
 const SHARED_FROM_MS = 1000;
 
-/** The browser's timers; a test gives its own. */
+/**
+ * The browser's timers; a test gives its own. `clear` stops both kinds: a
+ * browser keeps timeouts and intervals in one list.
+ */
 export interface TimerClock {
-	clearInterval: (id: number) => void;
-	clearTimeout: (id: number) => void;
+	clear: (id: number) => void;
 	/** Milliseconds that never go back. */
 	now: () => number;
 	/** Told of an error in a callback, so that the others still run. */
@@ -25,8 +27,7 @@ export interface TimerClock {
 }
 
 const browserClock: TimerClock = {
-	clearInterval: (id) => window.clearInterval(id),
-	clearTimeout: (id) => window.clearTimeout(id),
+	clear: (id) => window.clearTimeout(id),
 	now: () => performance.now(),
 	onError: (error) => window.reportError(error),
 	setInterval: (run, ms) => window.setInterval(run, ms),
@@ -42,7 +43,7 @@ interface Group {
 /**
  * Timers for TanStack Query. A shared timeout ends up to 50 ms late and never
  * early: a query that looks too early finds its answer still fresh and does
- * not look again.
+ * not look again. In every page's first load, so it is kept small.
  */
 export function sharedTimers(
 	clock: TimerClock = browserClock
@@ -52,41 +53,51 @@ export function sharedTimers(
 	// Below zero, so they are never a browser timer's id.
 	let lastId = 0;
 
-	const runAll = (group: Group) => {
-		// A callback may stop others of its group: the map leaves them out.
-		for (const run of group.waiting.values()) {
-			try {
-				run();
-			} catch (error) {
-				clock.onError(error);
-			}
+	const add = (repeats: boolean, run: () => void, ms: number): number => {
+		const start = repeats ? clock.setInterval : clock.setTimeout;
+		if (ms < SHARED_FROM_MS) {
+			return start(run, ms);
 		}
-	};
-
-	const join = (key: string, start: (group: Group) => () => void) => {
+		const now = clock.now();
+		const due = Math.ceil((now + ms) / SLOT_MS) * SLOT_MS;
+		const key = `${repeats && ms}@${due}`;
 		let group = groups.get(key);
 		if (!group) {
-			const made: Group = { stop: () => undefined, waiting: new Map() };
-			const stopTimer = start(made);
-			made.stop = () => {
-				stopTimer();
-				groups.delete(key);
+			const waiting: Group["waiting"] = new Map();
+			const end = () => {
+				if (!repeats) {
+					groups.delete(key);
+				}
+				// A callback may stop others of its group: the map leaves them out.
+				for (const [id, each] of waiting) {
+					if (!repeats) {
+						groupOf.delete(id);
+					}
+					try {
+						each();
+					} catch (error) {
+						clock.onError(error);
+					}
+				}
 			};
-			groups.set(key, made);
-			group = made;
+			// Rounded up: a browser may end a timer a fraction early.
+			const timer = start(end, repeats ? ms : Math.ceil(due - now) + 1);
+			group = {
+				stop: () => {
+					clock.clear(timer);
+					groups.delete(key);
+				},
+				waiting,
+			};
+			groups.set(key, group);
 		}
-		return group;
-	};
-
-	const add = (group: Group, run: () => void): number => {
 		lastId -= 1;
 		group.waiting.set(lastId, run);
 		groupOf.set(lastId, group);
 		return lastId;
 	};
 
-	/** True when the id was a shared one. */
-	const leave = (id: number): boolean => {
+	const clear = (id = 0) => {
 		const group = groupOf.get(id);
 		if (group) {
 			groupOf.delete(id);
@@ -94,53 +105,15 @@ export function sharedTimers(
 			if (group.waiting.size === 0) {
 				group.stop();
 			}
+		} else if (id > 0) {
+			clock.clear(id);
 		}
-		return id < 0;
 	};
 
 	return {
-		clearInterval: (id) => {
-			if (id !== undefined && !leave(id)) {
-				clock.clearInterval(id);
-			}
-		},
-		clearTimeout: (id) => {
-			if (id !== undefined && !leave(id)) {
-				clock.clearTimeout(id);
-			}
-		},
-		setInterval: (run, ms) => {
-			if (ms < SHARED_FROM_MS) {
-				return clock.setInterval(run, ms);
-			}
-			const slot = Math.floor(clock.now() / SLOT_MS);
-			const group = join(`every-${ms}-${slot}`, (made) => {
-				const timer = clock.setInterval(() => runAll(made), ms);
-				return () => clock.clearInterval(timer);
-			});
-			return add(group, run);
-		},
-		setTimeout: (run, ms) => {
-			if (ms < SHARED_FROM_MS) {
-				return clock.setTimeout(run, ms);
-			}
-			const now = clock.now();
-			const due = Math.ceil((now + ms) / SLOT_MS) * SLOT_MS;
-			const group = join(`at-${due}`, (made) => {
-				const timer = clock.setTimeout(
-					() => {
-						groups.delete(`at-${due}`);
-						runAll(made);
-						for (const id of made.waiting.keys()) {
-							groupOf.delete(id);
-						}
-					},
-					// Rounded up: a browser may end a timer a fraction early.
-					Math.ceil(due - now) + 1
-				);
-				return () => clock.clearTimeout(timer);
-			});
-			return add(group, run);
-		},
+		clearInterval: clear,
+		clearTimeout: clear,
+		setInterval: (run, ms) => add(true, run, ms),
+		setTimeout: (run, ms) => add(false, run, ms),
 	};
 }

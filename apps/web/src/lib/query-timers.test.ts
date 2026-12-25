@@ -23,8 +23,7 @@ function fakeClock() {
 		timers.delete(id);
 	};
 	const clock: TimerClock = {
-		clearInterval: clear,
-		clearTimeout: clear,
+		clear,
 		now: () => now,
 		onError: (error) => errors.push(error),
 		setInterval: (run, ms) => add(run, ms, ms),

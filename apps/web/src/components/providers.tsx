@@ -37,7 +37,6 @@ import { BanGate } from "./core/ban-gate";
 import { FlairViewerStyle } from "./flair/viewer-style";
 import { LiveProvider } from "./live/live-provider";
 import { ThemeProvider } from "./theme-provider";
-import { ViewerZoneSync } from "./viewer-zone-sync";
 
 // The timers of every query on the page, shared (#1459). Set before the first
 // query client is made; the server keeps its own.
@@ -112,6 +111,14 @@ const LiteWatch = dynamic(
 const RestOffScreen = dynamic(
 	() =>
 		import("@/components/site/rest-off-screen").then((m) => m.RestOffScreen),
+	{ ssr: false }
+);
+/**
+ * Follows a change of the viewer's zone (#960). `createQueryClient` has set the
+ * zone before the first render, so nothing is drawn in a wrong one meanwhile.
+ */
+const ViewerZoneSync = dynamic(
+	() => import("./viewer-zone-sync").then((m) => m.ViewerZoneSync),
 	{ ssr: false }
 );
 /** "Confirm it's you" before critical staff actions (#484). */
