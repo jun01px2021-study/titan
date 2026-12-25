@@ -2,7 +2,7 @@
 // for the console search. A page's first tab is its row in the menu.
 import type { Role } from "@hype/auth/role-rank";
 import {
-	KeyRoundIcon,
+	BotIcon,
 	type LucideIcon,
 	MapIcon,
 	MessagesSquareIcon,
@@ -14,10 +14,10 @@ import {
 import {
 	BOUNTY_QUEUE_PAGES,
 	FORUM_ADMIN_PAGES,
-	KEY_PAYMENT_PAGES,
 	MAP_ADMIN_PAGES,
 	SPONSORED_QUEST_PAGES,
 	SUPPLY_ADMIN_PAGES,
+	TRADE_BOT_PAGES,
 	WORKSHOP_REVIEW_PAGES,
 } from "@/config/admin-tab-pages";
 
@@ -47,5 +47,10 @@ export const ADMIN_TAB_ENTRIES = [
 	...tabEntries(SwordsIcon, "mod", "contracts review", SPONSORED_QUEST_PAGES),
 	...tabEntries(VoteIcon, "mod", "polls review", WORKSHOP_REVIEW_PAGES),
 	...tabEntries(TruckIcon, "admin", "store delivery", SUPPLY_ADMIN_PAGES),
-	...tabEntries(KeyRoundIcon, "admin", "trade bot metal", KEY_PAYMENT_PAGES),
+	...tabEntries(
+		BotIcon,
+		"admin",
+		"key payments trade cases cash-outs metal",
+		TRADE_BOT_PAGES
+	),
 ];

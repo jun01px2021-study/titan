@@ -269,7 +269,7 @@ test("an open withdrawal names what its player does not meet", async () => {
 	await page.goto("/admin/commerce/orders");
 	await expect(page.getByText(/Not met/).first()).toBeVisible();
 	await shoot(page, "17-staff-withdrawal-queue", "Not met");
-	await page.goto("/admin/commerce/withdrawals");
+	await page.goto("/admin/trade-bot/withdrawal-rules");
 	await expect(page.getByRole("heading").first()).toBeVisible();
 	await shoot(page, "18-staff-requirement-settings");
 	await page.goto("/admin/logs");

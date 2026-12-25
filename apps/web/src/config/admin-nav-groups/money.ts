@@ -1,9 +1,8 @@
 import {
+	BotIcon,
 	CoinsIcon,
 	GlobeIcon,
-	KeyRoundIcon,
 	MegaphoneIcon,
-	PackageCheckIcon,
 	ScrollTextIcon,
 	TicketIcon,
 } from "lucide-react";
@@ -18,19 +17,15 @@ export const MONEY_NAV: AdminNavGroup = {
 	icon: CoinsIcon,
 	items: [
 		{
-			description: "Titan+ paid in TF2 keys through the trade bot",
-			href: "/admin/commerce/key-payments",
-			icon: KeyRoundIcon,
-			minRole: "admin",
-			title: "Key payments",
-		},
-		{
 			// Same role as GET /api/admin/withdrawals/settings (titantf/titan#1695).
-			description: "What a player needs to withdraw metal, and the daily limit",
-			href: "/admin/commerce/withdrawals",
-			icon: PackageCheckIcon,
+			description:
+				"Its orders, received items, problem trades, donations and withdrawals",
+			href: "/admin/trade-bot",
+			icon: BotIcon,
+			// What its pages were called before (#1956).
+			keywords: "key payments trade cases cash-outs withdrawal limit",
 			minRole: "admin",
-			title: "Withdrawals",
+			title: "Steam trade bot",
 		},
 		{
 			description: "Every change to a player's gems, credits and XP, with CSV",

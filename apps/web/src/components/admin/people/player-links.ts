@@ -51,11 +51,11 @@ const byId = (id: string): PlayerLink[] => [
 	},
 	{
 		hint: "Reversed on Steam; the page has every other state",
-		href: query("/admin/commerce/key-payments/trades", {
+		href: query("/admin/trade-bot/problem-trades", {
 			user: id,
 			view: "reversed",
 		}),
-		label: "Trade cases",
+		label: "Problem trades",
 		minRole: "admin",
 		tab: "economy",
 	},
@@ -113,14 +113,14 @@ const bySteamId = (steamId: string): PlayerLink[] => [
 	},
 	{
 		hint: "Keys and metal sent to the trade bot",
-		href: query("/admin/commerce/key-payments/payments", { pq: steamId }),
+		href: query("/admin/trade-bot/received-items", { pq: steamId }),
 		label: "Trades with the bot",
 		minRole: "admin",
 		tab: "economy",
 	},
 	{
 		hint: "Orders waiting for the trade bot",
-		href: query("/admin/commerce/key-payments", { q: steamId }),
+		href: query("/admin/trade-bot", { q: steamId }),
 		label: "Trade bot orders",
 		minRole: "admin",
 		tab: "economy",

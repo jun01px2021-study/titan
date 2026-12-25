@@ -23,6 +23,9 @@ describe("links from a player's staff page to their records (#1702)", () => {
 			`/admin/logs?actor=${ID}`,
 			`/admin/support/servers?q=${STEAM_ID}`,
 			`/admin/support/tickets?status=all&user=${ID}`,
+			`/admin/trade-bot/problem-trades?user=${ID}&view=reversed`,
+			`/admin/trade-bot/received-items?pq=${STEAM_ID}`,
+			`/admin/trade-bot?q=${STEAM_ID}`,
 			`/admin/reports?reporter=${ID}&status=all`,
 			`/bans?steamId=${STEAM_ID}`,
 			`/inventory/${STEAM_ID}`,
@@ -38,6 +41,7 @@ describe("links from a player's staff page to their records (#1702)", () => {
 			"/admin/subscribers",
 			"/admin/supply",
 			"/admin/support/servers",
+			"/admin/trade-bot",
 		];
 		const mod = paths("mod");
 		expect(mod.length).toBeGreaterThan(0);

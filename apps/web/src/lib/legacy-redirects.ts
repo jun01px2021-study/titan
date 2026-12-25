@@ -252,6 +252,14 @@ export const LEGACY_REDIRECTS: [string, string][] = [
 		"/admin/progression/player-contracts/:path*",
 		"/admin/progression/player-bounties/:path*",
 	],
+	// Everything the Steam trade bot does, on one page. The API still sends
+	// staff the old addresses; Next keeps the query string.
+	["/admin/commerce/key-payments", "/admin/trade-bot"],
+	["/admin/commerce/key-payments/payments", "/admin/trade-bot/received-items"],
+	["/admin/commerce/key-payments/trades", "/admin/trade-bot/problem-trades"],
+	["/admin/commerce/key-payments/donations", "/admin/trade-bot/donations"],
+	["/admin/commerce/key-payments/payouts", "/admin/trade-bot/withdrawals"],
+	["/admin/commerce/withdrawals", "/admin/trade-bot/withdrawal-rules"],
 	["/addmaps", "/admin/servers/maps"],
 	["/addcommands", "/admin/servers/commands"],
 	["/configure", "/admin/servers/version"],

@@ -61,21 +61,16 @@ describe("old account addresses (#1637)", () => {
 		["/support/report?type=player", "/support/report/player"],
 		["/support/report?type=nope", "/support/report"],
 		[
-			"/admin/commerce/key-payments?tab=trades&view=reversed",
-			"/admin/commerce/key-payments/trades?view=reversed",
+			"/admin/trade-bot?tab=trades&view=reversed",
+			"/admin/trade-bot/problem-trades?view=reversed",
 		],
 		[
-			"/admin/commerce/key-payments?tab=payments&pq=a",
-			"/admin/commerce/key-payments/payments?pq=a",
+			"/admin/trade-bot?tab=payments&pq=a",
+			"/admin/trade-bot/received-items?pq=a",
 		],
-		[
-			"/admin/commerce/key-payments?tab=donations",
-			"/admin/commerce/key-payments/donations",
-		],
-		[
-			"/admin/commerce/key-payments?tab=payouts",
-			"/admin/commerce/key-payments/payouts",
-		],
+		["/admin/trade-bot?tab=donations", "/admin/trade-bot/donations"],
+		["/admin/trade-bot?tab=payouts", "/admin/trade-bot/withdrawals"],
+		["/admin/trade-bot?tab=nope&status=stuck", "/admin/trade-bot?status=stuck"],
 		["/admin/supply?tab=rotation", "/admin/supply/rotation"],
 		["/admin/supply?status=all&tab=orders", "/admin/supply/orders?status=all"],
 		[
@@ -133,7 +128,8 @@ describe("old account addresses (#1637)", () => {
 			"/contracts/daily?status=ready",
 			"/contracts/side?sort=reward",
 			"/support/report",
-			"/admin/commerce/key-payments/trades?view=reversed",
+			"/admin/trade-bot?status=stuck",
+			"/admin/trade-bot/problem-trades?view=reversed",
 			"/admin/forum?author=a&state=removed",
 			"/admin/support/tickets?group=bans&status=all",
 			`/admin/commerce/ledger/${PLAYER}`,

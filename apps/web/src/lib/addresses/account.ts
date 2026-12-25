@@ -2,10 +2,10 @@ import { swapHref } from "@/components/commerce/swap/pairs";
 import {
 	BOUNTY_QUEUE_PAGES,
 	FORUM_ADMIN_PAGES,
-	KEY_PAYMENT_PAGES,
 	MAP_ADMIN_PAGES,
 	SUPPLY_ADMIN_PAGES,
 	TICKET_QUEUE_PAGES,
+	TRADE_BOT_PAGES,
 } from "@/config/admin-tab-pages";
 import { APPLY_PAGES } from "@/config/apply-pages";
 import { BANK_PAGES } from "@/config/bank-pages";
@@ -116,8 +116,10 @@ export const ACCOUNT_ADDRESSES: readonly AddressRule[] = [
 		bug: REPORT_PAGES.bug.path,
 		player: REPORT_PAGES.player.path,
 	}),
-	// The trade cases keep their own `view` (held, reversed and so on).
-	adminTabs("/admin/commerce/key-payments", "tab", KEY_PAYMENT_PAGES),
+	// The problem trades keep their own `view` (held, reversed and so on). These
+	// links were /admin/commerce/key-payments?tab=, which legacy-redirects.ts
+	// brings here first.
+	adminTabs("/admin/trade-bot", "tab", TRADE_BOT_PAGES),
 	adminTabs("/admin/supply", "tab", SUPPLY_ADMIN_PAGES),
 	adminTabs("/admin/forum", "view", FORUM_ADMIN_PAGES),
 	adminTabs("/admin/servers/maps", "tab", MAP_ADMIN_PAGES),

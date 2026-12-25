@@ -11,40 +11,50 @@ interface AdminTabPage {
 	title: string;
 }
 
-export const KEY_PAYMENT_PAGES = {
+/**
+ * The keys are the values of the `?tab=` links of before. "Key payments" was
+ * the page's name until it held everything the bot does (#1956).
+ */
+export const TRADE_BOT_PAGES = {
 	orders: {
 		description: "Trade bot orders",
 		label: "Orders",
-		path: "/admin/commerce/key-payments",
-		title: "Key payments",
+		path: "/admin/trade-bot",
+		title: "Steam trade bot",
 	},
 	payments: {
 		description: "Keys and metal the trade bot received",
-		label: "Payments",
-		path: "/admin/commerce/key-payments/payments",
-		title: "Payments · Key payments",
+		label: "Received items",
+		path: "/admin/trade-bot/received-items",
+		title: "Received items · Steam trade bot",
 	},
 	trades: {
 		description: "Held, pending, reversed and failed bot trades",
-		label: "Trade cases",
-		path: "/admin/commerce/key-payments/trades",
-		title: "Trade cases · Key payments",
+		label: "Problem trades",
+		path: "/admin/trade-bot/problem-trades",
+		title: "Problem trades · Steam trade bot",
 	},
 	donations: {
 		description: "Items given to the trade bot",
 		label: "Donations",
-		path: "/admin/commerce/key-payments/donations",
-		title: "Donations · Key payments",
+		path: "/admin/trade-bot/donations",
+		title: "Donations · Steam trade bot",
 	},
 	payouts: {
 		description: "Withdrawals the trade bot sends",
-		label: "Cash-outs",
-		path: "/admin/commerce/key-payments/payouts",
-		title: "Cash-outs · Key payments",
+		label: "Withdrawals",
+		path: "/admin/trade-bot/withdrawals",
+		title: "Withdrawals · Steam trade bot",
+	},
+	rules: {
+		description: "What a player needs to withdraw metal, and the daily limit",
+		label: "Withdrawal rules",
+		path: "/admin/trade-bot/withdrawal-rules",
+		title: "Withdrawal rules · Steam trade bot",
 	},
 } as const satisfies Record<string, AdminTabPage>;
 
-export type KeyPaymentTab = keyof typeof KEY_PAYMENT_PAGES;
+export type TradeBotTab = keyof typeof TRADE_BOT_PAGES;
 
 export const SUPPLY_ADMIN_PAGES = {
 	offers: {
