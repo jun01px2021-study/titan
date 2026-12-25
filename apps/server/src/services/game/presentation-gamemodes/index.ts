@@ -152,6 +152,7 @@ export function register(): void {
 			"customTitleRed",
 			"customTitleRedColor",
 			"joinMessage",
+			"targetHudStatus",
 			"trailColor",
 			"trailType",
 			"gameSettings.targetHudColor",

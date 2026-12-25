@@ -39,7 +39,10 @@ const CONTROLS: Readonly<Record<PerkTitle, PerkControl | null>> = {
 	"Custom URL": { card: "profile" },
 	"Join message": { card: "in-game", keys: ["joinMessage"] },
 	"Name color": { card: "profile" },
-	"Target HUD": { card: "in-game", keys: ["targetHudColor"] },
+	"Target HUD": {
+		card: "in-game",
+		keys: ["targetHudColor", "targetHudStatus"],
+	},
 	// Worn by every Titan+ player: there is nothing to set.
 	"Titan+ badge": null,
 	"Trails+": { card: "in-game", keys: ["trailType", "trailColor"] },

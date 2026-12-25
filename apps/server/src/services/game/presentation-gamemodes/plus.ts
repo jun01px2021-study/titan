@@ -16,7 +16,7 @@ import {
 	type PlayerSetting,
 	type PlayerSettingKey,
 } from "@hype/contracts/player-settings";
-import { GameCosmeticsModel, ProfileModel } from "@hype/db";
+import { GameCosmeticsModel, ProfileModel, UserModel } from "@hype/db";
 import {
 	LOST_TRAIL_PARTICLE_POINTS,
 	type LostTrailPoint,
@@ -28,6 +28,7 @@ import {
 } from "@hype/game-contract";
 
 import { shownJoinMessage } from "../../core/join-message";
+import { mayUse } from "../../core/player-settings";
 import type { EventCtx } from "../core/registry";
 import type { GameProfile } from "../core/types";
 import {
@@ -54,6 +55,7 @@ const HEX8_RE = /^[0-9A-Fa-f]{8}$/;
 /** Profile-backed fields: payload field → { profile path, plusUpdatedAt key }. */
 const PROFILE_FIELDS = {
 	hudColor: { key: "targetHudColor", path: "gameSettings.targetHudColor" },
+	hudStatus: { key: "targetHudStatus", path: "targetHudStatus" },
 	prefixColor: { key: "chatPrefixColor", path: "chatPrefixColor" },
 	rainbowMessage: { key: "chatRainbowMessage", path: "chatRainbowMessage" },
 	rainbowName: { key: "chatRainbowName", path: "chatRainbowName" },
@@ -66,9 +68,38 @@ const PROFILE_FIELDS = {
 
 type ProfileField = keyof typeof PROFILE_FIELDS;
 
-const TITLE_SETTING = (
-	PLAYER_SETTINGS as readonly (PlayerSetting & { key: PlayerSettingKey })[]
-).find(({ key }) => key === "customTitle");
+const LIST = PLAYER_SETTINGS as readonly (PlayerSetting & {
+	key: PlayerSettingKey;
+})[];
+
+const TITLE_SETTING = LIST.find(({ key }) => key === "customTitle");
+
+const STATUS_SETTING = LIST.find(({ key }) => key === "targetHudStatus");
+
+/** The option of a HUD status, undefined for a value that is none. */
+const statusOption = (value: unknown) =>
+	STATUS_SETTING?.type === "choice"
+		? STATUS_SETTING.options.find((option) => option.value === value)
+		: undefined;
+
+/** May this account show this HUD status now? The role is read only for a staff one. */
+async function mayShowStatus(
+	value: unknown,
+	userId: unknown,
+	session: EventCtx["session"] | null = null
+): Promise<boolean> {
+	const option = statusOption(value);
+	if (!option) {
+		return false;
+	}
+	if (option.access === undefined) {
+		return true;
+	}
+	const user = await UserModel.findById(userId, { role: 1 }, { session }).lean<{
+		role?: string;
+	}>();
+	return mayUse(option.access, { plus: true, role: user?.role });
+}
 
 /**
  * The website's Custom Title limit: a tag set in game is stored no longer, so
@@ -165,6 +196,12 @@ export async function applyPlusSet(
 		return await applyLostPreset(ctx, player, p);
 	}
 	await requirePlus(ctx, player);
+	if (
+		p.field === "hudStatus" &&
+		!(await mayShowStatus(p.value, player.userId, ctx.session))
+	) {
+		ctx.reject("INVALID_VALUE", "You cannot use this HUD status");
+	}
 	const { key } = PROFILE_FIELDS[p.field];
 	const value = storedValue(p.field, p.value);
 	const ok = await setProfileField(ctx, player, p.field, value);
@@ -244,6 +281,8 @@ export async function loadPlus(
 		lostTrails?: Partial<Record<LostTrailPoint, unknown>>;
 	}>();
 	const trailType = Number(profile?.trailType ?? 0);
+	// A status they may no longer use falls back to the worn title.
+	const hudStatus = Number(profile?.targetHudStatus ?? 0);
 	return PlusSectionSchema.parse({
 		chatPrefixColor: hex(profile?.chatPrefixColor),
 		chatRainbowMessage: bit(profile?.chatRainbowMessage),
@@ -259,6 +298,10 @@ export async function loadPlus(
 		lostPresets: lostPresetsBody(doc?.lostPresets),
 		lostTrails: lostTrailsBody(doc?.lostTrails),
 		targetHudColor: hex(profile?.gameSettings?.targetHudColor, true),
+		targetHudStatus:
+			hudStatus !== 0 && (await mayShowStatus(hudStatus, profile?.userId))
+				? hudStatus
+				: 0,
 		trailColor: hex(profile?.trailColor),
 		trailType:
 			Number.isInteger(trailType) && trailType >= 0 && trailType <= 3

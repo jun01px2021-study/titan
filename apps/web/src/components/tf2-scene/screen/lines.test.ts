@@ -128,11 +128,11 @@ describe("chat line", () => {
 
 describe("HUD", () => {
 	test("target HUD lines", () => {
-		expect(targetHudLines({ level: 1500, plus: true, status: " hi " })).toEqual(
-			["Level 1,500 Titan+", "hi"]
-		);
-		expect(targetHudLines({ level: 3, plus: false, status: "" })).toEqual([
-			"Level 3 Titan",
+		expect(
+			targetHudLines({ hudStatus: "Titan+", level: 1500, status: " hi " })
+		).toEqual(["Level 1,500 Titan+", "hi"]);
+		expect(targetHudLines({ hudStatus: "", level: 3, status: "" })).toEqual([
+			"Level 3",
 		]);
 	});
 	test("HUD colour needs Titan+ and a colour", () => {

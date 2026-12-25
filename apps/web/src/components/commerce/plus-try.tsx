@@ -106,6 +106,7 @@ interface Look {
 	fakeMethod: string;
 	fakeQuality: string;
 	hudColor: string;
+	hudStatus: string;
 	lost: LostLook;
 	lostClass: TfClass;
 	lostPoint: LostPoint;
@@ -126,11 +127,18 @@ const TRAIL_TYPE_OPTIONS = ([1, 2, 3] as const).map((type) => ({
 	value: String(type),
 }));
 
+/** The HUD statuses of every Titan+ player, without "Your Title". */
+const HUD_STATUS_OPTIONS = ["Titan+", "Player"].map((label) => ({
+	label,
+	value: label,
+}));
+
 const START: Look = {
 	fakeItem: "Golden Frying Pan",
 	fakeMethod: "has found:",
 	fakeQuality: "Strange",
 	hudColor: "CF7336",
+	hudStatus: "Titan+",
 	lost: LOST_START,
 	lostClass: LOST_START_CLASS,
 	lostPoint: "foot_L",
@@ -173,7 +181,11 @@ export function PlusTry({
 		ITEM_QUALITIES[0];
 
 	const hud = targetHudColor(true, perk === "Target HUD" ? look.hudColor : "");
-	const target = targetHudLines({ level, plus: true, status: "" });
+	const target = targetHudLines({
+		hudStatus: perk === "Exclusive HUD status" ? look.hudStatus : "",
+		level,
+		status: "",
+	});
 
 	let scene: ReactNode = null;
 	let options: ReactNode = null;
@@ -282,11 +294,20 @@ export function PlusTry({
 						value={look.hudColor}
 					/>
 				);
+			} else {
+				options = (
+					<ChipField
+						label="HUD status (!hudstatus)"
+						onChange={set("hudStatus")}
+						options={HUD_STATUS_OPTIONS}
+						value={look.hudStatus}
+					/>
+				);
 			}
 			caption =
 				perk === "Target HUD"
 					? "Teammates aiming at you see your level in your colour."
-					: "Teammates aiming at you see Titan+ as your rank.";
+					: "Teammates aiming at you read it after your level. You can show your title there too.";
 			break;
 		case "Trails+":
 			scene = (

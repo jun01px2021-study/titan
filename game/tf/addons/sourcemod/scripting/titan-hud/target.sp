@@ -6,7 +6,8 @@
 // teammate you aim at (anyone in SF2 / dodgeball / jailbreak),
 // of the player you spectate, or yourself for 5 s after spawning when
 // `targetHudSpawn` is on. A disguised spy shows the disguise target. Titan+
-// targets are drawn in their target HUD colour and opacity (RRGGBBAA).
+// targets are drawn in their target HUD colour and opacity (RRGGBBAA), and the
+// status they picked (!hudstatus, #372) stands in the place of the worn title.
 
 bool Target_AnyTeam()
 {
@@ -77,7 +78,11 @@ void Target_Draw(int client, int target, int aimed)
 	bool titled = Cards_HasTitle(client, target);
 	char level[TITAN_LEVEL_TEXT], ranks[64], afk[72], lines[TARGET_TEXT_LEN];
 	TitanLevel_Format(g_Cache[target].level, level, sizeof(level), _, g_Cache[target].season);
-	if (!Overhead_ShowsTo(aimed, client, g_Cache[target].ranks) && !(titled && Cards_TitleIs(target, g_Cache[target].ranks)))
+	if (g_Cache[target].plus && g_Cache[target].hudStatus[0] != '\0')
+	{
+		strcopy(ranks, sizeof(ranks), g_Cache[target].hudStatus);
+	}
+	else if (!Overhead_ShowsTo(aimed, client, g_Cache[target].ranks) && !(titled && Cards_TitleIs(target, g_Cache[target].ranks)))
 	{
 		strcopy(ranks, sizeof(ranks), g_Cache[target].ranks);
 	}

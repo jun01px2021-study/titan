@@ -176,7 +176,7 @@ static bool Settings_IsServed(int client, int def)
 	}
 	char path[48], text[16];
 	Format(path, sizeof(path), "|%s|", g_TitanSettings[def].key);
-	if (StrContains("|chatPrefixColor|customTitleRed|customTitleRedColor|customTitleBlu|customTitleBluColor|joinMessage|chatRainbowTag|chatRainbowName|chatRainbowMessage|", path) != -1)
+	if (StrContains("|chatPrefixColor|customTitleRed|customTitleRedColor|customTitleBlu|customTitleBluColor|joinMessage|chatRainbowTag|chatRainbowName|chatRainbowMessage|targetHudStatus|", path) != -1)
 	{
 		Format(path, sizeof(path), "plus.%s", g_TitanSettings[def].key);
 		return g_bApi && TitanAPI_GetString(client, path, text, sizeof(text));

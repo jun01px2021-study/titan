@@ -136,6 +136,7 @@ const PLACES: Partial<Record<PlayerSettingKey, Place>> = {
 		"gameSettingsUpdatedAt.targetHudColor",
 		"plusUpdatedAt.targetHudColor"
 	),
+	targetHudStatus: at("targetHudStatus", "plusUpdatedAt.targetHudStatus"),
 	tradeOffersSteam: at(
 		"settings.tradeOffersSteam",
 		"settingsUpdatedAt.tradeOffersSteam"

@@ -15,6 +15,7 @@ import {
 	colourNames,
 	FOOTPRINTS,
 	flag,
+	HUD_SETTINGS,
 	KILLSTREAK_EFFECTS,
 	KILLSTREAK_SHEENS,
 	LEVEL_HUD_SETTINGS,
@@ -321,7 +322,7 @@ export const PLAYER_SETTINGS = [
 				"Thin Outline",
 			]),
 			colour("trailColor", "Trail Colour"),
-			{ ...colour("targetHudColor", "Target Hud Colour"), alpha: true },
+			...HUD_SETTINGS,
 		],
 		"plus"
 	),

@@ -1304,6 +1304,12 @@
 	{
 		"alias": "",
 		"category": "Titan+",
+		"command": "!hudstatus",
+		"description": "Pick your Titan+ target HUD status"
+	},
+	{
+		"alias": "",
+		"category": "Titan+",
 		"command": "!ctrail",
 		"description": "Pick your Titan+ custom trail"
 	},

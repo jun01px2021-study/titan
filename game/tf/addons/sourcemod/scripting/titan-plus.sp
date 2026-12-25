@@ -3,11 +3,12 @@
 // titan/plus/** (tag.sp, trail/custom.sp, trail/lost.sp, fakemessage.sp,
 // variable.sp; menu.sp was dead code) and is the sole owner of
 // titan/command/plus.sp (sm_t / sm_tag / sm_tcolor / sm_pcolor / sm_chatrainbow / sm_ctrail / sm_ctc /
-// sm_th / sm_targethud / sm_hudcolor / sm_fakeitem / sm_lt / sm_lost /
+// sm_th / sm_targethud / sm_hudcolor / sm_hudstatus / sm_fakeitem / sm_lt / sm_lost /
 // sm_losttrail / sm_losttrails). sm_plus / sm_tplus open the menu of them all.
 //
 // No SQL: values come from the public snapshot section `plus` (customTitle,
-// customTitleColor, chatPrefixColor, chatRainbow*, trailType, trailColor, targetHudColor, lostTrails.*),
+// customTitleColor, chatPrefixColor, chatRainbow*, trailType, trailColor, targetHudColor,
+// targetHudStatus, lostTrails.*),
 // cached on load / section update. Every change is a `plus.set` event (per-key
 // last-write-wins against website edits, Titan+ checked server-side);
 // `plus.lostTrails.copy` copies another player's lost trails. Changes apply
@@ -29,6 +30,7 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/settings>
 #include <titan/common/chat>
 #include <titan/version>
 #include <titan/common/entity>

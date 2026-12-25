@@ -214,6 +214,7 @@ export const OWN_PREVIEWS: Readonly<Record<string, string>> = {
 	skipChestRoll:
 		"The chest window has the same switch, and shows the reel or the result.",
 	targetHudColor: IN_GAME_CARD,
+	targetHudStatus: IN_GAME_CARD,
 	trailColor: IN_GAME_CARD,
 	trailType: IN_GAME_CARD,
 };

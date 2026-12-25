@@ -6,7 +6,7 @@
 // - season: the season level after the level (#914), live on every XP grant;
 // - settings: levelHud, levelHudAnimation, levelHudPercent, levelHudTitle,
 //   levelHudX, levelHudY, targetHud, targetHudSpawn, spectators, sidePanel, panelMode, panelInterval;
-// - plus: targetHudColor, RRGGBB or RRGGBBAA (legacy g_sCustomTargetHud,
+// - plus: targetHudStatus (#372) and targetHudColor, RRGGBB or RRGGBBAA (legacy g_sCustomTargetHud,
 //   titan/hud.sp:362);
 // - loadout: the badge slot shown on the target HUD, the Hud Title and the
 //   Death Card (item-cards.sp).
@@ -181,9 +181,27 @@ void Cache_Settings(int client)
 	}
 }
 
+/** plus.targetHudStatus (#372): the label of the pick, "" for the worn title or an API without it. */
+static void Cache_HudStatus(int client)
+{
+	int value;
+	g_Cache[client].hudStatus[0] = '\0';
+	int def = TitanSettings_Find("targetHudStatus");
+	if (def == -1 || !TitanAPI_GetInt(client, "plus.targetHudStatus", value) || value == 0)
+	{
+		return;
+	}
+	int row = TitanSettings_OptionRow(def, value);
+	if (row != -1)
+	{
+		strcopy(g_Cache[client].hudStatus, sizeof(HudCache::hudStatus), g_TitanSettingOptions[row].label);
+	}
+}
+
 void Cache_Plus(int client)
 {
 	char hex[16];
+	Cache_HudStatus(client);
 	g_Cache[client].hudColor = false;
 	if (!TitanAPI_GetString(client, "plus.targetHudColor", hex, sizeof(hex)) || hex[0] == '\0')
 	{

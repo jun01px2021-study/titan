@@ -81,6 +81,7 @@ const VALUES = {
 	sidePanel: 1,
 	spectators: 1,
 	targetHudColor: "",
+	targetHudStatus: 0,
 	torsoSize: 0,
 	tradeOffersSteam: "unlisted",
 	tradeOffersTitan: "unlisted",

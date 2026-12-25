@@ -26,8 +26,9 @@ export const GAME_PERKS: Perk[] = [
 	},
 	{
 		art: "/art/tf2/mann-co-cap.webp",
+		command: "!hudstatus",
 		description:
-			'The status on the info hud shown to other players when they look at you is "Titan+" instead of "Player".',
+			"Pick what other players read after your level when they look at you: your title, Titan+ or Player.",
 		rarity: "rare",
 		title: "Exclusive HUD status",
 	},

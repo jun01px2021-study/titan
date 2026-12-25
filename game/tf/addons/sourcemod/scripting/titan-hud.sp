@@ -39,6 +39,7 @@
 #include <tf2_stocks>
 #include <ripext>
 #include <titan/api>
+#include <titan/settings>
 #include <titan/level>
 #include <titan/supercharge>
 #include <titan/item-effects>

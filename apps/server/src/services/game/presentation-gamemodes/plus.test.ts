@@ -9,7 +9,7 @@ import {
 	test,
 } from "bun:test";
 
-import { ProfileModel } from "@hype/db";
+import { ProfileModel, UserModel } from "@hype/db";
 import {
 	LOST_TRAIL_PARTICLES,
 	LOST_TRAIL_SPECIAL,
@@ -106,6 +106,35 @@ describe("plus.set and plus.lostTrails.copy", () => {
 			unknown
 		>;
 		expect(settings.targetHudColor).toBe("ABCDEF80");
+	});
+
+	test("target HUD status: the picks, who may use Founder, and the fallback (#372)", async () => {
+		const sim = await createSimServer(app);
+		await join(sim, [A]);
+		const status = async () =>
+			PlusSectionSchema.parse(await section(sim, A, "plus")).targetHudStatus;
+		const set = (value: number) =>
+			run(sim, "plus.set", A, { field: "hudStatus", value });
+		rejected(await set(1), "PLUS_REQUIRED");
+		await givePlus(A);
+		expect(await status()).toBe(0);
+		ok(await set(2));
+		expect(await status()).toBe(2);
+		rejected(await set(9), "INVALID_PAYLOAD");
+		// Founder is the site owner's.
+		rejected(await set(3), "INVALID_VALUE");
+		expect(await status()).toBe(2);
+		const profile = await ProfileModel.findOne({ steamId: A }).lean();
+		await UserModel.updateOne({ _id: profile?.userId }, { role: "root" });
+		ok(await set(3));
+		expect(await status()).toBe(3);
+		// Without the role, the stored pick shows the worn title again.
+		await UserModel.updateOne({ _id: profile?.userId }, { role: "user" });
+		await ProfileModel.updateOne(
+			{ steamId: A },
+			{ customTitleColor: "FF8800" }
+		);
+		expect(await status()).toBe(0);
 	});
 
 	test("rainbow chat colours: a switch each, 0 or 1 in the section (#168)", async () => {

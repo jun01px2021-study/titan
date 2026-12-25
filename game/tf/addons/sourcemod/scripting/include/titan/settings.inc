@@ -227,7 +227,11 @@ stock const TitanSettingOption g_TitanSettingOptions[] =
 	{ 0, "Disabled", TitanAccess_Everyone, "" },
 	{ 1, "Solid", TitanAccess_Everyone, "" },
 	{ 2, "Thick Outline", TitanAccess_Everyone, "" },
-	{ 3, "Thin Outline", TitanAccess_Everyone, "" }
+	{ 3, "Thin Outline", TitanAccess_Everyone, "" },
+	{ 0, "Your Title", TitanAccess_Everyone, "" },
+	{ 1, "Titan+", TitanAccess_Everyone, "" },
+	{ 2, "Player", TitanAccess_Everyone, "" },
+	{ 3, "Founder", TitanAccess_Root, "" }
 };
 #pragma unused g_TitanSettingOptions
 
@@ -343,7 +347,8 @@ stock const TitanSettingDef g_TitanSettings[] =
 	{ "chatPrefixColor", "Chat Prefix Colour", 8, TitanSetting_Colour, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
 	{ "trailType", "Trail", 8, TitanSetting_Choice, TitanAccess_Plus, 0, false, 0, 0, 0, "", 147, 4, "", 0 },
 	{ "trailColor", "Trail Colour", 8, TitanSetting_Colour, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
-	{ "targetHudColor", "Target Hud Colour", 8, TitanSetting_Colour, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 }
+	{ "targetHudColor", "Target Hud Colour", 8, TitanSetting_Colour, TitanAccess_Plus, 0, false, 0, 0, 0, "", 0, 0, "", 0 },
+	{ "targetHudStatus", "Target Hud Status", 8, TitanSetting_Choice, TitanAccess_Plus, 0, false, 0, 0, 0, "", 151, 4, "", 0 }
 };
 #pragma unused g_TitanSettings
 

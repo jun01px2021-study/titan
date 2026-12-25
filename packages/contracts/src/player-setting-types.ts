@@ -333,6 +333,37 @@ export const rows = <T extends { key: string }>(
 	access: SettingAccess = "everyone"
 ) => items.map((item) => ({ access, section, usedBy, ...item }));
 
+/**
+ * What stands after the level on the target HUD of a Titan+ player (#372), and
+ * who may pick it. 0 keeps the title they wear, or nothing without one; the
+ * plugins print the label of every other value.
+ */
+const HUD_STATUSES: readonly SettingOption<number>[] = [
+	{ label: "Your Title", value: 0 },
+	{ label: "Titan+", value: 1 },
+	{ label: "Player", value: 2 },
+	{ access: "root", label: "Founder", value: 3 },
+];
+
+/** The text of a HUD status, "" for the worn title and for a value that is no option. */
+export const hudStatusText = (value: number): string =>
+	HUD_STATUSES.find((option) => option.value === value && value !== 0)?.label ??
+	"";
+
+/** The look of a Titan+ player on the target HUD. */
+export const HUD_SETTINGS = [
+	{ ...colour("targetHudColor", "Target Hud Colour"), alpha: true },
+	{
+		default: 0,
+		description:
+			"What players who look at you read after your level. In game: !hudstatus.",
+		key: "targetHudStatus" as const,
+		label: "Target Hud Status",
+		options: HUD_STATUSES,
+		type: "choice" as const,
+	},
+];
+
 const SIZES = ["Human", "Titan", "Titanic", "Titanium", "Titanest"];
 
 /**

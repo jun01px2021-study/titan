@@ -165,15 +165,17 @@ export function targetHudColor(
 
 /**
  * target.sp: what a teammate sees when aiming at you, in your Target HUD
- * colour. The empty badge and AFK lines are left out.
+ * colour. After the level stands the HUD status you picked (#372), else your
+ * worn title. The empty badge and AFK lines are left out.
  */
 export function targetHudLines(player: {
+	/** The text after the level, "" for none. */
+	hudStatus: string;
 	level: number;
-	plus: boolean;
 	status: string;
 }): string[] {
 	const lines = [
-		`Level ${formatNumber(player.level)} ${hudRanks(player.plus)}`,
+		`Level ${formatNumber(player.level)} ${player.hudStatus}`.trimEnd(),
 	];
 	const status = player.status.trim();
 	if (status) {

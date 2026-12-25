@@ -39,6 +39,7 @@ enum struct HudCache
 	int hudB;
 	int hudA;            // target HUD opacity: the AA of RRGGBBAA, 255 for RRGGBB
 	bool hudColor;
+	char hudStatus[24];  // the Titan+ pick shown instead of the worn title (#372), "" = the title
 	// settings
 	int levelHud;
 	int levelHudAnimation;

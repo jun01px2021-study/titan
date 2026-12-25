@@ -169,6 +169,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !pcolor <hex or reset>||Set the colour of your chat prefix: sm_pcolor <hex or reset>|Titan+
 !chatrainbow||Rainbow colours for your chat tag, name or message|Titan+
 !th <hex or reset>|!targethud, !hudcolor|Set your Titan+ target HUD colour: sm_hudcolor <hex or reset>|Titan+
+!hudstatus||Pick your Titan+ target HUD status|Titan+
 !ctrail||Pick your Titan+ custom trail|Titan+
 !ctc <hex or reset>||Set your Titan+ custom trail colour: sm_ctc <hex or reset>|Titan+
 !losttrails [effect name]|!lt, !lost, !losttrail|Lost trails: hat effects for everyone, taunt and special effects with Titan+: sm_lt [effect name]|Titan+

@@ -15,6 +15,7 @@ static const PlusSetting s_PlusSettings[] = {
 	{ "customTitleColor", "sm_tcolor" },
 	{ "chatPrefixColor", "sm_pcolor" },
 	{ "targetHudColor", "sm_hudcolor" },
+	{ "targetHudStatus", "sm_hudstatus" },
 	{ "chatRainbowTag", "sm_chatrainbow" },
 	{ "chatRainbowName", "sm_chatrainbow" },
 	{ "chatRainbowMessage", "sm_chatrainbow" }
@@ -57,9 +58,10 @@ void Settings_SelectPlus(int client, int def)
 	{
 		Motd_OpenSite(client, "/settings/plus");
 	}
-	else if (StrEqual(command, "sm_ctrail"))
+	else if (StrEqual(command, "sm_ctrail") || StrEqual(command, "sm_hudstatus"))
 	{
-		FakeClientCommand(client, "sm_ctrail %d", TitanSettings_Next(client, def, Settings_Value(client, def)));
+		// A choice: picking the row takes the next one.
+		FakeClientCommand(client, "%s %d", command, TitanSettings_Next(client, def, Settings_Value(client, def)));
 	}
 	else if (StrEqual(command, "sm_chatrainbow"))
 	{

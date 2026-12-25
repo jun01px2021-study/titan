@@ -197,6 +197,7 @@ const profileSchema = new Schema(
 		tokens: { default: 0, min: 0, type: Number }, // dailytokens
 		tradeUrl: { default: "", type: String }, // tradeurl
 		trailColor: { default: "", type: String }, // trailcolor
+		targetHudStatus: { max: 3, min: 0, type: Number }, // (new) Titan+ target HUD status, 0 the worn title
 		trailType: { default: 0, max: 3, min: 0, type: Number }, // trailtype (0 Disabled, 1 Solid, 2 Thick Outline, 3 Thin Outline)
 		userId: { ref: "User", required: true, type: ObjectId, unique: true },
 		username: { trim: true, type: String }, // username (custom handle)

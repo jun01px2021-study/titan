@@ -6,6 +6,7 @@
 // (components/tf2-scene/screen/lines.ts). "Trail": your merc running with
 // your Titan+ trail (components/tf2-scene/merc). It turns to the trail when a
 // trail setting changes.
+import { hudStatusText } from "@hype/contracts/player-setting-types";
 import type { PlayerSettingsResponse } from "@hype/contracts/player-settings";
 import { useEffect, useRef, useState } from "react";
 
@@ -120,8 +121,10 @@ export function InGamePreview({
 				});
 	const target = values.targetHud
 		? targetHudLines({
+				hudStatus: player.plus
+					? hudStatusText(Number(values.targetHudStatus))
+					: "",
 				level: player.level,
-				plus: player.plus,
 				status: player.status,
 			})
 		: [];
