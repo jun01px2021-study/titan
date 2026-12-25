@@ -47,6 +47,7 @@ const mate = player("mate");
 const messages = "/api/social/messages";
 const groups = "/api/social/group-chats";
 const settings = "/api/core/player-settings";
+const switches = "/api/core/settings/notifications";
 
 const text = (words) => `${words} ${MARK}`;
 const say = (who, path, words) =>
@@ -64,17 +65,25 @@ const row = (words) =>
 const named = (selector, label) =>
 	`[...document.querySelectorAll(${JSON.stringify(selector)})].find((one) => (one.getAttribute("aria-label") ?? one.innerText).includes(${JSON.stringify(label)}))`;
 
-/** A real mouse click in the middle of what the expression finds. */
+/**
+ * A real mouse click in the middle of what the expression finds, once it stays
+ * in its place: a list that still loads moves its rows under the mouse.
+ */
 async function press(tab, what, found) {
-	const at = await until(what, () =>
-		tab.evaluate(`(() => {
+	let last = null;
+	const at = await until(what, async () => {
+		const now = await tab.evaluate(`(() => {
 			const one = ${found};
 			if (!one) return null;
 			one.scrollIntoView({ block: "center" });
 			const { height, left, top, width } = one.getBoundingClientRect();
 			return width && height ? { x: left + width / 2, y: top + height / 2 } : null;
-		})()`)
-	);
+		})()`);
+		const still = now && now.x === last?.x && now.y === last.y;
+		last = now;
+		return still ? now : null;
+	});
+	await tab.send("Input.dispatchMouseEvent", { ...at, type: "mouseMoved" });
 	for (const type of ["mousePressed", "mouseReleased"]) {
 		await tab.send("Input.dispatchMouseEvent", {
 			...at,
@@ -268,6 +277,9 @@ async function counts(launcher, chrome, me, group) {
 
 	const shown = await launcherCount(launcher);
 	await press(site, "the group on the site", row("Proof crew"));
+	await until("the group open on the site", () =>
+		site.evaluate(`location.pathname.endsWith(${JSON.stringify(group)})`)
+	);
 	await until(
 		"the count falls in the launcher",
 		async () => (await launcherCount(launcher)) === shown - 1,
@@ -339,6 +351,8 @@ async function notice(app, other, me) {
 	await go(launcher, "#home");
 	launcher.close();
 	await readAll();
+	// Private messages follow the Activity switch, which starts off.
+	await call(receiver, "PATCH", switches, { categories: { activity: true } });
 	await windows(["clear", LAUNCHER_ID]);
 	await sleep(65_000);
 	if ((await windows(["minimize"])) !== "True") {
