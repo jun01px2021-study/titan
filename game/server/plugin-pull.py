@@ -18,10 +18,12 @@ A version that was rolled back is not taken again: its manifest sha256 is in <ba
 A github line that follows `stable` never goes back to an older release by itself (GitHub serves old copies of a file
 that was just replaced): the release of each source is in <backup-dir>/installed.json. --rollback and a line with a
 release tag still go back.
+A titan release that sends an event the live site does not know yet waits until it does (plugin_events.py, #2033).
 Exit: 0 ok (changed or not), 1 failed (nothing of that source swapped), 2 bad use or nothing published, 75 another pull runs.
 """
 import argparse, datetime, fcntl, hashlib, json, os, re, shutil, sys, time, urllib.error, urllib.request
 
+import plugin_events as events
 import plugin_github as github
 import plugin_load as load
 
@@ -206,8 +208,11 @@ def stage(a, sources, fetch, delay=0):
                 m["verify"]()
                 log("  attestation ok" if not m["pinned"] else "  pinned sha256 ok")
             left = github.wait(seen, m["key"], m["sha"], delay) if todo and delay and not m["pinned"] else 0
+            early = events.unknown(m, os.path.dirname(a.plugins_dir), a.timeout) if todo and not left and not m.get("pinned") else []
             if left:
                 log(f"  new here, waits another {left // 60 + 1} min")
+            elif early:
+                log(f"  waits: the live site does not know {', '.join(early[:10])} yet")
             elif a.dry_run:
                 for f in todo:
                     log(f"  would stage {f['name']} ({f['size']} bytes)")

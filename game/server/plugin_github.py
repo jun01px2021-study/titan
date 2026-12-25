@@ -141,8 +141,8 @@ def attested(repo, raw, bundle):
 
 
 def load(source, sources, plugins_dir, timeout):
-    """The manifest of one source as {key, version, sha, files, notes, pinned, follows, verify}; a file has name, size,
-    sha256, url. verify() must pass before anything in it is used. follows: the line says stable, not one release."""
+    """The manifest of one source as {key, version, sha, files, notes, pinned, follows, verify,
+    base, extras}; a file has name, size, sha256, url. verify() must pass before anything in it is used. follows: the line says stable, not one release."""
     repo, channel, pin = source
     if not pin and not os.access(GH, os.X_OK):
         raise ValueError(f"no {GH}, so attestations cannot be checked: run plugin-pull-install.sh again, or pin this line "
@@ -228,7 +228,7 @@ def load(source, sources, plugins_dir, timeout):
             raise ValueError(f"no attestation: HTTP {e.code} for {BUNDLE} of {tag}") from None
         attested(repo, raw, bundle)
     return {"key": f"github/{repo}", "version": tag, "sha": sha, "files": files, "notes": notes, "pinned": bool(pin),
-            "follows": channel == "stable" and not pin, "verify": verify}
+            "follows": channel == "stable" and not pin, "verify": verify, "base": f"{base}/{tag}", "extras": m.get("extras")}
 
 
 def older(new, old):

@@ -81,6 +81,15 @@ betherobot, ...) keep the 1.0 or 2.0 they were compiled with.
 - `--status` also says `staged, not loaded yet: ...` or `loaded: no pull since the map <map> started at <time>`.
 - Speed: the timer runs every minute and production uses `delay 0`; the release is up about a minute after a push to
   main, so a push is staged on the servers within about 3 minutes and loads at the next map change.
+- A new event waits for the site (#2033, `plugin_events.py`): the site goes live up to half an hour after a plugin, and
+  titan-api drops an event the site does not know (on 25 Dec ten streak bonuses were lost). So a titan release names the
+  events its plugins send (`event-types.json`, made by `game/scripts/event_types.py`, sha256 under `extras` in
+  `manifest.json`), and before a server takes it, it asks the live site with its own key which events that knows
+  (`GET /api/game/v1/bootstrap`, the list titan-api uses). One is missing: nothing is staged, the journal says `waits:
+  the live site does not know <event> yet`, and the next run asks again a minute later. The site does not answer: the
+  run fails and the next one tries again. A release without a new event goes through at once.
+  Every release after the one with the new event waits too, because it has the same event: ship the site. To take one
+  release anyway, pin it (below); a pinned line is never held. A server without a key takes everything: it sends nothing.
 - Do not list `Weapon-Multipliers` on a server that `setup.sh` built: the `tf2x10` and `tf2x1000` of that repo need
   the TF2Items extension, the builds in `game/server/plugins` do not.
 - `delay <minutes>`: a release is taken only after this server has seen it unchanged for that long.
@@ -114,7 +123,8 @@ The sha256 shows that a download is whole. The attestation shows that the shared
 branch, so a release made or edited by hand is refused. It does not stop somebody who can push to that branch. An older
 attested release is refused only by a server that recorded a newer one. A plugin can do anything the game server's user can. So
 keep 2FA and branch protection on the repos, keep the delay, and pin the repos that rarely change.
-Tests: `python3 game/server/plugin_github_test.py` and `python3 game/server/plugin_load_test.py`.
+Tests: `python3 game/server/plugin_github_test.py`, `python3 game/server/plugin_events_test.py` and
+`python3 game/server/plugin_load_test.py`.
 
 ## Plugins admins upload in the portal (#1749)
 

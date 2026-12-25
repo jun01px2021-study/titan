@@ -37,6 +37,8 @@ else
 	echo "::warning::The list of say sounds could not be read, this release has no titan-saysounds.smx"
 fi
 rm -rf "$LIST"
+# The events these plugins send: a server waits with this release until the live site knows them (plugin_events.py, #2033).
+[[ -z ${EXTRA:-} ]] || python3 "$G/scripts/event_types.py" "$EXTRA/event-types.json"
 # The server's own titan-* plugins carry the build number too (titantf/titan#952): the same
 # include/titan/version.inc that compile.sh --version writes, first in their include path.
 VINC=$(mktemp -d)
