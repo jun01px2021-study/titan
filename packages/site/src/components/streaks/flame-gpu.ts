@@ -47,6 +47,10 @@ export function buildStage(canvas: HTMLCanvasElement): Stage | null {
 		alpha: true,
 		antialias: false,
 		depth: false,
+		// Without a graphics card the browser would draw this on the processor,
+		// and the page waited seconds for it (#1459). It then refuses, and
+		// flame-cpu.ts paints the fire within a set time a frame.
+		failIfMajorPerformanceCaveat: true,
 		powerPreference: "low-power",
 		premultipliedAlpha: true,
 		stencil: false,

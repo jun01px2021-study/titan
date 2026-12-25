@@ -15,8 +15,9 @@
  * motion gets one still frame; a slow device draws them less often, or leaves
  * them as they are (tf-stage pace.ts).
  *
- * No WebGL (refused, lost, or drawing nothing): flame-cpu.ts paints the same
- * fire on the same canvases, so it burns in every browser. `fireMode` says
+ * No WebGL (refused, lost, drawing nothing, or without a graphics card):
+ * flame-cpu.ts paints the same fire on the same canvases, so it burns in every
+ * browser. `fireMode` says
  * which of the two is at work, and each flame's box carries it as `data-fire`.
  */
 

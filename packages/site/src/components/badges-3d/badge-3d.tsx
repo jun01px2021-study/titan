@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { useStill3d } from "@/hooks/use-lite";
 import { prefersReducedMotion } from "@/lib/a11y";
+import { drawsFast } from "@/lib/watch-speed";
 import { type BadgeKey, badgeModelUrl, badgeNumberText } from "./badge-keys";
 import { type BadgeFace, EMBLEM_BOX } from "./badge-paint";
 import { addLiveBadge, type LiveBadge } from "./badge-runtime";
@@ -110,7 +111,7 @@ const DRAG_TURN = 0.012;
  * one WebGL context (badge-runtime.ts), and three.js loads only after the
  * page is idle and a badge is visible. Reduced motion or the Quiet look:
  * one still 3D frame. Data saver, no WebGL or a model that won't load: the
- * 2D badge stays. In low performance mode it stays too; a full view
+ * 2D badge stays, and without a graphics card only a full view is 3D. In low performance mode it stays too; a full view
  * (`interactive`) then has a button for the 3D one.
  */
 export function Badge3D({
@@ -156,6 +157,10 @@ export function Badge3D({
 		let near = false;
 		const observers: { disconnect: () => void }[] = [];
 		const begin = async () => {
+			// A full view is worth the wait; the badges of a page are not.
+			if (!(interactive || drawsFast())) {
+				return;
+			}
 			const styles = getComputedStyle(box);
 			const family =
 				styles.getPropertyValue("--font-display").trim() ||
@@ -242,6 +247,7 @@ export function Badge3D({
 		numberOutline,
 		seasonColor,
 		calm,
+		interactive,
 	]);
 
 	return (

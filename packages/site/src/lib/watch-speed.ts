@@ -27,6 +27,24 @@ function rendererName(): string | null {
 	return String(name ?? "");
 }
 
+let fast: boolean | null = null;
+
+/**
+ * WebGL on a graphics card, not worked out by the processor. For 3D that has a
+ * flat picture to fall back on, asked before its code loads: `watchSpeed` only
+ * looks once the page has settled.
+ */
+export function drawsFast(): boolean {
+	if (fast === null) {
+		const gl = document
+			.createElement("canvas")
+			.getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+		gl?.getExtension("WEBGL_lose_context")?.loseContext();
+		fast = gl !== null;
+	}
+	return fast;
+}
+
 function readDevice(): Device {
 	const hints: DeviceHints = navigator;
 	return {

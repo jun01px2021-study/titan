@@ -1,5 +1,5 @@
-// The streak fire burns in every browser (#655): with WebGL, without it, and
-// after the browser took it away. Each fire in the tiers dialog has to be a
+// The streak fire burns in every browser (#655): with WebGL, without it, where
+// only the processor draws it, and after the browser took it away. Each fire in the tiers dialog has to be a
 // moving flame in its tier's colour; the CSS stand-in must not show.
 import { expect, type Page, test } from "@playwright/test";
 
@@ -64,6 +64,31 @@ const smoothClock = (page: Page) =>
 		nextFrame(keep);
 	});
 
+/**
+ * What the browser says when a page wants WebGL on a graphics card. The test
+ * machines have none, so the answer is set here: "card" lets the shader run as
+ * it does on a player's card, "none" refuses the way a browser without one does.
+ */
+const graphicsCard = (page: Page, answer: "card" | "none") =>
+	page.addInitScript((has) => {
+		const original = HTMLCanvasElement.prototype.getContext;
+		HTMLCanvasElement.prototype.getContext = function (
+			this: HTMLCanvasElement,
+			kind: string,
+			options?: WebGLContextAttributes
+		) {
+			const picky =
+				kind.startsWith("webgl") && options?.failIfMajorPerformanceCaveat;
+			if (picky && has === "none") {
+				return null;
+			}
+			return Reflect.apply(original, this, [
+				kind,
+				picky ? { ...options, failIfMajorPerformanceCaveat: false } : options,
+			]);
+		} as typeof original;
+	}, answer);
+
 async function openTiers(page: Page) {
 	await smoothClock(page);
 	// Tall enough for all the fires: those scrolled out of sight stand still.
@@ -118,10 +143,20 @@ test("streak fire burns without WebGL", async ({ browser }) => {
 	await expectBurning(page, "cpu");
 });
 
+test("streak fire does not wait for WebGL that the processor draws", async ({
+	browser,
+}) => {
+	const { page } = await openSession(browser, "user");
+	await graphicsCard(page, "none");
+	await openTiers(page);
+	await expectBurning(page, "cpu");
+});
+
 test("streak fire keeps burning when the browser takes WebGL away and gives it back", async ({
 	browser,
 }) => {
 	const { page } = await openSession(browser, "user");
+	await graphicsCard(page, "card");
 	await page.addInitScript(() => {
 		const original = HTMLCanvasElement.prototype.getContext;
 		HTMLCanvasElement.prototype.getContext = function (
@@ -161,6 +196,7 @@ test("an avatar anywhere burns for a player on a streak, and only for them", asy
 	await page.route("**/api/social/streaks", (route) =>
 		route.fulfill({ json: { streaks: { [steamId]: 12 } } })
 	);
+	await graphicsCard(page, "card");
 	await page.goto("/leaderboards/career");
 	const fires = page.locator('[data-slot="avatar"] .streak-fire:visible');
 	// The streaks are asked for once the page's own code runs, seconds later on
