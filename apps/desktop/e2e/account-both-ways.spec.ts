@@ -32,6 +32,10 @@ test("the theme goes from the account to the launcher and back", async ({
 
 	await theme(page, "Light").click();
 	await expect(html).toHaveClass(/light/u);
+	// The account's older value comes in while the pick is still being saved.
+	await sync(page);
+	await expect(theme(page, "Light")).toHaveAttribute("aria-pressed", "true");
+	await expect(html).toHaveClass(/light/u);
 	// What the account has now: the launcher's pick.
 	await sync(page);
 	await expect(theme(page, "Light")).toHaveAttribute("aria-pressed", "true");

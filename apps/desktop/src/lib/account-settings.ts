@@ -40,6 +40,9 @@ export function useAccountSettings() {
 	}, [appearance, loaded, store]);
 }
 
+/** Counts the picks: only the answer to the last one is shown. */
+let picks = 0;
+
 /** Picks a theme: shown at once, then saved. */
 export function useChooseTheme() {
 	const client = useQueryClient();
@@ -54,9 +57,19 @@ export function useChooseTheme() {
 			client.setQueryData<Settings>(keys.settings, (prev) =>
 				prev ? { ...prev, appearance: next } : prev
 			);
-			call("update_settings", { patch: { appearance: next } }).catch(
-				(error: unknown) => toast.error(errorMessage(error))
-			);
+			picks += 1;
+			const pick = picks;
+			call("update_settings", { patch: { appearance: next } })
+				.then(({ appearance }) => {
+					// An older value from titan.tf can come in while this was on its
+					// way. The pick is what is saved, so it is what shows.
+					if (pick === picks) {
+						client.setQueryData<Settings>(keys.settings, (prev) =>
+							prev ? { ...prev, appearance } : prev
+						);
+					}
+				})
+				.catch((error: unknown) => toast.error(errorMessage(error)));
 		},
 		[client]
 	);
