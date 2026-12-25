@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { sleep } from "bun";
 
 import { MapAddRefused } from "./errors";
-import { mapNameIn, workshopItem } from "./workshop";
+import {
+	isFileOfMap,
+	mapNameIn,
+	mapNameOfFile,
+	workshopItem,
+} from "./workshop";
 import { inOrder, mapFileOf } from "./workshop-files";
 
 const ITEM = {
@@ -61,6 +66,23 @@ describe("mapNameIn", () => {
 	test("finds the map's name in a title, or nothing", () => {
 		expect(mapNameIn("[TF2] CP_Newmap_rc2 (update)")).toBe("cp_newmap_rc2");
 		expect(mapNameIn("My nice map")).toBe("");
+	});
+});
+
+describe("the name of Steam's file", () => {
+	test("is the map's name, unless Steam has cut it", () => {
+		expect(mapNameOfFile("CTF_Newmap_v1.bsp")).toBe("ctf_newmap_v1");
+		expect(mapNameOfFile("maps/ctf_newmap_v1.bsp")).toBe("ctf_newmap_v1");
+		expect(mapNameOfFile("ctf_newmap_v")).toBe("");
+		expect(mapNameOfFile("new map.bsp")).toBe("");
+	});
+
+	test("has to be the name staff add the map with", () => {
+		expect(isFileOfMap("CTF_Newmap_v1.bsp", "ctf_newmap_v1")).toBe(true);
+		expect(isFileOfMap("ctf_newmap_v1.bsp", "ctf_newmap")).toBe(false);
+		expect(isFileOfMap("ctf_newmap_v", "ctf_newmap_v1")).toBe(true);
+		expect(isFileOfMap("ctf_newmap_v1.b", "ctf_newmap_v1")).toBe(true);
+		expect(isFileOfMap("koth_other_v", "ctf_newmap_v1")).toBe(false);
 	});
 });
 

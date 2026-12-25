@@ -77,9 +77,11 @@ export function fakeTargets() {
 			const file = fakeBsp();
 			return use({
 				bytes: streamOf(file.subarray(0, 700), file.subarray(700)),
+				name: "koth_newmap_b1.bsp",
 				size: file.length,
 			});
 		},
+		workshopFileName: () => Promise.resolve("koth_newmap_b1.bsp"),
 		workshopItem: (id) =>
 			Promise.resolve({
 				id,

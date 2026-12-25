@@ -8,6 +8,7 @@ import { MapAddRefused, PartsGone } from "./errors";
 import { isWhole, putPart, readFile } from "./parts";
 import { done, type MapAddRun, type MapAddStepRun, whileAllowed } from "./step";
 import { mapAddTargets, partsBucket } from "./targets";
+import { isFileOfMap } from "./workshop";
 
 const MB = 1024 * 1024;
 
@@ -41,6 +42,11 @@ async function fetchFromSteam(run: MapAddRun) {
 	const { manifestId } = await mapAddTargets().workshopItem(workshopId);
 	let size = 0;
 	await mapAddTargets().workshopFile(manifestId, async (item) => {
+		if (!isFileOfMap(item.name, run.row.map)) {
+			throw new MapAddRefused(
+				`The map file on Steam is ${item.name}, not ${run.row.map}.bsp. Remove this add and add the map again with the name of its file.`
+			);
+		}
 		({ size } = item);
 		await run.save({ "files.0.got": [], "files.0.size": size });
 		const got: number[] = [];

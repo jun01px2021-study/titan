@@ -172,13 +172,15 @@ async function chunkReader(steam: SteamClient) {
 
 export interface WorkshopFile {
 	bytes: AsyncIterable<Uint8Array>;
+	/** As Steam has it: Steam may cut a long one. */
+	name: string;
 	size: number;
 }
 
-/** Reads the item's map while `use` runs; signed out of Steam afterwards. */
-export async function withWorkshopFile<T>(
+/** Finds the item's map while `use` runs; signed out of Steam afterwards. */
+async function withMapFile<T>(
 	manifestId: string,
-	use: (file: WorkshopFile) => Promise<T>
+	use: (file: SteamFile, steam: SteamClient) => Promise<T>
 ): Promise<T> {
 	const steam = await signIn();
 	try {
@@ -188,16 +190,29 @@ export async function withWorkshopFile<T>(
 			manifestId,
 			"public"
 		);
-		const file = mapFileOf(manifest.files);
+		return await use(mapFileOf(manifest.files), steam);
+	} finally {
+		steam.logOff();
+	}
+}
+
+/** Reads the item's map while `use` runs. */
+export const withWorkshopFile = <T>(
+	manifestId: string,
+	use: (file: WorkshopFile) => Promise<T>
+): Promise<T> =>
+	withMapFile(manifestId, async (file, steam) => {
 		const chunks = file.chunks.toSorted(
 			(a, b) => Number(a.offset) - Number(b.offset)
 		);
 		const read = await chunkReader(steam);
 		return await use({
 			bytes: inOrder(chunks, AT_ONCE, read),
+			name: file.filename,
 			size: Number(file.size),
 		});
-	} finally {
-		steam.logOff();
-	}
-}
+	});
+
+/** Only what the item's map file is called; nothing is downloaded. */
+export const workshopFileName = (manifestId: string): Promise<string> =>
+	withMapFile(manifestId, (file) => Promise.resolve(file.filename));

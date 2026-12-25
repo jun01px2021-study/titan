@@ -2,6 +2,7 @@
 // files or from the Steam Workshop, the parts of its files, start, retry, remove.
 // The work itself is the job in ./run. Staff limited to some servers can only
 // add a map where every server it reaches is one of theirs.
+import { setTimeout as sleep } from "node:timers/promises";
 import {
 	MAP_ADD_STEPS,
 	MAP_PARTS_KEPT_DAYS,
@@ -41,10 +42,12 @@ import {
 	uploadsReady,
 } from "./targets";
 import { isStuck, toView } from "./view";
-import type { WorkshopItem } from "./workshop";
+import { mapNameOfFile, type WorkshopItem } from "./workshop";
 
 const LIST_MAX = 50;
 const DAY_MS = 86_400_000;
+/** How long staff wait for the file's name; the title has to do after that. */
+const FILE_NAME_WAIT_MS = 8000;
 
 export const MAP_NAME_TAKEN = {
 	code: "MAP_NAME_TAKEN",
@@ -136,6 +139,15 @@ async function itemOf(id: string): Promise<WorkshopItem> {
 	}
 }
 
+/** The map name of the item's file; "" when Steam does not say it in time. */
+async function fileMapName(manifestId: string): Promise<string> {
+	const name = mapAddTargets()
+		.workshopFileName(manifestId)
+		.then(mapNameOfFile)
+		.catch(() => "");
+	return await Promise.race([name, sleep(FILE_NAME_WAIT_MS, "")]);
+}
+
 /** GET /map-adds/workshop: what a link or an id is, before it is added. */
 export async function workshopMapOf(text: string): Promise<WorkshopMap> {
 	const id = workshopIdOf(text);
@@ -144,8 +156,9 @@ export async function workshopMapOf(text: string): Promise<WorkshopMap> {
 			"This is not a Steam Workshop link or id. Copy the address of the map's page"
 		);
 	}
-	const { map, pictureUrl, size, title } = await itemOf(id);
-	return { id, map, pictureUrl, size, title };
+	const { manifestId, map, pictureUrl, size, title } = await itemOf(id);
+	const fileMap = await fileMapName(manifestId);
+	return { id, map: fileMap || map, pictureUrl, size, title };
 }
 
 /** Said before anything is sent; the job looks again before it stores. */

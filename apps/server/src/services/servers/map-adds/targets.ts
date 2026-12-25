@@ -13,7 +13,11 @@ import type { Bytes } from "./bytes";
 import { MapAddWait } from "./errors";
 import { packMap } from "./pack";
 import { type WorkshopItem, workshopItem } from "./workshop";
-import { type WorkshopFile, withWorkshopFile } from "./workshop-files";
+import {
+	type WorkshopFile,
+	withWorkshopFile,
+	workshopFileName,
+} from "./workshop-files";
 
 const FASTDL_SETTING = "WORKSHOP_FASTDL_BUCKET_URL";
 const PARTS_SETTING = "MEDIA_S3_PENDING_BUCKET";
@@ -28,6 +32,8 @@ export interface MapAddTargets {
 		manifestId: string,
 		use: (file: WorkshopFile) => Promise<void>
 	) => Promise<void>;
+	/** What the item's map file is called on Steam. */
+	workshopFileName: (manifestId: string) => Promise<string>;
 	workshopItem: (id: string) => Promise<WorkshopItem>;
 }
 
@@ -68,6 +74,7 @@ let targets: MapAddTargets = {
 		partsFromEnv(ENV as PartsEnv) ??
 		(ENV.NODE_ENV === "production" ? null : gridFsStorage("map_add_parts")),
 	workshopFile: withWorkshopFile,
+	workshopFileName,
 	workshopItem: (id) => workshopItem(id),
 };
 

@@ -50,6 +50,30 @@ export function mapNameIn(title: string): string {
 	return name && !mapNameProblem(name) ? name : "";
 }
 
+const BSP = ".bsp";
+const FOLDER_RE = /^.*[\\/]/u;
+
+/** A file's name without its folder, as FastDL has it: in lower case. */
+const plainName = (filename: string): string =>
+	filename.replace(FOLDER_RE, "").toLowerCase();
+
+/** The map name of Steam's file, else "": Steam may have cut it. */
+export function mapNameOfFile(filename: string): string {
+	const name = plainName(filename);
+	const map = name.endsWith(BSP) ? name.slice(0, -BSP.length) : "";
+	return map && !mapNameProblem(map) ? map : "";
+}
+
+/**
+ * Whether Steam's file is `map`. A title often leaves out the version, and a
+ * map under another name than it was built with loses its reflections.
+ */
+export function isFileOfMap(filename: string, map: string): boolean {
+	const name = plainName(filename);
+	const file = `${map}${BSP}`;
+	return name.endsWith(BSP) ? name === file : file.startsWith(name);
+}
+
 /** The item, or a `MapAddRefused` that says why it is not a map we can take. */
 export async function workshopItem(
 	id: string,

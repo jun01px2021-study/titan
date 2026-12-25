@@ -239,6 +239,23 @@ describe("a map from the Workshop", () => {
 		expect(await run()).toMatchObject({ finished: 1 });
 		expect(fake.fastdl.has(KEY)).toBe(true);
 	});
+
+	test("under another name than its file has stops, and stores nothing", async () => {
+		const { id } = await createMapAdd(
+			{
+				...NOWHERE,
+				map: "koth_newmap",
+				source: "workshop",
+				workshopId: "454118349",
+			},
+			ACTOR
+		);
+		await run();
+		const row = await rowOf(id);
+		expect(row.open).toBe(false);
+		expect(row.steps.fetch.message).toContain("koth_newmap_b1.bsp");
+		expect(fake.fastdl.size).toBe(0);
+	});
 });
 
 describe("trying again", () => {
