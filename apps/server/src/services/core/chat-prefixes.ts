@@ -1,5 +1,5 @@
 // The chat prefixes a player has to earn (#814): season place, best season
-// place, guild tag and season badge. Each is ready text with its
+// place, guild tag, season badge and title. Each is ready text with its
 // colour, sent to the game as `social.prefixes` and shown by titan-chat; an
 // empty text means the player has none, and then the website, the !settings
 // menu and the game API do not let them pick it.
@@ -13,6 +13,7 @@ import { latestSeason } from "../progression/seasons/seasons";
 import { standingOf } from "../progression/seasons/standing";
 import { seasonTitleOf } from "../progression/seasons/titles";
 import { cached } from "../stats/cache";
+import { chatTitleOf } from "../titles/chat-title";
 
 /** What a prefix shows, and its colour as six hex digits. */
 export interface PrefixText {
@@ -98,9 +99,10 @@ const seasonTexts = (steamId: string) =>
 export async function chatPrefixTexts(
 	player: PrefixPlayer
 ): Promise<ChatPrefixTexts> {
-	const [guild, season] = await Promise.all([
+	const [guild, season, title] = await Promise.all([
 		player.userId ? guildTagOfUser(player.userId) : null,
 		seasonTexts(player.steamId),
+		player.userId ? chatTitleOf(player.userId) : null,
 	]);
 	return {
 		guild: guild
@@ -110,6 +112,7 @@ export async function chatPrefixTexts(
 				}
 			: NONE,
 		...season,
+		title: title ?? NONE,
 	};
 }
 

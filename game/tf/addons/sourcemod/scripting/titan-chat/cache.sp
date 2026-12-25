@@ -78,7 +78,7 @@ static void Cache_Hex(int client, const char[] path, char[] out, int maxlen)
 	}
 }
 
-/** Effective chat prefix: `chatPrefix` setting ("-1".."31"), else legacy `levelTiers`. */
+/** Effective chat prefix: `chatPrefix` setting ("-1".."32"), else legacy `levelTiers`. */
 int Cache_ReadPrefix(int client)
 {
 	char value[8];
@@ -100,7 +100,7 @@ int Cache_ReadPrefix(int client)
 
 /**
  * The text of the chosen prefix when it is one the player earns (season place,
- * guild tag, season badge: social.prefixes.<need>, #814), and the
+ * guild tag, season badge, title: social.prefixes.<need>, #814), and the
  * Titan+ colour of the prefix and rainbow parts of the line (#168). They follow
  * the choice, so they are read with the settings.
  */

@@ -102,10 +102,11 @@ export async function gameAdminBadgeOf(
 }
 
 /**
- * Tell the game servers that these players' `profile` section changed (a
- * title was given, worn, taken off or taken away), so a connected player's
- * chat tag follows without a reconnect. Best effort: a failure is logged, and
- * the XP boost never depends on it (the server computes it per award).
+ * Tell the game servers that these players' `profile` and `social` sections
+ * changed (a title was given, worn, taken off or taken away), so a connected
+ * player's tag and "Title" chat prefix (#814) follow without a reconnect. Best
+ * effort: a failure is logged, and the XP boost never depends on it (the
+ * server computes it per award).
  */
 export async function refreshGameTitles(
 	steamIds: Iterable<string | null | undefined>,
@@ -115,7 +116,7 @@ export async function refreshGameTitles(
 	const rev = revFromDate(now);
 	await Promise.all(
 		unique.map((steamId) =>
-			bumpRevs(steamId, ["profile"], rev).catch((error: unknown) => {
+			bumpRevs(steamId, ["profile", "social"], rev).catch((error: unknown) => {
 				logEvent("warn", { action: "titles.rev_bump_failed" }, error);
 			})
 		)

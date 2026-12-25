@@ -241,11 +241,11 @@ function viewer() {
 	};
 }
 
-/** The account's settings (#814): no Titan+, no staff, no guild. */
+/** The account's settings (#814): no Titan+, no staff, no guild, no title. */
 const SETTINGS_PATH = "/api/core/player-settings";
 let playerSettings = { ...PLAYER_SETTING_DEFAULTS };
 const settingsAnswer = (): PlayerSettingsResponse => ({
-	lockedOptions: { chatPrefix: [21, 22, 23, 24, 25, 30, 31] },
+	lockedOptions: { chatPrefix: [21, 22, 23, 24, 25, 30, 31, 32] },
 	lockedSettings: [],
 	saved: [],
 	updatedAt: {},

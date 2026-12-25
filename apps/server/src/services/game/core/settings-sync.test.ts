@@ -428,6 +428,34 @@ describe("settings from outside the game", () => {
 		});
 	});
 
+	test("a game server stores the Title prefix only for a player with a title (#814)", async () => {
+		// Loaded once the test env is set (testing/setup.ts).
+		const { ensureGrant, ensureTitleDefinition, revokeGrant } = await import(
+			"../../titles/grants"
+		);
+		const { profileId, settings, sim } = await connected();
+		const pick = async () => {
+			sim.emit("player.settings.set", A, { patch: { chatPrefix: "32" } });
+			await sim.flush();
+			return ((await settings()) as { chatPrefix?: string }).chatPrefix;
+		};
+		expect(await pick()).toBe("1");
+		const profile = await ProfileModel.findById(profileId).lean();
+		const userId = String(profile?.userId);
+		await ensureTitleDefinition({ color: "4FE3D0", key: "hero", text: "Hero" });
+		await ensureGrant({ key: "hero", silent: true, source: "test", userId });
+		const prefixes = async () => {
+			const snap = await sim.snapshot(A, { sections: ["social"] });
+			const { social } = (snap.body?.sections ?? {}) as Sections;
+			return (social as { prefixes: { title: { text: string } } }).prefixes;
+		};
+		expect((await prefixes()).title.text).toBe("Hero");
+		expect(await pick()).toBe("32");
+		// Taken away: the game gets no text, so the line shows the level tier.
+		await revokeGrant({ key: "hero", userId });
+		expect((await prefixes()).title.text).toBe("");
+	});
+
 	test("a website write bumps the settings rev", async () => {
 		const { profileId } = await connected();
 		const rev = async () =>

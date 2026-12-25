@@ -189,9 +189,10 @@ export function registerSocialSection(): void {
 		},
 		sections: ["social"],
 	});
-	// A player who joins a guild (or gets it with a new one) may show its tag
-	// (#814). Leaving, and a season's end, show with the next load.
+	// A player who joins or leaves a guild gains or loses its tag as a chat
+	// prefix (#814). Leaving deletes the row, so it needs the one from before.
 	registerRevWatch({
+		beforeImage: true,
 		collection: "guild_members",
 		fields: ["guildId"],
 		keyOf: (doc) => {
@@ -200,6 +201,18 @@ export function registerSocialSection(): void {
 		},
 		sections: ["social"],
 	});
+	// Season badges come at a season's end; a title is given or taken back at
+	// any time, by staff, a role or a result (#814). Neither row is ever deleted.
+	for (const collection of ["season_badges", "title_grants"]) {
+		registerRevWatch({
+			collection,
+			keyOf: (doc) => {
+				const userId = idOf(doc.userId);
+				return userId ? { userId } : null;
+			},
+			sections: ["social"],
+		});
+	}
 	// A guild invite sent, answered, withdrawn or lapsed (TTL delete) reaches the
 	// game within ~1 s (#718). Deletes need the row from before.
 	registerRevWatch({

@@ -88,6 +88,7 @@ describe("social section", () => {
 		// The earned chat prefixes (#814): none of them yet.
 		expect(social.prefixes.seasonRank).toEqual({ color: "", text: "" });
 		expect(social.prefixes.guild.text).toBe("");
+		expect(social.prefixes.title).toEqual({ color: "", text: "" });
 		expect(social.weeklyRewards).toEqual({
 			h10: false,
 			h25: false,

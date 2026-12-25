@@ -261,7 +261,7 @@ static void Format_Special(bool eligible, const char[] tag, const char[] fan, ch
 	}
 }
 
-/** The prefix part of `FormatChatRank` for `prefix` (1..31). */
+/** The prefix part of `FormatChatRank` for `prefix` (1..32). */
 void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 {
 	char value[48];
@@ -369,11 +369,11 @@ void Format_Prefix(int client, int prefix, char[] out, int maxlen)
 			}
 		}
 		case 26: Format_Special(g_Cache[client].contributor, CHAT_CONTRIBUTOR_TAG, "Contributors", out, maxlen);
-		case 27, 28, 29, 30, 31: Format_Own(client, out, maxlen);
+		case 27, 28, 29, 30, 31, 32: Format_Own(client, out, maxlen);
 	}
 }
 
-/** Season Rank, Season High, Guild Tag, Season Badge (#814); the level tier for a player who has none (any more), and for 29, the old Rebirth (#1916). */
+/** Season Rank, Season High, Guild Tag, Season Badge, Title (#814); the level tier for a player who has none (any more), and for 29, the old Rebirth (#1916). */
 static void Format_Own(int client, char[] out, int maxlen)
 {
 	if (g_Cache[client].ownPrefix[0] == '\0')

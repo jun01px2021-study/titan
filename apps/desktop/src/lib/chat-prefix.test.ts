@@ -8,6 +8,7 @@ const TITAN_PLUS = 21;
 const ADMIN = 24;
 const SEASON_RANK = 27;
 const GUILD_TAG = 30;
+const TITLE = 32;
 
 const find = (value: number, locked: number[], saved = LEVEL) =>
 	prefixOptions({ locked, value: saved }).find(
@@ -25,6 +26,8 @@ describe("chat prefix choices", () => {
 	test("what they still have to earn is left out", () => {
 		expect(find(SEASON_RANK, [SEASON_RANK])).toBeUndefined();
 		expect(find(GUILD_TAG, [GUILD_TAG])).toBeUndefined();
+		expect(find(TITLE, [TITLE])).toBeUndefined();
+		expect(find(TITLE, [])).toEqual({ label: "Title", value: String(TITLE) });
 	});
 
 	test("the saved one stays, and says there is none now", () => {

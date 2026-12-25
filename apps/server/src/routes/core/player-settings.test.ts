@@ -127,7 +127,7 @@ describe("GET /api/core/player-settings", () => {
 		expect(view.updatedAt).toEqual({});
 		expect(view.lockedSettings).toContain("nameColor");
 		expect(view.lockedOptions.chatPrefix).toEqual([
-			21, 22, 23, 24, 25, 27, 28, 30, 31,
+			21, 22, 23, 24, 25, 27, 28, 30, 31, 32,
 		]);
 	});
 
@@ -307,7 +307,7 @@ describe("PATCH /api/core/player-settings", () => {
 			{ snow: false, volume: 33.5 },
 			{ radioVolume: 0 },
 			{ snow: "false" },
-			{ chatPrefix: 32 },
+			{ chatPrefix: 33 },
 			{ appearance: "pink" },
 			{ launchOptions: "x".repeat(513) },
 			{ launchOptions: "-novid\n-console" },
@@ -324,6 +324,8 @@ describe("PATCH /api/core/player-settings", () => {
 		const none = await makeUser();
 		const res = await call("PATCH", PATH, none, { chatPrefix: 31 });
 		expect(res.status).toBe(403);
+		const title = await call("PATCH", PATH, none, { chatPrefix: 32 });
+		expect(title.status).toBe(403);
 		const badged = await makeUser();
 		await SeasonBadgeModel.create({
 			kind: "top10",
@@ -333,7 +335,7 @@ describe("PATCH /api/core/player-settings", () => {
 			userId: badged.id,
 		});
 		expect((await read(badged)).lockedOptions.chatPrefix).toEqual([
-			21, 22, 23, 24, 25, 27, 28, 30,
+			21, 22, 23, 24, 25, 27, 28, 30, 32,
 		]);
 		const saved = await call("PATCH", PATH, badged, { chatPrefix: 31 });
 		expect(saved.status).toBe(200);

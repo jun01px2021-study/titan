@@ -2,7 +2,7 @@
 // `sm_chatprefix` opens a menu of the prefixes, `sm_chatprefix <name>` picks one
 // and `sm_chatprefix short` toggles short numbers; the !settings → Chat menu of
 // titan-players runs the first and the last (#1915). The choice is stored in the
-// `chatPrefix` setting ("-1" off, "0" random, "1".."31"; legacy `leveltiers`).
+// `chatPrefix` setting ("-1" off, "0" random, "1".."32"; legacy `leveltiers`).
 // Names and who may pick them come from the shared settings list (titan/settings.inc); the chat
 // line shows a special tag by the same rule (Format_PrefixAllowed, #729).
 

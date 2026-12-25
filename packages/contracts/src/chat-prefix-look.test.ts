@@ -165,6 +165,10 @@ describe("prefixes of a player's live data", () => {
 			{ color: "#FFFFFF", text: "| " },
 		]);
 		expect(draw(27)).toBe("Lvl 12 | ");
+		expect(draw(32, { own: { color: "#4FE3D0", text: "Hero" } })).toBe(
+			"Hero | "
+		);
+		expect(draw(32)).toBe("Lvl 12 | ");
 	});
 });
 

@@ -112,7 +112,7 @@ export interface PrefixFacts {
 	};
 	/** May this player show the role tag of this choice (21 to 25)? */
 	mayShow: (prefix: number) => boolean;
-	/** The earned text of the choice (season, guild), "" without one. */
+	/** The earned text of the choice (season, guild, title), "" without one. */
 	own: Run;
 	rank: { global: number; national: number };
 	/** Short numbers ("1.2K"), the `shortChatPrefix` setting. */
@@ -239,6 +239,7 @@ const DRAWS: Readonly<Record<number, Draw>> = {
 	28: own,
 	30: own,
 	31: own,
+	32: own,
 };
 
 /**

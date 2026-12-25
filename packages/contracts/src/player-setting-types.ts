@@ -38,7 +38,8 @@ export type ChatPrefixNeed =
 	| "guild"
 	| "seasonBadge"
 	| "seasonHigh"
-	| "seasonRank";
+	| "seasonRank"
+	| "title";
 
 export interface SettingOption<V extends number | string = number | string> {
 	/** Left out when everyone may pick it. */
@@ -199,6 +200,8 @@ export const CHAT_PREFIXES: readonly SettingOption<number>[] = [
 	// 29 was Rebirth, gone with the R mark (#1916): never use the number again.
 	{ label: "Guild Tag", needs: "guild", value: 30 },
 	{ label: "Season Badge", needs: "seasonBadge", value: 31 },
+	// The title they wear, else the newest one they were awarded.
+	{ label: "Title", needs: "title", value: 32 },
 ];
 
 /** Colour names of the old site; `grey` is its word for "no colour". */

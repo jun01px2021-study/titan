@@ -75,6 +75,7 @@ const PREFIXES: Readonly<Record<number, string>> = {
 	29: "R3",
 	30: "[TTN]",
 	31: "S3 top 10",
+	32: "Hero",
 };
 
 function ChatPrefix({ value }: DrawingProps) {
