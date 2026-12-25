@@ -115,7 +115,7 @@ class Api(BaseHTTPRequestHandler):
         if path == "/ping":
             self.answer(200, {"serverTime": now()})
         elif path == "/bootstrap":
-            self.answer(200, {"api": {}, "flat": {}, "sections": {}, "serverTime": now()})
+            self.answer(200, {"api": {"events": {}, "tuning": {}}, "flat": {}, "sections": {}, "serverTime": now()})
         elif len(parts) == 3 and parts[0] == "players" and parts[1].startswith(STEAM) and parts[2] == "snapshot":
             body = snapshot(int(parts[1][len(STEAM):]))
             self.answer(200, body, headers=[("ETag", f'"{body["revs"]["challenges"]}"')])
@@ -132,7 +132,7 @@ class Api(BaseHTTPRequestHandler):
         for event in events:
             count(event, hot)
         self.answer(200, {
-            "serverTime": now(), "notices": [], "hot": hot,
+            "serverTime": now(), "notices": [], "hot": hot, "revs": {}, "config": {},
             "results": [{"id": event.get("id"), "status": "applied"} for event in events],
         }, " ".join(str(event.get("type")) for event in events))
 

@@ -40,19 +40,26 @@ as_player() { # file, text, what stands there in the test
 	grep -qF "$2" "$1" || die "$(basename "$1") has no \"$2\" any more"
 	python3 -c 'import sys; f, a, b = sys.argv[1:]; t = open(f, encoding="utf-8").read(); open(f, "w", encoding="utf-8").write(t.replace(a, b))' "$1" "$2" "$3"
 }
-for plugin in titan-seasonal titan-challenges; do
-	as_player "$SCRIPTING/$plugin/globals.sp" 'IsClientInGame(client) && !IsFakeClient(client);' 'IsClientInGame(client) && (!IsFakeClient(client) || GetClientTeam(client) != 3);'
-done
-as_player "$SCRIPTING/titan-api.sp" '!IsFakeClient(client) && IsClientAuthorized(client)' 'IsHumanClient(client) && IsClientAuthorized(client)'
-as_player "$SCRIPTING/titan-api/util.sp" '&& !IsFakeClient(client) && !IsClientSourceTV(client)' '&& (!IsFakeClient(client) || Test_IsPerson(client)) && !IsClientSourceTV(client)'
-as_player "$SCRIPTING/titan-api/sessions.sp" 'GetClientAuthId(client, AuthId_SteamID64, steamid, sizeof(steamid), true)' 'Test_SteamId(client, steamid, sizeof(steamid))'
-cat >>"$SCRIPTING/titan-api/util.sp" <<'SP'
+is_person() { # the file that gets Test_IsPerson: MvM's own bots are no players
+	cat >>"$1" <<'SP'
 
 bool Test_IsPerson(int client)
 {
 	char name[16];
 	return GetClientName(client, name, sizeof(name)) && strncmp(name, "Person ", 7) == 0;
 }
+SP
+}
+for plugin in titan-seasonal titan-challenges; do
+	as_player "$SCRIPTING/$plugin/globals.sp" 'IsClientInGame(client) && !IsFakeClient(client);' 'IsClientInGame(client) && Test_IsPerson(client);'
+	is_person "$SCRIPTING/$plugin/globals.sp"
+done
+as_player "$SCRIPTING/titan-seasonal/newyear_volley.sp" 'bool human = !IsFakeClient(client);' 'bool human = Test_IsPerson(client);' # they watch
+as_player "$SCRIPTING/titan-api.sp" '!IsFakeClient(client) && IsClientAuthorized(client)' 'IsHumanClient(client) && IsClientAuthorized(client)'
+as_player "$SCRIPTING/titan-api/util.sp" '&& !IsFakeClient(client) && !IsClientSourceTV(client)' '&& (!IsFakeClient(client) || Test_IsPerson(client)) && !IsClientSourceTV(client)'
+as_player "$SCRIPTING/titan-api/sessions.sp" 'GetClientAuthId(client, AuthId_SteamID64, steamid, sizeof(steamid), true)' 'Test_SteamId(client, steamid, sizeof(steamid))'
+is_person "$SCRIPTING/titan-api/util.sp"
+cat >>"$SCRIPTING/titan-api/util.sp" <<'SP'
 
 bool Test_SteamId(int client, char[] out, int maxlen)
 {
@@ -89,6 +96,7 @@ cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 mkdir -p $SM/logs $SM/data $SM/configs/titan
 printf '"TitanAPI"\n{\n\t"base_url" "http://127.0.0.1:%s"\n\t"token" "gs_only_for_this_test_server"\n\t"allow_insecure" "1"\n}\n' $PORT >$SM/configs/titan/api.cfg
 chown -R tf2:tf2 $TF/addons
+sed -i '/^[[:space:]]*sm_time_adjustment/d' $TF/cfg/sourcemod/sourcemod.cfg # it runs on every map and would set the clock back
 
 say "the server"
 printf 'hostname "new year"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_idledealmethod 0\nmp_autoteambalance 0\ntf_bot_quota 0\nsv_cheats 0\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
@@ -178,6 +186,7 @@ check "the fireworks start on time" "New Year: fireworks UTC\+14 .*: happy $YEAR
 gets "a player and a spectator get one point each, who has no contract gets none" $FIRST "1+1 2+1"
 check "the show ends" 'New Year: done UTC\+14' 120
 clock_to $((FIRST + 605))
+check "the players had fireworks to see" 'New Year show: done UTC\+14 .*; [1-9][0-9]* effects launched' 30
 check "titan-law sums it up" "titan-law: New Year show $FIRST: 3 players here, sent for 2 with the contract" 30
 
 say "the midnight of UTC+13, with a map change"
