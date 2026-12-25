@@ -41,24 +41,33 @@ async function saveTheme(page: Page, theme: "light" | "dark") {
 	}, theme);
 }
 
+/**
+ * The place of the first match. Asked again while there is none: a skeleton
+ * can make room for the page between "it is visible" and "where is it".
+ */
+async function boxOf(page: Page, selector: string) {
+	const target = page.locator(selector).first();
+	const box = { height: 0, y: 0 };
+	await expect(async () => {
+		await expect(target).toBeVisible();
+		const found = await target.boundingBox();
+		if (!found) {
+			throw new Error(`${selector} is not on screen`);
+		}
+		box.height = found.height;
+		box.y = found.y;
+	}).toPass({ timeout: 10_000 });
+	return box;
+}
+
 /** Top of the box, px from the top of the window. */
 async function top(page: Page, selector: string): Promise<number> {
-	const target = page.locator(selector).first();
-	await expect(target).toBeVisible();
-	const box = await target.boundingBox();
-	if (!box) {
-		throw new Error(`${selector} is not on screen`);
-	}
+	const box = await boxOf(page, selector);
 	return box.y;
 }
 
 async function bottom(page: Page, selector: string): Promise<number> {
-	const target = page.locator(selector).first();
-	await expect(target).toBeVisible();
-	const box = await target.boundingBox();
-	if (!box) {
-		throw new Error(`${selector} is not on screen`);
-	}
+	const box = await boxOf(page, selector);
 	return box.y + box.height;
 }
 
