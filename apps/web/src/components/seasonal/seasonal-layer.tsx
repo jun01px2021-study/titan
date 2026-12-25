@@ -8,6 +8,7 @@ import {
 	usePrefersReducedMotion,
 	useSnowFalling,
 } from "@/hooks/use-seasonal-theme";
+import { useUsable } from "@/hooks/use-usable";
 import {
 	NEW_YEAR_QUERY,
 	newYearWait,
@@ -120,7 +121,11 @@ function useNewYearNear(): boolean {
 /** Season preview, the falling snow and the New Year, for every page. */
 export function SeasonalLayer() {
 	useSeasonPreview();
-	const falling = useSnowFalling();
+	const snows = useSnowFalling();
+	// The snow measures the page when it starts. While the page still loads,
+	// that is one more layout of all of it: half a second on a slow phone.
+	const usable = useUsable();
+	const falling = snows && usable;
 	const newYear = useNewYearNear();
 	const { look } = useLook();
 	const reducedMotion = usePrefersReducedMotion();
