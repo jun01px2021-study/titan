@@ -15,6 +15,8 @@ import {
 	SETTINGS_QUERY_KEY,
 } from "@/components/core/use-settings";
 import { PlayerName } from "@/components/flair/player-name";
+import { useI18n, useT } from "@/i18n/provider";
+import type { Translate } from "@/i18n/translate";
 import { api } from "@/lib/api-client";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
@@ -37,28 +39,28 @@ const MONTHS = [
 /** Most days in each month (February allows the 29th; it counts on the 28th in other years). */
 const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const;
 
-const MONTH_OPTIONS = [
-	{ label: "Month", value: 0 },
-	...MONTHS.map((label, i) => ({ label, value: i + 1 })),
+const monthOptions = (t: Translate) => [
+	{ label: t("Month"), value: 0 },
+	...MONTHS.map((label, i) => ({ label: t(label), value: i + 1 })),
 ];
 
-const dayOptions = (month: number) => [
-	{ label: "Day", value: 0 },
+const dayOptions = (month: number, t: Translate) => [
+	{ label: t("Day"), value: 0 },
 	...Array.from({ length: month ? MONTH_DAYS[month - 1] : 31 }, (_, i) => ({
 		label: String(i + 1),
 		value: i + 1,
 	})),
 ];
 
-const longDate = (iso: string) =>
-	new Date(iso).toLocaleDateString("en-GB", {
+const longDate = (iso: string, locale: string) =>
+	new Date(iso).toLocaleDateString(locale, {
 		day: "numeric",
 		month: "long",
 		year: "numeric",
 	});
 
-const timeOf = (iso: string) =>
-	new Date(iso).toLocaleString("en-GB", {
+const timeOf = (iso: string, locale: string) =>
+	new Date(iso).toLocaleString(locale, {
 		day: "numeric",
 		hour: "2-digit",
 		minute: "2-digit",
@@ -71,6 +73,10 @@ const timeOf = (iso: string) =>
  * for a year; removing keeps the lock.
  */
 export function BirthdayCard({ data }: { data: SettingsResponse }) {
+	const t = useT();
+	const { locale } = useI18n();
+	// The site writes English dates the British way.
+	const dates = locale === "en" ? "en-GB" : locale;
 	const saved = data.birthday;
 	const [month, setMonth] = useState(saved.month ?? 0);
 	const [day, setDay] = useState(saved.day ?? 0);
@@ -85,7 +91,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 			api.put<{ ok: true }>("/api/core/settings/birthday", { day, month }),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: async () => {
-			toast.success("Birthday saved");
+			toast.success(t("Birthday saved"));
 			await refresh();
 		},
 	});
@@ -95,7 +101,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 		onSuccess: async () => {
 			setMonth(0);
 			setDay(0);
-			toast.success("Birthday removed");
+			toast.success(t("Birthday removed"));
 			await refresh();
 		},
 	});
@@ -108,19 +114,27 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 
 	let rule: string;
 	if (locked && saved.lockedUntil) {
-		rule = `You can change it again on ${longDate(saved.lockedUntil)}.`;
+		rule = t("You can change it again on {date}.", {
+			date: longDate(saved.lockedUntil, dates),
+		});
 	} else if (saved.editableUntil) {
-		rule = `You can still fix it until ${timeOf(saved.editableUntil)}. After that it stays for a year.`;
+		rule = t(
+			"You can still fix it until {time}. After that it stays for a year.",
+			{ time: timeOf(saved.editableUntil, dates) }
+		);
 	} else {
-		rule =
-			"You can fix it for 24 hours after saving. After that it stays for a year.";
+		rule = t(
+			"You can fix it for 24 hours after saving. After that it stays for a year."
+		);
 	}
 
 	return (
 		<SettingsCard
-			description="Day and month only, never the year. On the day your name gets a birthday badge here and in game chat, and you're on the home page."
+			description={t(
+				"Day and month only, never the year. On the day your name gets a birthday badge here and in game chat, and you're on the home page."
+			)}
 			id="birthday"
-			title="Birthday"
+			title={t("Birthday")}
 		>
 			<SettingRow
 				description={
@@ -132,10 +146,10 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 					</>
 				}
 				id="setting-birthday"
-				label="Your birthday"
+				label={t("Your birthday")}
 			>
 				<OptionSelect
-					aria-label="Birthday month"
+					aria-label={t("Birthday month")}
 					className="min-w-36"
 					disabled={locked || busy}
 					onChange={(next) => {
@@ -145,26 +159,34 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 							setDay(0);
 						}
 					}}
-					options={MONTH_OPTIONS}
+					options={monthOptions(t)}
 					value={month}
 				/>
 				<OptionSelect
-					aria-label="Birthday day"
+					aria-label={t("Birthday day")}
 					className="min-w-20"
 					disabled={locked || busy}
 					onChange={(next) => setDay(Number(next))}
-					options={dayOptions(month)}
+					options={dayOptions(month, t)}
 					value={day}
 				/>
 			</SettingRow>
 			<SettingRow
-				description={`It runs from midnight to midnight in ${zone.replace(/_/g, " ")}, your timezone under Preferences.${
+				description={[
+					t(
+						"It runs from midnight to midnight in {zone}, your timezone under Preferences.",
+						{ zone: zone.replace(/_/g, " ") }
+					),
 					data.privacy.privateProfile
-						? " Your profile is private, so the home page leaves you out. The badge still shows."
-						: ""
-				}`}
+						? t(
+								"Your profile is private, so the home page leaves you out. The badge still shows."
+							)
+						: "",
+				]
+					.filter(Boolean)
+					.join(" ")}
 				id="setting-birthday-day"
-				label="On the day"
+				label={t("On the day")}
 			>
 				<span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 font-medium text-sm">
 					<PlayerName birthday nameColor={data.plus.nameColor}>
@@ -180,7 +202,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 						type="button"
 						variant="ghost"
 					>
-						Remove birthday
+						{t("Remove birthday")}
 					</Button>
 				) : null}
 				<Button
@@ -189,7 +211,7 @@ export function BirthdayCard({ data }: { data: SettingsResponse }) {
 					onClick={() => save.mutate()}
 					type="button"
 				>
-					Save birthday
+					{t("Save birthday")}
 				</Button>
 			</div>
 		</SettingsCard>

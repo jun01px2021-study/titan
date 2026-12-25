@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { FOCUS } from "@/components/site/nav-row";
 import { isOpenHref, type NavChild } from "@/config/nav";
 
+import { useT } from "@/i18n/provider";
 import { IntentLink } from "./intent-link";
 import { openTrail } from "./nav-flyout-model";
 import { NavMark } from "./nav-mark";
@@ -31,9 +32,10 @@ export function DrillButton({
 	onClick: () => void;
 	title: string;
 }) {
+	const t = useT();
 	return (
 		<button
-			aria-label={`${title} pages`}
+			aria-label={t("{title} pages", { title })}
 			className={cn(
 				"absolute inset-y-0 right-1 my-auto grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground",
 				FOCUS
@@ -62,9 +64,10 @@ export function DrillRow({
 	onClick: () => void;
 	title: string;
 }) {
+	const t = useT();
 	return (
 		<button
-			aria-label={`${title} pages`}
+			aria-label={t("{title} pages", { title })}
 			className={cn(className, "w-full text-left")}
 			onClick={onClick}
 			type="button"
@@ -98,6 +101,7 @@ export function DrillStep({
 	onNavigate?: () => void;
 	pathname: string;
 }) {
+	const t = useT();
 	const back = useRef<HTMLButtonElement>(null);
 	const search = useOpenQuery();
 	const trail = openTrail(level.items, (href) =>
@@ -129,7 +133,7 @@ export function DrillStep({
 					className="size-6 shrink-0"
 					strokeWidth={1.8}
 				/>
-				<span className="truncate">Back</span>
+				<span className="truncate">{t("Back")}</span>
 			</button>
 			{level.head === false ? (
 				<p className="truncate p-3 font-bold text-[19px] leading-6">

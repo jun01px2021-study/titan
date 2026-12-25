@@ -32,6 +32,7 @@ import {
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { useViewerZone } from "@/hooks/use-viewer-zone";
+import { useHasLanguages, useI18n, useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import {
@@ -45,6 +46,7 @@ import { AgeCard } from "./age-card";
 import { BirthdayCard } from "./birthday-card";
 import { FeaturedStatsCard } from "./featured-stats-card";
 import { SAMPLE_SETTINGS } from "./general-sample";
+import { LanguageSelect } from "./language-select";
 
 // These three show nothing until their own data is here, so their code comes
 // after the page too (#966).
@@ -60,19 +62,21 @@ const NotificationsCard = dynamic(() =>
 );
 
 export function GeneralSettings() {
+	const t = useT();
+	const { lang } = useI18n();
 	const { data, error, isPending, refetch } = useSettings();
 	return (
 		<QueryView
 			data={data}
 			error={error}
-			errorTitle="Couldn't load your settings"
-			label="Loading your settings"
+			errorTitle={t("Couldn't load your settings")}
+			label={t("Loading your settings")}
 			loading={isPending}
 			onRetry={() => refetch()}
 			sample={SAMPLE_SETTINGS}
 		>
 			{(settings) => (
-				<div className="space-y-4">
+				<div className="space-y-4" lang={lang}>
 					<ProfileCard data={settings} />
 					<PlusProfileSettings data={settings} />
 					<FeaturedStatsCard steamId={settings.identity.steamId} />
@@ -90,12 +94,13 @@ export function GeneralSettings() {
 }
 
 function ProfileCard({ data }: { data: SettingsResponse }) {
+	const t = useT();
 	const [draft, setDraft] = useState<ProfileDraft | null>(null);
 	return (
 		<SettingsCard
-			description="How you appear across the site and in-game."
+			description={t("How you appear across the site and in-game.")}
 			id="profile"
-			title="Profile"
+			title={t("Profile")}
 		>
 			<AvatarRow identity={data.identity} />
 			{/* Only imported accounts have a legacy numeric ID; never label the
@@ -103,9 +108,11 @@ function ProfileCard({ data }: { data: SettingsResponse }) {
 			{data.identity.legacyId === null ||
 			data.identity.legacyId === undefined ? null : (
 				<SettingRow
-					description="Accounts imported from titan.tf keep their public numeric ID (random before 2017, sequential after)."
+					description={t(
+						"Accounts imported from titan.tf keep their public numeric ID (random before 2017, sequential after)."
+					)}
 					id="setting-user-id"
-					label="User ID"
+					label={t("User ID")}
 				>
 					<span className="inline-flex items-center gap-1.5 font-mono text-muted-foreground text-sm">
 						<LockIcon className="size-3.5" />
@@ -124,20 +131,23 @@ const AUTO_LABEL = "Auto (from your browser)";
 
 /** The picture next to your name: press it, or the button, to change it. */
 function AvatarRow({ identity }: { identity: SettingsResponse["identity"] }) {
+	const t = useT();
 	return (
 		<AvatarChange name={identity.name} steamId={identity.steamId}>
 			{(open) => (
 				<SettingRow
-					description="Your Steam picture, or your own 3D character on a backdrop you pick. It shows on your posts, in chat, on the leaderboards and in the launcher."
+					description={t(
+						"Your Steam picture, or your own 3D character on a backdrop you pick. It shows on your posts, in chat, on the leaderboards and in the launcher."
+					)}
 					id="setting-avatar"
-					label="Avatar"
+					label={t("Avatar")}
 				>
 					<span className="flex items-center gap-4">
 						<AvatarChangePicture onClick={open}>
 							<UserAvatar className="size-16" user={identity} />
 						</AvatarChangePicture>
 						<Button onClick={open} size="sm" type="button" variant="outline">
-							Change avatar
+							{t("Change avatar")}
 						</Button>
 					</span>
 				</SettingRow>
@@ -149,6 +159,8 @@ function AvatarRow({ identity }: { identity: SettingsResponse["identity"] }) {
 function PreferencesCard({ data }: { data: SettingsResponse }) {
 	// The React Compiler would read `deviceZone()` once and keep it (#1476).
 	"use no memo";
+	const t = useT();
+	const hasLanguages = useHasLanguages();
 	const save = useSaveSettings("general");
 	useViewerZone(); // the detected zone in the list changes after a flight
 	const device = deviceZone();
@@ -161,11 +173,12 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 	// of zones is the browser's: until the page has hydrated the list holds
 	// only the current choice, named the same on both sides (#1132).
 	const hydrated = useHydrated();
+	const autoLabel = t(AUTO_LABEL);
 	const options = useMemo(() => {
 		if (!hydrated) {
 			return picked
 				? [{ label: zoneOffsetName(picked), value: picked }]
-				: [{ label: AUTO_LABEL, value: AUTO_ZONE }];
+				: [{ label: autoLabel, value: AUTO_ZONE }];
 		}
 		const zones =
 			typeof Intl.supportedValuesOf === "function"
@@ -175,19 +188,32 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 		// stays choosable.
 		const all = picked && !zones.includes(picked) ? [picked, ...zones] : zones;
 		return [
-			{ label: `${AUTO_LABEL}: ${zonePlace(device)}`, value: AUTO_ZONE },
+			{ label: `${autoLabel}: ${zonePlace(device)}`, value: AUTO_ZONE },
 			...all.map((z) => ({ label: zoneOffsetName(z), value: z })),
 		];
-	}, [device, hydrated, picked]);
+	}, [autoLabel, device, hydrated, picked]);
 	return (
-		<SettingsCard id="preferences" title="Preferences">
+		<SettingsCard id="preferences" title={t("Preferences")}>
+			{hasLanguages && (
+				<SettingRow
+					description={t(
+						"The language of the menu and of this page. We add more pages over time."
+					)}
+					id="setting-language"
+					label={t("Language")}
+				>
+					<LanguageSelect saved={data.general.language} />
+				</SettingRow>
+			)}
 			<SettingRow
-				description="Every time on titan.tf, in the launcher and on our game servers shows in this zone. Your birthday and the quiet hours of app notifications use it too. Auto follows your browser, also when you travel."
+				description={t(
+					"Every time on titan.tf, in the launcher and on our game servers shows in this zone. Your birthday and the quiet hours of app notifications use it too. Auto follows your browser, also when you travel."
+				)}
 				id="setting-timezone"
-				label="Timezone"
+				label={t("Timezone")}
 			>
 				<OptionSelect
-					aria-label="Timezone"
+					aria-label={t("Timezone")}
 					className="min-w-56"
 					disabled={save.isPending}
 					onChange={(value) => {
@@ -209,6 +235,7 @@ function PreferencesCard({ data }: { data: SettingsResponse }) {
 }
 
 function SteamCard({ data }: { data: SettingsResponse }) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const refresh = useMutation({
@@ -218,7 +245,7 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 			),
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: async () => {
-			toast.success("Profile updated from Steam");
+			toast.success(t("Profile updated from Steam"));
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY }),
 				invalidateMe(),
@@ -242,14 +269,16 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 					<RefreshCwIcon
 						className={refresh.isPending ? "animate-spin" : undefined}
 					/>
-					Update from Steam
+					{t("Update from Steam")}
 				</Button>
 			}
-			description="Your display name comes from Steam. So does your avatar, unless you picked your own 3D character."
+			description={t(
+				"Your display name comes from Steam. So does your avatar, unless you picked your own 3D character."
+			)}
 			id="steam"
 			title="Steam"
 		>
-			<SettingRow label="Name">
+			<SettingRow label={t("Name")}>
 				<span className="text-sm">{data.identity.name}</span>
 			</SettingRow>
 			{ids.map(([label, value]) => (
@@ -257,7 +286,7 @@ function SteamCard({ data }: { data: SettingsResponse }) {
 					<span className="font-mono text-muted-foreground text-sm">
 						{value}
 					</span>
-					<CopyButton label={`Copy ${label}`} value={value} />
+					<CopyButton label={t("Copy {name}", { name: label })} value={value} />
 				</SettingRow>
 			))}
 		</SettingsCard>

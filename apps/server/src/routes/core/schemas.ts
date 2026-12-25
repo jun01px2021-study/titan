@@ -64,6 +64,11 @@ export const meResponse = z.object({
 		.boolean()
 		.optional()
 		.describe("Signed in from the game: some actions need Steam (403 SCOPE)"),
+	language: z
+		.string()
+		.nullable()
+		.optional()
+		.describe('The website\'s language ("de"); null follows the browser'),
 	level: z.number().int(),
 	levelProgress: z.number().describe("0 to 1 inside the level"),
 	newItems: z

@@ -8,13 +8,13 @@ export { MAIN_CONTENT_ID } from "@/lib/a11y";
  * shells, visually hidden until focused, so keyboard users can jump past the
  * sidebar nav and the top bar.
  */
-export function SkipLink() {
+export function SkipLink({ label = "Skip to content" }: { label?: string }) {
 	return (
 		<a
 			className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:font-medium focus:text-sm focus:shadow-md focus:outline-2 focus:outline-ring"
 			href={`#${MAIN_CONTENT_ID}`}
 		>
-			Skip to content
+			{label}
 		</a>
 	);
 }

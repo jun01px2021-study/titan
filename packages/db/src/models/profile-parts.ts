@@ -128,6 +128,7 @@ export const siteSettingsSchema = new Schema(
 		hideRoleIcons: { default: false, type: Boolean }, // (new) no role icons before the name in game chat (#1342)
 		intensity: { default: 600, type: Number }, // intensity (100–800, default 600)
 		inverseNavbar: { default: false, type: Boolean }, // inverse_navbar
+		language: { default: undefined, type: String }, // (new) language of the site; unset follows the browser (#223)
 		navbar: { default: "grey", type: String }, // navbar (colour name)
 		navDock: { default: undefined, type: Boolean }, // (new) "Menu beside the page" look; unset is not chosen yet (#668)
 		openGifts: { default: false, type: Boolean }, // new: gift-only trade offers need no trade URL

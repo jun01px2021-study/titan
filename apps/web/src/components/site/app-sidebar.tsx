@@ -16,6 +16,7 @@ import { useMe } from "@/hooks/use-me";
 import { useCustomising } from "@/hooks/use-nav-layout";
 import { useRailKeptOpen } from "@/hooks/use-rail-kept-open";
 import { RAIL_ID } from "@/hooks/use-rail-resize";
+import { useT } from "@/i18n/provider";
 import { IntentLink } from "./intent-link";
 import { NavList } from "./nav-list";
 import { RailPlay } from "./rail-play";
@@ -24,8 +25,9 @@ import { TeamPicker } from "./team-picker";
 
 /** The account button's circle while the viewer or its chunk loads. */
 function AccountLoading() {
+	const t = useT();
 	return (
-		<LoadingPart label="Loading your account" loading>
+		<LoadingPart label={t("Loading your account")} loading>
 			<div className="size-12 rounded-full" {...SKULLET_BLOCK} />
 		</LoadingPart>
 	);
@@ -57,6 +59,7 @@ const CustomiseSheet = dynamic(() =>
 const LATE = { "--i": 6 } as CSSProperties;
 
 function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
+	const t = useT();
 	const { data: me, isPending } = useMe();
 	if (isPending) {
 		return <AccountLoading />;
@@ -73,7 +76,7 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
 			<RailPlay onNavigate={onNavigate} />
 			<SteamSignInButton
 				className="h-12 w-full justify-start gap-0 rounded-full bg-foreground p-0 font-bold text-[15px] text-background hover:bg-foreground/85 [&>svg]:mx-3.5 [&>svg]:size-5"
-				label="Sign in with Steam"
+				label={t("Sign in with Steam")}
 				labelClassName="rail-label"
 				size="lg"
 			/>
@@ -101,6 +104,7 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
  * last button of the bottom bar (bottom-tabs.tsx), on that button's side.
  */
 export function AppSidebar({ keptOpen = false }: { keptOpen?: boolean }) {
+	const t = useT();
 	const { isMobile, setOpenMobile } = useSidebar();
 	// "Keep sidebar open" is a switch in the account and help menus now (#1218):
 	// a touch screen (an iPad) has no hover, so without it the rail stayed an
@@ -143,14 +147,14 @@ export function AppSidebar({ keptOpen = false }: { keptOpen?: boolean }) {
 					    the logo row holds the logo and the close button (#784). */}
 					<div className="flex h-14 shrink-0 items-center justify-between gap-2 border-sidebar-border border-b pr-2 pl-4">
 						<IntentLink
-							aria-label="Titan home"
+							aria-label={t("Titan home")}
 							href="/"
 							onClick={() => setOpenMobile(false)}
 						>
 							<Logo className="text-[2.25rem]" />
 						</IntentLink>
 						<Button
-							aria-label="Close menu"
+							aria-label={t("Close menu")}
 							onClick={() => setOpenMobile(false)}
 							size="icon"
 							variant="ghost"
@@ -191,7 +195,7 @@ export function AppSidebar({ keptOpen = false }: { keptOpen?: boolean }) {
 			>
 				<div className="flex h-20 shrink-0 items-center">
 					<IntentLink
-						aria-label="Titan home"
+						aria-label={t("Titan home")}
 						className="flex items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
 						href="/"
 					>

@@ -10,6 +10,7 @@ import { useState } from "react";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { FeaturedStatTiles } from "@/components/social/featured-stats";
 import { useFeaturedStatsSettings } from "@/components/social/use-featured-stats-settings";
+import { useT } from "@/i18n/provider";
 
 /** Loaded on first open, as on the profile. */
 const FeaturedStatsPicker = dynamic(
@@ -25,17 +26,18 @@ const FeaturedStatsPicker = dynamic(
  * hero shows now and opens the same picker as the hero's edit button.
  */
 export function FeaturedStatsCard({ steamId }: { steamId: string }) {
+	const t = useT();
 	const settings = useFeaturedStatsSettings();
 	const [open, setOpen] = useState(false);
 	const [opened, setOpened] = useState(false);
 	const view = settings.data?.view;
-	let shown = "Loading your stats…";
+	let shown = t("Loading your stats…");
 	if (settings.isError) {
-		shown = "Your stats could not be loaded.";
+		shown = t("Your stats could not be loaded.");
 	} else if (view) {
 		shown = view.picked
-			? "Your pick, in your order."
-			: "The default set: you haven't picked any.";
+			? t("Your pick, in your order.")
+			: t("The default set: you haven't picked any.");
 	}
 	return (
 		<SettingsCard
@@ -46,17 +48,20 @@ export function FeaturedStatsCard({ steamId }: { steamId: string }) {
 					size="sm"
 					variant="outline"
 				>
-					View profile
+					{t("View profile")}
 				</Button>
 			}
-			description={`Up to ${FEATURED_STATS_MAX} stats next to your name on your profile. The first three show when someone hovers your name. Values are always live.`}
+			description={t(
+				"Up to {count} stats next to your name on your profile. The first three show when someone hovers your name. Values are always live.",
+				{ count: FEATURED_STATS_MAX }
+			)}
 			id="featured-stats"
-			title="Featured stats"
+			title={t("Featured stats")}
 		>
 			<SettingRow
 				description={shown}
 				id="setting-featured-stats"
-				label="Stats on your profile"
+				label={t("Stats on your profile")}
 			>
 				<Button
 					disabled={!settings.data}
@@ -67,7 +72,7 @@ export function FeaturedStatsCard({ steamId }: { steamId: string }) {
 					size="sm"
 					variant="outline"
 				>
-					<PencilIcon /> Choose stats
+					<PencilIcon /> {t("Choose stats")}
 				</Button>
 			</SettingRow>
 			{view && view.tiles.length > 0 ? (

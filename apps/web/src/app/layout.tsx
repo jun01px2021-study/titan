@@ -16,6 +16,8 @@ import { ListMemoryScript } from "@/components/site/list-memory-script";
 import { SeenBadgesScript } from "@/components/site/seen-badges-script";
 import { StaffConsoleMark } from "@/components/site/staff-console-mark";
 import { ENV } from "@/env";
+import { I18nProvider } from "@/i18n/provider";
+import { siteI18n } from "@/i18n/server";
 import {
 	ingameLook,
 	LEGACY_TEAM_COOKIE,
@@ -54,16 +56,18 @@ const BARE_THEME_SCRIPT =
 
 /** What the client providers start from. A bare page has none of them. */
 const loadShell = async () => {
-	const [initialMe, initialSwitches] = await Promise.all([
+	const [i18n, initialMe, initialSwitches] = await Promise.all([
+		siteI18n(),
 		loadInitialMe(),
 		getFeatureSwitches(),
 	]);
-	return { initialMe, initialSwitches };
+	return { i18n, initialMe, initialSwitches };
 };
 
 /** The site around every other page: client providers and panel links. */
 function SiteShell({
 	children,
+	i18n,
 	ingame,
 	initialMe,
 	initialSwitches,
@@ -79,13 +83,17 @@ function SiteShell({
 		<>
 			{ingame ? <IngameLinks /> : null}
 			<StaffConsoleMark />
-			<Providers
-				initialMe={initialMe}
-				initialSwitches={initialSwitches}
-				nonce={nonce}
-			>
-				{children}
-			</Providers>
+			{/* The menus' language (#223). The pages are English, so `lang` on
+			    <html> stays "en" and translated parts name their own. */}
+			<I18nProvider value={i18n}>
+				<Providers
+					initialMe={initialMe}
+					initialSwitches={initialSwitches}
+					nonce={nonce}
+				>
+					{children}
+				</Providers>
+			</I18nProvider>
 		</>
 	);
 }

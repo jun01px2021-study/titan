@@ -18,6 +18,7 @@ import {
 	SettingSelect,
 } from "@/components/core/player-setting-rows";
 import { SettingRow } from "@/components/core/setting-controls";
+import { useT } from "@/i18n/provider";
 import {
 	type ListedSetting,
 	type SettingValue,
@@ -81,8 +82,9 @@ interface FieldProps {
 
 /** Text or a colour: its name over the box. */
 function TypedField({ locked, onChange, setting, value }: FieldProps) {
+	const t = useT();
 	const id = `plus-${setting.key}`;
-	const label = sentenceLabel(setting.label);
+	const label = t(sentenceLabel(setting.label));
 	const lock = locked ? <LockBadge access={setting.access} /> : null;
 	return (
 		<div className="space-y-1.5" id={settingAnchor(setting.key)}>
@@ -110,7 +112,9 @@ function TypedField({ locked, onChange, setting, value }: FieldProps) {
 				/>
 			)}
 			{setting.description ? (
-				<p className="text-muted-foreground text-xs">{setting.description}</p>
+				<p className="text-muted-foreground text-xs">
+					{t(setting.description)}
+				</p>
 			) : null}
 		</div>
 	);
@@ -118,7 +122,8 @@ function TypedField({ locked, onChange, setting, value }: FieldProps) {
 
 /** A choice with its dropdown, or a switch: one settings line. */
 function ChoiceField({ locked, onChange, setting, value }: FieldProps) {
-	const label = sentenceLabel(setting.label);
+	const t = useT();
+	const label = t(sentenceLabel(setting.label));
 	let control: ReactNode = null;
 	if (setting.type === "boolean") {
 		control = (
@@ -143,7 +148,7 @@ function ChoiceField({ locked, onChange, setting, value }: FieldProps) {
 	return control ? (
 		<SettingRow
 			badge={locked ? <LockBadge access={setting.access} /> : undefined}
-			description={setting.description}
+			description={setting.description && t(setting.description)}
 			id={settingAnchor(setting.key)}
 			label={label}
 		>
@@ -205,11 +210,12 @@ export function PlusSaveBar({
 	problem: string | null;
 	saving: boolean;
 }) {
-	const text = saving ? "Saving…" : label;
+	const t = useT();
+	const text = saving ? t("Saving…") : label;
 	return (
 		<div className="flex flex-wrap items-center justify-end gap-3 pt-3">
 			<p className="text-destructive text-sm" role="alert">
-				{problem ? `Not saved. ${problem}` : null}
+				{problem ? t("Not saved. {problem}", { problem }) : null}
 			</p>
 			<Button busy={saving} disabled={disabled} size="sm" type="submit">
 				{text}

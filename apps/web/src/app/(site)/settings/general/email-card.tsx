@@ -19,6 +19,7 @@ import {
 	errorMessage,
 	SETTINGS_QUERY_KEY,
 } from "@/components/core/use-settings";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 
@@ -61,6 +62,7 @@ const CATEGORIES: {
  * always sent to a confirmed address.
  */
 export function EmailCard() {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const status = useQuery({
 		queryFn: () => api.get<EmailStatus>(PATH),
@@ -75,7 +77,9 @@ export function EmailCard() {
 		onSuccess: (next) => {
 			onSaved(next);
 			setCode("");
-			toast.success(`Code sent to ${next.address}`);
+			toast.success(
+				t("Code sent to {address}", { address: next.address ?? "" })
+			);
 		},
 	});
 	const confirm = useMutation({
@@ -83,7 +87,7 @@ export function EmailCard() {
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: (next) => {
 			onSaved(next);
-			toast.success("Email confirmed");
+			toast.success(t("Email confirmed"));
 		},
 	});
 	const prefs = useMutation({
@@ -99,25 +103,29 @@ export function EmailCard() {
 	}
 	return (
 		<SettingsCard
-			description="Receipts, account activity and recaps from us. Receipts and ban or appeal notices always reach a confirmed address."
+			description={t(
+				"Receipts, account activity and recaps from us. Receipts and ban or appeal notices always reach a confirmed address."
+			)}
 			id="email-settings"
-			title="Email"
+			title={t("Email")}
 		>
 			{data.address ? (
 				<SettingRow
 					badge={
 						data.verified ? (
-							<Badge variant="secondary">Confirmed</Badge>
+							<Badge variant="secondary">{t("Confirmed")}</Badge>
 						) : (
-							<Badge variant="outline">Not confirmed</Badge>
+							<Badge variant="outline">{t("Not confirmed")}</Badge>
 						)
 					}
 					description={
 						data.verified
 							? data.address
-							: `We only email ${data.address} after you confirm it.`
+							: t("We only email {address} after you confirm it.", {
+									address: data.address,
+								})
 					}
-					label="Address"
+					label={t("Address")}
 				>
 					{data.verified ? null : (
 						<Button
@@ -126,16 +134,18 @@ export function EmailCard() {
 							size="sm"
 							variant={data.codePending ? "ghost" : "outline"}
 						>
-							{data.codePending ? "Send a new code" : "Send code"}
+							{data.codePending ? t("Send a new code") : t("Send code")}
 						</Button>
 					)}
 				</SettingRow>
 			) : (
 				<SettingRow
-					description="Add your email in Profile above, then confirm it here."
-					label="Address"
+					description={t(
+						"Add your email in Profile above, then confirm it here."
+					)}
+					label={t("Address")}
 				>
-					<span className="text-muted-foreground text-sm">None</span>
+					<span className="text-muted-foreground text-sm">{t("None")}</span>
 				</SettingRow>
 			)}
 			{data.codePending ? (
@@ -147,7 +157,7 @@ export function EmailCard() {
 					}}
 				>
 					<label className="text-sm" htmlFor="email-code">
-						Enter the 6-digit code we emailed you
+						{t("Enter the 6-digit code we emailed you")}
 					</label>
 					<div className="flex gap-2">
 						<Input
@@ -165,7 +175,7 @@ export function EmailCard() {
 							size="sm"
 							type="submit"
 						>
-							Confirm
+							{t("Confirm")}
 						</Button>
 					</div>
 				</form>
@@ -173,13 +183,13 @@ export function EmailCard() {
 			{data.verified
 				? CATEGORIES.map((c) => (
 						<SettingRow
-							description={c.description}
+							description={t(c.description)}
 							id={`setting-email-${c.key}`}
 							key={c.key}
-							label={c.label}
+							label={t(c.label)}
 						>
 							<Switch
-								aria-label={c.label}
+								aria-label={t(c.label)}
 								checked={data.categories[c.key]}
 								disabled={prefs.isPending}
 								onCheckedChange={(on: boolean) => {
@@ -195,25 +205,30 @@ export function EmailCard() {
 			{data.verified ? (
 				<>
 					<div className="space-y-0.5 pt-4">
-						<p className="font-medium text-sm">Email by notification type</p>
+						<p className="font-medium text-sm">
+							{t("Email by notification type")}
+						</p>
 						<p className="text-muted-foreground text-sm">
-							Turn off email for one kind of notification: its instant emails
-							and its part of the daily digest.
+							{t(
+								"Turn off email for one kind of notification: its instant emails and its part of the daily digest."
+							)}
 						</p>
 					</div>
-					{EMAIL_TOPICS.map((t) => (
+					{EMAIL_TOPICS.map((topic) => (
 						<SettingRow
-							description={EMAIL_TOPIC_LABELS[t].description}
-							key={t}
-							label={EMAIL_TOPIC_LABELS[t].label}
+							description={t(EMAIL_TOPIC_LABELS[topic].description)}
+							key={topic}
+							label={t(EMAIL_TOPIC_LABELS[topic].label)}
 						>
 							<Switch
-								aria-label={`${EMAIL_TOPIC_LABELS[t].label} emails`}
-								checked={data.topics[t]}
+								aria-label={t("{topic} emails", {
+									topic: t(EMAIL_TOPIC_LABELS[topic].label),
+								})}
+								checked={data.topics[topic]}
 								disabled={prefs.isPending}
 								onCheckedChange={(on: boolean) => {
 									const topics: Partial<Record<EmailTopic, boolean>> = {
-										[t]: on,
+										[topic]: on,
 									};
 									prefs.mutate({ topics });
 								}}

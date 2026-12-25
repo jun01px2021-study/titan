@@ -19,6 +19,7 @@ export const SAMPLE_SETTINGS: SettingsResponse = {
 	general: {
 		bio: "Medic main since 2012. Trading hats on weekends.",
 		contactEmail: "player@example.com",
+		language: "",
 		statusText: "Looking for a pocket soldier",
 		timezone: "",
 		timezoneAuto: true,

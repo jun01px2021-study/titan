@@ -11,6 +11,7 @@ import { Switch } from "@hype/ui/components/switch";
 
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { useNews } from "@/hooks/use-news";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { NEWS_KEY } from "@/lib/live/query-keys";
@@ -31,9 +32,11 @@ const VIEWS = [
  * number of new things on their row of the menu, on every device.
  */
 export function NewsCard() {
+	const t = useT();
 	const news = useNews();
 	const save = useInstantSave<NewsShown, News>({
-		failed: ({ section }) => `${NEWS_LABEL[section].title} was not changed`,
+		failed: ({ section }) =>
+			t("{title} was not changed", { title: t(NEWS_LABEL[section].title) }),
 		// The answer holds everything the change touched.
 		refresh: () => undefined,
 		save: (change) => api.put<News>(`${NEWS_PATH}/shown`, change),
@@ -45,15 +48,17 @@ export function NewsCard() {
 	}
 	return (
 		<SettingsCard
-			description="The menu shows how many things are new since you last looked, and a ! when something is ready to claim. Pick which parts count."
+			description={t(
+				"The menu shows how many things are new since you last looked, and a ! when something is ready to claim. Pick which parts count."
+			)}
 			id="whats-new"
-			title="What's new"
+			title={t("What's new")}
 		>
 			{NEWS_SECTIONS.map((section) => {
-				const { description, title } = NEWS_LABEL[section];
+				const title = t(NEWS_LABEL[section].title);
 				return (
 					<SettingRow
-						description={description}
+						description={t(NEWS_LABEL[section].description)}
 						id={`setting-new-${section}`}
 						key={section}
 						label={title}

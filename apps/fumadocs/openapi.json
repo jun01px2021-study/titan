@@ -14967,6 +14967,7 @@
 										"contributor": {"description":"The Contributor mark beside the player's name; null without","anyOf":[{"type":"object","properties":{"repos":{"type":"array","items":{"type":"object","properties":{"commits":{"type":"number"},"repo":{"type":"string"}},"required":["commits","repo"],"additionalProperties":false}}},"required":["repos"],"additionalProperties":false},{"type":"null"}]},
 										"flair": {"description":"Worn flair ids by kind (hat, frame, siteTheme); null without","anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 										"inGame": {"description":"Signed in from the game: some actions need Steam (403 SCOPE)","type":"boolean"},
+										"language": {"description":"The website's language (\"de\"); null follows the browser","type":["string","null"]},
 										"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
 										"newItems": {"description":"Inventory items the player has not looked at yet","type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -16442,7 +16443,7 @@
 				"operationId": "patch_api_core_settings_general",
 				"responses": {"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["core"],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"bio":{"type":"string","maxLength":5000},"contactEmail":{"anyOf":[{"type":"string","const":""},{"type":"string","maxLength":254,"format":"email","pattern":"^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"}]},"detectedTimezone":{"type":"string","maxLength":64},"statusText":{"type":"string","maxLength":140},"timezone":{"type":"string","maxLength":64},"timezoneFixed":{"type":"boolean"},"username":{"type":"string","maxLength":32,"pattern":"^[a-z0-9]*$"}}}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"bio":{"type":"string","maxLength":5000},"contactEmail":{"anyOf":[{"type":"string","const":""},{"type":"string","maxLength":254,"format":"email","pattern":"^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"}]},"detectedTimezone":{"type":"string","maxLength":64},"language":{"anyOf":[{"type":"string","const":""},{"type":"string","enum":["en","de","pl"]}]},"statusText":{"type":"string","maxLength":140},"timezone":{"type":"string","maxLength":64},"timezoneFixed":{"type":"boolean"},"username":{"type":"string","maxLength":32,"pattern":"^[a-z0-9]*$"}}}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -16942,6 +16943,7 @@
 												"contributor": {"description":"The Contributor mark beside the player's name; null without","anyOf":[{"type":"object","properties":{"repos":{"type":"array","items":{"type":"object","properties":{"commits":{"type":"number"},"repo":{"type":"string"}},"required":["commits","repo"],"additionalProperties":false}}},"required":["repos"],"additionalProperties":false},{"type":"null"}]},
 												"flair": {"description":"Worn flair ids by kind (hat, frame, siteTheme); null without","anyOf":[{"$ref":"#/components/schemas/FlairLoadout"},{"type":"null"}]},
 												"inGame": {"description":"Signed in from the game: some actions need Steam (403 SCOPE)","type":"boolean"},
+												"language": {"description":"The website's language (\"de\"); null follows the browser","type":["string","null"]},
 												"level": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"levelProgress": {"type":"number","description":"0 to 1 inside the level"},
 												"newItems": {"description":"Inventory items the player has not looked at yet","type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},

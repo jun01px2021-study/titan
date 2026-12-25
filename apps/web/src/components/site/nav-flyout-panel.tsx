@@ -18,6 +18,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { isOpenHref, type NavChild } from "@/config/nav";
+import { useT } from "@/i18n/provider";
 import { RAIL_DEFAULT } from "@/lib/rail-width";
 
 import { IntentLink } from "./intent-link";
@@ -144,6 +145,7 @@ export function FlyoutPanel({
 	parent: HTMLElement | null;
 	root: FlyoutRoot;
 }) {
+	const t = useT();
 	const pathname = usePathname();
 	const search = useOpenQuery();
 	const box = useRef<HTMLDivElement>(null);
@@ -363,7 +365,7 @@ export function FlyoutPanel({
 							isOpen={isOpen}
 							items={open.pages ?? []}
 							key={sub.at}
-							label={`${open.title} pages`}
+							label={t("{title} pages", { title: open.title })}
 							onBack={() => {
 								const { at } = sub;
 								show(null);

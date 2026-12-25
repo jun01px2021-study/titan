@@ -9,6 +9,7 @@ import {
 	categoryOf,
 } from "@/components/core/notification-categories";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
+import { useT } from "@/i18n/provider";
 import {
 	type NotificationFlag,
 	useNotificationPrefs,
@@ -48,8 +49,11 @@ function Heading({ children }: { children: ReactNode }) {
  * The phone app has the same category switches.
  */
 export function NotificationsCard() {
+	const t = useT();
 	const { data } = useNotificationPrefs();
-	const save = useSaveNotificationPrefs();
+	const save = useSaveNotificationPrefs(
+		t("Notification setting was not changed")
+	);
 	if (!data) {
 		return null;
 	}
@@ -62,40 +66,50 @@ export function NotificationsCard() {
 	);
 	return (
 		<SettingsCard
-			description="Where Titan notifies you, and about what. The bell on the site keeps everything except the reminders and votes you turn off."
+			description={t(
+				"Where Titan notifies you, and about what. The bell on the site keeps everything except the reminders and votes you turn off."
+			)}
 			id="notifications"
-			title="Notifications"
+			title={t("Notifications")}
 		>
-			<Heading>Where</Heading>
+			<Heading>{t("Where")}</Heading>
 			<BrowserPushRow />
 			<SettingRow
-				description="Windows notifications, also while the launcher is minimized."
+				description={t(
+					"Windows notifications, also while the launcher is minimized."
+				)}
 				id="setting-launcher-notifications"
-				label="Launcher"
+				label={t("Launcher")}
 			>
-				{flag("launcher", "Launcher")}
+				{flag("launcher", t("Launcher"))}
 			</SettingRow>
 			{data.launcher ? (
 				<SettingRow
-					description="The launcher shows nothing until you close the game."
+					description={t(
+						"The launcher shows nothing until you close the game."
+					)}
 					id="setting-launcher-quiet"
-					label="Quiet while a game runs"
+					label={t("Quiet while a game runs")}
 				>
-					{flag("launcherQuietInGame", "Quiet while a game runs")}
+					{flag("launcherQuietInGame", t("Quiet while a game runs"))}
 				</SettingRow>
 			) : null}
 			<SettingRow
-				description="On every phone you signed in to the app with."
+				description={t("On every phone you signed in to the app with.")}
 				id="setting-phone-notifications"
-				label="Phone app"
+				label={t("Phone app")}
 			>
-				{flag("push", "Phone app")}
+				{flag("push", t("Phone app"))}
 			</SettingRow>
-			<Heading>About what</Heading>
+			<Heading>{t("About what")}</Heading>
 			{CATEGORY_ORDER.map((key) => {
-				const { label } = categoryOf(key);
+				const label = t(categoryOf(key).label);
 				return (
-					<SettingRow description={CATEGORY_TEXT[key]} key={key} label={label}>
+					<SettingRow
+						description={t(CATEGORY_TEXT[key])}
+						key={key}
+						label={label}
+					>
 						<Switch
 							aria-label={label}
 							checked={data.categories[key]}
@@ -107,43 +121,51 @@ export function NotificationsCard() {
 				);
 			})}
 			<SettingRow
-				description="A notification 30 minutes before an event you answered Going or Maybe."
+				description={t(
+					"A notification 30 minutes before an event you answered Going or Maybe."
+				)}
 				id="setting-event-reminders"
-				label="Event reminders"
+				label={t("Event reminders")}
 			>
-				{flag("eventReminders", "Event reminders")}
+				{flag("eventReminders", t("Event reminders"))}
 			</SettingRow>
 			<SettingRow
-				description="A notification 10 minutes before each Overcharge Storm."
+				description={t(
+					"A notification 10 minutes before each Overcharge Storm."
+				)}
 				id="setting-storm-reminders"
-				label="Storm reminders"
+				label={t("Storm reminders")}
 			>
-				{flag("stormReminders", "Storm reminders")}
+				{flag("stormReminders", t("Storm reminders"))}
 			</SettingRow>
 			<SettingRow
-				description="In the bell when a community vote opens, or when someone you follow posts a poll in the forum."
+				description={t(
+					"In the bell when a community vote opens, or when someone you follow posts a poll in the forum."
+				)}
 				id="setting-new-votes"
-				label="New votes"
+				label={t("New votes")}
 			>
-				{flag("newVotes", "New votes")}
+				{flag("newVotes", t("New votes"))}
 			</SettingRow>
 			<SettingRow
-				description="In the bell when a vote or poll you voted in closes."
+				description={t("In the bell when a vote or poll you voted in closes.")}
 				id="setting-vote-results"
-				label="Vote results"
+				label={t("Vote results")}
 			>
-				{flag("voteResults", "Vote results")}
+				{flag("voteResults", t("Vote results"))}
 			</SettingRow>
 			<SettingRow
-				description="Show what somebody wrote to you in notifications of the browser and the launcher. Off, they only say who wrote."
+				description={t(
+					"Show what somebody wrote to you in notifications of the browser and the launcher. Off, they only say who wrote."
+				)}
 				id="setting-message-text"
-				label="Show message text"
+				label={t("Show message text")}
 			>
-				{flag("showPrivateText", "Show message text")}
+				{flag("showPrivateText", t("Show message text"))}
 			</SettingRow>
 			{data.quietHours.enabled ? (
 				<p className="py-3 text-muted-foreground text-xs">
-					The quiet hours you set in the phone app count for every place.
+					{t("The quiet hours you set in the phone app count for every place.")}
 				</p>
 			) : null}
 		</SettingsCard>

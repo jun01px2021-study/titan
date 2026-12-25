@@ -20,6 +20,7 @@ export const COOKIE_ROWS: string[][] = [
 		"Protects linking a Discord or GitHub account",
 		"5 minutes",
 	],
+	["titan-language", "Remembers the language you picked", "1 year"],
 	[
 		"titan-look",
 		"Remembers your accent colour, dark shade and page width",

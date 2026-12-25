@@ -9,6 +9,8 @@ import {
 } from "@/components/core/settings-nav";
 import { SettingsSearch } from "@/components/core/settings-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
+import { MoreMessages } from "@/i18n/provider";
+import { getT, messagesFor } from "@/i18n/server";
 import { getMe } from "@/lib/session";
 import { settingsReturnPath } from "@/lib/settings-return";
 
@@ -24,18 +26,24 @@ export default async function SettingsLayout({
 		const back = settingsReturnPath((await headers()).get("x-request-path"));
 		redirect(`/login?callbackURL=${encodeURIComponent(back)}`);
 	}
+	const [t, messages] = await Promise.all([getT(), messagesFor("settings")]);
 	return (
 		<PageContainer>
-			<SettingsSubNav />
-			<PageHeader description={<SettingsDescription />} title="Settings" />
-			<div className="grid grid-cols-1 gap-6 md:grid-cols-[180px_minmax(0,1fr)]">
-				<aside className="hidden min-w-0 md:sticky md:top-16 md:block md:self-start">
-					<SettingsNav />
-				</aside>
-				<div className="min-w-0 space-y-4">
-					<SettingsSearch>{children}</SettingsSearch>
+			<MoreMessages messages={messages}>
+				<SettingsSubNav />
+				<PageHeader
+					description={<SettingsDescription />}
+					title={t("Settings")}
+				/>
+				<div className="grid grid-cols-1 gap-6 md:grid-cols-[180px_minmax(0,1fr)]">
+					<aside className="hidden min-w-0 md:sticky md:top-16 md:block md:self-start">
+						<SettingsNav />
+					</aside>
+					<div className="min-w-0 space-y-4">
+						<SettingsSearch>{children}</SettingsSearch>
+					</div>
 				</div>
-			</div>
+			</MoreMessages>
 		</PageContainer>
 	);
 }

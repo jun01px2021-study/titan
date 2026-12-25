@@ -41,6 +41,7 @@ import { PlayerLevels } from "@/components/progression/player-levels";
 import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { profileHref } from "@/components/site/user-chip";
 import { useLook } from "@/hooks/use-look";
+import { useI18n, useT } from "@/i18n/provider";
 import { ACCENTS, parseAccent } from "@/lib/accent";
 import { toast } from "@/lib/toast";
 import type { Me } from "@/lib/types";
@@ -72,13 +73,14 @@ const AvatarPicker = dynamic(
 /** A gap between the menu's groups: space, not a rule. */
 const GAP = "mx-2 my-1 bg-transparent";
 
-async function signOut() {
+/** `failed` is what to say when the player is still signed in. */
+async function signOut(failed: string) {
 	// Loaded on demand: keeps better-auth out of the shell's first-load JS.
 	const { authClient } = await import("@/lib/auth-client");
 	const { error } = await authClient.signOut();
 	if (error) {
 		// Still signed in: say so instead of leaving as if signed out.
-		toast.error("Could not sign out. Check your connection and try again.");
+		toast.error(failed);
 		return;
 	}
 	const { dropPushOnSignOut } = await import("@/lib/browser-push");
@@ -120,6 +122,7 @@ function AccountAvatar({
  * of their own (`Levels`).
  */
 function Identity({ chevron, me }: { chevron: string; me: Me }) {
+	const t = useT();
 	return (
 		<span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-left">
 			<span className="min-w-0 truncate font-bold text-base text-foreground leading-5">
@@ -127,7 +130,7 @@ function Identity({ chevron, me }: { chevron: string; me: Me }) {
 			</span>
 			<MyMarks className="self-center" me={me} />
 			<span className="ml-auto flex shrink-0 items-center gap-0.5 self-center whitespace-nowrap pl-1 text-muted-foreground text-xs">
-				Profile
+				{t("Profile")}
 				<ChevronRightIcon aria-hidden="true" className={chevron} />
 			</span>
 		</span>
@@ -155,6 +158,7 @@ export function UserMenu({
 	/** `row`: the rail's account row (avatar, name, level). */
 	variant?: "icon" | "row";
 }) {
+	const t = useT();
 	const { isMobile } = useSidebar();
 	const [avatar, setAvatar] = useState(false);
 	const picker = useOpenedOnce(avatar);
@@ -176,7 +180,7 @@ export function UserMenu({
 	const face = (
 		<>
 			{/* Before the visible name and level, which stay part of the button's name. */}
-			<span className="sr-only">Account</span>
+			<span className="sr-only">{t("Account")}</span>
 			{/* `row` is the rail's account row: the avatar sits in the rail's 3rem
 			    icon box and the name fades in beside it (`.rail-label`). */}
 			<span
@@ -200,7 +204,7 @@ export function UserMenu({
 						<MyMarks me={me} />
 					</span>
 					<span className="block truncate font-normal text-muted-foreground text-xs">
-						Level <LevelNum value={me.level} />
+						{t("Level")} <LevelNum value={me.level} />
 					</span>
 				</span>
 			) : null}
@@ -246,7 +250,9 @@ function AccountDropdown({
 	/** The rail's account row: open beside the closed rail (`useRailAnchor`). */
 	anchor?: ReturnType<typeof useRailAnchor>["anchor"];
 }) {
+	const t = useT();
 	const router = useRouter();
+	const { lang } = useI18n();
 	const { look } = useLook();
 	const { setAccent } = useSetAccent();
 	const profileLink = ((profileHref(me.user.steamId) as string | null) ??
@@ -257,6 +263,7 @@ function AccountDropdown({
 			<DropdownMenuContent
 				{...(anchor ? { ...RAIL_MENU, anchor } : { align: "end" as const })}
 				className="w-72 p-1.5"
+				lang={lang}
 			>
 				{/* Who you are and what you hold. The row opens the profile. */}
 				<div className="rounded-xl bg-muted p-1.5">
@@ -276,7 +283,7 @@ function AccountDropdown({
 						<span className={MENU_TILE}>
 							<CircleUserRoundIcon />
 						</span>
-						Change avatar
+						{t("Change avatar")}
 					</DropdownMenuItem>
 					{/* The player's own order (#849); Studio, help and legal too. */}
 					<MenuPlaceItems />
@@ -293,7 +300,7 @@ function AccountDropdown({
 									className="size-3.5 rounded-full bg-brand"
 								/>
 							</span>
-							Accent colour
+							{t("Accent colour")}
 						</DropdownMenuSubTrigger>
 						<DropdownMenuSubContent className="w-48 p-1.5" sideOffset={6}>
 							<DropdownMenuRadioGroup
@@ -310,7 +317,7 @@ function AccountDropdown({
 											aria-hidden="true"
 											className={`mx-0.5 size-3.5 rounded-full ${option.swatch}`}
 										/>
-										{option.name}
+										{t(option.name)}
 									</DropdownMenuRadioItem>
 								))}
 							</DropdownMenuRadioGroup>
@@ -324,13 +331,17 @@ function AccountDropdown({
 				<DropdownMenuSeparator className={GAP} />
 				<DropdownMenuItem
 					className={MENU_ROW}
-					onClick={signOut}
+					onClick={() =>
+						signOut(
+							t("Could not sign out. Check your connection and try again.")
+						)
+					}
 					variant="destructive"
 				>
 					<span className={cn(MENU_TILE, "bg-destructive/10 text-destructive")}>
 						<LogOutIcon />
 					</span>
-					Sign out
+					{t("Sign out")}
 				</DropdownMenuItem>
 				{/* The build, then the owner line (#1054). */}
 				<DropdownMenuSeparator className={GAP} />
@@ -346,8 +357,10 @@ function AccountDropdown({
  * open in place.
  */
 function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	const close = () => setOpen(false);
+	const { lang } = useI18n();
 	const { look } = useLook();
 	const { setAccent } = useSetAccent();
 	const profileLink = ((profileHref(me.user.steamId) as string | null) ??
@@ -355,8 +368,12 @@ function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 	return (
 		<Dialog onOpenChange={setOpen} open={open}>
 			<DialogTrigger render={trigger}>{face}</DialogTrigger>
-			<DialogContent className="gap-2.5 px-3 pt-5" showCloseButton={false}>
-				<DialogTitle className="sr-only">Account</DialogTitle>
+			<DialogContent
+				className="gap-2.5 px-3 pt-5"
+				lang={lang}
+				showCloseButton={false}
+			>
+				<DialogTitle className="sr-only">{t("Account")}</DialogTitle>
 				<div className="rounded-2xl bg-muted p-2">
 					<Link
 						className="flex items-center gap-3 rounded-xl p-1.5 outline-none hover:bg-foreground/[0.05] focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/[0.08]"
@@ -381,24 +398,24 @@ function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 						<span className={MENU_TILE}>
 							<CircleUserRoundIcon />
 						</span>
-						Change avatar
+						{t("Change avatar")}
 					</button>
 					<MenuPlaceSections onNavigate={close} />
 				</div>
 				<div className="flex flex-col gap-2.5 rounded-2xl bg-muted/70 p-2.5">
 					<div className="flex items-center justify-between gap-2">
-						<span className="font-medium text-sm">Theme</span>
+						<span className="font-medium text-sm">{t("Theme")}</span>
 						<ThemePill />
 					</div>
 					<SiteThemeRow />
 					<ThemeSnowRow />
 					<DisplaySwitchRows />
 					<div className="flex flex-col gap-2">
-						<span className="font-medium text-sm">Accent colour</span>
+						<span className="font-medium text-sm">{t("Accent colour")}</span>
 						<div className="grid grid-cols-6 justify-items-center gap-y-2">
 							{ACCENTS.map((option) => (
 								<button
-									aria-label={option.name}
+									aria-label={t(option.name)}
 									aria-pressed={look.accent === option.id}
 									className={cn(
 										"grid size-9 place-items-center rounded-full text-white outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted",
@@ -422,11 +439,15 @@ function AccountSheet({ face, me, onAvatar, trigger }: MenuProps) {
 				</div>
 				<button
 					className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-destructive/10 font-semibold text-destructive text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring active:bg-destructive/15"
-					onClick={signOut}
+					onClick={() =>
+						signOut(
+							t("Could not sign out. Check your connection and try again.")
+						)
+					}
 					type="button"
 				>
 					<LogOutIcon aria-hidden="true" className="size-4" />
-					Sign out
+					{t("Sign out")}
 				</button>
 				<MenuFinePrint className="px-1 pt-1" />
 			</DialogContent>

@@ -9,6 +9,7 @@ import { MUSIC_TOGGLE_ATTR } from "@/components/seasonal/music/music-setting";
 import { useMusicToggle } from "@/components/seasonal/music/music-toggle";
 import { useLook } from "@/hooks/use-look";
 import { setRailKeptOpen, useRailKeptOpen } from "@/hooks/use-rail-kept-open";
+import { useT } from "@/i18n/provider";
 import { useSetSiteChoice } from "./site-choice-sync";
 
 /** Marks the music switch: its own press does not also start the music. */
@@ -28,6 +29,7 @@ export function DisplaySwitchItems({
 	rowClassName: string;
 	tileClassName: string;
 }) {
+	const t = useT();
 	const music = useMusicToggle();
 	const keptOpen = useRailKeptOpen();
 	const { look } = useLook();
@@ -44,7 +46,7 @@ export function DisplaySwitchItems({
 					<span className={tileClassName}>
 						<MusicIcon aria-hidden="true" />
 					</span>
-					Christmas music
+					{t("Christmas music")}
 				</DropdownMenuSwitchItem>
 			) : null}
 			<DropdownMenuSwitchItem
@@ -55,7 +57,7 @@ export function DisplaySwitchItems({
 				<span className={tileClassName}>
 					<PanelLeftIcon aria-hidden="true" />
 				</span>
-				Keep sidebar open
+				{t("Keep sidebar open")}
 			</DropdownMenuSwitchItem>
 			{look.fullWidth || look.quiet ? null : (
 				<DropdownMenuSwitchItem
@@ -67,7 +69,7 @@ export function DisplaySwitchItems({
 					<span className={tileClassName}>
 						<PanelLeftDashedIcon aria-hidden="true" />
 					</span>
-					Menu beside the page
+					{t("Menu beside the page")}
 				</DropdownMenuSwitchItem>
 			)}
 		</>
@@ -79,16 +81,17 @@ export function DisplaySwitchItems({
  * label-left, switch-right row. Phones have no sidebar to keep open.
  */
 export function DisplaySwitchRows() {
+	const t = useT();
 	const music = useMusicToggle();
 	if (!music) {
 		return null;
 	}
 	return (
 		<div className="flex items-center justify-between gap-2">
-			<span className="font-medium text-sm">Christmas music</span>
+			<span className="font-medium text-sm">{t("Christmas music")}</span>
 			<Switch
 				{...MUSIC}
-				aria-label="Christmas music"
+				aria-label={t("Christmas music")}
 				checked={music.on}
 				onCheckedChange={(checked) => music.set(checked)}
 			/>

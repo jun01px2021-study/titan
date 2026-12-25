@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 
 import { SubNav } from "@/components/site/sub-nav";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 
 export interface SettingsTab {
 	/** The page's one line under the Settings title (else the summary). */
@@ -59,10 +60,11 @@ const useSettingsTabs = () =>
  * `SettingsSubNav` above the title instead.
  */
 export function SettingsNav() {
+	const t = useT();
 	const tabs = useSettingsTabs();
 	const pathname = usePathname();
 	return (
-		<nav aria-label="Settings" className="hidden flex-col gap-0.5 md:flex">
+		<nav aria-label={t("Settings")} className="hidden flex-col gap-0.5 md:flex">
 			{tabs.map((tab) => {
 				const active = pathname === tab.href;
 				return (
@@ -75,7 +77,7 @@ export function SettingsNav() {
 						href={tab.href as Route}
 						key={tab.href}
 					>
-						{tab.title}
+						{t(tab.title)}
 					</Link>
 				);
 			})}
@@ -85,6 +87,7 @@ export function SettingsNav() {
 
 /** Settings on phones: the site's SubNav, above the title. */
 export function SettingsSubNav() {
+	const t = useT();
 	const tabs = useSettingsTabs();
 	return (
 		<SubNav
@@ -92,18 +95,19 @@ export function SettingsSubNav() {
 			items={tabs.map((tab) => ({
 				exact: true,
 				href: tab.href,
-				title: tab.title,
+				title: t(tab.title),
 			}))}
-			label="Settings"
+			label={t("Settings")}
 		/>
 	);
 }
 
 /** The current tab's one line under the Settings title. */
 export function SettingsDescription() {
+	const t = useT();
 	const pathname = usePathname();
-	return (
+	return t(
 		STAFF_TABS.find((tab) => tab.href === pathname)?.description ??
-		SETTINGS_SUMMARY
+			SETTINGS_SUMMARY
 	);
 }

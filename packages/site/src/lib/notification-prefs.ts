@@ -68,9 +68,11 @@ export function useNotificationPrefs({
 }
 
 /** Shows the change at once and saves it. */
-export function useSaveNotificationPrefs() {
+export function useSaveNotificationPrefs(
+	failed = "Notification setting was not changed"
+) {
 	return useInstantSave<NotificationPrefsPatch, NotificationPreferences>({
-		failed: () => "Notification setting was not changed",
+		failed: () => failed,
 		// The answer holds every choice.
 		refresh: () => undefined,
 		save: (patch) => api.patch<NotificationPreferences>(PATH, patch),

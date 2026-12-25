@@ -39,6 +39,7 @@ import {
 import { useMe } from "@/hooks/use-me";
 import { useMode } from "@/hooks/use-mode";
 import { useSeason, useSnowSetting } from "@/hooks/use-seasonal-theme";
+import { useT } from "@/i18n/provider";
 import type { ModeId } from "@/lib/mode";
 import { useSetSiteChoice } from "./site-choice-sync";
 
@@ -118,6 +119,7 @@ function ChoiceThumb({
  * and the one worn; null without any.
  */
 function useSiteThemeOption() {
+	const t = useT();
 	const owned = useOwnedSiteThemes();
 	const designs = useOwnDesigns();
 	const { data: me } = useMe();
@@ -126,7 +128,7 @@ function useSiteThemeOption() {
 		return null;
 	}
 	const choices: SiteThemeChoice[] = [
-		{ name: "No site theme", value: NO_THEME },
+		{ name: t("No site theme"), value: NO_THEME },
 		...owned.map(({ id, name }) => ({ name, theme: id, value: id })),
 		...designs.map(({ id, look, name }) => ({
 			name,
@@ -157,11 +159,12 @@ function SiteThemeItems({
 }: {
 	option: NonNullable<ReturnType<typeof useSiteThemeOption>>;
 }) {
+	const t = useT();
 	return (
 		<>
 			<DropdownMenuSeparator />
 			<DropdownMenuRadioGroup
-				aria-label="Site theme"
+				aria-label={t("Site theme")}
 				onValueChange={choose}
 				value={value}
 			>
@@ -191,6 +194,7 @@ export function ThemeSubmenu({
 	rowClassName: string;
 	tileClassName: string;
 }) {
+	const t = useT();
 	const { choose, value } = useThemeOption();
 	const siteThemes = useSiteThemeOption();
 	const snow = useSnowOption();
@@ -200,7 +204,7 @@ export function ThemeSubmenu({
 				<span className={tileClassName}>
 					<SunIcon />
 				</span>
-				Theme
+				{t("Theme")}
 			</DropdownMenuSubTrigger>
 			<DropdownMenuSubContent
 				className={cn("p-1.5", siteThemes ? "w-52" : "w-44")}
@@ -222,7 +226,7 @@ export function ThemeSubmenu({
 							value={option.id}
 						>
 							<option.icon />
-							{option.name}
+							{t(option.name)}
 						</DropdownMenuRadioItem>
 					))}
 				</DropdownMenuRadioGroup>
@@ -236,7 +240,7 @@ export function ThemeSubmenu({
 							onCheckedChange={(checked) => snow[1](checked)}
 						>
 							<SnowflakeIcon />
-							Snow
+							{t("Snow")}
 						</DropdownMenuCheckboxItem>
 					</>
 				) : null}
@@ -247,12 +251,13 @@ export function ThemeSubmenu({
 
 /** Phone: the theme as a pill of icon buttons, beside the word "Theme". */
 export function ThemePill() {
+	const t = useT();
 	const { choose, value } = useThemeOption();
 	return (
 		<div className="flex rounded-full bg-background/70 p-0.5 dark:bg-background/45">
 			{THEMES.map((option) => (
 				<button
-					aria-label={option.name}
+					aria-label={t(option.name)}
 					aria-pressed={value === option.id}
 					className={cn(
 						"grid h-8 w-9 place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
@@ -271,6 +276,7 @@ export function ThemePill() {
 
 /** Phone: the site themes and own designs under the theme pill, or nothing. */
 export function SiteThemeRow() {
+	const t = useT();
 	const option = useSiteThemeOption();
 	if (!option) {
 		return null;
@@ -278,7 +284,7 @@ export function SiteThemeRow() {
 	const { choices, choose, value } = option;
 	return (
 		<div className="flex items-center justify-between gap-2">
-			<span className="shrink-0 font-medium text-sm">Site theme</span>
+			<span className="shrink-0 font-medium text-sm">{t("Site theme")}</span>
 			<div className="flex flex-wrap justify-end gap-2">
 				{choices.map((choice) => (
 					<button
@@ -303,15 +309,16 @@ export function SiteThemeRow() {
 
 /** Phone: the snow switch under the theme pill, while snow can fall. */
 export function ThemeSnowRow() {
+	const t = useT();
 	const snow = useSnowOption();
 	if (!snow) {
 		return null;
 	}
 	return (
 		<div className="flex items-center justify-between gap-2">
-			<span className="font-medium text-sm">Snow</span>
+			<span className="font-medium text-sm">{t("Snow")}</span>
 			<Switch
-				aria-label="Snow"
+				aria-label={t("Snow")}
 				checked={snow[0]}
 				onCheckedChange={(checked) => snow[1](checked)}
 			/>

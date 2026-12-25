@@ -31,6 +31,7 @@ import {
 } from "@/components/core/use-player-settings";
 import { errorMessage, useSaveSettings } from "@/components/core/use-settings";
 import { QueryError } from "@/components/site/query-state";
+import { useT } from "@/i18n/provider";
 import { formatDate } from "@/lib/format";
 import { patchOf, type SettingValue } from "@/lib/player-settings";
 import { toast } from "@/lib/toast";
@@ -66,6 +67,7 @@ export function PlusProfileCard({
 	/** Without Titan+: a Get Titan+ link on the card. */
 	getLink?: boolean;
 }) {
+	const t = useT();
 	return data.plus.active ? (
 		<PlusProfileForm data={data} onSaved={onSaved} settings={settings} />
 	) : (
@@ -74,13 +76,13 @@ export function PlusProfileCard({
 				getLink ? (
 					<Link className={buttonVariants({ size: "sm" })} href="/plus">
 						<SparklesIcon />
-						Get Titan+
+						{t("Get Titan+")}
 					</Link>
 				) : undefined
 			}
-			description="Profile URL, banner and name colour come with Titan+."
+			description={t("Profile URL, banner and name colour come with Titan+.")}
 			id="plus-profile"
-			title="Titan+ profile"
+			title={t("Titan+ profile")}
 		>
 			<PlusFields
 				locked={settings.lockedSettings}
@@ -97,6 +99,7 @@ export function PlusProfileSettings({
 	data,
 	onSaved,
 }: Omit<CardProps, "settings">) {
+	const t = useT();
 	const settings = usePlayerSettings({ onFocus: true });
 	if (settings.isPending) {
 		return <SettingsSkeleton rows={2} />;
@@ -106,7 +109,7 @@ export function PlusProfileSettings({
 			<QueryError
 				error={settings.error}
 				onRetry={() => settings.refetch()}
-				title="Couldn't load your Titan+ settings"
+				title={t("Couldn't load your Titan+ settings")}
 			/>
 		);
 	}
@@ -116,6 +119,7 @@ export function PlusProfileSettings({
 }
 
 function PlusProfileForm({ data, onSaved, settings }: CardProps) {
+	const t = useT();
 	// The profile address and banner are not in the shared list.
 	const [form, setForm] = useState({
 		background: data.plus.background,
@@ -151,7 +155,7 @@ function PlusProfileForm({ data, onSaved, settings }: CardProps) {
 				await saveSettings.mutateAsync(patch);
 			}
 			setDraft(keepNewer(patch));
-			toast.success("Settings saved");
+			toast.success(t("Settings saved"));
 			onSaved?.();
 		} catch (error) {
 			setProblem(errorMessage(error));
@@ -162,17 +166,19 @@ function PlusProfileForm({ data, onSaved, settings }: CardProps) {
 			<SettingsCard
 				description={
 					data.plus.plusUntil
-						? `Titan+ active until ${formatDate(data.plus.plusUntil)}.`
-						: "Titan+ active."
+						? t("Titan+ active until {date}.", {
+								date: formatDate(data.plus.plusUntil),
+							})
+						: t("Titan+ active.")
 				}
 				id="plus-profile"
-				title="Titan+ profile"
+				title={t("Titan+ profile")}
 			>
 				<PlusFields
 					before={
 						<>
 							<div className="space-y-1.5" id="setting-plus-url">
-								<Label htmlFor="custom-url">Profile URL</Label>
+								<Label htmlFor="custom-url">{t("Profile URL")}</Label>
 								<InputGroup>
 									<InputGroupAddon>
 										<InputGroupText className="font-mono text-xs">
@@ -188,13 +194,13 @@ function PlusProfileForm({ data, onSaved, settings }: CardProps) {
 												e.target.value.replace(/[^a-z0-9]/gi, "")
 											)
 										}
-										placeholder="yourname"
+										placeholder={t("yourname")}
 										value={form.customUrl}
 									/>
 								</InputGroup>
 							</div>
 							<div className="space-y-1.5" id="setting-plus-banner">
-								<Label htmlFor="banner">Profile banner</Label>
+								<Label htmlFor="banner">{t("Profile banner")}</Label>
 								<PictureField
 									id="banner"
 									maxLength={512}
@@ -211,7 +217,7 @@ function PlusProfileForm({ data, onSaved, settings }: CardProps) {
 					settings={ON_PROFILE}
 					values={values}
 				/>
-				<SettingRow label="Preview">
+				<SettingRow label={t("Preview")}>
 					<span className="font-medium" style={colourStyle(values.nameColor)}>
 						{data.identity.name}
 					</span>
@@ -223,7 +229,7 @@ function PlusProfileForm({ data, onSaved, settings }: CardProps) {
 							(changed.length > 0 || profileChanged)
 						)
 					}
-					label="Save profile"
+					label={t("Save profile")}
 					problem={problem}
 					saving={saving}
 				/>

@@ -24,6 +24,7 @@ import { LogoMark } from "@/components/site/logo";
 import { submenuOf } from "@/config/nav-places";
 import type { NavEntry } from "@/config/nav-types";
 import { type NavRow, useNavPlaces } from "@/hooks/use-nav-places";
+import { useT } from "@/i18n/provider";
 import { openNavHref } from "@/lib/open-nav-href";
 import { IntentLink } from "./intent-link";
 import { NavMark } from "./nav-mark";
@@ -59,6 +60,7 @@ function RowTile({ row }: { row: NavRow }) {
  * address elsewhere.
  */
 function RowEnd({ entry }: { entry: NavEntry }) {
+	const t = useT();
 	if (!entry.external) {
 		return (
 			<>
@@ -72,7 +74,7 @@ function RowEnd({ entry }: { entry: NavEntry }) {
 	return opensNewTab(entry.href) ? (
 		<>
 			<ArrowUpRightIcon aria-hidden="true" className="ml-auto" />
-			<span className="sr-only">(opens in a new tab)</span>
+			<span className="sr-only">{t("(opens in a new tab)")}</span>
 		</>
 	) : null;
 }

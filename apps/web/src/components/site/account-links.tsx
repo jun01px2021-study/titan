@@ -20,6 +20,8 @@ import { type CSSProperties, useState } from "react";
 
 import { RAIL_MENU, useRailAnchor } from "@/components/site/nav-row";
 import { openCustomise } from "@/hooks/use-nav-layout";
+import { LanguageRow, LanguageSubmenu } from "@/i18n/language-items";
+import { useI18n, useT } from "@/i18n/provider";
 import { DisplaySwitchItems, DisplaySwitchRows } from "./display-switches";
 import { MenuFinePrint } from "./menu-fine-print";
 import {
@@ -32,12 +34,13 @@ import { ThemePill, ThemeSnowRow, ThemeSubmenu } from "./theme-options";
 
 /** Desktop: the menu row that turns the rail into its Customise mode. */
 export function CustomiseRow() {
+	const t = useT();
 	return (
 		<DropdownMenuItem className={MENU_ROW} onClick={() => openCustomise()}>
 			<span className={MENU_TILE}>
 				<SlidersHorizontalIcon aria-hidden="true" />
 			</span>
-			Customise sidebar
+			{t("Customise sidebar")}
 		</DropdownMenuItem>
 	);
 }
@@ -50,6 +53,8 @@ export function CustomiseRow() {
  * Both end with the build and the owner line (menu-fine-print.tsx, #1054).
  */
 export function HelpMenu({ style }: { style?: CSSProperties }) {
+	const t = useT();
+	const { lang } = useI18n();
 	const { isMobile } = useSidebar();
 	const [open, setOpen] = useState(false);
 	const rail = useRailAnchor<HTMLButtonElement>();
@@ -57,7 +62,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 	// the words fading in beside it when the rail opens (always on in the drawer).
 	const trigger = (
 		<Button
-			aria-label="Explore"
+			aria-label={t("Explore")}
 			className="h-12 w-full justify-start gap-0 rounded-full p-0 font-normal text-muted-foreground hover:text-foreground"
 			data-rail-menu={isMobile ? undefined : ""}
 			ref={isMobile ? undefined : rail.ref}
@@ -70,7 +75,7 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 				<CompassIcon className="size-5" />
 			</span>
 			<span className="rail-label text-sm" style={style}>
-				Explore
+				{t("Explore")}
 			</span>
 		</>
 	);
@@ -78,18 +83,25 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 		return (
 			<Dialog onOpenChange={setOpen} open={open}>
 				<DialogTrigger render={trigger}>{face}</DialogTrigger>
-				<DialogContent className="gap-3 px-3 pt-5" showCloseButton={false}>
-					<DialogTitle className="px-2 font-bold text-lg">Explore</DialogTitle>
+				<DialogContent
+					className="gap-3 px-3 pt-5"
+					lang={lang}
+					showCloseButton={false}
+				>
+					<DialogTitle className="px-2 font-bold text-lg">
+						{t("Explore")}
+					</DialogTitle>
 					<div className="flex flex-col gap-0.5 rounded-2xl bg-muted/70 p-1 empty:hidden">
 						<MenuPlaceSections onNavigate={() => setOpen(false)} />
 					</div>
 					<div className="flex flex-col gap-2.5 rounded-2xl bg-muted/70 p-2.5">
 						<div className="flex items-center justify-between gap-2">
-							<span className="font-medium text-sm">Theme</span>
+							<span className="font-medium text-sm">{t("Theme")}</span>
 							<ThemePill />
 						</div>
 						<ThemeSnowRow />
 						<DisplaySwitchRows />
+						<LanguageRow />
 					</div>
 					<MenuFinePrint className="px-1 pt-1" />
 				</DialogContent>
@@ -103,11 +115,13 @@ export function HelpMenu({ style }: { style?: CSSProperties }) {
 				{...RAIL_MENU}
 				anchor={rail.anchor}
 				className="w-64 p-1.5"
+				lang={lang}
 			>
 				<MenuPlaceItems />
 				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
 				<CustomiseRow />
 				<ThemeSubmenu rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
+				<LanguageSubmenu rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
 				<DisplaySwitchItems rowClassName={MENU_ROW} tileClassName={MENU_TILE} />
 				<DropdownMenuSeparator className="mx-2 my-1 bg-transparent" />
 				<MenuFinePrint className="px-1.5 pt-0.5 pb-1.5" />

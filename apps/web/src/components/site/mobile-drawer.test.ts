@@ -33,7 +33,7 @@ describe("phone menu drawer (#784)", () => {
 	});
 
 	test("the logo row has a close button and no top safe-area pad", () => {
-		expect(MOBILE).toContain('aria-label="Close menu"');
+		expect(MOBILE).toContain('aria-label={t("Close menu")}');
 		expect(MOBILE).not.toContain("safe-area-inset-top");
 	});
 });

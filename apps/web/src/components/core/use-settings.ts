@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SettingsResponse } from "@/components/core/types";
+import { useT } from "@/i18n/provider";
 import { ApiError, api } from "@/lib/api-client";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
@@ -24,6 +25,7 @@ type Section = "general" | "customization" | "game" | "privacy" | "plus";
 
 /** PATCH /api/core/settings/<section>, toast on success/failure, refresh settings + me. */
 export function useSaveSettings(section: Section, { silent = false } = {}) {
+	const t = useT();
 	const queryClient = useQueryClient();
 	return useMutation({
 		mutationFn: (body: Record<string, unknown>) =>
@@ -34,7 +36,7 @@ export function useSaveSettings(section: Section, { silent = false } = {}) {
 		},
 		onSuccess: async () => {
 			if (!silent) {
-				toast.success("Settings saved");
+				toast.success(t("Settings saved"));
 			}
 			await Promise.all([
 				queryClient.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY }),

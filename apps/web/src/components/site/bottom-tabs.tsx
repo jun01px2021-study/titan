@@ -24,6 +24,7 @@ import { useHydrated } from "@/hooks/use-hydrated";
 import { useMe } from "@/hooks/use-me";
 import { useNavMarks } from "@/hooks/use-nav-marks";
 import { useNavPlaces } from "@/hooks/use-nav-places";
+import { useT } from "@/i18n/provider";
 import { FESTIVE_NAV, festiveNavAt } from "@/lib/festive-nav";
 import type { NewBadgeId } from "@/lib/new-badges/registry";
 import { viewerOf } from "@/lib/staff-role";
@@ -81,6 +82,7 @@ const PhoneAccountPicture = dynamic(
  * While the account loads, a quiet pill holds the slot.
  */
 function SignedOutSlot({ pending }: { pending: boolean }) {
+	const t = useT();
 	if (pending) {
 		return (
 			<span aria-hidden="true" className={ITEM}>
@@ -95,7 +97,7 @@ function SignedOutSlot({ pending }: { pending: boolean }) {
 					PILL,
 					"bg-brand p-0 text-brand-foreground hover:bg-brand/90 [&>svg]:size-6"
 				)}
-				label="Sign in with Steam"
+				label={t("Sign in with Steam")}
 				labelClassName="sr-only"
 				size="lg"
 			/>
@@ -136,6 +138,7 @@ const PhoneBell = dynamic(
  * (phone-bar.tsx). Its height is `--shell-chrome` in app/(site)/layout.tsx.
  */
 export function BottomTabs() {
+	const t = useT();
 	const pathname = usePathname();
 	const { data: me, isPending } = useMe();
 	const { openMobile, setOpenMobile } = useSidebar();
@@ -157,14 +160,14 @@ export function BottomTabs() {
 	]);
 	const marked = claim || count > 0;
 	const newRows = marked ? [] : NEW_ROWS.filter(inMenu);
-	const menuName = me ? "Menu and account" : "Menu";
+	const menuName = me ? t("Menu and account") : t("Menu");
 
 	const renderTab = (tab: Tab) => {
 		const active = !openMobile && isActivePath(pathname, tab.href);
 		return (
 			<IntentLink
 				aria-current={active ? "page" : undefined}
-				aria-label={tab.title}
+				aria-label={t(tab.title)}
 				className={ITEM}
 				href={tab.href}
 				key={tab.href}
@@ -177,7 +180,7 @@ export function BottomTabs() {
 	};
 
 	return (
-		<PhoneBar label="Main">
+		<PhoneBar label={t("Main")}>
 			<div className="flex min-w-0 flex-1 items-center">
 				{renderTab(HOME)}
 				{renderTab(SEARCH)}
@@ -236,7 +239,7 @@ export function BottomTabs() {
 			</div>
 			<IntentLink
 				aria-current={serversActive ? "page" : undefined}
-				aria-label="Servers"
+				aria-label={t("Servers")}
 				className="group absolute top-0 left-1/2 grid size-[3.75rem] -translate-x-1/2 -translate-y-[38%] place-items-center rounded-full bg-foreground text-background shadow-[0_8px_20px_-6px_rgb(0_0_0/0.45)] outline-none transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4 active:scale-90"
 				href={PLAY_HREF}
 			>

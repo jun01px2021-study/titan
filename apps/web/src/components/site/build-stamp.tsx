@@ -3,6 +3,7 @@ import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 
 import { useShownZone } from "@/hooks/use-viewer-zone";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import { formatWithUtc } from "@/lib/utc";
 
@@ -29,6 +30,7 @@ const BUILD = {
  * release shows without a site deploy; no answer leaves the line without it.
  */
 function ReleaseVersion() {
+	const t = useT();
 	const { data } = useQuery({
 		queryFn: () =>
 			api.get<{ buildName: string; version: string }>("/api/servers/version"),
@@ -46,7 +48,7 @@ function ReleaseVersion() {
 				rel="noopener"
 				target="_blank"
 			>
-				Version {data.version}
+				{t("Version {version}", { version: data.version })}
 			</a>
 			{" · "}
 		</>
@@ -61,6 +63,7 @@ function ReleaseVersion() {
  * (menu-fine-print.tsx).
  */
 export function BuildStamp({ className }: { className?: string }) {
+	const t = useT();
 	const zone = useShownZone();
 	if (!SHA_RE.test(BUILD.commit)) {
 		return null;
@@ -76,10 +79,12 @@ export function BuildStamp({ className }: { className?: string }) {
 			target="_blank"
 			title={`Commit ${BUILD.commit}${count}`}
 		>
-			Build {short}
+			{t("Build {short}", { short })}
 		</a>
 	) : (
-		<span title={`Commit ${BUILD.commit}${count}`}>Build {short}</span>
+		<span title={`Commit ${BUILD.commit}${count}`}>
+			{t("Build {short}", { short })}
+		</span>
 	);
 	return (
 		<span
@@ -90,7 +95,7 @@ export function BuildStamp({ className }: { className?: string }) {
 			{commit}
 			{built ? (
 				<>
-					{" · Built "}
+					{` · ${t("Built")} `}
 					<time dateTime={BUILD.time}>{built}</time>
 				</>
 			) : null}

@@ -1,4 +1,5 @@
 import { DomainError } from "@hype/contracts/errors";
+import { LANGUAGE_CODES } from "@hype/contracts/languages";
 import { ProfileModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { z } from "zod";
@@ -47,6 +48,8 @@ export const generalSettingsSchema = z
 		contactEmail: z.union([z.literal(""), z.email().max(254)]),
 		/** The browser's zone, saved only while the account is on Auto (#1476). */
 		detectedTimezone: zoneSchema,
+		/** Language of the site (#223); empty follows the browser. */
+		language: z.union([z.literal(""), z.enum(LANGUAGE_CODES)]),
 		statusText: z.string().max(140),
 		timezone: zoneSchema,
 		/** Picked by hand (true) or Auto (false). */

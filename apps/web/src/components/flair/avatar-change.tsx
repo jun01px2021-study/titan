@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import { useDialogInAddress } from "@/components/core/use-dialog-in-address";
+import { useT } from "@/i18n/provider";
 import { AVATAR_PICKER_PARAM, AVATAR_PICKER_VALUE } from "./look-slots";
 
 const AvatarPicker = dynamic(
@@ -65,12 +66,13 @@ export function AvatarChangePicture({
 	children: ReactNode;
 	onClick: () => void;
 }) {
+	const t = useT();
 	return (
 		<button
-			aria-label="Change your avatar"
+			aria-label={t("Change your avatar")}
 			className="group/avatar-change relative block rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 			onClick={onClick}
-			title="Change your avatar"
+			title={t("Change your avatar")}
 			type="button"
 		>
 			{children}

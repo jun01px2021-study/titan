@@ -4,6 +4,7 @@ import { type AgeBracket, isAdult, isMinor } from "@hype/contracts/age";
 
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 
 function answerText(bracket: AgeBracket | null): string {
 	if (isAdult(bracket)) {
@@ -14,15 +15,20 @@ function answerText(bracket: AgeBracket | null): string {
 
 /** Settings > General: the player's stored 18+ answer. Read only, an answer is final. */
 export function AgeCard() {
+	const t = useT();
 	const { data: me } = useMe();
 	return (
-		<SettingsCard id="age" title="Age">
+		<SettingsCard id="age" title={t("Age")}>
 			<SettingRow
-				description="Games of chance, chests and card payments are for players aged 18 and older. We ask once, before the first of them."
+				description={t(
+					"Games of chance, chests and card payments are for players aged 18 and older. We ask once, before the first of them."
+				)}
 				id="setting-age"
-				label="18 or older"
+				label={t("18 or older")}
 			>
-				<span className="text-sm">{answerText(me?.age?.bracket ?? null)}</span>
+				<span className="text-sm">
+					{t(answerText(me?.age?.bracket ?? null))}
+				</span>
 			</SettingRow>
 		</SettingsCard>
 	);

@@ -149,6 +149,11 @@ export interface Me {
 	 * with Steam. Absent for a normal sign-in.
 	 */
 	inGame?: boolean;
+	/**
+	 * The website's language (#223, @hype/contracts/languages); null follows
+	 * the browser. Absent from an older server.
+	 */
+	language?: string | null;
 	level: number;
 	/** 0 to 1 inside the level. Absent from an older server. */
 	levelProgress?: number;
@@ -304,6 +309,8 @@ export interface SettingsResponse {
 	general: {
 		bio: string;
 		contactEmail: string;
+		/** The site's language (#223); empty follows the browser. */
+		language: string;
 		statusText: string;
 		timezone: string;
 		/** Auto: the zone follows the browser (#1476). False: picked by hand. */

@@ -104,6 +104,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		flair: ownFlairRefOf(profile),
 		// The web shell offers "Continue with Steam" where it is needed (#1561).
 		...(isInGame(c) ? { inGame: true } : {}),
+		// The website's language (#223); null follows the browser.
+		language: profile?.settings?.language || null,
 		level,
 		levelProgress: progress,
 		newItems,

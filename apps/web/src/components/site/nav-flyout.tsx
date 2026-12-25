@@ -21,6 +21,7 @@ import { createPortal } from "react-dom";
 import { preloadChunk } from "@/components/core/lazy-dialog";
 import { FOCUS } from "@/components/site/nav-row";
 import type { NavChild } from "@/config/nav";
+import { useT } from "@/i18n/provider";
 import { FLYOUT_CLOSE_MS, FLYOUT_OPEN_MS, rowStep } from "./nav-flyout-model";
 import type { FlyoutRoot } from "./nav-flyout-panel";
 
@@ -85,6 +86,7 @@ export function NavFlyout({
 	onToggle: (expanded: boolean) => void;
 	title: string;
 }) {
+	const t = useT();
 	const pathname = usePathname();
 	const [via, setVia] = useState<{ focus: boolean; how: Via } | null>(null);
 	const open = via !== null;
@@ -294,7 +296,7 @@ export function NavFlyout({
 			    the row's link. */}
 			<button
 				aria-expanded={expanded}
-				aria-label={`${title} pages`}
+				aria-label={t("{title} pages", { title })}
 				className={cn("rail-chevron", FOCUS)}
 				onClick={toggle}
 				tabIndex={-1}
@@ -320,7 +322,7 @@ export function NavFlyout({
 							id={panelId}
 							isOpen={isOpen}
 							items={items}
-							label={`${title} pages`}
+							label={t("{title} pages", { title })}
 							onBack={root.closeAll}
 							parent={null}
 							root={root}

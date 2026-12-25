@@ -11,6 +11,7 @@ import { useSaveSettings } from "@/components/core/use-settings";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { MarkdownEditor } from "@/components/social/markdown-editor";
 import { useInGame } from "@/hooks/use-in-game";
+import { useT } from "@/i18n/provider";
 
 /** The longest biography the server keeps (services/core/settings.ts). */
 const BIO_MAX = 5000;
@@ -36,6 +37,7 @@ export function ProfileForm({
 	onDraft: (draft: ProfileDraft | null) => void;
 	onSaved?: () => void;
 }) {
+	const t = useT();
 	const save = useSaveSettings("general");
 	// The email needs the normal Steam sign-in (#1561): not shown or sent.
 	const inGame = useInGame();
@@ -66,29 +68,29 @@ export function ProfileForm({
 		<form className="space-y-4 py-3" onSubmit={submit}>
 			<div className={cn("grid gap-4", email && "sm:grid-cols-2")}>
 				<div className="space-y-1.5">
-					<Label htmlFor="username">Username</Label>
+					<Label htmlFor="username">{t("Username")}</Label>
 					<Input
 						id="username"
 						maxLength={32}
 						onChange={(e) =>
 							set({ username: e.target.value.replace(/[^a-z0-9]/gi, "") })
 						}
-						placeholder="letters and numbers"
+						placeholder={t("letters and numbers")}
 						value={form.username}
 					/>
 					<p className="text-muted-foreground text-xs">
-						Your @handle. Typing @ finds you by it or by your name.
+						{t("Your @handle. Typing @ finds you by it or by your name.")}
 					</p>
 				</div>
 				{email && inGame ? (
 					<div className="space-y-1.5">
-						<p className="font-medium text-sm">Email</p>
+						<p className="font-medium text-sm">{t("Email")}</p>
 						<SteamSignInButton />
 					</div>
 				) : null}
 				{email && !inGame ? (
 					<div className="space-y-1.5">
-						<Label htmlFor="email">Email</Label>
+						<Label htmlFor="email">{t("Email")}</Label>
 						<Input
 							id="email"
 							maxLength={254}
@@ -98,26 +100,26 @@ export function ProfileForm({
 							value={form.contactEmail}
 						/>
 						<p className="text-muted-foreground text-xs">
-							Never shown to other players.
+							{t("Never shown to other players.")}
 						</p>
 					</div>
 				) : null}
 			</div>
 			<div className="space-y-1.5">
-				<Label htmlFor="status">Status</Label>
+				<Label htmlFor="status">{t("Status")}</Label>
 				<Input
 					id="status"
 					maxLength={140}
 					onChange={(e) => set({ statusText: e.target.value })}
-					placeholder="What's on your mind?"
+					placeholder={t("What's on your mind?")}
 					value={form.statusText}
 				/>
 				<p className="text-muted-foreground text-xs">
-					Shown on your profile and in-game.
+					{t("Shown on your profile and in-game.")}
 				</p>
 			</div>
 			<div className="space-y-1.5">
-				<Label htmlFor="bio">Biography</Label>
+				<Label htmlFor="bio">{t("Biography")}</Label>
 				<MarkdownEditor
 					flavor="rich"
 					id="bio"
@@ -135,14 +137,14 @@ export function ProfileForm({
 					type="button"
 					variant="ghost"
 				>
-					Reset
+					{t("Reset")}
 				</Button>
 				<Button
 					busy={save.isPending}
 					disabled={!dirty || bioTooLong}
 					type="submit"
 				>
-					Save profile
+					{t("Save profile")}
 				</Button>
 			</div>
 		</form>

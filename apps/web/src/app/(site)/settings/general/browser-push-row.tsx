@@ -8,6 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SettingRow } from "@/components/core/setting-controls";
 import { errorMessage } from "@/components/core/use-settings";
 import { useMe } from "@/hooks/use-me";
+import { useT } from "@/i18n/provider";
 import { api } from "@/lib/api-client";
 import {
 	browserPushState,
@@ -35,6 +36,7 @@ const insideLauncher = () => document.querySelector("[data-launcher]") !== null;
  * on "Turn on". Not shown while the server has no keys for web push.
  */
 export function BrowserPushRow() {
+	const t = useT();
 	const queryClient = useQueryClient();
 	const { data: me } = useMe();
 	const userId = me?.user.id ?? "";
@@ -69,9 +71,9 @@ export function BrowserPushRow() {
 	}
 	return (
 		<SettingRow
-			description={DESCRIPTIONS[now]}
+			description={t(DESCRIPTIONS[now])}
 			id="setting-browser-notifications"
-			label="This browser"
+			label={t("This browser")}
 		>
 			{now === "off" ? (
 				<Button
@@ -80,12 +82,12 @@ export function BrowserPushRow() {
 					size="sm"
 					variant="outline"
 				>
-					Turn on
+					{t("Turn on")}
 				</Button>
 			) : null}
 			{now === "on" ? (
 				<Switch
-					aria-label="This browser"
+					aria-label={t("This browser")}
 					checked={!change.isPending}
 					disabled={change.isPending}
 					onCheckedChange={() => change.mutate(false)}

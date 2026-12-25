@@ -20,6 +20,7 @@ import { NAV_RULES, submenuOf } from "@/config/nav-places";
 import { useMe } from "@/hooks/use-me";
 import { closeCustomise, useEditNav, useNav } from "@/hooks/use-nav-layout";
 import { useNavPlaces } from "@/hooks/use-nav-places";
+import { useT } from "@/i18n/provider";
 import { emptyLayout } from "@/lib/nav-layout";
 
 const HELP =
@@ -35,6 +36,7 @@ const TitanIcon = ({ className }: { className?: string }) => (
  * (place-list.tsx, shared with the launcher). Every change is saved at once.
  */
 function CustomiseList({ roomy = false }: { roomy?: boolean }) {
+	const t = useT();
 	const nav = useNavPlaces();
 	const edit = useEditNav();
 	const signedIn = Boolean(useMe().data);
@@ -45,7 +47,7 @@ function CustomiseList({ roomy = false }: { roomy?: boolean }) {
 			return {
 				group,
 				icon: menu.place === "titan" ? TitanIcon : menu.icon,
-				title: menu.title,
+				title: t(menu.title),
 			};
 		}
 		const entry = nav.entry(id);
@@ -55,8 +57,8 @@ function CustomiseList({ roomy = false }: { roomy?: boolean }) {
 		<PlaceList
 			fits={(id, place) => fitsPlace(NAV_RULES, id, place)}
 			headings={[
-				{ id: "main", title: roomy ? "Menu" : "Sidebar" },
-				{ id: "menu", title: signedIn ? "Account menu" : "Explore" },
+				{ id: "main", title: roomy ? t("Menu") : t("Sidebar") },
+				{ id: "menu", title: signedIn ? t("Account menu") : t("Explore") },
 			]}
 			here={nav.here}
 			itemOf={itemOf}
@@ -106,6 +108,7 @@ const DONE =
 
 /** From `md` up: the rail itself turns into the list, open until Done or Esc. */
 export function CustomiseRail() {
+	const t = useT();
 	const box = useRef<HTMLElement>(null);
 	useEffect(() => {
 		box.current
@@ -134,10 +137,10 @@ export function CustomiseRail() {
 		>
 			<div className="shrink-0 px-2.5 pb-3">
 				<p className="font-bold text-[15px]" id="customise-sidebar">
-					Customise sidebar
+					{t("Customise sidebar")}
 				</p>
 				<p className="mt-1 text-muted-foreground text-xs leading-snug">
-					{HELP}
+					{t(HELP)}
 				</p>
 			</div>
 			<div
@@ -149,11 +152,11 @@ export function CustomiseRail() {
 			<div className="flex shrink-0 flex-wrap gap-2 py-3">
 				<ResetButton
 					className="flex-1 rounded-full font-semibold"
-					label="Reset to default"
+					label={t("Reset to default")}
 				/>
 				<Button className={cn(DONE, "flex-1")} onClick={closeCustomise}>
 					<CheckIcon aria-hidden="true" data-icon="inline-start" />
-					Done
+					{t("Done")}
 				</Button>
 			</div>
 		</section>
@@ -162,6 +165,7 @@ export function CustomiseRail() {
 
 /** On a phone: the same list in a sheet over the page. */
 export function CustomiseSheet() {
+	const t = useT();
 	const pathname = usePathname();
 	const openedOn = useRef(pathname);
 	useEffect(() => {
@@ -176,10 +180,10 @@ export function CustomiseSheet() {
 				<>
 					<ResetButton
 						className="h-9 rounded-full px-4 font-semibold"
-						label="Reset"
+						label={t("Reset")}
 					/>
 					<Button className={cn(DONE, "h-9 px-4")} onClick={closeCustomise}>
-						Done
+						{t("Done")}
 					</Button>
 				</>
 			}
@@ -189,11 +193,11 @@ export function CustomiseSheet() {
 				}
 			}}
 			open
-			title="Customise menu"
+			title={t("Customise menu")}
 		>
 			<SheetBody className="px-3 pt-3 pb-6">
 				<p className="px-3 pb-2 text-muted-foreground text-sm leading-snug">
-					{HELP}
+					{t(HELP)}
 				</p>
 				<CustomiseList roomy />
 			</SheetBody>

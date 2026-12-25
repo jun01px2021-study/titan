@@ -6,6 +6,7 @@ import { SearchIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { useT } from "@/i18n/provider";
 import { shortcutLabel } from "@/lib/shortcut";
 
 // cmdk + the palette are fetched on first open (click or ⌘K), not with the shell.
@@ -50,6 +51,7 @@ export function CommandMenu({
 	/** `rail`: a row of the desktop column. `bar`: a button in the phone top bar. */
 	variant?: "bar" | "rail";
 }) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	const [loaded, setLoaded] = useState(false);
 	const shortcut = usePlatformShortcut();
@@ -86,7 +88,7 @@ export function CommandMenu({
 					onClick={show}
 					onFocus={warm}
 					onPointerEnter={warm}
-					title="Search"
+					title={t("Search")}
 					type="button"
 				>
 					<span className="grid w-12 shrink-0 place-items-center self-stretch">
@@ -96,7 +98,7 @@ export function CommandMenu({
 							strokeWidth={1.8}
 						/>
 					</span>
-					<span className="rail-label">Search</span>
+					<span className="rail-label">{t("Search")}</span>
 					{shortcut ? <Kbd className="rail-label ml-3">{shortcut}</Kbd> : null}
 				</button>
 			) : (
@@ -110,7 +112,7 @@ export function CommandMenu({
 					variant="outline"
 				>
 					<SearchIcon aria-hidden="true" className="size-4" />
-					<span className="text-sm">Search</span>
+					<span className="text-sm">{t("Search")}</span>
 					{shortcut ? (
 						<Kbd className="hidden sm:inline-flex">{shortcut}</Kbd>
 					) : null}

@@ -33,6 +33,8 @@ import { useMe } from "@/hooks/use-me";
 import { openCustomise } from "@/hooks/use-nav-layout";
 import { useNavMarks } from "@/hooks/use-nav-marks";
 import { useNavPlaces } from "@/hooks/use-nav-places";
+import { useNavTitles } from "@/i18n/nav-titles";
+import { useI18n, useT } from "@/i18n/provider";
 import { NO_MARK } from "@/lib/nav-marks";
 import { viewerOf } from "@/lib/staff-role";
 
@@ -223,11 +225,14 @@ export function NavList({
 	onMoreChange?: (open: boolean) => void;
 	onNavigate?: () => void;
 }) {
+	const t = useT();
 	const pathname = usePathname();
 	const { data: me } = useMe();
 	const viewer = viewerOf(me);
 	const flags = useFlags();
 	const moreId = useId();
+	const { lang } = useI18n();
+	const titled = useNavTitles();
 
 	const inMore = moreNavGroups.some((group) =>
 		group.items.some(
@@ -245,7 +250,9 @@ export function NavList({
 	const more = moreNavGroups
 		.map((group) => ({
 			...group,
-			items: group.items.filter((item) => isNavVisible(item, viewer, flags)),
+			items: group.items
+				.filter((item) => isNavVisible(item, viewer, flags))
+				.map((item) => titled(item)),
 		}))
 		.filter((group) => group.items.length > 0);
 	// Home and Search come first, so the rows after them move on.
@@ -266,7 +273,7 @@ export function NavList({
 	const step = steps.at(-1);
 	if (drill && step) {
 		return (
-			<nav aria-label="Main" className="flex flex-col">
+			<nav aria-label={t("Main")} className="flex flex-col" lang={lang}>
 				<OpenQueryWatch />
 				<DrillStep
 					level={step}
@@ -284,7 +291,7 @@ export function NavList({
 	const home = (
 		<Row
 			index={0}
-			item={HOME}
+			item={titled(HOME)}
 			mode={mode}
 			onNavigate={onNavigate}
 			pathname={pathname}
@@ -301,7 +308,7 @@ export function NavList({
 		) : (
 			<Row
 				index={1}
-				item={{ href: "/search", icon: SearchIcon, title: "Search" }}
+				item={{ href: "/search", icon: SearchIcon, title: t("Search") }}
 				mode={mode}
 				onNavigate={onNavigate}
 				pathname={pathname}
@@ -310,7 +317,7 @@ export function NavList({
 		);
 
 	return (
-		<nav aria-label="Main" className="flex flex-col">
+		<nav aria-label={t("Main")} className="flex flex-col" lang={lang}>
 			<OpenQueryWatch />
 			<ul className="space-y-0.5">
 				{/* Secret Santa and the Advent calendar lead in season (#1334). */}
@@ -348,7 +355,7 @@ export function NavList({
 								className="size-6 shrink-0"
 								strokeWidth={1.8}
 							/>
-							<span className="truncate">Customise menu</span>
+							<span className="truncate">{t("Customise menu")}</span>
 						</button>
 					</li>
 				) : null}
@@ -367,7 +374,7 @@ export function NavList({
 								onMoreChange?.(!moreOpen);
 							}}
 							style={order(after)}
-							title={inside.why ? undefined : "More"}
+							title={inside.why ? undefined : t("More")}
 							type="button"
 						>
 							<span className={ICON_BOX}>
@@ -380,7 +387,7 @@ export function NavList({
 								/>
 							</span>
 							<span className="rail-label flex items-center gap-2">
-								More
+								{t("More")}
 								<ChevronDownIcon
 									aria-hidden="true"
 									className={cn(
@@ -410,7 +417,7 @@ export function NavList({
 								)}
 								style={mode === "rail" ? order(at) : undefined}
 							>
-								{group.title}
+								{t(group.title)}
 							</h2>
 							<ul className="space-y-px">
 								{items.map((item) => (

@@ -7,6 +7,7 @@
     "dev": "next dev --port 3001",
     "e2e": "playwright test",
     "env:generate": "varlock codegen",
+    "i18n:missing": "bun scripts/i18n-missing.ts",
     "indexnow": "bun scripts/indexnow.ts",
     "start": "next start --keepAliveTimeout 130000",
     "test": "bun test ./src ./e2e/checks.test.ts ./e2e/routes.test.ts ./e2e/prod-smoke.test.ts ./e2e/quiet-network.test.ts"

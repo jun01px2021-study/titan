@@ -31,6 +31,7 @@ import { SiteThemeTry } from "@/components/site-themes/site-theme-try";
 import { NewPostButton } from "@/components/social/new-post-button";
 import { StormFloat } from "@/components/storms/storms-lazy";
 import { PageBackgroundLayer } from "@/components/tf2/backdrop/page-background-lazy";
+import { getT } from "@/i18n/server";
 import { apiGetPublicOrNull } from "@/lib/api";
 import { inLauncher } from "@/lib/launcher-shell";
 import { NAV_COOKIE, parseNav, RAIL_OPEN_COOKIE } from "@/lib/nav-layout";
@@ -94,10 +95,11 @@ export default async function SiteLayout({
 	/** The @modal slot: a page opened over this one (@modal/default.tsx). */
 	modal: ReactNode;
 }) {
-	const [alerts, cookieStore, headerStore] = await Promise.all([
+	const [alerts, cookieStore, headerStore, t] = await Promise.all([
 		loadAlerts(),
 		cookies(),
 		headers(),
+		getT(),
 	]);
 	const savedNav = parseNav(cookieStore.get(NAV_COOKIE)?.value);
 	const launcher = inLauncher(cookieStore);
@@ -125,7 +127,7 @@ export default async function SiteLayout({
 						cookieStore.get(RAIL_WIDTH_COOKIE)?.value
 					)}
 				>
-					<SkipLink />
+					<SkipLink label={t("Skip to content")} />
 					{/* The viewer's own design on the whole website (#1947). */}
 					<OwnSite />
 					<PageBackgroundLayer />

@@ -1,0 +1,107 @@
+---
+title: Translations
+description: How to help translate titan.tf into your language, and what happens to your translation.
+---
+
+titan.tf is in **English** today. The menus and the general settings can be translated, and other pages
+follow later. A language appears on the site only after somebody who speaks it as their first language has
+read all of it.
+
+## Languages
+
+| Language | State |
+| --- | --- |
+| English | On the site |
+| German | A draft written by a machine. Needs a native speaker. Players do not see it |
+| Polish | A draft written by a machine. Needs a native speaker. Players do not see it |
+
+Your language is not in the list? You can start it.
+
+## How to help
+
+You do not need to know how to code.
+
+<Steps>
+<Step>
+
+Open a ticket in <SiteLink href="/support">Support</SiteLink>. Say which language you speak and whether you
+want to check a draft or start a new language. You get the texts as files.
+
+</Step>
+<Step>
+
+Read or write the translations. Each line has the English text on the left and yours on the right:
+
+```json
+"Your orders": "Deine Kaufaufträge",
+```
+
+</Step>
+<Step>
+
+Send the files back in the ticket. Tell us if you read **all** of it or only a part.
+
+</Step>
+</Steps>
+
+If you use GitHub and have access to the code, you can open a pull request instead. See
+[for developers](#for-developers).
+
+## Rules for a good translation
+
+- **Change only the right side.** The English text on the left finds the place on the site.
+- **Keep what is in braces.** `{count}` or `{name}` becomes a number or a name. You can move it to another
+  place in the sentence, but do not translate it.
+- **Not sure? Leave the line out.** The site then shows the English text. That is better than a guess.
+- **Keep it short.** Menus and buttons have little space, also on phones.
+- **Use the words of the game.** For classes, weapons and modes, use the words of Team Fortress 2 in your
+  language.
+- **Do not translate names** such as Titan, Titan+, Steam and Discord.
+- **Talk to the player like a friend**: "du" and not "Sie" in German, for example.
+- **No HTML and no links.** They would show as plain text.
+- **Do not paste the output of a translator without reading it.** A text that nobody read does not go on the
+  site.
+
+## When a language goes on the site
+
+A language can be picked when both are true:
+
+1. A native speaker has read all of it and approved it.
+2. At least **90%** of the texts are translated.
+
+New English texts appear in English until somebody translates them. A language that falls under 90% cannot be
+picked by more players until it catches up. Players who already use it keep it.
+
+## Texts in the game
+
+Chat messages and menus on our servers are in English for now. They come later, in steps, and use the
+language of your game.
+
+## For developers
+
+The translations are in `apps/web/src/i18n/messages`, with one folder for each language:
+
+| File | Texts |
+| --- | --- |
+| `nav.json` | The menus |
+| `settings.json` | The settings |
+
+Show what is still missing, from `apps/web`:
+
+```bash
+bun run i18n:missing de
+```
+
+**To approve a language**, read both files, correct them, and add its code to `REVIEWED_LANGUAGES` in
+`packages/contracts/src/languages.ts` in the same pull request. Say in the pull request who read it.
+
+**To add a language:**
+
+1. Add its code to `LANGUAGE_CODES` and its own name to `LANGUAGE_NAMES` in
+   `packages/contracts/src/languages.ts`.
+2. Make the folder with `nav.json` and `settings.json`.
+3. Add both files to `CATALOGUES` in `apps/web/src/i18n/catalogues.ts`.
+
+**To make a text translatable**, put it in `t("...")` from `useT()` and add the English text to
+`english-nav.ts` or `english-settings.ts` in `apps/web/src/i18n`. The tests fail when a text is in the code
+and not in the list, or when a translation loses something in braces.

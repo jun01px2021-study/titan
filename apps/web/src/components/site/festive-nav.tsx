@@ -24,6 +24,7 @@ import { isActivePath } from "@/config/nav";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useNavMarks } from "@/hooks/use-nav-marks";
 import { useSeasonDecor } from "@/hooks/use-seasonal-theme";
+import { useT } from "@/i18n/provider";
 import {
 	FESTIVE_NAV,
 	type FestiveNavId,
@@ -59,7 +60,7 @@ const HUNT_ROW: Row = {
 };
 
 function FestiveRow({
-	row: { Art, href, icon, title },
+	row: { Art, href, icon, title: name },
 	decor,
 	mode,
 	onNavigate,
@@ -71,6 +72,7 @@ function FestiveRow({
 	onNavigate?: () => void;
 	pathname: string;
 }) {
+	const title = useT()(name);
 	const rail = mode === "rail";
 	const active = isActivePath(pathname, href);
 	const mark = useNavMarks()([{ href }]);

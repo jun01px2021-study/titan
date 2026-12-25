@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import type { CSSProperties } from "react";
 
 import { isActivePath, PLAY_HREF } from "@/config/nav";
+import { useT } from "@/i18n/provider";
 import { IntentLink } from "./intent-link";
 import { usePlayCounts } from "./play-counts";
 
@@ -30,10 +31,11 @@ const LATE = { "--i": 6 } as CSSProperties;
  * can't be read it just says "Play". The closed rail has them in the tooltip.
  */
 export function RailPlay({ onNavigate }: { onNavigate?: () => void }) {
+	const t = useT();
 	const pathname = usePathname();
 	const active = isActivePath(pathname, PLAY_HREF);
 	const { full, short } = usePlayCounts();
-	const name = full ? `Play ${full}` : "Play";
+	const name = full ? t("Play {counts}", { counts: full }) : t("Play");
 	return (
 		<IntentLink
 			aria-current={active ? "page" : undefined}
@@ -60,7 +62,7 @@ export function RailPlay({ onNavigate }: { onNavigate?: () => void }) {
 				className="rail-label flex min-w-0 flex-1 items-baseline gap-1.5 pr-3"
 				style={LATE}
 			>
-				<span className="shrink-0">Play</span>
+				<span className="shrink-0">{t("Play")}</span>
 				{short ? (
 					<span
 						className={cn(

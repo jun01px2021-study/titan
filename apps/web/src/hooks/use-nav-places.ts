@@ -21,6 +21,8 @@ import type { NavChild, NavEntry } from "@/config/nav-types";
 import { useFlags } from "@/hooks/use-flags";
 import { useMe } from "@/hooks/use-me";
 import { useNav } from "@/hooks/use-nav-layout";
+import { useNavTitles } from "@/i18n/nav-titles";
+import { useT } from "@/i18n/provider";
 import { viewerOf } from "@/lib/staff-role";
 
 /** A row of a menu: a page, or a submenu; with its subitems. */
@@ -105,6 +107,8 @@ export function useNavPlaces(): NavPlaces {
 	const { data: me } = useMe();
 	const flags = useFlags();
 	const viewer = viewerOf(me);
+	const t = useT();
+	const titled = useNavTitles();
 
 	const opens = (id: string): boolean => {
 		const entry = NAV_ENTRIES.get(id);
@@ -147,14 +151,17 @@ export function useNavPlaces(): NavPlaces {
 	});
 	const entry = (id: string): NavEntry | undefined => {
 		const found = NAV_ENTRIES.get(id);
-		if (found && id === ADMIN_ID) {
-			return { ...found, title: consoleName(viewer?.role) };
+		if (!found) {
+			return;
+		}
+		if (id === ADMIN_ID) {
+			return titled({ ...found, title: consoleName(viewer?.role) });
 		}
 		// "Market" says enough under Contracts, not next to the Market.
 		const away = !NAV_RULES.places[at.get(id) ?? ""]?.includes(id);
-		return found?.longTitle && away
-			? { ...found, title: found.longTitle }
-			: found;
+		return titled(
+			found.longTitle && away ? { ...found, title: found.longTitle } : found
+		);
 	};
 	const shownIn = (place: string) => places[place]?.shown ?? [];
 	const rows = (place: NavPlace): NavRow[] =>
@@ -162,7 +169,7 @@ export function useNavPlaces(): NavPlaces {
 			const inside = shownIn(holds(id)).flatMap((page) => entry(page) ?? []);
 			const menu = submenuOf(id);
 			if (menu) {
-				const row = submenuEntry(menu, inside);
+				const row = submenuEntry({ ...menu, title: t(menu.title) }, inside);
 				return inside.length > 0
 					? [{ entry: row, head: false, id, pages: inside }]
 					: [];

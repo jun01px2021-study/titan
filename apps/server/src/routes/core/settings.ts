@@ -133,6 +133,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 			general: {
 				bio: p.bio,
 				contactEmail: steamOnly(p.contactEmail),
+				language: p.settings?.language ?? "",
 				statusText: p.statusText,
 				timezone: p.settings?.timezone ?? "",
 				timezoneAuto: p.settings?.timezoneFixed !== true,
@@ -172,7 +173,7 @@ export const settingsRoutes = new Hono<AppEnv>()
 	})
 	/**
 	 * PATCH /api/core/settings/general { username?, contactEmail?, statusText?,
-	 * bio?, timezone?, timezoneFixed?, detectedTimezone? }. The site sends
+	 * bio?, language?, timezone?, timezoneFixed?, detectedTimezone? }. The site sends
 	 * `detectedTimezone` by itself; it never replaces a zone picked by hand.
 	 */
 	.patch(
@@ -206,6 +207,9 @@ export const settingsRoutes = new Hono<AppEnv>()
 			}
 			if (body.bio !== undefined) {
 				$set.bio = cleanText(body.bio, 5000);
+			}
+			if (body.language !== undefined) {
+				$set["settings.language"] = body.language;
 			}
 			if (body.timezone !== undefined) {
 				$set["settings.timezone"] = body.timezone;

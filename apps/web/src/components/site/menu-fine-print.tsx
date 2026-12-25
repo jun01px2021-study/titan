@@ -2,6 +2,7 @@
 
 import { cn } from "@hype/ui/lib/utils";
 
+import { useT } from "@/i18n/provider";
 import { BuildStamp } from "./build-stamp";
 
 /**
@@ -12,6 +13,7 @@ import { BuildStamp } from "./build-stamp";
  * under More from Titan); Snow is in the Theme menu.
  */
 export function MenuFinePrint({ className }: { className?: string }) {
+	const t = useT();
 	const year = new Date().getFullYear();
 	return (
 		<div
@@ -24,7 +26,11 @@ export function MenuFinePrint({ className }: { className?: string }) {
 			<p>
 				<BuildStamp />
 			</p>
-			<p>© {year} Titan · Not affiliated with Valve Corporation or Steam.</p>
+			<p>
+				{t("© {year} Titan · Not affiliated with Valve Corporation or Steam.", {
+					year,
+				})}
+			</p>
 		</div>
 	);
 }
