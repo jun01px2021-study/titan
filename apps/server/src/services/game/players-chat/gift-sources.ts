@@ -200,7 +200,7 @@ const wrap: GiftSource = {
 
 /* --- gift offers --- */
 
-const gives = (side: OfferSide): boolean =>
+export const gives = (side: OfferSide): boolean =>
 	side.items.length > 0 || side.credits > 0 || side.gems > 0;
 
 /** As in "Gifts for you" on the website: something for nothing. */
@@ -209,15 +209,16 @@ const isGiftFor = (owner: GiftOwner, trade: TradeOffer): boolean =>
 	gives(trade.sender) &&
 	!gives(trade.partner);
 
-const sideWords = (side: OfferSide): string =>
+/** What is on one side of an offer, on one line. */
+export const sideWords = (side: OfferSide): string =>
 	[
 		...side.items.map(({ item }) => item?.name ?? "an item"),
 		...(side.credits > 0 ? [`$${formatCredits(side.credits)} credits`] : []),
 		...(side.gems > 0 ? [`${side.gems} gems`] : []),
 	].join(", ");
 
-/** What the player gets from a gift offer: after the trade tax (#147). */
-const giftWords = ({ sender, taxPercent = 0 }: TradeOffer): string =>
+/** What the player gets from an offer: after the trade tax (#147). */
+export const giftWords = ({ sender, taxPercent = 0 }: TradeOffer): string =>
 	`${sideWords(afterTradeTax(sender, taxPercent))}${taxPercent > 0 ? ` after ${taxPercent}% tax` : ""}`;
 
 const offer: GiftSource = {

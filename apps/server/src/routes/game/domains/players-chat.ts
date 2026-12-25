@@ -30,6 +30,8 @@
 //   POST /players/:id/guild-invites/answer  accept or decline one for that player
 //   GET /players/:id/gifts           gifts that wait for the player (#1934, ./gifts.ts; private read)
 //   POST /players/:id/gifts/open     opens one [value]
+//   GET /players/:id/offers          trade offers sent to the player (#1935, ./offers.ts; private read)
+//   GET /players/:id/guild           their guild, who of it plays now, its contracts (#1936, ./guild.ts; private read)
 //   GET /players/:id/inbox           website notifications (#1933, ./inbox.ts; private read)
 //   POST /players/:id/inbox/read     marks one read
 //   GET /players/:id/messages        private conversations (#1967, ./private-messages.ts; private read)
@@ -112,8 +114,10 @@ import {
 import { assertPrivateRead } from "../private-reads";
 import { eventDoorGameRoutes } from "./event-door";
 import { giftsGameRoutes } from "./gifts";
+import { guildGameRoutes } from "./guild";
 import { guildInvitesGameRoutes } from "./guild-invites";
 import { inboxGameRoutes } from "./inbox";
+import { offersGameRoutes } from "./offers";
 import { privateMessagesGameRoutes } from "./private-messages";
 
 /** Concurrent chat long-polls per server (the plugin keeps one open). */
@@ -412,6 +416,8 @@ export const playersChatGameRoutes = new Hono<GameEnv>()
 		}
 	)
 	.route("/", giftsGameRoutes)
+	.route("/", offersGameRoutes)
+	.route("/", guildGameRoutes)
 	.route("/", guildInvitesGameRoutes)
 	.route("/", eventDoorGameRoutes)
 	.route("/", inboxGameRoutes)

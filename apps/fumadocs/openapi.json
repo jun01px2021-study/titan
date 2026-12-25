@@ -25671,6 +25671,37 @@
 				"x-required-role": "game-server"
 			}
 		},
+		"/api/game/v1/players/{steamId64}/guild": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_guild",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"contracts": {"type":"array","items":{"type":"object","properties":{"completed":{"type":"boolean"},"goal":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"pinned":{"type":"boolean"},"progress":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["completed","goal","name","pinned","progress"],"additionalProperties":false}},
+										"guild": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"tag":{"type":"string"}},"required":["name","tag"],"additionalProperties":false},{"type":"null"}]},
+										"invites": {"type":"array","items":{"type":"object","properties":{"by":{"type":"string"},"expiresAt":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"tag":{"type":"string"}},"required":["by","expiresAt","name","tag"],"additionalProperties":false}},
+										"playing": {"type":"array","items":{"type":"object","properties":{"full":{"type":"boolean"},"here":{"type":"boolean"},"locked":{"type":"boolean"},"map":{"type":"string"},"name":{"type":"string"},"players":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"serverId":{"type":"string","pattern":"^[a-f0-9]{24}$"},"serverName":{"type":"string"},"slots":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["full","here","locked","map","name","players","serverId","serverName","slots"],"additionalProperties":false}}
+									},
+									"required": ["contracts","guild","invites","playing"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["game"],
+				"summary": "Guild of a present player: contracts and who plays now",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
 		"/api/game/v1/players/{steamId64}/guild-invites": {
 			"get": {
 				"operationId": "get_api_game_v1_players_steamId64_guild_invites",
@@ -25865,6 +25896,17 @@
 				"summary": "Like or unlike an in-game news post (synced with the website)",
 				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"path","name":"newsId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"liked":{"type":"boolean"}},"required":["liked"]}}},"required":true},
+				"security": [{"gameServer":[]}],
+				"x-required-role": "game-server"
+			}
+		},
+		"/api/game/v1/players/{steamId64}/offers": {
+			"get": {
+				"operationId": "get_api_game_v1_players_steamId64_offers",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"items":{"maxItems":20,"type":"array","items":{"type":"object","properties":{"expiresAt":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"from":{"type":"string"},"get":{"type":"string"},"give":{"type":"string"},"id":{"type":"string","pattern":"^[a-f0-9]{24}$"},"message":{"type":"string"}},"required":["expiresAt","from","get","give","id","message"],"additionalProperties":false}},"more":{"type":"boolean"}},"required":["items","more"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["game"],
+				"summary": "Open trade offers sent to a present player",
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}

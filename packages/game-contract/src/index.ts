@@ -23,6 +23,7 @@ export * from "./domains/event-door";
 export * from "./domains/farm";
 export * from "./domains/farm-perks";
 export * from "./domains/gifts";
+export * from "./domains/guild";
 export * from "./domains/guild-invites";
 export * from "./domains/hire";
 export * from "./domains/inbox";
@@ -40,6 +41,7 @@ export * from "./domains/items-weapons";
 // Domain contracts (each domain edits only its own file).
 export * from "./domains/maps";
 export * from "./domains/mvm-missions";
+export * from "./domains/offers";
 export * from "./domains/outpost";
 export * from "./domains/player-menus";
 export * from "./domains/players-chat";

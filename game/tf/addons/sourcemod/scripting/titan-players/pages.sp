@@ -69,7 +69,7 @@ static SitePage g_SitePages[] =
 	{ "sm_worldmap", "/worldmap", "World map", "See where our players come from.", PageGroup_Play, 0, 0 },
 	{ "", "/leaderboards", "Leaderboards", "", PageGroup_Play, 0, 0 },
 
-	{ "sm_guild sm_guilds", "/guilds", "Guilds", "Open the guilds: find one or see yours.", PageGroup_People, 0, 0 },
+	{ "sm_guilds", "/guilds", "Guilds", "Open the guilds: find one or see yours.", PageGroup_People, 0, 0 },
 	{ "sm_forum sm_forums", "/forum", "Forum", "Open the forum.", PageGroup_People, 0, 0 },
 	{ "sm_workshop", "/workshop", "Workshop", "Open the workshop: items made by players.", PageGroup_People, 0, 0 },
 	{ "", "/forum/votes", "Community votes", "", PageGroup_People, 0, 0 },
@@ -77,6 +77,7 @@ static SitePage g_SitePages[] =
 	{ "", "/referrals", "Invite friends", "", PageGroup_People, 0, 0 },
 	{ "", "/u/<you>/achievements", "Achievements", "", PageGroup_People, 0, 0 },
 	{ "", "/notifications", "Your inbox", "", PageGroup_People, 0, 0 },
+	{ "", "/trading", "Trade offers", "", PageGroup_People, 0, 0 },
 
 	{ "", "/rules", "Rules", "", PageGroup_Help, 0, 0 },
 	{ "", "/commands", "All commands", "", PageGroup_Help, 0, 0 },
@@ -89,7 +90,8 @@ static SitePage g_SitePages[] =
 // the command. The command gets "from:sm_pages" and returns with "sm_pages back".
 static const char g_sPageMenus[][][] =
 {
-	{ "/cart", "sm_cart" } // titan-store
+	{ "/cart", "sm_cart" }, // titan-store
+	{ "/trading", "sm_offers" }
 };
 
 static StringMap g_PageByCommand;

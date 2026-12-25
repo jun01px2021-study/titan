@@ -7,6 +7,7 @@
 // the line after a game of a win run (winrun.sp),
 // guild invites with an accept / decline menu (invites.sp), the website
 // notifications as a menu (inbox.sp), the gifts waiting for a player (gifts.sp),
+// the trade offers sent to a player (offers.sp), a player's own guild (guild.sp),
 // the `playtime:*` counters (AFK aware), the name-change sync,
 // the ad window between rounds (ads.sp) and the join messages of core.sp
 // ("is joining." / "joined from", setting `connectNotifications`),
@@ -84,6 +85,8 @@
 #include "titan-players/invites.sp"
 #include "titan-players/inbox.sp"
 #include "titan-players/gifts.sp"
+#include "titan-players/offers.sp"
+#include "titan-players/guild.sp"
 #include "titan-players/settings.sp"
 #include "titan-players/settings_search.sp"
 #include "titan-players/settings-plus.sp"
@@ -153,6 +156,8 @@ public void OnPluginStart()
 	Invites_Init();
 	Inbox_Init();
 	Gifts_Init();
+	Offers_Init();
+	Guild_Init();
 	Settings_Init();
 	Fov_Init();
 	Bhop_Init();
@@ -258,6 +263,8 @@ public void OnClientDisconnect(int client)
 	Discord_OnDisconnect(client);
 	Inbox_OnDisconnect(client);
 	Gifts_OnDisconnect(client);
+	Offers_OnDisconnect(client);
+	Guild_OnDisconnect(client);
 	Settings_OnDisconnect(client);
 	Profile_OnDisconnect(client);
 	Rank_OnDisconnect(client);

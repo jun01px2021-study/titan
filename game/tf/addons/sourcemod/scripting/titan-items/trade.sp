@@ -160,7 +160,14 @@ public int Trade_MenuHandler(Menu menu, MenuAction action, int client, int item)
 	menu.GetItem(item, info, sizeof(info));
 	if (StrEqual(info, "#offers"))
 	{
-		Items_OpenWeb(client, "Trading", "/trading");
+		if (CommandExists("sm_offers"))
+		{
+			FakeClientCommand(client, "sm_offers from:sm_to"); // titan-players lists them (#1935)
+		}
+		else
+		{
+			Items_OpenWeb(client, "Trading", "/trading");
+		}
 		return 0;
 	}
 	int partner = GetClientOfUserId(StringToInt(info));

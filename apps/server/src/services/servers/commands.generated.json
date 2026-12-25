@@ -56,6 +56,18 @@
 	{
 		"alias": "",
 		"category": "Profile, settings and stats",
+		"command": "!offers",
+		"description": "See the trade offers sent to you."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
+		"command": "!guild",
+		"description": "See your guild: who plays now, its contracts and your invites."
+	},
+	{
+		"alias": "",
+		"category": "Profile, settings and stats",
 		"command": "!hud [name]",
 		"description": "Open the HUD settings, or find a setting: sm_hud [name]"
 	},
@@ -156,9 +168,9 @@
 		"description": "See where our players come from."
 	},
 	{
-		"alias": "!guilds",
+		"alias": "",
 		"category": "Profile, settings and stats",
-		"command": "!guild",
+		"command": "!guilds",
 		"description": "Open the guilds: find one or see yours."
 	},
 	{

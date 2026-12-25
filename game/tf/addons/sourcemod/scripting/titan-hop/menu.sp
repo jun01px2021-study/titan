@@ -326,6 +326,13 @@ static void Menu_ShowFound(int client)
 		return;
 	}
 	s_bTyped[client] = false;
+	HopServer server;
+	if (Cache_FindServer(s_sViewKey[client], server)) // the id of a server: a row of !guild (#1936)
+	{
+		s_View[client] = HopView_Top;
+		Menu_Confirm(client, server.id);
+		return;
+	}
 	ArrayList rows = Menu_ViewRows(client);
 	int servers = rows.Length;
 	int index = servers > 0 ? rows.Get(0) % 1000 : 0;
@@ -349,7 +356,6 @@ static void Menu_ShowFound(int client)
 		Partners_Confirm(client, partner);
 		return;
 	}
-	HopServer server;
 	g_Servers.GetArray(index, server, sizeof(server));
 	if (server.full || server.here)
 	{

@@ -3,6 +3,8 @@
 !invites|!guildinvites|See your open guild invites, and accept or decline them.|Profile, settings and stats
 !inbox [words]|!mail, !noti, !notification, !notifications|Read your notifications, or search them: sm_inbox [words]|Profile, settings and stats
 !gifts|!gift, !send, !transfer|Open the gifts waiting for you, or send one.|Profile, settings and stats
+!offers||See the trade offers sent to you.|Profile, settings and stats
+!guild||See your guild: who plays now, its contracts and your invites.|Profile, settings and stats
 !hud [name]||Open the HUD settings, or find a setting: sm_hud [name]|Profile, settings and stats
 !settings [name]|!set, !setting, !titan|Open the settings menu, or find a setting: sm_settings [name]|Profile, settings and stats
 !fov <number>||Set your field of view on every server: !fov <number>, 0 = your game's own|Profile, settings and stats
@@ -20,7 +22,7 @@
 !help [words]|!h, !helpmenu|Open the help menu, or look up a command: sm_help [words]|Profile, settings and stats
 !exchange|!ex, !exc, !free, !freehat, !freehats, !freeitem, !freeitems, !freeunu, !freeunusual, !freeunusuals, !ge, !gem, !gems, !gemsexchange, !givemeall|Gems and exchange information|Profile, settings and stats
 !worldmap||See where our players come from.|Profile, settings and stats
-!guild|!guilds|Open the guilds: find one or see yours.|Profile, settings and stats
+!guilds||Open the guilds: find one or see yours.|Profile, settings and stats
 !forum|!forums|Open the forum.|Profile, settings and stats
 !workshop||Open the workshop: items made by players.|Profile, settings and stats
 !downloads|!dl, !download, !launcher, !pu, !premium|Open the downloads: Titan Launcher and more.|Profile, settings and stats
