@@ -176,7 +176,7 @@ async function raise(
 			to: now,
 			verified: true,
 		});
-		return entries.length - (done?.ignored.length ?? 0);
+		return entries.length - (done?.ignored?.length ?? 0);
 	});
 }
 
