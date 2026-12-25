@@ -50,7 +50,7 @@ export function indexFiles(base: string): string[] {
 	];
 }
 
-/** Item models (the item, a second model, every style's model) and icons.
+/** Item models (the item, its lights, a second model, every style's) and icons.
  * An item with no 3D model yet (`nm`) names no model file, and a picture with
  * its own address is not in the asset folder. */
 export function catalogFiles(base: string, catalog: ClassCatalog): string[] {
@@ -60,6 +60,7 @@ export function catalogFiles(base: string, catalog: ClassCatalog): string[] {
 			? []
 			: [
 					entry.m,
+					entry.l,
 					entry.x,
 					...Object.values(entry.st ?? {}).map((style) => style.m),
 				];

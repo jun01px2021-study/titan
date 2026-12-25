@@ -47,7 +47,7 @@ def engineer_items():
         # A hat whose second style uses the failed model.
         "300": {"n": "Hat", "s": "cosmetic", "m": HAT, "st": {"1": {"m": NOHAT}, "2": {"m": NOHAT, "b": {"grenades": 1}}}},
         # A weapon with a failed second model.
-        "400": {"n": "Wrench", "s": "melee", "m": "weapons/c_models/c_wrench", "x": NOHAT},
+        "400": {"n": "Wrench", "s": "melee", "m": "weapons/c_models/c_wrench", "l": NOHAT, "x": NOHAT},
         "500": {"n": "Untouched", "s": "cosmetic", "m": HAT},
     }
 

@@ -215,6 +215,26 @@ class LiveModelsTest(unittest.TestCase):
         self.assertEqual(spy["2"], {"n": "New", "s": "cosmetic", "nm": 1})
         self.assertEqual(spy["4"]["m"], "ready")
 
+    def test_a_weapon_that_only_misses_its_lights_is_not_marked(self):
+        classes = {
+            "spy": {
+                "1": {"n": "Known", "s": "melee", "m": "knife", "l": "lights"},
+                "2": {"n": "New", "s": "melee", "m": "ready", "l": "lights"},
+                "3": {"n": "Newer", "s": "melee", "m": "new", "l": "lights"},
+            }
+        }
+        live = {"spy": {"1": {"n": "Known", "s": "melee", "m": "knife"}}}
+        answer = settle_models(classes, live, lambda models: [model for model in models if model == "ready"])
+        self.assertEqual(answer, (3, 2, ["3"]))
+        self.assertEqual(
+            classes["spy"],
+            {
+                "1": {"n": "Known", "s": "melee", "m": "knife"},
+                "2": {"n": "New", "s": "melee", "m": "ready"},
+                "3": {"n": "Newer", "s": "melee", "nm": 1},
+            },
+        )
+
 
 class PicturesTest(unittest.TestCase):
     def test_the_address_of_a_wiki_file(self):

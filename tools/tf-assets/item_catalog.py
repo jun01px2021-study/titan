@@ -233,6 +233,18 @@ def anim_slot(item):
     return value or None
 
 
+def festive_lights(item):
+    """The model of a weapon's Festive lights (items_game's
+    attached_models_festive), or None for one that can't be Festive. Some
+    weapons name them for each team, and then the same model for both."""
+    for look in ("visuals", "visuals_red", "visuals_blu"):
+        for model in (child(child(item, look), "attached_models_festive") or {}).values():
+            key = model_key(text(model, "model"))
+            if key:
+                return key
+    return None
+
+
 def _held_role(entry, item, slot, worn):
     """Marks a weapon worn ("w") when it is a wearable, acts as one (items_game's
     act_as_wearable: the B.A.S.E. Jumper, whose only model is its pack) or TF2
@@ -297,6 +309,10 @@ def _entry(item, catalog, slot, model_name, class_id, name, conflicts=None):
         _cosmetic_facts(entry, item, conflicts)
     else:
         _held_role(entry, item, slot, worn)
+        lights = festive_lights(item)
+        if lights:
+            entry["l"] = lights
+            catalog.models.add(lights)
     extra = model_key(text(item, "extra_wearable"))
     if extra:
         entry["x"] = extra

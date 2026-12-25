@@ -93,6 +93,18 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(train["i"], "backpack/weapons/c_models/c_paintrain/c_paintrain")
         self.assertNotIn("154", self.catalog.classes["scout"])
 
+    def test_a_weapon_names_its_festive_lights(self):
+        def lights(look):
+            festive = {look: {"attached_models_festive": {"0": {"model": "models/weapons/c_models/c_gun_festivizer.mdl"}}}}
+            gun = {"item_name": "#gun", "item_slot": "primary", "model_player": "models/weapons/c_models/c_gun.mdl", **festive}
+            catalog = build({"items": {"18": gun}}, {"gun": "Gun"})
+            self.assertEqual(weapon_lists(catalog)[0], sorted(catalog.models))
+            return catalog.classes["soldier"]["18"].get("l")
+
+        self.assertEqual(lights("visuals"), "weapons/c_models/c_gun_festivizer")
+        self.assertEqual(lights("visuals_red"), "weapons/c_models/c_gun_festivizer")
+        self.assertIsNone(lights("visuals_grn"))
+
     def test_cosmetics_per_class_models_and_styles(self):
         self.assertEqual(self.catalog.classes["scout"]["584"]["m"], "player/items/scout/gibus_scout")
         self.assertEqual(self.catalog.classes["demoman"]["584"]["m"], "player/items/all_class/ghostly_gibus_demo")

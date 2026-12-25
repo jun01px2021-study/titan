@@ -41,12 +41,13 @@ describe("asset list", () => {
 		]);
 	});
 
-	test("a catalog names every model, second model, style model and icon once", () => {
+	test("a catalog names every model, lights, second model, style model and icon once", () => {
 		const catalog: ClassCatalog = {
 			class: "sniper",
 			items: {
 				"56": {
 					i: "backpack/weapons/c_models/c_bow/c_bow",
+					l: "weapons/c_models/c_bow/c_bow_festivizer",
 					m: "weapons/c_models/c_bow/c_bow",
 					n: "The Huntsman",
 					s: "primary",
@@ -68,6 +69,7 @@ describe("asset list", () => {
 			"/assets/tf/models/player/items/sniper/hat.glb",
 			"/assets/tf/models/player/items/sniper/hat_style.glb",
 			"/assets/tf/models/weapons/c_models/c_bow/c_bow.glb",
+			"/assets/tf/models/weapons/c_models/c_bow/c_bow_festivizer.glb",
 			"/assets/tf/models/weapons/c_models/c_bow/c_quiver.glb",
 		]);
 	});

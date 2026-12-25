@@ -41,7 +41,7 @@ def weapon_lists(catalog):
             if entry["s"] == COSMETIC:
                 continue
             styles = [style.get("m") for style in entry.get("st", {}).values()]
-            models.update(key for key in (entry.get("m"), entry.get("x"), *styles) if key)
+            models.update(key for key in (entry.get("m"), entry.get("l"), entry.get("x"), *styles) if key)
             if entry.get("i"):
                 icons.add(entry["i"])
     return sorted(models), sorted(icons)

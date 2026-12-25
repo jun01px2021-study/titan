@@ -9,7 +9,13 @@ import { type WornFigure, wornFigure } from "./worn-figure";
 
 const ITEMS: Record<string, CatalogEntry> = {
 	"6": { i: "shovel", m: "shovel", n: "Shovel", s: "melee" },
-	"18": { i: "rocket", m: "rocket", n: "Rocket Launcher", s: "primary" },
+	"18": {
+		i: "rocket",
+		l: "lights",
+		m: "rocket",
+		n: "Rocket Launcher",
+		s: "primary",
+	},
 	"25": { i: "builder", m: "builder", n: "Construction PDA", s: "pda" },
 	"26": { a: "pda", m: "destroyer", n: "Destruction PDA", s: "pda2" },
 	"30": { i: "watch", n: "Invis Watch", s: "pda2", w: 1 },
@@ -50,6 +56,7 @@ describe("which TF2 items have a figure", () => {
 	const shown: readonly [string, KitItem][] = [
 		["a weapon", { defindex: 18 }],
 		["a PDA", { defindex: 25 }],
+		["a Festive weapon", { defindex: 18, festive: true }],
 		["a killstreak weapon", { defindex: 18, killstreak: 3, sheen: 7 }],
 		["a painted Unusual hat", HAT],
 		["a cosmetic that only changes the body", { defindex: 380 }],
@@ -68,7 +75,7 @@ describe("which TF2 items have a figure", () => {
 
 	const flat: readonly [string, KitItem][] = [
 		["a weapon with a skin", { defindex: 18, skin: 0 }],
-		["a Festive weapon", { defindex: 18, festive: true }],
+		["a Festive weapon without lights yet", { defindex: 6, festive: true }],
 		["a watch", { defindex: 30 }],
 		["an item without a model", { defindex: 379 }],
 		["an item whose model is not converted yet", { defindex: 999 }],
@@ -103,6 +110,13 @@ describe("what the viewer draws", () => {
 		const spec = figureSpec(CATALOG, figure({ defindex: 18 }));
 		expect(spec.pose).toBe("primary");
 		expect(JSON.stringify(spec.items)).toContain("rocket");
+	});
+
+	test("a Festive weapon with its lights on", () => {
+		const models = (pick: KitItem) =>
+			JSON.stringify(figureSpec(CATALOG, figure(pick)).items);
+		expect(models({ defindex: 18, festive: true })).toContain("lights");
+		expect(models({ defindex: 18 })).not.toContain("lights");
 	});
 
 	test("a PDA in his hands, in the pose of one", () => {

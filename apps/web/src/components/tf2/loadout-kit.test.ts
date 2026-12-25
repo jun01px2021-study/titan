@@ -379,6 +379,17 @@ describe("loadout kit", () => {
 		]);
 	});
 
+	test("Festive lights are named until the weapon has them in 3D", () => {
+		const kit: Kit = { primary: { defindex: 18, festive: true } };
+		const rocket = CATALOG.items["18"];
+		const lit: ClassCatalog = {
+			...CATALOG,
+			items: { ...CATALOG.items, "18": { ...rocket, l: "lights" } },
+		};
+		expect(notDrawn(CATALOG, kit)).toEqual(["Rocket Launcher (Festive)"]);
+		expect(notDrawn(lit, kit)).toEqual([]);
+	});
+
 	test("of a taunt he plays, only its effect is not shown", () => {
 		const taunting = (unusual?: number) =>
 			notDrawn(WITH_TAUNTS, { taunt: { defindex: 1118, unusual } }, true);

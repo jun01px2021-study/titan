@@ -17,7 +17,7 @@ const SCOUT: ClassCatalog = {
 	class: "scout",
 	items: {
 		0: { m: "bat", n: "Bat", s: "melee" },
-		13: { m: "scattergun", n: "Scattergun", s: "primary" },
+		13: { l: "lights", m: "scattergun", n: "Scattergun", s: "primary" },
 		23: { m: "pistol", n: "Pistol", s: "secondary" },
 		45: { a: "item2", m: "double_barrel", n: "Force-a-Nature", s: "primary" },
 		111: { m: "scout_hat", n: "Hat", r: ["hat"], s: "cosmetic" },
@@ -99,6 +99,11 @@ describe("the player of the loadout page", () => {
 		expect(scout({ kit }).items).toContainEqual(
 			expect.objectContaining({ gold: true, model: "scattergun" })
 		);
+	});
+
+	test("a picked Festive weapon has its lights on in their hands", () => {
+		const kit = { primary: { defindex: 13, festive: true } };
+		expect(held(scout({ kit }))).toEqual(["scattergun", "lights"]);
 	});
 
 	test("a picked killstreak shows on the weapon in their hands", () => {

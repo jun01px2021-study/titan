@@ -42,10 +42,10 @@ function drawn(
 		// Without its prop it is another taunt.
 		return !entry.np || hasPropModel(entry, cls, defindex);
 	}
-	// The stage has no weapon skins and no Festive lights.
+	// The stage has no weapon skins, and the newest weapons no lights yet.
 	return (
 		skin === undefined &&
-		!festive &&
+		(!festive || Boolean(entry.l)) &&
 		(entry.s === "cosmetic" || HANDS.includes(entry.s)) &&
 		showsOn(entry)
 	);

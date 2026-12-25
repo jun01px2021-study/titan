@@ -25,6 +25,7 @@ const demoman: ClassCatalog = {
 			w: 1,
 		},
 		"132": {
+			l: "weapons/c_models/c_claymore/c_claymore_festivizer",
 			m: "weapons/c_models/c_claymore/c_claymore",
 			n: "Eyelander",
 			s: "melee",
@@ -114,6 +115,22 @@ describe("outfitFor", () => {
 			"melee"
 		);
 		expect(gold).toEqual({ australium: true, sheen: 1 });
+	});
+
+	test("a Festive weapon has its lights on while it is in his hands", () => {
+		const lights = (hold: string, festive?: boolean) =>
+			outfitFor(demoman, [{ defindex: 132, festive }], hold).items.filter(
+				({ model }) => model.endsWith("_festivizer")
+			);
+		expect(lights("melee", true)).toEqual([
+			{
+				bodygroups: {},
+				held: true,
+				model: "weapons/c_models/c_claymore/c_claymore_festivizer",
+			},
+		]);
+		expect(lights("melee")).toEqual([]);
+		expect(lights("primary", true)).toEqual([]);
 	});
 
 	test("a worn weapon gives no pose; the next held one does", () => {

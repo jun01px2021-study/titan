@@ -43,6 +43,15 @@ describe("toItemPicks", () => {
 		).toEqual([{ australium: true, defindex: 205 }]);
 	});
 
+	test("a Festivized weapon keeps its lights", () => {
+		expect(
+			toItemPicks(
+				{ primary: { defindex: 205, festivized: true, quality: 6 } },
+				"red"
+			)
+		).toEqual([{ defindex: 205, festive: true }]);
+	});
+
 	test("an empty loadout gives no picks", () => {
 		expect(toItemPicks(classes.scout, "red")).toEqual([]);
 	});

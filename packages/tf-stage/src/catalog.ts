@@ -35,6 +35,11 @@ export interface CatalogEntry {
 	/** A stock weapon, or one that plays as another does; an unlock says
 	 * nothing. */
 	k?: "stock" | "reskin";
+	/** The model of a weapon's Festive lights, which sits on the weapon. */
+	l?: string;
+	/** Drawn with its Festive lights: set for a pick (entryFor), never in the
+	 * file. */
+	lit?: true;
 	/** Model, under models/ and without .mdl. */
 	m?: string;
 	/** Name, as TF2 shows it. */
@@ -86,7 +91,7 @@ export function catalogItem(
  * Golden Frying Pan. They are gold with nothing switched on. */
 export const ALWAYS_GOLD: readonly number[] = [169, 423, 1071];
 
-/** The entry with its style laid over, gold when the pick is. */
+/** The entry with its style laid over, gold and Festive when the pick is. */
 export function entryFor(
 	catalog: ClassCatalog,
 	pick: ItemPick
@@ -96,7 +101,11 @@ export function entryFor(
 		return;
 	}
 	const gold = pick.australium || ALWAYS_GOLD.includes(pick.defindex);
-	const entry: CatalogEntry = gold ? { ...plain, gold: true } : plain;
+	const entry: CatalogEntry = {
+		...plain,
+		...(gold && { gold: true as const }),
+		...(pick.festive && { lit: true as const }),
+	};
 	const style = pick.style === undefined ? undefined : entry.st?.[pick.style];
 	if (!style) {
 		return entry;
@@ -128,8 +137,8 @@ function killstreakOf(pick: ItemPick | undefined): Killstreaked | undefined {
  * in the merc's hands, which alone shows its killstreak; a second model (a
  * sheath, a quiver) is worn, once:
  * a wearable whose extra_wearable is its own model (the Razorback) is one
- * model on the body. An item with no 3D model yet puts on nothing, and hides
- * nothing of the body either. */
+ * model on the body. Festive lights go where the weapon goes. An item with no
+ * 3D model yet puts on nothing, and hides nothing of the body either. */
 export function toItems(
 	entry: CatalogEntry,
 	paint?: number,
@@ -150,6 +159,9 @@ export function toItems(
 			...(held && { held }),
 			...(held && killstreak && { killstreak }),
 		});
+	}
+	if (entry.lit && entry.l) {
+		out.push({ bodygroups: {}, model: entry.l, ...(held && { held }) });
 	}
 	if (entry.x && entry.x !== entry.m) {
 		out.push({ bodygroups, model: entry.x, paint });

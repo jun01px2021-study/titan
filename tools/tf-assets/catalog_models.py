@@ -51,9 +51,9 @@ def failed_models(out):
 
 
 def entry_models(entry):
-    """Every model an entry can make the stage fetch, once each: its own, its second one, its styles'."""
+    """Every model an entry can make the stage fetch, once each: its own, its lights, its second one, its styles'."""
     styles = entry.get("st", {}).values()
-    named = (entry.get("m"), entry.get("x"), *(style.get("m") for style in styles))
+    named = (entry.get("m"), entry.get("l"), entry.get("x"), *(style.get("m") for style in styles))
     return list(dict.fromkeys(model for model in named if model))
 
 
@@ -69,7 +69,7 @@ def drop_models(items, missing):
         entry = items[defindex]
         if not set(entry_models(entry)) & missing:
             continue
-        for key in ("m", "x"):
+        for key in ("m", "l", "x"):
             if entry.get(key) in missing:
                 del entry[key]
         for style in entry.get("st", {}).values():

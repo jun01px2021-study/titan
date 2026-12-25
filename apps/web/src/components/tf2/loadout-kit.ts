@@ -98,7 +98,6 @@ export const SLOT_IDS: readonly SlotId[] = SLOTS.map((slot) => slot.id);
  * Halloween spells it has. A weapon can be Festive too. No `quality` is none
  * picked: a Unique, or an Unusual with an effect (item-quality.ts). */
 export interface KitItem extends ItemPick {
-	festive?: boolean;
 	killstreak?: number;
 	killstreaker?: number;
 	/** The Strange Parts of a Strange weapon (strange-pick.ts). */
@@ -368,10 +367,14 @@ export function drawnEffectSlot(kit: Kit): CosmeticSlot | undefined {
 
 /** What of a worn item the 3D merc does not show; the stage draws the effect
  * of one hat, the crowned one, and a killstreaker in its sheen's colour. */
-function undrawnParts(item: KitItem, crowned: boolean): string[] {
+function undrawnParts(
+	item: KitItem,
+	entry: CatalogEntry,
+	crowned: boolean
+): string[] {
 	return [
 		...(item.skin === undefined ? [] : ["skin"]),
-		...(item.festive ? ["Festive"] : []),
+		...(item.festive && !entry.l ? ["Festive"] : []),
 		...(item.unusual === undefined || crowned ? [] : ["effect"]),
 		...(item.killstreaker === undefined || item.sheen ? [] : ["killstreaker"]),
 		...(item.spells === undefined ? [] : ["spells"]),
@@ -379,8 +382,8 @@ function undrawnParts(item: KitItem, crowned: boolean): string[] {
 }
 
 /**
- * What of a kit the 3D merc does not show yet, by name: weapon skins, lights,
- * effects, a killstreaker with no sheen, spells, hat effects the stage has no
+ * What of a kit the 3D merc does not show yet, by name: weapon skins,
+ * lights that are not converted yet, effects, a killstreaker with no sheen, spells, hat effects the stage has no
  * drawing of (and any after the first), the watch, the effect of the taunt he
  * shows (`shown`, its slot) and a prop that is not converted yet, that taunt
  * when he can't play it (`plays` false), and items newer than the converted
@@ -407,7 +410,7 @@ export function notDrawn(
 			...(entry.np && !hasPropModel(entry, catalog.class, item.defindex)
 				? ["prop"]
 				: []),
-			...undrawnParts(item, slot === crowned),
+			...undrawnParts(item, entry, slot === crowned),
 		];
 		return parts.length > 0 ? [`${entry.n} (${parts.join(", ")})`] : [];
 	});

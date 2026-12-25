@@ -13,6 +13,8 @@ export interface ItemPick {
 	/** The gold version of a weapon that has one. */
 	australium?: boolean;
 	defindex: number;
+	/** A weapon with Festive lights on it. */
+	festive?: boolean;
 	/** TF2's id of the effect in the eyes of who holds this weapon. */
 	killstreaker?: number;
 	/** The paint colour for the merc's team, 0xRRGGBB. */
@@ -33,6 +35,7 @@ export function toItemPicks(loadout: ClassLoadout, team: TfTeam): ItemPick[] {
 			{
 				...(item.australium ? { australium: true } : {}),
 				defindex: item.defindex,
+				...(item.festivized ? { festive: true } : {}),
 				...(item.killstreaker ? { killstreaker: item.killstreaker } : {}),
 				...(item.paint ? { paint: item.paint[team] } : {}),
 				...(item.sheen ? { sheen: item.sheen } : {}),
