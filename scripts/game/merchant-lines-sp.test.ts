@@ -24,7 +24,7 @@ const source = [
 
 const MODES_RE = /CreateConVar\("titan_merchants_modes", "([^"]+)"/;
 
-test("titan-merchants/lines_data.sp is up to date", () => {
+test("titan-merchants/lines.sp is up to date", () => {
 	expect(read(MERCHANT_LINES_SP)).toBe(renderMerchantLines());
 });
 

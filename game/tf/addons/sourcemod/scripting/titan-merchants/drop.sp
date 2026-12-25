@@ -39,7 +39,9 @@ bool Drop_Roll(int who, int client)
 	}
 	s_Done = true;
 	LogMessage("[merchants] %s called in a supply drop for \"%L\"", g_sMerchantName[who], client);
-	Titan_PrintPlainAll("%s%s%s called in a supply drop for %N.", TITAN_COLOR_GOLD, g_sMerchantName[who], TITAN_COLOR_DEFAULT, client);
+	char name[TITAN_CHAT_NAME_BYTES];
+	TitanChat_StyledName(client, name, sizeof(name));
+	Titan_PrintNamed(0, "\x01%s%s%s called in a supply drop for %s.", TITAN_COLOR_GOLD, g_sMerchantName[who], TITAN_COLOR_DEFAULT, name);
 	return true;
 }
 

@@ -9,11 +9,10 @@
 // without that extension. Off in Mann vs. Machine and in every mode that is not
 // in titan_merchants_modes.
 //
-// Modules (titan-merchants/*.sp): lines_data (generated from merchants.json),
-// merchants_pure (rules without the game, tested by
-// tests/test-titan-merchants.sp), globals, track (the payload's way), spawn (on
-// and off the map), talk (the bubble), drop (the rare supply drop), use (looking
-// at him and his menu).
+// Modules (titan-merchants/*.sp): lines (generated from merchants.json), merchants_pure
+// (rules without the game, tested by tests/test-titan-merchants.sp), globals, track
+// (the payload's way), spawn (on and off the map), talk (the bubble), drop (the rare
+// supply drop), use (looking at him and his menu).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -30,11 +29,12 @@
 #include <titan/spots>
 #undef REQUIRE_PLUGIN
 #include <titan/afk>
+#include <titan/chat>
 #include <titan/modes>
 #include <titan/supply>
 #define REQUIRE_PLUGIN
 
-#include "titan-merchants/lines_data.sp"
+#include "titan-merchants/lines.sp"
 #include "titan-merchants/merchants_pure.sp"
 #include "titan-merchants/globals.sp"
 #include "titan-merchants/track.sp"

@@ -1,4 +1,4 @@
-// Generates game/tf/addons/sourcemod/scripting/titan-merchants/lines_data.sp from
+// Generates game/tf/addons/sourcemod/scripting/titan-merchants/lines.sp from
 // the merchants of @hype/contracts (merchants.json, merchant-handler.json): the
 // names, looks and lines of the three merchants titan-merchants puts on a map
 // (titantf/titan#340). Only lines the plugin says are in it.
@@ -18,7 +18,7 @@ import {
 const ROOT = join(import.meta.dir, "..", "..");
 export const MERCHANT_LINES_SP = join(
 	ROOT,
-	"game/tf/addons/sourcemod/scripting/titan-merchants/lines_data.sp"
+	"game/tf/addons/sourcemod/scripting/titan-merchants/lines.sp"
 );
 
 /** The merchants in the game, with the name of what they sell. */

@@ -20,6 +20,7 @@ on:
       - "game/**"
       - "packages/game-contract/**"
       - "packages/contracts/src/player-settings.ts"
+      - "packages/contracts/src/merchant*"
       - "packages/db/src/models/game*.ts"
       - "packages/db/src/lib/tx.ts"
       - "apps/server/src/routes/game/**"

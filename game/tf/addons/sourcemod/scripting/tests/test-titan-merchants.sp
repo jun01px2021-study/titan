@@ -7,7 +7,7 @@
 #include <sourcemod>
 
 #include "harness.sp"
-#include "../titan-merchants/lines_data.sp"
+#include "../titan-merchants/lines.sp"
 #include "../titan-merchants/merchants_pure.sp"
 
 public Plugin myinfo =
