@@ -222,7 +222,7 @@ public int StaffCall_ReasonMenu(Menu menu, MenuAction action, int client, int it
 		{
 			g_iCallTyping[client] = GetTime() + CALL_TYPE_TIME;
 			// With a slash the line stays out of the chat.
-			PrintToChat(client, "%sType /call and your reason about %N, for example: /call blocks the door", TITAN_CHAT_TAG, target);
+			PrintToChat(client, "%sType /call and your reason, for example: /call blocks the door", TITAN_CHAT_TAG);
 		}
 	}
 	return 0;
