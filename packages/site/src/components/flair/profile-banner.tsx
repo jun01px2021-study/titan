@@ -5,8 +5,8 @@ import {
 	themePieceId,
 } from "@hype/contracts/flair-catalog";
 import { cn } from "@hype/ui/lib/utils";
-import { preload as preloadImage } from "react-dom";
 
+import { EarlyPicture } from "@/components/site/early-picture";
 import { siteArt } from "@/lib/platform";
 
 import { BannerArt } from "./art";
@@ -63,12 +63,9 @@ export function ProfileBanner({
 	// The banner of a theme covers the background, so that one comes first: by
 	// night, as the site is unless the viewer chose the light look (#1459).
 	const cover = banner ? themeOfSetItem(banner) : undefined;
-	if (preload) {
-		preloadImage(
-			cover ? siteArt(`/themes/${flairSlug(cover.id)}/banner-night.webp`) : src,
-			{ as: "image", fetchPriority: "high" }
-		);
-	}
+	const first = cover
+		? siteArt(`/themes/${flairSlug(cover.id)}/banner-night.webp`)
+		: src;
 	return (
 		<div
 			className={cn(
@@ -82,6 +79,7 @@ export function ProfileBanner({
 				backgroundImage: `url(${JSON.stringify(src)})`,
 			}}
 		>
+			{preload ? <EarlyPicture src={first} /> : null}
 			{banner ? <BannerArt id={banner} /> : null}
 			{moving ? <ThemeBannerMotion theme={moving} /> : null}
 			{effect && !effectOver ? <ProfileEffect id={effect} /> : null}

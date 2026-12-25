@@ -1,8 +1,11 @@
 // A profile's header asks for the picture that shows with the HTML (#1459): a
 // CSS background is found late, and then waits behind every script.
 import { expect, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { DRAWN_THEMES, themePieceId } from "@hype/contracts/flair-catalog";
+import { Glob } from "bun";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -13,6 +16,7 @@ import {
 
 const PRELOAD = /<link rel="preload"[^>]*>/g;
 const HREF = /href="([^"]+)"/;
+const PRELOAD_IMPORT = /import \{[^}]*\bpreload\b[^}]*\} from "react-dom"/;
 
 const asked = (banner: ReactElement) =>
 	(renderToStaticMarkup(banner).match(PRELOAD) ?? []).map(
@@ -41,4 +45,20 @@ test("a theme's banner comes instead of the background it covers", () => {
 
 test("a banner that is not the page's header asks for nothing", () => {
 	expect(asked(<ProfileBanner />)).toEqual([]);
+});
+
+// In a server component `preload` lands at the end of the page, after every
+// script: the picture is asked for no sooner than without it.
+test("only client components call preload", () => {
+	const late: string[] = [];
+	for (const root of ["../../../src", "../../../../../packages/site/src"]) {
+		const cwd = fileURLToPath(new URL(root, import.meta.url));
+		for (const file of new Glob("**/*.tsx").scanSync({ cwd })) {
+			const code = readFileSync(join(cwd, file), "utf8");
+			if (PRELOAD_IMPORT.test(code) && !code.startsWith('"use client"')) {
+				late.push(file);
+			}
+		}
+	}
+	expect(late).toEqual([]);
 });

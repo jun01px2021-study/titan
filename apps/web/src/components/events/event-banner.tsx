@@ -1,6 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
-import { preload } from "react-dom";
+
+import { EarlyPicture } from "@/components/site/early-picture";
 
 import { bannerStyle } from "./utils";
 
@@ -20,9 +21,6 @@ export function EventBanner({
 	 */
 	priority?: boolean;
 }) {
-	if (priority && event.banner) {
-		preload(event.banner, { as: "image", fetchPriority: "high" });
-	}
 	const style = event.banner
 		? {
 				backgroundImage: `url("${encodeURI(event.banner).replaceAll('"', "%22")}")`,
@@ -36,6 +34,7 @@ export function EventBanner({
 			)}
 			style={style}
 		>
+			{priority && event.banner ? <EarlyPicture src={event.banner} /> : null}
 			{children}
 		</div>
 	);

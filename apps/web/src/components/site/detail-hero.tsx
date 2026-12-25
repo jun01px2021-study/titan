@@ -1,6 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
-import { preload } from "react-dom";
+
+import { EarlyPicture } from "@/components/site/early-picture";
 import "@/updates.css";
 import "@/updates-entry.css";
 
@@ -50,11 +51,6 @@ export function DetailHero({
 	summary?: ReactNode;
 	title: ReactNode;
 }) {
-	if (art) {
-		// A CSS background is invisible to the preload scanner: announce it so
-		// the LCP image starts with the HTML.
-		preload(art, { as: "image", fetchPriority: "high" });
-	}
 	const style = {
 		...(accent ? { "--upd": accent, "--upd-text": "var(--foreground)" } : {}),
 		...(art ? { "--upd-cover": `url(${JSON.stringify(art)})` } : {}),
@@ -66,6 +62,8 @@ export function DetailHero({
 			data-major={major ? "" : undefined}
 			style={accent || art ? style : undefined}
 		>
+			{/* A CSS background is invisible to the preload scanner. */}
+			{art ? <EarlyPicture src={art} /> : null}
 			<div
 				className={cn(
 					"px-5 pb-6 sm:px-9",
