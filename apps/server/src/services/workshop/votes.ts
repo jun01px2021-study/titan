@@ -295,16 +295,23 @@ export async function closeVote(actor: Actor, id: string, reason: string) {
 		throw forbiddenError();
 	}
 	const result: ReviewResult = mod ? "closed_mod" : "closed";
-	await withTransaction(async (session) => {
-		await VoteModel.updateOne(
-			{ _id: vote._id },
+	const changed = await withTransaction(async (session) => {
+		const { modifiedCount } = await VoteModel.updateOne(
+			{
+				_id: vote._id,
+				$or: [{ result: { $ne: result } }, { remarks: { $ne: reason } }],
+			},
 			{ $set: { remarks: reason, result } },
 			{ session }
 		);
 		await endVoteBets(vote._id, new Date(), session, "closed");
+		return modifiedCount === 1;
 	});
 	if (mod) {
 		await withdrawThing("vote_accepted", vote.userId, String(vote._id));
+	}
+	// The same close sent twice tells the player once.
+	if (mod && changed) {
 		await notifyUser(vote.userId, {
 			message: `Vote #${vote.legacyId ?? vote._id} "${vote.title}" has been closed by a moderator. (Reason: ${reason})`,
 			payload: {
@@ -325,19 +332,24 @@ export async function acceptVote(actor: Actor, id: string) {
 		throw forbiddenError();
 	}
 	const vote = await findVisibleVote(id, actor);
-	await withTransaction(async (session) => {
-		const updated = await VoteModel.updateOne(
+	const changed = await withTransaction(async (session) => {
+		const { modifiedCount } = await VoteModel.updateOne(
 			{ _id: vote._id, result: { $ne: "accepted" } },
 			{ $set: { result: "accepted" } },
 			{ session }
 		);
 		// An accepted vote takes no more ballots, so its bets end too.
 		await endVoteBets(vote._id, new Date(), session, "closed");
-		if (updated.modifiedCount === 1) {
+		if (modifiedCount === 1) {
 			const about = { id: String(vote._id), name: vote.title };
 			await shareThings("vote_accepted", vote.userId, [about], { session });
 		}
+		return modifiedCount === 1;
 	});
+	// A second press, or a second moderator, tells nobody again.
+	if (!changed) {
+		return { result: "accepted" as const };
+	}
 	await notifyUser(vote.userId, {
 		message: `Vote #${vote.legacyId ?? vote._id} "${vote.title}" has been reviewed and accepted by a moderator. Thank you for contributing to the community!`,
 		payload: { href: `/forum/votes/${vote._id}`, voteId: String(vote._id) },

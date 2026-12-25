@@ -85,6 +85,15 @@ export function CaseCard<T>({
 	);
 }
 
+/** Tells the column how tall it is, for the place where it stays (below). */
+function measured(column: HTMLDivElement) {
+	const watch = new ResizeObserver(() =>
+		column.style.setProperty("--column", `${column.offsetHeight}px`)
+	);
+	watch.observe(column);
+	return () => watch.disconnect();
+}
+
 /** The case on the left; where it stands and the answer beside or below it. */
 export function CaseColumns({
 	aside,
@@ -96,9 +105,12 @@ export function CaseColumns({
 	return (
 		<div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
 			<div className="grid min-w-0 content-start gap-5">{children}</div>
-			{/* It stays in view beside a long case, and scrolls by itself when it is
-			    taller than the window; the padding keeps focus rings whole. */}
-			<div className="grid min-w-0 content-start gap-4 lg:sticky lg:top-20 lg:-m-1 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:p-1">
+			{/* It stays in view beside a long case. One taller than the window stays
+			    with its end in view: no second scroll bar next to the page's own. */}
+			<div
+				className="grid min-w-0 content-start gap-4 lg:sticky lg:top-[min(5rem,calc(100dvh-var(--column,0px)-1rem))] lg:self-start"
+				ref={measured}
+			>
 				{aside}
 			</div>
 		</div>

@@ -13,6 +13,7 @@ import {
 	createDb,
 	InventoryItemModel,
 	mongoose,
+	NotificationModel,
 	PostModel,
 	ProfileModel,
 	StoreItemModel,
@@ -342,6 +343,23 @@ describe("casting votes", () => {
 				payload: { count: 1, things: [{ name: "Seeded" }] },
 			},
 		]);
+	});
+
+	test("the player hears once that a vote was accepted or closed", async () => {
+		const { vote } = await seedVote();
+		const id = String(vote._id);
+		const mod: Actor = { ...(await makeUser()), role: "mod" };
+		const told = (type: string) =>
+			NotificationModel.countDocuments({ recipientId: vote.userId, type });
+		await acceptVote(mod, id);
+		await acceptVote(mod, id);
+		expect(await told("vote.accepted")).toBe(1);
+		await closeVote(mod, id, "off topic");
+		await closeVote(mod, id, "off topic");
+		expect(await told("vote.closed")).toBe(1);
+		// Another reason is news.
+		await closeVote(mod, id, "a duplicate");
+		expect(await told("vote.closed")).toBe(2);
 	});
 });
 

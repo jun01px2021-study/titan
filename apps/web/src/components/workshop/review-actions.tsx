@@ -17,7 +17,8 @@ const NOUN_LABEL = { submission: "Submission", vote: "Vote" } as const;
 /**
  * The review toolbar of a vote or submission: Edit (link), Accept (votes only:
  * staff vote on submissions) and Close (asks for a reason), each shown only
- * when `permissions` allow it. `apiPath`
+ * when `permissions` allow it. After one press the others wait until the page
+ * has the new state, so nothing is sent twice. `apiPath`
  * is the item's API path (`/api/workshop/votes/<id>`); `children` adds more
  * actions at the end.
  */
@@ -35,7 +36,8 @@ export function ReviewActions({
 	closeDescription?: string;
 	editHref: string;
 	noun: keyof typeof NOUN_LABEL;
-	onChanged: () => void;
+	/** Loads the new state; the buttons wait for the promise. */
+	onChanged: () => unknown;
 	permissions: { canAccept?: boolean; canClose: boolean; canEdit: boolean };
 }) {
 	const label = NOUN_LABEL[noun];
@@ -44,7 +46,7 @@ export function ReviewActions({
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: () => {
 			toast.success(`${label} accepted.`);
-			onChanged();
+			return onChanged();
 		},
 	});
 	const close = useMutation({
@@ -52,7 +54,7 @@ export function ReviewActions({
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: () => {
 			toast.success(`${label} closed.`);
-			onChanged();
+			return onChanged();
 		},
 	});
 	return (
@@ -69,6 +71,7 @@ export function ReviewActions({
 			{permissions.canAccept ? (
 				<Button
 					busy={accept.isPending}
+					disabled={close.isPending}
 					onClick={() => accept.mutate()}
 					size="sm"
 					variant="outline"
@@ -82,10 +85,10 @@ export function ReviewActions({
 					confirmLabel={`Close ${noun}`}
 					description={closeDescription}
 					onConfirm={(reason) => close.mutate(reason)}
-					pending={close.isPending}
+					pending={close.isPending || accept.isPending}
 					title={`Close ${noun}`}
 					trigger={
-						<Button size="sm" variant="destructive">
+						<Button disabled={accept.isPending} size="sm" variant="destructive">
 							<XIcon />
 							Close
 						</Button>

@@ -13,13 +13,26 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import { DEMO_CDN, ROLE_USERS } from "../env";
 import { type Api, runId } from "../flows/helpers";
-import { DESKTOP, PHONE, shoot as shootPage } from "../new-marks/kit";
-import { loadSeedIds } from "../routes";
 import { SLOW, write } from "../social-proof/kit";
 import { inDatabase } from "../two-step/kit";
 import { enter } from "./kit";
+import {
+	cardWith,
+	expectNoFaults,
+	giveGems,
+	MINUTES,
+	misfits,
+	once,
+	personOf,
+	press,
+	STAFF,
+	type StaffRole,
+	shoot,
+} from "./staff-kit";
 
-const SIZES = [PHONE, { height: 1180, width: 820 }, DESKTOP];
+// In order: the tests share what waits, and the last one votes.
+test.describe.configure({ mode: "default" });
+
 const REASON = "Checked the demo and the reports with another staff member.";
 const APPEAL =
 	"My brother played on my account that evening. Please look again.";
@@ -27,10 +40,6 @@ const APPEAL =
 const BANNED = "u33";
 const APPELLANT = "u34";
 
-/** A mission goes to staff only from a maker with ten gems. */
-const GIVE_GEMS = `
-	await db.ProfileModel.updateOne({ userId: user._id }, { $max: { gems: 10 } });
-`;
 /** As if the week of votes were over and players were for it. */
 const PASS_VOTE = `
 	const { openSuggestionReview } = await import(
@@ -66,16 +75,8 @@ interface Case {
 	shows: readonly string[];
 }
 
-const personOf = (key: string): string => {
-	const person = loadSeedIds().people.find((one) => one.key === key);
-	if (!person) {
-		throw new Error(`no demo player ${key}`);
-	}
-	return person.id;
-};
-
 async function sendMission(api: Api, title: string): Promise<void> {
-	inDatabase("give gems", GIVE_GEMS, { KEY: ROLE_USERS.user });
+	giveGems(ROLE_USERS.user);
 	const pop = exportPop({
 		...newMission(),
 		waves: [
@@ -123,7 +124,7 @@ async function suggestWeapon(api: Api, reason: string): Promise<void> {
 }
 
 /** One waiting case for each page; the report and the video are demo data. */
-async function openCases(browser: Browser): Promise<Case[]> {
+async function makeCases(browser: Browser): Promise<Case[]> {
 	const run = runId();
 	const mission = `Night shift ${run}`;
 	const weapon = `Too weak against giants ${run}`;
@@ -164,6 +165,20 @@ async function openCases(browser: Browser): Promise<Case[]> {
 			name: "missions",
 			path: "/admin/mission-submissions",
 			shows: ["Robots come at night."],
+		},
+		{
+			buttons: ["Accept", "Decline"],
+			card: mission,
+			name: "vote-on-mission",
+			path: "/admin/workshop-reviews",
+			shows: ["Mission"],
+		},
+		{
+			buttons: ["Accept", "Decline"],
+			card: weapon,
+			name: "vote-on-weapon-vote",
+			path: "/admin/workshop-reviews",
+			shows: ["Balance suggestion"],
 		},
 		{
 			buttons: ["Accept", "Decline"],
@@ -210,84 +225,76 @@ async function openCases(browser: Browser): Promise<Case[]> {
 	];
 }
 
-const cardOf = (page: Page, words: string) =>
-	page
-		.getByRole("main")
-		.first()
-		.getByRole("listitem")
-		.filter({ hasText: words })
-		.first();
+const openCases = (browser: Browser) => once("cases", () => makeCases(browser));
 
-/** Nothing sits off the side of a phone. */
-async function expectFits(page: Page): Promise<void> {
-	await page.setViewportSize(PHONE);
-	await expect
-		.poll(() =>
-			page.evaluate(
-				() =>
-					document.documentElement.scrollWidth -
-					document.documentElement.clientWidth
-			)
-		)
-		.toBeLessThanOrEqual(0);
-	await page.setViewportSize(DESKTOP);
+/** The whole case and its buttons in the list; what does not fit. */
+async function see(
+	page: Page,
+	role: StaffRole,
+	{ buttons, card: words, name, path, shows }: Case
+): Promise<string[]> {
+	await page.goto(path);
+	const card = cardWith(page, words);
+	await card.scrollIntoViewIfNeeded(SLOW);
+	for (const text of shows) {
+		await expect(card.getByText(text).first()).toBeVisible(SLOW);
+	}
+	// The demo's admin gave this ban, and nobody votes on their own.
+	const own = role === "admin" && name === "ban-votes";
+	if (own) {
+		await expect(card.getByText("you issued the ban").first()).toBeVisible(
+			SLOW
+		);
+	}
+	const answers = own ? [] : buttons;
+	for (const button of answers) {
+		await expect(press(card, button).first()).toBeVisible(SLOW);
+	}
+	const [first] = answers;
+	const faults = await misfits(
+		page,
+		name,
+		first ? press(card, first).first() : undefined
+	);
+	await shoot(page, `2002-${role}-${name}`, card);
+	return faults;
 }
 
-test("every review page has the whole case and its buttons in the list", async ({
-	browser,
-}) => {
-	test.setTimeout(900_000);
-	const cases = await openCases(browser);
-	for (const role of ["mod", "admin", "root"] as const) {
-		const { context, page } = await enter(browser, role);
-		for (const { buttons, card: words, name, path, shows } of cases) {
-			await test.step(`${role}: ${name}`, async () => {
-				await page.goto(path);
-				const card = cardOf(page, words);
-				await card.scrollIntoViewIfNeeded(SLOW);
-				for (const text of shows) {
-					await expect(card.getByText(text).first()).toBeVisible(SLOW);
+for (const role of STAFF) {
+	test(`${role} reviews: the other pages have the whole case and its buttons in the list`, async ({
+		browser,
+	}) => {
+		test.setTimeout(20 * MINUTES);
+		const cases = await openCases(browser);
+		const { page } = await enter(browser, role);
+		const faults: string[] = [];
+		for (const one of cases) {
+			await test.step(one.name, async () => {
+				try {
+					faults.push(...(await see(page, role, one)));
+				} catch (error) {
+					// One broken page must not hide what is wrong with the others.
+					faults.push(`${one.name}: ${String(error).split("\n")[0]}`);
 				}
-				// The demo's admin gave this ban, and nobody votes on their own.
-				const own = role === "admin" && name === "ban-votes";
-				if (own) {
-					await expect(
-						card.getByText("you issued the ban").first()
-					).toBeVisible(SLOW);
-				}
-				for (const button of own ? [] : buttons) {
-					await expect(
-						card.getByRole("button", { exact: true, name: button }).first()
-					).toBeVisible(SLOW);
-				}
-				await expectFits(page);
-				await shootPage(page, `2002-${role}-${name}`, SIZES, {
-					at: card,
-					suite: "design-proof",
-				});
 			});
 		}
-		await context.close();
-	}
-
-	await test.step("a moderator votes on a ban without leaving the list", async () => {
-		const { context, page } = await enter(browser, "mod");
-		await page.goto("/admin/ban-reviews");
-		const card = cardOf(page, "Ban of Griefer Gus");
-		await card.scrollIntoViewIfNeeded(SLOW);
-		await card
-			.getByRole("button", { exact: true, name: "Keep the ban" })
-			.click(SLOW);
-		await card.getByLabel("Reason").fill(REASON);
-		await card.getByRole("button", { exact: true, name: "Send vote" }).click();
-		await expect(
-			card.getByRole("button", { exact: true, name: "Votes and reasons (1)" })
-		).toBeVisible(SLOW);
-		await expect(page).toHaveURL("/admin/ban-reviews");
-		await shootPage(page, "2002-mod-ban-vote-sent", SIZES, {
-			at: card,
-			suite: "design-proof",
-		});
-		await context.close();
+		expectNoFaults(faults);
 	});
+}
+
+test("mod reviews: a vote on a ban without leaving the list", async ({
+	browser,
+}) => {
+	test.setTimeout(10 * MINUTES);
+	await openCases(browser);
+	const { page } = await enter(browser, "mod");
+	await page.goto("/admin/ban-reviews");
+	const card = cardWith(page, "Ban of Griefer Gus");
+	await card.scrollIntoViewIfNeeded(SLOW);
+	await press(card, "Keep the ban").click(SLOW);
+	await card.getByLabel("Reason").fill(REASON);
+	await press(card, "Send vote").click();
+	await expect(press(card, "Votes and reasons (1)")).toBeVisible(SLOW);
+	await expect(page).toHaveURL("/admin/ban-reviews");
+	await shoot(page, "2002-mod-ban-vote-sent", card);
 });

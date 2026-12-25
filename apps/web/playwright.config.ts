@@ -142,12 +142,27 @@ const newMarksProjects = process.env.E2E_NEW_MARKS
 		]
 	: [];
 
+// Every page and every review page of the staff console as each staff role
+// (e2e/design-proof/staff-*, #1956, #2002), light and dark at three widths:
+// only when asked for, in .github/workflows/e2e-one.yml, a machine per role.
+const STAFF_WALKS = /e2e\/design-proof\/staff-[^/]+\.spec\.ts$/;
+const staffProjects = process.env.E2E_STAFF
+	? [
+			{
+				name: "staff",
+				testMatch: STAFF_WALKS,
+				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
+			},
+		]
+	: [];
+
 // New features with pictures (e2e/design-proof): only when asked for, in
 // .github/workflows/e2e-one.yml.
 const designProofProjects = process.env.E2E_DESIGN_PROOF
 	? [
 			{
 				name: "design-proof",
+				testIgnore: STAFF_WALKS,
 				testMatch: /e2e\/design-proof\/[^/]+\.spec\.ts$/,
 				use: { ...devices["Desktop Chrome"], viewport: VIEWPORTS["1440"] },
 			},
@@ -197,6 +212,7 @@ export default defineConfig({
 		...socialProofProjects,
 		...newMarksProjects,
 		...designProofProjects,
+		...staffProjects,
 		...petsProjects,
 		...polarProjects,
 		{

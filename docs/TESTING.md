@@ -131,7 +131,7 @@ it. Only `e2e-one.yml` sets `E2E_PROOF_SHOTS=1`: some flows then take pictures o
 view. CI has no legacy `assets/` folder: item art falls back to placeholders and the crawl
 records those `/assets/*` 404s as expected (`no-legacy-assets`) only when neither
 `ASSETS_DIR` nor `ASSET_ORIGIN` is set. Run the full 12-project crawl locally before
-changing layouts, theming or access rules.
+changing layouts, theming or access rules. For the staff console, `e2e-one.yml` with suite `staff` (`design-proof/staff-*.spec.ts`, #1956, #2002) opens every staff page and every page where staff review something as a moderator, an admin and root, light and dark at 1440, 820 and 390 px: one run, six machines, a set of pictures from each. It finds a new page, and a new kind of the Item Designer, by itself.
 
 Native app: `bun run test:e2e:native` probes `apps/native` through its web
 target (static export, API from source on `:3300`, its own `hype_e2e_native`

@@ -134,6 +134,16 @@ describe("what they read", () => {
 	});
 });
 
+test("a name in two colours reads without its codes (#2002)", async () => {
+	const { id, review } = await submitted();
+	await WorkshopSubmissionModel.updateOne(
+		{ _id: id },
+		{ $set: { itemName: "Name Tag: The #4bdeffUnkillable" } }
+	);
+	const name = (await detail(review)).lines.find((l) => l.label === "Name");
+	expect(name?.value).toBe("Name Tag: The Unkillable");
+});
+
 describe("the vote", () => {
 	test("one vote is not enough, two put the item in the shop", async () => {
 		const before = await waitingFor(staff.mod);

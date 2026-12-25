@@ -18,6 +18,7 @@ import type {
 	WorkshopReviewKind,
 	WorkshopReviewLine,
 } from "@hype/contracts/workshop-reviews";
+import { tagPlainText } from "@hype/contracts/workshop-tags";
 import {
 	BalanceSuggestionModel,
 	type mongoose,
@@ -143,6 +144,15 @@ function offerPrice({ placement, resolved }: WorkshopListingPlan["plan"]) {
 	];
 }
 
+/** A value as staff read it: a Name Tag's name without its colour codes. */
+const readable = (
+	key: StaffItemFieldKey,
+	value: boolean | number | string
+): string => {
+	const text = formatStaffItemValue(key, value);
+	return key === "name" ? tagPlainText(text) : text;
+};
+
 /**
  * The store item it becomes, and what differs from what was sent in: staff's
  * changes, and the quality of the chest it goes to.
@@ -157,7 +167,7 @@ function itemLines(
 	const changed = new Map(
 		submitted
 			? diffStaffItem({ ...submitted, price: plan.values.price }, made).map(
-					({ before, field }) => [field, formatStaffItemValue(field, before)]
+					({ before, field }) => [field, readable(field, before)]
 				)
 			: []
 	);
@@ -167,7 +177,7 @@ function itemLines(
 		...[...new Set([...ITEM_FIELDS, ...changed.keys()])].map((key) =>
 			line(
 				STAFF_ITEM_FIELD_BY_KEY[key].label,
-				formatStaffItemValue(key, made[key]),
+				readable(key, made[key]),
 				changed.get(key) ?? null
 			)
 		),

@@ -89,8 +89,8 @@ export function CommunityVoteList() {
 	);
 	const empty = EMPTY[category === "all" ? "none" : "filtered"];
 	const refresh = () => {
-		client.invalidateQueries({ queryKey: LIST_KEY });
 		client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
+		return client.invalidateQueries({ queryKey: LIST_KEY });
 	};
 	return (
 		<div className="space-y-3">
@@ -151,7 +151,7 @@ function VoteRow({
 	onChanged,
 	vote,
 }: {
-	onChanged: () => void;
+	onChanged: () => unknown;
 	vote: CommunityVoteQueueItem;
 }) {
 	return (
