@@ -2,6 +2,7 @@
 // marker in `data_migrations`, and every run after that is a single read.
 import { givePlaytimeLooksOnce } from "../services/flair/playtime-looks";
 import { moveStarredTagsOnce } from "../services/inventory/name-tag-release";
+import { switchItemRulesOnce } from "../services/inventory/staff-items/switch-item-rules";
 import { switchItemsOnOnce } from "../services/inventory/staff-items/switch-items-on";
 import { defineJob } from "./types";
 
@@ -22,6 +23,24 @@ export const switchItemsOnJob = defineJob({
 	},
 	runOnStart: true,
 	schedule: "37 * * * *", // hourly until it has run once
+});
+
+/**
+ * Nine items get the trade switches that fit how players get them (#2019),
+ * each with its item history row. Runs until it finishes once, like the job
+ * above; an item that is not as expected is left alone and is in the log.
+ */
+export const switchItemRulesJob = defineJob({
+	name: "switch-item-rules",
+	async run(ctx) {
+		const report = await switchItemRulesOnce();
+		if (report) {
+			ctx.log("changed the trade switches of items", { ...report });
+		}
+		return report ?? { done: true };
+	},
+	runOnStart: true,
+	schedule: "39 * * * *", // hourly until it has run once
 });
 
 /**

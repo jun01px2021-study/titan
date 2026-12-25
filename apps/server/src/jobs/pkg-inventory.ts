@@ -76,6 +76,7 @@ import { dropRanksJob } from "./drop-ranks";
 import {
 	playtimeLooksJob,
 	starredNameTagsJob,
+	switchItemRulesJob,
 	switchItemsOnJob,
 } from "./inventory-once";
 import { starterBlueprintsJob } from "./starter-blueprints";
@@ -449,6 +450,7 @@ export const inventoryJobs: Job[] = [
 	dropRanksJob,
 	countItemOwnersJob,
 	fixItemSearchNamesJob,
+	switchItemRulesJob,
 	switchItemsOnJob,
 	playtimeLooksJob,
 	starterBlueprintsJob,
