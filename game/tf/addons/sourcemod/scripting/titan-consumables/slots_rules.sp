@@ -286,7 +286,7 @@ bool Slots_ModeAllows(const char[] fn)
 	}
 	if (Summon_Is(fn))
 	{
-		return Summon_ModeAllows(); // #288, #283
+		return Summon_ModeAllows(fn); // #288, #283
 	}
 	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
 		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")

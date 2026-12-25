@@ -40,6 +40,7 @@ import { ensureRagdollItems } from "../services/inventory/ragdoll-items";
 import { ensureRedPacketItem } from "../services/inventory/red-packet";
 import { ensureReleasedItems } from "../services/inventory/released-items";
 import { ensureRoundMusicItems } from "../services/inventory/round-music-items";
+import { fixSaxtonEggText } from "../services/inventory/saxton-egg-text";
 import { ensureSaySoundItems } from "../services/inventory/say-sound-items";
 import { ensureShopExclusives } from "../services/inventory/shop-exclusives";
 import { ensureSiteItems } from "../services/inventory/site-items";
@@ -198,6 +199,10 @@ export const ensureReleasedItemsJob = defineJob({
 		const megaHulks = await fixMegaHulkText();
 		if (megaHulks > 0) {
 			ctx.log("set the Mega Hulk text to last until death", { megaHulks });
+		}
+		const saxtonEggs = await fixSaxtonEggText();
+		if (saxtonEggs > 0) {
+			ctx.log("added MvM to the Saxton Hale Egg text", { saxtonEggs });
 		}
 		const weatherMachines = await fixWeatherMachineText();
 		if (weatherMachines > 0) {

@@ -21,10 +21,10 @@ bool Summon_Is(const char[] fn)
 	return StrEqual(fn, SAXTON_FUNCTION) || StrEqual(fn, BOTSPAWNER_FUNCTION);
 }
 
-/** The game modes of the Horsemann Egg. In MvM the wave has its own robots. */
-bool Summon_ModeAllows()
+/** The game modes of the Horsemann Egg. In MvM Saxton Hale takes the place of a robot (saxton_mvm.sp). */
+bool Summon_ModeAllows(const char[] fn)
 {
-	return Gamemode_SharedCheatRules();
+	return Gamemode_SharedCheatRules() || (StrEqual(fn, SAXTON_FUNCTION) && SaxtonMvm_Here());
 }
 
 /** Refusals before the consume: the item is not spent. */
@@ -46,7 +46,7 @@ bool Summon_CheckUsable(int client, const char[] fn)
 /** Confirmed consume. False = refund. */
 bool Summon_Apply(int client, const char[] fn, const char[] eventId)
 {
-	if (!IsPlayerAlive(client) || GetClientTeam(client) < 2 || !Summon_ModeAllows())
+	if (!IsPlayerAlive(client) || GetClientTeam(client) < 2 || !Summon_ModeAllows(fn))
 	{
 		return false;
 	}
