@@ -63,7 +63,9 @@ async function agentEvent(over: Record<string, unknown> = {}) {
 async function join(sim: SimServer, ...steamIds: string[]) {
 	for (const steamId of steamIds) {
 		sim.connect(steamId);
+		// The server takes only two joins more than the player count it was told.
 		// biome-ignore lint/performance/noAwaitInLoops: one join after the other is the order under test
+		await sim.heartbeat();
 		await sim.flush();
 	}
 }
@@ -219,6 +221,7 @@ describe("at the same moment", () => {
 		}
 		// One player is on both.
 		sims[0]?.connect(player(1));
+		await Promise.all(sims.map((sim) => sim.heartbeat()));
 		await Promise.all(sims.map((sim) => sim.flush({ concurrent: 2 })));
 		await Promise.all(sims.map((sim) => sim.drain()));
 		expect(await numbers()).toEqual(upTo(10));
