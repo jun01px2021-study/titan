@@ -3,12 +3,15 @@
 // delivers them after the API confirms the use, so an undelivered one is
 // refunded. They go on sale with the rest of RELEASED_ITEMS (released-items.ts).
 // The XP of the Buddy Bond: services/game/store/buddy.ts.
+// The Kill Feed Glow and the Haunt Ticket last for one map and are only for show.
 import type { ReleasedItemDef } from "./released-items";
 
 export const DUCK_RAIN_ID = 5060;
 export const MOON_BOOTS_ID = 5061;
 export const BUDDY_BOND_ID = 5062;
 export const FIREWORKS_FINALE_ID = 5063;
+export const KILL_FEED_GLOW_ID = 5064;
+export const HAUNT_TICKET_ID = 5065;
 
 /** Duck Rain: 24 XP badges that look like ducks, over the whole map. */
 export const DUCK_RAIN: ReleasedItemDef = {
@@ -62,10 +65,38 @@ export const FIREWORKS_FINALE: ReleasedItemDef = {
 	type: "Consumable",
 };
 
+/** Kill Feed Glow: an icon and a few words on the user's kill feed lines. */
+export const KILL_FEED_GLOW: ReleasedItemDef = {
+	description:
+		"Pick one of six looks. Until the map ends your kills show its icon in the kill feed for everyone, in place of the weapon, and its words after your name. When a teammate helped, their name stays there and only the icon changes. Kills on a legend, and your kills while you are a boss, keep their own line. It is lost if you leave the server. Refused and not spent while you already have one on, and in MvM, boss modes, Prop Hunt, Deathrun, Slender and Dodgeball.",
+	function: "Item_KillFeedGlow",
+	image: "art/items/kill-feed-glow.webp",
+	legacyId: KILL_FEED_GLOW_ID,
+	name: "Kill Feed Glow",
+	price: 2999,
+	quality: "Uncommon",
+	type: "Consumable",
+};
+
+/** Haunt Ticket: a ghost where the user died, while they wait to respawn. */
+export const HAUNT_TICKET: ReleasedItemDef = {
+	description:
+		"Until the map ends your ghost floats where you died, with your name over it, for up to 30 seconds or until you respawn. Everyone can see it. It is only for show: you cannot steer it or look through it, it blocks nobody and it does not change your respawn. It is lost if you leave the server. Refused and not spent while you already have one on, and in MvM, boss modes, Prop Hunt, Deathrun, Slender and Dodgeball.",
+	function: "Item_HauntTicket",
+	image: "art/items/haunt-ticket.webp",
+	legacyId: HAUNT_TICKET_ID,
+	name: "Haunt Ticket",
+	price: 3999,
+	quality: "Rare",
+	type: "Consumable",
+};
+
 /** All of them in id order. */
 export const EXTRA_ITEMS: ReleasedItemDef[] = [
 	DUCK_RAIN,
 	MOON_BOOTS,
 	BUDDY_BOND,
 	FIREWORKS_FINALE,
+	KILL_FEED_GLOW,
+	HAUNT_TICKET,
 ];

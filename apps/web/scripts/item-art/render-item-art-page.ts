@@ -58,11 +58,13 @@ import {
 	gravestoneUncommon,
 } from "./gravestone-scene.js";
 import { halloweenSpells } from "./halloween-spell-scene.js";
+import { hauntTicket } from "./haunt-ticket-scene.js";
 import { hotPotato } from "./hot-potato-scene.js";
 import { composeItem, renderItem } from "./item-art-stage.js";
 import { itemStills } from "./item-art-stills";
 import { juggernautDisc } from "./juggernaut-disc-scene.js";
 import { kickYourself } from "./kick-boot-scene.js";
+import { killFeedGlow } from "./kill-feed-glow-scene.js";
 import {
 	legendEgg1,
 	legendEgg2,
@@ -198,10 +200,12 @@ const items: Record<string, ItemArt> = {
 	"golden-key": goldenKey,
 	"grand-finale": grandFinale,
 	"grave-surprise": graveSurprise,
+	"haunt-ticket": hauntTicket,
 	"horsemann-egg": horsemannEgg,
 	"hot-potato": hotPotato,
 	"juggernaut-disc": juggernautDisc,
 	"kick-yourself": kickYourself,
+	"kill-feed-glow": killFeedGlow,
 	"legend-egg-1": legendEgg1,
 	"legend-egg-2": legendEgg2,
 	"legend-egg-3": legendEgg3,

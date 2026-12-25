@@ -6,11 +6,17 @@
 //   Moon Boots  low gravity around the user (moonboots.sp)
 //   Buddy Bond  more XP near one teammate, until the map ends (buddy.sp)
 //   Fireworks Finale  fireworks over the user when the round ends (roundfire.sp)
+//   Kill Feed Glow  an icon and words on the user's kills, until the map ends (killglow.sp)
+//   Haunt Ticket  a ghost where the user died, until the map ends (haunt.sp)
 //
 // Off in MvM, Attack on Teufort, Dodgeball and the special modes (Field_ModeAllows).
 
 bool Extra_Is(const char[] fn)
 {
+	if (StrEqual(fn, KILLGLOW_FUNCTION) || StrEqual(fn, HAUNT_FUNCTION))
+	{
+		return true;
+	}
 	return StrEqual(fn, DUCKRAIN_FUNCTION) || StrEqual(fn, MOONBOOTS_FUNCTION)
 		|| StrEqual(fn, BUDDY_FUNCTION) || StrEqual(fn, ROUNDFIRE_FUNCTION);
 }
@@ -19,6 +25,8 @@ bool Extra_Is(const char[] fn)
 void Extra_Init()
 {
 	RoundFire_Init();
+	KillGlow_Init();
+	Haunt_Init();
 }
 
 /** Needs entity room when it is used. The Fireworks Finale looks for room at the round end. */
@@ -33,6 +41,7 @@ void Extra_Precache()
 	DuckRain_Precache();
 	MoonBoots_Precache();
 	RoundFire_Precache();
+	Haunt_Precache();
 }
 
 /** Refusals before the consume: the item is not spent. The user is alive and on a team. */
@@ -49,6 +58,14 @@ bool Extra_CheckUsable(int client, const char[] fn)
 	if (StrEqual(fn, ROUNDFIRE_FUNCTION))
 	{
 		return RoundFire_CheckUsable(client);
+	}
+	if (StrEqual(fn, KILLGLOW_FUNCTION))
+	{
+		return KillGlow_CheckUsable(client);
+	}
+	if (StrEqual(fn, HAUNT_FUNCTION))
+	{
+		return Haunt_CheckUsable(client);
 	}
 	return MoonBoots_CheckUsable(client);
 }
@@ -72,6 +89,14 @@ bool Extra_Apply(int client, const char[] fn, const char[] choice, const char[] 
 	{
 		return RoundFire_Apply(client);
 	}
+	if (StrEqual(fn, KILLGLOW_FUNCTION))
+	{
+		return KillGlow_Apply(client, choice);
+	}
+	if (StrEqual(fn, HAUNT_FUNCTION))
+	{
+		return Haunt_Apply(client);
+	}
 	return MoonBoots_Apply(client);
 }
 
@@ -86,6 +111,7 @@ void Extra_OnDeath(int client)
 void Extra_OnSpawn(int client)
 {
 	MoonBoots_OnSpawn(client);
+	Haunt_OnSpawn(client);
 }
 
 /** A round started or ended, or the plugin is unloaded. A Buddy Bond stays for the map. */
@@ -93,6 +119,7 @@ void Extra_RemoveAll()
 {
 	DuckRain_End("the round changed or the plugin was unloaded");
 	MoonBoots_End("the round changed or the plugin was unloaded");
+	Haunt_RemoveAll(); // the tickets stay on for the map
 }
 
 /** The player leaves. */
@@ -101,6 +128,8 @@ void Extra_ResetClient(int client)
 	MoonBoots_ResetClient(client);
 	Buddy_ResetClient(client);
 	RoundFire_ResetClient(client);
+	KillGlow_ResetClient(client);
+	Haunt_ResetClient(client);
 }
 
 void Extra_OnMapEnd()
@@ -109,4 +138,6 @@ void Extra_OnMapEnd()
 	MoonBoots_OnMapEnd();
 	Buddy_OnMapEnd();
 	RoundFire_OnMapEnd();
+	KillGlow_OnMapEnd();
+	Haunt_OnMapEnd();
 }

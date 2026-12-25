@@ -13,6 +13,8 @@ import {
 	DUCK_RAIN,
 	EXTRA_ITEMS,
 	FIREWORKS_FINALE,
+	HAUNT_TICKET,
+	KILL_FEED_GLOW,
 	MOON_BOOTS,
 } from "./extra-items";
 import {
@@ -38,6 +40,13 @@ describe("extra items (#935)", () => {
 				"Item_FireworksFinale",
 				"art/items/fireworks-finale.webp",
 			],
+			[
+				5064,
+				"Kill Feed Glow",
+				"Item_KillFeedGlow",
+				"art/items/kill-feed-glow.webp",
+			],
+			[5065, "Haunt Ticket", "Item_HauntTicket", "art/items/haunt-ticket.webp"],
 		]);
 	});
 
@@ -69,6 +78,8 @@ describe("extra items (#935)", () => {
 		expect(cost(DUCK_RAIN)).toEqual(cost(HOT_POTATO));
 		expect(cost(MOON_BOOTS)).toEqual(cost(HOT_POTATO));
 		expect(cost(FIREWORKS_FINALE)).toEqual(cost(RANDOM_TELEPORT));
+		expect(cost(KILL_FEED_GLOW)).toEqual(cost(FIREWORKS_FINALE));
+		expect(cost(HAUNT_TICKET)).toEqual(cost(DUCK_RAIN));
 		// A little over the others: it lasts the whole map and gives XP.
 		expect(BUDDY_BOND.quality).toBe(HOT_POTATO.quality);
 		expect(BUDDY_BOND.price).toBe(HOT_POTATO.price + 1000);

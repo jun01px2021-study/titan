@@ -224,6 +224,10 @@ bool Slots_OpenChoice(int client, int slot, const char[] fn)
 	{
 		Buddy_Choose(client, slot); // #935: which teammate
 	}
+	else if (StrEqual(fn, KILLGLOW_FUNCTION))
+	{
+		KillGlow_Choose(client, slot); // #935: which look
+	}
 	else if (StrEqual(fn, "Item_WeatherMachine"))
 	{
 		Weather_Choose(client, slot); // #1299: which weather

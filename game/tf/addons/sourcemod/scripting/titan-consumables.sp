@@ -80,6 +80,7 @@
 // trick (#280, #273, #294): Mirror, Black Hole and Time Controller, called the same way.
 // extras (#935): Duck Rain (duckrain), Moon Boots (moonboots), Buddy Bond (buddy) and
 // Fireworks Finale (roundfire), called the same way.
+// Kill Feed Glow (killglow) and Haunt Ticket (haunt) are extras as well.
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -147,6 +148,8 @@
 #include "titan-consumables/moonboots.sp"
 #include "titan-consumables/buddy.sp"
 #include "titan-consumables/roundfire.sp"
+#include "titan-consumables/killglow.sp"
+#include "titan-consumables/haunt.sp"
 #include "titan-consumables/trick.sp"
 #include "titan-consumables/trick_blackhole.sp"
 #include "titan-consumables/trick_rewind.sp"
