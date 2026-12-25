@@ -21,8 +21,7 @@
 //   drag:<a> -> <b>      drag a past b, by mouse or, on a phone, by finger
 //   picture:<selector>   give a file field a picture of a map
 //   reload               load the page again
-//   cpu:<times>          the processor this many times slower from now on (4 is
-//                        about a mid-range phone); 1 is its own speed
+//   cpu:<times>          a slower processor (4: a mid-range phone, 1: its own speed)
 //   css:<rules>          styles on top, to try a change that is not live yet
 //   net:<KB per second>  a slow line from now on; 0 is no internet at all
 //   back                 the browser's Back, then log the address
@@ -30,8 +29,8 @@
 //   measure:<selector>   log its box in px and as a share of the screen
 //   store:<key>=<value>  a value the page remembers in localStorage; reload next
 //   theme:<id>           a site theme on, launched or not (mann-co)
-//   smooth:<selector>    scroll its list, log the frames a second and how busy
-//                        the page was
+//   smooth:<selector>    scroll its list, log the frames a second, how busy it was
+//   restyle:<selector>   grow the feed, log what one element added there costs
 //   frames:<ms>          log the frames a second while nothing is touched
 //   wide                 log what sticks out past the screen's right edge
 //   double:<selector>    a double click
@@ -69,6 +68,7 @@ import {
 	readFor,
 	sentBy,
 } from "./web-shots-reads.mjs";
+import { restyle } from "./web-shots-restyle.mjs";
 import { wearSiteTheme } from "./web-shots-site-theme.mjs";
 import { smooth } from "./web-shots-smooth.mjs";
 import { cpu, net } from "./web-shots-speed.mjs";
@@ -344,6 +344,7 @@ const STEPS = {
 			.evaluate((node) =>
 				node.scrollIntoView({ behavior: "instant", block: "start" })
 			),
+	restyle,
 	shot: (page, name, label) =>
 		windowShot(
 			page,
@@ -373,8 +374,7 @@ const STEPS = {
 		console.log([`${name}: page ${width}`, ...found].join("\n  "));
 	},
 };
-const NAMED_STEP =
-	/^(away|back|click|cpu|css|double|drag|frames|hold|hover|measure|net|picture|press|refetch|reload|scroll|shot|smooth|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+const NAMED_STEP = new RegExp(`^(${Object.keys(STEPS).join("|")})(?::(.+))?$`);
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
