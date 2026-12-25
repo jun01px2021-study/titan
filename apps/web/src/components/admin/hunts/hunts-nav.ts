@@ -11,7 +11,7 @@ export const HUNTS_NAV_ITEM: AdminNavItem = {
 	description: "Set up a hunt for nine cards, start it and see who found them",
 	href: "/admin/hunts",
 	icon: WalletCardsIcon,
-	keywords: "hunt cards clues prize iconic event",
+	keywords: "hunt cards clues prize iconic event automatic queue settings",
 	// Mirrors the admin guard of /api/admin/hunts.
 	minRole: "admin",
 	title: "The Hunt",

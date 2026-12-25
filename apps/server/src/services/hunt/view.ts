@@ -9,6 +9,7 @@ import {
 	type HuntCardView,
 	type HuntMine,
 	type HuntNow,
+	type HuntView,
 } from "@hype/contracts/hunt";
 import { HuntModel } from "@hype/db";
 
@@ -21,9 +22,13 @@ import {
 	type Id,
 	iso,
 	itemsById,
+	nextCard,
 	runningHunt,
+	winnerCardsOf,
 	winnerOf,
 } from "./hunts";
+import { huntSettings, nextHunt, returnDaysOf } from "./settings";
+import { leavesOf } from "./watch";
 
 function cardView(card: HuntCardDoc): HuntCardView {
 	const look = HUNT_CARDS[card.card - 1];
@@ -57,7 +62,7 @@ export function huntNow(
 	if (hunt.state !== "running") {
 		return { ...QUIET, phase: "over" };
 	}
-	const next = cards.find((card) => !card.foundBy);
+	const next = nextCard(cards);
 	if (!next) {
 		return { ...QUIET, phase: "race" };
 	}
@@ -80,54 +85,76 @@ export function huntNow(
 	};
 }
 
-/** The hunt that runs, else the last one somebody won. */
+/** The hunt that runs, else the last one that came to its end. */
 async function huntToShow(): Promise<HuntDoc | null> {
 	return (
 		(await runningHunt()) ??
-		(await HuntModel.findOne({ state: "won" })
+		(await HuntModel.findOne({ state: { $in: ["won", "over"] } })
 			.sort({ endedAt: -1 })
 			.lean<HuntDoc>())
 	);
 }
 
-/** `GET /api/hunt`. */
-export async function publicHunt(now: Date = new Date()): Promise<HuntAnswer> {
-	const hunt = await huntToShow();
-	if (!hunt) {
-		return { hunt: null };
-	}
+async function huntView(hunt: HuntDoc, now: Date): Promise<HuntView> {
 	const [cards, prizes] = await Promise.all([
 		cardsOf(hunt._id),
 		itemsById([hunt.prizeItemId]),
 	]);
 	return {
-		hunt: {
-			cards: cards.map(cardView),
-			endedAt: iso(hunt.endedAt),
-			found: cards.filter((card) => card.foundBy).length,
-			gems: HUNT_GEMS,
-			name: hunt.name,
-			now: huntNow(hunt, cards, now),
-			number: hunt.number,
-			prize: prizes.get(String(hunt.prizeItemId)) ?? null,
-			startedAt: iso(hunt.startedAt),
-			state: hunt.state === "won" ? "won" : "running",
-			theme: hunt.theme,
-			title: HUNT_TITLE_TEXT,
-			winner: winnerOf(hunt),
+		cards: cards.map(cardView),
+		endedAt: iso(hunt.endedAt),
+		endsAt: iso(hunt.endsAt),
+		found: cards.filter((card) => card.foundBy).length,
+		gems: HUNT_GEMS,
+		name: hunt.name,
+		now: huntNow(hunt, cards, now),
+		number: hunt.number,
+		prize: prizes.get(String(hunt.prizeItemId)) ?? null,
+		startedAt: iso(hunt.startedAt),
+		state:
+			hunt.state === "won" || hunt.state === "over" ? hunt.state : "running",
+		theme: hunt.theme,
+		title: HUNT_TITLE_TEXT,
+		winner: winnerOf(hunt),
+		winnerCards: winnerCardsOf(hunt),
+	};
+}
+
+/** `GET /api/hunt`. */
+export async function publicHunt(now: Date = new Date()): Promise<HuntAnswer> {
+	const [hunt, settings] = await Promise.all([huntToShow(), huntSettings()]);
+	const [next, view] = await Promise.all([
+		nextHunt(settings, now),
+		hunt && huntView(hunt, now),
+	]);
+	const prizes = await itemsById([next?.prizeItemId]);
+	return {
+		hunt: view,
+		next: next && {
+			at: next.at.toISOString(),
+			prize: prizes.get(String(next.prizeItemId)) ?? null,
 		},
+		returnDays: returnDaysOf(settings),
 	};
 }
 
 /** `GET /api/hunt/mine`: the cards of the running hunt this player holds. */
-export async function myHunt(userId: Id): Promise<HuntMine> {
+export async function myHunt(
+	userId: Id,
+	now: Date = new Date()
+): Promise<HuntMine> {
 	const hunt = await runningHunt();
 	if (!hunt) {
-		return { held: [], hunt: null };
+		return { held: [], hunt: null, leaves: [] };
 	}
+	const [cards, settings] = await Promise.all([
+		cardsOf(hunt._id),
+		huntSettings(),
+	]);
 	return {
-		held: await heldCards(await cardsOf(hunt._id), userId),
+		held: await heldCards(cards, userId),
 		hunt: hunt.number,
+		leaves: leavesOf(hunt, cards, userId, settings, now),
 	};
 }
 

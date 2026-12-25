@@ -20,6 +20,7 @@ import { ensureEntranceSprayItems } from "../services/inventory/entrance-spray-i
 import { fixExpPackText } from "../services/inventory/exp-pack-text";
 import { backfillGiftDrops } from "../services/inventory/gift-drops-backfill";
 import { ensureGravestoneItems } from "../services/inventory/gravestone-items";
+import { ensureHuntPrizeItems } from "../services/inventory/hunt-prize-items";
 import {
 	renameCashPacks,
 	renameOldTypePrefixes,
@@ -140,7 +141,8 @@ export const ensureCardSeriesJob = defineJob({
  * and the Emotes with art of their own (#1837) are added at once,
  * and so are the website looks (#933), the text items, the shop titles (#932)
  * and the Weapon Repair and Reinforcement Kits (#1658, #1844). So are the
- * Titan+ only and limited items (#1811) and the Buffering emote (#297). The
+ * Titan+ only and limited items (#1811), the Buffering emote (#297) and the
+ * prizes of The Hunt (#2027, never sold). The
  * Pet Egg and the pet foods (#1608) go on sale once, with the pets, and the
  * pet titles (#1949) come with them. Every music item gets its song's cover
  * once (#1736), and the Gift Stuffed Stocking opens like a chest; what nothing uses says so (#1766). The second "Name Tag: Chief" is retired once (#235).
@@ -177,7 +179,8 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureShopTitleItems()) +
 			(await ensureWeaponKitItems()) +
 			(await ensureArtItems()) +
-			(await ensureShopExclusives());
+			(await ensureShopExclusives()) +
+			(await ensureHuntPrizeItems());
 		if (added > 0) {
 			ctx.log("added released items to the catalog", { added });
 		}

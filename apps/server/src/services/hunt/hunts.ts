@@ -1,6 +1,7 @@
 // What every part of The Hunt (#387) shares: reading the hunt that runs, its
-// cards, and closing the place a card is hidden at.
+// cards, closing the place a card is hidden at, and giving a card back to all.
 import {
+	HUNT_CARD_COUNT,
 	HUNT_CARD_TYPE,
 	type HuntItem,
 	type HuntPlayer,
@@ -15,6 +16,7 @@ import {
 	StoreItemModel,
 } from "@hype/db";
 
+import type { LogActor } from "../admin/logs";
 import { NOT_WRAPPED } from "../inventory/wrapped";
 
 export type Id = mongoose.Types.ObjectId;
@@ -22,16 +24,43 @@ type Session = mongoose.ClientSession;
 
 export interface HuntDoc {
 	_id: Id;
+	/** Time our servers were all away (./watch.ts). */
+	downMs?: number;
 	endedAt?: Date | null;
+	/** It ends then, also when nobody has all nine (./end.ts). */
+	endsAt?: Date | null;
 	gapMinutes: number;
 	name: string;
 	nextAt?: Date | null;
 	number: number;
 	prizeItemId?: Id | null;
+	/** Cards that went back into play from a holder. */
+	returns?: number;
 	startedAt?: Date | null;
 	state: HuntState;
 	theme: HuntTheme;
-	winner?: { name?: string; steamId: string; userId: Id } | null;
+	tickAt?: Date | null;
+	winner?: {
+		cards?: number;
+		name?: string;
+		steamId: string;
+		userId: Id;
+	} | null;
+}
+
+/** The clock of whoever holds a card (./watch.ts). */
+export interface HuntWatch {
+	active: number;
+	day: string;
+	gotAt: Date;
+	graceAt: Date;
+	graceDown: number;
+	holder: Id;
+	idleDown: number;
+	idleSince: Date;
+	seen: Id[];
+	steamId: string;
+	warnedAt?: Date | null;
 }
 
 export interface HuntPlacement {
@@ -46,6 +75,7 @@ export interface HuntPlacement {
 
 export interface HuntCardDoc {
 	_id: Id;
+	backAt?: Date | null;
 	card: number;
 	foundAt?: Date | null;
 	foundBy?: Id | null;
@@ -58,12 +88,16 @@ export interface HuntCardDoc {
 	lastServerId?: Id | null;
 	placement?: HuntPlacement | null;
 	serial?: number | null;
+	watch?: HuntWatch | null;
 }
 
 export const MINUTE_MS = 60_000;
 
 /** The type of ledger rows and item causes that come from a hunt. */
 export const HUNT_REF = "Hunt";
+
+/** Who the staff log names for what a hunt does by itself (#2027). */
+export const HUNT_ACTOR: LogActor = { id: null, name: "The Hunt" };
 
 export const runningHunt = async (session?: Session): Promise<HuntDoc | null> =>
 	await HuntModel.findOne({ state: "running" }, null, {
@@ -116,6 +150,44 @@ export async function heldCards(
 		.map((card) => card.card);
 }
 
+/**
+ * The card that is out, else the next one to hide. A card that came back into
+ * play waits until the one that is out is found.
+ */
+export const nextCard = (
+	cards: readonly HuntCardDoc[]
+): HuntCardDoc | undefined =>
+	cards.find((card) => !card.foundBy && card.placement) ??
+	cards.find((card) => !card.foundBy);
+
+/** What a card is written to when anybody may find it again. */
+export const backInPlay = (now: Date) => ({
+	backAt: now,
+	foundAt: null,
+	foundBy: null,
+	foundMap: null,
+	foundName: null,
+	foundPlacement: null,
+	foundSteamId: null,
+	placement: null,
+	serial: null,
+	watch: null,
+});
+
+/** The last hunt that ran and is over, whoever won it. */
+export const lastEnded = async (session?: Session): Promise<HuntDoc | null> =>
+	await HuntModel.findOne(
+		{
+			endedAt: { $ne: null },
+			startedAt: { $ne: null },
+			state: { $in: ["won", "over", "cancelled"] },
+		},
+		null,
+		{ session }
+	)
+		.sort({ endedAt: -1 })
+		.lean<HuntDoc>();
+
 /** Take a card off the server it is on, if it is still at that place. */
 export async function closePlacement(cardId: Id, placementId: string) {
 	const res = await HuntCardModel.updateOne(
@@ -163,6 +235,10 @@ export const winnerOf = (hunt: HuntDoc): HuntPlayer | null =>
 	hunt.winner
 		? { name: hunt.winner.name ?? "", steamId: hunt.winner.steamId }
 		: null;
+
+/** How many cards the winner held; nine in every hunt before #2027. */
+export const winnerCardsOf = (hunt: HuntDoc): number | null =>
+	hunt.winner ? (hunt.winner.cards ?? HUNT_CARD_COUNT) : null;
 
 export const iso = (at: Date | null | undefined): string | null =>
 	at ? at.toISOString() : null;

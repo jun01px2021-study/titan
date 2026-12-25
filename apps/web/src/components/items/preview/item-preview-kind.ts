@@ -94,7 +94,7 @@ const fileName = (path: string): string =>
 /** Where each sprite's base texture is as a picture: the legacy store's folder, and our own art's. */
 const SPRITE_PICTURES: Readonly<Record<string, readonly string[]>> = {
 	Emote: ["images/items/emotes/", "art/items/emotes/"],
-	Trail: ["images/items/trails/"],
+	Trail: ["images/items/trails/", "art/items/trails/"],
 };
 
 /** The emotes with art of their own (#1837): `art/items/emote-<function>.webp`. */

@@ -1,88 +1,28 @@
 // The Hunt (#387) as the game servers see it: which card this server hides
-// now, the news lines, and the two events. A card has one copy: the claim is
+// now, and the two events. A card has one copy: the claim is
 // one conditional write in the transaction that gives the item, so of two
 // players at once one gets it and the other is told it is gone.
-import { HUNT_CARD_COUNT, huntCardName } from "@hype/contracts/hunt";
+import { huntCardName } from "@hype/contracts/hunt";
 import { HuntCardModel, HuntModel, InventoryItemModel } from "@hype/db";
-import {
-	HUNT_NEWS_SECONDS,
-	type HuntCardClaim,
-	type HuntCardClaimResult,
-	type HuntCardPlaced,
-	type HuntGameResponse,
-	type HuntNews,
+import type {
+	HuntCardClaim,
+	HuntCardClaimResult,
+	HuntCardPlaced,
+	HuntGameResponse,
 } from "@hype/game-contract";
 import type { z } from "zod";
 
 import type { EventCtx } from "../game/core/registry";
-import { areaText, canHide, cluesOf } from "./clues";
+import { areaText, canHide } from "./clues";
 import {
 	cardsOf,
 	closePlacement,
 	type HuntCardDoc,
-	type HuntDoc,
 	type Id,
 	MINUTE_MS,
 	runningHunt,
 } from "./hunts";
-
-const unix = (at: Date) => Math.floor(at.getTime() / 1000);
-
-const NAME_MAX = 32;
-// Colour codes of the game chat and other control characters, and the braces
-// of the plugins' colour tags.
-// biome-ignore lint/suspicious/noControlCharactersInRegex: they are what must go
-const NOT_IN_CHAT_RE = /[\u0000-\u001F\u007F{}]/gu;
-
-/** A player's name as one plain piece of a chat line. */
-export const chatName = (name: string | null | undefined): string =>
-	[...(name ?? "").replace(NOT_IN_CHAT_RE, "").trim()]
-		.slice(0, NAME_MAX)
-		.join("") || "A player";
-
-const lastWon = async (since: Date): Promise<HuntDoc | null> =>
-	await HuntModel.findOne({ endedAt: { $gte: since }, state: "won" })
-		.sort({ endedAt: -1 })
-		.lean<HuntDoc>();
-
-/** What happened in the last five minutes, for the chat of every server. */
-async function huntNews(
-	hunt: HuntDoc | null,
-	cards: readonly HuntCardDoc[],
-	now: Date
-): Promise<HuntNews[]> {
-	const since = new Date(now.getTime() - HUNT_NEWS_SECONDS * 1000);
-	const news: HuntNews[] = [];
-	const won = await lastWon(since);
-	if (won?.endedAt && won.winner) {
-		news.push({
-			at: unix(won.endedAt),
-			id: `hunt:${won.number}:won`,
-			text: `${chatName(won.winner.name)} has all nine cards and won The Hunt!`,
-		});
-	}
-	const found = cards.filter((card) => card.foundBy).length;
-	for (const card of hunt ? cards : []) {
-		const name = huntCardName(card.card);
-		if (card.foundAt && card.foundAt >= since) {
-			news.push({
-				at: unix(card.foundAt),
-				id: `hunt:${card.foundPlacement}:found`,
-				text: `${chatName(card.foundName)} found the ${name}! ${found} of ${HUNT_CARD_COUNT} cards are found.`,
-			});
-		}
-		const place = card.placement;
-		if (place?.confirmedAt && place.confirmedAt >= since) {
-			const clue = cluesOf(place, now).clues[0]?.text;
-			news.push({
-				at: unix(place.confirmedAt),
-				id: `hunt:${place.id}:out`,
-				text: `The ${name} is hidden on one of our servers. ${clue ? `${clue}. ` : ""}More clues: titan.tf/hunt`,
-			});
-		}
-	}
-	return news.sort((a, b) => a.at - b.at).slice(-8);
-}
+import { huntNews, unix } from "./news";
 
 /** `GET /api/game/v1/hunt`. Asking also says that the server is still there. */
 export async function gameHunt(

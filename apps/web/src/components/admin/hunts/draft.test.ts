@@ -22,6 +22,7 @@ const PRIZE: HuntItem = {
 };
 const HUNT: StaffHunt = {
 	endedAt: null,
+	endsAt: null,
 	found: 0,
 	gapMinutes: 45,
 	hidden: null,
@@ -33,6 +34,7 @@ const HUNT: StaffHunt = {
 	state: "draft",
 	theme: "cards",
 	winner: null,
+	winnerCards: null,
 };
 
 describe("the hunt form", () => {

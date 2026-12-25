@@ -1,125 +1,36 @@
 // Staff side of The Hunt (#387): write a hunt, choose its prize, start it, end
 // it without a winner. A hunt starts only with an Iconic item that nobody has
-// or ever had. Every change is in the staff log.
+// or ever had (./prizes.ts). Hunts can also start by themselves (./start.ts).
+// Every change is in the staff log.
 import {
 	HUNT_CARD_COUNT,
 	HUNT_NUMBER_MAX,
-	HUNT_TITLE_COLOR,
-	HUNT_TITLE_KEY,
-	HUNT_TITLE_TEXT,
 	type HuntCreate,
 	type HuntEdit,
 	type HuntItem,
 	type StaffHunt,
 	type StaffHunts,
 } from "@hype/contracts/hunt";
-import {
-	HuntCardModel,
-	HuntModel,
-	InventoryItemModel,
-	ItemHistoryModel,
-	mongoose,
-	StoreItemModel,
-} from "@hype/db";
+import { HuntCardModel, HuntModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { badRequest, conflict, notFound } from "../../lib/errors";
+import { conflict, notFound } from "../../lib/errors";
 import { logStaffAction, type StaffActor } from "../admin/logs";
-import { invalidateStoreCatalog } from "../inventory/catalog-cache";
-import { ensureTitleDefinition } from "../titles/grants";
-import { ensureHuntCards } from "./cards";
 import {
 	type HuntCardDoc,
 	type HuntDoc,
-	huntItem,
 	type Id,
 	iso,
 	itemsById,
-	NOT_A_PRIZE,
+	winnerCardsOf,
 	winnerOf,
 } from "./hunts";
+import { checkPrize, freePrizes } from "./prizes";
+import { huntRun, huntSettings } from "./settings";
+import { prepareStart, startFields } from "./start";
 
 type Session = mongoose.ClientSession;
-
-/** Prizes shown to choose from, newest first. */
-const PRIZES_MAX = 200;
-/** A hunt in one of these states keeps its prize for itself. */
-const KEEPS_PRIZE = ["draft", "running", "won"] as const;
-
-const PRIZE_FILTER = {
-	quality: "Iconic",
-	retiredAt: null,
-	type: { $nin: [...NOT_A_PRIZE] },
-};
-
-/** Did anybody ever get a copy? The history has a row for every copy made. */
-async function wasHandedOut(itemId: Id, session?: Session): Promise<boolean> {
-	const inHistory = await ItemHistoryModel.findOne(
-		{ itemId },
-		{ _id: 1 },
-		{ session }
-	).lean();
-	if (inHistory) {
-		return true;
-	}
-	const inInventory = await InventoryItemModel.findOne(
-		{ itemId },
-		{ _id: 1 },
-		{ session }
-	).lean();
-	return inInventory !== null;
-}
-
-/** Throws what is wrong with this prize for hunt `number`. */
-async function checkPrize(
-	itemId: Id,
-	number: number,
-	session?: Session
-): Promise<void> {
-	const item = await StoreItemModel.findOne(
-		{ _id: itemId, ...PRIZE_FILTER },
-		{ _id: 1 },
-		{ session }
-	).lean();
-	if (!item) {
-		throw badRequest("The prize must be an Iconic item from the item catalog.");
-	}
-	if (await wasHandedOut(itemId, session)) {
-		throw conflict(
-			"Somebody already has or had this item. Choose an Iconic item nobody has."
-		);
-	}
-	const other = await HuntModel.findOne(
-		{
-			number: { $ne: number },
-			prizeItemId: itemId,
-			state: { $in: [...KEEPS_PRIZE] },
-		},
-		{ number: 1 },
-		{ session }
-	).lean<{ number: number }>();
-	if (other) {
-		throw conflict(`This item is already the prize of hunt ${other.number}.`);
-	}
-}
-
-/** Iconic items nobody has or had, and no other hunt gives. */
-async function freePrizes(): Promise<HuntItem[]> {
-	const taken = await HuntModel.distinct("prizeItemId", {
-		prizeItemId: { $ne: null },
-		state: { $in: ["running", "won"] },
-	});
-	const rows = await StoreItemModel.find(
-		{ ...PRIZE_FILTER, _id: { $nin: taken } },
-		{ image: 1, name: 1, quality: 1 }
-	)
-		.sort({ _id: -1 })
-		.limit(PRIZES_MAX)
-		.lean<{ _id: Id; image?: string; name: string; quality?: string }[]>();
-	const used = await Promise.all(rows.map((row) => wasHandedOut(row._id)));
-	return rows.filter((_, index) => !used[index]).map(huntItem);
-}
 
 function staffHunt(
 	hunt: HuntDoc,
@@ -129,6 +40,7 @@ function staffHunt(
 	const out = cards.find((card) => !card.foundBy && card.placement);
 	return {
 		endedAt: iso(hunt.endedAt),
+		endsAt: iso(hunt.endsAt),
 		found: cards.filter((card) => card.foundBy).length,
 		gapMinutes: hunt.gapMinutes,
 		hidden: out?.placement
@@ -147,6 +59,7 @@ function staffHunt(
 		state: hunt.state,
 		theme: hunt.theme,
 		winner: winnerOf(hunt),
+		winnerCards: winnerCardsOf(hunt),
 	};
 }
 
@@ -156,12 +69,13 @@ export async function staffHunts(): Promise<StaffHunts> {
 		.sort({ number: -1 })
 		.limit(100)
 		.lean<HuntDoc[]>();
-	const [cards, prizes, free] = await Promise.all([
+	const [cards, prizes, free, run] = await Promise.all([
 		HuntCardModel.find({ huntId: { $in: hunts.map((hunt) => hunt._id) } }).lean<
 			HuntCardDoc[]
 		>(),
 		itemsById(hunts.map((hunt) => hunt.prizeItemId)),
 		freePrizes(),
+		huntRun(),
 	]);
 	return {
 		hunts: hunts.map((hunt) =>
@@ -172,6 +86,7 @@ export async function staffHunts(): Promise<StaffHunts> {
 			)
 		),
 		prizes: free,
+		run,
 	};
 }
 
@@ -273,7 +188,7 @@ export async function editHunt(
 
 /**
  * `POST /api/admin/hunts/:number/start`. The items and the title are written
- * first: they are not part of the transaction and do no harm on their own.
+ * before the transaction (./start.ts).
  */
 export async function startHunt(
 	actor: StaffActor,
@@ -291,13 +206,8 @@ export async function startHunt(
 	if (await HuntModel.exists({ state: "running" })) {
 		throw conflict("Another hunt is running. Only one runs at a time.");
 	}
-	const cards = await ensureHuntCards(number);
-	await ensureTitleDefinition({
-		color: HUNT_TITLE_COLOR,
-		key: HUNT_TITLE_KEY,
-		text: HUNT_TITLE_TEXT,
-	});
-	invalidateStoreCatalog();
+	const settings = await huntSettings();
+	const cards = await prepareStart(number, settings);
 	try {
 		await withTransaction(async (session) => {
 			const hunt = await huntByNumber(number, session);
@@ -307,7 +217,7 @@ export async function startHunt(
 			await checkPrize(hunt.prizeItemId, number, session);
 			const res = await HuntModel.updateOne(
 				{ _id: hunt._id, prizeItemId: hunt.prizeItemId, state: "draft" },
-				{ $set: { nextAt: now, startedAt: now, state: "running" } },
+				{ $set: startFields(now, settings) },
 				{ session }
 			);
 			if (res.modifiedCount === 0) {

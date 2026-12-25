@@ -1,6 +1,11 @@
 "use client";
 
-import type { StaffHunt, StaffHunts } from "@hype/contracts/hunt";
+import {
+	HUNT_CARD_COUNT,
+	type StaffHunt,
+	type StaffHunts,
+} from "@hype/contracts/hunt";
+import type { HuntSettings } from "@hype/contracts/hunt-run";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon, WalletCardsIcon } from "lucide-react";
@@ -19,21 +24,20 @@ import { toast } from "@/lib/toast";
 import { formatViewerDateTime } from "@/lib/utc";
 
 import { Section, TableSkeleton } from "../shared";
+import { CardReturns } from "./card-returns";
 import type { HuntDraftInput } from "./draft";
+import { HUNTS_KEY, HUNTS_PATH } from "./hunts-api";
+import { HuntRunSettings } from "./run-settings";
 
 /* The form loads when it opens. */
 const HuntForm = dynamic(() => import("./form").then((m) => m.HuntForm), {
 	ssr: false,
 });
 
-const PATH = "/api/admin/hunts";
-const KEY = ["admin", "hunts"] as const;
-/** The cards of a hunt. */
-const CARDS = 9;
-
 const STATES: Record<StaffHunt["state"], { label: string; tone: Tone }> = {
 	cancelled: { label: "Cancelled", tone: "neutral" },
 	draft: { label: "Not started", tone: "wait" },
+	over: { label: "Nobody won", tone: "neutral" },
 	running: { label: "Running", tone: "good" },
 	won: { label: "Won", tone: "accent" },
 };
@@ -46,7 +50,7 @@ function whereNow({ found, hidden, nextAt }: StaffHunt): string {
 			? `${place} since ${formatViewerDateTime(hidden.confirmedAt)}.`
 			: `${place}. The server has not confirmed it yet.`;
 	}
-	if (found === CARDS) {
+	if (found === HUNT_CARD_COUNT) {
 		return "All nine are found. Nobody has claimed the win yet.";
 	}
 	return nextAt
@@ -55,14 +59,19 @@ function whereNow({ found, hidden, nextAt }: StaffHunt): string {
 }
 
 function Dates({ hunt }: { hunt: StaffHunt }) {
-	const { endedAt, found, gapMinutes, startedAt, state, winner } = hunt;
+	const { endedAt, endsAt, found, gapMinutes, startedAt, state } = hunt;
+	const { winner, winnerCards } = hunt;
 	return (
 		<div className="space-y-1 text-muted-foreground text-xs">
 			<p>
-				{found} of {CARDS} cards found, {gapMinutes} minutes between cards
+				{found} of {HUNT_CARD_COUNT} cards found, {gapMinutes} minutes between
+				cards
 			</p>
 			{startedAt ? <p>Started {formatViewerDateTime(startedAt)}</p> : null}
 			{endedAt ? <p>Ended {formatViewerDateTime(endedAt)}</p> : null}
+			{endsAt && state === "running" ? (
+				<p>Ends {formatViewerDateTime(endsAt)} at the latest</p>
+			) : null}
 			{state === "running" ? <p>{whereNow(hunt)}</p> : null}
 			{winner ? (
 				<p>
@@ -73,6 +82,7 @@ function Dates({ hunt }: { hunt: StaffHunt }) {
 					>
 						{winner.name || winner.steamId}
 					</Link>
+					{winnerCards === null ? null : ` with ${winnerCards} cards`}
 				</p>
 			) : null}
 		</div>
@@ -223,18 +233,23 @@ export function HuntsManager() {
 	/** The hunt in the form, "new" for an empty one, null while it is shut. */
 	const [open, setOpen] = useState<StaffHunt | "new" | null>(null);
 	const query = useQuery({
-		queryFn: () => api.get<StaffHunts>(PATH),
-		queryKey: KEY,
+		queryFn: () => api.get<StaffHunts>(HUNTS_PATH),
+		queryKey: HUNTS_KEY,
 	});
 	const failed = (error: unknown) => {
 		toast.error(errorMessage(error));
 		// Other staff may have started or changed it.
-		queryClient.invalidateQueries({ queryKey: KEY });
+		queryClient.invalidateQueries({ queryKey: HUNTS_KEY });
 	};
 	const done = (answer: StaffHunts, message: string) => {
 		// Every change answers the whole list.
-		queryClient.setQueryData(KEY, answer);
+		queryClient.setQueryData(HUNTS_KEY, answer);
 		toast.success(message);
+	};
+	/** The public page, the menu row and the list of cards read other answers. */
+	const refreshOthers = () => {
+		queryClient.invalidateQueries({ queryKey: ["hunt"] });
+		queryClient.invalidateQueries({ queryKey: [...HUNTS_KEY, "cards"] });
 	};
 	const save = useMutation({
 		mutationFn: ({
@@ -245,8 +260,8 @@ export function HuntsManager() {
 			number?: number;
 		}) =>
 			number === undefined
-				? api.post<StaffHunts>(PATH, input)
-				: api.patch<StaffHunts>(`${PATH}/${number}`, input),
+				? api.post<StaffHunts>(HUNTS_PATH, input)
+				: api.patch<StaffHunts>(`${HUNTS_PATH}/${number}`, input),
 		onError: failed,
 		onSuccess: (answer) => {
 			setOpen(null);
@@ -255,18 +270,27 @@ export function HuntsManager() {
 	});
 	const step = useMutation({
 		mutationFn: ({ number, to }: { number: number; to: "cancel" | "start" }) =>
-			api.post<StaffHunts>(`${PATH}/${number}/${to}`),
+			api.post<StaffHunts>(`${HUNTS_PATH}/${number}/${to}`),
 		onError: failed,
 		onSuccess: (answer, { to }) => {
 			done(answer, to === "start" ? "The hunt has started." : "Cancelled.");
-			// The public page and the menu row read this one.
-			queryClient.invalidateQueries({ queryKey: ["hunt"] });
+			refreshOthers();
 		},
 	});
+	const settings = useMutation({
+		mutationFn: (input: HuntSettings) =>
+			api.put<StaffHunts>(`${HUNTS_PATH}/settings`, input),
+		onError: failed,
+		onSuccess: (answer) => {
+			done(answer, "Saved.");
+			refreshOthers();
+		},
+	});
+	const run = query.data?.run;
 	const hunts = query.data?.hunts ?? [];
 	const running = hunts.find(({ state }) => state === "running");
 	const editing = open === "new" || open === null ? undefined : open;
-	return (
+	const list = (
 		<Section
 			actions={
 				<Button
@@ -322,5 +346,20 @@ export function HuntsManager() {
 				/>
 			) : null}
 		</Section>
+	);
+	return (
+		<div className="space-y-8">
+			{list}
+			{run ? (
+				<HuntRunSettings
+					busy={settings.isPending}
+					key={JSON.stringify({ ...run, nextAt: null })}
+					onSave={settings.mutate}
+					prizes={query.data?.prizes ?? []}
+					run={run}
+				/>
+			) : null}
+			{running && run ? <CardReturns on={run.returns} /> : null}
+		</div>
 	);
 }

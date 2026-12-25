@@ -169,7 +169,11 @@ describe("winning", () => {
 		const { number } = await runHunt();
 		const serials = await findUpTo(sam, HUNT_CARD_COUNT);
 		await Promise.all(serials.map((serial) => handOver(serial, kim)));
-		expect(await myHunt(sam.userId)).toEqual({ held: [], hunt: number });
+		expect(await myHunt(sam.userId)).toEqual({
+			held: [],
+			hunt: number,
+			leaves: [],
+		});
 		expect((await myHunt(kim.userId)).held).toHaveLength(HUNT_CARD_COUNT);
 		expect(await codeOf(claimHunt(sam, number))).toBe("HUNT_CARDS_MISSING");
 		expect((await claimHunt(kim, number)).repeated).toBe(false);
@@ -250,6 +254,8 @@ describe("what staff do", () => {
 		for (const [path, method] of [
 			["/api/admin/hunts", "GET"],
 			["/api/admin/hunts/1/start", "POST"],
+			["/api/admin/hunts/cards", "GET"],
+			["/api/admin/hunts/settings", "PUT"],
 			["/api/hunt/mine", "GET"],
 			["/api/hunt/claim", "POST"],
 		] as const) {
@@ -260,6 +266,10 @@ describe("what staff do", () => {
 		}
 		const open = await app.request("/api/hunt");
 		expect(open.status).toBe(200);
-		expect(await open.json()).toEqual({ hunt: null });
+		expect(await open.json()).toEqual({
+			hunt: null,
+			next: null,
+			returnDays: null,
+		});
 	});
 });

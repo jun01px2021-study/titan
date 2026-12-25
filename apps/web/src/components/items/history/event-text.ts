@@ -237,6 +237,10 @@ export const EVENT_KINDS: Record<string, EventKind> = {
 		text: (e) => say("Taken back from ", who(e.from), " by the site"),
 		tone: "end",
 	},
+	// #2027: its holder stopped playing. The card says no name.
+	"revoked:hunt-return": quiet(RotateCcwIcon, "Back in play", () => [
+		"Went back into play in The Hunt",
+	]),
 	// #843: the title's one item, with every past holder, took over from here.
 	"revoked:title-history": quiet(RotateCcwIcon, "Moved", () => [
 		"The title went on as one item that lists all its owners",

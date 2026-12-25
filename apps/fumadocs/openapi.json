@@ -2542,6 +2542,7 @@
 												"properties": {
 													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
 													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":["string","null"]},
 													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"name": {"type":"string"},
@@ -2549,17 +2550,24 @@
 													"number": {"type":"integer","minimum":1,"maximum":300},
 													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
 													"startedAt": {"type":["string","null"]},
-													"state": {"type":"string","enum":["draft","running","won","cancelled"]},
+													"state": {"type":"string","enum":["draft","running","won","over","cancelled"]},
 													"theme": {"type":"string","enum":["cards"]},
-													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"winnerCards": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
 												},
-												"required": ["hidden","endedAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner"],
+												"required": ["hidden","endedAt","endsAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner","winnerCards"],
 												"additionalProperties": false
 											}
 										},
-										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}},
+										"run": {
+											"type": "object",
+											"properties": {"auto":{"type":"boolean"},"lengthDays":{"type":"integer","minimum":7,"maximum":90},"newHolderHours":{"type":"integer","minimum":1,"maximum":336},"restDays":{"type":"integer","minimum":0,"maximum":60},"returnDays":{"type":"integer","minimum":2,"maximum":30},"returns":{"type":"boolean"},"warnDays":{"type":"integer","minimum":1,"maximum":29},"nextAt":{"type":["string","null"]},"queue":{"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}},
+											"required": ["auto","lengthDays","newHolderHours","restDays","returnDays","returns","warnDays","nextAt","queue"],
+											"additionalProperties": false
+										}
 									},
-									"required": ["hunts","prizes"],
+									"required": ["hunts","prizes","run"],
 									"additionalProperties": false
 								}
 							}
@@ -2589,6 +2597,7 @@
 												"properties": {
 													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
 													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":["string","null"]},
 													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"name": {"type":"string"},
@@ -2596,17 +2605,24 @@
 													"number": {"type":"integer","minimum":1,"maximum":300},
 													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
 													"startedAt": {"type":["string","null"]},
-													"state": {"type":"string","enum":["draft","running","won","cancelled"]},
+													"state": {"type":"string","enum":["draft","running","won","over","cancelled"]},
 													"theme": {"type":"string","enum":["cards"]},
-													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"winnerCards": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
 												},
-												"required": ["hidden","endedAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner"],
+												"required": ["hidden","endedAt","endsAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner","winnerCards"],
 												"additionalProperties": false
 											}
 										},
-										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}},
+										"run": {
+											"type": "object",
+											"properties": {"auto":{"type":"boolean"},"lengthDays":{"type":"integer","minimum":7,"maximum":90},"newHolderHours":{"type":"integer","minimum":1,"maximum":336},"restDays":{"type":"integer","minimum":0,"maximum":60},"returnDays":{"type":"integer","minimum":2,"maximum":30},"returns":{"type":"boolean"},"warnDays":{"type":"integer","minimum":1,"maximum":29},"nextAt":{"type":["string","null"]},"queue":{"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}},
+											"required": ["auto","lengthDays","newHolderHours","restDays","returnDays","returns","warnDays","nextAt","queue"],
+											"additionalProperties": false
+										}
 									},
-									"required": ["hunts","prizes"],
+									"required": ["hunts","prizes","run"],
 									"additionalProperties": false
 								}
 							}
@@ -2642,6 +2658,7 @@
 												"properties": {
 													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
 													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":["string","null"]},
 													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"name": {"type":"string"},
@@ -2649,17 +2666,24 @@
 													"number": {"type":"integer","minimum":1,"maximum":300},
 													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
 													"startedAt": {"type":["string","null"]},
-													"state": {"type":"string","enum":["draft","running","won","cancelled"]},
+													"state": {"type":"string","enum":["draft","running","won","over","cancelled"]},
 													"theme": {"type":"string","enum":["cards"]},
-													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"winnerCards": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
 												},
-												"required": ["hidden","endedAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner"],
+												"required": ["hidden","endedAt","endsAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner","winnerCards"],
 												"additionalProperties": false
 											}
 										},
-										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}},
+										"run": {
+											"type": "object",
+											"properties": {"auto":{"type":"boolean"},"lengthDays":{"type":"integer","minimum":7,"maximum":90},"newHolderHours":{"type":"integer","minimum":1,"maximum":336},"restDays":{"type":"integer","minimum":0,"maximum":60},"returnDays":{"type":"integer","minimum":2,"maximum":30},"returns":{"type":"boolean"},"warnDays":{"type":"integer","minimum":1,"maximum":29},"nextAt":{"type":["string","null"]},"queue":{"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}},
+											"required": ["auto","lengthDays","newHolderHours","restDays","returnDays","returns","warnDays","nextAt","queue"],
+											"additionalProperties": false
+										}
 									},
-									"required": ["hunts","prizes"],
+									"required": ["hunts","prizes","run"],
 									"additionalProperties": false
 								}
 							}
@@ -2696,6 +2720,7 @@
 												"properties": {
 													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
 													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":["string","null"]},
 													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"name": {"type":"string"},
@@ -2703,17 +2728,24 @@
 													"number": {"type":"integer","minimum":1,"maximum":300},
 													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
 													"startedAt": {"type":["string","null"]},
-													"state": {"type":"string","enum":["draft","running","won","cancelled"]},
+													"state": {"type":"string","enum":["draft","running","won","over","cancelled"]},
 													"theme": {"type":"string","enum":["cards"]},
-													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"winnerCards": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
 												},
-												"required": ["hidden","endedAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner"],
+												"required": ["hidden","endedAt","endsAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner","winnerCards"],
 												"additionalProperties": false
 											}
 										},
-										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}},
+										"run": {
+											"type": "object",
+											"properties": {"auto":{"type":"boolean"},"lengthDays":{"type":"integer","minimum":7,"maximum":90},"newHolderHours":{"type":"integer","minimum":1,"maximum":336},"restDays":{"type":"integer","minimum":0,"maximum":60},"returnDays":{"type":"integer","minimum":2,"maximum":30},"returns":{"type":"boolean"},"warnDays":{"type":"integer","minimum":1,"maximum":29},"nextAt":{"type":["string","null"]},"queue":{"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}},
+											"required": ["auto","lengthDays","newHolderHours","restDays","returnDays","returns","warnDays","nextAt","queue"],
+											"additionalProperties": false
+										}
 									},
-									"required": ["hunts","prizes"],
+									"required": ["hunts","prizes","run"],
 									"additionalProperties": false
 								}
 							}
@@ -2748,6 +2780,7 @@
 												"properties": {
 													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
 													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":["string","null"]},
 													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"name": {"type":"string"},
@@ -2755,17 +2788,24 @@
 													"number": {"type":"integer","minimum":1,"maximum":300},
 													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
 													"startedAt": {"type":["string","null"]},
-													"state": {"type":"string","enum":["draft","running","won","cancelled"]},
+													"state": {"type":"string","enum":["draft","running","won","over","cancelled"]},
 													"theme": {"type":"string","enum":["cards"]},
-													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"winnerCards": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
 												},
-												"required": ["hidden","endedAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner"],
+												"required": ["hidden","endedAt","endsAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner","winnerCards"],
 												"additionalProperties": false
 											}
 										},
-										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}},
+										"run": {
+											"type": "object",
+											"properties": {"auto":{"type":"boolean"},"lengthDays":{"type":"integer","minimum":7,"maximum":90},"newHolderHours":{"type":"integer","minimum":1,"maximum":336},"restDays":{"type":"integer","minimum":0,"maximum":60},"returnDays":{"type":"integer","minimum":2,"maximum":30},"returns":{"type":"boolean"},"warnDays":{"type":"integer","minimum":1,"maximum":29},"nextAt":{"type":["string","null"]},"queue":{"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}},
+											"required": ["auto","lengthDays","newHolderHours","restDays","returnDays","returns","warnDays","nextAt","queue"],
+											"additionalProperties": false
+										}
 									},
-									"required": ["hunts","prizes"],
+									"required": ["hunts","prizes","run"],
 									"additionalProperties": false
 								}
 							}
@@ -2780,6 +2820,92 @@
 				"tags": ["admin"],
 				"summary": "Start a hunt",
 				"parameters": [{"in":"path","name":"number","required":true,"schema":{"type":"integer","minimum":1,"maximum":300}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/hunts/cards": {
+			"get": {
+				"operationId": "get_api_admin_hunts_cards",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"cards":{"type":"array","items":{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"due":{"type":"boolean"},"holder":{"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},"idleSince":{"type":["string","null"]},"leavesAt":{"type":["string","null"]},"place":{"anyOf":[{"type":"string","enum":["inventory","wrapped","listing","auction","bundle","collection","elsewhere"]},{"type":"null"}]},"warnedAt":{"type":["string","null"]},"why":{"type":"string"}},"required":["card","due","holder","idleSince","leavesAt","place","warnedAt","why"],"additionalProperties":false}}},
+									"required": ["cards"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "The found cards of the running hunt, and when each goes back",
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/hunts/settings": {
+			"put": {
+				"operationId": "put_api_admin_hunts_settings",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"hunts": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"hidden": {"anyOf":[{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"confirmedAt":{"type":["string","null"]},"map":{"type":"string"},"serverId":{"type":"string"}},"required":["card","confirmedAt","map","serverId"],"additionalProperties":false},{"type":"null"}]},
+													"endedAt": {"type":["string","null"]},
+													"endsAt": {"type":["string","null"]},
+													"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"gapMinutes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"name": {"type":"string"},
+													"nextAt": {"type":["string","null"]},
+													"number": {"type":"integer","minimum":1,"maximum":300},
+													"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
+													"startedAt": {"type":["string","null"]},
+													"state": {"type":"string","enum":["draft","running","won","over","cancelled"]},
+													"theme": {"type":"string","enum":["cards"]},
+													"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
+													"winnerCards": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
+												},
+												"required": ["hidden","endedAt","endsAt","found","gapMinutes","name","nextAt","number","prize","startedAt","state","theme","winner","winnerCards"],
+												"additionalProperties": false
+											}
+										},
+										"prizes": {"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}},
+										"run": {
+											"type": "object",
+											"properties": {"auto":{"type":"boolean"},"lengthDays":{"type":"integer","minimum":7,"maximum":90},"newHolderHours":{"type":"integer","minimum":1,"maximum":336},"restDays":{"type":"integer","minimum":0,"maximum":60},"returnDays":{"type":"integer","minimum":2,"maximum":30},"returns":{"type":"boolean"},"warnDays":{"type":"integer","minimum":1,"maximum":29},"nextAt":{"type":["string","null"]},"queue":{"type":"array","items":{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false}}},
+											"required": ["auto","lengthDays","newHolderHours","restDays","returnDays","returns","warnDays","nextAt","queue"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["hunts","prizes","run"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BAD_REQUEST`","x-error-codes":["BAD_REQUEST"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CONFLICT`","x-error-codes":["CONFLICT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Set what the hunts do by themselves",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"auto":{"type":"boolean"},"lengthDays":{"type":"integer","minimum":7,"maximum":90},"newHolderHours":{"type":"integer","minimum":1,"maximum":336},"queue":{"maxItems":20,"type":"array","items":{"type":"string","pattern":"^[0-9a-f]{24}$"}},"restDays":{"type":"integer","minimum":0,"maximum":60},"returnDays":{"type":"integer","minimum":2,"maximum":30},"returns":{"type":"boolean"},"warnDays":{"type":"integer","minimum":1,"maximum":29}},"required":["auto","lengthDays","newHolderHours","queue","restDays","returnDays","returns","warnDays"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
 			}
@@ -27878,6 +28004,7 @@
 													"properties": {
 														"cards": {"type":"array","items":{"type":"object","properties":{"card":{"type":"integer","minimum":1,"maximum":9},"foundAt":{"type":["string","null"]},"foundBy":{"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},"foundMap":{"type":["string","null"]},"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"}},"required":["card","foundAt","foundBy","foundMap","image","itemId","name"],"additionalProperties":false}},
 														"endedAt": {"type":["string","null"]},
+														"endsAt": {"type":["string","null"]},
 														"found": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 														"gems": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 														"name": {"type":"string"},
@@ -27885,19 +28012,22 @@
 														"number": {"type":"integer","minimum":1,"maximum":300},
 														"prize": {"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]},
 														"startedAt": {"type":["string","null"]},
-														"state": {"type":"string","enum":["running","won"]},
+														"state": {"type":"string","enum":["running","won","over"]},
 														"theme": {"type":"string","enum":["cards"]},
 														"title": {"type":"string"},
-														"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+														"winner": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
+														"winnerCards": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
 													},
-													"required": ["cards","endedAt","found","gems","name","now","number","prize","startedAt","state","theme","title","winner"],
+													"required": ["cards","endedAt","endsAt","found","gems","name","now","number","prize","startedAt","state","theme","title","winner","winnerCards"],
 													"additionalProperties": false
 												},
 												{"type":"null"}
 											]
-										}
+										},
+										"next": {"anyOf":[{"type":"object","properties":{"at":{"type":"string"},"prize":{"anyOf":[{"type":"object","properties":{"image":{"type":"string"},"itemId":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"}},"required":["image","itemId","name","quality"],"additionalProperties":false},{"type":"null"}]}},"required":["at","prize"],"additionalProperties":false},{"type":"null"}]},
+										"returnDays": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]}
 									},
-									"required": ["hunt"],
+									"required": ["hunt","next","returnDays"],
 									"additionalProperties": false
 								}
 							}
@@ -27907,7 +28037,7 @@
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["hunt"],
-				"summary": "The hunt that runs, else the last one won"
+				"summary": "The hunt that runs, else the last one, and when the next starts"
 			}
 		},
 		"/api/hunt/claim": {
@@ -27927,7 +28057,16 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/hunt/mine": {"get":{"operationId":"get_api_hunt_mine","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"held":{"type":"array","items":{"type":"integer","minimum":1,"maximum":9}},"hunt":{"anyOf":[{"type":"integer","minimum":1,"maximum":300},{"type":"null"}]}},"required":["held","hunt"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["hunt"],"summary":"The cards of the running hunt I hold","security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/hunt/mine": {
+			"get": {
+				"operationId": "get_api_hunt_mine",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"held":{"type":"array","items":{"type":"integer","minimum":1,"maximum":9}},"hunt":{"anyOf":[{"type":"integer","minimum":1,"maximum":300},{"type":"null"}]},"leaves":{"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"card":{"type":"integer","minimum":1,"maximum":9}},"required":["at","card"],"additionalProperties":false}}},"required":["held","hunt","leaves"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["hunt"],
+				"summary": "The cards of the running hunt I hold",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/inventory/admin/catalog": {"get":{"operationId":"get_api_inventory_admin_catalog","responses":{"200":{"content":{"application/json":{"schema":{}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["inventory"],"parameters":[{"in":"query","name":"q","required":true,"schema":{"type":"string","minLength":3,"maxLength":64}}],"security":[{"session":[]}],"x-required-role":"admin"}},
 		"/api/inventory/admin/items": {
 			"get": {

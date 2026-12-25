@@ -78,10 +78,10 @@ export interface ItemCause {
 export interface ItemEnd {
 	/** Staff member of a staff removal. */
 	actorId?: Id;
-	/** `revoked`: the site took back what a role or a result gave (titles, #945). */
+	/** `revoked`: the site took back what a role or a result gave (titles, #945; Hunt Cards, #2027). */
 	event: "used" | "destroyed" | "revoked";
 	ref?: ItemRef;
-	/** `opened`, `applied`, `collection`, `craft`, `in-game`, `shop-sell`, `deleted`, `refund`, `tickets`; `worn-out` only before #1599 kept broken weapons. */
+	/** `opened`, `applied`, `collection`, `craft`, `in-game`, `shop-sell`, `deleted`, `refund`, `tickets`, `hunt-return`; `worn-out` only before #1599 kept broken weapons. */
 	via: string;
 }
 

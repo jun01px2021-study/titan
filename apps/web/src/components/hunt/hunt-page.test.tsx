@@ -4,6 +4,8 @@ import {
 	HUNT_CARDS,
 	HUNT_GEMS,
 	HUNT_TITLE_TEXT,
+	type HuntAnswer,
+	type HuntMine,
 	type HuntView,
 } from "@hype/contracts/hunt";
 import { useQueryClient } from "@tanstack/react-query";
@@ -34,6 +36,7 @@ function huntWith(found: number, change: Partial<HuntView> = {}): HuntView {
 			name,
 		})),
 		endedAt: null,
+		endsAt: LATER,
 		found,
 		gems: HUNT_GEMS,
 		name: "Test hunt",
@@ -56,6 +59,7 @@ function huntWith(found: number, change: Partial<HuntView> = {}): HuntView {
 		theme: "cards",
 		title: HUNT_TITLE_TEXT,
 		winner: null,
+		winnerCards: null,
 		...change,
 	};
 }
@@ -72,13 +76,51 @@ const render = (node: ReactNode) =>
 	);
 
 /** What this player holds, as if the API had answered. */
-function Seeded({ children, held }: { children: ReactNode; held: number[] }) {
-	useQueryClient().setQueryData(["hunt", "mine", 1], { held, hunt: 1 });
+function Seeded({
+	children,
+	held,
+	leaves = [],
+}: {
+	children: ReactNode;
+	held: number[];
+	leaves?: HuntMine["leaves"];
+}) {
+	useQueryClient().setQueryData<HuntMine>(["hunt", "mine", 1], {
+		held,
+		hunt: 1,
+		leaves,
+	});
 	return children;
 }
 
-const page = (hunt: HuntView | null) =>
-	render(<HuntPage cards={HUNT_CARDS} initial={{ hunt }} />);
+const answerOf = (
+	hunt: HuntView | null,
+	change: Partial<HuntAnswer> = {}
+): HuntAnswer => ({ hunt, next: null, returnDays: null, ...change });
+
+const page = (hunt: HuntView | null, change?: Partial<HuntAnswer>) =>
+	render(<HuntPage cards={HUNT_CARDS} initial={answerOf(hunt, change)} />);
+
+const NEXT: HuntAnswer["next"] = {
+	at: LATER,
+	prize: {
+		image: "next.webp",
+		itemId: "next",
+		name: "The Next Prize",
+		quality: "Iconic",
+	},
+};
+
+const OVER = {
+	endedAt: "2026-12-26T10:00:00.000Z",
+	now: {
+		card: null,
+		clues: [],
+		nextAt: null,
+		nextClueAt: null,
+		phase: "over",
+	},
+} as const satisfies Partial<HuntView>;
 
 const count = (html: string, part: string) => html.split(part).length - 1;
 
@@ -113,20 +155,36 @@ describe("the hunt page", () => {
 	test("names the winner, and offers no claim any more", () => {
 		const html = page(
 			huntWith(9, {
-				endedAt: "2026-12-26T10:00:00.000Z",
-				now: {
-					card: null,
-					clues: [],
-					nextAt: null,
-					nextClueAt: null,
-					phase: "over",
-				},
+				...OVER,
 				state: "won",
 				winner: { name: "Winner", steamId: "76561197960287931" },
+				winnerCards: 9,
 			})
 		);
 		expect(html).toContain("Winner won");
 		expect(html).not.toContain("Sign in to see");
+		expect(html).not.toContain("Ends ");
+	});
+
+	test("says when the running hunt ends, and the rule about playing", () => {
+		const html = page(huntWith(2), { returnDays: 7 });
+		expect(html).toContain("Ends ");
+		expect(html).toContain("10 minutes in 7 days goes back into play");
+		expect(page(huntWith(2))).not.toContain("goes back into play");
+	});
+
+	test("after a hunt: how it ended, and the next one with its prize", () => {
+		const html = page(huntWith(3, { ...OVER, state: "over" }), { next: NEXT });
+		expect(html).toContain("Nobody won");
+		expect(html).toContain("The next hunt");
+		expect(html).toContain("It starts in");
+		expect(html).toContain("The Next Prize");
+	});
+
+	test("before the first hunt: when it starts", () => {
+		const html = page(null, { next: NEXT });
+		expect(html).toContain("It starts in");
+		expect(html).not.toContain("No hunt yet");
 	});
 
 	test("says so when no hunt has run", () => {
@@ -159,11 +217,24 @@ describe("the player's own cards", () => {
 		const claim = (held: number[]) =>
 			render(
 				<Seeded held={held}>
-					<HuntPage cards={HUNT_CARDS} initial={{ hunt: huntWith(9) }} />
+					<HuntPage cards={HUNT_CARDS} initial={answerOf(huntWith(9))} />
 				</Seeded>
 			);
 		const nine = HUNT_CARDS.map(({ card }) => card);
 		expect(claim(nine)).toContain("Claim the win");
 		expect(claim(nine.slice(1))).not.toContain("Claim the win");
+	});
+
+	test("says until when to play to keep which card", () => {
+		const html = render(
+			<Seeded held={[1, 2]} leaves={[{ at: LATER, card: 2 }]}>
+				<HuntPage
+					cards={HUNT_CARDS}
+					initial={answerOf(huntWith(2), { returnDays: 7 })}
+				/>
+			</Seeded>
+		);
+		expect(html).toContain("Play to keep your cards");
+		expect(html).toContain(`dateTime="${LATER}"`);
 	});
 });

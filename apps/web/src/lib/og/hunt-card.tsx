@@ -43,11 +43,18 @@ export function huntCardModel({ hunt }: HuntAnswer): HuntCardModel {
 	};
 	if (hunt?.state === "won") {
 		const winner = hunt.winner?.name || "A player";
+		const most = (hunt.winnerCards ?? HUNT_CARDS.length) < HUNT_CARDS.length;
 		return {
 			...model,
 			alt: `The Hunt on Titan: ${winner} won`,
-			line: `${winner} held all nine cards first and won.`,
+			line: most
+				? `${winner} had the most cards when the time was up and won.`
+				: `${winner} held all nine cards first and won.`,
 		};
+	}
+	if (hunt?.state === "over") {
+		const line = "The time was up and nobody had a card. Nobody won this one.";
+		return { ...model, alt: `The Hunt on Titan: ${line}`, line };
 	}
 	const line = hunt
 		? `${found.size} of ${HUNT_CARDS.length} cards found. Hold all nine first and win ${hunt.prize?.name ?? "the prize"}.`

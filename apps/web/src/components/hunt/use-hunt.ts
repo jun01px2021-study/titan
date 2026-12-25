@@ -18,16 +18,21 @@ import { HUNT_KEY, HUNT_STATE_KEY, readHunt } from "./use-hunt-menu";
 
 /** The answer is kept for 5 s on the way here, so asking faster is no use. */
 const POLL_MS = 10_000;
+/** Between two hunts: the next one starts by itself. */
+const NEXT_POLL_MS = 60_000;
 
-/** The hunt that runs, else the last one somebody won. */
+/** The hunt that runs, else the last one that ended. */
 export function useHunt(initial: HuntAnswer | null) {
 	return useQuery({
 		placeholderData: initial ?? undefined,
 		queryFn: readHunt,
 		queryKey: HUNT_STATE_KEY,
-		refetchInterval: livePoll<HuntAnswer>((data) =>
-			data?.hunt?.state === "running" ? POLL_MS : false
-		),
+		refetchInterval: livePoll<HuntAnswer>((data) => {
+			if (data?.hunt?.state === "running") {
+				return POLL_MS;
+			}
+			return data?.next ? NEXT_POLL_MS : false;
+		}),
 	});
 }
 

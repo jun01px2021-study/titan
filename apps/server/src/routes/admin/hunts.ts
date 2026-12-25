@@ -3,6 +3,8 @@
 // (services/hunt/admin.ts).
 //
 //   GET   /hunts                 admin  every hunt, and the prizes to choose from
+//   GET   /hunts/cards           admin  which cards go back into play, and when
+//   PUT   /hunts/settings        admin  what the hunts do by themselves
 //   POST  /hunts                 admin  write a hunt; nobody sees it yet
 //   PATCH /hunts/:number         admin  change it before it starts
 //   POST  /hunts/:number/start   admin  start it; needs an Iconic prize
@@ -11,8 +13,10 @@ import {
 	huntCreateSchema,
 	huntEditSchema,
 	huntNumberParamSchema,
+	staffHuntCardsSchema,
 	staffHuntsSchema,
 } from "@hype/contracts/hunt";
+import { huntSettingsInputSchema } from "@hype/contracts/hunt-run";
 import { Hono } from "hono";
 
 import { type AppEnv, rateLimit, requireRole, validate } from "../../lib/http";
@@ -25,6 +29,8 @@ import {
 	staffHunts,
 	startHunt,
 } from "../../services/hunt/admin";
+import { saveHuntSettings } from "../../services/hunt/settings";
+import { previewReturns } from "../../services/hunt/take-back";
 import { actorOf } from "./shared";
 
 const writeLimit = rateLimit({
@@ -47,6 +53,31 @@ export const huntsAdminRoutes = new Hono<AppEnv>()
 		}),
 		requireRole("admin"),
 		async (c) => c.json(await staffHunts())
+	)
+	.get(
+		"/hunts/cards",
+		describe({
+			response: staffHuntCardsSchema,
+			summary: "The found cards of the running hunt, and when each goes back",
+		}),
+		requireRole("admin"),
+		async (c) => c.json(await previewReturns())
+	)
+	.put(
+		"/hunts/settings",
+		describe({
+			errors: [BAD_PRIZE, CONFLICT],
+			response: staffHuntsSchema,
+			summary: "Set what the hunts do by themselves",
+		}),
+		requireRole("admin"),
+		writeLimit,
+		idempotent(),
+		validate("json", huntSettingsInputSchema),
+		async (c) => {
+			await saveHuntSettings(actorOf(c), c.req.valid("json"));
+			return c.json(await staffHunts());
+		}
 	)
 	.post(
 		"/hunts",

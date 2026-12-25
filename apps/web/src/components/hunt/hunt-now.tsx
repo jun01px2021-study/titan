@@ -1,6 +1,6 @@
 "use client";
 
-import type { HuntClueKind, HuntView } from "@hype/contracts/hunt";
+import type { HuntAnswer, HuntClueKind, HuntView } from "@hype/contracts/hunt";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
@@ -13,7 +13,9 @@ import {
 import Link from "next/link";
 
 import { useNow } from "@/hooks/use-now";
+import { formatViewerDateTime } from "@/lib/utc";
 
+import { NextPrize } from "./hunt-prize";
 import { countdown, nowTitle } from "./hunt-words";
 
 const CLUE_ICONS: Record<HuntClueKind, LucideIcon> = {
@@ -85,6 +87,37 @@ function Clues({ hunt }: { hunt: HuntView }) {
 			})}
 			{nextClueAt ? <NextClue at={nextClueAt} /> : null}
 		</ol>
+	);
+}
+
+/** The end of the running hunt, under its name. */
+export function HuntEnds({ at }: { at: string }) {
+	const left = countdown(at, useNow());
+	return (
+		<p className="text-muted-foreground text-sm" suppressHydrationWarning>
+			Ends <time dateTime={at}>{formatViewerDateTime(at)}</time>
+			{left ? `, in ${left}` : null}
+		</p>
+	);
+}
+
+/** Between two hunts: when the next one starts, and what for. */
+export function NextHunt({
+	next: { at, prize },
+}: {
+	next: NonNullable<HuntAnswer["next"]>;
+}) {
+	return (
+		<section
+			aria-labelledby="hunt-next"
+			className="hunt-panel space-y-5 p-5 sm:p-6"
+		>
+			<h2 className={TITLE} id="hunt-next">
+				The next hunt
+			</h2>
+			<Clock at={at} label="It starts in" soon="It starts in a moment." />
+			{prize ? <NextPrize prize={prize} /> : null}
+		</section>
 	);
 }
 

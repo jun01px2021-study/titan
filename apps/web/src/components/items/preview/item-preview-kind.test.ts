@@ -126,6 +126,13 @@ describe("itemPreviewKind", () => {
 			type: "Emote",
 		};
 		expect(itemPreviewKind(trail)).toBe("trail");
+		expect(
+			itemPreviewKind({
+				...trail,
+				function: "materials/Titan2/Content/Items/trail/goldrails.vmt",
+				image: "/art/items/trails/goldrails.webp",
+			})
+		).toBe("trail");
 		expect(itemPreviewKind(emote)).toBe("emote");
 		expect(
 			spritePicture({

@@ -1,8 +1,8 @@
 // The Hunt (#387): nine cards hidden on the game servers. Mounted at /api/hunt
 // by ../index.ts. Staff routes are in ../admin/hunts.ts.
 //
-//   GET  /       public  the hunt that runs, else the last one won
-//   GET  /mine   user    which of its cards I hold
+//   GET  /       public  the hunt that runs, else the last one, and the next
+//   GET  /mine   user    which of its cards I hold, and until when
 //   POST /claim  user    I hold all nine: take the win
 import {
 	HUNT_CARDS_MISSING,
@@ -41,7 +41,8 @@ export const huntRoutes = new Hono<AppEnv>()
 		"/",
 		describe({
 			response: huntAnswerSchema,
-			summary: "The hunt that runs, else the last one won",
+			summary:
+				"The hunt that runs, else the last one, and when the next starts",
 			tags: TAGS,
 		}),
 		async (c) => {

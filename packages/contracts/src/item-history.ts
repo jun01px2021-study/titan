@@ -47,7 +47,8 @@ export {
  * recorded for staff; the public page leaves them out. `banked` / `unbanked`
  * are only in entries from before the bank was retired (3 Dec 2026), and in
  * the one `unbanked` that moved each banked copy back to its inventory.
- * `revoked`: the site took back a title a role or a result gave (#945).
+ * `revoked`: the site took back a title a role or a result gave (#945), or a
+ * Hunt Card went back into play (`hunt-return`, #2027).
  * `wrapped` / `unwrapped`: a Gift Wrap made the copy a present, and its
  * owner opened it (#1351); the copy stays in the same inventory row.
  * `broken`: a kept weapon wore out (#1599); it stays in the inventory for good.

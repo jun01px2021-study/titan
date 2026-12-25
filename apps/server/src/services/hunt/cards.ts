@@ -5,17 +5,28 @@ import {
 	HUNT_CARDS,
 	huntCardLegacyId,
 } from "@hype/contracts/hunt";
+import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-run";
 import { StoreItemModel } from "@hype/db";
 
+import { invalidateStoreCatalog } from "../inventory/catalog-cache";
 import {
 	type CatalogItemDef,
 	ensureReleasedItems,
 } from "../inventory/released-items";
 import type { Id } from "./hunts";
 
-const huntCardItems = (hunt: number): CatalogItemDef[] =>
+/** The rule of #2027 in one line; `days` is null while no card goes back. */
+const ruleText = (days: number | null): string =>
+	days === null
+		? ""
+		: ` While the hunt runs, a card whose holder does not play for ${HUNT_KEEP_MINUTES} minutes in ${days} days goes back into play.`;
+
+const cardText = (hunt: number, name: string, days: number | null): string =>
+	`The only ${name} of hunt ${hunt}. Hold all nine first and you win.${ruleText(days)}`;
+
+const huntCardItems = (hunt: number, days: number | null): CatalogItemDef[] =>
 	HUNT_CARDS.map(({ card, image, name }) => ({
-		description: `The only ${name} of hunt ${hunt}, hidden once on one of Titan's game servers. The first player with all nine cards of this hunt wins it. Trade it, sell it or keep looking.`,
+		description: cardText(hunt, name, days),
 		function: "hunt-card",
 		image,
 		legacyId: huntCardLegacyId(hunt, card),
@@ -27,9 +38,10 @@ const huntCardItems = (hunt: number): CatalogItemDef[] =>
 
 /** Adds the nine cards of a hunt when they are missing; all nine, in order. */
 export async function ensureHuntCards(
-	hunt: number
+	hunt: number,
+	days: number | null
 ): Promise<{ card: number; itemId: Id }[]> {
-	await ensureReleasedItems(huntCardItems(hunt));
+	await ensureReleasedItems(huntCardItems(hunt, days));
 	const rows = await StoreItemModel.find(
 		{
 			legacyId: {
@@ -49,4 +61,23 @@ export async function ensureHuntCards(
 		}
 		return { card, itemId: row._id };
 	});
+}
+
+/** The rule changed while this hunt runs: its cards say the new one. */
+export async function rewriteCardText(
+	hunt: number,
+	days: number | null
+): Promise<void> {
+	await StoreItemModel.bulkWrite(
+		HUNT_CARDS.map(({ card, name }) => ({
+			updateOne: {
+				filter: {
+					legacyId: huntCardLegacyId(hunt, card),
+					type: HUNT_CARD_TYPE,
+				},
+				update: { $set: { description: cardText(hunt, name, days) } },
+			},
+		}))
+	);
+	invalidateStoreCatalog();
 }

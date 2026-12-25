@@ -3,7 +3,6 @@
 // the next card on a server with players. Every write says what it expects to
 // find, so a repeated run or two at once change nothing twice.
 import {
-	GameServerModel,
 	HuntCardModel,
 	HuntModel,
 	ItemHistoryModel,
@@ -12,9 +11,9 @@ import {
 } from "@hype/db";
 import { randomInt } from "@hype/db/lib/fair";
 
-import { playPaysNothing } from "../game/core/idle-server";
 import { canHide } from "./clues";
 import {
+	backInPlay,
 	cardsOf,
 	closePlacement,
 	type HuntCardDoc,
@@ -22,8 +21,10 @@ import {
 	type HuntPlacement,
 	type Id,
 	MINUTE_MS,
+	nextCard,
 	runningHunt,
 } from "./hunts";
+import { type LiveRow, liveServers, peopleOn } from "./servers";
 
 /** A server has this long to say that the card is out. */
 const CONFIRM_MS = 5 * MINUTE_MS;
@@ -31,10 +32,6 @@ const CONFIRM_MS = 5 * MINUTE_MS;
 const SILENT_MS = 3 * MINUTE_MS;
 /** A card on a server without players moves on after this long. */
 const EMPTY_MS = 30 * MINUTE_MS;
-/** The live state of a server must be this fresh. */
-const LIVE_MS = 3 * MINUTE_MS;
-
-const AFK_TAG_RE = /^afk$/iu;
 
 export interface HuntTendStats {
 	closed: number;
@@ -43,23 +40,14 @@ export interface HuntTendStats {
 	returned: number;
 }
 
-interface LiveRow {
-	lastSeenAt?: Date | null;
-	locked?: boolean;
-	map?: string;
-	online?: boolean;
-	/** People only: bots are not in it. */
-	players?: number;
-	serverId: Id;
-}
-
-const peopleOn = (row: LiveRow | null): number => row?.players ?? 0;
-
 /**
  * A card whose copy is gone for good (sold back to the shop, deleted) can be
  * found again. Without this nobody could ever hold all nine.
  */
-async function returnUsedUp(cards: readonly HuntCardDoc[]): Promise<number> {
+async function returnUsedUp(
+	cards: readonly HuntCardDoc[],
+	now: Date
+): Promise<number> {
 	const found = cards.filter((row) => typeof row.serial === "number");
 	let returned = 0;
 	for (const card of found) {
@@ -75,18 +63,7 @@ async function returnUsedUp(cards: readonly HuntCardDoc[]): Promise<number> {
 		}
 		const res = await HuntCardModel.updateOne(
 			{ _id: card._id, serial: card.serial },
-			{
-				$set: {
-					foundAt: null,
-					foundBy: null,
-					foundMap: null,
-					foundName: null,
-					foundPlacement: null,
-					foundSteamId: null,
-					placement: null,
-					serial: null,
-				},
-			}
+			{ $set: backInPlay(now) }
 		);
 		returned += res.modifiedCount;
 	}
@@ -116,31 +93,7 @@ async function placeIsOver(place: HuntPlacement, now: Date): Promise<boolean> {
 async function openServers(
 	now: Date
 ): Promise<{ map: string; serverId: Id }[]> {
-	const servers = await GameServerModel.find(
-		{
-			enabled: true,
-			locked: { $ne: true },
-			suspendedAt: null,
-			trust: "official",
-		},
-		{ tags: 1 }
-	).lean<{ _id: Id; tags?: string[] }[]>();
-	const ids = servers
-		.filter(({ tags = [] }) => {
-			const afk = tags.some((tag) => AFK_TAG_RE.test(tag.trim()));
-			return !(afk || playPaysNothing({ tags }));
-		})
-		.map((server) => server._id);
-	const live = await ServerLiveModel.find(
-		{
-			lastSeenAt: { $gte: new Date(now.getTime() - LIVE_MS) },
-			locked: { $ne: true },
-			online: true,
-			serverId: { $in: ids },
-		},
-		{ map: 1, players: 1, serverId: 1 }
-	).lean<LiveRow[]>();
-	return live.flatMap((row) =>
+	return (await liveServers(now)).flatMap((row) =>
 		peopleOn(row) > 0 && canHide(row.map ?? "")
 			? [{ map: row.map ?? "", serverId: row.serverId }]
 			: []
@@ -195,8 +148,8 @@ export async function tendHunt(now: Date = new Date()): Promise<HuntTendStats> {
 	if (!hunt) {
 		return stats;
 	}
-	stats.returned = await returnUsedUp(await cardsOf(hunt._id));
-	const card = (await cardsOf(hunt._id)).find((row) => !row.foundBy);
+	stats.returned = await returnUsedUp(await cardsOf(hunt._id), now);
+	const card = nextCard(await cardsOf(hunt._id));
 	if (!card) {
 		return stats;
 	}

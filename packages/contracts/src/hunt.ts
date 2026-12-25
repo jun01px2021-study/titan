@@ -2,6 +2,8 @@
 // other on Titan's game servers. There is one copy of each. The first player
 // who holds all nine wins an Iconic item, gems and a title. A card can be
 // traded, sold or given away, and still counts for whoever holds it then.
+// Hunts can start and end by themselves, and a card whose holder stopped
+// playing can go back into play (#2027, ./hunt-run.ts).
 //
 //   GET   /api/hunt                         public  the hunt that runs, else the last one won
 //   GET   /api/hunt/mine                    user    which of its cards I hold
@@ -11,10 +13,14 @@
 //   PATCH /api/admin/hunts/:number          admin   change it before it starts
 //   POST  /api/admin/hunts/:number/start    admin   start it (needs an Iconic prize)
 //   POST  /api/admin/hunts/:number/cancel   admin   end it without a winner
+//   GET   /api/admin/hunts/cards            admin   found cards, and when each goes back
+//   PUT   /api/admin/hunts/settings         admin   what runs by itself, and the queue of prizes
 //
 // The game servers read `GET /api/game/v1/hunt` and send `hunt.card.placed`
 // and `hunt.card.claim` (@hype/game-contract).
 import { z } from "zod";
+
+import { huntSettingsSchema, objectIdText } from "./hunt-run";
 
 /** The page of the hunt. */
 export const HUNT_PATH = "/hunt";
@@ -86,7 +92,14 @@ export const HUNT_CLUE_MINUTES = { area: 12, map: 6, mode: 0 } as const;
 export const HUNT_CLUE_KINDS = ["mode", "map", "area"] as const;
 export type HuntClueKind = (typeof HUNT_CLUE_KINDS)[number];
 
-export const HUNT_STATES = ["draft", "running", "won", "cancelled"] as const;
+/** `over`: its time was up and nobody held a card, so nobody won (#2027). */
+export const HUNT_STATES = [
+	"draft",
+	"running",
+	"won",
+	"over",
+	"cancelled",
+] as const;
 export type HuntState = (typeof HUNT_STATES)[number];
 
 /** Error codes of a claim, next to the usual ones. */
@@ -96,7 +109,7 @@ export const HUNT_CARDS_MISSING = "HUNT_CARDS_MISSING";
 const huntNumber = z.number().int().min(1).max(HUNT_NUMBER_MAX);
 const cardNumber = z.number().int().min(1).max(HUNT_CARD_COUNT);
 
-const huntItemSchema = z.object({
+export const huntItemSchema = z.object({
 	image: z.string(),
 	itemId: z.string(),
 	name: z.string(),
@@ -132,7 +145,7 @@ export type HuntClue = z.infer<typeof huntClueSchema>;
  * - `waiting`: the next card comes at `nextAt` (soon, when that is in the past)
  * - `hidden`: `card` is on a server; `clues` say where, more at `nextClueAt`
  * - `race`: all nine are found, nobody has won yet
- * - `over`: won
+ * - `over`: it has ended
  */
 export const huntNowSchema = z.object({
 	card: cardNumber.nullable(),
@@ -146,6 +159,8 @@ export type HuntNow = z.infer<typeof huntNowSchema>;
 export const huntViewSchema = z.object({
 	cards: z.array(huntCardViewSchema),
 	endedAt: z.string().nullable(),
+	/** When it ends at the latest; null for a hunt from before #2027. */
+	endsAt: z.string().nullable(),
 	found: z.number().int(),
 	gems: z.number().int(),
 	name: z.string(),
@@ -153,15 +168,25 @@ export const huntViewSchema = z.object({
 	number: huntNumber,
 	prize: huntItemSchema.nullable(),
 	startedAt: z.string().nullable(),
-	state: z.enum(["running", "won"]),
+	state: z.enum(["running", "won", "over"]),
 	theme: z.enum(HUNT_THEMES),
 	/** The title the winner gets. */
 	title: z.string(),
 	winner: huntPlayerSchema.nullable(),
+	/** How many cards the winner held; fewer than nine when the time was up. */
+	winnerCards: z.number().int().nullable(),
 });
 export type HuntView = z.infer<typeof huntViewSchema>;
 
-export const huntAnswerSchema = z.object({ hunt: huntViewSchema.nullable() });
+export const huntAnswerSchema = z.object({
+	hunt: huntViewSchema.nullable(),
+	/** The hunt after this one; null while one runs or staff start them by hand. */
+	next: z
+		.object({ at: z.string(), prize: huntItemSchema.nullable() })
+		.nullable(),
+	/** Days without play until a card goes back into play; null when none does. */
+	returnDays: z.number().int().nullable(),
+});
 export type HuntAnswer = z.infer<typeof huntAnswerSchema>;
 
 export const huntMineSchema = z.object({
@@ -169,6 +194,8 @@ export const huntMineSchema = z.object({
 	held: z.array(cardNumber),
 	/** The hunt that runs; null when there is none. */
 	hunt: huntNumber.nullable(),
+	/** When each card of mine goes back into play if I don't play until then. */
+	leaves: z.array(z.object({ at: z.string(), card: cardNumber })),
 });
 export type HuntMine = z.infer<typeof huntMineSchema>;
 
@@ -187,6 +214,52 @@ export type HuntClaimResult = z.infer<typeof huntClaimResultSchema>;
 
 /* ---------------------------------- staff --------------------------------- */
 
+/** What the hunts do by themselves, as staff see it. */
+export const huntRunViewSchema = huntSettingsSchema
+	.omit({ queue: true })
+	.extend({
+		/** When the next one starts; null while one runs or `auto` is off. */
+		nextAt: z.string().nullable(),
+		/** The prizes of the hunts to come, the next one first. */
+		queue: z.array(huntItemSchema),
+	});
+export type HuntRunView = z.infer<typeof huntRunViewSchema>;
+
+/** Where the copy of a card is now. */
+export const HUNT_CARD_PLACES = [
+	"inventory",
+	"wrapped",
+	"listing",
+	"auction",
+	"bundle",
+	"collection",
+	"elsewhere",
+] as const;
+export type HuntCardPlace = (typeof HUNT_CARD_PLACES)[number];
+
+/**
+ * The found cards of the running hunt and when each goes back. Reading it
+ * changes nothing: staff look here before they turn that on.
+ */
+export const staffHuntCardsSchema = z.object({
+	cards: z.array(
+		z.object({
+			card: cardNumber,
+			/** It would go back in the next minute. */
+			due: z.boolean(),
+			holder: huntPlayerSchema.nullable(),
+			/** ISO time from which the days without play count. */
+			idleSince: z.string().nullable(),
+			leavesAt: z.string().nullable(),
+			place: z.enum(HUNT_CARD_PLACES).nullable(),
+			warnedAt: z.string().nullable(),
+			/** Why it stays or goes, in one line. */
+			why: z.string(),
+		})
+	),
+});
+export type StaffHuntCards = z.infer<typeof staffHuntCardsSchema>;
+
 export const staffHuntSchema = z.object({
 	/** Where a card is out now; staff only. */
 	hidden: z
@@ -199,6 +272,7 @@ export const staffHuntSchema = z.object({
 		})
 		.nullable(),
 	endedAt: z.string().nullable(),
+	endsAt: z.string().nullable(),
 	found: z.number().int(),
 	gapMinutes: z.number().int(),
 	name: z.string(),
@@ -209,6 +283,7 @@ export const staffHuntSchema = z.object({
 	state: z.enum(HUNT_STATES),
 	theme: z.enum(HUNT_THEMES),
 	winner: huntPlayerSchema.nullable(),
+	winnerCards: z.number().int().nullable(),
 });
 export type StaffHunt = z.infer<typeof staffHuntSchema>;
 
@@ -217,10 +292,10 @@ export const staffHuntsSchema = z.object({
 	hunts: z.array(staffHuntSchema),
 	/** Iconic items nobody has or had, free to be a prize. */
 	prizes: z.array(huntItemSchema),
+	run: huntRunViewSchema,
 });
 export type StaffHunts = z.infer<typeof staffHuntsSchema>;
 
-const objectIdText = z.string().regex(/^[0-9a-f]{24}$/iu, "Not an item id.");
 const huntNameInput = z
 	.string()
 	.trim()

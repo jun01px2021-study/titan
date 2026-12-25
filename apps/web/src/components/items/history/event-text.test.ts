@@ -160,6 +160,9 @@ describe("item history wording", () => {
 		expect(text({ event: "revoked", from, via: "title" })).toBe(
 			"Taken back from Dana by the site"
 		);
+		expect(text({ event: "revoked", from, via: "hunt-return" })).toBe(
+			"Went back into play in The Hunt"
+		);
 	});
 
 	test("upgrades: the same copy with its owner", () => {

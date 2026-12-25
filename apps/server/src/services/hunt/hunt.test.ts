@@ -39,7 +39,7 @@ import { createSimServer, type SimServer } from "../game/testing/sim";
 import { endCopies } from "../inventory/item-gateway";
 import { grantItems } from "../inventory/items";
 import { cancelHunt } from "./admin";
-import { applyHuntCardClaim, chatName, gameHunt } from "./game";
+import { applyHuntCardClaim, gameHunt } from "./game";
 import {
 	cardRow,
 	findCard,
@@ -54,6 +54,7 @@ import {
 	setLive,
 } from "./hunt.fixtures";
 import { MINUTE_MS } from "./hunts";
+import { chatName } from "./news";
 import { tendHunt } from "./place";
 import { publicHunt } from "./view";
 
@@ -139,7 +140,11 @@ describe("without a running hunt", () => {
 		await setLive(sim.serverId);
 		expect(await tendHunt()).toEqual({ closed: 0, hidden: 0, returned: 0 });
 		expect(await poll(sim)).toMatchObject({ card: null, news: [] });
-		expect(await publicHunt()).toEqual({ hunt: null });
+		expect(await publicHunt()).toEqual({
+			hunt: null,
+			next: null,
+			returnDays: null,
+		});
 		const claim = await run(sim, "hunt.card.claim", A, { placement: "x" });
 		expect(ok<Claim>(claim)).toEqual({ card: null, found: 0, result: "gone" });
 		const placed = await run(sim, "hunt.card.placed", null, {
@@ -330,13 +335,19 @@ describe("what players read", () => {
 		const other = await createSimServer(app);
 		await join(sim, [A]);
 		const placement = await hideOn(sim);
-		expect((await poll(other)).news.map(({ id }) => id)).toEqual([
+		expect((await poll(other)).news.map(({ id }) => id).sort()).toEqual([
+			"hunt:1:start",
 			`hunt:${placement}:out`,
 		]);
 		await run(sim, "hunt.card.claim", A, { placement });
 		const { news } = await poll(other);
-		expect(news.map(({ id }) => id)).toEqual([`hunt:${placement}:found`]);
-		expect(news[0]?.text).toContain("found the Scout Card! 1 of 9");
+		expect(news.map(({ id }) => id).sort()).toEqual([
+			"hunt:1:start",
+			`hunt:${placement}:found`,
+		]);
+		expect(news.map(({ text }) => text).join(" ")).toContain(
+			"found the Scout Card! 1 of 9"
+		);
 	});
 
 	test("a name can't bring colours into the chat", () => {

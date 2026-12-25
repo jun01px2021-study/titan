@@ -1,6 +1,12 @@
 "use client";
 
-import type { HuntClaimResult, HuntView } from "@hype/contracts/hunt";
+import type {
+	HuntClaimResult,
+	HuntItem,
+	HuntMine,
+	HuntView,
+} from "@hype/contracts/hunt";
+import { HUNT_KEEP_MINUTES } from "@hype/contracts/hunt-run";
 import { Button } from "@hype/ui/components/button";
 import { Progress } from "@hype/ui/components/progress";
 import { AwardIcon, TrophyIcon } from "lucide-react";
@@ -14,7 +20,7 @@ import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { PlayerLink } from "@/components/social/profile-hover";
 import { formatViewerDateTime } from "@/lib/utc";
 
-import { heldLine } from "./hunt-words";
+import { endWords, heldLine, leavesTogether } from "./hunt-words";
 
 type Prize = Pick<HuntView, "gems" | "prize" | "title">;
 
@@ -75,6 +81,59 @@ export function HuntPrize({
 				{children}
 			</div>
 		</section>
+	);
+}
+
+/** The prize of the hunt after this one, small. */
+export function NextPrize({ prize }: { prize: HuntItem }) {
+	return (
+		<div className="flex items-center gap-4">
+			<ItemPicture
+				alt=""
+				className="size-16 shrink-0 object-contain"
+				item={prize}
+				size={64}
+			/>
+			<p className="min-w-0">
+				<span className="block text-sm text-white/85">The prize</span>
+				<span className="block break-words font-display font-extrabold text-xl leading-tight">
+					{prize.name}
+				</span>
+			</p>
+		</div>
+	);
+}
+
+/** Until when this player has to play to keep which card. */
+export function HuntLeaves({
+	hunt,
+	leaves,
+}: {
+	hunt: HuntView;
+	leaves: HuntMine["leaves"];
+}) {
+	return leaves.length === 0 ? null : (
+		<div className="space-y-2 border-t pt-4 text-sm">
+			<p className="font-semibold">Play to keep your cards</p>
+			<p className="text-pretty text-muted-foreground text-xs">
+				{HUNT_KEEP_MINUTES} minutes on our servers before this time, or the card
+				goes back into play.
+			</p>
+			<ul className="space-y-1.5">
+				{leavesTogether(hunt, leaves).map(({ at, cards }) => (
+					<li key={at}>
+						<span className="block break-words">{cards}</span>
+						<time
+							className="block text-muted-foreground text-xs"
+							dateTime={at}
+							suppressHydrationWarning
+						>
+							{formatViewerDateTime(at)}
+						</time>
+					</li>
+				))}
+			</ul>
+		</div>
 	);
 }
 
@@ -174,7 +233,7 @@ export function HuntHand({
 	);
 }
 
-/** The won hunt: who, and when. `claimed` is this player's own win just now. */
+/** The hunt that is over: who won, how, and when. `claimed` is this player's own win just now. */
 export function HuntWon({
 	claimed,
 	hunt,
@@ -185,6 +244,7 @@ export function HuntWon({
 	mine: boolean;
 }) {
 	const { endedAt, winner } = hunt;
+	const { text, title } = endWords(hunt, mine);
 	return (
 		<section
 			aria-labelledby="hunt-won"
@@ -194,18 +254,16 @@ export function HuntWon({
 			{claimed && !claimed.repeated ? (
 				<ConfettiBurst count={40} spread={220} />
 			) : null}
-			<TrophyIcon aria-hidden="true" className="size-10 text-[#ffd98a]" />
+			{winner || mine ? (
+				<TrophyIcon aria-hidden="true" className="size-10 text-[#ffd98a]" />
+			) : null}
 			<h2
 				className="text-balance break-words font-display font-extrabold text-4xl uppercase leading-none sm:text-5xl"
 				id="hunt-won"
 			>
-				{mine ? "You won the hunt" : `${winner?.name || "A player"} won`}
+				{title}
 			</h2>
-			<p className="text-pretty text-white/90">
-				{mine
-					? "You were the first with all nine cards. The prize is in your inventory, and the cards stay yours."
-					: "The first player with all nine cards. Everyone keeps the cards they have."}
-			</p>
+			<p className="text-pretty text-white/90">{text}</p>
 			<p className="flex flex-wrap items-center gap-x-3 text-sm text-white/85">
 				{winner && !mine ? (
 					<PlayerLink
