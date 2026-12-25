@@ -6,10 +6,10 @@ import { crashPayout, crashText } from "@hype/contracts/crash-rules";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import { ROLE_USERS } from "../env";
-import { type Api, clickUntil, me, openSession } from "../flows/helpers";
+import { type Api, clickUntil, openSession } from "../flows/helpers";
 import { SLOW, write } from "../social-proof/kit";
 import { inDatabase } from "../two-step/kit";
-import { enter, shoot } from "./kit";
+import { coinsAt, enter, shoot } from "./kit";
 
 const GAME = "/arcade/crash";
 const API = "/api/casino/crash";
@@ -60,7 +60,7 @@ interface Table {
 	round: { hash: string; number: number };
 }
 
-const coinsOf = async (api: Api) => (await me(api)).balances.luckycoins;
+const coinsOf = (api: Api) => coinsAt(api, "crash");
 
 /** An admin switches the game; pages follow within half a minute. */
 async function switchGame(browser: Browser, page: Page, enabled: boolean) {

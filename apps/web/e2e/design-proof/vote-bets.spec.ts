@@ -6,10 +6,10 @@
 import { expect, test } from "@playwright/test";
 
 import { ROLE_USERS } from "../env";
-import { type Api, me, openSession, runId } from "../flows/helpers";
+import { type Api, openSession, runId } from "../flows/helpers";
 import { SLOW, write } from "../social-proof/kit";
 import { inDatabase } from "../two-step/kit";
-import { dialogWith, enter, shoot } from "./kit";
+import { coinsAt, dialogWith, enter, shoot } from "./kit";
 
 const YES = "Yes, twice a week";
 const NO = "No, day maps only";
@@ -34,7 +34,7 @@ const VOTE_OVER = `
 	}
 `;
 
-const coinsOf = async (api: Api) => (await me(api)).balances.luckycoins;
+const coinsOf = (api: Api) => coinsAt(api, "votebet");
 
 /** A vote with an end date. It costs its author one Voting Ticket. */
 async function makeVote(api: Api, title: string): Promise<string> {

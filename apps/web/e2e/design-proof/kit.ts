@@ -1,9 +1,15 @@
 // What the walks of new features share: a signed-in player on a wide screen,
 // pictures light and dark at both widths, and the question before a purchase.
+import type { LedgerItem } from "@hype/contracts/ledger";
 import type { Browser, Locator, Page } from "@playwright/test";
 
 import type { SessionRole } from "../env";
-import { clearRewards, openSession, type Session } from "../flows/helpers";
+import {
+	type Api,
+	clearRewards,
+	openSession,
+	type Session,
+} from "../flows/helpers";
 import { DESKTOP, PHONE, shoot as shootPage } from "../new-marks/kit";
 import { onlyLocal } from "../social-proof/kit";
 
@@ -21,6 +27,22 @@ export async function enter(
 	// "You earned a reward!" would cover the page.
 	await clearRewards(session.api);
 	return session;
+}
+
+/**
+ * What a player won and lost at one game, from the wallet history. Not the
+ * balance: another walk can play with the same demo player at the same time.
+ */
+export async function coinsAt(
+	api: Api,
+	game: "crash" | "votebet"
+): Promise<number> {
+	const { body } = await api.get<{ items: LedgerItem[] }>(
+		"/api/commerce/ledger?currency=luckycoins&limit=50"
+	);
+	return body.items
+		.filter(({ reason }) => reason.startsWith(`casino.${game}.`))
+		.reduce((sum, { delta }) => sum + delta, 0);
 }
 
 /** The dialog that has this text, whichever kind it is. */
