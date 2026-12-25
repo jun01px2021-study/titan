@@ -9,31 +9,45 @@ import type {
 	GroupPlayersAdded,
 } from "@hype/contracts/group-chats";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useId } from "react";
 
 import { errorToast } from "@/components/social/feedback";
 import { api } from "@/lib/api-client";
 import { GROUP_CHATS_KEY, groupChatKey } from "@/lib/live/query-keys";
+import { toast } from "@/lib/toast";
 
 import { type ChatPlace, chatPath, GROUP_CHATS_PATH } from "./group-queries";
 
 function useChatWrite<Input, Answer = unknown>({
 	failed,
 	id,
+	running,
 	write,
 }: {
 	/** Shown when the server gives no reason of its own. */
 	failed: string;
 	/** The chat it changes. */
 	id?: string;
+	/** Said while it runs, when the dialog that asked is gone (#1533). */
+	running?: string;
 	write: (input: Input) => Promise<Answer>;
 }) {
 	const queryClient = useQueryClient();
+	const toastId = useId();
 	return useMutation({
 		mutationFn: write,
 		onError: (error) => {
 			errorToast(error, failed);
 		},
+		onMutate: () => {
+			if (running) {
+				toast.loading(running, { id: toastId });
+			}
+		},
 		onSettled: () => {
+			if (running) {
+				toast.dismiss(toastId);
+			}
 			queryClient.invalidateQueries({ queryKey: GROUP_CHATS_KEY });
 			if (id) {
 				queryClient.invalidateQueries({ queryKey: groupChatKey(id) });
@@ -75,6 +89,7 @@ export const useLeaveGroup = ({ id, ref }: ChatPlace) =>
 	useChatWrite<undefined>({
 		failed: "Could not leave the group. Try again.",
 		id,
+		running: "Leaving the group",
 		write: () => api.post<unknown>(`${chatPath(ref)}/leave`),
 	});
 
@@ -90,6 +105,7 @@ export const useRemoveMessage = ({ id, ref }: ChatPlace) =>
 	useChatWrite({
 		failed: "Could not remove the message. Try again.",
 		id,
+		running: "Removing the message",
 		write: (messageId: string) =>
 			api.delete<unknown>(`${chatPath(ref)}/messages/${messageId}`),
 	});

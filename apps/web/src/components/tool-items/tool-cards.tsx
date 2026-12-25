@@ -86,6 +86,7 @@ export function ToolMarkLine({
 			</p>
 			{owned ? (
 				<HoldButton
+					busy={remove.isPending}
 					disabled={remove.isPending}
 					onConfirm={() => remove.mutate()}
 					size="sm"

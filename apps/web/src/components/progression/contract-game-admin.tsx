@@ -277,9 +277,9 @@ function MetaForm({
 			api.put<ContractMeta>(`${BASE}/${contractId}/meta`, { meta, reason }),
 		meta: { silent: true },
 		onError: failed,
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success("Contract game settings saved");
-			await queryClient.invalidateQueries({
+			queryClient.invalidateQueries({
 				queryKey: ["contract-meta", contractId],
 			});
 			onDone();

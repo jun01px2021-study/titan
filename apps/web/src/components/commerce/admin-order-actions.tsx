@@ -211,16 +211,19 @@ function SteamCheckField({
 
 function OrderActionButton({
 	action,
-	disabled,
+	disabled = false,
 	icon,
 	onConfirm,
+	pending,
 	target,
 	title,
 }: {
 	action: Action;
-	disabled: boolean;
+	disabled?: boolean;
 	icon: ReactNode;
 	onConfirm: (confirmed: OrderConfirmations) => void;
+	/** One of the order's actions is being saved. */
+	pending: boolean;
 	target: OrderTarget;
 	title: string;
 }) {
@@ -310,6 +313,7 @@ function OrderActionButton({
 			trigger={
 				<Button
 					aria-label={title}
+					busy={pending}
 					disabled={disabled}
 					size="icon-sm"
 					title={title}
@@ -340,25 +344,26 @@ export function ActionButtons({
 		<div className="flex gap-1">
 			<OrderActionButton
 				action="deliver"
-				disabled={pending}
 				icon={<CheckIcon />}
 				onConfirm={(confirmed) => onAction("deliver", confirmed)}
+				pending={pending}
 				target={target}
 				title="Mark delivered"
 			/>
 			<OrderActionButton
 				action="fail"
-				disabled={pending || status !== "pending"}
+				disabled={status !== "pending"}
 				icon={<XIcon />}
 				onConfirm={(confirmed) => onAction("fail", confirmed)}
+				pending={pending}
 				target={target}
 				title="Mark failed (no refund)"
 			/>
 			<OrderActionButton
 				action="refund"
-				disabled={pending}
 				icon={<Undo2Icon />}
 				onConfirm={(confirmed) => onAction("refund", confirmed)}
+				pending={pending}
 				target={target}
 				title={
 					refundsGems

@@ -1,6 +1,7 @@
 "use client";
 
 import { Input } from "@hype/ui/components/input";
+import { Spinner } from "@hype/ui/components/spinner";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -70,9 +71,14 @@ export function ThankForm({ data }: { data: Helpers }) {
 								type="button"
 							>
 								<RecentPlayerBody player={player} />
-								<span className="shrink-0 font-medium text-muted-foreground text-xs">
-									{thanked.has(player.steamId) ? "Thanked" : "Thank"}
-								</span>
+								{thank.isPending &&
+								thank.variables.steamId === player.steamId ? (
+									<Spinner className="text-muted-foreground" />
+								) : (
+									<span className="shrink-0 font-medium text-muted-foreground text-xs">
+										{thanked.has(player.steamId) ? "Thanked" : "Thank"}
+									</span>
+								)}
 							</button>
 						</li>
 					))}

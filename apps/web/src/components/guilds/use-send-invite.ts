@@ -23,6 +23,7 @@ export function useSendInvite(tag: string) {
 					? `${who} had asked to join and is now in [${tag}].`
 					: `Invite to [${tag}] sent${name ? ` to ${name}` : ""}.`
 			);
-		}
+		},
+		{ running: "Sending the invite" }
 	);
 }

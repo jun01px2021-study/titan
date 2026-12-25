@@ -59,8 +59,8 @@ export function AccountSessions() {
 						<AlertDialogTrigger
 							render={
 								<Button
+									busy={revokeOthers.isPending}
 									className="rounded-full"
-									disabled={revokeOthers.isPending}
 									size="sm"
 									variant="ghost"
 								>
@@ -121,8 +121,8 @@ export function AccountSessions() {
 							{s.current ? null : (
 								<Button
 									aria-label={`Sign out ${s.name || s.browser}`}
+									busy={revoke.isPending}
 									className="rounded-full"
-									disabled={revoke.isPending}
 									onClick={() => revoke.mutate({ id: s.id })}
 									size="sm"
 									variant="secondary"

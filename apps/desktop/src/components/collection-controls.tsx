@@ -66,6 +66,8 @@ export function useCollectionControls(
 	const get = () => queue.enqueue(fetchable.map((pack) => pack.key));
 	const askUninstall = () => setConfirming(true);
 	const uninstall = async () => {
+		// The question has closed by now: say that it runs (#1533).
+		const running = toast.loading(`Uninstalling ${name}`);
 		try {
 			for (const { key } of removal.remove) {
 				// biome-ignore lint/performance/noAwaitInLoops: one folder at a time, so an error stops the rest
@@ -74,6 +76,8 @@ export function useCollectionControls(
 			toast.success(`${name} uninstalled`);
 		} catch {
 			// useCommand already said what went wrong.
+		} finally {
+			toast.dismiss(running);
 		}
 	};
 

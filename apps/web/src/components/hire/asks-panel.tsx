@@ -61,7 +61,8 @@ function AnswerButtons({
 				Accept
 			</ConfirmButton>
 			<Button
-				disabled={late || answer.isPending}
+				busy={answer.isPending}
+				disabled={late}
 				onClick={() => answer.mutate({ accept: false })}
 				size="sm"
 				variant="outline"

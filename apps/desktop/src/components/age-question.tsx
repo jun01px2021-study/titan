@@ -90,13 +90,13 @@ export function AgeQuestion({ page }: { page: PageId }) {
 					) : null}
 					<DialogFooter>
 						<Button
-							disabled={answer.isPending}
+							busy={answer.isPending}
 							onClick={() => send(false)}
 							variant="outline"
 						>
 							I'm under 16
 						</Button>
-						<Button disabled={answer.isPending} onClick={() => send(true)}>
+						<Button busy={answer.isPending} onClick={() => send(true)}>
 							Confirm I'm 16 or older
 						</Button>
 					</DialogFooter>
@@ -119,7 +119,7 @@ export function AgeQuestion({ page }: { page: PageId }) {
 						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>
-						<Button disabled={signOut.isPending} onClick={leave}>
+						<Button busy={signOut.isPending} onClick={leave}>
 							OK
 						</Button>
 					</DialogFooter>

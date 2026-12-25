@@ -81,8 +81,8 @@ export function PetNameDialog({
 					<DialogFooter>
 						{name ? (
 							<Button
+								busy={rename.isPending}
 								className="sm:mr-auto"
-								disabled={rename.isPending}
 								onClick={() => rename.mutate({ name: "" })}
 								type="button"
 								variant="ghost"

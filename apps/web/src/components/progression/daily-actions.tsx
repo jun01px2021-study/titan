@@ -84,7 +84,7 @@ function ActionButtons({
 		<div className="flex flex-wrap gap-2">
 			{actions.map(({ destructive, Icon, label, run }) => (
 				<Button
-					disabled={busy}
+					busy={busy}
 					key={label}
 					onClick={run}
 					size="sm"

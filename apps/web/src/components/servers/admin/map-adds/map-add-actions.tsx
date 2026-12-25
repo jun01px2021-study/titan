@@ -91,8 +91,9 @@ export function MapAddActions({
 			{add.canRetry ? (
 				<Button
 					aria-label={`Retry ${add.map}`}
+					busy={retry.isPending}
 					className={BUTTON}
-					disabled={retry.isPending || remove.isPending}
+					disabled={remove.isPending}
 					onClick={() => retry.mutate()}
 					type="button"
 					variant="outline"

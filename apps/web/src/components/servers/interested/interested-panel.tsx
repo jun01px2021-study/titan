@@ -8,6 +8,7 @@ import {
 } from "@hype/contracts/interested-limits";
 import { Button, buttonVariants } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { HandIcon, XIcon } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -72,11 +73,7 @@ function Toggle({ look, state }: { look: Look; state: InterestedState }) {
 		);
 	}
 	const label = state.mine ? "Not interested any more" : "Interested";
-	const icon = state.mine ? (
-		<XIcon aria-hidden="true" className="size-4" />
-	) : (
-		<HandIcon aria-hidden="true" className="size-4" />
-	);
+	const Icon = state.mine ? XIcon : HandIcon;
 	const press = () => set.mutate(!state.mine);
 	return lobby ? (
 		<button
@@ -85,7 +82,11 @@ function Toggle({ look, state }: { look: Look; state: InterestedState }) {
 			onClick={press}
 			type="button"
 		>
-			{icon}
+			{set.isPending ? (
+				<Spinner />
+			) : (
+				<Icon aria-hidden="true" className="size-4" />
+			)}
 			{label}
 		</button>
 	) : (
@@ -95,7 +96,7 @@ function Toggle({ look, state }: { look: Look; state: InterestedState }) {
 			onClick={press}
 			variant={state.mine ? "outline" : "default"}
 		>
-			{icon}
+			<Icon aria-hidden="true" className="size-4" />
 			{label}
 		</Button>
 	);

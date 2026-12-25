@@ -220,6 +220,7 @@ function DeleteEntry({
 				render={
 					<Button
 						aria-label={`Delete ${name}`}
+						busy={remove.isPending}
 						size="icon-sm"
 						variant="ghost"
 					/>

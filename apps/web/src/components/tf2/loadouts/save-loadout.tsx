@@ -127,7 +127,7 @@ export function SaveLoadout({
 			opened.adopt(saved);
 			setPicked(null);
 			toast.success(words.done);
-			return refresh();
+			refresh();
 		},
 	});
 

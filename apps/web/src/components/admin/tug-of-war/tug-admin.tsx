@@ -47,9 +47,7 @@ function LiveEvent({ event }: { event: TugAdminEvent }) {
 									end.mutate({ eventId: event.id, reason })
 								}
 								title={`End ${event.name}?`}
-								trigger={
-									<Button disabled={isBusy} size="sm" variant="secondary" />
-								}
+								trigger={<Button busy={isBusy} size="sm" variant="secondary" />}
 							>
 								End now
 							</ReasonDialog>
@@ -62,9 +60,7 @@ function LiveEvent({ event }: { event: TugAdminEvent }) {
 								cancel.mutate({ eventId: event.id, reason })
 							}
 							title={`Call off ${event.name}?`}
-							trigger={
-								<Button disabled={isBusy} size="sm" variant="destructive" />
-							}
+							trigger={<Button busy={isBusy} size="sm" variant="destructive" />}
 						>
 							Call off
 						</ReasonDialog>

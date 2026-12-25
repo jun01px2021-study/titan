@@ -101,13 +101,13 @@ export function useDecidePost() {
 			});
 		},
 		onError,
-		onSuccess: async (_, { reason }) => {
-			await refresh();
+		onSuccess: (_, { reason }) => {
 			toast.success(
 				reason === null
 					? "Published. It is on the blog now."
 					: "Not published. The writer is told why."
 			);
+			return refresh();
 		},
 	});
 }
@@ -122,11 +122,11 @@ export function useSetWriter() {
 				? api.put(`${BLOG_WRITERS_PATH}/${userId}`)
 				: api.delete(`${BLOG_WRITERS_PATH}/${userId}`),
 		onError,
-		onSuccess: async (_, { writer }) => {
-			await refresh();
+		onSuccess: (_, { writer }) => {
 			toast.success(
 				writer ? "They can write blog posts now." : "They are not a writer now."
 			);
+			return refresh();
 		},
 	});
 }

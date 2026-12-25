@@ -94,7 +94,7 @@ function InstalledActions({
 				onClick={() => show.mutate(at)}
 			/>
 			<DlButton
-				disabled={remove.isPending}
+				busy={remove.isPending}
 				icon={<Trash2Icon />}
 				iconOnly
 				label="Remove"
@@ -103,7 +103,7 @@ function InstalledActions({
 			/>
 			<DlButton
 				big
-				disabled={toggle.isPending || use.isPending}
+				busy={toggle.isPending || use.isPending}
 				icon={<PowerIcon />}
 				label={entry.enabled ? "Turn off" : "Turn on"}
 				look={entry.enabled ? "soft" : "brand"}

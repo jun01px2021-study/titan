@@ -14,6 +14,17 @@ import { FORUM_KEY, FORUM_STAFF_API } from "./forum-shared";
 
 type Flag = "archived" | "pinned" | "locked";
 
+/** The menu or the dialog is gone by now: say that it runs (#1533). */
+const SAVING = "forum-staff-saving";
+const running = {
+	onMutate: () => {
+		toast.loading("Saving", { id: SAVING });
+	},
+	onSettled: () => {
+		toast.dismiss(SAVING);
+	},
+};
+
 const FLAG_DONE: Record<Flag, { off: string; on: string }> = {
 	archived: {
 		off: "Unarchived. It is back in the forum feeds.",
@@ -49,6 +60,8 @@ export function useForumActions(onChanged?: (row: StaffThreadRow) => void) {
 				input.body
 			),
 		onError: fail("Could not update the thread"),
+		onMutate: running.onMutate,
+		onSettled: running.onSettled,
 	});
 
 	const setFlag = (id: string, flag: Flag, value: boolean, undo = true) =>
@@ -95,6 +108,8 @@ export function useForumActions(onChanged?: (row: StaffThreadRow) => void) {
 				{ reason: input.reason }
 			),
 		onError: (e, input) => fail(`Could not ${input.action} the thread`)(e),
+		onMutate: running.onMutate,
+		onSettled: running.onSettled,
 		onSuccess: (row, input) => {
 			changed(row);
 			toast.success(
@@ -116,6 +131,8 @@ export function useForumActions(onChanged?: (row: StaffThreadRow) => void) {
 				{ reason: input.reason }
 			),
 		onError: (e, input) => fail(`Could not ${input.action} the reply`)(e),
+		onMutate: running.onMutate,
+		onSettled: running.onSettled,
 		onSuccess: (_row, input) => {
 			refresh();
 			toast.success(

@@ -95,7 +95,10 @@ export const useAccount = () =>
 export const useAppInfo = () =>
 	useQuery({ queryFn: () => call("app_info"), queryKey: keys.info });
 
-/** Runs a command, toasts failures and invalidates the given queries. */
+/**
+ * Runs a command, toasts failures and invalidates the given queries.
+ * `running` is said while it runs, for one whose question has closed.
+ */
 export function useCommand<K extends CommandName>(
 	command: K,
 	invalidate: readonly QueryKey[] = [],
@@ -103,6 +106,7 @@ export function useCommand<K extends CommandName>(
 		error?: (error: unknown) => void;
 		/** Errors the caller handles itself: no error toast. */
 		quiet?: (error: unknown) => boolean;
+		running?: string;
 		success?: (result: Commands[K]["result"]) => string | null;
 	} = {}
 ) {
@@ -127,7 +131,12 @@ export function useCommand<K extends CommandName>(
 			}
 			options.error?.(error);
 		},
-		onSettled: async () => {
+		onMutate: () =>
+			options.running ? toast.loading(options.running) : undefined,
+		onSettled: async (_result, _error, _args, running) => {
+			if (running !== undefined) {
+				toast.dismiss(running);
+			}
 			await Promise.all(
 				invalidate.map((queryKey) => client.invalidateQueries({ queryKey }))
 			);

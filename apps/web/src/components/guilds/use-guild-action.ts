@@ -2,6 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useId } from "react";
+
 import { errorMessage } from "@/lib/api-client";
 import { NEWS_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
@@ -16,20 +18,34 @@ export function useGuildAction<V = void>(
 	fn: (vars: V) => Promise<unknown>,
 	{
 		onDone,
+		running,
 		success,
 	}: {
 		onDone?: (vars: V) => void;
+		/** Said while it runs, when what was pressed is gone by then (#1533). */
+		running?: string;
 		success?: string | ((vars: V) => string);
 	} = {}
 ) {
 	const router = useRouter();
 	const queryClient = useQueryClient();
+	const id = useId();
 	return useMutation({
 		meta: { refreshed: true },
 		mutationFn: fn,
 		onError: (error) => {
 			toast.error(errorMessage(error, "Something went wrong. Try again."));
 			router.refresh();
+		},
+		onMutate: () => {
+			if (running) {
+				toast.loading(running, { id });
+			}
+		},
+		onSettled: () => {
+			if (running) {
+				toast.dismiss(id);
+			}
 		},
 		onSuccess: (_data, vars) => {
 			const text = typeof success === "function" ? success(vars) : success;

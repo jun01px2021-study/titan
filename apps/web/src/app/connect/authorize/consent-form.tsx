@@ -124,7 +124,7 @@ export function ConsentForm({
 			) : null}
 			<div className="grid grid-cols-2 gap-2">
 				<Button
-					disabled={busy}
+					busy={busy}
 					onClick={() => send.mutate(false)}
 					variant="outline"
 				>

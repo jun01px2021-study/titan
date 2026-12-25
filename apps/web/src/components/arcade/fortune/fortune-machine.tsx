@@ -24,6 +24,7 @@ import {
 	type FortuneReels,
 	type FortuneSymbol,
 } from "@hype/contracts/fortune-catalog";
+import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 
@@ -170,6 +171,32 @@ function machineLine({
 	return "Three rockets attack, three knives raid.";
 }
 
+function BonusButton({
+	busy,
+	onCheckIn,
+	pending,
+	spins,
+}: {
+	busy: boolean;
+	onCheckIn: () => void;
+	pending: boolean;
+	spins: number;
+}) {
+	return (
+		<button
+			aria-busy={pending}
+			className="ff-bonus font-display font-extrabold uppercase"
+			disabled={busy}
+			onClick={onCheckIn}
+			type="button"
+		>
+			{pending ? <Spinner className="mr-2 inline-block" /> : null}
+			Daily bonus: +{spins} spins
+			<TodoMark className="ml-2" kinds={["fortune-check-in"]} />
+		</button>
+	);
+}
+
 export function FortuneMachine({
 	bet,
 	bets,
@@ -196,7 +223,13 @@ export function FortuneMachine({
 	bonusCap: number;
 	/** Another action is on its way: nothing can be pressed. */
 	busy: boolean;
-	checkIn: { done: boolean; nextInSeconds: number; spins: number };
+	checkIn: {
+		done: boolean;
+		nextInSeconds: number;
+		/** The daily bonus is on its way. */
+		pending: boolean;
+		spins: number;
+	};
 	className?: string;
 	goal: FortuneGoalView;
 	/** Why the machine cannot spin now (an attack or a raid waits), or null. */
@@ -382,15 +415,12 @@ export function FortuneMachine({
 						Daily bonus again in {clock(checkIn.nextInSeconds)}
 					</p>
 				) : (
-					<button
-						className="ff-bonus font-display font-extrabold uppercase"
-						disabled={busy}
-						onClick={onCheckIn}
-						type="button"
-					>
-						Daily bonus: +{checkIn.spins} spins
-						<TodoMark className="ml-2" kinds={["fortune-check-in"]} />
-					</button>
+					<BonusButton
+						busy={busy}
+						onCheckIn={onCheckIn}
+						pending={checkIn.pending}
+						spins={checkIn.spins}
+					/>
 				)}
 				<button className="ff-link" onClick={onPays} type="button">
 					What pays

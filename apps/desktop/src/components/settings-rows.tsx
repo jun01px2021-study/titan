@@ -91,7 +91,7 @@ export function UpdateAction() {
 	if (status?.phase === "ready") {
 		return (
 			<Button
-				disabled={restart.isPending}
+				busy={restart.isPending}
 				onClick={() => restart.mutate(undefined)}
 			>
 				<RotateCcwIcon data-icon="inline-start" />
@@ -110,9 +110,8 @@ export function UpdateAction() {
 	}
 	return (
 		<Button
-			disabled={
-				!status?.configured || check.isPending || status.phase === "checking"
-			}
+			busy={check.isPending}
+			disabled={!status?.configured || status.phase === "checking"}
 			onClick={() => check.mutate(undefined)}
 			variant="outline"
 		>

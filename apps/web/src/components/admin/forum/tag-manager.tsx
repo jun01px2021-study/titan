@@ -29,11 +29,13 @@ const toDraft = (c?: Category): Draft => ({
 });
 
 function Row({
+	deleting = false,
 	initial,
 	onSave,
 	onDelete,
 	saving,
 }: {
+	deleting?: boolean;
 	initial?: Category;
 	onSave: (draft: Draft) => void;
 	onDelete?: () => void;
@@ -102,6 +104,7 @@ function Row({
 						trigger={
 							<Button
 								aria-label="Delete tag"
+								busy={deleting}
 								size="icon-sm"
 								type="button"
 								variant="ghost"
@@ -151,6 +154,7 @@ export function TagManager({ initial }: { initial: Category[] }) {
 		<div className="overflow-hidden rounded-xl bg-tint">
 			{data.items.map((c) => (
 				<Row
+					deleting={remove.isPending && remove.variables === c.id}
 					initial={c}
 					key={c.id}
 					onDelete={() => remove.mutate(c.id)}

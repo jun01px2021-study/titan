@@ -16,7 +16,6 @@ import {
 } from "@hype/ui/components/dialog";
 import { Field, FieldDescription, FieldLabel } from "@hype/ui/components/field";
 import { Input } from "@hype/ui/components/input";
-import { Spinner } from "@hype/ui/components/spinner";
 import { WebhookIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -90,8 +89,8 @@ function WebhookForm({
 			<DialogFooter>
 				{webhook.set ? (
 					<Button
+						busy={save.isPending}
 						className="sm:mr-auto"
-						disabled={save.isPending}
 						onClick={() => save.mutate({ address: null, kinds: [] })}
 						type="button"
 						variant="destructive"
@@ -107,7 +106,6 @@ function WebhookForm({
 					disabled={!(typed || webhook.set)}
 					type="submit"
 				>
-					{save.isPending ? <Spinner /> : null}
 					Save
 				</Button>
 			</DialogFooter>

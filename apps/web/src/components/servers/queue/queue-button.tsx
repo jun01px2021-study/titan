@@ -1,5 +1,6 @@
 "use client";
 
+import { Spinner } from "@hype/ui/components/spinner";
 import { LogOutIcon, UsersIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 
@@ -39,7 +40,11 @@ export function QueueButton({ playlist }: { playlist: Playlist }) {
 				onClick={() => leave.mutate()}
 				type="button"
 			>
-				<LogOutIcon aria-hidden="true" className="size-4" />
+				{leave.isPending ? (
+					<Spinner />
+				) : (
+					<LogOutIcon aria-hidden="true" className="size-4" />
+				)}
 				Leave queue
 			</button>
 		);
@@ -56,7 +61,11 @@ export function QueueButton({ playlist }: { playlist: Playlist }) {
 			}
 			type="button"
 		>
-			<UsersIcon aria-hidden="true" className="size-4" />
+			{join.isPending ? (
+				<Spinner />
+			) : (
+				<UsersIcon aria-hidden="true" className="size-4" />
+			)}
 			Join queue
 		</button>
 	);

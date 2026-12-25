@@ -70,6 +70,7 @@ function Enchant({ id, view }: { id: string; view: EnchantView }) {
 		>
 			{closed ? null : (
 				<HoldButton
+					busy={enchant.isPending}
 					className="justify-self-start max-sm:w-full"
 					disabled={enchant.isPending}
 					onConfirm={() => enchant.mutate({ cost })}

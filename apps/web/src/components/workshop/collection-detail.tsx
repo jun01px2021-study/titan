@@ -158,7 +158,9 @@ function ManageActions({
 					destructive
 					onConfirm={(reason) => takeDown.mutate(reason)}
 					title={`Take down "${collection.title}"?`}
-					trigger={<Button size="sm" variant="destructive" />}
+					trigger={
+						<Button busy={takeDown.isPending} size="sm" variant="destructive" />
+					}
 				>
 					<TrashIcon />
 					Take down

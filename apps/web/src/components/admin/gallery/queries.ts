@@ -105,13 +105,13 @@ export function useTakeDown() {
 		mutationFn: (id: string) =>
 			api.post<GalleryDecision>(`${ADMIN}/${id}/take-down`),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async ({ submission }) => {
-			await refresh();
+		onSuccess: ({ submission }) => {
 			toast.success(
 				submission.place === "map"
 					? "Taken out of the map's gallery."
 					: "Taken off the wall."
 			);
+			return refresh();
 		},
 	});
 }
@@ -131,13 +131,13 @@ export function useSubmitBan() {
 				? api.delete(`${ADMIN}/bans/${userId}`)
 				: api.put(`${ADMIN}/bans/${userId}`, { reason }),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async (_, { reason }) => {
-			await refresh();
+		onSuccess: (_, { reason }) => {
 			toast.success(
 				reason === null
 					? "They can send in screenshots and videos again."
 					: "They can't send in screenshots or videos anymore."
 			);
+			return refresh();
 		},
 	});
 }

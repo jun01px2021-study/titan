@@ -130,7 +130,7 @@ export function PayoutsTab() {
 					Staff get a Discord message when a withdrawal waits for them.
 				</p>
 				<Button
-					disabled={testAlert.isPending}
+					busy={testAlert.isPending}
 					onClick={() => testAlert.mutate(null)}
 					size="sm"
 					variant="outline"

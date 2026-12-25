@@ -164,8 +164,9 @@ export function AddMapPanel({
 			</div>
 			<div className="flex flex-wrap items-center gap-3">
 				<Button
+					busy={create.isPending}
 					className="h-11 px-5 md:h-9"
-					disabled={create.isPending || (uploading && !uploadsReady)}
+					disabled={uploading && !uploadsReady}
 					onClick={() => {
 						setTried(true);
 						if (uploading) {

@@ -390,6 +390,11 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 								reduced={reduced}
 								result={moment.result}
 								secondsLeft={momentLeft ?? 0}
+								switching={
+									actions.attackTarget.isPending
+										? actions.attackTarget.variables
+										: null
+								}
 							/>
 						) : null}
 						{moment?.kind === "raid" ? (
@@ -424,6 +429,7 @@ export function FortuneGame({ initial }: { initial?: FortuneState }) {
 						checkIn={{
 							done: view.checkIn.done,
 							nextInSeconds: dayLeft ?? 0,
+							pending: actions.checkIn.isPending,
 							spins: view.checkIn.spins,
 						}}
 						className="ff-side scroll-fade-y"

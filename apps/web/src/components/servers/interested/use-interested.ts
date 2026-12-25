@@ -47,7 +47,7 @@ export function useSetInterested(target: string) {
 			await queryClient.cancelQueries({ queryKey: stateKey(target) });
 			queryClient.setQueryData(stateKey(target), state);
 			// Their notice is in the bell already when enough are interested.
-			await queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
+			queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_KEY });
 		},
 	});
 }

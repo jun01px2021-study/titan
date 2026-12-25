@@ -21,6 +21,7 @@ import type {
 	FortunePlayer,
 } from "@hype/contracts/fortune";
 import { fortuneMapById } from "@hype/contracts/fortune-catalog";
+import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -204,10 +205,13 @@ function AttackSwitch({
 	busy,
 	onSwitch,
 	players,
+	switching,
 }: {
 	busy: boolean;
 	onSwitch: (steamId: string) => void;
 	players: FortunePendingAttack["canSwitch"];
+	/** The player being switched to now. */
+	switching: string | null;
 }) {
 	return (
 		<div className="ff-switch">
@@ -216,12 +220,17 @@ function AttackSwitch({
 				{players.map((player) => (
 					<li key={player.steamId}>
 						<button
+							aria-busy={switching === player.steamId}
 							className="ff-switch-chip"
 							disabled={busy}
 							onClick={() => onSwitch(player.steamId)}
 							type="button"
 						>
-							<FortuneFace player={player} />
+							{switching === player.steamId ? (
+								<Spinner className="size-6" />
+							) : (
+								<FortuneFace player={player} />
+							)}
 							<span className="font-display font-extrabold">{player.name}</span>
 						</button>
 					</li>
@@ -287,6 +296,7 @@ export function FortuneAttack({
 	reduced,
 	result,
 	secondsLeft,
+	switching,
 }: {
 	/** The landmark the shot flies to, once picked. */
 	aimed: string | null;
@@ -299,6 +309,8 @@ export function FortuneAttack({
 	reduced: boolean;
 	result: FortuneAttackResult | null;
 	secondsLeft: number;
+	/** The player being switched to now. */
+	switching: string | null;
 }) {
 	const map = fortuneMapById(pending.map.mapId);
 	const [landed, setLanded] = useState<string | null>(null);
@@ -376,6 +388,7 @@ export function FortuneAttack({
 					busy={busy}
 					onSwitch={onSwitch}
 					players={pending.canSwitch}
+					switching={switching}
 				/>
 			)}
 			{hit ? (

@@ -373,6 +373,7 @@ function ActionBar({
 					{/* Selling to the shop is instant and final: hold to confirm. */}
 					{actions.sellable ? (
 						<HoldButton
+							busy={action.isPending}
 							disabled={action.isPending}
 							onConfirm={() => action.mutate("sell")}
 							size="sm"

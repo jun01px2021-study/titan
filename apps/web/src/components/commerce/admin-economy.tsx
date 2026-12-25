@@ -124,11 +124,11 @@ export function EconomyDashboard() {
 	const refresh = useMutation({
 		mutationFn: () => api.post<SnapshotDone>("/api/admin/economy/snapshot"),
 		onError: (e) => toastError(e, "The balances were not read. Try again."),
-		onSuccess: async (done) => {
-			await queryClient.invalidateQueries({ queryKey: KEY });
+		onSuccess: (done) => {
 			toast.success(
 				`Read every balance in ${(done.tookMs / 1000).toFixed(1)} s.`
 			);
+			return queryClient.invalidateQueries({ queryKey: KEY });
 		},
 	});
 	const place = country ?? "Whole world";

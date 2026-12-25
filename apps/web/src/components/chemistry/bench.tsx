@@ -95,7 +95,11 @@ export function Bench({
 											Add copies
 										</Button>
 									)}
-									<Button onClick={() => setAbandoning(run)} variant="ghost">
+									<Button
+										busy={abandon.isPending && abandon.variables === run.id}
+										onClick={() => setAbandoning(run)}
+										variant="ghost"
+									>
 										Abandon
 									</Button>
 								</div>

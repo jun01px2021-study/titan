@@ -205,8 +205,8 @@ export function PetTitleDialog({
 				<DialogFooter>
 					{titled ? (
 						<Button
+							busy={change.isPending}
 							className="sm:mr-auto"
-							disabled={change.isPending}
 							onClick={() => change.mutate({ earned: null, id: null })}
 							variant="ghost"
 						>

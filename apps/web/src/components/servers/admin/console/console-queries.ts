@@ -101,10 +101,10 @@ export function useSaveConsole<Body>(path: string, onSaved?: () => void) {
 		mutationFn: (body: Body) =>
 			api.put<{ ok: true }>(`${CONSOLE_API}${path}`, body),
 		onError: (error) => toast.error(errorMessage(error, "Not saved")),
-		onSuccess: async () => {
-			await queryClient.invalidateQueries({ queryKey: SERVERS_KEY });
+		onSuccess: () => {
 			toast.success("Saved");
 			onSaved?.();
+			return queryClient.invalidateQueries({ queryKey: SERVERS_KEY });
 		},
 	});
 }

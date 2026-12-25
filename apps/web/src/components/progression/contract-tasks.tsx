@@ -134,9 +134,9 @@ function TaskEditor({
 		meta: { silent: true },
 		onError: (error) =>
 			toast.error(error instanceof ApiError ? error.message : "Request failed"),
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success("Contract tasks saved");
-			await queryClient.invalidateQueries({
+			queryClient.invalidateQueries({
 				queryKey: ["contract-templates", contractId],
 			});
 			router.refresh();

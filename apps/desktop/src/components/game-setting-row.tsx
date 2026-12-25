@@ -157,7 +157,8 @@ export function GameSettingRow({ setting }: { setting: GameSetting }) {
 			<div className="flex shrink-0 flex-wrap items-center gap-2">
 				{setting.changed ? (
 					<DlButton
-						disabled={undo.isPending || save.isPending}
+						busy={undo.isPending}
+						disabled={save.isPending}
 						icon={<RotateCcwIcon />}
 						label="Undo"
 						look="ghost"

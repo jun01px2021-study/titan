@@ -185,7 +185,12 @@ export function AddToCollectionDialog({
 											htmlFor={`collection-${c.id}`}
 										>
 											<Checkbox
-												checked={c.contains}
+												// What was just picked, while it is being saved (#1533).
+												checked={
+													saving
+														? (toggle.variables?.add ?? c.contains)
+														: c.contains
+												}
 												disabled={full || saving}
 												id={`collection-${c.id}`}
 												onCheckedChange={(checked) =>

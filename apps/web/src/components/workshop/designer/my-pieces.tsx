@@ -376,8 +376,9 @@ function Saved({
 					</p>
 					<div className="flex flex-wrap gap-2">
 						<Button
+							busy={saved.busy}
 							className="h-11 lg:h-10"
-							disabled={saved.busy || plan.step === "full"}
+							disabled={plan.step === "full"}
 							onClick={wearNow}
 							type="button"
 						>
@@ -385,8 +386,9 @@ function Saved({
 						</Button>
 						{plan.step === "wear" ? null : (
 							<Button
+								busy={saved.busy}
 								className="h-11 lg:h-10"
-								disabled={saved.busy || plan.step === "full"}
+								disabled={plan.step === "full"}
 								onClick={() => saveOnly(open?.id ?? null)}
 								type="button"
 								variant="outline"
@@ -396,8 +398,9 @@ function Saved({
 						)}
 						{open && plan.step === "save" ? (
 							<Button
+								busy={saved.busy}
 								className="h-11 lg:h-10"
-								disabled={saved.busy || full}
+								disabled={full}
 								onClick={() => saveOnly(null)}
 								type="button"
 								variant="ghost"

@@ -74,8 +74,8 @@ function PostText({
 						title={`Turn down "${post.title}"?`}
 						trigger={
 							<Button
+								busy={decide.isPending}
 								className="pointer-coarse:h-11 max-sm:h-11"
-								disabled={decide.isPending}
 								type="button"
 								variant="secondary"
 							/>

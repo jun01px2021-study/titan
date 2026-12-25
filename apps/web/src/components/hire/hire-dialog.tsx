@@ -59,7 +59,7 @@ function AskForm({
 	const { maxMinutes, minMinutes, player, pricePerMinute } = offer;
 	const [text, setText] = useState(() => String(startMinutes(offer)));
 	const form = useFormErrors();
-	const ask = useAsk();
+	const ask = useAsk(onAsked);
 	const typed = wholeIn(text, minMinutes, maxMinutes);
 	const minutes = typed ?? minMinutes;
 	const total = hireTotal(minutes, pricePerMinute);
@@ -76,10 +76,12 @@ function AskForm({
 			noValidate
 			onSubmit={form.onSubmit(
 				() =>
-					ask.mutate(
-						{ feePercent, minutes, offerId: offer.id, pricePerMinute },
-						{ onSuccess: onAsked }
-					),
+					ask.mutate({
+						feePercent,
+						minutes,
+						offerId: offer.id,
+						pricePerMinute,
+					}),
 				() => ({
 					[id]:
 						typed === null

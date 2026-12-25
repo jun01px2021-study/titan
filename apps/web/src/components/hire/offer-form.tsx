@@ -104,7 +104,7 @@ function OfferForm({
 	const [longest, setLongest] = useState(String(offer?.maxMinutes ?? 60));
 	const [note, setNote] = useState(offer?.note ?? "");
 	const form = useFormErrors();
-	const save = useSaveOffer();
+	const save = useSaveOffer(onSaved);
 	const gems = wholeIn(price, minPrice, maxPrice);
 	const least = wholeIn(shortest, minMinutes, maxMinutes);
 	const most = wholeIn(longest, minMinutes, maxMinutes);
@@ -120,16 +120,13 @@ function OfferForm({
 		if (gems === null || least === null || most === null) {
 			return;
 		}
-		save.mutate(
-			{
-				kind,
-				maxMinutes: most,
-				minMinutes: least,
-				note: note.trim(),
-				pricePerMinute: gems,
-			},
-			{ onSuccess: onSaved }
-		);
+		save.mutate({
+			kind,
+			maxMinutes: most,
+			minMinutes: least,
+			note: note.trim(),
+			pricePerMinute: gems,
+		});
 	};
 	return (
 		<form

@@ -113,6 +113,13 @@ export function useThreadActions(detail: ThreadDetail) {
 	const remove = useMutation({
 		mutationFn: () => api.delete(`/api/forum/threads/${id}`),
 		onError: (e) => toast.error(errorMessage(e)),
+		// The dialog is gone by now: say that it runs (#1533).
+		onMutate: () => {
+			toast.loading("Deleting the thread", { id: `delete-thread-${id}` });
+		},
+		onSettled: () => {
+			toast.dismiss(`delete-thread-${id}`);
+		},
 		onSuccess: () => {
 			toast.success("Thread deleted.");
 			queryClient.invalidateQueries({ queryKey: ["forum"] });
@@ -126,6 +133,13 @@ export function useThreadActions(detail: ThreadDetail) {
 				body
 			),
 		onError: (e) => toast.error(errorMessage(e)),
+		// The menu is gone by now, the same way.
+		onMutate: () => {
+			toast.loading("Saving", { id: `moderate-thread-${id}` });
+		},
+		onSettled: () => {
+			toast.dismiss(`moderate-thread-${id}`);
+		},
 		onSuccess: (r, body) => {
 			setDetail((d) => ({ ...d, thread: { ...d.thread, ...r } }));
 			toast.success(moderatedMessage(body, r));

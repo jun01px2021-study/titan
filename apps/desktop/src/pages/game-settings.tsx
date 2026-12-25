@@ -123,7 +123,8 @@ function UndoAll() {
 	const undo = useUndoGameSettings("All settings are back to what they were.");
 	return (
 		<DlButton
-			disabled={undo.isPending || !data?.settings.some((s) => s.changed)}
+			busy={undo.isPending}
+			disabled={!data?.settings.some((s) => s.changed)}
 			icon={<RotateCcwIcon />}
 			label="Undo all"
 			onClick={() => undo.mutate({})}

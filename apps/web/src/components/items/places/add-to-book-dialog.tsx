@@ -72,10 +72,7 @@ export function AddToBookDialog({
 				</AlertDialogHeader>
 				<AlertDialogFooter>
 					<AlertDialogCancel disabled={add.isPending}>Cancel</AlertDialogCancel>
-					<AlertDialogAction
-						disabled={add.isPending}
-						onClick={() => add.mutate()}
-					>
+					<AlertDialogAction busy={add.isPending} onClick={() => add.mutate()}>
 						Add to book
 					</AlertDialogAction>
 				</AlertDialogFooter>

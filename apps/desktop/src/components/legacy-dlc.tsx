@@ -198,8 +198,8 @@ export function LegacyDlc() {
 				actions={
 					<>
 						<Button
+							busy={restore.isPending}
 							className="rounded-full"
-							disabled={restore.isPending}
 							onClick={() => restore.mutate({ backup: moved.backupName })}
 							size="sm"
 						>

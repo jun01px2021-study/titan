@@ -85,7 +85,7 @@ function SupportForm({ supported }: { supported: Supported | null }) {
 						</p>
 					</div>
 					<Button
-						disabled={save.isPending}
+						busy={save.isPending}
 						onClick={() => save.mutate(null)}
 						size="sm"
 						variant="outline"

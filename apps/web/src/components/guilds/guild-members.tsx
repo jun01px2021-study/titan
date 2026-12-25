@@ -100,6 +100,7 @@ function MemberMenu({
 		(rank: "officer" | "member") =>
 			api.put(`${base(tag)}/members/${member.userId}/rank`, { rank }),
 		{
+			running: `Saving the rank of ${member.name}`,
 			success: (rank) =>
 				rank === "officer"
 					? `${member.name} is now an ${RANK_LABELS.officer}.`
@@ -166,11 +167,12 @@ function MemberConfirm({
 }) {
 	const kick = useGuildAction(
 		(userId: string) => api.delete(`${base(tag)}/members/${userId}`),
-		{ success: "Member removed." }
+		{ running: "Removing the member", success: "Member removed." }
 	);
 	const transfer = useGuildAction(
 		(userId: string) => api.post(`${base(tag)}/transfer`, { userId }),
 		{
+			running: "Handing the guild over",
 			success: `Guild handed over. You are an ${RANK_LABELS.officer} now.`,
 		}
 	);

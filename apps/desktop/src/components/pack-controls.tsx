@@ -131,6 +131,7 @@ export function usePackControls(
 		},
 	});
 	const uninstall = useCommand("uninstall_content_pack", invalidate, {
+		running: `Uninstalling ${name}`,
 		success: () => `${name} uninstalled`,
 	});
 	const cancel = useCommand("cancel_content_operation", [keys.content], {

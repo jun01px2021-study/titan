@@ -3,6 +3,7 @@
 import type { AdminUserDetail } from "@hype/contracts/admin";
 import type { UnbanResponse } from "@hype/contracts/ban-reviews";
 import { useMutation } from "@tanstack/react-query";
+import { useId } from "react";
 
 import { BanDialog } from "@/components/admin/ban-dialog";
 import { StaffRoleDialog } from "@/components/admin/staff-role-dialog";
@@ -29,9 +30,17 @@ function useReasonAction<T>(
 	send: (reason: string) => Promise<T>,
 	onSuccess: (result: T) => void
 ) {
+	const id = useId();
 	return useMutation({
 		mutationFn: send,
 		onError: (e) => toast.error(errorMessage(e)),
+		// The dialog is gone by now: say that it runs (#1533).
+		onMutate: () => {
+			toast.loading("Saving", { id });
+		},
+		onSettled: () => {
+			toast.dismiss(id);
+		},
 		onSuccess,
 	});
 }

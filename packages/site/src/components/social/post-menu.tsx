@@ -204,6 +204,15 @@ export function PostMenu({
 	const remove = useMutation({
 		mutationFn: () => api.delete(`/api/social/posts/${post.id}`),
 		onError: (error) => errorToast(error),
+		// The dialog is gone by now: say that it runs (#1533).
+		onMutate: () => {
+			toast.loading(asStaff ? "Removing the post" : "Deleting the post", {
+				id: `delete-post-${post.id}`,
+			});
+		},
+		onSettled: () => {
+			toast.dismiss(`delete-post-${post.id}`);
+		},
 		onSuccess: () => {
 			toast.success(asStaff ? "Post removed" : "Post deleted");
 			onDeleted?.(post.id);
@@ -217,7 +226,13 @@ export function PostMenu({
 					subscribed: next,
 				}
 			),
-		onError: (error) => errorToast(error),
+		onError: (error, next) => {
+			setSubscribed(!next);
+			errorToast(error);
+		},
+		onMutate: (next) => {
+			setSubscribed(next);
+		},
 		onSuccess: (data) => {
 			setSubscribed(data.subscribed);
 			toast.success(

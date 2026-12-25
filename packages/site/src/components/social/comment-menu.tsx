@@ -68,6 +68,15 @@ export function CommentMenu({
 	const remove = useMutation({
 		mutationFn: () => api.delete(source.address(comment.id)),
 		onError: (error) => errorToast(error),
+		// The dialog is gone by now: say that it runs (#1533).
+		onMutate: () => {
+			toast.loading("Deleting the comment", {
+				id: `delete-comment-${comment.id}`,
+			});
+		},
+		onSettled: () => {
+			toast.dismiss(`delete-comment-${comment.id}`);
+		},
 		onSuccess: () => {
 			toast.success("Comment deleted");
 			onDeleted();

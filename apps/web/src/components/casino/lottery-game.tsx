@@ -19,6 +19,7 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { Skeleton } from "@hype/ui/components/skeleton";
+import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -188,6 +189,9 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 	const signedIn = Boolean(me.data);
 	const luckycoins = me.data?.balances.luckycoins ?? view.luckycoins ?? 0;
 	const taken = new Map(view.grid.taken.map((t) => [t.ticket, t.mine]));
+	/** The one ticket being bought now; Auto buy shows it on its own button. */
+	const buying =
+		buy.isPending && buy.variables.amount === 1 ? buy.variables.start : null;
 	const pages = Math.ceil((view.grid.end - view.grid.start + 1) / PAGE);
 	const from = view.grid.start + page * PAGE;
 	const to = Math.min(view.grid.end, from + PAGE - 1);
@@ -331,6 +335,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 							const isTaken = owner !== undefined;
 							return (
 								<button
+									aria-busy={n === buying}
 									className={cn(
 										"h-8 rounded border font-mono text-xs tabular-nums transition-colors",
 										owner === true &&
@@ -349,7 +354,8 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 									onClick={() => buy.mutate({ amount: 1, start: n })}
 									type="button"
 								>
-									{padTicket(n)}
+									{n === buying ? <Spinner className="mx-auto" /> : null}
+									{n === buying ? null : padTicket(n)}
 								</button>
 							);
 						})}

@@ -34,6 +34,9 @@ export function BusyButton({
 		setPressed(busy && lastPressed === id);
 	}, [busy, id]);
 	const turning = busy && pressed;
+	const press = () => {
+		lastPressed = id;
+	};
 	return (
 		<ButtonPrimitive
 			aria-busy={busy}
@@ -43,9 +46,12 @@ export function BusyButton({
 			)}
 			disabled={disabled || busy}
 			onClick={(event) => {
-				lastPressed = id;
+				press();
 				onClick?.(event);
 			}}
+			// A button that is held locks before its click comes.
+			onKeyDownCapture={press}
+			onPointerDownCapture={press}
 			{...props}
 		>
 			{turning ? (

@@ -203,6 +203,13 @@ export function ChannelView({
 	const removeMessage = useMutation({
 		mutationFn: (id: string) => api.delete(`/api/chat/messages/${id}`),
 		onError: (error) => toast.error(error.message),
+		// The dialog is gone by now: say that it runs (#1533).
+		onMutate: (id) => {
+			toast.loading("Deleting the message", { id: `delete-message-${id}` });
+		},
+		onSettled: (_data, _error, id) => {
+			toast.dismiss(`delete-message-${id}`);
+		},
 		onSuccess: (_data, id) => feed.removeEntry(id),
 	});
 	// Stable (TanStack keeps `mutate` the same), so the memoized list does not

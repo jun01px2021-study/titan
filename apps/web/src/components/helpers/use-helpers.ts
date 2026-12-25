@@ -36,6 +36,13 @@ export function useThankHelper() {
 			api.post<Helpers>("/api/core/helpers", { steamId }),
 		onError: (error) =>
 			toast.error(errorMessage(error, "The thanks was not saved. Try again.")),
+		// The question has closed by now: say that it runs (#1533).
+		onMutate: ({ steamId }) => {
+			toast.loading("Saving your thanks", { id: `thank-${steamId}` });
+		},
+		onSettled: (_data, _error, { steamId }) => {
+			toast.dismiss(`thank-${steamId}`);
+		},
 		onSuccess: (data, { name }) => {
 			queryClient.setQueryData(KEY, data);
 			toast.success(`You thanked ${name} for helping you.`);

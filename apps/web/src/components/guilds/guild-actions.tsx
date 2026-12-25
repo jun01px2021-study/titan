@@ -166,10 +166,12 @@ export function GuildActions({ detail }: { detail: Detail }) {
 	const { guild, viewer } = detail;
 	const { tag } = guild;
 	const leave = useGuildAction(() => api.post(`${base(tag)}/leave`), {
+		running: `Leaving [${tag}]`,
 		success: `You left [${tag}].`,
 	});
 	const disband = useGuildAction(() => api.delete(base(tag)), {
 		onDone: () => router.replace("/guilds"),
+		running: "Disbanding the guild",
 		success: "Guild disbanded.",
 	});
 

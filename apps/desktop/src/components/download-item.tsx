@@ -16,6 +16,7 @@ export type ButtonLook = "brand" | "danger" | "ghost" | "soft";
 /** The page's round button. With `iconOnly`, `label` is its tooltip too. */
 export function DlButton({
 	big,
+	busy,
 	disabled,
 	icon,
 	iconOnly,
@@ -25,6 +26,8 @@ export function DlButton({
 	onClick,
 }: {
 	big?: boolean;
+	/** What it starts is running: locked, and it turns when it was pressed. */
+	busy?: boolean;
 	disabled?: boolean;
 	icon: ReactNode;
 	iconOnly?: boolean;
@@ -37,6 +40,7 @@ export function DlButton({
 	return (
 		<Button
 			aria-label={name ?? (iconOnly ? label : undefined)}
+			busy={busy}
 			className="dl-btn"
 			data-big={big ? "" : undefined}
 			data-icon-only={iconOnly ? "" : undefined}

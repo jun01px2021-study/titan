@@ -210,11 +210,11 @@ export function HomeHero() {
 				{missing ? (
 					<>
 						<Button
+							busy={folder.saving}
 							className={cn(
 								PILL,
 								"bg-brand text-brand-foreground hover:bg-brand/90"
 							)}
-							disabled={folder.saving}
 							onClick={folder.choose}
 						>
 							<FolderIcon data-icon="inline-start" />

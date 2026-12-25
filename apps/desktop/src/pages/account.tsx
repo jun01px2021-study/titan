@@ -101,7 +101,7 @@ export function AccountPage() {
 						answers.
 					</LoadError>
 					<Button
-						disabled={signOut.isPending}
+						busy={signOut.isPending}
 						onClick={() => signOut.mutate(undefined)}
 						variant="outline"
 					>

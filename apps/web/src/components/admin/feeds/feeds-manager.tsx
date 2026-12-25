@@ -98,26 +98,35 @@ export function FeedsManager({
 		mutationFn: ({ feed, paused }: { feed: AdminFeed; paused: boolean }) =>
 			source.setPaused(feed.id, paused),
 		onError,
-		onSuccess: async (_data, { feed, paused }) => {
-			await refresh();
+		onSuccess: (_data, { feed, paused }) => {
 			toast.success(
 				paused
 					? `Paused ${feed.bot.name}. It posts nothing until you resume it.`
 					: `Resumed ${feed.bot.name}. It posts the next new item.`
 			);
+			return refresh();
 		},
 	});
 	const remove = useMutation({
 		mutationFn: ({ feed, posts }: { feed: AdminFeed; posts: boolean }) =>
 			source.remove(feed.id, posts),
 		onError,
-		onSuccess: async (_data, { feed, posts }) => {
-			await refresh();
+		// The dialog is gone by now: say that it runs (#1533).
+		onMutate: ({ feed }) => {
+			toast.loading(`Deleting ${feed.bot.name}`, {
+				id: `delete-feed-${feed.id}`,
+			});
+		},
+		onSettled: (_data, _error, { feed }) => {
+			toast.dismiss(`delete-feed-${feed.id}`);
+		},
+		onSuccess: (_data, { feed, posts }) => {
 			toast.success(
 				posts
 					? `Deleted ${feed.bot.name} and its posts`
 					: `Deleted ${feed.bot.name}. Its posts stay.`
 			);
+			refresh();
 		},
 	});
 	const test = useMutation({

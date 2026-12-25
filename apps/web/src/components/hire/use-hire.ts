@@ -60,7 +60,9 @@ function hireError(error: unknown) {
 function useHireAction<Body>(
 	send: (body: Body, idempotencyKey: string) => Promise<unknown>,
 	done: (body: Body) => string,
-	touches: readonly QueryKey[] = []
+	touches: readonly QueryKey[] = [],
+	/** Runs with the message; `mutate`'s own callback waits for the lists. */
+	after?: () => void
 ) {
 	const queryClient = useQueryClient();
 	const attempt = useAttemptKey();
@@ -81,15 +83,18 @@ function useHireAction<Body>(
 		onSuccess: (_result, body) => {
 			attempt.reset();
 			toast.success(done(body));
+			after?.();
 		},
 	});
 }
 
-export const useSaveOffer = () =>
+export const useSaveOffer = (onSaved: () => void) =>
 	useHireAction<HireOfferInput>(
 		(body, idempotencyKey) =>
 			api.post("/api/hire/offer", body, { idempotencyKey }),
-		() => "Your offer is up."
+		() => "Your offer is up.",
+		[],
+		onSaved
 	);
 
 export const useCloseOffer = () =>
@@ -99,11 +104,13 @@ export const useCloseOffer = () =>
 		() => "Your offer is down."
 	);
 
-export const useAsk = () =>
+export const useAsk = (onAsked: () => void) =>
 	useHireAction<HireAskInput>(
 		(body, idempotencyKey) =>
 			api.post("/api/hire/ask", body, { idempotencyKey }),
-		() => "Asked. They have 2 minutes to answer."
+		() => "Asked. They have 2 minutes to answer.",
+		[],
+		onAsked
 	);
 
 export const useAnswer = (jobId: string) =>

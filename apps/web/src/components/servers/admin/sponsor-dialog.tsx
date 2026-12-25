@@ -227,6 +227,7 @@ export function SponsorActions({ server }: { server: SponsorTarget }) {
 			</Button>
 			{server.sponsor ? (
 				<ConfirmButton
+					busy={remove.isPending}
 					confirmLabel="Remove"
 					description="The server loses its sponsor perks now. The record is kept."
 					destructive

@@ -49,6 +49,13 @@ export function useSendPartyInvite(onDone?: () => void) {
 			api.post<PartyInviteResponse>("/api/chat/lfg/invites", { steamId }),
 		onError: (error) =>
 			toast.error(errorMessage(error, "The invite was not sent. Try again.")),
+		// The menu is gone by now: say that it runs (#1533).
+		onMutate: ({ steamId }) => {
+			toast.loading("Sending the invite", { id: `party-invite-${steamId}` });
+		},
+		onSettled: (_data, _error, { steamId }) => {
+			toast.dismiss(`party-invite-${steamId}`);
+		},
 		onSuccess: ({ status, title }, { name }) => {
 			const who = name ?? "This player";
 			toast.success(

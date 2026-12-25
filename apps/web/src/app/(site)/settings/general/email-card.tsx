@@ -190,7 +190,11 @@ export function EmailCard() {
 						>
 							<Switch
 								aria-label={t(c.label)}
-								checked={data.categories[c.key]}
+								// What was just picked, while it is being saved (#1533).
+								checked={
+									(prefs.isPending ? prefs.variables[c.key] : undefined) ??
+									data.categories[c.key]
+								}
 								disabled={prefs.isPending}
 								onCheckedChange={(on: boolean) => {
 									const change: Partial<Record<EmailCategory, boolean>> = {
@@ -224,7 +228,11 @@ export function EmailCard() {
 								aria-label={t("{topic} emails", {
 									topic: t(EMAIL_TOPIC_LABELS[topic].label),
 								})}
-								checked={data.topics[topic]}
+								checked={
+									(prefs.isPending
+										? prefs.variables.topics?.[topic]
+										: undefined) ?? data.topics[topic]
+								}
 								disabled={prefs.isPending}
 								onCheckedChange={(on: boolean) => {
 									const topics: Partial<Record<EmailTopic, boolean>> = {

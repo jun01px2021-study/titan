@@ -79,7 +79,7 @@ function ShowButton({ actions, hud, name }: HudProps) {
 function DeleteButton({ actions, hud, name }: HudProps) {
 	return (
 		<DlButton
-			disabled={actions.busy}
+			busy={actions.busy}
 			icon={<Trash2Icon />}
 			iconOnly
 			label="Delete"
@@ -135,7 +135,7 @@ export function InUse({
 				<div className="dark:[&_[data-look=soft]]:!bg-white/12 mt-auto flex flex-wrap items-center gap-2 pt-5">
 					{mixed ? (
 						<DlButton
-							disabled={actions.busy}
+							busy={actions.busy}
 							icon={<ArrowLeftRightIcon />}
 							label="Use only this"
 							look="brand"
@@ -152,14 +152,14 @@ export function InUse({
 						/>
 					) : null}
 					<DlButton
-						disabled={actions.saving}
+						busy={actions.saving}
 						icon={<SaveIcon />}
 						label="Save as file"
 						name={`${name}: save as file`}
 						onClick={() => actions.save(hud)}
 					/>
 					<DlButton
-						disabled={actions.busy}
+						busy={actions.busy}
 						icon={<PowerIcon />}
 						label="Turn off"
 						name={`Turn off ${name}`}
@@ -210,7 +210,7 @@ export function HudRow({ actions, hud, name }: HudProps) {
 			<ShowButton actions={actions} hud={hud} name={name} />
 			<DeleteButton actions={actions} hud={hud} name={name} />
 			<DlButton
-				disabled={actions.busy}
+				busy={actions.busy}
 				icon={<ArrowLeftRightIcon />}
 				label={hud.enabled ? "Use only this" : "Use this"}
 				name={`${name}: use ${hud.enabled ? "only " : ""}this`}

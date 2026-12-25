@@ -91,7 +91,12 @@ export function UnlockAction({
 			);
 		case "ready":
 			return (
-				<HoldButton className={wide} disabled={pending} onConfirm={onUnlock}>
+				<HoldButton
+					busy={pending}
+					className={wide}
+					disabled={pending}
+					onConfirm={onUnlock}
+				>
 					Hold to unlock for <Credits cents={item.priceCents} />
 				</HoldButton>
 			);

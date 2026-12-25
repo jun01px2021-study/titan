@@ -46,9 +46,9 @@ export function useMissionReview(slug: string | null) {
 			toast.error(takeBackErrorText(error));
 			return client.invalidateQueries({ queryKey: REVIEW_KEY });
 		},
-		onSuccess: async () => {
-			await client.invalidateQueries({ queryKey: REVIEW_KEY });
+		onSuccess: () => {
 			toast.success("Taken back. Staff no longer review it.");
+			return client.invalidateQueries({ queryKey: REVIEW_KEY });
 		},
 	});
 	return { state, takeBack };

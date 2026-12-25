@@ -127,8 +127,8 @@ function AddVoucher({ busy, set }: { busy: boolean; set: SetVoucher }) {
 								</div>
 								<Button
 									aria-label={`Use ${voucher.name}`}
+									busy={busy}
 									className="h-11 shrink-0"
-									disabled={busy}
 									onClick={() => set({ voucherId: voucher.id })}
 									type="button"
 									variant="secondary"

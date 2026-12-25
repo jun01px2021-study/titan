@@ -59,7 +59,7 @@ export function UpdatePrompt() {
 						Later
 					</Button>
 					<Button
-						disabled={restart.isPending}
+						busy={restart.isPending}
 						onClick={() => restart.mutate(undefined)}
 						size="sm"
 					>

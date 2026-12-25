@@ -54,9 +54,14 @@ export function useWearWardrobe() {
 						// Only a question: the pose is on without it.
 						.catch(() => undefined);
 				}
-				const flair = await api.get<FlairMine>("/api/flair/mine");
-				queryClient.setQueryData(FLAIR_QUERY_KEY, flair);
-				setReadFlair(steamId, flair.equipped);
+				api
+					.get<FlairMine>("/api/flair/mine")
+					.then((flair) => {
+						queryClient.setQueryData(FLAIR_QUERY_KEY, flair);
+						setReadFlair(steamId, flair.equipped);
+					})
+					// It is worn already: the next page view reads it.
+					.catch(() => undefined);
 			}
 		},
 		// One after another, so the last pick always wins.

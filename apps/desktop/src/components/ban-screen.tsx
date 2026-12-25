@@ -57,16 +57,16 @@ export function BanScreen({ ban }: { ban: AccountBan }) {
 				</p>
 				<div className="flex flex-wrap gap-2">
 					<Button
+						busy={openSite.isPending}
 						className="h-11 flex-1 rounded-full"
-						disabled={openSite.isPending}
 						onClick={() => openSite.mutate({ path: "/banned#appeal" })}
 					>
 						<ExternalLinkIcon data-icon="inline-start" />
 						Appeal on titan.tf
 					</Button>
 					<Button
+						busy={signOut.isPending}
 						className="h-11 rounded-full px-5"
-						disabled={signOut.isPending}
 						onClick={() => signOut.mutate(undefined)}
 						variant="secondary"
 					>

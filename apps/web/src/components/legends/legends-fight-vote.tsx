@@ -6,6 +6,7 @@ import {
 	legendsMeSchema,
 } from "@hype/contracts/legends-hunt";
 import { fullNumber } from "@hype/contracts/number-format";
+import { Spinner } from "@hype/ui/components/spinner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon } from "lucide-react";
 import { useState } from "react";
@@ -87,6 +88,7 @@ export function FightVote({
 				{options.map((option) => {
 					const percent = voteShare(option, options);
 					const chosen = mine === option.id;
+					const saving = mutation.isPending && mutation.variables === option.id;
 					return (
 						<li data-chosen={chosen ? "" : undefined} key={option.id}>
 							<div className="rotl-vote-top">
@@ -102,12 +104,14 @@ export function FightVote({
 							</span>
 							{signedIn ? (
 								<button
+									aria-busy={saving}
 									aria-pressed={chosen}
 									className="rotl-vote-pick"
 									disabled={mutation.isPending || chosen}
 									onClick={() => mutation.mutate(option.id)}
 									type="button"
 								>
+									{saving ? <Spinner /> : null}
 									{chosen ? (
 										<>
 											<CheckIcon aria-hidden="true" className="size-4" />

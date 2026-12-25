@@ -123,6 +123,7 @@ export function UpgradeCombine({
 			</p>
 			<div className="flex flex-wrap items-center gap-2">
 				<HoldButton
+					busy={combine.isPending}
 					className="max-sm:w-full"
 					disabled={used.length === 0 || combine.isPending}
 					onConfirm={() =>

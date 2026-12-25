@@ -83,7 +83,7 @@ function ThumbnailButton({
 				<p className="pb-1 font-medium text-xs">The map's thumbnail</p>
 			) : null}
 			<Button
-				disabled={thumbnail.isPending}
+				busy={thumbnail.isPending}
 				onClick={() => thumbnail.mutate({ key: image.id, on: !on })}
 				size="xs"
 				type="button"

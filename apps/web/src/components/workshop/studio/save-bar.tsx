@@ -68,7 +68,8 @@ export function SaveBar({
 			<p className="text-muted-foreground text-xs">{text}</p>
 			<div className="flex flex-wrap justify-end gap-2">
 				<Button
-					disabled={disabled || busy}
+					busy={busy}
+					disabled={disabled}
 					onClick={() => save.keep(make)}
 					type="button"
 					variant={uploads === false ? "default" : "outline"}

@@ -158,8 +158,8 @@ function Panel({ onDone, unread }: { onDone: () => void; unread: number }) {
 				</PopoverTitle>
 				{unread > 0 ? (
 					<Button
+						busy={markRead.isPending}
 						className="-mr-1.5 rounded-full"
-						disabled={markRead.isPending}
 						onClick={() => markRead.mutate({ all: true })}
 						size="xs"
 						variant="ghost"
