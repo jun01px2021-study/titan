@@ -196,7 +196,9 @@ for (const route of routes) {
 		const cls = cumulativeLayoutShift(shifts);
 		const clsChecked = meta.viewport === "390" && outcome === "ok";
 
-		// axe-core: serious + critical only.
+		// axe-core: serious + critical only. axe leaves a backdrop that is fixed
+		// to the window out, so on /gradient it compares the text with the page
+		// colour under it. gradients.test.ts checks the text on every gradient.
 		let axe: {
 			help: string;
 			id: string;
@@ -207,7 +209,11 @@ for (const route of routes) {
 		let axeError: string | null = null;
 		if (outcome === "ok") {
 			try {
-				const result = await new AxeBuilder({ page }).analyze();
+				const checks = new AxeBuilder({ page });
+				if (route.pattern === "/gradient") {
+					checks.disableRules(["color-contrast"]);
+				}
+				const result = await checks.analyze();
 				axe = result.violations
 					.filter((v) => v.impact === "serious" || v.impact === "critical")
 					.map((v) => ({

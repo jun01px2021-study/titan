@@ -11,7 +11,7 @@ import {
 	test,
 } from "@playwright/test";
 
-import { type Api, me, openSession, runId } from "./helpers";
+import { type Api, clickUntil, me, openSession, runId } from "./helpers";
 
 // One account has one Home box: the tests take turns.
 test.describe.configure({ mode: "serial" });
@@ -70,7 +70,8 @@ async function type(page: Page, box: Locator, words: string) {
 	const pill = page.locator("[data-composer-pill]");
 	await expect(box.or(pill).first()).toBeVisible(SIGNED_IN);
 	if (await pill.isVisible()) {
-		await pill.click();
+		// A tap before the page's own code runs does nothing.
+		await clickUntil(pill, box);
 	}
 	await box.click();
 	await page.keyboard.type(words);

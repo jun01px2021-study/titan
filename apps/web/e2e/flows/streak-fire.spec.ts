@@ -33,7 +33,39 @@ const readFires = (page: Page): Promise<Fire[]> =>
 		})
 	);
 
+/**
+ * A page clock that never shows a slow frame. A machine without a graphics
+ * card draws few frames a second, and the site then holds its fires still on
+ * purpose (tf-stage pace.ts); here each fire has to be seen moving.
+ */
+const smoothClock = (page: Page) =>
+	page.addInitScript(() => {
+		const LONGEST = 20;
+		const real = performance.now.bind(performance);
+		const nextFrame = window.requestAnimationFrame.bind(window);
+		let seen = real();
+		let clock = seen;
+		const onFrame = (at: number) => {
+			if (at > seen) {
+				clock += Math.min(at - seen, LONGEST);
+				seen = at;
+			}
+			return clock;
+		};
+		performance.now = () =>
+			clock + Math.min(Math.max(real() - seen, 0), LONGEST);
+		window.requestAnimationFrame = (callback) =>
+			nextFrame((at) => callback(onFrame(at)));
+		// It keeps going while nothing on the page moves.
+		const keep = (at: number) => {
+			onFrame(at);
+			nextFrame(keep);
+		};
+		nextFrame(keep);
+	});
+
 async function openTiers(page: Page) {
+	await smoothClock(page);
 	// Tall enough for all the fires: those scrolled out of sight stand still.
 	await page.setViewportSize({ height: 1400, width: 1440 });
 	// The item-found window would open on top.

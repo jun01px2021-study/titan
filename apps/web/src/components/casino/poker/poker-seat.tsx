@@ -212,7 +212,7 @@ function FreeChair({
 			</span>
 			{onPick ? (
 				<Button
-					aria-label={`Sit down on chair ${place + 1}`}
+					aria-label={`Sit here, chair ${place + 1}`}
 					aria-pressed={picked}
 					className="h-10 px-4"
 					id={chairId(place)}

@@ -105,11 +105,13 @@ for (const size of SIZES) {
 		await clearRewards(api);
 		await page.setViewportSize(size);
 		await page.goto(PATH);
-		await expect(listed(page).first()).toBeVisible(OPEN);
-		const ids = await listed(page).evaluateAll((all) =>
-			all.map((el) => (el as HTMLElement).dataset.campaign ?? "")
-		);
-		expect(ids.length).toBeGreaterThan(2);
+		let ids: string[] = [];
+		await expect(async () => {
+			ids = await listed(page).evaluateAll((all) =>
+				all.map((el) => (el as HTMLElement).dataset.campaign ?? "")
+			);
+			expect(ids.length).toBeGreaterThan(2);
+		}).toPass(OPEN);
 		const [one = "", two = ""] = ids;
 		const last = ids.at(-1) ?? "";
 		const steps = await page.evaluate(() => window.history.length);

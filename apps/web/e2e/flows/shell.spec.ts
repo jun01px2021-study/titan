@@ -314,7 +314,7 @@ test("dense lists do not prefetch profile / thread routes", async ({
 		if (
 			headers["next-router-prefetch"] &&
 			// Not the tabs of the market page: they are no rows of the list.
-			/^\/(u|profiles|forum\/thread|forum\/category|market(?!\/(?:orders|bundles|mine)$))\//.test(
+			/^\/(u|profiles|forum\/thread|forum\/category|market(?!\/(?:orders|bundles|mine|auctions)$))\//.test(
 				url.pathname
 			)
 		) {

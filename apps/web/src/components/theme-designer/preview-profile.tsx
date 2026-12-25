@@ -242,7 +242,7 @@ export function PreviewProfile({
 	return (
 		<PreviewPage flair={worn} steamId={player.steamId}>
 			<PreviewHeader flair={worn} player={player} read={read} />
-			<SubNav items={tabsOf(player.steamId)} label="Profile" />
+			<SubNav items={tabsOf(player.steamId)} label="Profile" prefetch={false} />
 			<SampleCards flair={worn} player={player} />
 		</PreviewPage>
 	);

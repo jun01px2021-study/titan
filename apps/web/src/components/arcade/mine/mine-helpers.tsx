@@ -12,21 +12,20 @@ import {
 import { Button } from "@hype/ui/components/button";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { useState } from "react";
-import { countLabel, formatNumberFull } from "@/lib/format";
 import { MineArt, OreIcon } from "./mine-art";
 import {
 	BUY_STEPS,
 	type BuyStep,
 	buyPlan,
 	helperGrains,
-	oreOf,
 	oreText,
 } from "./mine-text";
 
+/** What a screen reader says; each starts with what the button shows. */
 const STEP_NAMES: Record<BuyStep, string> = {
-	"1": "One level",
-	"10": "Ten levels",
-	max: "As many levels as your ore is enough for",
+	"1": "+1 level",
+	"10": "+10 levels",
+	max: "Max, as many levels as your ore is enough for",
 };
 
 export interface MineOrder {
@@ -66,7 +65,7 @@ function HelperRow({
 }) {
 	const level = state.levels[helper.id];
 	const plan = buyPlan(helper.id, level, grains, step);
-	const price = formatNumberFull(oreOf(plan.price));
+	const first = level === 0 && plan.count === 1;
 	return (
 		<li className="mn-helper" data-owned={level > 0 ? "" : undefined}>
 			<span className="mn-helper-art">
@@ -88,7 +87,6 @@ function HelperRow({
 				</p>
 			) : (
 				<Button
-					aria-label={`Buy ${helper.name}, ${countLabel(plan.count, "level")}, for ${price} ore`}
 					busy={busy}
 					className="mn-buy"
 					data-ready={plan.ready ? "" : undefined}
@@ -98,12 +96,17 @@ function HelperRow({
 					}
 				>
 					<span className="mn-buy-count">
-						{level === 0 && plan.count === 1 ? "Buy" : `+${plan.count}`}
+						{first ? "Buy" : `+${plan.count}`}
+					</span>
+					<span className="sr-only">
+						{first ? "" : `${plan.count === 1 ? "level" : "levels"} of `}
+						{helper.name} for
 					</span>
 					<span className="mn-buy-price tabular-nums">
 						<OreIcon />
 						{oreText(plan.price)}
 					</span>
+					<span className="sr-only">ore</span>
 				</Button>
 			)}
 		</li>
