@@ -16,7 +16,7 @@ import {
 const SITE = join(import.meta.dir, "../../../app/(site)");
 const CONSOLE = join(import.meta.dir, "../../../app/(admin)/admin");
 const PAGE = /[\\/]page\.tsx$/;
-const GROUP = /\/\([^)]+\)(?=\/)/g;
+const GROUP = /\/\([^)]+\)(?=\/|$)/g;
 const VOTE = "0123456789abcdef01234567";
 
 /** In the slot, with a dialog of their own (@modal/default.tsx). */

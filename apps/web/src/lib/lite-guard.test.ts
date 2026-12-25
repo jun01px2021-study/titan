@@ -74,6 +74,8 @@ const DECIDED_IN: Record<string, string> = {
 const ON_PURPOSE = [
 	// The Climb: the 3D is the game.
 	"apps/web/src/components/arcade/climb/use-climb.ts",
+	// The item viewer opens with its Inspect button (#2037).
+	"apps/web/src/components/items/inspect/tf2-stage.tsx",
 	// The group photo opens with a button of its own.
 	"apps/web/src/components/thanks/group-world.ts",
 	// The view itself; every file that shows it is checked.
