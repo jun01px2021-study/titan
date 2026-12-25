@@ -5,11 +5,14 @@ most used weapons in the same gold and ice (cast_models.py), and the custom taun
 titan-mvm's Australium robots (#1711): "models/titan/goldbots2/bot_<class>.mdl", in the material of
 the gold2 body.
 
-Makes "models/titan/gold2/<class>.mdl" and "models/titan/ice2/<class>.mdl" from the nine stock class
-models in a TF2 install's tf2_misc VPK: the stock .vvd (for gold2 see plain_vvd), .dx90.vtx and .phy, and an .mdl
-whose every material is ours. No new textures and no recompile: the .mdl gets two strings appended
-and its texture and $cdmaterials offsets pointed at them, so bones, animations, hitboxes and the
-VVD/VTX checksum stay the stock ones.
+Makes "models/titan/statue/<class>.mdl", one body for the Golden and the Ice skin, from the nine stock
+class models in a TF2 install's tf2_misc VPK: the stock .vvd, .dx90.vtx and .phy, and an .mdl whose every
+material is ours. No new textures and no recompile: the .mdl gets strings and a skin table appended and
+its offsets pointed at them, so bones, animations, hitboxes and the VVD/VTX checksum stay the stock ones.
+
+Skin 8 is ice and every other one gold (statue_mdl). The game itself takes skin 0 on RED and 1 on BLU, 4
+to 7 on a zombie robot and 22 to 25 on a zombie Spy, so the body is gold unless the plugin asks for ice.
+build() reads every finished .mdl again and stops when a class has it otherwise (check_skins).
 
 Gold (#1659): the game draws the Saxxy's gold on a living body as if it had no base texture, so on
 plain white, and the body looked white in the light. Ours takes a plain white base on purpose and gets
@@ -18,13 +21,13 @@ stock one sets $color2 again. Ice uses the textures of the stock statue material
 its own values: the stock one has very strong white highlights and looks shiny white, not like ice, in
 sunlight; compared on a client with HDR on and off (#1487).
 
-Silver (#1677) is "models/titan/silver/<class>.mdl": the gold2 body with neutral colours and one of
+Silver (#1677) is "models/titan/silver/<class>.mdl": a body of its own with neutral colours and one of
 TF2's own neutral reflections. Its material is the only file that is not a copy of a gold2 one but
 for the names in the .mdl, yet a model names its material, so a player downloads the models again.
 
 A client keeps a file it has, so a changed material or model needs a new folder (the first sets
-were models/titan/golden and models/titan/ice; "gold" is the bright one that is off since #1659, still
-the material of the cast cosmetics and weapons).
+were models/titan/golden and models/titan/ice, then gold2 and ice2 with a body each; the materials gold2
+and ice2 are still the statue's, and "gold" is the cast cosmetics' and weapons').
 
   python3 golden-models.py archives <tf/tf2_misc_dir.vpk>   VPK archive numbers holding the models
   python3 golden-models.py build <tf/tf2_misc_dir.vpk> <own> <out>  writes <out>/models and
@@ -134,8 +137,13 @@ ICE_VMT = """"VertexlitGeneric"
 """
 # A unit vector that is parallel to no normal in these models, so the shader never has to normalize a zero.
 PLAIN_TANGENT = struct.pack("<4f", 0.36, 0.48, 0.8, 1)
-# Folder below models/titan and materials/models/titan, and the material's name -> the material.
-STATUES = {"gold": GOLD_VMT, "gold2": GOLD2_VMT, "ice2": ICE_VMT, "silver": SILVER_VMT}
+# Folder below materials/models/titan, and the material's name -> the material.
+MATERIALS = {"gold": GOLD_VMT, "gold2": GOLD2_VMT, "ice2": ICE_VMT, "silver": SILVER_VMT}
+# The body of the Golden and Ice skins, its two materials below materials/models/titan, and the skin that is
+# ice: the same as STATUE_ICE_SKIN in titan-cosmetics/skin_statue.sp.
+STATUE = "statue"
+STATUE_GOLD, STATUE_ICE = "gold2\\gold2", "ice2\\ice2"
+ICE_SKIN = 8
 
 
 def vpk_tree(path):
@@ -190,9 +198,72 @@ def fitted_stock_paths():
     return [f"models/{s}{e}" for s in fitted_models.STOCK_SOURCES for e in fitted_models.SOURCE_PARTS]
 
 
-def statue_mdl(mdl, cls, statue):
-    """The stock class .mdl with every texture name `statue` and every $cdmaterials its folder."""
-    return repoint(mdl, f"titan/{statue}/{cls}.mdl", statue, f"models\\titan\\{statue}\\")
+def silver_mdl(mdl, cls):
+    """The stock class .mdl with every texture the silver one."""
+    return repoint(mdl, f"titan/silver/{cls}.mdl", "silver", "models\\titan\\silver\\")
+
+
+def statue_mdl(mdl, cls):
+    """The stock class .mdl in gold, and in ice in skin ICE_SKIN: a skin table of its own, one material on every mesh."""
+    data, num_tex, num_cd = repoint(mdl, f"titan/{STATUE}/{cls}.mdl", STATUE_GOLD, "models\\titan\\")
+    if num_tex < 2:
+        sys.exit(f"{cls}.mdl: one texture, no place for the ice")
+    b = bytearray(data)
+    tex_index = struct.unpack_from("<i", b, 208)[0]
+    refs, families = struct.unpack_from("<2i", b, 220)
+    at = tex_index + 64
+    struct.pack_into("<i", b, at, len(b) - at)
+    b += STATUE_ICE.encode() + b"\0"
+    while len(b) % 4:
+        b.append(0)
+    families = max(families, ICE_SKIN + 1)
+    table = len(b)
+    for skin in range(families):
+        b += struct.pack("<h", 1 if skin == ICE_SKIN else 0) * refs
+    while len(b) % 4:
+        b.append(0)
+    struct.pack_into("<2i", b, 224, families, table)
+    struct.pack_into("<i", b, 76, len(b))
+    return bytes(b), num_tex, num_cd
+
+
+def skins_of(mdl):
+    """The materials each skin of an .mdl shows, as the game finds them: one set for each skin."""
+
+    def text(at):
+        return mdl[at : mdl.index(b"\0", at)].decode("latin-1").lower()
+
+    _, tex_index, num_cd, cd_index, refs, families, table = struct.unpack_from("<7i", mdl, 204)
+    folders = {text(struct.unpack_from("<i", mdl, cd_index + 4 * i)[0]) for i in range(num_cd)}
+    skins = []
+    for skin in range(families):
+        used = struct.unpack_from(f"<{refs}h", mdl, table + 2 * refs * skin)
+        names = {text(tex_index + 64 * t + struct.unpack_from("<i", mdl, tex_index + 64 * t)[0]) for t in used}
+        skins.append({folder + name for folder in folders for name in names})
+    return skins
+
+
+def check_skins(mdl, cls):
+    """The finished body is all ice in ICE_SKIN and all gold in every other skin, so in both teams' too."""
+    skins = skins_of(mdl)
+    for skin, found in enumerate(skins):
+        want = {"models\\titan\\" + (STATUE_ICE if skin == ICE_SKIN else STATUE_GOLD)}
+        if found != want:
+            sys.exit(f"{cls}.mdl: skin {skin} is {sorted(found)}, not {sorted(want)}")
+    if len(skins) <= ICE_SKIN:
+        sys.exit(f"{cls}.mdl: {len(skins)} skins, none is the ice one")
+    return len(skins)
+
+
+def own_vtx(vtx, cls):
+    """The .dx90.vtx without the stock materials it may name for its far versions: ours has the same one in all."""
+    b = bytearray(vtx)
+    lods, at = struct.unpack_from("<2i", b, 20)
+    swaps = sum(struct.unpack_from("<i", b, at + 8 * i)[0] for i in range(lods))
+    for i in range(lods):
+        struct.pack_into("<i", b, at + 8 * i, 0)
+    print(f"{cls}.dx90.vtx: {lods} versions, {swaps} materials of the far ones taken out")
+    return bytes(b)
 
 
 def robot_mdl(mdl, robot):
@@ -236,8 +307,8 @@ def repoint(mdl, header, texture, folder, keep_tex="", only_cd=""):
 
 
 def plain_vvd(vvd, keep_uv):
-    """A stock .vvd without what the gold2 and silver materials never show, which compresses worst (bodies and robots are
-    8.2 MB to download instead of 10.1). Every tangent is the same: with $basemapalphaphongmask the skin
+    """A stock .vvd without what the gold2 and silver materials never show, which compresses worst (a body is
+    6.7 MB to download instead of 8.1). Not for the statue: its ice has a bump map. Every tangent is the same: with $basemapalphaphongmask the skin
     shader takes the mesh's own normal and multiplies the tangents by 0. Without `keep_uv` every texture
     position is 0 too: the base texture is one white pixel. A robot keeps those for its UberCharge textures.
     Points, normals and bone weights stay."""
@@ -262,14 +333,19 @@ def build(vpk, own, out):
     for path in stock_paths():
         stock = vpk_read(vpk, tree[path])
         cls, part = path[len("models/player/") :].split(".", 1)
-        for statue in STATUES:
-            data = stock
-            if part == "mdl":
-                data, nt, ncd = statue_mdl(stock, cls, statue)
-                print(f"{cls}.mdl: {nt} textures, {ncd} $cdmaterials -> {statue}")
-            elif part == "vvd" and statue in ("gold2", "silver"):
-                data = plain_vvd(stock, keep_uv=False)
-            write(os.path.join(out, "models/titan", statue, f"{cls}.{part}"), data)
+        statue = silver = stock
+        if part == "mdl":
+            silver, nt, ncd = silver_mdl(stock, cls)
+            statue, _, _ = statue_mdl(stock, cls)
+            skins = check_skins(statue, cls)
+            print(f"{cls}.mdl: {nt} textures, {ncd} $cdmaterials -> silver and statue; statue: {skins} skins, "
+                  f"{ICE_SKIN} is ice, all others (RED 0, BLU 1) are gold")
+        elif part == "vvd":
+            silver = plain_vvd(stock, keep_uv=False)
+        elif part == "dx90.vtx":
+            statue = own_vtx(stock, cls)
+        write(os.path.join(out, "models/titan/silver", f"{cls}.{part}"), silver)
+        write(os.path.join(out, "models/titan", STATUE, f"{cls}.{part}"), statue)
     for path in robot_stock_paths():
         data = vpk_read(vpk, tree[path])
         robot, part = path[len("models/bots/") :].split("/", 1)[0], path.split(".", 1)[1]
@@ -279,8 +355,8 @@ def build(vpk, own, out):
         elif part == "vvd":
             data = plain_vvd(data, keep_uv=True)
         write(os.path.join(out, "models/titan/goldbots2", f"bot_{robot}.{part}"), data)
-    for statue, vmt in STATUES.items():
-        write(os.path.join(out, "materials/models/titan", statue, f"{statue}.vmt"), vmt.encode())
+    for name, vmt in MATERIALS.items():
+        write(os.path.join(out, "materials/models/titan", name, f"{name}.vmt"), vmt.encode())
 
     def source(path):
         if path in fitted_stock_paths():
