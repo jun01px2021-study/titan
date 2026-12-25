@@ -1866,6 +1866,12 @@
 		"description": "Hire a player as a target, or stand as one, for gems by the minute (Idle server)"
 	},
 	{
+		"alias": "",
+		"category": "Staff",
+		"command": "sm_infection [infection / escape / stop / status]",
+		"description": "Zombie modes: sm_infection [infection / escape / stop / status]. Staff only (admin flag i)."
+	},
+	{
 		"alias": "!dd",
 		"category": "More server plugins",
 		"command": "!defaultdance",

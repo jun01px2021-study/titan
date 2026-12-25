@@ -35,7 +35,8 @@
     "titan-robotweapons",
     "partner-servers",
     "tf2-loadouts",
-    "farm-market"
+    "farm-market",
+    "zombie-modes"
   ],
   "title": "Commands"
 }

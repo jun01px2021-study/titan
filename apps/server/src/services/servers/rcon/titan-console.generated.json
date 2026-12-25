@@ -443,6 +443,12 @@
 			"description": "Random loadout event: sm_randomloadout [on | off | next | info]",
 			"name": "sm_randomloadout",
 			"plugin": "titan-tf2loadout"
+		},
+		{
+			"args": "[infection | escape | stop | status]",
+			"description": "Zombie modes: sm_infection [infection | escape | stop | status]",
+			"name": "sm_infection",
+			"plugin": "titan-infection"
 		}
 	],
 	"convars": [
@@ -3629,6 +3635,22 @@
 			"min": "0",
 			"name": "titan_tf2loadout_random",
 			"plugin": "titan-tf2loadout"
+		},
+		{
+			"default": "420",
+			"description": "Seconds a round of the zombie modes lasts (sm_infection)",
+			"max": "1200",
+			"min": "120",
+			"name": "titan_infection_round_time",
+			"plugin": "titan-infection"
+		},
+		{
+			"default": "8",
+			"description": "The zombie modes start with one infected for this many players (sm_infection)",
+			"max": "32",
+			"min": "2",
+			"name": "titan_infection_ratio",
+			"plugin": "titan-infection"
 		}
 	]
 }

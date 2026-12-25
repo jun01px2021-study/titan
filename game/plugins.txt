@@ -44,4 +44,5 @@ titan-autoplay.sp
 titan-partner.sp
 titan-tf2loadout.sp
 titan-hire.sp
+titan-infection.sp
 titan-hunt.sp

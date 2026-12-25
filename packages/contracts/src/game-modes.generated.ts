@@ -431,7 +431,7 @@ export const GAME_MODE_LIST = [
 		law: "",
 		maps: "",
 		name: "Zombie Mod",
-		servertypes: "",
+		servertypes: "Zombie Infection|Zombie Escape",
 		sets: "combat support engineer movement round",
 	},
 ] as const;
