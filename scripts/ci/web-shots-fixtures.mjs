@@ -45,6 +45,7 @@ import { youOwn } from "./web-shots-owned.mjs";
 import { paint } from "./web-shots-paint.mjs";
 import { pets } from "./web-shots-pets.mjs";
 import { postEdit } from "./web-shots-post-edit.mjs";
+import { queueSets } from "./web-shots-queue.mjs";
 import { quick } from "./web-shots-quick.mjs";
 import { roleMarks } from "./web-shots-role-marks.mjs";
 import { roundMusic } from "./web-shots-round-music.mjs";
@@ -426,6 +427,7 @@ export const FIXTURES = {
 	pets: pets(TEST_VIEWER, inventory),
 	"plus-settings": plusSettings(TEST_VIEWER),
 	"post-edit": postEdit(TEST_VIEWER),
+	...queueSets(TEST_VIEWER),
 	quick: quick(TEST_VIEWER, inventory),
 	"quick-full": quick(TEST_VIEWER, inventory, { full: true }),
 	"quick-none": quick(TEST_VIEWER, inventory, { full: true, waits: false }),

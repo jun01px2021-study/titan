@@ -7,7 +7,8 @@ export function StaffTrialNote() {
 		<Alert>
 			<EyeIcon aria-hidden="true" />
 			<AlertTitle>
-				Players can't see this game yet. You play with your own Lucky Coins.
+				Players can't see this game yet. At the coin tables you play with your
+				own Lucky Coins.
 			</AlertTitle>
 		</Alert>
 	);
