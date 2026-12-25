@@ -21,7 +21,12 @@ const FIT = cn(
 	"@min-[11rem]:scale-[2.75] @min-[14rem]:scale-[3.5]"
 );
 
-const BOX = "@container relative block size-full overflow-hidden";
+/**
+ * Far from the screen the look is not drawn, so its pictures are not loaded
+ * either: a profile theme alone has eight. The box has its size without them.
+ */
+const BOX =
+	"@container relative block size-full overflow-hidden [content-visibility:auto]";
 
 /** The picture of a Flair item: the look itself, drawn, as it is worn. */
 export function SiteLookArt({ id, name }: { id: string; name: string }) {
