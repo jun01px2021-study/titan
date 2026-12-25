@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """map-scan.py <out folder> <id>...: what a community MvM map brings, before anybody adds it (titantf/titan#703).
 
-An id is ws:<Workshop id> or gb:<GameBanana mod id>. Each one is downloaded and unpacked, and every map in it is read:
-its navigation mesh and missions (next to the map or packed in it), the robot spawns the missions name, and whether
-the rotation has the map in any version. A map is ready when robots can walk on it and at least one mission has waves
+An id is ws:<Workshop id>, gb:<GameBanana mod id> or fd:<map>. Each one is downloaded and unpacked, and every map in it
+is read: its navigation mesh and missions (next to the map or packed in it), the robot spawns the missions name, and
+whether the rotation has the map in any version. A map is ready when robots can walk on it and at least one mission has waves
 and names only spawns of the map. <out folder> gets scan.json, table.md and, in ready/, the files of the ready maps
 that the rotation does not have, as they go to FastDL and the servers: names in lower case, the mesh and the missions
 taken out of the map, missions named mvm_<map>_<nor|int|adv|exp>_<mission> (#1151; `nor` when the old name does not
 say), and the materials, models and sounds that lie next to the map. map-try.sh then plays the missions.
 logic/<map>/ holds the entities and scripts of every map, of any mode: what it does when a round or a boss ends.
+fd: is a map we already have, as players get it from our FastDL: ready/ then gets the missions that its authors packed in
+the map and that game/custom/mvm does not have (titantf/titan#2082).
 Nothing of a download is run. Needs steamcmd's 32-bit libraries and unar.
 """
+import bz2
+import glob
 import io
 import json
 import os
@@ -26,6 +30,8 @@ sys.path.insert(0, os.path.join(HERE, "ma-talk"))
 import bspio  # noqa: E402
 
 ROTATION = os.path.join(HERE, "..", "..", "server", "rotations", "mvm.txt")
+POPFILES = os.path.join(HERE, "..", "..", "custom", "mvm", "**")
+FASTDL = os.environ.get("FASTDL", "https://zeus.titan.tf/tf")
 STEAMCMD = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz"
 VERSION = re.compile(r"(_(a|b|rc|v|beta|alpha|final|fix)?\d+[a-z]?\d*|_final|_fix\d*)+$")
 LIMIT = 600 << 20  # bytes of one download
@@ -85,6 +91,41 @@ def gamebanana(mod, root):
     return to
 
 
+def fastdl(name, root):
+    """folder with a map of our own rotation, as run.py gets it"""
+    to = f"{root}/fd/{name}"
+    os.makedirs(to)
+    for ext in ("bsp", "nav"):
+        req = urllib.request.Request(f"{FASTDL}/maps/{name}.{ext}.bz2", headers={"User-Agent": "Half-Life 2"})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                body = bz2.decompress(r.read())
+        except OSError:
+            if ext == "bsp":
+                raise
+            continue  # the mesh is packed in the map
+        with open(f"{to}/{name}.{ext}", "wb") as f:
+            f.write(body)
+    return to
+
+
+def packed_missions(name, pops):
+    """{file: new name} of the missions packed in a map we have, without copies and those game/custom/mvm has"""
+    have = {os.path.basename(p)[:-4].lower() for p in glob.glob(f"{POPFILES}/{glob.escape(name)}_*.pop", recursive=True)}
+    new, seen = {}, set()
+    # the Workshop's copy and the map's own mission often repeat one with a better name, so they come last
+    for n in sorted(pops, key=lambda n: (".ugc" in n, n == f"{name}.pop", n)):
+        text = re.sub(r"\s+", " ", re.sub(r"//.*", "", pops[n].decode("latin-1"))).strip()
+        rest = re.sub(r"\.ugc\d+$", "", n[:-4]).removeprefix(name)
+        words = re.findall(r"[a-z0-9-]+", rest)
+        tier = next((TIERS[w] for w in words if w in TIERS), "")
+        full = f"{name}_{tier}_{'_'.join(w for w in words if w not in TIERS)}" if tier else template(name, name + rest)
+        if text not in seen and full not in have:
+            new[n] = full
+        seen.add(text)
+    return new
+
+
 def nav_areas(b):
     """number of areas of a navigation mesh"""
     magic, version = struct.unpack_from("<II", b)
@@ -107,8 +148,8 @@ def mission(text, spawns):
     return waves, sorted(where - spawns - own - {"ahead", "behind", "anywhere"})
 
 
-def read(bsp, folder):
-    """one map: its row, and the files that belong to it as {path under tf/: bytes}"""
+def read(bsp, folder, ours=False):
+    """one map: its row, and the files that belong to it as {path under tf/: bytes}; `ours`: a map we already have"""
     name = os.path.basename(bsp)[:-4]
     with open(bsp, "rb") as f:
         data = f.read()
@@ -153,18 +194,20 @@ def read(bsp, folder):
         if n.lower().endswith(".pop"):
             with open(p, "rb") as f:
                 pops[n.lower()] = f.read()
+    unused = packed_missions(name.lower(), pops) if ours else {}
     # the Workshop's own copy of a mission (<map>.ugc<id>.pop) comes last, so it wins over an older one of the same name
     for n, body in sorted(pops.items(), key=lambda x: (".ugc" in x[0], x[0])):
         waves, lacks = mission(body.decode("latin-1"), spawns)
         if waves:
-            own = n.startswith(name.lower())
-            new = template(name, n[:-4]) if own else ""
+            own = n in unused if ours else n.startswith(name.lower())
+            new = "" if not own else unused[n] if ours else template(name, n[:-4])
             row["missions"][n[:-4]] = {"waves": waves, "lacks": lacks, "own": own, "packed": n in packed, "as": new}
             if own and not lacks:
                 files[f"scripts/population/{new}.pop"] = body
         else:  # a robot list that missions include
             row["parts"].append(n)
-            files[f"scripts/population/{n}"] = body
+            if not ours:  # the game reads the list packed in the map; loose, it would replace TF2's own on every map
+                files[f"scripts/population/{n}"] = body
     good = [m for m in row["missions"].values() if m["own"] and not m["lacks"]]
     row["ready"] = row["areas"] > 0 and bool(good)
     return row, files
@@ -185,9 +228,9 @@ def logic(bsp, to):
 
 
 def main(out, *ids):
-    bad = [i for i in ids if not re.fullmatch(r"(ws|gb):\d+", i)]
+    bad = [i for i in ids if not re.fullmatch(r"(ws|gb):\d+|fd:mvm_[a-z0-9_-]+", i)]
     if bad or not ids:
-        sys.exit(f"want ws:<id> or gb:<id>, not {bad}")
+        sys.exit(f"want ws:<id>, gb:<id> or fd:<map>, not {bad}")
     with open(ROTATION, encoding="utf-8") as f:
         pool = {x.split("//")[0].strip().lower() for x in f} - {""}
     have = {}
@@ -198,7 +241,7 @@ def main(out, *ids):
     rows = []
     for i in ids:
         try:
-            folder = folders.get(i) or gamebanana(i[3:], root)
+            folder = folders.get(i) or (fastdl if i.startswith("fd:") else gamebanana)(i[3:], root)
             bsps = [os.path.join(d, n) for d, _, names in os.walk(folder) for n in names if n.lower().endswith(".bsp")]
             if not bsps:
                 raise ValueError("no map in the download")
@@ -208,11 +251,11 @@ def main(out, *ids):
         for bsp in sorted(bsps):
             try:
                 logic(bsp, os.path.join(out, "logic", os.path.basename(bsp)[:-4].lower()))
-                row, files = read(bsp, folder)
+                row, files = read(bsp, folder, i.startswith("fd:"))
             except Exception as e:  # noqa: BLE001 - a broken map is a result, not a crash
                 rows.append({"id": i, "map": os.path.basename(bsp)[:-4], "error": f"{type(e).__name__}: {e}"})
                 continue
-            row.update(id=i, rotation=sorted(have.get(stem(row["map"]), [])))
+            row.update(id=i, rotation=[] if i.startswith("fd:") else sorted(have.get(stem(row["map"]), [])))
             rows.append(row)
             print(json.dumps(row), flush=True)
             if row["ready"] and not row["rotation"]:

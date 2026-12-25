@@ -13,7 +13,7 @@ machines ([#708](https://github.com/titantf/titan/issues/708)). Once started, it
 | `run.py` | Starts one fresh offline server per mission, reads its console, uploads the result and the log |
 | `mission-test.sp` | Plays a mission at 4 times speed |
 | `story-test.sp` | Plays a Machine Attacks story map (`mvm_ma_*`) to its own end |
-| `map-scan.py` | Before a map is added: downloads Workshop and GameBanana maps and lists their mesh, missions and version in the rotation. The workflow `map-scan.yml` runs it |
+| `map-scan.py` | Before a map is added: downloads Workshop and GameBanana maps and lists their mesh, missions and version in the rotation; `fd:<map>` finds the missions packed in a map we have that we do not play yet (#2082). The workflow `map-scan.yml` runs it |
 | `map-try.sh`, `map-try.py` | The same workflow with `play`: plays every mission of the ready maps on free GitHub runners, before a map is added |
 | `mission-maker-play.yml` (a workflow) | Plays missions that the Mission Maker's own code makes, one for each level, on a free GitHub runner ([#919](https://github.com/titantf/titan/issues/919)) |
 | `report.py` | Reads the results. The workflow `mission-test.yml` runs it and posts the table |

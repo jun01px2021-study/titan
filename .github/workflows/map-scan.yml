@@ -2,6 +2,7 @@
 # GameBanana and says whether it has a navigation mesh, missions that fit it, and a version in the rotation already.
 # By hand only. Steps: game/tests/missions/map-scan.py. The files of the new, ready maps are the artifact `map-scan`.
 #   gh workflow run map-scan.yml -f ids="ws:3527250272 gb:74397"
+# fd:<map> reads a map we already have, for the missions its authors packed in it that we do not play yet (#2082).
 # With play, bots then play every mission of those maps from the first to the last wave (map-try.sh); each part's table
 # is on the run's page and its logs are the artifact `map-try-<part>`.
 #   gh workflow run map-scan.yml -f ids="..." -f play=true
@@ -14,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       ids:
-        description: "ws:<Workshop id> or gb:<GameBanana mod id>, split by spaces"
+        description: "ws:<Workshop id>, gb:<GameBanana mod id> or fd:<map we have>, split by spaces"
         default: ""
       play:
         description: "Bots play every mission of the ready maps"
