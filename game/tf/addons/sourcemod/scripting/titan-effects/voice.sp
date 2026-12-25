@@ -151,6 +151,7 @@ static const char g_VoiceTable[][] =
  * spawn and dispenser music of #305 and #932 (game/custom/christmas-music/CREDITS.md)
  * and the mention sounds of #2013 (game/custom/mention-sounds/CREDITS.md).
  * Clients fetch them from sv_downloadurl on join; the server needs no copy.
+ * Those of an item folder are left to worn.sp once it covers its days (#1690).
  * Drop a line once the Core pack carries the file.
  */
 static const char g_FastDlSounds[][] =
@@ -262,13 +263,25 @@ bool Voice_IsResting(const char[] path)
 	return s_VoiceResting != null && s_VoiceResting.GetValue(path, resting);
 }
 
-/** Map start: pick the variants of today and offer the FastDL-only item sounds for download. */
-void Voice_OnMapStart()
+/** Every player can pick a free mention sound in the settings and hear it at once, so everyone gets those. */
+bool Voice_IsForAll(const char[] path)
+{
+	return StrContains(path, "/Items/107/free_") != -1 || !WornPure_IsItemFile(path);
+}
+
+/**
+ * Map start: pick the variants of today and offer the FastDL-only item sounds for download. With `itemsFromWorn`
+ * worn.sp offers the sounds of the items worn here, so a first join does not wait for the others (#1690).
+ */
+void Voice_OnMapStart(bool itemsFromWorn)
 {
 	Voice_SetDay(GetTime() / 86400);
 	for (int i = 0; i < sizeof(g_FastDlSounds); i++)
 	{
-		AddFileToDownloadsTable(g_FastDlSounds[i]);
+		if (!itemsFromWorn || Voice_IsForAll(g_FastDlSounds[i]))
+		{
+			AddFileToDownloadsTable(g_FastDlSounds[i]);
+		}
 	}
 }
 

@@ -2,9 +2,9 @@
 // (#1435). The moon is everyone's, with nothing in the `afksprite` slot. The
 // other designs are items of type "AFK Sprite" whose function names the design;
 // its art is materials/Titan2/Content/Misc/AFK_<file>.vmt. All of them are default
-// Titan content (configs/titan/content-defaults.txt), so clients fetch them on
-// join or have them from Titan Launcher. A design this server does not have
-// shows the moon. The sprite is drawn and removed here when the player goes
+// Titan content (configs/titan/content-defaults.txt); once worn.sp knows the items
+// worn here, clients fetch the moon and the designs in use only (#1690). A design
+// this server does not have shows the moon. The sprite is drawn and removed here when the player goes
 // AFK or comes back (`!afk` or the idle detector, include/titan/afk.inc,
 // #1418); whether it may be drawn is decided in emote.sp and emote_pure.sp.
 
@@ -47,8 +47,6 @@ void AfkSprite_OnMapStart()
 		s_bAfkLoaded[i] = AfkSprite_HasFiles(material, texture) && PrecacheModel(material, true) > 0;
 		if (s_bAfkLoaded[i])
 		{
-			AddFileToDownloadsTable(material);
-			AddFileToDownloadsTable(texture);
 			loaded++;
 		}
 	}
@@ -59,6 +57,20 @@ void AfkSprite_OnMapStart()
 static bool AfkSprite_HasFiles(const char[] material, const char[] texture)
 {
 	return Titan_ServerHasFile(material) && Titan_ServerHasFile(texture);
+}
+
+/** The material of the design with this item function; false when there is none. */
+bool AfkSprite_Material(const char[] itemFunction, char[] material, int maxlen)
+{
+	for (int i = 0; i < sizeof(s_AfkSprites); i++)
+	{
+		if (StrEqual(itemFunction, s_AfkSprites[i]))
+		{
+			FormatEx(material, maxlen, "%s%s.vmt", EMOTE_AFK_PREFIX, s_AfkFiles[i]);
+			return true;
+		}
+	}
+	return false;
 }
 
 /** The sprite a player shows while AFK: the equipped one, else the moon. */

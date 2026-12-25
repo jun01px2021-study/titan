@@ -3,6 +3,8 @@
 
 /** A file nobody here has had equipped for this long is no longer offered. */
 #define WORN_DAYS 3
+/** Goes up when the list starts to remember another kind of item: each server then reads its saved loadouts again. */
+#define WORN_KINDS 2
 
 /** What an item of a loadout slot shows or plays to others. */
 enum WornKind
@@ -14,15 +16,18 @@ enum WornKind
 	WornKind_Medic,
 	WornKind_Death,
 	WornKind_Taunt,
-	WornKind_Uber
+	WornKind_Uber,
+	WornKind_Mention,
+	WornKind_Afk
 }
 
 /**
  * The folders of the items other players see or hear (DEFAULT_FOLDERS of
  * scripts/game/content-defaults.ts). Dispenser (22), round-end (24), spawn (78)
  * and upgrade station music (81) stay optional: those files are big. The AFK
- * sprites are always on the default list. Mention sounds (107) are heard by their
- * owner only, but a short one a creator made has no other way to them (#2013).
+ * designs are single files of a folder (afk_sprite.sp). Mention sounds (107) are
+ * heard by their owner only, but a short one a creator made has no other way to
+ * them (#2013).
  */
 static const char s_sWornFolders[][] =
 {
@@ -34,6 +39,7 @@ static const char s_sWornFolders[][] =
 	"sound/Titan2.1/Content/Items/9/",
 	"sound/Titan2.1/Content/Items/15/",
 	"sound/Titan2.1/Content/Items/107/",
+	"materials/Titan2/Content/Misc/AFK_",
 };
 
 /** Only a plain path in an item folder: never a file of the game itself ("sound/vo/...") or "..". */
@@ -96,6 +102,17 @@ bool WornPure_Since(const char[] line, int now, int &since)
 	return since > 0;
 }
 
+/** The line "kinds <number>" of the data file: the WORN_KINDS the list was filled with. */
+bool WornPure_Kinds(const char[] line, int &kinds)
+{
+	if (strncmp(line, "kinds ", 6) != 0)
+	{
+		return false;
+	}
+	kinds = StringToInt(line[6]);
+	return kinds > 0;
+}
+
 /** The kind of a loadout slot: "<slot>.function", with the number of the slot behind emotes, sprays and battle calls. */
 WornKind WornPure_SlotKind(const char[] slot)
 {
@@ -135,6 +152,14 @@ WornKind WornPure_SlotKind(const char[] slot)
 	if (StrEqual(name, "taunt"))
 	{
 		return WornKind_Taunt;
+	}
+	if (StrEqual(name, "mentionsound"))
+	{
+		return WornKind_Mention;
+	}
+	if (StrEqual(name, "afksprite"))
+	{
+		return WornKind_Afk;
 	}
 	return StrEqual(name, "ubercharge") ? WornKind_Uber : WornKind_None;
 }

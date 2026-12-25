@@ -156,7 +156,8 @@ static void Content_LoadDefaults()
 		{
 			continue;
 		}
-		if (itemsFromWorn && StrContains(path, "/Content/Items/") != -1)
+		// titan-effects offers the moon, the AFK sprite of everyone, on every map
+		if (itemsFromWorn && (StrContains(path, "/Content/Items/") != -1 || StrContains(path, "/Content/Misc/AFK") != -1))
 		{
 			items++;
 			continue;

@@ -40,7 +40,9 @@ public void OnPluginStart()
 	Tests_Run("WornPure_Texture", Test_WornTexture);
 	Tests_Run("WornPure_Parse", Test_WornParse);
 	Tests_Run("WornPure_Since", Test_WornSince);
+	Tests_Run("WornPure_Kinds", Test_WornKinds);
 	Tests_Run("WornPure_SlotKind", Test_WornSlotKind);
+	Tests_Run("Voice_IsForAll", Test_VoiceIsForAll);
 	Tests_Run("Voice_Files", Test_VoiceFiles);
 	Tests_Run("Voice_DayVariant", Test_VoiceDayVariant);
 	Tests_Run("Voice_Resolve plays only what is offered today", Test_VoiceToday);
@@ -152,6 +154,8 @@ void Test_WornItemFile()
 	AssertTrue("emote", WornPure_IsItemFile("materials/Titan2/Content/Items/emote/1842_2.vmt"));
 	AssertTrue("trail", WornPure_IsItemFile("materials/Titan2/Content/Items/trail/ice1.vtf"));
 	AssertTrue("medic cry of a class", WornPure_IsItemFile("sound/Titan2.1/Content/Items/7/3496/spy1.mp3"));
+	AssertTrue("AFK design", WornPure_IsItemFile("materials/Titan2/Content/Misc/AFK_CoffeeHat.vmt"));
+	AssertFalse("another file of that folder", WornPure_IsItemFile("materials/Titan2/Content/Misc/AFK.vmt"));
 	AssertFalse("round-end music", WornPure_IsItemFile("sound/Titan2.1/Content/Items/24/1.mp3"));
 	AssertFalse("folder 6 is not 60", WornPure_IsItemFile("sound/Titan2.1/Content/Items/60/1.mp3"));
 	AssertFalse("a sound of the game", WornPure_IsItemFile("sound/vo/scout_medic01.mp3"));
@@ -203,6 +207,26 @@ void Test_WornSince()
 	AssertFalse("is no file either", WornPure_Parse("since 1799000000", now, since, path, sizeof(path)));
 }
 
+void Test_WornKinds()
+{
+	int kinds, since;
+	AssertTrue("the second line", WornPure_Kinds("kinds 2", kinds));
+	AssertEq("its number", kinds, 2);
+	AssertFalse("no number", WornPure_Kinds("kinds ", kinds));
+	AssertFalse("the first line", WornPure_Kinds("since 1799000000", kinds));
+	AssertFalse("is no time", WornPure_Since("kinds 2", 1800000000, since));
+	char path[PLATFORM_MAX_PATH];
+	AssertFalse("is no file", WornPure_Parse("kinds 2", 1800000000, since, path, sizeof(path)));
+}
+
+void Test_VoiceIsForAll()
+{
+	AssertTrue("a mention sound of the settings", Voice_IsForAll("sound/Titan2.1/Content/Items/107/free_titan.mp3"));
+	AssertFalse("a mention sound of the shop", Voice_IsForAll("sound/Titan2.1/Content/Items/107/sonar.mp3"));
+	AssertFalse("a medic call", Voice_IsForAll("sound/Titan2.1/Content/Items/7/meme_huh_cat.mp3"));
+	AssertTrue("spawn music, which worn.sp does not know", Voice_IsForAll("sound/Titan2.1/Content/Items/78/xmas_silent_night.mp3"));
+}
+
 void Test_WornSlotKind()
 {
 	AssertTrue("emote", WornPure_SlotKind("emote3.function") == WornKind_Sprite);
@@ -214,6 +238,8 @@ void Test_WornSlotKind()
 	AssertTrue("taunt reaction", WornPure_SlotKind("taunt.function") == WornKind_Taunt);
 	AssertTrue("ubercharge reaction", WornPure_SlotKind("ubercharge.function") == WornKind_Uber);
 	AssertTrue("trail", WornPure_SlotKind("trail.function") == WornKind_Trail);
+	AssertTrue("mention sound", WornPure_SlotKind("mentionsound.function") == WornKind_Mention);
+	AssertTrue("AFK sprite", WornPure_SlotKind("afksprite.function") == WornKind_Afk);
 	AssertTrue("music", WornPure_SlotKind("dispenser.function") == WornKind_None);
 	AssertTrue("another value of the slot", WornPure_SlotKind("emote1.name") == WornKind_None);
 	AssertTrue("empty", WornPure_SlotKind("") == WornKind_None);

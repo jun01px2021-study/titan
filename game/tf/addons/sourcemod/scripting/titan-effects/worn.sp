@@ -4,15 +4,17 @@
 // this map, and at every map start until nobody here has worn the item for
 // WORN_DAYS days. TF2 fetches the files of a join one by one, so a first join
 // waits for the items of this server only, not for every item of the shop:
-// titan-server (content.sp) leaves the item folders of
-// configs/titan/content-defaults.txt to this list once it covers WORN_DAYS days.
+// titan-server (content.sp) leaves the item folders and the AFK designs of
+// configs/titan/content-defaults.txt to this list once it covers WORN_DAYS days,
+// and voice.sp the sounds of its own list (Worn_Covers).
 // Voice lines that rest today (voice.sp) are remembered, but not offered.
 //
 // The files come from the live loadouts (Cache_Load), so nothing reads the
 // snapshot database at map start. They are kept in WORN_FILE without player
-// data: "since <unix time>", then "<unix time last worn> <path under tf/>" per
-// line. A list without the "since" line is filled once from the loadouts this
-// server has saved (TitanAPI_ReadSavedItems).
+// data: "since <unix time>", "kinds <WORN_KINDS>", then "<unix time last worn>
+// <path under tf/>" per line. A list without these two lines, or with an older
+// number of kinds, is filled once from the loadouts this server has saved
+// (TitanAPI_ReadSavedItems).
 //
 // Clients fetch the files from sv_downloadurl, which serves the whole pack; the
 // server needs no copy (as g_FastDlSounds in voice.sp). The log line counts
@@ -34,6 +36,8 @@ static StringMap s_WornSeen;
 static bool s_bWornDirty;
 /** Unix time from when on the list knows every item worn here; 0 until Worn_FillOnce. */
 static int s_iWornSince;
+/** The WORN_KINDS the list was filled with. */
+static int s_iWornKinds;
 
 static void Worn_DataFile(char[] path, int maxlen)
 {
@@ -60,17 +64,27 @@ void Worn_Init()
 		{
 			s_iWornSince = at;
 		}
+		else if (WornPure_Kinds(line, at))
+		{
+			s_iWornKinds = at;
+		}
 	}
 	delete file;
 }
 
+/** True when the list knows every item worn here in the last WORN_DAYS days, of every kind. */
+bool Worn_Covers()
+{
+	return s_iWornSince > 0 && s_iWornKinds >= WORN_KINDS && GetTime() - s_iWornSince >= WORN_DAYS * 86400;
+}
+
 /**
- * Once per server: remembers the items of the loadouts titan-api has saved, so the list covers the last days
+ * Once per server and WORN_KINDS: remembers the items of the loadouts titan-api has saved, so the list covers the last days
  * at once. Does nothing while titan-api cannot answer (it may load after this plugin).
  */
 void Worn_FillOnce()
 {
-	if (s_iWornSince > 0
+	if (s_iWornKinds >= WORN_KINDS
 		|| GetFeatureStatus(FeatureType_Native, "TitanAPI_ReadSavedItems") != FeatureStatus_Available)
 	{
 		return;
@@ -82,7 +96,11 @@ void Worn_FillOnce()
 	{
 		return;
 	}
-	s_iWornSince = since;
+	if (s_iWornSince == 0 || since < s_iWornSince)
+	{
+		s_iWornSince = since;
+	}
+	s_iWornKinds = WORN_KINDS;
 	s_bWornDirty = true;
 	Worn_Save();
 	LogMessage("content-worn: %d files remembered from the saved loadouts, which go back %d days",
@@ -120,6 +138,8 @@ static void Worn_SlotFiles(const char[] slot, const char[] itemFunction, ArrayLi
 		case WornKind_Death: Worn_Sound("death", itemFunction, DEATHCRY_DIR_FORMAT, files);
 		case WornKind_Taunt: Worn_Sound("taunt", itemFunction, TAUNT_DIR_FORMAT, files);
 		case WornKind_Uber: Worn_Sound("uber", itemFunction, UBER_DIR_FORMAT, files);
+		case WornKind_Mention: Worn_Sound("mention", itemFunction, MENTION_DIR_FORMAT, files);
+		case WornKind_Afk: Worn_Afk(itemFunction, files);
 	}
 }
 
@@ -143,6 +163,10 @@ void Worn_Save()
 	if (s_iWornSince > 0)
 	{
 		file.WriteLine("since %d", s_iWornSince);
+	}
+	if (s_iWornKinds > 0)
+	{
+		file.WriteLine("kinds %d", s_iWornKinds);
 	}
 	StringMapSnapshot keys = s_WornFiles.Snapshot();
 	int at;
@@ -196,6 +220,7 @@ void Worn_OnConfigsExecuted()
 	if (s_iWornSince == 0)
 	{
 		s_iWornSince = now; // no saved loadouts to read: the list starts to count now
+		s_iWornKinds = WORN_KINDS;
 		s_bWornDirty = true;
 	}
 	StringMapSnapshot keys = s_WornFiles.Snapshot();
@@ -271,6 +296,16 @@ static void Worn_Sprite(const char[] itemFunction, ArrayList files)
 	}
 }
 
+/** The design over an AFK player; the moon is offered to everyone (afk_sprite.sp). */
+static void Worn_Afk(const char[] itemFunction, ArrayList files)
+{
+	char material[PLATFORM_MAX_PATH];
+	if (Worn_IsNew("afk", itemFunction) && AfkSprite_Material(itemFunction, material, sizeof(material)))
+	{
+		Worn_Material(material, files);
+	}
+}
+
 static void Worn_Sound(const char[] kind, const char[] itemFunction, const char[] dirFormat, ArrayList files)
 {
 	if (Worn_IsNew(kind, itemFunction))
@@ -315,6 +350,7 @@ void Worn_Note(int client)
 	{
 		Worn_Material(g_sTrail[client], files);
 	}
+	Worn_Afk(g_sAfkSprite[client], files);
 	Worn_Sound("medic", g_sMedicCry[client], MEDICCRY_DIR_FORMAT, files);
 	Worn_Sound("mention", g_sMentionSound[client], MENTION_DIR_FORMAT, files);
 	Worn_Sound("death", g_sDeathCry[client], DEATHCRY_DIR_FORMAT, files);

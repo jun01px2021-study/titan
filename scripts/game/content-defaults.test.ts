@@ -378,8 +378,25 @@ describe("an item equipped after the list was made (#1848)", () => {
 			(prefix) => prefix.includes("/Content/Items/")
 		);
 		expect(content).toContain('StrContains(path, "/Content/Items/") != -1');
+		// The AFK designs too: worn.sp names the one a player has, and everyone gets the moon.
+		expect(content).toContain('StrContains(path, "/Content/Misc/AFK") != -1');
+		expect(pure).toContain('\t"materials/Titan2/Content/Misc/AFK_",\n');
+		expect(worn).toContain("Worn_Afk(g_sAfkSprite[client], files);");
+		expect(worn).toContain("case WornKind_Afk: Worn_Afk(itemFunction, files);");
+		expect(read(`${EFFECTS}/afk_sprite.sp`)).toContain(
+			"AddFileToDownloadsTable(EMOTE_AFK_SPRITE);"
+		);
 		expect([...folders].sort(comparePaths)).toEqual(
 			[...left, MENTION_SOUNDS].sort(comparePaths)
+		);
+	});
+
+	test("a server that remembers fewer kinds of items reads its saved loadouts again (#1690)", () => {
+		expect(main).toContain("Voice_OnMapStart(Worn_Covers());");
+		expect(worn).toContain('file.WriteLine("kinds %d", s_iWornKinds);');
+		const fill = worn.slice(worn.indexOf("void Worn_FillOnce()"));
+		expect(fill.indexOf("if (s_iWornKinds >= WORN_KINDS")).toBeLessThan(
+			fill.indexOf("TitanAPI_ReadSavedItems(Worn_OnSavedItem")
 		);
 	});
 

@@ -18,7 +18,7 @@
  * one, so each one makes every first join longer. Once somebody equips such an
  * item, titan-effects (worn.sp, #1848) offers its files on the servers where it
  * is worn. On a server that knows what its players wear, titan-effects offers
- * all the item files of this list too, and content.sp leaves them out. `--check`
+ * all the item files and AFK designs of this list, and content.sp leaves them out. `--check`
  * writes nothing and exits 1 when the committed list is out of date.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
