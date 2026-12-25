@@ -15,18 +15,8 @@ type App = ConnectedAppList["apps"][number];
 
 const KEY = ["oauth-apps", "connected"] as const;
 
-/** Layout only: one connected app. Never shown. */
-const SAMPLE: ConnectedAppList = {
-	apps: [
-		{
-			clientId: "sample",
-			connectedAt: "2026-01-02T12:00:00.000Z",
-			name: "Example site",
-			sharesProfile: true,
-			website: "https://example.com",
-		},
-	],
-};
+/** Layout only: no connected app, like most accounts. Never shown. */
+const SAMPLE: ConnectedAppList = { apps: [] };
 
 function AppRow({ app }: { app: App }) {
 	const queryClient = useQueryClient();
@@ -83,26 +73,26 @@ export function ConnectedApps() {
 		>
 			<QueryView
 				data={data}
-				empty={
-					<p className="py-2 text-muted-foreground text-sm">
-						You have not signed in to another site with Titan.
-					</p>
-				}
 				error={error}
 				errorTitle="Couldn't load your connected apps"
-				isEmpty={(value) => value.apps.length === 0}
 				label="Loading your connected apps"
 				loading={isPending}
 				onRetry={() => refetch()}
 				sample={SAMPLE}
 			>
-				{(value) => (
-					<div className="divide-y">
-						{value.apps.map((app) => (
-							<AppRow app={app} key={app.clientId} />
-						))}
-					</div>
-				)}
+				{(value) =>
+					value.apps.length === 0 ? (
+						<p className="py-2 text-muted-foreground text-sm">
+							You have not signed in to another site with Titan.
+						</p>
+					) : (
+						<div className="divide-y">
+							{value.apps.map((app) => (
+								<AppRow app={app} key={app.clientId} />
+							))}
+						</div>
+					)
+				}
 			</QueryView>
 		</SettingsCard>
 	);

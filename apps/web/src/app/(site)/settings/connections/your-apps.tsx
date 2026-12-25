@@ -26,21 +26,8 @@ import { AppForm } from "./app-form";
 const KEY = ["oauth-apps", "mine"] as const;
 const PATH = "/api/oauth-apps";
 
-/** Layout only: one registered app. Never shown. */
-const SAMPLE: OauthAppList = {
-	apps: [
-		{
-			clientId: "titan_0123456789abcdef0123456789abcdef",
-			createdAt: "2026-01-02T12:00:00.000Z",
-			disabled: false,
-			name: "Example site",
-			players: 12,
-			redirectUris: ["https://example.com/callback"],
-			website: "https://example.com",
-		},
-	],
-	max: 5,
-};
+/** Layout only: no registered app, like most accounts. Never shown. */
+const SAMPLE: OauthAppList = { apps: [], max: 5 };
 
 const useRefresh = () => {
 	const queryClient = useQueryClient();
@@ -216,28 +203,29 @@ export function YourApps() {
 			) : null}
 			<QueryView
 				data={data}
-				empty={
-					adding ? null : (
-						<p className="py-2 text-muted-foreground text-sm">
-							You have not registered an app.
-						</p>
-					)
-				}
 				error={error}
 				errorTitle="Couldn't load your apps"
-				isEmpty={(value) => value.apps.length === 0}
 				label="Loading your apps"
 				loading={isPending}
 				onRetry={() => refetch()}
 				sample={SAMPLE}
 			>
-				{(value) => (
-					<div className="divide-y">
-						{value.apps.map((app) => (
-							<AppRow app={app} key={app.clientId} onSecret={setSecret} />
-						))}
-					</div>
-				)}
+				{(value) => {
+					if (value.apps.length > 0) {
+						return (
+							<div className="divide-y">
+								{value.apps.map((app) => (
+									<AppRow app={app} key={app.clientId} onSecret={setSecret} />
+								))}
+							</div>
+						);
+					}
+					return adding ? null : (
+						<p className="py-2 text-muted-foreground text-sm">
+							You have not registered an app.
+						</p>
+					);
+				}}
 			</QueryView>
 			{adding ? (
 				<AppForm
@@ -247,10 +235,11 @@ export function YourApps() {
 					onSubmit={(input) => create.mutate(input)}
 				/>
 			) : null}
-			{data && !adding ? (
+			{(data || isPending) && !adding ? (
+				// There from the start, so the page does not grow when the apps load.
 				<div className="flex flex-wrap items-center gap-2 pt-2">
 					<Button
-						disabled={full}
+						disabled={full || !data}
 						onClick={() => {
 							create.reset();
 							setAdding(true);
@@ -262,7 +251,7 @@ export function YourApps() {
 					</Button>
 					{full ? (
 						<span className="text-muted-foreground text-xs">
-							You have {data.max} apps, the most one account can have.
+							You have {data?.max} apps, the most one account can have.
 						</span>
 					) : null}
 				</div>

@@ -99,8 +99,11 @@ const OWNER_PATTERNS = [
 	/^\/forum\/thread\/\[id\]\/edit$/,
 ];
 
-/** Pages whose own API read sends a signed-out visitor to /login. */
-const SIGNED_IN_PATTERNS = [/^\/workshop\/contracts\/mine$/];
+/** Pages that send a signed-out visitor to /login in a way SIGN_IN_RE misses. */
+const SIGNED_IN_PATTERNS = [
+	/^\/connect\/authorize$/,
+	/^\/workshop\/contracts\/mine$/,
+];
 
 const MEMBER_PATTERNS = [
 	/^\/activity\/\[id\]\/insights$/,

@@ -8,6 +8,7 @@ import { seedChemistry } from "./chemistry";
 import { seedEconomy } from "./economy";
 import { seedEvents } from "./events";
 import { seedFarm } from "./farm";
+import { seedFlags } from "./flags";
 import { seedForum } from "./forum";
 import { seedGame } from "./game";
 import { seedGuilds } from "./guilds";
@@ -33,6 +34,7 @@ export interface SeedSection {
 /** In dependency order. */
 export const SECTIONS: SeedSection[] = [
 	{ name: "users", run: seedUsers, version: 1 },
+	{ name: "flags", run: seedFlags, version: 1 },
 	{ name: "catalog", run: seedCatalog, version: 2 },
 	{ name: "economy", run: seedEconomy, version: 1 },
 	// After economy: new on databases that already have the other sections.

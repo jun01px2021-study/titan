@@ -146,6 +146,12 @@ const env: Record<string, string> = {
 				USESEND_URL: "http://127.0.0.1:3199",
 			}
 		: {}),
+	// Settings > Connections offers both accounts, as on the live site. Nothing
+	// signs in with these.
+	DISCORD_CLIENT_ID: "e2e-discord",
+	DISCORD_CLIENT_SECRET: "e2e-discord-secret",
+	GITHUB_CLIENT_ID: "e2e-github",
+	GITHUB_CLIENT_SECRET: "e2e-github-secret",
 	// Real browser notifications (#1532), for push-proof.yml.
 	...(process.env.E2E_PUSH === "1" ? await pushEnv() : {}),
 };

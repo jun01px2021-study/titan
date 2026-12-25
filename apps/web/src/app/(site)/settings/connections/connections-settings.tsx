@@ -60,26 +60,11 @@ const UNLINK_NOTES: Record<LinkedAccountProvider, string> = {
 		"Your GitHub login leaves your profile and the Contributor badge is removed. You can connect again at any time.",
 };
 
-/** Layout only: a Steam account with Discord and GitHub linked. Never shown. */
+/** Layout only: a Steam account with nothing else linked, like most. Never shown. */
 const SAMPLE_CONNECTIONS: Connections = {
-	discord: {
-		accountId: "123456789012345678",
-		linkedAt: "2024-03-02T12:00:00.000Z",
-		messageMe: false,
-		showOnProfile: false,
-		username: "player",
-	},
+	discord: null,
 	discordEnabled: true,
-	github: {
-		accountId: "1234567",
-		contributions: [],
-		contributor: false,
-		contributorTitle: "auto",
-		linkedAt: "2024-03-02T12:00:00.000Z",
-		showOnProfile: true,
-		syncedAt: null,
-		username: "player",
-	},
+	github: null,
 	githubEnabled: true,
 	steam: { linkedAt: null, steamId: "76561197984957085" },
 };

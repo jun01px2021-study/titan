@@ -1,5 +1,6 @@
 // Community events (staff + user-submitted, approved and pending), RSVPs,
 // comments, calendar posts and the daily raid.
+import { EVENT_FEE_DEFAULT } from "@hype/contracts/event-fee-limits";
 import { EventModel } from "@hype/db";
 
 import { daysFromNow, type Seeder } from "../context";
@@ -31,6 +32,8 @@ export async function seedEvents(s: Seeder): Promise<void> {
 			canRegister: true,
 			description: `Join us for **${title}**!\n\n- Starts at 19:00 UTC\n- Voice optional\n- Prizes for the top 3`,
 			endAt: endAt.toISOString(),
+			// Players pay for an event and send the price they saw (#396).
+			gems: staff ? undefined : EVENT_FEE_DEFAULT,
 			link: "",
 			repeatEnd: i === 6 ? daysFromNow(60).toISOString() : null,
 			repeatInterval: i === 6 ? "week" : "none",

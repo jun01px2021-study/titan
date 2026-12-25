@@ -123,7 +123,7 @@ function AddFriendButton({ name, steamId }: Player) {
 	const act = useFriendAction(steamId, name);
 	return (
 		<Button
-			aria-label={`Add ${name} as a friend`}
+			aria-label={`Add friend: ${name}`}
 			busy={act.isPending}
 			onClick={() => act.mutate("request")}
 			size="sm"

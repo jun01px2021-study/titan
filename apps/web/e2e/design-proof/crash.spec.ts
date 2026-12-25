@@ -84,6 +84,8 @@ test("Crash: a round from the bet to the check of its hash (#155)", async ({
 	let hash = "";
 	let round = 0;
 
+	// The demo seed turns every flag on (#1424).
+	await switchGame(browser, page, false);
 	await test.step("players do not see it while the flag is off", async () => {
 		expect((await page.goto(GAME))?.status()).toBe(404);
 		expect((await api.get(API)).status).toBe(404);
