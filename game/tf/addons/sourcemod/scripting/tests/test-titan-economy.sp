@@ -43,6 +43,7 @@ public void OnPluginStart()
 	Tests_Run("Display_Progression", Test_Progression);
 	Tests_Run("Titan_FormatBalance", Test_FormatBalance);
 	Tests_Run("Titan_StringToIntClamped", Test_StringToIntClamped);
+	Tests_Run("Titan_FormatDigits (#2016)", Test_FormatDigits);
 	Tests_End();
 }
 
@@ -322,6 +323,31 @@ void Test_FormatBalance()
 	AssertEq("whole dollars", Titan_BalanceDollars("125050"), 1250);
 	AssertEq("under a dollar", Titan_BalanceDollars("99"), 0);
 	AssertEq("negative dollars", Titan_BalanceDollars("-500"), 0);
+}
+
+void CheckDigits(const char[] digits, const char[] want)
+{
+	char out[32];
+	Titan_FormatDigits(digits, out, sizeof(out));
+	AssertStrEq(digits, out, want);
+}
+
+void Test_FormatDigits()
+{
+	CheckDigits("0", "0");
+	CheckDigits("999", "999");
+	CheckDigits("1002348", "1,002,348");
+	CheckDigits("2147483648", "2,147,483,648");
+	CheckDigits("123456789012", "123,456,789,012");
+	CheckDigits("-123", "-123");
+	CheckDigits("-123456", "-123,456");
+	char out[32];
+	Titan_FormatNumber(-1234567, out, sizeof(out));
+	AssertStrEq("a number below zero", out, "-1,234,567");
+	Titan_FormatNumber(cellmin, out, sizeof(out));
+	AssertStrEq("the lowest number", out, "-2,147,483,648");
+	Titan_FormatNumber(12345, out, sizeof(out), ' ');
+	AssertStrEq("another separator", out, "12 345");
 }
 
 void Test_StringToIntClamped()

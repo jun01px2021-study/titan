@@ -1,12 +1,14 @@
 // Tests of the clean-up of a player's own text for chat (#1537,
 // include/titan/common/nametext.inc): line breaks, control characters and
 // block filler go, letters, symbols and emoji stay. A styled name that is too
-// long loses colours first, never half a colour code or letter (#1644).
+// long loses colours first, never half a colour code or letter (#1644). A plugin's
+// line with the longest names keeps every word (#2016, titan/common/chatsplit.inc).
 #pragma semicolon 1
 #pragma newdecls required
 
 #include <sourcemod>
 #include <titan/common/nametext>
+#include <titan/common/chatsplit>
 
 #include "harness.sp"
 
@@ -32,6 +34,10 @@ public void OnPluginStart()
 	Tests_Run("Titan_FitStyled keeps text that fits", Test_FitKept);
 	Tests_Run("Titan_FitStyled drops colours first", Test_FitColours);
 	Tests_Run("a reward line keeps its reward", Test_FitReward);
+	Tests_Run("a net worth line is whole (#2016)", Test_NetWorthLine);
+	Tests_Run("every line with styled names keeps its words", Test_NamedLines);
+	Tests_Run("a line of any length keeps its words", Test_AnyLength);
+	Tests_Run("the line's own colours stay", Test_LineColours);
 	Tests_End();
 }
 
@@ -167,4 +173,142 @@ void Test_FitReward()
 	int len = FormatEx(line, sizeof(line), "\x01%s %s", name, reward);
 	AssertTrue("the line fits", len < LINE_BYTES);
 	AssertStrEq("the reward is whole", line[len - strlen(reward)], reward);
+}
+
+/**
+ * The most a styled name can be (TitanChat_StyledName): a title, a tag, the
+ * longest name with a colour per letter and the closing white, in
+ * TITAN_CHAT_NAME_BYTES as titan-chat hands it out.
+ */
+void StyledName(char[] out, int maxlen)
+{
+	char name[512];
+	strcopy(name, sizeof(name), "\x07FFD700Grandmaster of the Payload \x074BDEFF[Titan+] ");
+	for (int i = 0; i < 31; i++)
+	{
+		Format(name, sizeof(name), "%s\x07%02X80FF%c", name, i * 8, 'A' + i % 26);
+	}
+	StrCat(name, sizeof(name), "\x07FFFFFF");
+	Titan_FitStyled(name, maxlen < 200 ? maxlen : 200);
+	strcopy(out, maxlen, name);
+}
+
+/** `line` without its colour codes. */
+void Visible(const char[] line, char[] out, int maxlen)
+{
+	int w = 0;
+	int i = 0;
+	while (line[i] != '\0' && w < maxlen - 1)
+	{
+		int code = Titan_ChatCodeBytes(line, i);
+		if (code == 0)
+		{
+			out[w++] = line[i++];
+			continue;
+		}
+		i += code;
+	}
+	out[w] = '\0';
+}
+
+/** Sends `line` as Titan_PrintLine does: every part fits and all of its text arrives. Returns the parts. */
+int CheckLine(const char[] label, const char[] line)
+{
+	char fitted[TITAN_CHAT_FULL_BYTES], part[TITAN_CHAT_PRINT_BYTES], what[96];
+	strcopy(fitted, sizeof(fitted), line);
+	Titan_FitChatLine(fitted, sizeof(part));
+	int pos = 0;
+	bool fits = true;
+	for (int n = 0; n < TITAN_CHAT_MAX_PARTS && fitted[pos] != '\0'; n++)
+	{
+		int len = Titan_NextChatPart(fitted, pos, part, sizeof(part));
+		fits = fits && len == strlen(part) && len < TITAN_CHAT_PRINT_BYTES;
+	}
+	FormatEx(what, sizeof(what), "%s: every part fits", label);
+	AssertTrue(what, fits);
+	FormatEx(what, sizeof(what), "%s: nothing is left over", label);
+	AssertEq(what, pos, strlen(fitted));
+
+	char want[TITAN_CHAT_FULL_BYTES], got[TITAN_CHAT_FULL_BYTES];
+	int parts = Titan_ChatLineText(line, got, sizeof(got));
+	ReplaceString(got, sizeof(got), " / ", " ");
+	Visible(line, want, sizeof(want));
+	FormatEx(what, sizeof(what), "%s: the words", label);
+	AssertStrEq(what, got, want);
+	return parts;
+}
+
+void Test_NetWorthLine()
+{
+	char name[200], line[TITAN_CHAT_FULL_BYTES], text[TITAN_CHAT_FULL_BYTES];
+	StyledName(name, sizeof(name));
+	FormatEx(line, sizeof(line), "%s(Currency) %s\x07FFFFFF's net worth is around \x074BDEFF$%s\x07FFFFFF.",
+		TITAN_CHAT_TAG, name, "3,001,002,348");
+	AssertTrue("the line is too long with every colour", strlen(line) >= TITAN_CHAT_PRINT_BYTES);
+	AssertEq("one chat line", CheckLine("net worth", line), 1);
+	Titan_ChatLineText(line, text, sizeof(text));
+	LogMessage("Net worth line, %d bytes with colours: %s", strlen(line), text);
+	AssertTrue("the amount is whole", StrContains(text, "'s net worth is around $3,001,002,348.") != -1);
+}
+
+/** The shapes of the lines that take a styled name, the longest ones of the plugins. */
+void Test_NamedLines()
+{
+	static const char formats[][] = {
+		"\x01%s\x01 is joining.",
+		"\x01%s has unlocked: \x07FFD700Professional Killstreak Australium Rocket Launcher Fabricator",
+		"\x01(Progression) %s \x07FFFFFFis ranked \x074BDEFF12,345/678,901 \x07FFFFFFwith a total of \x074BDEFF1,234,567,890 \x07FFFFFFXP.",
+		"\x01%s fired a \x07FF8000Giftapult\x01: a \x07FFD700Unusual Team Captain\x01 flew to a player who just left!",
+		"\x01%s \x07FFFFFFis selling: 45 keys and a Burning Flames Team Captain. Wants: offers in pure. \x074BDEFFtitan.tf/market/posts/123456",
+		"\x01%s\x01 beat %s\x01 in a showdown and takes \x0764E76545,000 credits\x01, a new record on this server!"
+	};
+	char name[200], line[TITAN_CHAT_FULL_BYTES], label[32];
+	StyledName(name, sizeof(name));
+	for (int i = 0; i < sizeof(formats); i++)
+	{
+		strcopy(line, sizeof(line), formats[i]);
+		ReplaceString(line, sizeof(line), "%s", name);
+		FormatEx(label, sizeof(label), "line %d", i + 1);
+		int parts = CheckLine(label, line);
+		FormatEx(label, sizeof(label), "line %d: at most two chat lines", i + 1);
+		AssertTrue(label, parts >= 1 && parts <= 2);
+	}
+}
+
+/** One long name, then two, with more and more words after them. */
+void Test_AnyLength()
+{
+	char name[200], line[TITAN_CHAT_FULL_BYTES], label[32];
+	StyledName(name, sizeof(name));
+	for (int names = 1; names <= 2; names++)
+	{
+		FormatEx(line, sizeof(line), "\x01%s\x01", name);
+		if (names == 2)
+		{
+			Format(line, sizeof(line), "%s and %s\x01", line, name);
+		}
+		for (int words = 0; words < 30; words++)
+		{
+			Format(line, sizeof(line), "%s word%d", line, words);
+			FormatEx(label, sizeof(label), "%d names, %d words", names, words + 1);
+			CheckLine(label, line);
+		}
+	}
+}
+
+void Test_LineColours()
+{
+	// A line that fits stays as it is.
+	char line[TITAN_CHAT_FULL_BYTES] = "\x01\x07FF0000A\x0700FF00B\x07FFFFFF got \x0764E7655\x07FFFFFF keys";
+	char want[TITAN_CHAT_FULL_BYTES];
+	strcopy(want, sizeof(want), line);
+	AssertEq("length", Titan_FitChatLine(line, TITAN_CHAT_PRINT_BYTES), strlen(want));
+	AssertStrEq("a short line", line, want);
+	// One that does not loses the steps of the name, and no other colour.
+	Titan_FitChatLine(line, 1);
+	AssertStrEq("no room at all", line, "\x01\x07FF0000AB\x07FFFFFF got \x0764E7655\x07FFFFFF keys");
+	// A code that colours nothing goes first.
+	strcopy(line, sizeof(line), "\x01\x07FFFFFF\x07FF0000A\x0700FF00B");
+	Titan_FitChatLine(line, strlen(line));
+	AssertStrEq("an unseen colour", line, "\x01\x07FF0000A\x0700FF00B");
 }

@@ -9,16 +9,19 @@
 stock void Titan_FormatNumber(int value, char[] out, int maxlen, int separator = ',')
 {
 	char digits[16];
-	IntToString(value < 0 ? -value : value, digits, sizeof(digits));
+	IntToString(value, digits, sizeof(digits));
+	Titan_FormatDigits(digits, out, maxlen, separator);
+}
+
+/** The same for a number past 32 bits, kept as text (JSONObject.GetInt64): "12345678901" → "12,345,678,901" (#2016). */
+stock void Titan_FormatDigits(const char[] digits, char[] out, int maxlen, int separator = ',')
+{
 	int len = strlen(digits);
+	int first = digits[0] == '-' ? 1 : 0;
 	int pos = 0;
-	if (value < 0 && pos < maxlen - 1)
-	{
-		out[pos++] = '-';
-	}
 	for (int i = 0; i < len && pos < maxlen - 1; i++)
 	{
-		if (i > 0 && (len - i) % 3 == 0 && pos < maxlen - 1)
+		if (i > first && (len - i) % 3 == 0 && pos < maxlen - 2)
 		{
 			out[pos++] = separator;
 		}

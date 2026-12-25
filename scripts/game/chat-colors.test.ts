@@ -29,6 +29,7 @@ const SIZES: Record<string, number> = {
 	CHAT_MAX_FORMATTED: 512,
 	CHAT_MAX_NAME: 192,
 	MAX_NAME_LENGTH: 128,
+	TITAN_CHAT_FULL_BYTES: 768,
 	TITAN_CHAT_LINE_BYTES: 253,
 	TITAN_CHAT_NAME_BYTES: NAME_BYTES,
 };
@@ -102,9 +103,11 @@ describe("chat lines end in text, not a colour code", () => {
 			expect(code).not.toContain("PrintToChat(client");
 			expect(code).not.toContain("PrintToChatAll(");
 		}
-		expect(body(common, "stock void Titan_PrintLine(")).toContain(
-			"Titan_TidyChatLine(line, TITAN_CHAT_PRINT_BYTES);"
-		);
+		// Fewer colours in the names first, then a second line (#2016).
+		const line = body(common, "stock void Titan_PrintLine(");
+		expect(line).toContain("part[TITAN_CHAT_PRINT_BYTES];");
+		expect(line).toContain("Titan_FitChatLine(line, sizeof(part));");
+		expect(line).toContain("Titan_NextChatPart(line, pos, part, sizeof(part))");
 	});
 
 	test("a SayText2 line holds 252 bytes, a PrintToChat line 249 (#1991)", () => {
@@ -298,10 +301,20 @@ describe("every chat line that names a player uses the styled name (#747)", () =
 		expect(small).toEqual([]);
 	});
 
-	test("a line with a styled name is cut cleanly, not at 254 bytes", () => {
+	test("a line with a styled name is formatted whole, not cut at 254 bytes (#2016)", () => {
 		const common = read(join(SCRIPTING, "include/titan/common/chat.inc"));
+		for (const helper of [
+			"stock void Titan_PrintToChat(",
+			"stock void Titan_PrintToChatAll(",
+			"stock void Titan_PrintPlain(",
+			"stock void Titan_PrintPlainAll(",
+		]) {
+			expect(body(common, helper)).toContain(
+				"char buffer[TITAN_CHAT_FULL_BYTES];"
+			);
+		}
 		const named = body(common, "stock void Titan_PrintNamed(");
-		expect(named).toContain("char line[TITAN_CHAT_LINE_BYTES * 2];");
+		expect(named).toContain("char line[TITAN_CHAT_FULL_BYTES];");
 		expect(named).toContain('Titan_PrintLine(client, "", line);');
 		const casino = read(join(SCRIPTING, "include/titan/casino.inc"));
 		for (const helper of [

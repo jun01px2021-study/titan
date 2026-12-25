@@ -8,6 +8,8 @@
 // - a part after the first starts with "\x01" and the colour in effect where
 //   the previous part ended, so the text keeps its chat paint,
 // - every part goes through Titan_TidyChatLine (no colour code at its end).
+// Titan_PrintLine (titan/common/chat.inc) sends plugin lines the same way, after
+// Titan_FitChatLine took colour steps out of the names in them (#2016).
 #if defined _titan_common_chatsplit_included
  #endinput
 #endif
@@ -15,8 +17,8 @@
 
 #include <titan/common/chat>
 
-/** Most parts one line is sent in (a formatted chat line is at most 512 bytes). */
-#define TITAN_CHAT_MAX_PARTS 4
+/** Most bytes of text two steps of a gradient are joined over: past that a second line reads better. */
+#define TITAN_CHAT_STEP_BYTES 16
 
 /** Bytes of the colour code that starts at `text[i]` (0 when it is text). */
 stock int Titan_ChatCodeBytes(const char[] text, int i)
@@ -31,6 +33,126 @@ stock int Titan_ChatCodeBytes(const char[] text, int i)
 		return 9;
 	}
 	return c >= 1 && c <= 6 ? 1 : 0;
+}
+
+/**
+ * The colour code to miss least in `text`, or -1 (#2016): one that colours
+ * nothing, else the step of a gradient that joins the shortest piece of text to
+ * the step before it. White and the default colour are the line's own: they, and
+ * the first colour after them, stay, so a name, a reward or an amount keeps its colour.
+ */
+stock int Titan_SpareChatStep(const char[] text, int len)
+{
+	int best = -1;
+	int bestBytes = TITAN_CHAT_STEP_BYTES + 1;
+	int before = -1; // bytes the step before this one colours, -1 without one
+	int i = 0;
+	while (i < len)
+	{
+		int code = Titan_ChatCodeBytes(text, i);
+		if (code == 0)
+		{
+			i++;
+			continue;
+		}
+		if (i + code >= len)
+		{
+			return i; // at the end, or cut short there
+		}
+		int end = i + code;
+		while (end < len && Titan_ChatCodeBytes(text, end) == 0)
+		{
+			end++;
+		}
+		int bytes = end - i - code;
+		if (code > 1 && bytes == 0)
+		{
+			return i;
+		}
+		if (code == 1 || strncmp(text[i + 1], "FFFFFF", 6, false) == 0)
+		{
+			before = -1;
+		}
+		else
+		{
+			if (before != -1 && before + bytes < bestBytes)
+			{
+				best = i;
+				bestBytes = before + bytes;
+			}
+			before = bytes;
+		}
+		i = end;
+	}
+	return best;
+}
+
+/**
+ * Takes colour steps out of a line until it fits `maxBytes` (the closing NUL
+ * counts) and returns its new length (#2016). The text itself stays whole: a line
+ * that is still too long goes out in parts (Titan_NextChatPart).
+ */
+stock int Titan_FitChatLine(char[] line, int maxBytes)
+{
+	int len = strlen(line);
+	while (len > maxBytes - 1)
+	{
+		int at = Titan_SpareChatStep(line, len);
+		if (at == -1)
+		{
+			break;
+		}
+		int code = Titan_ChatCodeBytes(line, at);
+		if (code > len - at)
+		{
+			code = len - at;
+		}
+		len -= code;
+		for (int i = at; i < len; i++)
+		{
+			line[i] = line[i + code];
+		}
+		line[len] = '\0';
+	}
+	return len;
+}
+
+/**
+ * What players read of a line that Titan_PrintLine sends, for a log or a test:
+ * no colour codes, " / " where the next chat line starts. Returns the parts sent.
+ */
+stock int Titan_ChatLineText(const char[] text, char[] out, int maxlen)
+{
+	char line[TITAN_CHAT_FULL_BYTES], part[TITAN_CHAT_PRINT_BYTES];
+	strcopy(line, sizeof(line), text);
+	Titan_FitChatLine(line, sizeof(part));
+	int parts = 0;
+	int w = 0;
+	int pos = 0;
+	for (int n = 0; n < TITAN_CHAT_MAX_PARTS && line[pos] != '\0'; n++)
+	{
+		if (Titan_NextChatPart(line, pos, part, sizeof(part)) == 0)
+		{
+			continue;
+		}
+		if (parts++ > 0)
+		{
+			w += strcopy(out[w], maxlen - w, " / ");
+		}
+		int i = 0;
+		while (part[i] != '\0' && w < maxlen - 1)
+		{
+			int code = Titan_ChatCodeBytes(part, i);
+			if (code == 0)
+			{
+				out[w++] = part[i++];
+				continue;
+			}
+			i += code;
+		}
+	}
+	out[w] = '\0';
+	return parts;
 }
 
 /** The colour in effect at byte `pos` of `line` (the last whole code before it), or "". */

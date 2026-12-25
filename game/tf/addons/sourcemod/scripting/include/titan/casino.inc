@@ -211,7 +211,7 @@ stock void Casino_Chat(int client, const char[] format, any ...)
 	{
 		return;
 	}
-	char buffer[512];
+	char buffer[TITAN_CHAT_FULL_BYTES];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
 	Titan_PrintLine(client, CASINO_WHITE, buffer);
@@ -224,7 +224,7 @@ stock void Casino_Reply(int client, const char[] format, any ...)
 	{
 		return;
 	}
-	char buffer[512];
+	char buffer[TITAN_CHAT_FULL_BYTES];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
 	Titan_PrintLine(client, CASINO_TAG, buffer);
@@ -233,7 +233,7 @@ stock void Casino_Reply(int client, const char[] format, any ...)
 /** Chat to every human. */
 stock void Casino_ChatAll(const char[] format, any ...)
 {
-	char buffer[512];
+	char buffer[TITAN_CHAT_FULL_BYTES];
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (Casino_IsHuman(i))
@@ -248,7 +248,7 @@ stock void Casino_ChatAll(const char[] format, any ...)
 /** Item message to every human who keeps item notifications on (legacy PrintItemMessageAll). */
 stock void Casino_ItemMessageAll(const char[] format, any ...)
 {
-	char buffer[512];
+	char buffer[TITAN_CHAT_FULL_BYTES];
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!Casino_IsHuman(i))

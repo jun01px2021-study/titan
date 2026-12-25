@@ -150,7 +150,7 @@ stock bool QL_SettingEnabled(int client, const char[] key, bool fallback = true)
  */
 stock void QL_PrintItemMessageAll(const char[] format, any ...)
 {
-	char buffer[512];
+	char buffer[TITAN_CHAT_FULL_BYTES];
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!QL_IsHuman(client) || !QL_SettingEnabled(client, "itemNotifications"))

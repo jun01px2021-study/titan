@@ -103,7 +103,7 @@ public void Posts_OnLoaded(int httpStatus, JSON body, const char[] error, any us
 	}
 	s_LastBroadcast.SetValue(steamId, GetTime());
 	// One line: tag 26, styled name (title, tags, colours: up to CHAT_MAX_NAME), phrases 60 + 40, link about 30.
-	// A long styled name can pass the 254 byte chat limit, so Titan_PrintLine cuts the line cleanly.
+	// Titan_PrintLine makes a line with a long styled name fit, or sends it as two lines.
 	char name[CHAT_MAX_NAME + 8], line[512];
 	Format_Name(client, name, sizeof(name) - strlen(C_WHITE)); // room for the closing white (#1644)
 	StrCat(name, sizeof(name), C_WHITE);

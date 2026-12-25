@@ -150,6 +150,6 @@ bool Giftapult_OnGift(int client, JSONObject data)
 	JSONObject item = view_as<JSONObject>(data.Get("item"));
 	Giftapult_GiftName(item, gift, sizeof(gift), color, sizeof(color));
 	delete item;
-	PrintToChat(client, "\x01%s's Giftapult hit you! You have received: \x07%s%s", from, color, gift);
+	Titan_PrintNamed(client, "\x01%s's Giftapult hit you! You have received: \x07%s%s", from, color, gift);
 	return true;
 }

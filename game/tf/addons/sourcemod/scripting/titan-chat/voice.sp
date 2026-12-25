@@ -199,6 +199,8 @@ public void Frame_VoiceLine(DataPack pack)
 		strcopy(text, sizeof(text), g_sVoiceTokens[index]);
 		Format(line, sizeof(line), "\x01%s(Voice) %s%s: %%s3", color, name, C_WHITE);
 	}
+	// The message also holds the item's text and three empty ones.
+	Titan_FitChatLine(line, TITAN_CHAT_PRINT_BYTES - 1 - strlen(text));
 	Handle msg = StartMessageEx(GetUserMessageId("SayText2"), targets, sendTo, USERMSG_RELIABLE | USERMSG_BLOCKHOOKS);
 	if (msg == null)
 	{

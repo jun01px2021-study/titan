@@ -31,6 +31,14 @@
  */
 #define TITAN_CHAT_PRINT_BYTES 250
 
+/** Buffer size for a line before it is fitted (#2016): two styled names (TITAN_CHAT_NAME_BYTES) and the text. */
+#define TITAN_CHAT_FULL_BYTES 768
+
+/** Most parts one line is sent in: enough for TITAN_CHAT_FULL_BYTES. */
+#define TITAN_CHAT_MAX_PARTS 4
+
+#include <titan/common/chatsplit>
+
 /**
  * Makes a chat line safe for the TF2 client (#747) and returns its new length:
  * - cuts it to `maxBytes` - 1 bytes at a whole UTF-8 character,
@@ -81,7 +89,7 @@ stock int Titan_TidyChatLine(char[] text, int maxBytes = TITAN_CHAT_LINE_BYTES)
  */
 stock void Titan_PrintToChat(int client, const char[] format, any ...)
 {
-	char buffer[254];
+	char buffer[TITAN_CHAT_FULL_BYTES];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
 	Titan_PrintLine(client, TITAN_CHAT_TAG, buffer);
@@ -89,7 +97,7 @@ stock void Titan_PrintToChat(int client, const char[] format, any ...)
 
 stock void Titan_PrintToChatAll(const char[] format, any ...)
 {
-	char buffer[254];
+	char buffer[TITAN_CHAT_FULL_BYTES];
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client) && !IsFakeClient(client))
@@ -104,7 +112,7 @@ stock void Titan_PrintToChatAll(const char[] format, any ...)
 /** Chat message without the tag (rewards, unlocks, drops, game events), in titanwhite. */
 stock void Titan_PrintPlain(int client, const char[] format, any ...)
 {
-	char buffer[254];
+	char buffer[TITAN_CHAT_FULL_BYTES];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
 	Titan_PrintLine(client, "\x01" ... TITAN_TAG_TEXT_COLOR, buffer);
@@ -112,7 +120,7 @@ stock void Titan_PrintPlain(int client, const char[] format, any ...)
 
 stock void Titan_PrintPlainAll(const char[] format, any ...)
 {
-	char buffer[254];
+	char buffer[TITAN_CHAT_FULL_BYTES];
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client) && !IsFakeClient(client))
@@ -125,32 +133,43 @@ stock void Titan_PrintPlainAll(const char[] format, any ...)
 }
 
 /**
- * PrintToChat or PrintToChatAll (`client` 0 = everyone) for a line that holds a
- * styled player name (#747). A gradient name alone can take 200 bytes, so the
- * line is formatted in a bigger buffer and cut cleanly by Titan_PrintLine
- * instead of mid colour code. The format is plugin text only.
+ * PrintToChat or PrintToChatAll (`client` 0 = everyone) for a line that brings its
+ * own colours and holds a styled player name (#747). The format is plugin text only.
  */
 stock void Titan_PrintNamed(int client, const char[] format, any ...)
 {
-	char line[TITAN_CHAT_LINE_BYTES * 2];
+	char line[TITAN_CHAT_FULL_BYTES];
 	SetGlobalTransTarget(client == 0 ? LANG_SERVER : client);
 	VFormat(line, sizeof(line), format, 3);
 	Titan_PrintLine(client, "", line);
 }
 
-/** One finished chat line, `prefix` then `text`, tidied by Titan_TidyChatLine (`client` 0 = everyone). */
+/**
+ * One finished chat line, `prefix` then `text` (`client` 0 = everyone). Its words
+ * always arrive whole (#2016): a gradient name alone can take 200 bytes, so a line
+ * that is too long loses colour steps of the name first (Titan_FitChatLine), and
+ * goes on in a second line when that is not enough (Titan_NextChatPart).
+ */
 stock void Titan_PrintLine(int client, const char[] prefix, const char[] text)
 {
-	char line[TITAN_CHAT_LINE_BYTES + 64];
+	char line[TITAN_CHAT_FULL_BYTES], part[TITAN_CHAT_PRINT_BYTES];
 	FormatEx(line, sizeof(line), "%s%s", prefix, text);
-	Titan_TidyChatLine(line, TITAN_CHAT_PRINT_BYTES);
-	if (client == 0)
+	Titan_FitChatLine(line, sizeof(part));
+	int pos = 0;
+	for (int n = 0; n < TITAN_CHAT_MAX_PARTS && line[pos] != '\0'; n++)
 	{
-		PrintToChatAll("%s", line);
-	}
-	else
-	{
-		PrintToChat(client, "%s", line);
+		if (Titan_NextChatPart(line, pos, part, sizeof(part)) == 0)
+		{
+			continue;
+		}
+		if (client == 0)
+		{
+			PrintToChatAll("%s", part);
+		}
+		else
+		{
+			PrintToChat(client, "%s", part);
+		}
 	}
 }
 
@@ -161,7 +180,7 @@ stock void Titan_PrintLine(int client, const char[] prefix, const char[] text)
  */
 stock void Titan_PrintRemote(int client, const char[] prefix, const char[] remoteText)
 {
-	char text[254];
+	char text[TITAN_CHAT_FULL_BYTES];
 	strcopy(text, sizeof(text), remoteText);
 	TitanAPI_SanitizeRemoteText(text, sizeof(text));
 	char start[TITAN_CHAT_LINE_BYTES];

@@ -215,6 +215,17 @@ public Action Command_NetWorth(int client, int args)
 	return Plugin_Handled;
 }
 
+/** Whole dollars of `key`, past 32 bits too (#2016): "3,002,348,120". */
+static void Wallet_Dollars(JSONObject data, const char[] key, char[] out, int maxlen)
+{
+	char digits[24];
+	if (!data.GetInt64(key, digits, sizeof(digits)))
+	{
+		strcopy(digits, sizeof(digits), "0");
+	}
+	Titan_FormatDigits(digits, out, maxlen);
+}
+
 public void OnNetWorth(int status, JSON body, const char[] error, int userid)
 {
 	int client = GetClientOfUserId(userid);
@@ -229,10 +240,15 @@ public void OnNetWorth(int status, JSON body, const char[] error, int userid)
 	}
 	JSONObject data = view_as<JSONObject>(body);
 	char total[32];
-	Titan_FormatNumber(data.GetInt("totalDollars"), total, sizeof(total));
+	Wallet_Dollars(data, "totalDollars", total, sizeof(total));
 	char name[MAX_NAME_LENGTH * 4];
 	TitanChat_StyledName(client, name, sizeof(name), "\x07CF7336");
-	Titan_PrintToChatAll("(Currency) %s\x07FFFFFF's net worth is around \x074BDEFF$%s\x07FFFFFF.", name, total);
+	char line[TITAN_CHAT_FULL_BYTES], text[TITAN_CHAT_FULL_BYTES];
+	FormatEx(line, sizeof(line), "(Currency) %s\x07FFFFFF's net worth is around \x074BDEFF$%s\x07FFFFFF.", name, total);
+	Titan_PrintToChatAll("%s", line);
+	Format(line, sizeof(line), "%s%s", TITAN_CHAT_TAG, line);
+	int parts = Titan_ChatLineText(line, text, sizeof(text));
+	LogMessage("Net worth line of %L, %d bytes with colours, sent as %d: %s", client, strlen(line), parts, text);
 }
 
 public Action Command_Economy(int client, int args)
@@ -266,8 +282,8 @@ public void OnEconomySummary(int status, JSON body, const char[] error, int user
 	}
 	JSONObject data = view_as<JSONObject>(body);
 	char total[32], currency[32], items[32];
-	Titan_FormatNumber(data.GetInt("totalDollars"), total, sizeof(total));
-	Titan_FormatNumber(data.GetInt("currencyDollars"), currency, sizeof(currency));
-	Titan_FormatNumber(data.GetInt("itemsDollars"), items, sizeof(items));
+	Wallet_Dollars(data, "totalDollars", total, sizeof(total));
+	Wallet_Dollars(data, "currencyDollars", currency, sizeof(currency));
+	Wallet_Dollars(data, "itemsDollars", items, sizeof(items));
 	Titan_PrintToChatAll("(Currency) The economy is valued at approximately \x074BDEFF$%s\x07FFFFFF with $%s in currency and $%s in item value.", total, currency, items);
 }

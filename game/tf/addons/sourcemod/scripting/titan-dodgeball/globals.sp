@@ -86,7 +86,7 @@ void Db_Name(int client, char[] out, int maxlen)
 
 void Db_PrintToChat(int client, const char[] format, any ...)
 {
-	char buffer[512];
+	char buffer[TITAN_CHAT_FULL_BYTES];
 	SetGlobalTransTarget(client);
 	VFormat(buffer, sizeof(buffer), format, 3);
 	Titan_PrintLine(client, DB_TAG, buffer);
