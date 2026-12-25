@@ -13,7 +13,7 @@ const QUESTION_ID = /^[a-z0-9]{1,31}$/;
 
 describe("the Trivia Blitz (#1246)", () => {
 	test("is listed once, as an in-game effect priced with the Hot Potato", () => {
-		expect(TRIVIA_BLITZ_ID).toBe(4112);
+		expect(TRIVIA_BLITZ_ID).toBe(5071);
 		expect(
 			RELEASED_ITEMS.filter((i) => i.legacyId === TRIVIA_BLITZ_ID)
 		).toEqual([TRIVIA_BLITZ]);

@@ -4,7 +4,7 @@
 // RELEASED_ITEMS (released-items.ts).
 import type { ReleasedItemDef } from "./released-items";
 
-export const CONGA_LINE_ID = 4110;
+export const CONGA_LINE_ID = 5070;
 
 export const CONGA_LINE: ReleasedItemDef = {
 	description:

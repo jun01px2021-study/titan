@@ -233,7 +233,7 @@ export const STACK_OF_CHESTS_TABLE: readonly {
 ];
 
 /** Basket of Eggs (legacy egg/basketofeggs.sp): every player gets one random egg. */
-export const BASKET_OF_EGGS_IDS = [3686, 3687, 3688, 4114] as const;
+export const BASKET_OF_EGGS_IDS = [3686, 3687, 3688, 5073] as const;
 
 /** Max recipients of a server-wide consumable grant (one per present player). */
 export const MAX_CONSUMABLE_RECIPIENTS = 101;

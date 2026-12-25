@@ -2,7 +2,7 @@
 // rest of RELEASED_ITEMS (released-items.ts).
 import type { ReleasedItemDef } from "./released-items";
 
-export const TRIVIA_BLITZ_ID = 4112;
+export const TRIVIA_BLITZ_ID = 5071;
 
 /** Trivia Blitz (#1246): one question for the whole server, priced with the Hot Potato. */
 export const TRIVIA_BLITZ: ReleasedItemDef = {

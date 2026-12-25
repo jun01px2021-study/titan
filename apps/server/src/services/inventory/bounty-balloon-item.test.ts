@@ -12,7 +12,7 @@ import { deliverableItems, HOT_POTATO, RELEASED_ITEMS } from "./released-items";
 
 describe("the Bounty Balloon (#1247)", () => {
 	test("has its own id, name, picture and function", () => {
-		expect(BOUNTY_BALLOON.legacyId).toBe(4113);
+		expect(BOUNTY_BALLOON.legacyId).toBe(5072);
 		expect(BOUNTY_BALLOON.name).toBe("Bounty Balloon");
 		expect(BOUNTY_BALLOON.function).toBe("Item_BountyBalloon");
 		expect(BOUNTY_BALLOON.image).toBe("art/items/bounty-balloon.webp");

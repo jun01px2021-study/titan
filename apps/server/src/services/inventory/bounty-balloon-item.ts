@@ -3,7 +3,7 @@
 // Potato. It goes on sale with the rest of RELEASED_ITEMS (released-items.ts).
 import type { ReleasedItemDef } from "./released-items";
 
-export const BOUNTY_BALLOON_ID = 4113;
+export const BOUNTY_BALLOON_ID = 5072;
 
 export const BOUNTY_BALLOON: ReleasedItemDef = {
 	description:

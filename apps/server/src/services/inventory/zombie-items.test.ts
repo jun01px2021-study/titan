@@ -19,13 +19,13 @@ describe("the zombie items (#887, #1252)", () => {
 		expect(ITEMS.map((i) => [i.legacyId, i.name, i.function, i.image])).toEqual(
 			[
 				[
-					4114,
+					5073,
 					"Zombie Horde Egg",
 					"Item_ZombieHordeEgg",
 					"art/items/zombie-horde-egg.webp",
 				],
 				[
-					4115,
+					5074,
 					"Grave Surprise",
 					"Item_GraveSurprise",
 					"art/items/grave-surprise.webp",

@@ -7,7 +7,7 @@ import { deliverableItems, HOT_POTATO, RELEASED_ITEMS } from "./released-items";
 
 describe("the Conga Line (#1244)", () => {
 	test("is listed once and the game contract knows its function", () => {
-		expect(CONGA_LINE_ID).toBe(4110);
+		expect(CONGA_LINE_ID).toBe(5070);
 		expect(RELEASED_ITEMS.filter((i) => i.legacyId === CONGA_LINE_ID)).toEqual([
 			CONGA_LINE,
 		]);
