@@ -169,6 +169,7 @@ function TemplateFields({
 		/>
 	) : (
 		<KvField
+			group="files"
 			label="As text"
 			nodes={[node]}
 			onChange={([next]) => next && onChange(next)}
@@ -373,7 +374,7 @@ export function TemplatesField({
 				open={adding}
 				title="Start from"
 			/>
-			<Fold title="Templates as text">
+			<Fold group="files" title="Templates as text">
 				<KvField
 					group="template"
 					hint="All of them as the .pop file has them. Paste more here."

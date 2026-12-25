@@ -37,6 +37,7 @@ import {
 } from "@/lib/mvm/settings-tabs";
 
 import { CheckIcon, CheckNotes, looseChecks, worstOf } from "./check-notes";
+import { type OptionGroup, OptionIcon } from "./options/look";
 import { Tip } from "./options/tip";
 import { SettingsTabProvider } from "./settings-tab";
 import { TOUCH_ICON } from "./touch";
@@ -123,18 +124,27 @@ function StepButton({
 	);
 }
 
+const TAB_GROUPS: Readonly<Record<SettingsTab, OptionGroup>> = {
+	advanced: "attributes",
+	cosmetics: "cosmetic",
+	items: "weapons",
+	robot: "robot",
+	squad: "spawn",
+};
+
 function TabLabel({
 	checks,
 	count,
 	label,
-}: {
+	tab,
+}: TabInfo & {
 	checks: readonly Check[];
 	count: number;
-	label: string;
 }) {
 	const level = worstOf(checks);
 	return (
 		<>
+			<OptionIcon group={label === "Tank" ? "tank" : TAB_GROUPS[tab]} />
 			{label}
 			{count > 0 ? (
 				<span className="rounded-full bg-brand/30 px-1.5 text-xs tabular-nums">
@@ -265,6 +275,7 @@ export function SettingsPanel({
 											checks={checksOn(on)}
 											count={on === "advanced" ? advanced : 0}
 											label={label}
+											tab={on}
 										/>
 									</TabsTrigger>
 								))}

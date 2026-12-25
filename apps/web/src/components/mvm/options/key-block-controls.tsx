@@ -243,6 +243,7 @@ export function AttributesControl({ look, node, onChange }: KeyControlProps) {
 			<AttributeNodes look={look} nodes={nodes} onChange={onChange} />
 			{others.length > 0 ? (
 				<KvField
+					group="files"
 					label="Other keys"
 					nodes={others}
 					onChange={(next) => onChange(replaceMatching(nodes, isOther, next))}

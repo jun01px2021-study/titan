@@ -13,7 +13,7 @@ import { namedStatShape } from "@hype/contracts/stats/named-stats";
 import { useCallback } from "react";
 
 import { TypedName } from "../chip-field";
-import { useRobotUse } from "./robot-use";
+import { useRobotUse, useWeaponUse } from "./robot-use";
 import { SearchPicker } from "./search-picker";
 import { useRecent } from "./use-option-prefs";
 
@@ -34,10 +34,11 @@ export function AttributePicker({
 	open: boolean;
 }) {
 	const use = useRobotUse();
+	const weapon = useWeaponUse();
 	const [recent, addRecent] = useRecent("attributes");
 	const boost = useCallback(
-		(info: AttributeInfo) => attributeFit(info, { on: use, recent }),
-		[recent, use]
+		(info: AttributeInfo) => attributeFit(info, { on: use, recent, weapon }),
+		[recent, use, weapon]
 	);
 	const rowOf = useCallback(
 		(info: AttributeInfo) => {

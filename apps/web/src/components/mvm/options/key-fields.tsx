@@ -316,6 +316,7 @@ function OtherKeys({
 	return (
 		<div className="grid min-w-0 gap-2">
 			<KvField
+				group="files"
 				hint="Keys the editor has no control for, kept as they are."
 				label="Other keys"
 				nodes={nodes.filter(isOther)}

@@ -17,6 +17,7 @@ import { CheckIcon, ChevronDownIcon } from "lucide-react";
 import {
 	type ComponentProps,
 	type KeyboardEvent,
+	type ReactNode,
 	useId,
 	useRef,
 	useState,
@@ -36,6 +37,8 @@ import {
 export interface PickOption<T extends string = string> {
 	/** Shown, but cannot be picked: `note` says why. */
 	disabled?: boolean;
+	/** A small picture before the label, and in the button once picked. */
+	icon?: ReactNode;
 	label: string;
 	/** A short line after the label ("Titan+ only"). */
 	note?: string | null;
@@ -143,6 +146,7 @@ export function OptionSelect<T extends string>({
 					disabled={disabled}
 					empty={!picked}
 					groups={groups}
+					icon={picked?.icon}
 					id={id}
 					onPick={pick}
 					required={required}
@@ -166,6 +170,7 @@ export function OptionSelect<T extends string>({
 						id={id}
 					>
 						<SelectValue className="min-w-0">
+							{picked?.icon}
 							<ValueText>{shown}</ValueText>
 						</SelectValue>
 					</SelectTrigger>
@@ -186,7 +191,10 @@ export function OptionSelect<T extends string>({
 										title={option.title ?? undefined}
 										value={MARK + option.value}
 									>
-										<span className="whitespace-normal">{option.label}</span>
+										{option.icon}
+										<span className="self-center whitespace-normal">
+											{option.label}
+										</span>
 										{option.note ? (
 											<span className="self-center text-xs">{option.note}</span>
 										) : null}
@@ -261,6 +269,7 @@ function PhoneSelect<T extends string>({
 	disabled,
 	empty,
 	groups,
+	icon,
 	id,
 	onPick,
 	required,
@@ -270,6 +279,7 @@ function PhoneSelect<T extends string>({
 }: TriggerProps & {
 	empty: boolean;
 	groups: ReturnType<typeof groupsOf<T>>;
+	icon: ReactNode;
 	id: string;
 	onPick: (value: T) => void;
 	required?: boolean;
@@ -320,6 +330,7 @@ function PhoneSelect<T extends string>({
 				type="button"
 			>
 				<span className="min-w-0 flex-1 text-left" data-slot="select-value">
+					{icon}
 					<ValueText>{shown}</ValueText>
 				</span>
 				<ChevronDownIcon
@@ -373,6 +384,7 @@ function PhoneSelect<T extends string>({
 										tabIndex={option.value === value ? 0 : -1}
 										type="button"
 									>
+										{option.icon}
 										<span className="min-w-0 flex-1">
 											{option.label}
 											{option.note ? (

@@ -34,8 +34,75 @@ const CARRIES: Readonly<Record<TfClass, readonly string[]>> = {
 export const robotUse = (cls: TfClass | null): readonly string[] =>
 	cls ? CARRIES[cls] : NONE;
 
+/** What the weapon in each slot of a class can be, in the same words. */
+const IN_SLOT: Readonly<
+	Record<TfClass, Readonly<Record<string, readonly string[]>>>
+> = {
+	demoman: {
+		melee: ["melee", "sword"],
+		primary: ["primary", "grenade"],
+		secondary: ["secondary", "sticky", "shield"],
+	},
+	engineer: {
+		building: ["sentry", "dispenser", "teleporter"],
+		melee: ["melee", "wrench"],
+		pda: ["sentry", "dispenser", "teleporter"],
+		primary: ["primary", "shotgun"],
+		secondary: ["secondary"],
+	},
+	heavy: {
+		melee: ["melee"],
+		primary: ["primary", "minigun"],
+		secondary: ["secondary", "shotgun", "food"],
+	},
+	medic: {
+		melee: ["melee"],
+		primary: ["primary", "syringe", "crossbow"],
+		secondary: ["secondary", "medigun"],
+	},
+	pyro: {
+		melee: ["melee"],
+		primary: ["primary", "flamethrower", "airblast"],
+		secondary: ["secondary", "flare", "shotgun"],
+	},
+	scout: {
+		melee: ["melee"],
+		primary: ["primary", "scattergun"],
+		secondary: ["secondary"],
+	},
+	sniper: {
+		melee: ["melee"],
+		primary: ["primary", "rifle", "bow"],
+		secondary: ["secondary"],
+	},
+	soldier: {
+		melee: ["melee"],
+		primary: ["primary", "rocket"],
+		secondary: ["secondary", "shotgun", "banner"],
+	},
+	spy: {
+		building: ["sapper"],
+		melee: ["melee", "knife"],
+		pda2: ["watch"],
+		secondary: ["secondary", "revolver"],
+	},
+};
+
+/** What a weapon in this slot of the class is; the same list every time. */
+export const weaponUse = (
+	cls: TfClass | null,
+	slot: string | null
+): readonly string[] => (cls && slot ? (IN_SLOT[cls][slot] ?? NONE) : NONE);
+
 const Use = createContext<readonly string[]>(NONE);
 
 export const RobotUseProvider = Use.Provider;
 
 export const useRobotUse = () => useContext(Use);
+
+const Weapon = createContext<readonly string[]>(NONE);
+
+/** Around the attributes of one weapon. */
+export const WeaponUseProvider = Weapon.Provider;
+
+export const useWeaponUse = () => useContext(Weapon);

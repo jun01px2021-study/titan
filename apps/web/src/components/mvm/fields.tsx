@@ -29,6 +29,7 @@ import {
 } from "@/lib/mvm/keyvalues";
 
 import { FieldLabel, type FieldLook } from "./options/field-label";
+import { OptionIcon } from "./options/look";
 import { OptionButton } from "./options/option-button";
 import { useStandardOnly } from "./options/use-option-prefs";
 import { TOUCH_PICK, TOUCH_ROW } from "./touch";
@@ -180,11 +181,14 @@ export function ToggleField({
 export function Fold({
 	children,
 	count = 0,
+	group,
 	title,
 }: {
 	children: ReactNode;
 	/** How many of the things inside are set. */
 	count?: number;
+	/** The family its icon and colour come from. */
+	group: string;
 	title: string;
 }) {
 	return (
@@ -201,6 +205,7 @@ export function Fold({
 					className="transition-transform group-data-panel-open/fold:rotate-180"
 					data-icon="inline-start"
 				/>
+				<OptionIcon group={group} />
 				{title}
 				{count > 0 ? (
 					<span className="rounded-full bg-tint-strong px-1.5 text-xs tabular-nums">

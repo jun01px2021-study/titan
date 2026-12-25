@@ -102,6 +102,7 @@ export function RafmodStatus({
 			) : null}
 			<ToggleField
 				checked={standardOnly}
+				group="cloak"
 				hint="For a mission that runs on any server. Rafmod options that are already set stay in sight."
 				label="Hide Rafmod options"
 				onChange={setStandardOnly}

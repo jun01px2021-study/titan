@@ -43,6 +43,15 @@ const isStockMap = (map: string) =>
 const isStockBase = (base: string) =>
 	(SHIPPED_BASES as readonly string[]).includes(base);
 
+/** The names the ready-made robots have for these files too. */
+const BASE_LOOKS: Readonly<
+	Record<(typeof SHIPPED_BASES)[number], { group: string; label: string }>
+> = {
+	"robot_gatebot.pop": { group: "map", label: "Gate robots" },
+	"robot_giant.pop": { group: "giant", label: "Giants" },
+	"robot_standard.pop": { group: "robot", label: "Robots" },
+};
+
 /** "mvm_ghost_town" to "Ghost Town". */
 export const mapLabel = (map: string) =>
 	map
@@ -131,7 +140,8 @@ function BasesField({
 					<ToggleField
 						checked={bases.includes(base)}
 						key={base}
-						label={base}
+						note={base}
+						{...BASE_LOOKS[base]}
 						onChange={(on) => setBase(base, on)}
 					/>
 				))}
@@ -140,6 +150,7 @@ function BasesField({
 				addLabel="Another file"
 				group="files"
 				label="Other files on the server"
+				lookOf={(label) => ({ group: "files", label })}
 				onChange={(more) =>
 					onChange([...SHIPPED_BASES.filter((b) => bases.includes(b)), ...more])
 				}
@@ -236,7 +247,11 @@ export function MissionSettings({ mission, onChange }: SettingsProps) {
 					/>
 				</CheckedField>
 			</section>
-			<Fold count={mission.templates.length} title="Templates and files">
+			<Fold
+				count={mission.templates.length}
+				group="template"
+				title="Templates and files"
+			>
 				<BasesField
 					bases={mission.bases}
 					onChange={(bases) => set({ bases })}

@@ -258,8 +258,9 @@ function GroupFields({
 						}
 					/>
 				</section>
-				<Fold title="Group as text">
+				<Fold group="files" title="Group as text">
 					<KvField
+						group="files"
 						hint="The whole block as the .pop file has it."
 						label={groupLabel(raw)}
 						nodes={[raw.node]}

@@ -10,9 +10,6 @@ import { type ComponentType, useId, useState } from "react";
 
 import { hexOfRgb, rgbOfHex } from "@/lib/mvm/colors";
 import { textOf } from "@/lib/mvm/key-nodes";
-import { BOT_CLASSES } from "@/lib/mvm/mission";
-import { FLAG_GROUPS } from "@/lib/mvm/robot-flags";
-import { classLabel } from "@/lib/mvm/robots";
 
 import { ChipField } from "../chip-field";
 import { ChoiceField, PickField, TextField, ToggleField } from "../fields";
@@ -20,6 +17,14 @@ import { AttributeItemDialog } from "../item-pick";
 import { NumberField } from "../number-field";
 import { TOUCH_ROW } from "../touch";
 import { AttributePicker } from "./attribute-picker";
+import {
+	CLASS_OPTIONS,
+	choiceGroup,
+	choiceOptions,
+	optionsFor,
+	SLOT_OPTIONS,
+	TRAIT_OPTIONS,
+} from "./choice-looks";
 import { ConditionField } from "./condition-field";
 import { FieldLabel } from "./field-label";
 import {
@@ -36,38 +41,6 @@ import { OutputControl } from "./output-control";
 
 /** Choices up to this many stand side by side; more go in a menu. */
 const TILES = 6;
-
-const SLOTS = [
-	["primary", "Primary"],
-	["secondary", "Secondary"],
-	["melee", "Melee"],
-	["building", "Building"],
-	["pda", "PDA"],
-	["pda2", "Second PDA"],
-	["utility", "Utility"],
-	["action", "Action"],
-	["head", "Hat"],
-	["misc", "Cosmetic"],
-	["misc2", "Second cosmetic"],
-	["taunt", "Taunt"],
-] as const;
-
-interface Option {
-	label: string;
-	rafmod?: boolean;
-	value: string;
-}
-
-/** The options with the value as the file has it, whatever its case. */
-function optionsFor(options: readonly Option[], value: string): Option[] {
-	let known = value === "";
-	const own = options.map((option) => {
-		const same = option.value.toLowerCase() === value.trim().toLowerCase();
-		known ||= same;
-		return same ? { ...option, value } : option;
-	});
-	return known ? own : [...own, { label: value, value }];
-}
 
 function FlagControl({ look, node, onChange }: KeyControlProps) {
 	const value = textOf(node).trim();
@@ -103,7 +76,7 @@ function NumberControl({ info, look, node, onChange }: KeyControlProps) {
 
 function ChoiceControl({ info, look, node, onChange }: KeyControlProps) {
 	const value = textOf(node);
-	const options = optionsFor(info.choices ?? [], value);
+	const options = optionsFor(choiceOptions(info), value);
 	return options.length <= TILES ? (
 		<ChoiceField
 			{...look}
@@ -128,7 +101,7 @@ function SeveralControl({ info, look, node, onChange }: KeyControlProps) {
 			{...look}
 			addLabel="Another one"
 			lookOf={(name) => ({
-				group: info.group,
+				group: choiceGroup(info.key, name) ?? info.group,
 				label: choices.find((choice) => choice.value === name)?.label ?? name,
 				tip: `In the file: ${name}`,
 			})}
@@ -138,12 +111,6 @@ function SeveralControl({ info, look, node, onChange }: KeyControlProps) {
 		/>
 	);
 }
-
-const SLOT_OPTIONS = SLOTS.map(([value, label]) => ({ label, value }));
-const CLASS_OPTIONS = BOT_CLASSES.map((value) => ({
-	label: classLabel(value),
-	value,
-}));
 
 function SlotControl({ look, node, onChange }: KeyControlProps) {
 	const value = textOf(node);
@@ -320,10 +287,6 @@ function NameControl({ info, look, node, onChange }: KeyControlProps) {
 		/>
 	);
 }
-
-const TRAIT_OPTIONS = FLAG_GROUPS.flatMap(({ flags }) =>
-	flags.map(({ flag, label }) => ({ label, value: flag as string }))
-);
 
 /** A robot's trait, under the names the robot's own settings give it. */
 function TraitControl({ look, node, onChange }: KeyControlProps) {

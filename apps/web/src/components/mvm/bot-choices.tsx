@@ -3,8 +3,6 @@
 // The choices of a robot as options with a picture each (#1618): its skill,
 // the weapons it may use, its behaviour and its class.
 
-import { cn } from "@hype/ui/lib/utils";
-
 import {
 	BEHAVIORS,
 	BOT_CLASSES,
@@ -16,31 +14,11 @@ import { CLASS_IDS, classLabel } from "@/lib/mvm/robots";
 
 import type { SetBot } from "./bot-traits";
 import { ChoiceField, type ChoiceOption } from "./fields";
+import { SkillBars } from "./options/skill-bars";
 import { RobotIcon } from "./robot-face";
 
 const NONE = "none";
 const RESTRICTION_KEY = "weaponrestrictions";
-
-/** Bars that fill up with the skill. */
-function SkillBars({ level }: { level: number }) {
-	return (
-		<span
-			aria-hidden
-			className="flex size-6 items-end justify-center gap-0.5 rounded-md bg-sky-500/15 p-1 text-sky-700 dark:text-sky-300"
-		>
-			{SKILLS.map((skill, at) => (
-				<span
-					className={cn(
-						"w-0.75 rounded-full bg-current",
-						at >= level && "opacity-25"
-					)}
-					key={skill}
-					style={{ height: `${40 + at * 20}%` }}
-				/>
-			))}
-		</span>
-	);
-}
 
 const SKILL_TIPS: Readonly<Record<string, string>> = {
 	Easy: "Slow to react and misses a lot.",

@@ -95,6 +95,22 @@ describe("attribute search", () => {
 		expect(first).toBeGreaterThanOrEqual(0);
 		expect(other === -1 || first < other).toBe(true);
 	});
+
+	test("puts the weapon at hand before the others of its class", () => {
+		const on = ["soldier", "rocket", "shotgun", "banner"];
+		const second = ["secondary", "shotgun", "banner"];
+		const rockets = ATTRIBUTES.filter(
+			(info) =>
+				info.for.includes("rocket") &&
+				!info.for.some((name) => second.includes(name))
+		);
+		const fits = (weapon: string[]) =>
+			rockets.map((info) => attributeFit(info, { on, recent: [], weapon }));
+		const own = fits(["primary", "rocket"]);
+		const others = fits(second);
+		expect(own.length).toBeGreaterThan(0);
+		expect(own.every((fit, at) => fit > (others[at] ?? fit))).toBe(true);
+	});
 });
 
 describe("conditions", () => {

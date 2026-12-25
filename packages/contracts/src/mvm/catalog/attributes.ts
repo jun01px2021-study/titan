@@ -101,12 +101,14 @@ export interface AttributeUse {
 	/** The robot's class, "soldier", and the weapons it carries, "rocket". */
 	on: readonly string[];
 	recent: readonly string[];
+	/** The one weapon that is changed, when it is one: "rocket". */
+	weapon?: readonly string[];
 }
 
 /**
  * How well an attribute suits what is being edited: up first are the ones for
- * this class and weapon, then recent ones; twins of another attribute and
- * item records (trading, crafting) go last.
+ * the weapon at hand, then for the robot's class, then recent ones; twins of
+ * another attribute and item records (trading, crafting) go last.
  */
 export function attributeFit(info: AttributeInfo, use: AttributeUse): number {
 	let fit = 0;
@@ -115,6 +117,9 @@ export function attributeFit(info: AttributeInfo, use: AttributeUse): number {
 	}
 	if (info.for.length > 0) {
 		fit += info.for.some((name) => use.on.includes(name)) ? 0.35 : -0.15;
+	}
+	if (info.for.some((name) => use.weapon?.includes(name))) {
+		fit += 0.2;
 	}
 	if (use.recent.includes(info.name)) {
 		fit += 0.25;

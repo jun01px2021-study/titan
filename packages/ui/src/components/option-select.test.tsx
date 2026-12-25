@@ -43,6 +43,21 @@ describe("OptionSelect", () => {
 		expect(input).toContain("required");
 	});
 
+	test("shows the picture of the picked option, and only that one", () => {
+		const html = renderToStaticMarkup(
+			<OptionSelect
+				onValueChange={noop}
+				options={[
+					{ icon: <i data-icon="a" />, label: "A", value: "a" },
+					{ icon: <i data-icon="b" />, label: "B", value: "b" },
+				]}
+				value="b"
+			/>
+		);
+		expect(html).toContain('data-icon="b"');
+		expect(html).not.toContain('data-icon="a"');
+	});
+
 	test("keeps named groups and collects the options around them", () => {
 		const fonts = {
 			label: "Your fonts",

@@ -17,8 +17,9 @@ import { type ItemAttributes, newId } from "@/lib/mvm/mission";
 import { AttributeRows } from "./attribute-rows";
 import { AttributeItemDialog } from "./item-pick";
 import { FieldLabel } from "./options/field-label";
+import { WeaponUseProvider, weaponUse } from "./options/robot-use";
 import { TOUCH_ICON, TOUCH_ROW } from "./touch";
-import { useItemLook } from "./use-item-look";
+import { useItemLook, useSlotOf } from "./use-item-look";
 
 function ItemTitle({ cls, name }: { cls: TfClass | null; name: string }) {
 	const look = useItemLook(name, cls);
@@ -64,6 +65,7 @@ export function ItemAttributesField({
 	onChange: (entries: ItemAttributes[]) => void;
 }) {
 	const [open, setOpen] = useState(false);
+	const slotOf = useSlotOf(cls);
 	const shown = entries.filter(
 		(entry) => !(isHat(entry.item) && onlyLooks(entry))
 	);
@@ -98,18 +100,20 @@ export function ItemAttributesField({
 							<Trash2Icon />
 						</Button>
 					</div>
-					<AttributeRows
-						group="attributes"
-						label="Attributes"
-						onChange={(attributes) =>
-							onChange(
-								entries.map((other) =>
-									other.id === entry.id ? { ...other, attributes } : other
+					<WeaponUseProvider value={weaponUse(cls, slotOf(entry.item))}>
+						<AttributeRows
+							group="attributes"
+							label="Attributes"
+							onChange={(attributes) =>
+								onChange(
+									entries.map((other) =>
+										other.id === entry.id ? { ...other, attributes } : other
+									)
 								)
-							)
-						}
-						rows={entry.attributes}
-					/>
+							}
+							rows={entry.attributes}
+						/>
+					</WeaponUseProvider>
 				</div>
 			))}
 			<div className="flex flex-wrap items-center gap-1">
