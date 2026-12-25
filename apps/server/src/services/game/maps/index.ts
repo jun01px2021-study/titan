@@ -36,6 +36,7 @@ import { dropRoundArt } from "../economy/art-drops";
 import { settleRound } from "../win-run/rounds";
 import { countLoadoutKills } from "./loadout-kills";
 import { countStrangeKills } from "./strange-kills";
+import { noteStrangeKills } from "./strange-proof";
 
 let registered = false;
 
@@ -117,7 +118,9 @@ export function register(): void {
 		// Strange items (#316) and Strange weapons of TF2 loadouts (#1886) count
 		// from the same batch, not on idle servers.
 		if (!playPaysNothing(ctx.server)) {
-			await countStrangeKills(p.kills, ctx.session, ctx.server);
+			await countStrangeKills(p.kills, ctx.session, ctx.server, (items) =>
+				noteStrangeKills(ctx, p.map, items)
+			);
 			await countLoadoutKills(p.kills, ctx.session);
 		}
 		return { counted };

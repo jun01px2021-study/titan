@@ -14,12 +14,14 @@ import type { MapKillRow } from "@hype/game-contract";
 import { addStrangeKills } from "../../inventory/item-gateway-strange";
 import { NOT_WRAPPED } from "../../inventory/wrapped";
 import { activePreset } from "../items/common";
+import type { StrangeCount } from "./strange-proof";
 
 type ObjectId = mongoose.Types.ObjectId;
 
 interface StrangeCopy {
 	_id: ObjectId;
 	itemId: ObjectId;
+	strange: { kills: number };
 	userId: ObjectId;
 }
 
@@ -118,13 +120,14 @@ async function picksStillOwned(
 /**
  * Add each killer's kills to the Strange copies in the loadout preset they use
  * on `server` (a copy in two slots counts once). Answers how many copies got
- * kills. Players without a Strange item cost one indexed lookup for the whole
- * batch.
+ * kills, and tells `note` their new counts. Players without a Strange item cost
+ * one indexed lookup for the whole batch.
  */
 export async function countStrangeKills(
 	rows: readonly MapKillRow[],
 	session: mongoose.ClientSession,
-	server?: { _id: unknown }
+	server?: { _id: unknown },
+	note?: (items: StrangeCount[]) => void
 ): Promise<number> {
 	const kills = killsBySteamId(rows);
 	if (kills.size === 0) {
@@ -138,7 +141,7 @@ export async function countStrangeKills(
 			userId: { $in: userIds },
 			...NOT_WRAPPED,
 		},
-		{ itemId: 1, userId: 1 },
+		{ itemId: 1, "strange.kills": 1, userId: 1 },
 		{ session, sort: { _id: 1 } }
 	).lean<StrangeCopy[]>();
 	if (strange.length === 0) {
@@ -166,13 +169,24 @@ export async function countStrangeKills(
 	if (counted.size === 0) {
 		return 0;
 	}
+	const added = [...counted.values()].map((copy) => ({
+		copy,
+		kills: players.get(String(copy.userId))?.kills ?? 0,
+	}));
 	await addStrangeKills(
-		[...counted.values()].map((copy) => ({
-			kills: players.get(String(copy.userId))?.kills ?? 0,
+		added.map(({ copy, kills: more }) => ({
+			kills: more,
 			rowId: copy._id,
 			userId: copy.userId,
 		})),
 		session
+	);
+	note?.(
+		added.map(({ copy, kills: more }) => ({
+			itemId: String(copy.itemId),
+			kills: more,
+			total: copy.strange.kills + more,
+		}))
 	);
 	return counted.size;
 }

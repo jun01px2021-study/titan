@@ -121,6 +121,27 @@ describe("kills on Strange items", () => {
 		expect(await killsOf(bobs)).toBe(5);
 	});
 
+	test("are noted with the kills of the batch and the new count (#1358)", async () => {
+		const [ann, bob] = [await player(ANN), await player(BOB)];
+		const trail = oid();
+		const anns = await give(ann, trail, 5);
+		await equip(ann, trail, anns);
+		await equip(bob, trail, await give(bob, trail, 5));
+		const noted: unknown[] = [];
+		await withTransaction((session) =>
+			countStrangeKills(
+				[kill(ANN, BOB), kill(ANN, BOB)],
+				session,
+				undefined,
+				(items) => {
+					noted.push(...items);
+				}
+			)
+		);
+		expect(noted).toEqual([{ itemId: String(trail), kills: 2, total: 7 }]);
+		expect(await killsOf(anns)).toBe(7);
+	});
+
 	test("count in the preset tied to that server (#169)", async () => {
 		const ann = await player(ANN);
 		const here = { _id: oid() };

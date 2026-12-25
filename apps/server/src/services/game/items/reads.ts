@@ -17,16 +17,12 @@ import {
 	isKeepsakeItem,
 	itemTypeExplanation,
 } from "@hype/contracts/item-schema";
-import { namedOr, quoted, realNameLine } from "@hype/contracts/item-tags";
+import { quoted, realNameLine } from "@hype/contracts/item-tags";
 import { itemXpLine } from "@hype/contracts/item-xp-rules";
-import { shinyName } from "@hype/contracts/shiny";
-import { strangeLine, strangePrefix } from "@hype/contracts/strange";
+import { strangeLine } from "@hype/contracts/strange";
 import { titleSizeLine } from "@hype/contracts/title-size";
-import {
-	unusualEffect,
-	unusualView,
-} from "@hype/contracts/unusual-effect-list";
-import { unusualLine, unusualName } from "@hype/contracts/unusual-effects";
+import { unusualView } from "@hype/contracts/unusual-effect-list";
+import { unusualLine } from "@hype/contracts/unusual-effects";
 import {
 	InventoryItemModel,
 	itemSearchFilter,
@@ -52,6 +48,14 @@ import {
 import { rolledName, wrapViews } from "../../inventory/copy-marks";
 import { giftViews, type OriginRead } from "../../inventory/item-gifts";
 import { shownLevelXp } from "../../inventory/item-xp";
+import {
+	isOwnRow,
+	type NamedCopy,
+	NOT_OWN,
+	OWN_KEY,
+	rowKey,
+	rowKeyOf,
+} from "../../inventory/own-rows";
 import { copyStyles, styleRows } from "../../inventory/style-view";
 import {
 	SHINY_KEY,
@@ -67,6 +71,7 @@ import {
 	itemRefFilter,
 	slotKeyOfId,
 } from "./common";
+import { namedCopy, ownCopies, tauntSystemOf, withEffect } from "./copy-names";
 
 type Query = z.infer<typeof InventoryQuery>;
 
@@ -107,41 +112,9 @@ const PRESENT_FIELDS = {
 	type: "Present",
 } as const;
 
-/** The Unusual effect of a taunt's copies as the game plays it: the particle system (#1727). */
-function tauntSystemOf(id: unknown): { tauntSystem?: string } {
-	const effect = unusualEffect(id);
-	return effect?.kind === "taunt" ? { tauntSystem: effect.system } : {};
-}
-
-/**
- * The item of an Unusual copy says so in its name, as the menu prints it
- * (#1724): "Unusual Title: Boss (Burning Flames)", and names its effect in
- * `unusual`. The rarity stays as it is: the plugin filters by it. A Shiny copy
- * (#313) has the word in front.
- */
-function withEffect(
-	fields: ReturnType<typeof itemFields>,
-	copy: { shiny?: boolean | null; unusual?: number | null }
-) {
-	const effect = unusualView(copy.unusual);
-	return effect
-		? {
-				...fields,
-				name: shinyName(
-					copy.shiny,
-					`${unusualName(effect, fields.name)} (${effect.name})`
-				),
-				unusual: effect.name,
-			}
-		: { ...fields, name: shinyName(copy.shiny, fields.name) };
-}
-
 /** The item of a backpack row, with what the row's copies add to it. */
-const rowItem = (
-	item: ItemDoc,
-	copy: { shiny: boolean | null; unusual: number | null }
-) => ({
-	...withEffect(itemFields(item), copy),
+const rowItem = (item: ItemDoc, copy: NamedCopy) => ({
+	...namedCopy(itemFields(item), copy),
 	...tauntSystemOf(copy.unusual),
 	...keepsakeMark(item),
 });
@@ -228,7 +201,8 @@ function copyMatch(
  * items first, and copies are grouped before the item is joined: joining it to
  * each copy took up to 14 s for a player with 25,000 copies (#1467). Presents
  * from other players are one row, first, then those the player wrapped, a row
- * for each item inside (#1778), and no filter finds them (#1351).
+ * for each item inside (#1778), and no filter finds them (#1351). A copy with a
+ * name, a text or kills of its own is a row of its own, after the plain ones.
  */
 export async function inventoryPage(
 	userId: ObjectId,
@@ -244,6 +218,7 @@ export async function inventoryPage(
 			_id: {
 				item: ObjectId | null;
 				kind: number;
+				own: ObjectId | null;
 				shiny: boolean | null;
 				unusual: number | null;
 			};
@@ -260,6 +235,7 @@ export async function inventoryPage(
 				_id: {
 					item: unlessPresent(userId, "$itemId"),
 					kind: kindOf(userId),
+					own: OWN_KEY,
 					shiny: unlessPresent(userId, SHINY_KEY),
 					unusual: unlessPresent(userId, UNUSUAL_KEY),
 				},
@@ -298,6 +274,7 @@ export async function inventoryPage(
 				// Null, the plain copies, sorts first.
 				"_id.unusual": 1,
 				"_id.shiny": 1,
+				"_id.own": 1,
 			},
 		},
 		{
@@ -308,11 +285,14 @@ export async function inventoryPage(
 		},
 	]);
 	const rows = result?.items ?? [];
-	const worn = await wornStacks(
-		userId,
-		preset,
-		rows.flatMap((r) => r._id.item ?? [])
-	);
+	const [worn, own] = await Promise.all([
+		wornStacks(
+			userId,
+			preset,
+			rows.flatMap((r) => r._id.item ?? [])
+		),
+		ownCopies(rows.flatMap((r) => r._id.own ?? [])),
+	]);
 	const equipped = new Set(worn.map((w) => w.stack));
 	const total = result?.total[0]?.n ?? 0;
 	return {
@@ -320,11 +300,13 @@ export async function inventoryPage(
 			count: r.count,
 			equipped:
 				r._id.kind === KIND.plain &&
-				equipped.has(stackKey(r._id.item, r._id.unusual, r._id.shiny)),
+				equipped.has(
+					rowKey(stackKey(r._id.item, r._id.unusual, r._id.shiny), r._id.own)
+				),
 			favourite: Boolean(r.favourite),
 			inventoryId: String(r.firstId),
 			...(r.item && r._id.kind === KIND.plain
-				? rowItem(r.item, r._id)
+				? rowItem(r.item, own.get(String(r._id.own)) ?? r._id)
 				: PRESENT_FIELDS),
 		})),
 		page: q.page,
@@ -401,12 +383,15 @@ export async function inventoryDetail(
 		return await presentDetail(userId, preset, row, wrap, item);
 	}
 	const [count, worn, [shown], [gift], [styles]] = await Promise.all([
-		InventoryItemModel.countDocuments({
-			...UNWRAPPED,
-			...sameStack(row.unusual, row.shiny),
-			itemId: row.itemId,
-			userId,
-		}),
+		isOwnRow(row)
+			? 1
+			: InventoryItemModel.countDocuments({
+					...UNWRAPPED,
+					...NOT_OWN,
+					...sameStack(row.unusual, row.shiny),
+					itemId: row.itemId,
+					userId,
+				}),
 		wornStacks(userId, preset, [row.itemId]),
 		withEffectFunctions(userId, [item]),
 		giftViews([row.origin as OriginRead | null | undefined], {
@@ -438,20 +423,9 @@ export async function inventoryDetail(
 	]
 		.filter(Boolean)
 		.join("\n \n");
-	const stack = stackKey(row.itemId, row.unusual, row.shiny);
-	const fields = itemFields(shown ?? item);
+	const stack = rowKeyOf(row);
 	const keysOf = (ids: number[]) =>
 		ids.map(slotKeyOfId).filter((k): k is string => k !== null);
-	const named = withEffect(
-		{
-			...fields,
-			name: namedOr(
-				rolledName(row.weapon) ?? fields.name,
-				row.customName?.text
-			),
-		},
-		row
-	);
 	return {
 		count: Math.max(1, count),
 		description,
@@ -470,9 +444,7 @@ export async function inventoryDetail(
 		// The styles this copy offers (#1678), for the picker in !inventory.
 		...(rows.length > 0 ? { styles: rows } : {}),
 		typeExplanation: itemTypeExplanation(item.type, item.function) ?? "",
-		...named,
-		// "Face-Melting Party Hat": the rank of a Strange copy (#316).
-		name: `${strangePrefix(row.strange, row.customName?.text)}${named.name}`,
+		...namedCopy(itemFields(shown ?? item), row),
 	};
 }
 
