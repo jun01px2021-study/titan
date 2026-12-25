@@ -16,6 +16,7 @@ import {
 } from "@/components/age/adult-check";
 import { showPlayReward } from "@/components/arcade/play-reward";
 import { holdBulkJob, releaseBulkJob } from "@/components/bulk-jobs/bulk-store";
+import { pressLock } from "@/components/bulk-jobs/press-lock";
 import {
 	useBulkStart,
 	useMarkSeen,
@@ -59,6 +60,7 @@ export function useChestOpening({
 		"/api/inventory/chests/jobs"
 	);
 	const reel = useReelJob();
+	const [lock] = useState(pressLock);
 
 	const opening = useMutation({
 		mutationFn: ({ pick, reelChestId }: ChestOpening) =>
@@ -73,6 +75,7 @@ export function useChestOpening({
 				toastError(error);
 			}
 		},
+		onSettled: lock.done,
 		onSuccess: ({ fillers, job, results, started }) => {
 			if (!started) {
 				return; // another opening is still going on, and the player was told
@@ -100,6 +103,8 @@ export function useChestOpening({
 		},
 	});
 
+	const open = (what: ChestOpening) => lock.press(() => opening.mutate(what));
+
 	// Never one that was just opened: the list may still be refreshing behind
 	// the dialog.
 	const another = session
@@ -116,12 +121,12 @@ export function useChestOpening({
 					setSession(null);
 					reel.close();
 				}}
-				onOpenAnother={another ? () => opening.mutate(another) : undefined}
+				onOpenAnother={another ? () => open(another) : undefined}
 				session={session}
 				skipRoll={skipRoll}
 			/>
 		) : null,
-		open: (what) => opening.mutate(what),
+		open,
 	};
 }
 

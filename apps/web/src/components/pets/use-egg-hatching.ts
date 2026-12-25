@@ -7,12 +7,14 @@ import {
 	type EggsJobStart,
 } from "@hype/contracts/bulk-jobs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import {
 	isAdultGateClosed,
 	withAdultCheck,
 } from "@/components/age/adult-check";
 import { openBulkResult } from "@/components/bulk-jobs/bulk-store";
+import { pressLock } from "@/components/bulk-jobs/press-lock";
 import {
 	bulkJobKey,
 	useBulkStart,
@@ -37,6 +39,7 @@ export function useEggHatching(onStarted?: () => void): {
 	const queryClient = useQueryClient();
 	const invalidate = useInvalidateInventory();
 	const markSeen = useMarkSeen();
+	const [lock] = useState(pressLock);
 	const start = useBulkStart<EggsJobRequest, EggsJobStart>(
 		"/api/pets/hatch/jobs"
 	);
@@ -48,6 +51,7 @@ export function useEggHatching(onStarted?: () => void): {
 				toast.error(petRefusal("hatch", error));
 			}
 		},
+		onSettled: lock.done,
 		onSuccess: ({ job, results, started }) => {
 			if (!started) {
 				return; // others are still hatching, and the player was told
@@ -74,5 +78,8 @@ export function useEggHatching(onStarted?: () => void): {
 			);
 		},
 	});
-	return { busy: hatching.isPending, hatch: hatching.mutate };
+	return {
+		busy: hatching.isPending,
+		hatch: (pick) => lock.press(() => hatching.mutate(pick)),
+	};
 }
