@@ -32,6 +32,10 @@ permissions:
 
 jobs:
   speed:
+    # Takes turns with the other picture work: main's checks go first (list in ci.yml, #966).
+    concurrency:
+      group: side-${{ (endsWith(github.run_number, '1') || endsWith(github.run_number, '3') || endsWith(github.run_number, '5') || endsWith(github.run_number, '7') || endsWith(github.run_number, '9')) && 1 || 2 }}
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 60
     container: mcr.microsoft.com/playwright:v1.65.2-noble

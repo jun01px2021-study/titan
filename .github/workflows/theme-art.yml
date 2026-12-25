@@ -70,10 +70,10 @@ jobs:
 
   render:
     needs: plan
-    # Four pictures at a time over all scenes, the rest wait in line: the site's
-    # CI goes first on the 20 shared runners (#966, #991).
+    # Two at a time over all scenes, in turn with web-shots and web-speed: main's
+    # checks go first on the 20 shared runners (list in ci.yml, #966, #991).
     concurrency:
-      group: theme-art-render-${{ fromJSON('[1,2,3,4,1,2,3,4,1,2,3,4,1,2,3,4]')[strategy.job-index] || 1 }}
+      group: side-${{ fromJSON('[1,2,1,2,1,2,1,2,1,2,1,2,1,2,1,2]')[strategy.job-index] || 1 }}
       queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 120

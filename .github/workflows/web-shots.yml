@@ -49,10 +49,10 @@ permissions:
 
 jobs:
   shots:
-    # At most three at a time, the rest wait in line: the site's CI goes first on
-    # the 20 shared runners (#966).
+    # Main's checks get the machines first: pictures take turns in the lines side-1
+    # and side-2, shared with web-speed and theme-art (list in ci.yml, #966).
     concurrency:
-      group: web-shots-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '3') || endsWith(github.run_number, '6') || endsWith(github.run_number, '9')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '4') || endsWith(github.run_number, '7')) && 2 || 3 }}
+      group: side-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '2') || endsWith(github.run_number, '4') || endsWith(github.run_number, '6') || endsWith(github.run_number, '8')) && 1 || 2 }}
       queue: max
     # `gpu` needs a machine with a graphics card: GitHub's Macs have one.
     runs-on: ${{ contains(inputs.options, 'gpu') && 'macos-latest' || 'ubuntu-latest' }}

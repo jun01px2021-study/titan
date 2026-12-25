@@ -297,8 +297,15 @@ describe("CI workflows", () => {
 		expect(gate).toBeDefined();
 		expect(gate.if).toBe("always()");
 		const needs = new Set([gate.needs ?? []].flat());
-		const others = Object.keys(ci.jobs).filter((id) => id !== "ci-ok");
+		// `ship-ok` only sums up jobs that `ci-ok` reads itself: waiting for it
+		// would hold the next push up for a second machine (#966).
+		const others = Object.keys(ci.jobs).filter(
+			(id) => id !== "ci-ok" && id !== "ship-ok"
+		);
 		expect([...needs].sort()).toEqual(others.sort());
+		const summedUp = [ci.jobs["ship-ok"].needs ?? []].flat();
+		expect(summedUp.length).toBeGreaterThan(0);
+		expect(summedUp.filter((id) => !needs.has(id))).toEqual([]);
 	});
 
 	test("Suites OK needs every other suites.yml job and runs always", () => {

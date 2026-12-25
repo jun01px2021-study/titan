@@ -70,6 +70,11 @@ env:
 jobs:
   suite:
     name: E2E (${{ inputs.suite }}${{ matrix.part != 'all' && format(', {0}', matrix.part) || '' }})
+    # Takes turns with try and the hand-started runs of ci.yml: main's checks go
+    # first (list in ci.yml, #966). The parts of the staff walk spread over the lines.
+    concurrency:
+      group: side-${{ matrix.part != 'all' && fromJSON('[3,4,5,6,7,8]')[strategy.job-index] || (endsWith(github.run_number, '0') || endsWith(github.run_number, '6')) && 3 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '7')) && 4 || (endsWith(github.run_number, '2') || endsWith(github.run_number, '8')) && 5 || (endsWith(github.run_number, '3') || endsWith(github.run_number, '9')) && 6 || endsWith(github.run_number, '4') && 7 || 8 }}
+      queue: max
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:

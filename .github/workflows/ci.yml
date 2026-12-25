@@ -12,9 +12,15 @@ name: CI
 # Light (every pull request and push to main): lint, types, hygiene, secret
 # scan, audit, tests, build. Full (every job): a manual run (`gh workflow run
 # ci.yml --ref <branch>`), or every run once the repository variable CI_FULL
-# is `true`. The full-only jobs of hand-started runs share four waiting lines of
-# about equal length (`ci-full-by-hand-1` to `-4`): all 12 at once kept a push's
-# last checks waiting for up to 12 minutes (#991).
+# is `true`.
+#
+# A push to main gets its machines first (#966). Its jobs never wait in a line;
+# the other regular heavy work takes turns in ten lines shared by all workflows,
+# one job each, so about half of the 20 machines are left for the jobs of a push:
+#   side-1, side-2                 pictures: web-shots, web-speed, theme-art
+#   side-3 to side-8               tests: hand-started runs of this file, try, e2e-one
+#   game-server-tests-1, -2        the tests on a real game server
+# A new heavy workflow joins one of these lines (`concurrency` with `queue: max`).
 #
 # The game and desktop suites run in suites.yml ("CI suites"), so
 # this run (what autoship reads) ends when the gate jobs end (#991).
@@ -55,6 +61,7 @@ jobs:
   # Two jobs side by side: together they run out of memory, in a row they take 4 minutes (#991).
   types:
     name: Type check (${{ matrix.part }})
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && format('side-{0}', fromJSON('[6,7]')[strategy.job-index]) || format('ci-{0}-types-{1}', github.run_id, matrix.part) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 12 # normally 5; a hung runner blocks every later push
     strategy: { fail-fast: false, matrix: { part: [packages, web] } }
@@ -86,6 +93,7 @@ jobs:
 
   audit:
     name: Lint & audit
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-8' || format('ci-{0}-audit', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
@@ -144,6 +152,7 @@ jobs:
 
   test:
     name: Tests (MongoDB replica set)
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && format('side-{0}', fromJSON('[3,4,5,6,7,8,3,4,5]')[strategy.job-index]) || format('ci-{0}-tests-{1}', github.run_id, matrix.group) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     strategy:
@@ -176,7 +185,7 @@ jobs:
   game-probe:
     name: Game API protocol probe (short mode)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -212,7 +221,7 @@ jobs:
   chaos:
     name: Chaos (fault injection)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -241,6 +250,7 @@ jobs:
 
   build:
     name: Build
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-8' || format('ci-{0}-build', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 30
     outputs:
@@ -301,7 +311,7 @@ jobs:
   extension-e2e:
     name: Extension e2e
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
@@ -327,7 +337,7 @@ jobs:
   native-bundle:
     name: Native bundle (expo export, Android)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -362,7 +372,7 @@ jobs:
   e2e:
     name: E2E (${{ matrix.part }})
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-${{ matrix.line }}", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && format('side-{0}', fromJSON('[0,3,4,5,6]')[matrix.line]) || format('ci-full-{0}-{1}', github.run_id, matrix.line) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 45
     strategy:
@@ -420,7 +430,7 @@ jobs:
   e2e-docs:
     name: E2E (docs site)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
@@ -461,7 +471,7 @@ jobs:
   native-e2e:
     name: E2E (native app, web target)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-4", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-6' || format('ci-full-{0}-4', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
@@ -500,7 +510,7 @@ jobs:
   ops-smoke:
     name: Ops runtime checks
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-2", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-4' || format('ci-full-{0}-2', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
@@ -530,7 +540,7 @@ jobs:
   docker-images:
     name: Docker images (build + run read-only)
     if: github.event_name == 'workflow_dispatch' || vars.CI_FULL == 'true'
-    concurrency: { group: "ci-full-${{ github.event_name == 'workflow_dispatch' && 'by-hand' || github.run_id }}-3", queue: max }
+    concurrency: { group: "${{ github.event_name == 'workflow_dispatch' && 'side-5' || format('ci-full-{0}-3', github.run_id) }}", queue: max }
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 45
     env:
@@ -675,10 +685,14 @@ jobs:
         with: { sbom: "${{ runner.temp }}/sbom/hype-discord-bot.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
 
   # The release images of a push to main, built next to its checks: a green
-  # commit always has them and no commit builds them twice (#991).
+  # commit always has them and no commit builds them twice (#991). They start when
+  # the two minutes of `audit` are over, passed or not: the type check, the tests
+  # and the build get the free machines first, and the images are still ready
+  # before the last test ends (#966).
   images:
     name: Release images
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: audit
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/release-images.yml
 
   # The deploy signal (autoship, #991). Biome, scans, full-only suites: CI OK.
@@ -697,10 +711,12 @@ jobs:
   # The one check to require on main (docs/ops/ci.md): fails when any job
   # failed or was cancelled; the full-only jobs of a light run count as
   # passed. The game and desktop suites report as "Suites OK" (suites.yml).
+  # It reads the jobs of `ship-ok` itself and does not wait for it: the next push
+  # starts when both ended, and each waits for a machine of its own (#966).
   ci-ok:
     name: CI OK
     if: always()
-    needs: [types, audit, test, game-probe, chaos, build, native-bundle, extension-e2e, e2e, e2e-docs, native-e2e, ops-smoke, docker-images, images, ship-ok]
+    needs: [types, audit, test, game-probe, chaos, build, native-bundle, extension-e2e, e2e, e2e-docs, native-e2e, ops-smoke, docker-images, images]
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
