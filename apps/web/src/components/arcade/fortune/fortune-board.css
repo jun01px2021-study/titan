@@ -277,7 +277,7 @@ button.ff-tag:disabled {
 	cursor: default;
 }
 .ff-tag-name {
-	max-width: 11em;
+	max-width: 14em;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-size: 1.05em;
