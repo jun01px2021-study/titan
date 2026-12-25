@@ -142,6 +142,16 @@ function AdventView({
 			openDoor(day);
 		}
 	};
+	// A link to a door (`?door=24`, the home page's Open) is a press on it.
+	const linked = useRef(false);
+	useEffect(() => {
+		const asked = new URLSearchParams(window.location.search).get("door");
+		const day = Number(asked);
+		if (!linked.current && calendar.doors.some((d) => d.day === day)) {
+			pick(day);
+		}
+		linked.current = true;
+	});
 	const finishReveal = () => {
 		if (!revealed) {
 			return;

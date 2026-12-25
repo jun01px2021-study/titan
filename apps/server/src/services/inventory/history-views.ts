@@ -265,6 +265,8 @@ export async function getItemHistory(
 		description: "",
 	};
 	const copy = copies.get(serial);
+	const kind = stateOf(current);
+	const own = kind === "held" && str(current.holderId) === viewer?.id;
 	return {
 		details,
 		events,
@@ -281,8 +283,9 @@ export async function getItemHistory(
 		})),
 		serial,
 		state: {
+			copyId: own ? str(current.rowId) : null,
 			holder: players.get(current.holderId),
-			kind: stateOf(current),
+			kind,
 			since: (heldSince ?? current.at).toISOString(),
 		},
 		stats: {

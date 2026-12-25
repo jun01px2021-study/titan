@@ -8,7 +8,7 @@ import { useMe } from "@/hooks/use-me";
 import { PartyInviteDialog } from "./party-invite-dialog";
 
 /**
- * The button of a party on the board: join it (add its leader on Steam), or
+ * The button of a party on the board: add its leader on Steam to join it, or
  * on the viewer's own party, invite players to it.
  */
 export function PartyJoin({ party }: { party: LfgParty }) {
@@ -18,12 +18,12 @@ export function PartyJoin({ party }: { party: LfgParty }) {
 	}
 	return (
 		<a
-			aria-label={`Join ${party.title}: add ${party.leader.name} as a friend on Steam`}
+			aria-label={`Add ${party.leader.name} as a friend on Steam to join ${party.title}`}
 			className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-foreground/8 px-2.5 font-medium text-xs hover:bg-foreground/14"
 			href={`steam://friends/add/${party.leader.steamId}`}
 		>
 			<UserPlusIcon aria-hidden="true" className="size-3.5" />
-			Join
+			Add friend
 		</a>
 	);
 }

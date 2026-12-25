@@ -185,6 +185,16 @@ describe("the copy a history page and a drops row show", () => {
 		expect(feed.items[0]).toMatchObject({ item: own, serial });
 	});
 
+	test("name the copy's inventory row to its owner only", async () => {
+		const { id: copyId, owner, serial } = await foundCopy();
+		const other = await makePlayer("bob");
+		const copyFor = async (viewer: { id: string } | null) =>
+			(await getItemHistory(serial, viewer, { limit: 20 }))?.state.copyId;
+		expect(await copyFor({ id: String(owner.userId) })).toBe(copyId);
+		expect(await copyFor({ id: String(other.userId) })).toBeNull();
+		expect(await copyFor(null)).toBeNull();
+	});
+
 	test("say nothing about what is in a present", async () => {
 		const { id: copyId, itemId, serial } = await foundCopy();
 		const giver = await makePlayer("bob");

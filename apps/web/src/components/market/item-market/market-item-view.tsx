@@ -1,7 +1,6 @@
 "use client";
 
 import { isPetType, PET_EGG_ITEM_TYPE } from "@hype/contracts/pets";
-import type { Route } from "next";
 import dynamic from "next/dynamic";
 import { type ReactNode, type Ref, useState } from "react";
 
@@ -108,6 +107,7 @@ export function MarketItemView({
 			<BackLink href="/market">Market</BackLink>
 			<ItemHero
 				cheapest={cheapest}
+				copyId={copy}
 				count={count}
 				item={item}
 				onBuy={onBuy}
@@ -116,9 +116,6 @@ export function MarketItemView({
 					copy && sellNow ? () => market.onSellNow(copy, sellNow) : undefined
 				}
 				pending={buyPending || market.pending}
-				sellHref={
-					(copy ? `/market?sell=${copy}` : undefined) as Route | undefined
-				}
 				sellNow={sellNow}
 				viewer={viewer}
 			/>

@@ -32,6 +32,11 @@ const HeadStage = dynamic(() =>
 	import("@/components/bounty-heads/head-art").then((m) => m.HeadStage)
 );
 
+// Only the owner of the copy has something to press.
+const OwnCopyActions = dynamic(() =>
+	import("./own-copy-actions").then((m) => m.OwnCopyActions)
+);
+
 /** Where a copy is now: the chip, and the words before its holder. */
 const STATES: Record<
 	ItemState,
@@ -191,6 +196,7 @@ function GiftLine({ gift }: { gift: ItemGiftView }) {
  */
 export function ItemPapers({ history }: { history: ItemHistory }) {
 	const { item, serial, stats } = history;
+	const { copyId } = history.state;
 	// How it looks or sounds in game, as in the item popover (#1651).
 	const { gone } = STATES[history.state.kind];
 	const preview = useItemPreview(
@@ -251,6 +257,9 @@ export function ItemPapers({ history }: { history: ItemHistory }) {
 					) : null}
 					{item.pet ? <PetFacts className="max-w-md" pet={item.pet} /> : null}
 					<StateLine history={history} />
+					{copyId && item.id ? (
+						<OwnCopyActions copyId={copyId} itemId={item.id} />
+					) : null}
 					{history.gift ? <GiftLine gift={history.gift} /> : null}
 					{preview.kind === "none" ? null : (
 						<LazyItemPreview className="max-w-md" item={preview.item} />

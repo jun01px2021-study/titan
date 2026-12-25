@@ -254,6 +254,8 @@ export const itemHistorySchema = z.object({
 	owners: z.array(historyOwnerSchema),
 	serial: z.number(),
 	state: z.object({
+		/** The viewer's own copy in their inventory, by its id there (#2030). */
+		copyId: z.string().nullable().optional(),
 		holder: historyPlayerSchema.nullable(),
 		kind: z.enum(ITEM_STATES),
 		since: z.string(),

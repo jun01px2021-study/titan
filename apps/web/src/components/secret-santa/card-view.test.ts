@@ -114,7 +114,7 @@ describe("santaCardView", () => {
 			},
 			outgoing: outgoing({ canChange: false, canUnwrap: false }),
 		});
-		expect(label(ready)).toBe("Open your gift");
+		expect(label(ready)).toBe("Go to your gift");
 	});
 
 	test("the track and the shake follow the viewer's gift", () => {

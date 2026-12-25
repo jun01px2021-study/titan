@@ -1,10 +1,8 @@
 "use client";
 
 import { plainText, shownName } from "@hype/contracts/colour-codes";
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { Button } from "@hype/ui/components/button";
 import { TagIcon } from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
 import { Coin3D } from "@/components/core/coin/coin-3d";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -16,6 +14,7 @@ import { shownItem } from "@/components/items/preview/preview-from";
 import { useItemPreview } from "@/components/items/preview/use-item-preview";
 import { ShareToFeedButton } from "@/components/items/share/share-to-feed";
 import { feeWords } from "@/components/market/sell/sell-now-offer";
+import { SellCopyButton } from "@/components/market/sell-copy-button";
 import type { Listing, MarketItem } from "@/components/market/types";
 import { ColouredText } from "@/components/name-tags/coloured-text";
 import { DetailHero } from "@/components/site/detail-hero";
@@ -49,7 +48,7 @@ export function ItemHero({
 	onPlaceOrder,
 	sellNow,
 	onSellNow,
-	sellHref,
+	copyId,
 }: {
 	item: MarketItem;
 	cheapest: Listing | undefined;
@@ -62,8 +61,8 @@ export function ItemHero({
 	/** Cents a waiting buyer pays, when the viewer owns a copy to sell. */
 	sellNow?: number | null;
 	onSellNow?: () => void;
-	/** Where "Sell yours" goes (the sell dialog with this item picked). */
-	sellHref?: Route;
+	/** The viewer's copy that "List yours" puts on the market. */
+	copyId?: string | null;
 }) {
 	// The item's in-game preview (the same one the shop dialog and the
 	// inspect window show); nothing for items without one. A kept weapon's
@@ -150,14 +149,11 @@ export function ItemHero({
 								Place buy order
 							</Button>
 						) : null}
-						{sellHref ? (
-							<Link
-								className={buttonVariants({ variant: "ghost" })}
-								href={sellHref}
-							>
+						{copyId ? (
+							<SellCopyButton copyId={copyId} variant="ghost">
 								<TagIcon data-icon="inline-start" />
 								List yours
-							</Link>
+							</SellCopyButton>
 						) : null}
 						<ShareToFeedButton
 							name={item.name}

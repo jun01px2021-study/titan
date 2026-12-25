@@ -1,54 +1,18 @@
 "use client";
 
 import type { CatalogRow } from "@hype/contracts/item-catalog-schemas";
-import { Button } from "@hype/ui/components/button";
 import { CheckCircle2Icon, StoreIcon } from "lucide-react";
 import type { Route } from "next";
-import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useState } from "react";
 
-import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import {
 	EquipButton,
 	useEquipDialog,
 } from "@/components/inventory/equip-button";
-import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { ItemNowButton } from "@/components/inventory/item-now-button";
 import { useMine } from "@/components/inventory/use-mine";
+import { SellCopyButton } from "@/components/market/sell-copy-button";
 import { countLabel } from "@/lib/format";
-
-/* The sell form is a chunk of its own, loaded on first open. */
-const SellItemDialog = dynamic(
-	() =>
-		import("@/components/market/sell-item-dialog").then(
-			(m) => m.SellItemDialog
-		),
-	{ ssr: false }
-);
-
-/** Lists one of the player's copies, with the sell form opened here. */
-function SellCopy({ copyId }: { copyId: string }) {
-	const [open, setOpen] = useState(false);
-	const mounted = useOpenedOnce(open);
-	const invalidate = useInvalidateInventory();
-	return (
-		<>
-			<Button onClick={() => setOpen(true)} size="sm" variant="outline">
-				<StoreIcon />
-				Sell
-			</Button>
-			{mounted ? (
-				<SellItemDialog
-					initialItemId={copyId}
-					onListed={invalidate}
-					onOpenChange={setOpen}
-					open={open}
-				/>
-			) : null}
-		</>
-	);
-}
 
 /**
  * "You own 2 copies" for a signed-in player who has the item, with Open, Use,
@@ -88,7 +52,10 @@ export function OwnedLine({ item }: { item: CatalogRow }) {
 				onEquip={equipping.equip}
 			/>
 			{item.marketable && data.sellableId ? (
-				<SellCopy copyId={data.sellableId} />
+				<SellCopyButton copyId={data.sellableId} size="sm" variant="outline">
+					<StoreIcon />
+					Sell
+				</SellCopyButton>
 			) : null}
 			{equipping.layer}
 		</div>

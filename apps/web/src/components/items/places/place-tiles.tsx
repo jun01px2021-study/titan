@@ -91,7 +91,7 @@ function foundTiles(places: ItemPlaces): PlaceTile[] {
 			href: `/inventory?item=${itemId}`,
 			icon: PackageIcon,
 			label: "Inventory",
-			name: `Open in your inventory, you own ${formatNumber(owned)}`,
+			name: `Find in your inventory, you own ${formatNumber(owned)}`,
 		});
 	}
 	if (shop) {

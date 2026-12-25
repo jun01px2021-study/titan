@@ -86,7 +86,7 @@ function viewerCard(
 	const { incoming, outgoing: out } = viewer;
 	if (incoming?.canOpen) {
 		return {
-			action: { href: SANTA_HREF, label: "Open your gift" },
+			action: { href: SANTA_HREF, label: "Go to your gift" },
 			line: "Your gift is here.",
 			sealed: true,
 		};
