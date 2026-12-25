@@ -124,7 +124,7 @@ class Fetcher {
 		return false;
 	}
 
-	/** One spelling per folder: the builder looks into the first it finds. */
+	/** One spelling per folder, as on a player's disk. */
 	private place(path: string): string {
 		let folder = "";
 		const segments = path.split("/");

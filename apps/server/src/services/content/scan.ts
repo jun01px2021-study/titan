@@ -211,27 +211,34 @@ async function listDir(
  * The on-disk spelling of a manifest path under `root`, or null. Each folder
  * and file name matches exactly first, then ignoring case: configs don't
  * always match the case of the files, and FastDL hosts are case-sensitive.
+ * A disk can hold a folder in two spellings, so each one is tried.
  */
-export async function resolvePathCase(
+export function resolvePathCase(
 	root: string,
 	path: string,
 	cache: Map<string, string[]> = new Map()
 ): Promise<string | null> {
-	const found: string[] = [];
-	for (const segment of path.split("/")) {
-		// biome-ignore lint/performance/noAwaitInLoops: each folder depends on the last
-		const names = await listDir(join(root, ...found), cache);
-		const lower = segment.toLowerCase();
-		const name =
-			names.find((n) => n === segment) ??
-			names.find((n) => n.toLowerCase() === lower);
-		if (name === undefined || isIgnored(name)) {
-			return null;
+	const segments = path.split("/");
+	const search = async (found: readonly string[]): Promise<string | null> => {
+		const segment = segments[found.length];
+		if (segment === undefined) {
+			const info = await stat(join(root, ...found)).catch(() => null);
+			return info?.isFile() ? found.join("/") : null;
 		}
-		found.push(name);
-	}
-	const info = await stat(join(root, ...found)).catch(() => null);
-	return info?.isFile() ? found.join("/") : null;
+		const lower = segment.toLowerCase();
+		const names = (await listDir(join(root, ...found), cache))
+			.filter((name) => name.toLowerCase() === lower && !isIgnored(name))
+			.sort((a, b) => Number(b === segment) - Number(a === segment));
+		for (const name of names) {
+			// biome-ignore lint/performance/noAwaitInLoops: first match wins
+			const match = await search([...found, name]);
+			if (match !== null) {
+				return match;
+			}
+		}
+		return null;
+	};
+	return search([]);
 }
 
 /** A file under a content root: its manifest path, and where it is on disk. */

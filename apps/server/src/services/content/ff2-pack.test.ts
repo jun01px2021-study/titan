@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import {
 	FF2_CORE_FILES,
@@ -255,6 +255,26 @@ describe("scanListedFiles", () => {
 		expect(await resolvePathCase(root, "sound/boss/thumbs.db")).toBeNull();
 		expect(await resolvePathCase(root, "sound/boss")).toBeNull();
 		expect(await resolvePathCase(root, "sound/none.mp3")).toBeNull();
+	});
+
+	test("resolvePathCase looks into both spellings of a folder", async () => {
+		// Two folders on a server's disk; one on Windows and macOS.
+		for (const file of ["CoF/Slower/head.vtf", "cof/slower/hand.vtf"]) {
+			const path = join(root, "materials", file);
+			// biome-ignore lint/performance/noAwaitInLoops: the order matters
+			await mkdir(dirname(path), { recursive: true });
+			await writeFile(path, file);
+		}
+		for (const name of ["head.vtf", "hand.vtf"]) {
+			for (const folder of ["CoF/Slower", "cof/slower", "COF/SLOWER"]) {
+				// biome-ignore lint/performance/noAwaitInLoops: small tree
+				const found = await resolvePathCase(
+					root,
+					`materials/${folder}/${name}`
+				);
+				expect(found?.toLowerCase()).toBe(`materials/cof/slower/${name}`);
+			}
+		}
 	});
 
 	test("hashes present files once, reports missing ones, skips optional ones", async () => {
