@@ -1,12 +1,18 @@
 // The staff queue of community votes (#393): what no moderator has accepted or
 // closed yet, oldest first. A vote whose time ran out still waits here.
 import type { CommunityVoteQueueResponse } from "@hype/contracts/community-votes";
-import { type VoteCategory, VoteModel } from "@hype/db";
+import { VoteBetPoolModel, type VoteCategory, VoteModel } from "@hype/db";
 import { cursorFilter, cursorPage } from "@hype/db/lib/pagination";
 
-import { authorOf, deletedFilter, loadAuthors } from "./common";
-import { categoryFilter, tallyRowsByVote } from "./vote-queries";
-import { categoryOf, isExpired, summarizeTally } from "./vote-rules";
+import { renderContentMarkdown } from "../core/format";
+import { authorOf, deletedFilter, loadAuthors, type ObjectId } from "./common";
+import { categoryFilter, optionsByVote, tallyRowsByVote } from "./vote-queries";
+import {
+	categoryOf,
+	isExpired,
+	resultRows,
+	summarizeTally,
+} from "./vote-rules";
 
 /** Not reviewed yet; the oldest votes may have no result stored. */
 const pendingFilter = (): Record<string, unknown> => ({
@@ -17,6 +23,15 @@ const pendingFilter = (): Record<string, unknown> => ({
 /** For the count beside the staff menu entry. */
 export const countPendingVotes = (): Promise<number> =>
 	VoteModel.countDocuments(pendingFilter()).exec();
+
+/** Votes players can bet on now: staff bet too, so nobody reads the results. */
+async function openBetVotes(voteIds: ObjectId[]): Promise<Set<string>> {
+	const ids = await VoteBetPoolModel.distinct("voteId", {
+		status: "open",
+		voteId: { $in: voteIds },
+	});
+	return new Set(ids.map(String));
+}
 
 export async function listPendingVotes({
 	category,
@@ -36,15 +51,21 @@ export async function listPendingVotes({
 		.limit(limit + 1)
 		.lean();
 	const page = cursorPage(docs, limit, (v) => ({ id: v._id, v: v.createdAt }));
-	const [authors, tallies] = await Promise.all([
+	const ids = page.items.map((v) => v._id);
+	const [authors, options, tallies, betsOpen] = await Promise.all([
 		loadAuthors(page.items.map((v) => v.userId)),
-		tallyRowsByVote(page.items.map((v) => v._id)),
+		optionsByVote(ids),
+		tallyRowsByVote(ids),
+		openBetVotes(ids),
 	]);
 	const now = Date.now();
 	return {
 		items: page.items.map((v) => {
 			const id = String(v._id);
 			const author = authorOf(authors, v.userId);
+			const opts = options.get(id) ?? [];
+			const tally = summarizeTally(opts, tallies.get(id) ?? []);
+			const expired = isExpired(v, now);
 			return {
 				author: {
 					avatar: author.avatar || null,
@@ -54,11 +75,14 @@ export async function listPendingVotes({
 				},
 				category: categoryOf(v),
 				createdAt: v.createdAt.toISOString(),
+				descriptionHtml: renderContentMarkdown(v.description ?? ""),
 				endsAt: v.endsAt?.toISOString() ?? null,
-				expired: isExpired(v, now),
+				expired,
 				id,
+				options: opts.map((o) => ({ id: o.id, text: o.text })),
+				results: betsOpen.has(id) && !expired ? null : resultRows(opts, tally),
 				title: v.title,
-				votes: summarizeTally([], tallies.get(id) ?? []).votes,
+				votes: tally.votes,
 			};
 		}),
 		nextCursor: page.nextCursor,

@@ -1180,7 +1180,30 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"items":{"type":"array","items":{"type":"object","properties":{"author":{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},"category":{"type":"string","enum":["bug","suggestion","none"]},"createdAt":{"type":"string"},"endsAt":{"type":["string","null"]},"expired":{"type":"boolean"},"id":{"type":"string"},"title":{"type":"string"},"votes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["author","category","createdAt","endsAt","expired","id","title","votes"],"additionalProperties":false}},"nextCursor":{"type":["string","null"]}},
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},
+													"category": {"type":"string","enum":["bug","suggestion","none"]},
+													"createdAt": {"type":"string"},
+													"descriptionHtml": {"type":"string"},
+													"endsAt": {"type":["string","null"]},
+													"expired": {"type":"boolean"},
+													"id": {"type":"string"},
+													"options": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"text":{"type":"string"}},"required":["id","text"],"additionalProperties":false}},
+													"results": {"anyOf":[{"type":"array","items":{"type":"object","properties":{"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"optionId":{"type":"string"},"percentage":{"type":"number"},"text":{"type":"string"},"ticketCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"winner":{"type":"boolean"}},"required":["count","optionId","percentage","text","ticketCount","winner"],"additionalProperties":false}},{"type":"null"}]},
+													"title": {"type":"string"},
+													"votes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["author","category","createdAt","descriptionHtml","endsAt","expired","id","options","results","title","votes"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
 									"required": ["items","nextCursor"],
 									"additionalProperties": false
 								}

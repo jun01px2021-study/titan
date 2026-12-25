@@ -93,6 +93,7 @@ export function useAddressMemory(
 	const [state, setState] = useState<"arriving" | "ready" | "restoring">(
 		linked || isAway ? "ready" : "arriving"
 	);
+	const [restored, setRestored] = useState(false);
 
 	// Runs when the address changed; the rest comes from the same render.
 	useBeforePaint(() => {
@@ -130,6 +131,8 @@ export function useAddressMemory(
 				)
 			);
 		}
+		// The first change after "restoring" is the saved view that came back.
+		setRestored(state === "restoring");
 		setState("ready");
 	}, [now, isAway]);
 
@@ -159,6 +162,8 @@ export function useAddressMemory(
 			list.reset();
 			go(hrefWith(list.toParams(list.defaults)));
 		},
+		/** True while the view is the saved one: nobody chose it on this visit. */
+		restored,
 		state,
 	};
 }

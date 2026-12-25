@@ -86,6 +86,10 @@ export interface OptionRef {
 	position: number;
 }
 
+export interface OptionRow extends OptionRef {
+	text: string;
+}
+
 export interface Tally {
 	counts: Map<string, OptionCount>;
 	/** Ticket rows on the vote (including rows of options deleted since). */
@@ -139,3 +143,20 @@ export function summarizeTally(
 	}
 	return { counts, tickets, votes, winnerId };
 }
+
+/** Every option with its answers, for the result bars. */
+export const resultRows = (options: readonly OptionRow[], tally: Tally) =>
+	options.map((o) => {
+		const { count, tickets } = tally.counts.get(o.id) ?? {
+			count: 0,
+			tickets: 0,
+		};
+		return {
+			count,
+			optionId: o.id,
+			percentage: percentOf(count, tally.votes),
+			text: o.text,
+			ticketCount: tickets,
+			winner: tally.winnerId === o.id,
+		};
+	});

@@ -90,6 +90,16 @@ export interface MyVote {
 	views: number;
 }
 
+/** One option of a vote, with how many picked it. */
+export interface VoteResultRow {
+	count: number;
+	optionId: string;
+	percentage: number;
+	text: string;
+	ticketCount: number;
+	winner: boolean;
+}
+
 export interface VoteDetail {
 	/** Bets with Lucky Coins on the outcome (#397); null without them. */
 	bets: VoteBetsView | null;
@@ -112,16 +122,7 @@ export interface VoteDetail {
 		/** Staff can turn the bets on or off. */
 		canSetBets: boolean;
 	};
-	results:
-		| {
-				count: number;
-				optionId: string;
-				percentage: number;
-				text: string;
-				ticketCount: number;
-				winner: boolean;
-		  }[]
-		| null;
+	results: VoteResultRow[] | null;
 	resultsHidden: boolean;
 	stats: {
 		uniqueVoters: number;

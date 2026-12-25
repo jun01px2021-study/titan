@@ -15,6 +15,14 @@ import { offerReset } from "./filter-resets";
 /** For the pages whose tabs switch in place. */
 export const IN_PLACE = { inPlace: true } as const;
 
+export interface FilterMemory {
+	/** A filter, sort or view differs from the default. */
+	changed: boolean;
+	reset: () => void;
+	/** This browser's saved filters are on, not ones picked on this visit. */
+	restored: boolean;
+}
+
 /** The filters are read in the browser: no trip to the server for them. */
 const replaceAddress = (href: string) =>
 	window.history.replaceState(null, "", href);
@@ -32,7 +40,11 @@ const replaceAddress = (href: string) =>
 export function useUrlFilters<K extends string>(
 	defaults: Record<K, string>,
 	{ inPlace = false }: { inPlace?: boolean } = {}
-): [Record<K, string>, (patch: Partial<Record<K, string>>) => void] {
+): [
+	Record<K, string>,
+	(patch: Partial<Record<K, string>>) => void,
+	FilterMemory,
+] {
 	const router = useRouter();
 	const pathname = usePathname();
 	const params = useSearchParams();
@@ -52,7 +64,7 @@ export function useUrlFilters<K extends string>(
 		const { choices, linkedBy, name } = memoryOf(pathname, defaults);
 		return addressList(name, choices, linkedBy);
 	}, [pathname, defaults]);
-	const { changed, reset } = useAddressMemory(list, replaceAddress);
+	const { changed, reset, restored } = useAddressMemory(list, replaceAddress);
 	const latestReset = useRef(reset);
 	useEffect(() => {
 		latestReset.current = reset;
@@ -90,5 +102,25 @@ export function useUrlFilters<K extends string>(
 		[defaults, inPlace, params, pathname, router]
 	);
 
-	return [filters, setFilters];
+	const memory = useMemo(
+		() => ({ changed, reset: () => latestReset.current(), restored }),
+		[changed, restored]
+	);
+	return [filters, setFilters, memory];
+}
+
+/**
+ * A saved filter that fits nothing any more must not hide what waits (#2002):
+ * pass whether the list came back empty, and it shows everything instead. A
+ * filter picked on this visit, or one in a link, stays.
+ */
+export function useNothingHidden(
+	{ reset, restored }: FilterMemory,
+	isEmpty: boolean
+) {
+	useEffect(() => {
+		if (restored && isEmpty) {
+			reset();
+		}
+	}, [isEmpty, reset, restored]);
 }

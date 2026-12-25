@@ -36,8 +36,9 @@ import {
 	isExpired,
 	isResolved,
 	isVotingOpen,
-	type OptionRef,
+	type OptionRow,
 	percentOf,
+	resultRows,
 	summarizeTally,
 	type TallyRow,
 	voteStatusLabel,
@@ -69,11 +70,7 @@ export const canEditVote = (vote: { userId: unknown }, actor: Actor | null) =>
 
 /* ------------------------------ aggregation ------------------------------- */
 
-interface OptionRow extends OptionRef {
-	text: string;
-}
-
-async function optionsByVote(voteIds: ObjectId[]) {
+export async function optionsByVote(voteIds: ObjectId[]) {
 	const options = await VoteOptionModel.find(
 		{ voteId: { $in: voteIds } },
 		{ position: 1, text: 1, voteId: 1 }
@@ -377,19 +374,7 @@ export async function getVoteDetail(
 			canEdit: canEditVote(vote, shown),
 			canSetBets: canSetVoteBets(vote, opts.length, { betsOpen, mod }),
 		},
-		results: resultsHidden
-			? null
-			: byText.map((o) => {
-					const c = t.counts.get(o.id) ?? { count: 0, tickets: 0 };
-					return {
-						count: c.count,
-						optionId: o.id,
-						percentage: percentOf(c.count, t.votes),
-						text: o.text,
-						ticketCount: c.tickets,
-						winner: t.winnerId === o.id,
-					};
-				}),
+		results: resultsHidden ? null : resultRows(byText, t),
 		resultsHidden,
 		stats: {
 			uniqueVoters: voters,

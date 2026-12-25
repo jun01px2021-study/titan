@@ -4,6 +4,7 @@ import type {
 	CommunityVoteQueueItem,
 	CommunityVoteQueueResponse,
 } from "@hype/contracts/community-votes";
+import { Button } from "@hype/ui/components/button";
 import {
 	keepPreviousData,
 	useInfiniteQuery,
@@ -20,17 +21,21 @@ import { StatusPill } from "@/components/admin/kit/status-pill";
 import { EmptyState, Panel } from "@/components/admin/kit/surface";
 import {
 	IN_PLACE,
+	useNothingHidden,
 	useUrlFilters,
 } from "@/components/admin/kit/use-url-filters";
+import { Fold } from "@/components/core/fold";
 import { Num } from "@/components/core/num";
 import {
 	InfiniteEnd,
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { Prose } from "@/components/site/prose";
 import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { ReviewActions } from "@/components/workshop/review-actions";
+import { ResultBars } from "@/components/workshop/vote-results";
 import { api } from "@/lib/api-client";
 
 import { WORKSHOP_REVIEWS_KEY } from "./review-bits";
@@ -60,7 +65,7 @@ const EMPTY = {
 
 /** Community votes nobody has reviewed yet, oldest first (#393). */
 export function CommunityVoteList() {
-	const [filters, setFilters] = useUrlFilters(DEFAULTS, IN_PLACE);
+	const [filters, setFilters, memory] = useUrlFilters(DEFAULTS, IN_PLACE);
 	const category =
 		CATEGORIES.find((c) => c.value === filters.category)?.value ?? "all";
 	const client = useQueryClient();
@@ -78,6 +83,10 @@ export function CommunityVoteList() {
 		queryKey: [...LIST_KEY, category],
 	});
 	const items = uniqueItems(query.data?.pages, (vote) => vote.id);
+	useNothingHidden(
+		memory,
+		query.isSuccess && !query.isPlaceholderData && items.length === 0
+	);
 	const empty = EMPTY[category === "all" ? "none" : "filtered"];
 	const refresh = () => {
 		client.invalidateQueries({ queryKey: LIST_KEY });
@@ -100,13 +109,24 @@ export function CommunityVoteList() {
 			</p>
 			<QueryState
 				empty={
-					<EmptyState hint={empty.hint} icon={VoteIcon} title={empty.title} />
+					<EmptyState
+						action={
+							category === "all" ? undefined : (
+								<Button onClick={memory.reset} variant="outline">
+									Show all votes
+								</Button>
+							)
+						}
+						hint={empty.hint}
+						icon={VoteIcon}
+						title={empty.title}
+					/>
 				}
 				error={query.error}
 				isEmpty={items.length === 0}
 				loading={query.isPending}
 				onRetry={query.refetch}
-				skeleton={<SkeletonList className="h-28" count={3} />}
+				skeleton={<SkeletonList className="h-80" count={3} />}
 			>
 				<ul className="grid gap-3">
 					{items.map((vote) => (
@@ -119,13 +139,14 @@ export function CommunityVoteList() {
 					count={items.length}
 					noun="votes"
 					query={query}
-					skeletonClassName="h-28 rounded-xl"
+					skeletonClassName="h-80 rounded-xl"
 				/>
 			</QueryState>
 		</div>
 	);
 }
 
+/** One vote with its question, options and answers, and the buttons. */
 function VoteRow({
 	onChanged,
 	vote,
@@ -133,64 +154,120 @@ function VoteRow({
 	onChanged: () => void;
 	vote: CommunityVoteQueueItem;
 }) {
+	return (
+		<Panel className="grid gap-5">
+			<VoteHead vote={vote} />
+			<div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-8">
+				<div className="grid min-w-0 content-start gap-5">
+					{vote.descriptionHtml ? (
+						<Fold limit={260}>
+							<Prose html={vote.descriptionHtml} />
+						</Fold>
+					) : null}
+					<Fold limit={420}>
+						<Answers vote={vote} />
+					</Fold>
+				</div>
+				<div className="grid min-w-0 content-start gap-4 lg:sticky lg:top-20 lg:self-start">
+					<p className="text-muted-foreground text-sm">
+						<Num className="font-semibold text-foreground" value={vote.votes} />{" "}
+						{vote.votes === 1 ? "answer" : "answers"} so far
+					</p>
+					<div className="[&_a]:min-h-11 [&_button]:min-h-11">
+						<ReviewActions
+							apiPath={`/api/workshop/votes/${vote.id}`}
+							closeDescription="Closing ends voting. The reason is shown on the vote."
+							editHref={`/forum/votes/${vote.id}/edit`}
+							noun="vote"
+							onChanged={onChanged}
+							permissions={{ canAccept: true, canClose: true, canEdit: true }}
+						/>
+					</div>
+				</div>
+			</div>
+		</Panel>
+	);
+}
+
+/** The options with their answers, or alone while players bet on them. */
+function Answers({
+	vote: { options, results },
+}: {
+	vote: CommunityVoteQueueItem;
+}) {
+	if (options.length === 0) {
+		return (
+			<p className="text-muted-foreground text-sm">This vote has no options.</p>
+		);
+	}
+	if (results) {
+		return <ResultBars results={results} wrap />;
+	}
+	return (
+		<div className="grid gap-3">
+			<ul className="grid gap-2 text-sm">
+				{options.map((option) => (
+					<li className="break-words rounded-lg bg-tint p-3" key={option.id}>
+						{option.text}
+					</li>
+				))}
+			</ul>
+			<p className="text-muted-foreground text-sm">
+				Players can bet on this vote, so the results stay hidden until the bets
+				close.
+			</p>
+		</div>
+	);
+}
+
+/** What is asked, by whom, and until when. */
+function VoteHead({ vote }: { vote: CommunityVoteQueueItem }) {
 	const { author } = vote;
 	return (
-		<Panel className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
-			<div className="grid min-w-0 gap-3">
-				<span className="flex flex-wrap items-center gap-2">
-					{vote.expired ? (
-						<StatusPill>Ended</StatusPill>
-					) : (
-						<StatusPill dot tone="good">
-							Running
-						</StatusPill>
-					)}
-					{vote.category === "bug" ? (
-						<StatusPill tone="bad">Bug</StatusPill>
-					) : null}
-					{vote.category === "suggestion" ? (
-						<StatusPill tone="accent">Suggestion</StatusPill>
-					) : null}
-				</span>
+		<div className="grid min-w-0 gap-3">
+			<span className="flex flex-wrap items-center gap-2">
+				{vote.expired ? (
+					<StatusPill>Ended</StatusPill>
+				) : (
+					<StatusPill dot tone="good">
+						Running
+					</StatusPill>
+				)}
+				{vote.category === "bug" ? (
+					<StatusPill tone="bad">Bug</StatusPill>
+				) : null}
+				{vote.category === "suggestion" ? (
+					<StatusPill tone="accent">Suggestion</StatusPill>
+				) : null}
+			</span>
+			<h2 className="break-words font-semibold text-lg leading-tight">
 				<Link
-					className="w-fit max-w-full break-words rounded-md py-2.5 font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+					className="rounded-md underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 					href={`/forum/votes/${vote.id}` as Route}
 				>
 					{vote.title}
 				</Link>
+			</h2>
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-muted-foreground text-xs">
 				<Person
 					avatar={author.avatar}
+					className="text-foreground text-sm"
 					id={author.id}
 					name={author.name}
 					size="sm"
 					steamId={author.steamId}
 				/>
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground text-xs">
-					<RelativeTime date={vote.createdAt} prefix="Asked" withTitle />
-					{vote.endsAt ? (
-						<RelativeTime
-							date={vote.endsAt}
-							prefix={vote.expired ? "Ended" : "Ends"}
-							withTitle
-						/>
-					) : (
-						<span>No end date</span>
-					)}
-					<span>
-						<Num value={vote.votes} /> {vote.votes === 1 ? "answer" : "answers"}
-					</span>
-				</div>
+				<RelativeTime date={vote.createdAt} prefix="Asked" withTitle />
+				{vote.endsAt ? (
+					<RelativeTime
+						date={vote.endsAt}
+						prefix={vote.expired ? "Ended" : "Ends"}
+						withTitle
+					/>
+				) : (
+					<span>No end date</span>
+				)}
 			</div>
-			<div className="[&_a]:min-h-11 [&_button]:min-h-11">
-				<ReviewActions
-					apiPath={`/api/workshop/votes/${vote.id}`}
-					closeDescription="Closing ends voting. The reason is shown on the vote."
-					editHref={`/forum/votes/${vote.id}/edit`}
-					noun="vote"
-					onChanged={onChanged}
-					permissions={{ canAccept: true, canClose: true, canEdit: true }}
-				/>
-			</div>
-		</Panel>
+		</div>
 	);
 }

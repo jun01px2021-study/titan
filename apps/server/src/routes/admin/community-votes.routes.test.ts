@@ -5,7 +5,13 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import type { CommunityVoteQueueResponse } from "@hype/contracts/community-votes";
 import type { StaffQueues } from "@hype/contracts/staff-queues";
-import { mongoose, VoteModel, VoteResultModel } from "@hype/db";
+import {
+	mongoose,
+	VoteBetPoolModel,
+	VoteModel,
+	VoteOptionModel,
+	VoteResultModel,
+} from "@hype/db";
 
 import { errorCode } from "../../testing/test-client";
 import { loadParityAdminSuite } from "./parity-admin.fixtures";
@@ -45,7 +51,12 @@ async function waiting(): Promise<number> {
 }
 
 beforeEach(async () => {
-	await Promise.all([VoteModel.deleteMany({}), VoteResultModel.deleteMany({})]);
+	await Promise.all([
+		VoteBetPoolModel.deleteMany({}),
+		VoteModel.deleteMany({}),
+		VoteOptionModel.deleteMany({}),
+		VoteResultModel.deleteMany({}),
+	]);
 });
 
 describe("who may read it", () => {
@@ -119,6 +130,58 @@ describe("what waits", () => {
 			id,
 			votes: 1,
 		});
+	});
+});
+
+describe("the question and the answers", () => {
+	/** Two people for Yes, one ticket on No. */
+	async function seedAnswered(over: Record<string, unknown> = {}) {
+		const id = await seedVote("Night maps?", 1, {
+			description: "Two **dark** maps a week.",
+			...over,
+		});
+		const [yes, no] = await VoteOptionModel.create([
+			{ position: 0, text: "Yes", voteId: id },
+			{ position: 1, text: "No", voteId: id },
+		]);
+		const answer = (optionId: unknown, votingTicket = false) => ({
+			optionId,
+			userId: new mongoose.Types.ObjectId(),
+			voteId: id,
+			votingTicket,
+		});
+		await VoteResultModel.create([
+			answer(yes?._id),
+			answer(yes?._id),
+			answer(no?._id, true),
+		]);
+		return id;
+	}
+
+	test("staff read them without voting first", async () => {
+		await seedAnswered();
+		const [vote] = (await list()).items;
+		expect(vote?.descriptionHtml).toContain("<strong>dark</strong>");
+		expect(vote?.options.map((o) => o.text)).toEqual(["Yes", "No"]);
+		expect(
+			vote?.results?.map((r) => [r.text, r.count, r.percentage, r.ticketCount])
+		).toEqual([
+			["Yes", 2, 100, 0],
+			["No", 0, 0, 1],
+		]);
+		expect(vote?.results?.map((r) => r.winner)).toEqual([true, false]);
+	});
+
+	test("the results stay hidden while players bet on them", async () => {
+		const id = await seedAnswered();
+		await VoteBetPoolModel.collection.insertOne({
+			status: "open",
+			voteId: new mongoose.Types.ObjectId(id),
+		});
+		const [vote] = (await list()).items;
+		expect(vote?.results).toBeNull();
+		expect(vote?.options).toHaveLength(2);
+		expect(vote?.votes).toBe(2);
 	});
 });
 
