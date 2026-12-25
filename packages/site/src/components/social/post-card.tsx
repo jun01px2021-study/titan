@@ -8,6 +8,7 @@ import {
 	lazy,
 	type ReactNode,
 	type RefObject,
+	Suspense,
 	useEffect,
 	useRef,
 	useState,
@@ -76,7 +77,8 @@ const CommentsSheet = dynamic(() => loadSheet().then((m) => m.CommentsSheet), {
 });
 const preloadSheet = preloadChunk(loadSheet);
 
-/* Few posts have a poll (#354). */
+/* Few posts have a poll (#354). In <Suspense>, or the first one hides the feed
+ * while its code loads (#2081). */
 const PostPoll = dynamic(() => import("./post-poll").then((m) => m.PostPoll));
 
 /**
@@ -414,7 +416,9 @@ function PlainPostCard(props: CardProps) {
 					<FeedPostBody photos={false} post={post} />
 				)}
 				{visible && post.poll ? (
-					<PostPoll onEdited={props.onEdited} post={post} />
+					<Suspense>
+						<PostPoll onEdited={props.onEdited} post={post} />
+					</Suspense>
 				) : null}
 				{visible && post.linkCard ? (
 					<LinkCard className="mt-2" url={post.linkCard} />

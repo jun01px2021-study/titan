@@ -7,7 +7,7 @@ import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { ThemeLook } from "@hype/contracts/theme-look";
 import { cn } from "@hype/ui/lib/utils";
 import dynamic from "next/dynamic";
-import type { CSSProperties } from "react";
+import { type CSSProperties, Suspense } from "react";
 
 import { useOnScreen } from "@/hooks/use-on-screen";
 import { siteArt } from "@/lib/platform";
@@ -245,9 +245,12 @@ export function DesignScene({ look }: { look: ThemeLook }) {
 	const { effects, finish, motion, scene } = look;
 	if (effects || finish || scene.kind === "drawn") {
 		return (
-			<MadeScene effects={effects} finish={finish} scene={scene}>
-				<Moving motion={motion} />
-			</MadeScene>
+			// Only the scene waits for its code, not the page around it (#2081).
+			<Suspense>
+				<MadeScene effects={effects} finish={finish} scene={scene}>
+					<Moving motion={motion} />
+				</MadeScene>
+			</Suspense>
 		);
 	}
 	return (
