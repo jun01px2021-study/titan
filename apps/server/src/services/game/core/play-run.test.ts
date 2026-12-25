@@ -125,7 +125,8 @@ describe("play time across servers", () => {
 		});
 		const two = await join(second);
 		expectAbout(await carriedBy(two), HOUR);
-		await change(two, { startedAt: ago(HOUR_MS) });
+		// Each switch keeps whole seconds only: two of them may lose 2 s together.
+		await change(two, { startedAt: ago(HOUR_MS + 2000) });
 		await leave(second);
 		expectAbout(await carriedBy(await join(third)), 2 * HOUR);
 	});
