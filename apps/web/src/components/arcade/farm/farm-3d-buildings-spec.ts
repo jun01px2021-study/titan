@@ -112,11 +112,13 @@ export const FARM_SITES: Readonly<Record<FarmBuildingId, FarmSite>> = {
 		turn: -10,
 	},
 	silo: {
-		at: [2.6, -6.4],
+		// Between the greenhouse and the shed, low enough that its dome is in the
+		// picture on a phone and a wide screen.
+		at: [0.3, -6.4],
 		pieces: [
 			{
 				at: [0, 0, 0],
-				height: 4.6,
+				height: 3.2,
 				model: "props_skybox/farm_silo",
 				turn: 20,
 			},
