@@ -74,8 +74,9 @@ Which MvM missions a server plays (Servers > Mission pools). The website side is
   is not on it is off: not in the random pick, not in `!mission`, and TF2's own
   Change Mission vote for it is refused.
 - **A map in no pool plays all its installed missions**: a map with none of its
-  missions on uses all of them. **A new mission that ships with the servers, for
-  a map that is in a pool, plays only once it is in a pool too.**
+  missions on uses all of them. **A new mission that ships with the servers goes
+  on in the pool for all servers by itself**, once, when the site with it starts
+  (`services/servers/mission-pools/shipped.ts`). Taken out by staff, it stays out.
 - Without a list, or with an empty one, every installed mission plays.
 - Missions in `configs/missions-pulled.txt` (#708) never play, also when they
   are on in a pool.

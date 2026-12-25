@@ -7,11 +7,14 @@ import {
 } from "../services/game/quests-law/plus-dailies";
 import { seedSlenderGoalsOnce } from "../services/game/quests-law/slender-goals";
 import { importMissionPoolOnce } from "../services/servers/mission-pools/import";
+import { addShippedMissions } from "../services/servers/mission-pools/shipped";
 import { defineJob, type Job } from "./types";
 
 /**
  * Makes the first mission pool for all servers at the first deploy
- * (services/servers/mission-pools/import.ts), a single marker read after that.
+ * (services/servers/mission-pools/import.ts), then puts missions that came
+ * into the repository later in it (./shipped.ts there); two marker reads when
+ * there is nothing new.
  */
 const importMissionPoolJob = defineJob({
 	name: "mission-pool-import",
@@ -20,7 +23,11 @@ const importMissionPoolJob = defineJob({
 		if (result) {
 			ctx.log("mission pool for all servers made", { ...result });
 		}
-		return result;
+		const shipped = await addShippedMissions(ctx.startedAt);
+		if (shipped) {
+			ctx.log("new missions are on for all servers", { ...shipped });
+		}
+		return result ?? shipped;
 	},
 	runOnStart: true,
 	schedule: "23 * * * *",
