@@ -205,6 +205,7 @@ char g_sTips[][] =
 	"{{cmd:sm_gift}}Type `/gift` to send a gift to another player, and `/promo` to use a promo code.",
 	"{{cmd:sm_calladmin}}Someone breaking the rules? Type `/calladmin` to alert staff. Read the rules with `/rules`.",
 	"Type `/settings` to change your preferences, including these tips.",
+	"{{cmd:sm_hud}}Type `/hud` to choose what your screen shows, such as the info on who you aim at, and to move your level.",
 	"Type `/inbox` to read your website notifications.",
 	"Should a weapon be stronger or weaker on x1000? Type `/weaponvote` to vote on changes or suggest one.",
 	"Type `/votes` to open the community votes and have your say.",

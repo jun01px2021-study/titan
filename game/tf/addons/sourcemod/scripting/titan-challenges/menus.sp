@@ -244,12 +244,10 @@ void Menus_Categories(int client, bool back = false)
 	delete seen;
 	if (Packs_Skip(client, menu, CHALLENGES_VIEW_CATEGORIES, back))
 	{
+		delete menu;
 		return;
 	}
-	if (menu.ItemCount == 0)
-	{
-		menu.AddItem("", "No campaign contracts yet.", ITEMDRAW_DISABLED);
-	}
+	Packs_NoneRow(menu);
 	menu.ExitBackButton = true;
 	menu.DisplayAt(client, Menus_FirstRow(client, CHALLENGES_VIEW_CATEGORIES, menu), MENU_TIME_FOREVER);
 }
@@ -300,12 +298,10 @@ void Menus_Sets(int client, bool back = false)
 	delete seen;
 	if (Packs_Skip(client, menu, CHALLENGES_VIEW_SETS, back))
 	{
+		delete menu;
 		return;
 	}
-	if (menu.ItemCount == 0)
-	{
-		menu.AddItem("", "No campaign contracts yet.", ITEMDRAW_DISABLED);
-	}
+	Packs_NoneRow(menu);
 	menu.ExitBackButton = true;
 	menu.DisplayAt(client, Menus_FirstRow(client, CHALLENGES_VIEW_SETS, menu), MENU_TIME_FOREVER);
 }
