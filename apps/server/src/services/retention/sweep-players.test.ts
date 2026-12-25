@@ -278,8 +278,9 @@ describe("device list, 90 days", () => {
 		expect(await stillThere(DeviceSessionModel, ofEnded)).toBe(false);
 		expect(await stillThere(DeviceSessionModel, youngLegacy)).toBe(true);
 		expect(await stillThere(DeviceSessionModel, ofLive)).toBe(true);
+		// Not asked of the ended one: MongoDB's TTL monitor removes that by itself,
+		// at any minute, also in the middle of this test.
 		expect(await stillThere(SessionModel, live)).toBe(true);
-		expect(await stillThere(SessionModel, ended)).toBe(true);
 	});
 
 	test("keeps a held player's old device rows", async () => {
