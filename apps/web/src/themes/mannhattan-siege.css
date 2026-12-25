@@ -1,0 +1,219 @@
+/* Mannhattan Siege: its colours, its art and its small pictures. What the
+ * numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="mannhattan-siege"] {
+	--pt-h: 85;
+	--pt-c: 0.01;
+	--pt-primary: oklch(0.42 0.065 238);
+	--pt-brand: oklch(0.78 0.12 232);
+}
+.flair-name--theme-mannhattan-siege {
+	--pt-name-1: oklch(0.31 0.035 238);
+	--pt-name-2: oklch(0.44 0.07 234);
+}
+.flair-plate--theme-mannhattan-siege {
+	--beam: oklch(0.99 0.01 235 / 0.6);
+	--face-on: 0.14;
+	--pt-paper: oklch(0.93 0.01 230);
+	--day: url("/themes/mannhattan-siege/plate-day.webp");
+	--night: url("/themes/mannhattan-siege/plate-night.webp");
+}
+.dark [data-profile-theme="mannhattan-siege"] {
+	--pt-h: 232;
+	--pt-c: 0.022;
+	--pt-primary: oklch(0.84 0.09 230);
+	--pt-brand: oklch(0.79 0.125 230);
+}
+.dark .flair-name--theme-mannhattan-siege {
+	--pt-name-1: oklch(0.985 0.004 230);
+	--pt-name-2: oklch(0.85 0.075 230);
+}
+.dark .flair-plate--theme-mannhattan-siege {
+	--beam: oklch(0.95 0.025 235 / 0.13);
+	--face-on: 0.24;
+	--pt-paper: oklch(0.17 0.022 235);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 58%, transparent);
+}
+.flair-frame--theme-mannhattan-siege {
+	--day: url("/themes/mannhattan-siege/frame.webp");
+	--lights-a: url("/themes/mannhattan-siege/frame-tread.webp");
+	--lights-b: url("/themes/mannhattan-siege/frame-plates.webp");
+}
+.flair-backdrop--theme-mannhattan-siege {
+	--day: url("/themes/mannhattan-siege/backdrop-day.webp");
+	--night: url("/themes/mannhattan-siege/backdrop-night.webp");
+}
+.flair-banner--theme-mannhattan-siege {
+	--day: url("/themes/mannhattan-siege/banner-day.webp");
+	--night: url("/themes/mannhattan-siege/banner-night.webp");
+}
+.theme-thumb--mannhattan-siege {
+	--day: url("/themes/mannhattan-siege/thumb-day.webp");
+	--night: url("/themes/mannhattan-siege/thumb-night.webp");
+}
+
+/* The roof in front is one thing in two parts: its deck lies on the land, the
+ * tank rolls over it, and its edge comes in front. So the two shift as one. */
+.living-stage--mannhattan-siege {
+	--near-shift: 1.7;
+}
+/* The windows of the far towers are drawn over the land, and shift with the
+ * towers. */
+.living-stage--mannhattan-siege .theme-layer--lamp-b {
+	transform: translate3d(
+		calc(var(--living-x, 0) * 0.9%),
+		calc(var(--living-y, 0) * 0.9%),
+		0
+	);
+}
+/* The act sets how bright they are; until then the beams are off. */
+.living-stage--mannhattan-siege
+	:is(.theme-layer--roof-a, .theme-layer--near-a) {
+	opacity: 0;
+	will-change: opacity, transform;
+}
+
+/* The tread runs under the plates of the hull. */
+.flair-frame--theme-mannhattan-siege::before,
+.flair-frame--theme-mannhattan-siege::after,
+.flair-plate--theme-mannhattan-siege::before,
+.flair-plate--theme-mannhattan-siege::after,
+:is(
+	.theme-thumb--mannhattan-siege,
+	.flair-banner--theme-mannhattan-siege
+)::before {
+	content: "";
+}
+.flair-frame--theme-mannhattan-siege::after {
+	opacity: 1;
+}
+/* A few windows of the city go off and come back. */
+:is(
+	.theme-thumb--mannhattan-siege,
+	.flair-banner--theme-mannhattan-siege
+)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+}
+.theme-thumb--mannhattan-siege {
+	--glow: url("/themes/mannhattan-siege/card-glow-day.webp");
+}
+.dark .theme-thumb--mannhattan-siege {
+	--glow: url("/themes/mannhattan-siege/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-mannhattan-siege {
+	--glow: url("/themes/mannhattan-siege/banner-lamp-a-day.webp");
+}
+.dark .flair-banner--theme-mannhattan-siege {
+	--glow: url("/themes/mannhattan-siege/banner-lamp-a-night.webp");
+}
+.flair-banner--theme-mannhattan-siege::before {
+	inset: -4%;
+}
+/* The name stands on the left of a plate: the robot hides at its right end,
+ * and shows when the beam slides over it. A long name reaches that end too, so
+ * both are faint. */
+.flair-plate--theme-mannhattan-siege::before {
+	position: absolute;
+	top: -8%;
+	right: 5%;
+	height: 116%;
+	aspect-ratio: 1;
+	background:
+		url("/themes/mannhattan-siege/face.webp") center / contain no-repeat;
+	opacity: var(--face-on);
+}
+.flair-plate--theme-mannhattan-siege::after {
+	position: absolute;
+	top: -20%;
+	right: 0;
+	width: 26%;
+	height: 140%;
+	background: linear-gradient(
+		100deg,
+		transparent 12%,
+		var(--beam) 34% 62%,
+		transparent 88%
+	);
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-mannhattan-siege::before {
+		animation: siege-tread 7s linear infinite;
+	}
+	.flair-frame--theme-mannhattan-siege::after {
+		animation: none;
+	}
+	.flair-plate--theme-mannhattan-siege::before {
+		animation: siege-face 7.6s linear infinite;
+	}
+	.flair-plate--theme-mannhattan-siege::after {
+		animation: siege-beam 7.6s linear infinite;
+	}
+	:is(
+		.theme-thumb--mannhattan-siege,
+		.flair-banner--theme-mannhattan-siege
+	)::before {
+		animation: siege-windows 8.2s linear infinite;
+	}
+}
+/* Six links on, and a rest: a link is ten degrees, so it starts again unseen. */
+@keyframes siege-tread {
+	0% {
+		transform: none;
+		animation-timing-function: ease-in-out;
+	}
+	62%,
+	to {
+		transform: rotate(60deg);
+	}
+}
+@keyframes siege-beam {
+	0%,
+	30% {
+		opacity: 0;
+		transform: translateX(-70%);
+	}
+	36% {
+		opacity: 1;
+	}
+	46%,
+	62% {
+		opacity: 1;
+		transform: none;
+	}
+	74%,
+	to {
+		opacity: 0;
+		transform: translateX(60%);
+	}
+}
+@keyframes siege-face {
+	0%,
+	36% {
+		opacity: 0;
+	}
+	46%,
+	62% {
+		opacity: var(--face-on);
+	}
+	72%,
+	to {
+		opacity: 0;
+	}
+}
+@keyframes siege-windows {
+	0%,
+	34%,
+	66%,
+	to {
+		opacity: 1;
+	}
+	38%,
+	62% {
+		opacity: 0;
+	}
+}

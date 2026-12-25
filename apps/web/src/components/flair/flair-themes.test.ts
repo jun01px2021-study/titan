@@ -9,10 +9,12 @@ import { flairSlug } from "@/components/flair/flair-model";
 import { badwaterArt } from "@/components/flair/living-badwater";
 import { carrierArt } from "@/components/flair/living-carrier";
 import { egyptArt } from "@/components/flair/living-egypt";
+import { factoryArt } from "@/components/flair/living-factory";
 import { hydroArt } from "@/components/flair/living-hydro";
 import { launchArt } from "@/components/flair/living-launch";
 import { sawmillArt } from "@/components/flair/living-sawmill";
 import { LIVING_VIEWS } from "@/components/flair/living-scene";
+import { siegeArt } from "@/components/flair/living-siege";
 import { skullArt } from "@/components/flair/living-skull";
 import { smissmasArt } from "@/components/flair/living-smissmas";
 import { spaceBaseArt } from "@/components/flair/living-space-base";
@@ -156,12 +158,14 @@ describe("profile themes", () => {
 			[
 				launchArt(true, night),
 				launchArt(false, night),
+				siegeArt(night),
 				skullArt(night),
 				carrierArt(night),
 				smissmasArt("east")(night),
 				smissmasArt("west")(night),
 				hydroArt(night),
 				egyptArt(night),
+				factoryArt(night),
 				badwaterArt(night),
 				sawmillArt(night),
 				spaceBaseArt(true)(night),

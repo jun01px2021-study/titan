@@ -1,15 +1,25 @@
 {
   "maps": {
     "cp_egypt_final": {},
+    "cp_foundry": {},
     "koth_lakeside_event": {},
     "koth_sawmill": {},
     "mvm_coaltown": {},
+    "mvm_mannhattan": {},
     "pl_badwater": {},
     "pl_barnblitz": {},
     "rd_asteroid": {},
     "tc_hydro": {}
   },
   "casts": {
+    "gray-mann-factory": {
+      "belt": { "model": "models/props_mining/conveyor_belt.mdl" },
+      "chain": { "model": "models/props_harbor/foundry_chain_harbor.mdl" },
+      "heavy": { "model": "models/bots/heavy/bot_heavy.mdl", "skin": 1 },
+      "hook": { "model": "models/props_mining/cranehook001.mdl" },
+      "pyro": { "model": "models/bots/pyro/bot_pyro.mdl", "skin": 1 },
+      "ram": { "model": "models/props_powerhouse/hydraulic_arm.mdl" }
+    },
     "badwater-sundown": {
       "cart": { "model": "models/props_trainyard/bomb_cart.mdl" },
       "push-0": {
@@ -74,6 +84,70 @@
       "crow-up": { "model": "models/crow.mdl", "anim": "Fly01", "frame": 0 },
       "crow-down": { "model": "models/crow.mdl", "anim": "Fly01", "frame": 8 },
       "crow-glide": { "model": "models/crow.mdl", "anim": "Soar", "frame": 5 }
+    },
+    "mannhattan-siege": {
+      "tank": { "model": "models/bots/boss_bot/boss_tank.mdl" },
+      "tank-1": { "model": "models/bots/boss_bot/boss_tank_damage1.mdl" },
+      "tank-2": { "model": "models/bots/boss_bot/boss_tank_damage2.mdl" },
+      "tank-3": { "model": "models/bots/boss_bot/boss_tank_damage3.mdl" },
+      "stand": {
+        "model": "models/bots/scout/bot_scout.mdl",
+        "skin": 1,
+        "anim": "Stand_LOSER",
+        "frame": 0
+      },
+      "run-0": {
+        "model": "models/bots/scout/bot_scout.mdl",
+        "skin": 1,
+        "anim": "a_runN_SECONDARY",
+        "frame": 0
+      },
+      "run-1": {
+        "model": "models/bots/scout/bot_scout.mdl",
+        "skin": 1,
+        "anim": "a_runN_SECONDARY",
+        "frame": 2
+      },
+      "run-2": {
+        "model": "models/bots/scout/bot_scout.mdl",
+        "skin": 1,
+        "anim": "a_runN_SECONDARY",
+        "frame": 4
+      },
+      "run-3": {
+        "model": "models/bots/scout/bot_scout.mdl",
+        "skin": 1,
+        "anim": "a_runN_SECONDARY",
+        "frame": 6
+      },
+      "run-4": {
+        "model": "models/bots/scout/bot_scout.mdl",
+        "skin": 1,
+        "anim": "a_runN_SECONDARY",
+        "frame": 8
+      },
+      "run-5": {
+        "model": "models/bots/scout/bot_scout.mdl",
+        "skin": 1,
+        "anim": "a_runN_SECONDARY",
+        "frame": 10
+      },
+      "heavy": { "model": "models/bots/heavy/bot_heavy.mdl", "skin": 1 },
+      "tread-0": {
+        "model": "models/bots/boss_bot/tank_track_r.mdl",
+        "anim": "forward",
+        "frame": 0
+      },
+      "tread-1": {
+        "model": "models/bots/boss_bot/tank_track_r.mdl",
+        "anim": "forward",
+        "frame": 4
+      },
+      "tread-2": {
+        "model": "models/bots/boss_bot/tank_track_r.mdl",
+        "anim": "forward",
+        "frame": 8
+      }
     }
   }
 }

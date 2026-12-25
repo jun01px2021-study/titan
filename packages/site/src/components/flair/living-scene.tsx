@@ -60,7 +60,9 @@ export const LIVING_VIEWS: Readonly<Record<string, LivingTheme>> = {
 	doomsday: onLand(() => import("./living-launch")),
 	"badwater-sundown": onLand(() => import("./living-badwater")),
 	"egypt-sandstorm": onLand(() => import("./living-egypt")),
+	"gray-mann-factory": onLand(() => import("./living-factory")),
 	hydro: onLand(() => import("./living-hydro")),
+	"mannhattan-siege": onLand(() => import("./living-siege")),
 	midnight: {
 		banner: {
 			clock: [

@@ -68,6 +68,7 @@ export const THEME_LAYERS: Readonly<
 		"snow-0",
 		"snow-1"
 	),
+	"gray-mann-factory": same("hill", "lamp-a", "lamp-b"),
 	halloween: { banner: ["glow", "float"], page: ["glow", "drift", "float"] },
 	hydro: same(
 		"sky",
@@ -80,6 +81,16 @@ export const THEME_LAYERS: Readonly<
 		"near",
 		"snow-0",
 		"snow-1"
+	),
+	"mannhattan-siege": same(
+		"sky",
+		"far",
+		"hill",
+		"lamp-a",
+		"lamp-b",
+		"roof-a",
+		"near",
+		"near-a"
 	),
 	midnight: {
 		banner: [

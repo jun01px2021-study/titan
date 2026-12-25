@@ -1,0 +1,183 @@
+/* Gray Mann's Factory: its colours, its art and its small pictures. What the
+ * numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="gray-mann-factory"] {
+	--pt-h: 75;
+	--pt-c: 0.014;
+	--pt-primary: oklch(0.45 0.115 48);
+	--pt-brand: oklch(0.77 0.15 58);
+}
+.flair-name--theme-gray-mann-factory {
+	--pt-name-1: oklch(0.3 0.03 55);
+	--pt-name-2: oklch(0.47 0.125 45);
+}
+.flair-plate--theme-gray-mann-factory {
+	--face-on: 0.34;
+	--pt-paper: oklch(0.92 0.012 75);
+	--day: url("/themes/gray-mann-factory/plate-day.webp");
+	--night: url("/themes/gray-mann-factory/plate-night.webp");
+}
+.dark [data-profile-theme="gray-mann-factory"] {
+	--pt-h: 55;
+	--pt-c: 0.016;
+	--pt-primary: oklch(0.81 0.12 62);
+	--pt-brand: oklch(0.78 0.15 58);
+}
+.dark .flair-name--theme-gray-mann-factory {
+	--pt-name-1: oklch(0.985 0.012 80);
+	--pt-name-2: oklch(0.84 0.115 66);
+}
+.dark .flair-plate--theme-gray-mann-factory {
+	--face-on: 0.62;
+	--pt-paper: oklch(0.17 0.014 55);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 58%, transparent);
+}
+.flair-frame--theme-gray-mann-factory {
+	--day: url("/themes/gray-mann-factory/frame.webp");
+	--lights-a: url("/themes/gray-mann-factory/frame-hot.webp");
+	--lights-b: url("/themes/gray-mann-factory/frame-eyes.webp");
+}
+.flair-backdrop--theme-gray-mann-factory {
+	--day: url("/themes/gray-mann-factory/backdrop-day.webp");
+	--night: url("/themes/gray-mann-factory/backdrop-night.webp");
+}
+.flair-banner--theme-gray-mann-factory {
+	--day: url("/themes/gray-mann-factory/banner-day.webp");
+	--night: url("/themes/gray-mann-factory/banner-night.webp");
+}
+.theme-thumb--gray-mann-factory {
+	--day: url("/themes/gray-mann-factory/thumb-day.webp");
+	--night: url("/themes/gray-mann-factory/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then the lamps are out. */
+.living-stage--gray-mann-factory
+	:is(.theme-layer--lamp-a, .theme-layer--lamp-b) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-gray-mann-factory::before,
+.flair-frame--theme-gray-mann-factory::after,
+.flair-plate--theme-gray-mann-factory::before,
+.flair-plate--theme-gray-mann-factory::after,
+:is(
+	.theme-thumb--gray-mann-factory,
+	.flair-banner--theme-gray-mann-factory
+)::before {
+	content: "";
+}
+/* Without motion the robot at the frame's foot is awake. */
+.flair-frame--theme-gray-mann-factory::after {
+	opacity: 0.8;
+}
+/* The light of the melting pot breathes over the picture. */
+:is(
+	.theme-thumb--gray-mann-factory,
+	.flair-banner--theme-gray-mann-factory
+)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--gray-mann-factory {
+	--glow: url("/themes/gray-mann-factory/card-glow-day.webp");
+}
+.dark .theme-thumb--gray-mann-factory {
+	--glow: url("/themes/gray-mann-factory/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-gray-mann-factory {
+	--glow: url("/themes/gray-mann-factory/banner-glow-day.webp");
+}
+.dark .flair-banner--theme-gray-mann-factory {
+	--glow: url("/themes/gray-mann-factory/banner-glow-night.webp");
+}
+.flair-banner--theme-gray-mann-factory::before {
+	inset: -4%;
+}
+/* The name stands on the left of a plate: the robot is at its right end, and
+ * lights its eyes now and then. A long name reaches that end too, so both are
+ * faint. */
+.flair-plate--theme-gray-mann-factory::before,
+.flair-plate--theme-gray-mann-factory::after {
+	position: absolute;
+	top: -10%;
+	right: 4%;
+	height: 120%;
+	aspect-ratio: 1;
+	background:
+		url("/themes/gray-mann-factory/face.webp") center / contain no-repeat;
+	opacity: var(--face-on);
+}
+.flair-plate--theme-gray-mann-factory::after {
+	background-image: url("/themes/gray-mann-factory/face-eyes.webp");
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-gray-mann-factory::before {
+		animation: factory-heat 3.4s ease-in-out infinite;
+	}
+	.flair-frame--theme-gray-mann-factory::after {
+		animation: factory-eyes 9s linear infinite;
+	}
+	.flair-plate--theme-gray-mann-factory::after {
+		animation: factory-eyes 9s -2s linear infinite;
+	}
+	:is(
+		.theme-thumb--gray-mann-factory,
+		.flair-banner--theme-gray-mann-factory
+	)::before {
+		animation: factory-pot 3.8s ease-in-out infinite;
+	}
+}
+@keyframes factory-heat {
+	0%,
+	to {
+		opacity: 1;
+	}
+	42% {
+		opacity: 0.45;
+	}
+	58% {
+		opacity: 0.6;
+	}
+}
+@keyframes factory-pot {
+	0%,
+	to {
+		opacity: 0;
+	}
+	38% {
+		opacity: 0.5;
+	}
+	52% {
+		opacity: 0.3;
+	}
+	70% {
+		opacity: 0.6;
+	}
+}
+/* Dark, a stutter, awake, and dark again. */
+@keyframes factory-eyes {
+	0%,
+	58% {
+		opacity: 0;
+	}
+	59.5% {
+		opacity: 0.9;
+	}
+	61%,
+	62.5% {
+		opacity: 0.1;
+	}
+	64%,
+	86% {
+		opacity: 1;
+	}
+	88%,
+	to {
+		opacity: 0;
+	}
+}
