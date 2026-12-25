@@ -42,6 +42,7 @@ import {
 } from "@/components/social/donor-level-chip";
 import { FollowsYouBadge } from "@/components/social/follow-button";
 import { MemberCardBadge } from "@/components/social/member-card/member-card-chip";
+import { PlusTierChipLazy } from "@/components/social/plus-tier-chip-lazy";
 import { ProfileViewCounter } from "@/components/social/profile-view-counter";
 import {
 	RoleLevelChips,
@@ -222,6 +223,10 @@ export function ProfileHeader({
 	const contributorLevel = contributorLevelOf(view);
 	const donorLevel = donorLevelOf(view);
 	const roleLevels = roleLevelsOf(view);
+	const plusTier = view?.plusTier;
+	const hasLevels =
+		[adminBadge, contributorLevel, donorLevel, plusTier].some(Boolean) ||
+		roleLevels.length > 0;
 	const who = view?.isOwner ? "You" : user.name;
 	const presence = view?.presence;
 	const face = (
@@ -324,20 +329,19 @@ export function ProfileHeader({
 					</div>
 					{/* Career, season and collector levels, then a staff member's
 					    admin rank and level from admin XP (#1164, #1203) and the
-					    contributor level from GitHub work, the donor level (#676)
-					    and Hero, YouTube and Twitch levels (#1431). A private
-					    profile shows only the career level. */}
+					    contributor level from GitHub work, the donor level (#676),
+					    the Titan+ loyalty crest (#534) and Hero, YouTube and
+					    Twitch levels (#1431). A private profile shows only the
+					    career level. */}
 					<PlayerLevels
 						career={user.level}
 						extra={
-							adminBadge ||
-							contributorLevel ||
-							donorLevel ||
-							roleLevels.length > 0 ? (
+							hasLevels ? (
 								<span className="flex max-w-full flex-wrap gap-1.5">
 									<ProfileAdminXpChip badge={adminBadge} who={who} />
 									<ContributorLevelChip level={contributorLevel} who={who} />
 									<DonorLevelChip level={donorLevel} who={who} />
+									<PlusTierChipLazy tier={plusTier} />
 									<RoleLevelChips levels={roleLevels} who={who} />
 								</span>
 							) : null

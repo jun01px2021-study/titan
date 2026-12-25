@@ -1,5 +1,6 @@
 "use client";
 
+import { type PlusTierId, tierById } from "@hype/contracts/plus-tiers";
 import {
 	TITAN_ACCENT_COLORS,
 	TITAN_ACCENT_INK,
@@ -9,7 +10,6 @@ import {
 import { cn } from "@hype/ui/lib/utils";
 import { useEffect, useId, useState } from "react";
 import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
-import { type PlusTierId, tierById } from "./plus-loyalty-model";
 
 /**
  * The Titan+ loyalty crest: the Plus heart struck as a medal. Lower tiers are

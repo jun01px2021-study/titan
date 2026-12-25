@@ -302,6 +302,29 @@ describe("delete and select all matching", () => {
 		expect(await codeOf(none)).toBe("BULK_SIZE");
 	});
 
+	test("a category filter acts on that category only (#534)", async () => {
+		const wanted = await ticket({
+			category: "Payment Issue",
+			subject: "Numbat refund",
+		});
+		const other = await ticket({ subject: "Numbat question" });
+		const listed = await call(
+			"GET",
+			"/api/support/admin/tickets?status=open&q=numbat&category=Payment%20Issue",
+			{ user: staff.mod }
+		);
+		const list = (await listed.json()) as AdminTicketList;
+		expect(list.items.map((t) => t.number)).toEqual([wanted]);
+
+		const result = await bulkOk(staff.mod, {
+			action: "close",
+			filter: { category: "Payment Issue", q: "numbat", status: "open" },
+		});
+		expect(result.changed).toEqual([wanted]);
+		expect((await loaded(wanted))?.status).toBe(closed);
+		expect((await loaded(other))?.status).toBe(open);
+	});
+
 	test("a filter leaves the records of a staff section alone (#1629)", async () => {
 		const support = await ticket({ subject: "Quokka lag spike" });
 		const map = await ticket({

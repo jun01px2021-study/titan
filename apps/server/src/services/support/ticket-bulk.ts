@@ -48,6 +48,7 @@ import { dropStoredFiles, type StoredAttachment } from "./ticket-attachments";
 import { statusLabel } from "./ticket-list";
 import {
 	allOf,
+	categoryFilter,
 	groupFilter,
 	ownerFilter,
 	queueFilter,
@@ -102,6 +103,7 @@ export async function bulkTargets(input: TicketBulkInput): Promise<number[]> {
 	}
 	// "Select all matching": the same filter as the staff list shows.
 	const query = resolveTicketQuery({
+		category: input.filter?.category,
 		group: input.filter?.group,
 		q: input.filter?.q,
 		queue: input.filter?.queue,
@@ -111,6 +113,7 @@ export async function bulkTargets(input: TicketBulkInput): Promise<number[]> {
 	const match = allOf(
 		queueFilter(query.queue),
 		query.group ? groupFilter(query.group) : {},
+		categoryFilter(query.category),
 		searchFilter(query.q),
 		statusFilter(query.status),
 		ownerFilter(query.user)

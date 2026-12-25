@@ -35,6 +35,7 @@ import { actorOf } from "./shared";
 const target = {
 	filter: z
 		.object({
+			category: z.string().trim().min(1).max(100).optional(),
 			group: z.enum(TICKET_GROUP_IDS).optional(),
 			q: z.string().max(100).optional(),
 			queue: z.enum(TICKET_QUEUES).optional(),

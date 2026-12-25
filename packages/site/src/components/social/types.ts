@@ -9,6 +9,7 @@ import type { GuildTagRef } from "@hype/contracts/guilds";
 import type { ContributorRepo } from "@hype/contracts/linked-accounts";
 import type { PlayerMarkFields } from "@hype/contracts/player-marks";
 import type { PlayerRegion } from "@hype/contracts/player-regions";
+import type { PlusTierId } from "@hype/contracts/plus-tiers";
 import type {
 	PostShares,
 	ReplyAudience,
@@ -408,6 +409,8 @@ export interface ProfileView extends ProfileBirthday {
 	isPrivate: boolean;
 	/** Linked accounts the owner shows on the profile. No account ids. */
 	links?: ProfileLinks;
+	/** Titan+ loyalty crest (#534); optional so older API answers type-check. */
+	plusTier?: PlusTierId | null;
 	presence: Presence;
 	ranking: {
 		/** `code` is null for a legacy country name the site's list does not have. */

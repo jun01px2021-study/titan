@@ -60,6 +60,8 @@ export function normalizeTicketTag(raw: string): string | null {
 
 /** The list filter "select all matching" stands for (the admin list's query). */
 export interface TicketBulkFilter {
+	/** One category by its full name (#534). */
+	category?: string;
 	/** Category group the list is narrowed to (#983). */
 	group?: TicketGroupId;
 	q?: string;

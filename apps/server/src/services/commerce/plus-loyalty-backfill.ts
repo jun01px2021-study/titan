@@ -13,6 +13,7 @@
 //
 // Only imported rows still at 0 months are written, so a second run changes
 // nothing. The report holds counts only, plus a few internal user ids.
+import { plusTierFor } from "@hype/contracts/plus-tiers";
 import {
 	DonationModel,
 	type mongoose,
@@ -35,20 +36,8 @@ export const LEGACY_MONTH_SGD_CENTS = 330;
 /** A post this close to a payment (same player) is that payment's post. */
 export const POST_MATCH_MS = 5 * 60_000;
 
-/** Crest thresholds in months (web plus-loyalty-model.ts PLUS_TIERS). */
-const TIERS = [
-	["titan", 60],
-	["obsidian", 48],
-	["ruby", 36],
-	["platinum", 24],
-	["gold", 12],
-	["silver", 6],
-	["bronze", 3],
-	["steel", 1],
-] as const;
-
 export const tierOf = (months: number): string =>
-	TIERS.find(([, min]) => months >= min)?.[0] ?? "none";
+	plusTierFor(months)?.id ?? "none";
 
 /** Months of an old-site payment with no post. */
 export function estimateLegacyMonths(amountCents: number): number {

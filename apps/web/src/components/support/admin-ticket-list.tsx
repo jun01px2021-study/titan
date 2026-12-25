@@ -95,6 +95,7 @@ const DELETE: BulkAction<TicketBulkAction> = {
  * in the address; the page number does not.
  */
 export function AdminTicketList({
+	category,
 	first,
 	group,
 	hrefQuery,
@@ -106,6 +107,8 @@ export function AdminTicketList({
 	status,
 	user,
 }: {
+	/** The one category the list is narrowed to. */
+	category?: string;
 	first: PageResult<TicketListItem>;
 	/** Category group the list is narrowed to. */
 	group?: TicketGroupId;
@@ -127,14 +130,14 @@ export function AdminTicketList({
 		first,
 		key: (t) => t.id,
 		path: "/api/support/admin/tickets",
-		query: { group, limit, q, queue, sort, status, user },
+		query: { category, group, limit, q, queue, sort, status, user },
 		queryKey: ["support", "tickets", "admin"],
 	});
 	const ids = useMemo(() => items.map((t) => String(t.number)), [items]);
 	const selection = useBulkSelection(
 		ids,
 		first.total,
-		`${queue}|${status}|${group ?? ""}|${q ?? ""}|${sort}|${user ?? ""}`
+		`${queue}|${status}|${group ?? ""}|${category ?? ""}|${q ?? ""}|${sort}|${user ?? ""}`
 	);
 	// A real link to the next page, so "Load more" works before the script.
 	const next =
@@ -150,7 +153,9 @@ export function AdminTicketList({
 		? [...ACTIONS, DELETE]
 		: ACTIONS;
 	const target: TicketBulkTarget = selection.allMatching
-		? { filter: { group, q: q || undefined, queue, status, user } }
+		? {
+				filter: { category, group, q: q || undefined, queue, status, user },
+			}
 		: { numbers: selection.ids.map(Number) };
 
 	return (

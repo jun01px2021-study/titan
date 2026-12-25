@@ -26,7 +26,7 @@ import { ListSearch } from "@/components/site/list-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { MAP_ADMIN_PAGES, TICKET_QUEUE_PAGES } from "@/config/admin-tab-pages";
 
-import { openIn } from "./admin-queues";
+import { categoryChoices, openIn } from "./admin-queues";
 import { AdminTicketList } from "./admin-ticket-list";
 import { pageParam } from "./page-links";
 import { load } from "./server-api";
@@ -43,6 +43,9 @@ const DEFAULT_SORT: TicketSort = "newest";
 
 /** Map requests, reports and bugs have sections of their own (#1629). */
 const QUEUE = "support";
+
+/** The longest category the server takes (`category` of the staff list). */
+const CATEGORY_MAX = 100;
 
 /** The `user` param: the tickets of one player (#1702). */
 const OBJECT_ID = /^[a-f0-9]{24}$/;
@@ -108,11 +111,16 @@ function emptyText(label: string, status: string, filtered: boolean) {
 	return `There are no ${status === "all" ? "" : `${status} `}tickets in the ${label} queue.`;
 }
 
+/** The category in the address, or undefined for every category. */
+const categoryParam = (raw: string | undefined) =>
+	raw?.trim().slice(0, CATEGORY_MAX) || undefined;
+
 /** The staff ticket list. */
 export async function AdminTicketsRoute({
 	searchParams,
 }: {
 	searchParams: Promise<{
+		category?: string;
 		group?: string;
 		page?: string;
 		q?: string;
@@ -137,6 +145,7 @@ export async function AdminTicketsRoute({
 	const group: TicketGroupId | undefined = TICKET_GROUP_IDS.find(
 		(g) => g === sp.group
 	);
+	const category = categoryParam(sp.category);
 	const user = sp.user && OBJECT_ID.test(sp.user) ? sp.user : undefined;
 	const section = group ? TICKET_GROUP_SECTIONS[group] : undefined;
 	if (section) {
@@ -144,6 +153,7 @@ export async function AdminTicketsRoute({
 	}
 	const sortQuery = sort === DEFAULT_SORT ? undefined : sort;
 	const res = await load<AdminTicketListData>("/api/support/admin/tickets", {
+		category,
 		group,
 		limit: PAGE_SIZE,
 		page,
@@ -154,8 +164,9 @@ export async function AdminTicketsRoute({
 		user,
 	});
 	const label = TICKET_QUEUE_LABELS[QUEUE];
-	const view = { group, q, sort: sortQuery, status, user };
+	const view = { category, group, q, sort: sortQuery, status, user };
 	const hidden = keptParams({
+		category,
 		group,
 		sort: sortQuery,
 		status,
@@ -212,19 +223,31 @@ export async function AdminTicketsRoute({
 							param="group"
 							value={group ?? ""}
 						/>
+						<ListFilter
+							allLabel="All categories"
+							label="Category"
+							options={categoryChoices(res.data.facets.categories, category)}
+							param="category"
+							value={category ?? ""}
+						/>
 						<ListSort
 							defaultValue={DEFAULT_SORT}
 							options={SORT_OPTIONS}
 							value={sort}
 						/>
-						<ClearListFilters params={["group", "user"]} />
+						<ClearListFilters params={["category", "group", "user"]} />
 					</ListToolbar>
 					{res.data.items.length === 0 ? (
 						<p className="rounded-lg bg-tint p-6 text-center text-muted-foreground text-sm">
-							{emptyText(label, status, Boolean(q || group || user))}
+							{emptyText(
+								label,
+								status,
+								Boolean(q || category || group || user)
+							)}
 						</p>
 					) : (
 						<AdminTicketList
+							category={category}
 							first={{
 								items: res.data.items,
 								limit: res.data.limit,

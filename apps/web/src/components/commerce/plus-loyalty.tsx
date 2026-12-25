@@ -1,3 +1,4 @@
+import { PLUS_TIERS, type PlusTier } from "@hype/contracts/plus-tiers";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -6,9 +7,7 @@ import { crestTint, PlusCrest } from "./plus-crest";
 import {
 	formatTenure,
 	milestoneLabel,
-	PLUS_TIERS,
 	type PlusLoyalty as PlusLoyaltyState,
-	type PlusTier,
 	plusLoyalty,
 } from "./plus-loyalty-model";
 

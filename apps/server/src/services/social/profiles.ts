@@ -4,6 +4,7 @@
 
 import { hasRole } from "@hype/auth";
 import type { FeaturedItem } from "@hype/contracts/featured-items";
+import type { PlusTierId } from "@hype/contracts/plus-tiers";
 import {
 	InventoryItemModel,
 	LoadoutSlotModel,
@@ -13,6 +14,7 @@ import {
 	UserModel,
 } from "@hype/db";
 import { isSteamId64, tryToSteamId64 } from "@hype/db/lib/steamid";
+import { profilePlusTier } from "../commerce/plus-profile-tier";
 import { renderContentMarkdown, resolveMentions } from "../core/format";
 import { joinDateOrNull } from "../core/join-date";
 
@@ -231,6 +233,8 @@ export interface ProfileView {
 	isPrivate: boolean;
 	/** Linked accounts the owner shows (GitHub login, Discord username). */
 	links: ProfileLinks;
+	/** Titan+ loyalty crest (#534); null without Titan+ or before a month of it. */
+	plusTier: PlusTierId | null;
 	presence: Presence;
 	/** Overall, region ("#12 in Southeast Asia") and country rank. */
 	ranking: StandingRanks;
@@ -359,6 +363,7 @@ export async function getProfileView(
 		faction,
 		bioSource,
 		linked,
+		plusTier,
 		presence,
 	] = await Promise.all([
 		profileAggregates(profile, isOwner),
@@ -373,6 +378,7 @@ export async function getProfileView(
 		// @name and @<profile id> in the bio link to that player, as in posts.
 		resolveMentions(profile.bio ?? ""),
 		profileLinksOf(profile.userId),
+		profilePlusTier(profile.userId, profile.plusUntil),
 		livePresenceOf(profile),
 	]);
 	return {
@@ -398,6 +404,7 @@ export async function getProfileView(
 		isOwner,
 		isPrivate: Boolean(profile.settings?.privateProfile),
 		links: linked.links,
+		plusTier,
 		presence,
 		ranking: ranks,
 		sectionOrder: profile.settings?.profileSections ?? [],
