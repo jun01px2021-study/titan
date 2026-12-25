@@ -1,13 +1,16 @@
 /// <reference types="bun" />
 
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import type { BattlepassDetail, RewardItem } from "@hype/contracts/progression";
 
-import {
-	BATTLEPASS_SLUG_RE,
-	battlepassCard,
-	battlepassSeo,
-} from "./battlepass-model";
+// lib/seo reads the site origin from the env at load; tests have no varlock.
+mock.module("@/env", () => ({
+	ENV: { NEXT_PUBLIC_APP_URL: "https://titan.tf" },
+}));
+
+const { BATTLEPASS_SLUG_RE, battlepassCard, battlepassSeo } = await import(
+	"./battlepass-model"
+);
 
 const reward = (name: string, quality: string): RewardItem => ({
 	description: "",

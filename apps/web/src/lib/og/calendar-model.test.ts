@@ -1,9 +1,14 @@
 /// <reference types="bun" />
 
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import type { CalendarDetail } from "@hype/contracts/events";
 
-import { calendarCard, calendarSeo } from "./calendar-model";
+// lib/seo reads the site origin from the env at load; tests have no varlock.
+mock.module("@/env", () => ({
+	ENV: { NEXT_PUBLIC_APP_URL: "https://titan.tf" },
+}));
+
+const { calendarCard, calendarSeo } = await import("./calendar-model");
 
 const POST: CalendarDetail = {
 	author: {

@@ -1,11 +1,16 @@
 /// <reference types="bun" />
 
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 
 import type { BotProfile } from "@/components/social/news/types";
-import { absoluteUrl } from "@/lib/seo";
 
-import { BOT_SLUG_RE, botCard, botSeo } from "./bot-model";
+// lib/seo reads the site origin from the env at load; tests have no varlock.
+mock.module("@/env", () => ({
+	ENV: { NEXT_PUBLIC_APP_URL: "https://titan.tf" },
+}));
+
+const { absoluteUrl } = await import("@/lib/seo");
+const { BOT_SLUG_RE, botCard, botSeo } = await import("./bot-model");
 
 const PICTURE = "/api/social/news/media/6560f0c2a1b2c3d4e5f60720";
 

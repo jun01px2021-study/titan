@@ -1,10 +1,17 @@
 /// <reference types="bun" />
 
-import { describe, expect, test } from "bun:test";
+import { describe, expect, mock, test } from "bun:test";
 import type { GuildLinkPreview } from "@hype/contracts/guild-social";
 import type { GuildDetail } from "@hype/contracts/guilds";
 
-import { guildInviteSeo, guildLogSeo, guildResultsSeo } from "./seo-guild";
+// lib/seo reads the site origin from the env at load; tests have no varlock.
+mock.module("@/env", () => ({
+	ENV: { NEXT_PUBLIC_APP_URL: "https://titan.tf" },
+}));
+
+const { guildInviteSeo, guildLogSeo, guildResultsSeo } = await import(
+	"./seo-guild"
+);
 
 const guild = {
 	description: "Casual pub stompers.",
