@@ -3,7 +3,9 @@
 // browser's own profiler. Says what the long tasks were spent on (scripts,
 // styles, layout, paint), which functions took the most time and where they
 // are in the built files, which code made the browser work out styles and
-// layout, what the largest paint was, and what moved when the layout shifted.
+// layout, what changed on the page's outermost parts (each such change can
+// style the whole page once more), what the largest paint was, and what moved
+// when the layout shifted.
 
 const CATEGORIES = [
 	"devtools.timeline",
@@ -15,6 +17,9 @@ const LONG_TASK = 50_000;
 /** Microseconds between two looks of the profiler. */
 const LOOK_EVERY = 1000;
 const MOST = 12;
+const MOST_ROOTS = 80;
+/** The page itself is still coming in, in milliseconds. */
+const SERVED_MS = 1500;
 
 /** The largest entries of a map of milliseconds, as table rows. */
 const largest = (times, most = MOST) =>
@@ -179,9 +184,82 @@ export function recordPage() {
 	}).observe({ buffered: true, type: "largest-contentful-paint" });
 }
 
+/**
+ * In the page, before its own code: every change on `<html>`, `<head>` and
+ * `<body>` themselves, and every font that came in.
+ */
+export function recordRoots() {
+	const changes = [];
+	window.__roots = changes;
+	const note = (what) => changes.push({ at: performance.now(), what });
+	const textOf = (value) => String(value ?? "(none)").slice(0, 90);
+	const nameOf = (node) => {
+		if (node.nodeType !== 1) {
+			return node.nodeName;
+		}
+		const from = node.getAttribute("href") ?? node.getAttribute("src") ?? "";
+		const classes = node.getAttribute("class") ?? "";
+		return `${node.localName} ${node.id} ${classes} ${from.split("/").at(-1)}`
+			.replaceAll(/\s+/g, " ")
+			.trim()
+			.slice(0, 90);
+	};
+	const watch = new MutationObserver((records) => {
+		for (const record of records) {
+			const { addedNodes, attributeName, oldValue, removedNodes, target } =
+				record;
+			if (attributeName) {
+				const now = target.getAttribute(attributeName);
+				if (now !== oldValue) {
+					note(
+						`${target.localName} ${attributeName}: ${textOf(oldValue)} to ${textOf(now)}`
+					);
+				}
+			}
+			for (const node of addedNodes) {
+				note(`${target.nodeName.toLowerCase()} + ${nameOf(node)}`);
+				if (target === document.documentElement) {
+					follow(node);
+				}
+			}
+			for (const node of removedNodes) {
+				note(`${target.nodeName.toLowerCase()} - ${nameOf(node)}`);
+			}
+		}
+	});
+	const follow = (node) =>
+		watch.observe(node, {
+			attributeOldValue: true,
+			attributes: true,
+			childList: true,
+		});
+	const start = () => {
+		follow(document.documentElement);
+		for (const part of document.documentElement.children) {
+			follow(part);
+		}
+	};
+	if (document.documentElement) {
+		start();
+	} else {
+		new MutationObserver((_, first) => {
+			if (document.documentElement) {
+				first.disconnect();
+				start();
+			}
+		}).observe(document, { childList: true });
+	}
+	document.fonts.addEventListener("loadingdone", ({ fontfaces }) => {
+		for (const { family, style, weight } of fontfaces) {
+			note(`font ${family} ${weight} ${style}`);
+		}
+	});
+}
+
 /** Watches one load, which `visit` makes, and returns Markdown lines. */
 export async function watchLoad({ browser, cdp, page, title, visit }) {
 	await page.addInitScript(recordPage);
+	await page.addInitScript(recordRoots);
 	await cdp.send("Profiler.enable");
 	await cdp.send("Profiler.setSamplingInterval", { interval: LOOK_EVERY });
 	await browser.startTracing(page, { categories: CATEGORIES });
@@ -189,8 +267,9 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 	await visit();
 	const { profile } = await cdp.send("Profiler.stop");
 	const trace = await browser.stopTracing();
-	const { paints, shifts } = await page.evaluate(() => ({
+	const { paints, roots, shifts } = await page.evaluate(() => ({
 		paints: window.__paints,
+		roots: window.__roots,
 		shifts: window.__shifts,
 	}));
 	const { traceEvents } = JSON.parse(trace.toString());
@@ -232,6 +311,17 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 			.map(
 				({ at, by, count, ms, what }) =>
 					`| ${at.toFixed(1)} s | ${what} | ${by} | ${count} | ${ms.toFixed(0)} ms |`
+			),
+		"",
+		"| Changed at | On the page's outermost parts |",
+		"| --- | --- |",
+		...roots
+			// What the served page itself brings comes in before its code runs.
+			.filter(({ at }) => at > SERVED_MS)
+			.slice(0, MOST_ROOTS)
+			.map(
+				({ at, what }) =>
+					`| ${(at / 1000).toFixed(1)} s | ${what.replaceAll(/[|\n]/g, " ")} |`
 			),
 		"",
 		"| Largest paint so far at | Size | What |",
