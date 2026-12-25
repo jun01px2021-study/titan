@@ -162,6 +162,13 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 export const COMING_THEMES: readonly FlairItem[] = [
 	flairItem(
 		"theme",
+		"theme-dovecote-surgery",
+		"Medic's Lab",
+		"The Medic stands in his surgery among his doves. One flies across now and then, and his medigun heals a wilted flower.",
+		{ animated: true, event: "Not out yet", quality: "Legendary" }
+	),
+	flairItem(
+		"theme",
 		"theme-mann-co-warehouse",
 		"Mann Co. Warehouse",
 		"Shelves full of crates under old lamps that swing at night. Now and then a lid flies up, and a hat jumps out for a look around.",

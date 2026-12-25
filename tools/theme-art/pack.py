@@ -102,12 +102,12 @@ def pack_map(name, folder, limit):
 
 def pack_cast(slug, cast, folder, limit):
     """Every model of the cast on its own place, in its own units; a pose is
-    {"model", "skin", "anim", "frame", "groups"}."""
+    {"model", "skin", "anim", "frame", "groups", "on"}: `on` is who holds it."""
     files = GameFiles()
     library, meshes = Library(files), {}
     for name, held in cast.items():
         triangles = Triangles()
-        pose = {key: held[key] for key in ("skin", "anim", "frame", "groups") if key in held}
+        pose = {key: held[key] for key in ("skin", "anim", "frame", "groups", "on") if key in held}
         for place, normal, uv, material in models.read(files, library, held["model"], **pose):
             triangles.add(place, normal, uv, np.zeros(place.shape[:2]), material, 1)
         meshes[name] = triangles.arrays()

@@ -1,0 +1,181 @@
+/* Medic's Lab: its colours, its art and its small pictures. What the
+ * numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="dovecote-surgery"] {
+	--pt-h: 82;
+	--pt-c: 0.018;
+	--pt-primary: oklch(0.44 0.085 168);
+	--pt-brand: oklch(0.79 0.12 80);
+}
+.flair-name--theme-dovecote-surgery {
+	--pt-name-1: oklch(0.3 0.04 165);
+	--pt-name-2: oklch(0.46 0.09 168);
+}
+.flair-plate--theme-dovecote-surgery {
+	--dove-on: 0.5;
+	--pt-paper: oklch(0.93 0.018 160);
+	--day: url("/themes/dovecote-surgery/plate-day.webp");
+	--night: url("/themes/dovecote-surgery/plate-night.webp");
+}
+.dark [data-profile-theme="dovecote-surgery"] {
+	--pt-h: 170;
+	--pt-c: 0.018;
+	--pt-primary: oklch(0.83 0.12 166);
+	--pt-brand: oklch(0.81 0.12 80);
+}
+.dark .flair-name--theme-dovecote-surgery {
+	--pt-name-1: oklch(0.98 0.018 90);
+	--pt-name-2: oklch(0.87 0.1 164);
+}
+.dark .flair-plate--theme-dovecote-surgery {
+	--dove-dim: 0.42;
+	--dove-on: 0.75;
+	--pt-paper: oklch(0.2 0.026 175);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 58%, transparent);
+}
+.flair-frame--theme-dovecote-surgery {
+	--day: url("/themes/dovecote-surgery/frame.webp");
+	--lights-a: url("/themes/dovecote-surgery/frame-heal.webp");
+}
+.flair-backdrop--theme-dovecote-surgery {
+	--day: url("/themes/dovecote-surgery/backdrop-day.webp");
+	--night: url("/themes/dovecote-surgery/backdrop-night.webp");
+}
+.flair-banner--theme-dovecote-surgery {
+	--day: url("/themes/dovecote-surgery/banner-day.webp");
+	--night: url("/themes/dovecote-surgery/banner-night.webp");
+}
+.theme-thumb--dovecote-surgery {
+	--day: url("/themes/dovecote-surgery/thumb-day.webp");
+	--night: url("/themes/dovecote-surgery/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then the lamps are out. */
+.living-stage--dovecote-surgery
+	:is(.theme-layer--lamp-a, .theme-layer--lamp-b) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-dovecote-surgery::before,
+.flair-plate--theme-dovecote-surgery::before,
+.flair-plate--theme-dovecote-surgery::after,
+:is(
+	.theme-thumb--dovecote-surgery,
+	.flair-banner--theme-dovecote-surgery
+)::before {
+	content: "";
+}
+/* The light of the medigun's beam grows now and then. */
+:is(
+	.theme-thumb--dovecote-surgery,
+	.flair-banner--theme-dovecote-surgery
+)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--dovecote-surgery {
+	--glow: url("/themes/dovecote-surgery/card-glow-day.webp");
+}
+.dark .theme-thumb--dovecote-surgery {
+	--glow: url("/themes/dovecote-surgery/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-dovecote-surgery {
+	--glow: url("/themes/dovecote-surgery/banner-lamp-b-day.webp");
+}
+.dark .flair-banner--theme-dovecote-surgery {
+	--glow: url("/themes/dovecote-surgery/banner-lamp-b-night.webp");
+}
+.flair-banner--theme-dovecote-surgery::before {
+	inset: -4%;
+}
+/* The name stands on the left of a plate: a dove sits at its right end, and
+ * looks at the viewer now and then. A long name reaches that end too, so it
+ * is faint, and by night it sits in the shade. */
+.flair-plate--theme-dovecote-surgery::before,
+.flair-plate--theme-dovecote-surgery::after {
+	position: absolute;
+	top: -6%;
+	right: 4%;
+	height: 100%;
+	aspect-ratio: 1;
+	background:
+		url("/themes/dovecote-surgery/face-sits.webp") center / contain no-repeat;
+	opacity: var(--dove-on);
+	filter: brightness(var(--dove-dim, 1));
+}
+.flair-plate--theme-dovecote-surgery::after {
+	background-image: url("/themes/dovecote-surgery/face-looks.webp");
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-dovecote-surgery::before {
+		animation: dovecote-glow 4.6s ease-in-out infinite;
+	}
+	.flair-plate--theme-dovecote-surgery::before {
+		animation: dovecote-sits 9s step-end infinite;
+	}
+	.flair-plate--theme-dovecote-surgery::after {
+		animation: dovecote-looks 9s step-end infinite;
+	}
+	:is(
+		.theme-thumb--dovecote-surgery,
+		.flair-banner--theme-dovecote-surgery
+	)::before {
+		animation: dovecote-heal 7s ease-in-out infinite;
+	}
+}
+@keyframes dovecote-glow {
+	0%,
+	to {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.45;
+	}
+}
+@keyframes dovecote-heal {
+	0%,
+	40%,
+	to {
+		opacity: 0;
+	}
+	52%,
+	82% {
+		opacity: 0.6;
+	}
+	66% {
+		opacity: 0.45;
+	}
+}
+/* One dove, two pictures: it sits, looks, sits, and looks again. */
+@keyframes dovecote-sits {
+	0%,
+	72% {
+		opacity: var(--dove-on);
+	}
+	46%,
+	78% {
+		opacity: 0;
+	}
+	94% {
+		opacity: var(--dove-on);
+	}
+}
+@keyframes dovecote-looks {
+	0%,
+	72% {
+		opacity: 0;
+	}
+	46%,
+	78% {
+		opacity: var(--dove-on);
+	}
+	94% {
+		opacity: 0;
+	}
+}

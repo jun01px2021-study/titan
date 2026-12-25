@@ -12,6 +12,199 @@
     "tc_hydro": {}
   },
   "casts": {
+    "dovecote-surgery": {
+      "medic-0": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Idle",
+        "frame": 0
+      },
+      "medigun-0": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Idle",
+        "frame": 0
+      },
+      "medic-1": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Idle",
+        "frame": 20
+      },
+      "medigun-1": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Idle",
+        "frame": 20
+      },
+      "medic-2": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Idle",
+        "frame": 40
+      },
+      "medigun-2": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Idle",
+        "frame": 40
+      },
+      "medic-3": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Anim01",
+        "frame": 46
+      },
+      "medigun-3": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Anim01",
+        "frame": 46
+      },
+      "medic-4": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Anim01",
+        "frame": 43
+      },
+      "medigun-4": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Anim01",
+        "frame": 43
+      },
+      "medic-5": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Anim01",
+        "frame": 41
+      },
+      "medigun-5": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Anim01",
+        "frame": 41
+      },
+      "medic-6": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Anim01",
+        "frame": 39
+      },
+      "medigun-6": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Anim01",
+        "frame": 39
+      },
+      "medic-7": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Anim01",
+        "frame": 35
+      },
+      "medigun-7": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Anim01",
+        "frame": 35
+      },
+      "medic-8": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Anim01",
+        "frame": 30
+      },
+      "medigun-8": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Anim01",
+        "frame": 30
+      },
+      "medic-9": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Anim01",
+        "frame": 20
+      },
+      "medigun-9": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Anim01",
+        "frame": 20
+      },
+      "medic-10": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Anim01",
+        "frame": 10
+      },
+      "medigun-10": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Anim01",
+        "frame": 10
+      },
+      "medic-11": {
+        "model": "models/player/medic.mdl",
+        "skin": 1,
+        "anim": "SelectionMenu_Anim01",
+        "frame": 0
+      },
+      "medigun-11": {
+        "model": "models/weapons/c_models/c_medigun/c_medigun.mdl",
+        "skin": 1,
+        "on": "models/player/medic.mdl",
+        "anim": "SelectionMenu_Anim01",
+        "frame": 0
+      },
+      "dove-0": {
+        "model": "models/props_forest/dove.mdl",
+        "anim": "fly_cycle",
+        "frame": 0
+      },
+      "dove-1": {
+        "model": "models/props_forest/dove.mdl",
+        "anim": "fly_cycle",
+        "frame": 1
+      },
+      "dove-2": {
+        "model": "models/props_forest/dove.mdl",
+        "anim": "fly_cycle",
+        "frame": 2
+      },
+      "dove-3": {
+        "model": "models/props_forest/dove.mdl",
+        "anim": "fly_cycle",
+        "frame": 3
+      },
+      "dove-4": {
+        "model": "models/props_forest/dove.mdl",
+        "anim": "fly_cycle",
+        "frame": 4
+      },
+      "dove-5": {
+        "model": "models/props_forest/dove.mdl",
+        "anim": "fly_cycle",
+        "frame": 5
+      },
+      "dove-6": {
+        "model": "models/props_forest/dove.mdl",
+        "anim": "fly_cycle",
+        "frame": 6
+      }
+    },
     "gray-mann-factory": {
       "belt": { "model": "models/props_mining/conveyor_belt.mdl" },
       "chain": { "model": "models/props_harbor/foundry_chain_harbor.mdl" },

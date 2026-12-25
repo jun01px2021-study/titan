@@ -60,8 +60,8 @@ def sequence_names(files, path):
     return out
 
 
-def _skinning(files, path, data, model, anim, frame):
-    """One matrix a bone: from the vertex at rest to the vertex in the pose."""
+def _pose(files, path, data, anim, frame):
+    """{bone: (quat, pos)}, each on its parent, in one frame."""
     found = _find(files, path, data, anim)
     if found is None:
         raise ValueError(f"{path} has no animation {anim}")
@@ -74,23 +74,47 @@ def _skinning(files, path, data, model, anim, frame):
             quat = quat_mul(ROOT_TURN, quat)
             pos = (pos[1], pos[2], pos[0])
         posed.setdefault(bone.name, (quat, pos))
-    world, out = [], []
-    for bone in model.bones:
+    return posed
+
+
+def _stand(bones, posed, on=None):
+    """Where every bone is: in its pose, or on the bone of the same name of
+    `on` ({bone: matrix}), the way the game puts a weapon into a hand."""
+    world = []
+    for bone in bones:
         quat, pos = posed.get(bone.name, (bone.quat, bone.pos))
         local = np.eye(4)
         local[:3, :3] = turn(quat)
         local[:3, 3] = pos
-        world.append(local if bone.parent < 0 else world[bone.parent] @ local)
+        held = (on or {}).get(bone.name)
+        if held is None:
+            held = local if bone.parent < 0 else world[bone.parent] @ local
+        world.append(held)
+    return world
+
+
+def _skinning(files, path, data, model, anim, frame, on=None):
+    """One matrix a bone: from the vertex at rest to the vertex in the pose."""
+    if on:
+        body = files.read(clean_path(on))
+        holder = mdl_anim.bones(body)
+        hands = _stand(holder, _pose(files, clean_path(on), body, anim, frame))
+        world = _stand(model.bones, {}, {bone.name: at for bone, at in zip(holder, hands)})
+    else:
+        world = _stand(model.bones, _pose(files, path, data, anim, frame))
+    out = []
+    for bone, at in zip(model.bones, world):
         rest = np.eye(4)
         rest[:3, :4] = np.array(bone.pose_to_bone).reshape(3, 4)
-        out.append(world[-1] @ rest)
+        out.append(at @ rest)
     return np.array(out)
 
 
-def read(files, library, path, skin=0, anim=None, frame=0, groups=None):
+def read(files, library, path, skin=0, anim=None, frame=0, groups=None, on=None):
     """[(places, normals, texture spots, material)] of a model, a row a
     triangle. `groups` picks a choice of a body group by its name. Without a
-    pose a model stands as the game first shows it: in its first sequence."""
+    pose a model stands as the game first shows it: in its first sequence. With
+    `on`, the model of who holds it, `anim` is one of theirs."""
     path = clean_path(path)
     base = path[: -len(".mdl")]
     data, vvd = files.read(path), files.read(base + ".vvd")
@@ -104,7 +128,7 @@ def read(files, library, path, skin=0, anim=None, frame=0, groups=None):
     names, folders = mdl.materials(data)
     families = mdl.skins(data)
     family = families[skin] if 0 <= skin < len(families) else names
-    bones = _skinning(files, path, data, model, anim, frame) if anim else None
+    bones = _skinning(files, path, data, model, anim, frame, on) if anim else None
     out = []
     for name, choices in model.bodygroups:
         choice = (groups or {}).get(name, 0)
