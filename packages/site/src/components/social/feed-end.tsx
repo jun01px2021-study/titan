@@ -3,7 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import { useEffect, useRef } from "react";
 import { MoreSkeleton } from "@/components/site/load-more";
-import { nearsEnd, scrollArea, viewTopOf } from "@/lib/scroll-area";
+import { watchEnd } from "@/lib/scroll-area";
 
 /**
  * The end of the feed: the next page loads on its own as the reader nears
@@ -37,22 +37,14 @@ export function FeedEnd({
 	// for the next one; a reader already below the feed asks for none.
 	useEffect(() => {
 		const node = sentinel.current;
-		if (!(node && watching) || typeof IntersectionObserver === "undefined") {
+		if (!(node && watching)) {
 			return;
 		}
-		const root = scrollArea(node);
-		const observer = new IntersectionObserver(
-			(entries) => {
-				const top = viewTopOf(root);
-				if (entries.some((entry) => nearsEnd(entry, top))) {
-					observer.disconnect();
-					more.current();
-				}
-			},
-			{ root, rootMargin: "600px" }
-		);
-		observer.observe(node);
-		return () => observer.disconnect();
+		const stop = watchEnd(node, "600px", () => {
+			stop();
+			more.current();
+		});
+		return stop;
 	}, [watching]);
 
 	return (

@@ -14,7 +14,7 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Num } from "@/components/core/num";
 import { PageContainer } from "@/components/site/page-header";
 import { countLabel } from "@/lib/format";
-import { nearsEnd, scrollArea, viewTopOf } from "@/lib/scroll-area";
+import { watchEnd } from "@/lib/scroll-area";
 
 import { GalleryHero, type GalleryTab } from "./gallery-hero";
 import { GalleryToolbar } from "./gallery-toolbar";
@@ -152,18 +152,7 @@ export function GalleryView({
 		if (!(node && more)) {
 			return;
 		}
-		const root = scrollArea(node);
-		const observer = new IntersectionObserver(
-			(entries) => {
-				const top = viewTopOf(root);
-				if (entries.some((entry) => nearsEnd(entry, top))) {
-					setVisible((count) => count + PAGE);
-				}
-			},
-			{ root, rootMargin: "600px" }
-		);
-		observer.observe(node);
-		return () => observer.disconnect();
+		return watchEnd(node, "600px", () => setVisible((count) => count + PAGE));
 	}, [more]);
 
 	// The address follows the open picture (`?photo=`), so a copied link opens it.

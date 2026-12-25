@@ -27,7 +27,7 @@ import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { instantView } from "@/lib/instant-save";
 import { NOTIFICATIONS_KEY } from "@/lib/live/query-keys";
-import { nearsEnd, scrollArea, viewTopOf } from "@/lib/scroll-area";
+import { watchEnd } from "@/lib/scroll-area";
 import type { CursorPage } from "@/lib/types";
 import {
 	Chip,
@@ -291,18 +291,11 @@ function useLoadMoreOnView({
 		if (!(node && hasNextPage)) {
 			return;
 		}
-		const root = scrollArea(node);
-		const io = new IntersectionObserver(
-			(entries) => {
-				const top = viewTopOf(root);
-				if (entries.some((e) => nearsEnd(e, top)) && !isFetchingNextPage) {
-					fetchNextPage();
-				}
-			},
-			{ root, rootMargin: "400px 0px" }
-		);
-		io.observe(node);
-		return () => io.disconnect();
+		return watchEnd(node, "400px 0px", () => {
+			if (!isFetchingNextPage) {
+				fetchNextPage();
+			}
+		});
 	}, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 	return endRef;
 }

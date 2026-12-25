@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { isNewWidth, shownWidth } from "@/components/name-tags/shown-width";
+import {
+	isFar,
+	isNewWidth,
+	shownWidth,
+} from "@/components/name-tags/shown-width";
 
 interface Box {
 	left?: number;
@@ -34,6 +38,21 @@ describe("isNewWidth: only a real change is measured again (#1459)", () => {
 	test("a row that grew, or was never measured, is not", () => {
 		expect(isNewWidth(121, 180)).toBe(true);
 		expect(isNewWidth(undefined, 121)).toBe(true);
+	});
+});
+
+describe("isFar: rows out of sight wait their turn (#1459)", () => {
+	const row = (top: number) => ({ bottom: top + 20, top });
+
+	test("on the screen, or less than one screen away, is near", () => {
+		for (const top of [-800, 0, 400, 1200]) {
+			expect(isFar(row(top), 844)).toBe(false);
+		}
+	});
+
+	test("the rest of a long board is far, above and below", () => {
+		expect(isFar(row(1700), 844)).toBe(true);
+		expect(isFar(row(-900), 844)).toBe(true);
 	});
 });
 
