@@ -255,12 +255,11 @@ static void UpExt_Now(char[] path, int size)
 static bool UpExt_MissionOwn()
 {
 	char path[PLATFORM_MAX_PATH], line[2048], key[64], value[PLATFORM_MAX_PATH];
-	int resource = Mvm_ObjectiveResource();
-	if (resource == -1)
+	Mvm_PopPath(path, sizeof(path));
+	if (path[0] == '\0')
 	{
 		return false;
 	}
-	GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", path, sizeof(path));
 	ArrayList files = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	files.PushString(path);
 	bool own = false;

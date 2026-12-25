@@ -218,13 +218,8 @@ static void Scale_SetAlive(int cap)
  */
 static int Scale_PopLeast()
 {
-	int resource = Mvm_ObjectiveResource();
-	if (resource == -1)
-	{
-		return 1000;
-	}
 	char path[PLATFORM_MAX_PATH];
-	GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", path, sizeof(path));
+	Mvm_PopPath(path, sizeof(path));
 	if (path[0] == '\0')
 	{
 		return 1000;

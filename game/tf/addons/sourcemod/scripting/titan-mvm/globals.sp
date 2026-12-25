@@ -134,13 +134,8 @@ int Mvm_TotalWaves()
 void Mvm_Popfile(char[] out, int maxlen)
 {
 	out[0] = '\0';
-	int resource = Mvm_ObjectiveResource();
-	if (resource == -1)
-	{
-		return;
-	}
 	char path[PLATFORM_MAX_PATH];
-	GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", path, sizeof(path));
+	Mvm_PopPath(path, sizeof(path));
 	int slash = FindCharInString(path, '/', true);
 	strcopy(out, maxlen, path[slash + 1]);
 	int dot = FindCharInString(out, '.', true);

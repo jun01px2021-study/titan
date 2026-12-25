@@ -66,11 +66,7 @@ bool Versions_Same()
 static void Versions_ReadMission()
 {
 	char path[PLATFORM_MAX_PATH];
-	int resource = Mvm_ObjectiveResource();
-	if (resource != -1)
-	{
-		GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", path, sizeof(path));
-	}
+	Mvm_PopPath(path, sizeof(path));
 	if (StrEqual(path, s_sVersionsFile))
 	{
 		return;

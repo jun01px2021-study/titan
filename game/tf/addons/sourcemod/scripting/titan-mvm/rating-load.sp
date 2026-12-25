@@ -15,6 +15,7 @@
 //   rating: read <file>: <n> waves, <r> robots, <g> giants, <t> tanks, <h> health, <s> s to spawn
 //   rating: <file> does not say how long wave <n>[, <n>] takes, no star times for it
 //   rating: <file> does not say how long it takes, no star times from it
+//   rating: <file> is Machine Attacks, its star times come from the first ranked clears
 //   rating: <file> has more waves than the website takes (<n>), no star times from it
 
 #define LOAD_DEPTH 8      // templates of templates
@@ -104,13 +105,8 @@ int Load_ModBits()
 /** Reads the loaded mission's file, once. */
 static void Load_Read()
 {
-	int resource = Mvm_ObjectiveResource();
-	if (resource == -1)
-	{
-		return;
-	}
 	char path[PLATFORM_MAX_PATH];
-	GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", path, sizeof(path));
+	Mvm_PopPath(path, sizeof(path));
 	if (path[0] == '\0' || StrEqual(path, s_sLoadFile))
 	{
 		return;
@@ -244,7 +240,11 @@ static void Load_Waves(KeyValues kv, const char[] path)
 	{
 		LogMessage("rating: %s has more waves than the website takes (%d), no star times from it", path, count);
 	}
-	else if (unknown == count || Mvm_MapContains("mvm_ma_"))
+	else if (Mvm_MapContains("mvm_ma_"))
+	{
+		LogMessage("rating: %s is Machine Attacks, its star times come from the first ranked clears", path);
+	}
+	else if (unknown == count)
 	{
 		LogMessage("rating: %s does not say how long it takes, no star times from it", path);
 	}

@@ -24,6 +24,8 @@
 #define POPULATION_PATH "scripts/population/"
 #define PULLED_PATH "configs/missions-pulled.txt"
 
+#include "mission-title.sp" // a mission that wrote a title over its file name (#1981)
+
 StringMap g_hPopfiles;   // map name → ArrayList of popfile names
 ArrayList g_hMvmMaps;    // known mvm_* maps
 StringMap g_hPulled;     // lower-case popfile names out of play (#708)
@@ -69,12 +71,14 @@ void Mission_Init()
 	g_hMvmMaps = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	Pool_Init();
 	Mission_GenerateMapData();
+	Title_Init();
 	AddCommandListener(Mission_OnPopfileCommand, "tf_mvm_popfile");
 }
 
 void Mission_OnMapEnd()
 {
 	MissionWait_OnMapEnd();
+	Title_OnMapEnd();
 	Catalog_Clear();
 	Vote_OnMapEnd();
 }
