@@ -69,12 +69,13 @@ test("the chat prefix is picked here, with the choices the account has", async (
 }) => {
 	await open(page, "settings", ["signed-in", "no-auto-update"]);
 	const prefix = page.getByRole("combobox", { name: "Chat prefix" });
-	await expect(prefix).toHaveText("Level Tier");
+	// The button's arrow has a text of its own, so only the label is asked for.
+	await expect(prefix).toContainText("Level Tier");
 	await prefix.click();
 	await expect(page.getByRole("option", { name: "Guild Tag" })).toHaveCount(0);
 	await expect(page.getByRole("option", { name: /^Titan\+/u })).toBeDisabled();
 	await page.getByRole("option", { name: "Season Rank" }).click();
 	await expect(page.getByText("Chat prefix saved")).toBeVisible();
-	await expect(prefix).toHaveText("Season Rank");
+	await expect(prefix).toContainText("Season Rank");
 	expect(await seriousViolations(page)).toEqual([]);
 });

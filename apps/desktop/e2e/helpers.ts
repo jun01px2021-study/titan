@@ -3,7 +3,12 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-/** Console errors and failed requests seen by the page. */
+/**
+ * Console errors and failed requests seen by the page. The launcher reads its
+ * other pages in quiet moments (src/late-parts.ts), so leaving a page can cut
+ * one off (ERR_ABORTED): that is no failure. A server that refuses, is gone or
+ * answers 4xx or 5xx still is.
+ */
 export function watch(page: Page) {
 	const problems: string[] = [];
 	page.on("console", (msg) => {
@@ -17,9 +22,12 @@ export function watch(page: Page) {
 			problems.push(`${res.status()} ${res.url()}`);
 		}
 	});
-	page.on("requestfailed", (req) =>
-		problems.push(`failed ${req.url()}: ${req.failure()?.errorText}`)
-	);
+	page.on("requestfailed", (req) => {
+		const reason = req.failure()?.errorText;
+		if (reason !== "net::ERR_ABORTED") {
+			problems.push(`failed ${req.url()}: ${reason}`);
+		}
+	});
 	return problems;
 }
 
