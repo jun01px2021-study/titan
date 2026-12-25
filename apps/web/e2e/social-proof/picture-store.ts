@@ -13,10 +13,21 @@ import { crc32, deflateSync } from "node:zlib";
 
 import type { Page } from "@playwright/test";
 
+import {
+	type Asked,
+	copyObject,
+	etagOf,
+	type Objects,
+	OpenUploads,
+	rangeOf,
+} from "./store-parts";
+
 /** Where MEDIA_S3_ENDPOINT points. */
 const PORT = 3198;
 /** MEDIA_S3_BUCKET: the public one. */
 const PUBLIC_BUCKET = "e2e-media";
+/** MEDIA_S3_PENDING_BUCKET: the private one. */
+const PENDING_BUCKET = "e2e-pending";
 /** MEDIA_PUBLIC_URL, and where the web reads every picture from. */
 export const MEDIA = "https://media.titan.tf";
 const MISSING =
@@ -26,44 +37,85 @@ export interface PictureStore {
 	close: () => Promise<void>;
 	/** A public object, by its key. */
 	open: (key: string) => Buffer | undefined;
+	/** A private one, that waits for staff. */
+	waiting: (key: string) => Buffer | undefined;
+}
+
+async function bodyOf(req: IncomingMessage): Promise<Buffer> {
+	const parts: Buffer[] = [];
+	for await (const part of req) {
+		parts.push(part as Buffer);
+	}
+	return Buffer.concat(parts);
+}
+
+const typeOf = (path: string) =>
+	path.endsWith(".mp4") ? "video/mp4" : "image/webp";
+
+function read(objects: Objects, path: string, req: IncomingMessage) {
+	const found = objects.get(path);
+	if (!found) {
+		const body = Buffer.from(MISSING);
+		return {
+			body,
+			headers: { "content-type": "application/xml" },
+			status: 404,
+		};
+	}
+	const part = rangeOf(found, req.headers.range);
+	return {
+		body: part?.bytes ?? found,
+		headers: {
+			"content-type": typeOf(path),
+			...(part ? { "content-range": part.contentRange } : {}),
+		},
+		status: part ? 206 : 200,
+	};
 }
 
 async function answer(
-	objects: Map<string, Buffer>,
+	objects: Objects,
+	uploads: OpenUploads,
 	req: IncomingMessage,
 	res: ServerResponse
 ): Promise<void> {
 	// "/<bucket>/<key>", the address of an object in any S3 store.
-	const path = new URL(req.url ?? "/", MEDIA).pathname.slice(1);
-	if (req.method === "PUT") {
-		const parts: Buffer[] = [];
-		for await (const part of req) {
-			parts.push(part as Buffer);
-		}
-		const bytes = Buffer.concat(parts);
-		objects.set(path, bytes);
-		const etag = createHash("md5").update(bytes).digest("hex");
-		res.writeHead(200, { "content-length": 0, etag: `"${etag}"` }).end();
+	const url = new URL(req.url ?? "/", MEDIA);
+	const path = url.pathname.slice(1);
+	const asked: Asked = {
+		body: await bodyOf(req),
+		copyFrom: req.headers["x-amz-copy-source"]?.toString(),
+		method: req.method ?? "GET",
+		path,
+		query: url.searchParams,
+	};
+	if (uploads.answer(objects, asked, res)) {
 		return;
 	}
-	if (req.method === "DELETE") {
+	if (asked.method === "PUT" && asked.copyFrom) {
+		copyObject(objects, asked, res);
+		return;
+	}
+	if (asked.method === "PUT") {
+		objects.set(path, asked.body);
+		res.writeHead(200, { "content-length": 0, etag: etagOf(asked.body) }).end();
+		return;
+	}
+	if (asked.method === "DELETE") {
 		objects.delete(path);
 		res.writeHead(204).end();
 		return;
 	}
-	const found = objects.get(path);
-	const body = found ?? Buffer.from(MISSING);
-	res.writeHead(found ? 200 : 404, {
-		"content-length": body.length,
-		"content-type": found ? "image/webp" : "application/xml",
-	});
+	const { body, headers, status } = read(objects, path, req);
+	res.writeHead(status, { ...headers, "content-length": body.length });
 	res.end(req.method === "HEAD" ? undefined : body);
 }
 
 export async function startPictureStore(): Promise<PictureStore> {
-	const objects = new Map<string, Buffer>();
+	const objects: Objects = new Map();
+	const uploads = new OpenUploads();
 	const server = createServer((req, res) => {
-		answer(objects, req, res).catch(() => res.destroy());
+		answer(objects, uploads, req, res).catch(() => res.destroy());
 	});
 	server.listen(PORT, "127.0.0.1");
 	await once(server, "listening");
@@ -75,6 +127,7 @@ export async function startPictureStore(): Promise<PictureStore> {
 			await closed;
 		},
 		open: (key) => objects.get(`${PUBLIC_BUCKET}/${key}`),
+		waiting: (key) => objects.get(`${PENDING_BUCKET}/${key}`),
 	};
 }
 
@@ -86,9 +139,20 @@ export async function showStored(
 	await page.route(`${MEDIA}/gallery/**`, (route) => {
 		const key = new URL(route.request().url()).pathname.slice(1);
 		const body = store.open(key);
-		return body
-			? route.fulfill({ body, contentType: "image/webp" })
-			: route.fulfill({ status: 404 });
+		if (!body) {
+			return route.fulfill({ status: 404 });
+		}
+		// A video is asked for in ranges.
+		const part = rangeOf(body, route.request().headers().range);
+		return route.fulfill({
+			body: part?.bytes ?? body,
+			contentType: typeOf(key),
+			headers: {
+				"accept-ranges": "bytes",
+				...(part ? { "content-range": part.contentRange } : {}),
+			},
+			status: part ? 206 : 200,
+		});
 	});
 }
 
