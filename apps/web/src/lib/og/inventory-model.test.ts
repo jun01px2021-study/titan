@@ -222,6 +222,18 @@ describe("inventoryCard", () => {
 		});
 	});
 
+	test("names each different item once, and none without a name", () => {
+		const items = [
+			row("a", { name: "#ff0000", price: 9 }),
+			row("b", { name: "Chest", price: 8 }),
+			row("c", { name: "Chest", price: 7 }),
+			row("d", { name: "Pan", price: 6 }),
+		];
+		expect(inventoryCard(page({ items }), null, OPEN)?.text).toBe(
+			"Best items: Chest and Pan."
+		);
+	});
+
 	test("leaves out a value nobody knows", () => {
 		expect(inventoryCard(page(), null, OPEN)).toMatchObject({
 			alt: "Heavy's inventory on titan.tf: 1,203 items, the best are Pan and Hat",

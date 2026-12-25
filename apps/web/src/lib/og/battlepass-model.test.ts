@@ -79,6 +79,17 @@ describe("battlepassCard", () => {
 		});
 	});
 
+	test("names a reward once when it comes in more than one quality", () => {
+		const levels = ["Mythic", "Epic", "Rare"].map((quality, i) => ({
+			items: [reward("Chest", quality)],
+			level: i + 1,
+		}));
+		levels.push({ items: [reward("Name Tag", "Common")], level: 4 });
+		expect(battlepassCard({ ...PASS, levels }, DURING).text).toBe(
+			"Rewards include Chest and Name Tag."
+		);
+	});
+
 	test("the date follows the state", () => {
 		const dateAt = (iso: string) =>
 			battlepassCard(PASS, new Date(iso)).facts?.at(-1);

@@ -7,6 +7,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { itemImageUrl } from "@hype/contracts/items";
 import sharp from "sharp";
 
 import { ENV } from "@/env";
@@ -20,6 +21,8 @@ const MAX_INPUT_PIXELS = 4096 * 4096;
 const TRAILING_SLASH = /\/+$/;
 const ASSETS = "/assets/";
 const QUERY_OR_HASH = /[?#]/;
+/** A site path ("/art/...") or a full address, not a stored item path. */
+const ADDRESS = /^(?:\/|https?:)/i;
 
 /** Hosts a card may fetch from besides the site and its asset origin. */
 const REMOTE_HOSTS = new Set([
@@ -163,6 +166,14 @@ async function fromUrl(url: string): Promise<Buffer | null> {
 	}
 }
 
+/**
+ * The address of a picture. Some reads (the item catalog, the Market) answer
+ * an item's stored path, "images/items/dust.png" or "art/items/pass.webp",
+ * which has no address of its own yet.
+ */
+export const pictureAddress = (src: string): string =>
+	ADDRESS.test(src) ? src : itemImageUrl(src);
+
 /** The bytes of `src`: a site path (/assets/..., /art/...) or an https URL. */
 function source(src: string): Promise<Buffer | null> {
 	const path = src.split(QUERY_OR_HASH)[0] ?? "";
@@ -191,7 +202,7 @@ export async function pictures(
 	src: string | null | undefined,
 	boxes: readonly PictureBox[]
 ): Promise<(string | null)[]> {
-	const bytes = src ? await source(src) : null;
+	const bytes = src ? await source(pictureAddress(src)) : null;
 	if (!bytes) {
 		return boxes.map(() => null);
 	}

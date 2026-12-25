@@ -169,12 +169,13 @@ const personOf = (owner: InventoryOwner) => ({
 	name: ownerName(owner),
 });
 
-const namesOf = (items: readonly Pictured[]): string =>
-	listOf(
-		items
-			.slice(0, NAMED_ITEMS)
-			.map((item) => clampText(plainText(item.name), NAME_MAX))
-	);
+/** The first different names; an item whose name is only colour codes has none. */
+const namesOf = (items: readonly Pictured[]): string => {
+	const names = items
+		.map((item) => clampText(plainText(item.name), NAME_MAX).trim())
+		.filter(Boolean);
+	return listOf([...new Set(names)].slice(0, NAMED_ITEMS));
+};
 
 const valueFact = (value: number | null) =>
 	value === null ? [] : [{ label: "Shop value", value: formatCredits(value) }];

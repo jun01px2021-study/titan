@@ -29,10 +29,13 @@ const NAMED = 3;
 export const battlepassName = ({ name }: { name: string }): string =>
 	clampText(plainText(name), NAME_MAX);
 
-const topNames = ({ levels }: BattlepassDetail): string[] =>
-	topRewards(levels, NAMED)
-		.map((item) => plainText(item.name))
+/** The names of the rarest rewards, each once: a chest comes in many qualities. */
+const topNames = ({ levels }: BattlepassDetail): string[] => {
+	const names = topRewards(levels, countRewards(levels))
+		.map((item) => plainText(item.name).trim())
 		.filter(Boolean);
+	return [...new Set(names)].slice(0, NAMED);
+};
 
 /** "Starts", "Ends" or "Ended" with its day; null when no date is set. */
 function whenOf(
