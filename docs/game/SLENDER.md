@@ -19,7 +19,7 @@ The Slender Fortress mode of the x1000 Multi-Mod servers: how it is set up, and 
 - Bosses: `game/tf/addons/sourcemod/configs/sf2` (243 bosses in 44 packs: Titan's old Slender
   Fortress server, and the Easter Bunny of the older wiki, `bunny` in `pack4`). A boss pack vote runs at the end of each `slender_` map.
 - The server's own disk: `setup-slender.sh` puts the boss models and the mode's own overlays and sounds of
-  `game/server/slender-files.txt` (307 files, 54 MB) in `tf/`. A boss without its model on the server does not walk
+  `game/server/slender-files.txt` (313 files, 54 MB) in `tf/`. A boss without its model on the server does not walk
   or attack (#1289); its materials and sounds stay on FastDL only.
 - Extension: CBaseNPC 1.15.4.130 from titantf/CBaseNPC, on where `/etc/titan/server.env` has `TITAN_CBASENPC=1`.
 - Downloads: maps, navs and boss files are on FastDL (the release `content-20261221-sf2` added the ones

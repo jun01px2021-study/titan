@@ -252,6 +252,12 @@ dc395211acbf721e11b8c08f014d14d80b1222b1	18901	models/the_gaben/underhell/angelo
 dfaa555a7c1fb77b75a6e318497c457e8cc4f1cc	91336	models/the_gaben/underhell/guilt_v5.mdl
 5f9eeedbdabaeb45975449bff7c16e87d3811d4f	44580	models/the_gaben/underhell/marcus_v2.mdl
 cc724f417682ea042b70550b927801b447764ef6	28448	models/the_gaben/underhell/marcus_v2.phy
+eeb4203908ec089b863aaa3ac1e8578631bdb017	1860	models/The_Sniper_9/DoctorWho/Extras/Angels/AngelAttack.mdl
+186621fdc3c695ad361d26e3a3dcf7504364331c	9512	models/The_Sniper_9/DoctorWho/Extras/Angels/AngelAttack.phy
+139eac45f41670af8860fa19d8c1b9a44f22f73d	1860	models/The_Sniper_9/DoctorWho/Extras/Angels/AngelIdle.mdl
+f1451c071b1d1712d55509a1592d203c7fd6ff58	9478	models/The_Sniper_9/DoctorWho/Extras/Angels/AngelIdle.phy
+439af42d9992893aabf2632423da5ce824791c3b	1860	models/The_Sniper_9/DoctorWho/Extras/Angels/AngelPoint.mdl
+203ad2012cf6b946a421f42bca0f7dfe257a7b20	9575	models/The_Sniper_9/DoctorWho/Extras/Angels/AngelPoint.phy
 e2dd9c38bd4fe6276a0c2ff3bd0cc0c6c5af46a4	106300	models/titan/sf2/shrek/shrek.mdl
 6330c5d3c0204aadfe94dc05b71002788268edb9	7890	models/titan/sf2/shrek/shrek.phy
 cb85cbca03d305be215b887c290c2927cde7810c	159400	models/titan/sf2/woody/woody.mdl

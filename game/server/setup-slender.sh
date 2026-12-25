@@ -10,7 +10,7 @@ mkdir -p "$sf2_cache"
 sf2_rows=$(grep -v '^#' "$G/server/slender-files.txt" | tr -d '\r' | awk -F'\t' 'NF == 3 { print $1 "\t" $3 }')
 while IFS=$'\t' read -r sha p; do
 	[[ -n $p ]] || continue
-	if ! [[ $sha =~ ^[0-9a-f]{40}$ && $p =~ ^(materials|models|sound)/[a-z0-9_./-]+$ && $p != *..* ]]; then
+	if ! [[ $sha =~ ^[0-9a-f]{40}$ && $p =~ ^(materials|models|sound)/[A-Za-z0-9_./-]+$ && $p != *..* ]]; then
 		say "slender-files.txt: bad line for $p, skipped"; continue
 	fi
 	sf2_n=$((sf2_n + 1)); f=$sf2_cache/$p
