@@ -24,7 +24,8 @@ export const drawnLook = (id: string, image: string): string | null =>
  * The still of a Wardrobe item, whole in its box: its picture file, or for one
  * of TF2's own effects and stances (#1888) the effect's still, else one drawn
  * on the 3D figure. `live={false}` never draws one, for a picture that only
- * stands behind a 3D figure.
+ * stands behind a 3D figure. A picture that does not load leaves a faint sign,
+ * never an empty box (#2009).
  */
 export function LookImage({
 	className,
@@ -47,7 +48,7 @@ export function LookImage({
 	const effect = drawn ? unusualEffectId(drawn) : undefined;
 	const src = effect === undefined ? image : `/art/unusual/${effect}.webp`;
 	const [missing, setMissing] = useState("");
-	if (!drawn || (effect !== undefined && missing !== src)) {
+	if (missing !== src && (!drawn || effect !== undefined)) {
 		return (
 			// biome-ignore lint/performance/noImgElement: static stills from public/
 			// biome-ignore lint/a11y/noNoninteractiveElementInteractions: onError is a load event, not a user interaction
@@ -65,7 +66,11 @@ export function LookImage({
 	}
 	return (
 		<span className={cn("block size-full", className)}>
-			{live ? <LookStill cls={cls} id={drawn} /> : <LookWait id={drawn} />}
+			{live && drawn ? (
+				<LookStill cls={cls} id={drawn} />
+			) : (
+				<LookWait id={drawn ?? id} />
+			)}
 			{label ? <span className="sr-only">{label}</span> : null}
 		</span>
 	);

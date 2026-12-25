@@ -20,13 +20,13 @@ import dynamic from "next/dynamic";
 import { type ReactNode, useState } from "react";
 import { useMyWardrobe } from "@/components/commerce/use-site-shop";
 import { useOpenedOnce } from "@/components/core/lazy-dialog";
-import { DesignThumb } from "@/components/flair/theme-scene";
 import { LookImage } from "@/components/wardrobe/look-image";
 import { PoseTile } from "@/components/wardrobe/pose-tile";
 import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
 import { useMe } from "@/hooks/use-me";
 
 import { AvatarSlot } from "./avatar-slot";
+import { DesignSlotTile, designIn } from "./design-slot";
 import { FlairPicture, FlairPreview, type FlairSelf } from "./flair-preview";
 import {
 	LOOK_GROUPS,
@@ -106,14 +106,6 @@ function WardrobeSlotTile({
 	);
 }
 
-/** The slot of a theme with the player's own design in it (#1783, #1947). */
-const designIn = (equipped: FlairLoadout, kind: FlairKind) => {
-	if (kind === "siteTheme") {
-		return equipped.siteOwn;
-	}
-	return kind === "theme" ? equipped.own : undefined;
-};
-
 /** One slot with what is worn in it; a press opens the picker. */
 function LookSlotTile({
 	equipped,
@@ -145,14 +137,11 @@ function LookSlotTile({
 	const design = designIn(equipped, slot.kind);
 	if (design) {
 		return (
-			<SlotTile
-				ariaLabel={`${label}: your design`}
+			<DesignSlotTile
+				design={design}
 				label={label}
 				onClick={() => onPick(slot)}
-				tip="Your design."
-			>
-				<DesignThumb className="h-12 rounded-md" scene={design.look.scene} />
-			</SlotTile>
+			/>
 		);
 	}
 	const tip = themeHides(equipped, slot.kind)

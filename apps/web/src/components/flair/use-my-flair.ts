@@ -3,10 +3,12 @@
 import type { FlairEquipResult, FlairMine } from "@hype/contracts/flair";
 import {
 	type FlairKind,
+	type FlairLoadout,
 	takeOffFlairSet,
 	wearFlair,
 	wearFlairSet,
 } from "@hype/contracts/flair-catalog";
+import { OWN_THEME_ID, type OwnTheme } from "@hype/contracts/theme-look";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
@@ -40,6 +42,18 @@ function showSet(data: FlairMine, { itemIds, on }: FlairSetPick): FlairMine {
 	return { ...data, equipped: change(data.equipped, itemIds) };
 }
 
+/** The look with a design of the player's own on the profile, as the server
+ * stores it (services/flair/own-theme/designs.ts, wearDesign). */
+export const withOwnTheme = (
+	equipped: FlairLoadout,
+	own: OwnTheme
+): FlairLoadout => ({
+	...equipped,
+	own,
+	theme: OWN_THEME_ID,
+	themeOver: undefined,
+});
+
 const keepSaved = (
 	data: FlairMine,
 	_vars: unknown,
@@ -64,6 +78,16 @@ const SET_VIEWS = [
 		queryKey: FLAIR_QUERY_KEY,
 		saved: keepSaved,
 		show: showSet,
+	}),
+];
+const OWN_VIEWS = [
+	instantView<FlairMine, OwnTheme, FlairEquipResult>({
+		queryKey: FLAIR_QUERY_KEY,
+		saved: keepSaved,
+		show: (data, own) => ({
+			...data,
+			equipped: withOwnTheme(data.equipped, own),
+		}),
 	}),
 ];
 
@@ -109,5 +133,15 @@ export function useMyFlair(enabled = true) {
 		save: (body) => api.put<FlairEquipResult>("/api/flair/equip-set", body),
 		views: SET_VIEWS,
 	});
-	return { equip, equipSet, mine };
+	/** A saved design of the player's own goes on the profile (#2009). */
+	const wearOwn = useInstantSave<OwnTheme, FlairEquipResult>({
+		...shared,
+		save: ({ id }) =>
+			api.post<FlairEquipResult>(
+				`/api/flair/designs/${encodeURIComponent(id)}/wear`,
+				{ places: ["profile"] }
+			),
+		views: OWN_VIEWS,
+	});
+	return { equip, equipSet, mine, wearOwn };
 }

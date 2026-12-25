@@ -11,7 +11,7 @@ import {
 import { isOwnPieceId } from "@hype/contracts/flair-piece-id";
 import { siteItemOfLegacyId } from "@hype/contracts/site-items";
 import { OWN_SITE_THEME_ITEM } from "@hype/contracts/site-themes";
-import type { ThemeLook } from "@hype/contracts/theme-look";
+import { OWN_THEME_ID, type OwnTheme } from "@hype/contracts/theme-look";
 import {
 	type WardrobeKind,
 	type WardrobeLoadout,
@@ -36,6 +36,7 @@ import { withCurrency } from "@/components/core/currency-amount";
 import { tryOn } from "@/components/flair/flair-model";
 import { SiteThemePreview } from "@/components/site-themes/site-theme-preview";
 import { DesignLink } from "./design-link";
+import { designIn, opensInDesigner } from "./design-slot";
 import { DesignTiles } from "./design-tiles";
 import {
 	FlairPicture,
@@ -53,6 +54,7 @@ import {
 	wornLook,
 } from "./look-slots";
 import { ChoiceTile } from "./look-tiles";
+import { withOwnTheme } from "./use-my-flair";
 import { WardrobeChoices } from "./wardrobe-choices";
 
 /** The Wardrobe picker's note before a tile is pressed. */
@@ -139,9 +141,12 @@ function NoteBar({
 const PREVIEW_PLACE = "contents max-md:hidden";
 const THEME_PLACE = "max-md:hidden md:grid md:min-h-[310px] md:content-center";
 
+/** What is in a theme slot while a design of the player's own is worn. */
+const OWN_ID = { siteTheme: OWN_SITE_THEME_ITEM, theme: OWN_THEME_ID } as const;
+
 /** What is pointed at: an item, the empty slot (null), or an own design. */
 interface Trying {
-	design?: ThemeLook;
+	design?: OwnTheme;
 	id: string | null;
 	kind: FlairKind;
 }
@@ -160,7 +165,10 @@ function SlotPreview({
 	note: LockedNote | null;
 	self: FlairSelf;
 }) {
-	const shown = tryOn(equipped, trying);
+	const shown =
+		kind === "theme" && trying?.design
+			? withOwnTheme(equipped, trying.design)
+			: tryOn(equipped, trying);
 	if (kind !== "siteTheme") {
 		return (
 			<div className={kind === "theme" ? THEME_PLACE : PREVIEW_PLACE}>
@@ -173,7 +181,7 @@ function SlotPreview({
 		!trying && note?.itemId
 			? siteItemOfLegacyId(Number(note.itemId))?.id
 			: undefined;
-	const design = trying ? trying.design : equipped.siteOwn?.look;
+	const design = (trying ? trying.design : equipped.siteOwn)?.look;
 	return (
 		<SiteThemePreview
 			design={asked ? undefined : design}
@@ -227,7 +235,7 @@ export function FlairChoices({
 	onLocked,
 	onTry,
 }: {
-	/** Tiles of the player's own designs, after the empty slot (#1947). */
+	/** Tiles of the player's own themes, after the empty slot (#1947). */
 	designs?: ReactNode;
 	kind: FlairKind;
 	owned: ReadonlySet<string>;
@@ -352,13 +360,14 @@ export function LookPicker({
 				/>
 				<FlairChoices
 					designs={
-						kind === "siteTheme" ? (
+						kind === "siteTheme" || kind === "theme" ? (
 							<DesignTiles
+								kind={kind}
 								onDone={close}
 								onTry={(design) =>
-									setTrying(design && { design, id: OWN_SITE_THEME_ITEM, kind })
+									setTrying(design && { design, id: OWN_ID[kind], kind })
 								}
-								worn={equipped.siteOwn?.id}
+								worn={designIn(equipped, kind)}
 							/>
 						) : null
 					}
@@ -375,7 +384,7 @@ export function LookPicker({
 					owner={self.steamId}
 					pending={pending}
 				/>
-				<DesignLink kind={kind} />
+				<DesignLink editing={opensInDesigner(equipped, kind)} kind={kind} />
 				<NoteBar
 					{...hintsOf(kind, themeHides(equipped, kind))}
 					note={openNote(note, owned)}

@@ -14,7 +14,14 @@ const DESIGNERS: Partial<Record<FlairKind, string>> = {
 };
 
 /** From a slot to the page where a player designs what goes in it. */
-export function DesignLink({ kind }: { kind: FlairKind }) {
+export function DesignLink({
+	editing = false,
+	kind,
+}: {
+	/** The page opens with the design worn in the slot. */
+	editing?: boolean;
+	kind: FlairKind;
+}) {
 	const href = DESIGNERS[kind];
 	return href ? (
 		<Button
@@ -24,7 +31,7 @@ export function DesignLink({ kind }: { kind: FlairKind }) {
 			variant="outline"
 		>
 			<PaletteIcon aria-hidden="true" />
-			Design your own
+			{editing ? "Edit in the theme designer" : "Design your own"}
 		</Button>
 	) : null;
 }
