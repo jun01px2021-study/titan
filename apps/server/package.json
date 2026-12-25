@@ -20,6 +20,7 @@
     "discord-bans:backfill": "bun src/scripts/backfill-discord-bans.ts",
     "env:generate": "varlock codegen",
     "episodes:pay-bonus": "bun src/scripts/pay-episode-bonus.ts",
+    "exp-packs:correct": "bun src/scripts/correct-exp-packs.ts",
     "gallery:import": "bun src/scripts/gallery-import.ts",
     "game:backfill": "bun run scripts/game-backfill.ts",
     "game:sim": "bun run scripts/game-sim.ts",

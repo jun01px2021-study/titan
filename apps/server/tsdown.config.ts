@@ -67,7 +67,9 @@ export default defineConfig({
 	// move-updates moves the old patch notes and the in-game news into the one
 	// list of updates (#1962, rerunnable, dry run by default);
 	// restore-broken-weapons brings back, as Broken, the kept weapons a break
-	// deleted before #1599 (rerunnable, dry run by default).
+	// deleted before #1599 (rerunnable, dry run by default);
+	// correct-exp-packs takes back the XP that EXP packs gave above their label
+	// (#2050, rerunnable, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-bounty-heads": "./src/scripts/backfill-bounty-heads.ts",
@@ -82,6 +84,7 @@ export default defineConfig({
 		"backfill-mission-runs": "./src/scripts/backfill-mission-runs.ts",
 		"backfill-weapon-rarity": "./src/scripts/backfill-weapon-rarity.ts",
 		"collectable-usable-fix": "./src/scripts/collectable-usable-fix.ts",
+		"correct-exp-packs": "./src/scripts/correct-exp-packs.ts",
 		"email-test-send": "./src/scripts/email-test-send.ts",
 		"gallery-import": "./src/scripts/gallery-import.ts",
 		"give-item": "./src/scripts/give-item.ts",
