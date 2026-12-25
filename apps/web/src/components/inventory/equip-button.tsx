@@ -53,7 +53,7 @@ type Look = Pick<
 >;
 
 /** "Equip", or where the item is worn now. */
-function ButtonBody({ worn }: { worn: string | null }) {
+function ButtonBody({ worn }: { worn: ReactNode }) {
 	return worn === null ? (
 		<>
 			<ShirtIcon />
@@ -115,6 +115,7 @@ function WardrobeEquip({
 /** One press puts it on (#2030); worn already, it opens the equip step. */
 function LoadoutEquip({
 	activePreset,
+	brief,
 	className,
 	copyId,
 	onEquip,
@@ -122,12 +123,12 @@ function LoadoutEquip({
 	...look
 }: Look & {
 	activePreset: number;
+	brief: boolean;
 	copyId: string | undefined;
 	onEquip: () => void;
 	owned: OwnedWearable;
 }) {
 	const where = wornText(owned.worn, activePreset);
-	const text = where ? `Equipped · ${where}` : null;
 	const { busy, equip } = useQuickEquip();
 	const { id, itemId, slots } = owned;
 	const press = () => {
@@ -142,10 +143,19 @@ function LoadoutEquip({
 			busy={busy}
 			className={cn("min-w-0", className)}
 			onClick={press}
-			title={text ?? undefined}
+			title={where ? `Equipped · ${where}` : undefined}
 			{...look}
 		>
-			<ButtonBody worn={text} />
+			<ButtonBody
+				worn={
+					where ? (
+						<>
+							Equipped
+							<span className={cn(brief && "max-md:hidden")}> · {where}</span>
+						</>
+					) : null
+				}
+			/>
 		</Button>
 	);
 }
@@ -155,12 +165,15 @@ function LoadoutEquip({
  * cannot be put on, and "Equipped" with the loadout and slot when it is worn.
  */
 export function EquipButton({
+	brief = false,
 	item,
 	onEquip,
 	size = "sm",
 	variant = "outline",
 	...look
 }: Look & {
+	/** Only "Equipped" on a phone, where a row has no room for the slot. */
+	brief?: boolean;
 	item: EquipItem;
 	/** Opens the equip step (`useEquipDialog`), when there is a choice to make. */
 	onEquip: (item: EquipItem) => void;
@@ -191,6 +204,7 @@ export function EquipButton({
 	) : (
 		<LoadoutEquip
 			activePreset={wearables?.activePreset ?? 0}
+			brief={brief}
 			copyId={item.copyId}
 			onEquip={() => onEquip(item)}
 			owned={owned}

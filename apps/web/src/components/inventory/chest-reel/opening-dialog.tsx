@@ -245,6 +245,7 @@ function LandedItem({
 	return (
 		<>
 			<EquipButton
+				brief
 				className="max-w-48"
 				item={{ ...item, copyId: inventoryId }}
 				onEquip={() => {
