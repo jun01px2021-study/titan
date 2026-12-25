@@ -123,6 +123,9 @@ native bool TitanAPI_SetContentCore(int client, bool core);
 // saved), or 0 when it could not be read; ask again later then. Newer than some titan-api builds: check
 // GetFeatureStatus(FeatureType_Native, "TitanAPI_ReadSavedItems") before the call.
 native int  TitanAPI_ReadSavedItems(TitanSavedItemCallback callback, int since);
+// The same for the skins players saved: path "cosmetics.skins.<class key>" and the skin's menu value (#1690).
+// Returns the unix time of the oldest saved cosmetics. Check GetFeatureStatus before the call, as above.
+native int  TitanAPI_ReadSavedSkins(TitanSavedItemCallback callback, int since);
 // ---- events ----------------------------------------------------------------
 // payload is serialized immediately; the caller still owns and must delete it.
 native bool TitanAPI_Emit(int client, const char[] type, JSONObject payload, TitanEmitFlags flags = TitanEmit_Default);
@@ -236,6 +239,7 @@ public void __pl_titan_api_SetNTVOptional()
 	MarkNativeAsOptional("TitanAPI_SetContentOff");
 	MarkNativeAsOptional("TitanAPI_SetContentCore");
 	MarkNativeAsOptional("TitanAPI_ReadSavedItems");
+	MarkNativeAsOptional("TitanAPI_ReadSavedSkins");
 	MarkNativeAsOptional("TitanAPI_Emit");
 	MarkNativeAsOptional("TitanAPI_EmitEx");
 	MarkNativeAsOptional("TitanAPI_EmitWithCallback");

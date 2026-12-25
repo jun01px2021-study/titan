@@ -373,7 +373,8 @@ void SkinApply_Remove(int client)
  * model, so a bone merged skin becomes the custom model now and the body
  * looks like the skin. A real death also clears the hidden render; the next
  * spawn takes everything off and puts it on again (Skin_OnInventory).
- * A prop leaves the class's own body, for both.
+ * A prop leaves the class's own body, for both, and so does a skin that
+ * somebody here can't have (SkinViewers_MayOwn).
  */
 void SkinApply_OnDeath(int client, bool feign)
 {
@@ -387,7 +388,7 @@ void SkinApply_OnDeath(int client, bool feign)
 		return;
 	}
 	SkinApply_KillWearable(client);
-	if (g_eSkinMode[client] == SkinMode_BoneMerge && !SkinApply_ForeignModel(client))
+	if (g_eSkinMode[client] == SkinMode_BoneMerge && !SkinApply_ForeignModel(client) && SkinViewers_MayOwn(g_sSkinLive[client]))
 	{
 		SetVariantString(g_sSkinLive[client]);
 		AcceptEntityInput(client, "SetCustomModel");

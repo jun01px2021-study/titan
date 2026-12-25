@@ -10,6 +10,9 @@
 // A skin that is the player's own model can't differ per viewer, and a stand-in may not be possible (the server is near
 // its entity limit): then the skin stays off until the next spawn and everyone sees the class model. It stays saved.
 //
+// A model that this map does not offer (skin_offered.sp) is only in the games of Titan Launcher's players: everyone else
+// gets the stand-in. Their bodies on the ground are the class's own then (SkinViewers_MayOwn).
+//
 // Not covered: a body on the ground, hats and weapons in gold, silver or ice (the body is there without them), and a
 // download that itself failed, which the server can't know.
 
@@ -18,6 +21,8 @@ static int s_iStand[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 static int s_iOver[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 /** The skin is a disguise's: only the enemies of the Spy see it. */
 static bool s_bDisguise[MAXPLAYERS + 1];
+/** The skin's model is not offered on this map. */
+static bool s_bLeftOut[MAXPLAYERS + 1];
 /** One log line per player and map when there can be no stand-in. */
 static bool s_bRefused[MAXPLAYERS + 1];
 
@@ -29,17 +34,29 @@ void SkinViewers_Read(int client)
 	TauntViewers_SetCore(client, known && core != 0);
 }
 
-/** Somebody in the game does not have our files. */
-static bool SkinViewers_AnyLacks()
+/** The player's game has a skin model of ours, one that this map leaves out or any other. */
+static bool SkinViewers_Has(int viewer, bool leftOut)
+{
+	return leftOut ? TauntViewers_HasCore(viewer) : TauntViewers_Has(viewer);
+}
+
+/** Somebody in the game does not have the model. */
+static bool SkinViewers_AnyLacks(bool leftOut)
 {
 	for (int viewer = 1; viewer <= MaxClients; viewer++)
 	{
-		if (IsClientInGame(viewer) && !TauntViewers_Has(viewer))
+		if (IsClientInGame(viewer) && !SkinViewers_Has(viewer, leftOut))
 		{
 			return true;
 		}
 	}
 	return false;
+}
+
+/** The player's own model, or their body on the ground, may become this skin: it would be the same one for everyone. */
+bool SkinViewers_MayOwn(const char[] model)
+{
+	return !SkinOffered_IsLeftOut(model) || !SkinViewers_AnyLacks(true);
 }
 
 /** A model file of ours, not one of TF2's. */
@@ -48,8 +65,8 @@ static bool SkinViewers_IsOurs(const char[] model)
 	return StrContains(model, "models/titan/", false) == 0 || StrContains(model, "models/player/civilian/", false) == 0;
 }
 
-/** The skin entity shows a model of ours. */
-static bool SkinViewers_ShowsOurs(int skin)
+/** The skin entity shows a model of ours; `leftOut`: one that this map does not offer. */
+static bool SkinViewers_ShowsOurs(int skin, bool &leftOut)
 {
 	char model[PLATFORM_MAX_PATH];
 	int table = FindStringTable("modelprecache");
@@ -59,11 +76,12 @@ static bool SkinViewers_ShowsOurs(int skin)
 		return false;
 	}
 	ReadStringTable(table, index, model, sizeof(model));
+	leftOut = SkinOffered_IsLeftOut(model);
 	return SkinViewers_IsOurs(model);
 }
 
 /** The entity that covers the hidden body with a model of ours, -1 for none. */
-static int SkinViewers_Skin(int client, bool &disguise)
+static int SkinViewers_Skin(int client, bool &disguise, bool &leftOut)
 {
 	SkinMode mode = g_eSkinMode[client];
 	disguise = mode == SkinMode_None;
@@ -72,11 +90,11 @@ static int SkinViewers_Skin(int client, bool &disguise)
 		return -1;
 	}
 	int skin = disguise ? DisguiseModel_Skin(client) : EntRefToEntIndex(g_iSkinWearable[client]);
-	return skin > MaxClients && IsValidEntity(skin) && SkinViewers_ShowsOurs(skin) ? skin : -1;
+	return skin > MaxClients && IsValidEntity(skin) && SkinViewers_ShowsOurs(skin, leftOut) ? skin : -1;
 }
 
 /** The skin is the player's own model, of ours, with no way to show somebody else another one. */
-static bool SkinViewers_IsOwnModel(int client)
+static bool SkinViewers_IsOwnModel(int client, bool &leftOut)
 {
 	if (!IsPlayerAlive(client) || Titan_IsHidden(client))
 	{
@@ -84,18 +102,30 @@ static bool SkinViewers_IsOwnModel(int client)
 	}
 	if (SkinApply_LeavesStatue(client))
 	{
-		return EntRefToEntIndex(g_iSkinWearable[client]) <= MaxClients && SkinStatue_WearsModel(client);
+		if (EntRefToEntIndex(g_iSkinWearable[client]) > MaxClients || !SkinStatue_WearsModel(client))
+		{
+			return false;
+		}
+		char model[PLATFORM_MAX_PATH];
+		GetEntPropString(client, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+		leftOut = SkinOffered_IsLeftOut(model);
+		return true;
 	}
-	return g_eSkinMode[client] == SkinMode_CustomModel && SkinViewers_IsOurs(g_sSkinLive[client]);
+	if (g_eSkinMode[client] != SkinMode_CustomModel || !SkinViewers_IsOurs(g_sSkinLive[client]))
+	{
+		return false;
+	}
+	leftOut = SkinOffered_IsLeftOut(g_sSkinLive[client]);
+	return true;
 }
 
 /** Puts the stand-in there, or takes it away. When a skin goes on, and from Timer_Disguise for everyone. */
 void SkinViewers_Check(int client)
 {
-	bool disguise;
-	int skin = SkinViewers_Skin(client, disguise);
-	bool own = SkinViewers_IsOwnModel(client);
-	if ((skin == -1 && !own) || !SkinViewers_AnyLacks())
+	bool disguise, leftOut;
+	int skin = SkinViewers_Skin(client, disguise, leftOut);
+	bool own = SkinViewers_IsOwnModel(client, leftOut);
+	if ((skin == -1 && !own) || !SkinViewers_AnyLacks(leftOut))
 	{
 		SkinViewers_Remove(client);
 		return;
@@ -127,6 +157,7 @@ void SkinViewers_Check(int client)
 		s_iStand[client] = EntIndexToEntRef(stand);
 		s_iOver[client] = EntIndexToEntRef(skin);
 		s_bDisguise[client] = disguise;
+		s_bLeftOut[client] = leftOut;
 		Effects_SetFlags(skin);
 		SDKHook(skin, SDKHook_SetTransmit, Hook_SkinFiles);
 	}
@@ -191,7 +222,7 @@ public Action Hook_SkinStand(int entity, int viewer)
 	Effects_SetFlags(entity);
 	int client = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
 	if (viewer < 1 || viewer > MaxClients || client < 1 || client > MaxClients || !IsClientInGame(viewer) || !IsClientInGame(client)
-		|| TauntViewers_Has(viewer) || TauntStand_For(client, viewer) || !Titan_SeesFromOutside(viewer, client))
+		|| SkinViewers_Has(viewer, s_bLeftOut[client]) || TauntStand_For(client, viewer) || !Titan_SeesFromOutside(viewer, client))
 	{
 		return Plugin_Handled;
 	}
@@ -202,7 +233,9 @@ public Action Hook_SkinStand(int entity, int viewer)
 public Action Hook_SkinFiles(int entity, int viewer)
 {
 	Effects_SetFlags(entity);
-	return viewer >= 1 && viewer <= MaxClients && !TauntViewers_Has(viewer) ? Plugin_Handled : Plugin_Continue;
+	int client = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+	bool leftOut = client >= 1 && client <= MaxClients && s_bLeftOut[client];
+	return viewer >= 1 && viewer <= MaxClients && !SkinViewers_Has(viewer, leftOut) ? Plugin_Handled : Plugin_Continue;
 }
 
 /** The skin goes: what stood in for it goes at the same time. */

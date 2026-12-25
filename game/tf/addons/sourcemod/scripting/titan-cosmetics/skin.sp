@@ -187,6 +187,7 @@ void Skin_Set(int client, const char[] model, const char[] name)
 		return;
 	}
 	strcopy(g_sSkins[client][cls], SKIN_VALUE_MAX, model);
+	SkinOffered_Note(model, cls);
 	if (model[0] == '\0')
 	{
 		Cosmetics_Reply(client, "Removed skin for %s.", g_sClassNames[cls]);
@@ -194,6 +195,7 @@ void Skin_Set(int client, const char[] model, const char[] name)
 	else
 	{
 		Cosmetics_Reply(client, "Changed skin to \"%s\" for %s.", name, g_sClassNames[cls]);
+		SkinOffered_Tell(client, model, cls);
 	}
 	// On (or off) now, on the current class; a dead, disguised or cloaked player gets it once that ends.
 	SkinApply_Refresh(client, true);

@@ -5,8 +5,8 @@
 // Alive: the class's statue model (the stock class model pointed at a gold
 // or ice statue material; models/titan/gold2/, a gold of our own (#1659), and
 // models/titan/ice2/, our bluer ice; made by scripts/game/golden-models.py, on disk from
-// game/server/setup-golden.sh, in the downloads table from
-// SkinStatue_OnMapStart) is a wearable merged onto the hidden class model, the
+// game/server/setup-golden.sh, in the downloads table while somebody here
+// has it, skin_offered.sp) is a wearable merged onto the hidden class model, the
 // way the robot skins show (skin_apply.sp), and it hides the body parts a hat
 // hides. Without a wearable it is the player's custom model; a class whose
 // statue model is not on the server gets a tint on the body. Hats and other
@@ -40,7 +40,7 @@ static const char s_sDir[][] = { "models/titan/gold2/", "models/titan/ice2/", "m
 static const char s_sVmt[][] = {
 	"materials/models/titan/gold2/gold2.vmt", "materials/models/titan/ice2/ice2.vmt", "materials/models/titan/silver/silver.vmt",
 };
-/** The class's statue model is on this server, precached and in the downloads table (this map). */
+/** The class's statue model is on this server and precached (this map). */
 static bool s_bReady[sizeof(s_sDir)][10];
 /** Classes whose living statue body is logged already, one bit per class and kind (this map). */
 static int s_iLogged[MAXPLAYERS + 1];
@@ -67,10 +67,11 @@ int SkinStatue_Kind(int client)
 	return g_eSkinMode[client] == SkinMode_Ice ? STATUE_ICE : g_eSkinMode[client] == SkinMode_Silver ? STATUE_SILVER : STATUE_GOLD;
 }
 
-/** Map start: statue models whose files are all on the server go into the downloads table and are precached. */
+/** Map start: statue models whose files are all on the server are precached, and offered when they are in use. */
 void SkinStatue_OnMapStart()
 {
 	SkinTaunt_OnMapStart();
+	SkinOffered_OnMapStart();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		s_iLogged[client] = 0;
@@ -99,12 +100,8 @@ static void SkinStatue_Precache(int kind)
 		{
 			continue;
 		}
-		for (int i = 0; i < sizeof(parts); i++)
-		{
-			FormatEx(path, sizeof(path), "%s%s%s", s_sDir[kind], g_sClassFile[c], parts[i]);
-			AddFileToDownloadsTable(path);
-		}
 		FormatEx(path, sizeof(path), "%s%s.mdl", s_sDir[kind], g_sClassFile[c]);
+		SkinOffered_Model(path, g_sStatueSkin[kind], c);
 		s_bReady[kind][c] = PrecacheModel(path, true) > 0;
 		ready += s_bReady[kind][c] ? 1 : 0;
 	}
@@ -235,7 +232,10 @@ void SkinStatue_OnDeath(int client, bool feign)
 		char model[PLATFORM_MAX_PATH];
 		if (SkinStatue_Model(client, kind, model, sizeof(model)) && !SkinApply_ForeignModel(client))
 		{
-			SkinStatue_SetModel(client, model);
+			if (SkinViewers_MayOwn(model))
+			{
+				SkinStatue_SetModel(client, model);
+			}
 			SetEntityRenderColor(client, 255, 255, 255, 255);
 		}
 	}
@@ -255,7 +255,7 @@ void SkinStatue_OnDeath(int client, bool feign)
 static void SkinStatue_FeignSilver(int client)
 {
 	char model[PLATFORM_MAX_PATH];
-	if (!SkinStatue_Model(client, STATUE_SILVER, model, sizeof(model)) || SkinApply_ForeignModel(client))
+	if (!SkinStatue_Model(client, STATUE_SILVER, model, sizeof(model)) || SkinApply_ForeignModel(client) || !SkinViewers_MayOwn(model))
 	{
 		return;
 	}

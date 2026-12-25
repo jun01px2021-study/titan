@@ -37,8 +37,7 @@
 #include <titan/store>
 #include <titan/tf2loadout>
 #define REQUIRE_PLUGIN
-// Optional: TF2Items is not part of the pinned runtime (game/vendor/lock.json, enforced by
-// scripts/game/plugin-deps.ts). Without it plain items are built by hand (Cosmetics_HasTF2Items).
+// Optional: TF2Items is not in game/vendor/lock.json. Without it plain items are built by hand (Cosmetics_HasTF2Items).
 #undef REQUIRE_EXTENSIONS
 #include <tf2items>
 #include <clientprefs> // only for the choices of the old plugins (choices.sp)
@@ -55,6 +54,7 @@
 #include "titan-cosmetics/skin_apply.sp"
 #include "titan-cosmetics/skin_prop.sp"
 #include "titan-cosmetics/skin_statue.sp"
+#include "titan-cosmetics/skin_offered.sp"
 #include "titan-cosmetics/skin_cast_data.sp"
 #include "titan-cosmetics/skin_cast.sp"
 #include "titan-cosmetics/skin_stock.sp"

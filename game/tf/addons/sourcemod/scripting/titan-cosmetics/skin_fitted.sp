@@ -16,7 +16,7 @@ static const char s_sName[][] = { "Civilian", "Yeti" };
 /** <base><class file>.mdl */
 static const char s_sBase[][] = { "models/player/civilian/civilian_", "models/titan/yeti/yeti_" };
 static const char s_sCivilianMaterials[] = "materials/models/player/civilian_vip";
-/** The class's model is on this server, precached and in the downloads table (this map). */
+/** The class's model is on this server and precached (this map). In the downloads table when it is in use: skin_offered.sp. */
 static bool s_bReady[sizeof(s_sSkin)][10];
 
 void SkinFitted_OnMapStart()
@@ -32,7 +32,7 @@ void SkinFitted_OnMapStart()
 			s_bReady[kind][cls] = materials && FileExists(model, true) && PrecacheModel(model, true) > 0;
 			if (s_bReady[kind][cls])
 			{
-				Titan_AddModelDownloads(model);
+				SkinOffered_Model(model, s_sSkin[kind], cls);
 				ready++;
 			}
 		}
@@ -47,6 +47,7 @@ void SkinFitted_OnMapStart()
 		}
 		LogMessage("%s skin: %d of 9 class models ready.", s_sName[kind], ready);
 	}
+	SkinOffered_Log();
 }
 
 static void SkinFitted_Model(int kind, int cls, char[] model, int size)

@@ -80,6 +80,12 @@ bool TauntViewers_Has(int client)
 	return s_bCore[client] || s_iFiles[client] == CT_FETCHES;
 }
 
+/** The files are there without a download: a launcher put them there, or it is a bot, who looks at nothing. */
+stock bool TauntViewers_HasCore(int client)
+{
+	return s_bCore[client] || IsFakeClient(client);
+}
+
 /** The player's game said that it does not fetch them, and no launcher put them there. */
 bool TauntViewers_Lacks(int client)
 {

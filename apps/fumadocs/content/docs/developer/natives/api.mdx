@@ -339,6 +339,14 @@ The items equipped in the loadouts this server saved after the unix time `since`
 native int TitanAPI_ReadSavedItems(TitanSavedItemCallback callback, int since);
 ```
 
+### `TitanAPI_ReadSavedSkins`
+
+The same for the skins players saved: path "cosmetics.skins.\<class key>" and the skin's menu value (#1690). Returns the unix time of the oldest saved cosmetics. Check GetFeatureStatus before the call, as above.
+
+```c
+native int TitanAPI_ReadSavedSkins(TitanSavedItemCallback callback, int since);
+```
+
 ## Events
 
 payload is serialized immediately; the caller still owns and must delete it.
