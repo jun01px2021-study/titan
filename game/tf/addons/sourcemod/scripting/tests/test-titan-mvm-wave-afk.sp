@@ -26,6 +26,7 @@ public void OnPluginStart()
 	Tests_Run("the bot's time is AFK at once", Test_Bot);
 	Tests_Run("breaks and dead time do not count", Test_Breaks);
 	Tests_Run("the first seconds after joining do not count", Test_Join);
+	Tests_Run("more than half is too long, half is not", Test_TooLong);
 	Tests_End();
 }
 
@@ -66,6 +67,23 @@ void Test_LastInput()
 	Play(player, 5, true, true);
 	Play(player, 10, true);
 	Is(player, 50, 75);
+}
+
+void Test_TooLong()
+{
+	AssertTrue("51 of 100 s", WaveAway_TooLong(51, 100));
+	AssertFalse("50 of 100 s", WaveAway_TooLong(50, 100));
+	AssertFalse("no second alive", WaveAway_TooLong(0, 0));
+	AssertTrue("a whole long mission", WaveAway_TooLong(7200, 7200));
+	// An Engineer at the sentry who turns the view every 20 s, for a wave of 5 minutes.
+	WaveAway player;
+	Fresh(player);
+	for (int i = 0; i < 15; i++)
+	{
+		Play(player, 19, true);
+		Play(player, 1, true, true);
+	}
+	AssertFalse("an Engineer at the sentry", WaveAway_TooLong(player.afk, player.alive));
 }
 
 void Test_Active()

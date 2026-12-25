@@ -87,14 +87,15 @@ void Novus_OnWaveStart()
 	// A new game: first wave seen on this map, another mission, or one restarted at wave 1.
 	bool newGame = Times_OnWaveStart(wave);
 	Rating_OnWaveStart(wave);
-	if (newGame || g_sSessionKey[0] == '\0')
+	bool newRun = newGame || g_sSessionKey[0] == '\0';
+	if (newRun)
 	{
 		Novus_NewSessionKey();
 	}
 	Episode_OnWaveStart();
 	g_iWaveNumber = wave;
 	g_iWaveStartTick = GetGameTickCount();
-	WaveAfk_OnWaveStart();
+	WaveAfk_OnWaveStart(newRun);
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		WaveStats fresh;

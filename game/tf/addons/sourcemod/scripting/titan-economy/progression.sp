@@ -5,11 +5,19 @@
 // (ECONOMY_XP_BASE); the server boosts and caps it. A kill or assist on an AFK
 // human is reported with the `afkVictim` modifier (the server grants 0 XP) and
 // counts no career stats, so idle players can not be farmed.
+// A player who was AFK for more than half of an MvM wave gets no XP for it, and
+// none for the mission after more than half of that (#1985); titan-mvm counts.
+// Log lines (grep "afk xp:"):
+//   afk xp: <reason>: none for <SteamID64>, AFK for <n> of <n> s
+//   afk xp: <reason>: paid to <n> players, none to <n> who were AFK
 // The season board stats (#472: damage, healing, headshots, buildings, ...)
 // are in stats.sp; the kill based ones come from here through Stats_OnKill.
 
 /** titan-mvm: the part of the usual XP the loaded mission pays, in percent (#1993). */
 native int TitanMvm_MissionXpPercent();
+
+/** titan-mvm: AFK for more than half of the wave that ends, or of the mission (#1985). */
+native bool TitanMvm_NoXpFor(int client, bool mission, int &afk, int &alive);
 
 bool g_bInSpawn[MAXPLAYERS + 1];
 
@@ -17,6 +25,7 @@ bool g_bInSpawn[MAXPLAYERS + 1];
 void Progression_MarkOptional()
 {
 	MarkNativeAsOptional("TitanMvm_MissionXpPercent");
+	MarkNativeAsOptional("TitanMvm_NoXpFor");
 }
 
 void Progression_Init()
@@ -222,6 +231,7 @@ public void Event_ProgressionRoundWin(Event event, const char[] name, bool dontB
 	bool emptyLoser = (winner == view_as<int>(TFTeam_Red) || winner == view_as<int>(TFTeam_Blue))
 		&& GetTeamClientCount(loser) == 0;
 	bool arena = FindEntityByClassname(-1, "tf_logic_arena") != -1;
+	int paid, afk;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!Economy_IsHuman(client))
@@ -247,12 +257,43 @@ public void Event_ProgressionRoundWin(Event event, const char[] name, bool dontB
 		}
 		else if (mvm)
 		{
-			Economy_AwardXP(client, 0, Awards_Milli(100.0 * Progression_FastShare()), "waveFinished", "Wave Finished");
+			Progression_PayMvm(client, 100.0 * Progression_FastShare(), "waveFinished", "Wave Finished", false, paid, afk);
 		}
 		else
 		{
 			Economy_AwardXP(client, 0, Awards_Milli(300.0), "roundComplete", "Round Complete");
 		}
+	}
+	Progression_LogAfk("waveFinished", paid, afk);
+}
+
+/** The plain XP of an MvM wave or mission, for a player who was there for it. Counts who got it. */
+static void Progression_PayMvm(int client, float xp, const char[] reason, const char[] label, bool mission, int &paid, int &afk)
+{
+	int away, alive;
+	if (GetFeatureStatus(FeatureType_Native, "TitanMvm_NoXpFor") == FeatureStatus_Available
+		&& TitanMvm_NoXpFor(client, mission, away, alive))
+	{
+		char steamId[24];
+		if (!g_bApi || !TitanAPI_GetSteamId64(client, steamId, sizeof(steamId)))
+		{
+			strcopy(steamId, sizeof(steamId), "unknown");
+		}
+		LogMessage("afk xp: %s: none for %s, AFK for %d of %d s", reason, steamId, away, alive);
+		afk++;
+		return;
+	}
+	if (Economy_AwardXP(client, 0, Awards_Milli(xp), reason, label) > 0)
+	{
+		paid++;
+	}
+}
+
+static void Progression_LogAfk(const char[] reason, int paid, int afk)
+{
+	if (afk > 0)
+	{
+		LogMessage("afk xp: %s: paid to %d players, none to %d who were AFK", reason, paid, afk);
 	}
 }
 
@@ -272,13 +313,15 @@ public void Event_ProgressionWaveComplete(Event event, const char[] name, bool d
 	{
 		return;
 	}
+	int paid, afk;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Economy_IsHuman(client))
 		{
-			Economy_AwardXP(client, 0, Awards_Milli(200.0 * Progression_FastShare()), "waveCompleted", "Wave Completed");
+			Progression_PayMvm(client, 200.0 * Progression_FastShare(), "waveCompleted", "Wave Completed", false, paid, afk);
 		}
 	}
+	Progression_LogAfk("waveCompleted", paid, afk);
 }
 
 /** 1.0, and less for a mission that is too short for rewards. */
@@ -292,13 +335,15 @@ static float Progression_MissionShare()
 public void Event_ProgressionMissionComplete(Event event, const char[] name, bool dontBroadcast)
 {
 	float xp = 2000.0 * Progression_FastShare() * Progression_MissionShare();
+	int paid, afk;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (Economy_IsHuman(client))
 		{
-			Economy_AwardXP(client, 0, Awards_Milli(xp), "missionCompleted", "Mission Completed");
+			Progression_PayMvm(client, xp, "missionCompleted", "Mission Completed", true, paid, afk);
 		}
 	}
+	Progression_LogAfk("missionCompleted", paid, afk);
 }
 
 public void Event_ProgressionTankKilled(Event event, const char[] name, bool dontBroadcast)

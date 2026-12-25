@@ -2,7 +2,8 @@
 // amount goes to the `xp:<reason>` hot counter. The plugin only reports the
 // idle detector's state, the server applies the AFK rule (AFK_RULES in
 // packages/game-contract/src/domains/economy.ts): `xp:<reason>:afkVictim` for
-// a kill or assist on an AFK human gives 0 XP. An AFK earner earns in full (#799).
+// a kill or assist on an AFK human gives 0 XP. An AFK earner earns in full (#799), but not the
+// plain XP of an MvM wave or mission they were AFK in for more than half (#1985, progression.sp).
 // Boosts, level-ups and rewards are server-side; the hint panel shows a
 // display estimate. The rebirth boost (career XP x the multiplier, after every
 // other boost) has its own line, and the level is the shown one with the

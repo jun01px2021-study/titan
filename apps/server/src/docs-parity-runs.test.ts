@@ -24,6 +24,7 @@ import {
 } from "@hype/contracts/legends-loot";
 import {
 	ECONOMY_XP_BASE,
+	MVM_AFK,
 	MVM_CREDIT_GRADES,
 	MVM_ESTIMATE,
 	MVM_RATING,
@@ -49,6 +50,7 @@ const SCRIPTING = join(GAME, "tf/addons/sourcemod/scripting");
 const read = (path: string) =>
 	readFileSync(join(SCRIPTING, path), "utf8").replaceAll("\r\n", "\n");
 
+const AFK_PERCENT = /^#define WAVE_AFK_PERCENT\s+(\d+)/mu;
 const TIMES_AGAIN = /^#define TIMES_AGAIN\s+([\d.]+)/mu;
 /** The settings of the plugin that the Legends page quotes. */
 const QUOTED_SETTINGS =
@@ -192,6 +194,23 @@ describe("MvM record rewards", () => {
 			year: "numeric",
 		});
 		expect(levelsText).toContain(`The first week that pays starts on ${first}`);
+	});
+});
+
+describe("AFK in Mann vs. Machine", () => {
+	test("the plugin cuts XP by the share the website judges by", () => {
+		const plugin = read("titan-mvm/wave-afk-pure.sp");
+		expect(Number(found(AFK_PERCENT, plugin))).toBe(MVM_AFK.share * 100);
+	});
+
+	test("the page says what an AFK player loses", () => {
+		expect(MVM_AFK.share).toBe(0.5);
+		expect(levels).toContain(
+			"| You are AFK for more than half of a Mann vs. Machine wave | **No XP for that wave**"
+		);
+		expect(levels).toContain(
+			"| You are AFK for more than half of a Mann vs. Machine mission | **No XP for the mission**"
+		);
 	});
 });
 

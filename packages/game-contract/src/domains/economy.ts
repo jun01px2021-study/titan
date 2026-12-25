@@ -187,10 +187,12 @@ export const ECONOMY_XP_REASONS = defineXpReasons(
 /* --------------------------------- AFK rules --------------------------------- */
 
 /**
- * AFK rules (#799, replacing owner request seq 2079). The only reward rule is
+ * AFK rules (#799, replacing owner request seq 2079). The reward rule here is
  * on the victim: a kill or assist on an AFK human gives no XP. An AFK player
  * earns everything else in full (XP, gems, lucky coins, play time for
- * titles, contracts, achievements, farm seeds and advent doors).
+ * titles, contracts, achievements, farm seeds and advent doors), except for
+ * an MvM wave or mission they were AFK in for more than half (#1985): the
+ * plugin does not send its XP (`MVM_AFK`, `isMvmAfk`).
  * - `idleSeconds`: a human is AFK after this many seconds without any button
  *   or mouse change (vendored idlesystem.smx, cvar `sm_idlesystem_allowed`,
  *   set by titan-server/cvars.sp). The flag clears on the next input.

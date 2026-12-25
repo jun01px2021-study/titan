@@ -41,6 +41,7 @@ static float s_flTold;
 void RatingTimes_CreateNative()
 {
 	CreateNative("TitanMvm_MissionXpPercent", Native_MissionXpPercent);
+	WaveAfk_CreateNative(); // who gets no XP at all
 }
 
 /** Less than 100 for a mission that is too short for rewards; 100 until the website said so. */

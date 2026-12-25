@@ -7,6 +7,15 @@
 /** The first seconds a player is alive in a fight after joining count for nothing. */
 #define WAVE_AFK_JOIN 15
 
+/** AFK for more than this share of the seconds alive, in percent: it does not count (MVM_AFK.share in packages/game-contract). */
+#define WAVE_AFK_PERCENT 50
+
+/** Whether a wave or a run does not count for a player, as isMvmAfk in the game contract says it. */
+bool WaveAway_TooLong(int afk, int alive)
+{
+	return alive > 0 && afk * 100 > alive * WAVE_AFK_PERCENT;
+}
+
 enum struct WaveAway
 {
 	/** Of the wave: seconds alive in the fight, and the ones of them without input. */

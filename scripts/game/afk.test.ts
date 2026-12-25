@@ -1,13 +1,14 @@
 // AFK rules (#799): source pins that keep the plugins in step with `AFK_RULES`
-// of @hype/game-contract. The only reward rule is that a kill or assist on an
-// AFK human gives no XP (the server applies it); an AFK player loses nothing.
-// The plugins only report the idle detector's state and set its threshold.
+// of @hype/game-contract. A kill or assist on an AFK human gives no XP (the
+// server applies it). An AFK player loses nothing outside Mann vs. Machine;
+// there, a wave or mission they were AFK in for more than half pays them no XP
+// (`MVM_AFK`, #1985: titan-mvm counts, titan-economy asks it before it pays).
 // `bun run game:test`.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { AFK_RULES } from "../../packages/game-contract/src";
+import { AFK_RULES, MVM_AFK } from "../../packages/game-contract/src";
 
 const SCRIPTING = join(
 	import.meta.dir,
@@ -40,6 +41,18 @@ describe("AFK rules in the plugins", () => {
 			"if (Gamemode_IsIdle(client))\n\t{\n\t\tg_iAwardsAfkEarner++;\n\t}"
 		);
 		expect(awards).not.toContain("% AFK)");
+	});
+
+	test("a Mann vs. Machine wave and mission ask titan-mvm before they pay XP", () => {
+		const progression = read("titan-economy/progression.sp");
+		for (const reason of ["waveFinished", "missionCompleted"]) {
+			expect(progression).toMatch(
+				new RegExp(`Progression_PayMvm\\([^;]*"${reason}"`, "u")
+			);
+			expect(progression).not.toMatch(
+				new RegExp(`Economy_AwardXP\\([^;]*"${reason}"`, "u")
+			);
+		}
 	});
 
 	test("kills and assists on an AFK human give no XP but still count in the stats", () => {
@@ -82,7 +95,16 @@ describe("AFK rules in the player docs", () => {
 		expect(levels).toContain(
 			`**AFK after ${AFK_RULES.idleSeconds} seconds without pressing a key or moving your mouse**`
 		);
-		expect(levels).toContain("| You are AFK | **Nothing is cut.**");
+		expect(levels).toContain(
+			"| You are AFK | Outside Mann vs. Machine **nothing is cut**."
+		);
+		expect(MVM_AFK.share).toBe(0.5);
+		expect(levels).toContain(
+			"| You are AFK for more than half of a Mann vs. Machine wave | **No XP for that wave**"
+		);
+		expect(levels).toContain(
+			"| You are AFK for more than half of a Mann vs. Machine mission | **No XP for the mission**"
+		);
 		expect(AFK_RULES.victimKeepPct).toBe(0);
 		expect(levels).toContain(
 			"| You kill an AFK player, or assist on the kill | **0 XP**"
