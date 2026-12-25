@@ -13,6 +13,8 @@ const invite = (name: string): Pick<ReferralInvite, "player" | "rules"> => ({
 		name,
 		nameColor: "",
 		steamId: "",
+		userId: "",
+		username: name,
 	},
 	rules: {
 		claimWindowMs: 604_800_000,
