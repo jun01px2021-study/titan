@@ -14,8 +14,8 @@
 //   direction stays right (the engine caps each axis alone and bends it).
 // - m_flPlaybackRate of the hands (-4 to 12) is the speed of the reload and
 //   shoot animation, not of the reload itself.
-// - the ammo shown to a Medic (500) stays 500 while the real count is higher:
-//   TF2 writes one line, then waits until the count fits again.
+// - the ammo shown to a Medic (500) is set to 500 here while the real count is
+//   higher, so TF2 never has a number to cap. A disguised Spy's fake count too.
 // - m_angEyeAngles[0] (-90 to 90) is the copy of a player's pitch that others
 //   see. Some robots look up with 359 instead of -1, which was sent as 90: they
 //   seemed to look at the ground. Now it is sent as -1.
@@ -25,8 +25,10 @@
 static float s_fNetEyeHeight[MAXPLAYERS + 1];  // the real eye height while 256 stands in for it, 0 = not swapped
 static bool s_bNetEyeHooked[MAXPLAYERS + 1];
 static bool s_bNetEyeSwapped;                  // somebody's is swapped
-static int s_iMedicAmmoWeapon[MAXPLAYERS + 1]; // the weapon whose ammo TF2 capped for Medics, 0 = none
-static MedicAmmo s_MedicAmmo[MAXPLAYERS + 1];  // which of its numbers was too high
+static bool s_bMedicAmmoHeld[MAXPLAYERS + 1];  // Medics see 500 instead of a higher count
+static int s_iMedicAmmoWeapon[MAXPLAYERS + 1]; // the weapon of s_bMedicAmmoClip (reference)
+static bool s_bMedicAmmoClip[MAXPLAYERS + 1];  // TF2 shows its clip, not its ammo pool
+static int s_iMedicAmmoFake[MAXPLAYERS + 1];   // the disguise weapon whose fake count was checked (reference)
 
 void NetLimits_Init()
 {
@@ -44,7 +46,9 @@ void NetLimits_OnClientPutInServer(int client)
 	s_fNetEyeHeight[client] = 0.0;
 	s_bNetEyeHooked[client] = false;
 	SDKHook(client, SDKHook_PostThinkPost, NetLimits_OnPostThinkPost);
+	s_bMedicAmmoHeld[client] = false;
 	s_iMedicAmmoWeapon[client] = 0;
+	s_iMedicAmmoFake[client] = 0;
 }
 
 void NetLimits_OnClientDisconnect(int client)
@@ -123,19 +127,17 @@ static void NetLimits_FitHands(int client)
 /**
  * CTFPlayer::TFPlayerThink sends the active weapon's ammo to the player's
  * healers, at most every 0.25 s, when it differs from the last number it sent.
- * Above 500 it warns, sends 500 and remembers that 500, so it warns again each
- * 0.25 s for as long as the heal lasts. Let it do that once, then move its next
- * send away while the ammo stays above 500: the Medic keeps seeing 500, as before.
- *
- * What it reads (clip or ammo pool) depends on the weapon's maximum clip, which
- * a plugin cannot see: a minigun can have a clip number too. The 500 it just
- * sent tells which one it was.
+ * Above 500 it warns, sends 500 and remembers that 500, so it warned again each
+ * 0.25 s, and once for every weapon switch of an Engineer with 600 metal. So set
+ * that 500 here and move its next send away while the ammo stays above 500: the
+ * Medic sees 500, as before.
  *
  * Neither field has a netprop of its own: m_nActiveWpnClipPrev (uint16) and
  * m_flNextClipSendTime (float) come right after m_nActiveWpnClip (tf_player.h).
- * This runs before the player's command, so before that think.
+ * This runs before the player's command, so before that think. `select` is the
+ * weapon the command switches to (0 = none): the switch comes before the think.
  */
-void NetLimits_OnPlayerRunCmd(int client)
+void NetLimits_OnPlayerRunCmd(int client, int select)
 {
 	static int offset, tickOffset;
 	if (offset == 0)
@@ -145,57 +147,99 @@ void NetLimits_OnPlayerRunCmd(int client)
 	}
 	if (offset <= 0 || tickOffset <= 0 || !IsPlayerAlive(client))
 	{
-		s_iMedicAmmoWeapon[client] = 0;
+		s_bMedicAmmoHeld[client] = false;
 		return;
 	}
+	bool high;
+	if (TF2_IsPlayerInCondition(client, TFCond_Disguised))
+	{
+		NetLimits_FitDisguise(client);
+	}
+	else
+	{
+		high = NetLimits_MedicAmmoHigh(client, select);
+	}
+	if (!high && !s_bMedicAmmoHeld[client])
+	{
+		return;
+	}
+	s_bMedicAmmoHeld[client] = high;
 	// The clock of the player's command, which the think uses.
 	float now = GetEntData(client, tickOffset) * GetTickInterval();
-	if (s_iMedicAmmoWeapon[client] != 0)
+	if (!high)
 	{
-		if (NetLimits_MedicAmmoStays(client))
-		{
-			SetEntDataFloat(client, offset + 4, now + NETLIMIT_AMMO_HOLD);
-			return;
-		}
-		s_iMedicAmmoWeapon[client] = 0;
 		SetEntDataFloat(client, offset + 4, now);   // the Medic gets the new number at once
 		return;
 	}
-	if ((GetEntData(client, offset, 2) & 0xFFFF) != NETLIMIT_AMMO || (GetEntData(client, offset + 2, 2) & 0xFFFF) != NETLIMIT_AMMO)
+	if ((GetEntData(client, offset, 2) & 0xFFFF) != NETLIMIT_AMMO)
 	{
-		return;
+		SetEntData(client, offset, NETLIMIT_AMMO, 2, true);
 	}
-	// Only a 500 of this moment. Any other value: an old 500, or not the field we expect.
-	float wait = GetEntDataFloat(client, offset + 4) - now;
-	if (!(wait > 0.0 && wait <= NETLIMIT_AMMO_SENT))
-	{
-		return;
-	}
-	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-	if (weapon == -1)
-	{
-		return;
-	}
-	int clip, pool;
-	NetLimits_ReadAmmo(client, weapon, clip, pool);
-	s_MedicAmmo[client] = NetLimits_MedicAmmo(clip, pool);
-	if (s_MedicAmmo[client] != MedicAmmo_Fits && !TF2_IsPlayerInCondition(client, TFCond_Disguised))
-	{
-		s_iMedicAmmoWeapon[client] = EntIndexToEntRef(weapon);
-	}
+	SetEntData(client, offset + 2, NETLIMIT_AMMO, 2);
+	SetEntDataFloat(client, offset + 4, now + NETLIMIT_AMMO_HOLD);
 }
 
-/** Same weapon in the hands, no disguise, and still more than 500? */
-static bool NetLimits_MedicAmmoStays(int client)
+/** Is the number TF2 reads for the weapon in the hands more than a Medic can be shown? */
+static bool NetLimits_MedicAmmoHigh(int client, int select)
 {
-	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-	if (weapon == -1 || EntIndexToEntRef(weapon) != s_iMedicAmmoWeapon[client] || TF2_IsPlayerInCondition(client, TFCond_Disguised))
+	int weapon = select > MaxClients && IsValidEntity(select) && HasEntProp(select, Prop_Data, "m_iClip1")
+		? select : GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if (weapon == -1)
 	{
 		return false;
 	}
 	int clip, pool;
 	NetLimits_ReadAmmo(client, weapon, clip, pool);
-	return (s_MedicAmmo[client] == MedicAmmo_Clip ? clip : pool) > NETLIMIT_AMMO;
+	if (clip <= NETLIMIT_AMMO && pool <= NETLIMIT_AMMO)
+	{
+		return false;
+	}
+	int ref = EntIndexToEntRef(weapon);
+	if (ref != s_iMedicAmmoWeapon[client])
+	{
+		s_iMedicAmmoWeapon[client] = ref;
+		s_bMedicAmmoClip[client] = NetLimits_UsesClip(weapon, clip);
+	}
+	return NetLimits_AmmoTooHigh(s_bMedicAmmoClip[client], clip, pool);
+}
+
+/**
+ * Does TF2 show the clip of this weapon, or its ammo pool? A minigun can have a
+ * clip number too, so ask the game's own script function. The answer comes back
+ * in the weapon's health, which weapons do not use.
+ */
+static bool NetLimits_UsesClip(int weapon, int clip)
+{
+	int health = GetEntProp(weapon, Prop_Data, "m_iHealth");
+	SetEntProp(weapon, Prop_Data, "m_iHealth", 0);
+	SetVariantString("self.SetHealth(self.UsesClipsForAmmo1() ? 1 : 2)");
+	AcceptEntityInput(weapon, "RunScriptCode");   // runs now, in this frame
+	int answer = GetEntProp(weapon, Prop_Data, "m_iHealth");
+	SetEntProp(weapon, Prop_Data, "m_iHealth", health);
+	return answer == 1 || (answer != 2 && clip >= 0);
+}
+
+/**
+ * Of a disguised Spy, TF2 sends the ammo of the player it copies: 600 for an
+ * Engineer's metal. It picks that number once for each disguise weapon.
+ */
+static void NetLimits_FitDisguise(int client)
+{
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hDisguiseWeapon");
+	if (weapon == -1)
+	{
+		return;
+	}
+	int ref = EntIndexToEntRef(weapon);
+	if (ref == s_iMedicAmmoFake[client])
+	{
+		return;
+	}
+	s_iMedicAmmoFake[client] = ref;
+	char code[96];
+	FormatEx(code, sizeof(code), "if (self.GetDisguiseAmmoCount() > %d) self.SetDisguiseAmmoCount(%d)", NETLIMIT_AMMO, NETLIMIT_AMMO);
+	SetVariantString(code);
+	AcceptEntityInput(client, "RunScriptCode");   // runs now, in this frame
 }
 
 static void NetLimits_ReadAmmo(int client, int weapon, int &clip, int &pool)

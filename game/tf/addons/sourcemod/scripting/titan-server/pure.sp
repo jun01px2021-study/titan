@@ -13,7 +13,6 @@
 #define NETLIMIT_RATE_LOW   -4.0    // m_flPlaybackRate of a viewmodel
 #define NETLIMIT_RATE_HIGH  12.0
 #define NETLIMIT_AMMO       500     // the ammo a Medic sees of a patient
-#define NETLIMIT_AMMO_SENT  0.3     // seconds: TF2 sends that ammo again after 0.25, plus a tick
 #define NETLIMIT_AMMO_HOLD  0.5     // seconds the next send stays away, renewed with every command
 #define NETLIMIT_EYE_HEIGHT 256.0   // m_vecViewOffset[2]
 #define NETLIMIT_PITCH      90.0    // m_angEyeAngles[0], up and down
@@ -328,25 +327,10 @@ float NetLimits_FitPitch(float pitch)
 	return pitch < -NETLIMIT_PITCH ? -NETLIMIT_PITCH : pitch;
 }
 
-/** The number of a weapon that is more than a Medic can be shown (500). */
-enum MedicAmmo
+/** More ammo than a Medic can be shown (500)? TF2 shows the clip of a weapon that has one, else its ammo pool. */
+bool NetLimits_AmmoTooHigh(bool usesClip, int clip, int pool)
 {
-	MedicAmmo_Fits,
-	MedicAmmo_Clip,
-	MedicAmmo_Pool
-}
-
-/**
- * TF2 just sent a Medic 500 for this weapon: which number did it cap? A clip of
- * exactly 500 is no cap, and a small clip means that it read the ammo pool.
- */
-MedicAmmo NetLimits_MedicAmmo(int clip, int pool)
-{
-	if (clip > NETLIMIT_AMMO)
-	{
-		return MedicAmmo_Clip;
-	}
-	return clip != NETLIMIT_AMMO && pool > NETLIMIT_AMMO ? MedicAmmo_Pool : MedicAmmo_Fits;
+	return (usesClip ? clip : pool) > NETLIMIT_AMMO;
 }
 
 /** The digits of the colour tag `text` starts with: 6 for {#RRGGBB}, 8 for {#RRGGBBAA}, 0 for anything else (broadcast.sp, #1714). */

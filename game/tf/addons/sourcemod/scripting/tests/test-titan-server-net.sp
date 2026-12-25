@@ -24,12 +24,15 @@ public Plugin myinfo =
 };
 
 static int s_iBot;
+static int s_iSent;   // m_nActiveWpnClip; the last number sent is at +2, the time of the next send at +4
 
 public void OnPluginStart()
 {
 	Tests_Begin("titan-server-net");
 	Tests_Run("a living bot with a weapon", Test_Bot);
-	Tests_Run("NetLimits_OnPlayerRunCmd holds and frees the Medic's ammo", Test_MedicAmmoHold);
+	Tests_Run("NetLimits_OnPlayerRunCmd caps and frees the Medic's ammo", Test_MedicAmmoClip);
+	Tests_Run("a minigun counts its ammo pool, also with a clip number", Test_MedicAmmoPool);
+	Tests_Run("a disguised Spy's fake ammo", Test_MedicAmmoDisguise);
 	Tests_Run("NetLimits_OnPostThinkPost turns 359 degrees into -1", Test_Pitch);
 	Tests_Run("NetLimits_OnGiantTransmit and RestoreEyes", Test_GiantEyes);
 	Tests_End();
@@ -50,28 +53,114 @@ void Test_Bot()
 	AssertTrue("it holds a weapon", GetEntPropEnt(s_iBot, Prop_Send, "m_hActiveWeapon") != -1);
 }
 
-/** As if TF2 just capped the ammo: 500 sent, 500 remembered, next send in 0.2 s. */
-void Test_MedicAmmoHold()
+void BecomeClass(TFClassType class)
 {
-	int sent = FindSendPropInfo("CTFPlayer", "m_nActiveWpnClip");
-	int tick = FindSendPropInfo("CTFPlayer", "m_nTickBase");
-	AssertTrue("TF2 has the ammo field", sent > 0);
-	AssertTrue("TF2 has the player's clock", tick > 0);
-	int weapon = GetEntPropEnt(s_iBot, Prop_Send, "m_hActiveWeapon");
-	float now = GetEntData(s_iBot, tick) * GetTickInterval();
+	TF2_SetPlayerClass(s_iBot, class);
+	TF2_RespawnPlayer(s_iBot);
+	TF2_RegeneratePlayer(s_iBot);
+	NetLimits_OnPlayerRunCmd(s_iBot, 0);
+}
 
-	NetLimits_OnPlayerRunCmd(s_iBot);
+float CommandTime()
+{
+	return GetEntData(s_iBot, FindSendPropInfo("CTFPlayer", "m_nTickBase")) * GetTickInterval();
+}
+
+/** As if TF2 just sent 6 and may send again: nothing here comes from this module. */
+void SentSix()
+{
+	SetEntData(s_iBot, s_iSent, 6, 2);
+	SetEntData(s_iBot, s_iSent + 2, 6, 2);
+	SetEntDataFloat(s_iBot, s_iSent + 4, CommandTime() - 1.0);
+}
+
+bool IsCapped()
+{
+	return GetEntData(s_iBot, s_iSent, 2) == NETLIMIT_AMMO && GetEntData(s_iBot, s_iSent + 2, 2) == NETLIMIT_AMMO
+		&& GetEntDataFloat(s_iBot, s_iSent + 4) > CommandTime() + 0.4;
+}
+
+bool IsFree()
+{
+	return GetEntDataFloat(s_iBot, s_iSent + 4) <= CommandTime() + 0.01;
+}
+
+void SetPool(int weapon, int amount)
+{
+	SetEntProp(s_iBot, Prop_Data, "m_iAmmo", amount, _, GetEntProp(weapon, Prop_Data, "m_iPrimaryAmmoType"));
+}
+
+void Test_MedicAmmoClip()
+{
+	s_iSent = FindSendPropInfo("CTFPlayer", "m_nActiveWpnClip");
+	AssertTrue("TF2 has the ammo field", s_iSent > 0);
+	AssertTrue("TF2 has the player's clock", FindSendPropInfo("CTFPlayer", "m_nTickBase") > 0);
+	int weapon = GetEntPropEnt(s_iBot, Prop_Send, "m_hActiveWeapon");
+
+	SentSix();
 	SetEntProp(weapon, Prop_Data, "m_iClip1", 5000);
-	SetEntData(s_iBot, sent, NETLIMIT_AMMO, 2);
-	SetEntData(s_iBot, sent + 2, NETLIMIT_AMMO, 2);
-	SetEntDataFloat(s_iBot, sent + 4, now + 0.2);
-	NetLimits_OnPlayerRunCmd(s_iBot);   // sees the cap
-	NetLimits_OnPlayerRunCmd(s_iBot);   // holds it
-	AssertTrue("the next send is held back", GetEntDataFloat(s_iBot, sent + 4) > now + 0.4);
+	NetLimits_OnPlayerRunCmd(s_iBot, 0);
+	AssertTrue("500 stands there before TF2 looks", IsCapped());
+	AssertTrue("the clip itself is untouched", GetEntProp(weapon, Prop_Data, "m_iClip1") == 5000);
+	AssertTrue("the weapon's health is back", GetEntProp(weapon, Prop_Data, "m_iHealth") == 0);
 
 	SetEntProp(weapon, Prop_Data, "m_iClip1", 6);
-	NetLimits_OnPlayerRunCmd(s_iBot);
-	AssertTrue("6 is sent at once", GetEntDataFloat(s_iBot, sent + 4) <= now + 0.01);
+	NetLimits_OnPlayerRunCmd(s_iBot, 0);
+	AssertTrue("6 is sent at once", IsFree());
+
+	SentSix();
+	SetPool(weapon, 5000);
+	NetLimits_OnPlayerRunCmd(s_iBot, 0);
+	AssertTrue("a full pool beside a clip of 6 changes nothing", IsFree() && GetEntData(s_iBot, s_iSent, 2) == 6);
+}
+
+void Test_MedicAmmoPool()
+{
+	BecomeClass(TFClass_Heavy);
+	int minigun = GetPlayerWeaponSlot(s_iBot, 0);
+	int shotgun = GetPlayerWeaponSlot(s_iBot, 1);
+	AssertTrue("a Heavy with two weapons", minigun != -1 && shotgun != -1);
+	SetEntPropEnt(s_iBot, Prop_Send, "m_hActiveWeapon", minigun);
+	SetEntProp(minigun, Prop_Data, "m_iClip1", 0);
+	SetPool(minigun, 5000);
+	SetPool(shotgun, 32);
+
+	SentSix();
+	NetLimits_OnPlayerRunCmd(s_iBot, 0);
+	AssertTrue("the pool is capped", IsCapped());
+	NetLimits_OnPlayerRunCmd(s_iBot, shotgun);
+	AssertTrue("free with the command that takes the shotgun", IsFree());
+	SentSix();
+	SetEntPropEnt(s_iBot, Prop_Send, "m_hActiveWeapon", shotgun);
+	NetLimits_OnPlayerRunCmd(s_iBot, minigun);
+	AssertTrue("capped with the command that takes the minigun", IsCapped());
+}
+
+void Test_MedicAmmoDisguise()
+{
+	BecomeClass(TFClass_Spy);
+	TF2_AddCondition(s_iBot, TFCond_Disguised);
+	AssertTrue("disguised", TF2_IsPlayerInCondition(s_iBot, TFCond_Disguised));
+	int before = GetEntPropEnt(s_iBot, Prop_Send, "m_hDisguiseWeapon");
+	SetEntPropEnt(s_iBot, Prop_Send, "m_hDisguiseWeapon", GetPlayerWeaponSlot(s_iBot, 2));
+	SetVariantString("self.SetDisguiseAmmoCount(600)");
+	AcceptEntityInput(s_iBot, "RunScriptCode");
+	AssertTrue("the copied Engineer has 600 metal", DisguiseAmmo() == 600);
+	NetLimits_OnPlayerRunCmd(s_iBot, 0);
+	AssertTrue("500 is shown", DisguiseAmmo() == NETLIMIT_AMMO);
+	SetEntPropEnt(s_iBot, Prop_Send, "m_hDisguiseWeapon", before);   // TF2 removes its disguise weapon with the disguise
+	TF2_RemoveCondition(s_iBot, TFCond_Disguised);
+}
+
+/** The number comes back in the bot's health. */
+int DisguiseAmmo()
+{
+	int health = GetClientHealth(s_iBot);
+	SetVariantString("self.SetHealth(self.GetDisguiseAmmoCount())");
+	AcceptEntityInput(s_iBot, "RunScriptCode");
+	int ammo = GetClientHealth(s_iBot);
+	SetEntityHealth(s_iBot, health);
+	return ammo;
 }
 
 void Test_Pitch()
