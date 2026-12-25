@@ -421,7 +421,7 @@ export async function shareSet(
 	});
 }
 
-/** craft_set.php: consume one of each card of the series → 10 supply crate rewards. */
+/** craft_set.php: consume one of each card of the series → its supply crate. */
 export async function craftSet(
 	owner: Owner,
 	seriesId: number
@@ -436,7 +436,7 @@ export async function craftSet(
 			session,
 		});
 		await shareSet(owner, series, cards, session);
-		return await openSupplyCrate(owner, session, {
+		return await openSupplyCrate(owner, cards.length, session, {
 			heldUntil,
 			noResale: before > 0,
 		});

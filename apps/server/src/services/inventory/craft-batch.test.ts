@@ -4,7 +4,7 @@ import { describe, expect, test } from "bun:test";
 import type { CraftReward, ItemDef } from "@hype/contracts/inventory";
 
 import { affordableUnits, batchCount, batchTake } from "../core/batch-action";
-import { addUpRewards, setsPossible } from "./craft-batch";
+import { addUpRewards, batchCap, setsPossible } from "./craft-batch";
 
 const item = (itemId: string) => ({ itemId, name: itemId }) as ItemDef;
 const reward = (itemId: string, quantity: number, slot: number) =>
@@ -49,6 +49,10 @@ describe("batch size", () => {
 			short: "balance",
 			take: 2,
 		});
+	});
+
+	test("sets with a big crate make a smaller batch", () => {
+		expect([7, 9, 12, 15, 63].map(batchCap)).toEqual([20, 20, 16, 14, 4]);
 	});
 
 	test("affordable units", () => {

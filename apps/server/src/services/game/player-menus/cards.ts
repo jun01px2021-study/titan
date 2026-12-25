@@ -9,6 +9,7 @@ import {
 	type BulkDrop,
 	type BulkJob,
 } from "@hype/contracts/bulk-jobs";
+import { crateText } from "@hype/contracts/card-crate";
 import { fullNumber } from "@hype/contracts/number-format";
 
 import { notFound, tooManyRequests } from "../../../lib/errors";
@@ -16,7 +17,6 @@ import { hitMongo } from "../../../lib/rate-limit";
 import { startCardsJob } from "../../bulk-jobs/start";
 import { getBulkJob, listBulkDrops, listBulkJobs } from "../../bulk-jobs/views";
 import { listCardSeries } from "../../inventory/card-list";
-import { SUPPLY_CRATE_ROLLS } from "../../inventory/catalog";
 import { copyName } from "../../inventory/copy-words";
 import { cardSetsOf } from "../../medals/progress";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
@@ -97,7 +97,7 @@ async function firstPage(player: MenuPlayer): Promise<MenuScreen> {
 		site: SITE,
 		text: [
 			none ? "You do not have any trading cards." : "",
-			"Craft a full set to get a supply crate.",
+			"Craft a full set to get a supply crate. Bigger sets give more rewards.",
 			"Cards come from supply drops, supply chests, playing and trading.",
 		],
 		title: TITLE,
@@ -132,7 +132,7 @@ function confirmText(
 	return [
 		`Uses up ${many ? `${fullNumber(count)} of each` : "one of each"} of the ${total} cards of ${title}, for good.`,
 		`You get ${many ? `${fullNumber(count)} supply crates` : "a supply crate"}`,
-		`with ${SUPPLY_CRATE_ROLLS.length} random rewards${many ? " each" : ""}.`,
+		`${many ? "each with" : "with"} ${crateText(total)}.`,
 		"It costs no credits.",
 		resaleText(before, count),
 	]
@@ -193,6 +193,7 @@ async function setPage(player: MenuPlayer, id: number): Promise<MenuScreen> {
 			sets > 0
 				? `Your cards make ${setsText(sets)}.`
 				: `You have ${set.owned} of ${set.total} cards.`,
+			`A full set gives ${crateText(set.total)}.`,
 			before > 0 ? `Crafted so far: ${setsText(before)}.` : "",
 			sets > 0 && before > 0 ? resaleText(before, 1) : "",
 			busy ? "A craft is running. Wait until it is done." : "",

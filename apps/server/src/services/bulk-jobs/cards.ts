@@ -1,9 +1,10 @@
 // Bulk job "cards" (auto craft): every set is a normal craft, one copy of each
 // card for one supply crate, exactly as craft-batch.ts does it.
+import { crateSize } from "@hype/contracts/card-crate";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { eachInOrder } from "../core/batch-action";
-import { toItemDefView } from "../inventory/catalog";
+import { cardSetSize, toItemDefView } from "../inventory/catalog";
 import {
 	cardSeries,
 	consumeSet,
@@ -20,6 +21,15 @@ import type { BulkHandler } from "./types";
 
 /** Sets that share one transaction. */
 const SETS_PER_GROUP = 5;
+/** Rewards that share one: sets with a big crate make a smaller group. */
+const REWARDS_PER_GROUP = 50;
+
+/** Sets of `series` that share one transaction. */
+const groupOf = (series: number): number =>
+	Math.max(
+		1,
+		Math.floor(REWARDS_PER_GROUP / crateSize(cardSetSize(cardSeries(series))))
+	);
 
 /** How many whole sets the player's cards of `series` make now. */
 export async function setsLeft(owner: Owner, series: number): Promise<number> {
@@ -34,7 +44,9 @@ export const cardsHandler: BulkHandler = {
 	groupSize: SETS_PER_GROUP,
 	paid: false,
 	picker: (owner) => async (job, want) => {
-		const take = Math.min(want, await setsLeft(owner, job.pick?.series ?? 0));
+		const series = job.pick?.series ?? 0;
+		const left = await setsLeft(owner, series);
+		const take = Math.min(want, groupOf(series), left);
 		return Array.from({ length: take }, (_, i) => String(i));
 	},
 	refused: (error): error is InventoryError => error instanceof InventoryError,
@@ -44,7 +56,7 @@ export const cardsHandler: BulkHandler = {
 		const before = await craftedBefore(owner, series.id, session);
 		const crates = await eachInOrder(sets, async (_, at) => {
 			const heldUntil = await consumeSet(owner, cards, session);
-			return await openSupplyCrate(owner, session, {
+			return await openSupplyCrate(owner, cards.length, session, {
 				heldUntil,
 				noResale: before + at > 0,
 			});

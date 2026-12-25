@@ -1,8 +1,9 @@
 // Auto craft (#1223): one request crafts as many sets of a trading-card
 // series as the player's cards allow, at most CRAFT_BATCH_MAX, in one
 // transaction. Every set is a normal craft (chests.ts craftSet: one copy of
-// each card used up, one supply crate of SUPPLY_CRATE_ROLLS rewards); an error
+// each card used up, one supply crate of the set's size); an error
 // rolls the whole batch back, so no card is used and nothing is granted.
+import { crateSize } from "@hype/contracts/card-crate";
 import {
 	CRAFT_BATCH_MAX,
 	type CraftBatchItem,
@@ -87,10 +88,25 @@ export function addUpRewards(
 	}));
 }
 
-function craftMessage(title: string, crafted: number, left: number): string {
+/** Rewards one transaction grants at most: big sets make a smaller batch. */
+const BATCH_REWARDS = 200;
+
+/** Sets of `cards` cards one auto craft makes at most. */
+export const batchCap = (cards: number): number =>
+	Math.max(
+		1,
+		Math.min(CRAFT_BATCH_MAX, Math.floor(BATCH_REWARDS / crateSize(cards)))
+	);
+
+function craftMessage(
+	title: string,
+	cards: number,
+	crafted: number,
+	left: number
+): string {
 	const sets = crafted === 1 ? "1 set" : `${crafted} sets`;
 	const crates = crafted === 1 ? "1 supply crate" : `${crafted} supply crates`;
-	const made = `Crafted ${sets} of ${title} into ${crates}.`;
+	const made = `Crafted ${sets} of ${title} into ${crates} with ${crateSize(cards)} rewards${crafted === 1 ? "" : " each"}.`;
 	if (left <= 0) {
 		return made;
 	}
@@ -99,7 +115,7 @@ function craftMessage(title: string, crafted: number, left: number): string {
 
 /**
  * Craft `count` sets of a series (all the cards allow when omitted), at most
- * CRAFT_BATCH_MAX, each with the single craft's rules (see the top of this
+ * batchCap, each with the single craft's rules (see the top of this
  * file). INCOMPLETE_SET when the cards do not make one set.
  */
 export async function craftBatch(
@@ -134,12 +150,15 @@ export async function craftBatch(
 				"You do not have every card of this set."
 			);
 		}
-		const { take } = batchTake(requested, { available: possible });
+		const cap = batchCap(cards.length);
+		const { take } = batchTake(Math.min(requested, cap), {
+			available: possible,
+		});
 		const sets = Array.from({ length: take }, (_, i) => i);
 		const before = await craftedBefore(owner, series.id, session);
 		const crates = await eachInOrder(sets, async (_, at) => {
 			const heldUntil = await consumeSet(owner, cards, session);
-			return await openSupplyCrate(owner, session, {
+			return await openSupplyCrate(owner, cards.length, session, {
 				heldUntil,
 				noResale: before + at > 0,
 			});
@@ -153,11 +172,11 @@ export async function craftBatch(
 		return {
 			crafted: take,
 			made: addUpRewards(crates),
-			message: craftMessage(series.title, take, left),
+			message: craftMessage(series.title, cards.length, take, left),
 			possible,
 			requested,
 			seriesId: series.id,
-			stop: left > 0 && take === CRAFT_BATCH_MAX ? "cap" : null,
+			stop: left > 0 && take === cap ? "cap" : null,
 			title: series.title,
 			used: cards.map((card) => ({
 				item: toItemDefView(card),

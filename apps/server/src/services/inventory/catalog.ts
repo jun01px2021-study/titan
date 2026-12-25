@@ -288,19 +288,9 @@ export const CARD_SERIES: CardSeries[] = [
 	},
 ];
 
-/** Supply crate reward rolls for a crafted set (craft_set.php). [rarity, minQty, maxQty] × 10. */
-export const SUPPLY_CRATE_ROLLS: [string, number, number][] = [
-	["Uncommon", 1, 6],
-	["Uncommon", 1, 6],
-	["Uncommon", 1, 6],
-	["Rare", 1, 4],
-	["Rare", 1, 4],
-	["Rare", 1, 4],
-	["Epic", 1, 2],
-	["Epic", 1, 2],
-	["Epic", 1, 2],
-	["Legendary", 1, 1],
-];
+/** How many cards a set has: its supply crate follows from it (card-crate). */
+export const cardSetSize = ({ set }: CardSeries): number =>
+	(set.ranges ?? []).reduce((sum, [lo, hi]) => sum + hi - lo + 1, 0);
 
 /** Supply-drop exclusive item range (always eligible as crate reward). */
 export const SUPPLY_EXCLUSIVE_RANGE: [number, number] = [3379, 3472];

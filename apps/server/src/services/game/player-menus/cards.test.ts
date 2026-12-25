@@ -165,6 +165,9 @@ describe("the pages", () => {
 		const { rows, text, title } = await read("s:2");
 		expect(title).toBe("Trading cards -> Series 2: Titan Maps");
 		expect(text).toContain("You have 7 of 8 cards.");
+		expect(text).toContain(
+			"A full set gives 10 random rewards: 1 Legendary, 3 Epic, 3 Rare and 3 Uncommon."
+		);
 		expect(rows).toHaveLength(9);
 		expect(rows[0]).toMatchObject({ off: true, text: "Craft one set" });
 		expect(rows[1]?.text).toStartWith("Missing: ");
@@ -177,10 +180,25 @@ describe("the pages", () => {
 		expect(more).toBeUndefined();
 		expect(row).toMatchObject({
 			confirm:
-				"Uses up one of each of the 8 cards of Series 2: Titan Maps, for good. You get a supply crate with 10 random rewards. It costs no credits.",
+				"Uses up one of each of the 8 cards of Series 2: Titan Maps, for good. You get a supply crate with 10 random rewards: 1 Legendary, 3 Epic, 3 Rare and 3 Uncommon. It costs no credits.",
 			off: false,
 			yes: "Craft one set",
 		});
+	});
+
+	test("a bigger set says its bigger crate, also for many sets", async () => {
+		const legends = Array.from({ length: 15 }, (_, index) => 3841 + index);
+		await giveCards(legends, 12);
+		const screen = await read("s:5");
+		expect(screen.text).toContain(
+			"A full set gives 14 random rewards: 3 Legendary, 5 Epic, 3 Rare and 3 Uncommon."
+		);
+		const [one, all] = screen.rows.filter(({ kind }) => kind === "act");
+		expect(one?.confirm).toContain("a supply crate with 14 random rewards");
+		expect(all?.confirm).toContain(
+			"You get 12 supply crates each with 14 random rewards"
+		);
+		expect(all?.confirm).toContain("It costs no credits.");
 	});
 
 	test("a page or a craft that does not exist is 404", async () => {

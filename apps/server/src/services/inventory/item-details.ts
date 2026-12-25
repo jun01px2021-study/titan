@@ -6,6 +6,7 @@ import {
 	blueprintMakes,
 	blueprintOfItem,
 } from "@hype/contracts/blueprint-items";
+import { crateText } from "@hype/contracts/card-crate";
 import { CHEMISTRY_RULES } from "@hype/contracts/chemistry-rules";
 import type {
 	ItemDetails,
@@ -44,7 +45,12 @@ import {
 	moveBlockReason,
 } from "../market/tradable";
 import { isBroken } from "./broken";
-import { isSellable, type StoreItemLike, toItemDefView } from "./catalog";
+import {
+	cardSetSize,
+	isSellable,
+	type StoreItemLike,
+	toItemDefView,
+} from "./catalog";
 import { COLLECTION_SECTIONS, inCollectionBook } from "./collection-sections";
 import {
 	type ItemTagRead,
@@ -130,7 +136,7 @@ const EQUIPPED_BLOCKS: readonly ItemUseKind[] = ["trade", "gift"];
 function craftNote(def: StoreItemLike): string | null {
 	const series = cardSeriesOf(def.legacyId);
 	if (series) {
-		return `One of every card in ${series.title} makes a Supply Crate.`;
+		return `One of every card in ${series.title} makes a Supply Crate with ${crateText(cardSetSize(series))}.`;
 	}
 	// Kept weapons only: Titan's own swords are in the old catalog.
 	if (def.type === KEPT_WEAPON_ITEM_TYPE && typeof def.legacyId !== "number") {

@@ -443,7 +443,7 @@ describe("trading card series 6: machine attacks (#247)", () => {
 		expect(
 			book.sections.some((s) => s.title === "Series 6: Machine Attacks")
 		).toBe(true);
-		// a full set crafts into the supply crate rolls like every set
+		// 12 cards craft into a bigger crate than 9 do (#2038)
 		await Promise.all(
 			["Uncommon", "Rare", "Epic", "Legendary"].map((quality) =>
 				makeItem({ price: 100, quality })
@@ -458,7 +458,7 @@ describe("trading card series 6: machine attacks (#247)", () => {
 		expect(
 			(await listCardSeries(owner.userId)).find((s) => s.id === 6)?.craftable
 		).toBe(true);
-		expect(await craftSet(owner, 6)).toHaveLength(10);
+		expect(await craftSet(owner, 6)).toHaveLength(12);
 		// the set roll the MvM timer uses only gives series 6
 		const session = await mongoose.startSession();
 		for (let i = 0; i < 8; i += 1) {

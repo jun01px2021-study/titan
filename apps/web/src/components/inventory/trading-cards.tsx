@@ -48,6 +48,7 @@ import { api } from "@/lib/api-client";
 import { AutoCraftButton, useAutoCraft } from "./auto-craft";
 import { CardArtTrigger, CardArtViewer } from "./card-art-viewer";
 import { CardSetBadge } from "./card-set-badge";
+import { CardSetReward } from "./card-set-reward";
 import { INVENTORY_KEY, toastError, useInvalidateInventory } from "./hooks";
 
 import type { CardBaseView, CardSeries, CraftReward } from "./types";
@@ -210,6 +211,7 @@ export function TradingCards({ query }: { query: string }) {
 						</CardAction>
 					</CardHeader>
 					<CardContent className="space-y-4">
+						<CardSetReward cards={s.total} />
 						<CardSetBadge crafted={s.crafted ?? 0} series={s.id} />
 						<ResaleNote series={s} />
 						<Progress

@@ -1,11 +1,12 @@
-// The supply crate of a crafted trading card set.
+// The supply crate a crafted trading card set turns into. What is in it
+// follows from the set's size: packages/contracts card-crate (#2038).
+import { cardCrate } from "@hype/contracts/card-crate";
 import type { CraftReward } from "@hype/contracts/inventory";
 import { randomInt } from "@hype/db/lib/fair";
 
 import type { MadeFrom } from "../market/item-hold";
 import {
 	DROP_EXCLUDED_FUNCTION_RE,
-	SUPPLY_CRATE_ROLLS,
 	SUPPLY_EXCLUSIVE_RANGE,
 	toItemDefView,
 } from "./catalog";
@@ -22,18 +23,22 @@ import {
 import { droppableFilter } from "./variants";
 
 /**
- * One supply crate: SUPPLY_CRATE_ROLLS random rewards granted to the owner.
+ * The supply crate of a set of `cards` cards, granted to the owner.
  * `from`: the hold and the shop rule of its rewards.
  */
 export async function openSupplyCrate(
 	owner: Owner,
+	cards: number,
 	session: ClientSession,
 	from: MadeFrom = {}
 ): Promise<CraftReward[]> {
 	const rewards: CraftReward[] = [];
 	// Slot -> the copy of a slot that gave one copy.
 	const single = new Map<number, string>();
-	for (const [index, [rarity, min, max]] of SUPPLY_CRATE_ROLLS.entries()) {
+	const rolls = cardCrate(cards).flatMap((of) =>
+		Array.from({ length: of.rewards }, () => of)
+	);
+	for (const [index, { max, min, rarity }] of rolls.entries()) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential writes on one transaction session
 		const reward = await pickRandomItem(
 			poolOf(

@@ -33,7 +33,7 @@ export default async function TradingCardsPage({
 						Chemistry Sets
 					</Button>
 				}
-				description="Collect a full set and craft it to receive a supply crate. Cards are obtained from supply drops, supply chests, playing, or trading."
+				description="Collect a full set and craft it to receive a supply crate. Bigger sets give better rewards. Cards are obtained from supply drops, supply chests, playing, or trading."
 				title="Trading Cards"
 			/>
 			<CardDesignerBanner className="mb-6" />

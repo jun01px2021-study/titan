@@ -9,7 +9,13 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { InventoryItemModel, mongoose, ProfileModel } from "@hype/db";
+import { crateSize } from "@hype/contracts/card-crate";
+import {
+	InventoryItemModel,
+	mongoose,
+	ProfileModel,
+	StoreItemModel,
+} from "@hype/db";
 
 import {
 	player,
@@ -29,6 +35,8 @@ await import("../game");
 const { dropsOf, jobRow, makeItem, ownedOf, pressKey } = await import(
 	"../../testing/bulk-job-fixtures"
 );
+const { craftSet } = await import("../inventory/chests");
+const { craftBatch } = await import("../inventory/craft-batch");
 const { grantItems } = await import("../inventory/testing");
 const { startCardsJob, startContractsJob } = await import("./start");
 const { runBulkJobs } = await import("./worker");
@@ -97,6 +105,32 @@ describe("cards", () => {
 		expect(drops.copies - repeat).toBeGreaterThanOrEqual(10);
 		// At most 6, 4, 2 and 1 of a roll's item: one crate, not two.
 		expect(drops.copies - repeat).toBeLessThanOrEqual(37);
+	});
+
+	test("a big set gives the same crate as a single craft", async () => {
+		const owner = await player();
+		await seedCards();
+		const cards = await Promise.all(
+			Array.from({ length: 15 }, (_, i) =>
+				makeItem({ legacyId: 3841 + i, type: "Trading Card" })
+			)
+		);
+		await Promise.all(cards.map(({ _id }) => grantItems(owner, _id, 6)));
+		const single = await craftSet(owner, 5);
+		expect(single).toHaveLength(crateSize(15));
+		const batch = await craftBatch(owner, 5, 1);
+		expect(batch.message).toContain(
+			`into 1 supply crate with ${crateSize(15)} rewards.`
+		);
+		const { job } = await startCardsJob(owner, { key: pressKey(), series: 5 });
+		await runBulkJobs();
+		expect(await jobRow(job.id)).toMatchObject({ done: 4, status: "done" });
+		// One Legendary item exists, one copy a reward: 3 in each of the 6 crates.
+		const best = await StoreItemModel.findOne({
+			quality: "Legendary",
+			type: { $ne: "Trading Card" },
+		}).lean();
+		expect(await ownedOf(owner.userId, best ? [best._id] : [])).toBe(18);
 	});
 
 	test("an incomplete set starts no job", async () => {

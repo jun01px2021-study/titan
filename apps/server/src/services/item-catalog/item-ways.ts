@@ -3,6 +3,7 @@
 // the site hands out by key (titles, medals, kept weapons, Site Looks). The
 // rules are the ones those features use. No database: ./reward-ways,
 // ./stock-ways, ./container-ways and ./history-ways read the rest.
+
 import {
 	ART_DROPS,
 	ART_PATH,
@@ -14,6 +15,7 @@ import {
 	blueprintOfItem,
 } from "@hype/contracts/blueprint-items";
 import { BOUNTY_HEAD_LEGACY_ID } from "@hype/contracts/bounty-head-item";
+import { cardCrate } from "@hype/contracts/card-crate";
 import {
 	CHEMISTRY_RULES,
 	CHEMISTRY_SET_TYPE,
@@ -53,7 +55,6 @@ import { isOnSaleNow, saleStateOf } from "../commerce/sale-window";
 import { isFarmCosmetic } from "../farm/rolls";
 import {
 	DROP_EXCLUDED_FUNCTION_RE,
-	SUPPLY_CRATE_ROLLS,
 	SUPPLY_EXCLUSIVE_RANGE,
 } from "../inventory/catalog";
 import type { StaffItemDoc } from "../inventory/staff-items/dto";
@@ -127,7 +128,10 @@ const isExclusive = (legacyId: unknown): boolean =>
 	legacyId >= SUPPLY_EXCLUSIVE_RANGE[0] &&
 	legacyId <= SUPPLY_EXCLUSIVE_RANGE[1];
 
-const CRATE_RARITIES = new Set(SUPPLY_CRATE_ROLLS.map(([rarity]) => rarity));
+/** The same for a set of any size. */
+const CRATE_RARITIES = new Set<string>(
+	cardCrate(1).map(({ rarity }) => rarity)
+);
 /** What poolRewards calls the plain chests: ./container-ways names each one. */
 const PLAIN_CHESTS = /^Plain /;
 /** The note a pool's label ends with ("(priced items)"). */
