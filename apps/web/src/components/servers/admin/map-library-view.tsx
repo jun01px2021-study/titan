@@ -304,6 +304,7 @@ export function MapLibraryView({
 			{all && !waiting ? <RevealEnd noun="maps" reveal={reveal} /> : null}
 			{editing.target ? (
 				<EditMapDialog
+					facts={factsOf?.(editing.target.map) ?? null}
 					key={editing.id}
 					map={editing.target}
 					onOpenChange={editing.setOpen}

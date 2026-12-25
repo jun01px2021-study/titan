@@ -30,6 +30,7 @@ import { toast } from "@/lib/toast";
 import type { NewMapItem } from "../types";
 import { bulkAddMessage } from "./bulk-add-message";
 import { MapThumb } from "./map-library-card";
+import type { MapFacts } from "./map-library-facts";
 
 export const MAPS_KEY = ["servers", "admin", "maps"] as const;
 
@@ -163,10 +164,13 @@ const isHttps = (value: string) => {
 
 /** Rename a map and set its picture, with a live preview. Mount with a fresh `key` per map. */
 export function EditMapDialog({
+	facts,
 	map,
 	open,
 	onOpenChange,
 }: {
+	/** Null until they are loaded. */
+	facts: MapFacts | null;
 	map: NewMapItem;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -217,6 +221,9 @@ export function EditMapDialog({
 						<DialogDescription>
 							The name and picture show on the Maps page.
 						</DialogDescription>
+						{facts?.kind ? (
+							<p className="text-sm tabular-nums">{facts.kind}</p>
+						) : null}
 					</DialogHeader>
 					<Field>
 						<FieldLabel htmlFor="map-name">Map name</FieldLabel>

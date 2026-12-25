@@ -19,7 +19,8 @@
 // players voted for (./admin/balance-suggestions); maps staff upload or take
 // from the Steam Workshop (./admin/map-adds); maps sponsors uploaded
 // (./admin/sponsored-maps) and their plugins (./admin/sponsored-plugins); the
-// map of the week (./admin/map-week).
+// map of the week (./admin/map-week); one mission file for a map that is there
+// already (./admin/mission-uploads).
 import { Hono } from "hono";
 
 import type { AppEnv } from "../../lib/http";
@@ -37,12 +38,14 @@ import { mapPoolRoutes } from "./admin/map-pools";
 import { mapWeekRoutes } from "./admin/map-week";
 import { missionPoolRoutes } from "./admin/mission-pools";
 import { missionSubmissionRoutes } from "./admin/mission-submissions";
+import { missionUploadRoutes } from "./admin/mission-uploads";
 import { pluginReloadRoutes } from "./admin/plugin-reloads";
 import { pluginUploadRoutes } from "./admin/plugin-uploads";
 import { pluginRoutes } from "./admin/plugins";
 import { rconRoutes } from "./admin/rcon";
 import { rconSuggestionRoutes } from "./admin/rcon-suggestions";
 import { registryRoutes } from "./admin/registry";
+import { serverChangeRoutes } from "./admin/server-changes";
 import { sponsoredMapReviewRoutes } from "./admin/sponsored-maps";
 import { sponsoredPluginReviewRoutes } from "./admin/sponsored-plugins";
 import { sponsorRoutes } from "./admin/sponsors";
@@ -59,6 +62,8 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", sponsorRoutes)
 	.route("/", mapPoolRoutes)
 	.route("/", missionPoolRoutes)
+	.route("/", missionUploadRoutes)
+	.route("/", serverChangeRoutes)
 	.route("/", mapAddRoutes)
 	.route("/", sponsoredMapReviewRoutes)
 	.route("/", sponsoredPluginReviewRoutes)

@@ -198,13 +198,14 @@ describe("zod-free contract entry points", () => {
 		]);
 	});
 
-	test("staff-map-pools.ts imports only ./held-maps, ./staff-server-place and ./umc-cycle (all import free)", () => {
+	test("staff-map-pools.ts imports only ./held-maps, ./maps-limits, ./staff-server-place and ./umc-cycle (all import free)", () => {
 		const source = readFileSync(
 			new URL("staff-map-pools.ts", import.meta.url),
 			"utf8"
 		);
 		expect([...source.matchAll(IMPORT_RE)].map((m) => m[1])).toEqual([
 			"./held-maps",
+			"./maps-limits",
 			"./staff-server-place",
 			"./umc-cycle",
 		]);

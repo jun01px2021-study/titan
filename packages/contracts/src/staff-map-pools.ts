@@ -8,6 +8,7 @@
  * this file to check a paste before it is sent.
  */
 import { heldMap, heldMapMessage } from "./held-maps";
+import type { MapMode } from "./maps-limits";
 import type { StaffServerPlace } from "./staff-server-place";
 import { looksLikeUmc, umcGroups } from "./umc-cycle";
 
@@ -207,8 +208,15 @@ export interface MapPoolCatalog {
 	missionCounts: Record<string, number>;
 	/** Lower-case map name to its missions. */
 	missions: Record<string, PoolMission[]>;
+	/** Lower-case map name to the game mode staff set, over that of its name. */
+	modes: Record<string, MapMode>;
 	/** Lower-case names of MvM maps that went out without a .nav file. */
 	noNav: string[];
+	/**
+	 * Lower-case map name to the bytes of its .bsp, for maps added in the panel.
+	 * Nobody measured the others, so they are not here.
+	 */
+	sizes: Record<string, number>;
 }
 
 /** One pool of GET /map-pools/usage. */

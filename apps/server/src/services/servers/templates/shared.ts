@@ -24,6 +24,7 @@ import {
 	HttpError,
 	notFound,
 } from "../../../lib/errors";
+import type { LogTarget } from "../../admin/logs";
 import { connectTarget } from "../format";
 import type { TemplateDoc } from "./lookup";
 
@@ -52,7 +53,12 @@ export const TEMPLATE_PACKS_CLASH = {
 };
 
 /** Runs in the transaction of a save: the staff log row belongs to it. */
-export type LogSave = (text: string, session: Session) => Promise<unknown>;
+export type LogSave = (
+	text: string,
+	session: Session,
+	/** What it changed, for the undo of the staff log. */
+	on?: LogTarget
+) => Promise<unknown>;
 /** Throws to refuse a change to these servers (staff limited to some). */
 export type MayChange = (serverIds: string[]) => Promise<void>;
 

@@ -69,9 +69,9 @@ export function MapThumb({
 	);
 }
 
-/** Its missions, what it lacks, and the pools and servers that play it. */
+/** Its game mode and size, its missions, what it lacks, and the pools and servers that play it. */
 function Facts({ facts }: { facts: MapFacts }) {
-	const { flags, missions, pools, servers } = facts;
+	const { flags, kind, missions, pools, servers } = facts;
 	return (
 		<div className="space-y-1.5 px-3 pb-3 text-muted-foreground text-xs">
 			{flags.length > 0 ? (
@@ -79,6 +79,7 @@ function Facts({ facts }: { facts: MapFacts }) {
 					<MapFlagPills flags={flags} />
 				</div>
 			) : null}
+			{kind ? <p className="tabular-nums">{kind}</p> : null}
 			{missions ? <p className="tabular-nums">{missions}</p> : null}
 			{pools.length > 0 ? (
 				<p className="break-words tabular-nums">

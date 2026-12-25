@@ -26,6 +26,7 @@ import { countLabel } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { LeaveGuard } from "../leave-guard";
+import { ServerChangesPanel } from "../server-changes-panel";
 import { BackToPools } from "./back-to-pools";
 import { MultimodPanel } from "./multimod-panel";
 import type { PoolDraft } from "./pool-draft";
@@ -240,6 +241,7 @@ export function PoolEditor({
 						list={list}
 						pool={pool}
 					/>
+					<ServerChangesPanel canEdit={canEdit} id={pool.id} of="map-pools" />
 					<DetailsPanel canEdit={canEdit} edit={edit} />
 					<PoolVersionsPanel
 						blocked={edit.dirty}

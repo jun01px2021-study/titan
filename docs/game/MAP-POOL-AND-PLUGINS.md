@@ -17,8 +17,14 @@ and `POST /plugins/report` in `/api/game/v1`.
   names are asked about once more before a save that adds such a map, and before
   a server gets a pool with one. It is a warning: "Save anyway" goes on.
 - The map library (Servers > Maps > Library) shows the same marks, with a filter
-  for them, and for each map its missions, its pools and how many servers play
-  one of those.
+  for them, and for each map its game mode, its missions, its pools and how many
+  servers play one of those. The game mode is the one staff set on the map, or
+  else the one its name starts with. The file size shows for maps that were
+  added in the panel (Add maps); nobody measured the others.
+- An admin can undo the last change of which servers play a pool or load a
+  template, on the page of that pool or template or in the staff log. It puts
+  each server back on what it had, all or none, and is refused once somebody
+  changed one of them again. Changes from before this was built have no undo.
 - Ultimate Mapchooser (Multi-Mod): each pool entry with a `group` goes into that
   vote group of every UMC map list named by `sm_umc_am/endvote/nominate/rtv/vc_cyclefile`.
   A group the server already had keeps its options (`maps_invote`,
@@ -79,7 +85,11 @@ Which MvM missions a server plays (Servers > Mission pools). The website side is
   `data/titan_missions.txt`: first line the hash of the list, then name, weight,
   shown name, maker and sha256 with tabs between. While titan.tf is away the
   last list stays. A new list is used from the next map start, never during a map.
-- Missions made on titan.tf do not ship with the servers. The server fetches
+- An admin can upload one mission file (`.pop`) for a map that is there already
+  (Servers > Mission pools > Upload mission). Its name says which map it is for.
+  It must pass the checks a mission sent in by a player gets, a name in use is
+  refused, and it goes on in the pools of the places the admin picks.
+- Missions made or uploaded on titan.tf do not ship with the servers. The server fetches
   their files in parts to `data/titan_missions/<name>.<first 12 of the sha256>.pop`
   and copies them to `scripts/population/` at the next map start. Files that are
   no longer on the list are deleted there too. A failed download is tried again

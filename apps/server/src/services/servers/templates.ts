@@ -26,6 +26,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { badRequest, HttpError, notFound } from "../../lib/errors";
 import { byPlace, STAFF_PLACE_FIELDS, staffPlace } from "./format";
 import { liveHostnames } from "./live-names";
+import { movedServers, placesNow } from "./server-moves";
 import { describeTemplateChange } from "./templates/changes";
 import { noteTemplateChange, type TemplateDoc } from "./templates/lookup";
 import {
@@ -341,6 +342,7 @@ export async function setTemplateServers(
 		if (on.length + off.length === 0) {
 			return;
 		}
+		const before = await placesNow("template-servers", on, session);
 		const movedFrom = await ServerTemplateModel.find({
 			_id: { $ne: doc._id },
 			serverIds: { $in: on },
@@ -374,7 +376,15 @@ export async function setTemplateServers(
 		].filter(Boolean);
 		await log(
 			`server template ${doc.name} (${id}): ${changes.join("; ")}; applies at the next map change`,
-			session
+			session,
+			movedServers("template-servers", id, [
+				...on.map((serverId) => ({
+					after: id,
+					before: before.get(serverId) ?? null,
+					serverId,
+				})),
+				...off.map((serverId) => ({ after: null, before: id, serverId })),
+			])
 		);
 	});
 	return getTemplate(id);

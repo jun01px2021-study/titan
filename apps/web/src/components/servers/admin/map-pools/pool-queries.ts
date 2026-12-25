@@ -58,6 +58,13 @@ export const poolVersionsQuery = (id: string) =>
 		queryKey: [...POOLS_KEY, "versions", id],
 	});
 
+/** Where the changes of the servers of a pool or template are read. */
+export const SERVER_CHANGES_KEY = [
+	"servers",
+	"admin",
+	"server-changes",
+] as const;
+
 async function keepPool(queryClient: QueryClient, pool: MapPool) {
 	queryClient.setQueryData(poolQuery(pool.id).queryKey, pool);
 	await Promise.all([
@@ -65,6 +72,7 @@ async function keepPool(queryClient: QueryClient, pool: MapPool) {
 		queryClient.invalidateQueries({
 			queryKey: poolVersionsQuery(pool.id).queryKey,
 		}),
+		queryClient.invalidateQueries({ queryKey: SERVER_CHANGES_KEY }),
 	]);
 }
 

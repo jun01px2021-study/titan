@@ -18,6 +18,7 @@ import { toast } from "@/lib/toast";
 
 import { DraftBar } from "../configs/draft-bar";
 import { PartPanel } from "../configs/part-panel";
+import { ServerChangesPanel } from "../server-changes-panel";
 import { TEMPLATES_HREF } from "../server-links";
 import { BackToTemplates } from "./back-to-templates";
 import { TemplateDetailsPanel } from "./template-details-panel";
@@ -115,6 +116,7 @@ const TABS: Record<TemplateTab, (props: TabProps) => ReactNode> = {
 	servers: ({ canEdit, list, template }) => (
 		<>
 			<TemplateServersPanel canEdit={canEdit} list={list} template={template} />
+			<ServerChangesPanel canEdit={canEdit} id={template.id} of="templates" />
 			<TemplateSponsorPanel canEdit={canEdit} template={template} />
 		</>
 	),

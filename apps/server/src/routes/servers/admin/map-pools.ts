@@ -1,6 +1,7 @@
 // Map pools: named map rotations and which game servers play them. Mods can
 // look; admins and up create, edit, assign, restore and delete. An edit sends
 // the revision it started from, so two people cannot overwrite each other.
+import { MAP_MODES } from "@hype/contracts/maps-limits";
 import {
 	POOL_CATEGORIES_MAX,
 	POOL_NOTE_MAX,
@@ -39,7 +40,6 @@ import {
 	createPool,
 	deletePool,
 	getPool,
-	type LogSave,
 	listPools,
 	listVersions,
 	POOL_CHANGED,
@@ -51,6 +51,7 @@ import {
 } from "../../../services/servers/map-pools";
 import { poolCatalog } from "../../../services/servers/map-pools/pool-catalog";
 import { poolUsage } from "../../../services/servers/map-pools/usage";
+import type { LogSave } from "../../../services/servers/templates/shared";
 import { idParam, text } from "./shared";
 import { okResponse } from "./staff-content";
 
@@ -159,7 +160,9 @@ const catalogResponse = z.object({
 			})
 		)
 	),
+	modes: z.record(z.string(), z.enum(MAP_MODES)),
 	noNav: z.array(z.string()),
+	sizes: z.record(z.string(), z.number().int()),
 });
 const usageResponse = z.object({
 	items: z.array(
@@ -185,8 +188,8 @@ const versionsResponse = z.object({
 /** The staff log row of a save, written in its transaction. */
 const logAs =
 	(c: Context<AppEnv>): LogSave =>
-	(action, session) =>
-		logStaffAction(staffActorOf(c), action, { session });
+	(action, session, on) =>
+		logStaffAction(staffActorOf(c), action, { on, session });
 
 export const mapPoolRoutes = new Hono<AppEnv>()
 	.get(
@@ -203,7 +206,7 @@ export const mapPoolRoutes = new Hono<AppEnv>()
 		describe({
 			response: catalogResponse,
 			summary:
-				"Maps of the library, missions of each MvM map, and what maps lack",
+				"Maps of the library with their size and mode, missions of each MvM map, and what maps lack",
 		}),
 		requireRole("mod"),
 		async (c) => c.json(await poolCatalog())

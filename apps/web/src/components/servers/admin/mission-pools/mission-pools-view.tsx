@@ -7,7 +7,12 @@ import type {
 } from "@hype/contracts/staff-mission-pools";
 import { Button } from "@hype/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRightIcon, PlusIcon, SwordsIcon } from "lucide-react";
+import {
+	ChevronRightIcon,
+	PlusIcon,
+	SwordsIcon,
+	UploadIcon,
+} from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -33,6 +38,7 @@ import {
 	missionTargetsQuery,
 } from "./mission-queries";
 import { placesText } from "./mission-words";
+import { UploadMissionDialog } from "./upload-mission-dialog";
 
 /** A pool with its places in words; null when it plays nowhere. */
 interface PoolRow extends MissionPoolSummary {
@@ -117,6 +123,7 @@ function PoolList({
 	targets: readonly MissionTargetRow[];
 }) {
 	const creating = useDialogTarget<true>();
+	const uploading = useDialogTarget<true>();
 	const { shown, tools } = useListTools({
 		filters: FILTERS,
 		rows: pools.map((pool) => ({ ...pool, places: placesText(pool, targets) })),
@@ -124,10 +131,16 @@ function PoolList({
 		textOf: poolText,
 	});
 	const create = canEdit ? (
-		<Button onClick={() => creating.show(true)}>
-			<PlusIcon data-icon="inline-start" />
-			New pool
-		</Button>
+		<div className="flex flex-wrap items-center justify-center gap-2">
+			<Button onClick={() => uploading.show(true)} variant="outline">
+				<UploadIcon data-icon="inline-start" />
+				Upload mission
+			</Button>
+			<Button onClick={() => creating.show(true)}>
+				<PlusIcon data-icon="inline-start" />
+				New pool
+			</Button>
+		</div>
 	) : null;
 	return (
 		<>
@@ -165,12 +178,20 @@ function PoolList({
 				/>
 			)}
 			{canEdit ? (
-				<CreateMissionPoolDialog
-					key={creating.id}
-					onOpenChange={creating.setOpen}
-					open={creating.open}
-					pools={pools}
-				/>
+				<>
+					<CreateMissionPoolDialog
+						key={creating.id}
+						onOpenChange={creating.setOpen}
+						open={creating.open}
+						pools={pools}
+					/>
+					<UploadMissionDialog
+						key={`upload-${uploading.id}`}
+						onOpenChange={uploading.setOpen}
+						open={uploading.open}
+						rows={targets}
+					/>
+				</>
 			) : null}
 		</>
 	);

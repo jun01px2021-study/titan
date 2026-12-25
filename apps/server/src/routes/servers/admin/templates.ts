@@ -116,8 +116,8 @@ const versionsResponse = z.object({
 /** The staff log row of a save, written in its transaction. */
 const logAs =
 	(c: Context<AppEnv>): LogSave =>
-	(action, session) =>
-		logStaffAction(staffActorOf(c), action, { session });
+	(action, session, on) =>
+		logStaffAction(staffActorOf(c), action, { on, session });
 
 /** Staff limited to some servers change only templates of those servers. */
 const scopeOf =

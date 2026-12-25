@@ -28,8 +28,12 @@ import { liveHostnames } from "./live-names";
 import { describePoolChange } from "./map-pools/changes";
 import { isMultimod, nextContent, type PoolContent } from "./map-pools/content";
 import { missionsNow } from "./map-pools/renames";
+import { movedServers, placesNow } from "./server-moves";
 import { templatesByServer } from "./templates/lookup";
 import { poolOf } from "./templates/resolve";
+import type { LogSave } from "./templates/shared";
+
+export type { LogSave } from "./templates/shared";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -204,9 +208,6 @@ async function keepVersion(doc: PoolDoc, change: string, session: Session) {
 		{ session }
 	);
 }
-
-/** Runs in the transaction of a save: the staff log row belongs to it. */
-export type LogSave = (text: string, session: Session) => Promise<unknown>;
 
 export function createPool(input: PoolContent, log: LogSave): Promise<MapPool> {
 	const content = nextContent(null, input);
@@ -406,6 +407,7 @@ export async function setPoolServers(
 		const on = wanted.filter((server) => !had.has(server));
 		const off = [...had].filter((server) => !wanted.includes(server));
 		await mayChange?.([...on, ...off]);
+		const before = await placesNow("map-pool-servers", on, session);
 		if (off.length > 0) {
 			await MapPoolServerModel.updateMany(
 				{ poolId: pool._id, serverId: { $in: off } },
@@ -434,7 +436,15 @@ export async function setPoolServers(
 		if (changes.length > 0) {
 			await log(
 				`map pool ${pool.name} (${id}): ${changes.join("; ")}`,
-				session
+				session,
+				movedServers("map-pool-servers", id, [
+					...on.map((serverId) => ({
+						after: id,
+						before: before.get(serverId) ?? null,
+						serverId,
+					})),
+					...off.map((serverId) => ({ after: null, before: id, serverId })),
+				])
 			);
 		}
 	});

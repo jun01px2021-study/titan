@@ -30,6 +30,7 @@ const { recordMissionLoad } = await import(
 const {
 	GameServerModel,
 	MapAddModel,
+	MapEntryModel,
 	MapPoolModel,
 	MapPoolServerModel,
 	mongoose,
@@ -68,13 +69,18 @@ const uploaded = (
 	map: string,
 	kinds: ("bsp" | "nav" | "pop")[],
 	{
+		size = 1,
 		source = "upload",
 		state = "done",
-	}: { source?: "upload" | "workshop"; state?: "done" | "failed" } = {}
+	}: {
+		size?: number;
+		source?: "upload" | "workshop";
+		state?: "done" | "failed";
+	} = {}
 ) =>
 	MapAddModel.create({
 		actor: { id: String(PLAYER_ID), name: "Staff" },
-		files: kinds.map((kind) => ({ kind, name: `${map}.${kind}`, size: 1 })),
+		files: kinds.map((kind) => ({ kind, name: `${map}.${kind}`, size })),
 		map,
 		source,
 		steps: { store: { state } },
@@ -127,6 +133,24 @@ describe("what maps lack", () => {
 		await uploaded("cp_bare", ["bsp"]);
 		await uploaded("mvm_shop", ["bsp"], { source: "workshop" });
 		expect((await readCatalog()).noNav).toEqual(["mvm_bare"]);
+	});
+});
+
+describe("size and game mode", () => {
+	test("the size of the last .bsp that reached FastDL, and of no other", async () => {
+		await uploaded("koth_New", ["bsp"], { size: 100 });
+		await uploaded("koth_new", ["bsp", "nav"], { size: 250 });
+		await uploaded("koth_new", ["bsp"], { size: 900, state: "failed" });
+		await uploaded("cp_shop", ["bsp"], { size: 70, source: "workshop" });
+		expect((await readCatalog()).sizes).toEqual({ cp_shop: 70, koth_new: 250 });
+	});
+
+	test("the game mode staff set for a map", async () => {
+		await MapEntryModel.create([
+			{ modeOverride: "jump", name: "cp_climb" },
+			{ name: "cp_plain" },
+		]);
+		expect((await readCatalog()).modes).toEqual({ cp_climb: "jump" });
 	});
 });
 

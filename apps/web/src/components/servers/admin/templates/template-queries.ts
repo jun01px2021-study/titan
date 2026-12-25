@@ -50,6 +50,9 @@ async function keepTemplate(
 		queryClient.invalidateQueries({
 			queryKey: templateVersionsQuery(template.id).queryKey,
 		}),
+		queryClient.invalidateQueries({
+			queryKey: ["servers", "admin", "server-changes"],
+		}),
 		// The pool and plugin screens show which servers are on a template.
 		queryClient.invalidateQueries({
 			queryKey: ["servers", "admin", "map-pools"],

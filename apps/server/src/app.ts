@@ -31,6 +31,10 @@ import { REQUEST_ID_HEADER } from "@hype/contracts/request-id";
 import { SPONSORED_MAP_PARTS_PATH } from "@hype/contracts/sponsored-map-uploads";
 import { SPONSORED_PLUGIN_UPLOAD_PATH } from "@hype/contracts/sponsored-plugin-uploads";
 import { MAP_PART_BYTES, MAP_PARTS_PATH } from "@hype/contracts/staff-map-adds";
+import {
+	MISSION_UPLOAD_BODY_BYTES,
+	MISSION_UPLOADS_PATH,
+} from "@hype/contracts/staff-mission-uploads";
 import { TF2_HUD_COMPILE_PATH, TF2_HUD_LIMITS } from "@hype/contracts/tf2-hud";
 import {
 	TF2_DATA_LIMITS,
@@ -128,7 +132,8 @@ export const BODY_LIMITS: [prefix: string, bytes: number][] = [
  * one of a sponsor (/api/servers/sponsored/map-part). A plugin set staff
  * upload (/api/servers/admin/plugin-uploads and its check) is at most 8 MiB of
  * files, and so is a plugin of a sponsor with its source
- * (/api/servers/sponsored/plugin-upload). Every other route keeps its limit above.
+ * (/api/servers/sponsored/plugin-upload); a mission file for the game servers
+ * (JSON), 512 KiB. Every other route keeps its limit above.
  */
 export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[AUDIO_UPLOAD_PATH, AUDIO_UPLOAD_BODY_LIMIT],
@@ -144,6 +149,7 @@ export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[PLUGIN_UPLOADS_PATH, PLUGIN_UPLOAD_BODY_BYTES],
 	[`${PLUGIN_UPLOADS_PATH}/check`, PLUGIN_UPLOAD_BODY_BYTES],
 	[SPONSORED_PLUGIN_UPLOAD_PATH, PLUGIN_UPLOAD_BODY_BYTES],
+	[MISSION_UPLOADS_PATH, MISSION_UPLOAD_BODY_BYTES],
 ];
 /**
  * Bun-level backstop (index.ts `maxRequestBodySize`): above the largest

@@ -52,6 +52,21 @@ export interface StaffAuditScope {
 
 export const staffAuditScope = new AsyncLocalStorage<StaffAuditScope>();
 
+/** A server that got another map pool or template; null is none. */
+export interface ServerMove {
+	after: string | null;
+	before: string | null;
+	serverId: string;
+}
+export type MoveKind = "map-pool-servers" | "template-servers";
+/** Which servers have a map pool or template (../servers/server-moves, #690). */
+export interface MoveUndo {
+	/** The map pool or template whose page the change was made on. */
+	id: string;
+	kind: MoveKind;
+	servers: ServerMove[];
+}
+
 /** How an action is taken back from the staff log (./log-undo.ts, #498). */
 export type LogUndo =
 	| { key: string; kind: "access"; role: string }
@@ -61,7 +76,8 @@ export type LogUndo =
 			id: string;
 			kind: "ip-ban" | "reply" | "shadow-ban" | "thread" | "trade-ban";
 	  }
-	| { id: string; kind: "thread-update"; patch: StaffThreadPatch };
+	| { id: string; kind: "thread-update"; patch: StaffThreadPatch }
+	| MoveUndo;
 
 /**
  * What the action changed ("post:<id>"). An older entry with the same target

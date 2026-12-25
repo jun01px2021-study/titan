@@ -14,6 +14,7 @@ import {
 	staffRestoreThread,
 	staffUpdateThread,
 } from "../forum/staff-actions";
+import { moveServersBack } from "../servers/server-moves";
 import { staffRestoreContent } from "../social/staff-actions";
 import { AdminError } from "./errors";
 import { liftIpBan } from "./ip-bans";
@@ -123,6 +124,10 @@ async function reverse(actor: UndoActor, undo: LogUndo, reason: string) {
 			return;
 		case "ip-ban":
 			await liftIpBan(actor, undo.id, reason);
+			return;
+		case "map-pool-servers":
+		case "template-servers":
+			await moveServersBack(actor, undo, reason);
 			return;
 		case "reply":
 			await staffRestoreReply(actor, undo.id, reason);
