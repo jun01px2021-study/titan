@@ -6,10 +6,9 @@
 import { Label } from "@hype/ui/components/label";
 import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
-
+import { InfoTip } from "@/components/mvm/options/tip";
 import { OptionIcon } from "./look";
 import { RafmodMark } from "./rafmod-mark";
-import { InfoTip } from "./tip";
 
 export interface FieldLook {
 	/** The family its icon and colour come from. */

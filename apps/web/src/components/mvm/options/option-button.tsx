@@ -7,10 +7,9 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 import type { ReactNode } from "react";
-
+import { Tip } from "@/components/mvm/options/tip";
 import { OptionIcon } from "./look";
 import { RAFMOD_TIP, RafmodMark } from "./rafmod-mark";
-import { Tip } from "./tip";
 
 const TOUCH = "max-sm:h-11 pointer-coarse:h-11";
 

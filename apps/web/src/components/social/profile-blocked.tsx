@@ -4,7 +4,7 @@
 // forum threads (#1313): that you blocked them, and Unblock.
 import { CircleSlashIcon } from "lucide-react";
 
-import { UnblockButton } from "./profile-follow";
+import { UnblockButton } from "@/components/social/profile-follow";
 
 export function ProfileBlocked({
 	name,

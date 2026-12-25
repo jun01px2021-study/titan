@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-
+import type { Entry } from "@/components/chat/message-groups";
 import { channelReadMark, markRead } from "./chat-reads";
-import type { Entry } from "./message-groups";
 import {
 	anchorOf,
 	fromOthers,

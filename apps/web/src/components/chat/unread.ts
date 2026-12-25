@@ -4,7 +4,7 @@
 // lives in use-unread.ts and use-channel-feed.ts.
 import type { ChatMessage } from "@hype/contracts/chat";
 
-import { byTime, type Entry } from "./message-groups";
+import { byTime, type Entry } from "@/components/chat/message-groups";
 
 /** The divider's place in the timeline (one per channel). */
 export const UNREAD_DIVIDER_ID = "marker:unread";

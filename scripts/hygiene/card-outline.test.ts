@@ -18,7 +18,6 @@ const SOURCES = [
 /** Not cards: each one was looked at. */
 const NOT_CARDS = new Set([
 	"apps/web/src/components/birthday/birthday-gift-note.tsx",
-	"apps/web/src/components/commerce/recipient-picker.tsx",
 	"apps/web/src/components/events/event-tags-input.tsx",
 	"apps/web/src/components/flair/look-tiles.tsx",
 	"apps/web/src/components/inventory/equip-target.tsx",
@@ -26,6 +25,7 @@ const NOT_CARDS = new Set([
 	"apps/web/src/components/market/live-trade/preview-controls.tsx",
 	"apps/web/src/components/servers/admin/rcon/suggestion-list.tsx",
 	"apps/web/src/components/support/invoice-document.tsx",
+	"packages/site/src/components/commerce/recipient-picker.tsx",
 	"packages/site/src/components/core/mention-picker/use-mention-picker.tsx",
 	"packages/ui/src/components/chart.tsx",
 ]);

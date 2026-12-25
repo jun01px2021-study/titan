@@ -2,15 +2,14 @@
 
 import { cn } from "@hype/ui/lib/utils";
 import { memo } from "react";
-
-import { MapChangeLine, MapChangeMarker } from "./map-change-marker";
 import {
 	type BubbleSize,
 	MessageGroup,
 	NewMessagesMarker,
 	PresenceLine,
-} from "./message-bubbles";
-import { type Entry, groupEntries } from "./message-groups";
+} from "@/components/chat/message-bubbles";
+import { type Entry, groupEntries } from "@/components/chat/message-groups";
+import { MapChangeLine, MapChangeMarker } from "./map-change-marker";
 
 // The feed (use-channel-feed.ts) reads these from here.
 export {
@@ -21,7 +20,7 @@ export {
 	unseenEvents,
 	unseenMaps,
 	unseenMessages,
-} from "./message-groups";
+} from "@/components/chat/message-groups";
 
 /**
  * The channel timeline: bubble groups, join/leave/hop lines, map change markers

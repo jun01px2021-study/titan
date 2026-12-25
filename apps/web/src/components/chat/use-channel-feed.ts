@@ -10,10 +10,6 @@ import type {
 import { GLOBAL_CHANNEL } from "@hype/contracts/chat-limits";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
-
 import {
 	addTypist,
 	applyPresence,
@@ -21,9 +17,12 @@ import {
 	laterId,
 	liveTypists,
 	type Typist,
-} from "./chat-stream";
+} from "@/components/chat/chat-stream";
+import { withoutAuthors } from "@/components/chat/message-groups";
+import { useMe } from "@/hooks/use-me";
+import { api } from "@/lib/api-client";
+import { toast } from "@/lib/toast";
 import { AWAY_LINES, keepNewest, READING_LINES } from "./feed-limit";
-import { withoutAuthors } from "./message-groups";
 import {
 	byTime,
 	type Entry,

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { author, message } from "./chat-test-fixtures";
+import { author, message } from "@/components/chat/chat-test-fixtures";
+import { type Entry, messageEntry } from "@/components/chat/message-groups";
 import { keepNewest, SPARE_LINES } from "./feed-limit";
-import { type Entry, messageEntry } from "./message-groups";
 
 const line = (minute: number): Entry => messageEntry(message("a", minute));
 

@@ -4,11 +4,9 @@ import type { ChatMapChange, ChatMapChangeServer } from "@hype/contracts/chat";
 import { Separator } from "@hype/ui/components/separator";
 import { cn } from "@hype/ui/lib/utils";
 import { MapIcon } from "lucide-react";
-
+import type { BubbleSize } from "@/components/chat/message-bubbles";
 import { RelativeTime } from "@/components/site/relative-time";
 import { mapSrc } from "@/lib/art-src";
-
-import type { BubbleSize } from "./message-bubbles";
 
 const HEX_COLOUR = /^#[0-9a-f]{6}$/i;
 

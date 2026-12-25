@@ -8,12 +8,11 @@ import Link from "next/link";
 import { useRef } from "react";
 
 import { QueryError } from "@/components/site/query-state";
+import { useNearEnd } from "@/components/updates/use-near-end";
 import { api } from "@/lib/api-client";
 import { formatNumber } from "@/lib/format";
-
 import { type HubParams, hubHref, hubQuery, oldestFirst } from "./hub-params";
 import { UpdateTimeline } from "./update-timeline";
-import { useNearEnd } from "./use-near-end";
 
 /** The page after `last`, or nothing when `last` is the last one. */
 export const nextPageOf = (last: UpdatesPage) =>

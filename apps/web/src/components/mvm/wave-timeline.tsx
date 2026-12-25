@@ -8,8 +8,8 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ChevronDownIcon } from "lucide-react";
 import { type ReactNode, useId, useMemo } from "react";
+import { InfoTip } from "@/components/mvm/options/tip";
 import { useStoredValue } from "@/hooks/use-stored-value";
-
 import type { Wave, WaveSpawn } from "@/lib/mvm/mission";
 import { facesOf } from "@/lib/mvm/squad";
 import {
@@ -25,10 +25,8 @@ import {
 	ticksOf,
 	waveTimeline,
 } from "@/lib/mvm/wave-timeline";
-
 import { useMissionScene } from "./mission-scene";
 import { OptionIcon } from "./options/look";
-import { InfoTip } from "./options/tip";
 import { RobotIcon } from "./robot-face";
 import { useSquadTitle } from "./squad-card";
 import { TOUCH_ROW } from "./touch";

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import type { ChatPresence } from "@hype/contracts/chat";
-import { author, message } from "./chat-test-fixtures";
+import { author, message } from "@/components/chat/chat-test-fixtures";
 
-import { type Entry, messageEntry } from "./message-groups";
+import { type Entry, messageEntry } from "@/components/chat/message-groups";
 import {
 	anchorOf,
 	CATCH_UP_OVERLAP_S,

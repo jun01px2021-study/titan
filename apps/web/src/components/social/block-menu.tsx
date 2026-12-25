@@ -8,9 +8,8 @@ import { BanIcon, CircleSlashIcon } from "lucide-react";
 
 import type { MenuAction } from "@/components/core/action-menu";
 import { ConfirmDialog } from "@/components/core/confirm-button";
+import { useBlockStatus, useSetBlock } from "@/components/social/block-queries";
 import { useViewerSteamId } from "@/components/social/follow-queries";
-
-import { useBlockStatus, useSetBlock } from "./block-queries";
 
 /** What a block does, said once for every confirmation. */
 const BLOCK_EFFECT =

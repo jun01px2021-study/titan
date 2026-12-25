@@ -28,17 +28,15 @@ import {
 	useRef,
 	useState,
 } from "react";
-
+import { Tip } from "@/components/mvm/options/tip";
 import type { Check } from "@/lib/mvm/mission-checks";
 import {
 	type SettingsTab,
 	type TabInfo,
 	tabOfCheck,
 } from "@/lib/mvm/settings-tabs";
-
 import { CheckIcon, CheckNotes, looseChecks, worstOf } from "./check-notes";
 import { type OptionGroup, OptionIcon } from "./options/look";
-import { Tip } from "./options/tip";
 import { SettingsTabProvider } from "./settings-tab";
 import { TOUCH_ICON } from "./touch";
 
@@ -267,7 +265,7 @@ export function SettingsPanel({
 						<TabsScroller className="touch-pan-x">
 							<TabsList
 								aria-label="Settings"
-								className="w-max min-w-full sm:min-w-0 pointer-coarse:group-data-horizontal/tabs:h-11 group-data-horizontal/tabs:h-9 max-sm:group-data-horizontal/tabs:h-11"
+								className="w-max min-w-full group-data-horizontal/tabs:h-9 pointer-coarse:group-data-horizontal/tabs:h-11 max-sm:group-data-horizontal/tabs:h-11 sm:min-w-0"
 							>
 								{tabs.map(({ label, tab: on }) => (
 									<TabsTrigger className="px-3" key={on} value={on}>

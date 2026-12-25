@@ -2,10 +2,9 @@ import { describe, expect, test } from "bun:test";
 import type { EmotesResponse } from "@hype/contracts/chat";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
+import { SAMPLE_EMOTES } from "@/components/chat/chat-samples";
+import { EmotesPanel } from "@/components/chat/emotes-dialog";
 import { ME_QUERY_KEY } from "@/lib/live/query-keys";
-
-import { SAMPLE_EMOTES } from "./chat-samples";
-import { EmotesPanel } from "./emotes-dialog";
 
 const LONG = "For the end of a good match. ".repeat(12).trim();
 

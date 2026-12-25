@@ -6,7 +6,7 @@
 import { cn } from "@hype/ui/lib/utils";
 import { PuzzleIcon } from "lucide-react";
 
-import { Tip } from "./tip";
+import { Tip } from "@/components/mvm/options/tip";
 
 export const RAFMOD_TIP =
 	"Rafmod only: needs a server with the Rafmod extension.";

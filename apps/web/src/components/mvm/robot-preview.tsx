@@ -8,6 +8,7 @@ import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { Tf2ItemTile } from "@/components/items/tf2-item-tile";
+import { Tip } from "@/components/mvm/options/tip";
 import { StatLines } from "@/components/tf2/stat-lines";
 import type { KvNode } from "@/lib/mvm/keyvalues";
 import type { Bot, Tank } from "@/lib/mvm/mission";
@@ -21,11 +22,9 @@ import {
 } from "@/lib/mvm/robot-preview";
 import { traitsOf } from "@/lib/mvm/robot-traits";
 import { faceOf } from "@/lib/mvm/robots";
-
 import { Hint } from "./fields";
 import { useMissionScene } from "./mission-scene";
 import { OptionIcon } from "./options/look";
-import { Tip } from "./options/tip";
 import { RobotIcon } from "./robot-face";
 import { RobotNotes, RobotStage } from "./robot-stage";
 import { useSettingsTab } from "./settings-tab";

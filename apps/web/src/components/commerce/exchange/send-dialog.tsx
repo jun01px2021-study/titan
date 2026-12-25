@@ -16,6 +16,7 @@ import { Label } from "@hype/ui/components/label";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CreditsIcon, GemsIcon } from "@/components/core/currency-icon";
 import { MARKET_KEY } from "@/components/market/use-market-action";
@@ -25,9 +26,7 @@ import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatCredits, formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
-
 import { useInvalidateCommerce } from "../hooks";
-import { RecipientPicker } from "../recipient-picker";
 import type { Recipient } from "../types";
 import { toastError } from "../use-api-error";
 import { SendItems } from "./send-items";

@@ -9,13 +9,11 @@ import {
 	TableRow,
 } from "@hype/ui/components/table";
 import { MicIcon } from "lucide-react";
-
+import { AuthorAvatar, AuthorName, LevelPill } from "@/components/chat/author";
 import { Highlight } from "@/components/site/highlight";
 import { RelativeTime } from "@/components/site/relative-time";
 import { PlayerMarks } from "@/components/social/player-marks";
 import { RoleMarks } from "@/components/social/role-mark";
-
-import { AuthorAvatar, AuthorName, LevelPill } from "./author";
 import { PartyJoin } from "./party-join";
 
 /** LFG party board rows (legacy lfg.php table); `words` are marked. */

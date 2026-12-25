@@ -3,7 +3,7 @@
 import { Button } from "@hype/ui/components/button";
 import type { LucideIcon } from "lucide-react";
 
-import { Tip } from "./options/tip";
+import { Tip } from "@/components/mvm/options/tip";
 import { TOUCH_ICON } from "./touch";
 
 /** An icon button of the editing bar (#1618), with its name in the tip. */

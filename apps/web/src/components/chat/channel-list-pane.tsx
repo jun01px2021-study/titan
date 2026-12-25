@@ -11,10 +11,9 @@ import {
 	useRef,
 	useState,
 } from "react";
-
+import { SearchPill } from "@/components/chat/search-pill";
 import { Inbox } from "@/components/social/messages/inbox";
 import { useRendered } from "@/hooks/use-rendered";
-
 import { ChannelFilterMenu } from "./channel-filter-menu";
 import {
 	CHANNEL_FILTERS,
@@ -24,7 +23,6 @@ import {
 } from "./channel-filters";
 import { withLasts } from "./channel-last";
 import { ChannelList } from "./channel-list";
-import { SearchPill } from "./search-pill";
 import { useChatChannels } from "./use-chat-channels";
 import { useLiveLast } from "./use-live-last";
 

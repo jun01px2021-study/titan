@@ -18,10 +18,8 @@ import {
 	Trash2Icon,
 } from "lucide-react";
 import type { KeyboardEvent, PointerEvent } from "react";
-
+import { Tip } from "@/components/mvm/options/tip";
 import { keyPlace } from "@/lib/mvm/reorder";
-
-import { Tip } from "./options/tip";
 import { usePieceKind, usePieceTools } from "./piece";
 import { TOUCH_ICON } from "./touch";
 

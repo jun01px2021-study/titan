@@ -343,6 +343,7 @@
       "name": "@hype/site",
       "version": "0.0.0",
       "dependencies": {
+        "@hype/auth": "workspace:*",
         "@hype/contracts": "workspace:*",
         "@hype/tf-hud": "workspace:*",
         "@hype/tf-stage": "workspace:*",

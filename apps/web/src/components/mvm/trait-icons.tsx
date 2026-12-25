@@ -5,12 +5,10 @@
 // also stand inside a card's button, so they are no buttons themselves.
 
 import { cn } from "@hype/ui/lib/utils";
-
+import { Tip } from "@/components/mvm/options/tip";
 import type { RobotTrait, TraitSum } from "@/lib/mvm/robot-traits";
-
 import { OptionIcon } from "./options/look";
 import { RafmodMark } from "./options/rafmod-mark";
-import { Tip } from "./options/tip";
 
 const MAX_ICONS = 6;
 const MAX_NAMES = 4;

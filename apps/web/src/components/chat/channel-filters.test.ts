@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-
+import { channel } from "@/components/chat/chat-test-fixtures";
 import {
 	filterChannels,
 	filterCounts,
@@ -7,7 +7,6 @@ import {
 	matchesChannel,
 	pickerOrder,
 } from "./channel-filters";
-import { channel } from "./chat-test-fixtures";
 
 const global = channel({
 	countryId: "",

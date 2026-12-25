@@ -9,6 +9,8 @@
     "./lib/accent": "./src/lib/accent.ts",
     "./lib/calm-poll": "./src/lib/calm-poll.ts",
     "./lib/dress-own-site": "./src/lib/dress-own-site.ts",
+    "./lib/live/cache-sync": "./src/lib/live/cache-sync.ts",
+    "./lib/live/status-store": "./src/lib/live/status-store.ts",
     "./lib/nav-marks": "./src/lib/nav-marks.ts",
     "./lib/site-own": "./src/lib/site-own.ts",
     "./lib/two-step-confirm": "./src/lib/two-step-confirm.ts",
@@ -18,6 +20,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@hype/auth": "workspace:*",
     "@hype/contracts": "workspace:*",
     "@hype/tf-hud": "workspace:*",
     "@hype/tf-stage": "workspace:*",

@@ -17,6 +17,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { SAMPLE_ENTRIES } from "@/components/chat/chat-samples";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useMe } from "@/hooks/use-me";
@@ -24,10 +25,8 @@ import { scrollBehavior } from "@/lib/a11y";
 import { api } from "@/lib/api-client";
 import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
-
 import { ChannelHeader } from "./channel-header";
 import { channelStub } from "./channel-identity";
-import { SAMPLE_ENTRIES } from "./chat-samples";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { newMessagesLabel, withDivider } from "./unread";

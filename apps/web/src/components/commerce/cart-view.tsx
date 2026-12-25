@@ -22,6 +22,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import { AmountControl } from "@/components/core/amount-control";
 import { CurrencyText } from "@/components/core/currency-amount";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
@@ -40,7 +41,6 @@ import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { countLabel, formatCredits } from "@/lib/format";
 import { toast } from "@/lib/toast";
-
 import { CART_LIMIT, cartWithDrafts, mostInCart } from "./cart-change";
 import { CartVoucherBox } from "./cart-voucher";
 import { SAMPLE_CART } from "./commerce-sample";
@@ -54,7 +54,6 @@ import {
 	useInvalidateCommerce,
 } from "./hooks";
 import { QualityTag } from "./item-visuals";
-import { RecipientPicker } from "./recipient-picker";
 import { SaleRuleBadges } from "./sale-rules";
 import { PictureOrBlock } from "./sample-art";
 import type { CartLine, PurchaseResult, Recipient } from "./types";

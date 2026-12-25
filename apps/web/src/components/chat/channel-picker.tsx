@@ -6,7 +6,7 @@ import { PopoverSheet } from "@hype/ui/components/popover-sheet";
 import { SheetBody } from "@hype/ui/components/sheet-parts";
 import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
-
+import { SearchPill } from "@/components/chat/search-pill";
 import { ChannelAvatar } from "./channel-avatar";
 import {
 	matchesChannel,
@@ -15,7 +15,6 @@ import {
 } from "./channel-filters";
 import { channelName } from "./channel-identity";
 import { ChannelList } from "./channel-list";
-import { SearchPill } from "./search-pill";
 import type { ChatChannelsQuery } from "./use-chat-channels";
 
 /**

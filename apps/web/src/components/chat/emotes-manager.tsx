@@ -6,13 +6,12 @@ import { pickOption } from "@hype/contracts/list-options";
 import { searchWords } from "@hype/contracts/search-words";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
+import { EMOTES_QUERY_KEY } from "@/components/chat/emote-picker";
+import { EmotesBody } from "@/components/chat/emotes-body";
 import { ListSort, ListToolbar } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { NoMatches, SearchSummary } from "@/components/site/list-search-states";
 import { api } from "@/lib/api-client";
-
-import { EMOTES_QUERY_KEY } from "./emote-picker";
-import { EmotesBody } from "./emotes-body";
 
 /** Emote gallery (legacy emotes.php); `?q=` filters every section. */
 export function EmotesManager({

@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
 import { SubNav } from "@/components/site/sub-nav";
+import { useBlockedProfile } from "@/components/social/block-queries";
 import {
 	PullToRefresh,
 	RefreshingCircle,
@@ -24,7 +25,6 @@ import {
 import { useMe } from "@/hooks/use-me";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { roleOf } from "@/lib/staff-role";
-import { useBlockedProfile } from "./block-queries";
 import { ActivityFeedChunk } from "./feed-chunk";
 import { useOfferGuestbook } from "./guestbook-target";
 import { ProfileBlocked } from "./profile-blocked";

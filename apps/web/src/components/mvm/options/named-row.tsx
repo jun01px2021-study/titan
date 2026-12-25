@@ -14,13 +14,11 @@ import {
 	Trash2Icon,
 } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
-
+import { Tip } from "@/components/mvm/options/tip";
 import { isSubmitEnter } from "@/lib/keys";
 import type { NameKind } from "@/lib/mvm/names/own";
-
 import { TOUCH_ICON, TOUCH_ROW } from "../touch";
 import { NameTools } from "./name-field";
-import { Tip } from "./tip";
 
 /** The name, changed when the box is left or with Enter. */
 export function NameBox({

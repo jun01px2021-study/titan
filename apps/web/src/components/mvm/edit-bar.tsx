@@ -15,9 +15,8 @@ import {
 	Undo2Icon,
 } from "lucide-react";
 import type { ReactNode } from "react";
-
+import { Tip } from "@/components/mvm/options/tip";
 import { Tool } from "./edit-tool";
-import { Tip } from "./options/tip";
 import { TOUCH_ROW } from "./touch";
 
 export function EditBar({

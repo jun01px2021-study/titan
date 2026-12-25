@@ -12,7 +12,7 @@ import {
 	type StreamStatus,
 	streamStale,
 	streamUrl,
-} from "./chat-stream";
+} from "@/components/chat/chat-stream";
 
 /** What the channel does with each live event. */
 export interface ChatStreamHandlers {

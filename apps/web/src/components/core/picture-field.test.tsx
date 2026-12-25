@@ -4,10 +4,8 @@ import { describe, expect, test } from "bun:test";
 import { MEDIA_UPLOAD_LIMITS } from "@hype/contracts/media-uploads";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
-
+import { PictureField } from "@/components/core/picture-field";
 import { mediaUploadStatusQuery } from "@/lib/media-upload";
-
-import { PictureField } from "./picture-field";
 
 const LINK = "https://example.com/banner.png";
 const { animatedBytes, perDay, perHour, stillBytes } = MEDIA_UPLOAD_LIMITS;

@@ -14,9 +14,8 @@ import {
 	useFollowCounts,
 	useViewerSteamId,
 } from "@/components/social/follow-queries";
-
+import { useFriendRequests } from "@/components/social/friend-queries";
 import type { ProfileListKind } from "./follow-list-dialog";
-import { useFriendRequests } from "./friend-queries";
 
 // The lists open on a tap, so the dialog loads as its own chunk, and only
 // once a list is first opened: a closed dialog rendered on the server would

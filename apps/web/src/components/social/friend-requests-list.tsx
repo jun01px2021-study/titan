@@ -5,12 +5,13 @@
 import type { FriendRequestKind } from "@hype/contracts/friend-requests";
 import { ToggleGroup, ToggleGroupItem } from "@hype/ui/components/toggle-group";
 import { useState } from "react";
-
+import {
+	AnswerButtons,
+	RequestedButton,
+} from "@/components/social/friend-buttons";
+import { useFriendRequests } from "@/components/social/friend-queries";
+import { PeopleList, PersonRow } from "@/components/social/people-list";
 import { TimeAgo } from "@/components/social/time-ago";
-
-import { AnswerButtons, RequestedButton } from "./friend-buttons";
-import { useFriendRequests } from "./friend-queries";
-import { PeopleList, PersonRow } from "./people-list";
 
 const EMPTY: Record<FriendRequestKind, { text: string; title: string }> = {
 	received: {

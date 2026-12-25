@@ -4,12 +4,11 @@ import type { PostMessageResponse } from "@hype/contracts/chat";
 import { CHAT_MESSAGE_MAX } from "@hype/contracts/chat-limits";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import { MessageBox } from "@/components/chat/message-box";
+import type { BubbleSize } from "@/components/chat/message-bubbles";
 import { ApiError, api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { toast } from "@/lib/toast";
-
-import { MessageBox } from "./message-box";
-import type { BubbleSize } from "./message-bubbles";
 
 interface Draft {
 	mentions: string[];

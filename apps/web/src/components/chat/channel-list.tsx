@@ -2,11 +2,12 @@
 
 import type { ChatChannel } from "@hype/contracts/chat";
 import type { ReactNode } from "react";
-
+import {
+	SAMPLE_CHANNELS,
+	SAMPLE_CHANNELS_COMPACT,
+} from "@/components/chat/chat-samples";
 import { QueryView } from "@/components/site/query-state";
-
 import { ChannelRow } from "./channel-row";
-import { SAMPLE_CHANNELS, SAMPLE_CHANNELS_COMPACT } from "./chat-samples";
 import type { ChatChannelsQuery } from "./use-chat-channels";
 
 const NO_EMOTES: Record<string, string> = {};

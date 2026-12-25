@@ -29,12 +29,11 @@ import {
 	type FollowRow,
 	useFollowList,
 } from "@/components/social/follow-queries";
+import { FriendRowButton } from "@/components/social/friend-buttons";
+import { useFriendList } from "@/components/social/friend-queries";
+import { PeopleList, PersonRow } from "@/components/social/people-list";
 import { useMe } from "@/hooks/use-me";
-
-import { FriendRowButton } from "./friend-buttons";
-import { useFriendList } from "./friend-queries";
 import { FriendRequestsList } from "./friend-requests-list";
-import { PeopleList, PersonRow } from "./people-list";
 
 /** The lists of a profile; `requests` only on your own. */
 export type ProfileListKind = FollowListKind | "friends" | "requests";

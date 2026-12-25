@@ -6,11 +6,9 @@ import { PopoverSheet } from "@hype/ui/components/popover-sheet";
 import { ScrollArea } from "@hype/ui/components/scroll-area";
 import { SheetBody } from "@hype/ui/components/sheet-parts";
 import { UsersIcon } from "lucide-react";
-
+import { AuthorAvatar, AuthorName, LevelPill } from "@/components/chat/author";
 import { PlayerMarks } from "@/components/social/player-marks";
 import { RoleMarks } from "@/components/social/role-mark";
-
-import { AuthorAvatar, AuthorName, LevelPill } from "./author";
 
 /**
  * Header button of an open channel: how many players are in it, and who

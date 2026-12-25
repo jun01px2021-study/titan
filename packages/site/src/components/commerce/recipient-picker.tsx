@@ -12,7 +12,19 @@ import { OnlineDot } from "@/components/core/presence-dot";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { api } from "@/lib/api-client";
-import type { Recipient } from "./types";
+
+export interface Recipient {
+	avatar: string;
+	/** Online, and AFK in the game now (#200). */
+	away?: boolean;
+	id: string;
+	name: string;
+	/** On the site in the last 10 minutes or in game now (#1056). */
+	online?: boolean;
+	/** Why they are suggested ("Friends", "Traded with you"), or null. */
+	reason?: string | null;
+	steamId: string;
+}
 
 /*
  * Zero width stretched to full: a long row scrolls inside the list instead

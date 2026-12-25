@@ -29,6 +29,7 @@ import { CreditCardIcon, GiftIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useIsMinor } from "@/components/age/use-minor";
 import { BirthdayGiftNote } from "@/components/birthday/birthday-gift-note";
+import { RecipientPicker } from "@/components/commerce/recipient-picker";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
 import { BrandCard } from "@/components/items/brand-cards/brand-card";
@@ -57,7 +58,6 @@ import { ITEM_TILES } from "./item-tiles";
 import { QualityTag } from "./item-visuals";
 import { OwnedCount } from "./owned-count";
 import { useCheckout } from "./polar-checkout";
-import { RecipientPicker } from "./recipient-picker";
 import type { GiftShop, Recipient, ShopItem } from "./types";
 import { toastError } from "./use-api-error";
 

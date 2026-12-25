@@ -14,7 +14,7 @@ import {
 } from "@hype/ui/components/dialog";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useState } from "react";
-
+import { Tip } from "@/components/mvm/options/tip";
 import { BOT_CLASSES, type BotClass, newTank } from "@/lib/mvm/mission";
 import type { OtherPick } from "@/lib/mvm/other-spawns";
 import { classBot, templateBot } from "@/lib/mvm/robot-picks";
@@ -26,11 +26,9 @@ import {
 	type RobotFace,
 } from "@/lib/mvm/robots";
 import type { Single } from "@/lib/mvm/squad";
-
 import { useMissionScene } from "./mission-scene";
 import { OptionButton } from "./options/option-button";
 import { RAFMOD_TIP, RafmodMark } from "./options/rafmod-mark";
-import { Tip } from "./options/tip";
 import { useStandardOnly } from "./options/use-option-prefs";
 import { OtherIcon } from "./other-icon";
 import { RobotIcon } from "./robot-face";

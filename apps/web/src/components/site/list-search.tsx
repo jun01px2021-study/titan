@@ -6,7 +6,7 @@ import { Spinner } from "@hype/ui/components/spinner";
 import { SearchIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { useListUrl } from "./list-url";
+import { useListUrl } from "@/components/site/list-url";
 
 /** Wait after the last key before the list reloads. */
 const TYPING_PAUSE_MS = 300;

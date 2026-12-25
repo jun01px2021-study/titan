@@ -6,13 +6,11 @@ import { describe, expect, test } from "bun:test";
 import type { ChatChannel } from "@hype/contracts/chat";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
-
+import { channel } from "@/components/chat/chat-test-fixtures";
 import { mapPictureUrl } from "@/components/servers/modes";
 import { mapSources } from "@/lib/art-src";
-
 import { channelStub } from "./channel-identity";
 import { ChannelRow } from "./channel-row";
-import { channel } from "./chat-test-fixtures";
 
 const COVERS = new Map([
 	["cp_dustbowl", "https://media.example/dustbowl.webp"],

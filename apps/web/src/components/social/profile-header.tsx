@@ -43,6 +43,7 @@ import {
 import { FollowsYouBadge } from "@/components/social/follow-button";
 import { MemberCardBadge } from "@/components/social/member-card/member-card-chip";
 import { PlusTierChipLazy } from "@/components/social/plus-tier-chip-lazy";
+import { ProfileFollow } from "@/components/social/profile-follow";
 import { ProfileViewCounter } from "@/components/social/profile-view-counter";
 import {
 	RoleLevelChips,
@@ -59,7 +60,6 @@ import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { FeaturedStatsHero } from "./featured-stats-hero";
 import { FollowCountsLine } from "./follow-counts";
 import { ProfileEdit } from "./profile-edit";
-import { ProfileFollow } from "./profile-follow";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
 import type { ProfileLate } from "./profile-reads";

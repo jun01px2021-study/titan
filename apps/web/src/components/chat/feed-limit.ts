@@ -2,7 +2,7 @@
 // channel got a new line every few seconds for hours, and every one stayed in
 // memory and on the page. The oldest lines go; "Older messages" reads them
 // again. Pure helpers (feed-limit.test.ts); use-channel-feed.ts applies them.
-import type { Entry } from "./message-groups";
+import type { Entry } from "@/components/chat/message-groups";
 
 /** Lines kept while the reader is at the newest one. */
 export const READING_LINES = 150;

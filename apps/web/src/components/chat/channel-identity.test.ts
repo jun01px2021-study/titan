@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
-
 import { channelMark, channelState, mapMode } from "@hype/contracts/chat-view";
-
+import { channel } from "@/components/chat/chat-test-fixtures";
 import {
 	channelName,
 	channelRegion,
@@ -12,7 +11,6 @@ import {
 	slotsLabel,
 	slotsText,
 } from "./channel-identity";
-import { channel } from "./chat-test-fixtures";
 
 describe("state dot", () => {
 	test("players, filling, empty and unavailable", () => {

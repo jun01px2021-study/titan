@@ -7,17 +7,15 @@
 import { Button } from "@hype/ui/components/button";
 import { SearchIcon } from "lucide-react";
 import { useCallback, useState } from "react";
-
+import { InfoTip } from "@/components/mvm/options/tip";
 import type { NameEntry } from "@/lib/mvm/names/entry";
 import type { NameKind } from "@/lib/mvm/names/own";
-
 import { TextField } from "../fields";
 import { RobotIcon } from "../robot-face";
 import { TOUCH_ICON } from "../touch";
 import type { FieldLook } from "./field-label";
 import { KIND_TEXT } from "./name-kinds";
 import { SearchPicker } from "./search-picker";
-import { InfoTip } from "./tip";
 import { useMissing, useNames } from "./use-names";
 import { useRecent } from "./use-option-prefs";
 
