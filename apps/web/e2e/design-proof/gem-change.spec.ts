@@ -71,8 +71,9 @@ test("red gems change into blue ones on the Exchange's box", async ({
 
 	await test.step("the picker has the four colours", async () => {
 		await box.getByRole("button", { name: /^You receive: Blue gems/ }).click();
-		const green = page.getByRole("button", { name: /^Green gems/ });
-		await expect(green).toContainText("You have 2");
+		await expect(
+			page.getByRole("button", { name: /^Green gems.*You have 2/ })
+		).toBeVisible();
 		await page.waitForTimeout(400);
 		await shoot(page, "2026-picker");
 		await page.reload();
@@ -118,7 +119,10 @@ test("every exchange still opens on the box", async ({ browser }) => {
 			await expect(
 				box.getByRole("button", { name: /^You receive:/ })
 			).toBeVisible();
-			await expect(box.getByRole("textbox")).toBeVisible();
+			await expect(
+				// Titan+ is typed in months, on the side that is received.
+				box.getByRole("textbox", { name: /^You (pay|receive):/ }).first()
+			).toBeVisible();
 			await shoot(page, `2026-exchange-${pay}-${get}`);
 		});
 	}
