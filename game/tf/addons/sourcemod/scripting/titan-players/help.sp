@@ -84,7 +84,7 @@ public Action Command_Exchange(int client, int args)
 	Titan_FormatBalance(g_Player[client].credits, credits, sizeof(credits));
 	Menu menu = new Menu(Menu_Exchange, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	Titan_MenuTitle(menu, "Gems and credits\nYou have %s gems and %s in credits.\nYou get gems by playing. The bank turns\nthem into credits, our game money.", gems, credits);
-	menu.AddItem("bank", "Bank: turn gems into credits");
+	menu.AddItem("bank", "Sell gems for credits (website)");
 	Format(label, sizeof(label), "Turn new gems into credits: %s", Setting_Get(client, "autoConvert", 0) != 0 ? "on" : "off");
 	menu.AddItem("convert", label);
 	if (CommandExists("sm_contracts"))
