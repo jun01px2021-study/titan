@@ -839,7 +839,7 @@
 	}
 	"45" //Force-a-Nature FaN
 	{
-		"fire rate bonus"	"-9"
+		"fire rate bonus"	"0.01"
 		"bullets per shot bonus"	"21"
 		"damage penalty"	"1"
 		"clip size penalty"	"0.2"
@@ -1720,7 +1720,7 @@
 	}
 	"1078" //Festive Force-a-Nature FaN
 	{
-		"fire rate bonus"	"-9"
+		"fire rate bonus"	"0.01"
 		"bullets per shot bonus"	"21"
 		"damage penalty"	"1"
 		"clip size penalty"	"0.2"

@@ -36,7 +36,7 @@
   "Natascha + Ludmila | 41 | maxammo primary increased=501 | damage penalty=0.75 | minigun spinup time increased=61 | heal on hit for rapidfire=30000 | fire rate penalty=3 | damage bonus HIDDEN=16.6",
   "Killing Gloves of Boxing | 43 | critboost on kill=5000 | fire rate penalty=1.2 | damage bonus HIDDEN=14.7",
   "Sandman | 44 | max health additive penalty=-15000 | maxammo grenades1 increased=1000 | damage bonus HIDDEN=21.4",
-  "Force-a-Nature | 45,1078 | fire rate bonus=-9 | bullets per shot bonus=21 | damage penalty=1 | clip size penalty=0.2 | apply z velocity on damage=3000 | apply look velocity on damage=3000 | damage bonus HIDDEN=1.78",
+  "Force-a-Nature | 45,1078 | fire rate bonus=0.01 | bullets per shot bonus=21 | damage penalty=1 | clip size penalty=0.2 | apply z velocity on damage=3000 | apply look velocity on damage=3000 | damage bonus HIDDEN=1.78",
   "Huntsman | 56,1005 | hidden primary max ammo bonus=500 | disable fancy class select anim=1 | damage bonus HIDDEN=16.1",
   "Ambassador | 61,1006 | damage penalty on bodyshot=1 | fire rate penalty=1.2 | damage penalty=0.85 | damage bonus HIDDEN=17.6",
   "Direct Hit | 127 | Blast radius decreased=0.5 | Projectile speed increased=1.8 | damage bonus HIDDEN=7.14",
