@@ -27,7 +27,10 @@ import {
 import { qualityColor } from "@/lib/items";
 
 import { previewCommand } from "../constants";
+import { EquipButton } from "../equip-button";
 import { copyToClipboard } from "../hooks";
+import { itemNow } from "../item-now";
+import { BoughtNow } from "../item-now-button";
 import type { ChestResult, ItemDef } from "../types";
 import { ChestReel } from "./chest-reel";
 import { OpeningFooter } from "./opening-footer";
@@ -231,7 +234,37 @@ function HaulGrid({ results }: { results: ChestResult[] }) {
 	);
 }
 
-/** After the landing: copy the preview command (one chest), open another, done. */
+/** Equip, open or use the one thing that came out, right here (#2030). */
+function LandedItem({
+	onClose,
+	result: { inventoryId, item },
+}: {
+	onClose: () => void;
+	result: ChestResult;
+}) {
+	return (
+		<>
+			<EquipButton
+				className="max-w-48"
+				item={{ ...item, copyId: inventoryId }}
+				onEquip={() => {
+					// The item's window asks for the loadout and the slot.
+					onClose();
+					itemNow({ copyId: inventoryId, want: "window" });
+				}}
+				size="default"
+			/>
+			<BoughtNow
+				itemId={item.itemId}
+				onPress={onClose}
+				size="default"
+				variant="outline"
+			/>
+		</>
+	);
+}
+
+/** After the landing: what to do with it (one chest), open another, done. */
 function LandedActions({
 	busy,
 	featured,
@@ -247,17 +280,20 @@ function LandedActions({
 }) {
 	return (
 		<>
-			{/* For the game's console, so not on a phone. */}
 			{many ? null : (
-				<Button
-					className="max-md:hidden"
-					onClick={() =>
-						copyToClipboard(previewCommand(featured.item), "Preview command")
-					}
-					variant="ghost"
-				>
-					Copy preview command
-				</Button>
+				<>
+					{/* For the game's console, so not on a phone. */}
+					<Button
+						className="max-md:hidden"
+						onClick={() =>
+							copyToClipboard(previewCommand(featured.item), "Preview command")
+						}
+						variant="ghost"
+					>
+						Copy preview command
+					</Button>
+					<LandedItem onClose={onClose} result={featured} />
+				</>
 			)}
 			{onOpenAnother ? (
 				<Button busy={busy} onClick={onOpenAnother} variant="secondary">

@@ -29,7 +29,6 @@ import {
 	HeartIcon,
 	HeartOffIcon,
 	PackageOpenIcon,
-	ShirtIcon,
 	Trash2Icon,
 	WandIcon,
 } from "lucide-react";
@@ -70,6 +69,7 @@ import { toast } from "@/lib/toast";
 import { ArtPieceLink } from "./art/art-piece-link";
 import { OpenManyPanel } from "./chest-kinds";
 import { previewCommand } from "./constants";
+import { EquipAction } from "./equip-action";
 import { EquipPanel } from "./equip-panel";
 import { GiftWrapPanel } from "./gift-wrap";
 import { toastError, useInvalidateInventory } from "./hooks";
@@ -284,9 +284,9 @@ function ItemBody({
 					item={item}
 					medalButton={medalButton}
 					onDone={onDone}
+					onEquipping={setEquipping}
 					onHold={Boolean(details?.hold)}
 					onRedeemed={onRedeemed}
-					onToggleEquip={() => setEquipping((v) => !v)}
 					previewToggle={previewToggle}
 				/>
 			) : null}
@@ -356,8 +356,8 @@ function ActionBar({
 	chests,
 	equipping,
 	medalButton,
-	onToggleEquip,
 	onDone,
+	onEquipping,
 	onHold,
 	onRedeemed,
 	previewToggle,
@@ -368,8 +368,9 @@ function ActionBar({
 	equipping: boolean;
 	/** Inspect, on a medal. */
 	medalButton: ReactNode;
-	onToggleEquip: () => void;
 	onDone: () => void;
+	/** Shows or hides the choice of loadout and slot. */
+	onEquipping: (show: boolean) => void;
 	/** The copy cannot leave its owner yet (#483). */
 	onHold: boolean;
 	onRedeemed?: (reveal: RevealOptions) => void;
@@ -436,14 +437,13 @@ function ActionBar({
 			/>
 			{/* One of several pets of a kind is put on from its own card. */}
 			{actions.equipSlots.length && !isPetType(item.type) ? (
-				<Button
-					onClick={onToggleEquip}
-					size="sm"
-					variant={equipping ? "secondary" : "outline"}
-				>
-					<ShirtIcon />
-					Equip
-				</Button>
+				<EquipAction
+					choosing={equipping}
+					copy={item}
+					onChoose={onEquipping}
+					onDone={onDone}
+					slots={actions.equipSlots}
+				/>
 			) : null}
 			<SiteLookButton item={item} />
 			{previewToggle}

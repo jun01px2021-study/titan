@@ -23,6 +23,7 @@ import { useWearWardrobe } from "@/components/wardrobe/use-wear-wardrobe";
 import { useMe } from "@/hooks/use-me";
 import { toast } from "@/lib/toast";
 import { wornText } from "./equip-words";
+import { useQuickEquip } from "./quick-equip";
 import { useOwnedWearables } from "./use-loadout";
 
 /* The equip step is a chunk of its own, loaded on first open. */
@@ -33,6 +34,8 @@ const EquipDialog = dynamic(
 
 /** What the Equip button and its dialog show of an item. */
 export interface EquipItem {
+	/** The very copy to put on. Without it: one of the player's. */
+	copyId?: string;
 	/** A text item draws its own picture from it (`#RRGGBB|text`). */
 	function: string | null;
 	image: string;
@@ -109,23 +112,36 @@ function WardrobeEquip({
 	);
 }
 
+/** One press puts it on (#2030); worn already, it opens the equip step. */
 function LoadoutEquip({
 	activePreset,
 	className,
+	copyId,
 	onEquip,
 	owned,
 	...look
 }: Look & {
 	activePreset: number;
+	copyId: string | undefined;
 	onEquip: () => void;
 	owned: OwnedWearable;
 }) {
 	const where = wornText(owned.worn, activePreset);
 	const text = where ? `Equipped · ${where}` : null;
+	const { busy, equip } = useQuickEquip();
+	const { id, itemId, slots } = owned;
+	const press = () => {
+		if (where) {
+			onEquip();
+		} else {
+			equip({ id: copyId ?? id, itemId }, slots, onEquip);
+		}
+	};
 	return (
 		<Button
+			busy={busy}
 			className={cn("min-w-0", className)}
-			onClick={onEquip}
+			onClick={press}
 			title={text ?? undefined}
 			{...look}
 		>
@@ -146,7 +162,7 @@ export function EquipButton({
 	...look
 }: Look & {
 	item: EquipItem;
-	/** Opens the equip step (`useEquipDialog`). */
+	/** Opens the equip step (`useEquipDialog`), when there is a choice to make. */
 	onEquip: (item: EquipItem) => void;
 }) {
 	const wearables = useOwnedWearables();
@@ -175,6 +191,7 @@ export function EquipButton({
 	) : (
 		<LoadoutEquip
 			activePreset={wearables?.activePreset ?? 0}
+			copyId={item.copyId}
 			onEquip={() => onEquip(item)}
 			owned={owned}
 			size={size}

@@ -2,15 +2,14 @@
 
 import { lunarNewYearNow } from "@hype/contracts/lunar-new-year";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 
-import { useOpenedOnce } from "@/components/core/lazy-dialog";
 import {
 	INVENTORY_KEY,
 	toastError,
 	useInvalidateInventory,
 } from "@/components/inventory/hooks";
+import { itemNow } from "@/components/inventory/item-now";
 import { api } from "@/lib/api-client";
 import {
 	LUNAR_NEW_YEAR_AUTO,
@@ -25,15 +24,6 @@ import {
 	RedPacketBanner,
 	type RedPacketBannerState,
 } from "./red-packet-banner";
-
-/* The item window is a chunk of its own, loaded on first open. */
-const InspectDialog = dynamic(
-	() =>
-		import("@/components/inventory/inspect-dialog").then(
-			(m) => m.InspectDialog
-		),
-	{ ssr: false }
-);
 
 const PATH = "/api/inventory/red-packet";
 
@@ -114,21 +104,15 @@ function ClaimBanner({ now }: { now: number }) {
 			await invalidate();
 		},
 	});
-	const [opening, setOpening] = useState<string | null>(null);
-	const mounted = useOpenedOnce(opening !== null);
+	const packetId = status.data?.packetId;
 	return (
-		<>
-			<RedPacketBanner
-				now={now}
-				onClaim={() => claim.mutate()}
-				onOpen={() => setOpening(status.data?.packetId ?? null)}
-				pending={claim.isPending}
-				state={bannerState(status.data)}
-			/>
-			{mounted ? (
-				<InspectDialog id={opening} onOpenChange={() => setOpening(null)} />
-			) : null}
-		</>
+		<RedPacketBanner
+			now={now}
+			onClaim={() => claim.mutate()}
+			onOpen={() => packetId && itemNow({ copyId: packetId, want: "now" })}
+			pending={claim.isPending}
+			state={bannerState(status.data)}
+		/>
 	);
 }
 

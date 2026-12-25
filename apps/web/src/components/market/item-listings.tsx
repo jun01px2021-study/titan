@@ -3,11 +3,13 @@
 import { plainText } from "@hype/contracts/colour-codes";
 import { type ReactNode, useRef } from "react";
 
+import { useEquipDialog } from "@/components/inventory/equip-button";
 import { useItemReveal } from "@/components/unbox/item-reveal";
 import { useMe } from "@/hooks/use-me";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { api } from "@/lib/api-client";
 
+import { BoughtActions } from "./bought-actions";
 import { MarketItemView } from "./item-market/market-item-view";
 import type {
 	Block,
@@ -64,6 +66,7 @@ export function ItemListings({
 	});
 	const market = useItemMarket(item.id, initialMarket, Boolean(me));
 	const itemReveal = useItemReveal();
+	const equipDialog = useEquipDialog();
 	const buy = useMarketAction(
 		(id: string, attempt) => {
 			market.touch();
@@ -81,6 +84,7 @@ export function ItemListings({
 				}
 				const seller = listings.find((l) => l.id === id)?.seller.name;
 				itemReveal.reveal({
+					action: <BoughtActions item={d.item} onEquip={equipDialog.equip} />,
 					item: {
 						function: d.item.effect,
 						image: d.item.image,
@@ -130,6 +134,7 @@ export function ItemListings({
 	return (
 		<>
 			{itemReveal.layer}
+			{equipDialog.layer}
 			<MarketItemView
 				buyPending={buy.isPending}
 				count={

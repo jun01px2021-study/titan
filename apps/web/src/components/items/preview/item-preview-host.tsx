@@ -6,6 +6,8 @@
 import { HoverCardPrimitive } from "@hype/ui/components/hover-card";
 import { FLOATING_LAYER } from "@hype/ui/lib/layers";
 
+import { ItemNowHost } from "@/components/inventory/item-now-host";
+
 import { AddToBookHost } from "../places/add-to-book";
 import { ITEM_PREVIEW_ID, itemPreviewHandle } from "./handle";
 import { isUnderWindow } from "./hover-press";
@@ -46,8 +48,9 @@ export function ItemPreviewHost() {
 					</HoverCardPrimitive.Portal>
 				)}
 			</HoverCardPrimitive.Root>
-			{/* Outlasts the card that asked. */}
+			{/* They outlast the card that asked. */}
 			<AddToBookHost />
+			<ItemNowHost />
 		</>
 	);
 }

@@ -172,6 +172,17 @@ export type CatalogDetail = z.infer<typeof catalogDetailSchema>;
 /** GET /api/items/catalog/:ref/mine: the signed-in player's copies. */
 export const catalogMineSchema = z.object({
 	copies: z.number(),
+	/**
+	 * The copy to open, use or look at first (#2030), and what one press does
+	 * with it on the site: null for an item with no such action. No copy when
+	 * each is a wrapped present or broken.
+	 */
+	copy: z
+		.object({
+			action: z.enum(["open", "open-fragment", "use"]).nullable(),
+			id: z.string(),
+		})
+		.nullable(),
 	/** The copy a market listing would take first, null when none can be sold. */
 	sellableId: z.string().nullable(),
 });

@@ -8,6 +8,7 @@ import {
 } from "@hype/ui/components/empty";
 import { useQuery } from "@tanstack/react-query";
 import { usePurchaseMoment } from "@/components/core/micro/purchase-moment";
+import { itemNow } from "@/components/inventory/item-now";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
@@ -54,7 +55,13 @@ export function ExpPackGrid() {
 									item={item}
 									onBought={(name, from) => {
 										moment.celebrate({ from, label: `Bought: ${name}` });
-										toast.success(`${name} added to your inventory`);
+										toast.success(`${name} added to your inventory`, {
+											action: {
+												label: "Use now",
+												onClick: () =>
+													itemNow({ itemId: item.id, want: "now" }),
+											},
+										});
 									}}
 									path="/api/commerce/exppacks/buy"
 									price={item.salePrice}

@@ -30342,7 +30342,7 @@
 		"/api/items/catalog/{ref}/mine": {
 			"get": {
 				"operationId": "get_api_items_catalog_ref_mine",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"copies":{"type":"number"},"sellableId":{"type":["string","null"]}},"required":["copies","sellableId"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"copies":{"type":"number"},"copy":{"anyOf":[{"type":"object","properties":{"action":{"anyOf":[{"type":"string","enum":["open","open-fragment","use"]},{"type":"null"}]},"id":{"type":"string"}},"required":["action","id"],"additionalProperties":false},{"type":"null"}]},"sellableId":{"type":["string","null"]}},"required":["copies","copy","sellableId"],"additionalProperties":false}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`NOT_FOUND`","x-error-codes":["NOT_FOUND"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["items"],
 				"summary": "Copies of a catalog item the signed-in player owns",
 				"parameters": [{"in":"path","name":"ref","required":true,"schema":{"type":"string","pattern":"^(?:[a-f0-9]{24}|\\d{1,9})$"}}],

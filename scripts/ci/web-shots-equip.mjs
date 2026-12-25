@@ -36,7 +36,7 @@ const item = (fields) => ({
 });
 
 /** Live shop items, named by their live ids. */
-const EMOTE = item({
+export const EMOTE = item({
 	id: "6b17c15ec0fdef37b62ce516",
 	image: "images/items/emotes/1861.png",
 	legacyId: 1861,
@@ -158,7 +158,7 @@ export const equip = (viewer) => () => {
 		writes: [
 			{
 				answer: ([, preset, slot], { inventoryId }) => {
-					const put = ITEMS.find(({ id }) => inventoryId.endsWith(id));
+					const put = ITEMS.find(({ id }) => inventoryId.endsWith(id)) ?? EMOTE;
 					worn.set(`${preset}/${slot}`, put);
 					const def = SLOTS.find((s) => s.slot === Number(slot));
 					return { slot: viewOf(preset, def) };

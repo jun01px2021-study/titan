@@ -22,6 +22,7 @@ import { allItemSales, itemNumbers, itemSales } from "../commerce/item-sales";
 import { itemRefFilter } from "../commerce/items";
 import { legacyIdFilter } from "../inventory/catalog";
 import { chestDropFilter } from "../inventory/chests";
+import { ownCopy } from "../inventory/own-copy";
 import type { StaffItemDoc } from "../inventory/staff-items/dto";
 import { factsOf, listedByItem } from "../inventory/staff-items/facts";
 import { sellableCopyId } from "../market/sellable-copy";
@@ -266,9 +267,10 @@ export async function ownedCopies(
 	if (!doc) {
 		return null;
 	}
-	const [copies, sellableId] = await Promise.all([
+	const [copies, copy, sellableId] = await Promise.all([
 		InventoryItemModel.countDocuments({ itemId: doc._id, userId }),
+		ownCopy(doc, userId),
 		sellableCopyId(doc, userId),
 	]);
-	return { copies, sellableId };
+	return { copies, copy, sellableId };
 }

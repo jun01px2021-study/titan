@@ -1,0 +1,43 @@
+// Which of a player's copies "Open" and "Use" take outside the inventory
+// (#2030), as a read: the button does it where the player is.
+import type { CatalogMine } from "@hype/contracts/item-catalog-schemas";
+import { InventoryItemModel, type mongoose } from "@hype/db";
+
+import { NOT_BROKEN } from "./broken";
+import { primaryAction } from "./catalog";
+import { NOT_WRAPPED } from "./wrapped";
+
+type ObjectId = mongoose.Types.ObjectId;
+
+interface OwnDef {
+	_id: ObjectId;
+	function?: string | null;
+	type?: string | null;
+}
+
+/** What the website itself does with one press; the rest is used in game. */
+function siteAction({
+	function: fn,
+	type,
+}: OwnDef): NonNullable<CatalogMine["copy"]>["action"] {
+	const action = primaryAction({ function: fn ?? "", type: type ?? "" });
+	return action === "in-game" ? null : action;
+}
+
+/**
+ * The copy of `def` to take first: a plain one before a favourite, an Unusual
+ * or a Shiny one, and the newest of those. Null without a copy that is neither
+ * a wrapped present nor broken.
+ */
+export async function ownCopy(
+	def: OwnDef,
+	userId: ObjectId
+): Promise<CatalogMine["copy"]> {
+	const copy = await InventoryItemModel.findOne(
+		{ ...NOT_BROKEN, ...NOT_WRAPPED, itemId: def._id, userId },
+		{ _id: 1 }
+	)
+		.sort({ favourite: 1, unusual: 1, shiny: 1, _id: -1 })
+		.lean();
+	return copy ? { action: siteAction(def), id: String(copy._id) } : null;
+}

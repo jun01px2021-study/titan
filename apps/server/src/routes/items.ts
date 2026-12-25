@@ -177,7 +177,7 @@ export const itemsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const userId = c.get("profile")?.userId;
 			if (!userId) {
-				return c.json({ copies: 0, sellableId: null });
+				return c.json({ copies: 0, copy: null, sellableId: null });
 			}
 			const mine = await ownedCopies(c.req.valid("param").ref, userId);
 			if (mine === null) {

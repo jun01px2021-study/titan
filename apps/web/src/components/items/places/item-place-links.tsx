@@ -5,28 +5,28 @@
 // to a row and never more than two rows.
 import { plainText } from "@hype/contracts/colour-codes";
 import { cn } from "@hype/ui/lib/utils";
-import { BookPlusIcon, type LucideIcon } from "lucide-react";
+import { BookPlusIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-
-import { CurrencyText } from "@/components/core/currency-amount";
+import { lazy, Suspense, useState } from "react";
 
 import { itemPreviewHandle } from "../preview/handle";
 import { askAddToBook, type BookCopy } from "./add-to-book";
 import { type PlacedItem, placeTiles, tileSpan } from "./place-tiles";
+import { TILE, TileFace } from "./tile-face";
 import { useItemPlaces } from "./use-item-places";
 
+/* What one press does with an item you own: loaded for such an item. */
+const ActTile = lazy(() =>
+	import("./act-tile").then((m) => ({ default: m.ActTile }))
+);
 /* The question before a copy goes in the book: a chunk of its own. */
 const AddToBookDialog = dynamic(
 	() => import("./add-to-book-dialog").then((m) => m.AddToBookDialog),
 	{ ssr: false }
 );
-
-const TILE =
-	"flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-center font-semibold text-[11px] leading-tight transition-colors focus-visible:outline-2 focus-visible:outline-offset-1";
 
 const LOOK = {
 	// The popover is TF2's dark panel in both site themes.
@@ -41,30 +41,6 @@ const LOOK = {
 		tile: "bg-tint sm:col-span-1 text-foreground hover:bg-tint/70 focus-visible:outline-ring",
 	},
 } as const;
-
-function TileFace({
-	detail,
-	icon: Icon,
-	label,
-}: {
-	detail?: string;
-	icon: LucideIcon;
-	label: string;
-}) {
-	return (
-		<>
-			<span className="flex max-w-full items-center gap-1 tabular-nums">
-				<Icon aria-hidden className="size-3.5 shrink-0" />
-				{detail ? (
-					<span className="truncate">
-						<CurrencyText>{detail}</CurrencyText>
-					</span>
-				) : null}
-			</span>
-			<span className="max-w-full truncate">{label}</span>
-		</>
-	);
-}
 
 const closePopover = () => {
 	if (itemPreviewHandle.isOpen) {
@@ -122,19 +98,36 @@ export function ItemPlaceLinks({
 				isLoading && (copy ? look.pending : "min-h-11")
 			)}
 		>
-			{tiles.map(({ href, name, ...face }, index) => (
-				<Link
-					aria-label={name}
-					className={cn(TILE, tileSpan(index, count), look.tile)}
-					href={href as Route}
-					key={face.label}
-					onClick={leave}
-					prefetch={false}
-					title={name}
-				>
-					<TileFace {...face} />
-				</Link>
-			))}
+			{tiles.map(({ href, name, ...face }, index) => {
+				const className = cn(TILE, tileSpan(index, count), look.tile);
+				const link = (
+					<Link
+						aria-label={name}
+						className={className}
+						href={href as Route}
+						key={face.label}
+						onClick={leave}
+						prefetch={false}
+						title={name}
+					>
+						<TileFace {...face} />
+					</Link>
+				);
+				// The window has these buttons itself.
+				return data && face.label === "Inventory" && place === "popover" ? (
+					<Suspense fallback={link} key={face.label}>
+						<ActTile
+							className={className}
+							detail={face.detail}
+							itemId={data.itemId}
+							link={link}
+							onPress={closePopover}
+						/>
+					</Suspense>
+				) : (
+					link
+				);
+			})}
 			{copyId ? (
 				<button
 					className={cn(TILE, tileSpan(count - 1, count), look.tile)}

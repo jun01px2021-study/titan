@@ -40,44 +40,44 @@ describe("the copy Sell offers", () => {
 		const plain = await give(def);
 		await give(def, { favourite: true });
 		await give(def, wrapped());
-		expect(await mine(def)).toEqual({ copies: 3, sellableId: plain });
+		expect(await mine(def)).toMatchObject({ copies: 3, sellableId: plain });
 	});
 
 	test("is an Unusual one only without a plain copy (#1724)", async () => {
 		const def = await makeItem({});
 		const plain = await give(def);
 		const unusual = await give(def, { unusual: 13 });
-		expect(await mine(def)).toEqual({ copies: 2, sellableId: plain });
+		expect(await mine(def)).toMatchObject({ copies: 2, sellableId: plain });
 		await InventoryItemModel.deleteOne({ _id: plain });
-		expect(await mine(def)).toEqual({ copies: 1, sellableId: unusual });
+		expect(await mine(def)).toMatchObject({ copies: 1, sellableId: unusual });
 	});
 
 	test("is a Shiny one only without a plain copy (#313)", async () => {
 		const def = await makeItem({});
 		const plain = await give(def);
 		const shiny = await give(def, { shiny: true });
-		expect(await mine(def)).toEqual({ copies: 2, sellableId: plain });
+		expect(await mine(def)).toMatchObject({ copies: 2, sellableId: plain });
 		await InventoryItemModel.deleteOne({ _id: plain });
-		expect(await mine(def)).toEqual({ copies: 1, sellableId: shiny });
+		expect(await mine(def)).toMatchObject({ copies: 1, sellableId: shiny });
 	});
 
 	test("skips a copy staked in a game", async () => {
 		const def = await makeItem({});
 		const plain = await give(def);
 		await stake([await give(def)], holdRef());
-		expect(await mine(def)).toEqual({ copies: 1, sellableId: plain });
+		expect(await mine(def)).toMatchObject({ copies: 1, sellableId: plain });
 	});
 
 	test("is none when no copy can be sold", async () => {
 		const def = await makeItem({});
 		await give(def, { favourite: true });
 		await give(def, wrapped());
-		expect(await mine(def)).toEqual({ copies: 2, sellableId: null });
+		expect(await mine(def)).toMatchObject({ copies: 2, sellableId: null });
 	});
 
 	test("is none for an item the market never takes", async () => {
 		const def = await makeItem({ type: MEDAL_ITEM_TYPE });
 		await give(def);
-		expect(await mine(def)).toEqual({ copies: 1, sellableId: null });
+		expect(await mine(def)).toMatchObject({ copies: 1, sellableId: null });
 	});
 });

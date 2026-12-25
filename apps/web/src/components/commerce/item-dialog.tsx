@@ -6,6 +6,7 @@ import {
 	EquipButton,
 	useEquipDialog,
 } from "@/components/inventory/equip-button";
+import { BoughtNow } from "@/components/inventory/item-now-button";
 import { SkeletonOf } from "@/components/site/skullet";
 import { useItemReveal } from "@/components/unbox/item-reveal";
 import { rolledLine } from "@/components/unbox/item-reveal-card";
@@ -43,12 +44,15 @@ export function ItemDialog({
 			const rolled = rolledLine(level, loaded.levelRange);
 			itemReveal.reveal({
 				action: (
-					<EquipButton
-						item={toEquipItem(loaded)}
-						onEquip={equipDialog.equip}
-						size="lg"
-						variant="default"
-					/>
+					<>
+						<BoughtNow itemId={loaded.id} size="lg" />
+						<EquipButton
+							item={toEquipItem(loaded)}
+							onEquip={equipDialog.equip}
+							size="lg"
+							variant="default"
+						/>
+					</>
 				),
 				item: { ...loaded, level },
 				line: rolled

@@ -1,11 +1,7 @@
 "use client";
 
-import type {
-	CatalogMine,
-	CatalogRow,
-} from "@hype/contracts/item-catalog-schemas";
+import type { CatalogRow } from "@hype/contracts/item-catalog-schemas";
 import { Button } from "@hype/ui/components/button";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2Icon, StoreIcon } from "lucide-react";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
@@ -18,9 +14,8 @@ import {
 	useEquipDialog,
 } from "@/components/inventory/equip-button";
 import { useInvalidateInventory } from "@/components/inventory/hooks";
-import { useIsSample } from "@/components/site/skullet";
-import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
+import { ItemNowButton } from "@/components/inventory/item-now-button";
+import { useMine } from "@/components/inventory/use-mine";
 import { countLabel } from "@/lib/format";
 
 /* The sell form is a chunk of its own, loaded on first open. */
@@ -32,13 +27,10 @@ const SellItemDialog = dynamic(
 	{ ssr: false }
 );
 
-const mineKey = (itemId: string) => ["item-catalog", "mine", itemId] as const;
-
 /** Lists one of the player's copies, with the sell form opened here. */
-function SellCopy({ copyId, itemId }: { copyId: string; itemId: string }) {
+function SellCopy({ copyId }: { copyId: string }) {
 	const [open, setOpen] = useState(false);
 	const mounted = useOpenedOnce(open);
-	const client = useQueryClient();
 	const invalidate = useInvalidateInventory();
 	return (
 		<>
@@ -49,12 +41,7 @@ function SellCopy({ copyId, itemId }: { copyId: string; itemId: string }) {
 			{mounted ? (
 				<SellItemDialog
 					initialItemId={copyId}
-					onListed={() => {
-						Promise.all([
-							client.invalidateQueries({ queryKey: mineKey(itemId) }),
-							invalidate(),
-						]).catch(() => undefined);
-					}}
+					onListed={invalidate}
 					onOpenChange={setOpen}
 					open={open}
 				/>
@@ -64,26 +51,15 @@ function SellCopy({ copyId, itemId }: { copyId: string; itemId: string }) {
 }
 
 /**
- * "You own 2 copies" for a signed-in player who has the item, with Equip and
- * Sell where the item allows them (#1525). Nothing for visitors, for players
+ * "You own 2 copies" for a signed-in player who has the item, with Open, Use,
+ * Equip and Sell where the item allows them (#1525, #2030). Nothing for visitors, for players
  * without a copy, or while the count is still coming (the line has no empty
  * state to hold a place for).
  */
 export function OwnedLine({ item }: { item: CatalogRow }) {
-	const sample = useIsSample();
-	const { data: me } = useMe();
-	const signedIn = Boolean(me) && !sample;
-	const { data } = useQuery({
-		enabled: signedIn,
-		queryFn: () =>
-			api.get<CatalogMine>(
-				`/api/items/catalog/${encodeURIComponent(item.id)}/mine`
-			),
-		queryKey: mineKey(item.id),
-		staleTime: 30_000,
-	});
+	const data = useMine(item.id);
 	const equipping = useEquipDialog();
-	if (!(signedIn && data && data.copies > 0)) {
+	if (!(data && data.copies > 0)) {
 		return null;
 	}
 	return (
@@ -95,9 +71,10 @@ export function OwnedLine({ item }: { item: CatalogRow }) {
 					className="font-medium underline underline-offset-4"
 					href={`/inventory?item=${item.id}` as Route}
 				>
-					Open in your inventory
+					See in your inventory
 				</Link>
 			</p>
+			<ItemNowButton copy={data.copy} />
 			<EquipButton
 				item={{
 					function: item.effect,
@@ -111,7 +88,7 @@ export function OwnedLine({ item }: { item: CatalogRow }) {
 				onEquip={equipping.equip}
 			/>
 			{item.marketable && data.sellableId ? (
-				<SellCopy copyId={data.sellableId} itemId={item.id} />
+				<SellCopy copyId={data.sellableId} />
 			) : null}
 			{equipping.layer}
 		</div>

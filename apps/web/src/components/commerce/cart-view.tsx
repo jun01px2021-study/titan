@@ -30,6 +30,7 @@ import {
 	EquipBought,
 	type EquipItem,
 } from "@/components/inventory/equip-button";
+import { BoughtNow } from "@/components/inventory/item-now-button";
 import { ItemTile } from "@/components/items/item-tile";
 import { OffFeedSwitch } from "@/components/items/off-feed-switch";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -155,6 +156,9 @@ export function CartView() {
 						</EmptyDescription>
 					</EmptyHeader>
 					<EmptyContent className="flex-row flex-wrap justify-center gap-2">
+						{bought[0] && bought.length === 1 ? (
+							<BoughtNow itemId={bought[0].itemId} size="default" />
+						) : null}
 						<EquipBought items={bought} />
 						<Button
 							nativeButton={false}

@@ -36,6 +36,7 @@ import { marks } from "./web-shots-marks.mjs";
 import { miniHats } from "./web-shots-mini-hats.mjs";
 import { notifications } from "./web-shots-notifications.mjs";
 import { oneCopy } from "./web-shots-one-copy.mjs";
+import { onePress } from "./web-shots-one-press.mjs";
 import { outpostOwn } from "./web-shots-outpost.mjs";
 import { youOwn } from "./web-shots-owned.mjs";
 import { paint } from "./web-shots-paint.mjs";
@@ -407,6 +408,7 @@ export const FIXTURES = {
 	"mini-hats": miniHats(TEST_VIEWER, inventory, chestOpen),
 	notifications: notifications(TEST_VIEWER),
 	"one-copy": oneCopy(TEST_VIEWER, inventory, chestOpen),
+	"one-press": onePress(TEST_VIEWER, inventory, chestOpen),
 	"outpost-own": outpostOwn(TEST_VIEWER),
 	"outpost-own-paused": outpostOwn(TEST_VIEWER, { plus: false }),
 	owned: youOwn(TEST_VIEWER),
