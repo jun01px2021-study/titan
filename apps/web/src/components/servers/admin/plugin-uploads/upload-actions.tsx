@@ -74,10 +74,13 @@ export function UploadActions({
 				<Trash2Icon data-icon="inline-start" />
 				Remove
 			</ConfirmButton>
-			<Button nativeButton={false} render={<Link href={NEW_UPLOAD_HREF} />}>
-				<UploadIcon data-icon="inline-start" />
-				Upload a new version
-			</Button>
+			{/* The next version of a sponsor's plugin comes from the sponsor. */}
+			{upload.sponsored ? null : (
+				<Button nativeButton={false} render={<Link href={NEW_UPLOAD_HREF} />}>
+					<UploadIcon data-icon="inline-start" />
+					Upload a new version
+				</Button>
+			)}
 		</>
 	);
 }

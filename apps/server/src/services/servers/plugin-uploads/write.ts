@@ -15,6 +15,7 @@ import {
 	PluginUploadModel,
 	type PluginUploadRow,
 	PluginUploadServerModel,
+	type PluginUploadSponsorRow,
 	type PluginUploadVersionRow,
 } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
@@ -68,7 +69,7 @@ const toIds = (list: readonly string[]) =>
 
 export type StoredTargets = Pick<
 	PluginUploadRow,
-	"packIds" | "serverIds" | "templateIds"
+	"packIds" | "serverIds" | "sponsor" | "templateIds"
 >;
 
 const NO_TARGETS: StoredTargets = {
@@ -203,8 +204,15 @@ export interface SaveUpload {
 	keep: boolean;
 	/** The upload the page showed; null = a new plugin. */
 	seen: { id: string; revision: number } | null;
+	/** Only for an approved plugin of a sponsor (../sponsored/plugin-review). */
+	sponsor?: PluginUploadSponsorRow | null;
 	targets: PluginUploadTargets;
 }
+/** What else belongs to the save, in its transaction. */
+export type WithSave = (
+	saved: { id: PluginUploadRow["_id"]; version: number },
+	session: Session
+) => Promise<void>;
 
 type Checked = Awaited<ReturnType<typeof checkUpload>>;
 
@@ -247,12 +255,13 @@ function refuseUnseen(
 
 /** Saves a new plugin, or the next version of one; returns its id. */
 export async function saveUpload(
-	{ files, keep, seen, targets }: SaveUpload,
+	{ files, keep, seen, sponsor = null, targets }: SaveUpload,
 	log: LogSave,
-	mayTouch: MayTouch
+	mayTouch: MayTouch,
+	withSave?: WithSave
 ): Promise<string> {
 	const inspected = inspectUpload(files);
-	const first = await checkUpload(inspected, keep);
+	const first = await checkUpload(inspected, keep, null, sponsor);
 	refuseBad(first.check);
 	// Before the transaction: files are kept by content, so a save that fails
 	// after this leaves nothing half done.
@@ -262,12 +271,13 @@ export async function saveUpload(
 			const { check, existing, kept } = await checkUpload(
 				inspected,
 				keep,
-				session
+				session,
+				sponsor
 			);
 			refuseBad(check);
 			refuseUnseen(existing, seen);
 			const ground = await loadGround();
-			const next = storedTargets(targets, ground);
+			const next = { ...storedTargets(targets, ground), sponsor };
 			await mayTouch(touched(ground, existing ?? NO_TARGETS, next));
 			const version = nextVersion(inspected, { check, existing, kept });
 			refuseTooMuch(version.files);
@@ -287,15 +297,19 @@ export async function saveUpload(
 				`uploaded the ${version.plugins.length > 0 ? "plugin" : "files"} ${label}: ${version.files.length} files, for ${where}`,
 				session
 			);
+			const done = async (id: PluginUploadRow["_id"]) => {
+				await withSave?.({ id, version: version.number }, session);
+				return String(id);
+			};
 			if (existing) {
 				await changeUpload(existing, set, session);
-				return String(existing._id);
+				return await done(existing._id);
 			}
 			const [created] = await PluginUploadModel.create([set], { session });
 			if (!created) {
 				throw new Error("Plugin upload: nothing was stored");
 			}
-			return String(created._id);
+			return await done(created._id);
 		})
 	);
 }
@@ -336,6 +350,11 @@ export async function setTargets(
 		const upload = await uploadAt(id, revision, session);
 		if (!upload.live) {
 			throw badRequest("This plugin was removed. Put it back first.");
+		}
+		if (upload.sponsor) {
+			throw badRequest(
+				"The sponsor of a server uploaded this plugin. It stays on that server only."
+			);
 		}
 		const ground = await loadGround();
 		const next = storedTargets(targets, ground);

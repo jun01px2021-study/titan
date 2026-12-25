@@ -7,7 +7,8 @@
  * Each of those servers fetches the files on its own within a minute or two
  * (`game/server/plugin_uploads.py`) and loads them at its next map change.
  * Every save is a version; a version that fails to load on a server goes back
- * there to the last one that worked. File rules: ./plugin-upload-paths.ts.
+ * there to the last one that worked. A plugin a sponsor uploaded for their
+ * server is one of these too, once approved. File rules: ./plugin-upload-paths.ts.
  */
 import type { StaffServerPlace } from "./staff-server-place";
 
@@ -109,6 +110,11 @@ export interface PluginUploadSummary {
 	removed: boolean;
 	/** Goes up with every change; a save sends the one it saw. */
 	revision: number;
+	/**
+	 * It came from the sponsor of a server: it stays on that one server, and
+	 * leaves it when the sponsorship ends (./sponsored-plugin-uploads).
+	 */
+	sponsored: boolean;
 	targets: PluginUploadTargets;
 	updatedAt: string;
 	version: string;

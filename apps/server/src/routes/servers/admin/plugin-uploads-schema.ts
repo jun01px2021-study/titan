@@ -37,6 +37,7 @@ export const summaryResponse = z.object({
 	plugins: z.array(z.string()),
 	removed: z.boolean(),
 	revision: count,
+	sponsored: z.boolean(),
 	targets: z.object({
 		packIds: z.array(z.string()),
 		serverIds: z.array(z.string()),

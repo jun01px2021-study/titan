@@ -20,12 +20,13 @@ export const ALWAYS_ASK: ReadonlySet<string> = new Set([
 	"PUT /api/admin/staff/:id",
 ]);
 
-/** Staff reads that hand out player data, server files or a sponsor's map. */
+/** Staff reads that hand out player data, server files or a sponsor's upload. */
 export const CRITICAL_READS: ReadonlySet<string> = new Set([
 	"GET /api/legends/admin/ledger/:slot",
 	"GET /api/servers/admin/hosts/:id/files/content",
 	"GET /api/servers/admin/hosts/:id/files/download",
 	"GET /api/servers/admin/sponsored-maps/:id/files/:name",
+	"GET /api/servers/admin/sponsored-plugins/:id/files/:index",
 ]);
 
 export const ROUTINE: ReadonlySet<string> = new Set([

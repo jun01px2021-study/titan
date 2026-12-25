@@ -56,6 +56,20 @@ const pluginUploadSchema = new Schema(
 		paths: { default: [], type: [String] },
 		revision: { default: 1, type: Number },
 		serverIds: { default: [], ref: "GameServer", type: [ObjectId] },
+		/**
+		 * Set for a plugin the sponsor of a server uploaded (titantf/titan#672):
+		 * only that server gets it, while this owner sponsors it. Null = staff's.
+		 */
+		sponsor: {
+			default: null,
+			type: new Schema(
+				{
+					ownerId: { ref: "User", required: true, type: ObjectId },
+					serverId: { ref: "GameServer", required: true, type: ObjectId },
+				},
+				{ _id: false }
+			),
+		},
 		templateIds: { default: [], ref: "ServerTemplate", type: [ObjectId] },
 		versions: { default: [], type: [versionSchema] },
 	},
@@ -126,6 +140,11 @@ export interface PluginUploadVersionRow {
 	version: string;
 }
 
+export interface PluginUploadSponsorRow {
+	ownerId: Id;
+	serverId: Id;
+}
+
 export interface PluginUploadRow {
 	_id: Id;
 	createdAt: Date;
@@ -136,6 +155,8 @@ export interface PluginUploadRow {
 	paths: string[];
 	revision: number;
 	serverIds: Id[];
+	/** Missing on rows from before sponsors could upload. */
+	sponsor?: PluginUploadSponsorRow | null;
 	templateIds: Id[];
 	updatedAt: Date;
 	versions: PluginUploadVersionRow[];

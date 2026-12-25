@@ -1,6 +1,8 @@
 // Which servers an uploaded plugin goes to (titantf/titan#1749): picked one by
 // one, by server template, or by game mode. On a server that has it only
 // through a game mode of its template it loads on that mode's maps alone.
+// A plugin of a sponsor (titantf/titan#672) goes to the one server it was
+// uploaded for, and only while that owner sponsors it.
 import { packForMap } from "@hype/contracts/staff-server-configs";
 import {
 	GameServerModel,
@@ -12,6 +14,7 @@ import {
 } from "@hype/db";
 
 import { STAFF_PLACE_FIELDS } from "../format";
+import { liveOwners } from "../sponsored/live-rows";
 import { pluginLists, type TemplateDoc } from "../templates/lookup";
 import { pluginSwitches } from "../templates/resolve";
 
@@ -44,30 +47,34 @@ export interface Ground {
 	packs: GroundPack[];
 	reports: Map<string, ReportDoc>;
 	servers: GroundServer[];
+	/** The owner of each server that is sponsored now, both by id. */
+	sponsors: Map<string, string>;
 	templateOf: Map<string, TemplateDoc>;
 	templates: TemplateDoc[];
 }
 
 /**
- * Everything, or what matters for one server. Five reads side by side, so it
+ * Everything, or what matters for one server. The reads run side by side, so it
  * never runs on the session of a transaction.
  */
 export async function loadGround(serverId: Id | null = null): Promise<Ground> {
-	const [servers, templates, packs, reports, lists] = await Promise.all([
-		GameServerModel.find(serverId ? { _id: serverId } : {})
-			.select(STAFF_PLACE_FIELDS)
-			.lean<GroundServer[]>(),
-		ServerTemplateModel.find(serverId ? { serverIds: serverId } : {}).lean<
-			TemplateDoc[]
-		>(),
-		ServerConfigModel.find({ kind: "pack" })
-			.select("matches name")
-			.lean<GroundPack[]>(),
-		ServerPluginsModel.find(serverId ? { serverId } : {})
-			.select("off plugins reportedAt serverId")
-			.lean<ReportDoc[]>(),
-		pluginLists(serverId ?? undefined),
-	]);
+	const [servers, templates, packs, reports, lists, sponsors] =
+		await Promise.all([
+			GameServerModel.find(serverId ? { _id: serverId } : {})
+				.select(STAFF_PLACE_FIELDS)
+				.lean<GroundServer[]>(),
+			ServerTemplateModel.find(serverId ? { serverIds: serverId } : {}).lean<
+				TemplateDoc[]
+			>(),
+			ServerConfigModel.find({ kind: "pack" })
+				.select("matches name")
+				.lean<GroundPack[]>(),
+			ServerPluginsModel.find(serverId ? { serverId } : {})
+				.select("off plugins reportedAt serverId")
+				.lean<ReportDoc[]>(),
+			pluginLists(serverId ?? undefined),
+			liveOwners(serverId),
+		]);
 	const templateOf = new Map<string, TemplateDoc>();
 	for (const template of templates) {
 		for (const id of template.serverIds) {
@@ -79,6 +86,7 @@ export async function loadGround(serverId: Id | null = null): Promise<Ground> {
 		packs,
 		reports: new Map(reports.map((doc) => [String(doc.serverId), doc])),
 		servers,
+		sponsors,
 		templateOf,
 		templates,
 	};
@@ -91,7 +99,10 @@ export function packsOf(ground: Ground, serverId: string): GroundPack[] {
 }
 
 export type UploadMode = "always" | "mode";
-type Targets = Pick<PluginUploadRow, "packIds" | "serverIds" | "templateIds">;
+type Targets = Pick<
+	PluginUploadRow,
+	"packIds" | "serverIds" | "sponsor" | "templateIds"
+>;
 
 const has = (list: readonly Id[], id: string) =>
 	list.some((item) => String(item) === id);
@@ -102,6 +113,13 @@ export function modeOn(
 	serverId: string,
 	ground: Ground
 ): UploadMode | null {
+	const { sponsor } = targets;
+	if (sponsor) {
+		return String(sponsor.serverId) === serverId &&
+			ground.sponsors.get(serverId) === String(sponsor.ownerId)
+			? "always"
+			: null;
+	}
 	const template = ground.templateOf.get(serverId);
 	if (
 		has(targets.serverIds, serverId) ||

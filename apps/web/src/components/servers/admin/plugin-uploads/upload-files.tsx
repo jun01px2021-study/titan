@@ -38,11 +38,23 @@ const NO_FOLDER_OPTIONS = [
 	...FOLDER_OPTIONS,
 ];
 
+interface DropWords {
+	/** What to choose, on a phone. */
+	choose: string;
+	/** What to drop or choose, where files can be dropped. */
+	drop: string;
+	/** What happens to the source. */
+	note: string;
+}
+
 /** A place to drop files or a folder, with buttons for both. */
 function DropZone({
+	choose,
 	disabled,
+	drop: dropText,
+	note,
 	onAdd,
-}: {
+}: DropWords & {
 	disabled: boolean;
 	onAdd: (files: PickedFile[]) => void;
 }) {
@@ -83,13 +95,8 @@ function DropZone({
 			}}
 		>
 			<p className="text-sm">
-				<span className="hidden md:inline">
-					Drop a plugin (.smx), its whole folder, or only its gamedata, phrases
-					or configs here, or choose:
-				</span>
-				<span className="md:hidden">
-					Choose a plugin (.smx) with its files, or only the files.
-				</span>
+				<span className="hidden md:inline">{dropText}</span>
+				<span className="md:hidden">{choose}</span>
 			</p>
 			<div className="flex flex-wrap justify-center gap-2">
 				<Button
@@ -112,8 +119,7 @@ function DropZone({
 			</div>
 			<p className="text-muted-foreground text-xs">
 				Up to {PLUGIN_UPLOAD_MAX_FILES} files and{" "}
-				{formatBytes(PLUGIN_UPLOAD_MAX_BYTES)} together. Source code is left
-				out.
+				{formatBytes(PLUGIN_UPLOAD_MAX_BYTES)} together. {note}
 			</p>
 			<input
 				aria-hidden
@@ -196,30 +202,27 @@ function FileLine({
 	);
 }
 
-/** Step one: the files, each in the folder it goes to. */
-export function UploadFiles({
-	check,
+/** The place to drop files, then each picked file with its folder. */
+export function UploadFilesField({
+	checked,
 	disabled,
 	files,
 	onAdd,
 	onMove,
 	onRemove,
-}: {
-	check: PluginUploadCheck | undefined;
+	...words
+}: DropWords & {
+	checked: readonly CheckedFile[] | undefined;
 	disabled: boolean;
 	files: readonly PickedFile[];
 	onAdd: (files: PickedFile[]) => void;
 	onMove: (from: string, to: string) => void;
 	onRemove: (path: string) => void;
 }) {
-	const byName = new Map(check?.files.map((file) => [file.name, file]));
+	const byName = new Map(checked?.map((file) => [file.name, file]));
 	return (
-		<Panel aria-label="Files">
-			<PanelTitle
-				hint="Each file goes in its folder under addons/sourcemod on the server. Pick another folder when one is wrong."
-				title="Files"
-			/>
-			<DropZone disabled={disabled} onAdd={onAdd} />
+		<>
+			<DropZone {...words} disabled={disabled} onAdd={onAdd} />
 			{files.length > 0 ? (
 				<ul className="mt-3">
 					{files.map((picked) => (
@@ -234,6 +237,35 @@ export function UploadFiles({
 					))}
 				</ul>
 			) : null}
+		</>
+	);
+}
+
+/** Step one: the files, each in the folder it goes to. */
+export function UploadFiles({
+	check,
+	...field
+}: {
+	check: PluginUploadCheck | undefined;
+	disabled: boolean;
+	files: readonly PickedFile[];
+	onAdd: (files: PickedFile[]) => void;
+	onMove: (from: string, to: string) => void;
+	onRemove: (path: string) => void;
+}) {
+	return (
+		<Panel aria-label="Files">
+			<PanelTitle
+				hint="Each file goes in its folder under addons/sourcemod on the server. Pick another folder when one is wrong."
+				title="Files"
+			/>
+			<UploadFilesField
+				{...field}
+				checked={check?.files}
+				choose="Choose a plugin (.smx) with its files, or only the files."
+				drop="Drop a plugin (.smx), its whole folder, or only its gamedata, phrases or configs here, or choose:"
+				note="Source code is left out."
+			/>
 		</Panel>
 	);
 }

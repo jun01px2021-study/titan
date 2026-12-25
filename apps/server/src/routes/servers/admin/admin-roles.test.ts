@@ -96,6 +96,9 @@ const ADMIN_CONTENT_ROUTES: [string, string, unknown?][] = [
 	["POST", `/admin/sponsored-maps/${someId}/approve`, {}],
 	["POST", `/admin/sponsored-maps/${someId}/refuse`, {}],
 	["GET", `/admin/sponsored-maps/${someId}/files/koth_mine.bsp`],
+	["POST", `/admin/sponsored-plugins/${someId}/approve`, {}],
+	["POST", `/admin/sponsored-plugins/${someId}/refuse`, {}],
+	["GET", `/admin/sponsored-plugins/${someId}/files/0`],
 	["PUT", "/admin/map-week/weeks/2026-12-21", {}],
 	["PUT", "/admin/map-week/list", {}],
 	["PUT", "/admin/map-week/live", {}],
@@ -105,6 +108,8 @@ const ADMIN_CONTENT_ROUTES: [string, string, unknown?][] = [
 const MOD_ROUTES: [string, string, unknown?][] = [
 	["GET", "/admin/map-adds"],
 	["GET", "/admin/sponsored-maps"],
+	["GET", "/admin/sponsored-plugins"],
+	["GET", `/admin/sponsored-plugins/${someId}/source/0`],
 	["GET", "/admin/map-requests"],
 	["GET", "/admin/map-week"],
 	["GET", "/admin/maps/feedback?map=cp_badlands"],

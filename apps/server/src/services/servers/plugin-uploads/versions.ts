@@ -100,6 +100,15 @@ export async function setLive(
 				);
 			}
 			const ground = await loadGround();
+			if (
+				live &&
+				upload.sponsor &&
+				!modeOn(upload, String(upload.sponsor.serverId), ground)
+			) {
+				throw badRequest(
+					"The sponsor of this plugin no longer has the server, so it cannot be put back."
+				);
+			}
 			await mayTouch(touched(ground, upload));
 			await changeUpload(upload, { live }, session);
 			if (live) {

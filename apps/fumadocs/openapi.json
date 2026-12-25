@@ -50549,11 +50549,12 @@
 													"plugins": {"type":"array","items":{"type":"string"}},
 													"removed": {"type":"boolean"},
 													"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"sponsored": {"type":"boolean"},
 													"targets": {"type":"object","properties":{"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},"required":["packIds","serverIds","templateIds"],"additionalProperties":false},
 													"updatedAt": {"type":"string"},
 													"version": {"type":"string"}
 												},
-												"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version"],
+												"required": ["author","counts","id","name","number","plugins","removed","revision","sponsored","targets","updatedAt","version"],
 												"additionalProperties": false
 											}
 										},
@@ -50599,13 +50600,14 @@
 										"plugins": {"type":"array","items":{"type":"string"}},
 										"removed": {"type":"boolean"},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsored": {"type":"boolean"},
 										"targets": {"type":"object","properties":{"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},"required":["packIds","serverIds","templateIds"],"additionalProperties":false},
 										"updatedAt": {"type":"string"},
 										"version": {"type":"string"},
 										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
 										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
 									},
-									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"required": ["author","counts","id","name","number","plugins","removed","revision","sponsored","targets","updatedAt","version","servers","versions"],
 									"additionalProperties": false
 								}
 							}
@@ -50642,13 +50644,14 @@
 										"plugins": {"type":"array","items":{"type":"string"}},
 										"removed": {"type":"boolean"},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsored": {"type":"boolean"},
 										"targets": {"type":"object","properties":{"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},"required":["packIds","serverIds","templateIds"],"additionalProperties":false},
 										"updatedAt": {"type":"string"},
 										"version": {"type":"string"},
 										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
 										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
 									},
-									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"required": ["author","counts","id","name","number","plugins","removed","revision","sponsored","targets","updatedAt","version","servers","versions"],
 									"additionalProperties": false
 								}
 							}
@@ -50682,13 +50685,14 @@
 										"plugins": {"type":"array","items":{"type":"string"}},
 										"removed": {"type":"boolean"},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsored": {"type":"boolean"},
 										"targets": {"type":"object","properties":{"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},"required":["packIds","serverIds","templateIds"],"additionalProperties":false},
 										"updatedAt": {"type":"string"},
 										"version": {"type":"string"},
 										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
 										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
 									},
-									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"required": ["author","counts","id","name","number","plugins","removed","revision","sponsored","targets","updatedAt","version","servers","versions"],
 									"additionalProperties": false
 								}
 							}
@@ -50724,13 +50728,14 @@
 										"plugins": {"type":"array","items":{"type":"string"}},
 										"removed": {"type":"boolean"},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsored": {"type":"boolean"},
 										"targets": {"type":"object","properties":{"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},"required":["packIds","serverIds","templateIds"],"additionalProperties":false},
 										"updatedAt": {"type":"string"},
 										"version": {"type":"string"},
 										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
 										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
 									},
-									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"required": ["author","counts","id","name","number","plugins","removed","revision","sponsored","targets","updatedAt","version","servers","versions"],
 									"additionalProperties": false
 								}
 							}
@@ -50766,13 +50771,14 @@
 										"plugins": {"type":"array","items":{"type":"string"}},
 										"removed": {"type":"boolean"},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsored": {"type":"boolean"},
 										"targets": {"type":"object","properties":{"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},"required":["packIds","serverIds","templateIds"],"additionalProperties":false},
 										"updatedAt": {"type":"string"},
 										"version": {"type":"string"},
 										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
 										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
 									},
-									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"required": ["author","counts","id","name","number","plugins","removed","revision","sponsored","targets","updatedAt","version","servers","versions"],
 									"additionalProperties": false
 								}
 							}
@@ -50807,13 +50813,14 @@
 										"plugins": {"type":"array","items":{"type":"string"}},
 										"removed": {"type":"boolean"},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsored": {"type":"boolean"},
 										"targets": {"type":"object","properties":{"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},"required":["packIds","serverIds","templateIds"],"additionalProperties":false},
 										"updatedAt": {"type":"string"},
 										"version": {"type":"string"},
 										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
 										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
 									},
-									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"required": ["author","counts","id","name","number","plugins","removed","revision","sponsored","targets","updatedAt","version","servers","versions"],
 									"additionalProperties": false
 								}
 							}
@@ -50849,13 +50856,14 @@
 										"plugins": {"type":"array","items":{"type":"string"}},
 										"removed": {"type":"boolean"},
 										"revision": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sponsored": {"type":"boolean"},
 										"targets": {"type":"object","properties":{"packIds":{"type":"array","items":{"type":"string"}},"serverIds":{"type":"array","items":{"type":"string"}},"templateIds":{"type":"array","items":{"type":"string"}}},"required":["packIds","serverIds","templateIds"],"additionalProperties":false},
 										"updatedAt": {"type":"string"},
 										"version": {"type":"string"},
 										"servers": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadServer"}},
 										"versions": {"type":"array","items":{"$ref":"#/components/schemas/PluginUploadVersion"}}
 									},
-									"required": ["author","counts","id","name","number","plugins","removed","revision","targets","updatedAt","version","servers","versions"],
+									"required": ["author","counts","id","name","number","plugins","removed","revision","sponsored","targets","updatedAt","version","servers","versions"],
 									"additionalProperties": false
 								}
 							}
@@ -51319,6 +51327,158 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":500}},"required":["reason"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/sponsored-plugins": {
+			"get": {
+				"operationId": "get_api_servers_admin_sponsored_plugins",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"author": {"type":"string"},
+													"createdAt": {"type":"string"},
+													"decidedAt": {"type":["string","null"]},
+													"decidedBy": {"type":"string"},
+													"files": {"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["plugin","source","file"]},"name":{"type":"string"},"path":{"type":["string","null"]},"size":{"type":"number"}},"required":["kind","name","path","size"],"additionalProperties":false}},
+													"id": {"type":"string"},
+													"name": {"type":"string"},
+													"plugins": {"type":"array","items":{"type":"object","properties":{"author":{"type":"string"},"description":{"type":"string"},"file":{"type":"string"},"name":{"type":"string"},"version":{"type":"string"}},"required":["author","description","file","name","version"],"additionalProperties":false}},
+													"reason": {"type":"string"},
+													"server": {"anyOf":[{"type":"object","properties":{"address":{"type":"string"},"countryId":{"type":"string"},"flagId":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"},"id":{"type":"string"}},"required":["address","countryId","flagId","name","region","id"],"additionalProperties":false},{"type":"null"}]},
+													"state": {"type":"string","enum":["waiting","approved","refused"]},
+													"uploadedBy": {"type":"object","properties":{"name":{"type":"string"},"role":{"type":"string","enum":["owner","co-admin"]},"steamId":{"type":"string"}},"required":["name","role","steamId"],"additionalProperties":false},
+													"uploadId": {"type":["string","null"]},
+													"version": {"type":"string"},
+													"warnings": {"type":"array","items":{"type":"string"}}
+												},
+												"required": ["author","createdAt","decidedAt","decidedBy","files","id","name","plugins","reason","server","state","uploadedBy","uploadId","version","warnings"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Plugins sponsors uploaded: those that wait, then the last decided",
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/admin/sponsored-plugins/{id}/approve": {
+			"post": {
+				"operationId": "post_api_servers_admin_sponsored_plugins_id_approve",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"author": {"type":"string"},
+										"createdAt": {"type":"string"},
+										"decidedAt": {"type":["string","null"]},
+										"decidedBy": {"type":"string"},
+										"files": {"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["plugin","source","file"]},"name":{"type":"string"},"path":{"type":["string","null"]},"size":{"type":"number"}},"required":["kind","name","path","size"],"additionalProperties":false}},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"plugins": {"type":"array","items":{"type":"object","properties":{"author":{"type":"string"},"description":{"type":"string"},"file":{"type":"string"},"name":{"type":"string"},"version":{"type":"string"}},"required":["author","description","file","name","version"],"additionalProperties":false}},
+										"reason": {"type":"string"},
+										"server": {"anyOf":[{"type":"object","properties":{"address":{"type":"string"},"countryId":{"type":"string"},"flagId":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"},"id":{"type":"string"}},"required":["address","countryId","flagId","name","region","id"],"additionalProperties":false},{"type":"null"}]},
+										"state": {"type":"string","enum":["waiting","approved","refused"]},
+										"uploadedBy": {"type":"object","properties":{"name":{"type":"string"},"role":{"type":"string","enum":["owner","co-admin"]},"steamId":{"type":"string"}},"required":["name","role","steamId"],"additionalProperties":false},
+										"uploadId": {"type":["string","null"]},
+										"version": {"type":"string"},
+										"warnings": {"type":"array","items":{"type":"string"}}
+									},
+									"required": ["author","createdAt","decidedAt","decidedBy","files","id","name","plugins","reason","server","state","uploadedBy","uploadId","version","warnings"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_PLUGIN_DECIDED`: Staff have decided on this plugin already; `SPONSOR_ENDED`: The server is not sponsored by this owner any more; `PLUGIN_UPLOAD_CHANGED`: Somebody changed this upload after it was read; `PLUGIN_UPLOAD_TAKEN`: Another upload has one of these files","x-error-codes":["SPONSORED_PLUGIN_DECIDED","SPONSOR_ENDED","PLUGIN_UPLOAD_CHANGED","PLUGIN_UPLOAD_TAKEN"]},
+					"422": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLUGIN_UPLOAD_REFUSED`: A file is locked, in a wrong place, of a wrong type or not readable; `details` has the full check","x-error-codes":["PLUGIN_UPLOAD_REFUSED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Approve a sponsor's plugin for their server",
+				"description": "The plugin becomes an uploaded plugin for the sponsored server alone. Only the bytes that were checked go out.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/sponsored-plugins/{id}/files/{index}": {"get":{"operationId":"get_api_servers_admin_sponsored_plugins_id_files_index","responses":{"200":{"content":{"application/octet-stream":{"schema":{"type":"string"}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"Download a file of a sponsor's plugin, as it was sent","description":"Sent as a file download (Content-Disposition: attachment).","parameters":[{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"path","name":"index","required":true,"schema":{"type":"integer","minimum":0,"maximum":9007199254740991}}],"security":[{"session":[]}],"x-required-role":"admin"}},
+		"/api/servers/admin/sponsored-plugins/{id}/refuse": {
+			"post": {
+				"operationId": "post_api_servers_admin_sponsored_plugins_id_refuse",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"author": {"type":"string"},
+										"createdAt": {"type":"string"},
+										"decidedAt": {"type":["string","null"]},
+										"decidedBy": {"type":"string"},
+										"files": {"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["plugin","source","file"]},"name":{"type":"string"},"path":{"type":["string","null"]},"size":{"type":"number"}},"required":["kind","name","path","size"],"additionalProperties":false}},
+										"id": {"type":"string"},
+										"name": {"type":"string"},
+										"plugins": {"type":"array","items":{"type":"object","properties":{"author":{"type":"string"},"description":{"type":"string"},"file":{"type":"string"},"name":{"type":"string"},"version":{"type":"string"}},"required":["author","description","file","name","version"],"additionalProperties":false}},
+										"reason": {"type":"string"},
+										"server": {"anyOf":[{"type":"object","properties":{"address":{"type":"string"},"countryId":{"type":"string"},"flagId":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"},"id":{"type":"string"}},"required":["address","countryId","flagId","name","region","id"],"additionalProperties":false},{"type":"null"}]},
+										"state": {"type":"string","enum":["waiting","approved","refused"]},
+										"uploadedBy": {"type":"object","properties":{"name":{"type":"string"},"role":{"type":"string","enum":["owner","co-admin"]},"steamId":{"type":"string"}},"required":["name","role","steamId"],"additionalProperties":false},
+										"uploadId": {"type":["string","null"]},
+										"version": {"type":"string"},
+										"warnings": {"type":"array","items":{"type":"string"}}
+									},
+									"required": ["author","createdAt","decidedAt","decidedBy","files","id","name","plugins","reason","server","state","uploadedBy","uploadId","version","warnings"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_PLUGIN_DECIDED`: Staff have decided on this plugin already","x-error-codes":["SPONSORED_PLUGIN_DECIDED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Refuse a sponsor's plugin; they read the reason",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "admin"
+			}
+		},
+		"/api/servers/admin/sponsored-plugins/{id}/source/{index}": {
+			"get": {
+				"operationId": "get_api_servers_admin_sponsored_plugins_id_source_index",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"name":{"type":"string"},"text":{"type":"string"}},"required":["name","text"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["servers"],
+				"summary": "Read a source file of a sponsor's plugin",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"path","name":"index","required":true,"schema":{"type":"integer","minimum":0,"maximum":9007199254740991}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/servers/admin/templates": {
@@ -52818,6 +52978,53 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/servers/sponsored/{id}/plugins": {
+			"get": {
+				"operationId": "get_api_servers_sponsored_id_plugins",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"createdAt":{"type":"string"},"decidedAt":{"type":["string","null"]},"files":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["plugin","source","file"]},"name":{"type":"string"},"path":{"type":["string","null"]},"size":{"type":"number"}},"required":["kind","name","path","size"],"additionalProperties":false}},"id":{"type":"string"},"message":{"type":"string"},"name":{"type":"string"},"reason":{"type":"string"},"rollout":{"anyOf":[{"type":"string","enum":["waiting","loaded","failed","off","removed","replaced"]},{"type":"null"}]},"state":{"type":"string","enum":["waiting","approved","refused"]},"uploadedBy":{"type":"string"},"version":{"type":"string"}},
+												"required": ["createdAt","decidedAt","files","id","message","name","reason","rollout","state","uploadedBy","version"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["items"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "The plugins uploaded for my sponsored server",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/sponsored/{id}/plugins/{uploadId}": {
+			"delete": {
+				"operationId": "delete_api_servers_sponsored_id_plugins_uploadId",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_PLUGIN_DECIDED`: Staff have decided on this plugin already","x-error-codes":["SPONSORED_PLUGIN_DECIDED"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["servers"],
+				"summary": "Withdraw an uploaded plugin before staff decided on it",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"in":"path","name":"uploadId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/servers/sponsored/{id}/power": {
 			"post": {
 				"operationId": "post_api_servers_sponsored_id_power",
@@ -52961,6 +53168,36 @@
 				},
 				"tags": ["servers"],
 				"summary": "The sponsored servers I own or run with their owner",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/sponsored/plugin-upload": {
+			"post": {
+				"operationId": "post_api_servers_sponsored_plugin_upload",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {"createdAt":{"type":"string"},"decidedAt":{"type":["string","null"]},"files":{"type":"array","items":{"type":"object","properties":{"kind":{"type":"string","enum":["plugin","source","file"]},"name":{"type":"string"},"path":{"type":["string","null"]},"size":{"type":"number"}},"required":["kind","name","path","size"],"additionalProperties":false}},"id":{"type":"string"},"message":{"type":"string"},"name":{"type":"string"},"reason":{"type":"string"},"rollout":{"anyOf":[{"type":"string","enum":["waiting","loaded","failed","off","removed","replaced"]},{"type":"null"}]},"state":{"type":"string","enum":["waiting","approved","refused"]},"uploadedBy":{"type":"string"},"version":{"type":"string"}},
+									"required": ["createdAt","decidedAt","files","id","message","name","reason","rollout","state","uploadedBy","version"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_PLUGIN_TAKEN`: Another uploaded plugin has one of these files; `SPONSORED_PLUGINS_FULL`: As many plugins of this server as allowed wait for staff","x-error-codes":["SPONSORED_PLUGIN_TAKEN","SPONSORED_PLUGINS_FULL"]},
+					"422": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SPONSORED_PLUGIN_REFUSED`: The source is missing, or a file is locked, of a wrong type or not readable","x-error-codes":["SPONSORED_PLUGIN_REFUSED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Upload a plugin for my sponsored server",
+				"description": "One plugin with its source, at most 8 MB together. It is checked and then waits for staff.",
+				"parameters": [{"in":"query","name":"serverId","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"files":{"type":"array","items":{"type":"string","format":"binary","contentEncoding":"binary"},"description":"Each .smx with its .sp source, and the files they need"},"paths":{"description":"JSON list with one path per file, for files in folders","type":"string"}},"required":["files"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

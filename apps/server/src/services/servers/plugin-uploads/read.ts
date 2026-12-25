@@ -110,6 +110,7 @@ function summaryOf(
 		plugins: version?.plugins.map(({ file }) => file) ?? [],
 		removed: !upload.live,
 		revision: upload.revision,
+		sponsored: Boolean(upload.sponsor),
 		targets: {
 			packIds: upload.packIds.map(String),
 			serverIds: upload.serverIds.map(String),

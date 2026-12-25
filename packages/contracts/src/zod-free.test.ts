@@ -286,6 +286,17 @@ describe("zod-free contract entry points", () => {
 		expect(values.map((m) => m[1])).toEqual(["./staff-map-adds"]);
 	});
 
+	test("sponsored-plugin-uploads.ts imports values from ./plugin-upload-paths only", () => {
+		const source = readFileSync(
+			new URL("sponsored-plugin-uploads.ts", import.meta.url),
+			"utf8"
+		);
+		const values = [...source.matchAll(IMPORT_RE)].filter(
+			(m) => !m[0].startsWith("import type ")
+		);
+		expect(values.map((m) => m[1])).toEqual(["./plugin-upload-paths"]);
+	});
+
 	test("tf2-player-query.ts imports only the Steam ID check (import free)", () => {
 		const source = readFileSync(
 			new URL("tf2-player-query.ts", import.meta.url),

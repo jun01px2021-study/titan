@@ -8,6 +8,7 @@ import { SponsoredCoAdminsPanel } from "./co-admins-panel";
 import { SponsoredMachinePanel } from "./machine-panel";
 import { SponsoredMapsPanel } from "./maps-panel";
 import { sponsoredPanelQuery } from "./panel-queries";
+import { SponsoredPluginsPanel } from "./plugins-panel";
 import { SponsoredSettingsPanel } from "./settings-panel";
 import { SponsoredTemplatePanel } from "./template-panel";
 
@@ -23,6 +24,7 @@ export function SponsoredPanel({ initial }: { initial: SponsoredServerPanel }) {
 			<SponsoredTemplatePanel server={server} />
 			<SponsoredSettingsPanel server={server} />
 			<SponsoredMapsPanel serverId={server.id} />
+			<SponsoredPluginsPanel serverId={server.id} />
 			<SponsoredCoAdminsPanel server={server} />
 			<SponsoredChangesPanel changes={server.changes} />
 		</div>

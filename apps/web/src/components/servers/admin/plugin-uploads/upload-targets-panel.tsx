@@ -17,18 +17,28 @@ import { TargetPicker } from "./target-picker";
 import { sameTargets, targetsChange } from "./upload-model";
 import { uploadsQuery } from "./upload-queries";
 
-/** Which servers, templates and game modes get the plugin. Saved on its own. */
-export function UploadTargetsPanel({
-	busy,
-	canAdmin,
-	onSave,
-	upload,
-}: {
+interface TargetsPanelProps {
 	busy: boolean;
 	canAdmin: boolean;
 	onSave: (targets: PluginUploadTargets, onSaved: () => void) => void;
 	upload: PluginUploadDetail;
-}) {
+}
+
+/** Which servers, templates and game modes get the plugin. Saved on its own. */
+export function UploadTargetsPanel(props: TargetsPanelProps) {
+	return props.upload.sponsored ? (
+		<Panel aria-label="Where it runs">
+			<PanelTitle
+				hint="A sponsor uploaded it for their server. It runs only there, and leaves when they no longer sponsor it."
+				title="Where it runs"
+			/>
+		</Panel>
+	) : (
+		<TargetsPanel {...props} />
+	);
+}
+
+function TargetsPanel({ busy, canAdmin, onSave, upload }: TargetsPanelProps) {
 	const list = useQuery(uploadsQuery);
 	/** What was picked here and is not saved yet. */
 	const [draft, setDraft] = useState<PluginUploadTargets | null>(null);

@@ -7,6 +7,7 @@ import {
 	type mongoose,
 	PluginUploadModel,
 	type PluginUploadRow,
+	type PluginUploadSponsorRow,
 	type PluginUploadVersionRow,
 	ServerPluginsModel,
 } from "@hype/db";
@@ -53,6 +54,16 @@ function owners(paths: string[], session: Session | null) {
 		.lean<PluginUploadRow[]>();
 }
 
+/** Both staff's, or both of the same sponsor for the same server. */
+export const sameSponsor = (
+	a: PluginUploadSponsorRow | null | undefined,
+	b: PluginUploadSponsorRow | null | undefined
+): boolean =>
+	a && b
+		? String(a.serverId) === String(b.serverId) &&
+			String(a.ownerId) === String(b.ownerId)
+		: !(a || b);
+
 function ownerProblems(
 	paths: readonly string[],
 	found: readonly PluginUploadRow[],
@@ -76,10 +87,15 @@ function nameOf({ plugins: [plugin], ready: [file] }: Inspected): string {
 	);
 }
 
+/**
+ * `sponsor` is set for a plugin of a sponsored server: it is only ever the next
+ * version of that sponsor's own upload, and one of staff never is.
+ */
 export async function checkUpload(
 	inspected: Inspected,
 	keep: boolean,
-	session: Session | null = null
+	session: Session | null = null,
+	sponsor: PluginUploadSponsorRow | null = null
 ): Promise<Checked> {
 	const paths = inspected.ready.map(({ path }) => lower(path));
 	const plugins = paths.filter((path) => path.startsWith("plugins/"));
@@ -91,8 +107,11 @@ export async function checkUpload(
 	// files: this is its next version.
 	const own = plugins.length > 0 ? plugins : paths;
 	const existing =
-		found.find((upload) => own.some((path) => upload.paths.includes(path))) ??
-		null;
+		found.find(
+			(upload) =>
+				sameSponsor(upload.sponsor, sponsor) &&
+				own.some((path) => upload.paths.includes(path))
+		) ?? null;
 	const current = existing ? versionOf(existing, existing.current) : undefined;
 	const kept = keep
 		? (current?.files ?? [])

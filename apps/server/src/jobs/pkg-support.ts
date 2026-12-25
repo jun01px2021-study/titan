@@ -3,6 +3,7 @@
 // _cron_invoice_notification.php, which were hit by an external cron with a
 // hardcoded key). All three are idempotent.
 import { syncGithubIssues } from "../services/admin/board/github-sync";
+import { retireSponsorPlugins } from "../services/servers/sponsored/plugin-retire";
 import { syncSponsoredServers } from "../services/servers/sponsored/sync";
 import { filePendingIssues } from "../services/support/github-issues";
 import {
@@ -46,13 +47,16 @@ export const supportJobs: Job[] = [
 	}),
 	/**
 	 * Sponsored server rows by GameServer id from the active Startup orders
-	 * (services/servers/sponsored/sync, #672): backfill and upkeep.
+	 * (services/servers/sponsored/sync, #672): backfill and upkeep. After it the
+	 * plugins of sponsors who no longer have their server are taken off.
 	 */
 	defineJob({
 		name: "sponsored-servers-sync",
 		run: async (ctx) => {
-			const result = await syncSponsoredServers();
-			ctx.log("sponsored servers", { ...result });
+			const synced = await syncSponsoredServers();
+			const pluginsRemoved = await retireSponsorPlugins();
+			const result = { ...synced, pluginsRemoved };
+			ctx.log("sponsored servers", result);
 			return result;
 		},
 		schedule: "40 * * * *",

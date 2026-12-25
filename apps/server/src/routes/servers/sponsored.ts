@@ -3,7 +3,7 @@
 // server again (services/servers/sponsored/access); anybody else, staff
 // included, gets 404. Only the owner changes the co-admins. Every change
 // writes a log row that staff see at /admin/logs. The maps they upload:
-// ./sponsored-maps.
+// ./sponsored-maps; their plugins: ./sponsored-plugins.
 //   GET  /api/servers/sponsored/mine
 //   GET  /api/servers/sponsored/:id
 //   GET  /api/servers/sponsored/:id/machine
@@ -63,6 +63,7 @@ import {
 import { TEMPLATE_NOT_OFFERED } from "../../services/servers/templates/sponsor";
 import { callerOf, manage } from "./sponsored-caller";
 import { sponsoredMapRoutes } from "./sponsored-maps";
+import { sponsoredPluginRoutes } from "./sponsored-plugins";
 
 const HOUR_MS = 60 * 60_000;
 
@@ -152,6 +153,7 @@ const idParam = z.object({ id: objectId });
 
 export const sponsoredRoutes = new Hono<AppEnv>()
 	.route("/", sponsoredMapRoutes)
+	.route("/", sponsoredPluginRoutes)
 	.get(
 		"/mine",
 		describe({

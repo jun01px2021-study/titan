@@ -75,7 +75,8 @@ function UploadRow({ upload }: { upload: PluginUploadSummary }) {
 						<span className="inline-block first-letter:uppercase">
 							{versionText(upload)}
 						</span>
-						{upload.author ? ` by ${upload.author}` : ""} · changed{" "}
+						{upload.author ? ` by ${upload.author}` : ""}
+						{upload.sponsored ? " · from a sponsor" : ""} · changed{" "}
 						<RelativeTime date={upload.updatedAt} />
 					</p>
 					<p className="truncate font-mono text-muted-foreground text-xs">

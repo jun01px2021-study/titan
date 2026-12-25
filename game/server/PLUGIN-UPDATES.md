@@ -144,6 +144,9 @@ service brings it to the server: `plugin_uploads.py` runs first in `plugin-pull@
   one back within a minute, for the next map.
 - `updates off` in the sources file does not stop uploads. Stop them by removing the upload in the portal, or with the
   timer.
+- A plugin a sponsor uploads (#672) comes this way too, once an admin approves it under **Plugins from sponsors** on the same
+  page. It goes to the sponsored server only. It leaves that server when the sponsorship ends or changes owner. The same
+  file cannot be in an upload of staff and one of a sponsor at once.
 - Turn it on: run `plugin-pull-install.sh` again on the host with the same arguments. The timer stays as it was.
 - Look: `journalctl -u plugin-pull@<instance> -n 50` and `<sm>/plugin-uploads/installed.json`.
 - Tests: `python3 game/server/plugin_uploads_test.py`.

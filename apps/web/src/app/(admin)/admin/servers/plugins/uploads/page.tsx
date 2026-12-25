@@ -8,12 +8,16 @@ import {
 	UploadsView,
 } from "@/components/servers/admin/plugin-uploads/uploads-view";
 import { AllServersButton } from "@/components/servers/admin/plugins/plugins-buttons";
+import { SponsoredPluginsReview } from "@/components/servers/admin/sponsored-plugins/sponsored-plugins-review";
 
 export const metadata: Metadata = {
 	title: "Uploaded plugins · Plugins",
 };
 
-/** Plugins admins uploaded. Mods see them; admins upload, move and remove. */
+/**
+ * Plugins admins uploaded, and those sponsors ask for. Mods see them; admins
+ * upload, move, remove and decide.
+ */
 export default async function Page() {
 	const me = await requireAdminRole("mod", "/admin/servers/plugins/uploads");
 	const canAdmin = hasRole(me.user.role, "admin");
@@ -28,6 +32,7 @@ export default async function Page() {
 			description="Plugins added by hand: where each one runs, its versions, and whether it loaded."
 			title="Uploaded plugins"
 		>
+			<SponsoredPluginsReview canEdit={canAdmin} />
 			<UploadsView canAdmin={canAdmin} />
 		</StaffPage>
 	);
