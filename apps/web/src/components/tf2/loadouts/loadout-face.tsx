@@ -61,8 +61,8 @@ function useSeen(ref: RefObject<Element | null>): boolean {
 			return;
 		}
 		const watcher = new IntersectionObserver(
-			([entry]) => {
-				if (entry?.isIntersecting) {
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
 					setSeen(true);
 				}
 			},

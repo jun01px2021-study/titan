@@ -211,8 +211,8 @@ export function GroupScene({
 				world?.resize(entry.contentRect.width, entry.contentRect.height);
 			}
 		});
-		const seen = new IntersectionObserver(([entry]) => {
-			onScreen = entry?.isIntersecting === true;
+		const seen = new IntersectionObserver((entries) => {
+			onScreen = entries.at(-1)?.isIntersecting === true;
 			if (!onScreen) {
 				sleep();
 			} else if (worldRef.current) {

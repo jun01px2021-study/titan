@@ -49,7 +49,7 @@ export function useOnScreen(target: RefObject<HTMLElement | null>): boolean {
 			return;
 		}
 		const observer = new IntersectionObserver(
-			(entries) => setInView(entries.some((entry) => entry.isIntersecting)),
+			(entries) => setInView(entries.at(-1)?.isIntersecting === true),
 			{ rootMargin: "120px" }
 		);
 		observer.observe(element);

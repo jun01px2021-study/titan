@@ -137,8 +137,8 @@ export function Farm3D({
 		}
 		let seen = true;
 		const update = () => world.run(seen && !document.hidden);
-		const watch = new IntersectionObserver(([entry]) => {
-			seen = entry?.isIntersecting ?? true;
+		const watch = new IntersectionObserver((entries) => {
+			seen = entries.at(-1)?.isIntersecting ?? true;
 			update();
 		});
 		watch.observe(canvas);

@@ -5,7 +5,13 @@
 import { expect, test } from "@playwright/test";
 
 import { forceTheme } from "../fixtures";
-import { type Api, clearRewards, openSession, runId } from "./helpers";
+import {
+	type Api,
+	clearRewards,
+	openSession,
+	runId,
+	writePost,
+} from "./helpers";
 import { expectQuiet, watchRedraws } from "./redraws";
 
 const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
@@ -34,13 +40,9 @@ for (const size of SIZES) {
 		const first = await openSession(browser, "admin");
 		const second = await openSession(browser, "user2");
 		const { page } = reader;
-		const made = await reader.api.send<{ post: { id: string } }>(
-			"POST",
-			"/api/social/posts",
-			{ content: `Who plays tonight? ${runId()}` }
-		);
-		expect(made.status).toBe(201);
-		const { id } = made.body.post;
+		const id = await writePost(reader.api, {
+			content: `Who plays tonight? ${runId()}`,
+		});
 		await likeAndAnswer(first.api, id);
 
 		await page.setViewportSize(size);

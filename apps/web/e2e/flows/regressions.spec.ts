@@ -104,6 +104,7 @@ test("workshop status badges over thumbnails have a solid surface", async ({
 test("world map: the countries are in the HTML, its shapes a file of our own; the view switch is a link", async ({
 	browser,
 }) => {
+	test.setTimeout(150_000);
 	const { api, page } = await openSession(browser, "user");
 	// The globe is drawn in the browser; the list beside it needs no script.
 	const html = await (await page.request.get("/worldmap")).text();
@@ -122,7 +123,8 @@ test("world map: the countries are in the HTML, its shapes a file of our own; th
 	// The globe keeps a test machine without a graphics card busy for seconds.
 	await clickUntil(
 		range.getByRole("link", { name: /^24H/ }),
-		range.locator('a[aria-current="page"]', { hasText: /^24H/ })
+		range.locator('a[aria-current="page"]', { hasText: /^24H/ }),
+		60_000
 	);
 	await expect(page).toHaveURL(/view=24h/);
 });

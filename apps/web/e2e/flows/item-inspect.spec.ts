@@ -264,7 +264,7 @@ test("TF2 items open on their class, one with a skin does not (#2037)", async ({
 	await page.goto(TF2_ITEMS);
 	const slotOf = (slot: RegExp) => page.getByRole("button", { name: slot });
 	const viewer = viewerOf(page);
-	for (const slot of [/^Cosmetic 1: /, /^Taunt: /]) {
+	for (const slot of [/^Cosmetic 1: /, /^Taunt 1: /]) {
 		await hoverTile(page, pictureOf(slotOf(slot)));
 		const spot = await scrollOf(page);
 		await pressInspect(page);

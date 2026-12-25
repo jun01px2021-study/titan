@@ -128,8 +128,8 @@ export function useDefence3d(view: DefenceView): Field3d {
 		}
 		let seen = true;
 		const update = () => world.run(seen && !document.hidden);
-		const watch = new IntersectionObserver(([entry]) => {
-			seen = entry?.isIntersecting ?? true;
+		const watch = new IntersectionObserver((entries) => {
+			seen = entries.at(-1)?.isIntersecting ?? true;
 			update();
 		});
 		watch.observe(node);

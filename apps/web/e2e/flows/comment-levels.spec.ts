@@ -3,7 +3,7 @@
 import { expect, type Page, type TestInfo, test } from "@playwright/test";
 
 import { forceTheme, type Theme } from "../fixtures";
-import { type Api, openSession, runId } from "./helpers";
+import { type Api, openSession, runId, writePost } from "./helpers";
 
 const SIZES = [
 	{ height: 900, width: 1440 },
@@ -23,17 +23,9 @@ const LINES = [
 
 /** Writes the post and its chain, two players in turn; the ids, top first. */
 async function writeChain(first: Api, second: Api) {
-	let post = "";
-	// Five posts a minute for one player, over all tests.
-	await expect(async () => {
-		const made = await first.send<{ post: { id: string } }>(
-			"POST",
-			"/api/social/posts",
-			{ content: `Game night, who is in? ${runId()}` }
-		);
-		expect(made.status).toBeLessThan(300);
-		post = made.body.post.id;
-	}).toPass({ intervals: [5000], timeout: 70_000 });
+	const post = await writePost(first, {
+		content: `Game night, who is in? ${runId()}`,
+	});
 	const ids: string[] = [];
 	for (const [at, content] of LINES.entries()) {
 		const api = at % 2 === 0 ? second : first;

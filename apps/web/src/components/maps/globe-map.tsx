@@ -269,8 +269,8 @@ export function GlobeMap({
 			}
 			hovered = null;
 		};
-		const seen = new IntersectionObserver(([entry]) => {
-			visible = Boolean(entry?.isIntersecting);
+		const seen = new IntersectionObserver((entries) => {
+			visible = Boolean(entries.at(-1)?.isIntersecting);
 			turn();
 		});
 		const onVisibility = () => turn();

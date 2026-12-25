@@ -225,8 +225,8 @@ export function createStage(
 		renderer.render(scene, camera);
 	});
 	resize.observe(host);
-	const seen = new IntersectionObserver(([entry]) => {
-		onScreen = entry?.isIntersecting ?? true;
+	const seen = new IntersectionObserver((entries) => {
+		onScreen = entries.at(-1)?.isIntersecting ?? true;
 		wake();
 	});
 	seen.observe(host);

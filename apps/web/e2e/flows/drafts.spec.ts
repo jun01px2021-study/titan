@@ -11,7 +11,14 @@ import {
 	test,
 } from "@playwright/test";
 
-import { type Api, clickUntil, me, openSession, runId } from "./helpers";
+import {
+	type Api,
+	clickUntil,
+	me,
+	openSession,
+	runId,
+	writePost,
+} from "./helpers";
 
 // One account has one Home box: the tests take turns.
 test.describe.configure({ mode: "serial" });
@@ -154,13 +161,10 @@ for (const size of SIZES) {
 		browser,
 	}) => {
 		const { api, page } = await start(browser, size);
-		const made = await api.send<{ post: { id: string } }>(
-			"POST",
-			"/api/social/posts",
-			{ content: `A post to answer ${runId()}` }
-		);
-		expect(made.status).toBeLessThan(300);
-		await page.goto(`/activity/${made.body.post.id}`);
+		const post = await writePost(api, {
+			content: `A post to answer ${runId()}`,
+		});
+		await page.goto(`/activity/${post}`);
 		const words = `Half a comment ${runId()}`;
 		await survives(page, replyBox(page), words);
 

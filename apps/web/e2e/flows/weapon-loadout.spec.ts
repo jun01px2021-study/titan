@@ -32,7 +32,7 @@ const HEAVY_PRIMARY = "/api/inventory/loadout/0/weapons/6/0";
 
 /** The part of the loadout page with the TF2 slots of a class. */
 const itemsPart = (page: Page): Locator =>
-	page.getByRole("region", { exact: true, name: "Weapons, hats and taunt" });
+	page.getByRole("region", { exact: true, name: "Weapons, hats and taunts" });
 
 /** The kept weapons in the picker of a primary slot, which is open. */
 async function keptPrimaries(

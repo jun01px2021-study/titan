@@ -18,8 +18,9 @@ function useScrolledPast(ref: RefObject<HTMLElement | null>): boolean {
 			return;
 		}
 		// All that is lower counts as on screen, so a jump past it is seen too.
+		// A busy page hands over several changes at once: the last one is now.
 		const seen = new IntersectionObserver(
-			([entry]) => setPast(entry ? !entry.isIntersecting : false),
+			(entries) => setPast(entries.at(-1)?.isIntersecting === false),
 			{ rootMargin: `-${BAR_PX}px 0px 1000000px 0px` }
 		);
 		seen.observe(element);

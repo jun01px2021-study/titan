@@ -197,8 +197,8 @@ export function useSleigh(
 			painter.paint(shot);
 			show(own, shot, at);
 		};
-		const watch = new IntersectionObserver(([entry]) => {
-			seen = entry?.isIntersecting ?? true;
+		const watch = new IntersectionObserver((entries) => {
+			seen = entries.at(-1)?.isIntersecting ?? true;
 		});
 		watch.observe(node);
 		raf = requestAnimationFrame(loop);

@@ -25,7 +25,7 @@ export function LegendsNav({ stops }: { stops: readonly NavStop[] }) {
 			.map((s) => document.getElementById(s.id))
 			.filter((el): el is HTMLElement => el !== null);
 		const heroWatch = new IntersectionObserver(
-			([entry]) => setShown(!entry?.isIntersecting),
+			(entries) => setShown(!entries.at(-1)?.isIntersecting),
 			{ threshold: 0.05 }
 		);
 		if (hero) {

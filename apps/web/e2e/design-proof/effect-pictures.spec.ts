@@ -168,11 +168,11 @@ for (const [width, size] of [
 		await page.goto("/loadout");
 		const slots = page.getByRole("region", {
 			exact: true,
-			name: "Weapons, hats and taunt",
+			name: "Weapons, hats and taunts",
 		});
 		await slots.getByRole("button", { exact: true, name: "Heavy" }).click();
 		const taunts = page.getByRole("dialog", { name: "Heavy: Taunt" });
-		await clickUntil(slots.getByRole("button", { name: /^Taunt: / }), taunts);
+		await clickUntil(slots.getByRole("button", { name: /^Taunt 1: / }), taunts);
 		await taunts.getByRole("searchbox").fill("Conga");
 		await taunts.getByRole("button", { name: /Conga/ }).first().click();
 		await pick(effectField(taunts), "loadout", "Showstopper");

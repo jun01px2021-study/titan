@@ -128,8 +128,8 @@ export function WornLook3D({
 		let gone = false;
 		let onScreen = true;
 		const sync = () => viewer?.setRunning(onScreen && !document.hidden);
-		const watcher = new IntersectionObserver(([entry]) => {
-			onScreen = entry?.isIntersecting ?? true;
+		const watcher = new IntersectionObserver((entries) => {
+			onScreen = entries.at(-1)?.isIntersecting ?? true;
 			sync();
 		});
 		watcher.observe(host);

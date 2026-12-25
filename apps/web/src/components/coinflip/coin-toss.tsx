@@ -169,7 +169,7 @@ function useLiveCoin(state: CoinState, side: Side | null) {
 				pose
 			);
 			observer = new IntersectionObserver((entries) => {
-				coin?.setVisible(entries.some((e) => e.isIntersecting));
+				coin?.setVisible(entries.at(-1)?.isIntersecting === true);
 			});
 			observer.observe(canvas);
 		};

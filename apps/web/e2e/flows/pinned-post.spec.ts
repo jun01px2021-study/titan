@@ -12,7 +12,7 @@ import {
 
 import { forceTheme } from "../fixtures";
 import { quietNetwork } from "../quiet-network";
-import { type Api, openSession, runId } from "./helpers";
+import { openSession, runId, writePost } from "./helpers";
 
 const SHOTS = process.env.E2E_PROOF_SHOTS === "1";
 
@@ -36,12 +36,6 @@ async function look(page: Page, info: TestInfo, size: Size, what: string) {
 	const body = await page.screenshot();
 	const name = `1575-${what}-${size.width}.png`;
 	await info.attach(name, { body, contentType: "image/png" });
-}
-
-async function write(api: Api, path: string, body: object): Promise<string> {
-	const res = await api.send<{ post: { id: string } }>("POST", path, body);
-	expect(res.status).toBe(201);
-	return res.body.post.id;
 }
 
 /** Opens the menu of the post in `root` and picks `label`. */
@@ -89,7 +83,7 @@ for (const size of SIZES) {
 		const { api, context, page } = await openSession(browser, "admin");
 		await page.setViewportSize(size);
 		await forceTheme(page, "dark");
-		const id = await write(api, "/api/social/posts", {
+		const id = await writePost(api, {
 			content: `Tour tonight at nine, all welcome. ${runId()}`,
 		});
 		const post = `#post-${id}`;
@@ -132,10 +126,11 @@ for (const size of SIZES) {
 		await page.setViewportSize(size);
 		await forceTheme(page, "dark");
 		const path = `/api/guilds/${GUILD}/posts`;
-		const id = await write(api, path, {
-			content: `Guild night on Friday. ${runId()}`,
-			guildOnly: false,
-		});
+		const id = await writePost(
+			api,
+			{ content: `Guild night on Friday. ${runId()}`, guildOnly: false },
+			path
+		);
 		const pin = await api.send("PUT", `${path}/${id}/pin`, { pinned: true });
 		expect(pin.status).toBe(200);
 		const line = `[data-guild-strip]:has(+ #post-${id})`;

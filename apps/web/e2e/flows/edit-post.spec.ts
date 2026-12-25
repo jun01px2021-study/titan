@@ -8,7 +8,7 @@ import {
 } from "@playwright/test";
 
 import { DEMO_CDN } from "../env";
-import { type Api, openSession, runId } from "./helpers";
+import { type Api, openSession, runId, writePost } from "./helpers";
 
 const SIZES = [
 	{ height: 900, width: 1440 },
@@ -19,18 +19,7 @@ interface PostAnswer {
 	post: { editedAt: string | null; id: string; message: string };
 }
 
-/** A player may post five times a minute; these tests write six posts. */
-const write = async (api: Api, content: string) => {
-	let id = "";
-	await expect(async () => {
-		const made = await api.send<PostAnswer>("POST", "/api/social/posts", {
-			content,
-		});
-		expect(made.status).toBeLessThan(300);
-		({ id } = made.body.post);
-	}).toPass({ intervals: [5000], timeout: 70_000 });
-	return id;
-};
+const write = (api: Api, content: string) => writePost(api, { content });
 const read = async (api: Api, id: string) =>
 	(await api.get<PostAnswer>(`/api/social/posts/${id}`)).body.post;
 

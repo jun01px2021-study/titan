@@ -142,6 +142,33 @@ export async function clickUntil(
 /** Unique suffix so flows can be re-run against the same database. */
 export const runId = () => Date.now().toString(36);
 
+/**
+ * Writes a post, on Home or on a guild's page, and returns its id. A player may
+ * post five times a minute and other tests write as the same player, so it
+ * waits for its turn. The test gets that time on top of its own.
+ */
+export async function writePost(
+	api: Api,
+	body: { content: string; guildOnly?: boolean },
+	path = "/api/social/posts"
+): Promise<string> {
+	const TURN_MS = 70_000;
+	const { timeout } = test.info();
+	const began = Date.now();
+	test.setTimeout(timeout + TURN_MS);
+	let id = "";
+	let status = 0;
+	await expect(async () => {
+		const made = await api.send<{ post?: { id: string } }>("POST", path, body);
+		({ status } = made);
+		id = made.body.post?.id ?? "";
+		expect(status).not.toBe(429);
+	}).toPass({ intervals: [5000], timeout: TURN_MS });
+	test.setTimeout(timeout + Date.now() - began);
+	expect(status).toBe(201);
+	return id;
+}
+
 /** Marks every reward seen: else "You earned a reward!" covers the page. */
 export async function clearRewards(api: Api): Promise<void> {
 	const found = await api.get<{ items: { id: string }[] }>(

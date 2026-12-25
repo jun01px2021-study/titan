@@ -163,7 +163,11 @@ test("an avatar anywhere burns for a player on a streak, and only for them", asy
 	);
 	await page.goto("/leaderboards/career");
 	const fires = page.locator('[data-slot="avatar"] .streak-fire:visible');
-	await expect(fires.first()).toHaveAttribute("data-streak-tier", "green");
+	// The streaks are asked for once the page's own code runs, seconds later on
+	// a busy machine.
+	await expect(fires.first()).toHaveAttribute("data-streak-tier", "green", {
+		timeout: 30_000,
+	});
 	const picture = () =>
 		fires
 			.first()

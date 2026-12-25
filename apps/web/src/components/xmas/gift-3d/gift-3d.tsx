@@ -165,8 +165,8 @@ export function Gift3D({
 				}
 			});
 			resizer.observe(canvas);
-			watcher = new IntersectionObserver(([entry]) => {
-				scene?.setVisible(entry?.isIntersecting === true);
+			watcher = new IntersectionObserver((entries) => {
+				scene?.setVisible(entries.at(-1)?.isIntersecting === true);
 			});
 			watcher.observe(holder);
 			setLive(true);
