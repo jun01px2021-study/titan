@@ -1,8 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-	AppRouterContext,
-	type AppRouterInstance,
-} from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { BirthdayBanner } from "./birthday-banner";
@@ -36,21 +33,19 @@ describe("BirthdayBanner", () => {
 		expect(html).toContain('mt-5 empty:hidden"></div>');
 	});
 
-	test("a waiting package opens here, an opened one has no button", () => {
-		const banner = (status: "opened" | "waiting") =>
+	test("only the owner sees the voucher", () => {
+		const banner = (own: boolean) =>
 			renderToStaticMarkup(
-				<AppRouterContext.Provider value={{} as AppRouterInstance}>
+				<QueryClientProvider client={new QueryClient()}>
 					<BirthdayBanner
 						name="Rita"
-						own
-						pack={{ itemId: "65f000000000000000000001", status }}
+						own={own}
 						steamId="76561198000000001"
+						voucher={<p>A voucher</p>}
 					/>
-				</AppRouterContext.Provider>
+				</QueryClientProvider>
 			);
-		const waiting = banner("waiting");
-		expect(waiting).toContain("</svg> Open</button>");
-		expect(waiting).not.toContain('href="/inventory"');
-		expect(banner("opened")).not.toContain("<button");
+		expect(banner(true)).toContain("A voucher");
+		expect(banner(false)).not.toContain("A voucher");
 	});
 });

@@ -1,8 +1,9 @@
 /// <reference types="bun" />
 
-// The texts of the menus and the settings page are in the lists translators
-// work from (english-nav.ts, english-settings.ts), the lists stay out of the
-// browser, and no picker shows while there is nothing to pick.
+// The texts of the menus, the settings page and the birthday banner are in the
+// lists translators work from (english-nav.ts, english-settings.ts,
+// english-birthday.ts), the lists stay out of the browser, and no picker shows
+// while there is nothing to pick.
 
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -27,12 +28,13 @@ import { withTitles } from "./nav-titles";
 
 const SRC = join(import.meta.dir, "..");
 const NAV = new Set(ENGLISH.nav);
-const ALL = new Set([...ENGLISH.nav, ...ENGLISH.settings]);
+const ALL = new Set(Object.values(ENGLISH).flat());
 
 /** `t("...")` with the text right there. */
 const LITERAL = /\bt\(\s*("(?:[^"\\\n]|\\.)*")/g;
 const USES_I18N = /from "(?:@\/i18n|\.)\/(?:provider|server)"/;
-const READS_LISTS = /from "[^"]*(?:catalogues|english-nav|english-settings)"/;
+const READS_LISTS =
+	/from "[^"]*(?:catalogues|english-birthday|english-nav|english-settings)"/;
 
 const SOURCE = /\.tsx?$/;
 const TEST = /\.test\.tsx?$/;

@@ -1,7 +1,7 @@
 /*
  * Birthdays (components/birthday): the badge beside a name on a player's
  * birthday and the home page band; below, the cake, the profile banner and
- * the birthday package. Gift papers: gifts/gift-wrap-art.css.
+ * the gift box. Gift papers: gifts/gift-wrap-art.css.
  *
  * `.birthday-fill` paints the 2026 accent gradient as a strip four times the
  * box wide that drifts slowly, so only a couple of its colours show at once,
@@ -118,7 +118,7 @@
 }
 
 /*
- * The cake, the profile banner and the birthday package (cake.tsx,
+ * The cake, the profile banner and the gift box (cake.tsx,
  * birthday-banner.tsx, birthday-package.tsx). The cake is our own
  * thick-outline art; the banner is a night stage lit by the candle, strung
  * with paper bunting in the cake's own colours (sponge, candle, cream,
@@ -379,14 +379,8 @@
 		transform: rotate(18deg);
 		transform-origin: 0 100%;
 	}
-	.bday-box[data-opened] {
-		animation: none;
-	}
-	.bday-box[data-opened] .bday-box-lid {
-		transform: translate(-16%, -34%) rotate(-24deg);
-	}
-	.bday-box:not([data-opened]):hover .bday-box-lid,
-	:is(a, button):hover > .bday-box:not([data-opened]) .bday-box-lid {
+	.bday-box:hover .bday-box-lid,
+	:is(a, button):hover > .bday-box .bday-box-lid {
 		transform: translateY(-14%) rotate(-3deg);
 	}
 	@keyframes bday-bob {

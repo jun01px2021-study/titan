@@ -7,19 +7,26 @@ import {
 	type SiteLanguage,
 } from "@hype/contracts/languages";
 
+import { BIRTHDAY_MESSAGES } from "./english-birthday";
 import { NAV_MESSAGES } from "./english-nav";
 import { SETTINGS_MESSAGES } from "./english-settings";
+import deBirthday from "./messages/de/birthday.json";
 import deNav from "./messages/de/nav.json";
 import deSettings from "./messages/de/settings.json";
+import plBirthday from "./messages/pl/birthday.json";
 import plNav from "./messages/pl/nav.json";
 import plSettings from "./messages/pl/settings.json";
 import type { Messages } from "./translate";
 
-/** A part of the site with its own file: the menus, the settings pages. */
-export type Area = "nav" | "settings";
+/**
+ * A part of the site with its own file: the birthday banner, the menus, the
+ * settings pages.
+ */
+export type Area = "birthday" | "nav" | "settings";
 
 /** Every English text, by area. */
 export const ENGLISH: Readonly<Record<Area, readonly string[]>> = {
+	birthday: BIRTHDAY_MESSAGES,
 	nav: NAV_MESSAGES,
 	settings: SETTINGS_MESSAGES,
 };
@@ -33,8 +40,8 @@ export type Catalogue = Readonly<Record<Area, Messages>>;
 export const CATALOGUES: Readonly<
 	Record<Exclude<SiteLanguage, "en">, Catalogue>
 > = {
-	de: { nav: deNav, settings: deSettings },
-	pl: { nav: plNav, settings: plSettings },
+	de: { birthday: deBirthday, nav: deNav, settings: deSettings },
+	pl: { birthday: plBirthday, nav: plNav, settings: plSettings },
 };
 
 const NONE: Messages = {};

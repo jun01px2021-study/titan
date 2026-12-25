@@ -220,7 +220,7 @@ describe("paying with a voucher", () => {
 		const user = await shopper();
 		await grantItems(await ownerOf(user), itemId, 2);
 		expect((await myVouchers(String(user))).items).toMatchObject([
-			{ count: 2, id: voucher.id },
+			{ count: 2, gift: false, id: voucher.id },
 		]);
 		await setCartVoucher(user, { voucherId: voucher.id });
 		await checkoutCart(user, key());

@@ -29,6 +29,7 @@ import {
 import { StaffProgressCard } from "@/components/apply/staff-progress-card";
 import { ProfileBanHistory } from "@/components/bans/profile-ban-history";
 import { BirthdayBanner } from "@/components/birthday/birthday-banner";
+import { BirthdayVoucherSlot } from "@/components/birthday/birthday-voucher-slot";
 import { ReceivedPresentsSlot } from "@/components/birthday/gifts/received-presents-slot";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { ActivityGraph } from "@/components/social/activity-graph/activity-graph";
@@ -437,9 +438,9 @@ export async function ProfilePage({
 				<BirthdayBanner
 					name={data.user.name}
 					own={data.isOwner}
-					pack={data.isOwner ? data.birthdayPackage : null}
 					presents={presents}
 					steamId={data.user.steamId}
+					voucher={data.isOwner ? <BirthdayVoucherSlot /> : null}
 				/>
 			) : (
 				presents

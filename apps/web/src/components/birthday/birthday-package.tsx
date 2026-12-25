@@ -2,26 +2,22 @@ import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties } from "react";
 
 /**
- * The yearly birthday package: a gift box in night blue whose ribbon and bow
- * wear the 2026 gradient, drawn four times wider than the ribbon and drifting
- * slowly so only a couple of colours show at once. Waiting packages bob and
- * their lid lifts on hover; opened ones sit open and still.
+ * The birthday gift box: night blue, with a ribbon and bow that wear the 2026
+ * gradient, drawn four times wider than the ribbon and drifting slowly so only
+ * a couple of colours show at once. It bobs and its lid lifts on hover.
  * Styles: `.bday-box` in birthday.css.
  */
 export function BirthdayBox({
 	size = 96,
-	opened = false,
 	className,
 }: {
 	size?: number;
-	opened?: boolean;
 	className?: string;
 }) {
 	return (
 		<span
 			aria-hidden="true"
 			className={cn("bday-box", className)}
-			data-opened={opened ? "" : undefined}
 			style={{ "--s": `${size}px` } as CSSProperties}
 		>
 			<span className="bday-box-lid">

@@ -1,6 +1,6 @@
 /**
- * Birthdays, as announced for TITAN 2.0: a free birthday package every year,
- * gifts from friends, and a special message when you join a server.
+ * Birthdays: a shop voucher from titan.tf every year, gifts from friends, and
+ * a special message when you join a server.
  *
  * A birthday is a month and a day only. Hype never stores a birth year or an
  * age. 29 February falls on 28 February in years without one.
@@ -18,13 +18,6 @@ export interface Birthday {
 	month: number;
 }
 
-/** The yearly package, on the owner's own profile only. */
-export interface BirthdayPackage {
-	/** The package's own copy in their inventory (not the catalogue item). */
-	itemId: string;
-	status: "waiting" | "opened";
-}
-
 /**
  * The birthday fields the profile API adds. Presents from friends come
  * from `GET /api/birthday-gifts/received` (gifts/use-birthday-gifts.ts).
@@ -32,7 +25,6 @@ export interface BirthdayPackage {
 export interface ProfileBirthday {
 	/** Null when not set, or hidden from this viewer. */
 	birthday?: Birthday | null;
-	birthdayPackage?: BirthdayPackage | null;
 	birthdayToday?: boolean;
 }
 

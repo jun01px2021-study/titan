@@ -55,13 +55,18 @@ export const cartVoucherSetSchema = z.union([
 ]);
 export type CartVoucherSet = z.infer<typeof cartVoucherSetSchema>;
 
-/** GET /api/commerce/vouchers: the voucher items in my inventory. */
+/**
+ * GET /api/commerce/vouchers: the voucher items in my inventory, and gifts
+ * from titan.tf.
+ */
 export const myVouchersSchema = z.object({
 	items: z.array(
 		z.object({
 			...voucherFacts,
 			/** Copies I own: each one works for one purchase. */
 			count: z.number().int(),
+			/** A gift from titan.tf that only I can use (the birthday gift, #222). */
+			gift: z.boolean(),
 		})
 	),
 });

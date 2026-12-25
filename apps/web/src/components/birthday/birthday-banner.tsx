@@ -1,10 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { BirthdayPackage } from "@/components/birthday/birthday";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
-import { BirthdayBox } from "./birthday-package";
 import { BirthdayCake } from "./cake";
 import { BannerGiftActionLazy } from "./gifts/banner-gift-action-lazy";
-import { OpenPackage } from "./open-package";
 
 /** Bunting flags across the top, in the gradient's own stops. */
 const FLAGS = 14;
@@ -24,29 +21,31 @@ function Bunting() {
 /**
  * On someone's birthday, at the top of their profile: bunting, a big cake and
  * a confetti burst. Visitors who are friends get a Send a gift button; the
- * owner sees their birthday package and, in `presents`, the presents their
- * friends sent (gifts/received-presents.tsx).
+ * owner sees, in `voucher`, this year's shop voucher from titan.tf
+ * (birthday-voucher.tsx) and, in `presents`, the presents their friends sent
+ * (gifts/received-presents.tsx).
  * Styles: `.bday-banner` in birthday.css. It clips with `overflow: clip`,
  * not hidden: a hidden box can still be scrolled, and focusing or scrolling
  * to a present's Unwrap button inside it slid the cake and bunting out of
  * view on phones.
- * A server component: its client parts are the confetti, the package's Open
- * button (open-package.tsx) and the visitor's gift action, which loads on
- * demand (gifts/banner-gift-action-lazy.tsx).
+ * A server component: its client parts are the confetti, the voucher and the
+ * visitor's gift action, which load on demand (birthday-voucher-lazy.tsx,
+ * gifts/banner-gift-action-lazy.tsx).
  */
 export function BirthdayBanner({
 	name,
 	steamId,
 	own,
-	pack,
 	presents,
+	voucher,
 }: {
 	name: string;
 	steamId: string;
 	own: boolean;
-	pack?: BirthdayPackage | null;
 	/** Owner only: the presents from friends, to unwrap. */
 	presents?: ReactNode;
+	/** Owner only: this year's shop voucher. */
+	voucher?: ReactNode;
 }) {
 	return (
 		<section
@@ -76,7 +75,7 @@ export function BirthdayBanner({
 					</h2>
 					{own ? (
 						<div className="space-y-3">
-							{pack ? <PackageLine pack={pack} /> : null}
+							{voucher}
 							<p className="text-sm text-white/75">
 								Join any Titan server today and everyone will know.
 							</p>
@@ -90,23 +89,5 @@ export function BirthdayBanner({
 				<div className="relative z-10 mt-5 empty:hidden">{presents}</div>
 			) : null}
 		</section>
-	);
-}
-
-function PackageLine({ pack }: { pack: BirthdayPackage }) {
-	const waiting = pack.status === "waiting";
-	return (
-		<div className="flex items-center gap-4 rounded-2xl bg-white/8 p-3 pr-4">
-			<BirthdayBox opened={!waiting} size={56} />
-			<div className="min-w-0 flex-1">
-				<p className="font-bold">Your birthday package</p>
-				<p className="text-sm text-white/75">
-					{waiting
-						? "A gift from Titan. Open it to see what is inside."
-						: "Opened. See you next year."}
-				</p>
-			</div>
-			<OpenPackage itemId={pack.itemId} waiting={waiting} />
-		</div>
 	);
 }

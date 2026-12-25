@@ -3,9 +3,9 @@ title: Translations
 description: How to help translate titan.tf into your language, and what happens to your translation.
 ---
 
-titan.tf is in **English** today. The menus and the general settings can be translated, and other pages
-follow later. A language appears on the site only after somebody who speaks it as their first language has
-read all of it.
+titan.tf is in **English** today. The menus, the general settings and the voucher on the birthday
+banner can be translated, and other pages follow later. A language appears on the site only after somebody
+who speaks it as their first language has read all of it.
 
 ## Languages
 
@@ -83,6 +83,7 @@ The translations are in `apps/web/src/i18n/messages`, with one folder for each l
 
 | File | Texts |
 | --- | --- |
+| `birthday.json` | The voucher on the birthday banner |
 | `nav.json` | The menus |
 | `settings.json` | The settings |
 
@@ -92,16 +93,16 @@ Show what is still missing, from `apps/web`:
 bun run i18n:missing de
 ```
 
-**To approve a language**, read both files, correct them, and add its code to `REVIEWED_LANGUAGES` in
+**To approve a language**, read all the files, correct them, and add its code to `REVIEWED_LANGUAGES` in
 `packages/contracts/src/languages.ts` in the same pull request. Say in the pull request who read it.
 
 **To add a language:**
 
 1. Add its code to `LANGUAGE_CODES` and its own name to `LANGUAGE_NAMES` in
    `packages/contracts/src/languages.ts`.
-2. Make the folder with `nav.json` and `settings.json`.
-3. Add both files to `CATALOGUES` in `apps/web/src/i18n/catalogues.ts`.
+2. Make the folder with `birthday.json`, `nav.json` and `settings.json`.
+3. Add all three files to `CATALOGUES` in `apps/web/src/i18n/catalogues.ts`.
 
 **To make a text translatable**, put it in `t("...")` from `useT()` and add the English text to
-`english-nav.ts` or `english-settings.ts` in `apps/web/src/i18n`. The tests fail when a text is in the code
-and not in the list, or when a translation loses something in braces.
+`english-birthday.ts`, `english-nav.ts` or `english-settings.ts` in `apps/web/src/i18n`. The tests fail when
+a text is in the code and not in the list, or when a translation loses something in braces.

@@ -270,7 +270,9 @@ describe("the voucher in the shop", () => {
 
 	test("is in the player's list and works for one purchase", async () => {
 		const { items, player, voucherId } = await gifted();
-		expect(items).toMatchObject([{ count: 1, kind: "fixed", value: 100 }]);
+		expect(items).toMatchObject([
+			{ count: 1, gift: true, kind: "fixed", value: 100 },
+		]);
 		await setCartVoucher(oid(player), { voucherId });
 		expect(await getCart(oid(player))).toMatchObject({
 			total: 900,
@@ -285,6 +287,19 @@ describe("the voucher in the shop", () => {
 		await expect(
 			setCartVoucher(oid(player), { voucherId })
 		).rejects.toMatchObject({ code: "VOUCHER_USED" });
+	});
+
+	test("used from the profile before anything is in the cart, it counts later", async () => {
+		const now = new Date();
+		const player = await celebrant(now.getUTCMonth() + 1, now.getUTCDate());
+		expect((await runTitanGifts(now)).given).toBe(1);
+		const { items } = await myVouchers(player.userId);
+		await setCartVoucher(oid(player), { voucherId: items[0]?.id ?? "" });
+		await addToCart(oid(player), await makeItem({ price: 1000 }));
+		expect(await getCart(oid(player))).toMatchObject({
+			total: 900,
+			voucher: { discount: 100, problem: null },
+		});
 	});
 
 	test("nobody else sees it or can use it", async () => {

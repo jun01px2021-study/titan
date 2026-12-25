@@ -301,6 +301,7 @@ export async function myVouchers(userId: string): Promise<MyVouchers> {
 		items: mine.map((v) => ({
 			...voucherFacts(v, names),
 			count: countOf(v),
+			gift: Boolean(v.userId),
 		})),
 	};
 }

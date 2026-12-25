@@ -1,56 +1,24 @@
 "use client";
 
 import { VOUCHER_CODE_MAX_LENGTH } from "@hype/contracts/voucher-discount";
-import type {
-	CartVoucher,
-	CartVoucherSet,
-	MyVouchers,
-} from "@hype/contracts/vouchers";
+import type { CartVoucher, MyVouchers } from "@hype/contracts/vouchers";
 import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { Label } from "@hype/ui/components/label";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { api } from "@/lib/api-client";
 import { countLabel, formatDate } from "@/lib/format";
-import { toast } from "@/lib/toast";
 
-import { CART_KEY } from "./hooks";
-import type { Cart } from "./types";
-import { toastError } from "./use-api-error";
+import {
+	type SetVoucher,
+	useSetVoucher,
+	VOUCHERS_KEY,
+} from "./use-set-voucher";
 import { coversText, discountText, PROBLEM_TEXT } from "./voucher-text";
 
-const VOUCHERS_KEY = ["commerce", "vouchers"] as const;
 const CODE_ID = "cart-voucher-code";
-
-type SetVoucher = (body: CartVoucherSet, onDone?: () => void) => void;
-
-/** Put a voucher in the cart or take it out; the answer is the whole cart. */
-function useSetVoucher() {
-	const client = useQueryClient();
-	const { isPending, mutate } = useMutation({
-		mutationFn: (body: CartVoucherSet) =>
-			api.put<Cart>("/api/commerce/cart/voucher", body),
-		onError: (error) => toastError(error),
-		onSettled: () => {
-			// An amount may have been saved meanwhile: read the cart again.
-			client.invalidateQueries({ queryKey: CART_KEY });
-			client.invalidateQueries({ queryKey: VOUCHERS_KEY });
-		},
-		onSuccess: async (cart) => {
-			await client.cancelQueries({ queryKey: CART_KEY });
-			client.setQueryData<Cart>(CART_KEY, cart);
-			toast.success(
-				cart.voucher
-					? `${cart.voucher.name} is in your cart`
-					: "Voucher removed"
-			);
-		},
-	});
-	const set: SetVoucher = (body, onDone) => mutate(body, { onSuccess: onDone });
-	return { isPending, set };
-}
 
 /** The voucher in the cart: what it takes off, or why it takes nothing off. */
 function InCart({
