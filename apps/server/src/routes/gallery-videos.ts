@@ -10,7 +10,6 @@
 //   GET    /:id/video       the video, in ranges                       uploader or staff
 //
 // Staff decide on a video with the routes of the screenshots.
-import { hasRole } from "@hype/auth";
 import { GALLERY_SUBMISSION_ERROR_CODES } from "@hype/contracts/gallery-submissions";
 import {
 	gallerySubmissionIdParamSchema,
@@ -40,6 +39,7 @@ import {
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
+import { mayUse } from "../services/core/staff-access";
 import { finishVideo } from "../services/gallery/videos-finish";
 import {
 	addVideoPart,
@@ -255,7 +255,7 @@ export const galleryVideoRoutes = new Hono<AppEnv>()
 			const user = currentUser(c);
 			const video = await submissionVideo(c.req.valid("param").id, {
 				id: user.id,
-				staff: hasRole(user.role, "mod"),
+				staff: await mayUse(user.role, "gallery"),
 			});
 			const gone = () =>
 				c.json(
