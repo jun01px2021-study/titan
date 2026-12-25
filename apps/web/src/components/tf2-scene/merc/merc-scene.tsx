@@ -26,7 +26,8 @@ export interface MercSceneProps {
  * him. It loads when it first comes on screen, pauses off screen and in a
  * hidden tab, and shows one still frame to anyone who asks for reduced
  * motion. Without WebGL, or on a device short of memory, it draws the
- * trail as a flat strip instead.
+ * trail as a flat strip instead. An item's own sprite is shown that way while
+ * the map loads too, so nobody looks at an empty box (#2037).
  */
 export function MercScene({
 	className,
@@ -61,6 +62,9 @@ export function MercScene({
 		);
 	}
 
+	const live = status === "live";
+	const itemSprite = Boolean(emote || trail.sprite);
+
 	return (
 		<div
 			aria-label={label ?? trailLabel(cls, trail)}
@@ -68,22 +72,19 @@ export function MercScene({
 				"relative aspect-video w-full overflow-hidden rounded-[12px] bg-muted",
 				className
 			)}
+			data-scene={status}
 			ref={frame}
 			role="img"
 		>
-			{status === "flat" ? (
-				flat
-			) : (
+			{status === "flat" || (itemSprite && !live) ? flat : null}
+			{status === "flat" ? null : (
 				<canvas
-					className={cn(
-						"absolute inset-0 size-full",
-						status !== "live" && "invisible"
-					)}
+					className={cn("absolute inset-0 size-full", !live && "invisible")}
 					ref={canvas}
 				/>
 			)}
 			{status === "loading" ? (
-				<p className="absolute inset-x-0 bottom-3 text-center text-muted-foreground text-xs">
+				<p className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-background px-2 py-0.5 text-muted-foreground text-xs">
 					Loading map
 				</p>
 			) : null}

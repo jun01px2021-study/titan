@@ -8,6 +8,7 @@ import type { KitItem } from "./loadout-kit";
 import { type WornFigure, wornFigure } from "./worn-figure";
 
 const ITEMS: Record<string, CatalogEntry> = {
+	"6": { i: "shovel", m: "shovel", n: "Shovel", s: "melee" },
 	"18": { i: "rocket", m: "rocket", n: "Rocket Launcher", s: "primary" },
 	"30": { i: "watch", m: "watch", n: "Invis Watch", s: "pda2" },
 	"378": {
@@ -27,7 +28,7 @@ const ITEMS: Record<string, CatalogEntry> = {
 const CATALOG: ClassCatalog = {
 	class: "soldier",
 	items: ITEMS,
-	stock: { primary: 18 },
+	stock: { melee: 6, primary: 18 },
 	v: 1,
 };
 
@@ -87,6 +88,10 @@ describe("what the viewer draws", () => {
 		const models = JSON.stringify(spec.items);
 		expect(models).toContain("captain");
 		expect(models).toContain(String(PAINT));
+	});
+
+	test("a hat with the melee weapon in hand, clear of the head", () => {
+		expect(figureSpec(CATALOG, figure(HAT)).pose).toBe("melee");
 	});
 
 	test("a weapon in the merc's hands", () => {

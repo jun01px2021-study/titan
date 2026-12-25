@@ -11,12 +11,13 @@ import {
 import { partOf } from "./pool-filters";
 import type { WornFigure } from "./worn-figure";
 
-/** The merc with a weapon in hand or a cosmetic on. */
+/** The merc with a weapon in hand, or a cosmetic on. A cosmetic is shown with
+ * the melee weapon: a rocket launcher on the shoulder hides half of a hat. */
 export function figureSpec(
 	catalog: ClassCatalog,
 	{ cls, pick, slot, team }: WornFigure
 ): MercSpec {
-	const held = slot === "cosmetic" ? undefined : slot;
+	const held = slot === "cosmetic" ? "melee" : slot;
 	const outfit = outfitFor(catalog, [pick], held);
 	return {
 		cls,
