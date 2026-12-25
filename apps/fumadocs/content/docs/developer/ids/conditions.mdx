@@ -9,7 +9,7 @@ Every TF2 player condition (`TFCond`), numbered as SourceMod's `tf2.inc` numbers
 
 Contract, quest and challenge objectives take these numbers in their law filter (`conditions.all`: every listed condition active, `conditions.none`: none of them active). **Used by** lists the Titan plugins that check or apply the condition by name.
 
-131 conditions, 62 of them used by Titan plugins.
+131 conditions, 64 of them used by Titan plugins.
 
 | ID | Name in SourceMod | Effect | Used by |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [6](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_TeleportedGlow` | Teleport trail effect | `titan-players` |
 | [7](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Taunting` | Used for taunting, can remove to stop taunting | `include/titan/found-weapon.inc`, `include/titan/hidden.inc`, `titan-consumables`, `titan-cosmetics`, `titan-effects`, `titan-hud`, `titan-missions`, `titan-mvm`, `titan-plus`, `titan-seasonal`, `titan-tf2loadout` |
 | [8](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_UberchargeFading` | Invulnerability expiration effect | `titan-consumables`, `titan-tf2loadout` |
-| [9](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Unknown1`, `TFCond_CloakFlicker` | Cloak flickering effect | `include/titan/common/tf2.inc`, `titan-tf2loadout` |
+| [9](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Unknown1`, `TFCond_CloakFlicker` | Cloak flickering effect | `include/titan/common/tf2.inc`, `titan-consumables`, `titan-tf2loadout` |
 | [10](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Teleporting` | Used for teleporting, does nothing applying |  |
 | [11](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Kritzkrieged` | Crit boost, removed when being healed or another Uber effect | `titan-consumables`, `titan-legends`, `titan-mvm` |
 | [12](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Unknown2`, `TFCond_TmpDamageBonus` | Temporary damage buff, something along with attribute 19 |  |
@@ -30,7 +30,7 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [14](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Bonked` | Bonk! Atomic Punch effect | `titan-autoplay`, `titan-consumables`, `titan-legends`, `titan-missions` |
 | [15](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Dazed` | Slow effect, can remove to remove stun effects | `titan-consumables`, `titan-law`, `titan-legends`, `titan-mvm`, `titan-plus` |
 | [16](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Buffed` | Buff Banner mini-crits, icon, and glow | `titan-consumables`, `titan-legends`, `titan-missions`, `titan-mvm` |
-| [17](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Charging` | Forced forward, charge effect | `include/titan/found-weapon.inc`, `titan-tf2loadout` |
+| [17](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Charging` | Forced forward, charge effect | `include/titan/found-weapon.inc`, `titan-consumables`, `titan-tf2loadout` |
 | [18](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_DemoBuff` | Eyelander eye glow |  |
 | [19](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_CritCola` | Mini-crit effect |  |
 | [20](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_InHealRadius` | Ring effect, rings disappear after a taunt ends | `titan-consumables` |
@@ -133,8 +133,8 @@ Contract, quest and challenge objectives take these numbers in their law filter 
 | [117](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_CompetitiveLoser` | Unknown |  |
 | [118](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_NoTaunting_DEPRECATED`, `TFCond_HealingDebuff` | Healing debuff from Medics and dispensers |  |
 | [119](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_PasstimePenaltyDebuff` | Marked-for-death effect |  |
-| [120](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_GrappledToPlayer` | Prevents taunting and some Grappling Hook actions |  |
-| [121](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_GrappledByPlayer` | Unknown |  |
+| [120](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_GrappledToPlayer` | Prevents taunting and some Grappling Hook actions | `titan-consumables` |
+| [121](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_GrappledByPlayer` | Unknown | `titan-consumables` |
 | [122](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_ParachuteDeployed` | Parachute deployed, prevents reopening it |  |
 | [123](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_Gas` | Gas Passer effect | `titan-consumables` |
 | [124](https://wiki.teamfortress.com/wiki/Cheats#addcond) | `TFCond_BurningPyro` | Dragon's Fury afterburn on Pyros |  |

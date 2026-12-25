@@ -112,6 +112,11 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 			"Item_MvMCashPackLarge",
 			"Item_MvMCashPackHuge",
 			"Item_MvMCashPackJackpot",
+			"Item_CongaLine",
+			"Item_TriviaBlitz",
+			"Item_BountyBalloon",
+			"Item_ZombieHordeEgg",
+			"Item_GraveSurprise",
 		]);
 		expect(
 			FIRST_RELEASES.slice(5).map((i) => [i.legacyId, i.quality, i.price])
@@ -145,11 +150,16 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 			[4021, "Rare", 6999],
 			[4022, "Epic", 14_999],
 			[4023, "Legendary", 34_999],
+			[4110, "Rare", 3999],
+			[4112, "Rare", 3999],
+			[4113, "Rare", 3999],
+			[4114, "Exotic", 666_600],
+			[4115, "Epic", 7999],
 		]);
 		expect(FIRST_RELEASES.slice(5).map((i) => i.legacyId)).toEqual([
 			3995, 3996, 3997, 3998, 3999, 4000, 4001, 4002, 4003, 4004, 4005, 4010,
 			4011, 4012, 4013, 4014, 4015, 4016, 4006, 4007, 4008, 4017, 4018, 4019,
-			4020, 4009, 4021, 4022, 4023,
+			4020, 4009, 4021, 4022, 4023, 4110, 4112, 4113, 4114, 4115,
 		]);
 	});
 
@@ -183,6 +193,11 @@ describe("released items (#928, #930, #935, #1074, #295, #1075, #271, #1340, #13
 			4021,
 			4022,
 			4023,
+			4110,
+			4112,
+			4113,
+			4114,
+			4115,
 		]);
 	});
 

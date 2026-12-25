@@ -167,6 +167,23 @@ native bool TitanSeasonal_EffectAt(int index, char[] kind, int kindLen, char[] t
  */
 forward void TitanSeasonal_OnNewYearShow(bool running, int midnight, bool preview);
 
+/** True when this server and map may have zombies (not on Slender, TF2Ware and the like). */
+native bool TitanSeasonal_CanSpawnZombies();
+
+/**
+ * Raise one zombie of the zombie horde (titan-seasonal/horde.sp) near a point,
+ * fighting for a team (titantf/titan#887, #1252). Its own team cannot hurt it.
+ * The caller picks a safe point and keeps the count in bounds.
+ *
+ * @param look      "merc", "ghost" or "robot"
+ * @param pos       A safe point on the ground
+ * @param team      2 (RED) or 3 (BLU)
+ * @param health    Its health
+ * @param life      Seconds until it goes away by itself
+ * @return          Entity index, or 0 when none was made
+ */
+native int TitanSeasonal_SpawnZombie(const char[] look, const float pos[3], int team, int health, float life);
+
 public SharedPlugin __pl_titan_seasonal =
 {
 	name = TITAN_SEASONAL_LIBRARY,
@@ -195,5 +212,7 @@ public void __pl_titan_seasonal_SetNTVOptional()
 	MarkNativeAsOptional("TitanSeasonal_NewYearPassed");
 	MarkNativeAsOptional("TitanSeasonal_EffectPercent");
 	MarkNativeAsOptional("TitanSeasonal_EffectAt");
+	MarkNativeAsOptional("TitanSeasonal_CanSpawnZombies");
+	MarkNativeAsOptional("TitanSeasonal_SpawnZombie");
 }
 #endif

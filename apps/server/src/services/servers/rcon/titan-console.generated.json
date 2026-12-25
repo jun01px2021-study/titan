@@ -841,6 +841,14 @@
 			"plugin": "titan-consumables"
 		},
 		{
+			"default": "300",
+			"description": "Seconds after a Trivia Blitz question before anyone on this server can ask another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_triviablitz_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
 			"default": "60",
 			"description": "Seconds after a Chat Megaphone message is shown before anyone on this server can use another (0 = no cooldown).",
 			"max": null,
@@ -858,10 +866,26 @@
 		},
 		{
 			"default": "300",
+			"description": "Seconds after a Conga Line starts before anyone on this server can start another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_congaline_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "300",
 			"description": "Seconds after a Hot Potato is tossed before anyone on this server can toss another (0 = no cooldown).",
 			"max": null,
 			"min": "0",
 			"name": "titan_consumables_hotpotato_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "300",
+			"description": "Seconds after a Bounty Balloon is tied before anyone on this server can use another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_bountyballoon_cooldown",
 			"plugin": "titan-consumables"
 		},
 		{
@@ -934,6 +958,22 @@
 			"max": null,
 			"min": "0",
 			"name": "titan_cashpack_max",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "60",
+			"description": "Seconds after a Zombie Horde Egg before anyone on this server can use another (0 = no cooldown).",
+			"max": null,
+			"min": "0",
+			"name": "titan_consumables_zombiehorde_cooldown",
+			"plugin": "titan-consumables"
+		},
+		{
+			"default": "10",
+			"description": "Most living zombies of the Zombie Horde Egg and the Grave Surprise on this server at once (0 = neither item raises any).",
+			"max": "30",
+			"min": "0",
+			"name": "titan_consumables_zombies_max",
 			"plugin": "titan-consumables"
 		},
 		{

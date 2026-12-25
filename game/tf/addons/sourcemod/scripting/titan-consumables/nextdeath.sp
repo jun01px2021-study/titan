@@ -1,51 +1,48 @@
-// titan-consumables: Call of Sentry (titantf/titan#268) and Rise from the Dead
-// (#284). Using one only arms it for that player: no API call, the unit is
+// titan-consumables: Call of Sentry (titantf/titan#268), Rise from the Dead
+// (#284) and the Grave Surprise (#1252). Using one only arms it for that player: no API call, the unit is
 // held back from the slot count (like the MvM Tour Ticket). At the user's next
 // real death in a running round it is consumed through `store.consume`, and
 // after the server confirms:
 //   Call of Sentry      a level 2 sentry of the user's team, built by the user,
-//                       stands where they fell for NEXT_SENTRY_SECONDS
+//                       stands where they fell for a minute (nextdeath_sentry.sp)
 //   Rise from the Dead  the user respawns where they fell, once
+//   Grave Surprise      zombies rise where they fell and fight for their team
+//                       (zombies.sp); a pit or a spawn room is no reason to wait,
+//                       they rise at the nearest safe spot
 //
 // An armed item stays armed over round ends and does not count a Dead Ringer
 // feign, a death outside a running round, a fall into a map's kill trigger or a
 // death with no room for it. Leaving the server or a map change drops it: it
 // was never spent, so it simply stays in the inventory. One of each per player.
 //
-// Both can be armed at once: each has its own consume, and a place taken by the
+// All can be armed at once: each has its own consume, and a place taken by the
 // other (or by anyone else) makes the later one stand beside it.
-// Not in Arena, MvM, boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball.
+// Not in Arena, MvM, boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball; the
+// Grave Surprise also works in Arena and MvM.
 
-#define NEXT_KINDS 2
+#define NEXT_KINDS 3
 #define NEXT_SENTRY 0
 #define NEXT_RISE 1
+#define NEXT_GRAVE 2
 
-#define NEXT_SENTRY_SECONDS 60.0
-#define NEXT_SENTRY_SOUND "weapons/sentry_finish.wav"
 #define NEXT_RISE_WINDOW 8.0 // a user who respawned on their own is moved back this long after the death
 #define NEXT_RADIUS 64.0
 #define NEXT_TRIES 8
 #define NEXT_DROP 2000.0 // a death in the air counts at the ground below it
 
-static const char s_sNextName[NEXT_KINDS][] = { "Call of Sentry", "Rise from the Dead" };
-static const char s_sNextFunction[NEXT_KINDS][] = { SENTRYCALL_FUNCTION, RISE_FUNCTION };
+static const char s_sNextName[NEXT_KINDS][] = { "Call of Sentry", "Rise from the Dead", "Grave Surprise" };
+static const char s_sNextFunction[NEXT_KINDS][] = { SENTRYCALL_FUNCTION, RISE_FUNCTION, GRAVE_FUNCTION };
 
 static ConsumePending s_NextArmed[(MAXPLAYERS + 1) * NEXT_KINDS]; // userid 0 = nothing armed
 
-static int s_iSentryRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
-static int s_iSentryUser[MAXPLAYERS + 1];
-static int s_iSentryTeam[MAXPLAYERS + 1];
-static float s_flSentryEnd[MAXPLAYERS + 1];
-static Handle s_hSentryTimer[MAXPLAYERS + 1];
-
 void NextDeath_Precache()
 {
-	PrecacheSound(NEXT_SENTRY_SOUND);
+	NextDeath_PrecacheSentry();
 	PrecacheSound(SOUND_APPEAR);
 	Titan_PrecacheParticle(PRTCL_APPEAR);
 }
 
-/** NEXT_SENTRY, NEXT_RISE, or -1 for every other function. */
+/** NEXT_SENTRY, NEXT_RISE, NEXT_GRAVE, or -1 for every other function. */
 int NextDeath_Kind(const char[] fn)
 {
 	for (int kind = 0; kind < NEXT_KINDS; kind++)
@@ -58,9 +55,13 @@ int NextDeath_Kind(const char[] fn)
 	return -1;
 }
 
-/** The shared-cheat rules, and never in Arena, where a death is for the round. */
-bool NextDeath_ModeAllows()
+/** The shared-cheat rules, and never in Arena, where a death is for the round. The zombies also go with normal servers and MvM. */
+bool NextDeath_ModeAllows(int kind)
 {
+	if (kind == NEXT_GRAVE)
+	{
+		return Gamemode_IsNormalMode() && !Gamemode_IsDodgeball();
+	}
 	return Gamemode_SharedCheatRules() && FindEntityByClassname(-1, "tf_logic_arena") == -1
 		&& GameRules_GetProp("m_nGameType") != 4; // 4: TF_GAMETYPE_ARENA
 }
@@ -84,12 +85,12 @@ bool NextDeath_CheckUsable(int client, int kind)
 		Titan_PrintPlain(client, "\x07FF4040You already have a %s armed for your next death. The item was not consumed.", s_sNextName[kind]);
 		return false;
 	}
-	if (kind == NEXT_SENTRY && EntRefToEntIndex(s_iSentryRef[client]) > MaxClients)
+	if (kind == NEXT_SENTRY && NextDeath_SentryStands(client))
 	{
 		Titan_PrintPlain(client, "\x07FF4040The sentry gun you called still stands. The item was not consumed.");
 		return false;
 	}
-	return true;
+	return kind != NEXT_GRAVE || Zombies_GraveUsable(client);
 }
 
 /** The gate passed (Slots_OpenChoice): arm the item in `slot` until the next death. */
@@ -121,6 +122,11 @@ void NextDeath_Arm(int client, int slot, int kind)
 	{
 		Titan_PrintPlainAll("%s armed a \x07008EC1Call of Sentry\x01: a sentry gun will stand where they fall next!", name);
 	}
+	else if (kind == NEXT_GRAVE)
+	{
+		// only to the user: the other team must not know
+		Titan_PrintToChat(client, "Your \x07AC00E6Grave Surprise\x01 is armed: zombies will rise where you fall next.");
+	}
 	else
 	{
 		Titan_PrintPlainAll("%s armed \x07008EC1Rise from the Dead\x01: their next death will not be the end!", name);
@@ -151,8 +157,10 @@ static void NextDeath_Drop(int client, int kind, const char[] reason)
 /** The player left: armed items are kept, their sentry goes. */
 void NextDeath_ResetClient(int client)
 {
-	NextDeath_Drop(client, NEXT_SENTRY, "left");
-	NextDeath_Drop(client, NEXT_RISE, "left");
+	for (int kind = 0; kind < NEXT_KINDS; kind++)
+	{
+		NextDeath_Drop(client, kind, "left");
+	}
 	NextDeath_RemoveSentry(client);
 }
 
@@ -161,11 +169,11 @@ void NextDeath_OnMapEnd()
 {
 	for (int client = 1; client <= MaxClients; client++)
 	{
-		NextDeath_Drop(client, NEXT_SENTRY, "map_change");
-		NextDeath_Drop(client, NEXT_RISE, "map_change");
-		s_iSentryRef[client] = INVALID_ENT_REFERENCE;
-		s_iSentryUser[client] = 0;
-		s_hSentryTimer[client] = null;
+		for (int kind = 0; kind < NEXT_KINDS; kind++)
+		{
+			NextDeath_Drop(client, kind, "map_change");
+		}
+		NextDeath_ForgetSentry(client);
 	}
 }
 
@@ -180,10 +188,14 @@ static void NextDeath_Keep(int client, int kind, const char[] why)
 void NextDeath_OnDeath(int client, int inflictor)
 {
 	bool armed[NEXT_KINDS];
-	armed[NEXT_SENTRY] = NextDeath_IsArmed(client, NEXT_SENTRY);
-	armed[NEXT_RISE] = NextDeath_IsArmed(client, NEXT_RISE);
+	int count = 0;
+	for (int kind = 0; kind < NEXT_KINDS; kind++)
+	{
+		armed[kind] = NextDeath_IsArmed(client, kind);
+		count += armed[kind] ? 1 : 0;
+	}
 	int team = GetClientTeam(client);
-	if ((!armed[NEXT_SENTRY] && !armed[NEXT_RISE]) || team < 2 || GameRules_GetRoundState() != RoundState_RoundRunning)
+	if (count == 0 || team < 2 || GameRules_GetRoundState() != RoundState_RoundRunning)
 	{
 		return; // setup of a map start, humiliation or sudden death: it waits for a death that counts
 	}
@@ -191,6 +203,7 @@ void NextDeath_OnDeath(int client, int inflictor)
 	bool pit = inflictor > MaxClients && IsValidEntity(inflictor)
 		&& GetEntityClassname(inflictor, classname, sizeof(classname)) && StrEqual(classname, "trigger_hurt");
 	float pos[3], angles[3], spot[3], mins[3], maxs[3];
+	char why[96];
 	GetClientAbsOrigin(client, pos);
 	GetClientEyeAngles(client, angles);
 	for (int kind = 0; kind < NEXT_KINDS; kind++)
@@ -200,7 +213,18 @@ void NextDeath_OnDeath(int client, int inflictor)
 			continue;
 		}
 		NextDeath_Hull(kind, mins, maxs);
-		if (pit)
+		if (kind == NEXT_GRAVE)
+		{
+			if (Zombies_GraveAllowed(pos, spot, why, sizeof(why)))
+			{
+				NextDeath_Consume(client, kind, pos, angles[1], team);
+			}
+			else
+			{
+				NextDeath_Keep(client, kind, why);
+			}
+		}
+		else if (pit)
 		{
 			NextDeath_Keep(client, kind, "the map killed you there");
 		}
@@ -269,12 +293,16 @@ bool NextDeath_Apply(int client, int kind, const char[] choice)
 	{
 		return false; // the user changed sides since
 	}
+	if (kind == NEXT_GRAVE)
+	{
+		return Zombies_RaiseGrave(client, pos, team);
+	}
 	return kind == NEXT_SENTRY ? NextDeath_BuildSentry(client, pos, yaw, team) : NextDeath_Rise(client, pos, yaw, StringToFloat(parts[5]));
 }
 
 /* --------------------------------- places --------------------------------- */
 
-static void NextDeath_Hull(int kind, float mins[3], float maxs[3])
+void NextDeath_Hull(int kind, float mins[3], float maxs[3])
 {
 	mins[0] = -24.0;
 	mins[1] = -24.0;
@@ -311,7 +339,7 @@ public bool NextDeath_TraceSolid(int entity, int contentsMask, any client)
  * units beside it, outside kill triggers. A sentry also needs fixed ground and
  * stays out of the spawn rooms. `client` is the one player who does not block it.
  */
-static bool NextDeath_FindSpot(const float fell[3], const float mins[3], const float maxs[3], int client, int kind, float out[3])
+bool NextDeath_FindSpot(const float fell[3], const float mins[3], const float maxs[3], int client, int kind, float out[3])
 {
 	float from[3], to[3], base[3], normal[3];
 	from = fell;
@@ -415,74 +443,4 @@ static bool NextDeath_Rise(int client, const float fell[3], float yaw, float fel
 	}
 	LogMessage("Rise from the Dead: %L is back %s", client, there ? "where they fell" : "at the spawn (no room where they fell)");
 	return true;
-}
-
-/* --------------------------------- sentry --------------------------------- */
-
-static bool NextDeath_BuildSentry(int client, const float fell[3], float yaw, int team)
-{
-	float mins[3], maxs[3], spot[3];
-	NextDeath_Hull(NEXT_SENTRY, mins, maxs);
-	if (EntRefToEntIndex(s_iSentryRef[client]) > MaxClients || !Cons_CanSpawnEntity()
-		|| !NextDeath_FindSpot(fell, mins, maxs, 0, NEXT_SENTRY, spot))
-	{
-		return false;
-	}
-	int sentry = CreateEntityByName("obj_sentrygun");
-	if (sentry <= MaxClients)
-	{
-		return false;
-	}
-	char value[8];
-	IntToString(team, value, sizeof(value));
-	float angles[3];
-	angles[1] = yaw;
-	DispatchKeyValueVector(sentry, "origin", spot);
-	DispatchKeyValueVector(sentry, "angles", angles);
-	DispatchKeyValue(sentry, "TeamNum", value);
-	DispatchKeyValue(sentry, "defaultupgrade", "1"); // level 2, with its normal, limited ammo
-	if (!DispatchSpawn(sentry))
-	{
-		RemoveEntity(sentry);
-		return false;
-	}
-	SetVariantInt(team);
-	AcceptEntityInput(sentry, "SetTeam");
-	ActivateEntity(sentry);
-	SetEntProp(sentry, Prop_Send, "m_iHighestUpgradeLevel", 2);
-	SetEntProp(sentry, Prop_Send, "m_nSkin", team - 2);
-	SetEntPropEnt(sentry, Prop_Send, "m_hBuilder", client); // its kills are the user's
-
-	s_iSentryRef[client] = EntIndexToEntRef(sentry);
-	s_iSentryUser[client] = GetClientUserId(client);
-	s_iSentryTeam[client] = team;
-	s_flSentryEnd[client] = GetGameTime() + NEXT_SENTRY_SECONDS;
-	delete s_hSentryTimer[client];
-	s_hSentryTimer[client] = CreateTimer(1.0, Timer_NextDeathSentry, client, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
-	EmitSoundToAll(NEXT_SENTRY_SOUND, sentry);
-	char name[TITAN_CHAT_NAME_BYTES];
-	TitanChat_StyledName(client, name, sizeof(name));
-	Titan_PrintPlainAll("%s fell, but their \x07008EC1Call of Sentry\x01 was heard: a sentry gun stands there for %d seconds!", name, RoundToFloor(NEXT_SENTRY_SECONDS));
-	LogMessage("Call of Sentry: %L got a level 2 sentry for %.0f seconds", client, NEXT_SENTRY_SECONDS);
-	return true;
-}
-
-/** Ends with its time, its destruction, or an owner who left or changed team. */
-public Action Timer_NextDeathSentry(Handle timer, int client)
-{
-	if (GetGameTime() < s_flSentryEnd[client] && EntRefToEntIndex(s_iSentryRef[client]) > MaxClients
-		&& Field_IsSame(client, s_iSentryUser[client], s_iSentryTeam[client]))
-	{
-		return Plugin_Continue;
-	}
-	s_hSentryTimer[client] = null; // this timer ends now; NextDeath_RemoveSentry must not delete it
-	NextDeath_RemoveSentry(client);
-	return Plugin_Stop;
-}
-
-void NextDeath_RemoveSentry(int client)
-{
-	s_iSentryUser[client] = 0;
-	delete s_hSentryTimer[client];
-	Field_Kill(s_iSentryRef[client]);
 }

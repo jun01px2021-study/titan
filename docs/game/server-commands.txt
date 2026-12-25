@@ -118,6 +118,7 @@ bc [1-8]||Play an equipped battle cry: bc [1-8]|Effects
 !cart|!shoppingcart|Open your shopping cart and pay.|Shop and website
 !consumable [1-8]|!c, !con, !cons, !consum, !consume|Use a consumable: sm_c [1-8]|Consumables
 !light||Remove your glowing dust|Consumables
+!conga||Join the running Conga Line|Consumables
 !cheats||List your active cheat codes and the server's shared cheat code|Cheat codes
 !mycontracts [name]|!q, !quest, !quests|Open your daily contracts, or find one: sm_quests [name]|Your contracts (pool)
 !rq <message>||Report the contract chosen in the !mycontracts menu: !rq <message>|Your contracts (pool)

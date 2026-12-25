@@ -1,6 +1,6 @@
 // titan-consumables: the Shield (titantf/titan#289), and the shared gate, apply
 // and clean-up of it, the Launchpad (launchpad.sp) and the next-death items
-// (nextdeath.sp). All four wait for the server's result and are refunded when
+// (nextdeath.sp). All five wait for the server's result and are refunded when
 // they cannot be delivered (Results_WaitsForResult). So do the four of conjure.sp
 // (and conjure_storm.sp), which go through the same gate, apply and clean-up.
 // The three of trick.sp do the same.
@@ -29,7 +29,7 @@ static float s_flShieldEnd[MAXPLAYERS + 1];
 static float s_flShieldRage[MAXPLAYERS + 1]; // the user's own rage, given back at the end
 static Handle s_hShieldTimer[MAXPLAYERS + 1];
 
-/* --------------------------- shared by all four --------------------------- */
+/* --------------------------- shared by all five --------------------------- */
 
 void Field_Init()
 {
@@ -68,9 +68,10 @@ bool Field_Spawns(const char[] fn)
 
 bool Field_ModeAllows(const char[] fn)
 {
-	if (NextDeath_Kind(fn) != -1)
+	int kind = NextDeath_Kind(fn);
+	if (kind != -1)
 	{
-		return NextDeath_ModeAllows();
+		return NextDeath_ModeAllows(kind);
 	}
 	if (StrEqual(fn, SPELLCALLER_FUNCTION))
 	{

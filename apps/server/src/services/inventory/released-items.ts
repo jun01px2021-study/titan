@@ -15,6 +15,7 @@ import { EXTRA_ITEMS } from "./extra-items";
 import { FIELD_ITEMS } from "./field-items";
 import { FIREWORKS_SHOW } from "./fireworks-item";
 import { LUCK_ITEMS } from "./luck-items";
+import { PARTY_ITEMS } from "./party-items";
 import { PLAYER_BOSS_ITEMS } from "./player-boss-items";
 import { ROYALE_ITEMS } from "./royale-items";
 import {
@@ -24,7 +25,6 @@ import {
 	SAME_RTD,
 } from "./rtd-items";
 import { SHOWDOWN } from "./showdown-item";
-import { SIMON_SAYS } from "./simon-says-item";
 import { SUMMON_ITEMS } from "./summon-items";
 import { TITAN_ITEMS } from "./titan-items";
 import { TRICK_ITEMS } from "./trick-items";
@@ -412,7 +412,6 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	...WORLD_ITEMS,
 	...ROYALE_ITEMS,
 	SHOWDOWN,
-	SIMON_SAYS,
 	...SUMMON_ITEMS,
 	...TITAN_ITEMS,
 	ENCORE_TICKET,
@@ -448,6 +447,7 @@ export const RELEASED_ITEMS: ReleasedItemDef[] = [
 	GIFTAPULT,
 	...BIG_CASH_PACKS,
 	...PLAYER_BOSS_ITEMS,
+	...PARTY_ITEMS,
 ];
 
 /** Items whose function the game already handles. */

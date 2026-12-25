@@ -28,7 +28,7 @@
 // pinata (Piñata, supply chest loot through titan-supply), megaphone (Chat
 // Megaphone, the next chat line on everyone's screen) and potato (Hot Potato,
 // confetti only); titan-supply's natives are optional (<titan/supply>). simon (#1245) is Simon
-// Says, a start of titan-missions' Titan.TF says.
+// Says, a start of titan-missions' Titan.TF says. partyitems: conga, balloon, trivia, zombies.
 // crumpkin (#891): the Crumpkin Patch, crit pumpkins through titan-supply all year.
 // legendegg (#1075): the seven Legend Eggs hatch a legend through titan-legends'
 // optional natives (<titan/legends>), which own every egg rule.
@@ -69,8 +69,8 @@
 // fieldgear (#289): the Shield (TF2's projectile shield in front of the user), plus
 // the shared gate and clean-up of the next three.
 // launchpad (#277): a pad that throws players up without fall damage.
-// nextdeath (#268, #284): Call of Sentry and Rise from the Dead, armed first and
-// consumed at the user's next real death in a running round.
+// nextdeath (#268, #284, #1252): Call of Sentry, Rise from the Dead and the Grave
+// Surprise, armed first and consumed at the user's next real death in a running round.
 // conjure (#290, #270, #279, #266): Spell Caller, Chain Lightning, Meteor Shower
 // and Air Dive, called by fieldgear's gate, apply and clean-up.
 // showdown (#274): Showdown, a 1v1 the other player has to accept: the ask, the
@@ -97,6 +97,7 @@
 #include <titan/hidden>
 #include <titan/disguise>
 #include <titan/common/plural>
+#include <titan/common/hudplace>
 #include <titan/events/store>
 #include <titan/perf>
 #include <titan/item-effects>
@@ -115,6 +116,7 @@
 #include <titan/items>
 #include <basecomm>
 #include <tf2attributes>
+#include <titan/economy>
 #include <titan/afk>
 #include <titan/slender>
 #include <titan/pets>
@@ -143,6 +145,7 @@
 #include "titan-consumables/fieldgear.sp"
 #include "titan-consumables/launchpad.sp"
 #include "titan-consumables/nextdeath.sp"
+#include "titan-consumables/nextdeath_sentry.sp"
 #include "titan-consumables/conjure.sp"
 #include "titan-consumables/conjure_storm.sp"
 #include "titan-consumables/extras.sp"
@@ -163,11 +166,17 @@
 #include "titan-consumables/crumpkin.sp"
 #include "titan-consumables/pinata.sp"
 #include "titan-consumables/megaphone.sp"
+#include "titan-consumables/trivia_questions.sp"
+#include "titan-consumables/trivia.sp"
 #include "titan-consumables/potato.sp"
 #include "titan-consumables/simon.sp"
+#include "titan-consumables/conga.sp"
+#include "titan-consumables/balloon.sp"
 #include "titan-consumables/cashpack.sp"
 #include "titan-consumables/tourticket.sp"
 #include "titan-consumables/legendegg.sp"
+#include "titan-consumables/zombies.sp"
+#include "titan-consumables/partyitems.sp"
 #include "titan-consumables/giftapult.sp"
 #include "titan-consumables/classswap.sp"
 #include "titan-consumables/warp.sp"
@@ -197,6 +206,7 @@
 #include "titan-consumables/playerboss_controls.sp"
 #include "titan-consumables/playerboss.sp"
 #include "titan-consumables/playerboss_body.sp"
+#include "titan-consumables/results_known.sp"
 #include "titan-consumables/results.sp"
 #include "titan-consumables/results_refund.sp"
 #include "titan-consumables/events.sp"
@@ -225,8 +235,8 @@ public void OnPluginStart()
 	Takeover_Init();
 	Ballot_Init();
 	Megaphone_Init();
-	Potato_Init();
 	CashPack_Init();
+	PartyItems_Init(); // and the Hot Potato
 	TourTicket_Init();
 	Luck_Init();
 	Spectacle_Init();
@@ -271,6 +281,7 @@ public void OnPluginEnd()
 	Summon_RemoveAll();
 	Spells_RemoveAll();
 	PlayerBoss_RemoveAll();
+	PartyItems_OnPluginEnd();
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (IsClientInGame(client))
@@ -353,6 +364,7 @@ public void OnMapEnd()
 	Field_OnMapEnd();
 	PlayerBoss_OnMapEnd();
 	Summon_OnMapEnd();
+	PartyItems_OnMapEnd();
 }
 
 public void OnConfigsExecuted()
@@ -370,6 +382,7 @@ public void OnClientDisconnect(int client)
 	Luck_ResetClient(client);
 	Spectacle_ResetClient(client);
 	Showdown_ResetClient(client);
+	Zombies_ResetClient(client);
 	Giant_ResetClient(client);
 	Field_ResetClient(client);
 	PlayerBoss_ResetClient(client);

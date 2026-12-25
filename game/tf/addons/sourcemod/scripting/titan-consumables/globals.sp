@@ -66,6 +66,9 @@
 #define SAXTON_FUNCTION "Item_SaxtonHaleEgg" // #288, saxton.sp
 #define BOTSPAWNER_FUNCTION "Item_BotSpawner" // #283, botspawner.sp
 #define SPELLS_REPLACE "replace" // #1681: the choice of a spell that takes the place of another
+#define ZOMBIEEGG_FUNCTION "Item_ZombieHordeEgg" // #887, zombies.sp
+#define GRAVE_FUNCTION "Item_GraveSurprise" // #1252, nextdeath.sp and zombies.sp
+#define BALLOON_FUNCTION "Item_BountyBalloon" // #1247, balloon.sp
 
 bool g_bApi;
 bool g_bHud;
@@ -81,9 +84,14 @@ ConVar g_cvMedalShowerCooldown;
 ConVar g_cvCrumpkinCooldown;
 ConVar g_cvCrumpkinPlayers;
 ConVar g_cvPinataCooldown;
+ConVar g_cvZombieEggCooldown;
+ConVar g_cvZombiesMax;
 ConVar g_cvMegaphoneCooldown;
+ConVar g_cvTriviaCooldown;
 ConVar g_cvHotPotatoCooldown;
 ConVar g_cvSimonCooldown;
+ConVar g_cvCongaCooldown;
+ConVar g_cvBalloonCooldown;
 ConVar g_cvCashPackShare[CASHPACK_SIZES];
 ConVar g_cvCashPackMin[CASHPACK_SIZES];
 ConVar g_cvCashPackMax;
@@ -111,12 +119,18 @@ void Globals_Init()
 		"Fewest players on RED and BLU, without bots, for a Crumpkin Patch.", _, true, 1.0);
 	g_cvPinataCooldown = CreateConVar("titan_consumables_pinata_cooldown", "300",
 		"Seconds after a Piñata is hung before anyone on this server can hang another (0 = no cooldown).", _, true, 0.0);
+	g_cvTriviaCooldown = CreateConVar("titan_consumables_triviablitz_cooldown", "300",
+		"Seconds after a Trivia Blitz question before anyone on this server can ask another (0 = no cooldown).", _, true, 0.0);
 	g_cvMegaphoneCooldown = CreateConVar("titan_consumables_megaphone_cooldown", "60",
 		"Seconds after a Chat Megaphone message is shown before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
 	g_cvSimonCooldown = CreateConVar("titan_consumables_simon_cooldown", "300",
 		"Seconds after a Simon Says starts before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
+	g_cvCongaCooldown = CreateConVar("titan_consumables_congaline_cooldown", "300",
+		"Seconds after a Conga Line starts before anyone on this server can start another (0 = no cooldown).", _, true, 0.0);
 	g_cvHotPotatoCooldown = CreateConVar("titan_consumables_hotpotato_cooldown", "300",
 		"Seconds after a Hot Potato is tossed before anyone on this server can toss another (0 = no cooldown).", _, true, 0.0);
+	g_cvBalloonCooldown = CreateConVar("titan_consumables_bountyballoon_cooldown", "300",
+		"Seconds after a Bounty Balloon is tied before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
 	// #1437: new names, not titan_cashpack_share and _min: the config file on a
 	// server keeps the values of the first start, so the old minimum would stay.
 	g_cvCashPackShare[0] = CreateConVar("titan_cashpack_standard_share", "0.25",
@@ -138,6 +152,10 @@ void Globals_Init()
 		"Fewest credits an MvM Cash Trolley gives.", _, true, 0.0);
 	g_cvCashPackMax = CreateConVar("titan_cashpack_max", "0",
 		"Most credits the wave share of an MvM Cash Pack can give, any size (0 = no upper limit, so x10 and x1000 missions get their full share). The minimum of a size is always given.", _, true, 0.0);
+	g_cvZombieEggCooldown = CreateConVar("titan_consumables_zombiehorde_cooldown", "60",
+		"Seconds after a Zombie Horde Egg before anyone on this server can use another (0 = no cooldown).", _, true, 0.0);
+	g_cvZombiesMax = CreateConVar("titan_consumables_zombies_max", "10",
+		"Most living zombies of the Zombie Horde Egg and the Grave Surprise on this server at once (0 = neither item raises any).", _, true, 0.0, true, 30.0);
 	g_cvRtdAllCooldown = CreateConVar("titan_consumables_rtdall_cooldown", "1800",
 		"Seconds after a Chaos RTD, Same RTD, Necro Smash Everyone or Grand Finale before anyone on this server can use one of them again (0 = no cooldown).", _, true, 0.0);
 	AutoExecConfig(true, "titan-consumables");
@@ -161,7 +179,10 @@ void Globals_OnMapStart()
 	Crumpkin_Precache();
 	Pinata_Precache();
 	Megaphone_Precache();
+	Trivia_Precache();
 	Potato_Precache();
+	Conga_Precache();
+	Balloon_Precache();
 	CashPack_Precache();
 	RtdAll_Precache();
 	Luck_Precache();
@@ -170,6 +191,7 @@ void Globals_OnMapStart()
 	Finale_Precache();
 	PlayerBoss_Precache();
 	Saxton_Precache();
+	Zombies_Precache();
 }
 
 bool Cons_IsHuman(int client)

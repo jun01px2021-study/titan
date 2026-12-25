@@ -59,7 +59,7 @@ void Horsemann_Precache()
 	}
 }
 
-static bool Horsemann_HasNav()
+bool Horsemann_HasNav()
 {
 	char map[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
 	GetCurrentMap(map, sizeof(map));
@@ -84,7 +84,7 @@ static int Horsemann_CooldownLeft()
 }
 
 /** The floor below `at` (players do not count). */
-static bool Horsemann_Ground(const float at[3], float ground[3])
+bool Horsemann_Ground(const float at[3], float ground[3])
 {
 	float from[3], to[3];
 	for (int i = 0; i < 3; i++)
@@ -104,7 +104,7 @@ static bool Horsemann_Ground(const float at[3], float ground[3])
 }
 
 /** Room for his body at `spot` (walls and props; players get pushed). */
-static bool Horsemann_Fits(const float spot[3])
+bool Horsemann_Fits(const float spot[3])
 {
 	float mins[3] = { -24.0, -24.0, 0.0 };
 	float maxs[3] = { 24.0, 24.0, 100.0 };

@@ -37,6 +37,7 @@ static const char g_sReasonLabels[][][] =
 	{ "giantKill", "Special Robot Destroyed" },
 	{ "oddity", "Oddity Collected" },
 	{ "pageCollected", "Page Collected" },
+	{ "partyItem", "Party Item" },
 	{ "revive", "Revived Teammate" },
 	{ "tribute", "Paid Tribute" }
 };

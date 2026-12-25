@@ -67,6 +67,7 @@ Renders of the Casual rank badge model (`models/vgui/12v12_badge.mdl`), the floo
 | `../items/random-teleport.webp` | [RED_Teleporter.png](https://wiki.teamfortress.com/wiki/File%3ARED_Teleporter.png) | trimmed, in front of a wooden sign of our own, 512px webp |
 | `../items/call-of-sentry.webp` | [RED_Level_1_Sentry_Gun.png](https://wiki.teamfortress.com/wiki/File%3ARED_Level_1_Sentry_Gun.png), downloaded 24 December 2026 | trimmed, in front of a gravestone of our own, 512px webp |
 | `../items/horsemann-egg.webp` | [HHH.png](https://wiki.teamfortress.com/wiki/File%3AHHH.png) | trimmed, purple light taken out, in front of an egg of our own, 512px webp |
+| `../items/zombie-horde-egg.webp` | [Soldier_Zombie.png](https://wiki.teamfortress.com/wiki/File%3ASoldier_Zombie.png) | trimmed, in front of an egg of our own, 512px webp |
 | `../items/be-merasmus.webp` | [Merasmus.png](https://wiki.teamfortress.com/wiki/File%3AMerasmus.png) | trimmed, on an empty square, 512px webp |
 | `../items/be-saxton-hale.webp` | [Saxton_Hale_Taunt.png](https://wiki.teamfortress.com/wiki/File%3ASaxton_Hale_Taunt.png), cut out of `../items/saxton-hale-egg.webp` | on an empty square, 512px webp |
 | `../items/saxton-hale-egg.webp` | [Saxton_Hale_Taunt.png](https://wiki.teamfortress.com/wiki/File%3ASaxton_Hale_Taunt.png), downloaded 24 December 2026 | trimmed, in front of an egg of our own, 512px webp |

@@ -7,6 +7,9 @@
 // shows the death and zombieblood.sp the hits (#1512). The horde point
 // is a portal (#1277): a purple summoning circle on the ground under
 // MONOCULUS' vortex, stock particles precached at map start.
+// The zombie items of titan-consumables (#887, #1252) raise the same zombies for
+// a team through TitanSeasonal_SpawnZombie: they fight the other team, and their
+// own team cannot hurt them.
 
 #define MINPLAYERS_HORDE 6
 #define HORDE_PORTAL_GROUND "utaunt_arcane_purple_parent" // the summoning circle on the ground
@@ -150,12 +153,12 @@ public Action Timer_HordeSpawn(Handle timer)
 	return Plugin_Stop;
 }
 
-/** One zombie around the horde point; a point in a spawn room or out of reach (TitanSpots_PointOk, #1265) puts it on the horde point. */
-void Horde_SpawnZombie(int type, const float base[3])
+/** One zombie around the horde point; a point in a spawn room or out of reach (TitanSpots_PointOk, #1265) puts it on the horde point. `team` 2 or 3 = it fights for that team. Its skeleton, 0 = none. */
+int Horde_SpawnZombie(int type, const float base[3], int team = 0, int health = 300, float life = HALLOWEEN_HORDE_MAX_LIFE)
 {
 	if (!Titan_CanSpawnEntity())
 	{
-		return;
+		return 0;
 	}
 	float pos[3];
 	char why[64];
@@ -170,12 +173,16 @@ void Horde_SpawnZombie(int type, const float base[3])
 	int skeleton = CreateEntityByName("tf_zombie");
 	if (skeleton <= MaxClients)
 	{
-		return;
+		return 0;
 	}
 	TeleportEntity(skeleton, pos, NULL_VECTOR, NULL_VECTOR);
 	DispatchSpawn(skeleton);
-	SetEntProp(skeleton, Prop_Data, "m_iHealth", 300);
-	SetEntProp(skeleton, Prop_Data, "m_iMaxHealth", 300);
+	SetEntProp(skeleton, Prop_Data, "m_iHealth", health);
+	SetEntProp(skeleton, Prop_Data, "m_iMaxHealth", health);
+	if (team >= 2)
+	{
+		SetEntProp(skeleton, Prop_Send, "m_iTeamNum", team);
+	}
 	int cls = GetRandomInt(0, sizeof(g_sHordeMercs) - 1);
 	char model[PLATFORM_MAX_PATH];
 	if (type <= 60)
@@ -198,17 +205,48 @@ void Horde_SpawnZombie(int type, const float base[3])
 	if (type <= 60)
 	{
 		// Spy models (index 7) use skins 22/23, the others 4/5 (zombie skins, red/blue).
-		int team = GetRandomInt(0, 1);
-		body = Horde_Dress(skeleton, model, (cls == 7 ? 22 : 4) + team, pos);
-		flesh = Horde_Dress(skeleton, g_sHordeMercParts[cls], team, pos);
+		int colour = team >= 2 ? team - 2 : GetRandomInt(0, 1);
+		body = Horde_Dress(skeleton, model, (cls == 7 ? 22 : 4) + colour, pos);
+		flesh = Horde_Dress(skeleton, g_sHordeMercParts[cls], colour, pos);
 	}
 	else
 	{
-		body = Horde_Dress(skeleton, model, 0, pos);
+		body = Horde_Dress(skeleton, model, team == 3 ? 1 : 0, pos);
 	}
 	ZombieDeath_Track(skeleton, model, body, flesh);
 	SetEntProp(skeleton, Prop_Send, "m_fEffects", EF_NODRAW);
-	Titan_KillEntityIn(skeleton, HALLOWEEN_HORDE_MAX_LIFE);
+	Titan_KillEntityIn(skeleton, life);
+	if (team >= 2 && body <= MaxClients)
+	{
+		RemoveEntity(skeleton); // undressed it would be invisible
+		return 0;
+	}
+	return skeleton;
+}
+
+/** Native TitanSeasonal_CanSpawnZombies(). */
+public any Native_CanSpawnZombies(Handle plugin, int numParams)
+{
+	return !Seasonal_NoSpawnMode();
+}
+
+/** Native TitanSeasonal_SpawnZombie(look, pos, team, health, life). */
+public any Native_SpawnZombie(Handle plugin, int numParams)
+{
+	char look[16];
+	GetNativeString(1, look, sizeof(look));
+	float pos[3];
+	GetNativeArray(2, pos, sizeof(pos));
+	int team = GetNativeCell(3);
+	int health = GetNativeCell(4);
+	float life = GetNativeCell(5);
+	if (Seasonal_NoSpawnMode() || (team != 2 && team != 3) || health <= 0 || life <= 0.0)
+	{
+		return 0;
+	}
+	// one number of each look in Horde_SpawnZombie's range of 1 to 100
+	int type = StrEqual(look, "ghost") ? 61 : (StrEqual(look, "robot") ? 100 : 1);
+	return Horde_SpawnZombie(type, pos, team, health, life);
 }
 
 /** Bonemerges `model` onto the (hidden) skeleton; the worn prop, or 0. */
@@ -265,7 +303,7 @@ public Action Hook_SkeletonDamage(int victim, int &attacker, int &inflictor, flo
 	}
 	if (HasEntProp(victim, Prop_Send, "m_iTeamNum") && GetEntProp(victim, Prop_Send, "m_iTeamNum") == GetClientTeam(attacker))
 	{
-		return Plugin_Continue;
+		return ZombieDeath_IsTracked(victim) ? Plugin_Handled : Plugin_Continue; // a zombie item's own team cannot hurt it
 	}
 	if (dressed)
 	{

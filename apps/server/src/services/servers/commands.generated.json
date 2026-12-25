@@ -865,6 +865,12 @@
 	},
 	{
 		"alias": "",
+		"category": "Consumables",
+		"command": "!conga",
+		"description": "Join the running Conga Line"
+	},
+	{
+		"alias": "",
 		"category": "Cheat codes",
 		"command": "!cheats",
 		"description": "List your active cheat codes and the server's shared cheat code"

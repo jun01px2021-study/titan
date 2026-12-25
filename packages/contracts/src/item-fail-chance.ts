@@ -81,6 +81,7 @@ export const FAIL_CHANCE_FUNCTIONS = [
 	"Item_TheDesigner",
 	"Item_TimeController",
 	"Item_WeatherMachine",
+	"Item_ZombieHordeEgg",
 ] as const;
 
 const FUNCTIONS = new Set<string>(FAIL_CHANCE_FUNCTIONS);

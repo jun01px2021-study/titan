@@ -323,6 +323,7 @@ Result:
 | `xp:kill` | 900000 | 600000000 | Human player killed. Base 30 XP. |
 | `xp:missionCompleted` | 2000000 | 16000000 | MvM mission completed. Base 2000 XP. |
 | `xp:oddity` | 125000 | 5000000 | Oddity collectible picked up. Base 25 XP. |
+| `xp:partyItem` | 100000 | 2000000 | Won a party item's game (Bounty Balloon and friends). Base 50 XP. |
 | `xp:pinKnocked` | 12000 | 5000000 | Bowling pin knocked. Base 0.1 XP. |
 | `xp:quadKill` | 315000 | 45000000 | Fourth player of a multi-kill, on top of the triple kill. Base 45 XP. |
 | `xp:revive` | 60000 | 6000000 | Teammate revived at their revive marker (titan-revives). Base 15 XP. |

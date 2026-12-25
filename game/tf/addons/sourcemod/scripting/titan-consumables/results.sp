@@ -6,38 +6,6 @@
 // delivered the plugin emits `store.consume.undelivered` after the consume
 // (refunded once by the server, within 120 s).
 
-/** Every consumable function this plugin can deliver (contract CONSUMABLE_FUNCTIONS). */
-bool Results_IsKnownFunction(const char[] fn)
-{
-	if (TitanSpell_Index(fn) != -1 || PlayerBoss_Index(fn) != -1 || Extra_Is(fn))
-	{
-		return true; // #1681, <titan/spells>; #1229, playerboss.sp; #935, extras.sp
-	}
-	static const char known[][] = {
-		"Item_AbyssBreak", "Item_Anomaly", "Item_BasketOfEggs", "Item_BeastSoul", CLASSSWAP_FUNCTION, RTDALL_CHAOS,
-		"Item_ChatMegaphone", "Item_ContractBooster", "Item_Deflator", "Item_DrTrager", "Item_DudNuke",
-		LIGHTNING_FUNCTION, TEAMCRITS_FUNCTION, LUCKYRTD_FUNCTION, CASHMAGNET_FUNCTION, CRUMPKIN_FUNCTION,
-		SPINWHEEL_FUNCTION, ROYALDELIVERY_FUNCTION, LOOTRADAR_FUNCTION, EMOTEENLARGER_FUNCTION, SHOWDOWN_FUNCTION, ROYALEEMOTE_FUNCTION, ROYALEEMOTE_MYTHIC_FUNCTION,
-		"Item_EncoreTicket", "Item_EntryTicket", "Item_EscapeTicket", "Item_EternalMidnight", GIANT_FUNCTION, ROYALTITAN_FUNCTION, MEGAHULK_FUNCTION, "Item_GlowingDust",
-		"Item_GoldenKey", FINALE_FUNCTION, FIREWORKS_FUNCTION, "Item_HorsemannEgg", "Item_HotPotato", SIMON_FUNCTION, "Item_InflatableHands", "Item_InflatableHead",
-		"Item_InflatableTorso", "Item_JuggernautDisc", "Item_KickYourself", "Item_LegendEgg1", "Item_LegendEgg2",
-		"Item_LegendEgg3", "Item_LegendEgg4", "Item_LegendEgg5", "Item_LegendEgg6", "Item_LegendEgg7",
-		"Item_MagicCircle", "Item_MapBallot", "Item_MedalShower", "Item_MerasmusEgg", "Item_MonoculusEgg", CASHPACK_FUNCTION, CASHPACK_LARGE_FUNCTION,
-		CASHPACK_HUGE_FUNCTION, CASHPACK_JACKPOT_FUNCTION, TOURTICKET_FUNCTION, RTDALL_NECRO, "Item_Nuke", ARMAGEDDON_FUNCTION, "Item_PandorasCamp", "Item_PartyPack",
-		"Item_PartyPopper", SHIELD_FUNCTION, LAUNCHPAD_FUNCTION, SENTRYCALL_FUNCTION, RISE_FUNCTION, SPELLCALLER_FUNCTION, CHAINLIGHTNING_FUNCTION, METEORSHOWER_FUNCTION, MIRROR_FUNCTION, BLACKHOLE_FUNCTION, TIMECONTROLLER_FUNCTION, AIRDIVE_FUNCTION, "Item_Pinata", "Item_PocketRTD", "Item_QuestAlter", "Item_QueueCutter", WARP_FUNCTION, "Item_Reanimate",
-		RTDALL_SAME, "Item_Saxxy", "Item_SkeletonHordeEgg", "Item_Slender_SpecialRound", "Item_SpaceWarp", "Item_SSfSS",
-		"Item_StackOfChests", "Item_TheDesigner", "Item_ThanosSnap", "Item_WeatherMachine", GIFTAPULT_FUNCTION, SAXTON_FUNCTION, BOTSPAWNER_FUNCTION
-	};
-	for (int i = 0; i < sizeof(known); i++)
-	{
-		if (StrEqual(fn, known[i]))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
 /** Run the in-game effect of consume `eventId`. False = not delivered (refund). */
 static bool Results_ApplyEffect(int client, const ConsumePending pending, const char[] eventId)
 {
@@ -120,6 +88,10 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Summon_Apply(client, fn, eventId);
 	}
+	if (StrEqual(fn, ZOMBIEEGG_FUNCTION))
+	{
+		return Zombies_Apply(client);
+	}
 	if (StrEqual(fn, "Item_EncoreTicket"))
 	{
 		return Encore_Apply(client);
@@ -168,13 +140,25 @@ static bool Results_ApplyEffect(int client, const ConsumePending pending, const 
 	{
 		return Pinata_Apply(client);
 	}
+	if (StrEqual(fn, "Item_TriviaBlitz"))
+	{
+		return Trivia_Apply(client);
+	}
 	if (StrEqual(fn, "Item_ChatMegaphone"))
 	{
 		return Megaphone_Apply(client, eventId); // refunded later when no line comes
 	}
+	if (StrEqual(fn, "Item_CongaLine"))
+	{
+		return Conga_Apply(client);
+	}
 	if (StrEqual(fn, "Item_HotPotato") || StrEqual(fn, SIMON_FUNCTION))
 	{
 		return StrEqual(fn, SIMON_FUNCTION) ? Simon_Apply(client) : Potato_Apply(client);
+	}
+	if (StrEqual(fn, BALLOON_FUNCTION))
+	{
+		return Balloon_Apply(client);
 	}
 	if (LegendEgg_Slot(fn) != 0)
 	{

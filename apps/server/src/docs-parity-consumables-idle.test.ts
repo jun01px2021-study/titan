@@ -198,6 +198,7 @@ describe("consumables", () => {
 			["Team Criticals", define("TEAMCRITS_COOLDOWN", consumables("luck"))],
 			["Chain Lightning", define("CHAINLIGHTNING_COOLDOWN", storm)],
 			["Chat Megaphone", cooldown("megaphone")],
+			["Zombie Horde Egg", cooldown("zombiehorde")],
 			["Meteor Shower", define("METEORSHOWER_COOLDOWN", storm)],
 			[
 				"Black Hole",
@@ -216,6 +217,9 @@ describe("consumables", () => {
 			["Duck Rain", define("DUCKRAIN_COOLDOWN", consumables("duckrain"))],
 			["Hot Potato", cooldown("hotpotato")],
 			["Simon Says", cooldown("simon")],
+			["Conga Line", cooldown("congaline")],
+			["Trivia Blitz", cooldown("triviablitz")],
+			["Bounty Balloon", cooldown("bountyballoon")],
 			["Bot Spawner", define("BOTSPAWNER_COOLDOWN", consumables("botspawner"))],
 			["Horsemann Egg", define("HORSEMANN_COOLDOWN", consumables("horsemann"))],
 			["Saxton Hale Egg", define("SAXTON_COOLDOWN", consumables("saxton"))],

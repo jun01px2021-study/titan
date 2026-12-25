@@ -90,6 +90,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Horsemann_CheckUsable(client);
 	}
+	if (StrEqual(fn, ZOMBIEEGG_FUNCTION))
+	{
+		return Zombies_CheckUsable(client);
+	}
 	if (StrEqual(fn, "Item_PartyPopper"))
 	{
 		return Party_CheckUsable(client);
@@ -126,9 +130,17 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	{
 		return Pinata_CheckUsable(client);
 	}
+	if (StrEqual(fn, "Item_TriviaBlitz"))
+	{
+		return Trivia_CheckUsable(client);
+	}
 	if (StrEqual(fn, "Item_ChatMegaphone"))
 	{
 		return Megaphone_CheckUsable(client);
+	}
+	if (StrEqual(fn, "Item_CongaLine"))
+	{
+		return Conga_CheckUsable(client);
 	}
 	if (StrEqual(fn, "Item_HotPotato"))
 	{
@@ -137,6 +149,10 @@ bool Slots_CheckBatch(int client, const char[] fn)
 	if (StrEqual(fn, SIMON_FUNCTION))
 	{
 		return Simon_CheckUsable(client);
+	}
+	if (StrEqual(fn, BALLOON_FUNCTION))
+	{
+		return Balloon_CheckUsable(client);
 	}
 	int cashSize = CashPack_Size(fn);
 	if (cashSize != -1)
@@ -210,7 +226,7 @@ bool Slots_OpenChoice(int client, int slot, const char[] fn)
 	}
 	else if (NextDeath_Kind(fn) != -1)
 	{
-		NextDeath_Arm(client, slot, NextDeath_Kind(fn)); // #268, #284: consumed at the next death
+		NextDeath_Arm(client, slot, NextDeath_Kind(fn)); // #268, #284, #1252: consumed at the next death
 	}
 	else if (StrEqual(fn, CLASSSWAP_FUNCTION))
 	{
@@ -302,16 +318,19 @@ bool Slots_ModeAllows(const char[] fn)
 	}
 	if (StrEqual(fn, "Item_MapBallot") || StrEqual(fn, "Item_HorsemannEgg") || StrEqual(fn, "Item_PartyPopper")
 		|| StrEqual(fn, "Item_Deflator") || StrEqual(fn, "Item_DudNuke") || StrEqual(fn, "Item_WeatherMachine")
+		|| StrEqual(fn, "Item_TriviaBlitz")
 		|| StrEqual(fn, "Item_PartyPack") || StrEqual(fn, "Item_ContractBooster") || StrEqual(fn, "Item_MedalShower")
+		|| StrEqual(fn, "Item_CongaLine")
 		|| StrEqual(fn, "Item_Pinata") || StrEqual(fn, "Item_ChatMegaphone") || StrEqual(fn, "Item_HotPotato")
+		|| StrEqual(fn, BALLOON_FUNCTION)
 		|| StrEqual(fn, GIFTAPULT_FUNCTION) || StrEqual(fn, SIMON_FUNCTION) || StrEqual(fn, CRUMPKIN_FUNCTION))
 	{
 		// shared-cheat rules (#930, #935, #276, #1245, #891): not in MvM, Attack on Teufort or Dodgeball
 		return Gamemode_SharedCheatRules();
 	}
-	if (StrEqual(fn, CLASSSWAP_FUNCTION) || StrEqual(fn, WARP_FUNCTION) || Giant_Kind(fn) != -1)
+	if (StrEqual(fn, CLASSSWAP_FUNCTION) || StrEqual(fn, WARP_FUNCTION) || Giant_Kind(fn) != -1 || StrEqual(fn, ZOMBIEEGG_FUNCTION))
 	{
-		// #271, #1340, #286: normal servers and MvM; not in boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball
+		// #271, #1340, #286, #887: normal servers and MvM; not in boss modes, Prop Hunt, Deathrun, SF2 or Dodgeball
 		return Gamemode_IsNormalMode() && !Gamemode_IsDodgeball();
 	}
 	if (RtdAll_Is(fn) || StrEqual(fn, FINALE_FUNCTION))

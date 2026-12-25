@@ -84,9 +84,11 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_BeLegend7",
 	"Item_BeMerasmus",
 	"Item_BeSaxtonHale",
+	"Item_BountyBalloon",
 	"Item_ChangeClass",
 	"Item_ChaosRTD",
 	"Item_ChatMegaphone",
+	"Item_CongaLine",
 	"Item_ContractBooster",
 	"Item_Deflator",
 	"Item_DrTrager",
@@ -124,6 +126,7 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_GlowingDust",
 	"Item_GoldenKey",
 	"Item_GrandFinale",
+	"Item_GraveSurprise",
 	"Item_HorsemannEgg",
 	"Item_HotPotato",
 	"Item_SimonSays",
@@ -206,7 +209,9 @@ export const CONSUMABLE_FUNCTIONS = [
 	"Item_StackOfChests",
 	"Item_TheDesigner",
 	"Item_ThanosSnap",
+	"Item_TriviaBlitz",
 	"Item_WeatherMachine",
+	"Item_ZombieHordeEgg",
 ] as const;
 export type ConsumableFunction = (typeof CONSUMABLE_FUNCTIONS)[number];
 
@@ -228,7 +233,7 @@ export const STACK_OF_CHESTS_TABLE: readonly {
 ];
 
 /** Basket of Eggs (legacy egg/basketofeggs.sp): every player gets one random egg. */
-export const BASKET_OF_EGGS_IDS = [3686, 3687, 3688] as const;
+export const BASKET_OF_EGGS_IDS = [3686, 3687, 3688, 4114] as const;
 
 /** Max recipients of a server-wide consumable grant (one per present player). */
 export const MAX_CONSUMABLE_RECIPIENTS = 101;

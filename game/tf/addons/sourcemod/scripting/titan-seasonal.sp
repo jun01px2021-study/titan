@@ -44,7 +44,8 @@
 // TitanSeasonal_EffectPercent and TitanSeasonal_EffectAt tell titan-supply and
 // titan-players. fools_ducks: ducks out of hurt players in April Fools (#100).
 // The server XP meter (xpmeter_pure, xpmeter: #127): XP earned in play fills it,
-// and a full one brings the Wheel of Fate of titan-consumables.
+// and a full one brings the Wheel of Fate of titan-consumables. TitanSeasonal_CanSpawnZombies /
+// TitanSeasonal_SpawnZombie: zombies for its zombie items (horde.sp, #887, #1252).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -176,6 +177,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	CreateNative("TitanSeasonal_NewYearPassed", Native_NewYearPassed); // the contract of titan-law (newyear_notice.sp)
 	CreateNative("TitanSeasonal_EffectPercent", Native_EffectPercent); // titan-supply (effects.sp)
 	CreateNative("TitanSeasonal_EffectAt", Native_EffectAt); // !events of titan-players
+	CreateNative("TitanSeasonal_CanSpawnZombies", Native_CanSpawnZombies); // the zombie items of titan-consumables (horde.sp)
+	CreateNative("TitanSeasonal_SpawnZombie", Native_SpawnZombie);
 	RegPluginLibrary(TITAN_SEASONAL_LIBRARY);
 	return APLRes_Success;
 }

@@ -40,6 +40,7 @@
 #define TITAN_XP_KILL "xp:kill"
 #define TITAN_XP_MISSION_COMPLETED "xp:missionCompleted"
 #define TITAN_XP_ODDITY "xp:oddity"
+#define TITAN_XP_PARTY_ITEM "xp:partyItem"
 #define TITAN_XP_PIN_KNOCKED "xp:pinKnocked"
 #define TITAN_XP_QUAD_KILL "xp:quadKill"
 #define TITAN_XP_REVIVE "xp:revive"

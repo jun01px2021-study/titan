@@ -49,6 +49,7 @@ export const ECONOMY_XP_BASE = {
 	kill: 30,
 	missionCompleted: 2000,
 	oddity: 25,
+	partyItem: 50,
 	pinKnocked: 0.1,
 	quadKill: 45,
 	revive: 15,
@@ -109,6 +110,11 @@ const XP_REASON_RATES: Record<EconomyXpReason, XpReasonRate> = {
 		description: "Oddity collectible picked up.",
 		perDay: 200,
 		perMinute: 5,
+	},
+	partyItem: {
+		description: "Won a party item's game (Bounty Balloon and friends).",
+		perDay: 40,
+		perMinute: 2,
 	},
 	pinKnocked: {
 		description: "Bowling pin knocked.",
