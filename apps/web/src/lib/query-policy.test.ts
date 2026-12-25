@@ -169,6 +169,8 @@ describe("livePoll", () => {
 			expect(livePoll(15_000)(query)).toBe(45_000);
 			// A running game keeps its pace.
 			expect(livePoll(3000)(query)).toBe(3000);
+			// A poll that follows a countdown slows itself.
+			expect(livePoll(15_000, { paced: true })(query)).toBe(15_000);
 		} finally {
 			if (had) {
 				Object.defineProperty(globalThis, "document", had);

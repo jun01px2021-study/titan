@@ -120,10 +120,12 @@ export interface PolledQuery<TData> {
  * may depend on the data (e.g. stop once a round ended, live or not). The
  * live layer refetches these queries when the stream drops, so the new
  * interval applies at once (`lib/live/cache-sync.ts`). Low performance mode
- * asks less often ({@link calmer}).
+ * asks less often ({@link calmer}); with `paced`, `base` does that itself, for
+ * a poll that must not be late for the end of a countdown.
  */
 export function livePoll<TData>(
-	base: number | false | ((data: TData | undefined) => number | false)
+	base: number | false | ((data: TData | undefined) => number | false),
+	{ paced = false }: { paced?: boolean } = {}
 ) {
 	return (query: PolledQuery<TData>): number | false => {
 		const interval = typeof base === "function" ? base(query.state.data) : base;
@@ -136,7 +138,7 @@ export function livePoll<TData>(
 				retryAfterOf(query.state.error) ?? 0
 			);
 		}
-		return pollInterval(calmer(interval), query.state);
+		return pollInterval(paced ? interval : calmer(interval), query.state);
 	};
 }
 
