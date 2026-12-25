@@ -27,13 +27,14 @@ import {
 	banBoardHref,
 	banBoardQuery,
 	banBoardView,
+	banNoun,
 } from "@/lib/ban-board";
 import type { PageSearchParams } from "@/lib/search-query";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
 	description:
-		"Every ban on Titan's TF2 servers and website: who was banned, why, for how long, where, and whether the ban is still active, expired or lifted.",
+		"Every ban on Titan's TF2 servers and website, and the old mutes and gags: who, why, for how long, where, and whether it is still active, expired or lifted.",
 	path: BAN_BOARD_PATH,
 	title: "Ban Board",
 });
@@ -62,20 +63,28 @@ function NoBans({ view, total }: { view: BanBoardView; total: number }) {
 			</Empty>
 		);
 	}
-	if (view.steamId && !view.q && view.status === "all") {
+	const filtered = view.status !== "all" || view.type !== "all";
+	if (view.steamId && !view.q && !filtered) {
 		return (
 			<Empty className="border border-dashed">
 				<EmptyHeader>
 					<EmptyTitle>No bans for this player</EmptyTitle>
 					<EmptyDescription>
-						This player has never been banned on Titan.
+						This player has never been banned on Titan, and has no mutes or
+						gags from the old SourceBans.
 					</EmptyDescription>
 				</EmptyHeader>
 			</Empty>
 		);
 	}
-	if (view.q || view.steamId || view.status !== "all") {
-		return <NoMatches clearHref={banBoardHref()} query={view.q} what="bans" />;
+	if (view.q || view.steamId || filtered) {
+		return (
+			<NoMatches
+				clearHref={banBoardHref()}
+				query={view.q}
+				what={banNoun(view.type)[1]}
+			/>
+		);
 	}
 	return (
 		<Empty className="border border-dashed">
@@ -108,18 +117,18 @@ export default async function BanBoardPage({
 				data={breadcrumbList([{ name: "Ban Board", path: BAN_BOARD_PATH }])}
 			/>
 			<PageHeader
-				description="Every ban on our servers and the website, newest first. Search a player by name or SteamID64."
+				description="Every ban on our servers and the website, and the mutes and gags from the old SourceBans, newest first. Search a player by name or SteamID64."
 				title="Ban Board"
 			/>
 			<OwnStrikes className="mb-4" />
-			<RememberedList choices="status" linkedBy="q steamId" name="bans">
+			<RememberedList choices="type status" linkedBy="q steamId" name="bans">
 				<div className="mb-4 space-y-2">
 					<BanBoardToolbar view={view} />
 					<PlayerFilterChip name={banned?.player.name} view={view} />
 					<SearchSummary
 						clearHref={banBoardHref({ ...view, q: "" })}
 						count={data.total}
-						noun={["ban", "bans"]}
+						noun={banNoun(view.type)}
 						query={view.q}
 					/>
 				</div>

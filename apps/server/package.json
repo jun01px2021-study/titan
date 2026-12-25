@@ -5,6 +5,7 @@
   "main": "src/index.ts",
   "scripts": {
     "admin-xp:backfill": "bun src/scripts/backfill-admin-xp.ts",
+    "bans:import-comms": "bun src/scripts/import-sourcebans-comms.ts",
     "bans:restore-sourcebans": "bun src/scripts/restore-sourcebans-bans.ts",
     "bounty-heads:backfill": "bun src/scripts/backfill-bounty-heads.ts",
     "build": "tsdown",

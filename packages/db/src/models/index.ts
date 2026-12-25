@@ -230,6 +230,8 @@ export * from "./social-news";
 export * from "./social-pending-replies";
 export * from "./social-post-drafts";
 export * from "./social-post-visibility";
+// Old SourceBans mutes and gags, shown on the Ban Board only (#433).
+export * from "./sourcebans-comms";
 // The labelled sponsor line in the game chat and on the chat page (#99).
 export * from "./sponsor-lines";
 // Daily contracts a sponsor pays for, and their payouts (#174).

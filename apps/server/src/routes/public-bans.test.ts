@@ -3,7 +3,8 @@
 // publicly; the status of each ban (active, expired, lifted) and the filters
 // (status, steamId, a name or SteamID64 search) pick the right rows, newest
 // first; nothing private (addresses, notes, emails, who issued or lifted a
-// ban) is in the answer.
+// ban) is in the answer. The mutes and gags of the old SourceBans come only
+// when `type` asks for them, and are never active.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import {
@@ -18,8 +19,14 @@ process.env.JOBS_ENABLED = "false";
 process.env.GAME_REV_WATCHER = "false";
 process.env.CLIENT_IP_HEADER = "x-real-ip";
 
-const { BanModel, mongoose, ProfileModel, SessionModel, UserModel } =
-	await import("@hype/db");
+const {
+	BanModel,
+	mongoose,
+	ProfileModel,
+	SessionModel,
+	SourceBansCommModel,
+	UserModel,
+} = await import("@hype/db");
 const { createApp } = await import("../app");
 const { auth } = await import("../services");
 const { ENV } = await import("../env.server");
@@ -45,6 +52,7 @@ interface Row {
 	reason: string;
 	servers: string[];
 	status: string;
+	type: string;
 }
 
 interface Board {
@@ -85,6 +93,7 @@ function keysOf(value: unknown, into = new Set<string>()): Set<string> {
 let banned: { id: string; steamId: string };
 let other: { id: string; steamId: string };
 let clean: { id: string; steamId: string };
+let muted: { id: string; steamId: string };
 const staffId = new mongoose.Types.ObjectId();
 
 beforeAll(async () => {
@@ -92,9 +101,11 @@ beforeAll(async () => {
 	await Promise.all(
 		[UserModel, SessionModel, ProfileModel, BanModel].map((m) => m.init())
 	);
+	await SourceBansCommModel.init();
 	banned = await makeUser(env, "user", "Zebra Cheater");
 	other = await makeUser(env, "user", "Quokka Spammer");
 	clean = await makeUser(env, "user", "Clean Player");
+	muted = await makeUser(env, "user", "Walrus Singer");
 	const now = Date.now();
 	await BanModel.create([
 		{
@@ -132,6 +143,33 @@ beforeAll(async () => {
 			reason: "Griefing",
 			servers: ["tag:mvm"],
 			steamId: other.steamId,
+		},
+	]);
+	await SourceBansCommModel.create([
+		{
+			createdAt: new Date(now - 2.5 * DAY),
+			expiresAt: new Date(now + 30 * DAY),
+			reason: "Loud music",
+			sbppId: 71,
+			steamId: other.steamId,
+			type: "mute",
+		},
+		{
+			createdAt: new Date(now - 90 * DAY),
+			permanent: true,
+			reason: "Chat ads",
+			sbppId: 72,
+			steamId: muted.steamId,
+			type: "gag",
+		},
+		{
+			createdAt: new Date(now - 100 * DAY),
+			permanent: true,
+			reason: "Screaming",
+			revokedAt: new Date(now - 99 * DAY),
+			sbppId: 73,
+			steamId: muted.steamId,
+			type: "mute",
 		},
 	]);
 }, 60_000);
@@ -221,8 +259,75 @@ describe("GET /api/core/bans", () => {
 		expect(body.items.map((b) => b.reason)).toEqual(["Aimbot"]);
 	});
 
+	const board = async (query: string) =>
+		(await (await get(`/api/core/bans?${query}`)).json()) as Board;
+	const reasonsOf = async (query: string) =>
+		(await board(query)).items.map((b) => b.reason);
+
+	test("type picks bans, old mutes and gags, or all; bans without it", async () => {
+		const bans = await board("");
+		expect(bans.items.every((b) => b.type === "ban")).toBe(true);
+		expect(await board("type=ban")).toEqual(bans);
+		expect(await reasonsOf("type=mute")).toEqual(["Loud music", "Screaming"]);
+		expect(await reasonsOf("type=gag")).toEqual(["Chat ads"]);
+		const all = await board("type=all");
+		expect(all.total).toBe(7);
+		expect(all.items.map((b) => b.reason)).toEqual([
+			"Griefing",
+			"Toxic chat",
+			"Loud music",
+			"Mic spam",
+			"Aimbot",
+			"Chat ads",
+			"Screaming",
+		]);
+		expect((await get("/api/core/bans?type=nope")).status).toBe(400);
+	});
+
+	test("an old mute or gag is over, also with time left or no end", async () => {
+		const { items } = await board("type=all");
+		const gag = items.find((b) => b.type === "gag");
+		expect(gag).toMatchObject({
+			expiresAt: null,
+			id: "SB-72",
+			permanent: true,
+			player: { name: "Walrus Singer" },
+			servers: [],
+			status: "expired",
+		});
+		expect(await reasonsOf("type=all&status=active")).toEqual([
+			"Griefing",
+			"Aimbot",
+		]);
+		expect(await reasonsOf("type=mute&status=active")).toEqual([]);
+		expect(await reasonsOf("type=all&status=expired")).toEqual([
+			"Loud music",
+			"Mic spam",
+			"Chat ads",
+		]);
+		expect(await reasonsOf("type=all&status=lifted")).toEqual([
+			"Toxic chat",
+			"Screaming",
+		]);
+	});
+
+	test("search, steamId and pages go over both", async () => {
+		expect(await reasonsOf("type=all&q=walrus")).toEqual([
+			"Chat ads",
+			"Screaming",
+		]);
+		expect((await board(`type=all&steamId=${other.steamId}`)).total).toBe(4);
+		const second = await board("type=all&limit=3&page=2");
+		expect(second.pages).toBe(3);
+		expect(second.items.map((b) => b.reason)).toEqual([
+			"Mic spam",
+			"Aimbot",
+			"Chat ads",
+		]);
+	});
+
 	test("nothing private is in the answer", async () => {
-		const text = await (await get("/api/core/bans")).text();
+		const text = await (await get("/api/core/bans?type=all")).text();
 		const keys = keysOf(JSON.parse(text));
 		for (const key of PRIVATE_KEYS) {
 			expect(`${key}: ${keys.has(key)}`).toBe(`${key}: false`);
@@ -255,6 +360,27 @@ describe("GET /api/social/profiles/:steamId/bans", () => {
 			expect(`${key}: ${keys.has(key)}`).toBe(`${key}: false`);
 		}
 		expect(text).not.toContain(String(staffId));
+	});
+
+	test("old mutes and gags are listed when asked for, never active", async () => {
+		const path = `/api/social/profiles/${muted.steamId}/bans`;
+		expect(await (await get(path)).json()).toEqual({
+			active: false,
+			items: [],
+			total: 0,
+		});
+		const body = (await (await get(`${path}?type=all`)).json()) as {
+			active: boolean;
+			items: Row[];
+			total: number;
+		};
+		expect(body.active).toBe(false);
+		expect(body.total).toBe(2);
+		expect(body.items.map((b) => [b.type, b.status])).toEqual([
+			["gag", "expired"],
+			["mute", "lifted"],
+		]);
+		expect((await get(`${path}?type=nope`)).status).toBe(400);
 	});
 
 	test("a player with no ban has an empty history", async () => {

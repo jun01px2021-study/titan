@@ -7,12 +7,11 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { cn } from "@hype/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import { banWhereLabel } from "@/lib/ban-board";
 
-import { BanIssued, BanLength, BanPlayer } from "./ban-cells";
+import { BanIssued, BanLength, BanPlayer, BanType } from "./ban-cells";
 import { BanStatusBadge } from "./ban-status-badge";
 
 interface ListProps {
@@ -31,6 +30,7 @@ function BanTable({ bans, now, words }: ListProps) {
 				<TableHeader>
 					<TableRow>
 						<TableHead>Player</TableHead>
+						<TableHead>Type</TableHead>
 						<TableHead>Reason</TableHead>
 						<TableHead>Issued</TableHead>
 						<TableHead>Length</TableHead>
@@ -43,6 +43,9 @@ function BanTable({ bans, now, words }: ListProps) {
 						<TableRow key={ban.id}>
 							<TableCell className="max-w-56">
 								<BanPlayer ban={ban} words={words} />
+							</TableCell>
+							<TableCell>
+								<BanType type={ban.type} />
 							</TableCell>
 							<TableCell className="min-w-48 max-w-sm whitespace-normal break-words">
 								{ban.reason || (
@@ -70,17 +73,9 @@ function BanTable({ bans, now, words }: ListProps) {
 }
 
 /** One label and value of a phone card. */
-function Fact({
-	children,
-	className,
-	label,
-}: {
-	children: ReactNode;
-	className?: string;
-	label: string;
-}) {
+function Fact({ label, children }: { label: string; children: ReactNode }) {
 	return (
-		<div className={cn("min-w-0", className)}>
+		<div className="min-w-0">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
 			<dd className="text-sm">{children}</dd>
 		</div>
@@ -109,9 +104,10 @@ function BanCards({ bans, now, words }: ListProps) {
 						<Fact label="Length">
 							<BanLength ban={ban} now={now} />
 						</Fact>
-						<Fact className="col-span-2" label="Where">
-							{banWhereLabel(ban)}
+						<Fact label="Type">
+							<BanType type={ban.type} />
 						</Fact>
+						<Fact label="Where">{banWhereLabel(ban)}</Fact>
 					</dl>
 				</li>
 			))}

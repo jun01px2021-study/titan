@@ -10,16 +10,17 @@ import { ListFilters } from "@/components/site/list-filters";
 import { ListSearch } from "@/components/site/list-search";
 import {
 	BAN_STATUS_OPTIONS,
+	BAN_TYPE_OPTIONS,
 	type BanBoardView,
 	banBoardHref,
 } from "@/lib/ban-board";
 
 /** The URL params the filters set (the search box has `q`). */
-const FILTER_PARAMS = ["status", "steamId"] as const;
+const FILTER_PARAMS = ["type", "status", "steamId"] as const;
 
 /**
- * The search box and the status filter (behind a Filters button in a sheet
- * from the bottom on a phone), all kept in the address.
+ * The search box and the type and status filters (behind a Filters button in a
+ * sheet from the bottom on a phone), all kept in the address.
  */
 export function BanBoardToolbar({ view }: { view: BanBoardView }) {
 	return (
@@ -33,7 +34,14 @@ export function BanBoardToolbar({ view }: { view: BanBoardView }) {
 		>
 			<ListFilters params={FILTER_PARAMS} showLabel="Show bans">
 				<ListFilter
-					allLabel="All bans"
+					allLabel="All types"
+					label="Type"
+					options={BAN_TYPE_OPTIONS}
+					param="type"
+					value={view.type === "all" ? "" : view.type}
+				/>
+				<ListFilter
+					allLabel="Any status"
 					label="Status"
 					options={BAN_STATUS_OPTIONS}
 					param="status"

@@ -14,13 +14,13 @@ import Link from "next/link";
 import { ViewerDate } from "@/components/core/viewer-date";
 import { banWhereLabel, playerBansHref } from "@/lib/ban-board";
 
-import { BanLength } from "./ban-cells";
+import { BanLength, BanType } from "./ban-cells";
 import { BanStatusBadge } from "./ban-status-badge";
 
 /**
  * The "Ban history" card of a profile (titantf/titan#433): the player's
- * latest bans and a link to all of them on the Ban Board. Nothing for a
- * player who was never banned.
+ * latest bans, old SourceBans mutes and gags among them, and a link to all of
+ * them on the Ban Board. Nothing for a player with none.
  */
 export function ProfileBanHistory({
 	history,
@@ -40,9 +40,7 @@ export function ProfileBanHistory({
 		<Card size="sm">
 			<CardHeader>
 				<CardTitle>Ban history</CardTitle>
-				<CardDescription>
-					{history.total === 1 ? "1 ban" : `${history.total} bans`} on record
-				</CardDescription>
+				<CardDescription>{history.total} on record</CardDescription>
 				{history.active ? (
 					<CardAction>
 						<Badge variant="destructive">Active ban</Badge>
@@ -60,6 +58,9 @@ export function ProfileBanHistory({
 								<BanStatusBadge status={ban.status} />
 							</div>
 							<div className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground text-xs">
+								<span className="text-foreground">
+									<BanType type={ban.type} />
+								</span>
 								<span>
 									Issued <ViewerDate at={ban.createdAt} />
 								</span>

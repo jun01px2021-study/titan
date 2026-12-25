@@ -9,7 +9,9 @@ import {
 	banBoardView,
 	banDurationLabel,
 	banHasEnded,
+	banNoun,
 	banWhereLabel,
+	endedWithSourceBans,
 	playerBansHref,
 } from "./ban-board";
 
@@ -22,18 +24,26 @@ describe("banBoardView", () => {
 			q: "",
 			status: "all",
 			steamId: "",
+			type: "all",
 		});
 	});
 
-	test("reads status, search, player and page", () => {
+	test("reads type, status, search, player and page", () => {
 		expect(
 			banBoardView({
 				page: "3",
 				q: "  scout  ",
 				status: "lifted",
 				steamId: STEAM_ID,
+				type: "gag",
 			})
-		).toEqual({ page: 3, q: "scout", status: "lifted", steamId: STEAM_ID });
+		).toEqual({
+			page: 3,
+			q: "scout",
+			status: "lifted",
+			steamId: STEAM_ID,
+			type: "gag",
+		});
 	});
 
 	test("an edited link falls back instead of breaking", () => {
@@ -42,8 +52,9 @@ describe("banBoardView", () => {
 				page: "-4",
 				status: "nope",
 				steamId: "STEAM_0:1:123",
+				type: "kick",
 			})
-		).toEqual({ page: 1, q: "", status: "all", steamId: "" });
+		).toEqual({ page: 1, q: "", status: "all", steamId: "", type: "all" });
 		expect(banBoardView({ page: "abc" }).page).toBe(1);
 		expect(banBoardView({ page: "99999999" }).page).toBe(10_000);
 		expect(banBoardView({ q: "x".repeat(100) }).q).toHaveLength(64);
@@ -56,7 +67,7 @@ describe("banBoardView", () => {
 describe("board links and API query", () => {
 	test("defaults stay out of the address", () => {
 		expect(banBoardHref()).toBe("/bans");
-		expect(banBoardHref({ q: "", status: "all" })).toBe("/bans");
+		expect(banBoardHref({ q: "", status: "all", type: "all" })).toBe("/bans");
 		expect<string>(banBoardHref({ q: "pyro", status: "active" })).toBe(
 			"/bans?q=pyro&status=active"
 		);
@@ -70,24 +81,31 @@ describe("board links and API query", () => {
 	});
 
 	test("a page link keeps the search and the filters", () => {
-		const view = banBoardView({ q: "pyro", status: "expired" });
+		const view = banBoardView({ q: "pyro", status: "expired", type: "mute" });
 		expect<string>(banBoardPageHref(view, 2)).toBe(
-			"/bans?page=2&q=pyro&status=expired"
+			"/bans?page=2&q=pyro&status=expired&type=mute"
 		);
 		expect<string>(banBoardPageHref(view, 1)).toBe(
-			"/bans?q=pyro&status=expired"
+			"/bans?q=pyro&status=expired&type=mute"
 		);
 	});
 
-	test("the API query keeps page and limit, drops the defaults", () => {
+	test("the API query keeps page, limit and type, drops the other defaults", () => {
 		expect<Record<string, unknown>>(
-			banBoardQuery({ page: 2, q: "", status: "all", steamId: STEAM_ID })
+			banBoardQuery({
+				page: 2,
+				q: "",
+				status: "all",
+				steamId: STEAM_ID,
+				type: "all",
+			})
 		).toEqual({
 			limit: 25,
 			page: 2,
 			q: undefined,
 			status: undefined,
 			steamId: STEAM_ID,
+			type: "all",
 		});
 	});
 });
@@ -143,6 +161,25 @@ describe("banHasEnded and banWhereLabel", () => {
 			false
 		);
 		expect(banHasEnded({ expiresAt: null }, now)).toBe(false);
+	});
+
+	test("an old mute with time left or no end ended with SourceBans", () => {
+		const now = Date.parse("2026-06-01T00:00:00.000Z");
+		const mute = { expiresAt: null, status: "expired", type: "mute" } as const;
+		expect(endedWithSourceBans(mute, now)).toBe(true);
+		expect(
+			endedWithSourceBans(
+				{ ...mute, expiresAt: "2026-05-01T00:00:00.000Z" },
+				now
+			)
+		).toBe(false);
+		expect(endedWithSourceBans({ ...mute, status: "lifted" }, now)).toBe(false);
+		expect(endedWithSourceBans({ ...mute, type: "ban" }, now)).toBe(false);
+	});
+
+	test("the list is named after its type", () => {
+		expect(banNoun("gag")).toEqual(["gag", "gags"]);
+		expect(banNoun("all")[1]).toBe("entries");
 	});
 
 	test("all servers, or the ones the ban names", () => {

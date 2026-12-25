@@ -6,10 +6,10 @@ import { searchWords } from "@hype/contracts/search-words";
 import { InfiniteEnd } from "@/components/site/infinite-list";
 import { useEndless } from "@/components/site/use-endless";
 import {
-	BAN_BOARD_PAGE_SIZE,
 	type BanBoardView,
 	banBoardPageHref,
-	banBoardParams,
+	banBoardQuery,
+	banNoun,
 } from "@/lib/ban-board";
 
 import { BanList } from "./ban-list";
@@ -32,10 +32,7 @@ export function BanBoardList({
 		first,
 		key: (ban) => ban.id,
 		path: "/api/core/bans",
-		query: {
-			...banBoardParams({ ...view, page: 1 }),
-			limit: BAN_BOARD_PAGE_SIZE,
-		},
+		query: { ...banBoardQuery(view), page: undefined },
 		queryKey: ["bans", "board"],
 	});
 	const next =
@@ -48,7 +45,7 @@ export function BanBoardList({
 			<InfiniteEnd
 				count={items.length}
 				nextHref={next}
-				noun="bans"
+				noun={banNoun(view.type)[1]}
 				query={list}
 				skeletonClassName="h-28 rounded-lg md:h-14"
 			/>

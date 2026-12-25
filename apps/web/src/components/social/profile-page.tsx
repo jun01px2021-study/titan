@@ -200,11 +200,12 @@ async function sponsoredOf(steamId: string): Promise<SponsoredServers | null> {
 	return sponsored && sponsored.servers.length > 0 ? sponsored : null;
 }
 
-/** Their bans as the public Ban Board has them (#433); null without an answer. */
+/** Their bans, old mutes and gags as the Ban Board has them (#433); null without an answer. */
 function banHistoryOf(steamId: string): Promise<PlayerBanHistory | null> {
 	return STEAMID64_RE.test(steamId)
 		? apiGetPublicOrNull<PlayerBanHistory>(
-				`/api/social/profiles/${steamId}/bans`
+				`/api/social/profiles/${steamId}/bans`,
+				{ type: "all" }
 			).catch(() => null)
 		: Promise.resolve(null);
 }

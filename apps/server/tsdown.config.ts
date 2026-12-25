@@ -30,6 +30,8 @@ export default defineConfig({
 	// collectable-usable-fix turns collectable copies of usable items back into
 	// the plain item (#821, dry run by default); restore-sourcebans-bans puts
 	// the SourceBans bans lifted on 14 Dec 2026 back (#600, dry run by default);
+	// import-sourcebans-comms puts the old SourceBans mutes and gags on the Ban
+	// Board (#433, rerunnable, dry run by default);
 	// settle-full-quests completes and pays daily contracts stuck at their goal
 	// (#1434, rerunnable, dry run by default);
 	// backfill-weapon-rarity gives the custom weapons kept before #1656 the
@@ -91,6 +93,7 @@ export default defineConfig({
 		"gallery-import": "./src/scripts/gallery-import.ts",
 		"give-item": "./src/scripts/give-item.ts",
 		"held-steps": "./src/scripts/held-steps.ts",
+		"import-sourcebans-comms": "./src/scripts/import-sourcebans-comms.ts",
 		index: "./src/index.ts",
 		"move-adopted-pets": "./src/scripts/move-adopted-pets.ts",
 		"move-updates": "./src/scripts/move-updates.ts",
