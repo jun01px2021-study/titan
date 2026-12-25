@@ -27,7 +27,7 @@ import mdl_glb  # noqa: E402
 import vmt  # noqa: E402
 import vtf  # noqa: E402
 from add_clips import read_glb, write_glb  # noqa: E402
-from mdl_material import as_multiplied, over_base  # noqa: E402
+from mdl_material import as_multiplied, at_most, over_base  # noqa: E402
 from pet_models import game_reader  # noqa: E402
 from taunt_props import ITEM_TURN  # noqa: E402
 from team_look import blu_look, params, team_pairs  # noqa: E402
@@ -80,8 +80,7 @@ def item_model(read, model):
 def save_texture(read, name, path, over):
     """A game texture as a WebP of the size the items have, alpha kept. `over`:
     how far its paint takes the place of its colour."""
-    image = vtf.load(read(f"materials/{name}.vtf")).convert("RGBA")
-    image.thumbnail((TEXTURE_SIZE, TEXTURE_SIZE))
+    image = at_most(vtf.load(read(f"materials/{name}.vtf")).convert("RGBA"), TEXTURE_SIZE)
     if over:
         image = as_multiplied(image, over)
     os.makedirs(os.path.dirname(path), exist_ok=True)

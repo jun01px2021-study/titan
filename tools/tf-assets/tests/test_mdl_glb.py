@@ -205,6 +205,11 @@ class MdlGlbTest(unittest.TestCase):
             self.assertEqual(Image.open(io.BytesIO(data)).mode, mode)
             self.assertEqual(named(3), {"extensions": {"EXT_texture_webp": {"source": 3}}})
 
+    def test_a_smaller_texture_keeps_the_colour_under_its_mask(self):
+        small = mdl_material.at_most(Image.new("RGBA", (8, 4), (200, 40, 90, 0)), 4)
+        self.assertEqual((small.size, small.getpixel((1, 1))), ((4, 2), (200, 40, 90, 0)))
+        self.assertIs(mdl_material.at_most(small, 4), small)
+
     def test_web_gives_unused_materials_no_texture(self):
         read = {"materials/models/body.vmt": VMT}.get
         warnings = []

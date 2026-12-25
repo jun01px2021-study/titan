@@ -56,6 +56,19 @@ def as_multiplied(image, much):
     return Image.frombytes("RGBA", image.size, bytes(out))
 
 
+def at_most(image, size):
+    """The picture no larger than `size` a side. Its alpha gets smaller apart:
+    the game keeps masks in it, and Pillow loses the colour under a mask of 0."""
+    scale = size / max(image.size)
+    if scale >= 1:
+        return image
+    small = [max(1, round(side * scale)) for side in image.size]
+    colours = image.convert("RGB").resize(small, 1)
+    if "A" in image.getbands():
+        colours.putalpha(image.getchannel("A").resize(small, 1))
+    return colours
+
+
 class Textures:
     """Each game texture once, as a PNG in the GLB (a WebP for the web)."""
 
@@ -101,11 +114,7 @@ class Textures:
         except Exception as error:  # an odd format: left off, noted
             self.warnings.append(f"texture {key}: {error}")
             return None
-        if max(image.size) > self.size:
-            scale = self.size / max(image.size)
-            image = image.resize(
-                (max(1, round(image.width * scale)), max(1, round(image.height * scale))), 1
-            )
+        image = at_most(image, self.size)
         if glow:
             image = as_light(image)
         elif over:
