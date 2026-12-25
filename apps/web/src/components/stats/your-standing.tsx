@@ -120,7 +120,15 @@ export function YourStanding({
 	const sample = useMemo(() => sampleStanding(scope), [scope]);
 
 	if (me.isPending) {
-		return null;
+		// Holds the line's place, so the table under it does not move.
+		return (
+			<p
+				aria-hidden
+				className={`${PANEL} invisible bg-tint text-[13px] text-muted-foreground`}
+			>
+				Sign in with Steam to see your own rank on this board.
+			</p>
+		);
 	}
 	if (!signedIn) {
 		return (

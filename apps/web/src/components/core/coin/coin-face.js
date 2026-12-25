@@ -46,6 +46,18 @@ export const TEAM_ENAMEL = {
 	red: { ...ENAMEL, rgb: [0xa2, 0x0a, 0x1c] },
 };
 
+/** Pixel rows of a face map worked out in one step. */
+const STEP_ROWS = 16;
+
+/** Runs a build made of steps to its end and returns what it built. */
+export function finish(steps) {
+	let step = steps.next();
+	while (!step.done) {
+		step = steps.next();
+	}
+	return step.value;
+}
+
 function canvas2d(size) {
 	const c = document.createElement("canvas");
 	c.width = size;
@@ -64,9 +76,10 @@ function traceRing(ctx, size) {
  * mark on a satin field, and a colour map: a dark mark on gold, or with
  * `enamel` (ENAMEL, or a team's) a gold mark on that enamel, which also
  * gets a metalness map (enamel is not metal). `traceLine` traces the fine line
- * that runs inside the edge. Drawn once per stage and face.
+ * that runs inside the edge. Drawn once per stage and face, in short steps
+ * (a generator), so a page can do it in idle time.
  */
-function faceMaps(size, drawMark, enamel = null, traceLine = traceRing) {
+function* faceMapSteps(size, drawMark, enamel = null, traceLine = traceRing) {
 	const [, h] = canvas2d(size);
 	h.fillStyle = "#000";
 	h.fillRect(0, 0, size, size);
@@ -74,6 +87,7 @@ function faceMaps(size, drawMark, enamel = null, traceLine = traceRing) {
 	h.filter = `blur(${size / 90}px)`;
 	h.globalAlpha = 0.55;
 	drawMark(h, size, 30);
+	yield;
 	h.filter = `blur(${size / 400}px)`;
 	h.globalAlpha = 1;
 	drawMark(h, size, 0);
@@ -84,7 +98,9 @@ function faceMaps(size, drawMark, enamel = null, traceLine = traceRing) {
 	h.beginPath();
 	traceLine(h, size);
 	h.stroke();
+	yield;
 	const src = h.getImageData(0, 0, size, size).data;
+	yield;
 
 	// A crisp mask of the mark (with a hair of its shoulder) for the colours.
 	const [, mk] = canvas2d(size);
@@ -99,7 +115,9 @@ function faceMaps(size, drawMark, enamel = null, traceLine = traceRing) {
 		traceLine(mk, size);
 		mk.stroke();
 	}
+	yield;
 	const mask = mk.getImageData(0, 0, size, size).data;
+	yield;
 
 	const [normal, n] = canvas2d(size);
 	const out = n.createImageData(size, size);
@@ -117,6 +135,9 @@ function faceMaps(size, drawMark, enamel = null, traceLine = traceRing) {
 	const gold = [0xff, 0xc2, 0x3c];
 	const paint = enamel ? enamel.rgb : null;
 	for (let y = 0; y < size; y += 1) {
+		if (y % STEP_ROWS === 0) {
+			yield;
+		}
 		for (let x = 0; x < size; x += 1) {
 			const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
 			const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
@@ -190,9 +211,11 @@ export function goldLook(studio) {
 
 /**
  * One face: the mark struck in gold, plain or on `enamel`, with a fine line
- * inside its edge (a ring, unless `traceLine` traces another path).
+ * inside its edge (a ring, unless `traceLine` traces another path). In
+ * steps: `finish` runs them all, or run them in idle time.
  */
-export function faceMaterial(mapSize, drawMark, enamel, gold, traceLine) {
+export function* faceMaterialSteps(mapSize, drawMark, enamel, gold, traceLine) {
+	const maps = yield* faceMapSteps(mapSize, drawMark, enamel, traceLine);
 	return new MeshPhysicalMaterial({
 		...gold,
 		...(enamel
@@ -203,7 +226,7 @@ export function faceMaterial(mapSize, drawMark, enamel, gold, traceLine) {
 					specularIntensity: enamel.gloss,
 				}
 			: {}),
-		...faceMaps(mapSize, drawMark, enamel, traceLine),
+		...maps,
 		normalScale: new Vector2(1, 1),
 		roughness: 1,
 	});

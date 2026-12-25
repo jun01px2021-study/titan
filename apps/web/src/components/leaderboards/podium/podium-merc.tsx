@@ -140,9 +140,14 @@ export function PodiumMerc({
 	);
 
 	if (!look) {
+		// In the merc's own box from the start, so nothing moves when he comes.
 		return (
 			<span className="podium-merc" ref={box}>
-				{linked}
+				<PodiumFigureSlot rank={rank}>
+					<span className="podium-merc-stage">
+						<span className="podium-merc-wait">{linked}</span>
+					</span>
+				</PodiumFigureSlot>
 			</span>
 		);
 	}

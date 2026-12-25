@@ -13,6 +13,7 @@ import {
 
 import { setRailKeptOpen, useRailKeptOpen } from "@/hooks/use-rail-kept-open";
 import { RAIL_ID, useRailResize } from "@/hooks/use-rail-resize";
+import { useRailRest } from "@/hooks/use-rail-rest";
 import { useRailWidth } from "@/hooks/use-rail-width";
 import { RAIL_DEFAULT, RAIL_LIMITS, railWidthCss } from "@/lib/rail-width";
 
@@ -31,6 +32,8 @@ const RailHandleContext = createContext<{
  * The open rail's width is one saved choice for both too (#1820): it is
  * `--rail-chosen` here, over the rail, its room and the balance (src/rail.css),
  * and RailResizeHandle on the rail's edge changes it.
+ * Until the pointer moves the rail does not open under it (use-rail-rest.ts),
+ * so a page never jumps aside while it loads.
  * `keptOpen` and `savedWidth` are the layout's read of the cookies, for the
  * first HTML.
  */
@@ -44,6 +47,7 @@ export function RailSidebarProvider({
 > & { keptOpen: boolean; savedWidth: number | null }) {
 	const open = useRailKeptOpen(keptOpen);
 	const { drag, handle, shut, width } = useRailResize(useRailWidth(savedWidth));
+	const rest = useRailRest();
 	return (
 		<RailHandleContext.Provider
 			value={{ ...handle, width: width ?? RAIL_DEFAULT }}
@@ -51,6 +55,7 @@ export function RailSidebarProvider({
 			<SidebarProvider
 				{...props}
 				data-rail-drag={drag}
+				data-rail-rest={rest || undefined}
 				data-rail-shut={(shut && !open) || undefined}
 				onOpenChange={setRailKeptOpen}
 				open={open}

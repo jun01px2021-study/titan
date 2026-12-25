@@ -1,5 +1,6 @@
 "use client";
 
+import type { TradeReputation } from "@hype/contracts/trade-reputation";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowLeftRightIcon } from "lucide-react";
 
@@ -16,13 +17,16 @@ import { useTradeScore } from "./trade-scores";
 export function TradeScore({
 	always = false,
 	className,
+	initial,
 	steamId,
 }: {
 	always?: boolean;
 	className?: string;
+	/** The score, when the page read it on the server. */
+	initial?: TradeReputation | null;
 	steamId?: string | null;
 }) {
-	const reputation = useTradeScore(steamId);
+	const reputation = useTradeScore(steamId, initial);
 	if (!reputation) {
 		return null;
 	}

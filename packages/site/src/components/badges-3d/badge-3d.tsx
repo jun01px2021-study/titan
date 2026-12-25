@@ -151,7 +151,9 @@ export function Badge3D({
 			? JSON.parse(plaqueKey)
 			: null;
 		let badge: LiveBadge | null = null;
+		let begun = false;
 		let cancelled = false;
+		let near = false;
 		const observers: { disconnect: () => void }[] = [];
 		const begin = async () => {
 			const styles = getComputedStyle(box);
@@ -185,11 +187,7 @@ export function Badge3D({
 				w: devicePx(rect.width),
 			});
 			badgeRef.current = badge;
-			const seen = new IntersectionObserver(
-				(list) => badge?.setVisible(list.some((e) => e.isIntersecting)),
-				{ rootMargin: "120px" }
-			);
-			seen.observe(box);
+			badge.setVisible(near);
 			const sized = new ResizeObserver(() => {
 				const r = box.getBoundingClientRect();
 				if (r.width > 0 && r.height > 0) {
@@ -197,12 +195,28 @@ export function Badge3D({
 				}
 			});
 			sized.observe(box);
-			observers.push(seen, sized);
+			observers.push(sized);
+		};
+		// Nothing is read or made for a badge until it is near the screen.
+		const watch = () => {
+			const seen = new IntersectionObserver(
+				(list) => {
+					near = list.at(-1)?.isIntersecting === true;
+					badge?.setVisible(near);
+					if (near && !begun) {
+						begun = true;
+						begin();
+					}
+				},
+				{ rootMargin: "120px" }
+			);
+			seen.observe(box);
+			observers.push(seen);
 		};
 		const hasIdle = "requestIdleCallback" in window;
 		const idle = hasIdle
-			? window.requestIdleCallback(begin, { timeout: 2500 })
-			: window.setTimeout(begin, 1200);
+			? window.requestIdleCallback(watch, { timeout: 2500 })
+			: window.setTimeout(watch, 1200);
 		return () => {
 			cancelled = true;
 			if (hasIdle) {
@@ -285,14 +299,19 @@ export function Badge3D({
 			>
 				{fallback}
 			</span>
-			<canvas
-				aria-hidden
-				className={cn(
-					"pointer-events-none absolute inset-0 size-full opacity-0 transition-opacity duration-300",
-					live && "opacity-100"
-				)}
-				ref={canvasRef}
-			/>
+			{hold || !url ? null : (
+				// No size, so no memory, until the first 3D frame (badge-runtime.ts).
+				<canvas
+					aria-hidden
+					className={cn(
+						"pointer-events-none absolute inset-0 size-full opacity-0 transition-opacity duration-300",
+						live && "opacity-100"
+					)}
+					height={0}
+					ref={canvasRef}
+					width={0}
+				/>
+			)}
 			{interactive && offer && url ? (
 				<ShowIn3dButton
 					className="inset-x-0 top-auto -bottom-2"

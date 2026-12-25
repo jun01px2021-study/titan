@@ -9,7 +9,6 @@ import {
 } from "@hype/contracts/featured-stats";
 import type { FollowCounts } from "@hype/contracts/follows";
 import { htmlToPlainText } from "@hype/contracts/html-text";
-import type { LegendPlayerStats } from "@hype/contracts/legends-stats";
 import type { MemberCardResponse } from "@hype/contracts/member-card";
 import type { PlayerMissionTimes } from "@hype/contracts/mission-times";
 import type { PlayerBanHistory } from "@hype/contracts/public-bans";
@@ -40,6 +39,10 @@ import { ProfileHeader } from "@/components/social/profile-header";
 import { ProfileLegends } from "@/components/social/profile-legends";
 import { maniacTitlesOf } from "@/components/social/profile-maniac";
 import { ProfileMissions } from "@/components/social/profile-missions";
+import {
+	legendStatsOf,
+	profileLateOf,
+} from "@/components/social/profile-reads";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
 import {
 	ProfileSponsoredSlot,
@@ -179,17 +182,6 @@ async function staffProgressOf(steamId: string): Promise<Eligibility | null> {
 	).catch(() => null);
 }
 
-/** The Legends section of the Statistics tab (#870); null when the hunt is
- * off or the profile is private to the viewer. */
-function legendStatsOf(steamId: string): Promise<LegendPlayerStats | null> {
-	if (!STEAMID64_RE.test(steamId)) {
-		return Promise.resolve(null);
-	}
-	return apiGet<LegendPlayerStats>(`/api/legends/stats/players/${steamId}`, {
-		unit: "hour",
-	}).catch(() => null);
-}
-
 /** The stats the player features in the hero (#963), read live. */
 function featuredStatsOf(steamId: string): Promise<FeaturedStatsView | null> {
 	return STEAMID64_RE.test(steamId)
@@ -292,7 +284,7 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 					`/api/social/profiles/${steamId}/card`
 				).catch(() => null)
 			: null,
-		legendStatsOf(steamId),
+		STEAMID64_RE.test(steamId) ? legendStatsOf(steamId) : null,
 		featuredStatsOf(steamId),
 		sponsoredOf(steamId),
 		// Who they are married to (#764): the couples board's row.
@@ -317,6 +309,8 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 				).catch(() => null)
 			: null,
 		STEAMID64_RE.test(steamId) ? maniacTitlesOf(steamId) : [],
+		// The chips that wrapped the header onto new rows when they came late.
+		STEAMID64_RE.test(steamId) ? profileLateOf(steamId) : undefined,
 	]);
 }
 
@@ -355,6 +349,7 @@ export async function ProfilePage({
 		trophies,
 		missions,
 		maniac,
+		late,
 	] = await loadProfilePage(steamId, place);
 	if (!read) {
 		notFound();
@@ -368,7 +363,7 @@ export async function ProfilePage({
 		return (
 			<ProfileFrame data={data} trying={trying}>
 				<ProfileJsonLd data={data} follows={follows} />
-				<ProfileHeader card={card} data={data} follows={follows} />
+				<ProfileHeader card={card} data={data} follows={follows} late={late} />
 				<div className="flex flex-col items-center gap-2 rounded-2xl bg-card px-6 py-14 text-center">
 					<LockIcon className="size-8 text-muted-foreground" />
 					<p className="font-medium">
@@ -398,6 +393,7 @@ export async function ProfilePage({
 					data={data}
 					featured={featured}
 					follows={follows}
+					late={late}
 					streak={streak}
 				/>
 			</CollectorWindowHost>

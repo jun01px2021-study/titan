@@ -39,7 +39,8 @@ import { bodyGeometry, COIN, FACE_Y, studioEnvironment } from "./coin-body.js";
 import { drawClover } from "./coin-clover.js";
 import {
 	ENAMEL,
-	faceMaterial,
+	faceMaterialSteps,
+	finish,
 	GOLD,
 	goldLook,
 	TEAM_ENAMEL,
@@ -47,7 +48,7 @@ import {
 import { buildGem, GEM_FACETS } from "./coin-gem.js";
 import { drawLogo } from "./coin-logo.js";
 import { drawTeamMark } from "./coin-teams.js";
-import { buildTicket } from "./coin-ticket.js";
+import { ticketSteps } from "./coin-ticket.js";
 
 export { drawClover } from "./coin-clover.js";
 export { ENAMEL, GOLD, TEAM_ENAMEL } from "./coin-face.js";
@@ -122,16 +123,15 @@ function assemble(frontMat, backMat, gold, shape = COIN) {
 	return coin;
 }
 
-/** A coin with the same face on both sides. */
-function buildCoinOf(mapSize, drawMark, enamel, studio) {
+/** A coin with the same face on both sides, built in steps. */
+function* coinOfSteps(mapSize, drawMark, enamel, studio) {
 	const gold = goldLook(studio);
-	const face = faceMaterial(mapSize, drawMark, enamel, gold);
+	const face = yield* faceMaterialSteps(mapSize, drawMark, enamel, gold);
 	return assemble(face, face, gold);
 }
 
-/** The credits coin as a group facing +Z (turn it with rotation.y). */
-export function buildCoin(mapSize = 512, studio = null) {
-	return buildCoinOf(
+function creditsSteps(mapSize, studio) {
+	return coinOfSteps(
 		mapSize,
 		(ctx, size, grow) => drawLogo(ctx, size, 1.2, grow),
 		null,
@@ -139,9 +139,13 @@ export function buildCoin(mapSize = 512, studio = null) {
 	);
 }
 
-/** The lucky coin: gold rim, green enamel field, raised gold clover. */
-export function buildLuckyCoin(mapSize = 512, studio = null) {
-	return buildCoinOf(
+/** The credits coin as a group facing +Z (turn it with rotation.y). */
+export function buildCoin(mapSize = 512, studio = null) {
+	return finish(creditsSteps(mapSize, studio));
+}
+
+function luckySteps(mapSize, studio) {
+	return coinOfSteps(
 		mapSize,
 		(ctx, size, grow) => drawClover(ctx, size, 0.66, grow),
 		ENAMEL,
@@ -149,42 +153,58 @@ export function buildLuckyCoin(mapSize = 512, studio = null) {
 	);
 }
 
-/**
- * The coinflip coin: RED's bomb on red enamel on the face towards the
- * viewer, BLU's wrench on blue enamel behind.
- */
-export function buildFlipCoin(mapSize = 512, studio = null) {
+/** The lucky coin: gold rim, green enamel field, raised gold clover. */
+export function buildLuckyCoin(mapSize = 512, studio = null) {
+	return finish(luckySteps(mapSize, studio));
+}
+
+function* flipSteps(mapSize, studio) {
 	const gold = goldLook(studio);
 	const face = (team) =>
-		faceMaterial(
+		faceMaterialSteps(
 			mapSize,
 			(ctx, size, grow) =>
 				drawTeamMark(ctx, size, team, TEAM_FILL, TEAM_BOLD[team] + grow * 0.5),
 			TEAM_ENAMEL[team],
 			gold
 		);
-	return assemble(face("red"), face("blu"), gold, FLIP_SHAPE);
+	const red = yield* face("red");
+	const blu = yield* face("blu");
+	return assemble(red, blu, gold, FLIP_SHAPE);
 }
 
-function buildKind(kind, mapSize, studio) {
+/**
+ * The coinflip coin: RED's bomb on red enamel on the face towards the
+ * viewer, BLU's wrench on blue enamel behind.
+ */
+export function buildFlipCoin(mapSize = 512, studio = null) {
+	return finish(flipSteps(mapSize, studio));
+}
+
+/** Builds `kind` in steps. */
+function* kindSteps(kind, mapSize, studio) {
 	if (kind === "gems") {
 		return buildGem();
 	}
 	if (kind === "tickets") {
-		return buildTicket(mapSize, studio);
+		return yield* ticketSteps(mapSize, studio);
 	}
 	if (kind === FLIP) {
-		return buildFlipCoin(mapSize, studio);
+		return yield* flipSteps(mapSize, studio);
 	}
 	if (kind === "luckycoins") {
-		return buildLuckyCoin(mapSize, studio);
+		return yield* luckySteps(mapSize, studio);
 	}
-	return buildCoin(mapSize, studio);
+	return yield* creditsSteps(mapSize, studio);
 }
+
+/** `kind`, or the credits coin for one the stage does not know. */
+const known = (kind) =>
+	KINDS.includes(kind) || kind === FLIP ? kind : "credits";
 
 /**
  * One WebGL context that draws the currencies and the coinflip coin. `use`
- * picks one, `pose` turns it (`toss` flips the coinflip coin), `draw`
+ * picks one (`kind: null` starts with none), `pose` turns it (`toss` flips the coinflip coin), `draw`
  * renders and copies the frame into a 2D canvas of any size.
  */
 export class CoinStage {
@@ -221,28 +241,52 @@ export class CoinStage {
 		this.mapSize = mapSize;
 		this.models = {};
 		this.kind = "";
-		this.use(kind);
 		this.size = 0;
+		if (kind) {
+			this.use(kind);
+		}
+	}
+
+	/**
+	 * Builds `kind` in short steps without showing it: run them in idle time
+	 * and `use` has nothing left to make.
+	 */
+	*build(kind) {
+		const next = known(kind);
+		if (this.models[next]) {
+			return;
+		}
+		const model = yield* kindSteps(next, this.mapSize, this.studio);
+		// A material's own envMapIntensity only counts with its own envMap
+		// (the scene's environment uses scene.environmentIntensity).
+		model.traverse((o) => {
+			const mat = o.isMesh ? o.material : null;
+			if (mat && !mat.envMap && mat.envMapIntensity !== 1) {
+				o.material.envMap = this.envMap;
+			}
+		});
+		model.visible = false;
+		this.models[next] = model;
+		this.scene.add(model);
+	}
+
+	/** Compiles the shaders of the built `kind`, off the main thread if it can. */
+	async warm(kind) {
+		await this.renderer.compileAsync(
+			this.models[known(kind)],
+			this.camera,
+			this.scene
+		);
 	}
 
 	/** Shows `kind` (built the first time it is used). */
 	use(kind) {
-		const next = KINDS.includes(kind) || kind === FLIP ? kind : "credits";
+		const next = known(kind);
 		if (next === this.kind) {
 			return;
 		}
 		if (!this.models[next]) {
-			const model = buildKind(next, this.mapSize, this.studio);
-			// A material's own envMapIntensity only counts with its own envMap
-			// (the scene's environment uses scene.environmentIntensity).
-			model.traverse((o) => {
-				const mat = o.isMesh ? o.material : null;
-				if (mat && !mat.envMap && mat.envMapIntensity !== 1) {
-					o.material.envMap = this.envMap;
-				}
-			});
-			this.models[next] = model;
-			this.scene.add(model);
+			finish(this.build(next));
 		}
 		for (const [name, model] of Object.entries(this.models)) {
 			model.visible = name === next;
@@ -297,22 +341,47 @@ export class CoinStage {
 		this.pose(POSES[this.kind].yaw + angle, sweep);
 	}
 
-	/** Renders a `px` square frame; returns the WebGL canvas. */
-	render(px) {
+	/** Makes the WebGL canvas `px` square: room for the largest frame. */
+	fit(px) {
 		if (px !== this.size) {
 			this.renderer.setPixelRatio(1);
 			this.renderer.setSize(px, px, false);
 			this.size = px;
 		}
-		this.renderer.render(this.scene, this.camera);
+	}
+
+	/** Renders a `px` square frame; returns the WebGL canvas. */
+	render(px) {
+		this.fit(px);
+		this.renderCorner(px);
 		return this.canvas;
 	}
 
-	/** Renders and copies the frame into a 2D canvas context. */
+	/** Renders a `px` square frame into the canvas's bottom-left corner. */
+	renderCorner(px) {
+		this.renderer.setViewport(0, 0, px, px);
+		this.renderer.setScissor(0, 0, px, px);
+		this.renderer.setScissorTest(true);
+		this.renderer.render(this.scene, this.camera);
+	}
+
+	/**
+	 * Renders and copies the frame into a 2D canvas context. A small frame
+	 * after a large one keeps the canvas: a new size is a new buffer.
+	 */
 	draw(ctx, px) {
-		const frame = this.render(px);
+		if (px > this.size) {
+			this.fit(px);
+		}
+		this.renderCorner(px);
+		this.copy(ctx, px);
+	}
+
+	/** Copies the last drawn frame (`px` square) into another context. */
+	copy(ctx, px) {
 		ctx.clearRect(0, 0, px, px);
-		ctx.drawImage(frame, 0, 0, px, px);
+		// GL counts from the bottom-left corner.
+		ctx.drawImage(this.canvas, 0, this.size - px, px, px, 0, 0, px, px);
 	}
 
 	dispose() {

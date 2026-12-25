@@ -22,3 +22,8 @@ export const TICKET_ENAMEL: typeof ENAMEL;
 export function ticketOutline(inset?: number): [number, number][];
 /** The reward ticket as a group facing +Z (turn it with rotation.y). */
 export function buildTicket(mapSize?: number, studio?: Texture | null): Group;
+/** The same work in small steps, for idle time; ends with the ticket. */
+export function ticketSteps(
+	mapSize: number,
+	studio: Texture | null
+): Generator<undefined, Group, unknown>;

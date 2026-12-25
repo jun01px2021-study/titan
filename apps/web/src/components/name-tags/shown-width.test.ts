@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { shownWidth } from "@/components/name-tags/shown-width";
+import { isNewWidth, shownWidth } from "@/components/name-tags/shown-width";
 
 interface Box {
 	left?: number;
@@ -24,6 +24,18 @@ const box = (whole: Box, name: Box | null, tags: Box[] = []) =>
 		querySelectorAll: () =>
 			tags.map((tag) => ({ getBoundingClientRect: () => rect(tag) })),
 	}) as unknown as HTMLElement;
+
+describe("isNewWidth: only a real change is measured again (#1459)", () => {
+	test("a row held to its own width is left alone, rounding too", () => {
+		expect(isNewWidth(121, 121)).toBe(false);
+		expect(isNewWidth(121, 120.4)).toBe(false);
+	});
+
+	test("a row that grew, or was never measured, is not", () => {
+		expect(isNewWidth(121, 180)).toBe(true);
+		expect(isNewWidth(undefined, 121)).toBe(true);
+	});
+});
 
 describe("shownWidth: a nameplate ends at the name (#698)", () => {
 	test("a tag that wrapped out of sight no longer counts", () => {

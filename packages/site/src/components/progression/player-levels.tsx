@@ -64,11 +64,16 @@ const STALE_MS = 5 * 60_000;
 /**
  * The levels read itself (GET /api/social/profiles/:steamId/levels), shared
  * by the chips and the collector window (#1212), which also uses the
- * collector counts the chips leave out.
+ * collector counts the chips leave out. `initial` is the answer a page
+ * already has from the server.
  */
-export function usePlayerLevelsRead(steamId: string | null) {
+export function usePlayerLevelsRead(
+	steamId: string | null,
+	initial?: PlayerLevelsResponse
+) {
 	return useQuery({
 		enabled: Boolean(steamId),
+		initialData: initial,
 		queryFn: () =>
 			api.get<PlayerLevelsResponse>(
 				`/api/social/profiles/${encodeURIComponent(steamId ?? "")}/levels`
@@ -88,14 +93,17 @@ export function usePlayerLevelsRead(steamId: string | null) {
  */
 export function usePlayerLevels({
 	career,
+	initial,
 	rebirths,
 	steamId,
 }: {
 	career: number;
+	/** The levels, when the page read them on the server. */
+	initial?: PlayerLevelsResponse;
 	rebirths?: number;
 	steamId: string | null;
 }): PlayerLevel[] {
-	const levels = usePlayerLevelsRead(steamId);
+	const levels = usePlayerLevelsRead(steamId, initial);
 	return levels.data
 		? levelsFromResponse(levels.data)
 		: [{ kind: "career", level: career, rebirths }];
@@ -235,6 +243,7 @@ export function PlayerLevels({
 	career,
 	className,
 	extra,
+	initial,
 	name,
 	onMuted,
 	rebirths,
@@ -244,13 +253,15 @@ export function PlayerLevels({
 	className?: string;
 	/** One more chip after the levels (the admin level on a profile, #1203). */
 	extra?: ReactNode;
+	/** The levels, when the page read them on the server. */
+	initial?: PlayerLevelsResponse;
 	/** The player's name, for the badge window ("Kettle is here"). */
 	name?: string | null;
 	onMuted?: boolean;
 	rebirths?: number;
 	steamId: string | null;
 }) {
-	const levels = usePlayerLevels({ career, rebirths, steamId });
+	const levels = usePlayerLevels({ career, initial, rebirths, steamId });
 	return (
 		<PlayerLevelChips
 			className={className}

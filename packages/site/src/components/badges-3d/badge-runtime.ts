@@ -87,6 +87,18 @@ function pose(e: Entry, now: number): [number, number] {
 const easing = (e: Entry) =>
 	e.pointer !== null || Math.abs(e.lean.x) + Math.abs(e.lean.y) > 0.004;
 
+/**
+ * Gives the canvas its size right before a frame, so a badge that is not
+ * drawn in 3D yet holds no pixels, and a resized one is never blank.
+ */
+function fitCanvas({ ctx, h, w }: Entry) {
+	const { canvas } = ctx;
+	if (canvas.width !== w || canvas.height !== h) {
+		canvas.width = w;
+		canvas.height = h;
+	}
+}
+
 /** It needs a frame now. */
 function due(e: Entry): boolean {
 	if (!(e.visible && e.model)) {
@@ -124,6 +136,7 @@ function tick(now: number) {
 				continue;
 			}
 			const [yaw, pitch] = pose(e, now);
+			fitCanvas(e);
 			s.draw(e.model, e.ctx, e.w, e.h, yaw, pitch, e.fit);
 			e.spun = false;
 			if (!e.drawn) {
@@ -219,8 +232,6 @@ export function addLiveBadge(
 			turn: () => undefined,
 		};
 	}
-	canvas.width = w;
-	canvas.height = h;
 	count += 1;
 	const entry: Entry = {
 		calm,
@@ -252,8 +263,6 @@ export function addLiveBadge(
 			}
 			entry.w = nw;
 			entry.h = nh;
-			canvas.width = nw;
-			canvas.height = nh;
 			entry.drawn = false;
 			wake();
 		},

@@ -40,14 +40,18 @@ export function goldLook(studio?: Texture | null): {
 /** Traces the fine line inside a face's edge in a `size` square (to stroke). */
 export type TraceLine = (ctx: CanvasRenderingContext2D, size: number) => void;
 
+/** Runs a build made of steps to its end and returns what it built. */
+export function finish<T>(steps: Generator<unknown, T, unknown>): T;
+
 /**
  * One face: the mark struck in gold, plain or on `enamel`, with a fine line
- * inside its edge (a ring, unless `traceLine` traces another path).
+ * inside its edge (a ring, unless `traceLine` traces another path). In
+ * steps: `finish` runs them all, or run them in idle time.
  */
-export function faceMaterial(
+export function faceMaterialSteps(
 	mapSize: number,
 	drawMark: DrawMark,
 	enamel: typeof ENAMEL | null,
 	gold: ReturnType<typeof goldLook>,
 	traceLine?: TraceLine
-): MeshPhysicalMaterial;
+): Generator<undefined, MeshPhysicalMaterial, unknown>;

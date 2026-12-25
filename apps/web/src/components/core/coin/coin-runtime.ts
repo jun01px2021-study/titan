@@ -1,9 +1,11 @@
 // Draws every live currency on a page with one WebGL context (CoinStage).
 // Each one is a 2D canvas; the stage renders the turning credits coin, lucky
-// coin, gem or ticket once per frame size and copies it in. The coinflip coin is
+// coin, gem or ticket once per frame size and copies it in. A kind is built
+// in idle time, once, and its coins keep their still picture until then. The coinflip coin is
 // drawn the same way, in poses of its own. three.js loads when the first live
 // one comes on screen, so one far down a page costs its visitors nothing.
 import type { CoinStage, StageKind } from "./coin-scene";
+import { coinGap, inIdle, sameFrames } from "./coin-share";
 
 /** Seconds for one full turn: a steady, constant spin. */
 export const TURN_SECONDS = 6;
@@ -11,8 +13,6 @@ export const TURN_SECONDS = 6;
 const SWEEP_EVERY = 5;
 /** ...taking this long. */
 const SWEEP_SECONDS = 1.4;
-/** About 30 frames a second is plenty for a steady turn. */
-const FRAME_MS = 1000 / 30;
 
 /**
  * Poses the stage for a live coin that does not turn with the others (the
@@ -28,6 +28,8 @@ interface Entry {
 	onFirstFrame: () => void;
 	pose: LivePose | null;
 	px: number;
+	/** Its kind is built, so it can be drawn. */
+	ready: boolean;
 	/** Its pose asked for the next frame. */
 	rush: boolean;
 	visible: boolean;
@@ -37,12 +39,26 @@ const entries = new Set<Entry>();
 let stage: Promise<CoinStage | null> | null = null;
 let raf = 0;
 let last = 0;
+/** What the last two steady frames took to draw, ms. */
+let costs: [number, number] = [0, 0];
+const built = new Map<StageKind, Promise<void>>();
 
 function loadStage(): Promise<CoinStage | null> {
 	stage ??= import("./coin-scene")
-		.then(({ CoinStage: Stage }) => new Stage({ mapSize: 512 }))
+		.then(({ CoinStage: Stage }) => new Stage({ kind: null, mapSize: 512 }))
 		.catch(() => null);
 	return stage;
+}
+
+/** Builds `kind` in idle time: its textures, then its shaders. Once. */
+function buildKind(s: CoinStage, kind: StageKind): Promise<void> {
+	const known = built.get(kind);
+	if (known) {
+		return known;
+	}
+	const building = inIdle(s.build(kind)).then(() => s.warm(kind));
+	built.set(kind, building);
+	return building;
 }
 
 /**
@@ -56,18 +72,28 @@ export function coinPose(now: number): { turn: number; sweep: number } {
 	return { sweep: s <= 1 ? s : -1, turn };
 }
 
-/** Draws one frame of each of `due`, kind by kind. */
+/** Draws one frame of each of `due`; coins that look the same share it. */
 function drawFrame(s: CoinStage, due: Entry[], now: number) {
 	const { turn, sweep } = coinPose(now);
-	for (const kind of new Set(due.map((e) => e.kind))) {
-		s.use(kind);
-		for (const e of due.filter((d) => d.kind === kind)) {
-			if (e.pose) {
-				e.rush = e.pose(s, now);
-			} else {
-				s.turn(turn, sweep);
+	for (const group of sameFrames(due)) {
+		const [first] = group;
+		s.use(first.kind);
+		if (first.pose) {
+			first.rush = first.pose(s, now);
+		} else {
+			s.turn(turn, sweep);
+		}
+		for (const e of group) {
+			const { canvas } = e.ctx;
+			if (canvas.width !== e.px || canvas.height !== e.px) {
+				canvas.width = e.px;
+				canvas.height = e.px;
 			}
-			s.draw(e.ctx, e.px);
+			if (e === first) {
+				s.draw(e.ctx, e.px);
+			} else {
+				s.copy(e.ctx, e.px);
+			}
 			if (!e.drawn) {
 				e.drawn = true;
 				e.onFirstFrame();
@@ -78,14 +104,14 @@ function drawFrame(s: CoinStage, due: Entry[], now: number) {
 
 function tick(now: number) {
 	raf = 0;
-	const shown = [...entries].filter((e) => e.visible);
+	const shown = [...entries].filter((e) => e.visible && e.ready);
 	if (shown.length === 0 || document.hidden) {
 		return;
 	}
 	raf = requestAnimationFrame(tick);
-	// The steady turn is drawn about 30 times a second; a coin in a fast
-	// move of its own on every frame in between as well.
-	const steady = now - last >= FRAME_MS;
+	// The steady turn is drawn about 30 times a second, less often where a
+	// frame is dear; a coin in a fast move of its own on every frame.
+	const steady = now - last >= coinGap(Math.min(...costs));
 	if (steady) {
 		last = now;
 	}
@@ -94,8 +120,14 @@ function tick(now: number) {
 		return;
 	}
 	stage?.then((s) => {
-		if (s) {
-			drawFrame(s, due, now);
+		if (!s) {
+			return;
+		}
+		s.fit(Math.max(...shown.map((e) => e.px)));
+		const began = performance.now();
+		drawFrame(s, due, now);
+		if (steady) {
+			costs = [costs[1], performance.now() - began];
 		}
 	});
 }
@@ -131,8 +163,6 @@ export function addLiveCoin(
 		onFail();
 		return { setVisible: () => undefined, stop: () => undefined };
 	}
-	canvas.width = px;
-	canvas.height = px;
 	const entry: Entry = {
 		ctx,
 		drawn: false,
@@ -140,6 +170,7 @@ export function addLiveCoin(
 		onFirstFrame,
 		pose,
 		px,
+		ready: false,
 		rush: false,
 		visible: false,
 	};
@@ -147,14 +178,21 @@ export function addLiveCoin(
 	let asked = false;
 	const load = () => {
 		asked = true;
-		loadStage().then((s) => {
-			if (!s) {
+		loadStage()
+			.then((s) => {
+				if (!s) {
+					throw new Error("no WebGL");
+				}
+				return buildKind(s, kind);
+			})
+			.then(() => {
+				entry.ready = true;
+				wake();
+			})
+			.catch(() => {
 				entries.delete(entry);
 				onFail();
-				return;
-			}
-			wake();
-		});
+			});
 	};
 	return {
 		setVisible: (visible) => {

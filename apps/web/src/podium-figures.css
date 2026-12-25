@@ -144,6 +144,10 @@
 		height: auto;
 		aspect-ratio: 3 / 4;
 	}
+	/* The standee alone has no light around it, as before the box was his. */
+	.podium-place[data-rank="1"] .podium-merc:not([data-state]) .podium-slot {
+		filter: none;
+	}
 	/* The canvas stands on the plinth top like the standee: the stage is
 	   grounded (podium-merc.tsx), the floor under his feet on its bottom edge. */
 	.podium-merc-canvas {

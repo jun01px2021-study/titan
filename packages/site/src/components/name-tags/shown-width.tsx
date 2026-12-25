@@ -7,6 +7,10 @@ import { type ReactNode, useLayoutEffect, useRef } from "react";
 const rows = new Set<HTMLElement>();
 /** Rows drawn in this commit, fitted together before the browser paints. */
 const fresh = new Set<HTMLElement>();
+/** The width each row has as far as we know, px. */
+const known = new WeakMap<Element, number>();
+/** Rows to fit again in the next frame. */
+const due = new Set<HTMLElement>();
 let frame = 0;
 
 /**
@@ -35,13 +39,19 @@ export function shownWidth(box: HTMLElement): number | null {
 /**
  * Let every box take the room it can, then hold each to what it shows. All
  * writes, then all reads, then all writes: one layout for the whole list.
+ * What each box ends up with is kept, so the observer can tell its own work
+ * from a real change.
  */
 function refit(boxes: Iterable<HTMLElement>) {
 	const list = [...boxes].filter((box) => box.isConnected);
 	for (const box of list) {
 		box.style.maxWidth = "";
 	}
-	const widths = list.map(shownWidth);
+	const widths = list.map((box) => {
+		const width = shownWidth(box);
+		known.set(box, width ?? box.getBoundingClientRect().width);
+		return width;
+	});
 	for (const [i, box] of list.entries()) {
 		const width = widths[i];
 		if (typeof width === "number") {
@@ -50,14 +60,23 @@ function refit(boxes: Iterable<HTMLElement>) {
 	}
 }
 
-const refitAll = () => {
+const refitDue = () => {
 	frame = 0;
-	refit(rows);
+	const list = [...due];
+	due.clear();
+	refit(list);
 };
 
-const queue = () => {
+const queue = (box: HTMLElement) => {
+	due.add(box);
 	if (!frame) {
-		frame = requestAnimationFrame(refitAll);
+		frame = requestAnimationFrame(refitDue);
+	}
+};
+
+const queueAll = () => {
+	for (const box of rows) {
+		queue(box);
 	}
 };
 
@@ -67,8 +86,25 @@ const refitFresh = () => {
 	refit(list);
 };
 
-/** A row that changes size (its time label, a drawer) is refitted too. */
+/** A width the page did not know yet, by more than rounding. */
+export const isNewWidth = (before: number | undefined, width: number) =>
+	before === undefined || Math.abs(before - width) >= 1;
+
+/**
+ * A row that changes size (its time label, a drawer) is refitted too, and only
+ * that row. A row that just got the width it was held to is left alone.
+ */
 let observer: ResizeObserver | null = null;
+
+const resized = (changes: ResizeObserverEntry[]) => {
+	for (const { borderBoxSize, target } of changes) {
+		const width = borderBoxSize[0]?.inlineSize ?? 0;
+		if (isNewWidth(known.get(target), width)) {
+			queue(target as HTMLElement);
+		}
+		known.set(target, width);
+	}
+};
 
 /**
  * The one-line box of a tagged name in a list row (`TaggedName`). A tag that
@@ -102,19 +138,21 @@ export function ShownWidth({
 		fresh.add(box);
 		rows.add(box);
 		if (rows.size === 1) {
-			window.addEventListener("resize", queue);
+			window.addEventListener("resize", queueAll);
+			document.fonts?.addEventListener("loadingdone", queueAll);
 		}
 		if (!observer && typeof ResizeObserver !== "undefined") {
-			observer = new ResizeObserver(queue);
+			observer = new ResizeObserver(resized);
 		}
 		observer?.observe(box);
-		document.fonts?.ready.then(queue);
 		return () => {
 			rows.delete(box);
 			fresh.delete(box);
+			due.delete(box);
 			observer?.unobserve(box);
 			if (rows.size === 0) {
-				window.removeEventListener("resize", queue);
+				window.removeEventListener("resize", queueAll);
+				document.fonts?.removeEventListener("loadingdone", queueAll);
 			}
 		};
 	});

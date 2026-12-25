@@ -19,7 +19,13 @@ import {
 } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { COIN } from "./coin-body.js";
-import { ENAMEL, faceMaterial, GOLD, goldLook } from "./coin-face.js";
+import {
+	ENAMEL,
+	faceMaterialSteps,
+	finish,
+	GOLD,
+	goldLook,
+} from "./coin-face.js";
 import { drawLogo } from "./coin-logo.js";
 
 /** Ticket proportions (a coin's radius is 1). Insets count from the edge. */
@@ -195,6 +201,11 @@ function traceTrim(ctx, size) {
 
 /** The reward ticket as a group facing +Z (turn it with rotation.y). */
 export function buildTicket(mapSize = 512, studio = null) {
+	return finish(ticketSteps(mapSize, studio));
+}
+
+/** The same ticket built in steps, for idle time. */
+export function* ticketSteps(mapSize, studio) {
 	const gold = goldLook(studio);
 	const body = new Mesh(
 		ticketGeometry(),
@@ -205,7 +216,7 @@ export function buildTicket(mapSize = 512, studio = null) {
 		})
 	);
 	const plate = faceGeometry();
-	const enamel = faceMaterial(
+	const enamel = yield* faceMaterialSteps(
 		mapSize,
 		drawTicketMark,
 		TICKET_ENAMEL,

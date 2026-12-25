@@ -57,7 +57,8 @@ export function buildGem(): Group;
  */
 export class CoinStage {
 	constructor(options?: {
-		kind?: StageKind;
+		/** What is on stage first; null builds nothing yet. */
+		kind?: StageKind | null;
 		mapSize?: number;
 		preserve?: boolean;
 	});
@@ -65,6 +66,10 @@ export class CoinStage {
 	readonly renderer: WebGLRenderer;
 	/** What is on stage. */
 	readonly kind: StageKind;
+	/** Builds `kind` in short steps, for idle time, without showing it. */
+	build(kind: StageKind): Generator<undefined, void, unknown>;
+	/** Compiles the shaders of the built `kind`. */
+	warm(kind: StageKind): Promise<void>;
 	/** Shows `kind` (built the first time it is used). */
 	use(kind: StageKind): void;
 	/** `yaw` in radians; `sweep` 0..1 runs the sweep light once (else off). */
@@ -76,8 +81,12 @@ export class CoinStage {
 	toss(flip: number, yaw?: number, sweep?: number): void;
 	/** `angle` radians past the current currency's rest pose. */
 	turn(angle: number, sweep?: number): void;
+	/** Makes the WebGL canvas `px` square: room for the largest frame. */
+	fit(px: number): void;
 	render(px: number): HTMLCanvasElement;
 	draw(ctx: CanvasRenderingContext2D, px: number): void;
+	/** Copies the last drawn frame (`px` square) into another context. */
+	copy(ctx: CanvasRenderingContext2D, px: number): void;
 	dispose(): void;
 }
 

@@ -116,11 +116,14 @@
 	.rail-room:has(> .rail[data-customise]) ~ .rail-balance {
 		--rail-open: 1;
 	}
+	/* Not under a pointer that has not moved since the page opened
+	   (`data-rail-rest`, use-rail-rest.ts): that pushed the page aside while it
+	   loaded (#1459). In :where, so these rules weigh what they did. */
 	@media (hover: hover) {
-		.rail:hover,
-		.rail:has(+ .rail-handle:hover),
-		.rail-room:hover,
-		.rail-room:hover ~ .rail-balance {
+		.rail:where(:not([data-rail-rest] *)):hover,
+		.rail:where(:not([data-rail-rest] *)):has(+ .rail-handle:hover),
+		.rail-room:where(:not([data-rail-rest] *)):hover,
+		.rail-room:where(:not([data-rail-rest] *)):hover ~ .rail-balance {
 			--rail-open: 1;
 		}
 	}
@@ -340,7 +343,7 @@
 		scrollbar-width: revert-layer;
 	}
 	@media (hover: hover) {
-		.rail:hover .rail-scroll {
+		.rail:where(:not([data-rail-rest] *)):hover .rail-scroll {
 			scrollbar-width: revert-layer;
 		}
 	}

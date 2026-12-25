@@ -19,11 +19,19 @@ import { IntentLink } from "./intent-link";
 import { NavList } from "./nav-list";
 import { RailResizeHandle } from "./rail-sidebar-provider";
 
-/** The account button's circle while the viewer or its chunk loads. */
-function AccountLoading() {
+/**
+ * The account button's circle while the viewer or its chunk loads.
+ * `className` keeps the height of what comes: the menu sits in the middle of
+ * the room that is left, so a foot that grows moves every row (#1459).
+ */
+function AccountLoading({ className }: { className?: string }) {
 	const t = useT();
 	return (
-		<LoadingPart label={t("Loading your account")} loading>
+		<LoadingPart
+			className={className}
+			label={t("Loading your account")}
+			loading
+		>
 			<div className="size-12 rounded-full" {...SKULLET_BLOCK} />
 		</LoadingPart>
 	);
@@ -33,13 +41,15 @@ function AccountLoading() {
 // wallet, menu and avatar code (webperf-shell-first-load-js).
 const RailAccount = dynamic(
 	() => import("./rail-account").then((m) => m.RailAccount),
-	{ loading: AccountLoading }
+	// The wallet line, Play and the account button.
+	{ loading: () => <AccountLoading className="h-36" /> }
 );
 
 // What a visitor sees there is one too: signed-in players never download it.
 const SignedOutFooter = dynamic(
 	() => import("./signed-out-footer").then((m) => m.SignedOutFooter),
-	{ loading: AccountLoading }
+	// Play, the sign-in button, the theme row and Explore.
+	{ loading: () => <AccountLoading className="h-54" /> }
 );
 
 // Customise mode (drag, eyes, the phone's sheet) loads when it is opened.

@@ -106,6 +106,9 @@ describe("overallPodiumEntries", () => {
 		// Each player stands as their own merc; the standee holds the spot
 		// until the worn look arrives.
 		expect(html.match(/class="podium-merc"/g)).toHaveLength(2);
+		// In the merc's own box from the first paint, so the page does not move
+		// when he comes (#1459).
+		expect(html.match(/class="podium-merc-stage"/g)).toHaveLength(2);
 	});
 });
 

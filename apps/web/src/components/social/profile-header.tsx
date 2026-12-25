@@ -61,6 +61,7 @@ import { ProfileEdit } from "./profile-edit";
 import { ProfileFollow } from "./profile-follow";
 import { steamProfileUrl } from "./profile-links";
 import { ProfileMoreMenu } from "./profile-more-menu";
+import type { ProfileLate } from "./profile-reads";
 
 /**
  * The page's own fill, for rings cut out of the banner. The profile sits
@@ -200,6 +201,7 @@ export function ProfileHeader({
 	data,
 	featured,
 	follows,
+	late,
 	streak = 0,
 }: {
 	/** The Titan 3 player card (#967); "not numbered yet" until a number. */
@@ -209,6 +211,8 @@ export function ProfileHeader({
 	featured?: FeaturedStatsView | null;
 	/** Follower and following counts, null when they could not be loaded. */
 	follows: FollowCounts | null;
+	/** Chips read with the page, so the header never grows a row later. */
+	late?: ProfileLate;
 	/** Days played in a row, ending today or yesterday (the year of play). */
 	streak?: number;
 }) {
@@ -307,7 +311,10 @@ export function ProfileHeader({
 							</PlayerName>
 							<RoleMarks player={user} />
 							<ContributorBadge contributor={view?.contributor} />
-							<SeasonRankBadgesLazy steamId={user.steamId} />
+							<SeasonRankBadgesLazy
+								initial={late?.seasons}
+								steamId={user.steamId}
+							/>
 							<StreakChip author={user} days={streak} />
 							<FollowsYouBadge steamId={user.steamId} />
 						</h1>
@@ -335,6 +342,7 @@ export function ProfileHeader({
 								</span>
 							) : null
 						}
+						initial={late?.levels}
 						name={user.name}
 						rebirths={user.rebirths}
 						steamId={view ? user.steamId : null}
@@ -374,7 +382,7 @@ export function ProfileHeader({
 								<Enlisted at={view.enlisted.at} />
 							</Meta>
 						) : null}
-						<TradeScore steamId={user.steamId} />
+						<TradeScore initial={late?.trade} steamId={user.steamId} />
 						{view?.customUrl ? (
 							<Meta icon={<LinkIcon />}>
 								<Link

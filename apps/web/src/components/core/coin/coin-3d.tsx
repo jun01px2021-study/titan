@@ -153,7 +153,10 @@ export function Coin3D({
 				"absolute inset-0 size-full object-contain opacity-0 transition-[opacity,transform] duration-300",
 				live && "opacity-100"
 			)}
+			// No pixels until the first live frame gives it a size.
+			height={0}
 			ref={canvasRef}
+			width={0}
 		/>
 	);
 	const marks = { "data-coin": currency, "data-live": live ? "" : undefined };

@@ -2,23 +2,43 @@
 
 import { useEffect } from "react";
 
+import { pacedEasing } from "./paint-pace";
+
 /** Set on an element whose endless animation is out of sight (rest-off-screen.css). */
 const MARK = "data-off-screen";
 /** They start again a little before they scroll into view. */
 const MARGIN = "200px";
 
-/** Whether the element, or its ::before or ::after, moves for ever. */
-function movesForEver(el: Element): boolean {
-	// The page's own clock only: a scroll-driven one stands still by itself.
-	return el
-		.getAnimations({ subtree: true })
-		.some(
-			({ effect, timeline }) =>
-				timeline === document.timeline &&
-				effect instanceof KeyframeEffect &&
-				effect.target === el &&
-				effect.getComputedTiming().iterations === Number.POSITIVE_INFINITY
-		);
+/** What moves for ever on the element, its ::before and its ::after. */
+function endlessOf(el: Element): KeyframeEffect[] {
+	const endless: KeyframeEffect[] = [];
+	for (const { effect, timeline } of el.getAnimations({ subtree: true })) {
+		// The page's own clock only: a scroll-driven one stands still by itself.
+		if (
+			timeline === document.timeline &&
+			effect instanceof KeyframeEffect &&
+			effect.target === el &&
+			effect.getComputedTiming().iterations === Number.POSITIVE_INFINITY
+		) {
+			endless.push(effect);
+		}
+	}
+	return endless;
+}
+
+/** Fewer pictures a second for what the graphics card cannot move alone. */
+function pace(effect: KeyframeEffect) {
+	const { duration, easing } = effect.getTiming();
+	if (easing !== "linear" || typeof duration !== "number") {
+		return;
+	}
+	const paced = pacedEasing(
+		duration,
+		effect.getKeyframes().flatMap((frame) => Object.keys(frame))
+	);
+	if (paced) {
+		effect.updateTiming({ easing: paced });
+	}
 }
 
 /** An <svg> inside another has no box of its own on the page. */
@@ -53,7 +73,8 @@ function boxOf(el: Element): Element | null {
 
 /**
  * Holds every endless CSS animation still while its box is off screen, on all
- * pages at once: a long page ran a hundred of them that nobody saw. Holds no
+ * pages at once: a long page ran a hundred of them that nobody saw. The ones
+ * on screen that the page must paint itself are paced (paint-pace.ts). Holds no
  * element of a page that is gone (weak lists only).
  */
 function restOffScreen(): () => void {
@@ -96,7 +117,11 @@ function restOffScreen(): () => void {
 		{ rootMargin: MARGIN }
 	);
 	const watch = (el: Element) => {
-		if (boxes.has(el) || !movesForEver(el)) {
+		const endless = endlessOf(el);
+		for (const effect of endless) {
+			pace(effect);
+		}
+		if (boxes.has(el) || endless.length === 0) {
 			return;
 		}
 		const box = boxOf(el);
