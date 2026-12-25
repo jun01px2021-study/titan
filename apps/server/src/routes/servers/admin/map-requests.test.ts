@@ -1,6 +1,6 @@
 // Maps manager, requests: the page-mode list with counts per status and `q`,
-// decisions with a note to the player (reject needs one), the reviewer, and
-// reopening.
+// decisions with a note to the player (reject needs one), the reviewer,
+// reopening, and the conversation with the player (#1629).
 import {
 	afterAll,
 	beforeAll,
@@ -17,6 +17,12 @@ import type {
 } from "@hype/contracts/staff-maps-commands";
 
 import {
+	createMapRequest,
+	mapRequestThreads,
+} from "../../../services/servers/map-request-thread";
+import { CASE_STORES } from "../../../services/support/cases";
+import { replyToTicket } from "../../../services/support/tickets";
+import {
 	buildApp,
 	connect,
 	db,
@@ -29,7 +35,7 @@ import {
 	send,
 } from "./maps-commands.testing";
 
-const { MapRequestModel, mongoose } = db;
+const { MapRequestModel, mongoose, TICKET_STATUS } = db;
 const mod = buildApp("mod");
 
 beforeAll(connect, 60_000);
@@ -84,6 +90,8 @@ describe("map requests: list", () => {
 			id: expect.any(String),
 			link: "",
 			mapName: "mvm_(special).v2",
+			needsReply: false,
+			number: null,
 			reason: "Plays well with six players",
 			requester: { avatar: "", id: String(PLAYER_ID), name: "Requester" },
 			reviewedAt: null,
@@ -320,5 +328,88 @@ describe("map requests: decisions", () => {
 				})
 			).status
 		).toBe(403);
+	});
+});
+
+describe("map requests: the conversation (#1629)", () => {
+	const player = {
+		name: "Requester",
+		role: "user",
+		steamId: PLAYER_STEAM,
+		userId: String(PLAYER_ID),
+	};
+	const { messages, records } = CASE_STORES["map-request"];
+	const sent = () =>
+		createMapRequest(player, {
+			link: "https://example.com/mvm_new",
+			mapName: "mvm_new",
+			reason: "Plays well with six players",
+			type: "Map Addition",
+		});
+	const decide = async (id: unknown, body: unknown) => {
+		const res = await send(mod, "PATCH", `/admin/map-requests/${id}`, body);
+		expect(res.status).toBe(200);
+		return (await res.json()) as StaffMapRequest;
+	};
+	const thread = async (number: number) => {
+		const row = await records.findOne({ number }).lean();
+		return {
+			replies: (await messages.find({ ticketId: row?._id }).lean()).map(
+				(m) => ({
+					message: m.message,
+					staff: m.staff,
+				})
+			),
+			status: row?.status,
+		};
+	};
+
+	test("a request opens one, with the map as its subject", async () => {
+		const { number, request: row } = await sent();
+		const record = await records.findOne({ number }).lean();
+		expect(record).toMatchObject({
+			category: "Map Request (Map Addition)",
+			message: "https://example.com/mvm_new\n\nPlays well with six players",
+			status: TICKET_STATUS.open,
+			subject: "mvm_new",
+		});
+		expect(String(row.ticketId)).toBe(String(record?._id));
+		expect((await list("?status=open")).items[0]).toMatchObject({
+			needsReply: false,
+			number,
+		});
+	});
+
+	test("a rejection's note is a staff reply and closes it, told once", async () => {
+		const { number, request: row } = await sent();
+		const body = { note: "Too large for our servers.", status: "rejected" };
+		await decide(row._id, body);
+		await decide(row._id, body);
+		expect(await thread(number)).toEqual({
+			replies: [{ message: "Too large for our servers.", staff: true }],
+			status: TICKET_STATUS.closed,
+		});
+		await decide(row._id, { status: "open" });
+		expect((await thread(number)).status).toBe(TICKET_STATUS.open);
+	});
+
+	test("a decided request is open again for staff once the player answers", async () => {
+		const { number, request: row } = await sent();
+		const accepted = await decide(row._id, { status: "accepted" });
+		expect(accepted).toMatchObject({ needsReply: false, number });
+		expect((await thread(number)).status).toBe(TICKET_STATUS.supportReply);
+		expect((await list("?status=open")).total).toBe(0);
+
+		await replyToTicket(number, player, "Which server?", { asStaff: false });
+		const open = await list("?status=open");
+		expect(open.items).toHaveLength(1);
+		expect(open.items[0]).toMatchObject({
+			needsReply: true,
+			number,
+			status: "accepted",
+		});
+		expect(open.counts.open).toBe(1);
+		const threads = await mapRequestThreads([row]);
+		expect(threads.get(String(row.ticketId))?.status).toBe(TICKET_STATUS.open);
 	});
 });

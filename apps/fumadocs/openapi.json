@@ -3300,12 +3300,14 @@
 										"mapRequests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"missionSubmissions": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"reports": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"serverOrders": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"tickets": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"titaniumRequests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"tradeBanAppeals": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"workshopReviews": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"writerPosts": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
 									},
-									"required": ["balanceSuggestions","banAppeals","banReviews","communityVotes","emotes","events","gallerySubmissions","mapRequests","missionSubmissions","reports","tickets","tradeBanAppeals","workshopReviews","writerPosts"],
+									"required": ["balanceSuggestions","banAppeals","banReviews","communityVotes","emotes","events","gallerySubmissions","mapRequests","missionSubmissions","reports","serverOrders","tickets","titaniumRequests","tradeBanAppeals","workshopReviews","writerPosts"],
 									"additionalProperties": false
 								}
 							}
@@ -3329,7 +3331,7 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"groups":{"type":"array","items":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string","description":"Staff page it opens, with #anchor where it has one"},"id":{"type":"string"},"image":{"type":"string"},"sub":{"type":"string"},"title":{"type":"string"}},"required":["href","id","title"],"additionalProperties":false}},"kind":{"type":"string","enum":["players","orders","items","servers","tickets","reports","issues","applications","sponsorships","appeals","reviews","invoices"]},"title":{"type":"string"}},"required":["items","kind","title"],"additionalProperties":false},"description":"Groups with results, only those the viewer's role may open"},"q":{"type":"string"}},
+									"properties": {"groups":{"type":"array","items":{"type":"object","properties":{"items":{"type":"array","items":{"type":"object","properties":{"href":{"type":"string","description":"Staff page it opens, with #anchor where it has one"},"id":{"type":"string"},"image":{"type":"string"},"sub":{"type":"string"},"title":{"type":"string"}},"required":["href","id","title"],"additionalProperties":false}},"kind":{"type":"string","enum":["players","orders","items","servers","tickets","reports","issues","applications","sponsorships","serverOrders","titanium","mapRequests","appeals","reviews","invoices"]},"title":{"type":"string"}},"required":["items","kind","title"],"additionalProperties":false},"description":"Groups with results, only those the viewer's role may open"},"q":{"type":"string"}},
 									"required": ["groups","q"],
 									"additionalProperties": false
 								}
@@ -47773,8 +47775,23 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"createdAt":{"type":["string","null"]},"id":{"type":"string"},"link":{"type":"string"},"mapName":{"type":"string"},"reason":{"type":"string"},"requester":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"}},"required":["avatar","id","name"],"additionalProperties":false},{"type":"null"}]},"reviewedAt":{"type":["string","null"]},"reviewer":{"anyOf":[{"type":"object","properties":{"name":{"type":"string"}},"required":["name"],"additionalProperties":false},{"type":"null"}]},"reviewNote":{"type":"string"},"status":{"type":"string","enum":["open","accepted","rejected","done"]},"steamId":{"type":"string"},"type":{"type":"string"}},
-												"required": ["createdAt","id","link","mapName","reason","requester","reviewedAt","reviewer","reviewNote","status","steamId","type"],
+												"properties": {
+													"createdAt": {"type":["string","null"]},
+													"id": {"type":"string"},
+													"link": {"type":"string"},
+													"mapName": {"type":"string"},
+													"needsReply": {"type":"boolean"},
+													"number": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+													"reason": {"type":"string"},
+													"requester": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"}},"required":["avatar","id","name"],"additionalProperties":false},{"type":"null"}]},
+													"reviewedAt": {"type":["string","null"]},
+													"reviewer": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"}},"required":["name"],"additionalProperties":false},{"type":"null"}]},
+													"reviewNote": {"type":"string"},
+													"status": {"type":"string","enum":["open","accepted","rejected","done"]},
+													"steamId": {"type":"string"},
+													"type": {"type":"string"}
+												},
+												"required": ["createdAt","id","link","mapName","needsReply","number","reason","requester","reviewedAt","reviewer","reviewNote","status","steamId","type"],
 												"additionalProperties": false
 											}
 										},
@@ -47808,8 +47825,23 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"createdAt":{"type":["string","null"]},"id":{"type":"string"},"link":{"type":"string"},"mapName":{"type":"string"},"reason":{"type":"string"},"requester":{"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"}},"required":["avatar","id","name"],"additionalProperties":false},{"type":"null"}]},"reviewedAt":{"type":["string","null"]},"reviewer":{"anyOf":[{"type":"object","properties":{"name":{"type":"string"}},"required":["name"],"additionalProperties":false},{"type":"null"}]},"reviewNote":{"type":"string"},"status":{"type":"string","enum":["open","accepted","rejected","done"]},"steamId":{"type":"string"},"type":{"type":"string"}},
-									"required": ["createdAt","id","link","mapName","reason","requester","reviewedAt","reviewer","reviewNote","status","steamId","type"],
+									"properties": {
+										"createdAt": {"type":["string","null"]},
+										"id": {"type":"string"},
+										"link": {"type":"string"},
+										"mapName": {"type":"string"},
+										"needsReply": {"type":"boolean"},
+										"number": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+										"reason": {"type":"string"},
+										"requester": {"anyOf":[{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"}},"required":["avatar","id","name"],"additionalProperties":false},{"type":"null"}]},
+										"reviewedAt": {"type":["string","null"]},
+										"reviewer": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"}},"required":["name"],"additionalProperties":false},{"type":"null"}]},
+										"reviewNote": {"type":"string"},
+										"status": {"type":"string","enum":["open","accepted","rejected","done"]},
+										"steamId": {"type":"string"},
+										"type": {"type":"string"}
+									},
+									"required": ["createdAt","id","link","mapName","needsReply","number","reason","requester","reviewedAt","reviewer","reviewNote","status","steamId","type"],
 									"additionalProperties": false
 								}
 							}
@@ -56426,6 +56458,44 @@
 				"x-required-role": "mod"
 			}
 		},
+		"/api/support/admin/server-orders": {
+			"get": {
+				"operationId": "get_api_support_admin_server_orders",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"category":{"type":"string"},"createdAt":{"type":"string"},"lastReplyAt":{"type":["string","null"]},"number":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},"replyCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"status":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"statusLabel":{"type":"string"},"subject":{"type":"string"}},
+												"required": ["category","createdAt","lastReplyAt","number","player","replyCount","status","statusLabel","subject"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_CURSOR`","x-error-codes":["INVALID_CURSOR"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["support"],
+				"summary": "Orders of sponsored servers with their conversation",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":25,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},{"in":"query","name":"sort","required":false,"schema":{"default":"newest","type":"string","enum":["newest","oldest"]}},{"in":"query","name":"status","required":false,"schema":{"default":"open","type":"string","enum":["open","needs-reply","waiting","closed","all"]}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/support/admin/startups/invoices": {
 			"get": {
 				"operationId": "get_api_support_admin_startups_invoices",
@@ -56790,6 +56860,44 @@
 					},
 					"required": true
 				},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/support/admin/titanium-requests": {
+			"get": {
+				"operationId": "get_api_support_admin_titanium_requests",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"category":{"type":"string"},"createdAt":{"type":"string"},"lastReplyAt":{"type":["string","null"]},"number":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"player":{"type":"object","properties":{"avatar":{"type":"string"},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},"replyCount":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"status":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"statusLabel":{"type":"string"},"subject":{"type":"string"}},
+												"required": ["category","createdAt","lastReplyAt","number","player","replyCount","status","statusLabel","subject"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_CURSOR`","x-error-codes":["INVALID_CURSOR"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["support"],
+				"summary": "Requests for a Titanium item, newest first",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":25,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":100}},{"in":"query","name":"sort","required":false,"schema":{"default":"newest","type":"string","enum":["newest","oldest"]}},{"in":"query","name":"status","required":false,"schema":{"default":"open","type":"string","enum":["open","needs-reply","waiting","closed","all"]}}],
 				"security": [{"session":[]}],
 				"x-required-role": "mod"
 			}

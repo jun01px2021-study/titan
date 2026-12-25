@@ -2,14 +2,12 @@ import { pickOption } from "@hype/contracts/list-options";
 import type {
 	AdminTicketList as AdminTicketListData,
 	TicketGroupId,
-	TicketQueue,
 	TicketSort,
 } from "@hype/contracts/support-queues";
 import {
 	TICKET_GROUP_IDS,
 	TICKET_GROUP_SECTIONS,
 	TICKET_QUEUE_LABELS,
-	TICKET_QUEUES,
 	TICKET_SORT_LABELS,
 	TICKET_SORTS,
 } from "@hype/contracts/support-queues";
@@ -26,7 +24,7 @@ import {
 } from "@/components/site/list-controls";
 import { ListSearch } from "@/components/site/list-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { TICKET_QUEUE_PAGES } from "@/config/admin-tab-pages";
+import { MAP_ADMIN_PAGES, TICKET_QUEUE_PAGES } from "@/config/admin-tab-pages";
 
 import { openIn } from "./admin-queues";
 import { AdminTicketList } from "./admin-ticket-list";
@@ -42,6 +40,9 @@ const SORT_OPTIONS = TICKET_SORTS.map((value) => ({
 }));
 /** The server's own default for these tabs (only "needs reply" waits longest). */
 const DEFAULT_SORT: TicketSort = "newest";
+
+/** Map requests, reports and bugs have sections of their own (#1629). */
+const QUEUE = "support";
 
 /** The `user` param: the tickets of one player (#1702). */
 const OBJECT_ID = /^[a-f0-9]{24}$/;
@@ -82,8 +83,10 @@ function sectionHref(
 	}: { q?: string; sort: TicketSort; status: string; user?: string }
 ) {
 	const query = new URLSearchParams();
+	const maps = path === MAP_ADMIN_PAGES.requests.path;
 	if (status !== "open") {
-		query.set("status", status);
+		// A decided map request is accepted, rejected or done, never "closed".
+		query.set("status", maps ? "all" : status);
 	}
 	if (q) {
 		query.set("q", q);
@@ -91,7 +94,7 @@ function sectionHref(
 	if (sort === "oldest") {
 		query.set("sort", sort);
 	}
-	if (user) {
+	if (user && !maps) {
 		query.set("reporter", user);
 	}
 	const search = query.toString();
@@ -105,12 +108,10 @@ function emptyText(label: string, status: string, filtered: boolean) {
 	return `There are no ${status === "all" ? "" : `${status} `}tickets in the ${label} queue.`;
 }
 
-/** The staff ticket list of one queue; the queues are pages (#1637). */
+/** The staff ticket list. */
 export async function AdminTicketsRoute({
-	queue,
 	searchParams,
 }: {
-	queue: TicketQueue;
 	searchParams: Promise<{
 		group?: string;
 		page?: string;
@@ -121,7 +122,7 @@ export async function AdminTicketsRoute({
 	}>;
 }) {
 	const sp = await searchParams;
-	const { path } = TICKET_QUEUE_PAGES[queue];
+	const { path } = TICKET_QUEUE_PAGES[QUEUE];
 	const status = TABS.find((t) => t === sp.status) ?? "open";
 	const page = pageParam(sp.page);
 	const q = sp.q?.trim() || undefined;
@@ -147,13 +148,12 @@ export async function AdminTicketsRoute({
 		limit: PAGE_SIZE,
 		page,
 		q,
-		queue,
+		queue: QUEUE,
 		sort,
 		status,
 		user,
 	});
-	const label = TICKET_QUEUE_LABELS[queue];
-	// Groups belong to one queue, so a queue switch drops the group.
+	const label = TICKET_QUEUE_LABELS[QUEUE];
 	const view = { group, q, sort: sortQuery, status, user };
 	const hidden = keptParams({
 		group,
@@ -174,7 +174,7 @@ export async function AdminTicketsRoute({
 			<PageHeader
 				description={
 					res.ok
-						? `${openIn(res.data.queues, queue).toLocaleString("en-US")} open in ${label}`
+						? `${openIn(res.data.queues, QUEUE).toLocaleString("en-US")} open in ${label}`
 						: undefined
 				}
 				title="Support tickets"
@@ -182,24 +182,6 @@ export async function AdminTicketsRoute({
 			{res.ok ? (
 				<div className="space-y-3">
 					<div className="flex flex-wrap gap-2">
-						<nav aria-label="Queue" className={SEGMENTS}>
-							{TICKET_QUEUES.map((key) => (
-								<Link
-									aria-current={key === queue ? "page" : undefined}
-									className={segment(key === queue)}
-									href={{
-										pathname: TICKET_QUEUE_PAGES[key].path,
-										query: { q, sort: sortQuery, status, user },
-									}}
-									key={key}
-								>
-									{TICKET_QUEUE_LABELS[key]}
-									<span className="text-muted-foreground text-xs tabular-nums">
-										{openIn(res.data.queues, key).toLocaleString("en-US")}
-									</span>
-								</Link>
-							))}
-						</nav>
 						<nav aria-label="Status" className={SEGMENTS}>
 							{TABS.map((t) => (
 								<Link
@@ -255,7 +237,7 @@ export async function AdminTicketsRoute({
 							limit={PAGE_SIZE}
 							path={path}
 							q={q}
-							queue={queue}
+							queue={QUEUE}
 							sort={sort}
 							status={status}
 							user={user}

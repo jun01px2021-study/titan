@@ -10,6 +10,7 @@
 // when its `_id` was made. A ticket counts as closed before a cutoff only when
 // all three, and its last reply, are older than the cutoff.
 import {
+	MapRequestModel,
 	mongoose,
 	SponsorshipRequestModel,
 	StaffApplicationModel,
@@ -135,9 +136,9 @@ const KEPT_REF_TYPES = ["application", "sponsorship", "startup_order"];
 
 /**
  * Tickets no other record points at: no sponsored-server order (a payment),
- * staff application or sponsorship request, and no ticket of those kinds.
+ * staff application, sponsorship or map request, and no ticket of those kinds.
  * A record has the same id and `ref` in every collection, so this holds for
- * the conversations of applications and sponsorship requests too: they stay as
+ * the conversations that left the tickets too (#1629): they stay as
  * long as the row that points at them, and longer when staff deleted that.
  * The check every ticket rule shares (deleting closed tickets, closing idle
  * ones); with `scope`, read again inside the caller's transaction.
@@ -146,7 +147,12 @@ export async function notReferencedTicket(
 	scope?: TicketScope
 ): Promise<Filter> {
 	const pointedAt = await ticketsPointedAtBy(
-		[StartupOrderModel, StaffApplicationModel, SponsorshipRequestModel],
+		[
+			StartupOrderModel,
+			StaffApplicationModel,
+			SponsorshipRequestModel,
+			MapRequestModel,
+		],
 		scope
 	);
 	return {

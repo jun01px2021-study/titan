@@ -28,6 +28,10 @@ export interface StaffMapRequest {
 	/** Source link the player gave; empty when none. */
 	link: string;
 	mapName: string;
+	/** The player wrote in the conversation and nobody has answered yet. */
+	needsReply: boolean;
+	/** Number of its conversation; null for a request from before it had one. */
+	number: number | null;
 	reason: string;
 	/** The player who asked; null when the account is gone. `id` is the user id. */
 	requester: { avatar: string; id: string; name: string } | null;

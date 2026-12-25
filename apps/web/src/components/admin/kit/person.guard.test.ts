@@ -31,6 +31,8 @@ const NO_CARD_ALLOWED: Record<string, string> = {
 		"a search result inside the picker's button: no link in a button",
 	"apps/web/src/components/admin/reports/report-list.tsx":
 		"a row that is itself a link to the report, whose page has the card",
+	"apps/web/src/components/admin/requests/request-list.tsx":
+		"a row that is itself a link to the request, whose page has the card",
 	"apps/web/src/components/admin/sponsorships/sponsorship-list.tsx":
 		"a row that is itself a link to the sponsorship, whose page has the card",
 	"apps/web/src/components/commerce/admin-economy-panels.tsx":

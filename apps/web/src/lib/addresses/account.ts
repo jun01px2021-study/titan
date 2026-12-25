@@ -115,5 +115,14 @@ export const ACCOUNT_ADDRESSES: readonly AddressRule[] = [
 	adminTabs("/admin/forum", "view", FORUM_ADMIN_PAGES),
 	adminTabs("/admin/servers/maps", "tab", MAP_ADMIN_PAGES),
 	adminTabs("/admin/progression/player-bounties", "tab", BOUNTY_QUEUE_PAGES),
-	adminTabs("/admin/support/tickets", "queue", TICKET_QUEUE_PAGES),
+	// Map requests are in the Maps section now, not in a queue of tickets (#1629).
+	pageByKey("/admin/support/tickets", "queue", {
+		maps: MAP_ADMIN_PAGES.requests.path,
+		support: TICKET_QUEUE_PAGES.support.path,
+	}),
+	{
+		from: "/admin/support/tickets/maps",
+		keys: ["group", "map", "page", "user"],
+		to: () => MAP_ADMIN_PAGES.requests.path,
+	},
 ];

@@ -6,8 +6,8 @@ import { TicketReplyBox } from "@/components/support/ticket-reply-box";
 import { TicketThreadView } from "@/components/support/ticket-thread";
 
 /**
- * The conversation of an application or a sponsorship on its own staff page
- * (#1629): what was sent, the replies and the reply box. `number` is null
+ * The conversation of a record on its own staff page (#1629; an application,
+ * a sponsorship, a map or Titanium request, a server order): what was sent, the replies and the reply box. `number` is null
  * when the conversation is gone. Server component.
  */
 export async function StaffConversation({ number }: { number: number | null }) {

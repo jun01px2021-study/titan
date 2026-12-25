@@ -1,8 +1,9 @@
 // The staff console's one search (#1126): GET /api/admin/search?q= finds
 // players, their orders, items, game servers, support tickets, reports, bug
-// issues, staff applications, sponsorship requests, ban appeals, ban reviews
-// and invoices, each group only for the roles that may open it. The console
-// adds its own pages and settings on the client (admin-search-index.ts).
+// issues, staff applications, sponsorship requests, server orders, Titanium
+// requests, map requests, ban appeals, ban reviews and invoices, each group
+// only for the roles that may open it. The console adds its own pages and
+// settings on the client (admin-search-index.ts).
 
 /** Result groups in the order the search shows them. */
 export const ADMIN_SEARCH_KINDS = [
@@ -15,6 +16,9 @@ export const ADMIN_SEARCH_KINDS = [
 	"issues",
 	"applications",
 	"sponsorships",
+	"serverOrders",
+	"titanium",
+	"mapRequests",
 	"appeals",
 	"reviews",
 	"invoices",
@@ -29,13 +33,16 @@ export const ADMIN_SEARCH_TITLES: Record<AdminSearchKind, string> = {
 	invoices: "Server invoices",
 	issues: "Issues",
 	items: "Items",
+	mapRequests: "Map requests",
 	orders: "Shop orders",
 	players: "Players",
 	reports: "Player reports",
 	reviews: "Ban votes",
+	serverOrders: "Server orders",
 	servers: "Game servers",
 	sponsorships: "Creator videos",
 	tickets: "Support tickets",
+	titanium: "Titanium requests",
 };
 
 /** A query needs this many characters; a ticket or invoice number less. */

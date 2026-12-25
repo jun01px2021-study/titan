@@ -14,11 +14,11 @@ import {
 import {
 	mongoose,
 	NotificationModel,
+	SponsorOrderThreadModel,
 	StartupInvoiceModel,
 	StartupOrderModel,
 	type StartupOrderStatus,
 	StockModel,
-	SupportTicketModel,
 } from "@hype/db";
 import {
 	clearTestDatabase,
@@ -68,7 +68,7 @@ beforeAll(async () => {
 	await mongoose.connect(DB_URL);
 	await resetTestDatabase();
 	await Promise.all(
-		[StartupInvoiceModel, StartupOrderModel, SupportTicketModel].map((m) =>
+		[StartupInvoiceModel, StartupOrderModel, SponsorOrderThreadModel].map((m) =>
 			m.createIndexes()
 		)
 	);
@@ -98,7 +98,7 @@ describe("sponsored server orders", () => {
 		expect(invoice?.itemId).toBe("startup_monthly");
 		expect(invoice?.priceCents).toBe(2399);
 		expect(invoice?.description).toBe("Server Sponsor (Frankfurt, Germany)");
-		const ticket = await SupportTicketModel.findById(order?.ticketId);
+		const ticket = await SponsorOrderThreadModel.findById(order?.ticketId);
 		expect(ticket?.category).toBe("Sponsor Order");
 		expect(ticket?.subject).toBe(
 			"Sponsor Order (Freak Fortress @ Frankfurt, Germany by Player)"
@@ -133,9 +133,9 @@ describe("sponsored server orders", () => {
 		expect(
 			await StartupInvoiceModel.countDocuments({ userId: me.userId })
 		).toBe(1);
-		expect(await SupportTicketModel.countDocuments({ userId: me.userId })).toBe(
-			1
-		);
+		expect(
+			await SponsorOrderThreadModel.countDocuments({ userId: me.userId })
+		).toBe(1);
 	});
 
 	test("rejects unknown plan / region", async () => {

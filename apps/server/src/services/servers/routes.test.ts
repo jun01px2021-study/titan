@@ -32,7 +32,9 @@ const {
 	GameServerModel,
 	HeartbeatSeedModel,
 	IdempotencyRecordModel,
+	MapRequestMessageModel,
 	MapRequestModel,
+	MapRequestThreadModel,
 	mongoose,
 	PaymentOrderModel,
 	RconCommandModel,
@@ -41,6 +43,7 @@ const {
 	ServerStatModel,
 	ServersConfigModel,
 	StartupInvoiceModel,
+	SupportCounterModel,
 	TradeBotDonationModel,
 } = await import("@hype/db");
 const { Hono } = await import("hono");
@@ -108,11 +111,14 @@ beforeAll(async () => {
 			GameServerModel,
 			HeartbeatSeedModel,
 			IdempotencyRecordModel,
+			MapRequestMessageModel,
 			MapRequestModel,
+			MapRequestThreadModel,
 			RconCommandModel,
 			ServerStatDailyModel,
 			ServerStatModel,
 			ServersConfigModel,
+			SupportCounterModel,
 		].map(async (m) => {
 			await m.createCollection();
 			await m.syncIndexes();
@@ -423,8 +429,14 @@ describe("POST /maps/requests", () => {
 		expect(first.status).toBe(201);
 		const second = await send("POST", "/maps/requests", body, key);
 		expect(second.headers.get("idempotent-replayed")).toBe("true");
-		expect(await second.json()).toEqual(await first.json());
+		const { number, ...rest } = (await first.json()) as { number: number };
+		expect(await second.json()).toEqual({ number, ...rest });
+		// One request, and one conversation the player finds by its number.
+		const request = await MapRequestModel.findOne().lean();
+		const thread = await MapRequestThreadModel.findOne({ number }).lean();
+		expect(String(request?.ticketId)).toBe(String(thread?._id));
 		expect(await MapRequestModel.countDocuments()).toBe(1);
+		expect(await MapRequestThreadModel.countDocuments()).toBe(1);
 	});
 
 	test("concurrent duplicates create one request", async () => {

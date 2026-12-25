@@ -6,7 +6,10 @@
 import type { PageResult } from "./pagination";
 import type { TicketListItem } from "./support";
 
-/** Support work and map work are separate queues (map bugs used to drown support). */
+/**
+ * "maps" is empty: map bugs and map requests have their own sections (#1363,
+ * #1629). It stays for app versions that still ask for it.
+ */
 export const TICKET_QUEUES = ["support", "maps"] as const;
 export type TicketQueue = (typeof TICKET_QUEUES)[number];
 export const TICKET_QUEUE_LABELS: Record<TicketQueue, string> = {
@@ -33,8 +36,9 @@ export type TicketGroupId = (typeof TICKET_GROUP_IDS)[number];
  * Groups that left the ticket queues for their own admin section (#1363,
  * #1629), with its path: the queues leave them out, and an old ticket or filter
  * link goes to the section instead. Applications and sponsorship requests
- * share a group and have a page by id, not by number, so the server finds
- * theirs (services/support/ticket-section.ts).
+ * share a group and have a page by id, not by number, and Titanium requests and
+ * server orders share one with payment tickets, so the server finds theirs
+ * (services/support/ticket-section.ts).
  */
 export const TICKET_GROUP_SECTIONS: Partial<Record<TicketGroupId, string>> = {
 	bans: "/admin/ban-appeals",
@@ -42,6 +46,7 @@ export const TICKET_GROUP_SECTIONS: Partial<Record<TicketGroupId, string>> = {
 	exploits: "/admin/bug-reports",
 	"map-bugs": "/admin/bug-reports",
 	"map-exploits": "/admin/bug-reports",
+	"map-requests": "/admin/servers/maps",
 	reports: "/admin/reports",
 };
 

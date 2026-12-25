@@ -228,7 +228,7 @@ describe("support queues", () => {
 	test("sponsorship tickets are in no ticket queue", () => {
 		expect(SECTION_CATEGORIES).toContain("Sponsorship Request");
 		expect(inOwnSection("Sponsorship Request")).toBe(true);
-		expect(inOwnSection("Sponsor Order")).toBe(false);
+		expect(inOwnSection("Sponsor Order")).toBe(true);
 		const support = queueFilter("support") as {
 			category: { $nin: unknown[] };
 		};

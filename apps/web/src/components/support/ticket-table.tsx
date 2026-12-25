@@ -25,7 +25,7 @@ import { StaffPersonLine } from "./person-chip";
 import { TicketStatusBadge } from "./status-badge";
 
 interface RowProps {
-	hrefFor: (n: number) => string;
+	hrefFor: (n: number, ticket: TicketListItem) => string;
 	selection?: BulkSelection;
 	showOwner: boolean;
 	ticket: TicketListItem;
@@ -75,7 +75,7 @@ function SubjectCell({
 		<TableCell className="max-w-0">
 			<Link
 				className="block truncate font-medium hover:underline"
-				href={hrefFor(t.number) as Route}
+				href={hrefFor(t.number, t) as Route}
 			>
 				<Highlight text={t.subject} words={words} />
 			</Link>
@@ -181,7 +181,7 @@ export function TicketTable({
 	selection,
 }: {
 	items: TicketListItem[];
-	hrefFor: (n: number) => string;
+	hrefFor: (n: number, ticket: TicketListItem) => string;
 	showOwner?: boolean;
 	/** Searched words to mark in the number, subject, category and owner. */
 	words?: readonly string[];
@@ -197,7 +197,7 @@ export function TicketTable({
 								<SelectPageCheckbox selection={selection} />
 							</TableHead>
 						) : null}
-						<TableHead className="w-20">Ticket</TableHead>
+						<TableHead className="w-20">Number</TableHead>
 						<TableHead>Subject</TableHead>
 						{showOwner ? (
 							<TableHead className="hidden md:table-cell">User</TableHead>

@@ -5,8 +5,11 @@ import type {
 	MapRequestType,
 	StaffMapRequest,
 } from "@hype/contracts/staff-maps-commands";
-import { Button } from "@hype/ui/components/button";
-import { ExternalLinkIcon } from "lucide-react";
+import { MAP_REQUEST_THREADS_PATH } from "@hype/contracts/support-sections";
+import { Button, buttonVariants } from "@hype/ui/components/button";
+import { ExternalLinkIcon, MessagesSquareIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 
 import { Person } from "@/components/admin/kit/person";
 import { StaffTime } from "@/components/admin/kit/staff-time";
@@ -108,6 +111,9 @@ export function MapRequestRow({
 					<StatusPill dot tone={STATUS_TONE[request.status]}>
 						{STATUS_LABEL[request.status]}
 					</StatusPill>
+					{request.needsReply ? (
+						<StatusPill tone="wait">Needs a reply</StatusPill>
+					) : null}
 				</div>
 				<h2 className="break-all font-semibold text-lg tabular-nums leading-snug">
 					{request.mapName}
@@ -174,6 +180,15 @@ export function MapRequestRow({
 				</div>
 				<div className="flex flex-wrap gap-2">
 					<Actions onAction={onAction} request={request} />
+					{request.number === null ? null : (
+						<Link
+							aria-label={`Conversation about the request for ${request.mapName}`}
+							className={buttonVariants({ variant: "outline" })}
+							href={`${MAP_REQUEST_THREADS_PATH}/${request.number}` as Route}
+						>
+							<MessagesSquareIcon /> Conversation
+						</Link>
+					)}
 				</div>
 			</div>
 		</li>

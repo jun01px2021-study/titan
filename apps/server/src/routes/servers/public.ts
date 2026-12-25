@@ -10,6 +10,7 @@ import {
 	serverStatsSchema,
 	serversNowSchema,
 } from "@hype/contracts/servers";
+import { MAP_REQUEST_THREADS_PATH } from "@hype/contracts/support-sections";
 import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
 import {
 	GameServerModel,
@@ -67,12 +68,17 @@ import {
 	serverConnectUrl,
 } from "../../services/servers/live";
 import { alertMapRequest } from "../../services/servers/map-request-alert";
+import {
+	createMapRequest,
+	mapRequestThreads,
+} from "../../services/servers/map-request-thread";
 import { SERVERS_NOW_TTL_MS, serversNow } from "../../services/servers/now";
 import { loadRotations } from "../../services/servers/rotations";
 import { getServerStats } from "../../services/servers/stats";
 import { isSiteName, steamLink } from "../../services/servers/steam-link";
 import { cached } from "../../services/stats/cache";
 import { activeNews } from "../../services/updates/in-game";
+import { actorOf } from "../support/shared";
 
 const YEAR_SECONDS = 31_556_926;
 
@@ -321,7 +327,7 @@ export const publicRoutes = new Hono<AppEnv>()
 			});
 		}
 	)
-	/** POST /api/servers/maps/requests — logged-in map addition/update/removal request. */
+	/** POST /api/servers/maps/requests — logged-in map addition/update/removal request, with a conversation at /tickets/<number>. */
 	.post(
 		"/maps/requests",
 		describe({ status: 201 }),
@@ -340,17 +346,17 @@ export const publicRoutes = new Hono<AppEnv>()
 			})
 		),
 		async (c) => {
-			const user = currentUser(c);
-			const profile = currentProfile(c);
+			const { steamId } = currentProfile(c);
 			const body = c.req.valid("json");
-			const doc = await MapRequestModel.create({
-				link: body.link,
-				mapName: cleanText(body.mapName, 128),
-				reason: cleanText(body.reason, 2000),
-				steamId: profile.steamId,
-				type: body.type,
-				userId: user.id,
-			});
+			const { number, request: doc } = await createMapRequest(
+				{ ...actorOf(c), steamId },
+				{
+					link: body.link,
+					mapName: cleanText(body.mapName, 128),
+					reason: cleanText(body.reason, 2000),
+					type: body.type,
+				}
+			);
 			const config = await getServersConfig();
 			if (config.mapRequestWebhookUrl) {
 				const description = (
@@ -367,7 +373,7 @@ export const publicRoutes = new Hono<AppEnv>()
 								color: hexColor("#ff9d00"),
 								description,
 								title: `New Map Request: ${doc.mapName} (${doc.type})`,
-								url: `${config.siteUrl}/admin/servers/maps`,
+								url: `${config.siteUrl}${MAP_REQUEST_THREADS_PATH}/${number}`,
 							},
 						],
 					},
@@ -375,9 +381,9 @@ export const publicRoutes = new Hono<AppEnv>()
 					"servers.map_request"
 				);
 			} else {
-				alertMapRequest(doc);
+				alertMapRequest({ mapName: doc.mapName, number, type: body.type });
 			}
-			return c.json({ id: String(doc._id), status: doc.status }, 201);
+			return c.json({ id: String(doc._id), number, status: doc.status }, 201);
 		}
 	)
 	/** GET /api/servers/maps/requests/mine — the caller's own requests. */
@@ -386,9 +392,14 @@ export const publicRoutes = new Hono<AppEnv>()
 		const items = await MapRequestModel.find({ userId: user.id })
 			.sort({ createdAt: -1 })
 			.limit(50)
-			.select("type mapName link reason status reviewNote createdAt")
+			.select("type mapName link reason status reviewNote createdAt ticketId")
 			.lean();
-		return c.json({ items: items.map(toOwnMapRequestDto) });
+		const threads = await mapRequestThreads(items);
+		return c.json({
+			items: items.map((r) =>
+				toOwnMapRequestDto(r, threads.get(String(r.ticketId))?.number ?? null)
+			),
+		});
 	})
 	/** GET /api/servers/news — in-game news currently showing. */
 	.get("/news", async (c) =>

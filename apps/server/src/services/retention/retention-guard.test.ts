@@ -57,12 +57,16 @@ describe("allow-list", () => {
 			"bug_reports",
 			"chat_messages",
 			"device_sessions",
+			"map_request_messages",
+			"map_request_threads",
 			"notifications",
 			"player_report_messages",
 			"player_reports",
 			"role_levels",
 			"server_connects",
 			"server_disconnects",
+			"sponsor_order_messages",
+			"sponsor_order_threads",
 			"sponsorship_messages",
 			"sponsorship_threads",
 			"staff_application_votes",
@@ -70,6 +74,8 @@ describe("allow-list", () => {
 			"support_replies",
 			"support_reports",
 			"support_tickets",
+			"titanium_request_messages",
+			"titanium_requests",
 		]);
 	});
 

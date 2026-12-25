@@ -7,7 +7,7 @@ import { SubNav, type SubNavItem } from "@/components/site/sub-nav";
 const ITEMS: SubNavItem[] = [
 	{ exact: true, href: "/support", title: "Overview" },
 	{ href: HELP_URL, title: "Help" },
-	{ href: "/tickets", title: "Tickets" },
+	{ href: "/tickets", title: "My requests" },
 	{ href: "/support/topics", title: "Public topics" },
 	{ href: "/support/report", title: "Report" },
 	{ href: "/apply", title: "Apply" },

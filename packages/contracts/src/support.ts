@@ -98,6 +98,17 @@ export interface TicketListItem {
 	category: string;
 	createdAt: string;
 	id: string;
+	/** Own list only (#1629): what the row is; a ban appeal has its own page. */
+	kind?:
+		| "appeal"
+		| "application"
+		| "bug"
+		| "map-request"
+		| "order"
+		| "report"
+		| "sponsorship"
+		| "ticket"
+		| "titanium";
 	lastReplyAt: string | null;
 	number: number;
 	owner?: Person;

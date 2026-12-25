@@ -1,5 +1,6 @@
-// Ticket list rows (user and staff lists) and the user's own ticket list
-// (legacy tickets.php), with list search over subject, category and number.
+// Ticket list rows (user and staff lists) and the user's own list (legacy
+// tickets.php): their tickets and every other request they sent (#1629), with
+// list search over subject, category and number.
 import type { TicketSource } from "@hype/contracts/support";
 import {
 	TICKET_STATUS,
@@ -19,9 +20,11 @@ import {
 	copiedTicketIds,
 	MOVED_STORES,
 	REAL_TICKET,
+	storeOf,
 } from "./cases";
 import { SECTION_CATEGORIES } from "./categories";
 import type { ObjectIdType } from "./mongo";
+import { ownAppealRows } from "./own-appeals";
 
 export const statusLabel = (status: number): string =>
 	TICKET_STATUS_LABELS[status as TicketStatus] ?? "Closed";
@@ -65,9 +68,9 @@ export const toListItem = (t: TicketListDoc) => ({
 });
 
 /**
- * Tickets, and the applications and sponsorship requests still kept as one
- * (`copied`: the ids that have a record of their own by now). The old copies of
- * the other moved records are not tickets any more.
+ * Tickets, and the requests with a staff section still kept as one (`copied`:
+ * the ids that have a record of their own by now). The old copies of the other
+ * moved records are not tickets any more.
  */
 const ownTickets = (copied: ObjectIdType[]) => ({
 	$or: [
@@ -83,9 +86,11 @@ const SEARCH_FIELDS = ["subject", "category"] as const;
  * Own tickets, ORDER BY status DESC, id DESC (legacy). `q` keeps the tickets
  * whose subject, category or number holds every word; the user's own tickets
  * bound the scan. The records that left the tickets (#1629: reports,
- * applications, sponsorship requests) are in the list too, from their own
- * collections: each kind gives its first rows and the page is cut from them
- * all.
+ * applications, sponsorship and Titanium requests, server orders, map
+ * requests) are in the list too, from their own collections: each kind gives
+ * its first rows and the page is cut from them all. `kind` says what a row is.
+ * With `appeals` the user's ban appeals are rows as well; the in-game menu
+ * opens every row as a ticket, so it leaves them out.
  */
 export async function listUserTickets(
 	userId: string,
@@ -94,7 +99,8 @@ export async function listUserTickets(
 		limit?: number;
 		status?: "open" | "closed";
 		q?: string;
-	}
+	},
+	opts: { appeals?: boolean } = {}
 ) {
 	const { page, limit, skip } = parsePage(query, { defaultLimit: 25 });
 	const words = searchWords(query.q);
@@ -112,7 +118,7 @@ export async function listUserTickets(
 		{ match: { $and: [ownTickets(copied), filter] }, ...CASE_STORES.ticket },
 		...MOVED_STORES.map((store) => ({ match: filter, ...store })),
 	];
-	const [rows, totals] = await underSearchCap(words, () =>
+	const [rows, totals, appeals] = await underSearchCap(words, () =>
 		Promise.all([
 			Promise.all(
 				kinds.map(({ match, records }) =>
@@ -129,15 +135,22 @@ export async function listUserTickets(
 					records.countDocuments(match).maxTimeMS(LIST_SEARCH_MAX_TIME_MS)
 				)
 			),
+			opts.appeals
+				? ownAppealRows(userId, { status: query.status, words })
+				: [],
 		])
 	);
-	const docs = rows
-		.flat()
+	const items = [
+		...rows
+			.flat()
+			.map((t) => ({ ...toListItem(t), kind: storeOf(t.category).kind })),
+		...appeals,
+	]
 		.sort((a, b) => b.status - a.status || b.number - a.number)
 		.slice(skip, skip + limit);
-	const total = totals.reduce((sum, n) => sum + n, 0);
+	const total = totals.reduce((sum, n) => sum + n, appeals.length);
 	return {
-		items: docs.map(toListItem),
+		items,
 		limit,
 		page,
 		pages: Math.max(1, Math.ceil(total / limit)),

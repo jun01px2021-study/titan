@@ -97,8 +97,13 @@ describe("old account addresses (#1637)", () => {
 		],
 		[
 			"/admin/support/tickets?queue=maps&status=all",
-			"/admin/support/tickets/maps?status=all",
+			"/admin/servers/maps?status=all",
 		],
+		[
+			"/admin/support/tickets/maps?status=all",
+			"/admin/servers/maps?status=all",
+		],
+		["/admin/support/tickets/maps?map=pl_upward", "/admin/servers/maps"],
 	])("%s leads to %s", (from, to) => {
 		expect(movedTo(from)).toBe(to);
 	});

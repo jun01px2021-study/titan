@@ -183,7 +183,13 @@ export const siteNavGroups: NavGroup[] = [
 				keywords: ["faq", "help center"],
 				title: "Help",
 			},
-			{ auth: true, href: "/tickets", icon: TicketIcon, title: "Tickets" },
+			{
+				auth: true,
+				href: "/tickets",
+				icon: TicketIcon,
+				keywords: ["tickets", "support tickets", "reports", "appeals"],
+				title: "My requests",
+			},
 			{
 				children: [
 					{

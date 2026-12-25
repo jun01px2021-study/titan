@@ -23,13 +23,16 @@ import {
 	FileTextIcon,
 	FlagIcon,
 	GavelIcon,
+	GemIcon,
 	HandshakeIcon,
 	LifeBuoyIcon,
 	type LucideIcon,
+	MapIcon,
 	PackageIcon,
 	ReceiptIcon,
 	ScaleIcon,
 	ServerIcon,
+	ShoppingCartIcon,
 	UserIcon,
 } from "lucide-react";
 import type { Route } from "next";
@@ -50,13 +53,16 @@ const KIND_ICONS: Record<AdminSearchKind, LucideIcon> = {
 	invoices: FileTextIcon,
 	issues: BugIcon,
 	items: PackageIcon,
+	mapRequests: MapIcon,
 	orders: ReceiptIcon,
 	players: UserIcon,
 	reports: FlagIcon,
 	reviews: ScaleIcon,
+	serverOrders: ShoppingCartIcon,
 	servers: ServerIcon,
 	sponsorships: HandshakeIcon,
 	tickets: LifeBuoyIcon,
+	titanium: GemIcon,
 };
 
 /** The rows' names in the list, for whoever lights one up. */

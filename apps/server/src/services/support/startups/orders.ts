@@ -1,14 +1,15 @@
-// order.php: place a sponsored server order (ticket + order + first invoice).
+// order.php: place a sponsored server order (conversation + order + first invoice).
 import {
 	nextSupportNumber,
 	STARTUP_PLANS,
 	StartupInvoiceModel,
 	StartupOrderModel,
 	type StartupPlan,
-	SupportTicketModel,
 } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
+import { casesById } from "../cases";
+import { SPONSOR_ORDER_CATEGORY } from "../categories";
 import { STARTUP_PLAN_INFO, STARTUP_REGIONS } from "../constants";
 import { alertStaff, DISCORD_COLORS } from "../discord";
 import { SupportError } from "../errors";
@@ -27,7 +28,7 @@ export interface PlaceOrderInput {
 }
 
 /**
- * order.php: support ticket + startup_order (pending_payment, next payment in
+ * order.php: conversation (#1629, ../cases.ts) + startup_order (pending_payment, next payment in
  * 10 days) + first invoice, in one transaction. Re-submitting with the same
  * idempotency key returns the first order instead of creating another.
  */
@@ -57,7 +58,7 @@ export async function placeOrder(actor: Actor, input: PlaceOrderInput) {
 			);
 			const ticket = await openTicket({
 				actor,
-				category: "Sponsor Order",
+				category: SPONSOR_ORDER_CATEGORY,
 				message: `**Plan**: ${input.plan}\n\n**Region**: ${input.region}\n\n**Gamemode**: ${input.gamemode}\n\n**Plugins, Assets, Maps**: \n\n${input.files}\n\n**Server Settings**: \n\n${input.settings ?? ""}`,
 				ref: { id: String(number), type: "startup_order" },
 				session,
@@ -129,17 +130,15 @@ async function findOrderByKey(userId: string, idempotencyKey: string) {
 	if (!order) {
 		return null;
 	}
-	const [invoice, ticket] = await Promise.all([
+	const [invoice, threads] = await Promise.all([
 		StartupInvoiceModel.findOne({ orderId: order._id }, { number: 1 })
 			.sort({ number: 1 })
 			.lean(),
-		order.ticketId
-			? SupportTicketModel.findById(order.ticketId, { number: 1 }).lean()
-			: Promise.resolve(null),
+		casesById(order.ticketId ? [order.ticketId] : []),
 	]);
 	return {
 		invoiceNumber: invoice?.number ?? 0,
 		number: order.number,
-		ticketNumber: ticket?.number ?? 0,
+		ticketNumber: threads.get(String(order.ticketId))?.number ?? 0,
 	};
 }

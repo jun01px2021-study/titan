@@ -1,8 +1,9 @@
 // The staff console's one search (#1126, GET /api/admin/search): one query
 // over players, their orders, items, game servers, support tickets, reports,
-// bug reports, staff applications, sponsorship requests, ban appeals, ban
-// reviews and invoices. The player lookup is the
-// staff player search (names, every SteamID format, Steam profile links), and
+// bug reports, staff applications, sponsorship requests, server orders,
+// Titanium requests, map requests, ban appeals, ban reviews and invoices. The
+// player lookup is the staff player search (names, every SteamID format, Steam
+// profile links), and
 // its players also find their own tickets, reviews and orders. Each group runs
 // only for a role that may open its pages, so a moderator never gets an
 // admin's results.
@@ -42,7 +43,12 @@ import { serverRegion } from "../servers/format";
 import { liveRows } from "../servers/live-state/read";
 import { adminAppealHref } from "../support/ban-appeal-store";
 import { CASE_STORES, type CaseStore, REAL_TICKET } from "../support/cases";
-import { APPLICATION_CATEGORIES } from "../support/categories";
+import {
+	APPLICATION_CATEGORIES,
+	MAP_REQUEST_CATEGORIES,
+	ORDER_CATEGORIES,
+	TITANIUM_CATEGORY,
+} from "../support/categories";
 import { searchUsers, type UserRow } from "./users";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -54,13 +60,16 @@ export const ADMIN_SEARCH_ROLES: Record<AdminSearchKind, Role> = {
 	invoices: "root",
 	issues: "mod",
 	items: "admin",
+	mapRequests: "mod",
 	orders: "admin",
 	players: "mod",
 	reports: "mod",
 	reviews: "mod",
+	serverOrders: "mod",
 	servers: "admin",
 	sponsorships: "mod",
 	tickets: "mod",
+	titanium: "mod",
 };
 
 const LIMIT = ADMIN_SEARCH_GROUP_LIMIT;
@@ -157,11 +166,11 @@ interface CaseSlice {
 
 /**
  * Records with a number, a subject and a conversation: player and content
- * reports, bug reports, applications, sponsorship requests and support
- * tickets, each from their own collection (#1629). The old ticket copies of
- * records that moved out are not found. An application or a sponsorship
- * request has no number in its address, so its hit goes through the ticket
- * page, which sends staff on (../support/ticket-section.ts).
+ * reports, bug reports, applications, sponsorship requests, server orders,
+ * Titanium requests, map requests and support tickets, each from their own
+ * collection (#1629). The old ticket copies of records that moved out are not
+ * found. A hit with TICKETS_PATH goes through the ticket page, which sends
+ * staff on to the record's own page (../support/ticket-section.ts).
  */
 const CASE_SLICES = {
 	applications: {
@@ -171,7 +180,19 @@ const CASE_SLICES = {
 		where: {},
 	},
 	issues: { href: `${BUG_REPORTS_PATH}/`, store: CASE_STORES.bug, where: {} },
+	mapRequests: {
+		href: TICKETS_PATH,
+		old: MAP_REQUEST_CATEGORIES,
+		store: CASE_STORES["map-request"],
+		where: {},
+	},
 	reports: { href: `${REPORTS_PATH}/`, store: CASE_STORES.report, where: {} },
+	serverOrders: {
+		href: TICKETS_PATH,
+		old: ORDER_CATEGORIES,
+		store: CASE_STORES.order,
+		where: {},
+	},
 	sponsorships: {
 		href: TICKETS_PATH,
 		old: [SPONSORSHIP_TICKET_CATEGORY],
@@ -182,6 +203,12 @@ const CASE_SLICES = {
 		href: TICKETS_PATH,
 		store: CASE_STORES.ticket,
 		where: REAL_TICKET,
+	},
+	titanium: {
+		href: TICKETS_PATH,
+		old: [TITANIUM_CATEGORY],
+		store: CASE_STORES.titanium,
+		where: {},
 	},
 } satisfies Record<string, CaseSlice>;
 
@@ -348,13 +375,16 @@ export async function adminSearch(
 		invoices: () => searchInvoices(q, userIds),
 		issues: () => searchCases("issues", q, userIds),
 		items: () => searchItems(q),
+		mapRequests: () => searchCases("mapRequests", q, userIds),
 		orders: async () => orderHits(players),
 		players: async () => playerHits(players),
 		reports: () => searchCases("reports", q, userIds),
 		reviews: () => searchReviews(q, userIds),
+		serverOrders: () => searchCases("serverOrders", q, userIds),
 		servers: () => searchServers(q),
 		sponsorships: () => searchCases("sponsorships", q, userIds),
 		tickets: () => searchCases("tickets", q, userIds),
+		titanium: () => searchCases("titanium", q, userIds),
 	};
 	const kinds = ADMIN_SEARCH_KINDS.filter(may);
 	const settled = await Promise.allSettled(kinds.map((kind) => runs[kind]()));

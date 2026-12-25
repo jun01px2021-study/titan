@@ -20,10 +20,12 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { Textarea } from "@hype/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
+import { ticketPath } from "@/components/support/format";
 import { useFormErrors } from "@/hooks/use-form-errors";
 import { useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
@@ -61,7 +63,18 @@ function MyRequests() {
 				{data.items.map((r) => (
 					<li className="space-y-1 rounded-lg bg-muted/60 p-3" key={r.id}>
 						<div className="flex items-center justify-between gap-2">
-							<span className="truncate font-medium text-xs">{r.mapName}</span>
+							{r.number ? (
+								<Link
+									className="truncate font-medium text-xs underline-offset-4 hover:underline"
+									href={ticketPath(r.number)}
+								>
+									{r.mapName}
+								</Link>
+							) : (
+								<span className="truncate font-medium text-xs">
+									{r.mapName}
+								</span>
+							)}
 							<Badge variant={r.status === "open" ? "outline" : "secondary"}>
 								{r.status}
 							</Badge>
@@ -102,7 +115,7 @@ export function MapRequestForm() {
 			}
 		},
 		onSuccess: () => {
-			toast.success("Your map request has been submitted.");
+			toast.success("Map request sent. Staff answer in My requests.");
 			setType("");
 			setMapName("");
 			setLink("");

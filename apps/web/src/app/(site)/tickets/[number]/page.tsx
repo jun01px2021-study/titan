@@ -19,7 +19,7 @@ export async function generateMetadata({
 	params: Promise<{ number: string }>;
 }): Promise<Metadata> {
 	const { number } = await params;
-	return { ...NOINDEX, title: `Ticket #${parseRouteNumber(number) ?? ""}` };
+	return { ...NOINDEX, title: `Request #${parseRouteNumber(number) ?? ""}` };
 }
 
 export default async function TicketPage({
@@ -46,7 +46,7 @@ export default async function TicketPage({
 	return (
 		<PageContainer className="max-w-4xl">
 			<BackLink className="mb-3" href="/tickets">
-				Support tickets
+				My requests
 			</BackLink>
 			{res.ok ? (
 				<>
@@ -62,7 +62,7 @@ export default async function TicketPage({
 					</div>
 				</>
 			) : (
-				<SignInRequired description="Sign in with Steam to view this ticket." />
+				<SignInRequired description="Sign in with Steam to view this request." />
 			)}
 		</PageContainer>
 	);

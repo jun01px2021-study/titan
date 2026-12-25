@@ -1,6 +1,6 @@
 // GET /api/admin/search (#1126): who may ask, which groups each role gets,
-// and that reports, issues, applications, sponsorship requests and other
-// tickets each land in one group.
+// and that reports, issues, applications, sponsorship, map and Titanium requests,
+// server orders and other tickets each land in one group.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { AdminSearchResult } from "@hype/contracts/admin-search";
 
@@ -49,6 +49,18 @@ beforeAll(async () => {
 		// An application with a copy, and one that has none yet.
 		ticket(9106, "Hero Application", "Hero Application (Zippy)"),
 		ticket(9107, "Admin Application", "Admin Application (Zippy)"),
+		// A server order with a copy, and a Titanium request that has none yet.
+		ticket(9110, "Sponsor Order", "Quibble order"),
+		ticket(9111, "Request for Titanium Item", "Quibble hat"),
+	]);
+	await db.SponsorOrderThreadModel.create([
+		ticket(9110, "Sponsor Order", "Quibble order"),
+	]);
+	await db.TitaniumRequestModel.create([
+		ticket(9112, "Request for Titanium Item", "Quibble medal"),
+	]);
+	await db.MapRequestThreadModel.create([
+		ticket(9113, "Map Request (Map Addition)", "mvm_quibble"),
 	]);
 	await db.ApplicationThreadModel.create([
 		ticket(9106, "Hero Application", "Hero Application (Zippy)", {
@@ -129,6 +141,18 @@ describe("GET /api/admin/search", () => {
 		expect(group(found, "sponsorships").map((s) => s.href)).toEqual([
 			"/admin/support/tickets/9108",
 		]);
+	});
+
+	test("orders, Titanium and map requests are found once, copied or not", async () => {
+		const found = await search("quibble", cast.mod);
+		expect(kinds(found)).toEqual(["serverOrders", "titanium", "mapRequests"]);
+		const hrefs = (kind: string) => group(found, kind).map((t) => t.href);
+		expect(hrefs("serverOrders")).toEqual(["/admin/support/tickets/9110"]);
+		expect(hrefs("titanium")).toEqual([
+			"/admin/support/tickets/9112",
+			"/admin/support/tickets/9111",
+		]);
+		expect(hrefs("mapRequests")).toEqual(["/admin/support/tickets/9113"]);
 	});
 
 	test("an issue is found by its GitHub number and its ticket number", async () => {

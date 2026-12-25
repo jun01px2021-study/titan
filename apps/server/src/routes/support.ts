@@ -3,7 +3,7 @@
 // Sponsored servers (startups/invoices), support tickets, reports, applications,
 // sponsorship. Mounted at /api/support by ./index.ts (pre-wired).
 //
-//   /tickets/**        own tickets              (support.php, tickets.php, ticket.php)
+//   /tickets/**        own tickets and requests (support.php, tickets.php, ticket.php)
 //   /topics/**         public support topics    (#166, ./support/topics.ts)
 //   /reports/**        player/bug/content reports (report.php, report_*.php)
 //   /applications/**   staff applications       (apply.php)
@@ -14,6 +14,7 @@
 //                      and ticket bulk actions  (#785, ./support/ticket-bulk.ts)
 //                      and bug reports          (#1363, ./support/bug-reports.ts)
 //                      and player reports       (#1629, ./support/player-reports.ts)
+//                      and Titanium requests and server orders (#1629, ./support/section-lists.ts)
 //                      and public topics        (#166, ./support/topics.ts)
 //   /meta              static form data (ticket categories)
 import { Hono } from "hono";
@@ -26,6 +27,7 @@ import { bugReportRoutes } from "./support/bug-reports";
 import { cardDesignerReviewRoutes } from "./support/card-designer-review";
 import { playerReportRoutes } from "./support/player-reports";
 import { reportReviewRoutes } from "./support/report-review";
+import { sectionListRoutes } from "./support/section-lists";
 import { startupRoutes } from "./support/startups";
 import { reportRoutes, sponsorshipRoutes } from "./support/submissions";
 import { ticketBulkRoutes } from "./support/ticket-bulk";
@@ -48,4 +50,5 @@ export const supportRoutes = new Hono<AppEnv>()
 	.route("/admin", cardDesignerReviewRoutes)
 	.route("/admin", bugReportRoutes)
 	.route("/admin", playerReportRoutes)
+	.route("/admin", sectionListRoutes)
 	.route("/admin", topicAdminRoutes);

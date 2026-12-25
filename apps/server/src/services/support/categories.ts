@@ -9,6 +9,7 @@ import {
 	applicationCategory,
 	STAFF_POSITIONS,
 } from "@hype/contracts/staff-applications";
+import type { MapRequestType } from "@hype/contracts/staff-maps-commands";
 import type { TicketCategoryGroup } from "@hype/contracts/support";
 import {
 	TICKET_GROUP_IDS,
@@ -39,6 +40,23 @@ export const TICKET_GROUPS: Record<TicketGroupId, GroupDef> = {
 export const APPLICATION_CATEGORIES: readonly string[] =
 	STAFF_POSITIONS.map(applicationCategory);
 
+/** Requests for a Titanium item (#1629, ./section-lists.ts). */
+export const TITANIUM_CATEGORY = "Request for Titanium Item";
+
+/** Orders of sponsored servers, and the "startup" orders of the old site. */
+export const SPONSOR_ORDER_CATEGORY = "Sponsor Order";
+export const ORDER_CATEGORIES: readonly string[] = [
+	SPONSOR_ORDER_CATEGORY,
+	"Startup Order",
+];
+
+/** The conversation of a map request (#1629), named as legacy maps.php did. */
+export const mapRequestCategory = (type: MapRequestType): string =>
+	`Map Request (${type})`;
+export const MAP_REQUEST_CATEGORIES: readonly string[] = (
+	["Map Addition", "Map Update", "Map Removal"] as const
+).map(mapRequestCategory);
+
 /**
  * Categories whose records have their own staff section (#1363) and their
  * conversation in it (#1629): no ticket queue lists or counts them.
@@ -46,6 +64,9 @@ export const APPLICATION_CATEGORIES: readonly string[] =
 export const SECTION_CATEGORIES: readonly string[] = [
 	SPONSORSHIP_TICKET_CATEGORY, // /admin/sponsorships
 	...APPLICATION_CATEGORIES, // /admin/applications
+	TITANIUM_CATEGORY, // /admin/titanium/requests
+	...ORDER_CATEGORIES, // /admin/sponsorships/orders
+	...MAP_REQUEST_CATEGORIES, // /admin/servers/maps
 ];
 
 /**
@@ -68,6 +89,9 @@ export const BUG_GROUPS: readonly TicketGroupId[] = TICKET_GROUP_IDS.filter(
 
 /** The group whose records are player and content reports (#1629, ./cases.ts). */
 export const REPORT_GROUP: TicketGroupId = "reports";
+
+/** The group whose records are conversations of map requests (#1629, ./cases.ts). */
+export const MAP_REQUEST_GROUP: TicketGroupId = "map-requests";
 
 /** The area a bug report starts with; undefined when its category says none. */
 export const bugAreaOf = (category: string): BugArea | undefined =>
@@ -150,7 +174,7 @@ const CATEGORIES: readonly CategoryDef[] = [
 	{ form: "plus", group: "payments", name: "Missing Titan+ Payment" },
 	{ form: "gems", group: "payments", name: "Recover a Failed Delivery" },
 	{ form: "gems", group: "payments", name: "Missing Items" },
-	{ form: "titanium", group: "payments", name: "Request for Titanium Item" },
+	{ form: "titanium", group: "payments", name: TITANIUM_CATEGORY },
 	// No StaffApplication record, so it stays in Support (#1363).
 	{ form: "staff", group: "general", name: "Applying for Staff Position" },
 	{ form: "other", group: "general", name: "General" },
@@ -188,22 +212,23 @@ const CATEGORIES: readonly CategoryDef[] = [
 		})
 	),
 	{ group: "applications", name: SPONSORSHIP_TICKET_CATEGORY },
-	{ group: "payments", name: "Sponsor Order" },
+	...ORDER_CATEGORIES.map((name): CategoryDef => ({ group: "payments", name })),
+	...MAP_REQUEST_CATEGORIES.map(
+		(name): CategoryDef => ({ group: MAP_REQUEST_GROUP, name })
+	),
 	// Old tickets only: appeals are in /admin/ban-appeals now.
 	{ group: "bans", name: BAN_APPEAL_CATEGORY },
 	// Imported legacy tickets only.
 	{ group: "payments", name: "Missing Donation Records" },
 	{ group: "bugs", name: "Item Bug" },
-	{ group: "payments", name: "Startup Order" },
 ];
 
 /**
- * Category name prefixes. Legacy maps.php filed map requests as tickets with
- * the category "Map Request (<type>)" (Map Addition / Update / Removal); new
- * map requests have their own collection (`MapRequest`, /admin/servers/maps).
+ * Category name prefixes: a "Map Request (<type>)" of a type nobody makes any
+ * more is a map request too (/admin/servers/maps).
  */
 const CATEGORY_PREFIXES: readonly { group: TicketGroupId; prefix: string }[] = [
-	{ group: "map-requests", prefix: "Map Request" },
+	{ group: MAP_REQUEST_GROUP, prefix: "Map Request" },
 ];
 
 const BY_NAME = new Map(CATEGORIES.map((c) => [c.name, c.group]));

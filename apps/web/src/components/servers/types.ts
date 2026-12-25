@@ -193,6 +193,8 @@ export interface MapRequestItem {
 	id: string;
 	link: string;
 	mapName: string;
+	/** Its conversation at /tickets/:number; null when there is none. */
+	number?: number | null;
 	reason: string;
 	reviewNote: string;
 	status: "open" | "accepted" | "rejected" | "done";

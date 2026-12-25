@@ -302,23 +302,23 @@ describe("delete and select all matching", () => {
 		expect(await codeOf(none)).toBe("BULK_SIZE");
 	});
 
-	test("a filter stays in the queue the list shows (#857)", async () => {
+	test("a filter leaves the records of a staff section alone (#1629)", async () => {
 		const support = await ticket({ subject: "Quokka lag spike" });
 		const map = await ticket({
 			category: "Map Request (Update)",
 			subject: "Quokka cp_dustbowl stuck spot",
 		});
-		const maps = await bulkOk(staff.mod, {
+		const maps = await bulk(staff.mod, {
 			action: "close",
 			filter: { q: "quokka", queue: "maps", status: "open" },
 		});
-		expect(maps.changed).toEqual([map]);
-		expect((await loaded(support))?.status).toBe(open);
-		const rest = await bulkOk(staff.mod, {
+		expect(await codeOf(maps)).toBe("BULK_SIZE");
+		const result = await bulkOk(staff.mod, {
 			action: "close",
 			filter: { q: "quokka", status: "open" },
 		});
-		expect(rest.changed).toEqual([support]);
+		expect(result.changed).toEqual([support]);
+		expect((await loaded(map))?.status).toBe(open);
 	});
 });
 
@@ -348,7 +348,8 @@ describe("the staff list's open count (#857)", () => {
 			const openInQueue = list.queues.find((q) => q.key === queue)?.count;
 			expect(list.query.queue).toBe(queue);
 			expect(list.total).toBe(openInQueue ?? -1);
-			expect(list.total).toBeGreaterThan(0);
+			// Map requests have a staff section of their own (#1629).
+			expect(list.total > 0).toBe(queue === "support");
 		}
 	});
 });

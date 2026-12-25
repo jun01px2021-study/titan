@@ -16,9 +16,9 @@ import { docsUrl, HELP_URL } from "@/components/core/docs-link";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
 import { CardArt } from "@/components/site/card-art";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
-import { ticketPath } from "@/components/support/format";
 import { HelpSearch } from "@/components/support/help-search";
 import { HELP_TOPICS } from "@/components/support/help-topics";
+import { requestPath } from "@/components/support/request-path";
 import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { TicketTable } from "@/components/support/ticket-table";
@@ -106,7 +106,7 @@ export default async function SupportPage() {
 							className="font-display font-extrabold text-2xl uppercase leading-none"
 							id="support-tickets"
 						>
-							My tickets
+							My requests
 						</h2>
 						<div className="flex gap-2">
 							<Link
@@ -124,10 +124,10 @@ export default async function SupportPage() {
 						</div>
 					</div>
 					{tickets.data.items.length > 0 ? (
-						<TicketTable hrefFor={ticketPath} items={tickets.data.items} />
+						<TicketTable hrefFor={requestPath} items={tickets.data.items} />
 					) : (
 						<p className="rounded-2xl bg-card p-5 text-muted-foreground text-sm">
-							You have no tickets. Search for help first: most answers are
+							You have no requests. Search for help first: most answers are
 							already there.
 						</p>
 					)}

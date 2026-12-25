@@ -9,6 +9,7 @@ import {
 	ShoppingCartIcon,
 	TruckIcon,
 } from "lucide-react";
+import type { Route } from "next";
 
 import type { AdminNavGroup } from "@/config/admin-nav-types";
 
@@ -31,6 +32,15 @@ export const SHOP_NAV: AdminNavGroup = {
 			keywords: "titanium distributor",
 			minRole: "admin",
 			title: "Give Titanium items",
+		},
+		{
+			description: "Answer players who asked for a Titanium item",
+			href: "/admin/titanium/requests" as Route,
+			icon: GemIcon,
+			keywords: "titanium tickets",
+			minRole: "mod",
+			queue: "titaniumRequests",
+			title: "Titanium requests",
 		},
 		{
 			description: "Players' sets, and giving one as a prize",
@@ -62,6 +72,15 @@ export const SHOP_NAV: AdminNavGroup = {
 			icon: TruckIcon,
 			minRole: "admin",
 			title: "Supply Store",
+		},
+		{
+			description: "Answer players who ordered a server",
+			href: "/admin/sponsorships/orders" as Route,
+			icon: ShoppingCartIcon,
+			keywords: "startup sponsored servers tickets",
+			minRole: "mod",
+			queue: "serverOrders",
+			title: "Server orders",
 		},
 		{
 			description: "Orders for a sponsored server",

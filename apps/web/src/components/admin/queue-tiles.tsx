@@ -1,6 +1,10 @@
 "use client";
 
 import type { StaffQueueKey, StaffQueues } from "@hype/contracts/staff-queues";
+import {
+	SERVER_ORDERS_PATH,
+	TITANIUM_REQUESTS_PATH,
+} from "@hype/contracts/support-sections";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	ArrowRightIcon,
@@ -8,6 +12,7 @@ import {
 	CircleCheckIcon,
 	FlagIcon,
 	GavelIcon,
+	GemIcon,
 	HandshakeIcon,
 	ImageIcon,
 	type LucideIcon,
@@ -15,6 +20,7 @@ import {
 	MessagesSquareIcon,
 	PenLineIcon,
 	ScaleIcon,
+	ShoppingCartIcon,
 	SmileIcon,
 	SwordIcon,
 	SwordsIcon,
@@ -93,6 +99,23 @@ const QUEUES: Queue[] = [
 		key: "mapRequests",
 		title: "Map requests",
 		waiting: (n) => (n === 1 ? "request to answer" : "requests to answer"),
+	},
+	{
+		empty: "No open orders",
+		href: SERVER_ORDERS_PATH as Route,
+		icon: ShoppingCartIcon,
+		key: "serverOrders",
+		title: "Server orders",
+		waiting: (n) => (n === 1 ? "order needs a reply" : "orders need a reply"),
+	},
+	{
+		empty: "No open requests",
+		href: TITANIUM_REQUESTS_PATH as Route,
+		icon: GemIcon,
+		key: "titaniumRequests",
+		title: "Titanium requests",
+		waiting: (n) =>
+			n === 1 ? "request needs a reply" : "requests need a reply",
 	},
 	{
 		empty: "No missions to review",
@@ -174,7 +197,9 @@ const SAMPLE_QUEUES: StaffQueues = {
 	mapRequests: 4,
 	missionSubmissions: 0,
 	reports: 0,
+	serverOrders: 0,
 	tickets: 12,
+	titaniumRequests: 0,
 	tradeBanAppeals: 0,
 	workshopReviews: 0,
 	writerPosts: 0,

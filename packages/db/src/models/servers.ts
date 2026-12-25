@@ -208,12 +208,15 @@ const mapRequestSchema = new Schema(
 		reviewNote: { default: "", maxlength: 1000, type: String },
 		status: { default: "open", enum: MAP_REQUEST_STATUSES, type: String },
 		steamId: { required: true, type: String },
+		/** Its conversation (#1629); requests from before it have none. */
+		ticketId: { ref: "MapRequestThread", type: ObjectId },
 		type: { enum: MAP_REQUEST_TYPES, required: true, type: String }, // map_type
 		userId: { ref: "User", required: true, type: ObjectId },
 	},
 	{ collection: "map_requests", timestamps: true }
 );
 mapRequestSchema.index({ status: 1, createdAt: -1 });
+mapRequestSchema.index({ ticketId: 1 }, { sparse: true });
 mapRequestSchema.index({ userId: 1, createdAt: -1 });
 
 export const MapRequestModel = defineModel("MapRequest", mapRequestSchema);

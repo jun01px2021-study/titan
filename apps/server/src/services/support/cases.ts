@@ -1,6 +1,7 @@
 // The kinds of support record and where each one is kept (#1629). Support
-// tickets, bug reports, player reports and the conversations of staff
-// applications and sponsorship requests have the same shape (packages/db
+// tickets, bug reports, player reports, Titanium item requests and the
+// conversations of staff applications, sponsorship requests, map requests and
+// server orders have the same shape (packages/db
 // support-case.ts) in collections of their own; which one a new record goes to
 // follows from its category (./categories.ts), which one a number names is
 // looked up here. The services that open, answer, close and list them
@@ -11,12 +12,18 @@ import {
 	ApplicationThreadModel,
 	BugReportMessageModel,
 	BugReportModel,
+	MapRequestMessageModel,
+	MapRequestThreadModel,
 	PlayerReportMessageModel,
 	PlayerReportModel,
+	SponsorOrderMessageModel,
+	SponsorOrderThreadModel,
 	SponsorshipMessageModel,
 	SponsorshipThreadModel,
 	SupportReplyModel,
 	SupportTicketModel,
+	TitaniumRequestMessageModel,
+	TitaniumRequestModel,
 } from "@hype/db";
 
 import {
@@ -24,18 +31,24 @@ import {
 	BAN_APPEAL_CATEGORY,
 	BUG_GROUPS,
 	categoryGroup,
+	MAP_REQUEST_GROUP,
 	membersOf,
+	ORDER_CATEGORIES,
 	REPORT_GROUP,
 	SECTION_CATEGORIES,
+	TITANIUM_CATEGORY,
 } from "./categories";
 import type { ClientSession, ObjectIdType } from "./mongo";
 
 export type CaseKind =
 	| "application"
 	| "bug"
+	| "map-request"
+	| "order"
 	| "report"
 	| "sponsorship"
-	| "ticket";
+	| "ticket"
+	| "titanium";
 
 export interface CaseStore {
 	kind: CaseKind;
@@ -58,6 +71,18 @@ export const CASE_STORES: Record<CaseKind, CaseStore> = {
 		name: "Bug report",
 		records: BugReportModel,
 	},
+	"map-request": {
+		kind: "map-request",
+		messages: MapRequestMessageModel,
+		name: "Map request",
+		records: MapRequestThreadModel,
+	},
+	order: {
+		kind: "order",
+		messages: SponsorOrderMessageModel,
+		name: "Server order",
+		records: SponsorOrderThreadModel,
+	},
 	report: {
 		kind: "report",
 		messages: PlayerReportMessageModel,
@@ -76,6 +101,12 @@ export const CASE_STORES: Record<CaseKind, CaseStore> = {
 		name: "Ticket",
 		records: SupportTicketModel,
 	},
+	titanium: {
+		kind: "titanium",
+		messages: TitaniumRequestMessageModel,
+		name: "Titanium request",
+		records: TitaniumRequestModel,
+	},
 };
 
 /** The kinds that left `support_tickets` for a collection of their own. */
@@ -84,6 +115,9 @@ export const MOVED_STORES: readonly CaseStore[] = [
 	CASE_STORES.report,
 	CASE_STORES.application,
 	CASE_STORES.sponsorship,
+	CASE_STORES.order,
+	CASE_STORES.titanium,
+	CASE_STORES["map-request"],
 ];
 
 /** Categories whose records left `support_tickets` for their own collection. */
@@ -106,9 +140,18 @@ export function storeOf(category: string): CaseStore {
 	if (category === SPONSORSHIP_TICKET_CATEGORY) {
 		return CASE_STORES.sponsorship;
 	}
+	if (category === TITANIUM_CATEGORY) {
+		return CASE_STORES.titanium;
+	}
+	if (ORDER_CATEGORIES.includes(category)) {
+		return CASE_STORES.order;
+	}
 	const group = categoryGroup(category);
 	if (group === REPORT_GROUP) {
 		return CASE_STORES.report;
+	}
+	if (group === MAP_REQUEST_GROUP) {
+		return CASE_STORES["map-request"];
 	}
 	return BUG_GROUPS.includes(group) ? CASE_STORES.bug : CASE_STORES.ticket;
 }
@@ -133,7 +176,7 @@ async function storeWith(
 export const storeOfNumber = (number: number, session?: ClientSession) =>
 	storeWith({ number }, session);
 
-/** Same, by the id an application or sponsorship request points at. */
+/** Same, by the id a row (an application, a sponsorship or map request, an order) points at. */
 export const storeOfId = (_id: ObjectIdType, session?: ClientSession) =>
 	storeWith({ _id }, session);
 
@@ -160,8 +203,9 @@ export interface CaseSummary {
 
 /**
  * Number and status by record id, for the tables that point at one (reports,
- * applications, sponsorship requests). A record that left the tickets has the
- * id of the ticket it was, so those are read last and win.
+ * applications, sponsorship and map requests, server orders). A record that
+ * left the tickets has the id of the ticket it was, so those are read last and
+ * win.
  */
 export async function casesById(
 	ids: ObjectIdType[],

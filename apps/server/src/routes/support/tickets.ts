@@ -1,4 +1,5 @@
-// /api/support/tickets — the signed-in user's own tickets.
+// /api/support/tickets — the signed-in user's own tickets and every other
+// request they sent (#1629).
 
 import { pageQuerySchema } from "@hype/db/lib/pagination";
 import { Hono } from "hono";
@@ -40,8 +41,10 @@ export const replyBody = z.object({ message: text(MAX_TEXT) });
 export const ticketRoutes = new Hono<AppEnv>()
 	.use(requireUser)
 	/**
-	 * GET /tickets?status=open|closed&q&page&limit: own tickets (status DESC,
-	 * id DESC); `q` keeps those whose subject, category or number holds every word.
+	 * GET /tickets?status=open|closed&q&page&limit: own tickets, reports,
+	 * applications, requests, orders and ban appeals (status DESC, id DESC);
+	 * `kind` says which; `q` keeps those whose subject, category or number holds
+	 * every word.
 	 */
 	.get(
 		"/",
@@ -53,7 +56,11 @@ export const ticketRoutes = new Hono<AppEnv>()
 			})
 		),
 		async (c) =>
-			c.json(await listUserTickets(actorOf(c).userId, c.req.valid("query")))
+			c.json(
+				await listUserTickets(actorOf(c).userId, c.req.valid("query"), {
+					appeals: true,
+				})
+			)
 	)
 	/**
 	 * POST /tickets { category, subject, message, public? } → { number }.

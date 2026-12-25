@@ -2,8 +2,10 @@
 //
 // Sponsored servers (startups/invoices) and support tickets (their shape is in
 // ./support-case, shared with the bug reports in ./support-bugs, the player
-// reports in ./support-player-reports and the conversations of applications and
-// sponsorship requests in ./support-applications and ./support-sponsorships).
+// reports in ./support-player-reports, Titanium item requests in
+// ./support-titanium-requests and the conversations of applications, sponsorship
+// requests, map requests and server orders in ./support-applications,
+// ./support-sponsorships, ./support-map-requests and ./support-orders).
 // Report index rows and sponsorship requests (thin indexes over those) live in
 // ./support-submissions, staff applications in ./staff-applications
 // (re-exported below), the help center in ./support-help.
@@ -28,9 +30,12 @@ export * from "./staff-applications";
 export * from "./support-applications";
 export * from "./support-bugs";
 export * from "./support-case";
+export * from "./support-map-requests";
+export * from "./support-orders";
 export * from "./support-player-reports";
 export * from "./support-relays";
 export * from "./support-sponsorships";
+export * from "./support-titanium-requests";
 
 const { ObjectId } = Schema.Types;
 

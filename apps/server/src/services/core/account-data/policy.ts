@@ -97,8 +97,12 @@ export const KEEP_COLLECTIONS = new Set<string>([
 	"application_threads",
 	"bug_report_messages",
 	"bug_reports",
+	"map_request_messages",
+	"map_request_threads",
 	"player_report_messages",
 	"player_reports",
+	"sponsor_order_messages",
+	"sponsor_order_threads",
 	"sponsorship_messages",
 	"sponsorship_threads",
 	"staff_application_votes",
@@ -106,6 +110,8 @@ export const KEEP_COLLECTIONS = new Set<string>([
 	"support_replies",
 	"support_reports",
 	"support_tickets",
+	"titanium_request_messages",
+	"titanium_requests",
 ]);
 
 /** Kept without the player's name or SteamID: things others use or own. */

@@ -165,12 +165,6 @@ export const TICKET_QUEUE_PAGES = {
 		path: "/admin/support/tickets",
 		title: "Support tickets",
 	},
-	maps: {
-		description: "Tickets of the Maps queue",
-		label: "Maps",
-		path: "/admin/support/tickets/maps",
-		title: "Maps · Support tickets",
-	},
 } as const satisfies Record<string, AdminTabPage>;
 
 export const WORKSHOP_REVIEW_PAGES = {

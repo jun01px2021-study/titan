@@ -40,13 +40,19 @@ describe("periods", () => {
 			device_sessions: 90,
 			idle_application_threads: 366,
 			idle_bug_reports: 366,
+			idle_map_request_threads: 366,
 			idle_player_reports: 366,
+			idle_sponsor_order_threads: 366,
 			idle_sponsorship_threads: 366,
 			idle_support_tickets: 366,
+			idle_titanium_requests: 366,
+			map_request_threads: 731,
 			player_reports: 731,
+			sponsor_order_threads: 731,
 			sponsorship_threads: 731,
 			staff_applications: 366,
 			support_tickets: 731,
+			titanium_requests: 731,
 		});
 		// Kept for when the stats keep their own totals; not run today.
 		expect(days(STATS_SOURCE_RULES)).toEqual({

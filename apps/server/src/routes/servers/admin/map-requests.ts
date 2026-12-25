@@ -1,6 +1,7 @@
 // Map requests from players (POST /api/servers/maps/requests): the staff
 // queue. Mods and up accept, reject (with a note to the player), mark done
-// and reopen.
+// and reopen; the player reads the decision in the request's conversation
+// (services/servers/map-request-thread.ts).
 
 import {
 	MAP_REQUEST_NOTE_MAX,
@@ -34,6 +35,13 @@ import {
 	type MapRequestDoc,
 	toStaffMapRequestDto,
 } from "../../../services/servers/dto";
+import {
+	mapRequestThreads,
+	postMapDecision,
+	threadNeedsReply,
+	waitingMapRequests,
+} from "../../../services/servers/map-request-thread";
+import { actorOf } from "../../support/shared";
 import { idParam, text } from "./shared";
 import { logValue } from "./staff-content";
 
@@ -42,6 +50,8 @@ const requestResponse = z.object({
 	id: z.string(),
 	link: z.string(),
 	mapName: z.string(),
+	needsReply: z.boolean(),
+	number: z.number().int().nullable(),
 	reason: z.string(),
 	requester: z
 		.object({ avatar: z.string(), id: z.string(), name: z.string() })
@@ -101,19 +111,25 @@ const VERB: Record<MapRequestStatus, string> = {
 	rejected: "rejected",
 };
 
-/** Resolve the requester and the reviewer of each request (one profile query). */
+/** Resolve the requester, the reviewer and the conversation of each request. */
 async function withPeople(docs: MapRequestDoc[]) {
 	const userIds = docs.flatMap((d) =>
 		d.reviewedBy ? [d.userId, d.reviewedBy] : [d.userId]
 	);
-	const profiles = await ProfileModel.find({ userId: { $in: userIds } })
-		.select("userId name avatar")
-		.lean();
+	const [profiles, threads] = await Promise.all([
+		ProfileModel.find({ userId: { $in: userIds } })
+			.select("userId name avatar")
+			.lean(),
+		mapRequestThreads(docs),
+	]);
 	const byUser = new Map(profiles.map((p) => [String(p.userId), p]));
 	return docs.map((d) => {
 		const requester = byUser.get(String(d.userId));
 		const reviewer = d.reviewedBy ? byUser.get(String(d.reviewedBy)) : null;
+		const thread = threads.get(String(d.ticketId));
 		return toStaffMapRequestDto(d, {
+			needsReply: threadNeedsReply(d, thread),
+			number: thread?.number ?? null,
 			requester: requester
 				? {
 						avatar: requester.avatar ?? "",
@@ -130,7 +146,8 @@ export const mapRequestRoutes = new Hono<AppEnv>()
 	/**
 	 * GET /map-requests?status=&type=&q=&sort=&page=&limit=: newest first
 	 * unless `sort=oldest`. `counts` are the requests per status under the
-	 * same search and type, for the filter chips.
+	 * same search and type, for the filter chips. Open also has the decided
+	 * requests whose player wrote again (`needsReply`).
 	 */
 	.get(
 		"/map-requests",
@@ -147,9 +164,17 @@ export const mapRequestRoutes = new Hono<AppEnv>()
 				...(q ? { mapName: { $options: "i", $regex: escapeRegex(q) } } : {}),
 				...(type && type !== "all" ? { type } : {}),
 			};
-			const filter =
-				status && status !== "all" ? { ...search, status } : search;
-			const [docs, grouped] = await Promise.all([
+			const waiting: Record<string, unknown> = {
+				...search,
+				...(await waitingMapRequests()),
+			};
+			let filter: Record<string, unknown> = search;
+			if (status === "open") {
+				filter = waiting;
+			} else if (status && status !== "all") {
+				filter = { ...search, status };
+			}
+			const [docs, grouped, open] = await Promise.all([
 				MapRequestModel.find(filter)
 					.sort({ _id: sort === "oldest" ? 1 : -1 })
 					.skip((page - 1) * limit)
@@ -159,6 +184,7 @@ export const mapRequestRoutes = new Hono<AppEnv>()
 					{ $match: search },
 					{ $group: { _id: "$status", n: { $sum: 1 } } },
 				]),
+				MapRequestModel.countDocuments(waiting),
 			]);
 			const counts: StaffMapRequestCounts = {
 				accepted: 0,
@@ -173,6 +199,7 @@ export const mapRequestRoutes = new Hono<AppEnv>()
 					counts.all += row.n;
 				}
 			}
+			counts.open = open;
 			const total = counts[status ?? "all"];
 			return c.json({
 				...pageResult(await withPeople(docs), total, { limit, page }),
@@ -228,6 +255,7 @@ export const mapRequestRoutes = new Hono<AppEnv>()
 					status !== "open" && note ? ` note: ${logValue(note)}` : ""
 				}`
 			);
+			await postMapDecision(actorOf(c), doc.ticketId, before, doc);
 			const [dto] = await withPeople([doc]);
 			if (!dto) {
 				throw notFound("Request not found");

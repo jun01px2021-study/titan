@@ -26,6 +26,7 @@ const {
 	ChatMessageModel,
 	DeviceSessionModel,
 	LedgerEntryModel,
+	MapRequestThreadModel,
 	mongoose,
 	NotificationModel,
 	PaymentOrderModel,
@@ -35,9 +36,11 @@ const {
 	ServerConnectModel,
 	ServerDisconnectModel,
 	SessionModel,
+	SponsorOrderThreadModel,
 	SponsorshipThreadModel,
 	SupportReportModel,
 	TICKET_STATUS,
+	TitaniumRequestModel,
 	UserModel,
 } = await import("@hype/db");
 const { retentionSweep } = await import("../../jobs/pkg-retention");
@@ -119,9 +122,12 @@ async function seedEveryRule() {
 	const cases = [
 		BugReportModel,
 		PlayerReportModel,
-		// Conversations no application or request points at any more.
+		TitaniumRequestModel,
+		// Conversations no application, request or order points at any more.
 		ApplicationThreadModel,
 		SponsorshipThreadModel,
+		SponsorOrderThreadModel,
+		MapRequestThreadModel,
 	].flatMap((model) => [
 		{ model, owner: player, status: TICKET_STATUS.closed },
 		{ model, owner: waiting, status: TICKET_STATUS.open },

@@ -78,6 +78,7 @@ export interface MapRequestDoc {
 	reviewNote?: string | null;
 	status: string;
 	steamId: string;
+	ticketId?: mongoose.Types.ObjectId | null;
 	type: string;
 	userId: Id;
 }
@@ -104,15 +105,25 @@ export interface StaffMapRequestPeople {
 	reviewer: StaffMapRequest["reviewer"];
 }
 
-/** Staff view of a map request, with the requester and the reviewer resolved. */
+/** Its conversation (./map-request-thread.ts); no number: it has none. */
+type MapRequestConversation = Pick<StaffMapRequest, "needsReply" | "number">;
+
+/** Staff view of a map request, with its conversation, requester and reviewer resolved. */
 export const toStaffMapRequestDto = (
 	r: MapRequestDoc,
-	{ requester, reviewer }: StaffMapRequestPeople
+	{
+		needsReply,
+		number,
+		requester,
+		reviewer,
+	}: MapRequestConversation & StaffMapRequestPeople
 ): StaffMapRequest => ({
 	createdAt: isoOrNull(r.createdAt),
 	id: String(r._id),
 	link: r.link ?? "",
 	mapName: r.mapName,
+	needsReply,
+	number,
 	reason: r.reason,
 	requester,
 	reviewedAt: isoOrNull(r.reviewedAt),
@@ -135,12 +146,15 @@ export const toOwnMapRequestDto = (
 		| "reviewNote"
 		| "status"
 		| "type"
-	>
+	>,
+	number: number | null
 ) => ({
 	...ids(r),
 	createdAt: isoOrNull(r.createdAt),
 	link: r.link ?? "",
 	mapName: r.mapName,
+	/** Of its conversation: /tickets/<number>. */
+	number,
 	reason: r.reason,
 	reviewNote: r.reviewNote ?? "",
 	status: r.status,

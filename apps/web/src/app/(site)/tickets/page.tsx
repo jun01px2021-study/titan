@@ -22,7 +22,7 @@ import { load } from "@/components/support/server-api";
 import { SupportTabs } from "@/components/support/support-tabs";
 import { NOINDEX } from "@/lib/seo";
 
-export const metadata: Metadata = { ...NOINDEX, title: "Support Tickets" };
+export const metadata: Metadata = { ...NOINDEX, title: "My requests" };
 
 const PAGE_SIZE = 25;
 
@@ -40,7 +40,7 @@ export default async function TicketsPage({
 		page: pageParam(page),
 		q: searching ? q.trim() : undefined,
 	});
-	// Nothing to search before the first ticket.
+	// Nothing to search before the first request.
 	const showSearch = searching || (res.ok && res.data.items.length > 0);
 	return (
 		<PageContainer>
@@ -51,41 +51,33 @@ export default async function TicketsPage({
 						<PlusIcon /> New ticket
 					</Link>
 				}
-				description={
-					<>
-						Open tickets first, newest first. Ban appeals are on{" "}
-						<Link className="underline" href="/banned">
-							their own page
-						</Link>
-						.
-					</>
-				}
-				title="Support Tickets"
+				description="Your tickets, reports, applications, orders and appeals. Open ones first."
+				title="My requests"
 			/>
 			{res.ok ? null : (
-				<SignInRequired description="Sign in with Steam to view your support tickets." />
+				<SignInRequired description="Sign in with Steam to see your requests." />
 			)}
 			{res.ok && showSearch ? (
 				<div className="mb-4 max-w-xl space-y-2">
 					<ListSearch
-						label="Search your tickets"
-						placeholder="Search tickets by subject, category or number"
+						label="Search your requests"
+						placeholder="Search by subject, category or number"
 					/>
 					<SearchSummary
 						clearHref="/tickets"
 						count={res.data.total}
-						noun={["ticket", "tickets"]}
+						noun={["request", "requests"]}
 						query={searching ? q : ""}
 					/>
 				</div>
 			) : null}
 			{res.ok && searching && res.data.items.length === 0 ? (
-				<NoMatches clearHref="/tickets" query={q} what="tickets" />
+				<NoMatches clearHref="/tickets" query={q} what="requests" />
 			) : null}
 			{res.ok && !searching && res.data.items.length === 0 ? (
 				<Empty className="border border-dashed">
 					<EmptyHeader>
-						<EmptyTitle>You have no support tickets</EmptyTitle>
+						<EmptyTitle>You have no requests</EmptyTitle>
 						<EmptyDescription>
 							Have a question or a problem? Our staff is here to help.
 						</EmptyDescription>

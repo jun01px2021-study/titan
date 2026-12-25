@@ -11,5 +11,5 @@ export default function Page({
 }: {
 	searchParams: Promise<PageSearchParams>;
 }) {
-	return <AdminTicketsRoute queue="support" searchParams={searchParams} />;
+	return <AdminTicketsRoute searchParams={searchParams} />;
 }

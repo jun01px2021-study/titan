@@ -21,14 +21,18 @@ export interface StaffQueues {
 	 * staff page as well.
 	 */
 	gallerySubmissions: number | null;
-	/** Open map requests from players. */
+	/** Map requests that are open or have an unanswered player reply. */
 	mapRequests: number;
 	/** Mission Maker missions waiting for a decision. */
 	missionSubmissions: number;
 	/** Player and content reports that are new or have an unanswered player reply. */
 	reports: number;
+	/** Orders of sponsored servers that are new or have an unanswered player reply. */
+	serverOrders: number;
 	/** Support tickets that are new or have a player reply staff has not answered. */
 	tickets: number;
+	/** Requests for a Titanium item that are new or have an unanswered player reply. */
+	titaniumRequests: number;
 	/** Appeals of trade bans that are still in force. */
 	tradeBanAppeals: number;
 	/** Staff votes on the Workshop still waiting for the viewer's vote (#1824). */
