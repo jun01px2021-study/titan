@@ -123,6 +123,7 @@ Base path `/api/game/v1`, `Authorization: Bearer <server token>`. Design and rul
 | `social.decline` | [players-chat](./api/players-chat.md) | `social` | no |
 | `social.divorce` | [players-chat](./api/players-chat.md) | `social` | no |
 | `social.propose` | [players-chat](./api/players-chat.md) | `social` | no |
+| `store.buddy` | [store](./api/store.md) | `value` | no |
 | `store.cart.add` | [store](./api/store.md) | `value` | no |
 | `store.cart.checkout` | [store](./api/store.md) | `value` | yes |
 | `store.cart.clear` | [store](./api/store.md) | `value` | yes |

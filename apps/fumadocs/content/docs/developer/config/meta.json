@@ -39,7 +39,8 @@
     "partner-servers",
     "tf2-loadouts",
     "tank-battles",
-    "zombie-modes"
+    "zombie-modes",
+    "merchants"
   ],
   "title": "Config"
 }

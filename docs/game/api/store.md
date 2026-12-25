@@ -7,6 +7,55 @@ Owned by this domain. Contract source:
 
 ## Events
 
+### `store.buddy`
+
+Whether the two players of a Buddy Bond (#935) are close to each other. `consumeEventId` must be the player's own applied `store.consume` of `Item_BuddyBond`, from the same install and not refunded, and `buddySteamId` another account and the same one in every report (BUDDY_NOT_FOUND); at most 3 hours old (BUDDY_EXPIRED). With `near` both players earn 25% more XP on this server for 90 s from `occurredAt`, so the plugin repeats it every 60 s; without it the boost stops.
+
+| class | immediate | deadline | scope | v | limits | retention | emitters |
+|---|---|---|---|---|---|---|---|
+| `value` | no | – | player | 1 | 10/min per player, 120/min per server | 400 d | titan-consumables |
+
+Payload:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "buddySteamId": {
+      "type": "string"
+    },
+    "consumeEventId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}:[1-9]\\d{0,15}$"
+    },
+    "near": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "buddySteamId",
+    "consumeEventId",
+    "near"
+  ]
+}
+```
+
+Result:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "near": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "near"
+  ]
+}
+```
+
 ### `store.cart.add`
 
 Add one unit of a shop item to the website cart (legacy shop/cart.sp; commerce `addToCart`: NOT_PURCHASABLE, CART_FULL).
