@@ -8,6 +8,7 @@ import {
 	expect,
 	type Locator,
 	type Page,
+	test,
 } from "@playwright/test";
 
 import { BASE_URL, type SessionRole, storageStateFor } from "../env";
@@ -36,17 +37,41 @@ export interface Api {
 	) => Promise<ApiResult<T>>;
 }
 
+/** What the running test of this worker opened. */
+let ofTest: { contexts: BrowserContext[]; testId: string } = {
+	contexts: [],
+	testId: "",
+};
+
+/**
+ * Closes what an earlier test left open. An open page keeps its live stream,
+ * every test signs in with the same few sessions, and the server refuses the
+ * seventh stream of a session: the next test's page would then only poll.
+ * So a spec that opens a session in `beforeAll` opens all of them there.
+ */
+async function closeEarlierTests() {
+	const { testId } = test.info();
+	if (ofTest.testId === testId) {
+		return;
+	}
+	const { contexts } = ofTest;
+	ofTest = { contexts: [], testId };
+	await Promise.all(contexts.map((context) => context.close()));
+}
+
 export async function openSession(
 	browser: Browser,
 	role: SessionRole,
 	/** `touch`: a finger, not a mouse, so nothing hovers (use `tap`). */
 	{ touch = false }: { touch?: boolean } = {}
 ): Promise<Session> {
+	await closeEarlierTests();
 	const context = await browser.newContext({
 		baseURL: BASE_URL,
 		hasTouch: touch,
 		storageState: storageStateFor(role),
 	});
+	ofTest.contexts.push(context);
 	const page = await context.newPage();
 	await routeDemoCdn(page);
 	const monitor = monitorPage(page);
@@ -63,7 +88,10 @@ export async function openSession(
 				await request.fetch(path, {
 					data: body === undefined ? undefined : JSON.stringify(body),
 					headers: {
-						"content-type": "application/json",
+						// Like the web client: only with a body.
+						...(body === undefined
+							? {}
+							: { "content-type": "application/json" }),
 						"idempotency-key": opts.idempotencyKey ?? randomUUID(),
 						origin: BASE_URL,
 					},
