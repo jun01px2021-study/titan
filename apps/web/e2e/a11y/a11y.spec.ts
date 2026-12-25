@@ -2,14 +2,14 @@
 // `bun run test:e2e:a11y` (CI: the `e2e` job). Each test pins one finding:
 // focus ring contrast, visible focus on shop cards, dialogs at 400% zoom,
 // focus kept / moved on purpose after actions, polite announcements, the
-// bell's name, picker state + keyboard tooltips, labelled fields, charts,
-// nav landmarks, reduced motion, sortable tables, headings, reflow at 320 px,
-// nested controls, alert roles and the chat log. Where the focus lands in a
-// long page and in the reply box: a11y-focus.spec.ts.
-import AxeBuilder from "@axe-core/playwright";
+// bell's name, picker state + keyboard tooltips, charts, nav landmarks,
+// reduced motion, sortable tables, nested controls, alert roles and the chat
+// log. Where the focus lands in a long page and in the reply box:
+// a11y-focus.spec.ts. Labelled fields, headings and reflow at 320 px, page by
+// page: a11y-pages.spec.ts.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { BASE_URL, type SessionRole } from "../env";
+import { BASE_URL } from "../env";
 import { forceTheme } from "../fixtures";
 import { loadSeedIds } from "../routes";
 import { activeInfo, session, settle } from "./kit";
@@ -227,51 +227,6 @@ test("sell dialog: tiles expose their state, tooltips open from the keyboard, em
 	await context.close();
 });
 
-interface RouteCase {
-	name: string;
-	path: () => string;
-	role: SessionRole | "signed-out";
-}
-
-const LABEL_ROUTES: RouteCase[] = [
-	{ name: "/inventory", path: () => "/inventory", role: "user" },
-	{ name: "/forum/new", path: () => "/forum/new", role: "user" },
-	{
-		name: "/forum/thread/[id]",
-		path: () => `/forum/thread/${ids()["forum/thread/[id]"]}`,
-		role: "user",
-	},
-	{ name: "/tickets", path: () => "/tickets", role: "user" },
-	{ name: "/workshop", path: () => "/workshop", role: "user" },
-	{ name: "/bank", path: () => "/bank", role: "user" },
-	{
-		name: "/admin/servers/game-api",
-		path: () => "/admin/servers/game-api",
-		role: "admin",
-	},
-	{ name: "/admin/forum/tags", path: () => "/admin/forum/tags", role: "admin" },
-];
-
-for (const r of LABEL_ROUTES) {
-	test(`form fields are labelled: ${r.name} (${r.role})`, async ({
-		browser,
-	}) => {
-		const { context, page } = await session(browser, r.role);
-		const res = await page.goto(r.path());
-		test.skip((res?.status() ?? 404) >= 400, "page not available in this seed");
-		await settle(page);
-		const result = await new AxeBuilder({ page })
-			.withRules(["label", "aria-input-field-name", "select-name"])
-			.analyze();
-		expect(
-			result.violations.flatMap((v) =>
-				v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`)
-			)
-		).toEqual([]);
-		await context.close();
-	});
-}
-
 test("command palette input is named", async ({ browser }) => {
 	const { context, page } = await session(browser, "user");
 	await page.goto("/");
@@ -373,72 +328,6 @@ test("sortable tables expose aria-sort and a caption", async ({ browser }) => {
 	await expect(table.locator("th[aria-sort]").first()).toBeAttached();
 	await context.close();
 });
-
-const HEADING_ROUTES: RouteCase[] = [
-	{ name: "/stats", path: () => "/stats", role: "signed-out" },
-	{ name: "/chat", path: () => "/chat", role: "user" },
-	{ name: "/login", path: () => "/login", role: "signed-out" },
-	{ name: "/success", path: () => "/success", role: "user" },
-	{
-		name: "/activity/[id]",
-		path: () => `/activity/${ids()["activity/[id]"]}`,
-		role: "user",
-	},
-	{
-		name: "/arcade/giveaways/[id]",
-		path: () => `/arcade/giveaways/${ids()["casino/giveaways/[id]"]}`,
-		role: "user",
-	},
-	{ name: "/calendar", path: () => "/calendar", role: "signed-out" },
-	{ name: "/blog", path: () => "/blog", role: "signed-out" },
-	{ name: "/workshop", path: () => "/workshop", role: "signed-out" },
-];
-
-for (const r of HEADING_ROUTES) {
-	test(`one h1, no skipped levels, a main landmark: ${r.name}`, async ({
-		browser,
-	}) => {
-		const { context, page } = await session(browser, r.role);
-		await page.goto(r.path());
-		await settle(page);
-		await expect(page.locator("h1")).toHaveCount(1);
-		const result = await new AxeBuilder({ page })
-			.withRules(["page-has-heading-one", "heading-order", "landmark-one-main"])
-			.analyze();
-		expect(
-			result.violations.flatMap((v) =>
-				v.nodes.map((n) => `${v.id}: ${n.target.join(" ")}`)
-			)
-		).toEqual([]);
-		await context.close();
-	});
-}
-
-const REFLOW_ROUTES: Omit<RouteCase, "role">[] = [
-	{
-		name: "/forum/thread/[id]",
-		path: () => `/forum/thread/${ids()["forum/thread/[id]"]}`,
-	},
-	{ name: "/servers", path: () => "/servers" },
-	{ name: "/forum", path: () => "/forum" },
-];
-
-for (const r of REFLOW_ROUTES) {
-	test(`no horizontal scroll at 320 px: ${r.name}`, async ({ browser }) => {
-		const { context, page } = await session(browser, "user", {
-			viewport: { height: 180, width: 320 },
-		});
-		await page.goto(r.path());
-		await settle(page);
-		const overflow = await page.evaluate(
-			() =>
-				document.documentElement.scrollWidth -
-				document.documentElement.clientWidth
-		);
-		expect(overflow).toBeLessThanOrEqual(0);
-		await context.close();
-	});
-}
 
 test("trading cards: no button inside a link, missing cards are not tab stops", async ({
 	browser,

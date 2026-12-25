@@ -203,7 +203,7 @@ Layout (`apps/web/e2e`):
   Home, the first profile tab reachable at 390 px, inline form validation
   (ticket, thread, LFG: `aria-invalid`, focus, enabled submit), coinflip lobby
   counts and the server `<h1>`.
-- `a11y/a11y.spec.ts` (project `a11y`, `bun run test:e2e:a11y`; CI `e2e`
+- `a11y/*.spec.ts` (project `a11y`, `bun run test:e2e:a11y`; CI `e2e`
   job) — accessibility regressions: light-theme focus rings ≥ 3:1 (shared
   primitives, shop cards, sidebar) and a visible change on focus, the shop
   item dialog reachable at 320×180 (400% zoom), focus kept on a pending

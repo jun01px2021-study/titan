@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use super::staged::is_staged;
 use super::*;
+use crate::tf2::Tf2Install;
 
 #[tokio::test]
 async fn swap_replaces_target_and_cleans_old() {
