@@ -2,6 +2,7 @@
 // author and staff see about them.
 // Run: cd apps/server && bun test src/services/forum/thread-insights.test.ts
 import { beforeEach, describe, expect, test } from "bun:test";
+import { OLD_CHROME_BEFORE } from "@hype/contracts/old-chrome";
 import {
 	FollowModel,
 	ForumCommentModel,
@@ -25,8 +26,10 @@ beforeEach(clearTestDatabase);
 
 const { ObjectId } = mongoose.Types;
 const HOUR = 3_600_000;
-const BROWSER =
-	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+const BROWSER = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${OLD_CHROME_BEFORE}.0 Safari/537.36`;
+/** A crawler that poses as a person (#2095). */
+const OLD_CHROME =
+	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
 const ALL = { audience: "all", range: "since" } as const;
 
 const user = async (role = "user") => ({ ...(await player()), role });
@@ -82,6 +85,8 @@ describe("counting", () => {
 			counted: false,
 			daily: false,
 		});
+		const crawler = { ...anon(), agent: OLD_CHROME };
+		expect((await recordThreadView(id, crawler)).daily).toBe(false);
 		// The legacy unique view (viewCount) still counts the author once.
 		const thread = await ForumThreadModel.findById(id).lean();
 		expect(thread?.viewCount).toBe(2);

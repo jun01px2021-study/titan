@@ -22,7 +22,7 @@ import { guildPostAccess } from "../guilds/post-access";
 import { userBySteamId } from "./follows";
 import { isObjectIdString } from "./ids";
 import { noteViewers, viewSourceOf } from "./profile-insights/record";
-import { isBotAgent, type Reader, readerKey, utcDay } from "./reader";
+import { isBotReader, type Reader, readerKey, utcDay } from "./reader";
 import type { Viewer } from "./viewer";
 
 const { ObjectId } = mongoose.Types;
@@ -30,7 +30,13 @@ type ObjectIdT = mongoose.Types.ObjectId;
 
 const HOUR_MS = 3_600_000;
 
-export { isBotAgent, type Reader, readerKey, utcDay } from "./reader";
+export {
+	isBotAgent,
+	isBotReader,
+	type Reader,
+	readerKey,
+	utcDay,
+} from "./reader";
 
 interface CountedPost {
 	_id: ObjectIdT;
@@ -175,7 +181,7 @@ export async function recordPostViews(
 	now = new Date(),
 	from?: ProfileViewSource
 ): Promise<number> {
-	if (isBotAgent(reader.agent)) {
+	if (isBotReader(reader)) {
 		return 0;
 	}
 	return writeRows(
@@ -193,7 +199,7 @@ export async function recordShare(
 	reader: Reader,
 	now = new Date()
 ): Promise<number> {
-	if (isBotAgent(reader.agent)) {
+	if (isBotReader(reader)) {
 		return 0;
 	}
 	return writeRows(
@@ -210,7 +216,7 @@ export async function recordProfileVisit(
 	reader: Reader,
 	now = new Date()
 ): Promise<number> {
-	if (isBotAgent(reader.agent)) {
+	if (isBotReader(reader)) {
 		return 0;
 	}
 	return writeRows(

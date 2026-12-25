@@ -1,6 +1,7 @@
 // Profile insights (#924): counting views, viewers, link clicks and
 // unfollows, the nightly daily totals, and who may read them.
 import { beforeEach, describe, expect, test } from "bun:test";
+import { OLD_CHROME_BEFORE } from "@hype/contracts/old-chrome";
 import {
 	FollowModel,
 	ProfileInsightDayModel,
@@ -26,8 +27,10 @@ import { rollUpProfileInsights } from "./rollup";
 setupTestDb("profile-insights");
 beforeEach(clearTestDatabase);
 
-const BROWSER =
-	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+const BROWSER = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${OLD_CHROME_BEFORE}.0 Safari/537.36`;
+/** A crawler that poses as a person (#2095). */
+const OLD_CHROME =
+	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
 const LIST = { kind: "posts", page: 1, sort: "latest" } as const;
 
 const viewer = async (name: string, role = "user") => ({
@@ -68,6 +71,7 @@ describe("counting", () => {
 		expect(await view(reader, march(11))).toBe(1);
 		expect(await view(signedIn(owner))).toBe(0);
 		expect(await view({ ...reader, agent: "Googlebot/2.1" })).toBe(0);
+		expect(await view({ ...anon("a"), agent: OLD_CHROME })).toBe(0);
 		const { totals, viewers } = await week(owner, march(11));
 		expect(totals.views.value).toBe(2);
 		expect(totals.viewers.value).toBe(2);

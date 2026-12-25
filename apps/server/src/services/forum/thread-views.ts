@@ -8,7 +8,7 @@
 import { FollowModel, ForumThreadInsightModel } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 import {
-	isBotAgent,
+	isBotReader,
 	type Reader,
 	readerKey,
 	utcDay,
@@ -83,7 +83,7 @@ export async function recordThreadView(
 	reader: Reader,
 	now = new Date()
 ): Promise<{ counted: boolean; daily: boolean }> {
-	if (isBotAgent(reader.agent)) {
+	if (isBotReader(reader)) {
 		return { counted: false, daily: false };
 	}
 	const thread = await findThread(param);

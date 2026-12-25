@@ -2,6 +2,7 @@
 // and profile insights (#924). A reader is only told apart from others for one
 // UTC day; the address of a signed-out one is hashed and never stored.
 import { createHash } from "node:crypto";
+import { oldChromeName } from "@hype/contracts/old-chrome";
 
 import { ENV } from "../../env.server";
 import type { Viewer } from "./viewer";
@@ -27,6 +28,17 @@ export interface Reader {
 	viewer: Pick<Viewer, "id" | "role"> | null;
 }
 
+/**
+ * Not a person: a bot, or a signed-out visit from an old desktop Chrome. Those
+ * are crawlers that run the pages and don't say so (#2095); somebody who is
+ * signed in counts in any browser.
+ */
+export const isBotReader = ({
+	agent,
+	viewer,
+}: Pick<Reader, "agent" | "viewer">): boolean =>
+	isBotAgent(agent) || (!viewer && oldChromeName(agent) !== null);
+
 export const utcDay = (at: Date) => at.toISOString().slice(0, 10);
 
 const dayHash = (use: string, day: string, who: string) =>
@@ -40,7 +52,7 @@ const dayHash = (use: string, day: string, who: string) =>
  * of the address and browser that changes every day. null: a bot.
  */
 export function readerKey(reader: Reader, day: string): string | null {
-	if (isBotAgent(reader.agent)) {
+	if (isBotReader(reader)) {
 		return null;
 	}
 	return reader.viewer

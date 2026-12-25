@@ -10,7 +10,7 @@ import { POST_VIEWS_MAX } from "@hype/contracts/social-insights";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { noteAuthorLink } from "./post-view-via";
-import { notePath, postSource, sendCount } from "./view-source";
+import { notePath, postSource, sendCount, sendView } from "./view-source";
 
 /** How long a card must stay on screen to count. */
 const DWELL_MS = 1000;
@@ -76,7 +76,7 @@ function watchCards() {
 		}
 		queued.clear();
 		for (const [from, ids] of batches) {
-			sendCount("/api/social/posts/views", { from, ids });
+			sendView("/api/social/posts/views", { from, ids });
 		}
 	};
 	const queue = (id: string) => {

@@ -1,12 +1,12 @@
 "use client";
 
 // Profile insights (#924), the visitor's side: a profile that stays open for
-// a moment counts as a view of it, and a click on one of its links as a click
-// on that link. The server counts each visitor once a day and leaves out the
-// owner and bots.
+// a moment counts as a view of it, once a person is there (./first-input), and
+// a click on one of its links as a click on that link. The server counts each
+// visitor once a day and leaves out the owner and bots.
 import { useEffect } from "react";
 
-import { pageSource, sendCount } from "./view-source";
+import { pageSource, sendCount, sendView } from "./view-source";
 
 /** How long the profile must stay open to count. */
 const DWELL_MS = 1000;
@@ -34,7 +34,7 @@ export function ProfileViewCounter({ steamId }: { steamId: string }) {
 	useEffect(() => {
 		const base = `/api/social/insights/profiles/${steamId}`;
 		const timer = window.setTimeout(
-			() => sendCount(`${base}/view`, { from: pageSource() }),
+			() => sendView(`${base}/view`, { from: pageSource() }),
 			DWELL_MS
 		);
 		const onClick = (event: MouseEvent) => {

@@ -1,6 +1,7 @@
 // Post insights (#790): counting views, profile visits and follows from a
 // post, and what the author sees about them.
 import { beforeEach, describe, expect, test } from "bun:test";
+import { OLD_CHROME_BEFORE } from "@hype/contracts/old-chrome";
 import {
 	FollowModel,
 	mongoose,
@@ -31,8 +32,10 @@ setupTestDb("post-insights");
 beforeEach(clearTestDatabase);
 
 const HOUR = 3_600_000;
-const BROWSER =
-	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+const BROWSER = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${OLD_CHROME_BEFORE}.0 Safari/537.36`;
+/** A crawler that poses as a person (#2095). */
+const OLD_CHROME =
+	"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
 
 const viewer = async (name: string, role = "user") => ({
 	...(await player()),
@@ -85,6 +88,16 @@ describe("counting", () => {
 		expect(row?.viewer.startsWith("a:")).toBe(true);
 		expect(JSON.stringify(row)).not.toContain("203.0.113.9");
 		expect(row?.userId).toBeUndefined();
+	});
+
+	test("an old Chrome counts signed in, not signed out (#2095)", async () => {
+		const author = await viewer("old-op");
+		const reader = await viewer("old-reader");
+		const postId = await postAt(author, "old browser", 1);
+		const crawler = { ...signedIn(reader), agent: OLD_CHROME, viewer: null };
+		expect(await recordPostViews([postId], crawler)).toBe(0);
+		const member = { ...signedIn(reader), agent: OLD_CHROME };
+		expect(await recordPostViews([postId], member)).toBe(1);
 	});
 
 	test("bad ids and missing posts are skipped", async () => {

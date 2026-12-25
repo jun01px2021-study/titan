@@ -10,11 +10,14 @@ import type { ProfileViewSource } from "@hype/contracts/profile-insights";
 
 import { api } from "@/lib/api-client";
 
+import { firstInput } from "./first-input";
+
 const POST_PAGE = /^\/activity\/(?:reply\/)?[a-f\d]{24}/u;
 
 let current: string | null = null;
 let previous: string | null = null;
 let start: VisitStart | null = null;
+let personAt: ReturnType<typeof firstInput> | null = null;
 
 /** The host that linked to the site; null for none and for the site itself. */
 function referrerHost(): string | null {
@@ -26,8 +29,19 @@ function referrerHost(): string | null {
 	}
 }
 
+/** Runs `send` once a person is at the page (./first-input). */
+function whenUsed(send: () => void): void {
+	personAt ??= firstInput(
+		window,
+		() => navigator.userActivation?.hasBeenActive ?? false
+	);
+	personAt(send);
+}
+
 /** The site moved to `path` (or its first page opened). */
 export function notePath(path: string): void {
+	// Listens from the first page on, so no input is missed.
+	whenUsed(() => undefined);
 	start ??= {
 		from: new URLSearchParams(window.location.search).get(VIEW_FROM_PARAM),
 		referrer: referrerHost(),
@@ -68,6 +82,10 @@ export function sendCount(path: string, body?: unknown): void {
 		.post(path, body, { idempotencyKey: false, keepalive: true })
 		.catch(() => undefined);
 }
+
+/** Sends the count of a view, which only a person makes (#2095). */
+export const sendView = (path: string, body: unknown): void =>
+	whenUsed(() => sendCount(path, body));
 
 /** The link of a post or reply was copied. */
 export const countShare = (postId: string): void =>
