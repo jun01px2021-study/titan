@@ -7,8 +7,8 @@ const SITE = "https://titan.tf";
 const SCRIPT = /\/_next\/static\/chunks\/[\w.~-]+\.js/g;
 /** The page's line that names the sign-in card: its module and its scripts. */
 const CARD = /I\[\d+,(\[[^\]]*\]),\\"SignInRequired\\"\]/;
-/** Where a module starts in a script: `559385,a=>{`. */
-const MODULE = /(\d+),\(?\w+(?:,\w+)*\)?=>\{/g;
+/** Where a module starts in a script: `559385,a=>{`, not `setTimeout(0,a=>{`. */
+const MODULE = /(\d{3,}),\(?\w+(?:,\w+)*\)?=>\{/g;
 
 /** The number of the module that exports this component; new in each build. */
 export async function moduleOf(html, component) {

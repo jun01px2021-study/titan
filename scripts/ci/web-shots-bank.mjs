@@ -1,7 +1,9 @@
 // Test data of the Bank's pages for the Web shots workflow: the sets "bank"
 // (the trade bot is on, so the gift card shows), "bank-auto" (the automatic
-// exchange is on), "bank-no-bot" and "bank-trade" (a started trade) of web-shots-fixtures.mjs. "refetch" first.
+// exchange is on), "bank-no-bot" and "bank-trade" (a started trade) of web-shots-fixtures.mjs.
 // No balance here is a real player's, and no write reaches titan.tf.
+
+import { signedInPage } from "./web-shots-signed-in.mjs";
 
 const GEMS = 640;
 const CREDITS = 5_000_000;
@@ -75,12 +77,20 @@ const autoExchange = (on) => ({
 		: null,
 });
 
+/** The page of a tab, for which the server asks a visitor to sign in. */
+const tabPage = (tab) => async (html) => {
+	const path = `\\"callbackURL\\":\\"/bank/${tab}\\"`;
+	const page = await signedInPage(`/bank/${tab}`, "ExchangeView")(html);
+	return page.replace(path, `${path},\\"tab\\":\\"${tab}\\"`);
+};
+
 /** The Bank of a test player: /bank/exchange and /bank/withdraw. */
 export const bank =
 	(viewer, { auto = false, mode = "bot", trade = false } = {}) =>
 	() => {
 		let config = null;
 		return {
+			pages: [tabPage("exchange"), tabPage("withdraw")],
 			reads: {
 				"/api/commerce/exchange": () => ({
 					hasTradeUrl: true,
