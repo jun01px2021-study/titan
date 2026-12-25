@@ -1,0 +1,37 @@
+# The live Titan Launcher packs must hold every file that the game servers install from the lists in game/server
+# (titantf/titan#2074): a player whose downloads are off gets files only from there. Reads the public pack lists of
+# titan.tf, nothing else. Runs when a list changes, and every day, because a pack is published outside this repository.
+# When it fails: publish the pack that it names. Files a pack may not hold: scripts/game/launcher-pack-files.ts.
+name: Launcher packs hold the servers' files
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - game/server/*files*.txt
+      - game/server/*.sha256
+      - scripts/game/launcher-pack-files.ts
+      - apps/server/src/services/content/mode-packs.ts
+      - .github/workflows/launcher-packs.yml
+  schedule:
+    - cron: "41 5 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launcher-packs
+
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - name: Compare the lists with the live packs
+        run: bun scripts/game/launcher-pack-files.ts
