@@ -301,6 +301,16 @@ describe("docker-compose.prod-example.yml", () => {
 		}
 	});
 
+	test("the Cloudflare cache purge token reaches the servers as a file secret only", () => {
+		for (const name of ["api", "scheduler"]) {
+			const env = services[name]?.environment ?? {};
+			expect(env.CLOUDFLARE_CACHE_PURGE_TOKEN_FILE).toBe(
+				"/run/secrets/cloudflare_cache_purge_token"
+			);
+			expect(env.CLOUDFLARE_CACHE_PURGE_TOKEN).toBeUndefined();
+		}
+	});
+
 	test("the API shares the included trade bot's credentials as file secrets", () => {
 		expect(read("docker-compose.prod-example.yml")).toContain(
 			"apps/trade-bot/docker-compose.example.yml"

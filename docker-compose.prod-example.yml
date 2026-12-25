@@ -39,6 +39,9 @@
 #   # only "Email Routing Addresses: Edit" (account) and "Email Routing Rules:
 #   # Edit" (the titan.tf zone), or an empty file to leave the page off.
 #   printf '%s' "$CF_EMAIL_TOKEN" | sudo tee /etc/hype/secrets/cloudflare_email_routing_token >/dev/null
+#   # Deleted pictures: a Cloudflare API token with only "Cache Purge" on the
+#   # zone of the media address, or an empty file: copies then run out alone.
+#   printf '%s' "$CF_PURGE_TOKEN" | sudo tee /etc/hype/secrets/cloudflare_cache_purge_token >/dev/null
 #   sudo chown 10001:10001 /etc/hype/secrets/* && sudo chmod 400 /etc/hype/secrets/*
 #
 #   docker compose -f docker-compose.prod-example.yml up -d
@@ -78,6 +81,9 @@ x-server-env: &server-env
   # (inbound only). An empty token file leaves the page "not configured".
   CLOUDFLARE_EMAIL_ROUTING_TOKEN_FILE: /run/secrets/cloudflare_email_routing_token
   STAFF_EMAIL_DOMAIN: titan.tf
+  # Clears Cloudflare's copy of a deleted picture (needs CLOUDFLARE_ZONE_ID).
+  # The scheduler deletes too: accounts whose 14-day wait is over.
+  CLOUDFLARE_CACHE_PURGE_TOKEN_FILE: /run/secrets/cloudflare_cache_purge_token
   # Trade bot (Titan+ paid with TF2 keys; the bot service is included below).
   TRADEBOT_ENABLED: "true"
   TRADEBOT_TRADE_URL: https://steamcommunity.com/tradeoffer/new/?partner=39734273&token=example
@@ -108,6 +114,7 @@ x-server: &server
     - jobs_secret
     - tradebot_api_token_sha256
     - cloudflare_email_routing_token
+    - cloudflare_cache_purge_token
     - bot_hmac_secret # declared by the included trade-bot compose file
   stop_grace_period: 30s
   logging: *logging
@@ -272,3 +279,4 @@ secrets:
   jobs_secret: { file: /etc/hype/secrets/jobs_secret }
   tradebot_api_token_sha256: { file: /etc/hype/secrets/tradebot_api_token_sha256 }
   cloudflare_email_routing_token: { file: /etc/hype/secrets/cloudflare_email_routing_token }
+  cloudflare_cache_purge_token: { file: /etc/hype/secrets/cloudflare_cache_purge_token }
