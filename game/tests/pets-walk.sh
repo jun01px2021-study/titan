@@ -7,7 +7,8 @@
 #
 # Bots stand still as owners. pets-walk-test.sp finds the ways up on each map's nav mesh, puts an owner at the other end
 # of one and watches the pet on every tick; pets-walk-report.py counts. Then every pet of pets.cfg goes over a flat floor,
-# in another size on each map: its legs, wheels or wings must move (#2011). Older code runs on the first two maps.
+# in another size on each map: its legs, wheels or wings must move (#2011). And owners who walk, stop, turn and walk into
+# their pet: it must come to rest in one go (#2023). Older code runs on the first two maps.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1 OLD=${2:-}
@@ -123,7 +124,10 @@ for i in "${!MAPS[@]}"; do
 		send "pw_legs ${SIZES[i]}"
 		wait_new 240 "PW legs (done $b|cannot run)" || die "the pets on the flat floor of $map did not end"
 		new | grep -oE 'PW legs (cannot run|done|on).*'
-		new | grep -oE 'PW (trial|FAIL|why|leg) .*|\[pets\] .*(changed|walking).*' >>"$OUT/trials.txt" || true
+		send 'pw_calm 6'
+		wait_new 180 "PW calm (done $b|cannot run)" || die "the owners who walk on $map did not end"
+		new | grep -oE 'PW calm (cannot run|done|on).*'
+		new | grep -oE 'PW (trial|back|put|FAIL|why|leg|calm build[^ ]*) .*|\[pets\] .*(changed|walking).*' >>"$OUT/trials.txt" || true
 	done
 done
 sleep 1

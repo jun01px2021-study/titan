@@ -122,9 +122,6 @@ void Look_Think(int client, int pet, int type, float speed, float pos[3], float 
 		speed = 0.0;
 	Look_Animate(client, pet, type, state, speed);
 	GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
-	if (motion == MOTION_NONE && g_Pet[type].lift == 0.0 && g_Pet[type].turn == 0.0)
-		return; // a model that walks by itself: as the NPC is
-
 	PetMove move;
 	WalkLook look;
 	move = g_Move[client];

@@ -29,7 +29,7 @@ def values(text):
 
 
 def read(path):
-    trials, legs, absent, wrong, flown, where = [], [], set(), [], [], ""
+    trials, legs, calm, absent, wrong, flown, where = [], [], [], set(), [], [], ""
     for line in open(path, encoding="utf-8", errors="replace"):
         line = line.rstrip("\n")
         if line.startswith("PW map "):
@@ -38,6 +38,8 @@ def read(path):
             trials.append({**values(line[9:]), "map": where})
         elif line.startswith("PW leg "):
             legs.append({**values(line[7:]), "map": where})
+        elif line.startswith("PW calm build="):
+            calm.append({**values(line[8:]), "map": where})
         elif line.startswith("PW FAIL"):
             if "does not have pet" in line:  # its model is not in the game: our own download has it
                 absent.add(float(line.split()[-1]))
@@ -45,7 +47,7 @@ def read(path):
                 wrong.append(line[8:])
         elif "changed from walking to flying" in line:
             flown.append(line)
-    return trials, legs, absent, wrong, flown
+    return trials, legs, calm, absent, wrong, flown
 
 
 def row(title, some):
@@ -84,7 +86,8 @@ def still(pet):
     }.get(motion, False)
     found = []
     if math.isnan(pet["bones"]):
-        found.append("its bones gave no number")
+        if not by_code:  # One that hops or rolls by code may have no bones the server can see.
+            found.append("its bones gave no number")
     elif not by_code and not unseen(pet) and pet["bones"] < LEGS_LEAST * pet["big"]:
         found.append("nothing moves" if motion in ("none", "glide") else f"does not {motion}")
     if 0 <= pet["pose"] < 0.9:
@@ -126,8 +129,63 @@ def legs_report(legs, absent, wrong):
         print("\n</details>")
 
 
+def paces(trial):
+    """What this pet did while its owner stood still that looks as if it paces (#2023); "" when nothing."""
+    found = []
+    for part, most in (("stop", 1), ("turn", 0), ("into", 1)):
+        if trial[part] > most:
+            found.append(f"started {trial[part]:.0f} times after '{part}'")
+        if trial["back" + part]:
+            found.append(f"went back {trial['back' + part]:.0f} times after '{part}'")
+    # Owners who stop in their pet, where a wall kept it from stepping aside: then it goes out, and never further in.
+    if trial["nearest"] < min(trial["met"], 0) - 8:
+        found.append(f"{-trial['nearest']:.0f} units into its owner")
+    if trial["away"] - trial["least"] < -8:
+        found.append(f"rests {trial['least'] - trial['away']:.0f} units into its owner")
+    if trial["puts"]:
+        found.append("was put next to its owner")
+    if trial["pet"] != "other" and trial["flew"]:
+        found.append("flew")
+    return ", ".join(found)
+
+
+def calm_report(calm, legs, ways, wrong):
+    print("\n**Does it come to rest in one go (#2023)?** An owner walks, stops, turns and walks into their pet.\n")
+    print("| Code, pet, owner | Trials | Right | Started again | Went back | Nearest to where it touches | Rests this far from there |")
+    print("|---|---|---|---|---|---|---|")
+    groups = defaultdict(list)
+    for t in calm:
+        groups[(t["build"], t["pet"], t["owner"])].append(t)
+    for (build, pet, owner), some in sorted(groups.items()):
+        rests = sorted(t["away"] - t["least"] for t in some)
+        print(f"| {build}, {pet}, {owner} | {len(some)} | {sum(not paces(t) for t in some)} "
+              f"| {sum('started' in paces(t) for t in some)} | {sum('back' in paces(t) for t in some)} "
+              f"| {min(t['nearest'] for t in some):.0f} | {rests[0]:.0f} to {rests[-1]:.0f} |")
+    now = [t for t in calm if t["build"] == "now"]
+    wrong += [f"{t['map']}, {t['pet']} {t['name']}, {t['owner']} owner: {paces(t)}" for t in now if paces(t)]
+    for pet in (*WALKERS, "other"):
+        if sum(t["pet"] == pet for t in now) < 24:
+            wrong.append(f"too few owners walked with a pet of kind {pet}")
+    for build in sorted({p["build"] for p in legs}):
+        some = [p for p in legs if p["build"] == build]
+        bad = [p for p in some if not p["roams"] and (p["starts"] > 1 or p["backs"])]
+        print(f"\n{build}: {len(bad)} of {len(some)} pets on the flat floor started again or went back at their owner.")
+        if build == "now":
+            wrong += [f"{p['map']}, {SIZES[int(p['size'])]}: pet {p['type']:.0f} {p['name']}: {p['starts']:.0f} starts, "
+                      f"{p['backs']:.0f} times back" for p in bad]
+    came = [t for t in ways if t["how"] == "there"]
+    bad = [t for t in came if t["starts"] > 1 or t["backs"]]
+    print(f"\nnow: {len(bad)} of {len(came)} pets on stairs, ramps and ledges did.")
+    if len(bad) > 0.02 * len(came):
+        wrong.append(f"started again or went back at the end of a way: {len(bad)} of {len(came)}, at most 2 %")
+    print("\n<details><summary>Owners whose pet paced</summary>\n")
+    for t in [t for t in calm if paces(t)][:60]:
+        print(f"- {t['build']}, {t['map']}, {t['pet']} {t['name']}, {t['owner']} owner: {paces(t)}")
+    print("\n</details>")
+
+
 def main():
-    trials, legs, absent, wrong, flown = read(sys.argv[1])
+    trials, legs, calm, absent, wrong, flown = read(sys.argv[1])
     print("**Pets on stairs, and when their owner jumps** (trials with the thing in each column)\n")
     print("| Code, way | Trials | Not there | Flew | Put there | Stopped | In the floor | Sideways | Highest over the floor | Up while its owner was | Time |")
     print("|---|---|---|---|---|---|---|---|---|---|---|")
@@ -159,6 +217,7 @@ def main():
     if len(ways) < 200 or len(jumps) < 60 or not {"stairs", "ramp"} <= kinds:
         wrong.append(f"too little was tested: {len(ways)} ways, {len(jumps)} jumps, {', '.join(sorted(kinds))}")
     legs_report(legs, absent, wrong)
+    calm_report(calm, legs, ways, wrong)
     names = sorted({t["name"] for t in now})
     print(f"\n{len(now)} trials with the code now, with {len(names)} pets: {', '.join(names)}.\n")
     for line in wrong:

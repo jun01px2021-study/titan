@@ -5,7 +5,7 @@
 // that is highest, as long as it goes up. The floor along it says if that is stairs, a ramp or has a ledge. A trial puts
 // the owner and a new pet at one end, then the owner at the other end, and watches the pet on every tick. A jump
 // throws the owner up as a rocket does. Then every pet goes once over a flat floor: do its legs, wheels or wings move
-// (titantf/titan#2011, pets-walk/legs.inc)?
+// (titantf/titan#2011, pets-walk/legs.inc)? And it comes to rest in one go (titantf/titan#2023, pets-walk/calm.inc).
 #pragma semicolon 1
 #pragma newdecls required
 
@@ -21,6 +21,7 @@
 #define PATIENCE  9.0    // the pet must be there by then
 #define STOPPED   0.6    // not 20 units further in this time: a stop
 #define TURN      0.25   // seconds in which it can turn round (720 degrees a second)
+#define THERE     1.5    // seconds that it is watched after it came there
 #define OPEN      700.0  // free height for a jump
 #define PER_FRAME 40     // starts looked at in one frame
 #define FLAT_LONG   640.0
@@ -74,6 +75,7 @@ enum struct Trial
 	float goes;     // since when it moves
 	float landed;   // when the owner stood again after a jump
 	float peak;     // how high the owner was
+	float there;    // when it came there: then it must come to rest
 }
 
 enum { Legs_None, Legs_Settle, Legs_Go, Legs_Rest };
@@ -124,6 +126,8 @@ bool g_bLegs;
 int g_iLegsSize;
 Leg g_Leg[MAXPLAYERS + 1];
 
+#include "pets-walk/calm.inc" // here, as the functions below use its variables
+
 public Plugin myinfo = { name = "Pets walk test", author = "titan.tf", description = "CI only", version = "1", url = "https://titan.tf" };
 
 public void OnPluginStart()
@@ -134,6 +138,8 @@ public void OnPluginStart()
 	RegServerCmd("pw_look", Command_Look);
 	RegServerCmd("pw_run", Command_Run);
 	RegServerCmd("pw_legs", Command_Legs);
+	RegServerCmd("pw_calm", Command_Calm);
+	g_hCalms = new ArrayList(2);
 	g_hFlats = new ArrayList(6);
 	g_hLegs = new ArrayList(2);
 	HookEvent("teamplay_round_start", Event_Round, EventHookMode_PostNoCopy);
@@ -145,6 +151,7 @@ public void OnMapStart()
 	g_bRuns = false;
 	g_bRound = false;
 	g_bLegs = false;
+	g_bCalm = false;
 	g_hWays.Clear();
 	g_hSpots.Clear();
 	g_hStarts.Clear();
@@ -209,6 +216,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	vel[0] = 0.0;
 	vel[1] = 0.0;
 	vel[2] = 0.0;
+	Calm_Command(client, vel, angles);
 	return Plugin_Changed;
 }
 

@@ -1,7 +1,8 @@
 // Added to pets_tf2/walk.sp on the test server only (pets-walk.sh).
 /**
  * Gives the player a new pet: 0 the smallest that walks at its smallest size, 1 each time the next one that walks, 2 the
- * biggest that walks at its biggest size, 3 a ground pet that does not walk. The number of its type, 0 = there is none.
+ * biggest that walks at its biggest size, 3 a ground pet that does not walk and has
+ * no way of its own (a ball that players kick, one that roams). The number of its type, 0 = there is none.
  */
 public int Test_Pet(int client, int kind)
 {
@@ -12,6 +13,8 @@ public int Test_Pet(int client, int kind)
 	{
 		Test_Size(client, type, kind);
 		if (g_Pet[type].missing || g_Pet[type].model[0] == '\0' || g_Pet[type].height == HEIGHT_CUSTOM || Npc_CanWalk(client, type) != (kind != 3))
+			continue;
+		if (kind == 3 && (g_Pet[type].acts & (ACT_POP | ACT_ROAM | ACT_BUILD | ACT_KICK)))
 			continue;
 		int at = count++;
 		for (; at > 0 && Space_PetReach(types[at - 1]) > Space_PetReach(type); at--)
@@ -72,6 +75,16 @@ public bool Test_Roams(int type)
 	return (g_Pet[type].acts & ACT_ROAM) != 0;
 }
 
+/** From where the entity of a pet is to where its feet are, for a model with its origin elsewhere: that swings as it turns. */
+public void Test_Feet(int client, const float ang[3], float pos[3])
+{
+	float to[3];
+	to = pos;
+	FeetTo(client, g_Type[client], ang, to);
+	for (int i = 0; i < 3; i++)
+		pos[i] += pos[i] - to[i];
+}
+
 /** Where the pet is: its entity, or -1. `least` is the nearest it may be to its owner. */
 public int Test_Where(int client, float &least)
 {
@@ -103,6 +116,21 @@ public void Test_Why(int client, char[] why, int maxlength)
 	FormatEx(why, maxlength, "client %d unseen %d conds %s type %d of %d walk %d stands %d fails %d ground %d move %d owner %.0f %.0f %.0f pet %.0f %.0f %.0f",
 		client, PetUnseen(client), on, PetType(client), g_Type[client], g_Walk[client], g_NpcStands[client], g_PathFails[client],
 		(GetEntityFlags(client) & FL_ONGROUND) != 0, GetEntityMoveType(client), owner[0], owner[1], owner[2], pos[0], pos[1], pos[2]);
+}
+
+/** What a walking pet does on this tick: for the line of one that turned back. */
+public void Test_Step(int client, char[] step, int maxlength)
+{
+	int pet = PetEntity(client);
+	CBaseNPC npc = pet > 0 && g_Walk[client] ? TheNPCs.FindNPCByEntIndex(pet) : INVALID_NPC;
+	bool ground = false;
+	if (npc != INVALID_NPC)
+	{
+		NextBotGroundLocomotion loco = npc.GetLocomotion();
+		ground = loco.IsOnGround() && !loco.IsClimbingOrJumping();
+	}
+	FormatEx(step, maxlength, "walk=%d stands=%d straight=%d ground=%d fails=%d stuck=%.1f", g_Walk[client], g_NpcStands[client], g_Straight[client], ground,
+		g_PathFails[client], GetGameTime() - g_StuckTime[client]);
 }
 
 /** Which code this is: pets-walk.sh writes it here. */

@@ -28,6 +28,7 @@ void Npc_Fresh(int client, const float pos[3])
 	g_Straight[client] = false;
 	g_StuckFrom[client] = pos;
 	g_StuckTime[client] = GetGameTime();
+	Pace_Fresh(client);
 }
 
 /**

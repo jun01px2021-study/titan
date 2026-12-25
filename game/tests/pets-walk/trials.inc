@@ -152,6 +152,11 @@ void Bare(int client, int pet, float pos[3], float ang[3])
 	{
 		GetEntPropVector(pet, Prop_Data, "m_vecAbsOrigin", pos);
 		GetEntPropVector(pet, Prop_Data, "m_angRotation", ang);
+		Call_StartFunction(FindPluginByFile(PETS), Pets("Test_Feet"));
+		Call_PushCell(client);
+		Call_PushArray(ang, 3);
+		Call_PushArrayEx(pos, 3, SM_PARAM_COPYBACK);
+		Call_Finish();
 	}
 }
 
@@ -174,6 +179,7 @@ void CheckDone()
 public void OnGameFrame()
 {
 	Legs_Frame();
+	Calm_Frame();
 	if (!g_bRuns)
 	{
 		return;
@@ -257,6 +263,21 @@ void Watch(int client)
 	GetClientAbsOrigin(client, owner);
 	Trial trial;
 	trial = g_Trial[client];
+	if (trial.there > 0.0)
+	{
+		Calm before;
+		before = g_Calm[client];
+		Calm_Look(client, pos);
+		if (g_Calm[client].backs > before.backs)
+		{
+			Back(client, before, pos, owner, least);
+		}
+		if (now - trial.there > THERE)
+		{
+			Result(client, "there");
+		}
+		return;
+	}
 	trial.ticks++;
 
 	char name[32];
@@ -352,9 +373,14 @@ void Watch(int client)
 		trial.longest = now - trial.fromTime;
 	}
 	g_Trial[client] = trial;
-	if (there)
+	if (there && trial.jump)
 	{
 		Result(client, "there");
+	}
+	else if (there)
+	{
+		g_Trial[client].there = now;
+		Calm_Start(client, pos);
 	}
 	else if (now - (trial.jump && trial.landed > 0.0 ? trial.landed : trial.since) > PATIENCE)
 	{
@@ -365,6 +391,34 @@ void Watch(int client)
 float Turned(float angle)
 {
 	return angle - 360.0 * float(RoundToFloor((angle + 180.0) / 360.0));
+}
+
+/** What the pet does on this tick, in words for a line. */
+void Doing(int client, char[] step, int maxlength)
+{
+	strcopy(step, maxlength, "-");
+	Function doing = Pets("Test_Step");
+	if (doing != INVALID_FUNCTION)
+	{
+		Call_StartFunction(FindPluginByFile(PETS), doing);
+		Call_PushCell(client);
+		Call_PushStringEx(step, maxlength, SM_PARAM_STRING_UTF8, SM_PARAM_COPYBACK);
+		Call_PushCell(maxlength);
+		Call_Finish();
+	}
+}
+
+/** It came to its owner and turned back: where, and what it was doing. */
+void Back(int client, const Calm before, const float pos[3], const float owner[3], float least)
+{
+	Calm calm;
+	calm = g_Calm[client];
+	char step[96];
+	Doing(client, step, sizeof(step));
+	LogMessage("PW back build=%s way=%d down=%d pet=%s after=%.2f off=%.0f,%.0f,%.0f away=%.0f least=%.0f was=%.2f,%.2f is=%.2f,%.2f starts=%d %s",
+		g_sBuild, g_Trial[client].jump ? -1 : g_Trial[client].way, g_Trial[client].down, g_sKinds[g_Trial[client].kind],
+		GetGameTime() - g_Trial[client].there, pos[0] - owner[0], pos[1] - owner[1], pos[2] - owner[2], Flat_Length(owner, pos), least,
+		before.way[0], before.way[1], calm.way[0], calm.way[1], calm.starts, step);
 }
 
 /** One line for each trial; pets-walk.sh counts them. */
@@ -392,10 +446,11 @@ void Result(int client, const char[] how)
 		g_hWays.GetArray(trial.way, way);
 		FormatEx(what, sizeof(what), "%s-%s", g_sWays[way.kind], trial.down ? "down" : "up");
 	}
-	float after = GetGameTime() - (trial.jump && trial.landed > 0.0 ? trial.landed : trial.since);
-	LogMessage("PW trial build=%s what=%s way=%d pet=%s how=%s time=%.2f delay=%.2f stops=%d longest=%.2f puts=%d flew=%d sunk=%d up=%d highest=%.0f rise=%.0f aside=%d ticks=%d moving=%d air=%.1f peak=%.0f name=%s",
+	float after = (trial.there > 0.0 ? trial.there : GetGameTime()) - (trial.jump && trial.landed > 0.0 ? trial.landed : trial.since);
+	LogMessage("PW trial build=%s what=%s way=%d pet=%s how=%s time=%.2f delay=%.2f stops=%d longest=%.2f puts=%d flew=%d sunk=%d up=%d highest=%.0f rise=%.0f aside=%d ticks=%d moving=%d air=%.1f peak=%.0f starts=%d backs=%d name=%s",
 		g_sBuild, what, trial.jump ? -1 : trial.way, g_sKinds[trial.kind], how, after, trial.delay, trial.stops, trial.longest, trial.puts, trial.flew,
-		trial.sunk, trial.up, trial.highest, trial.rise, trial.aside, trial.ticks, trial.moving, trial.landed > 0.0 ? trial.landed - trial.since : 0.0, trial.peak, name);
+		trial.sunk, trial.up, trial.highest, trial.rise, trial.aside, trial.ticks, trial.moving, trial.landed > 0.0 ? trial.landed - trial.since : 0.0, trial.peak,
+		trial.there > 0.0 ? g_Calm[client].starts : 0, trial.there > 0.0 ? g_Calm[client].backs : 0, name);
 	Function reason = Pets("Test_Why");
 	if (reason != INVALID_FUNCTION && !StrEqual(how, "there"))
 	{

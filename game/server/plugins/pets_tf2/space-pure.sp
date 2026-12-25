@@ -10,6 +10,16 @@
 #define SPACE_ROUND     1.0     // the most a pet goes round its owner in one go, radians
 #define SPACE_ROOM_FOR  0.3     // seconds between two looks at the walls beside the owner
 #define SPACE_ROOM_BACK 1.0     // a big pet stays right behind its owner this long after the last wall
+#define SPACE_ASIDE     16.0    // a walking pet that steps aside goes this much further than it must
+#define WALK_REST       80.0    // a walking pet stops this far from its owner, a big one further away
+#define WALK_START      140.0   // and walks again when they are this far, times its mood
+#define WALK_THERE      6.0     // this close to where it stops: it is there
+#define WALK_KEEPS      0.15    // seconds of its owner's speed that it stays further behind, to slow down with them
+#define WALK_SLOWS      700.0   // units a second that it gets slower in a second
+#define WALK_LEAVES     40.0    // an owner slower than this does not go away
+#define WALK_SLOW       80.0    // it only stops when it is slower than this
+#define WALK_BENDS      16.0    // its path is longer than the line by this and the next: only bends, no way round
+#define WALK_BENDS_FAR  0.15    // times how far away its owner is
 #define MOVE_SIDE       60.0    // the spot: this far beside the owner's way
 #define MOVE_BEHIND     30.0    // and this far behind them
 #define MOVE_AHEAD      0.15    // seconds of the owner's speed the spot is ahead, so the pet keeps up
@@ -172,31 +182,99 @@ stock void Space_Move(float pos[3], float vel[3], const float owner[3], const fl
 
 /**
  * A walking pet that must make room: its owner is too near, or about to walk into it. Then `goal` is a place to walk
- * to, away from them and out of their way.
+ * to, away from them and out of their way. Once it goes it goes on a bit further, so it does not start again at once.
  */
-stock bool Space_Aside(const float pos[3], const float owner[3], const float ownerVel[3], float least, float side, float goal[3])
+stock bool Space_Aside(const float pos[3], const float owner[3], const float ownerVel[3], float least, bool going, float side, float goal[3])
 {
 	float fromX = pos[0] - owner[0], fromY = pos[1] - owner[1];
 	float from = Space_Length(fromX, fromY), speed = Space_Length(ownerVel[0], ownerVel[1]);
 	float outX = from > 0.1 ? fromX / from : 1.0, outY = from > 0.1 ? fromY / from : 0.0;
 	float awayX = outX, awayY = outY;
+	float edge = going ? least + SPACE_ASIDE : least, room = from;
 	bool comes = false;
 	if (speed > 40.0)
 	{
 		float aheadX = ownerVel[0] / speed, aheadY = ownerVel[1] / speed;
 		float beside = fromX * aheadY - fromY * aheadX; // to the right of the owner's way
-		if (FloatAbs(beside) < least && fromX * aheadX + fromY * aheadY > 0.0)
+		if (FloatAbs(beside) < edge && fromX * aheadX + fromY * aheadY > 0.0 && from < edge + speed * 0.35)
 		{
-			comes = from < least + speed * 0.35;
-			float way = FloatAbs(beside) < 2.0 ? side : beside;
-			awayX = way < 0.0 ? -aheadY : aheadY;
-			awayY = way < 0.0 ? aheadX : -aheadX;
+			comes = true;
+			room = FloatAbs(beside);
+			float way = room < 2.0 ? side : beside;
+			awayX = (way < 0.0 ? -aheadY : aheadY) + outX * 0.5;
+			awayY = (way < 0.0 ? aheadX : -aheadX) + outY * 0.5;
 		}
 	}
-	if (!comes && from >= least)
+	if (!comes && from >= edge)
 		return false;
-	goal[0] = pos[0] + (awayX + outX * 0.5) * least;
-	goal[1] = pos[1] + (awayY + outY * 0.5) * least;
+	float left = least + SPACE_ASIDE + 2.0 - room;
+	goal[0] = pos[0] + awayX * left;
+	goal[1] = pos[1] + awayY * left;
 	goal[2] = pos[2];
 	return true;
+}
+
+/** Turns the place `to` round `pos`, radians. */
+stock void Space_Turn(const float pos[3], float to[3], float turn)
+{
+	float x = to[0] - pos[0], y = to[1] - pos[1], cosine = Cosine(turn), sine = Sine(turn);
+	to[0] = pos[0] + x * cosine - y * sine;
+	to[1] = pos[1] + x * sine + y * cosine;
+}
+
+/** How fast the owner goes away from a walking pet; 0 when they come nearer. */
+stock float Walk_Leaves(const float pos[3], const float owner[3], const float ownerVel[3])
+{
+	float x = owner[0] - pos[0], y = owner[1] - pos[1], away = Space_Length(x, y);
+	float leaves = away > 0.1 ? (x * ownerVel[0] + y * ownerVel[1]) / away : 0.0;
+	return leaves > 0.0 ? leaves : 0.0;
+}
+
+/** The speed of a walking pet that has `left` units to go: slower and slower until it is there, below 0 past it. */
+stock float Walk_Brake(float left)
+{
+	if (left <= 0.0)
+		return left * 4.0;
+	float soft = left * 4.0 + (left < 5.0 ? left * 4.0 : 20.0), hard = SquareRoot(2.0 * WALK_SLOWS * left);
+	return soft < hard ? soft : hard;
+}
+
+/** The speed of a walking pet: that of its owner when they go away, and what it needs to catch up. */
+stock float Walk_Speed(float left, float leaves, float top)
+{
+	float speed = leaves + Walk_Brake(left);
+	return speed < 0.0 ? 0.0 : (speed > top ? top : speed);
+}
+
+/**
+ * What its path adds to the straight line to its owner, `away` units long, when it is `longer`. Bends add nothing, or it
+ * comes too fast, runs past its spot and has to go back. A way round a wall counts in full: it does not stop behind that.
+ */
+stock float Walk_Round(float longer, float away)
+{
+	float round = 2.0 * (longer - WALK_BENDS - WALK_BENDS_FAR * away);
+	if (round <= 0.0)
+		return 0.0;
+	return round < longer ? round : longer;
+}
+
+/** Its speed on another way than (wayX, wayY) gets `slower` units a second less; its speed that way stays. */
+stock void Walk_Steer(float vel[3], float wayX, float wayY, float slower)
+{
+	float along = vel[0] * wayX + vel[1] * wayY;
+	float besideX = vel[0] - along * wayX, besideY = vel[1] - along * wayY;
+	float beside = Space_Length(besideX, besideY);
+	float keep = beside > slower ? (beside - slower) / beside : 0.0;
+	if (along < 0.0)
+		along = along + slower < 0.0 ? along + slower : 0.0;
+	vel[0] = along * wayX + besideX * keep;
+	vel[1] = along * wayY + besideY * keep;
+}
+
+/** It is there and stands, or stands until its owner is `start` away. `rest` is where it stops. */
+stock bool Walk_Stands(bool stood, float away, float rest, float start, float leaves, float speed)
+{
+	if (stood)
+		return away <= start;
+	return away <= rest + WALK_THERE && leaves < WALK_LEAVES && speed < WALK_SLOW;
 }

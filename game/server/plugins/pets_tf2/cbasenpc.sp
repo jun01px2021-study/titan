@@ -37,7 +37,6 @@ methodmap INextBot
 methodmap ILocomotion
 {
 	public native void Run();
-	public native void Walk();
 	public native void FaceTowards(const float pos[3]);
 	public native void Approach(const float pos[3], float goalWeight = 1.0);
 	public native bool IsOnGround();
@@ -127,6 +126,9 @@ methodmap Path
 {
 	public native bool ComputeToPos(INextBot bot, const float pos[3], float maxPathLength = 0.0, bool includeGoalIfPathFails = true);
 	public native bool IsValid();
+	public native float GetLength();
+	public native void MoveCursorToClosestPosition(const float pos[3], int seek = 0, float alongLimit = 0.0); // 0: of all of it
+	public native float GetCursorPosition();
 	public native void Invalidate();
 	public native void Destroy();
 };
@@ -190,7 +192,6 @@ char g_NpcNatives[][] = {
 	"CBaseNPC.flMaxYawRate.set",
 	"INextBot.SetPosition",
 	"ILocomotion.Run",
-	"ILocomotion.Walk",
 	"ILocomotion.FaceTowards",
 	"ILocomotion.Approach",
 	"ILocomotion.IsOnGround",
@@ -204,6 +205,9 @@ char g_NpcNatives[][] = {
 	"CBaseNPC_Locomotion.SetCallback",
 	"Path.ComputeToPos",
 	"Path.IsValid",
+	"Path.GetLength",
+	"Path.MoveCursorToClosestPosition",
+	"Path.GetCursorPosition",
 	"Path.Invalidate",
 	"Path.Destroy",
 	"PathFollower.PathFollower",

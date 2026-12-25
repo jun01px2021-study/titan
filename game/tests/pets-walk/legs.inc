@@ -285,6 +285,8 @@ void Legs_Watch(int client, int pet)
 		leg.cycleAt = cycle;
 		leg.sequence = sequence;
 		TeleportEntity(client, leg.goal, NULL_VECTOR, view_as<float>({ 0.0, 0.0, 0.0 }));
+		Bare(client, pet, pos, ang);
+		Calm_Start(client, pos);
 		g_Leg[client] = leg;
 		return;
 	}
@@ -302,6 +304,9 @@ void Legs_Watch(int client, int pet)
 	{
 		leg.stood = now;
 	}
+	float bare[3], turned[3];
+	Bare(client, pet, bare, turned);
+	Calm_Look(client, bare);
 	int motion;
 	float pace;
 	int state = Legs_State(client, motion, pace);
@@ -401,9 +406,10 @@ void Legs_Result(int client, int pet, int state, int motion, float pace)
 	Call_StartFunction(FindPluginByFile(PETS), Pets("Test_Roams"));
 	Call_PushCell(leg.type);
 	Call_Finish(roams);
-	LogMessage("PW leg build=%s type=%d size=%d motion=%d bones=%.2f big=%.1f cycle=%.2f pose=%.2f speed=%.0f rate=%.2f fits=%.2f seen=%d roams=%d pace=%.0f height=%.1f low=%.1f pitch=%.1f roll=%.1f rolled=%.0f rests=%d walked=%.2f ticks=%d tries=%d name=%s",
+	LogMessage("PW leg build=%s type=%d size=%d motion=%d bones=%.2f big=%.1f cycle=%.2f pose=%.2f speed=%.0f rate=%.2f fits=%.2f seen=%d roams=%d pace=%.0f height=%.1f low=%.1f pitch=%.1f roll=%.1f rolled=%.0f rests=%d walked=%.2f ticks=%d tries=%d starts=%d backs=%d name=%s",
 		g_sBuild, leg.type, g_iLegsSize, motion, StringToFloat(part[0]), StringToFloat(part[1]), leg.cycle, leg.poseAt >= 0 ? leg.pose : -1.0,
 		leg.speed / ticks, leg.rate / ticks, leg.fits / ticks, leg.seen, roams, pace, leg.high - leg.low, leg.low, leg.tilt[1] - leg.tilt[0], leg.tilt[3] - leg.tilt[2],
-		leg.rolled, state == 1 ? 1 : 0, float(leg.walked) / ticks, leg.ticks, leg.tries, name);
+		leg.rolled, state == 1 ? 1 : 0, float(leg.walked) / ticks, leg.ticks, leg.tries,
+		g_Calm[client].starts, g_Calm[client].backs, name);
 	Legs_Next(client);
 }

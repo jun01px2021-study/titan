@@ -5,14 +5,16 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { loadSpace } from "./pets-pure";
+
 const ROOT = join(import.meta.dir, "..", "..");
 const read = (rel: string) =>
 	readFileSync(join(ROOT, rel), "utf8").replaceAll("\r\n", "\n");
 
-const PURE = read("game/server/plugins/pets_tf2/space-pure.sp");
 const SPACE = read("game/server/plugins/pets_tf2/space.sp");
 const MOVE = read("game/server/plugins/pets_tf2/move.sp");
 const WALK = read("game/server/plugins/pets_tf2/walk.sp");
+const PACE = read("game/server/plugins/pets_tf2/walk-pace.sp");
 const PLUGIN = read("game/server/plugins/pets_tf2.sp");
 
 type Vec = [x: number, y: number, z: number];
@@ -23,6 +25,7 @@ interface Space {
 		owner: Vec,
 		ownerVel: Vec,
 		least: number,
+		going: boolean,
 		side: number,
 		goal: Vec
 	) => boolean;
@@ -60,30 +63,7 @@ interface Space {
 	Space_Stop: (grow: number) => number;
 }
 
-const COMMENT = /\/\*[\s\S]*?\*\/|\/\/.*$/gm;
-const DEFINE = /^#define (\w+)\s+(\S+)\s*$/gm;
-const HEAD = /^stock \w+ (\w+)\((.*)\)$/gm;
-const PARAM_TYPE = /(?:const )?(?:float|int|bool) (\w+)(?:\[\d\])?/g;
-const ARRAY = /\bfloat (\w+)\[(\d)\];/g;
-const LOCAL = /\b(?:float|int|bool) (?=\w+ =)/g;
-const MATH = `const SquareRoot = Math.sqrt, FloatAbs = Math.abs, Cosine = Math.cos,
-	Sine = Math.sin, ArcTangent2 = Math.atan2;`;
-
-/** The SourcePawn file as JavaScript: only its declarations are written another way. */
-function load(): Space {
-	const names: string[] = [];
-	const code = PURE.replace(COMMENT, "")
-		.replace(DEFINE, "const $1 = $2;")
-		.replace(HEAD, (_, name: string, params: string) => {
-			names.push(name);
-			return `function ${name}(${params.replace(PARAM_TYPE, "$1")})`;
-		})
-		.replace(ARRAY, "const $1 = new Array($2).fill(0);")
-		.replace(LOCAL, "let ");
-	return new Function(`${MATH}\n${code}\nreturn { ${names.join(", ")} };`)();
-}
-
-const space = load();
+const space = loadSpace<Space>();
 const STEP = 3 / 66.67; // a flying pet moves every third tick
 const TOP = 450; // MOVE_SPEED
 
@@ -343,8 +323,8 @@ describe.each(CASES)("%s is never inside its owner", (_, long, wide, scale) => {
 		const { least } = petBeside(long, wide, scale);
 		const goal: Vec = [0, 0, 0];
 		const still: Vec = [0, 0, 0];
-		const aside = (at: Vec, vel: Vec) =>
-			space.Space_Aside(at, still, vel, least, 1, goal);
+		const aside = (at: Vec, vel: Vec, going = false) =>
+			space.Space_Aside(at, still, vel, least, going, 1, goal);
 		expect(aside([least + 5, 0, 0], still)).toBe(false);
 		expect(aside([least - 5, 0, 0], still)).toBe(true);
 		expect(goal[0]).toBeGreaterThan(least);
@@ -353,6 +333,9 @@ describe.each(CASES)("%s is never inside its owner", (_, long, wide, scale) => {
 		expect(aside(pos, [300, 0, 0])).toBe(true);
 		expect(goal[1]).toBeGreaterThan(least);
 		expect(aside(pos, [-300, 0, 0])).toBe(false);
+		// Once it goes, it goes on a bit further than it must, so it does not start again at once.
+		expect(aside([least + 5, 0, 0], still, true)).toBe(true);
+		expect(aside([least + 20, 0, 0], still, true)).toBe(false);
 	});
 });
 
@@ -363,7 +346,7 @@ describe("the plugin uses it", () => {
 		);
 		expect(MOVE).toContain("> Space_Far(grow)");
 		expect(MOVE).toContain("away < least - 1.0");
-		expect(WALK).toContain("Space_Aside(pos, owner, ownerVel, least");
+		expect(PACE).toContain("Space_Aside(pos, owner, ownerVel, least");
 		expect(WALK).toContain("NPC_FAR + further");
 		expect(read("game/server/plugins/pets_tf2/pet.sp")).toContain(
 			"Space_Near(client, type, pos);"
