@@ -19,7 +19,7 @@ const STREAK_DAYS = 12;
 
 /** The effects we drew ourselves, then some of TF2's: the strong glows of
  * 65, 66 and 188, a fire and a storm. */
-const EFFECTS = [
+export const EFFECTS = [
 	"sticky-halo",
 	"arrow-practice",
 	"bread-teleport",

@@ -8,6 +8,7 @@
 // Any other write is blocked by the script.
 
 import { age } from "./web-shots-age.mjs";
+import { avatarCrowd } from "./web-shots-avatar-crowd.mjs";
 import { safeTry, tickets, wallet } from "./web-shots-balances.mjs";
 import { bank } from "./web-shots-bank.mjs";
 import { weaponKits } from "./web-shots-blueprints.mjs";
@@ -367,6 +368,7 @@ export const FIXTURES = {
 	"advent-unusual": advent([adventItem("unusual")]),
 	"age-none": age(TEST_VIEWER, "16plus"),
 	"age-under18": age(TEST_VIEWER, "under18"),
+	"avatar-crowd": avatarCrowd(TEST_VIEWER),
 	bank: bank(TEST_VIEWER),
 	"bank-auto": bank(TEST_VIEWER, { auto: true }),
 	"bank-no-bot": bank(TEST_VIEWER, { mode: "paused" }),
@@ -466,6 +468,7 @@ export function fixturesFor(names) {
 		keepsPictures: sets.some((set) => set.keepsPictures),
 		pages: sets.flatMap((set) => set.pages ?? []),
 		reads: Object.assign({}, ...sets.map((set) => set.reads)),
+		setUps: sets.flatMap((set) => set.setUp ?? []),
 		writes: sets.flatMap((set) => set.writes),
 	};
 }

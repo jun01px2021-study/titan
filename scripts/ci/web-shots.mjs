@@ -21,13 +21,16 @@
 //   drag:<a> -> <b>      drag a past b, by mouse or, on a phone, by finger
 //   picture:<selector>   give a file field a picture of a map
 //   reload               load the page again
+//   cpu:<times>          the processor this many times slower from now on (4 is
+//                        about a mid-range phone); 1 is its own speed
 //   net:<KB per second>  a slow line from now on; 0 is no internet at all
 //   back                 the browser's Back, then log the address
 //   away                 move the mouse off the page, so no hover card shows
 //   measure:<selector>   log its box in px and as a share of the screen
 //   store:<key>=<value>  a value the page remembers in localStorage; reload next
 //   theme:<id>           a site theme on, launched or not (mann-co)
-//   smooth:<selector>    scroll its list and log the frames a second
+//   smooth:<selector>    scroll its list, log the frames a second and how busy
+//                        the page was
 //   wide                 log what sticks out past the screen's right edge
 //   double:<selector>    a double click
 //   refetch              ask the API again for what the server rendered (stale
@@ -64,6 +67,7 @@ import {
 } from "./web-shots-reads.mjs";
 import { wearSiteTheme } from "./web-shots-site-theme.mjs";
 import { smooth } from "./web-shots-smooth.mjs";
+import { cpu, net } from "./web-shots-speed.mjs";
 import { testTune } from "./web-shots-tune.mjs";
 import { findWide } from "./web-shots-wide.mjs";
 import { hover, windowShot } from "./web-shots-window.mjs";
@@ -165,7 +169,8 @@ const VIEWER = "/api/core/viewer";
 
 /** Answers with test data, blocks every other write, lets reads through. */
 async function answerInBrowser(context, name) {
-	const { keepsPictures, pages, reads, writes } = fixturesFor(fixtureNames);
+	const { keepsPictures, pages, reads, setUps, writes } =
+		fixturesFor(fixtureNames);
 	const signedIn = Object.hasOwn(reads, VIEWER);
 	await context.routeWebSocket(ANY_SOCKET, () => {
 		// Never connected: the page sees an open socket with nothing on it.
@@ -220,6 +225,7 @@ async function answerInBrowser(context, name) {
 	if (keepsPictures) {
 		await keepPictures(context, name);
 	}
+	await Promise.all(setUps.map((setUp) => setUp(context, name)));
 }
 
 const THREE_JS = /THREE\.WebGLRenderer/;
@@ -280,8 +286,6 @@ async function measure(page, name, target) {
 	);
 }
 
-// One per page: a second session's speed would not replace the first one's.
-const netOf = new WeakMap();
 const STEPS = {
 	away: (page) => page.mouse.move(0, page.viewportSize().height - 1),
 	back: async (page, name) => {
@@ -289,6 +293,7 @@ const STEPS = {
 		await page.waitForTimeout(3000);
 		console.log(`${name}: back on ${page.url()}`);
 	},
+	cpu,
 	click: (page, _name, target) =>
 		page.locator(target).first().click({ timeout: 10_000 }),
 	double,
@@ -308,17 +313,7 @@ const STEPS = {
 	},
 	hover,
 	measure,
-	net: async (page, _name, speed) => {
-		const line = netOf.get(page) ?? (await page.context().newCDPSession(page));
-		netOf.set(page, line);
-		const bytes = Number(speed) * 1024;
-		await line.send("Network.emulateNetworkConditions", {
-			downloadThroughput: bytes,
-			latency: 0,
-			offline: bytes === 0,
-			uploadThroughput: bytes,
-		});
-	},
+	net,
 	picture,
 	press: (page, _name, target) =>
 		page.locator(target).first().press("Enter", { timeout: 10_000 }),
@@ -372,7 +367,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|back|click|double|drag|hold|hover|measure|net|picture|press|refetch|reload|scroll|shot|smooth|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|cpu|double|drag|hold|hover|measure|net|picture|press|refetch|reload|scroll|shot|smooth|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
