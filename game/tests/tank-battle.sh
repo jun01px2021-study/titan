@@ -46,7 +46,7 @@ rm -f $SM/plugins/{nextmap,randomcycle,rockthevote,nominations,mapchooser}.smx
 cp /tmp/tanks/{titan-tanks,tank-battle-test}.smx $SM/plugins/
 cp "$ROOT/game/tf/addons/sourcemod/gamedata/tf2.titan.txt" $SM/gamedata/
 mkdir -p $SM/logs $TF/cfg/sourcemod
-printf 'hostname "tank battle"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_autoteambalance 0\nmp_teams_unbalance_limit 0\nmp_disable_respawn_times 1\nmp_waitingforplayers_time 1\nmp_bonusroundtime 5\ntf_bot_quota 0\ntf_bot_reevaluate_class_in_spawnroom 0\ntf_bot_keep_class_after_death 1\nsv_cheats 1\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
+printf 'hostname "tank battle"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_autoteambalance 0\nmp_teams_unbalance_limit 0\nmp_disable_respawn_times 1\nmp_waitingforplayers_time 1\nmp_bonusroundtime 5\nsv_cheats 1\ntf_bot_quota 0\ntf_bot_reevaluate_class_in_spawnroom 0\ntf_bot_keep_class_after_death 1\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
 chown -R tf2:tf2 $TF/addons $TF/cfg
 
 say "a server with bots"

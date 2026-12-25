@@ -29,9 +29,9 @@
 #define NEAR 220.0   // RULES_SAFE_RADIUS of titan-infection
 #define AWAY 500.0
 
-static const char s_sClasses[][] = { "none", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
+const char s_sClasses[][] = { "none", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
 static const char s_sCvars[][] = { "mp_autoteambalance", "mp_teams_unbalance_limit", "mp_scrambleteams_auto", "tf_dropped_weapon_lifetime", "sm_servertype" };
-static const char s_sLine[] = "battlecry01.mp3"; // every class has it, as a person and as a robot
+const char s_sLine[] = "battlecry01.mp3"; // every class has it, as a person and as a robot
 
 enum Goal
 {

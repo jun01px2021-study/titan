@@ -61,7 +61,7 @@ cp /tmp/plugins/{titan-infection,titan-modes,titan-api,titan-economy,titan-law,t
 cp -r "$ROOT"/game/tf/addons/sourcemod/{gamedata,translations} $SM/
 mkdir -p $SM/logs $SM/configs/titan $TF/cfg/sourcemod
 cp -r "$ROOT/game/tf/addons/sourcemod/configs/titan/modes" $SM/configs/titan/
-printf 'hostname "zombie escape"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_autoteambalance 0\nmp_teams_unbalance_limit 0\nmp_scrambleteams_auto 0\nmp_waitingforplayers_time 1\nmp_bonusroundtime 5\ntf_bot_quota 0\ntf_bot_reevaluate_class_in_spawnroom 0\ntf_bot_keep_class_after_death 1\nsv_cheats 1\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
+printf 'hostname "zombie escape"\nsv_lan 1\nmp_timelimit 0\nsv_hibernate_when_empty 0\ntf_allow_server_hibernation 0\nmp_autoteambalance 0\nmp_teams_unbalance_limit 0\nmp_scrambleteams_auto 0\nmp_waitingforplayers_time 1\nmp_bonusroundtime 5\nsv_cheats 1\ntf_bot_quota 0\ntf_bot_reevaluate_class_in_spawnroom 0\ntf_bot_keep_class_after_death 1\nlog on\nsv_logecho 1\n' >$TF/cfg/server.cfg
 chown -R tf2:tf2 $TF/addons $TF/cfg
 
 say "a server with bots"
