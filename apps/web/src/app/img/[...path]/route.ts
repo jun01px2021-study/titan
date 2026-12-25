@@ -6,7 +6,7 @@ import {
 	originalUrl,
 	parseArtPath,
 } from "@/lib/art-src";
-import { PICTURE_CACHE, PICTURE_EDGE_CACHE } from "@/lib/picture-cache";
+import { PICTURE_CACHE } from "@/lib/picture-cache";
 
 /**
  * Legacy art resized to WebP: /img/v1/<width>/images/.../<file>.png.webp
@@ -50,9 +50,6 @@ export async function GET(
 			"Cache-Control": isSiteArt(art.path)
 				? PICTURE_CACHE
 				: "public, max-age=31536000, immutable",
-			...(isSiteArt(art.path)
-				? { "CDN-Cache-Control": PICTURE_EDGE_CACHE }
-				: {}),
 			"Content-Security-Policy": "default-src 'none'; sandbox",
 			"Content-Length": String(out.byteLength),
 			"Content-Type": "image/webp",

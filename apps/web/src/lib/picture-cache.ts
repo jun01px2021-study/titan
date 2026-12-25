@@ -2,21 +2,19 @@
 // No imports and no path aliases: next.config.ts loads this file.
 
 /**
- * A day, then the old copy is shown once more while a new one is fetched, for
- * up to a week. Never `immutable`: these names stay when a picture is drawn
- * again. A picture that must change at once gets a new name.
+ * Browsers keep a picture for a day, then show the old copy once more while a
+ * new one is fetched, for up to a week. Cloudflare asks again after ten minutes
+ * (`s-maxage`), so a picture drawn again under the same name is out soon after
+ * a release (#2042); for an unchanged file it only gets a short "not changed"
+ * answer. Never `immutable`: these names stay when a picture is drawn again. A
+ * picture that must change at once gets a new name.
+ *
+ * Keep both times in this one header, never in `CDN-Cache-Control`: Next.js
+ * replaces `Cache-Control` on its "not found" page but leaves other headers, so
+ * Cloudflare would keep that page for a picture that is there a minute later.
  */
 export const PICTURE_CACHE =
-	"public, max-age=86400, stale-while-revalidate=604800";
-
-/**
- * Cloudflare asks again after ten minutes, so a picture drawn again under the
- * same name is out soon after a release and not a day later (#2042). When the
- * file is the same it only gets a short "not changed" answer. Browsers never
- * see this header: Cloudflare takes it off.
- */
-export const PICTURE_EDGE_CACHE =
-	"public, max-age=600, stale-while-revalidate=86400, stale-if-error=604800";
+	"public, max-age=86400, s-maxage=600, stale-while-revalidate=604800";
 
 /**
  * Folders that hold nothing but pictures and fonts: country flags, the landing
