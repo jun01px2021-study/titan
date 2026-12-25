@@ -1,6 +1,7 @@
 // Play numbers of one map for its page (GET /api/maps/:name), all measured:
 // - map_days: rounds, round lengths, wins, kills, deaths, captures and class
-//   time from the game plugin's events (key: lower-case BSP name);
+//   time from the game plugin's events (key: lower-case BSP name), and the
+//   play time the first servers recorded until 2025 (./play-totals.ts);
 // - server_stats: the servers' 5-minute player samples (player-seconds, the
 //   peak, the hour of day; bots excluded), with the hourly rollups of the
 //   samples older than RAW_SAMPLE_DAYS (../stats/samples.ts);
@@ -19,6 +20,7 @@ import {
 	type MapDayRow,
 	mapTotals,
 	NO_JOINS,
+	oldSampleDays,
 	type SampleDay,
 	sumEvents,
 	sumSamples,
@@ -140,8 +142,10 @@ export async function loadPlayNumbers(
 				day: 1,
 				deaths: 1,
 				kills: 1,
+				peakPlayers: 1,
 				roundSeconds: 1,
 				rounds: 1,
+				sampleSeconds: 1,
 				wins: 1,
 			}
 		).lean<MapDayRow[]>(),
@@ -149,12 +153,9 @@ export async function loadPlayNumbers(
 		readJoins(map, since30, since90),
 	]);
 	const from30 = dayKey(since30);
+	const days = [...oldSampleDays(events), ...samples.days];
 	return {
-		allTime: mapTotals(
-			sumEvents(events),
-			sumSamples(samples.days),
-			joins.allTime
-		),
+		allTime: mapTotals(sumEvents(events), sumSamples(days), joins.allTime),
 		byClass: classStats(events),
 		byHour: hourMeans(samples.hours, since30, now),
 		daily: dailyPlay(dayKeys, samples.days, joins.daily),

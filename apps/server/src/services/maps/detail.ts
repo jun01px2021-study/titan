@@ -15,7 +15,14 @@ import { loadPlayNumbers, type PlayNumbers } from "./detail-play";
 import { loadRecordParts, type RecordParts } from "./detail-record";
 import { readHeat } from "./heat";
 import { mapKey } from "./keys";
-import { liveMapCounts, mapCardGroups, mapCatalog, toSummary } from "./list";
+import {
+	allTimePlay,
+	liveMapCounts,
+	mapArrivals,
+	mapCardGroups,
+	mapCatalog,
+	toSummary,
+} from "./list";
 import {
 	type KnownMap,
 	type LiveCounts,
@@ -62,10 +69,19 @@ async function rotationMap(key: string): Promise<string | null> {
 /** The map named `name` (any case), or null when nobody knows it. */
 export async function findMap(name: string): Promise<FoundMap | null> {
 	const key = mapKey(name);
-	const { facts, maps } = await mapCatalog();
+	const [{ facts, maps }, arrivals] = await Promise.all([
+		mapCatalog(),
+		mapArrivals(),
+	]);
 	const listed = maps.find((m) => mapKey(m.name) === key);
+	const cameAt = arrivals.get(key);
+	const first = cameAt ? new Date(cameAt) : null;
 	if (listed?.library) {
-		return { facts: facts.get(key), library: true, map: listed };
+		return {
+			facts: facts.get(key),
+			library: true,
+			map: { ...listed, addedAt: first ?? listed.addedAt },
+		};
 	}
 	const entry = await MapEntryModel.findOne(
 		{ name: key },
@@ -80,9 +96,12 @@ export async function findMap(name: string): Promise<FoundMap | null> {
 		facts: own.get(key),
 		library: false,
 		map: {
-			addedAt: entry
-				? (entry.addedAt ?? entry.createdAt ?? entry._id.getTimestamp())
-				: null,
+			addedAt:
+				first ??
+				entry?.addedAt ??
+				entry?.createdAt ??
+				entry?._id.getTimestamp() ??
+				null,
 			id: entry ? String(entry._id) : key,
 			name: known,
 			thumbnailUrl: "",
@@ -128,11 +147,14 @@ async function loadVersions(
 	key: string,
 	now: Date
 ): Promise<MapDetail["versions"]> {
-	const groups = await mapCardGroups(now);
+	const [groups, { seconds }] = await Promise.all([
+		mapCardGroups(now),
+		allTimePlay(),
+	]);
 	const group = groups.find(({ family }) =>
 		family.some(({ map }) => mapKey(map.name) === key)
 	);
-	return group ? versionRows(group.family) : [];
+	return group ? versionRows(group.family, seconds) : [];
 }
 
 /** The page of the map named `name`, or null for an unknown map. */

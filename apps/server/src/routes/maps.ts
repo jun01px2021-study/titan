@@ -1,5 +1,6 @@
 // Work package: maps (map database). Mounted at /api/maps by ./index.ts.
 //   GET /api/maps         the map list: search, mode chips, sorts, cursor pages
+//   GET /api/maps/rows    the rows above the list: playing now, top rated, ...
 //   GET /api/maps/covers  every map's picture by name
 //   GET /api/maps/week    the map of the week
 //   GET /api/maps/:name   one map's page: pictures, numbers, people, heatmap
@@ -12,12 +13,15 @@ import {
 	type MapDetail,
 	type MapList,
 	type MapNextUpdate,
+	type MapRows,
 	mapCoversSchema,
 	mapDetailSchema,
 	mapListQuerySchema,
 	mapListSchema,
 	mapNameParamSchema,
 	mapNextUpdateSchema,
+	mapRowsQuerySchema,
+	mapRowsSchema,
 } from "@hype/contracts/maps";
 import { Hono } from "hono";
 
@@ -31,7 +35,7 @@ import {
 import { describe } from "../lib/route-meta";
 import { mapCovers } from "../services/maps/covers";
 import { getMapDetail } from "../services/maps/detail";
-import { listMaps } from "../services/maps/list";
+import { listMaps, mapRows } from "../services/maps/list";
 import { getNextMapUpdate } from "../services/maps/next-update";
 import { getMapWeek } from "../services/servers/map-week/public";
 
@@ -78,6 +82,24 @@ export const mapsRoutes = new Hono<AppEnv>()
 		mapsReadLimit,
 		async (c) => {
 			const body: MapNextUpdate = await getNextMapUpdate();
+			cacheFor(c, MAP_LIST_CACHE_SECONDS, {
+				staleWhileRevalidate: MAP_LIST_CACHE_SECONDS * 2,
+			});
+			return c.json(body);
+		}
+	)
+	// Before "/:name": "rows" is not a map.
+	.get(
+		"/rows",
+		describe({
+			response: mapRowsSchema,
+			summary:
+				"The first maps by players now, play this week, rating, all-time play and date",
+		}),
+		mapsReadLimit,
+		validate("query", mapRowsQuerySchema),
+		async (c) => {
+			const body: MapRows = await mapRows(c.req.valid("query").mode ?? null);
 			cacheFor(c, MAP_LIST_CACHE_SECONDS, {
 				staleWhileRevalidate: MAP_LIST_CACHE_SECONDS * 2,
 			});

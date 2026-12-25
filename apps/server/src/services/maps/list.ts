@@ -1,20 +1,27 @@
-// GET /api/maps: every map the site knows (./catalog) as map cards, one per
-// map with its versions (./versions), every number measured (see MapSummary
-// in @hype/contracts/maps). The cards are built once per short window for
-// everyone (viewer-independent) and searched, counted, sorted and paged in
-// memory with the shared helpers of @hype/contracts/maps-list.
+// GET /api/maps and /api/maps/rows: every map the site knows (./catalog) as
+// map cards, one per map with its versions (./versions), every number measured
+// (see MapListItem in @hype/contracts/maps). The cards are built once per
+// short window for everyone (viewer-independent) and searched, counted, sorted
+// and paged in memory with the shared helpers of @hype/contracts/maps-list.
 import type {
 	MapList,
 	MapListItem,
 	MapListQuery,
+	MapRows,
 	MapShot,
 	MapSummary,
 } from "@hype/contracts/maps";
 import { isMenuPicture } from "@hype/contracts/maps-cover";
-import { modeOfMap } from "@hype/contracts/maps-limits";
+import {
+	MAP_ROW_MIN,
+	MAP_ROWS,
+	type MapMode,
+	modeOfMap,
+} from "@hype/contracts/maps-limits";
 import {
 	filterMapList,
 	mapModeCounts,
+	mapRowItems,
 	sortMapList,
 	titleFromBsp,
 	typedTitleFirst,
@@ -29,6 +36,7 @@ import {
 import { getServerViews } from "../servers/live";
 import { loadRotations } from "../servers/rotations";
 import { BRIEF_STALE_MS, cached, STALE_MS } from "../stats/cache";
+import { loadArrivals } from "./arrivals";
 import { loadCatalog } from "./catalog";
 import { mapKey } from "./keys";
 import {
@@ -38,7 +46,8 @@ import {
 	loadEntryFacts,
 	type MapEntryFacts,
 } from "./list-sources";
-import { last30ByMap, NO_PLAY } from "./list-stats";
+import { NO_PLAY, recentPlay } from "./list-stats";
+import { loadOldPlay, loadPlayTotals } from "./play-totals";
 import { EMPTY_RATING } from "./rating";
 import { familyItem, type MapFamily } from "./versions";
 
@@ -47,7 +56,13 @@ export const MAP_LIST_CACHE = "maps:list:";
 /** Library, pools, records and pictures: staff edits show within a minute. */
 const CATALOG_TTL_MS = 60_000;
 /** Play numbers: the samples they read come every 5 minutes. */
-const LAST30_TTL_MS = 5 * 60_000;
+const RECENT_TTL_MS = 5 * 60_000;
+/** All-time play: a few minutes more change nothing in years of hours. */
+const ALL_TIME_TTL_MS = 15 * 60_000;
+/** The first servers' days, which never change. */
+const OLD_PLAY_TTL_MS = 6 * 60 * 60_000;
+/** Map pools and records: when each map came. */
+const ARRIVALS_TTL_MS = 5 * 60_000;
 /** Players and servers now. */
 const LIVE_TTL_MS = 15_000;
 
@@ -114,10 +129,34 @@ export const mapCatalog = () =>
 
 const playNumbers = (names: string[], now: Date) =>
 	cached(
-		`${MAP_LIST_CACHE}last30`,
-		LAST30_TTL_MS,
-		() => last30ByMap(names, now),
+		`${MAP_LIST_CACHE}recent`,
+		RECENT_TTL_MS,
+		() => recentPlay(names, now),
 		STALE_MS
+	);
+
+const oldPlay = () =>
+	cached(`${MAP_LIST_CACHE}old`, OLD_PLAY_TTL_MS, loadOldPlay, STALE_MS);
+
+/** Player-seconds of every map since play is recorded (list and page). */
+export const allTimePlay = () =>
+	cached(
+		`${MAP_LIST_CACHE}all-time`,
+		ALL_TIME_TTL_MS,
+		async () => loadPlayTotals(await oldPlay()),
+		STALE_MS
+	);
+
+/** When every map first came to our servers (list and page). */
+export const mapArrivals = () =>
+	cached(
+		`${MAP_LIST_CACHE}arrivals`,
+		ARRIVALS_TTL_MS,
+		async () => {
+			const [{ maps }, old] = await Promise.all([mapCatalog(), oldPlay()]);
+			return loadArrivals(maps, old);
+		},
+		BRIEF_STALE_MS
 	);
 
 /** Players and servers now, and servers in rotation, per map (list and page). */
@@ -133,7 +172,7 @@ export const liveMapCounts = (now: Date) =>
 /** Every map's card, each version on its own, unsorted. */
 export async function allMapSummaries(now: Date): Promise<MapSummary[]> {
 	const { facts, maps } = await mapCatalog();
-	const [last30, live] = await Promise.all([
+	const [{ last30 }, live] = await Promise.all([
 		playNumbers(
 			maps.map((m) => m.name),
 			now
@@ -149,13 +188,20 @@ export async function allMapSummaries(now: Date): Promise<MapSummary[]> {
 /** Every map with its versions, unsorted. */
 export const mapCardGroups = (now: Date): Promise<MapCardGroup[]> =>
 	cached(`${MAP_LIST_CACHE}groups`, LIVE_TTL_MS, async () => {
-		const [{ maps }, summaries] = await Promise.all([
-			mapCatalog(),
-			allMapSummaries(now),
-		]);
+		const { maps } = await mapCatalog();
+		const [summaries, { week }, { seconds: allTime }, arrivals] =
+			await Promise.all([
+				allMapSummaries(now),
+				playNumbers(
+					maps.map((m) => m.name),
+					now
+				),
+				allTimePlay(),
+				mapArrivals(),
+			]);
 		const idByName = new Map(maps.map((map) => [map.name, map.id]));
 		return groupMapVersions(summaries).flatMap((family) => {
-			const item = familyItem(family);
+			const item = familyItem(family, { allTime, arrivals, week });
 			return item ? [{ family, id: idByName.get(item.name) ?? "", item }] : [];
 		});
 	});
@@ -206,3 +252,31 @@ export async function listMaps(
 		total: matching.length,
 	};
 }
+
+/** The rows above the list, of every mode or of one, built once for everyone. */
+export const mapRows = (
+	mode: MapMode | null,
+	now = new Date()
+): Promise<MapRows> =>
+	cached(
+		`${MAP_LIST_CACHE}rows:${mode ?? ""}`,
+		LIVE_TTL_MS,
+		async () => {
+			const [groups, { recorded }] = await Promise.all([
+				mapCardGroups(now),
+				allTimePlay(),
+			]);
+			const maps = filterMapList(
+				groups.map((g) => g.item),
+				{ mode, q: "" }
+			);
+			return {
+				recorded,
+				rows: MAP_ROWS.map((row) => ({
+					items: mapRowItems(maps, row),
+					row,
+				})).filter(({ items }) => items.length >= MAP_ROW_MIN),
+			};
+		},
+		BRIEF_STALE_MS
+	);

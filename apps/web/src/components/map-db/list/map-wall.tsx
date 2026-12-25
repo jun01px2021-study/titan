@@ -12,18 +12,18 @@ import { api } from "@/lib/api-client";
 import { MapCard } from "./map-card";
 import { apiQuery, type MapListState } from "./url-state";
 
-/** Cards on the first row load at once; the rest when scrolled near. */
-const EAGER_CARDS = 4;
-
 /**
  * The wall of map cards. It keeps loading the page after the last cursor
  * (GET /api/maps) as the end nears the screen. Remount it (key) when the
  * state changes.
  */
 export function MapWall({
+	eagerCards,
 	list,
 	state,
 }: {
+	/** The first cards load their pictures at once; the rest when scrolled near. */
+	eagerCards: number;
 	list: MapList;
 	state: MapListState;
 }) {
@@ -43,7 +43,7 @@ export function MapWall({
 			<ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
 				{items.map((map, index) => (
 					<li className="grid" key={map.name}>
-						<MapCard eager={index < EAGER_CARDS} map={map} />
+						<MapCard eager={index < eagerCards} map={map} sort={state.sort} />
 					</li>
 				))}
 			</ul>

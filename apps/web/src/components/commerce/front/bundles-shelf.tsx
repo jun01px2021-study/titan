@@ -6,11 +6,10 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { ItemStrip } from "@/components/items/item-tile";
-import { SectionTitle } from "@/components/supply/section-title";
+import { Shelf } from "@/components/site/shelf";
 
 import { bundleDeal, dealPrice } from "../bundles/bundle-deal";
 import { useBundles } from "../bundles/use-bundles";
-import { SWIPE_ROW } from "./deals-shelf";
 import { OffBadge, TilePrice } from "./tile-parts";
 
 function BundleTile({ bundle }: { bundle: ShopBundle }) {
@@ -46,15 +45,14 @@ export function BundlesShelf() {
 		({ theme }) => theme === null
 	);
 	return bundles.length === 0 ? null : (
-		<section aria-labelledby="shop-bundles" className="@container space-y-3">
-			<SectionTitle id="shop-bundles" title="Bundles" />
-			<div className="@2xl:grid @2xl:grid-cols-2 @4xl:grid-cols-3 @2xl:gap-3">
-				<div className={SWIPE_ROW}>
-					{bundles.map((bundle) => (
-						<BundleTile bundle={bundle} key={bundle.id} />
-					))}
-				</div>
-			</div>
-		</section>
+		<Shelf
+			columns="@2xl:grid-cols-2 @4xl:grid-cols-3"
+			id="shop-bundles"
+			title="Bundles"
+		>
+			{bundles.map((bundle) => (
+				<BundleTile bundle={bundle} key={bundle.id} />
+			))}
+		</Shelf>
 	);
 }

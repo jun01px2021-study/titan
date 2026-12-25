@@ -152,11 +152,16 @@ describe("GET /api/maps", () => {
 			{ name: "mvm_swirl_b2", state: "old", version: "b2" },
 		]);
 		expect(swirl).toMatchObject({
-			// The date and the picture of rc1, until rc7 has its own.
-			addedAt: "2026-06-01T00:00:00.000Z",
+			// Since its first version came; the play and ratings of every version.
+			addedAt: "2026-05-01T00:00:00.000Z",
+			allTimeSeconds: 12 * 300,
+			// The picture of rc1, until rc7 has its own.
 			cover: { url: "https://media.example/swirl.jpg" },
 			mode: "mvm",
+			rating: { average: 4.5, count: 2 },
 			rotationServers: 1,
+			// Nothing says when rc7 came.
+			updatedAt: null,
 		});
 		expect(event).toMatchObject({ rotationServers: 1, versions: [] });
 	});

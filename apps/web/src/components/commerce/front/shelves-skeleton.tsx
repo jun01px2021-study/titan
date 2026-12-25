@@ -1,6 +1,6 @@
 import { cn } from "@hype/ui/lib/utils";
 
-import { SWIPE_ROW } from "./deals-shelf";
+import { SWIPE_ROW } from "@/components/site/shelf";
 
 /** Six deals and six new items, in the places the real tiles take. */
 const SMALL = ["a", "b", "c", "d"];

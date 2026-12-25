@@ -3,21 +3,13 @@
 import type { ShopFront } from "@hype/contracts/shop-front";
 import { cn } from "@hype/ui/lib/utils";
 
+import { SHELF_TILE, SWIPE_ROW } from "@/components/site/shelf";
 import { SectionTitle } from "@/components/supply/section-title";
 import { TimeLeft } from "@/components/supply/time-left";
 
 import { drawnLast, orderDeals, type TileSize, tileSize } from "./deal-layout";
 import { FrontTile } from "./front-tile";
 import { HeroTile } from "./hero-tile";
-
-/**
- * A sideways row on phones and wherever the shelf is narrow, such as a tablet
- * with the sidebar open (#1632); once four columns fit its tiles join the
- * grid. The shelf's section is the container that is measured. `relative`
- * keeps the hidden price words inside the row: without it they widen the page.
- */
-export const SWIPE_ROW =
-	"page-bleed relative flex snap-x snap-mandatory scroll-px-[calc(1rem+var(--page-side,0rem))] gap-2.5 overflow-x-auto pb-2 @2xl:contents";
 
 const TABLET: Record<TileSize, string> = {
 	L: "@2xl:col-span-2 @2xl:row-span-2",
@@ -81,7 +73,7 @@ export function DealsShelf({
 						return (
 							<FrontTile
 								className={cn(
-									"@2xl:w-auto w-39 shrink-0 snap-start",
+									SHELF_TILE,
 									TABLET[tablet],
 									DESKTOP[desktop],
 									drawnLast(count, at) && "@4xl:order-last"

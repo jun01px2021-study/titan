@@ -1,9 +1,11 @@
 import {
 	isMapMode,
 	MAP_DEFAULT_SORT,
+	MAP_ROWS,
 	MAP_SEARCH_MAX,
 	MAP_SORTS,
 	type MapMode,
+	type MapRow,
 	type MapSort,
 } from "@hype/contracts/maps-limits";
 
@@ -14,22 +16,20 @@ export interface MapListState {
 	sort: MapSort;
 }
 
+/** The names in "Sort by"; a row above the list has the name of its order. */
 export const SORT_LABEL: Record<MapSort, string> = {
+	alltime: "Most played of all time",
 	name: "A to Z",
-	newest: "Newest",
-	played: "Most played",
-	players: "Players now",
+	newest: "New on our servers",
+	played: "Most played in 30 days",
+	players: "Playing now",
 	rating: "Top rated",
+	updated: "Just updated",
+	week: "Popular this week",
 };
 
 /** Sorts in the order the menu lists them. */
-export const SORT_OPTIONS: readonly MapSort[] = [
-	"played",
-	"rating",
-	"newest",
-	"players",
-	"name",
-];
+export const SORT_OPTIONS: readonly MapSort[] = ["played", ...MAP_ROWS, "name"];
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -84,6 +84,13 @@ export function listHref(
 	const qs = listQuery({ ...state, ...patch });
 	return qs ? `/maps?${qs}` : "/maps";
 }
+
+/** The full list on the page, below the rows. */
+export const ALL_MAPS_ID = "all-maps";
+
+/** "See all" of a row: the list in the row's order and mode. */
+export const rowHref = (state: MapListState, row: MapRow): string =>
+	`${listHref(state, { q: "", sort: row })}#${ALL_MAPS_ID}`;
 
 /** Query for GET /api/maps (the API gets the sort even when it is the default). */
 export function apiQuery(

@@ -142,10 +142,10 @@ function ModeFilterChip({
 }
 
 /**
- * Search, sort and the mode chips. Chips list only the modes present (with
- * their counts for the current search), wrapping in place on a computer;
- * on a phone they open from a Filters button in the shared sheet from the
- * bottom, next to the sort. The mode stays in the address.
+ * Search and the mode chips, for the rows and the list. Chips list only the
+ * modes present (with their counts for the current search), wrapping in place
+ * on a computer; on a phone they open from a Filters button in the shared
+ * sheet from the bottom. The mode stays in the address.
  */
 export function MapToolbar({
 	state,
@@ -183,40 +183,52 @@ export function MapToolbar({
 	);
 	return (
 		<div className="space-y-3">
-			<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+			<div className="flex items-center gap-2">
 				<SearchBox navigate={navigate} q={state.q} />
-				<div className="flex items-center gap-2">
-					{hasChips ? (
-						<PhoneFilters
-							active={state.mode ? 1 : 0}
-							onClear={() => pick(null)}
-							showLabel="Show maps"
-						>
-							{modeChips}
-						</PhoneFilters>
-					) : null}
-					<label
-						className="shrink-0 text-muted-foreground text-sm"
-						htmlFor="map-sort"
+				{hasChips ? (
+					<PhoneFilters
+						active={state.mode ? 1 : 0}
+						onClear={() => pick(null)}
+						showLabel="Show maps"
 					>
-						Sort by
-					</label>
-					<OptionSelect
-						className="h-9 w-full sm:w-44"
-						id="map-sort"
-						onValueChange={(next) =>
-							navigate({ sort: next as MapListState["sort"] })
-						}
-						options={SORT_OPTIONS.map((sort) => ({
-							label: SORT_LABEL[sort],
-							value: sort,
-						}))}
-						value={state.sort}
-					/>
-					<RememberedReset />
-				</div>
+						{modeChips}
+					</PhoneFilters>
+				) : null}
 			</div>
 			{hasChips ? <div className="hidden md:block">{modeChips}</div> : null}
+		</div>
+	);
+}
+
+/** "Sort by" of the full list; a row's "See all" picks its order here. */
+export function MapSortSelect({
+	sort,
+	navigate,
+}: {
+	sort: MapListState["sort"];
+	navigate: ListNavigate;
+}) {
+	return (
+		<div className="flex items-center gap-2 max-sm:w-full">
+			<label
+				className="shrink-0 text-muted-foreground text-sm"
+				htmlFor="map-sort"
+			>
+				Sort by
+			</label>
+			<OptionSelect
+				className="h-9 w-full sm:w-60"
+				id="map-sort"
+				onValueChange={(next) =>
+					navigate({ sort: next as MapListState["sort"] })
+				}
+				options={SORT_OPTIONS.map((value) => ({
+					label: SORT_LABEL[value],
+					value,
+				}))}
+				value={sort}
+			/>
+			<RememberedReset />
 		</div>
 	);
 }

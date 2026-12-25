@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 
-import { chipModes, countAll, resultsLabel } from "./filters";
+import { chipModes, countAll, recordedLine, resultsLabel } from "./filters";
 
 describe("mode chips", () => {
 	test("most maps first, other last, picked mode kept at 0", () => {
@@ -40,5 +40,22 @@ describe("resultsLabel", () => {
 			"1 Payload map matches “up”"
 		);
 		expect(resultsLabel(0, { mode: null, q: "zz" })).toBe("0 maps match “zz”");
+	});
+});
+
+describe("recordedLine", () => {
+	test("says since when play counts, and when it did not", () => {
+		expect(
+			recordedLine([
+				{ from: "2021-09-05", to: "2025-03-15" },
+				{ from: "2026-12-13", to: null },
+			])
+		).toBe(
+			"Counted since Sep 5, 2021, except from Mar 15, 2025 to Dec 13, 2026."
+		);
+		expect(recordedLine([{ from: "2026-12-13", to: null }])).toBe(
+			"Counted since Dec 13, 2026."
+		);
+		expect(recordedLine([])).toBeUndefined();
 	});
 });

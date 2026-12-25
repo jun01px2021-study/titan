@@ -6,6 +6,7 @@ import { QualityTag } from "@/components/items/item-image";
 import { ItemName } from "@/components/items/item-name";
 import { SoldThisWeek } from "@/components/items/item-numbers";
 import { ItemPicture } from "@/components/items/item-picture";
+import { ShelfRank } from "@/components/site/shelf";
 import { SectionTitle } from "@/components/supply/section-title";
 
 import { OwnedCount } from "../owned-count";
@@ -34,9 +35,7 @@ export function PopularShelf({
 							onClick={() => onInspect(item.id)}
 							type="button"
 						>
-							<span className="w-5 shrink-0 text-center font-display font-extrabold text-muted-foreground text-xl tabular-nums">
-								{index + 1}
-							</span>
+							<ShelfRank rank={index + 1} />
 							<span
 								className="shop-art flex size-18 shrink-0 items-center justify-center overflow-hidden rounded-lg p-1.5"
 								{...shopArt(item.quality)}

@@ -1,10 +1,19 @@
 import type { MapListItem, MapSummary } from "@hype/contracts/maps";
+import type { MapSort } from "@hype/contracts/maps-limits";
 import { cn } from "@hype/ui/lib/utils";
-import { ClockIcon, RepeatIcon } from "lucide-react";
+import {
+	CalendarPlusIcon,
+	ClockIcon,
+	RefreshCwIcon,
+	RepeatIcon,
+} from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Num } from "@/components/core/num";
+import { RelativeTime } from "@/components/site/relative-time";
+import { ShelfRank } from "@/components/site/shelf";
 
 import { creatorsLine, formatHours, playersNowLabel } from "../shared/format";
 import { MapCover } from "../shared/map-cover";
@@ -65,8 +74,14 @@ export function InRotationChip({
 	);
 }
 
-/** The map of the week comes without its versions. */
-type CardMap = MapSummary & Partial<Pick<MapListItem, "versions">>;
+/** The map of the week comes without the numbers only the list has. */
+type CardMap = MapSummary &
+	Partial<
+		Pick<
+			MapListItem,
+			"allTimeSeconds" | "updatedAt" | "versions" | "weekSeconds"
+		>
+	>;
 
 /** Old versions named on a card; the map's page has them all. */
 const OLD_SHOWN = 3;
@@ -96,22 +111,104 @@ function OldVersions({ map }: { map: CardMap }) {
 	);
 }
 
+const LINE = "flex min-w-0 items-center gap-1 text-muted-foreground text-xs";
+const LINE_ICON = "size-3.5 shrink-0";
+
+function PlayLine({ seconds, during }: { seconds: number; during: string }) {
+	return (
+		<p
+			className={LINE}
+			title={`${formatHours(seconds, { long: true })} played ${during}`}
+		>
+			<ClockIcon aria-hidden="true" className={LINE_ICON} />
+			<span className="font-medium text-foreground tabular-nums">
+				{formatHours(seconds)}
+			</span>
+			<span className="truncate">{during}</span>
+		</p>
+	);
+}
+
+function DateLine({
+	date,
+	icon,
+	prefix,
+}: {
+	date: string;
+	icon: ReactNode;
+	prefix: string;
+}) {
+	return (
+		<p className={LINE}>
+			{icon}
+			<RelativeTime
+				className="truncate"
+				date={date}
+				past
+				prefix={prefix}
+				withTitle
+			/>
+		</p>
+	);
+}
+
+/** The number the maps are sorted by, else the hours of the last 30 days. */
+function SortedLine({ map, sort }: { map: CardMap; sort?: MapSort }) {
+	if (sort === "newest" && map.addedAt) {
+		return (
+			<DateLine
+				date={map.addedAt}
+				icon={<CalendarPlusIcon aria-hidden="true" className={LINE_ICON} />}
+				prefix="Added"
+			/>
+		);
+	}
+	if (sort === "updated" && map.updatedAt) {
+		return (
+			<DateLine
+				date={map.updatedAt}
+				icon={<RefreshCwIcon aria-hidden="true" className={LINE_ICON} />}
+				prefix="Updated"
+			/>
+		);
+	}
+	if (sort === "week" && map.weekSeconds !== undefined) {
+		return <PlayLine during="in 7 days" seconds={map.weekSeconds} />;
+	}
+	if (sort === "alltime" && map.allTimeSeconds !== undefined) {
+		return <PlayLine during="in total" seconds={map.allTimeSeconds} />;
+	}
+	return <PlayLine during="in 30 days" seconds={map.last30.secondsPlayed} />;
+}
+
 /**
- * One map on the wall: the cover picture is most of the card, then the
- * title in the display face, rating, hours played in the last 30 days and
- * the creators. The title link stretches over the whole card.
+ * One map on the wall or in a row: the cover picture is most of the card, then
+ * the title in the display face, rating, the number it is sorted by and the
+ * creators. The title link stretches over the whole card.
  */
 export function MapCard({
 	map,
+	className,
 	eager = false,
+	rank,
+	sort,
 }: {
 	map: CardMap;
+	className?: string;
 	eager?: boolean;
+	/** Its place in a numbered row, counted from 1. */
+	rank?: number;
+	/** What the maps around it are sorted by. */
+	sort?: MapSort;
 }) {
 	const creators = creatorsLine(map.creators.map((c) => c.name));
-	const hours = formatHours(map.last30.secondsPlayed);
 	return (
-		<article className="group relative flex flex-col overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring">
+		<article
+			className={cn(
+				"group relative flex flex-col overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-ring",
+				className
+			)}
+		>
 			<MapCover
 				className="aspect-[16/10]"
 				eager={eager}
@@ -134,30 +231,25 @@ export function MapCard({
 			</MapCover>
 			<div className="flex flex-1 flex-col gap-1.5 p-3">
 				<div className="min-w-0">
-					<h3 className="truncate font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
-						<Link
-							className="outline-none after:absolute after:inset-0 focus-visible:underline"
-							href={mapHref(map.name)}
-						>
-							{map.title}
-						</Link>
-					</h3>
+					<div className="flex items-center gap-1.5">
+						{rank ? <ShelfRank rank={rank} /> : null}
+						<h3 className="min-w-0 truncate font-display font-extrabold text-[15px] uppercase leading-tight sm:text-lg">
+							<Link
+								className="outline-none after:absolute after:inset-0 focus-visible:underline"
+								href={mapHref(map.name)}
+								title={map.title}
+							>
+								{map.title}
+							</Link>
+						</h3>
+					</div>
 					{map.title.toLowerCase() === map.name.toLowerCase() ? null : (
 						<p className="truncate text-muted-foreground text-xs">{map.name}</p>
 					)}
 					<OldVersions map={map} />
 				</div>
 				<RatingLine rating={map.rating} />
-				<p
-					className="flex min-w-0 items-center gap-1 text-muted-foreground text-xs"
-					title={`${formatHours(map.last30.secondsPlayed, { long: true })} played in the last 30 days`}
-				>
-					<ClockIcon aria-hidden="true" className="size-3.5 shrink-0" />
-					<span className="font-medium text-foreground tabular-nums">
-						{hours}
-					</span>
-					<span className="truncate">in 30 days</span>
-				</p>
+				<SortedLine map={map} sort={sort} />
 				{creators ? (
 					<p className="mt-auto truncate pt-0.5 text-muted-foreground text-xs">
 						{creators}

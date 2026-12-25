@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import type { MapSummary } from "./maps";
+import { MAP_ROW_SIZE, MAP_ROWS } from "./maps-limits";
 import {
 	filterMapList,
 	mapModeCounts,
+	mapRowItems,
 	matchesMapSearch,
 	sortMapList,
 	titleFromBsp,
@@ -126,11 +128,11 @@ describe("sortMapList", () => {
 		]);
 	});
 
-	test("top rated puts unrated last and more votes first on ties", () => {
+	test("top rated puts few ratings after enough, more first on ties", () => {
 		expect(names(sortMapList(all, "rating"))).toEqual([
-			"Viaduct",
 			"Lakeside",
 			"Badlands",
+			"Viaduct",
 			"Upward",
 		]);
 	});
@@ -154,10 +156,68 @@ describe("sortMapList", () => {
 		]);
 	});
 
+	test("this week, all time and just updated use their own numbers", () => {
+		const week = { ...lakeside, weekSeconds: 20 };
+		const always = { ...viaduct, allTimeSeconds: 90, weekSeconds: 10 };
+		const updated = { ...upward, updatedAt: "2026-12-24T00:00:00Z" };
+		const list = [badlands, week, updated, always];
+		expect(names(sortMapList(list, "week"))).toEqual([
+			"Lakeside",
+			"Viaduct",
+			"Badlands",
+			"Upward",
+		]);
+		expect(names(sortMapList(list, "alltime"))[0]).toBe("Viaduct");
+		expect(names(sortMapList(list, "updated"))[0]).toBe("Upward");
+	});
+
 	test("does not change the input", () => {
 		const copy = [...all];
 		sortMapList(all, "name");
 		expect(all).toEqual(copy);
+	});
+});
+
+describe("mapRowItems", () => {
+	const titles = (list: MapSummary[]) => list.map((m) => m.title);
+
+	test("a row shows only maps its order says something about", () => {
+		expect(titles(mapRowItems(all, "players"))).toEqual([
+			"Lakeside",
+			"Badlands",
+		]);
+		expect(titles(mapRowItems(all, "rating"))).toEqual([
+			"Lakeside",
+			"Badlands",
+		]);
+		expect(titles(mapRowItems(all, "newest"))).toEqual([
+			"Lakeside",
+			"Viaduct",
+			"Badlands",
+		]);
+		expect(mapRowItems(all, "week")).toEqual([]);
+		expect(mapRowItems(all, "alltime")).toEqual([]);
+		expect(mapRowItems(all, "updated")).toEqual([]);
+	});
+
+	test("every row starts like the full list in its sort", () => {
+		const list = Array.from({ length: 9 }, (_, i) => ({
+			...map(`cp_m${i}`, {
+				addedAt: `2026-12-0${1 + (i % 4)}T00:00:00Z`,
+				playersNow: i % 3,
+				seconds: i * 10,
+				stars: [3 + (i % 2), i * 10],
+			}),
+			allTimeSeconds: 100 - i,
+			updatedAt: i > 2 ? `2026-12-1${i}T00:00:00Z` : null,
+			weekSeconds: i % 5,
+		}));
+		for (const row of MAP_ROWS) {
+			const items = mapRowItems(list, row);
+			expect(items.length).toBeGreaterThan(2);
+			expect(items.length).toBeLessThanOrEqual(MAP_ROW_SIZE);
+			expect(sortMapList(list, row).slice(0, items.length)).toEqual(items);
+		}
 	});
 });
 

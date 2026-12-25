@@ -22,8 +22,12 @@ export interface MapDayRow {
 	day: string;
 	deaths?: number | null;
 	kills?: number | null;
+	/** Most humans at once. */
+	peakPlayers?: number | null;
 	roundSeconds?: number | null;
 	rounds?: number | null;
+	/** Player-seconds the first servers recorded (./play-totals.ts). */
+	sampleSeconds?: number | null;
 	wins?: { blu?: number; red?: number; stalemate?: number } | null;
 }
 
@@ -79,6 +83,20 @@ export function sumEvents(rows: readonly MapDayRow[], fromDay = ""): EventSums {
 	}
 	return out;
 }
+
+/** The days the first servers recorded, as player samples. */
+export const oldSampleDays = (rows: readonly MapDayRow[]): SampleDay[] =>
+	rows.flatMap((row) =>
+		n(row.sampleSeconds) > 0
+			? [
+					{
+						day: row.day,
+						peak: n(row.peakPlayers),
+						seconds: n(row.sampleSeconds),
+					},
+				]
+			: []
+	);
 
 /** Player-seconds and the highest sample from day `fromDay` on. */
 export function sumSamples(

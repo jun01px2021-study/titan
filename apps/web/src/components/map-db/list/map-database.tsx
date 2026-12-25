@@ -5,21 +5,27 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useCallback, useTransition } from "react";
 
+import { SectionTitle } from "@/components/supply/section-title";
+
 import { resultsLabel } from "./filters";
 import type { MapDatabaseData } from "./load-maps";
 import { EmptyDatabase, MapListError, NoResults } from "./map-list-states";
-import { type ListNavigate, MapToolbar } from "./map-toolbar";
+import { MapRows } from "./map-rows";
+import { type ListNavigate, MapSortSelect, MapToolbar } from "./map-toolbar";
 import { MapWall } from "./map-wall";
-import { NewMapsShelf } from "./new-maps-shelf";
 import {
+	ALL_MAPS_ID,
 	isFiltered,
 	listHref,
 	listQuery,
 	type MapListState,
 } from "./url-state";
 
+/** Pictures in the first row of cards, which load at once. */
+const EAGER_CARDS = 4;
+
 /**
- * /maps: search, sort and mode chips, the "New maps" shelf, then the wall.
+ * /maps: search and mode chips, the rows, then every map with its sort.
  * Draws only what the server sent for the URL state; every change is a
  * navigation (kept in the URL), during which the old wall stays, dimmed.
  */
@@ -57,9 +63,9 @@ export function MapDatabase({
 		);
 	}
 
-	const { list, newest } = data;
-	const filtered = isFiltered(state);
-	if (list.total === 0 && list.modes.length === 0 && !filtered) {
+	const { list, rows } = data;
+	const hasRows = rows !== null && rows.rows.length > 0;
+	if (list.total === 0 && list.modes.length === 0 && !isFiltered(state)) {
 		return <EmptyDatabase />;
 	}
 
@@ -73,27 +79,29 @@ export function MapDatabase({
 					pending && "opacity-60"
 				)}
 			>
-				{newest.length > 0 ? (
-					<NewMapsShelf
-						allHref={listHref(state, { sort: "newest" })}
-						maps={newest}
-					/>
+				{hasRows ? (
+					<MapRows data={rows} eagerCards={EAGER_CARDS} state={state} />
 				) : null}
-				<section aria-labelledby="all-maps-title" className="space-y-3">
-					<div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-						<h2
-							className="font-display font-extrabold text-lg uppercase leading-none sm:text-xl"
+				<section
+					aria-labelledby="all-maps-title"
+					className="scroll-mt-20 space-y-3"
+					id={ALL_MAPS_ID}
+				>
+					<div className="flex flex-wrap items-end justify-between gap-3">
+						<SectionTitle
 							id="all-maps-title"
-						>
-							{filtered ? "Results" : "All maps"}
-						</h2>
-						<p
-							aria-live="polite"
-							className="text-muted-foreground text-sm"
-							role="status"
-						>
-							{resultsLabel(list.total, state)}
-						</p>
+							meta={
+								<p
+									aria-live="polite"
+									className="text-muted-foreground text-sm"
+									role="status"
+								>
+									{resultsLabel(list.total, state)}
+								</p>
+							}
+							title={state.q ? "Results" : "All maps"}
+						/>
+						<MapSortSelect navigate={navigate} sort={state.sort} />
 					</div>
 					{list.items.length === 0 ? (
 						<NoResults
@@ -101,7 +109,12 @@ export function MapDatabase({
 							state={state}
 						/>
 					) : (
-						<MapWall key={listQuery(state)} list={list} state={state} />
+						<MapWall
+							eagerCards={hasRows ? 0 : EAGER_CARDS}
+							key={listQuery(state)}
+							list={list}
+							state={state}
+						/>
 					)}
 				</section>
 			</div>

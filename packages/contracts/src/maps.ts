@@ -10,6 +10,8 @@ import {
 	MAP_LIST_PAGE_SIZE,
 	MAP_MODES,
 	MAP_NAME_RE,
+	MAP_ROW_SIZE,
+	MAP_ROWS,
 	MAP_SEARCH_MAX,
 	MAP_SORTS,
 } from "./maps-limits";
@@ -22,6 +24,7 @@ export {
 	MAP_NAME_RE,
 	MAP_SORTS,
 	type MapMode,
+	type MapRow,
 	type MapSort,
 	modeOfMap,
 } from "./maps-limits";
@@ -248,14 +251,21 @@ export const mapVersionRefSchema = z.object({
 export type MapVersionRef = z.infer<typeof mapVersionRefSchema>;
 
 /**
- * A map in the list, once for all its versions: the card and its numbers are
- * the current version's (cover, creators and date another version's when it
- * has none). The list holds every map of the library, of the servers' map pools
- * and those our servers reported, played or not.
+ * A map in the list, once for all its versions. The card is the current
+ * version's (cover and creators another version's when it has none). Play time,
+ * players and ratings count every version; `addedAt` is when the first of them
+ * came to our servers. The list holds every map of the library, of the servers'
+ * map pools and those our servers reported, played or not.
  */
 export const mapListItemSchema = mapSummarySchema.extend({
+	/** Player-seconds since play is recorded (bots excluded). */
+	allTimeSeconds: z.number(),
+	/** When the current version came, for a map that had an older one. */
+	updatedAt: z.string().nullable(),
 	/** Current first, then newest to oldest; empty when there is only one. */
 	versions: z.array(mapVersionRefSchema),
+	/** Player-seconds in the last 7 UTC days, today included (bots excluded). */
+	weekSeconds: z.number(),
 });
 export type MapListItem = z.infer<typeof mapListItemSchema>;
 
@@ -344,6 +354,27 @@ export const mapListSchema = z.object({
 	total: z.number().int(),
 });
 export type MapList = z.infer<typeof mapListSchema>;
+
+/** GET /api/maps/rows: the rows above the full list. */
+export const mapRowsSchema = z.object({
+	/**
+	 * The stretches of time play is recorded for, oldest first: what
+	 * `allTimeSeconds` counts. `to` is null while it is still recorded.
+	 */
+	recorded: z.array(z.object({ from: z.string(), to: z.string().nullable() })),
+	/** In page order; a row with too few maps (`MAP_ROW_MIN`) is left out. */
+	rows: z.array(
+		z.object({
+			items: z.array(mapListItemSchema).max(MAP_ROW_SIZE),
+			row: z.enum(MAP_ROWS),
+		})
+	),
+});
+export type MapRows = z.infer<typeof mapRowsSchema>;
+
+/** GET /api/maps/rows query. */
+export const mapRowsQuerySchema = z.object({ mode: mapModeSchema.optional() });
+export type MapRowsQuery = z.infer<typeof mapRowsQuerySchema>;
 
 /** GET /api/maps query; the server validates with it. */
 export const mapListQuerySchema = z.object({

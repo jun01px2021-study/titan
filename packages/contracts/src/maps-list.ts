@@ -1,7 +1,14 @@
 // Pure helpers of the map list (GET /api/maps, apps/server
 // services/maps/list.ts): the title from a BSP name, search, mode counts and
 // the sort orders. Zod-free, so the web can use them without a schema chunk.
-import type { MapMode, MapModeCount, MapSort, MapSummary } from "./maps";
+import type {
+	MapListItem,
+	MapMode,
+	MapModeCount,
+	MapSort,
+	MapSummary,
+} from "./maps";
+import { MAP_RATED_MIN, MAP_ROW_SIZE, type MapRow } from "./maps-limits";
 import { splitMapVersion } from "./maps-versions";
 
 /** A version tag in the middle of a name ("pl_lake_b2_night"). */
@@ -66,35 +73,63 @@ const byTitle = (a: MapSummary, b: MapSummary) =>
 	a.title.localeCompare(b.title, "en", { sensitivity: "base" }) ||
 	a.name.localeCompare(b.name, "en");
 
-const addedTime = (map: MapSummary) =>
-	map.addedAt ? Date.parse(map.addedAt) || 0 : 0;
+/** A map, with the numbers of the list where they are known. */
+type Sortable = MapSummary &
+	Partial<Pick<MapListItem, "allTimeSeconds" | "updatedAt" | "weekSeconds">>;
 
-const COMPARE: Record<MapSort, (a: MapSummary, b: MapSummary) => number> = {
+const time = (iso: string | null | undefined) =>
+	iso ? Date.parse(iso) || 0 : 0;
+
+const byPlay = (a: Sortable, b: Sortable) =>
+	b.last30.secondsPlayed - a.last30.secondsPlayed ||
+	b.playersNow - a.playersNow ||
+	byTitle(a, b);
+
+/** 2 with enough ratings to rank, 1 with fewer, 0 without any. */
+const ratedStep = ({ rating }: Sortable) =>
+	Number(rating.count > 0) + Number(rating.count >= MAP_RATED_MIN);
+
+const COMPARE: Record<MapSort, (a: Sortable, b: Sortable) => number> = {
+	alltime: (a, b) =>
+		(b.allTimeSeconds ?? 0) - (a.allTimeSeconds ?? 0) || byPlay(a, b),
 	name: byTitle,
-	newest: (a, b) => addedTime(b) - addedTime(a) || byTitle(a, b),
-	played: (a, b) =>
-		b.last30.secondsPlayed - a.last30.secondsPlayed ||
-		b.playersNow - a.playersNow ||
-		byTitle(a, b),
-	players: (a, b) =>
-		b.playersNow - a.playersNow ||
-		b.last30.secondsPlayed - a.last30.secondsPlayed ||
-		byTitle(a, b),
-	// Unrated maps last; among equal averages, more votes first.
+	newest: (a, b) => time(b.addedAt) - time(a.addedAt) || byPlay(a, b),
+	played: byPlay,
+	players: (a, b) => b.playersNow - a.playersNow || byPlay(a, b),
+	// Maps with few ratings come after the ones with enough, unrated ones
+	// last; among equal averages, more ratings first.
 	rating: (a, b) =>
-		Number(b.rating.count > 0) - Number(a.rating.count > 0) ||
+		ratedStep(b) - ratedStep(a) ||
 		b.rating.average - a.rating.average ||
 		b.rating.count - a.rating.count ||
 		byTitle(a, b),
+	updated: (a, b) => time(b.updatedAt) - time(a.updatedAt) || byPlay(a, b),
+	week: (a, b) => (b.weekSeconds ?? 0) - (a.weekSeconds ?? 0) || byPlay(a, b),
 };
 
 /** A sorted copy; ties fall back to the title, so the order is stable. */
-export function sortMapList<T extends MapSummary>(
+export function sortMapList<T extends Sortable>(
 	maps: readonly T[],
 	sort: MapSort
 ): T[] {
 	return [...maps].sort(COMPARE[sort]);
 }
+
+/** Which maps a row may show: the ones its sort says something about. */
+const IN_ROW: Record<MapRow, (map: Sortable) => boolean> = {
+	alltime: (map) => (map.allTimeSeconds ?? 0) > 0,
+	newest: (map) => map.addedAt !== null,
+	players: (map) => map.playersNow > 0,
+	rating: (map) => map.rating.count >= MAP_RATED_MIN,
+	updated: (map) => Boolean(map.updatedAt),
+	week: (map) => (map.weekSeconds ?? 0) > 0,
+};
+
+/** The maps of a row: the first ones of the list in the row's sort. */
+export const mapRowItems = <T extends Sortable>(
+	maps: readonly T[],
+	row: MapRow
+): T[] => sortMapList(maps.filter(IN_ROW[row]), row).slice(0, MAP_ROW_SIZE);
 
 /** Sorted maps with the ones whose whole title was typed before the rest. */
 export function typedTitleFirst<T extends Pick<MapSummary, "title">>(

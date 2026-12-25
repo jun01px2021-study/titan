@@ -1,6 +1,6 @@
-import type { MapMode, MapModeCount } from "@hype/contracts/maps";
+import type { MapMode, MapModeCount, MapRows } from "@hype/contracts/maps";
 
-import { countLabel, formatNumber } from "@/lib/format";
+import { countLabel, formatDayUtc, formatNumber } from "@/lib/format";
 
 import { MODE_LABEL } from "../mode-meta";
 
@@ -46,4 +46,25 @@ export function chipModes(
 /** All maps matching `q`, whatever their mode: the "All" chip's count. */
 export function countAll(counts: readonly MapModeCount[]): number {
 	return counts.reduce((sum, c) => sum + c.count, 0);
+}
+
+/**
+ * Since when all-time play counts, and when nothing was recorded: "Counted
+ * since Sep 5, 2021, except from Mar 15, 2025 to Dec 13, 2026."
+ */
+export function recordedLine(
+	recorded: MapRows["recorded"]
+): string | undefined {
+	const [first] = recorded;
+	if (!first) {
+		return;
+	}
+	const breaks = recorded.flatMap(({ to }, index) => {
+		const next = recorded[index + 1];
+		return to && next
+			? [`from ${formatDayUtc(to)} to ${formatDayUtc(next.from)}`]
+			: [];
+	});
+	const except = breaks.length > 0 ? `, except ${breaks.join(" and ")}` : "";
+	return `Counted since ${formatDayUtc(first.from)}${except}.`;
 }

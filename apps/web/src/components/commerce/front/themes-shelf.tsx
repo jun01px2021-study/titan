@@ -5,18 +5,16 @@ import { themePieceId } from "@hype/contracts/flair-catalog";
 import type { ShopBundle } from "@hype/contracts/shop-bundles";
 import { bundlePath } from "@hype/contracts/shop-paths";
 import { Skeleton } from "@hype/ui/components/skeleton";
-import { ArrowRightIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 
 import { BannerArt } from "@/components/flair/art";
 import { ThemeBannerMotion } from "@/components/flair/theme-scene";
-import { SectionTitle } from "@/components/supply/section-title";
+import { Shelf } from "@/components/site/shelf";
 
 import { bundleDeal, dealPrice } from "../bundles/bundle-deal";
 import { useBundles } from "../bundles/use-bundles";
 import { SITE_SHELF_HREF, THEME_KIND } from "../shop-filters";
-import { SWIPE_ROW } from "./deals-shelf";
 import { OffBadge, TilePrice } from "./tile-parts";
 
 const WIDTH = "@2xl:w-auto w-72 shrink-0 snap-start";
@@ -67,28 +65,19 @@ export function ThemesShelf() {
 		return null;
 	}
 	return (
-		<section aria-labelledby="shop-themes" className="@container space-y-3">
-			<div className="flex items-end justify-between gap-3">
-				<SectionTitle id="shop-themes" title="Profile themes" />
-				<Link
-					className="inline-flex shrink-0 items-center gap-1 font-medium text-brand-text text-sm hover:underline max-md:min-h-11"
-					href={`${SITE_SHELF_HREF}&kind=${THEME_KIND}` as Route}
-				>
-					See all
-					<ArrowRightIcon aria-hidden className="size-3.5" />
-				</Link>
-			</div>
-			<div className="@2xl:grid @2xl:grid-cols-2 @4xl:grid-cols-3 @2xl:gap-3">
-				<div className={SWIPE_ROW}>
-					{isPending
-						? SAMPLES.map((id) => (
-								<Skeleton className={`h-40 rounded-xl ${WIDTH}`} key={id} />
-							))
-						: themes.map(({ bundle, theme }) => (
-								<ThemeTile bundle={bundle} key={bundle.id} theme={theme} />
-							))}
-				</div>
-			</div>
-		</section>
+		<Shelf
+			columns="@2xl:grid-cols-2 @4xl:grid-cols-3"
+			id="shop-themes"
+			link={{ href: `${SITE_SHELF_HREF}&kind=${THEME_KIND}` as Route }}
+			title="Profile themes"
+		>
+			{isPending
+				? SAMPLES.map((id) => (
+						<Skeleton className={`h-40 rounded-xl ${WIDTH}`} key={id} />
+					))
+				: themes.map(({ bundle, theme }) => (
+						<ThemeTile bundle={bundle} key={bundle.id} theme={theme} />
+					))}
+		</Shelf>
 	);
 }

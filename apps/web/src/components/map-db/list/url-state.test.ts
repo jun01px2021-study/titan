@@ -1,13 +1,18 @@
 /// <reference types="bun" />
 
 import { describe, expect, test } from "bun:test";
-import { MAP_DEFAULT_SORT, MAP_SEARCH_MAX } from "@hype/contracts/maps-limits";
+import {
+	MAP_DEFAULT_SORT,
+	MAP_SEARCH_MAX,
+	MAP_SORTS,
+} from "@hype/contracts/maps-limits";
 
 import {
 	apiQuery,
 	isFiltered,
 	listHref,
 	parseListState,
+	rowHref,
 	SORT_LABEL,
 	SORT_OPTIONS,
 } from "./url-state";
@@ -66,6 +71,13 @@ describe("hrefs", () => {
 		).toBe("/maps?sort=rating");
 	});
 
+	test("See all opens the list in the row's order and keeps the mode", () => {
+		expect(rowHref(base, "week")).toBe("/maps?sort=week#all-maps");
+		expect(rowHref({ mode: "koth", q: "", sort: "name" }, "rating")).toBe(
+			"/maps?sort=rating&mode=koth#all-maps"
+		);
+	});
+
 	test("apiQuery always sends the sort and the cursor when given", () => {
 		expect(apiQuery(base)).toEqual({
 			cursor: undefined,
@@ -91,11 +103,15 @@ describe("labels", () => {
 
 	test("every sort has a label and a menu slot", () => {
 		expect(SORT_OPTIONS.map((s) => SORT_LABEL[s])).toEqual([
-			"Most played",
+			"Most played in 30 days",
+			"Playing now",
+			"Popular this week",
 			"Top rated",
-			"Newest",
-			"Players now",
+			"Most played of all time",
+			"New on our servers",
+			"Just updated",
 			"A to Z",
 		]);
+		expect([...SORT_OPTIONS].sort()).toEqual([...MAP_SORTS].sort());
 	});
 });

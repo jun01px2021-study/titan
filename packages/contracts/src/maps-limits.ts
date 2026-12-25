@@ -86,12 +86,35 @@ export function modeOfMap(name: string): MapMode {
 /** GET /api/maps?sort=&mode=&q=&cursor= */
 export const MAP_SORTS = [
 	"played",
-	"rating",
-	"newest",
 	"players",
+	"week",
+	"rating",
+	"alltime",
+	"newest",
+	"updated",
 	"name",
 ] as const;
 export type MapSort = (typeof MAP_SORTS)[number];
+
+/**
+ * The rows above the full list (GET /api/maps/rows), top to bottom. Each is
+ * the start of the list in the sort of the same name.
+ */
+export const MAP_ROWS = [
+	"players",
+	"week",
+	"rating",
+	"alltime",
+	"newest",
+	"updated",
+] as const satisfies readonly MapSort[];
+export type MapRow = (typeof MAP_ROWS)[number];
+/** Maps in a row. */
+export const MAP_ROW_SIZE = 6;
+/** A row with fewer maps than this is left out. */
+export const MAP_ROW_MIN = 3;
+/** Ratings a map needs to rank among the top rated. */
+export const MAP_RATED_MIN = 20;
 
 /** The list's order when the URL names none. */
 export const MAP_DEFAULT_SORT: MapSort = "played";

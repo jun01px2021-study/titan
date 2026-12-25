@@ -3,20 +3,17 @@
 import type { SupplyOffer, SupplyPage } from "@hype/contracts/supply";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import { ArrowRightIcon } from "lucide-react";
-import Link from "next/link";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { QualityTag } from "@/components/items/item-image";
 import { NAME_WRAP } from "@/components/items/item-name";
 import { ItemPicture } from "@/components/items/item-picture";
 import { noPicture } from "@/components/items/no-picture";
+import { Shelf } from "@/components/site/shelf";
 import { atLimit, linesLabel } from "@/components/supply/format";
 import { StockBar } from "@/components/supply/offer-card";
-import { SectionTitle } from "@/components/supply/section-title";
 import { TimeLeft } from "@/components/supply/time-left";
 
-import { SWIPE_ROW } from "./deals-shelf";
 import { artRounding } from "./front-tile";
 import { shopArt } from "./shop-art";
 import { OwnedBadge } from "./tile-parts";
@@ -159,34 +156,25 @@ export function DropShelf({
 	onOrder: (offer: SupplyOffer) => void;
 }) {
 	return (
-		<section aria-labelledby="shop-drop" className="@container space-y-3">
-			<div className="flex items-end justify-between gap-3">
-				<SectionTitle id="shop-drop" title="Daily drop" />
-				<Link
-					className="inline-flex items-center gap-1 font-medium text-brand-text text-sm hover:underline max-md:min-h-11"
-					href="/supply"
-				>
-					Supply Store
-					<ArrowRightIcon aria-hidden className="size-3.5" />
-				</Link>
-			</div>
-			<div className="@2xl:grid @2xl:grid-cols-2 @2xl:gap-3">
-				<div className={SWIPE_ROW}>
-					{offers.map((offer) => (
-						<DropTile
-							className={cn(
-								"@2xl:w-auto shrink-0 snap-start",
-								offers.length === 1 ? "w-full" : "w-75"
-							)}
-							key={offer.id}
-							offer={offer}
-							onExpire={onExpire}
-							onOrder={onOrder}
-							serverNow={page.now}
-						/>
-					))}
-				</div>
-			</div>
-		</section>
+		<Shelf
+			columns="@2xl:grid-cols-2"
+			id="shop-drop"
+			link={{ href: "/supply", label: "Supply Store" }}
+			title="Daily drop"
+		>
+			{offers.map((offer) => (
+				<DropTile
+					className={cn(
+						"@2xl:w-auto shrink-0 snap-start",
+						offers.length === 1 ? "w-full" : "w-75"
+					)}
+					key={offer.id}
+					offer={offer}
+					onExpire={onExpire}
+					onOrder={onOrder}
+					serverNow={page.now}
+				/>
+			))}
+		</Shelf>
 	);
 }

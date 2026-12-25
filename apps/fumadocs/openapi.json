@@ -32615,9 +32615,12 @@
 													"rotationServers": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"serversNow": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"title": {"type":"string"},
-													"versions": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"state":{"type":"string","enum":["current","newer","old"]},"version":{"type":"string"}},"required":["name","state","version"],"additionalProperties":false}}
+													"allTimeSeconds": {"type":"number"},
+													"updatedAt": {"type":["string","null"]},
+													"versions": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"state":{"type":"string","enum":["current","newer","old"]},"version":{"type":"string"}},"required":["name","state","version"],"additionalProperties":false}},
+													"weekSeconds": {"type":"number"}
 												},
-												"required": ["addedAt","cover","creators","last30","mode","name","playersNow","rating","rotationServers","serversNow","title","versions"],
+												"required": ["addedAt","cover","creators","last30","mode","name","playersNow","rating","rotationServers","serversNow","title","allTimeSeconds","updatedAt","versions","weekSeconds"],
 												"additionalProperties": false
 											}
 										},
@@ -32637,7 +32640,7 @@
 				},
 				"tags": ["maps"],
 				"summary": "Maps of our servers with ratings, play in the last 30 days and players now",
-				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":48,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"mode","required":false,"schema":{"type":"string","enum":["cp","koth","pl","plr","ctf","pd","sd","arena","mvm","pass","tc","vsh","zi","trade","jump","surf","dodgeball","boss","chill","other"]}},{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":64}},{"in":"query","name":"sort","required":false,"schema":{"default":"played","type":"string","enum":["played","rating","newest","players","name"]}}]
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":48,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"mode","required":false,"schema":{"type":"string","enum":["cp","koth","pl","plr","ctf","pd","sd","arena","mvm","pass","tc","vsh","zi","trade","jump","surf","dodgeball","boss","chill","other"]}},{"in":"query","name":"q","required":false,"schema":{"default":"","type":"string","maxLength":64}},{"in":"query","name":"sort","required":false,"schema":{"default":"played","type":"string","enum":["played","players","week","rating","alltime","newest","updated","name"]}}]
 			}
 		},
 		"/api/maps/{name}": {
@@ -32740,6 +32743,69 @@
 				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"at":{"anyOf":[{"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},{"type":"null"}]},"note":{"type":"string"}},"required":["at","note"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
 				"tags": ["maps"],
 				"summary": "When staff plan the next map rotation update (null: none set)"
+			}
+		},
+		"/api/maps/rows": {
+			"get": {
+				"operationId": "get_api_maps_rows",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"recorded": {"type":"array","items":{"type":"object","properties":{"from":{"type":"string"},"to":{"type":["string","null"]}},"required":["from","to"],"additionalProperties":false}},
+										"rows": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"items": {
+														"maxItems": 6,
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"addedAt": {"type":["string","null"]},
+																"cover": {"anyOf":[{"type":"object","properties":{"camera":{"type":["string","null"]},"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"kind":{"type":"string","enum":["spectator","overview","upload","scraped","menu"]},"tint":{"type":["string","null"]},"takenAt":{"type":"string"},"url":{"type":"string"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["camera","height","id","kind","tint","takenAt","url","width"],"additionalProperties":false},{"type":"null"}]},
+																"creators": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"profileUrl":{"type":["string","null"]},"steamId":{"type":["string","null"]}},"required":["name","profileUrl","steamId"],"additionalProperties":false}},
+																"last30": {"type":"object","properties":{"peakPlayers":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"secondsPlayed":{"type":"number"},"uniquePlayers":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["peakPlayers","secondsPlayed","uniquePlayers"],"additionalProperties":false},
+																"mode": {"type":"string","enum":["cp","koth","pl","plr","ctf","pd","sd","arena","mvm","pass","tc","vsh","zi","trade","jump","surf","dodgeball","boss","chill","other"]},
+																"name": {"type":"string"},
+																"playersNow": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"rating": {"type":"object","properties":{"average":{"type":"number"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"distribution":{"type":"array","prefixItems":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}],"items":false,"minItems":5,"maxItems":5}},"required":["average","count","distribution"],"additionalProperties":false},
+																"rotationServers": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"serversNow": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"title": {"type":"string"},
+																"allTimeSeconds": {"type":"number"},
+																"updatedAt": {"type":["string","null"]},
+																"versions": {"type":"array","items":{"type":"object","properties":{"name":{"type":"string"},"state":{"type":"string","enum":["current","newer","old"]},"version":{"type":"string"}},"required":["name","state","version"],"additionalProperties":false}},
+																"weekSeconds": {"type":"number"}
+															},
+															"required": ["addedAt","cover","creators","last30","mode","name","playersNow","rating","rotationServers","serversNow","title","allTimeSeconds","updatedAt","versions","weekSeconds"],
+															"additionalProperties": false
+														}
+													},
+													"row": {"type":"string","enum":["players","week","rating","alltime","newest","updated"]}
+												},
+												"required": ["items","row"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["recorded","rows"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["maps"],
+				"summary": "The first maps by players now, play this week, rating, all-time play and date",
+				"parameters": [{"in":"query","name":"mode","required":false,"schema":{"type":"string","enum":["cp","koth","pl","plr","ctf","pd","sd","arena","mvm","pass","tc","vsh","zi","trade","jump","surf","dodgeball","boss","chill","other"]}}]
 			}
 		},
 		"/api/maps/week": {
