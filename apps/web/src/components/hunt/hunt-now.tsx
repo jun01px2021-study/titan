@@ -12,8 +12,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { useHydrated } from "@/hooks/use-hydrated";
 import { useNow } from "@/hooks/use-now";
-import { formatViewerDateTime } from "@/lib/utc";
+import { formatUtcDateTime, formatViewerDateTime } from "@/lib/utc";
 
 import { NextPrize } from "./hunt-prize";
 import { countdown, nowTitle } from "./hunt-words";
@@ -90,12 +91,16 @@ function Clues({ hunt }: { hunt: HuntView }) {
 	);
 }
 
-/** The end of the running hunt, under its name. */
+/** The end of the running hunt, under its name: in UTC until the browser knows the viewer's zone. */
 export function HuntEnds({ at }: { at: string }) {
+	const hydrated = useHydrated();
 	const left = countdown(at, useNow());
 	return (
 		<p className="text-muted-foreground text-sm" suppressHydrationWarning>
-			Ends <time dateTime={at}>{formatViewerDateTime(at)}</time>
+			Ends{" "}
+			<time dateTime={at}>
+				{hydrated ? formatViewerDateTime(at) : formatUtcDateTime(at)}
+			</time>
 			{left ? `, in ${left}` : null}
 		</p>
 	);

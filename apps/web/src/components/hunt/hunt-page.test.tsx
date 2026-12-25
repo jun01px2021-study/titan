@@ -169,6 +169,8 @@ describe("the hunt page", () => {
 	test("says when the running hunt ends, and the rule about playing", () => {
 		const html = page(huntWith(2), { returnDays: 7 });
 		expect(html).toContain("Ends ");
+		// The server and the first draw in the browser say the same (React #418).
+		expect(html).toContain("1 Jan 2099, 00:00 UTC");
 		expect(html).toContain("10 minutes in 7 days goes back into play");
 		expect(page(huntWith(2))).not.toContain("goes back into play");
 	});
