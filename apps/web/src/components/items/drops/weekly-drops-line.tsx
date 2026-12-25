@@ -16,14 +16,22 @@ import { WEEKLY_DROPS_PATH } from "./drop-text";
 /**
  * "3 of 7 weekly drops" (#157) for the signed-in player: the item drops of this
  * week that are sure when they play. Nothing for visitors, while staff have it
- * turned off, or while the count is still coming.
+ * turned off, or while the count is still coming. A page that read the count on
+ * the server passes it as `initial`, so the line does not push the page down.
  */
-export function WeeklyDropsLine({ className }: { className?: string }) {
+export function WeeklyDropsLine({
+	className,
+	initial,
+}: {
+	className?: string;
+	initial?: WeeklyDrops;
+}) {
 	const sample = useIsSample();
 	const { data: me } = useMe();
 	const signedIn = Boolean(me?.user.steamId) && !sample;
 	const { data } = useQuery({
 		enabled: signedIn,
+		initialData: initial,
 		queryFn: () => api.get<WeeklyDrops>(WEEKLY_DROPS_PATH),
 		queryKey: [...ITEMS_KEY, "drops-weekly"],
 		retry: false,

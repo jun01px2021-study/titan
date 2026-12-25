@@ -1,6 +1,10 @@
 "use client";
 
-import type { DropsPage, DropsSummary } from "@hype/contracts/item-history";
+import type {
+	DropsPage,
+	DropsSummary,
+	WeeklyDrops,
+} from "@hype/contracts/item-history";
 import { DROP_FEED_DAYS } from "@hype/contracts/item-history-limits";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -30,7 +34,7 @@ const SUMMARY_POLL_MS = 60_000;
 /**
  * `/drops`: what players found by luck or play, and what they were given.
  * `page` and `summary` are the server's reads for the filters of the URL it
- * rendered (`served`).
+ * rendered (`served`); `weekly` is the signed-in player's own count.
  * A filter change rewrites the URL in place and the list reads its own
  * first page, so the summary and the scroll position stay where they are.
  * The serial lookup below opens /item/<serial>.
@@ -39,10 +43,12 @@ export function DropsView({
 	served,
 	page,
 	summary: initialSummary,
+	weekly,
 }: {
 	served: DropFilters;
 	page: DropsPage;
 	summary: DropsSummary;
+	weekly?: WeeklyDrops;
 }) {
 	const params = useSearchParams();
 	const filters = parseDropFilters({
@@ -69,7 +75,10 @@ export function DropsView({
 				description={`Items players found by luck or play, and what they were given: drops on the servers, unboxes, crafts, rewards, gifts, giveaway prizes and staff grants. Rows stay for ${DROP_FEED_DAYS} days.`}
 				title="Recent drops"
 			/>
-			<WeeklyDropsLine className="rounded-3xl bg-card p-4 sm:px-6" />
+			<WeeklyDropsLine
+				className="rounded-3xl bg-card p-4 sm:px-6"
+				initial={weekly}
+			/>
 			<DropsSummaryPanel summary={summary} />
 			<section aria-labelledby="drops-latest-title" className="space-y-3">
 				<h2

@@ -270,7 +270,8 @@ test("TF2 items open on their class, one with a skin does not (#2037)", async ({
 		await pressInspect(page);
 		await expect(viewer.locator('[data-inspect="ready"]')).toBeVisible(DRAWN);
 		await page.keyboard.press("Escape");
-		await expect(viewer).toBeHidden();
+		// The model draws without a graphics card here, so the key waits its turn.
+		await expect(viewer).toBeHidden(DRAWN);
 		expect(await scrollOf(page)).toBe(spot);
 	}
 	await hoverTile(page, pictureOf(slotOf(/^Primary: /)));

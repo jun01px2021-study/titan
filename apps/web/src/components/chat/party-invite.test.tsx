@@ -68,6 +68,8 @@ describe("a party on the board", () => {
 	test("someone else's is joined, your own invites", () => {
 		const other = html(<PartyJoin party={party(LEADER)} />);
 		expect(other).toContain(`steam://friends/add/${LEADER}`);
+		// The label starts with the words on the button.
+		expect(other).toContain('aria-label="Add friend: Scout on Steam');
 		const own = html(<PartyJoin party={party(VIEWER)} />);
 		expect(own).not.toContain("steam://");
 		expect(own).toContain("Invite a player to Payload night");

@@ -103,6 +103,12 @@ const nextConfig: NextConfig = {
 		// browser mutations time out first (MUTATION_TIMEOUT_MS, 20 s) with
 		// "may have gone through" handling and the same attempt key.
 		proxyTimeout: 60_000,
+		// proxy.ts takes `next-url` off a request that needs the full page. Next
+		// checks the headers against the `_rsc` hash of the address and answered
+		// each of those with a redirect, which its client then repeated 20 times
+		// (#2052). The check protects a shared cache that ignores `Vary`; there is
+		// none: pages go out as `private, no-store` and Cloudflare keeps none.
+		validateRSCRequestHeaders: false,
 	},
 	poweredByHeader: false,
 	redirects() {

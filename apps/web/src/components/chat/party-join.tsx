@@ -18,7 +18,7 @@ export function PartyJoin({ party }: { party: LfgParty }) {
 	}
 	return (
 		<a
-			aria-label={`Add ${party.leader.name} as a friend on Steam to join ${party.title}`}
+			aria-label={`Add friend: ${party.leader.name} on Steam, to join ${party.title}`}
 			className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-foreground/8 px-2.5 font-medium text-xs hover:bg-foreground/14"
 			href={`steam://friends/add/${party.leader.steamId}`}
 		>

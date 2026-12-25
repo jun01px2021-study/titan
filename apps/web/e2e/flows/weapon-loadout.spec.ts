@@ -110,7 +110,8 @@ test("a kept weapon shows its wear and goes in a class slot (#1349, #1599)", asy
 		await slot.scrollIntoViewIfNeeded();
 		await press(slot);
 		const picker = await keptPrimaries(page, press);
-		await expect(picker.getByText(WEAR)).toBeVisible();
+		// Another test gives this player the same weapons.
+		await expect(picker.getByText(WEAR).first()).toBeVisible();
 		await look(page, info, `1349-picker-${at}`);
 		const saved = page.waitForResponse(
 			(r) => r.url().endsWith(HEAVY_PRIMARY) && r.request().method() === "PUT"

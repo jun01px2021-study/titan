@@ -296,15 +296,16 @@ test("coinflip: two players put in the same lucky coins, the winner gets them al
 	);
 
 	// Everybody who watches sees the coin in the air, then the same result (#1761).
-	const flying = (page: Page) =>
+	const flying = (page: Page, timeout = 20_000) =>
 		expect(
 			page.getByRole("status").filter({ hasText: "Flipping…" })
-		).toBeVisible({ timeout: 20_000 });
+		).toBeVisible({ timeout });
 	const result = (page: Page) =>
 		page.getByRole("status").filter({ hasText: /(?:Red|Blue) wins\./u });
 	const pages = [host.page, joiner.page, phone];
 	await Promise.all([
-		...pages.map(flying),
+		// Counted from the click, which waits for the drawing too.
+		...pages.map((page) => flying(page, SLOW_PAGE_MS)),
 		join.getByRole("button", { name: /Put in/ }).click(),
 	]);
 	await expect(join).toBeHidden();

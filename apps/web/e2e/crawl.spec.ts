@@ -126,6 +126,21 @@ const RESOURCE_FAILURE_RE = /Failed to load resource: (net::\S+)/;
 const RESOURCE_STATUS_RE =
 	/Failed to load resource: the server responded with a status of (\d+)/;
 
+/**
+ * Runs in the page: puts every fade and slide at its end. axe read the colours
+ * of a speech bubble that was still fading in. Endless animations keep running.
+ */
+function endAnimations() {
+	for (const animation of document.getAnimations()) {
+		if (
+			animation.timeline instanceof DocumentTimeline &&
+			Number.isFinite(Number(animation.effect?.getComputedTiming().endTime))
+		) {
+			animation.finish();
+		}
+	}
+}
+
 for (const route of routes) {
 	test(`${route.pattern}`, async ({ page, monitor }, testInfo) => {
 		const meta = testInfo.project.metadata as CrawlMeta;
@@ -213,6 +228,7 @@ for (const route of routes) {
 				if (route.pattern === "/gradient") {
 					checks.disableRules(["color-contrast"]);
 				}
+				await page.evaluate(endAnimations);
 				const result = await checks.analyze();
 				axe = result.violations
 					.filter((v) => v.impact === "serious" || v.impact === "critical")

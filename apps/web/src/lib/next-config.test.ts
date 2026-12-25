@@ -30,6 +30,13 @@ describe("API rewrite proxy", () => {
 	});
 });
 
+describe("page requests of the router", () => {
+	test("a header the proxy takes off causes no redirects", () => {
+		// With Next's check on, one click on /workshop/new was 42 requests.
+		expect(block("experimental")).toContain("validateRSCRequestHeaders: false");
+	});
+});
+
 describe("caches that grow on disk", () => {
 	test("the fetch data cache stays in memory (perf review 9)", () => {
 		// On disk Next writes one fetch-cache file per distinct query string
