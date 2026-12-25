@@ -21,6 +21,9 @@ function useSprite(url: string | null): Pixels | null {
 		}
 		let live = true;
 		const image = new Image();
+		// A design's picture is on media.titan.tf: without this the browser
+		// draws it, but does not let the strip read its pixels.
+		image.crossOrigin = "anonymous";
 		image.decoding = "async";
 		image.src = url;
 		image

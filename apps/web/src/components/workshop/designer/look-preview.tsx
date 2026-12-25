@@ -151,8 +151,11 @@ export function LookPreview({ look }: { look: string }) {
 				title="Preview of your profile, your card and a chat line"
 			>
 				<PreviewPage flair={flair} steamId={player.steamId}>
-					{/* A phone's preview is low: the two small ones fit in it. */}
-					{phone ? [...small, header] : [header, ...small]}
+					{/* A phone's preview is low: the two small ones fit in it. A
+					 * nameplate is not on the profile's top, only in the line. */}
+					{phone || kind === "nameplate"
+						? [...small, header]
+						: [header, ...small]}
 				</PreviewPage>
 			</PreviewFrame>
 		</div>

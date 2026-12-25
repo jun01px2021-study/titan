@@ -7,7 +7,7 @@ import { ItemDesigner } from "@/components/workshop/designer/designer";
 
 export const metadata: Metadata = {
 	description:
-		"Make a Titan name tag, title, paint, chat line or sound, see and hear it as the game will, then download it or submit it to the workshop.",
+		"Make a Titan name tag, title, paint, sound, trail, emote or badge, see and hear it as the game will, then download it or submit it to the workshop.",
 	title: "Item Designer",
 };
 
@@ -23,14 +23,13 @@ export default async function ItemDesignerPage({
 		<PageContainer className="max-w-7xl">
 			<BackLink href="/workshop">Workshop</BackLink>
 			<PageHeader
-				description="Make a name tag, a title, a paint, a chat line or a sound. You see and hear it the way the game will show it, then download it or submit it to the workshop."
+				description="Make a name tag, a title, a paint, a sound, a trail, an emote or a badge. You see and hear it the way the game will show it, then download it or submit it to the workshop."
 				title="Item Designer"
 			/>
 			<ItemDesigner initialKind={isDesignerKindId(kind) ? kind : undefined} />
 			<p className="pt-6 text-muted-foreground text-sm">
-				Sprays, sprites and trails are made in the studio of the submission
-				form, and weapons need files made with Valve's tools. Submit those with
-				the{" "}
+				AFK sprites are made in the studio of the submission form, and weapons
+				need files made with Valve's tools. Submit those with the{" "}
 				<Link
 					className="font-medium text-foreground underline underline-offset-4"
 					href="/workshop/new#submit-form"
