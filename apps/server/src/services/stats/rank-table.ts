@@ -15,6 +15,8 @@ import { countryCode, isUnknownCountry } from "./countries";
 export const RANK_TABLE_TTL_MS = 5 * 60_000;
 /** A site with fewer players counts in the database: exact, and cheap there. */
 export const RANK_TABLE_MIN_PLAYERS = 20_000;
+/** Rows per reply. The API answers other requests between two replies. */
+const RANK_TABLE_BATCH = 5000;
 
 /** The players of one group (everyone, a country), by XP. */
 interface Ladder {
@@ -90,8 +92,16 @@ export function placeIn(
 const add = (counts: Map<number, number>, score: number, n: number) =>
 	counts.set(score, (counts.get(score) ?? 0) + n);
 
-/** Reads the table: the {country, score, _id} index only, no documents. */
-export async function loadRankTable(): Promise<RankTable> {
+/**
+ * Reads the table: the {country, score, _id} index only, no documents.
+ *
+ * The batch size must be an option of the aggregate. `.cursor({ batchSize })`
+ * reaches the first reply only: the second then held all other 259,000 rows
+ * (15 MB), and the API answered nobody while it read them (titan#2032).
+ */
+export async function loadRankTable(
+	batchSize = RANK_TABLE_BATCH
+): Promise<RankTable> {
 	const everyone = new Map<number, number>();
 	const countries = new Map<string, Map<number, number>>();
 	const keys = new Map<string, string | null>();
@@ -100,9 +110,8 @@ export async function loadRankTable(): Promise<RankTable> {
 		{ $group: { _id: { c: "$country", s: "$score" }, n: { $sum: 1 } } },
 	])
 		.allowDiskUse(true)
-		.cursor<{ _id: { c?: string | null; s?: number | null }; n: number }>({
-			batchSize: 5000,
-		});
+		.option({ batchSize })
+		.cursor<{ _id: { c?: string | null; s?: number | null }; n: number }>();
 	for await (const { _id, n } of rows) {
 		if (typeof _id.s !== "number") {
 			continue;

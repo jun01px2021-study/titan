@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mongoose, ProfileModel } from "@hype/db";
 
 import { testDatabaseUrl } from "../../testing/db";
-import { profileOps } from "../../testing/profiler";
+import { namespaceOf, profileOps } from "../../testing/profiler";
 import { clearCache } from "./cache";
 import { casinoLeaderboard } from "./casino-leaderboard";
 import { dodgeballLeaderboard, overallLeaderboard } from "./leaderboards";
@@ -193,5 +193,18 @@ describe("scoped boards read from an index in sort order", () => {
 		});
 		expect(ops).toHaveLength(1);
 		expectIndexed(ops, 0);
+	});
+
+	test("no reply of the rank table read is larger than one batch (#2032)", async () => {
+		// Every player has another score, so the read returns N rows.
+		const batch = 500;
+		const { ops, result } = await profileOps(() => loadRankTable(batch), {
+			ns: namespaceOf("profiles"),
+			op: { $in: ["command", "getmore"] },
+		});
+		expect(placeIn(result.everyone, N - 9)).toEqual({ rank: 9, total: N });
+		const rows = ops.map((op) => Number(op.nreturned ?? 0));
+		expect(rows.reduce((sum, n) => sum + n, 0)).toBe(N);
+		expect(Math.max(...rows)).toBe(batch);
 	});
 });
