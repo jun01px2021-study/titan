@@ -71,6 +71,7 @@ describe("asset check", () => {
 			return Promise.resolve(answer(200, "model/gltf-binary"));
 		}) as unknown as typeof fetch;
 		const limited = rateLimited(fake, 50);
+		const first = Date.now();
 		await Promise.all(Array.from({ length: 5 }, () => limited("https://x/a")));
 		expect(starts).toHaveLength(5);
 		// 50 a second: call n has its own slot n * 20 ms after the first, and no
@@ -78,8 +79,9 @@ describe("asset check", () => {
 		// by time t after the first call at most t / 20 + 1 calls have started.
 		// Two neighbours may still sit closer when a busy timer fires one of them
 		// late, or start together after a stall of the event loop.
-		const first = starts[0] ?? 0;
-		for (let i = 1; i < starts.length; i += 1) {
+		// The slots count from the moment the first call was made (`first`), not
+		// from when it reached the fetch: on a busy machine that is 1 ms later.
+		for (let i = 0; i < starts.length; i += 1) {
 			expect((starts[i] ?? 0) - first).toBeGreaterThanOrEqual(i * 20 - 1);
 		}
 	});
