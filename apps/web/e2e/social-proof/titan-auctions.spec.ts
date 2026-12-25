@@ -33,7 +33,7 @@ interface StaffAuction {
 	currentBid: number | null;
 	endsAt: string;
 	id: string;
-	item: { itemId: string };
+	item: { id: string };
 	status: string;
 }
 
@@ -280,7 +280,7 @@ test("staff sell an item for Titan at auction (#244)", async ({ browser }) => {
 				const { body } = await root.api.get<{ auctions: StaffAuction[] }>(
 					STAFF_API
 				);
-				const itemId = body.auctions[0]?.item.itemId ?? "";
+				const itemId = body.auctions[0]?.item.id ?? "";
 				await cancel(root, second, itemId);
 				await plan(root, second, itemId);
 			} finally {
