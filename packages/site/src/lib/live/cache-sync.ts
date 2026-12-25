@@ -9,13 +9,8 @@
  */
 import type { LiveHint } from "@hype/contracts/live";
 import { hashKey, type Query, type QueryClient } from "@tanstack/react-query";
-import type { LiveState } from "@/lib/live/status-store";
-import {
-	isLiveKey,
-	isLivePaused,
-	keysForHint,
-	liveCoversKey,
-} from "@/lib/live/topics";
+import type { LiveState } from "./status-store";
+import { isLiveKey, isLivePaused, keysForHint, liveCoversKey } from "./topics";
 
 export interface LiveCacheSync {
 	hints: (hints: LiveHint[]) => void;
