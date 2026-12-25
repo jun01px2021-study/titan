@@ -1,7 +1,8 @@
 // Collections in the released Titan Launcher (#1542), with the live packs: gets
 // one part of Freak Fortress, expects the other half to be suggested once, gets
 // the rest and expects that only the missing part is downloaded. Pictures of
-// every state, light and dark. Runs after launcher-shots.mjs in the open
+// every state, light and dark, and of the download while it runs (#1928): the
+// card, the speeds and an upload test. Runs after launcher-shots.mjs in the open
 // launcher, on a throwaway machine (.github/workflows/launcher-shots.yml).
 import { writeFile } from "node:fs/promises";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script; the repo never does
@@ -14,6 +15,7 @@ const FIRST = "mode-ff2";
 const REST = "mode-vsh";
 const INSTALL_MS = 600_000;
 const SETTLE_MS = 5000;
+const CARD = /^Downloading/u;
 const SIZE = { height: 860, width: 1180 };
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -102,6 +104,36 @@ const modes = () => main.getByRole("region", { name: "Game modes" });
 const suggestion = () =>
 	main.getByRole("region", { name: `Suggestion for ${NAME}` });
 
+/** While a pack downloads (#1928): the sidebar card on another page, then what Downloads says, and an upload test. */
+async function watchDownload() {
+	const go = (hash) =>
+		main.evaluate((next) => {
+			location.hash = next;
+		}, hash);
+	const words = async (place) =>
+		(await place.innerText()).replaceAll(/\s+/gu, " ");
+	await go("home");
+	const card = main
+		.getByRole("button", { name: CARD })
+		.filter({ hasText: "a second" });
+	await card.waitFor();
+	console.log(`::notice::on Home, the card says: ${await words(card)}`);
+	await shoot("downloading-home");
+	await card.click();
+	const speeds = main.getByRole("region", { name: "Network speed" });
+	await speeds.filter({ hasNotText: "Known after a download" }).waitFor();
+	console.log(`::notice::on Downloads: ${await words(speeds)}`);
+	await shoot("downloading-downloads");
+	expect(
+		(await speeds.getByText("Not tested yet").count()) === 1,
+		"no upload test started by itself"
+	);
+	await speeds.getByRole("button", { name: "Test upload" }).click();
+	await speeds.getByText("From your last test").waitFor();
+	console.log(`::notice::after the upload test: ${await words(speeds)}`);
+	await shoot("downloading-upload-tested");
+}
+
 const { collections } = await invoke("list_content_packs");
 expect(
 	collections.length > 0,
@@ -132,6 +164,7 @@ expect((await suggestion().count()) === 0, "closed once, not suggested again");
 
 await open(PAGE, "dark");
 await button("Get the rest").click();
+await watchDownload();
 const all = await untilInstalled(REST);
 expect(
 	all.size === 2 &&
