@@ -6,7 +6,7 @@
 // state is real.
 import { expect, type Page, type Route, test } from "@playwright/test";
 
-import { me, openSession, runId } from "./helpers";
+import { type Api, me, openSession, runId } from "./helpers";
 
 // In order, one worker. Purchases use the admin account and the trade moves
 // gems only: journeys.spec.ts asserts exact credit deltas of `user` and
@@ -28,6 +28,21 @@ async function loseAnswer(route: Route) {
 		json: OUTCOME_UNKNOWN,
 		status: 503,
 	});
+}
+
+/**
+ * Gems the player got from trades since `from`, one number per ledger row. Not
+ * the balance: other tests play as the same account at the same time, and
+ * their daily tasks pay gems too.
+ */
+async function tradeGems(api: Api, from: string) {
+	const res = await api.get<{ items: { delta: number; reason: string }[] }>(
+		`/api/commerce/ledger?currency=gems&kind=trades&from=${encodeURIComponent(from)}`
+	);
+	expect(res.status).toBe(200);
+	return res.body.items
+		.filter((row) => row.reason === "trade.receive")
+		.map((row) => row.delta);
 }
 
 async function shopItem(page: Page, search: string) {
@@ -135,6 +150,7 @@ test("trading: a lost accept ack refreshes the card instead of leaving it pendin
 	const url = await receiver.api.get<{ partner: string; secret: string }>(
 		"/api/market/trades/url"
 	);
+	const start = new Date().toISOString();
 	const sent = await sender.api.send<{ id: string }>(
 		"POST",
 		"/api/market/trades",
@@ -142,7 +158,6 @@ test("trading: a lost accept ack refreshes the card instead of leaving it pendin
 	);
 	expect(sent.status).toBe(201);
 	const { id } = sent.body;
-	const before = await me(receiver.api);
 
 	const { page } = receiver;
 	await page.goto("/trading");
@@ -159,7 +174,7 @@ test("trading: a lost accept ack refreshes the card instead of leaving it pendin
 	await expect(
 		card.getByRole("button", { name: "Accept", exact: true })
 	).toHaveCount(0);
-	expect((await me(receiver.api)).balances.gems).toBe(before.balances.gems + 1);
+	expect(await tradeGems(receiver.api, start)).toEqual([1]);
 	// A retry with a fresh key (e.g. after a reload) reports the accepted
 	// trade instead of 404 NOT_FOUND.
 	const retry = await receiver.api.send<{ status: string }>(
@@ -168,7 +183,7 @@ test("trading: a lost accept ack refreshes the card instead of leaving it pendin
 	);
 	expect(retry.status).toBe(200);
 	expect(retry.body.status).toBe("accepted");
-	expect((await me(receiver.api)).balances.gems).toBe(before.balances.gems + 1);
+	expect(await tradeGems(receiver.api, start)).toEqual([1]);
 });
 
 test("shop: a final 409 retires the attempt key, so the next Buy now is a new purchase", async ({
