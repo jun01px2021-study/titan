@@ -190,7 +190,7 @@ class MdlGlbTest(unittest.TestCase):
         read = {"materials/models/glass.vmt": VMT.replace(b"$phong", b"$additive")}.get
         glass = mdl_material.material_of("glass", ["models"], read, mdl_material.Textures(None, read, 64, []), [])
         self.assertEqual(glass["alphaMode"], "BLEND")
-        self.assertEqual(glass["pbrMetallicRoughness"]["baseColorFactor"][3], mdl_glb.GLASS_OPACITY)
+        self.assertEqual(glass["pbrMetallicRoughness"]["baseColorFactor"][3], mdl_material.GLASS_OPACITY)
         solid, = self.gltf["materials"]
         self.assertNotIn("baseColorFactor", solid["pbrMetallicRoughness"])
 
