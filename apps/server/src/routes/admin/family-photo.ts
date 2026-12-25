@@ -15,7 +15,12 @@ import {
 } from "@hype/contracts/family-photo";
 import { Hono } from "hono";
 
-import { type AppEnv, rateLimit, requireRole, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	rateLimit,
+	requireAccess,
+	validate,
+} from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
@@ -44,7 +49,7 @@ export const familyPhotoAdminRoutes = new Hono<AppEnv>()
 			response: staffFamilyPhotosSchema,
 			summary: "The family photo weekends, their map polls and the server",
 		}),
-		requireRole("admin"),
+		requireAccess("familyPhoto"),
 		async (c) => c.json(await staffFamilyPhotos())
 	)
 	.put(
@@ -54,7 +59,7 @@ export const familyPhotoAdminRoutes = new Hono<AppEnv>()
 			response: staffFamilyPhotosSchema,
 			summary: "Set the server the family photos are taken on",
 		}),
-		requireRole("admin"),
+		requireAccess("familyPhoto"),
 		writeLimit,
 		idempotent(),
 		validate("json", familyPhotoServerInputSchema),
@@ -67,7 +72,7 @@ export const familyPhotoAdminRoutes = new Hono<AppEnv>()
 			response: staffFamilyPhotosSchema,
 			summary: "Add a family photo weekend",
 		}),
-		requireRole("admin"),
+		requireAccess("familyPhoto"),
 		writeLimit,
 		idempotent(),
 		validate("json", familyPhotoStartSchema),
@@ -80,7 +85,7 @@ export const familyPhotoAdminRoutes = new Hono<AppEnv>()
 			response: staffFamilyPhotosSchema,
 			summary: "Take a family photo weekend off the calendar",
 		}),
-		requireRole("admin"),
+		requireAccess("familyPhoto"),
 		writeLimit,
 		idempotent(),
 		validate("param", familyPhotoDayParamSchema),

@@ -7,6 +7,7 @@
 //   PUT    /alerts/:key                  admin   edit an alert
 //   PUT    /promos/:key { enabled }      admin   turn a cross-promotion (Renown) on/off
 //   GET    /flags, PUT /flags/:key       admin   feature flags (registry + overrides), see ./admin/flags.ts
+//   GET    /access, PUT /access/:key     mod     which role may do what; PUT is root (#498), see ./admin/access.ts
 //   POST   /preview                      mod     markdown preview
 //   GET    /overview                     mod     dashboard counters
 //   GET    /overview/series?range=       mod     home charts, KPIs, servers, Team levels week, see ./admin/overview.ts
@@ -63,6 +64,10 @@
 //   PUT|DELETE /email/users/:userId, POST …/sync|resend       root   anyone's address
 //   POST /email/outside/:ruleId/link, DELETE /email/outside/:ruleId root  rules set up outside hype
 //
+// The owner can change the role of the routes on `requireAccess` (helpers,
+// daily-quotes, discord, alerts, promos, family-photo, seasonal-events, storms,
+// trade-closes) on /admin/staff/access; the role above is the built-in one.
+//
 // Every mutation takes an `Idempotency-Key` header (idempotent()).
 //   GET    /discord/channels             mod
 //   POST   /discord/announce             mod     Discord webhook embed
@@ -73,6 +78,7 @@ import { Hono } from "hono";
 
 import { type AppEnv, currentUser, requireRole } from "../lib/http";
 import { describe } from "../lib/route-meta";
+import { accessAdminRoutes } from "./admin/access";
 import { accountMoveRoutes } from "./admin/account-moves";
 import { activityRoutes } from "./admin/activity";
 import { adEarningsAdminRoutes } from "./admin/ad-earnings";
@@ -161,6 +167,7 @@ export const adminRoutes = new Hono<AppEnv>()
 	.route("/", adminSearchRoutes)
 	.route("/", contentRoutes)
 	.route("/", flagsAdminRoutes)
+	.route("/", accessAdminRoutes)
 	.route("/", eventDatesAdminRoutes)
 	.route("/", familyPhotoAdminRoutes)
 	.route("/", seasonalEventsAdminRoutes)

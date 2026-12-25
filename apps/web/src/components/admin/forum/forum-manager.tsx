@@ -39,10 +39,13 @@ const VIEWS: FilterOption<ForumAdminTab>[] = (
  */
 export function ForumManager({
 	viewerId,
+	canEditArchive,
 	canManageCategories,
 }: {
 	viewerId: string;
-	/** Admin and up: edit the categories and the archive age. */
+	/** Admin and up: edit the archive age. */
+	canEditArchive: boolean;
+	/** Admin, or the role the owner chose (#498): edit the categories. */
 	canManageCategories: boolean;
 }) {
 	const author = useSearchParams().get("author") ?? "";
@@ -56,7 +59,7 @@ export function ForumManager({
 				value={view}
 			/>
 			{view === "threads" ? (
-				<ThreadsView canEditArchive={canManageCategories} viewerId={viewerId} />
+				<ThreadsView canEditArchive={canEditArchive} viewerId={viewerId} />
 			) : null}
 			{view === "replies" ? <RepliesView viewerId={viewerId} /> : null}
 			{view === "categories" ? (

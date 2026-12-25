@@ -15,7 +15,7 @@ import {
 	badRequest,
 	HttpError,
 	notFound,
-	requireRole,
+	requireAccess,
 	validate,
 } from "../../../lib/http";
 import { idempotent } from "../../../lib/idempotency";
@@ -81,7 +81,7 @@ export const commandRoutes = new Hono<AppEnv>()
 			status: 201,
 			summary: "Add many chat commands from a paste; duplicates are skipped",
 		}),
-		requireRole("admin"),
+		requireAccess("chatCommands"),
 		idempotent(),
 		validate("json", z.object({ text: z.string().min(1).max(100_000) })),
 		async (c) => {
@@ -133,7 +133,7 @@ export const commandRoutes = new Hono<AppEnv>()
 			status: 201,
 			summary: "Add one chat command",
 		}),
-		requireRole("admin"),
+		requireAccess("chatCommands"),
 		idempotent(),
 		validate("json", commandSchema),
 		async (c) => {
@@ -154,7 +154,7 @@ export const commandRoutes = new Hono<AppEnv>()
 			response: commandResponse,
 			summary: "Edit a chat command",
 		}),
-		requireRole("admin"),
+		requireAccess("chatCommands"),
 		idempotent(),
 		validate("param", idParam),
 		validate("json", commandSchema),
@@ -189,7 +189,7 @@ export const commandRoutes = new Hono<AppEnv>()
 	.delete(
 		"/commands/:id",
 		describe({ response: okResponse, summary: "Delete a chat command" }),
-		requireRole("admin"),
+		requireAccess("chatCommands"),
 		idempotent(),
 		validate("param", idParam),
 		async (c) => {

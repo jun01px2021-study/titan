@@ -1,6 +1,5 @@
 "use client";
 
-import { hasRole } from "@hype/auth/role-rank";
 import { Button } from "@hype/ui/components/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -100,10 +99,9 @@ function NoMatchingCommands({ search }: { search: string }) {
 /**
  * Commands manager (legacy addcommands.php): the chat command reference
  * players read on /commands. Mods and up can look; adding, editing and
- * deleting needs admin.
+ * deleting needs `canEdit`, admin unless the owner chose another role (#498).
  */
-export function CommandsAdmin({ role }: { role: string }) {
-	const canEdit = hasRole(role, "admin");
+export function CommandsAdmin({ canEdit }: { canEdit: boolean }) {
 	const queryClient = useQueryClient();
 	const [filters, setFilters] = useUrlFilters(DEFAULTS);
 	const [search, setSearch] = useUrlSearch(filters.q, (q) => setFilters({ q }));

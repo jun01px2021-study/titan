@@ -2,6 +2,7 @@ import {
 	defaultFeatureFlags,
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
+import type { SavedStaffAccess } from "@hype/contracts/staff-access";
 import type { StaffQueues } from "@hype/contracts/staff-queues";
 import type { Route } from "next";
 
@@ -37,9 +38,10 @@ export interface AdminBar {
  */
 export function adminBar(
 	role: string | null | undefined,
-	flags: FeatureFlags = defaultFeatureFlags()
+	flags: FeatureFlags = defaultFeatureFlags(),
+	access?: SavedStaffAccess
 ): AdminBar {
-	const groups = visibleAdminNavGroups(role, flags);
+	const groups = visibleAdminNavGroups(role, flags, access);
 	if (
 		groups.length <= ADMIN_BAR_SLOTS &&
 		groups.every((g) => g.items.length === 1)

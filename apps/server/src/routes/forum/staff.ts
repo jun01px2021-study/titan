@@ -28,6 +28,7 @@ import {
 	type AppEnv,
 	objectId,
 	rateLimit,
+	requireAccess,
 	requireRole,
 	validate,
 } from "../../lib/http";
@@ -293,10 +294,10 @@ export const forumStaffRoutes = new Hono<AppEnv>()
 				{ code: "CATEGORY_LIST_CHANGED", status: 409 },
 			],
 			response: z.object({ ids: z.array(z.string()) }),
-			summary: "Save the display order of the forum categories (admin)",
+			summary: "Save the display order of the forum categories",
 			tags: TAGS,
 		}),
-		requireRole("admin"),
+		requireAccess("forumTags"),
 		idempotent(),
 		validate(
 			"json",

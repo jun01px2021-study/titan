@@ -13,7 +13,7 @@ import {
 } from "@hype/contracts/challenge-cards";
 import { Hono } from "hono";
 
-import { type AppEnv, rateLimit, requireRole, validate } from "../lib/http";
+import { type AppEnv, rateLimit, requireAccess, validate } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
@@ -29,7 +29,7 @@ const actionLimit = rateLimit({
 });
 
 const admin = new Hono<AppEnv>()
-	.use(requireRole("mod"))
+	.use(requireAccess("challengeCards"))
 	.get(
 		"/",
 		describe({

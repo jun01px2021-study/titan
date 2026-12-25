@@ -54,6 +54,7 @@ export const staffAuditScope = new AsyncLocalStorage<StaffAuditScope>();
 
 /** How an action is taken back from the staff log (./log-undo.ts, #498). */
 export type LogUndo =
+	| { key: string; kind: "access"; role: string }
 	| { enabled: boolean; key: string; kind: "flag" }
 	| { content: StaffContentKind; id: string; kind: "content" }
 	| { id: string; kind: "ip-ban" | "reply" | "thread" | "trade-ban" }

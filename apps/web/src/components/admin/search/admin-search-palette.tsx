@@ -56,8 +56,8 @@ function AdminSearchBody({
 	const [query, setQuery] = useState("");
 	const trimmed = query.trim();
 	const entries = useMemo(
-		() => consoleEntries(me?.user?.role, flags),
-		[me?.user?.role, flags]
+		() => consoleEntries(me?.user?.role, flags, me?.staffAccess),
+		[me?.user?.role, flags, me?.staffAccess]
 	);
 	const local = trimmed
 		? matchEntries(entries, trimmed, LOCAL_LIMIT)

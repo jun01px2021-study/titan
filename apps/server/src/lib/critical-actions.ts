@@ -13,6 +13,8 @@ export type ActionClass = "always" | "critical" | "routine";
 export const ALWAYS_ASK: ReadonlySet<string> = new Set([
 	"DELETE /api/admin/staff/:id",
 	"POST /api/admin/staff/:id/two-step/reset",
+	// Which role may use a staff feature (#498).
+	"PUT /api/admin/access/:key",
 	// Everything a player owns, to another Steam account (#246).
 	"POST /api/admin/users/:id/move",
 	"PUT /api/admin/staff/:id",

@@ -26,6 +26,7 @@ import {
 	nextPageParam,
 	uniqueItems,
 } from "@/components/site/infinite-list";
+import { canUse } from "@/config/admin-access";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
@@ -185,10 +186,19 @@ function EventsTable({ items }: { items: StaffEventList["items"] }) {
 	);
 }
 
+/** The event fee is for admins; the family photo for who the owner chose. */
+function EventSettings() {
+	const { data: me } = useMe();
+	return (
+		<>
+			{hasRole(roleOf(me), "admin") ? <EventFeeForm /> : null}
+			{canUse(me, "familyPhoto") ? <FamilyPhotoPanel /> : null}
+		</>
+	);
+}
+
 /** Staff console: every event, by review state and time. Mods and up. */
 export function EventsManager() {
-	const { data: me } = useMe();
-	const admin = hasRole(roleOf(me), "admin");
 	const [filters, setFilters] = useUrlFilters(DEFAULTS);
 	const [search, setSearch] = useSearchText(filters.q, (q) =>
 		setFilters({ q })
@@ -314,12 +324,7 @@ export function EventsManager() {
 				/>
 			</FilterBar>
 			{body}
-			{admin ? (
-				<>
-					<EventFeeForm />
-					<FamilyPhotoPanel />
-				</>
-			) : null}
+			<EventSettings />
 		</StaffPage>
 	);
 }

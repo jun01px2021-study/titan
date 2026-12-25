@@ -9,6 +9,7 @@ import {
 	FEATURE_FLAG_KEYS,
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
+import { accessRole, isStaffAccessKey } from "@hype/contracts/staff-access";
 
 import {
 	consoleEntries,
@@ -65,6 +66,16 @@ const OPTIONAL_PART = /\/\[\[\.\.\.[^/]+\]\]$/;
 const END_SLASH = /\/$/;
 const DRAWS = /<[A-Z]/;
 const GUARD = /(?:requireAdminRole\(\s*|minRole=)"(\w+)"/;
+/** A page whose role the owner can change (#498). */
+const ACCESS_GUARD = /requireAdminAccess\(\s*"(\w+)"/;
+
+/** The role a page asks for while the owner has changed nothing. */
+function guardOf(source: string): Role | undefined {
+	const key = ACCESS_GUARD.exec(source)?.[1];
+	return key && isStaffAccessKey(key)
+		? accessRole(key, null)
+		: (GUARD.exec(source)?.[1] as Role | undefined);
+}
 
 const allFlags = Object.fromEntries(
 	FEATURE_FLAG_KEYS.map((key) => [key, true])
@@ -99,7 +110,7 @@ describe("consoleEntries", () => {
 		for (const role of ["user", "mod", "admin", "root"] as const) {
 			const found = pagesOf(role);
 			const closed = pages.filter(({ href, source }) => {
-				const guard = GUARD.exec(source)?.[1] as Role | undefined;
+				const guard = guardOf(source);
 				return guard && found.has(href) && !hasRole(role, guard);
 			});
 			expect(closed.map((p) => p.href)).toEqual([]);

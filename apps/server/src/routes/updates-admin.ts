@@ -31,7 +31,7 @@ import {
 	type AppEnv,
 	currentUser,
 	objectId,
-	requireRole,
+	requireAccess,
 	validate,
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
@@ -198,7 +198,7 @@ export const updatesAdminRoutes = new Hono<AppEnv>()
 			response: listResponse,
 			summary: "Updates for staff, with counts per status",
 		}),
-		requireRole("mod"),
+		requireAccess("updates"),
 		validate("query", listQuery),
 		async (c) => {
 			const { q, status, ...paging } = c.req.valid("query");
@@ -218,7 +218,7 @@ export const updatesAdminRoutes = new Hono<AppEnv>()
 			status: 201,
 			summary: "Write an update",
 		}),
-		requireRole("mod"),
+		requireAccess("updates"),
 		idempotent(),
 		validate("json", inputSchema),
 		async (c) => {
@@ -234,7 +234,7 @@ export const updatesAdminRoutes = new Hono<AppEnv>()
 	.put(
 		"/:id",
 		describe({ response: rowSchema, summary: "Edit an update" }),
-		requireRole("mod"),
+		requireAccess("updates"),
 		idempotent(),
 		validate("param", idParam),
 		validate("json", inputSchema),
@@ -263,7 +263,7 @@ export const updatesAdminRoutes = new Hono<AppEnv>()
 			response: rowSchema,
 			summary: "Take an update out of the games now",
 		}),
-		requireRole("mod"),
+		requireAccess("updates"),
 		idempotent(),
 		validate("param", idParam),
 		async (c) => {
@@ -279,7 +279,7 @@ export const updatesAdminRoutes = new Hono<AppEnv>()
 	.post(
 		"/:id/hide",
 		describe({ response: rowSchema, summary: "Hide an update everywhere" }),
-		requireRole("mod"),
+		requireAccess("updates"),
 		idempotent(),
 		validate("param", idParam),
 		async (c) => {
@@ -295,7 +295,7 @@ export const updatesAdminRoutes = new Hono<AppEnv>()
 			response: z.object({ ok: z.literal(true) }),
 			summary: "Delete an update written here",
 		}),
-		requireRole("mod"),
+		requireAccess("updates"),
 		idempotent(),
 		validate("param", idParam),
 		async (c) => {

@@ -9,7 +9,12 @@ import {
 } from "@hype/contracts/trade-close-schema";
 import { Hono } from "hono";
 
-import { type AppEnv, rateLimit, requireRole, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	rateLimit,
+	requireAccess,
+	validate,
+} from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import { closeStats } from "../../services/market/close-stats";
 
@@ -19,7 +24,7 @@ export const tradeClosesAdminRoutes = new Hono<AppEnv>().get(
 		response: closeStatsSchema,
 		summary: "How Outpost posts closed, per week: where they sold, or why",
 	}),
-	requireRole("admin"),
+	requireAccess("tradeCloses"),
 	rateLimit({
 		key: "admin.trade-closes",
 		max: 60,

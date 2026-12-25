@@ -24,6 +24,7 @@ import {
 	type searchLogs,
 	toServerLogDto,
 } from "./logs";
+import { ownerOnly, saveStaffAccess } from "./staff-access";
 import { liftTradeBan } from "./trade-bans";
 
 type UndoActor = StaffActor & { role: Role };
@@ -38,6 +39,13 @@ const notUndoable = () =>
 
 const alreadyUndone = () =>
 	new AdminError(409, "ALREADY_UNDONE", "This action was already undone.");
+
+/**
+ * Access is the owner's (#498), also when the owner who changed it has lost
+ * the role since, so that their entry no longer ranks above an admin.
+ */
+const mayReverse = (undo: LogDoc["undo"], role: Role): boolean =>
+	(undo as LogUndo | null | undefined)?.kind !== "access" || role === "root";
 
 /** Roles now of the staff members who did the actions, by user id. */
 async function rolesOf(
@@ -79,6 +87,7 @@ export async function toLogRowsWithUndo(
 		}
 		const last = d.undo && d.target ? changed.get(d.target) : undefined;
 		return last &&
+			mayReverse(d.undo, viewer.role) &&
 			last.getTime() <= d.createdAt.getTime() &&
 			!outranks(roles.get(String(d.actorId)), viewer.role)
 			? { state: "ready" }
@@ -92,6 +101,9 @@ export async function toLogRowsWithUndo(
 
 async function reverse(actor: UndoActor, undo: LogUndo, reason: string) {
 	switch (undo.kind) {
+		case "access":
+			await saveStaffAccess(actor, undo.key, undo.role, reason);
+			return;
 		case "content":
 			await staffRestoreContent(actor, undo.content, undo.id, reason);
 			return;
@@ -151,6 +163,9 @@ export async function undoStaffAction(
 	}
 	if (!(log.undo && log.target)) {
 		throw notUndoable();
+	}
+	if (!mayReverse(log.undo, actor.role)) {
+		throw ownerOnly();
 	}
 	if (log.undoneAt) {
 		throw alreadyUndone();

@@ -27,7 +27,9 @@ import Link from "next/link";
 import { Num } from "@/components/core/num";
 import { WAITING_VOTES_HREF } from "@/components/servers/admin/balance/balance-links";
 import { SkeletonOf } from "@/components/site/skullet";
+import { canUse } from "@/config/admin-access";
 import { WORKSHOP_REVIEW_PAGES } from "@/config/admin-tab-pages";
+import { useMe } from "@/hooks/use-me";
 
 import { useStaffQueues } from "./admin-sidebar";
 import { WORKSHOP_REVIEWS_NAV_ITEM } from "./workshop-reviews/workshop-reviews-nav";
@@ -201,10 +203,14 @@ export function QueueTiles() {
 
 /** One tile per queue, and a quiet line when nothing waits. */
 function Tiles({ counts }: { counts: StaffQueues }) {
-	// A queue without a count is not set up on this server: no tile.
+	const { data: me } = useMe();
+	const gallery = canUse(me, "gallery");
+	// A queue without a count is not set up on this server, and one the owner
+	// closed to the viewer's role (#498) can't be opened: no tile.
 	const queues = QUEUES.flatMap((q) => {
 		const n = counts[q.key];
-		return n === null ? [] : [{ ...q, n }];
+		const closed = q.key === "gallerySubmissions" && !gallery;
+		return n === null || closed ? [] : [{ ...q, n }];
 	});
 	const total = queues.reduce((sum, q) => sum + q.n, 0);
 	return (

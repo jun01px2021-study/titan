@@ -33,10 +33,11 @@ export function AdminSettingsSearch({ children }: { children: ReactNode }) {
 	const router = useRouter();
 	const { data: me } = useMe();
 	const role = me?.user?.role;
+	const access = me?.staffAccess;
 	const input = useRef<HTMLInputElement>(null);
 	const stop = useRef<(() => void) | undefined>(undefined);
 	const [query, setQuery] = useState("");
-	const entries = useMemo(() => settingEntries(role), [role]);
+	const entries = useMemo(() => settingEntries(role, access), [role, access]);
 	const found = matchEntries(entries, query, LIMIT);
 	const searching = query.trim() !== "";
 	const [first] = found;

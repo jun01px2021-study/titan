@@ -99,7 +99,8 @@ export function AdminSidebar({ role }: { role: string }) {
 	const pathname = usePathname();
 	const { isMobile, open } = useSidebar();
 	const flags = useFlags();
-	const groups = visibleAdminNavGroups(role, flags);
+	const { data: me } = useMe();
+	const groups = visibleAdminNavGroups(role, flags, me?.staffAccess);
 	const activeHref = activeAdminHref(pathname);
 	const { data: queues } = useStaffQueues();
 	const name = consoleName(role);

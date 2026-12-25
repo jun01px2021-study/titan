@@ -9,6 +9,10 @@ import {
 	type Role,
 } from "@hype/auth";
 import { GALLERY_VIDEO_PART_PATH } from "@hype/contracts/gallery-videos";
+import {
+	STAFF_ACCESS,
+	type StaffAccessKey,
+} from "@hype/contracts/staff-access";
 import { MAP_PARTS_PATH } from "@hype/contracts/staff-map-adds";
 import {
 	type mongoose,
@@ -24,6 +28,7 @@ import { type ZodType, z } from "zod";
 import { ENV } from "../env.server";
 import { auth } from "../services";
 import { staffGrantExpired } from "../services/core/roles";
+import { requiredRole } from "../services/core/staff-access";
 import {
 	gateClosed,
 	type StaffGate,
@@ -287,13 +292,11 @@ export const requireUser: MiddlewareHandler<AppEnv> = tagRoute(
 	{ kind: "auth", role: "user" }
 );
 
-/**
- * 401 unless signed in, 403 unless `user.role` ≥ min (user < mod < admin < root).
- * Staff need their second step, and confirm critical actions with it
- * (`lib/staff-gate.ts`). Staff mutations are written to the staff log
- * (`lib/staff-audit.ts`).
- */
-export const requireRole = (min: Role): MiddlewareHandler<AppEnv> =>
+const staffGuard = (
+	/** The lowest role that passes, asked on every request. */
+	lowest: () => Role | Promise<Role>,
+	meta: { feature?: StaffAccessKey; role: Role }
+): MiddlewareHandler<AppEnv> =>
 	markStaffAudited(
 		tagRoute<MiddlewareHandler<AppEnv>>(
 			async (c, next) => {
@@ -301,6 +304,7 @@ export const requireRole = (min: Role): MiddlewareHandler<AppEnv> =>
 				if (!user) {
 					throw unauthorized();
 				}
+				const min = await lowest();
 				if (!hasRole(user.role, min)) {
 					const closed = closedGateError(c.get("staffGate") ?? null, min);
 					c.set("staffRoleTooLow", !closed);
@@ -317,9 +321,29 @@ export const requireRole = (min: Role): MiddlewareHandler<AppEnv> =>
 				await confirmCritical(c);
 				await staffAuditTrail(c, next);
 			},
-			{ kind: "auth", role: min }
+			{ kind: "auth", ...meta }
 		)
 	);
+
+/**
+ * 401 unless signed in, 403 unless `user.role` ≥ min (user < mod < admin < root).
+ * Staff need their second step, and confirm critical actions with it
+ * (`lib/staff-gate.ts`). Staff mutations are written to the staff log
+ * (`lib/staff-audit.ts`).
+ */
+export const requireRole = (min: Role): MiddlewareHandler<AppEnv> =>
+	staffGuard(() => min, { role: min });
+
+/**
+ * `requireRole` with the lowest role the owner chose for a staff feature on
+ * /admin/staff/access (#498), the built-in one while nothing is saved. The API
+ * reference shows the built-in role.
+ */
+export const requireAccess = (key: StaffAccessKey): MiddlewareHandler<AppEnv> =>
+	staffGuard(() => requiredRole(key), {
+		feature: key,
+		role: STAFF_ACCESS[key].role,
+	});
 
 /** Non-null user (throws 401). Use inside handlers instead of `c.get("user")!`. */
 export function currentUser(c: Context<AppEnv>): AuthUser {

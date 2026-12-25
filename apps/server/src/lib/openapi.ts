@@ -24,6 +24,7 @@
  * `onError` instead.
  */
 
+import type { StaffAccessKey } from "@hype/contracts/staff-access";
 import type { Hono } from "hono";
 import { type ZodType, z } from "zod";
 import { AUTH_OPENAPI_PATHS } from "./openapi-auth";
@@ -38,6 +39,7 @@ import {
 type JsonSchema = Record<string, unknown>;
 
 interface AuthMeta {
+	feature?: StaffAccessKey;
 	role: string;
 	schemes: SecurityScheme[];
 }
@@ -248,6 +250,7 @@ function buildOperation(path: string, method: string, op: Operation) {
 }
 
 const authOf = (meta: Extract<RouteMeta, { kind: "auth" }>): AuthMeta => ({
+	feature: meta.feature,
 	role: meta.role,
 	schemes: meta.schemes ?? ["session"],
 });
@@ -290,7 +293,7 @@ function applyMeta(op: Operation, meta: RouteMeta | undefined) {
 }
 
 /** Operations of every documented `/api/*` route, keyed `"<METHOD> <path>"`. */
-function collectOperations(
+export function collectOperations(
 	// biome-ignore lint/suspicious/noExplicitAny: any Hono env
 	app: Hono<any, any, any>,
 	includeUnlisted: boolean

@@ -109,7 +109,9 @@ export function CommandPalette({
 	};
 	const staffRole = hasRole(viewer?.role, "mod") ? viewer?.role : null;
 	// Typed words go to the searches; before that, every page is listed.
-	const adminGroups = trimmed ? [] : visibleAdminNavGroups(viewer?.role, flags);
+	const adminGroups = trimmed
+		? []
+		: visibleAdminNavGroups(viewer?.role, flags, me?.staffAccess);
 	const pages = trimmed ? [] : navGroups;
 
 	return (
@@ -147,6 +149,7 @@ export function CommandPalette({
 				<CommandResults groups={groups} onPick={openFound} />
 				{staffRole && trimmed ? (
 					<ConsoleResults
+						access={me?.staffAccess}
 						empty={nothing}
 						onDone={close}
 						query={trimmed}

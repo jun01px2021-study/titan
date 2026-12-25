@@ -4,6 +4,7 @@
  * `describe()` is registered here by function identity; the generator walks
  * `app.routes` and looks each handler up. No route needs rewriting.
  */
+import type { StaffAccessKey } from "@hype/contracts/staff-access";
 import type { MiddlewareHandler } from "hono";
 import type { ZodType } from "zod";
 
@@ -56,6 +57,8 @@ export type RouteMeta =
 	| { kind: "validate"; schema: ZodType; target: ValidationTarget }
 	| {
 			kind: "auth";
+			/** Set by `requireAccess`: the owner can change `role` (#498). */
+			feature?: StaffAccessKey;
 			role: string;
 			/** Accepted schemes (any one suffices). Default `["session"]`. */
 			schemes?: SecurityScheme[];

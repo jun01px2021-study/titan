@@ -9,6 +9,8 @@
 //   GET    /:id/image             the picture                     uploader or staff
 //   DELETE /:id                   take back a pending or          uploader
 //                                 turned down one
+//   The /admin routes are "gallery" of @hype/contracts/staff-access: mod while
+//   the owner has not changed it (#498).
 //   GET    /admin                 the staff queue                 mod
 //   POST   /admin/:id/accept      onto the weare wall or into     mod
 //                                 its map's gallery
@@ -21,7 +23,6 @@
 //   DELETE /admin/map-pictures/:key/thumbnail  the usual one again  mod
 //
 // Sending a video in and watching it: ./gallery-videos.ts.
-import { hasRole } from "@hype/auth";
 import {
 	GALLERY_SUBMISSION_ERROR_CODES as CODES,
 	GALLERY_SUBMISSION_FIELDS as FIELDS,
@@ -55,13 +56,14 @@ import {
 	type AppEnv,
 	currentUser,
 	rateLimit,
-	requireRole,
+	requireAccess,
 	requireUser,
 	validate,
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { staffActorOf } from "../lib/staff-audit";
+import { mayUse } from "../services/core/staff-access";
 import {
 	clearMapThumbnail,
 	setMapThumbnail,
@@ -243,7 +245,7 @@ const playerRoutes = new Hono<AppEnv>()
 			const user = currentUser(c);
 			const image = await submissionImage(c.req.valid("param").id, {
 				id: user.id,
-				staff: hasRole(user.role, "mod"),
+				staff: await mayUse(user.role, "gallery"),
 			});
 			c.header("Cache-Control", "private, max-age=300");
 			c.header("Vary", "Cookie");
@@ -295,7 +297,7 @@ const staffRoutes = new Hono<AppEnv>()
 				"Staff queue of screenshot submissions by status (pending oldest first), with each uploader's history",
 			tags,
 		}),
-		requireRole("mod"),
+		requireAccess("gallery"),
 		staffLimit,
 		validate("query", galleryAdminQuerySchema),
 		async (c) => {
@@ -319,7 +321,7 @@ const staffRoutes = new Hono<AppEnv>()
 				"Accept a screenshot submission onto the We Are Titan wall or into its map's gallery",
 			tags,
 		}),
-		requireRole("mod"),
+		requireAccess("gallery"),
 		staffLimit,
 		idempotent(),
 		validate("param", gallerySubmissionIdParamSchema),
@@ -345,7 +347,7 @@ const staffRoutes = new Hono<AppEnv>()
 			summary: "Reject a screenshot submission",
 			tags,
 		}),
-		requireRole("mod"),
+		requireAccess("gallery"),
 		staffLimit,
 		idempotent(),
 		validate("param", gallerySubmissionIdParamSchema),
@@ -374,7 +376,7 @@ const staffRoutes = new Hono<AppEnv>()
 				"Take an accepted screenshot off the We Are Titan wall or out of its map's gallery",
 			tags,
 		}),
-		requireRole("mod"),
+		requireAccess("gallery"),
 		staffLimit,
 		idempotent(),
 		validate("param", gallerySubmissionIdParamSchema),
@@ -393,7 +395,7 @@ const staffRoutes = new Hono<AppEnv>()
 			summary: "Players stopped from sending in screenshots",
 			tags,
 		}),
-		requireRole("mod"),
+		requireAccess("gallery"),
 		staffLimit,
 		validate("query", noQuerySchema),
 		async (c) => {
@@ -413,7 +415,7 @@ const staffRoutes = new Hono<AppEnv>()
 			summary: "Stop a player from sending in screenshots",
 			tags,
 		}),
-		requireRole("mod"),
+		requireAccess("gallery"),
 		staffLimit,
 		idempotent(),
 		validate("param", galleryBanParamSchema),
@@ -435,7 +437,7 @@ const staffRoutes = new Hono<AppEnv>()
 			summary: "Let a player send in screenshots again",
 			tags,
 		}),
-		requireRole("mod"),
+		requireAccess("gallery"),
 		staffLimit,
 		idempotent(),
 		validate("param", galleryBanParamSchema),
@@ -454,7 +456,7 @@ const staffRoutes = new Hono<AppEnv>()
 			summary: "Make a picture of a map's gallery the map's thumbnail",
 			tags,
 		}),
-		requireRole("mod"),
+		requireAccess("gallery"),
 		staffLimit,
 		idempotent(),
 		validate("param", galleryPictureKeyParamSchema),
@@ -471,7 +473,7 @@ const staffRoutes = new Hono<AppEnv>()
 			summary: "Stop using a picture as its map's thumbnail",
 			tags,
 		}),
-		requireRole("mod"),
+		requireAccess("gallery"),
 		staffLimit,
 		idempotent(),
 		validate("param", galleryPictureKeyParamSchema),

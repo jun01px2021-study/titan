@@ -87,6 +87,7 @@ import {
 } from "./lib/openapi";
 import { keepPageCsp } from "./lib/page-csp";
 import { recordEconomy } from "./lib/request-log";
+import { listStaffRoutesOf } from "./lib/staff-routes";
 import { createLogDrain, type LogDrain } from "./lib/telemetry";
 import { apiRoutes } from "./routes";
 import { reportDiscordBotConfig } from "./routes/discord";
@@ -427,6 +428,8 @@ export function createApp() {
 		isGameServerRoute(c.req.path) ? next() : titleHolders(c, next)
 	);
 	app.route("/api", apiRoutes);
+	// /admin/staff/access shows the guards of these routes (#498).
+	listStaffRoutesOf(app);
 
 	// Machine-readable API description + reference page (generated from routes).
 	let spec: ReturnType<typeof generateOpenApi> | null = null;

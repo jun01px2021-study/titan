@@ -22,6 +22,7 @@ import { seenBadgesOf } from "../services/core/seen-badges";
 import { isPlus } from "../services/core/settings";
 import { rebirthsOf, shownLevel } from "../services/core/shown-level";
 import { showsSiteAds } from "../services/core/site-ads";
+import { savedStaffAccess } from "../services/core/staff-access";
 import { ownFlairRefOf } from "../services/flair/ref";
 import { newCopyCount } from "../services/inventory/new-copies";
 import { playingOf } from "../services/social/playing";
@@ -70,6 +71,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		ban,
 		contributors,
 		newItems,
+		staffAccess,
 		unreadNotifications,
 		unviewedNotifications,
 		welcomeBoost,
@@ -78,6 +80,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		contributorMarksByUserId([user.id]),
 		// The count on the Inventory row (#226).
 		newCopyCount(user.id),
+		// Players never see it: the menus of the staff console need it (#498).
+		gate ? savedStaffAccess() : null,
 		NotificationModel.countDocuments({ read: false, recipientId: user.id }),
 		NotificationModel.countDocuments({
 			recipientId: user.id,
@@ -111,6 +115,9 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		seenBadges: seenBadgesOf(profile),
 		// The website's ad slots (#953): the browser cannot tell (site-ads.ts).
 		showAds: showsSiteAds({ ageBracket: ageBracketOf(user), plus }),
+		...(staffAccess && Object.keys(staffAccess).length > 0
+			? { staffAccess }
+			: {}),
 		// The launcher shows every time in this zone (#960); unset is null.
 		timezone: profile?.settings?.timezone || null,
 		timezoneAuto: profile?.settings?.timezoneFixed !== true,

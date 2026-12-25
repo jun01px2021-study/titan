@@ -8,6 +8,7 @@ import {
 	FEATURE_FLAGS,
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
+import type { SavedStaffAccess } from "@hype/contracts/staff-access";
 import {
 	BellRingIcon,
 	CalendarClockIcon,
@@ -23,6 +24,7 @@ import {
 	TruckIcon,
 } from "lucide-react";
 
+import { pageMinRole } from "@/config/admin-access";
 import { visibleAdminNavGroups } from "@/config/admin-nav";
 
 import { EXTRA_PAGES } from "./admin-extra-pages";
@@ -440,17 +442,18 @@ const flagSummary = (text: string): string => text.split(CLAUSE_END)[0] ?? text;
 
 /** Every admin setting the viewer's role may change, each with its #anchor. */
 export function settingEntries(
-	role: string | null | undefined
+	role: string | null | undefined,
+	access?: SavedStaffAccess
 ): ConsoleEntry[] {
-	const forms = FORM_SETTINGS.filter((s) => hasRole(role, s.minRole)).map(
-		(s) => ({
-			href: `${s.page}#${s.anchor}`,
-			icon: s.icon,
-			keywords: `setting ${s.keywords}`,
-			sub: s.sub,
-			title: s.title,
-		})
-	);
+	const forms = FORM_SETTINGS.filter((s) =>
+		hasRole(role, pageMinRole(s.page, s.minRole, access))
+	).map((s) => ({
+		href: `${s.page}#${s.anchor}`,
+		icon: s.icon,
+		keywords: `setting ${s.keywords}`,
+		sub: s.sub,
+		title: s.title,
+	}));
 	const flagRows = hasRole(role, "admin")
 		? FEATURE_FLAG_KEYS.map((key) => ({
 				href: `/admin/flags#${flagAnchor(key)}`,
@@ -466,9 +469,10 @@ export function settingEntries(
 /** Every page and setting the viewer's role may open, pages first. */
 export function consoleEntries(
 	role: string | null | undefined,
-	flags: FeatureFlags
+	flags: FeatureFlags,
+	access?: SavedStaffAccess
 ): ConsoleEntry[] {
-	const pages = visibleAdminNavGroups(role, flags).flatMap((group) =>
+	const pages = visibleAdminNavGroups(role, flags, access).flatMap((group) =>
 		group.items.map((item) => ({
 			href: item.href as string,
 			icon: item.icon,
@@ -480,5 +484,5 @@ export function consoleEntries(
 	const extra = EXTRA_PAGES.filter((page) => hasRole(role, page.minRole)).map(
 		({ minRole: _minRole, ...page }) => page
 	);
-	return [...pages, ...extra, ...settingEntries(role)];
+	return [...pages, ...extra, ...settingEntries(role, access)];
 }

@@ -13,7 +13,12 @@ import {
 } from "@hype/contracts/overcharge-storm";
 import { Hono } from "hono";
 
-import { type AppEnv, rateLimit, requireRole, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	rateLimit,
+	requireAccess,
+	validate,
+} from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
@@ -38,7 +43,7 @@ export const stormsAdminRoutes = new Hono<AppEnv>()
 			response: staffStormsSchema,
 			summary: "Overcharge Storms: settings, players per hour and the plan",
 		}),
-		requireRole("admin"),
+		requireAccess("storms"),
 		async (c) => c.json(await staffStorms())
 	)
 	.patch(
@@ -47,7 +52,7 @@ export const stormsAdminRoutes = new Hono<AppEnv>()
 			response: staffStormsSchema,
 			summary: "Change how often and how long Overcharge Storms come",
 		}),
-		requireRole("admin"),
+		requireAccess("storms"),
 		writeLimit,
 		idempotent(),
 		validate("json", stormSettingsSchema),
@@ -60,7 +65,7 @@ export const stormsAdminRoutes = new Hono<AppEnv>()
 			response: staffStormsSchema,
 			summary: "Start an Overcharge Storm in 10 minutes",
 		}),
-		requireRole("admin"),
+		requireAccess("storms"),
 		writeLimit,
 		idempotent(),
 		async (c) => c.json(await startStorm(actorOf(c)))
@@ -75,7 +80,7 @@ export const stormsAdminRoutes = new Hono<AppEnv>()
 			response: staffStormsSchema,
 			summary: "Cancel an Overcharge Storm, or end the running one",
 		}),
-		requireRole("admin"),
+		requireAccess("storms"),
 		writeLimit,
 		idempotent(),
 		validate("param", stormIdParamSchema),

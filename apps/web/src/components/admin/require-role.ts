@@ -1,4 +1,9 @@
 import { hasRole, type Role } from "@hype/auth/role-rank";
+import {
+	accessRole,
+	type SavedStaffAccess,
+	type StaffAccessKey,
+} from "@hype/contracts/staff-access";
 import type { Route } from "next";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
@@ -20,8 +25,23 @@ import type { Me } from "@/lib/types";
  *   const me = await requireAdminRole("admin", "/admin/commerce");
  * }
  */
-export async function requireAdminRole(
+export const requireAdminRole = (
 	min: Role,
+	callbackURL?: Route | string
+): Promise<Me> => gate(() => min, callbackURL);
+
+/**
+ * `requireAdminRole` for a page that is one feature of
+ * `@hype/contracts/staff-access`: the role the owner chose on
+ * /admin/staff/access opens it (#498).
+ */
+export const requireAdminAccess = (
+	key: StaffAccessKey,
+	callbackURL?: Route | string
+): Promise<Me> => gate((saved) => accessRole(key, saved), callbackURL);
+
+async function gate(
+	lowest: (saved: SavedStaffAccess | undefined) => Role,
 	callbackURL?: Route | string
 ): Promise<Me> {
 	const me = await getMe();
@@ -29,10 +49,11 @@ export async function requireAdminRole(
 		const back = callbackURL ?? (await requestedAdminPath());
 		redirect(`/login?callbackURL=${encodeURIComponent(back)}`);
 	}
-	const gate = me.twoStep;
-	const closed = gate?.state === "confirm" || gate?.state === "setup";
-	// While it is closed `me.user.role` is "user"; the gate has the real one.
-	if (gate && closed && hasRole(gate.role, min)) {
+	const min = lowest(me.staffAccess);
+	const step = me.twoStep;
+	const closed = step?.state === "confirm" || step?.state === "setup";
+	// While it is closed `me.user.role` is "user"; `twoStep` has the real one.
+	if (step && closed && hasRole(step.role, min)) {
 		const next = callbackURL ?? (await requestedAdminPath());
 		redirect(`/two-step?next=${encodeURIComponent(next)}`);
 	}

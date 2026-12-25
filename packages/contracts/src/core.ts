@@ -7,6 +7,7 @@ import type { FlairLoadout } from "./flair-catalog";
 import type { ContributorTitleMode } from "./linked-accounts";
 import type { NameTags } from "./name-tags";
 import type { ContributorMark } from "./player-marks";
+import type { SavedStaffAccess } from "./staff-access";
 import type { HomeTitleHolder } from "./titles";
 import type { TitleRef } from "./titles-catalog";
 import type { MeTwoStep } from "./two-step";
@@ -173,6 +174,11 @@ export interface Me {
 	 * Absent from an older server: clients treat that as no.
 	 */
 	showAds?: boolean;
+	/**
+	 * Staff accounts only (#498): lowest role per feature where the owner
+	 * changed it, so menus show what the API allows. Absent without changes.
+	 */
+	staffAccess?: SavedStaffAccess;
 	/**
 	 * The account's zone ("Asia/Singapore"), null when unset (#960): picked in
 	 * settings, or on Auto the last one a browser of theirs reported.

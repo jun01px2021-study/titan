@@ -21,6 +21,7 @@ import {
 } from "@/config/admin-nav-bar";
 import { consoleName } from "@/config/console-name";
 import { useFlags } from "@/hooks/use-flags";
+import { useMe } from "@/hooks/use-me";
 
 import { useStaffQueues } from "./admin-sidebar";
 
@@ -58,7 +59,8 @@ export function AdminBottomTabs({ role }: { role: string }) {
 	const { openMobile, setOpenMobile } = useSidebar();
 	const { data: queues } = useStaffQueues();
 	const flags = useFlags();
-	const bar = adminBar(role, flags);
+	const { data: me } = useMe();
+	const bar = adminBar(role, flags, me?.staffAccess);
 	const sheet = moreSheetSections(bar);
 	const active = openMobile
 		? null

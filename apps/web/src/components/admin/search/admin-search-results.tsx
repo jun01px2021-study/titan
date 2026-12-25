@@ -8,6 +8,7 @@ import {
 	type AdminSearchResult,
 	recordNumberOf,
 } from "@hype/contracts/admin-search";
+import type { SavedStaffAccess } from "@hype/contracts/staff-access";
 import { Avatar, AvatarImage } from "@hype/ui/components/avatar";
 import {
 	CommandEmpty,
@@ -201,11 +202,14 @@ export function ConsoleEntryGroup({
  * what the console search finds for the same words, cut to the viewer's role.
  */
 export function ConsoleResults({
+	access,
 	empty,
 	onDone,
 	query,
 	role,
 }: {
+	/** `me.staffAccess`: what the owner changed (#498). */
+	access?: SavedStaffAccess;
 	/** The site itself found nothing: say so when the console did not either. */
 	empty: boolean;
 	onDone: () => void;
@@ -215,7 +219,10 @@ export function ConsoleResults({
 	const flags = useFlags();
 	const open = useOpenConsole();
 	const { groups, searching } = useAdminSearch(query);
-	const entries = useMemo(() => consoleEntries(role, flags), [role, flags]);
+	const entries = useMemo(
+		() => consoleEntries(role, flags, access),
+		[role, flags, access]
+	);
 	const local = matchEntries(entries, query, SITE_LIMIT);
 	const pick = (href: string) => {
 		onDone();

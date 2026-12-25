@@ -18,6 +18,7 @@ import {
 	cacheFor,
 	currentUser,
 	rateLimit,
+	requireAccess,
 	requireRole,
 	safeEqual,
 	unauthorized,
@@ -50,12 +51,12 @@ export const contentRoutes = new Hono<AppEnv>()
 		}
 	)
 	/**
-	 * PUT /api/admin/alerts/:key — admin+ (legacy also let moderators edit
+	 * PUT /api/admin/alerts/:key — "siteAlerts" (#498), admin+ by default (legacy also let moderators edit
 	 * site-wide banners; see docs/staff-roles.md). Empty title/message = hidden.
 	 */
 	.put(
 		"/alerts/:key",
-		requireRole("admin"),
+		requireAccess("siteAlerts"),
 		idempotent(),
 		validate("param", z.object({ key: z.enum(SITE_ALERT_KEY_VALUES) })),
 		validate("json", alertInputSchema),
@@ -71,7 +72,7 @@ export const contentRoutes = new Hono<AppEnv>()
 		}
 	)
 	/**
-	 * PUT /api/admin/promos/:key { enabled } — admin+ (like the alerts). Turns
+	 * PUT /api/admin/promos/:key { enabled } — "siteAlerts" too. Turns
 	 * a fixed-copy cross-promotion (the Renown card) on or off; it is served
 	 * with the public alerts (`promos`).
 	 */
@@ -81,7 +82,7 @@ export const contentRoutes = new Hono<AppEnv>()
 			response: promoResponse,
 			summary: "Turn a cross-promotion on or off",
 		}),
-		requireRole("admin"),
+		requireAccess("siteAlerts"),
 		idempotent(),
 		validate("param", z.object({ key: z.enum(SITE_PROMO_KEY_VALUES) })),
 		validate("json", promoInputSchema),
@@ -113,7 +114,7 @@ export const contentRoutes = new Hono<AppEnv>()
 		validate("json", z.object({ markdown: z.string().max(10_000) })),
 		(c) => c.json({ html: renderMarkdown(c.req.valid("json").markdown) })
 	)
-	/** GET /api/admin/discord/channels — mod+. */
+	/** GET /api/admin/discord/channels — "discord" (#498), mod+ by default. */
 	.get(
 		"/discord/channels",
 		describe({
@@ -129,18 +130,18 @@ export const contentRoutes = new Hono<AppEnv>()
 			}),
 			summary: "Discord announcement channels (configured webhooks)",
 		}),
-		requireRole("mod"),
+		requireAccess("discord"),
 		(c) =>
 			c.json({ channels: listChannels(), defaultColor: DEFAULT_DISCORD_COLOR })
 	)
-	/** POST /api/admin/discord/announce { channel, title, message, url?, thumbnail?, color } — mod+. */
+	/** POST /api/admin/discord/announce { channel, title, message, url?, thumbnail?, color } — "discord". */
 	.post(
 		"/discord/announce",
 		describe({
 			response: okResponse,
 			summary: "Post a staff announcement embed to a Discord channel",
 		}),
-		requireRole("mod"),
+		requireAccess("discord"),
 		rateLimit({ key: "admin.discord", max: 10, windowMs: 10 * 60_000 }),
 		idempotent(),
 		validate("json", discordAnnounceSchema),

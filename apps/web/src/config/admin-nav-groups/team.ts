@@ -1,10 +1,12 @@
 import {
 	ActivityIcon,
+	KeyRoundIcon,
 	MailIcon,
 	ScrollTextIcon,
 	ShieldIcon,
 	ToggleRightIcon,
 } from "lucide-react";
+import type { Route } from "next";
 
 import { APPLICATIONS_NAV_ITEM } from "@/components/admin/applications/applications-nav";
 import type { AdminNavGroup } from "@/config/admin-nav-types";
@@ -19,6 +21,15 @@ export const TEAM_NAV: AdminNavGroup = {
 			icon: ShieldIcon,
 			minRole: "mod",
 			title: "Team",
+		},
+		{
+			description: "Which staff role may do what",
+			href: "/admin/staff/access" as Route,
+			icon: KeyRoundIcon,
+			keywords: "permissions rights roles moderator admin owner matrix",
+			// Everyone on the team reads it; only owners change it.
+			minRole: "mod",
+			title: "Staff access",
 		},
 		APPLICATIONS_NAV_ITEM,
 		{

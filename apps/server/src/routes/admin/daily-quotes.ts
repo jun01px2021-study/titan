@@ -14,7 +14,12 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type AppEnv, rateLimit, requireRole, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	rateLimit,
+	requireAccess,
+	validate,
+} from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
@@ -42,7 +47,7 @@ export const dailyQuotesAdminRoutes = new Hono<AppEnv>()
 			response: staffDailyQuotesSchema,
 			summary: "Every quote of the day, by speaker",
 		}),
-		requireRole("mod"),
+		requireAccess("dailyQuotes"),
 		async (c) => c.json({ items: await listDailyQuotes() })
 	)
 	.post(
@@ -53,7 +58,7 @@ export const dailyQuotesAdminRoutes = new Hono<AppEnv>()
 			status: 201,
 			summary: "Add a quote of the day",
 		}),
-		requireRole("mod"),
+		requireAccess("dailyQuotes"),
 		writeLimit,
 		idempotent(),
 		validate("json", dailyQuoteInputSchema),
@@ -67,7 +72,7 @@ export const dailyQuotesAdminRoutes = new Hono<AppEnv>()
 			response: staffDailyQuoteSchema,
 			summary: "Change a quote of the day, or switch it on or off",
 		}),
-		requireRole("mod"),
+		requireAccess("dailyQuotes"),
 		writeLimit,
 		idempotent(),
 		validate("param", idParam),
@@ -88,7 +93,7 @@ export const dailyQuotesAdminRoutes = new Hono<AppEnv>()
 			response: z.object({ ok: z.literal(true) }),
 			summary: "Remove a quote of the day for good",
 		}),
-		requireRole("mod"),
+		requireAccess("dailyQuotes"),
 		writeLimit,
 		idempotent(),
 		validate("param", idParam),

@@ -10,7 +10,7 @@ import {
 } from "@hype/contracts/helpers";
 import { Hono } from "hono";
 
-import { type AppEnv, requireRole, validate } from "../../lib/http";
+import { type AppEnv, requireAccess, validate } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
 import {
 	helperCandidates,
@@ -25,7 +25,7 @@ export const helperAdminRoutes = new Hono<AppEnv>()
 			response: helperCandidatesSchema,
 			summary: "Players at the top helper levels, most thanked first",
 		}),
-		requireRole("mod"),
+		requireAccess("helpers"),
 		async (c) => c.json(await helperCandidates())
 	)
 	.get(
@@ -34,7 +34,7 @@ export const helperAdminRoutes = new Hono<AppEnv>()
 			response: helperThankersSchema,
 			summary: "The newcomers who thanked a player, newest first",
 		}),
-		requireRole("mod"),
+		requireAccess("helpers"),
 		validate("param", idParam),
 		async (c) => c.json(await helperThankers(c.req.valid("param").id))
 	);

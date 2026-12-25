@@ -39,8 +39,10 @@ const NOT_LEDGER = new Set<string>([
 	// moves. `chemistry.purchase` there is also the gems debit, so it stays.
 	"chemistry.drop",
 	"chemistry.grant",
-	// What a staff log line is about (admin/log-undo.ts, forum/staff-actions.ts):
+	// What a staff log line is about (admin/log-undo.ts, admin/staff-access.ts,
+	// forum/staff-actions.ts):
 	// the `target` after a line that ends in "reason: ...".
+	"access:",
 	"flag:",
 	"reply:",
 	"thread:",

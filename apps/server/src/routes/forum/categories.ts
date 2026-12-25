@@ -13,7 +13,7 @@ import {
 	cacheFor,
 	currentUser,
 	rateLimit,
-	requireRole,
+	requireAccess,
 	requireUser,
 	validate,
 } from "../../lib/http";
@@ -95,7 +95,7 @@ export const forumCategoryRoutes = new Hono<AppEnv>()
 	.post(
 		"/",
 		describe({ status: 201 }),
-		requireRole("admin"),
+		requireAccess("forumTags"),
 		idempotent(),
 		validate("json", categorySchema),
 		async (c) =>
@@ -103,7 +103,7 @@ export const forumCategoryRoutes = new Hono<AppEnv>()
 	)
 	.patch(
 		"/:id",
-		requireRole("admin"),
+		requireAccess("forumTags"),
 		idempotent(),
 		validate("param", idParam),
 		validate("json", categorySchema.partial()),
@@ -118,7 +118,7 @@ export const forumCategoryRoutes = new Hono<AppEnv>()
 	)
 	.delete(
 		"/:id",
-		requireRole("admin"),
+		requireAccess("forumTags"),
 		idempotent(),
 		validate("param", idParam),
 		async (c) =>

@@ -3,7 +3,9 @@ import {
 	defaultFeatureFlags,
 	type FeatureFlags,
 } from "@hype/contracts/flag-registry";
+import type { SavedStaffAccess } from "@hype/contracts/staff-access";
 
+import { pageMinRole } from "./admin-access";
 import { COMMUNITY_NAV } from "./admin-nav-groups/community";
 import { CONTRACTS_NAV } from "./admin-nav-groups/contracts";
 import { MAPS_NAV } from "./admin-nav-groups/maps";
@@ -45,17 +47,21 @@ export const adminNavGroups: AdminNavGroup[] = [
 
 /**
  * Groups and items the role may open with these feature flags (registry
- * defaults until they have loaded; empty groups dropped).
+ * defaults until they have loaded; empty groups dropped). `access` is what the
+ * owner changed on /admin/staff/access (`me.staffAccess`).
  */
 export function visibleAdminNavGroups(
 	role: string | null | undefined,
-	flags: FeatureFlags = defaultFeatureFlags()
+	flags: FeatureFlags = defaultFeatureFlags(),
+	access?: SavedStaffAccess
 ): AdminNavGroup[] {
 	return adminNavGroups
 		.map((g) => ({
 			...g,
 			items: g.items.filter(
-				(i) => hasRole(role, i.minRole) && !(i.flag && !flags[i.flag])
+				(i) =>
+					hasRole(role, pageMinRole(i.href, i.minRole, access)) &&
+					!(i.flag && !flags[i.flag])
 			),
 		}))
 		.filter((g) => g.items.length > 0);

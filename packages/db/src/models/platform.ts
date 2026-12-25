@@ -230,3 +230,22 @@ featureFlagSchema.index({ key: 1 }, { unique: true });
 
 export const FeatureFlagModel = defineModel("FeatureFlag", featureFlagSchema);
 export type FeatureFlag = InferSchemaType<typeof featureFlagSchema>;
+
+/**
+ * StaffAccess: the lowest role the owner saved for one staff feature
+ * (`@hype/contracts/staff-access`, #498). A feature without a row uses the
+ * built-in role; read by `apps/server/src/services/core/staff-access.ts`.
+ */
+const staffAccessSchema = new Schema(
+	{
+		key: { required: true, type: String },
+		role: { enum: ["mod", "admin", "root"], required: true, type: String },
+		updatedAt: { default: Date.now, required: true, type: Date },
+		updatedBy: { ref: "User", type: Schema.Types.ObjectId },
+	},
+	{ collection: "staff_access", versionKey: false }
+);
+staffAccessSchema.index({ key: 1 }, { unique: true });
+
+export const StaffAccessModel = defineModel("StaffAccess", staffAccessSchema);
+export type StaffAccess = InferSchemaType<typeof staffAccessSchema>;

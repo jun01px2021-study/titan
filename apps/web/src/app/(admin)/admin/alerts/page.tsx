@@ -2,7 +2,7 @@ import type { SiteAlerts } from "@hype/contracts/admin";
 import type { Metadata } from "next";
 import { AlertForm } from "@/components/admin/alert-form";
 import { RenownPromoForm } from "@/components/admin/promo-form";
-import { requireAdminRole } from "@/components/admin/require-role";
+import { requireAdminAccess } from "@/components/admin/require-role";
 import { AdminSettingsSearch } from "@/components/admin/search/admin-settings-search";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { apiGetForPage } from "@/lib/api";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Site alerts" };
 
 /** Legacy alert.php / external/admin/alert.php. */
 export default async function AdminAlertsPage() {
-	await requireAdminRole("admin", "/admin/alerts");
+	await requireAdminAccess("siteAlerts", "/admin/alerts");
 	const alerts = await apiGetForPage<SiteAlerts>("/api/admin/alerts");
 	return (
 		<PageContainer className="space-y-8">

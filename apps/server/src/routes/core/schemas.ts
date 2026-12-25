@@ -3,6 +3,7 @@
 import { AGE_BRACKETS } from "@hype/contracts/age";
 import { AVATAR_CLASSES } from "@hype/contracts/avatar-choice";
 import { flairLoadoutSchema } from "@hype/contracts/flair";
+import { savedStaffAccessSchema } from "@hype/contracts/staff-access-schemas";
 import { STAFF_GATE_STATES } from "@hype/contracts/two-step";
 import { wardrobeLoadoutSchema } from "@hype/contracts/wardrobe";
 import { WELCOME_BOOST_KINDS } from "@hype/contracts/welcome-boost";
@@ -107,6 +108,11 @@ export const meResponse = z.object({
 	seenBadges: z
 		.array(z.string())
 		.describe('"New" badge ids this account has opened'),
+	staffAccess: savedStaffAccessSchema
+		.optional()
+		.describe(
+			"Lowest role per staff feature the owner changed; staff accounts only"
+		),
 	timezone: z
 		.string()
 		.nullable()

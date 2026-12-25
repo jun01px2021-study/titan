@@ -13,7 +13,12 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 
-import { type AppEnv, rateLimit, requireRole, validate } from "../../lib/http";
+import {
+	type AppEnv,
+	rateLimit,
+	requireAccess,
+	validate,
+} from "../../lib/http";
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import {
@@ -40,7 +45,7 @@ export const seasonalEventsAdminRoutes = new Hono<AppEnv>()
 			response: staffSeasonalEventsSchema,
 			summary: "Every seasonal event, drafts too, newest first",
 		}),
-		requireRole("admin"),
+		requireAccess("seasonalEvents"),
 		async (c) => c.json({ items: await listStaffSeasonalEvents() })
 	)
 	.post(
@@ -50,7 +55,7 @@ export const seasonalEventsAdminRoutes = new Hono<AppEnv>()
 			status: 201,
 			summary: "Add a seasonal event",
 		}),
-		requireRole("admin"),
+		requireAccess("seasonalEvents"),
 		writeLimit,
 		idempotent(),
 		validate("json", seasonalEventInputSchema),
@@ -64,7 +69,7 @@ export const seasonalEventsAdminRoutes = new Hono<AppEnv>()
 			response: staffSeasonalEventSchema,
 			summary: "Change a seasonal event",
 		}),
-		requireRole("admin"),
+		requireAccess("seasonalEvents"),
 		writeLimit,
 		idempotent(),
 		validate("param", idParam),
@@ -85,7 +90,7 @@ export const seasonalEventsAdminRoutes = new Hono<AppEnv>()
 			response: z.object({ ok: z.literal(true) }),
 			summary: "Delete a seasonal event for good",
 		}),
-		requireRole("admin"),
+		requireAccess("seasonalEvents"),
 		writeLimit,
 		idempotent(),
 		validate("param", idParam),
