@@ -10,6 +10,7 @@ import {
 import { numberMembers } from "@hype/db/lib/member-numbers-sweep";
 
 import { ENV } from "../env.server";
+import { firstLookAtTiers } from "../services/achievements/catch-up";
 import {
 	ACCOUNT_MOVES_JOB,
 	resumeAccountMoves,
@@ -393,6 +394,23 @@ export const catchUpMedalsJob = defineJob({
 });
 
 /**
+ * Achievement coins (#343, services/achievements/catch-up.ts): every day at
+ * 05:10 UTC, notes the coins of players nobody looked at yet, and of an
+ * achievement that is new, without telling anyone: they had those already.
+ * What they earn from then on is told. Idempotent.
+ */
+export const firstLookAtTiersJob = defineJob({
+	name: "achievements-first-look",
+	async run(ctx) {
+		const result = await firstLookAtTiers(ctx.signal);
+		ctx.log("achievement coins looked at", { ...result });
+		return result;
+	},
+	schedule: "10 5 * * *",
+	timeoutMs: 30 * 60_000,
+});
+
+/**
  * Titan 3D avatars (#1833, services/core/avatar-look.ts): a backdrop that went
  * without its player changing anything (Titan+ ended, the item was sold)
  * leaves their avatar too, and a picture that could not be drawn is drawn.
@@ -423,5 +441,6 @@ export const coreJobs: Job[] = [
 	syncRoleTitles,
 	fillItemGapsJob,
 	catchUpMedalsJob,
+	firstLookAtTiersJob,
 	syncAvatarLooksJob,
 ];

@@ -3,6 +3,7 @@
 import { GameQuestStateModel, PlayerQuestModel, ProfileModel } from "@hype/db";
 import { QUESTS } from "@hype/game-contract";
 
+import { syncTiersSoon } from "../../achievements/sync-soon";
 import { addGuildXp } from "../../guilds/xp";
 import { paySponsored } from "../../sponsored-quests/payout";
 import type { EventCtx } from "../core/registry";
@@ -73,6 +74,8 @@ export async function completeQuest(
 		"stats.questsCompleted",
 		profile?.stats?.questsCompleted ?? 0
 	);
+	// The Contractor coin counts these with the contract runs.
+	syncTiersSoon(owner.userId, session);
 	const state = await GameQuestStateModel.findOne(
 		{ userId: owner.userId },
 		{ milestone: 1 },

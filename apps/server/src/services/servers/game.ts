@@ -3,6 +3,7 @@
 // heartbeat_seed) or poll (rcon, news, updates). Authenticated per server
 // with a random Bearer token whose sha256 is stored on GameServer.apiKeyHash
 // (./tokens.ts).
+import { hoursPlayed } from "@hype/contracts/achievements";
 import {
 	isSecretRcon,
 	redactRcon,
@@ -22,6 +23,7 @@ import {
 import { recordTitan3Activity } from "@hype/db/lib/member-numbers";
 import { tryToSteamId64 } from "@hype/db/lib/steamid";
 
+import { tierStepsSoon } from "../achievements/sync-soon";
 import { showRconAnswer } from "./console/answer";
 import { applyLiveChange } from "./live-state/store";
 import type { SnapshotInput, Stamp } from "./live-state/types";
@@ -227,7 +229,17 @@ export async function addPlaytime(input: {
 		},
 		{ returnDocument: "after", upsert: true }
 	).lean();
-	return doc ? { total: doc.total } : null;
+	if (!doc) {
+		return null;
+	}
+	tierStepsSoon(users.get(steamId), [
+		{
+			achievement: "overtime",
+			after: hoursPlayed(doc.total),
+			before: hoursPlayed(doc.total - total),
+		},
+	]);
+	return { total: doc.total };
 }
 
 /* ---------------------------------- seeds --------------------------------- */

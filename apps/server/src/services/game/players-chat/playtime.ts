@@ -17,6 +17,7 @@
 // - adds the seconds that count for the battle streak (battle-streak.ts);
 // - hands the clamped seconds to registered listeners (economy derives the
 //   time-based rewards from the non-AFK seconds, §6.1).
+import { hoursPlayed } from "@hype/contracts/achievements";
 import { GamePlaytimeDayModel, ServerPlaytimeModel } from "@hype/db";
 import {
 	PLAYTIME_KEYS,
@@ -25,6 +26,7 @@ import {
 	WEEKLY_REWARD_TIERS,
 } from "@hype/game-contract";
 
+import { tierStepsSoon } from "../../achievements/sync-soon";
 import { sharePlaytime } from "../../social/moment-events-more";
 import {
 	type CounterWindow,
@@ -224,6 +226,17 @@ async function handlePlaytime(
 				now: ctx.occurredAt,
 				session: ctx.session,
 			});
+			tierStepsSoon(
+				ctx.userId,
+				[
+					{
+						achievement: "overtime",
+						after: hoursPlayed(total),
+						before: hoursPlayed(total - kept.total),
+					},
+				],
+				ctx.session
+			);
 		}
 	}
 	const weekly = await secondsSinceTx(ctx, steamId, 7);

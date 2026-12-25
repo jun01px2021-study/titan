@@ -14,6 +14,7 @@ import {
 } from "./lib/health";
 import { assertCriticalIndexes } from "./lib/indexes";
 import { createShutdown } from "./lib/shutdown";
+import { startAchievementSync } from "./services/achievements/sync-soon";
 import { startEmailPipeline } from "./services/email";
 import { logGameError } from "./services/game/core/log";
 import {
@@ -52,10 +53,11 @@ await assertCriticalIndexes();
 // no-op before; it answers "disabled" when useSend is not configured).
 startEmailPipeline();
 
-// Medals arrive as they are earned (#226); before the jobs, whose change
-// stream has the medal routes.
+// Medals arrive as they are earned (#226) and a new achievement coin tells its
+// player (#343); before the jobs, whose change stream has the routes of both.
 if (ENV.NODE_ENV !== "test") {
 	startMedalSync();
+	startAchievementSync();
 }
 
 if (ENV.JOBS_ENABLED !== false && ENV.NODE_ENV !== "test") {

@@ -5,8 +5,9 @@
  *
  * Every achievement reads a number the profile API already returns
  * (`/api/social/profiles/:steamId`), so nothing here needs a new endpoint.
- * A coin follows its live number: until the server stores struck coins, a
- * number that drops (a deleted post) can take a coin back.
+ * A coin follows its live number: a number that drops (a deleted post) can
+ * take a coin back. The server only remembers which coins it has told the
+ * player about, each one once (#343, `achievement_tiers`).
  */
 import { compactNumber, fullNumber } from "./number-format";
 
@@ -327,6 +328,24 @@ export function achievementState(
 		value,
 	};
 }
+
+/** Whether a number that went from `before` to `after` earned a new coin. */
+export function reachesGoal(
+	achievementId: string,
+	before: number,
+	after: number
+): boolean {
+	const achievement = ACHIEVEMENTS.find((a) => a.id === achievementId);
+	return (
+		achievement !== undefined &&
+		achievementState(achievement, after).tier >
+			achievementState(achievement, before).tier
+	);
+}
+
+/** Seconds played as the hours a profile shows (one decimal). */
+export const hoursPlayed = (seconds: number): number =>
+	Math.round((seconds / 3600) * 10) / 10;
 
 /** Where every achievement stands for a profile. */
 export function achievementStates(

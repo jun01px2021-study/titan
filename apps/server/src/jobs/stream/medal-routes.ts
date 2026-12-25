@@ -14,7 +14,7 @@ import {
 	DonationModel,
 	GamePresenceModel,
 	ItemHistoryModel,
-	mongoose,
+	type mongoose,
 	ProfileModel,
 	RebirthModel,
 	SeasonBadgeModel,
@@ -27,26 +27,12 @@ import {
 	UserChallengeModel,
 } from "@hype/db";
 
-import type { ChangeEvent } from "../../lib/change-stream";
 import { CARD_SERIES, legacyIdFilter } from "../../services/inventory/catalog";
 import { medalSyncOn, syncMedalsSoon } from "../../services/medals/sync-soon";
+import { CHANGED, type PlayerSource, playersOf } from "./player-rows";
 import type { StreamRoute } from "./watcher";
 
-interface MedalSource extends Pick<StreamRoute, "fields" | "match"> {
-	model: { collection: { collectionName: string } };
-	/** Inserts only when absent. */
-	operations?: StreamRoute["operations"];
-	/** The row's fields that name the player by Steam id… */
-	steamIds?: readonly string[];
-	/** …or by user id. `userId` when neither is given. */
-	userIds?: readonly string[];
-	/** Rows that count, read as they are now. */
-	where?: Record<string, unknown>;
-}
-
-const CHANGED = ["insert", "update"] as const;
-
-const SOURCES: readonly MedalSource[] = [
+const SOURCES: readonly PlayerSource[] = [
 	// Donor
 	{ model: DonationModel },
 	{
@@ -103,44 +89,7 @@ const SOURCES: readonly MedalSource[] = [
 	{ model: GamePresenceModel, steamIds: ["steamId"] },
 ];
 
-/** The user ids of the players the changed rows name, once each. */
-async function playersOf(
-	source: MedalSource,
-	changes: readonly ChangeEvent[]
-): Promise<Set<string>> {
-	const ids = changes.map((change) => change.documentKey?._id);
-	const steam = source.steamIds ?? [];
-	const users = source.userIds ?? (source.steamIds ? [] : ["userId"]);
-	const rows = await mongoose.connection
-		.collection(source.model.collection.collectionName)
-		.find(
-			{ $and: [{ _id: { $in: ids as never[] } }, source.where ?? {}] },
-			{
-				projection: Object.fromEntries([...steam, ...users].map((f) => [f, 1])),
-			}
-		)
-		.toArray();
-	const values = (fields: readonly string[]): string[] =>
-		rows.flatMap((row) =>
-			fields.flatMap((field) => (row[field] ? [String(row[field])] : []))
-		);
-	const players = new Set(values(users));
-	const steamIds = [...new Set(values(steam))];
-	if (steamIds.length > 0) {
-		const profiles = await ProfileModel.find(
-			{ steamId: { $in: steamIds } },
-			{ userId: 1 }
-		).lean<{ userId?: mongoose.Types.ObjectId | null }[]>();
-		for (const { userId } of profiles) {
-			if (userId) {
-				players.add(String(userId));
-			}
-		}
-	}
-	return players;
-}
-
-function medalRoute(source: MedalSource): StreamRoute {
+function medalRoute(source: PlayerSource): StreamRoute {
 	const collection = source.model.collection.collectionName;
 	return {
 		collection,
@@ -172,7 +121,7 @@ export async function medalRoutes(): Promise<StreamRoute[]> {
 	)
 		.sort({ _id: 1 })
 		.lean<{ _id: mongoose.Types.ObjectId }[]>();
-	const cardSource: MedalSource = {
+	const cardSource: PlayerSource = {
 		match: { "fullDocument.itemId": { $in: cards.map((card) => card._id) } },
 		model: ItemHistoryModel,
 		userIds: ["holderId", "fromUserId"],

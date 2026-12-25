@@ -3,7 +3,6 @@
 // ones and all of them by group. Only shows: a coin follows its number.
 import {
 	ACHIEVEMENT_GROUPS,
-	type AchievementNumbers,
 	type AchievementState,
 	achievementStates,
 	bestCoins,
@@ -15,16 +14,9 @@ import {
 import { compactNumber, fullNumber } from "@hype/contracts/number-format";
 
 import { notFound } from "../../../lib/http";
-import { activityCounts } from "../../social/activity-score";
-import { playtimeOf } from "../../social/profile-analysis";
-import { buildStats } from "../../social/profile-career";
-import { casinoStats } from "../../social/profile-extras";
-import {
-	loadProfileDoc,
-	PROFILE_AGGREGATES_TTL_MS,
-} from "../../social/profiles";
+import { achievementNumbersOf } from "../../achievements/numbers";
+import { PROFILE_AGGREGATES_TTL_MS } from "../../social/profiles";
 import { cached, clearCache } from "../../stats/cache";
-import { contractRunsOf } from "../../stats/contracts-done";
 import type { MenuPlayer, MenuRow, MenuScreen, PlayerMenu } from "./types";
 
 const TITLE = "Achievements";
@@ -37,28 +29,6 @@ const ONE_PAGE = "a:";
 
 const metalName = (tier: number): string => COIN_METALS[tier]?.name ?? "";
 
-/**
- * The numbers of the profile view (`getProfileView`), from the same functions,
- * without its ranks, items and tags: those cost more than all of these.
- */
-async function numbersOf({
-	steamId,
-	userId,
-}: MenuPlayer): Promise<AchievementNumbers> {
-	const [profile, activity, casino, playtime, runs] = await Promise.all([
-		loadProfileDoc(steamId),
-		activityCounts(userId),
-		casinoStats(userId),
-		playtimeOf(steamId),
-		contractRunsOf(userId),
-	]);
-	return {
-		activity,
-		casino,
-		stats: buildStats(profile, playtime?.total ?? null, runs),
-	};
-}
-
 /** Counted again on the first page only, so walking through the pages is cheap. */
 function statesOf(
 	player: MenuPlayer,
@@ -69,7 +39,7 @@ function statesOf(
 		clearCache(key);
 	}
 	return cached(key, PROFILE_AGGREGATES_TTL_MS, async () =>
-		achievementStates(await numbersOf(player))
+		achievementStates(await achievementNumbersOf(player))
 	);
 }
 

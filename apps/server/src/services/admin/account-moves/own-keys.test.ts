@@ -18,6 +18,7 @@ const BY_USER = { $in: [subject.userId, String(subject.userId)] };
 
 /** Collections with hundreds of thousands of rows or more on titan.tf. */
 const LARGE = [
+	"achievement_tiers",
 	"chat_messages",
 	"item_drops",
 	"medal_grants",

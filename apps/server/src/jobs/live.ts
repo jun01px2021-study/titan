@@ -6,6 +6,7 @@ import { log } from "evlog";
 
 import type { ChangeEvent } from "../lib/change-stream";
 import { type Dispatcher, startDispatcher } from "./queue/dispatcher";
+import { achievementRoutes } from "./stream/achievement-routes";
 import { armRules } from "./stream/arm-rules";
 import { armRoute } from "./stream/arming";
 import { medalRoutes } from "./stream/medal-routes";
@@ -45,7 +46,10 @@ export function queueRoute(dispatcher: Dispatcher): StreamRoute {
 	};
 }
 
-/** Every route of the job stream but the medals' (./stream/medal-routes.ts). */
+/**
+ * Every route of the job stream but those of the medals and the achievement
+ * coins (./stream/medal-routes.ts, ./stream/achievement-routes.ts).
+ */
 export const jobStreamRoutes = (dispatcher: Dispatcher): StreamRoute[] => [
 	queueRoute(dispatcher),
 	...armRules.map(armRoute),
@@ -71,7 +75,11 @@ export async function startLiveJobs(
 	const dispatcher = startDispatcher();
 	let stream: JobStream | null = null;
 	try {
-		const routes = [...jobStreamRoutes(dispatcher), ...(await medalRoutes())];
+		const routes = [
+			...jobStreamRoutes(dispatcher),
+			...(await medalRoutes()),
+			...achievementRoutes(),
+		];
 		stream = await startJobStream(routes, {
 			...options,
 			onState: (up) => dispatcher.setStreamUp(up),

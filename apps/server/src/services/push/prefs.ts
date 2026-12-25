@@ -56,6 +56,7 @@ const PARTY_TYPES: ReadonlySet<string> = new Set([
 ]);
 /** Rewards are stored as activity but belong to the Items switch. */
 const REWARD_TYPES: ReadonlySet<string> = new Set([
+	"achievement.tier",
 	"boost.start",
 	"boost.welcome",
 	"flair.season-reward",

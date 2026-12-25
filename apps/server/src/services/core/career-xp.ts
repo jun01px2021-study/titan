@@ -10,6 +10,7 @@ import { careerMedalReached } from "@hype/contracts/medal-items";
 import { rebirthBoost } from "@hype/contracts/rebirth";
 import { type mongoose, ProfileModel } from "@hype/db";
 
+import { tierStepsSoon } from "../achievements/sync-soon";
 import { syncMedalsSoon } from "../medals/sync-soon";
 import { shareLevelUp } from "../social/moment-events";
 import { calculateLevel } from "./level";
@@ -99,9 +100,21 @@ export async function raiseCareerXp(
 	}
 	await recordXpEntry(userId, xp, after.score, line, session);
 	const lifetime = calculateLevel(after.score);
-	if (careerMedalReached(calculateLevel(after.score - xp), lifetime)) {
+	const lifetimeBefore = calculateLevel(after.score - xp);
+	if (careerMedalReached(lifetimeBefore, lifetime)) {
 		syncMedalsSoon(userId, session);
 	}
+	tierStepsSoon(
+		userId,
+		[
+			{
+				achievement: "climbing-the-ladder",
+				after: lifetime,
+				before: lifetimeBefore,
+			},
+		],
+		session
+	);
 	const before = shownLevel({ ...after, score: after.score - xp });
 	const now = shownLevel(after);
 	if (!input.late) {

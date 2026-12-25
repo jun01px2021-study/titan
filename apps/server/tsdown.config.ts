@@ -73,7 +73,10 @@ export default defineConfig({
 	// restore-broken-weapons brings back, as Broken, the kept weapons a break
 	// deleted before #1599 (rerunnable, dry run by default);
 	// correct-exp-packs takes back the XP that EXP packs gave above their label
-	// (#2050, rerunnable, dry run by default).
+	// (#2050, rerunnable, dry run by default);
+	// mark-achievement-tiers notes the achievement coins players already have,
+	// so nobody is told about them (#343, after the deploy and after a backfill
+	// of player numbers, rerunnable, dry run by default).
 	entry: {
 		"backfill-admin-xp": "./src/scripts/backfill-admin-xp.ts",
 		"backfill-bounty-heads": "./src/scripts/backfill-bounty-heads.ts",
@@ -95,6 +98,7 @@ export default defineConfig({
 		"held-steps": "./src/scripts/held-steps.ts",
 		"import-sourcebans-comms": "./src/scripts/import-sourcebans-comms.ts",
 		index: "./src/index.ts",
+		"mark-achievement-tiers": "./src/scripts/mark-achievement-tiers.ts",
 		"move-adopted-pets": "./src/scripts/move-adopted-pets.ts",
 		"move-updates": "./src/scripts/move-updates.ts",
 		"old-comments-to-pages": "./src/scripts/old-comments-to-pages.ts",

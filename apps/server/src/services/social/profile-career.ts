@@ -1,5 +1,7 @@
 // The profile's Statistics numbers (profiles.php Statistics tab): career,
 // combat, Mann vs. Machine, events and dodgeball, from the profile itself.
+import { hoursPlayed } from "@hype/contracts/achievements";
+
 import { type CareerLevel, careerLevel } from "../core/shown-level";
 import { contractsCompleted } from "../stats/contracts-done";
 import type { ProfileDocLean } from "./profiles";
@@ -66,10 +68,7 @@ export function buildStats(
 			tourOfDestruction: stats.battlepassTourOfDestruction ?? 0,
 		},
 		gems: profile.gems ?? 0,
-		hoursPlayed:
-			playtimeSeconds === null
-				? null
-				: Math.round((playtimeSeconds / 3600) * 10) / 10,
+		hoursPlayed: playtimeSeconds === null ? null : hoursPlayed(playtimeSeconds),
 		// Legacy: KDR = kills / max(deaths, 1), 3 dp.
 		kdr: Math.round((kills / Math.max(deaths, 1)) * 1000) / 1000,
 		kills,

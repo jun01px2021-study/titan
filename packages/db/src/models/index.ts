@@ -3,6 +3,8 @@
 
 export * from "./account-deletions";
 export * from "./account-moves";
+// Achievement coins the player was told about (#343).
+export * from "./achievement-tiers";
 // What ads and sponsors bring in (#953): counts a day and staff figures.
 export * from "./ad-earnings";
 export * from "./admin";

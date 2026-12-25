@@ -35,6 +35,8 @@ const COUNT_MAX_MS = 30_000;
  */
 export const HARMLESS_COLLECTIONS = new Set<string>([
 	...SWITCHED_COLLECTIONS,
+	// Which coins a player was told about, written on their first sign-in.
+	"achievement_tiers",
 	"blog_views",
 	"calendar_views",
 	"chat_player_lines",

@@ -27,6 +27,7 @@ import {
 	xpKeepPct,
 } from "@hype/game-contract";
 
+import { type TierStep, tierStepsSoon } from "../../achievements/sync-soon";
 import { earnFromEvent } from "../../coloured-gems/earn";
 import { addSeasonStats } from "../../progression/seasons/xp";
 import { shareAchievements } from "../../social/moment-events";
@@ -220,6 +221,14 @@ export function seasonStatsOf(
 	return out;
 }
 
+/** The achievement (`@hype/contracts/achievements`) a stat counts for. */
+const STAT_ACHIEVEMENTS: Readonly<Record<string, string>> = {
+	kills: "body-count",
+	robotAssists: "spare-parts",
+	robotKills: "scrap-dealer",
+	roundsWon: "last-team-standing",
+};
+
 /** Add `stats.<key>` increments to the profile (hot paths) and the running season. */
 async function addStats(
 	ctx: EventCtx,
@@ -238,10 +247,17 @@ async function addStats(
 			session: ctx.session,
 		}
 	).lean<{ stats?: Record<string, number> }>();
-	for (const path of Object.keys(inc)) {
+	const steps: TierStep[] = [];
+	for (const [path, added] of Object.entries(inc)) {
 		const key = path.slice("stats.".length);
-		ctx.hot(steamId, path, after?.stats?.[key] ?? 0);
+		const now = after?.stats?.[key] ?? 0;
+		ctx.hot(steamId, path, now);
+		const achievement = STAT_ACHIEVEMENTS[key];
+		if (achievement) {
+			steps.push({ achievement, after: now, before: now - added });
+		}
 	}
+	tierStepsSoon(userId, steps, ctx.session);
 	if (ctx.server.trust !== "dev") {
 		await addSeasonStats({
 			inc: seasonStatsOf(inc),

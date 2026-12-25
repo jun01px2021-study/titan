@@ -28,6 +28,7 @@ export const VERBATIM_PUSH_TYPES: ReadonlySet<string> = new Set([
 
 /** Exact types first, then the longest matching `prefix.` entry. */
 const TEMPLATES: Record<string, PushText> = {
+	"achievement.tier": { body: OPEN, title: "You earned an achievement coin" },
 	"ban-appeal.": { body: OPEN, title: "Update on your ban appeal" },
 	"ban-appeal.reply": { body: OPEN, title: "New reply to your ban appeal" },
 	"bingo.": { body: OPEN, title: "Your bingo draw ended" },
