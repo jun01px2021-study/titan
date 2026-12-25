@@ -64,6 +64,8 @@ export default defineConfig({
 	// Workshop item (#473, rerunnable, dry run by default);
 	// backfill-title-history writes the past holders of the daily titles (#843,
 	// rerunnable, dry run by default);
+	// move-adopted-pets gives everyone the pet they once picked with !pets as an
+	// item (#2012, rerunnable, dry run by default);
 	// move-updates moves the old patch notes and the in-game news into the one
 	// list of updates (#1962, rerunnable, dry run by default);
 	// restore-broken-weapons brings back, as Broken, the kept weapons a break
@@ -90,6 +92,7 @@ export default defineConfig({
 		"give-item": "./src/scripts/give-item.ts",
 		"held-steps": "./src/scripts/held-steps.ts",
 		index: "./src/index.ts",
+		"move-adopted-pets": "./src/scripts/move-adopted-pets.ts",
 		"move-updates": "./src/scripts/move-updates.ts",
 		"old-comments-to-pages": "./src/scripts/old-comments-to-pages.ts",
 		"pay-episode-bonus": "./src/scripts/pay-episode-bonus.ts",

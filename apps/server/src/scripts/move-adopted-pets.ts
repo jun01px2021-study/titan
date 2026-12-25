@@ -3,6 +3,7 @@
  * (services/inventory/pets/adopted.ts).
  *   bun run --cwd apps/server pets:move-adopted            dry run: counts only
  *   bun run --cwd apps/server pets:move-adopted --write    keeps the choices, then gives the pets
+ * In the server image: env-from-files bun dist/move-adopted-pets.mjs [--write]
  * Safe to run again: a player who has the pet never gets a second one. The
  * first full run also starts the job that moves choices that arrive later.
  */
