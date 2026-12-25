@@ -59,7 +59,7 @@ export function RespawnStage({
 						still ? null : (
 							// Only once the figure is drawn: before that nothing plays.
 							<button
-								className="worn-chip hidden items-center gap-1.5 [.worn-look[data-state=ready]~*_&]:inline-flex"
+								className="worn-chip hidden items-center gap-1.5 [.worn-look[data-state=ready]~.worn-stage-bar_&]:inline-flex"
 								onClick={onReplay}
 								type="button"
 							>

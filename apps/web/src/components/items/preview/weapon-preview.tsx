@@ -66,12 +66,12 @@ function HeldWeapon({
 			/>
 			{/* Only with the 3D player: the still holds no weapon. */}
 			<figcaption className="invisible text-muted-foreground text-xs [[data-merc=ready]~&]:visible">
-				<span className="[[data-figure=robot]~*>&]:hidden">
+				<span className="[[data-figure=robot]~figcaption>&]:hidden">
 					On the {cls.name}.{" "}
 					<span className="in-[.item-inspect]:hidden">Drag to turn. </span>
 					Its stats don't change how it looks here.
 				</span>
-				<span className="hidden [[data-figure=robot]~*>&]:inline">
+				<span className="hidden [[data-figure=robot]~figcaption>&]:inline">
 					You look like this with it in your hands.
 					<span className="in-[.item-inspect]:hidden"> Drag to turn.</span>
 				</span>

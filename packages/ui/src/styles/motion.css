@@ -424,22 +424,23 @@
  * active fill and underline (they keep them until then, so the server's
  * first paint already shows the active tab). The marker comes first in the bar.
  * Outside the layers, so it wins over the utilities in tabs.tsx.
+ * By its class, not its `data-slot`: with `~ *` after an attribute that nearly
+ * every part has, the browser styled the whole page again for each of them that
+ * came or went (#1459, scripts/hygiene/sibling-rules.test.ts).
  */
+[data-slot="tabs-list"] > .motion-tabs-indicator ~ [data-slot="tabs-trigger"],
 [data-slot="tabs-list"]
-	> [data-slot="tabs-indicator"]
-	~ [data-slot="tabs-trigger"],
-[data-slot="tabs-list"]
-	> [data-slot="tabs-indicator"]
+	> .motion-tabs-indicator
 	~ *
 	[data-slot="tabs-trigger"] {
 	--tw-shadow: 0 0 #0000;
 	background-color: transparent;
 }
 [data-slot="tabs-list"]
-	> [data-slot="tabs-indicator"]
+	> .motion-tabs-indicator
 	~ [data-slot="tabs-trigger"]::after,
 [data-slot="tabs-list"]
-	> [data-slot="tabs-indicator"]
+	> .motion-tabs-indicator
 	~ *
 	[data-slot="tabs-trigger"]::after {
 	content: none;

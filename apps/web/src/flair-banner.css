@@ -105,7 +105,7 @@
 
 	/* ------------------------------ effects ------------------------------ */
 	/* Over a banner (all are dark or bright) particles stay light in both themes. */
-	.flair-banner ~ * {
+	.flair-banner ~ .flair-over {
 		--flair-sparkle: oklch(0.97 0.04 95);
 		--flair-snow: oklch(0.98 0.01 245);
 	}

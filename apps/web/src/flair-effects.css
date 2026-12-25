@@ -13,7 +13,7 @@
 	--flair-firefly-glow: oklch(0.82 0.2 125 / 0.5);
 }
 .dark,
-.flair-banner ~ * {
+.flair-banner ~ .flair-over {
 	--flair-firefly: oklch(0.94 0.19 118);
 	--flair-firefly-glow: oklch(0.9 0.2 120 / 0.55);
 }
