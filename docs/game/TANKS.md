@@ -82,6 +82,16 @@ The kill is made with a rocket and no weapon, so it counts for no Strange weapon
 - Off: one command and three settings.
 - On: one timer four times a second and three hooks on each tank.
 
+## The test on a running server
+
+`game/tests/tank-battle.sh` plays the mode with bots on a real TF2 server, on a GitHub runner that is thrown away
+(`.github/workflows/tank-battle.yml`, when these files change or by hand). It checks the start, resupply, respawn, leaving,
+the stop, a whole battle of 9 against 9 to 12 wrecks, the next round, the end without real players, a map change and an
+unload, and that each class then has its health, speed, weapons, body and camera back.
+
+Bots cannot show a person's attack key, the text and sounds for people, how a tank looks on a screen, or that a player's
+own hats are drawn again. A win by the map's goal is not played either.
+
 ## Later, if players like it
 
 - Light, medium and heavy tanks by class, and a turret that turns apart from the body.
