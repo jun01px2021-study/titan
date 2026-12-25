@@ -7,6 +7,8 @@
 // - /loadout/website: the "Website" slot and its picker.
 // Nothing of it reaches titan.tf.
 
+import { signedInPage } from "./web-shots-signed-in.mjs";
+
 /** The last id the API takes; no titan.tf player has it. */
 const STEAM_ID = "76561199999999999";
 
@@ -52,12 +54,32 @@ const OWNED = THEMES.map(([id, name, quality, price, itemId], index) => ({
 
 const EQUIP = /^\/api\/flair\/equip$/;
 
+const ITEMS_PATH = "/api/inventory/users/me/items";
+const LOOK = "Site Look";
+
+/** The backpack's list as the API sorts it now: a site theme is a kind of Site Look. */
+const byLook = (read) => (live, query) => {
+	const asked = new URLSearchParams(query);
+	if (asked.get("category")?.startsWith(LOOK)) {
+		asked.set("category", "Site Theme");
+	}
+	const list = read(live, asked);
+	const types = list.facets.types.flatMap(({ count }) => [
+		{ count, value: LOOK },
+		{ count, value: `${LOOK}.siteTheme` },
+	]);
+	return { ...list, facets: { ...list.facets, types } };
+};
+
 /** The set for one signed-in test player; `inventory` answers their backpack. */
 export const siteThemesMine = (viewer, inventory) => () => {
 	let equipped = { siteTheme: "site-mann-co" };
+	const backpack = inventory(OWNED).reads;
 	return {
+		pages: [signedInPage("/loadout/website", "SiteLook")],
 		reads: {
-			...inventory(OWNED).reads,
+			...backpack,
+			[ITEMS_PATH]: byLook(backpack[ITEMS_PATH]),
 			"/api/core/viewer": () => ({
 				...viewer,
 				flair: equipped,
