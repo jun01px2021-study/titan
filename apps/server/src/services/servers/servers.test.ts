@@ -179,7 +179,7 @@ describe("legacy formatting rules", () => {
 	test("map + mission names", () => {
 		expect(prettyMapName("cp_dust_bowl")).toBe("Dust Bowl");
 		expect(prettyMapName("itemtest")).toBe("Itemtest");
-		expect(prettyMissionName("mvm_coal_town")).toBe("Mvm Coal Town");
+		expect(prettyMissionName("mvm_coal_town")).toBe("Coal Town");
 		expect(prettyMissionName("")).toBe("");
 	});
 

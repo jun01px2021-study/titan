@@ -1,6 +1,6 @@
 import type { MissionRunList } from "@hype/contracts/mission-runs";
 
-import { prettyMap } from "@/components/servers/rotation-model";
+import { mapOptions, prettyMap } from "@/components/servers/rotation-model";
 import {
 	ClearListFilters,
 	ListFilter,
@@ -47,11 +47,7 @@ export function MissionRunFilters({
 				<ListFilter
 					allLabel="All maps"
 					label="Map"
-					options={withPicked(
-						maps.map((map) => ({ label: prettyMap(map), value: map })),
-						view.map,
-						prettyMap(view.map)
-					)}
+					options={withPicked(mapOptions(maps), view.map, prettyMap(view.map))}
 					param="map"
 					value={view.map}
 				/>

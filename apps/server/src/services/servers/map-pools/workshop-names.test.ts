@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { prettyMapName } from "../format";
+import { prettyMapName, prettyMissionName } from "../format";
 import { workshopMapName } from "./workshop-names";
 
 describe("workshopMapName", () => {
@@ -20,6 +20,13 @@ describe("workshopMapName", () => {
 
 test("a running Workshop map reads as its name, without folder and id", () => {
 	expect(prettyMapName("workshop/gg_badworks_v18.ugc3239201271")).toBe(
-		"Badworks V18"
+		"Badworks"
 	);
+});
+
+test("a mission reads as words, and a map's own mission as its map", () => {
+	expect(prettyMissionName("mvm_ma_ep6_3_v4_int_default")).toBe(
+		"Machine Attacks Episode 6 Intermediate"
+	);
+	expect(prettyMissionName("int_dazed_disassembly")).toBe("Dazed Disassembly");
 });

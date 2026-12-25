@@ -1,4 +1,4 @@
-import { mapName } from "@hype/contracts/law-notes";
+import { mapName } from "@hype/contracts/map-names";
 import type { WinRunGame } from "@hype/contracts/win-run";
 import type { WinRunView } from "@hype/contracts/win-run-api";
 import { cn } from "@hype/ui/lib/utils";

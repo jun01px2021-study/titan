@@ -19,13 +19,9 @@ const rotation: ServerRotation = {
 };
 
 describe("prettyMap", () => {
-	test("drops the mode prefix and the workshop parts", () => {
-		expect(prettyMap("cp_orange_transport_alpha3")).toBe(
-			"Orange Transport Alpha3"
-		);
-		expect(prettyMap("workshop/pl_frontier_final.ugc123")).toBe(
-			"Frontier Final"
-		);
+	test("drops the mode, the version and the workshop parts", () => {
+		expect(prettyMap("cp_orange_transport_alpha3")).toBe("Orange Transport");
+		expect(prettyMap("workshop/pl_frontier_final.ugc123")).toBe("Frontier");
 		expect(prettyMap("itemtest")).toBe("Itemtest");
 	});
 	test("a Workshop map known only by its id says so", () => {

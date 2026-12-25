@@ -1,5 +1,6 @@
 "use client";
 
+import { mapNames } from "@hype/contracts/map-names";
 import {
 	type MissionBestStars,
 	type MissionTimeMap,
@@ -11,7 +12,7 @@ import { Input } from "@hype/ui/components/input";
 import { SearchIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { MapPicture } from "@/components/servers/map-picture";
 import { prettyMap } from "@/components/servers/rotation-model";
@@ -112,8 +113,9 @@ export function MissionCards({
 			<ul className={GRID}>
 				{missions.slice(0, reveal.shown).map((mission) => {
 					const best = bestTime(mission);
+					const map = prettyMap(mission.map);
 					const facts = [
-						withMap ? prettyMap(mission.map) : null,
+						withMap && map !== mission.name ? map : null,
 						mission.tier === "other" ? null : MISSION_TIER_LABELS[mission.tier],
 						mission.waves === null ? null : countLabel(mission.waves, "wave"),
 					].filter(Boolean);
@@ -151,11 +153,15 @@ export function MissionCards({
 /** Every map with missions, found by its name. */
 export function MissionMaps({ maps }: { maps: MissionTimeMap[] }) {
 	const [query, setQuery] = useState("");
+	const names = useMemo(() => mapNames(maps.map(({ map }) => map)), [maps]);
+	const nameOf = (map: string) => names.get(map) ?? prettyMap(map);
 	const wanted = query.trim().toLowerCase();
+	// By its name, or by its file, typed with or without the lines.
 	const found = wanted
-		? maps.filter(
-				({ map }) =>
-					map.includes(wanted) || prettyMap(map).toLowerCase().includes(wanted)
+		? maps.filter(({ map }) =>
+				[map, map.replaceAll("_", " "), nameOf(map).toLowerCase()].some(
+					(text) => text.includes(wanted)
+				)
 			)
 		: maps;
 	const reveal = useReveal(found.length, MAPS, wanted);
@@ -186,7 +192,7 @@ export function MissionMaps({ maps }: { maps: MissionTimeMap[] }) {
 				<ul className={GRID}>
 					{found.slice(0, reveal.shown).map(({ map, missions, timed }) => (
 						<li className="flex" key={map}>
-							<Card href={missionMapHref(map)} map={map} title={prettyMap(map)}>
+							<Card href={missionMapHref(map)} map={map} title={nameOf(map)}>
 								<p className="text-muted-foreground text-xs">
 									{countLabel(missions, "mission")}
 									{timed > 0 ? `, ${timed} with times` : ""}

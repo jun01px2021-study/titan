@@ -1,6 +1,7 @@
 // Pure helpers of the map list (GET /api/maps, apps/server
 // services/maps/list.ts): the title from a BSP name, search, mode counts and
 // the sort orders. Zod-free, so the web can use them without a schema chunk.
+import { playedMapName } from "./map-names";
 import type {
 	MapListItem,
 	MapMode,
@@ -11,24 +12,17 @@ import type {
 import { MAP_RATED_MIN, MAP_ROW_SIZE, type MapRow } from "./maps-limits";
 import { splitMapVersion } from "./maps-versions";
 
-/** A version tag in the middle of a name ("pl_lake_b2_night"). */
-const VERSION_WORD_RE = /^(v|rc|b|a)\d+[a-z]?$/;
-
 /**
  * Display title from a BSP name: the words after the mode prefix, without
- * version tags, capitalised ("cp_badlands" -> "Badlands",
+ * version tags, as players say them ("cp_badlands" -> "Badlands",
  * "pl_upward_rc2" -> "Upward", "mvm_swirl_event_rc8a" -> "Swirl Event").
  * Falls back to the name itself.
  */
 export function titleFromBsp(name: string): string {
 	const { base } = splitMapVersion(name);
-	const parts = base.split("_").slice(1).filter(Boolean);
-	const words = parts.filter((p) => !VERSION_WORD_RE.test(p));
-	const use = words.length > 0 ? words : parts;
-	return (
-		use.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") ||
-		name.trim().slice(0, base.length)
-	);
+	return base.includes("_")
+		? playedMapName(name)
+		: name.trim().slice(0, base.length);
 }
 
 /** Lower-case words of a search ("Dust  Bowl" -> ["dust", "bowl"]). */

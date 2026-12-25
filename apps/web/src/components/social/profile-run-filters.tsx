@@ -8,7 +8,7 @@ import { Switch } from "@hype/ui/components/switch";
 import { cn } from "@hype/ui/lib/utils";
 import { useContext, useId } from "react";
 
-import { prettyMap } from "@/components/servers/rotation-model";
+import { mapOptions } from "@/components/servers/rotation-model";
 import { ListToolbar, StackedFields } from "@/components/site/list-controls";
 import { PhoneFilters } from "@/components/site/phone-filters";
 import {
@@ -99,10 +99,7 @@ export function ProfileRunFilters({
 				allLabel="All maps"
 				label="Map"
 				onPick={(map) => set({ map })}
-				options={[...maps, ...known].map((map) => ({
-					label: prettyMap(map),
-					value: map,
-				}))}
+				options={mapOptions([...maps, ...known])}
 				value={view.map}
 			/>
 			<Filter

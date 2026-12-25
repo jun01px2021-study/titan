@@ -3,6 +3,7 @@
  * filtered by a search, the time on the current map, and a map's display
  * name. Bun-tested in rotation-model.test.ts.
  */
+import { mapNames, playedMapName } from "@hype/contracts/map-names";
 import type {
 	RotationGroup,
 	ServerRotation,
@@ -19,23 +20,20 @@ export const mapHref = (map: string): Route =>
 	`/maps/${encodeURIComponent(bareMap(map))}` as Route;
 
 /**
- * "cp_orange_transport_alpha3" → "Orange Transport Alpha3": no workshop
- * folder or id, no mode prefix, each word capitalised (the API's own
- * `prettyMapName`, for maps the API did not name).
+ * "cp_orange_transport_alpha3" → "Orange Transport": as players say it, for
+ * maps the API did not name. A list of maps uses `mapNames`, which tells two
+ * versions of one map apart.
  */
 export function prettyMap(map: string): string {
-	const file = bareMap(map);
-	const id = WORKSHOP_ONLY_ID.exec(file)?.[1];
-	if (id) {
-		return `Workshop map ${id}`;
-	}
-	const parts = file.split("_").filter(Boolean);
-	const words = parts.length > 1 ? parts.slice(1) : parts;
-	const name = words
-		.map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-		.join(" ");
-	return name || map;
+	const id = WORKSHOP_ONLY_ID.exec(bareMap(map))?.[1];
+	return id ? `Workshop map ${id}` : playedMapName(map);
 }
+
+/** Maps to pick from in a list, by the names players know them by. */
+export const mapOptions = (
+	maps: readonly string[]
+): { label: string; value: string }[] =>
+	Array.from(mapNames(maps), ([value, label]) => ({ label, value }));
 
 /**
  * How long the current map has been on: "under a minute", "12 min",

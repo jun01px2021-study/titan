@@ -123,7 +123,10 @@ describe("names", () => {
 	test("a mission no list knows is named from its file", () => {
 		expect(nameFromFile("mvm_x", "mvm_x_exp_night_shift")).toBe("Night Shift");
 		expect(nameFromFile("mvm_x", "mvm_x_expert")).toBe("Expert");
-		expect(nameFromFile("mvm_x", "mvm_x")).toBe("Mvm X");
+		expect(nameFromFile("mvm_x", "mvm_x")).toBe("X");
+		expect(nameFromFile("mvm_x", "mvm_x_adv_road_to_the_end")).toBe(
+			"Road to the End"
+		);
 	});
 });
 

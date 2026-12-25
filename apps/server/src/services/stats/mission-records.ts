@@ -8,6 +8,7 @@
 // without the field is older than those rules. x1000 is a difficulty of its
 // own, with its own records; so are runs with the extended upgrades (#1640).
 // A run with cheats or staff commands also has the reason in `invalid` (#1831).
+import { nameWord, playedMapName } from "@hype/contracts/map-names";
 import {
 	type MissionBestStars,
 	type MissionBestTimes,
@@ -148,13 +149,31 @@ const episodeName = (map: string, id: string): string | undefined =>
 
 const TIER_WORDS = new Set(["666", "adv", "exp", "int", "nor"]);
 
+/**
+ * A map's own mission has no name but "Default", or the one of its map's file:
+ * it is called like the map.
+ */
+const OWN_NAME = /^default$/i;
+
+/** A name of the servers' lists, as a title: "Symphony of Space Machines". */
+const listedName = (map: string, label: string): string =>
+	OWN_NAME.test(label.trim())
+		? playedMapName(map)
+		: label
+				.split(" ")
+				.map((word, i) => nameWord(word, i === 0))
+				.join(" ");
+
 /** A name for a mission no list knows, from its popfile. */
 export function nameFromFile(map: string, id: string): string {
+	if (id === map) {
+		return playedMapName(map);
+	}
 	const rest = id.startsWith(`${map}_`) ? id.slice(map.length + 1) : id;
 	const words = rest.split("_").filter(Boolean);
 	const own =
 		words.length > 1 && TIER_WORDS.has(words[0] ?? "") ? words.slice(1) : words;
-	return own.map((word) => word[0]?.toUpperCase() + word.slice(1)).join(" ");
+	return listedName(map, own.join(" "));
 }
 
 /* ---------------------------------- reads --------------------------------- */
@@ -184,7 +203,7 @@ const catalogue = (): Promise<Map<string, Listed>> =>
 					out.set(id, {
 						id,
 						map,
-						name: episodeName(map, id) ?? label,
+						name: episodeName(map, id) ?? listedName(map, label),
 						tier,
 						waves: waves || null,
 					});

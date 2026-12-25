@@ -3,6 +3,7 @@
 // decide which events count at all.
 import type { Compare, LawFilter, LawMapRule } from "./contracts-hub";
 import { namedModes } from "./law-fit";
+import { mapName, nameWord } from "./map-names";
 
 const MAP_KINDS: Record<string, string> = {
 	arena_: "Arena maps",
@@ -34,34 +35,8 @@ export const WINTER_MAPS: readonly string[] = [
 ];
 
 const EPISODE = /^mvm_ma_ep(\d+(?:b\d?)?)_?$/;
-const MODE_PREFIX = /^(?:arena|cp|ctf|dr|koth|mvm|pl|plr|slender)_(?=.)/;
-/** The version a mapper left in the name: "rc1", "b4", "v2a". */
-const VERSION = /^(?:a|alpha|b|beta|final|rc|v)\d+[a-z]?$/;
-const NAME_EPISODE = /^ep(\d+b?)$/;
-const LETTER_NUMBER = / ([A-Z]) (\d)/g;
 const MAPS_WORD = /\bmaps\b/;
 const SPACES = /\s+/;
-const NAME_PARTS: Record<string, string> = {
-	"2xhighertower": "2X Highertower",
-	"30wave": "30 Wave",
-	adv: "Advanced",
-	exp: "Expert",
-	ma: "Machine Attacks",
-};
-const SMALL_WORDS = new Set(["and", "of", "on", "the"]);
-
-const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-/** One word of a map or mode name; the first one always has its capital. */
-const nameWord = (word: string, first: boolean): string =>
-	SMALL_WORDS.has(word) && !first ? word : upperFirst(word);
-
-function namePart(part: string, first: boolean): string {
-	const episode = NAME_EPISODE.exec(part)?.[1];
-	return episode
-		? `Episode ${episode.toUpperCase()}`
-		: (NAME_PARTS[part] ?? nameWord(part, first));
-}
 
 /**
  * A map filter as players say it: "Payload maps", "Machine Attacks Episode
@@ -79,23 +54,6 @@ export function mapLabel(pattern: string): string {
 	}
 	const name = mapName(pattern);
 	return text.includes("_") ? name : `${name} maps`;
-}
-
-/** A map's own name in players' words: "mvm_decoy" is "Decoy". */
-export function mapName(map: string): string {
-	const parts = map
-		.toLowerCase()
-		.replace(MODE_PREFIX, "")
-		.split("_")
-		.filter((part) => part !== "" && !VERSION.test(part));
-	if (parts.length === 0) {
-		return map;
-	}
-	// "orange_x_7" is Orange X7.
-	return parts
-		.map((part, i) => namePart(part, i === 0))
-		.join(" ")
-		.replace(LETTER_NUMBER, " $1$2");
 }
 
 /** A map file inside a text: "pl_badwater", "mvm_ma_ep10b_". */
