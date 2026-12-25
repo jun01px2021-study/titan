@@ -1,4 +1,72 @@
 // titan-contracts: turn in, its result and rewards (server-side values; shared helpers: actions.sp).
+// "Turn in all ready" (#2029) sends one after the other: each waits for the answer to the one before.
+
+/** The player turns in every finished contract: the next one goes when this one is answered. */
+static bool s_bTurnInAll[MAXPLAYERS + 1];
+
+void Actions_ResetTurnInAll(int client)
+{
+	s_bTurnInAll[client] = false;
+}
+
+/** Finished, and no bonus is still open: turning it in gives up nothing. */
+static bool Actions_IsReady(int client, int n)
+{
+	return g_Contract[client][n].active && g_Contract[client][n].status == CONTRACT_STATUS_COMPLETE
+		&& Contracts_BonusOpen(client, n) == 0;
+}
+
+static int Actions_ReadyCount(int client)
+{
+	int count = 0;
+	for (int n = 0; n < g_iHeld[client]; n++)
+	{
+		count += Actions_IsReady(client, n) ? 1 : 0;
+	}
+	return count;
+}
+
+/** The first row of the Contracts menu when two or more are ready. */
+void Actions_AddTurnInAll(int client, Menu menu)
+{
+	int ready = Actions_ReadyCount(client);
+	if (ready > 1)
+	{
+		char line[48];
+		FormatEx(line, sizeof(line), "Turn in all ready (%d)", ready);
+		menu.AddItem("turnin", line);
+	}
+}
+
+void Actions_TurnInAll(int client)
+{
+	if (Actions_OtherWaits(client))
+	{
+		return;
+	}
+	s_bTurnInAll[client] = true;
+	if (!Actions_TurnInNext(client))
+	{
+		ConTracker_Open(client);
+	}
+}
+
+/** Sends the next finished contract; false when there is none, or it could not be sent. */
+static bool Actions_TurnInNext(int client)
+{
+	for (int n = 0; n < g_iHeld[client]; n++)
+	{
+		if (Actions_IsReady(client, n))
+		{
+			char runId[32];
+			strcopy(runId, sizeof(runId), g_Contract[client][n].runId);
+			Actions_TurnIn(client, runId);
+			break;
+		}
+	}
+	s_bTurnInAll[client] = s_bTurnInAll[client] && Contracts_ActionBusy(client);
+	return s_bTurnInAll[client];
+}
 
 /* --------------------------------- turn in --------------------------------- */
 
@@ -60,6 +128,7 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 		{
 			Titan_PrintToChat(client, "This contract is not ready to turn in.");
 		}
+		s_bTurnInAll[client] = false;
 		Actions_Unavailable(client, status);
 		Actions_Refresh(client);
 		return;
@@ -88,6 +157,15 @@ void Actions_OnTurnInResult(const char[] steamId64, TitanEventStatus status, con
 	delete rewards;
 	Places_Close(client, g_sActionRun[client]);
 	Panel_Refresh(client);
+	if (s_bTurnInAll[client] && !late && Actions_TurnInNext(client))
+	{
+		return; // the last one reads the new state and opens the menu
+	}
+	if (s_bTurnInAll[client] && Actions_ReadyCount(client) > 0)
+	{
+		Titan_PrintToChat(client, "The server is slow. More contracts are ready to turn in: !contracts");
+	}
+	s_bTurnInAll[client] = false;
 	Actions_Refresh(client);
 	if (!late)
 	{

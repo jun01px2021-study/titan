@@ -178,7 +178,8 @@ int Vote_Active(int &afk)
 	return active;
 }
 
-void Vote_Start(int client, MissionEntry entry)
+/** Asks the defenders; false, and the player is told why, when no vote can start now. */
+bool Vote_Start(int client, MissionEntry entry)
 {
 	TitanAfk_Touch(client);
 	bool nativeVote = Vote_Native();
@@ -188,27 +189,27 @@ void Vote_Start(int client, MissionEntry entry)
 	if (!g_cvVote.BoolValue)
 	{
 		Titan_PrintToChat(client, "Mission votes are off on this server.");
-		return;
+		return false;
 	}
 	if (!Mission_BetweenWaves())
 	{
 		Titan_PrintToChat(client, "The mission can change only between waves.");
-		return;
+		return false;
 	}
 	if (g_hSwitch != null)
 	{
 		Titan_PrintToChat(client, "The mission is changing right now.");
-		return;
+		return false;
 	}
 	if (IsVoteInProgress() || (nativeVote && NativeVotes_IsVoteInProgress()))
 	{
 		Titan_PrintToChat(client, "A vote is already running.");
-		return;
+		return false;
 	}
 	if (delay > 0)
 	{
 		Titan_PrintToChat(client, "Wait %d %s before the next vote.", delay, delay == 1 ? "second" : "seconds");
-		return;
+		return false;
 	}
 
 	int voters[MAXPLAYERS + 1];
@@ -227,7 +228,7 @@ void Vote_Start(int client, MissionEntry entry)
 	{
 		Vote_Forget();
 		Titan_PrintToChat(client, "The vote could not start. Try again in a moment.");
-		return;
+		return false;
 	}
 	int afk;
 	int active = Vote_Active(afk);
@@ -236,6 +237,7 @@ void Vote_Start(int client, MissionEntry entry)
 	TitanChat_StyledName(client, name, sizeof(name));
 	Catalog_Title(entry, title, sizeof(title));
 	Titan_PrintToChatAll("%s asks to switch the mission to %s: vote now.", name, title);
+	return true;
 }
 
 static bool Vote_ShowNative(int client, const int[] voters, int count)

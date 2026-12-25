@@ -183,6 +183,7 @@ public void OnPluginStart()
 {
 	g_hHud = CreateHudSynchronizer();
 	Legends_LoadGameData();
+	LogMessage("titan-legends: menu sweep, !raids offers only raids you can join (#2029)");
 	g_cvSingleWaveInterval = CreateConVar("titan_legends_single_wave_interval", "300",
 		"Seconds after a legend leaves before the next one joins a one-wave MvM mission (0 = one legend per wave)",
 		_, true, 0.0);

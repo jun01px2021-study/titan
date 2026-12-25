@@ -165,7 +165,7 @@ public int Menu_OnTier(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-static void Menu_ShowMissions(int client, int tier)
+static void Menu_ShowMissions(int client, int tier, int first = 0)
 {
 	ArrayList list = Catalog_Get();
 	if (list == null)
@@ -204,7 +204,7 @@ static void Menu_ShowMissions(int client, int tier)
 		}
 		menu.AddItem(entry.name, text, current ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
-	Menu_Send(menu, client, Menu_OnMissionPick);
+	Menu_Send(menu, client, Menu_OnMissionPick, first);
 }
 
 public int Menu_OnMissionPick(Menu menu, MenuAction action, int client, int item)
@@ -221,7 +221,11 @@ public int Menu_OnMissionPick(Menu menu, MenuAction action, int client, int item
 	{
 		char mission[PLATFORM_MAX_PATH];
 		menu.GetItem(item, mission, sizeof(mission));
-		Menu_Choose(client, mission);
+		MissionEntry entry;
+		if (!Menu_Choose(client, mission) && !IsFakeClient(client) && Catalog_Find(mission, entry))
+		{
+			Menu_ShowMissions(client, entry.tier, menu.Selection); // no vote now: the list stays (#2029)
+		}
 	}
 	return 0;
 }
@@ -262,7 +266,7 @@ public int Menu_OnMap(Menu menu, MenuAction action, int client, int item)
 	return 0;
 }
 
-static void Menu_Send(Menu menu, int client, MenuHandler handler)
+static void Menu_Send(Menu menu, int client, MenuHandler handler, int first = 0)
 {
 	Titan_FitMenu(menu, "missions menu");
 #if defined TITAN_LIVETEST
@@ -275,7 +279,7 @@ static void Menu_Send(Menu menu, int client, MenuHandler handler)
 #else
 	#pragma unused handler
 #endif
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
 
 static bool Menu_IsAdmin(int client)
@@ -290,8 +294,8 @@ static bool Menu_IsAdmin(int client)
 	return CheckCommandAccess(client, "titan_mvm_mission", ADMFLAG_CHANGEMAP);
 }
 
-/** A player picked a mission: an admin switches to it, anyone else asks for a vote. */
-static void Menu_Choose(int client, const char[] mission)
+/** A player picked a mission: an admin switches to it, anyone else asks for a vote. False when neither happens. */
+static bool Menu_Choose(int client, const char[] mission)
 {
 	char running[PLATFORM_MAX_PATH];
 	Mvm_Popfile(running, sizeof(running));
@@ -299,18 +303,18 @@ static void Menu_Choose(int client, const char[] mission)
 	if (!Catalog_Find(mission, entry))
 	{
 		Titan_PrintToChat(client, "%s is not a mission of this map. Type /mission for the list.", mission);
+		return false;
 	}
-	else if (StrEqual(entry.name, running, false))
+	if (StrEqual(entry.name, running, false))
 	{
 		Titan_PrintToChat(client, "%s is already running.", entry.label);
+		return false;
 	}
-	else if (Menu_IsAdmin(client))
+	if (Menu_IsAdmin(client))
 	{
 		LogAction(client, -1, "\"%L\" switched the mission to %s", client, entry.name);
 		Vote_Switch(client, entry);
+		return true;
 	}
-	else
-	{
-		Vote_Start(client, entry);
-	}
+	return Vote_Start(client, entry);
 }

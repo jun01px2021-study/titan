@@ -120,6 +120,7 @@ void Records_Init()
 	RegConsoleCmd("sm_records", Command_Records, "Star times, best runs and your own best of the MvM missions: sm_records [mission]");
 	RegConsoleCmd("sm_missionrecords", Command_Records, "Star times, best runs and your own best of the MvM missions: sm_records [mission]");
 	RegConsoleCmd("sm_stars", Command_Records, "Star times, best runs and your own best of the MvM missions: sm_records [mission]");
+	LogMessage("titan-mvm: menu sweep, records from !times, a refused vote keeps its menu (#2029)");
 }
 
 void Records_OnMapStart()
@@ -155,6 +156,12 @@ public Action Command_Records(int client, int args)
 void Records_OpenFromMenu(int client)
 {
 	Records_Open(client, true, "");
+}
+
+/** The same, from the menu of !times. */
+void Records_OpenHere(int client)
+{
+	Records_Open(client, false, "");
 }
 
 static void Records_Open(int client, bool fromMenu, const char[] typed)

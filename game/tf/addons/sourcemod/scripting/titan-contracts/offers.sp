@@ -446,7 +446,7 @@ public int Offers_ConfirmHandler(Menu menu, MenuAction action, int client, int p
 		}
 		else
 		{
-			Offers_List(client);
+			Offers_Detail(client);
 		}
 	}
 	else if (action == MenuAction_End)

@@ -402,7 +402,6 @@ public Action Command_Times(int client, int args)
 		return Plugin_Handled;
 	}
 	Times_Menu(client);
-	Titan_PrintToChat(client, "Star times and best runs of every mission: type %s/records%s.", TITAN_COLOR_GOLD, TITAN_COLOR_DEFAULT);
 	return Plugin_Handled;
 }
 
@@ -428,6 +427,7 @@ static void Times_Menu(int client)
 		}
 		Titan_MenuTitle(menu, "%s %s%s\n%s" ... FIT_FILLER, s_bTimesDone ? "Last run" : "This run", run, lost, rank, stars);
 	}
+	menu.AddItem("records", "Star times and best runs");
 	int waves = Mvm_TotalWaves();
 	for (int wave = 1; wave <= TIMES_WAVES; wave++)
 	{
@@ -436,9 +436,9 @@ static void Times_Menu(int client)
 			menu.AddItem("", line, ITEMDRAW_DISABLED);
 		}
 	}
-	if (menu.ItemCount == 0)
+	if (menu.ItemCount == 1)
 	{
-		menu.AddItem("", "No wave won yet", ITEMDRAW_DISABLED); // a menu without items is not shown
+		menu.AddItem("", "No wave won yet", ITEMDRAW_DISABLED);
 	}
 	Titan_FitMenu(menu, "run times menu");
 	menu.Display(client, MENU_TIME_FOREVER);
@@ -449,6 +449,10 @@ public int Times_OnMenu(Menu menu, MenuAction action, int client, int item)
 	if (action == MenuAction_End)
 	{
 		delete menu;
+	}
+	else if (action == MenuAction_Select)
+	{
+		Records_OpenHere(client); // the one row that can be picked
 	}
 	return 0;
 }

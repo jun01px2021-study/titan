@@ -223,7 +223,7 @@ public int Menus_ListHandler(Menu menu, MenuAction action, int client, int param
 
 /* --------------------------- categories / packs ---------------------------- */
 
-void Menus_Categories(int client)
+void Menus_Categories(int client, bool back = false)
 {
 	Menu menu = new Menu(Menus_CategoriesHandler);
 	TitanMenu_SetTitle(menu, "Campaign contracts -> All packs");
@@ -242,6 +242,10 @@ void Menus_Categories(int client)
 		menu.AddItem(slot.categoryId, line);
 	}
 	delete seen;
+	if (Packs_Skip(client, menu, CHALLENGES_VIEW_CATEGORIES, back))
+	{
+		return;
+	}
 	if (menu.ItemCount == 0)
 	{
 		menu.AddItem("", "No campaign contracts yet.", ITEMDRAW_DISABLED);
@@ -270,7 +274,7 @@ public int Menus_CategoriesHandler(Menu menu, MenuAction action, int client, int
 	return 0;
 }
 
-void Menus_Sets(int client)
+void Menus_Sets(int client, bool back = false)
 {
 	char category[128], description[256], path[96], about[256];
 	Cache_CatalogName(g_sViewCategory[client], "Campaign", category, sizeof(category));
@@ -294,6 +298,10 @@ void Menus_Sets(int client)
 		menu.AddItem(slot.setId, line);
 	}
 	delete seen;
+	if (Packs_Skip(client, menu, CHALLENGES_VIEW_SETS, back))
+	{
+		return;
+	}
 	if (menu.ItemCount == 0)
 	{
 		menu.AddItem("", "No campaign contracts yet.", ITEMDRAW_DISABLED);
@@ -313,7 +321,7 @@ public int Menus_SetsHandler(Menu menu, MenuAction action, int client, int param
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{
-		Menus_Categories(client);
+		Menus_Categories(client, true);
 	}
 	else if (action == MenuAction_End)
 	{
@@ -362,7 +370,7 @@ public int Menus_SetChallengesHandler(Menu menu, MenuAction action, int client, 
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{
-		Menus_Sets(client);
+		Menus_Sets(client, true);
 	}
 	else if (action == MenuAction_End)
 	{

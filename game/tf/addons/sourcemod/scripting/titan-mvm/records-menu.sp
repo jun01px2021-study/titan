@@ -234,6 +234,30 @@ void Records_ChoiceText(int client, int team, char[] out, int maxlen)
 	FormatEx(out, maxlen, "%s, %s", group, size);
 }
 
+/** The team size a press on its row shows; -1 when there are more to choose from (#2029). */
+static int Records_OtherTeam(int client)
+{
+	if (g_Records[client].teams.Length != 1)
+	{
+		return -1;
+	}
+	return g_Records[client].team == 0 ? g_Records[client].teams.Get(0) : 0;
+}
+
+/** The same for the difficulty. */
+static int Records_OtherGroup(int client)
+{
+	int rest = g_Records[client].groups & ~(1 << g_Records[client].group);
+	for (int group = 0; group < RECORDS_GROUPS; group++)
+	{
+		if (rest == (1 << group))
+		{
+			return group;
+		}
+	}
+	return -1;
+}
+
 void Records_ShowMission(int client)
 {
 	if (g_Records[client].runs == null)
@@ -291,15 +315,17 @@ void Records_ShowMission(int client)
 	}
 	if (g_Records[client].teams.Length > 0)
 	{
-		Records_TeamName(g_Records[client].team, piece, sizeof(piece));
-		FormatEx(text, sizeof(text), "Team: %s", piece);
+		int other = Records_OtherTeam(client);
+		Records_TeamName(other == -1 ? g_Records[client].team : other, piece, sizeof(piece));
+		FormatEx(text, sizeof(text), "%s: %s", other == -1 ? "Team" : "Show instead", piece);
 		menu.AddItem("teams", text);
 	}
 	int groups = g_Records[client].groups;
 	if ((groups & (groups - 1)) != 0) // more than one
 	{
-		Records_GroupName(g_Records[client].group, piece, sizeof(piece));
-		FormatEx(text, sizeof(text), "Difficulty: %s", piece);
+		int other = Records_OtherGroup(client);
+		Records_GroupName(other == -1 ? g_Records[client].group : other, piece, sizeof(piece));
+		FormatEx(text, sizeof(text), "%s: %s", other == -1 ? "Difficulty" : "Show instead", piece);
 		menu.AddItem("groups", text);
 	}
 	if (!g_Records[client].fromList)
@@ -338,11 +364,23 @@ public int Menu_RecordsMission(Menu menu, MenuAction action, int client, int ite
 		}
 		else if (StrEqual(info, "teams"))
 		{
-			Records_ShowTeams(client);
+			int team = Records_OtherTeam(client);
+			if (team == -1)
+			{
+				Records_ShowTeams(client);
+				return 0;
+			}
+			Records_LoadMission(client, g_Records[client].mission, g_Records[client].group, team);
 		}
 		else if (StrEqual(info, "groups"))
 		{
-			Records_ShowGroups(client);
+			int group = Records_OtherGroup(client);
+			if (group == -1)
+			{
+				Records_ShowGroups(client);
+				return 0;
+			}
+			Records_LoadMission(client, g_Records[client].mission, group, g_Records[client].team);
 		}
 		else if (StrEqual(info, "list"))
 		{

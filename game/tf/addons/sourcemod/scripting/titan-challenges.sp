@@ -74,6 +74,7 @@
 #include "titan-challenges/cards_actions.sp"
 #include "titan-challenges/cards_create.sp"
 #include "titan-challenges/cards_menu.sp"
+#include "titan-challenges/menus_packs.sp"
 #include "titan-challenges/menus.sp"
 #include "titan-challenges/search.sp"
 #include "titan-challenges/panel.sp"
@@ -101,6 +102,7 @@ public void OnPluginStart()
 	Summary_Init();
 	Menus_Init();
 	Overtime_Init();
+	LogMessage("titan-challenges: menu sweep, no list of one pack, a card stays open after a refusal (#2029)");
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bHud = LibraryExists("titan-hud");

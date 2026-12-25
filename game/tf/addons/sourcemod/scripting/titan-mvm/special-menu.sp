@@ -55,7 +55,7 @@ public int SpecialMenu_OnTier(Menu menu, MenuAction action, int client, int item
 	return 0;
 }
 
-static void SpecialMenu_Class(int client, const char[] tier)
+static void SpecialMenu_Class(int client, const char[] tier, int first = 0)
 {
 	Menu menu = new Menu(SpecialMenu_OnClass);
 	menu.SetTitle("Special robots: %s", tier);
@@ -79,7 +79,7 @@ static void SpecialMenu_Class(int client, const char[] tier)
 		menu.AddItem(info, g_sChargeClassNames[class]);
 	}
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
 
 public int SpecialMenu_OnClass(Menu menu, MenuAction action, int client, int item)
@@ -103,13 +103,13 @@ public int SpecialMenu_OnClass(Menu menu, MenuAction action, int client, int ite
 		}
 		FakeClientCommand(client, "sm_specialrobot %s", pick);
 		ExplodeString(pick, " ", parts, sizeof(parts), sizeof(parts[]));
-		SpecialMenu_Class(client, parts[0]);
+		SpecialMenu_Class(client, parts[0], menu.Selection);
 	}
 	return 0;
 }
 
 /** `pick`: "Australium Heavy" or "Australium random". */
-static void SpecialMenu_Count(int client, const char[] pick)
+static void SpecialMenu_Count(int client, const char[] pick, int first = 0)
 {
 	static const int counts[] = { 1, 2, 3, 6 };
 	Menu menu = new Menu(SpecialMenu_OnCount);
@@ -128,7 +128,7 @@ static void SpecialMenu_Count(int client, const char[] pick)
 		}
 	}
 	menu.ExitBackButton = true;
-	menu.Display(client, MENU_TIME_FOREVER);
+	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
 
 public int SpecialMenu_OnCount(Menu menu, MenuAction action, int client, int item)
@@ -139,7 +139,10 @@ public int SpecialMenu_OnCount(Menu menu, MenuAction action, int client, int ite
 	}
 	else if (action == MenuAction_Cancel && item == MenuCancel_ExitBack)
 	{
-		SpecialMenu_Open(client);
+		char pick[64], parts[2][24];
+		menu.GetItem(0, pick, sizeof(pick));
+		ExplodeString(pick, " ", parts, sizeof(parts), sizeof(parts[]));
+		SpecialMenu_Class(client, parts[0]);
 	}
 	else if (action == MenuAction_Select)
 	{
@@ -149,7 +152,7 @@ public int SpecialMenu_OnCount(Menu menu, MenuAction action, int client, int ite
 		char parts[2][24];
 		ExplodeString(pick, " ", parts, sizeof(parts), sizeof(parts[]));
 		Format(pick, sizeof(pick), "%s %s", parts[0], parts[1]);
-		SpecialMenu_Count(client, pick);
+		SpecialMenu_Count(client, pick, menu.Selection);
 	}
 	return 0;
 }

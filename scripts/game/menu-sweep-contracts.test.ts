@@ -1,0 +1,141 @@
+// biome-ignore-all lint/performance/useTopLevelRegex: each pattern is used once, next to the finding it pins
+// The menu sweep of the contract, challenge, MvM and raid menus (#2029): a
+// button does what it says, and what it changed shows in place. Source pins:
+// there is no SourcePawn VM in CI.
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const DIR = join(import.meta.dir, "../../game/tf/addons/sourcemod/scripting");
+const read = (path: string) =>
+	readFileSync(join(DIR, path), "utf8").replaceAll("\r\n", "\n");
+
+/** A top-level function, from its name to the closing brace in column 0. */
+function fn(source: string, name: string): string {
+	const m = new RegExp(
+		`^[a-zA-Z ]*\\b${name}\\([^;]*?\\)\\n\\{[\\s\\S]*?^\\}`,
+		"mu"
+	).exec(source);
+	if (!m) {
+		throw new Error(`function ${name} not found`);
+	}
+	return m[0];
+}
+
+describe("contracts", () => {
+	const actions = read("titan-contracts/actions.sp");
+	const turnin = read("titan-contracts/actions_turnin.sp");
+
+	test("a taken or finished contract opens its own page", () => {
+		expect(fn(actions, "Actions_ShowTaken")).toMatch(
+			/MenuSource_None\)\s*\{\s*Actions_OpenHeld\(client, runId\);/u
+		);
+		expect(fn(actions, "Actions_OnCompleted")).toContain(
+			"Actions_OpenHeld(client, runId);"
+		);
+	});
+
+	test("a refusal shows a page, not an empty screen", () => {
+		expect(fn(actions, "Actions_OnAcceptResult")).toMatch(
+			/TitanEvent_Rejected && !late\)\s*\{\s*Actions_RefusedPage\(/u
+		);
+	});
+
+	test("turn in all leaves out a contract with an open bonus", () => {
+		expect(fn(turnin, "Actions_IsReady")).toContain(
+			"Contracts_BonusOpen(client, n) == 0"
+		);
+		expect(fn(turnin, "Actions_AddTurnInAll")).toContain("ready > 1");
+	});
+
+	test("turn in all waits for each answer, and stops at a failure", () => {
+		const result = fn(turnin, "Actions_OnTurnInResult");
+		expect(result).toContain("!late && Actions_TurnInNext(client)");
+		expect(result.indexOf("s_bTurnInAll[client] = false;")).toBeLessThan(
+			result.indexOf("Actions_Unavailable(client, status);")
+		);
+	});
+
+	test("an entry fee still asks first", () => {
+		const offers = read("titan-contracts/offers.sp");
+		expect(fn(offers, "Offers_ConfirmHandler")).toContain(
+			"Offers_Detail(client);"
+		);
+	});
+});
+
+describe("daily contracts", () => {
+	const menu = read("titan-quests/menu.sp");
+	const report = read("titan-quests/report.sp");
+
+	test("one question replaces a contract", () => {
+		expect(menu).not.toContain("Menu_ShowReplaceGamemode");
+		expect(fn(menu, "Menu_ShowReplaceConfirm")).toContain("No, keep it");
+		expect(fn(menu, "Menu_ReplaceConfirmHandler")).toContain(
+			"Actions_Replace(client, slot, info[0] == 's');"
+		);
+	});
+
+	test("the next chat line is the report, a command is not", () => {
+		expect(fn(report, "Report_Begin")).toContain("TitanChat_CaptureInput(");
+		const input = fn(report, "Report_OnInput");
+		expect(input.indexOf("message[0] == '!'")).toBeLessThan(
+			input.indexOf("Report_Send(client, message);")
+		);
+	});
+});
+
+describe("challenges", () => {
+	const menus = read("titan-challenges/menus.sp");
+
+	test("a list of one pack is skipped, forward and back", () => {
+		expect(fn(menus, "Menus_Categories")).toContain("Packs_Skip(");
+		expect(fn(menus, "Menus_Sets")).toContain("Packs_Skip(");
+		expect(fn(menus, "Menus_SetsHandler")).toContain(
+			"Menus_Categories(client, true);"
+		);
+		expect(fn(menus, "Menus_SetChallengesHandler")).toContain(
+			"Menus_Sets(client, true);"
+		);
+	});
+
+	test("a refused card action shows the card again", () => {
+		const cards = read("titan-challenges/cards_actions.sp");
+		for (const name of ["OnStarted", "OnStopped", "OnRated", "OnDeleted"]) {
+			expect(fn(cards, `CardsAction_${name}`)).toContain(
+				"CardsAction_ShowAgain(userid, status);"
+			);
+		}
+	});
+});
+
+describe("MvM and raids", () => {
+	test("a refused vote keeps its menu", () => {
+		const menu = read("titan-mvm/menu.sp");
+		expect(fn(menu, "Menu_OnMissionPick")).toContain(
+			"Menu_ShowMissions(client, entry.tier, menu.Selection);"
+		);
+		expect(fn(read("titan-mvm/mods-menu.sp"), "Mods_OnPick")).toMatch(
+			/if \(!Mods_Ask\([^\n]*\)\s*\{\s*Mods_ShowMenu\(client\);/u
+		);
+	});
+
+	test("!times opens the records", () => {
+		expect(fn(read("titan-mvm/times.sp"), "Times_OnMenu")).toContain(
+			"Records_OpenHere(client);"
+		);
+	});
+
+	test("two team sizes or difficulties switch in place", () => {
+		const records = read("titan-mvm/records-menu.sp");
+		const handler = fn(records, "Menu_RecordsMission");
+		expect(handler).toContain("Records_OtherTeam(client)");
+		expect(handler).toContain("Records_OtherGroup(client)");
+	});
+
+	test("a raid with nothing to join can not be picked", () => {
+		expect(fn(read("titan-legends/raids.sp"), "Command_Raids")).toContain(
+			"stay ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT"
+		);
+	});
+});

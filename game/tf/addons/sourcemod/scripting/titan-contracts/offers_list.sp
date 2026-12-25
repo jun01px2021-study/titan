@@ -469,9 +469,13 @@ public int Offers_ListHandler(Menu menu, MenuAction action, int client, int para
 	}
 	else if (action == MenuAction_Cancel && param == MenuCancel_ExitBack)
 	{
-		if (g_bSideList[client])
+		if (g_bSideList[client] && CommandExists("sm_quest"))
 		{
-			ConTracker_OpenPage(client, "daily");
+			FakeClientCommand(client, "sm_quest #back"); // the page of it they came from (#2029)
+		}
+		else if (g_bSideList[client])
+		{
+			ConTracker_Open(client);
 		}
 		else
 		{

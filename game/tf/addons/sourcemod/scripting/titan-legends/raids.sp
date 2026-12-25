@@ -300,7 +300,8 @@ public Action Command_Raids(int client, int args)
 	for (int i = 0; i < s_iRaidCount; i++)
 	{
 		Raids_Row(s_Raids[i], now, line, sizeof(line));
-		menu.AddItem(s_Raids[i].id, line);
+		bool stay = s_Raids[i].here || s_Raids[i].address[0] == '\0'; // nothing to join (#2029)
+		menu.AddItem(s_Raids[i].id, line, stay ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 	Titan_FitMenu(menu, "raids menu");
 	menu.Display(client, RAIDS_MENU_SECONDS);

@@ -16,8 +16,8 @@
 //
 // Modules (titan-quests/*.sp): globals, cache (snapshot → slots + compiled
 // filters), progress (Titan_OnLaw, hints, local completion), menu (!quests,
-// actions, replace), search (!quests <text>, #1915), actions (pin / replace /
-// report events and results),
+// actions, replace), search (!quests <text>, #1915), actions (pin / replace
+// events and results), report ("Report a problem", !rq),
 // notices (completion / drop broadcasts), timer (drop tick, round end, time
 // limits), panel
 // (tracked daily contracts on the titan-hud side panel, #1269, and the blocks
@@ -64,6 +64,7 @@
 #include "titan-quests/progress.sp"
 #include "titan-quests/actions.sp"
 #include "titan-quests/menu.sp"
+#include "titan-quests/report.sp"
 #include "titan-quests/group_menu.sp"
 #include "titan-quests/search.sp"
 #include "titan-quests/notices.sp"
@@ -83,9 +84,10 @@ public void OnPluginStart()
 {
 	Globals_Init();
 	Menu_Init();
-	Actions_Init();
+	Report_Init();
 	Timer_Init();
 	LogMessage("titan-quests: reads up to %d daily contracts (#1548)", QUESTS_MAX);
+	LogMessage("titan-quests: menu sweep, one question to replace, a report is the next chat line (#2029)");
 
 	g_bHud = LibraryExists("titan-hud");
 	for (int client = 1; client <= MaxClients; client++)
@@ -137,6 +139,7 @@ public void OnClientDisconnect(int client)
 	Group_ResetClient(client);
 	Menu_ResetPage(client);
 	Search_Reset(client);
+	Report_ResetClient(client);
 }
 
 public void TitanAPI_OnPlayerLoaded(int client, bool fromCache)

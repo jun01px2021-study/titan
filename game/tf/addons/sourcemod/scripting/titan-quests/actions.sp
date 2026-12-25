@@ -1,13 +1,7 @@
-// Pin / replace / report (legacy titan/quest/{pin,replace,report}.sp). Each is
+// Pin / replace (legacy titan/quest/{pin,replace}.sp; reports: report.sp). Each is
 // a typed event; the server validates ownership, the 6 h replace cooldown and
 // picks the new quest. Outcomes a player waits for are shown from
 // TitanAPI_OnEventResult (errors) and the `quests.replaced` notice (success).
-
-void Actions_Init()
-{
-	RegConsoleCmd("sm_rq", Command_ReportQuest, "Report the contract chosen in the !mycontracts menu: !rq <message>");
-	RegConsoleCmd("sm_cqr", Command_ReportQuestCancel, "Cancel the report of a contract you started in the !mycontracts menu.");
-}
 
 /** Track or untrack one quest (#748; optimistic, the snapshot confirms). */
 void Actions_Pin(int client, int slot)
@@ -94,73 +88,6 @@ void Actions_PrintCooldown(int client)
 	char left[32];
 	QL_Remaining(g_iReplaceAvailableAt[client] - Quest_Now(), left, sizeof(left));
 	Titan_PrintToChat(client, "You can replace one daily contract every 6 hours, or sooner with an Alter consumable. Next replace in %s.", left);
-}
-
-/** Start a report: the next !rq message describes the issue. */
-void Actions_BeginReport(int client, int slot)
-{
-	int index = Quest_Index(client, slot);
-	if (!g_Quest[index].used)
-	{
-		return;
-	}
-	strcopy(g_sReportQuest[client], QUEST_ID_LEN, g_Quest[index].questId);
-	Titan_PrintToChat(client, "Say what is wrong with this contract, such as: !rq It does not count my kills");
-	Titan_PrintToChat(client, "Changed your mind? Type !cqr");
-}
-
-public Action Command_ReportQuest(int client, int args)
-{
-	if (!QL_IsHuman(client))
-	{
-		return Plugin_Handled;
-	}
-	// The report is a queued event: nothing waits on the backend (#41).
-	float started = GetEngineTime();
-	if (g_sReportQuest[client][0] == '\0')
-	{
-		// No contract yet: say how, or the typed message seems to be sent.
-		Titan_PrintToChat(client, "Nothing is reported yet. Pick a contract, then \"Report a problem\", then type: !rq <message>");
-		Menu_ResetPage(client);
-		Menu_ShowQuests(client);
-		TitanPerf_Log("quest-report", "cache", started);
-		return Plugin_Handled;
-	}
-	char message[256];
-	GetCmdArgString(message, sizeof(message));
-	StripQuotes(message);
-	TrimString(message);
-	if (message[0] == '\0')
-	{
-		Titan_PrintToChat(client, "Your message is empty. Type it after the command, such as: !rq It does not count my kills");
-		return Plugin_Handled;
-	}
-	JSONObject payload = new JSONObject();
-	payload.SetString("questId", g_sReportQuest[client]);
-	payload.SetString("message", message);
-	bool queued = TitanAPI_Emit(client, TITAN_EV_QUESTS_REPORT, payload, TITAN_EV_QUESTS_REPORT_FLAGS);
-	delete payload;
-	if (!queued)
-	{
-		Titan_PrintToChat(client, "Contracts are unavailable right now. Please try again later.");
-		return Plugin_Handled;
-	}
-	g_sReportQuest[client][0] = '\0';
-	Titan_PrintToChat(client, "Your report has been submitted.");
-	TitanPerf_Log("quest-report", "cache", started);
-	return Plugin_Handled;
-}
-
-public Action Command_ReportQuestCancel(int client, int args)
-{
-	if (client > 0)
-	{
-		float started = GetEngineTime();
-		g_sReportQuest[client][0] = '\0';
-		Titan_PrintToChat(client, "Contract reporting has been cancelled.");
-		TitanPerf_Log("quest-report-cancel", "cache", started);
-	}
-	return Plugin_Handled;
 }
 
 /** Failures of pin / replace (success arrives as a notice / snapshot update). */

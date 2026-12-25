@@ -40,6 +40,18 @@ bool Actions_OtherWaits(int client, const char[] runId = "")
 	return true;
 }
 
+/** The page of the held contract of `runId`, with its turn in; the Contracts menu when it is not here. */
+static void Actions_OpenHeld(int client, const char[] runId)
+{
+	if (Places_Find(client, runId) == -1)
+	{
+		ConTracker_Open(client);
+		return;
+	}
+	Search_Reset(client);
+	ConTracker_Active(client, runId);
+}
+
 /* ---------------------------------- accept --------------------------------- */
 
 /** feeAmount, feeCurrency: the entry fee the player just confirmed (#214), 0 for none. */
@@ -120,7 +132,7 @@ static void Actions_AcceptRefused(int client, const char[] code)
 	else if (StrEqual(code, "FEE_CHANGED") || StrEqual(code, "FEE_UNCONFIRMED"))
 	{
 		// The price in memory is old: ask for the new one, past every cache.
-		Titan_PrintToChat(client, "The entry fee of this contract has changed. Nothing was charged. Open it again to see the new price.");
+		Titan_PrintToChat(client, "The entry fee of this contract has changed. Nothing was charged. Its page shows the new price.");
 		Offers_FetchDetail(g_sDetailContract[client], true);
 	}
 	else if (StrEqual(code, "FEE_NOT_HERE"))
@@ -151,6 +163,40 @@ static void Actions_AcceptRefused(int client, const char[] code)
 	{
 		Titan_PrintToChat(client, "This contract cannot be taken right now.");
 	}
+}
+
+/** After a refusal: the page with the next step, not an empty screen (#2029). */
+static void Actions_RefusedPage(int client, const char[] code)
+{
+	if (StrEqual(code, "ALREADY_ACTIVE") || StrEqual(code, "ALREADY_HELD"))
+	{
+		ConTracker_Open(client); // the ones to finish or drop
+		return;
+	}
+	static const char fixable[][] = { "FEE_CHANGED", "FEE_UNCONFIRMED", "FEE_NOT_HERE", "INSUFFICIENT_FUNDS", "LEVEL_REQUIRED", "RANK_LOCKED" };
+	for (int i = 0; i < sizeof(fixable); i++)
+	{
+		if (StrEqual(code, fixable[i]))
+		{
+			Offers_Detail(client); // it says what this contract needs
+			return;
+		}
+	}
+	Offers_List(client); // another one
+}
+
+/** The contract just taken, once its claim was shown; never over a menu opened since. */
+public Action Actions_ShowTaken(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	char runId[32];
+	pack.ReadString(runId, sizeof(runId));
+	if (client > 0 && IsClientInGame(client) && GetClientMenu(client) == MenuSource_None)
+	{
+		Actions_OpenHeld(client, runId);
+	}
+	return Plugin_Stop;
 }
 
 void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, const char[] code, JSONObject result)
@@ -198,6 +244,10 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 			Actions_AcceptRefused(client, code);
 		}
 		Actions_Unavailable(client, status);
+		if (status == TitanEvent_Rejected && !late)
+		{
+			Actions_RefusedPage(client, code);
+		}
 		return;
 	}
 	char name[96], author[64], stars[32], who[TITAN_CHAT_NAME_BYTES], sound[CONTRACT_SOUND_MAX], runId[32];
@@ -223,7 +273,10 @@ void Actions_OnAcceptResult(const char[] steamId64, TitanEventStatus status, con
 	Actions_Refresh(client);
 	if (!late)
 	{
-		CreateTimer(3.5, ConTracker_Timer_Open, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+		DataPack pack;
+		CreateDataTimer(3.5, Actions_ShowTaken, pack, TIMER_FLAG_NO_MAPCHANGE);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteString(runId);
 	}
 }
 
@@ -428,5 +481,5 @@ void Actions_OnCompleted(int client, JSONObject data)
 		Titan_PrintNamed(0, "%s finished their %s '%s' late", who, label, name);
 	}
 	Actions_Refresh(client);
-	ConTracker_Open(client);
+	Actions_OpenHeld(client, runId);
 }

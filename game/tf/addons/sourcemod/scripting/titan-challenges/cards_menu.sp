@@ -265,7 +265,9 @@ static void CardsMenu_List(int client)
 		menu.AddItem("", search ? "No card matches that." : "No challenge cards here yet.", ITEMDRAW_DISABLED);
 	}
 	menu.ExitBackButton = true;
-	menu.DisplayAt(client, g_iCardFirst[client], MENU_TIME_FOREVER);
+	int last = menu.ItemCount - 1; // a deleted card may have emptied the last page
+	int first = g_iCardFirst[client] <= last ? g_iCardFirst[client] : last / TITAN_MENU_PAGE_ITEMS * TITAN_MENU_PAGE_ITEMS;
+	menu.DisplayAt(client, first, MENU_TIME_FOREVER);
 }
 
 public int CardsMenu_ListHandler(Menu menu, MenuAction action, int client, int param)

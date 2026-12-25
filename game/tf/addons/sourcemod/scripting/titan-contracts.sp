@@ -90,6 +90,7 @@ public void OnPluginStart()
 	Globals_Init();
 	Progress_Init();
 	ConTracker_Init();
+	LogMessage("titan-contracts: menu sweep, turn in all ready, a contract opens after it is taken or done (#2029)");
 
 	g_bApi = LibraryExists(TITAN_API_LIBRARY);
 	g_bHud = LibraryExists("titan-hud");
@@ -152,6 +153,7 @@ public void OnClientDisconnect(int client)
 	Cache_Clear(client);
 	Globals_ResetClient(client);
 	Titan_GoalReset(client);
+	Actions_ResetTurnInAll(client);
 }
 
 /* ------------------------------- titan-api -------------------------------- */

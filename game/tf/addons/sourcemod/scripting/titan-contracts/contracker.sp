@@ -128,16 +128,6 @@ void ConTracker_Open(int client)
 	Offers_Open(client, CONTRACT_VIEW_MAIN, "Loading contracts", started);
 }
 
-public Action ConTracker_Timer_Open(Handle timer, any userid)
-{
-	int client = GetClientOfUserId(userid);
-	if (client > 0)
-	{
-		ConTracker_Open(client);
-	}
-	return Plugin_Stop;
-}
-
 /** A side contract: a solo daily extra, shown without a guild or author label. */
 bool ConTracker_IsSide(int client, int n)
 {
@@ -181,6 +171,7 @@ void ConTracker_Main(int client, int market, bool quiet = false)
 	char line[192], state[96], kind[32], info[40];
 	int order[CONTRACT_HELD_MAX];
 	int held = Places_Order(client, order);
+	Actions_AddTurnInAll(client, menu);
 	for (int i = 0; i < held; i++)
 	{
 		int n = order[i];
@@ -246,6 +237,10 @@ public int ConTracker_MainHandler(Menu menu, MenuAction action, int client, int 
 		if (strncmp(item, CONTRACT_RUN_ITEM, strlen(CONTRACT_RUN_ITEM)) == 0)
 		{
 			ConTracker_Active(client, item[strlen(CONTRACT_RUN_ITEM)]);
+		}
+		else if (StrEqual(item, "turnin"))
+		{
+			Actions_TurnInAll(client);
 		}
 		else
 		{

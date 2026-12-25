@@ -151,13 +151,16 @@ public int Mods_OnPick(Menu menu, MenuAction action, int client, int item)
 			Titan_PrintToChat(client, "%s", why);
 			return 0;
 		}
-		Mods_Ask(client, mod, !Mods_Has(mod));
+		if (!Mods_Ask(client, mod, !Mods_Has(mod)))
+		{
+			Mods_ShowMenu(client); // an admin sees the change, a player can try again (#2029)
+		}
 	}
 	return 0;
 }
 
-/** An admin sets it now; a defender starts a vote. */
-static void Mods_Ask(int client, int mod, bool on)
+/** An admin sets it now; a defender starts a vote. True when a vote runs. */
+static bool Mods_Ask(int client, int mod, bool on)
 {
 	char name[32];
 	Mods_Name(mod, name, sizeof(name));
@@ -166,7 +169,7 @@ static void Mods_Ask(int client, int mod, bool on)
 		char line[64];
 		FormatEx(line, sizeof(line), "%s is %s already.", name, on ? "on" : "off");
 		Mods_Reply(client, line);
-		return;
+		return false;
 	}
 	if (Mods_IsAdmin(client))
 	{
@@ -181,24 +184,24 @@ static void Mods_Ask(int client, int mod, bool on)
 		}
 		Mods_Set(mod, on);
 		Mods_Announce(mod, on, by);
-		return;
+		return false;
 	}
-	Mods_StartVote(client, mod, on);
+	return Mods_StartVote(client, mod, on);
 }
 
-static void Mods_StartVote(int client, int mod, bool on)
+static bool Mods_StartVote(int client, int mod, bool on)
 {
 	bool nativeVote = LibraryExists(NATIVEVOTES_LIBRARY);
 	if (IsVoteInProgress() || (nativeVote && NativeVotes_IsVoteInProgress()))
 	{
 		Titan_PrintToChat(client, "A vote is already running.");
-		return;
+		return false;
 	}
 	int delay = nativeVote ? NativeVotes_CheckVoteDelay() : CheckVoteDelay();
 	if (delay > 0)
 	{
 		Titan_PrintToChat(client, "Wait %d %s before the next vote.", delay, delay == 1 ? "second" : "seconds");
-		return;
+		return false;
 	}
 	int voters[MAXPLAYERS + 1];
 	int count;
@@ -211,7 +214,7 @@ static void Mods_StartVote(int client, int mod, bool on)
 	}
 	if (count == 0)
 	{
-		return;
+		return false;
 	}
 	g_iModsVoteMod = mod;
 	g_bModsVoteOn = on;
@@ -230,11 +233,12 @@ static void Mods_StartVote(int client, int mod, bool on)
 	{
 		g_iModsVoteMod = -1;
 		Titan_PrintToChat(client, "The vote could not start. Try again in a moment.");
-		return;
+		return false;
 	}
 	char who[TITAN_CHAT_NAME_BYTES];
 	TitanChat_StyledName(client, who, sizeof(who));
 	Titan_PrintToChatAll("%s asks to turn %s%s%s %s: vote now.", who, TITAN_COLOR_GOLD, name, TITAN_COLOR_DEFAULT, on ? "on" : "off");
+	return true;
 }
 
 static bool Mods_ShowNative(int client, const char[] question, const int[] voters, int count)

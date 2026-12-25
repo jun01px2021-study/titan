@@ -85,6 +85,10 @@ public void CardsAction_OnStarted(TitanEventStatus status, const char[] eventId,
 		Titan_PrintToChat(client, "You play this challenge card now. Your points count from here on.");
 		CardsMenu_Reload(client);
 	}
+	else
+	{
+		CardsAction_ShowAgain(userid, status);
+	}
 }
 
 public void CardsAction_OnStopped(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any userid)
@@ -94,6 +98,10 @@ public void CardsAction_OnStopped(TitanEventStatus status, const char[] eventId,
 	{
 		Titan_PrintToChat(client, "Stopped. Your progress on this challenge card is kept.");
 		CardsMenu_Reload(client);
+	}
+	else
+	{
+		CardsAction_ShowAgain(userid, status);
 	}
 }
 
@@ -105,6 +113,10 @@ public void CardsAction_OnRated(TitanEventStatus status, const char[] eventId, c
 		Titan_PrintToChat(client, "Thanks, your rating is saved. You can change it at any time.");
 		CardsMenu_Reload(client);
 	}
+	else
+	{
+		CardsAction_ShowAgain(userid, status);
+	}
 }
 
 public void CardsAction_OnDeleted(TitanEventStatus status, const char[] eventId, const char[] code, JSONObject result, any userid)
@@ -113,7 +125,12 @@ public void CardsAction_OnDeleted(TitanEventStatus status, const char[] eventId,
 	if (client > 0)
 	{
 		Titan_PrintToChat(client, "Your challenge card is deleted. Players who started it can finish it.");
-		CardsMenu_OpenIfFree(client, "mine");
+		g_sCardOpen[client][0] = '\0';
+		CardsMenu_Reload(client); // the list it was picked in, on the same page
+	}
+	else
+	{
+		CardsAction_ShowAgain(userid, status);
 	}
 }
 
@@ -130,6 +147,16 @@ public void CardsAction_OnCreated(TitanEventStatus status, const char[] eventId,
 	if (status == TitanEvent_Rejected && Challenges_IsHuman(client) && GetClientMenu(client) == MenuSource_None)
 	{
 		CardsCreate_Confirm(client); // they can change what was wrong
+	}
+}
+
+/** After a refusal: the card as it is now, not an empty screen (#2029). */
+static void CardsAction_ShowAgain(int userid, TitanEventStatus status)
+{
+	int client = GetClientOfUserId(userid);
+	if (status == TitanEvent_Rejected && Challenges_IsHuman(client))
+	{
+		CardsMenu_Reload(client);
 	}
 }
 

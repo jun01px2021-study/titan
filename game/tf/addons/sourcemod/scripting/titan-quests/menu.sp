@@ -43,12 +43,16 @@ public Action Command_MyContracts(int client, int args)
 	if (QL_IsHuman(client))
 	{
 		float started = GetEngineTime();
-		Menu_ResetPage(client);
 		char typed[TITAN_SEARCH_LEN];
 		GetCmdArgString(typed, sizeof(typed));
 		StripQuotes(typed);
 		TrimString(typed);
-		if (typed[0] != '\0')
+		bool back = StrEqual(typed, "#back"); // Back from the side contracts (titan-contracts): the page they left
+		if (!back)
+		{
+			Menu_ResetPage(client);
+		}
+		if (typed[0] != '\0' && !back)
 		{
 			Search_Open(client, typed);
 		}
@@ -334,7 +338,7 @@ public int Menu_ActionsHandler(Menu menu, MenuAction action, int client, int ite
 				Menu_ShowActions(client, slot);
 			}
 			case 'r': Menu_ShowReplaceConfirm(client, slot);
-			case 'x': Actions_BeginReport(client, slot);
+			case 'x': Report_Begin(client, slot);
 			default: Menu_BackToList(client);
 		}
 	}
@@ -353,11 +357,15 @@ static void Menu_ShowReplaceConfirm(int client, int slot)
 		Menu_BackToList(client);
 		return;
 	}
+	// The choice of mode is the yes: one question, not two (#2029).
 	char info[8];
-	IntToString(slot, info, sizeof(info));
 	Menu menu = new Menu(Menu_ReplaceConfirmHandler, MenuAction_Select | MenuAction_End);
 	TitanMenu_SetTitle(menu, MENU_PATH, "Replace this contract?\nOne replace every 6 hours.");
-	menu.AddItem(info, "Yes, replace it");
+	FormatEx(info, sizeof(info), "s%d", slot);
+	menu.AddItem(info, "Yes, same game mode");
+	FormatEx(info, sizeof(info), "d%d", slot);
+	menu.AddItem(info, "Yes, any other game mode");
+	FormatEx(info, sizeof(info), "n%d", slot);
 	menu.AddItem(info, "No, keep it");
 	menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -372,47 +380,15 @@ public int Menu_ReplaceConfirmHandler(Menu menu, MenuAction action, int client, 
 	{
 		char info[8];
 		menu.GetItem(item, info, sizeof(info));
-		if (item == 0)
+		int slot = StringToInt(info[1]);
+		if (info[0] == 'n')
 		{
-			Menu_ShowReplaceGamemode(client, StringToInt(info));
+			Menu_ShowActions(client, slot);
 		}
 		else
 		{
-			Titan_PrintToChat(client, "Contract replacement cancelled.");
-			Menu_BackToList(client);
+			Actions_Replace(client, slot, info[0] == 's');
 		}
-	}
-	return 0;
-}
-
-static void Menu_ShowReplaceGamemode(int client, int slot)
-{
-	if (!Actions_CanReplace(client))
-	{
-		Actions_PrintCooldown(client);
-		Menu_BackToList(client);
-		return;
-	}
-	char info[8];
-	IntToString(slot, info, sizeof(info));
-	Menu menu = new Menu(Menu_ReplaceGamemodeHandler, MenuAction_Select | MenuAction_End);
-	TitanMenu_SetTitle(menu, MENU_PATH, "New contract from which mode?");
-	menu.AddItem(info, "Same game mode");
-	menu.AddItem(info, "Any other game mode");
-	menu.Display(client, MENU_TIME_FOREVER);
-}
-
-public int Menu_ReplaceGamemodeHandler(Menu menu, MenuAction action, int client, int item)
-{
-	if (action == MenuAction_End)
-	{
-		delete menu;
-	}
-	else if (action == MenuAction_Select)
-	{
-		char info[8];
-		menu.GetItem(item, info, sizeof(info));
-		Actions_Replace(client, StringToInt(info), item == 0);
 	}
 	return 0;
 }
