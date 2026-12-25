@@ -4,6 +4,7 @@
 // framed round what it drew. For an item's backdrop (apps/web,
 // unusual-backdrop-stage.ts) and an avatar (flair/unusual-particles.ts).
 import { effectGroupOf } from "@hype/contracts/wardrobe-tf2";
+import { createPace } from "@hype/tf-stage";
 import {
 	type InstancedBufferGeometry,
 	type Mesh,
@@ -35,7 +36,7 @@ const FAINT = 0.05;
  */
 const FAR = 4;
 /** A small picture needs no more than 30 pictures a second. */
-const FRAME_MS = 1000 / 30;
+const FRAME_SECONDS = 1 / 30;
 /** How far above the front the camera stands, radians. */
 const TILT = 0.2;
 const DISTANCE = 50;
@@ -163,27 +164,32 @@ export function frameEffect(effect: Effect) {
 	return { camera, fit, time };
 }
 
-/** Moves an effect on from second `from` and draws it, until the answer is called. */
+/**
+ * Moves an effect on from second `from` and draws it, until the answer is
+ * called. On a slow device less often, or not at all (tf-stage pace.ts).
+ */
 export function keepPlaying(
 	effect: Effect,
 	draw: () => void,
 	from: number
 ): () => void {
+	const pace = createPace();
 	let frame = 0;
-	let started = 0;
-	let drawn = 0;
+	let last = 0;
+	let time = from;
+	/** Seconds the effect is behind. */
+	let owed = 0;
 	const tick = (now: number) => {
 		frame = window.requestAnimationFrame(tick);
-		started ||= now;
-		if (now - drawn < FRAME_MS - 2) {
+		// A tab that was hidden goes on where it was: a step is short.
+		owed += pace.step(last === 0 ? 0 : (now - last) / 1000, false) ?? 0;
+		last = now;
+		if (owed < FRAME_SECONDS - 0.002) {
 			return;
 		}
-		// A tab that was hidden goes on where it was, it doesn't catch up.
-		if (drawn > 0 && now - drawn > 1000) {
-			started += now - drawn;
-		}
-		drawn = now;
-		effect.update(from + (now - started) / 1000);
+		time += owed;
+		owed = 0;
+		effect.update(time);
 		draw();
 	};
 	frame = window.requestAnimationFrame(tick);

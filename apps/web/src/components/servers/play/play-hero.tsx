@@ -4,7 +4,13 @@ import { cn } from "@hype/ui/lib/utils";
 import { ShuffleIcon, ZapIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { type ReactNode, type RefObject, useEffect, useState } from "react";
+import {
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useState,
+	useSyncExternalStore,
+} from "react";
 
 import { Settled } from "@/components/site/settled";
 import type { TfClass } from "@/lib/class-avatar";
@@ -36,9 +42,20 @@ import { serverHref, serverName } from "../utils";
 /** The backdrop covers the hero's width (a phone: the 16:9 width of its height). */
 const BACKDROP_SIZES = "(max-aspect-ratio: 1/1) 160vh, 100vw";
 
-/** Fades a backdrop picture in once it has loaded. */
+const never = () => () => undefined;
+
+/**
+ * Fades a backdrop picture in once it has loaded. One that is in the server's
+ * HTML shows as it comes in: it is the largest thing on the page, and to fade
+ * in it would wait for the page's code.
+ */
 function useShown() {
-	const [shown, setShown] = useState(false);
+	const served = useSyncExternalStore(
+		never,
+		() => false,
+		() => true
+	);
+	const [shown, setShown] = useState(served);
 	const ref = (img: HTMLImageElement | null) => {
 		// Cached: the load event can come before React listens.
 		if (img?.complete && img.naturalWidth > 0) {
@@ -105,9 +122,10 @@ function MapImage({ src }: { src: string }) {
 
 /**
  * The hero's picture: the map on the card when the site has a picture of it
- * (map-pictures.ts), else this visit's TF2 main menu background, drawn after
- * mount from the session's shuffle bag so the server render and the first
- * client render agree. At Halloween the season's scene always wins. It fades
+ * (map-pictures.ts), in the server's HTML when the server list has it, else
+ * this visit's TF2 main menu background, drawn after mount from the session's
+ * shuffle bag so the server render and the first client render agree. At
+ * Halloween the season's scene always wins. A picture that comes later fades
  * in over the hero's dark ground.
  */
 function HeroPicture({ map: ofMap }: { map: MapBackdrop | null }) {
@@ -336,7 +354,13 @@ export function PlayHero({
 			ref={heroRef}
 		>
 			<div aria-hidden="true" className="lobby-backdrops">
-				<HeroPicture map={mapBackdrop(row?.server.state?.map, thumbnails)} />
+				<HeroPicture
+					map={mapBackdrop(
+						row?.server.state?.map,
+						thumbnails,
+						row?.server.state?.mapCover
+					)}
+				/>
 			</div>
 			<span aria-hidden="true" className="play-hero-scrim" />
 			<div className="play-hero-grid" data-rail={rail ? "" : undefined}>

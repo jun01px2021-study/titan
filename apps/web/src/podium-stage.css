@@ -239,9 +239,23 @@
 		z-index: 0;
 		width: 76%;
 		pointer-events: none;
+	}
+	/* Its shadow, thrown by a copy of the rod and the cloth behind them: round
+	   the drifting cloth itself the blur is worked out again every frame. */
+	.podium-banner-shade {
+		position: absolute;
+		inset: 0;
 		filter: drop-shadow(0 0.5rem 0.75rem rgb(0 0 0 / 0.28));
 	}
-	.podium-banner::before {
+	.podium-banner-shade::after {
+		position: absolute;
+		inset: 0.2rem 0 0;
+		content: "";
+		background-color: var(--titan-accent-4);
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+	}
+	.podium-banner::before,
+	.podium-banner-shade::before {
 		/* The rod. */
 		position: absolute;
 		top: 0;

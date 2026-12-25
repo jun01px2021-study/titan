@@ -117,6 +117,7 @@ function Place({ entry }: { entry: PodiumEntry }) {
 		>
 			{rank === 1 ? (
 				<span aria-hidden="true" className="podium-banner">
+					<span className="podium-banner-shade" />
 					<span className="podium-banner-cloth" />
 				</span>
 			) : null}

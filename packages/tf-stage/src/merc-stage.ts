@@ -24,6 +24,7 @@ import {
 import { loadJump, type MercJump, startJump } from "./merc-jump";
 import { createMercParts } from "./merc-parts";
 import type { MercFigure, MercRobot, MercSpec } from "./merc-spec";
+import { createPace } from "./pace";
 import { mercFloor } from "./room";
 import {
 	createStageCore,
@@ -280,9 +281,35 @@ export async function createMercStage(
 		}
 	}
 
+	// On a slow device he breathes less often, or holds still until he is
+	// turned (pace.ts). Not in a picture that is kept: it is drawn in full.
+	const pace =
+		options.cutout || options.preserveDrawingBuffer || reducedMotion
+			? null
+			: createPace((most) => {
+					renderer.setPixelRatio(Math.min(window.devicePixelRatio, most));
+					frame();
+				});
+
+	/** Seconds to move him on before he is drawn, null to leave the picture. */
+	function onward(gap: number, turned: boolean): number | null {
+		const delta = Math.min(gap, 0.1);
+		// Holding still, the same picture is not drawn over and over.
+		if (reducedMotion) {
+			return dirty || turned ? delta : null;
+		}
+		// Without him the frames are slow from loading him; a taunt was asked
+		// for, so it plays on every device.
+		if (!(pace && current) || current.reach) {
+			return delta;
+		}
+		return pace.step(gap, dirty || turned || jumping !== null);
+	}
+
 	const clock = new THREE.Clock();
 	renderer.setAnimationLoop(() => {
-		const delta = Math.min(clock.getDelta(), 0.1);
+		const gap = clock.getDelta();
+		const delta = Math.min(gap, 0.1);
 		if (!visible || document.hidden) {
 			return;
 		}
@@ -293,15 +320,15 @@ export async function createMercStage(
 		if (view.step(delta) || (turned && current?.reach)) {
 			aim();
 		}
-		// Holding still, the same picture is not drawn over and over.
-		if (reducedMotion && !dirty && !turned) {
+		const seconds = onward(gap, turned);
+		if (seconds === null) {
 			return;
 		}
 		if (current) {
 			if (jumping) {
-				jumpOn(delta);
+				jumpOn(seconds);
 			} else {
-				current.built.animate(delta, clock.elapsedTime);
+				current.built.animate(seconds, clock.elapsedTime);
 			}
 			effects.update(clock.elapsedTime);
 		}

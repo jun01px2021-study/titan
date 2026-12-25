@@ -27,6 +27,8 @@ export function createTurn(canvas: HTMLCanvasElement, options: ViewerOptions) {
 	let idle = 0;
 	let spin = 0;
 	let dirty = 3;
+	/** A fresh picture was asked for since the last one. */
+	let asked = false;
 	const onDown = (e: PointerEvent) => {
 		dragging = true;
 		lastX = e.clientX;
@@ -89,6 +91,8 @@ export function createTurn(canvas: HTMLCanvasElement, options: ViewerOptions) {
 	};
 
 	return {
+		/** Turned by hand, or waiting for a fresh picture: it can't be left as it is. */
+		busy: () => asked || dragging || Math.abs(velocity) > 0.001,
 		detach: () => {
 			canvas.removeEventListener("click", onClick);
 			canvas.removeEventListener("pointerdown", onDown);
@@ -98,9 +102,11 @@ export function createTurn(canvas: HTMLCanvasElement, options: ViewerOptions) {
 		},
 		/** Asks for a fresh picture (after a resize, or when drawing resumes). */
 		redraw: () => {
+			asked = true;
 			dirty = 2;
 		},
 		step: (dt: number, time: number): number | null => {
+			asked = false;
 			idle += dt;
 			carry(dt);
 			let sway = 0;

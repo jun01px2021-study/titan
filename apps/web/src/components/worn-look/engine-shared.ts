@@ -25,13 +25,15 @@ export interface Surface {
 	setCut: (cut: Plane) => void;
 	/** Runs `frame` once per screen frame, or stops (null). */
 	setLoop: (frame: ((ms: number) => void) | null) => void;
+	/** Device pixels for one CSS pixel, at most; counts from the next `setSize`. */
+	setSharpness: (most: number) => void;
 	/** The figure's size in CSS pixels. */
 	setSize: (width: number, height: number) => void;
 }
 
 type Frame = (ms: number) => void;
 
-const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
+const pixelRatio = (most = 2) => Math.min(window.devicePixelRatio || 1, most);
 
 let shared: { renderer: WebGLRenderer; users: number } | null = null;
 
@@ -52,6 +54,7 @@ function ownSurface(canvas: HTMLCanvasElement): Surface {
 			renderer.clippingPlanes = [cut];
 		},
 		setLoop: (frame) => renderer.setAnimationLoop(frame),
+		setSharpness: (most) => renderer.setPixelRatio(pixelRatio(most)),
 		setSize: (width, height) => renderer.setSize(width, height, false),
 	};
 }
@@ -137,6 +140,7 @@ function sharedSurface(canvas: HTMLCanvasElement): Surface {
 		raf = requestAnimationFrame(loop);
 	};
 	let released = false;
+	let sharpest: number | undefined;
 	return {
 		dispose: () => {
 			stop();
@@ -163,8 +167,11 @@ function sharedSurface(canvas: HTMLCanvasElement): Surface {
 				start(frame);
 			}
 		},
+		setSharpness: (most) => {
+			sharpest = most;
+		},
 		setSize: (width, height) => {
-			const ratio = pixelRatio();
+			const ratio = pixelRatio(sharpest);
 			canvas.width = Math.round(width * ratio);
 			canvas.height = Math.round(height * ratio);
 		},

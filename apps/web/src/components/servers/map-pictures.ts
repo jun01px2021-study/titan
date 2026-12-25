@@ -51,7 +51,9 @@ export function mapCover(
  * What the PLAY card's backdrop shows for the map on it: its picture from
  * the maps database, else the game's main menu picture of that map (served
  * at every width), or null when the site has neither (the visit's random main
- * menu picture stands in).
+ * menu picture stands in). `sent` is the picture the server list came with
+ * (`state.mapCover`): it is there from the first HTML, `covers` only after a
+ * read of its own.
  */
 export type MapBackdrop =
 	| { kind: "menu"; backdrop: MenuBackdrop }
@@ -59,12 +61,13 @@ export type MapBackdrop =
 
 export function mapBackdrop(
 	map: string | null | undefined,
-	covers: ReadonlyMap<string, string>
+	covers: ReadonlyMap<string, string>,
+	sent?: string
 ): MapBackdrop | null {
 	if (!map) {
 		return null;
 	}
-	const cover = mapCover(covers, map);
+	const cover = sent || mapCover(covers, map);
 	if (cover) {
 		return { kind: "picture", src: cover };
 	}

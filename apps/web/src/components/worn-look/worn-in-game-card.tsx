@@ -36,6 +36,7 @@ import type { MercStageState } from "@/components/tf2/merc-stage-view";
 import { MercStill } from "@/components/tf2/merc-still";
 import { useCatalog } from "@/components/tf2/use-catalog";
 import { useStill3d } from "@/hooks/use-lite";
+import { useUsable } from "@/hooks/use-usable";
 import { api } from "@/lib/api-client";
 import { toast } from "@/lib/toast";
 import { useReached } from "./use-reached";
@@ -50,7 +51,10 @@ const BackdropPicker = dynamic(
 	{ ssr: false }
 );
 
-/** The lit stage: the team wall or the worn backdrop, and the figure. */
+/**
+ * The lit stage: the team wall or the worn backdrop, and the figure. A still
+ * of the class stands there until the page is usable and the figure is in.
+ */
 function WornStage({
 	backdrop,
 	failed: noModels,
@@ -68,7 +72,16 @@ function WornStage({
 	steamId: string;
 }) {
 	const { hold, offer, show } = useStill3d();
+	const usable = useUsable();
 	const [stage, setStage] = useState<MercStageState>("loading");
+	/** A figure has stood here: from then on a change waits behind the box. */
+	const [drawn, setDrawn] = useState(false);
+	const onState = (next: MercStageState) => {
+		setStage(next);
+		if (next === "ready") {
+			setDrawn(true);
+		}
+	};
 	// The last figure stays on the stage while the next class's catalog
 	// loads, so the canvas is made once.
 	const [shown, setShown] = useState<MercSpec | null>(null);
@@ -93,34 +106,34 @@ function WornStage({
 					<BackdropArt id={backdrop} />
 				</span>
 			) : null}
-			{offer ? (
-				<>
-					<div className="worn-card-cover">
-						<MercStill
-							cls={look.class}
-							label={`${name} played ${classTitle(look.class)}`}
-							team={look.team}
-						/>
-					</div>
-					<ShowIn3dButton onClick={show} />
-				</>
+			{offer || (loading && !drawn) ? (
+				<div className="worn-card-cover">
+					<MercStill
+						cls={look.class}
+						label={`${name} played ${classTitle(look.class)}`}
+						team={look.team}
+					/>
+				</div>
 			) : null}
-			{shown && !(failed || hold) ? (
+			{offer ? <ShowIn3dButton onClick={show} /> : null}
+			{shown && usable && !(failed || hold) ? (
 				<MercStageView
 					className="worn-card-canvas"
 					label={`${name} as ${classTitle(shown.cls)}, as worn in game`}
-					onState={setStage}
+					onState={onState}
 					spec={shown}
 				/>
 			) : null}
 			{loading ? (
 				<>
-					<LoadingBox
-						className="worn-card-cover"
-						height="100%"
-						radius={0}
-						width="100%"
-					/>
+					{drawn ? (
+						<LoadingBox
+							className="worn-card-cover"
+							height="100%"
+							radius={0}
+							width="100%"
+						/>
+					) : null}
 					<span className="sr-only" role="status">
 						Loading the 3D model
 					</span>

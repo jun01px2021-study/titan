@@ -82,6 +82,27 @@ describe("worn look turn", () => {
 		expect(facesViewer(run(turn, 0, 20))).toBe(true);
 	});
 
+	test("it is busy while it is turned by hand or a picture is asked for", () => {
+		const { listeners, turn } = turnOf("sway");
+		const pointer = (type: string, clientX: number) =>
+			listeners.get(type)?.({ clientX, pointerId: 1 });
+		turn.step(1 / 60, 0);
+		expect(turn.busy()).toBe(false);
+		pointer("pointerdown", 0);
+		pointer("pointermove", 40);
+		expect(turn.busy()).toBe(true);
+		pointer("pointerup", 40);
+		// The figure carries on a little after the finger lifts.
+		turn.step(1 / 60, 0);
+		expect(turn.busy()).toBe(true);
+		run(turn, 0, 5);
+		expect(turn.busy()).toBe(false);
+		turn.redraw();
+		expect(turn.busy()).toBe(true);
+		turn.step(1 / 60, 5);
+		expect(turn.busy()).toBe(false);
+	});
+
 	test("a figure that does not turn holds its rest angle", () => {
 		const { turn } = turnOf("none");
 		expect(run(turn, 0, 30)).toBe(REST_YAW);

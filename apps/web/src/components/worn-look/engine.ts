@@ -4,7 +4,7 @@
 // team skins, bodygroups, cosmetics bound to the player's bones, paint, the
 // game's own character shading and the standing animation.
 
-import { dropFlyaways } from "@hype/tf-stage";
+import { createPace, dropFlyaways } from "@hype/tf-stage";
 import {
 	AnimationMixer,
 	Group,
@@ -430,12 +430,24 @@ export async function createViewer(options: ViewerOptions): Promise<Viewer> {
 				? linearDraw(renderer, scene, camera, owned)
 				: () => surface.draw(scene, camera);
 
+		// On a slow device the figure moves less often, or holds still until it
+		// is turned (tf-stage pace.ts).
+		const pace = options.animate
+			? createPace((most) => {
+					surface.setSharpness(most);
+					fit();
+				})
+			: null;
 		let last = 0;
 		let time = 0;
 		let frames = 0;
 		const frame = (ms: number) => {
-			const dt = last === 0 ? 0 : Math.min(0.05, (ms - last) / 1000);
+			const gap = last === 0 ? 0 : (ms - last) / 1000;
 			last = ms;
+			const dt = pace ? pace.step(gap, turn.busy()) : Math.min(0.05, gap);
+			if (dt === null) {
+				return;
+			}
 			if (options.animate) {
 				time += dt;
 				moveTo(time);

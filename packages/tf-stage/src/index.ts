@@ -122,6 +122,7 @@ export {
 	type MercStageOptions,
 } from "./merc-stage";
 export { type OwnOutfit, ownOutfitOf } from "./outfit-of";
+export { createPace, type Pace } from "./pace";
 export {
 	createPlayStage,
 	type MercReach,

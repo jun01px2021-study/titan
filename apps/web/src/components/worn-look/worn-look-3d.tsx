@@ -6,6 +6,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ClassIcon } from "@/components/core/class-icon";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { useStill3d } from "@/hooks/use-lite";
+import { useUsable } from "@/hooks/use-usable";
 import { prefersReducedMotion } from "@/lib/a11y";
 import { classOfModelUrl, reportModelFailure } from "@/lib/model-failure";
 import type { Viewer, WornView } from "./engine";
@@ -23,11 +24,12 @@ const live = new Set<symbol>();
  * colours, wearing its cosmetics, playing the game's standing loop. Drag
  * (or swipe sideways) to turn it.
  *
- * three.js loads only when this comes on screen (a dynamic import of
- * ./engine), so it never counts toward a page's first load. The picture given
- * as `fallback` (the class icon when none is given) shows while the model loads, when
- * WebGL is missing, when a model fails (logged once, model-failure.ts), and
- * on a fourth figure of the same page that is not `shared`. A page with a
+ * three.js loads only when this comes on screen and the page is usable (a
+ * dynamic import of ./engine), so it never counts toward a page's first load.
+ * The picture given as `fallback` (the class icon when none is given) shows
+ * until then, while the model loads, when WebGL is missing, when a model fails
+ * (logged once, model-failure.ts), and on a fourth figure of the same page
+ * that is not `shared`. A page with a
  * whole squad (the Play page) makes its figures `shared`: one WebGL context
  * draws them all. With reduced motion or the Quiet
  * look the figure stands still in its best moment; it can still be turned.
@@ -67,7 +69,8 @@ export function WornLook3D({
 }) {
 	const stage = useRef<HTMLSpanElement>(null);
 	const { hold, offer, show } = useStill3d();
-	const reached = useReached(stage);
+	const usable = useUsable();
+	const reached = useReached(stage) && usable;
 	const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
 	const ready = useRef(onReady);
 	const fail = useRef(onFail);

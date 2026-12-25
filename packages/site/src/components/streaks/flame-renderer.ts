@@ -9,12 +9,15 @@
  * each flame is a plain 2D canvas: per frame the shader draws it into the
  * shared canvas and the result is copied across. Flames off screen are
  * skipped and the loop stops when none is left. Reduced motion gets one still
- * frame.
+ * frame; a slow device draws them less often, or leaves them as they are
+ * (tf-stage pace.ts).
  *
  * No WebGL (refused, lost, or drawing nothing): flame-cpu.ts paints the same
  * fire on the same canvases, so it burns in every browser. `fireMode` says
  * which of the two is at work, and each flame's box carries it as `data-fire`.
  */
+
+import { createPace } from "@hype/tf-stage";
 
 import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
 import { type CpuFlame, drawFlameCpu } from "./flame-cpu";
@@ -73,11 +76,13 @@ interface Stage {
 }
 
 const flames = new Set<Flame>();
+const pace = createPace();
 let stage: Stage | null = null;
 /** WebGL cannot draw the flames, for now (context lost) or at all. */
 let refused = false;
 let frame = 0;
 let lastFrame = 0;
+let lastTick = 0;
 let seeds = 0;
 let light = false;
 let still = false;
@@ -323,9 +328,15 @@ function tickCpu(now: number) {
 	}
 }
 
+/** A flame on screen has not been drawn yet as it is now. */
+const unsettled = () =>
+	[...flames].some((flame) => flame.visible && !flame.settled);
+
 function tick(now: number) {
 	frame = 0;
-	if (now - lastFrame >= MIN_FRAME_MS) {
+	const due = pace.step((now - lastTick) / 1000, unsettled()) !== null;
+	lastTick = now;
+	if (due && now - lastFrame >= MIN_FRAME_MS) {
 		lastFrame = now;
 		if (refused) {
 			tickCpu(now);

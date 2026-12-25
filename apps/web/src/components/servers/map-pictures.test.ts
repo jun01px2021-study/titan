@@ -34,6 +34,16 @@ describe("mapBackdrop", () => {
 		});
 	});
 
+	test("the picture the server list came with needs no other read", () => {
+		const sent = "https://cdn.example/sent.jpg";
+		const picture = { kind: "picture", src: sent } as const;
+		expect(mapBackdrop("cp_orange_zn1_winter4", none, sent)).toEqual(picture);
+		// The same picture once the covers are in: it does not change again.
+		const covers = new Map([["pl_upward", "https://cdn.example/up.jpg"]]);
+		expect(mapBackdrop("pl_upward", covers, sent)).toEqual(picture);
+		expect(mapBackdrop(null, covers, sent)).toBeNull();
+	});
+
 	test("found by a workshop or mixed-case name", () => {
 		const covers = new Map([["pl_upward", "https://cdn.example/up.jpg"]]);
 		expect(mapCover(covers, "workshop/PL_Upward.ugc123")).toBe(
