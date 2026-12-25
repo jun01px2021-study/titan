@@ -2,12 +2,14 @@
 
 // A pet in the item viewer (#2037): its own model in its skin and tint, at its
 // own size, with the effect it has. It stands on the same stage as a mini hat.
-import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { DEFAULT_ASSET_BASE } from "@hype/tf-stage";
 
 import { LOST_FX_BASE } from "@/components/commerce/plus-lost";
+import type { PetLook } from "@/components/pets/pet-kind-look";
 import { PET_EFFECT_IDS, petModelOf } from "@/components/pets/pet-model";
 import { WornStageScene } from "@/components/worn-look/worn-look-stage";
+
+import { useStageFailed } from "./stage-control";
 
 export function PetStage({
 	name,
@@ -15,13 +17,18 @@ export function PetStage({
 	unusual,
 }: {
 	name: string;
-	pet: PetCopyView;
+	/** Null for a species the site does not know. */
+	pet: PetLook | null;
 	/** The effect of an Unusual pet, in place of its small one. */
 	unusual: number | undefined;
 }) {
 	const file = petModelOf(pet);
+	useStageFailed(!file);
+	if (!(pet && file)) {
+		return null;
+	}
 	const effect = unusual ?? PET_EFFECT_IDS[pet.effect];
-	return file ? (
+	return (
 		<figure aria-label={name} className="tf2-skin-stage">
 			<WornStageScene
 				fill
@@ -41,5 +48,5 @@ export function PetStage({
 				turn="spin"
 			/>
 		</figure>
-	) : null;
+	);
 }

@@ -1,6 +1,8 @@
 // What the Inspect button opens for an item (#2037). Pure (no React), so every
 // kind is tested on its own (inspect-kind.test.ts). An item that only has a
 // flat picture gets no Inspect button: nothing ever opens empty.
+import { isPetType } from "@hype/contracts/pets";
+
 import { petModelOf } from "@/components/pets/pet-model";
 
 import {
@@ -45,6 +47,11 @@ const MEDAL_FUNCTION = "medal:";
  */
 export type InspectKind = "head" | "medal" | "model" | "moving";
 
+/** A pet of the catalog, which is no copy: it shows how its species looks. A
+ * copy without its looks stays a picture. */
+const isPetKind = ({ pet, serial, type }: PreviewItem): boolean =>
+	isPetType(type) && !(pet || serial);
+
 /** What Inspect opens; null for an item with nothing more than its picture. */
 export function inspectKind(
 	item: PreviewItem,
@@ -60,7 +67,7 @@ export function inspectKind(
 	if (item.function?.trim().startsWith(MEDAL_FUNCTION)) {
 		return "medal";
 	}
-	if (petModelOf(item.pet)) {
+	if (petModelOf(item.pet) || isPetKind(item)) {
 		return "model";
 	}
 	const kind = itemPreviewKind(item);

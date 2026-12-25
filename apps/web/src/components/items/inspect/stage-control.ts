@@ -5,7 +5,7 @@
 // inside the viewer they find this control and hand it their zoom and their
 // way back to the first view, and tell it how loading goes. Anywhere else
 // there is no control and nothing changes for them.
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 
 /** What a drawn figure lets the viewer do. */
 export interface StageHandle {
@@ -95,3 +95,13 @@ export const StageControlContext = createContext<StageControl | null>(null);
 /** The viewer's control, null for a figure anywhere else. */
 export const useStageControl = (): StageControl | null =>
 	useContext(StageControlContext);
+
+/** Tells the viewer that there is nothing to draw: it shows the picture. */
+export function useStageFailed(failed: boolean): void {
+	const control = useStageControl();
+	useEffect(() => {
+		if (failed) {
+			control?.report("failed");
+		}
+	}, [control, failed]);
+}

@@ -6,6 +6,7 @@
 // as it does everywhere else. The item's picture stands there while it loads,
 // and stays, with a line, when it cannot be drawn. Opened by ItemInspectButton
 // through ItemInspectHost.
+import { isPetType } from "@hype/contracts/pets";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -28,7 +29,7 @@ import { HeadStage } from "@/components/bounty-heads/head-art";
 import { headLabel } from "@/components/bounty-heads/head-text";
 import { brokenArt } from "@/components/items/broken-mark";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-import { petModelOf } from "@/components/pets/pet-model";
+import { petKindLook } from "@/components/pets/pet-kind-look";
 import { qualityTextColor, readableColor } from "@/lib/name-color";
 
 import { ItemPreview } from "../preview/item-preview";
@@ -85,8 +86,12 @@ function Figure({ item }: { item: PreviewItem }) {
 	if (item.tf2?.figure) {
 		return <Tf2Stage figure={item.tf2.figure} name={item.name} />;
 	}
-	return item.pet && petModelOf(item.pet) ? (
-		<PetStage name={item.name} pet={item.pet} unusual={item.unusual?.id} />
+	return isPetType(item.type) ? (
+		<PetStage
+			name={item.name}
+			pet={item.pet ?? petKindLook(item.name)}
+			unusual={item.unusual?.id}
+		/>
 	) : (
 		<ItemPreview className={FIGURE} item={item} />
 	);

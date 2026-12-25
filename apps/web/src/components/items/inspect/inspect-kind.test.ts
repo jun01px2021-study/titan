@@ -46,6 +46,7 @@ const SHOWN: readonly [string, PreviewItem, InspectKind][] = [
 	],
 	["a bounty head", { head: HEAD, name: "H", type: "Bounty Head" }, "head"],
 	["a pet", { name: "P", pet: PET, type: "Pet" }, "model"],
+	["a pet of the catalog", { name: "Seal", type: "Pet" }, "model"],
 	[
 		"an Unusual pet",
 		{
@@ -113,6 +114,8 @@ const SHOWN: readonly [string, PreviewItem, InspectKind][] = [
 const FLAT: readonly [string, PreviewItem][] = [
 	["a weapon in general", { name: "W", type: "Custom Weapon" }],
 	["a pet without a model", { name: "P", pet: NEW_PET, type: "Pet" }],
+	["a pet copy without its looks", { name: "P", serial: 7, type: "Pet" }],
+	["pet food", { name: "Banana", type: "Pet Food" }],
 	["a chest", { name: "C", type: "Chest" }],
 	["a robot head without its picture", { name: "R", type: "Robot Head" }],
 	["an item without a type", { name: "?" }],

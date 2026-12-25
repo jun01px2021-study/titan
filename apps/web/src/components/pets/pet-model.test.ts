@@ -6,6 +6,7 @@ import { PET_EFFECTS } from "@hype/contracts/pets/gene-looks";
 import { PET_SPECIES } from "@hype/contracts/pets/species";
 import { UNUSUAL_HAT_ROWS } from "@hype/contracts/unusual-hat-rows";
 
+import { petKindLook } from "./pet-kind-look";
 import { PET_EFFECT_IDS, PETS_WITH_A_MODEL, petModelOf } from "./pet-model";
 
 describe("the models of the pets", () => {
@@ -23,6 +24,18 @@ describe("the models of the pets", () => {
 		expect(petModelOf(null)).toBeNull();
 		expect(petModelOf({ species: 0 })).toBeNull();
 		expect(petModelOf({ species: PETS_WITH_A_MODEL + 1 })).toBeNull();
+	});
+});
+
+describe("a pet of the catalog", () => {
+	test("every species is found by its name, in its normal skin", () => {
+		for (const { id, name, skin } of PET_SPECIES.values()) {
+			expect(petKindLook(name)).toMatchObject({ skin, species: id });
+		}
+	});
+
+	test("an unknown name has no look", () => {
+		expect(petKindLook("Nobody's pet")).toBeNull();
 	});
 });
 
