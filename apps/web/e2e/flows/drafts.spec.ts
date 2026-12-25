@@ -177,7 +177,10 @@ for (const size of SIZES) {
 	test(`a forum reply keeps its text (${size.width})`, async ({ browser }) => {
 		const { api, page } = await start(browser, size);
 		const title = `A thread to answer ${runId()}`;
-		const made = await api.send("POST", "/api/forum/threads", {
+		// Another player's: one may open five threads in ten minutes, and the
+		// other tests here open four as this one.
+		const author = await openSession(browser, "user2");
+		const made = await author.api.send("POST", "/api/forum/threads", {
 			message: "What do you think?",
 			tagIds: [],
 			title,

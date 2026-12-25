@@ -24,6 +24,10 @@ const topOf = (page: Page, id: string) =>
 	slot(page, id).evaluate((el) => Math.round(el.getBoundingClientRect().top));
 const named = (page: Page) => new URL(page.url()).searchParams.get("set");
 
+/** The campaigns, without the two samples of the page that still loads. */
+const listed = (page: Page) =>
+	page.locator('[data-campaign]:not([data-campaign^="sample-"])');
+
 /** The campaign the list marks (the wide list, or the strip of phones). */
 const marked = (page: Page) =>
 	page
@@ -101,12 +105,10 @@ for (const size of SIZES) {
 		await clearRewards(api);
 		await page.setViewportSize(size);
 		await page.goto(PATH);
-		await expect(page.locator("[data-campaign]").first()).toBeVisible(OPEN);
-		const ids = await page
-			.locator("[data-campaign]")
-			.evaluateAll((all) =>
-				all.map((el) => (el as HTMLElement).dataset.campaign ?? "")
-			);
+		await expect(listed(page).first()).toBeVisible(OPEN);
+		const ids = await listed(page).evaluateAll((all) =>
+			all.map((el) => (el as HTMLElement).dataset.campaign ?? "")
+		);
 		expect(ids.length).toBeGreaterThan(2);
 		const [one = "", two = ""] = ids;
 		const last = ids.at(-1) ?? "";

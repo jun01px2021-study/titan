@@ -276,8 +276,15 @@ test("command palette input is named", async ({ browser }) => {
 	const { context, page } = await session(browser, "user");
 	await page.goto("/");
 	await settle(page);
-	await page.keyboard.press("Control+k");
-	await expect(page.getByRole("combobox", { name: "Search" })).toBeVisible();
+	const input = page.getByRole("combobox", { name: "Search" });
+	// Keys pressed before the page's own code runs are lost. The same keys close
+	// the search again, so only while it is not there.
+	await expect(async () => {
+		if (!(await input.isVisible())) {
+			await page.keyboard.press("Control+k");
+		}
+		await expect(input).toBeVisible({ timeout: 5000 });
+	}).toPass({ timeout: 30_000 });
 	await context.close();
 });
 
