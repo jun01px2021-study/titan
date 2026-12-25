@@ -1,0 +1,144 @@
+/* The Engineer's workshop: its colours, its art and its small pictures. What
+ * the numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="engineer-workshop"] {
+	--pt-h: 62;
+	--pt-c: 0.02;
+	--pt-primary: oklch(0.45 0.09 248);
+	--pt-brand: oklch(0.76 0.14 62);
+}
+.flair-name--theme-engineer-workshop {
+	--pt-name-1: oklch(0.29 0.06 252);
+	--pt-name-2: oklch(0.46 0.1 48);
+}
+.flair-plate--theme-engineer-workshop {
+	--pt-paper: oklch(0.92 0.012 240);
+	--day: url("/themes/engineer-workshop/plate-day.webp");
+	--night: url("/themes/engineer-workshop/plate-night.webp");
+}
+.dark [data-profile-theme="engineer-workshop"] {
+	--pt-h: 52;
+	--pt-c: 0.018;
+	--pt-primary: oklch(0.82 0.1 238);
+	--pt-brand: oklch(0.8 0.13 66);
+}
+.dark .flair-name--theme-engineer-workshop {
+	--pt-name-1: oklch(0.985 0.012 230);
+	--pt-name-2: oklch(0.84 0.12 68);
+}
+.dark .flair-plate--theme-engineer-workshop {
+	--pt-paper: oklch(0.2 0.03 250);
+}
+.flair-frame--theme-engineer-workshop {
+	--day: url("/themes/engineer-workshop/frame.webp");
+	--lights-a: url("/themes/engineer-workshop/frame-light.webp");
+}
+.flair-backdrop--theme-engineer-workshop {
+	--day: url("/themes/engineer-workshop/backdrop-day.webp");
+	--night: url("/themes/engineer-workshop/backdrop-night.webp");
+}
+.flair-banner--theme-engineer-workshop {
+	--day: url("/themes/engineer-workshop/banner-day.webp");
+	--night: url("/themes/engineer-workshop/banner-night.webp");
+}
+.theme-thumb--engineer-workshop {
+	--day: url("/themes/engineer-workshop/thumb-day.webp");
+	--night: url("/themes/engineer-workshop/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then the barn is
+ * dim and the sentry sleeps. */
+.living-stage--engineer-workshop
+	:is(
+		.theme-layer--lamp-a,
+		.theme-layer--scan-a,
+		.theme-layer--scan-b,
+		.theme-layer--scan-c
+	) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-engineer-workshop::before,
+.flair-plate--theme-engineer-workshop::after,
+:is(
+	.theme-thumb--engineer-workshop,
+	.flair-banner--theme-engineer-workshop
+)::before {
+	content: "";
+}
+/* The same picture with dimmer lamps (by day under a cloud) and the sentry's
+ * light on the other side fades in and out over the still one. */
+:is(
+	.theme-thumb--engineer-workshop,
+	.flair-banner--theme-engineer-workshop
+)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--look) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--engineer-workshop {
+	--look: url("/themes/engineer-workshop/card-look-day.webp");
+}
+.dark .theme-thumb--engineer-workshop {
+	--look: url("/themes/engineer-workshop/card-look-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-engineer-workshop {
+	--look: url("/themes/engineer-workshop/banner-look-day.webp");
+}
+.dark .flair-banner--theme-engineer-workshop {
+	--look: url("/themes/engineer-workshop/banner-look-night.webp");
+}
+.flair-banner--theme-engineer-workshop::before {
+	inset: -4%;
+}
+/* The sentry's light from past the right end of a plate. It is faint, as a
+ * long name reaches it. */
+.flair-plate--theme-engineer-workshop::after {
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(
+		60% 130% at 100% 100%,
+		oklch(0.8 0.11 238 / 0.22),
+		transparent
+	);
+	opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-engineer-workshop::before {
+		animation: workshop-light 4.4s ease-in-out infinite;
+	}
+	.flair-plate--theme-engineer-workshop::after {
+		animation: workshop-light 4.4s -2s ease-in-out infinite;
+	}
+	:is(
+		.theme-thumb--engineer-workshop,
+		.flair-banner--theme-engineer-workshop
+	)::before {
+		animation: workshop-look 5.4s ease-in-out infinite;
+	}
+}
+@keyframes workshop-light {
+	0%,
+	to {
+		opacity: 0.35;
+	}
+	45% {
+		opacity: 1;
+	}
+	60% {
+		opacity: 0.85;
+	}
+}
+@keyframes workshop-look {
+	0%,
+	to {
+		opacity: 0;
+	}
+	50% {
+		opacity: 1;
+	}
+}

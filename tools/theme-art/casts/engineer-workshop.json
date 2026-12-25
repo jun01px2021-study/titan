@@ -1,0 +1,154 @@
+{
+  "sentry-0": {
+    "model": "models/buildables/sentry3.mdl",
+    "skin": 1,
+    "anim": "upgrade",
+    "frame": 0
+  },
+  "sentry-10": {
+    "model": "models/buildables/sentry3.mdl",
+    "skin": 1,
+    "anim": "upgrade",
+    "frame": 10
+  },
+  "sentry-20": {
+    "model": "models/buildables/sentry3.mdl",
+    "skin": 1,
+    "anim": "upgrade",
+    "frame": 20
+  },
+  "sentry-30": {
+    "model": "models/buildables/sentry3.mdl",
+    "skin": 1,
+    "anim": "upgrade",
+    "frame": 30
+  },
+  "sentry-40": {
+    "model": "models/buildables/sentry3.mdl",
+    "skin": 1,
+    "anim": "upgrade",
+    "frame": 40
+  },
+  "sentry-55": {
+    "model": "models/buildables/sentry3.mdl",
+    "skin": 1,
+    "anim": "upgrade",
+    "frame": 55
+  },
+  "sentry-70": {
+    "model": "models/buildables/sentry3.mdl",
+    "skin": 1,
+    "anim": "upgrade",
+    "frame": 70
+  },
+  "sentry-85": {
+    "model": "models/buildables/sentry3.mdl",
+    "skin": 1,
+    "anim": "upgrade",
+    "frame": 85
+  },
+  "sentry-100": {
+    "model": "models/buildables/sentry3.mdl",
+    "skin": 1,
+    "anim": "upgrade",
+    "frame": 100
+  },
+  "sentry-120": {
+    "model": "models/buildables/sentry3.mdl",
+    "skin": 1,
+    "anim": "upgrade",
+    "frame": 120
+  },
+  "dispenser": {
+    "model": "models/buildables/dispenser_lvl3_light.mdl",
+    "skin": 1
+  },
+  "teleporter": {
+    "model": "models/buildables/teleporter_light.mdl",
+    "skin": 1
+  },
+  "fork": {
+    "model": "models/props_farm/tools_fork.mdl"
+  },
+  "shelf": {
+    "model": "models/props_farm/shelf_props01.mdl"
+  },
+  "oil": {
+    "model": "models/props_farm/oilcan02.mdl"
+  },
+  "fuel": {
+    "model": "models/props_farm/oilcan01.mdl"
+  },
+  "paint": {
+    "model": "models/props_farm/paint_can001.mdl"
+  },
+  "spool": {
+    "model": "models/props_farm/spool_wire.mdl"
+  },
+  "pallet": {
+    "model": "models/props_farm/pallet001.mdl"
+  },
+  "fuse-box": {
+    "model": "models/props_farm/junction_box.mdl"
+  },
+  "lamp": {
+    "model": "models/props_mining/industrial_ceiling_lamp.mdl"
+  },
+  "coffee": {
+    "model": "models/props_2fort/coffeemachine.mdl"
+  },
+  "horseshoe": {
+    "model": "models/props_2fort/horseshoe001.mdl"
+  },
+  "ladder": {
+    "model": "models/props_2fort/ladder001.mdl"
+  },
+  "lantern": {
+    "model": "models/props_2fort/lantern001.mdl"
+  },
+  "crate": {
+    "model": "models/props_2fort/miningcrate001.mdl"
+  },
+  "tires": {
+    "model": "models/props_2fort/tire002.mdl"
+  },
+  "wheel": {
+    "model": "models/props_2fort/wagonwheel001.mdl"
+  },
+  "hardhat": {
+    "model": "models/props_2fort/hardhat001.mdl"
+  },
+  "table": {
+    "model": "models/props_spytech/work_table001.mdl"
+  },
+  "clock": {
+    "model": "models/props_c17/clock01.mdl"
+  },
+  "magnifier": {
+    "model": "models/props_c17/light_magnifyinglamp02.mdl"
+  },
+  "bale": {
+    "model": "models/props_gameplay/haybale.mdl"
+  },
+  "toolbox": {
+    "model": "models/weapons/c_models/c_toolbox/c_toolbox.mdl"
+  },
+  "wrench": {
+    "model": "models/weapons/c_models/c_wrench/c_wrench.mdl"
+  },
+  "guitar": {
+    "model": "models/player/items/engineer/guitar.mdl"
+  },
+  "mug": {
+    "model": "models/props_junk/garbage_coffeemug001a.mdl"
+  },
+  "saw": {
+    "model": "models/props_forest/saw_blade.mdl"
+  },
+  "stool": {
+    "model": "models/props_c17/chair_stool01a.mdl"
+  },
+  "upgrade-tools": {
+    "model": "models/props_mvm/mvm_upgrade_tools.mdl"
+  }
+}
