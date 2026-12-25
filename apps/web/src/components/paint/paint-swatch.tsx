@@ -1,7 +1,7 @@
 import {
 	parseTitleGradient,
 	titleGradientStyle,
-} from "@hype/contracts/title-gradient";
+} from "@hype/contracts/title-gradient-spec";
 import { cn } from "@hype/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 

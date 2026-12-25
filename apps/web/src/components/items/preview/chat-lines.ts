@@ -18,7 +18,7 @@ import {
 } from "@hype/contracts/name-tags";
 import { parseTitleGradient } from "@hype/contracts/title-gradient";
 
-import { drawnSpec } from "@/components/styles/style-look";
+import { drawnSpec } from "@/components/styles/drawn-spec";
 
 import { effectItemOf, type ParsedEffectItem } from "../effect-art";
 

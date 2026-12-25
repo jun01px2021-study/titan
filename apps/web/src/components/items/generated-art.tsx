@@ -2,7 +2,7 @@ import { NAMED_ITEM_ART } from "@hype/contracts/named-item-art";
 import {
 	parseTitleGradient,
 	type TitleGradient,
-} from "@hype/contracts/title-gradient";
+} from "@hype/contracts/title-gradient-spec";
 import { type ReactNode, useId } from "react";
 
 import { FadeLayer, FlowLayer } from "./paint-flow-layer";

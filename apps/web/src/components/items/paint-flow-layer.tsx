@@ -1,4 +1,4 @@
-import type { TitleGradient } from "@hype/contracts/title-gradient";
+import type { TitleGradient } from "@hype/contracts/title-gradient-spec";
 import { type CSSProperties, type ReactNode, useId } from "react";
 
 import "./paint-flow.css";

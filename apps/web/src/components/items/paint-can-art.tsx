@@ -1,4 +1,4 @@
-import { parseTitleGradient } from "@hype/contracts/title-gradient";
+import { parseTitleGradient } from "@hype/contracts/title-gradient-spec";
 
 import { canLookOf, isTeamPaint, specSolid } from "../paint/paint-look";
 import { Frame, Prop } from "./generated-art";

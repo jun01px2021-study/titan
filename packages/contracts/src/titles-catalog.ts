@@ -16,42 +16,10 @@ import {
 	type PlayerRegion,
 	playerRegionName,
 } from "./player-regions";
+import { REGION_OWNER_ID_PREFIX, type TitleTone } from "./title-ids";
 import { type UnusualEffectView, unusualLine } from "./unusual-effects";
 
-/**
- * The colours a title can have (web chip fill and chat tag): one per family
- * of the titles of the day, and one for each region owner, named after the
- * region (#1432).
- */
-export const TITLE_TONES = [
-	"gold",
-	"red",
-	"blue",
-	"green",
-	"sea",
-	"eu",
-	"na",
-	"sa",
-	"oce",
-	"asia",
-	"mea",
-] as const;
-export type TitleTone = (typeof TITLE_TONES)[number];
-
-/** Chat colour of each tone (RRGGBB): the tag before the name in game. */
-export const TITLE_TONE_HEX: Readonly<Record<TitleTone, string>> = {
-	asia: "FF8585",
-	blue: "7DB4E6",
-	eu: "74AEFF",
-	gold: "E7B53B",
-	green: "8CC152",
-	mea: "F0D264",
-	na: "B79BFF",
-	oce: "FFAA4D",
-	red: "F2695C",
-	sa: "9BDD5C",
-	sea: "35D6BE",
-};
+export { TITLE_TONE_HEX, TITLE_TONES, type TitleTone } from "./title-ids";
 
 export const TITLE_ICONS = [
 	"gift",
@@ -247,8 +215,6 @@ export const REGION_OWNER_BOOST_NAME = "Region owner";
 /** Least time played (on a team, AFK included) in the week to win a region: 5 hours. */
 export const REGION_OWNER_MIN_SECONDS = 5 * 3600;
 
-const REGION_PREFIX = "region-owner:";
-
 /** Short region code on the chip and the chat tag. */
 const REGION_SHORT: Readonly<Record<PlayerRegion, string>> = {
 	asia: "Asia",
@@ -261,14 +227,14 @@ const REGION_SHORT: Readonly<Record<PlayerRegion, string>> = {
 };
 
 export const regionOwnerId = (region: PlayerRegion): string =>
-	`${REGION_PREFIX}${region}`;
+	`${REGION_OWNER_ID_PREFIX}${region}`;
 
 /** The region of a region owner title id, null for every other id. */
 export function regionOfTitle(id: string): PlayerRegion | null {
-	if (!id.startsWith(REGION_PREFIX)) {
+	if (!id.startsWith(REGION_OWNER_ID_PREFIX)) {
 		return null;
 	}
-	const region = id.slice(REGION_PREFIX.length);
+	const region = id.slice(REGION_OWNER_ID_PREFIX.length);
 	return isPlayerRegion(region) ? region : null;
 }
 

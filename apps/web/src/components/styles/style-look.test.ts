@@ -7,7 +7,8 @@ import {
 	TITAN_PLUS_GRADIENT,
 } from "@hype/contracts/title-gradient";
 
-import { drawnSpec, pickStyle, wornTitleOf } from "./style-look";
+import { drawnSpec } from "./drawn-spec";
+import { pickStyle, wornTitleOf } from "./style-look";
 
 const SWEEP = "sweep 7 FF6A88 FFD166 7CF2B0";
 const PAINT = { key: "custom", spec: "pulse 6 6fa8ff C58BFF" };

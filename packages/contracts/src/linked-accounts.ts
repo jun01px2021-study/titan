@@ -1,6 +1,6 @@
 // Linked accounts (Discord, GitHub) and the Contributor badge: the rules the
 // API, the website and the docs share. Pure, no zod.
-import { TITLE_TONE_HEX, type TitleTone } from "./titles-catalog";
+import { TITLE_TONE_HEX, type TitleTone } from "./title-ids";
 
 /** Accounts a player can link to their Steam account. Steam itself is the login. */
 export const LINKED_ACCOUNT_PROVIDERS = ["discord", "github"] as const;

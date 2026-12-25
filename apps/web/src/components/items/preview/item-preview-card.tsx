@@ -15,7 +15,7 @@ import type { CSSProperties } from "react";
 import { withCurrency } from "@/components/core/currency-amount";
 import { ShinyMark } from "@/components/items/shiny-mark";
 import { ColouredText, plainText } from "@/components/name-tags/coloured-text";
-import { drawnSpec } from "@/components/styles/style-look";
+import { drawnSpec } from "@/components/styles/drawn-spec";
 import { GiftGlyph } from "../gift-badge";
 import { InsideRow } from "../inside-row";
 import {

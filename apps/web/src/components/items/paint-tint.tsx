@@ -1,7 +1,7 @@
 "use client";
 
 import { paintTintAt, parsePaintSpec } from "@hype/contracts/item-paint";
-import { parseTitleGradient } from "@hype/contracts/title-gradient";
+import { parseTitleGradient } from "@hype/contracts/title-gradient-spec";
 import { type ReactNode, useId } from "react";
 
 import { useLite } from "@/hooks/use-lite";

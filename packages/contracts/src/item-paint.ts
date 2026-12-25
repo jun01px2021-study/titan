@@ -21,7 +21,7 @@ import {
 	parseTitleGradient,
 	type TitleGradient,
 	titleGradientColourAt,
-} from "./title-gradient";
+} from "./title-gradient-spec";
 
 /**
  * The store item type of every Paint Can. Its `function` is the paint key, or

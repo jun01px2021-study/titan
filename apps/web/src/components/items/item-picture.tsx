@@ -4,7 +4,7 @@ import { plainText } from "@hype/contracts/colour-codes";
 import { styledName } from "@hype/contracts/item-styles";
 import type { ReactElement, ReactNode } from "react";
 
-import { drawnSpec } from "@/components/styles/style-look";
+import { drawnSpec } from "@/components/styles/drawn-spec";
 
 import { ItemImg } from "./item-image";
 import { type SiteItem, shownItem } from "./preview/preview-from";

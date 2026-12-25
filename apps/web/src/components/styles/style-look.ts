@@ -1,32 +1,23 @@
 // How a copy looks with the styles its owner picked (#1678). The styles, their
-// words and the level after a name are @hype/contracts/item-styles; this file
-// adds the colours a copy is drawn in and the title a player wears with it.
+// words and the level after a name are @hype/contracts/item-styles, the colours
+// a copy is drawn in ./drawn-spec; this file adds the title a player wears
+// with it.
 // Pure: no React.
-import { type ItemPaint, paintColour } from "@hype/contracts/item-paint";
 import {
 	type ItemStyle,
 	type ItemStylesView,
 	itemStylesOf,
 	shownStyleLevel,
 } from "@hype/contracts/item-styles";
-import { normalizeQuality, qualityHex } from "@hype/contracts/items";
 import {
 	formatTitleGradient,
-	parseTitleGradient,
 	titleGradientOf,
 } from "@hype/contracts/title-gradient";
 import type { TitleRef } from "@hype/contracts/titles-catalog";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 
 import { shownWords } from "../paint/paint-look";
-
-/** What the colours of a copy come from. */
-interface ColouredCopy {
-	function?: string | null;
-	paint?: ItemPaint | null;
-	quality?: string | null;
-	styles?: ItemStylesView | null;
-}
+import { type ColouredCopy, isStill, plainColour } from "./drawn-spec";
 
 /** A title or name tag, for the preview of the picker. */
 export interface StyledCopy extends ColouredCopy {
@@ -34,36 +25,6 @@ export interface StyledCopy extends ColouredCopy {
 	/** Registry key of a role or result title; its gradient may be a preset. */
 	titleKey?: string | null;
 	unusual?: UnusualEffectView | null;
-}
-
-const HEX = /^#?([0-9a-f]{6})$/i;
-/** The colour of an item without a known rarity (Common's grey). */
-const FALLBACK = "7E7E7E";
-
-/**
- * The one colour of a copy, "RRGGBB", as the server works out a worn title's
- * (services/titles/equipped.ts): its paint's, its own, else its rarity's.
- */
-function plainColour(item: ColouredCopy): string {
-	const painted = item.paint ? paintColour(item.paint) : "";
-	const own = painted || HEX.exec((item.function ?? "").trim())?.[1];
-	if (own) {
-		return own.toUpperCase();
-	}
-	const quality = normalizeQuality(item.quality);
-	return quality ? qualityHex(quality).replace("#", "") : FALLBACK;
-}
-
-const isStill = (item: ColouredCopy): boolean =>
-	Boolean(item.styles?.picked.includes("still"));
-
-/**
- * The colour or gradient a copy is drawn in: its paint, else its own function.
- * One plain colour where its owner picked still colours.
- */
-export function drawnSpec(item: ColouredCopy): string | null | undefined {
-	const spec = item.paint?.spec ?? item.function;
-	return isStill(item) && parseTitleGradient(spec) ? plainColour(item) : spec;
 }
 
 /** `styles` with one of them switched on or off. */

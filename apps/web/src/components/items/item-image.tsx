@@ -41,7 +41,6 @@ import {
 	paintedArt,
 } from "./generated-art";
 import { PaintCanArt } from "./paint-can-art";
-import { PaintTint } from "./paint-tint";
 import { InItemHover, ItemHover } from "./preview/item-hover";
 import type { ShownItem } from "./preview/preview-data";
 import { tagColours } from "./preview/tag-colours";
@@ -67,6 +66,12 @@ const LookImage = dynamic(() =>
 // a coin. `lazy`, not `dynamic`: the item's picture stands in for it.
 const Coin3D = lazy(() =>
 	import("@/components/core/coin/coin-3d").then((m) => ({ default: m.Coin3D }))
+);
+
+// The paint of a trail or backbling (#309), loaded with the first painted one:
+// until then the picture shows its own colours.
+const PaintTint = lazy(() =>
+	import("./paint-tint").then((m) => ({ default: m.PaintTint }))
 );
 
 /**
@@ -343,7 +348,9 @@ function inPaint(
 	}
 	return (
 		<span className={cn("block size-full select-none", className)}>
-			<PaintTint spec={tint}>{draw()}</PaintTint>
+			<Suspense fallback={draw()}>
+				<PaintTint spec={tint}>{draw()}</PaintTint>
+			</Suspense>
 		</span>
 	);
 }

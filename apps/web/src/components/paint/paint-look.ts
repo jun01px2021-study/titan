@@ -20,7 +20,7 @@ import { isTitleItemType } from "@hype/contracts/player-titles";
 import {
 	parseTitleGradient,
 	type TitleGradient,
-} from "@hype/contracts/title-gradient";
+} from "@hype/contracts/title-gradient-spec";
 
 /** An inventory copy as the API sends it, with its paint (#1357). */
 export type Painted<T> = T & { paint?: ItemPaint | null };
