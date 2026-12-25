@@ -51435,8 +51435,8 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"boosts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"placedAt":{"type":"string"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","level","name","nameColor","steamId"],"additionalProperties":{}}},"required":["id","placedAt","player"],"additionalProperties":false}},"map":{"type":"string"},"name":{"type":"string"},"players":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"serverId":{"type":"string"},"slots":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xpEndsAt":{"type":["string","null"]}},
-												"required": ["boosts","map","name","players","serverId","slots","xpEndsAt"],
+												"properties": {"boosts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"placedAt":{"type":"string"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","level","name","nameColor","steamId"],"additionalProperties":{}}},"required":["id","placedAt","player"],"additionalProperties":false}},"map":{"type":"string"},"name":{"type":"string"},"players":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"region":{"type":"string"},"serverId":{"type":"string"},"slots":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xpEndsAt":{"type":["string","null"]}},
+												"required": ["boosts","map","name","players","region","serverId","slots","xpEndsAt"],
 												"additionalProperties": false
 											}
 										}
@@ -51472,7 +51472,7 @@
 				"responses": {
 					"200": {
 						"content": {
-							"application/json": {"schema":{"type":"object","properties":{"boosts":{"type":"array","items":{"type":"object","properties":{"freeAt":{"type":["string","null"]},"placedAt":{"type":["string","null"]},"server":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["freeAt","placedAt","server","slot"],"additionalProperties":false}},"plus":{"type":"boolean"},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}}},"required":["boosts","plus","servers"],"additionalProperties":false}}
+							"application/json": {"schema":{"type":"object","properties":{"boosts":{"type":"array","items":{"type":"object","properties":{"freeAt":{"type":["string","null"]},"placedAt":{"type":["string","null"]},"server":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false},{"type":"null"}]},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["freeAt","placedAt","server","slot"],"additionalProperties":false}},"plus":{"type":"boolean"},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false}}},"required":["boosts","plus","servers"],"additionalProperties":false}}
 						},
 						"description": "Success"
 					},
@@ -51490,7 +51490,7 @@
 				"responses": {
 					"200": {
 						"content": {
-							"application/json": {"schema":{"type":"object","properties":{"boosts":{"type":"array","items":{"type":"object","properties":{"freeAt":{"type":["string","null"]},"placedAt":{"type":["string","null"]},"server":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["freeAt","placedAt","server","slot"],"additionalProperties":false}},"plus":{"type":"boolean"},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}}},"required":["boosts","plus","servers"],"additionalProperties":false}}
+							"application/json": {"schema":{"type":"object","properties":{"boosts":{"type":"array","items":{"type":"object","properties":{"freeAt":{"type":["string","null"]},"placedAt":{"type":["string","null"]},"server":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false},{"type":"null"}]},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["freeAt","placedAt","server","slot"],"additionalProperties":false}},"plus":{"type":"boolean"},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"region":{"type":"string"}},"required":["id","name","region"],"additionalProperties":false}}},"required":["boosts","plus","servers"],"additionalProperties":false}}
 						},
 						"description": "Success"
 					},

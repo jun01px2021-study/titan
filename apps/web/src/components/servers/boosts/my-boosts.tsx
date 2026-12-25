@@ -21,6 +21,7 @@ import { api } from "@/lib/api-client";
 import { SERVER_BROWSER_KEY, SERVER_DETAIL_KEY } from "@/lib/live/query-keys";
 import { toast } from "@/lib/toast";
 
+import { regionName } from "../utils";
 import {
 	BOOST_SERVER_PARAM,
 	BOOSTS_HREF,
@@ -93,7 +94,11 @@ function PlaceButton({
 					aria-label="Server"
 					className="pointer-coarse:min-h-11 w-full"
 					onValueChange={setServerId}
-					options={servers.map(({ id, name }) => ({ label: name, value: id }))}
+					options={servers.map(({ id, name, region }) => ({
+						// The place too: two servers can share a name.
+						label: `${name}, ${regionName(region)}`,
+						value: id,
+					}))}
 					placeholder="Pick a server"
 					value={serverId}
 				/>
@@ -134,7 +139,10 @@ function Slot({
 					<ChevronsUpIcon aria-hidden="true" className="size-5" />
 				</span>
 				<div className="min-w-0">
-					<p className="text-muted-foreground text-xs">Boost {boost.slot}</p>
+					<p className="text-muted-foreground text-xs">
+						Boost {boost.slot}
+						{boost.server ? `, ${regionName(boost.server.region)}` : null}
+					</p>
 					{boost.server ? (
 						<Link
 							className="block truncate font-semibold hover:underline"

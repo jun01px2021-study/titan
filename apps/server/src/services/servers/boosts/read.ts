@@ -2,6 +2,7 @@
 // server list and the server page, the Boosts page, and a member's own two.
 import {
 	type BoostedServer,
+	type BoostServer,
 	boostFreeAt,
 	boostXpEndsAt,
 	type MyServerBoost,
@@ -25,7 +26,7 @@ import {
 	unknownAuthor,
 } from "../../social/authors";
 import { cached } from "../../stats/cache";
-import { cleanHostname } from "../format";
+import { cleanHostname, serverRegion } from "../format";
 import { isLive } from "../live-state/state";
 import { loadLive } from "../live-state/store";
 import type { LiveState } from "../live-state/types";
@@ -42,6 +43,8 @@ interface NamedNode {
 	_id: ObjectId;
 	address: string;
 	alias?: string | null;
+	countryId?: string | null;
+	region?: string | null;
 }
 
 function byServer(
@@ -94,14 +97,20 @@ const nameOf = (node: NamedNode, live: LiveState | undefined): string =>
 
 const listedNodes = () =>
 	GameServerModel.find(LISTED_SERVERS)
-		.select({ address: 1, alias: 1 })
+		.select({ address: 1, alias: 1, countryId: 1, region: 1 })
 		.lean<NamedNode[]>();
+
+/** By name, then by place: two servers can share a name. */
+const byName = (
+	a: Pick<BoostServer, "name" | "region">,
+	b: Pick<BoostServer, "name" | "region">
+): number => a.name.localeCompare(b.name) || a.region.localeCompare(b.region);
 
 /** Extra XP first, then the most boosts, then the name. */
 const byBoost = (a: BoostedServer, b: BoostedServer): number =>
 	Number(b.xpEndsAt !== null) - Number(a.xpEndsAt !== null) ||
 	b.boosts.length - a.boosts.length ||
-	a.name.localeCompare(b.name);
+	byName(a, b);
 
 /** Every boosted server with who boosts it (the Boosts page). */
 export async function boostedServers(
@@ -132,6 +141,7 @@ export async function boostedServers(
 			map: live?.map ?? "",
 			name: nameOf(node, doc),
 			players: live?.players ?? null,
+			region: serverRegion(node),
 			serverId,
 			slots: live?.slots ?? 0,
 			xpEndsAt: xpEndOf(list, now),
@@ -156,11 +166,15 @@ export async function myServerBoosts(
 	]);
 	const docs = await loadLive(nodes.map((node) => node._id));
 	const servers = nodes
-		.map((node) => {
+		.map((node): BoostServer => {
 			const id = String(node._id);
-			return { id, name: nameOf(node, docs.get(id)) };
+			return {
+				id,
+				name: nameOf(node, docs.get(id)),
+				region: serverRegion(node),
+			};
 		})
-		.sort((a, b) => a.name.localeCompare(b.name));
+		.sort(byName);
 	const serverById = new Map(servers.map((server) => [server.id, server]));
 	const boosts = Array.from(
 		{ length: SERVER_BOOST_SLOTS },

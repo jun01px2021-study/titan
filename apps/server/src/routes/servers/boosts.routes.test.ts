@@ -54,10 +54,14 @@ function forget() {
 }
 
 let port = 28_015;
-async function makeServer(hostname = "Dustbowl"): Promise<ObjectId> {
+async function makeServer(
+	hostname = "Dustbowl",
+	region = "SEA"
+): Promise<ObjectId> {
 	port += 1;
 	const { _id } = await GameServerModel.create({
 		address: `203.0.113.10:${port}`,
+		region,
 	});
 	await seedLive(_id, { hostname, map: "cp_dustbowl", slots: 24 });
 	return _id;
@@ -259,6 +263,21 @@ describe("boosts that stop counting", () => {
 		await setPlus(user, -HOUR);
 		const removed = await mine(put(user, 1, null));
 		expect(removed.boosts[0]?.server).toBeNull();
+	});
+
+	test("two servers with one name are told apart by their place", async () => {
+		const [hk, eu] = [
+			await makeServer("MvM x1000", "HK"),
+			await makeServer("MvM x1000", "EU"),
+		];
+		const user = await makeMember();
+		const { boosts, servers } = await mine(put(user, 1, hk));
+		expect(servers).toEqual([
+			{ id: String(eu), name: "MvM x1000", region: "EU" },
+			{ id: String(hk), name: "MvM x1000", region: "HK" },
+		]);
+		expect(boosts[0]?.server?.region).toBe("HK");
+		expect((await list()).map((server) => server.region)).toEqual(["HK"]);
 	});
 
 	test("a hidden or removed server: no boost, and the slot is free", async () => {

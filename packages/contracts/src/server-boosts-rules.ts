@@ -78,6 +78,8 @@ export interface BoostedServer {
 	name: string;
 	/** Players on it now; null while the server is down. */
 	players: number | null;
+	/** Where it is: a region id, "HK". */
+	region: string;
 	serverId: string;
 	slots: number;
 	xpEndsAt: string | null;
@@ -88,13 +90,21 @@ export interface ServerBoostList {
 	servers: BoostedServer[];
 }
 
+/** A server a boost can go on. Two can share a name, so it says where it is. */
+export interface BoostServer {
+	id: string;
+	name: string;
+	/** A region id, "HK". */
+	region: string;
+}
+
 /** One of the member's own boosts. */
 export interface MyServerBoost {
 	/** ISO time it can be placed again; null when it can be placed now. */
 	freeAt: string | null;
 	placedAt: string | null;
 	/** Where it is; null when it is not placed or its server is gone. */
-	server: { id: string; name: string } | null;
+	server: BoostServer | null;
 	/** 1 or 2. */
 	slot: number;
 }
@@ -105,5 +115,5 @@ export interface MyServerBoosts {
 	/** Titan+ is active. Without it the boosts sleep. */
 	plus: boolean;
 	/** Servers a boost can go on, by name. */
-	servers: { id: string; name: string }[];
+	servers: BoostServer[];
 }

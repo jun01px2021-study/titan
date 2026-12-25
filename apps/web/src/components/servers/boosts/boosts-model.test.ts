@@ -33,7 +33,11 @@ const slot = (over: Partial<MyServerBoost> = {}): MyServerBoost => ({
 	slot: 1,
 	...over,
 });
-const server = { id: "64b7f0c2a1b2c3d4e5f60718", name: "Dustbowl" };
+const server = {
+	id: "64b7f0c2a1b2c3d4e5f60718",
+	name: "Dustbowl",
+	region: "HK",
+};
 
 describe("who boosts a server", () => {
 	test("names two players and counts the rest", () => {

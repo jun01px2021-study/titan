@@ -28,6 +28,7 @@ import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 
 import { MapPicture } from "../map-picture";
+import { regionName } from "../utils";
 import { Booster } from "./boost-badge";
 import {
 	BOOST_RULE,
@@ -120,6 +121,7 @@ function ServerItem({
 								{left ? `${BOOST_XP}, ${left} left` : "Boosted"}
 							</span>
 						</Badge>
+						<span>{regionName(server.region)}</span>
 						<span className="tabular-nums">
 							{server.players === null
 								? "Offline"

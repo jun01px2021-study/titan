@@ -45,6 +45,7 @@ export const serverBoostListSchema = z.object({
 			map: z.string(),
 			name: z.string(),
 			players: z.number().int().nullable(),
+			region: z.string(),
 			serverId: z.string(),
 			slots: z.number().int(),
 			xpEndsAt: z.string().nullable(),
@@ -52,17 +53,21 @@ export const serverBoostListSchema = z.object({
 	),
 });
 
-const namedServer = z.object({ id: z.string(), name: z.string() });
+const boostServer = z.object({
+	id: z.string(),
+	name: z.string(),
+	region: z.string(),
+});
 
 export const myServerBoostsSchema = z.object({
 	boosts: z.array(
 		z.object({
 			freeAt: z.string().nullable(),
 			placedAt: z.string().nullable(),
-			server: namedServer.nullable(),
+			server: boostServer.nullable(),
 			slot: z.number().int(),
 		})
 	),
 	plus: z.boolean(),
-	servers: z.array(namedServer),
+	servers: z.array(boostServer),
 });
