@@ -101,6 +101,7 @@ function OldVersions({ map }: { map: CardMap }) {
 					className="relative z-10 inline-flex min-h-6 min-w-0 max-w-full items-center underline underline-offset-4 hover:text-foreground"
 					href={mapHref(name)}
 					key={name}
+					prefetch={false}
 					title={name}
 				>
 					<span className="truncate">{version || name}</span>
@@ -184,7 +185,8 @@ function SortedLine({ map, sort }: { map: CardMap; sort?: MapSort }) {
 /**
  * One map on the wall or in a row: the cover picture is most of the card, then
  * the title in the display face, rating, the number it is sorted by and the
- * creators. The title link stretches over the whole card.
+ * creators. The title link stretches over the whole card. No link loads ahead:
+ * a page of maps has over 80, and a map has no loading screen to fetch early.
  */
 export function MapCard({
 	map,
@@ -237,6 +239,7 @@ export function MapCard({
 							<Link
 								className="outline-none after:absolute after:inset-0 focus-visible:underline"
 								href={mapHref(map.name)}
+								prefetch={false}
 								title={map.title}
 							>
 								{map.title}

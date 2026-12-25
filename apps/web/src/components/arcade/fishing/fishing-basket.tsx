@@ -1,7 +1,7 @@
 "use client";
 
 /** The basket: sell a catch, sell them all, or throw one back. */
-import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play";
+import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play-rules";
 import type { FishingItem, FishingState } from "@hype/contracts/fishing";
 import { fishingCatch } from "@hype/contracts/fishing-catches";
 import {

@@ -10,10 +10,8 @@
  * capped player is not told on every click. The pill never takes a click and
  * sits above dialogs (the chest reel) so it is seen there too.
  */
-import {
-	ARCADE_PLAY_RULES,
-	type ArcadePlayReward,
-} from "@hype/contracts/arcade-play";
+import type { ArcadePlayReward } from "@hype/contracts/arcade-play";
+import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play-rules";
 import { SparklesIcon } from "lucide-react";
 import { useEffect, useSyncExternalStore } from "react";
 

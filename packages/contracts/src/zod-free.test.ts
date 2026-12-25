@@ -4,6 +4,8 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
+import { ARCADE_PLAY_RULES as arcadePlayRules } from "./arcade-play";
+import { ARCADE_PLAY_RULES } from "./arcade-play-rules";
 import {
 	GLOBAL_CHANNEL as chatGlobal,
 	LFG_TITLE_MAX as chatLfgTitle,
@@ -30,6 +32,7 @@ const IMPORT_RE = /^(?:import|export)\s[^;]*?from\s+"([^"]+)";/gm;
 
 describe("zod-free contract entry points", () => {
 	for (const file of [
+		"arcade-play-rules.ts",
 		"art-contests.ts",
 		"awards.ts",
 		"bingo-rules.ts",
@@ -318,6 +321,7 @@ describe("zod-free contract entry points", () => {
 	});
 
 	test("schema modules re-export the same values", () => {
+		expect(arcadePlayRules).toBe(ARCADE_PLAY_RULES);
 		expect(chatMax).toBe(CHAT_MESSAGE_MAX);
 		expect(chatGlobal).toBe(GLOBAL_CHANNEL);
 		expect(chatLfgTitle).toBe(LFG_TITLE_MAX);

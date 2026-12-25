@@ -2,7 +2,7 @@
  * The day's challenge: its twist, what its goals pay and how a run goes. The
  * buttons under it are the caller's: the two ways to play, or the sign-in.
  */
-import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play";
+import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play-rules";
 import {
 	DEFENCE,
 	DEFENCE_GOALS,

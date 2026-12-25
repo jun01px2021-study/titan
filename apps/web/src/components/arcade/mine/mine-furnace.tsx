@@ -1,7 +1,7 @@
 "use client";
 
 /** The furnace: ore in, gold bars out, credits and XP for each of them. */
-import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play";
+import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play-rules";
 import type { MineState } from "@hype/contracts/mine";
 import { MINE_RULES } from "@hype/contracts/mine-rules";
 import { Button } from "@hype/ui/components/button";

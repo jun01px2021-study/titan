@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
 import { CatalogBrowser } from "@/components/item-catalog/catalog-browser";
-import { CatalogListSkeleton } from "@/components/item-catalog/catalog-skeletons";
 import { loadCatalogPage } from "@/components/item-catalog/load-catalog";
 import {
-	type CatalogListState,
 	catalogQuery,
 	parseCatalogState,
 } from "@/components/item-catalog/url-state";
@@ -36,18 +33,17 @@ export async function generateMetadata({
 	return pageMetadata({ ...SEO, noindex: catalogQuery(state) !== "" });
 }
 
-/** Loads the page for the URL state; streams in behind the skeleton. */
-async function CatalogSection({ state }: { state: CatalogListState }) {
-	const data = await loadCatalogPage(state);
-	return <CatalogBrowser data={data} state={state} />;
-}
-
+/**
+ * Streams in behind loading.tsx, which has the same header and the skeleton.
+ * A second skeleton here would send and measure the sample grid twice.
+ */
 export default async function ItemCatalogPage({
 	searchParams,
 }: {
 	searchParams: Promise<SearchParams>;
 }) {
 	const state = parseCatalogState(await searchParams);
+	const data = await loadCatalogPage(state);
 	return (
 		<PageContainer className="max-w-7xl">
 			<JsonLd
@@ -61,9 +57,7 @@ export default async function ItemCatalogPage({
 				choices="type quality source season tradable sort"
 				name="items"
 			>
-				<Suspense fallback={<CatalogListSkeleton />}>
-					<CatalogSection state={state} />
-				</Suspense>
+				<CatalogBrowser data={data} state={state} />
 			</RememberedList>
 		</PageContainer>
 	);
