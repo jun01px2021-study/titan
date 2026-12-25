@@ -3,6 +3,7 @@ import { useId } from "react";
 
 import {
 	type SeasonLook,
+	seasonDay,
 	seasonPaintAt,
 	seasonTitle,
 	seasonYear,
@@ -171,7 +172,7 @@ export function SeasonRankBadge({
 	const id = `srb${useId().replace(/[^a-zA-Z0-9_-]/g, "")}-${look.metal}-${season.number}`;
 	const metal = METALS[look.metal];
 	const paint = seasonPaintAt(season);
-	const month = new Date(season.startsAt).getUTCMonth();
+	const month = seasonDay(season).getUTCMonth();
 	const xmas = seasonTheme(season).motif === "xmas";
 	const small = size === "sm";
 	const title = seasonTitle(season);

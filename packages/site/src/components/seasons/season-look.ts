@@ -52,9 +52,19 @@ export function nextTier(level: number): (typeof LEVEL_TIERS)[number] | null {
 	return LEVEL_TIERS.find((t) => t.from > level) ?? null;
 }
 
+const DAY_MS = 86_400_000;
+
+/**
+ * The season's first full day. A season staff ended on the last evening of a
+ * month starts the next one hours before it, and still belongs to that next
+ * month (the rule of the API's `nextSeasonWindow`).
+ */
+export const seasonDay = (season: Pick<SeasonLook, "startsAt">): Date =>
+	new Date(new Date(season.startsAt).getTime() + DAY_MS);
+
 /** Where on the gradient (0 to 100) the season sits: January 0, December 100. */
 export function seasonAt(season: Pick<SeasonLook, "startsAt">): number {
-	const month = new Date(season.startsAt).getUTCMonth();
+	const month = seasonDay(season).getUTCMonth();
 	return Number.isNaN(month) ? 0 : Math.round((month / 11) * 100);
 }
 
@@ -120,9 +130,9 @@ export function seasonPaintAt(season: Pick<SeasonLook, "startsAt">): {
 	};
 }
 
-/** "2026", from the season's start. */
+/** "2026", the year the season runs in. */
 export function seasonYear(season: Pick<SeasonLook, "startsAt">): string {
-	const d = new Date(season.startsAt);
+	const d = seasonDay(season);
 	return Number.isNaN(d.getTime()) ? "" : String(d.getUTCFullYear());
 }
 
@@ -141,9 +151,9 @@ const MONTHS = [
 	"Dec",
 ];
 
-/** "Nov 2026", from the season's start. */
+/** "Nov 2026", the month the season runs in. */
 export function seasonMonth(season: Pick<SeasonLook, "startsAt">): string {
-	const d = new Date(season.startsAt);
+	const d = seasonDay(season);
 	if (Number.isNaN(d.getTime())) {
 		return "";
 	}
@@ -177,7 +187,7 @@ export function seasonTitle(
 	if (name && name.toLowerCase() !== `season ${season.number}`) {
 		return name;
 	}
-	const d = new Date(season.startsAt);
+	const d = seasonDay(season);
 	return Number.isNaN(d.getTime())
 		? `Season ${season.number}`
 		: (MONTH_NAMES[d.getUTCMonth()] ?? "");

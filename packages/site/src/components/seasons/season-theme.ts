@@ -7,7 +7,12 @@
  * Pure (no React, no DOM), so it is unit tested and safe on the server.
  */
 
-import { type SeasonLook, seasonColor, seasonTitle } from "./season-look";
+import {
+	type SeasonLook,
+	seasonColor,
+	seasonDay,
+	seasonTitle,
+} from "./season-look";
 
 export type SeasonMotif = "xmas";
 
@@ -50,18 +55,13 @@ const CHRISTMAS_NUMBERS = new Set([1]);
 
 /**
  * Whether a season is a Christmas one: Season 1, or a season that runs in
- * December (UTC). The start is read two days in, so a start written in a
- * timezone a few hours before 1 Dec still counts as December.
+ * December (UTC), read from its first full day (`seasonDay`).
  */
 export function isChristmasSeason(season: ThemeInput): boolean {
 	if (CHRISTMAS_NUMBERS.has(season.number)) {
 		return true;
 	}
-	const start = new Date(season.startsAt).getTime();
-	if (Number.isNaN(start)) {
-		return false;
-	}
-	return new Date(start + 2 * 86_400_000).getUTCMonth() === 11;
+	return seasonDay(season).getUTCMonth() === 11;
 }
 
 function titleOf(season: ThemeInput): string {

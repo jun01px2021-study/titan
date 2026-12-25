@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
 import { crateArt } from "@/components/holiday/crate-art";
-import { seasonColor } from "@/components/seasons/season-look";
+import {
+	seasonColor,
+	seasonMonth,
+	seasonYear,
+} from "@/components/seasons/season-look";
 import {
 	isChristmasSeason,
 	seasonTheme,
@@ -37,6 +41,17 @@ describe("seasonTheme", () => {
 	test("a December start written a few hours early still counts", () => {
 		// 1 Dec 00:00 in Singapore is 30 Nov 16:00 UTC.
 		expect(isChristmasSeason(at("2027-11-30T16:00:00.000Z", 13))).toBe(true);
+	});
+
+	test("a season that starts on the last evening of a month is the next month's", () => {
+		// Season 1 ends 28 Feb 2027, 23:59 in Singapore; Season 2 runs to 1 April.
+		const march = at("2027-02-28T15:59:00.000Z", 2);
+		expect(seasonTheme(march).name).toBe("March");
+		expect(seasonMonth(march)).toBe("Mar 2027");
+		expect(seasonColor(march)).toBe(
+			seasonColor(at("2027-03-01T00:00:00.000Z", 2))
+		);
+		expect(seasonYear(at("2027-12-31T15:59:00.000Z", 14))).toBe("2028");
 	});
 
 	test("other months keep their gradient spot and month title", () => {

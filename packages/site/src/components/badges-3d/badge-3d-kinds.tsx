@@ -10,6 +10,7 @@ import { RebirthBadgeArt } from "@/components/rebirth/rebirth-badge-art";
 import {
 	type SeasonLook,
 	seasonColor,
+	seasonDay,
 	seasonTitle,
 	seasonYear,
 } from "@/components/seasons/season-look";
@@ -166,7 +167,7 @@ export function SeasonRankBadge3D({
 	size?: SeasonRankBadgeSize;
 }) {
 	const metal = RANK_METAL_LOOKS[rankLook(rank).metal];
-	const month = new Date(season.startsAt).getUTCMonth();
+	const month = seasonDay(season).getUTCMonth();
 	const { holder, markup } = useEmblemMarkup(month, metal.ink);
 	const small = size === "sm";
 	const face: Badge3DFace = {
