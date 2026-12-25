@@ -24,8 +24,10 @@
 //                       lacks stay as published, and so do all other files of
 //                       mode-mvm.
 //                       Also left out of the folder packs of the same run.
-//   --stock <dir>       with mode: packs: a folder with the stock *_dir.vpk
-//                       files (repeatable; a server has them in tf/ and hl2/)
+//   --stock <dir>       a folder with the stock *_dir.vpk files (repeatable; a
+//                       server has them in tf/ and hl2/). Needed for every pack
+//                       but maps: a pack that would replace one of TF2's own
+//                       files fails, see stock-files.ts for the few that may
 //   --published <file>  with mode: packs: a live manifest (API or --out JSON,
 //                       repeatable) of the pack itself or of one it leaves
 //                       out. Without --dry-run the rest comes from the
@@ -69,7 +71,6 @@ import {
 	buildModeFiles,
 	type PackFiles,
 	readManifestFile,
-	readStockPaths,
 } from "../src/services/content/mode-build";
 import {
 	type ModePack,
@@ -83,6 +84,10 @@ import {
 	scanContent,
 	scanListedFiles,
 } from "../src/services/content/scan";
+import {
+	assertNoStockClash,
+	readStockPaths,
+} from "../src/services/content/stock-files";
 import {
 	getManifest,
 	publishPack,
@@ -189,7 +194,7 @@ interface RunOptions {
 	/** Live file lists for `mode:` packs, and the packs built in this run. */
 	published: PackFiles;
 	root: string;
-	/** Lower-cased stock game files, for `mode:` packs. */
+	/** Lower-cased files of the stock game, which no pack may replace. */
 	stock: ReadonlySet<string>;
 }
 
@@ -362,6 +367,7 @@ async function buildPack(
 		await handleEmptyPack(spec, options);
 		return null;
 	}
+	assertNoStockClash(spec.key, files, options.stock);
 	const input: PublishPackInput = {
 		description: spec.mode?.pack.description ?? DESCRIPTIONS[spec.key] ?? "",
 		files,

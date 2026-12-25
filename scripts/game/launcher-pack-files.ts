@@ -134,24 +134,35 @@ export const listNames = (): string[] =>
 export const readList = (name: string): ListedFile[] =>
 	parseList(name, readFileSync(join(ROOT, LIST_DIR, name), "utf8"));
 
-/** The files of a live pack. A site that restarts gets a second chance. */
-async function packFiles(pack: string, attempt = 1): Promise<PackFile[]> {
+/** An answer of the site. A site that restarts gets a second chance. */
+async function getJson<T>(url: string, attempt = 1): Promise<T> {
 	try {
-		const res = await fetch(`${API}/${pack}/manifest`, {
-			signal: AbortSignal.timeout(60_000),
-		});
+		const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
 		if (!res.ok) {
-			throw new Error(`${pack}: the site answered ${res.status}`);
+			throw new Error(`${url}: the site answered ${res.status}`);
 		}
-		const { files } = (await res.json()) as { files: PackFile[] };
-		return files;
+		return (await res.json()) as T;
 	} catch (error) {
 		if (attempt === TRIES) {
 			throw error;
 		}
 		await sleep(attempt * 20_000);
-		return packFiles(pack, attempt + 1);
+		return getJson(url, attempt + 1);
 	}
+}
+
+/** The keys of every live pack that goes into TF2. */
+export async function packKeys(): Promise<string[]> {
+	const { packs } = await getJson<{ packs: { key: string }[] }>(API);
+	return packs.map((pack) => pack.key);
+}
+
+/** The files of a live pack. */
+export async function packFiles(pack: string): Promise<PackFile[]> {
+	const { files } = await getJson<{ files: PackFile[] }>(
+		`${API}/${pack}/manifest`
+	);
+	return files;
 }
 
 async function main(): Promise<void> {

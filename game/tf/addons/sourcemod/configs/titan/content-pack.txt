@@ -3,6 +3,7 @@
 // Players fetch them from FastDL (zeus.titan.tf, <path>.bz2). Generated from
 // github.com/titantf/Titan-DLC at 2ac82fc7 (11 Dec 2026): sound, materials, models,
 // particles; maps download with their map. Regenerate when the content changes.
+// Not in it on purpose: materials/models/player/spy, which replaced TF2's own Spy (titantf/titan#2083).
 materials/Titan2/Content/Items/emote/1842_2.vmt
 materials/Titan2/Content/Items/emote/1842_2.vtf
 materials/Titan2/Content/Items/emote/1843_2.vmt
@@ -4552,17 +4553,6 @@ materials/models/player/saxton_hale/hale_head.vtf
 materials/models/player/saxton_hale/hale_misc.vmt
 materials/models/player/saxton_hale/hale_misc.vtf
 materials/models/player/saxton_hale/hale_misc_normal.vtf
-materials/models/player/spy/spy_body.vmt
-materials/models/player/spy/spy_body.vtf
-materials/models/player/spy/spy_hands_blue.vmt
-materials/models/player/spy/spy_hands_blue.vtf
-materials/models/player/spy/spy_hands_exponent.vtf
-materials/models/player/spy/spy_hands_normal.vtf
-materials/models/player/spy/spy_hands_red.vmt
-materials/models/player/spy/spy_hands_red.vtf
-materials/models/player/spy/spy_head.vmt
-materials/models/player/spy/spy_head.vtf
-materials/models/player/spy/spy_head_blue.vtf
 materials/models/player_custom/gaben/eyeball_invun.vmt
 materials/models/player_custom/gaben/eyeball_l.vmt
 materials/models/player_custom/gaben/eyeball_r.vmt

@@ -26,13 +26,13 @@ import { resolveAssets } from "../src/services/content/mode-assets";
 import {
 	readManifestFile,
 	readModeReferences,
-	readStockPaths,
 } from "../src/services/content/mode-build";
 import {
 	type ModePack,
 	selectModePacks,
 } from "../src/services/content/mode-packs";
 import { createContentLookup } from "../src/services/content/scan";
+import { readStockPaths } from "../src/services/content/stock-files";
 
 const run = promisify(execFile);
 

@@ -305,8 +305,15 @@ Packs are served by `apps/server` at `/api/content` and generated with:
 ```sh
 CONTENT_CDN_URL=https://fastdl.example/tf bun apps/server/scripts/build-content-manifest.ts \
   [--root game/tf] [--pack core:Titan Core=materials,models,sound] [--pack maps:Titan Maps=maps] \
+  --stock <server>/tf --stock <server>/hl2 \
   [--dry-run] [--out manifests.json] [--concurrency 1-32] [--allow-empty]
 ```
+
+`--stock` names the folders with TF2's own `*_dir.vpk` files. A pack in
+`tf/custom` wins over the game on every server, so a build stops when a file has
+the path of one of TF2's own, apart from the few in `MEANT_REPLACEMENTS`
+(`src/services/content/stock-files.ts`). The workflow `launcher-packs.yml` checks
+the live packs every day.
 
 File URLs are `${CONTENT_CDN_URL}/<path relative to tf/>?v=<sha256 prefix>`, the
 FastDL layout plus a per-version query so caches can't serve stale bytes. They

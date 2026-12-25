@@ -1,5 +1,5 @@
 // File side of the mode packs: reads the plugins and configs a definition
-// (mode-packs.ts) names, the stock file lists and the published manifests,
+// (mode-packs.ts) names and the published manifests,
 // and returns the files the pack must hold.
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -19,36 +19,13 @@ import {
 	extractPluginRefs,
 	parseMapConfigPlugins,
 } from "./source-assets";
-import { parseVpkDirectory, readSmxStrings } from "./source-formats";
+import { readSmxStrings } from "./source-formats";
 
-const VPK_DIRECTORY_RE = /_dir\.vpk$/iu;
 const SMX_RE = /\.smx$/iu;
 const PLUGIN_SOURCE_RE = /\.(?:sp|inc)$/iu;
 /** Where a mode's `lists` and `sources` live in this repo, for reports. */
 const GAME_DIR = "game/";
 const PLUGIN_SOURCES_DIR = "game/server/plugins/";
-
-/** Every file of the stock game: the listings of `*_dir.vpk` in `dirs`. */
-export async function readStockPaths(
-	dirs: readonly string[]
-): Promise<Set<string>> {
-	const stock = new Set<string>();
-	for (const dir of dirs) {
-		// biome-ignore lint/performance/noAwaitInLoops: sequential by design
-		const names = await readdir(dir);
-		const archives = names.filter((name) => VPK_DIRECTORY_RE.test(name));
-		if (archives.length === 0) {
-			throw new Error(`No *_dir.vpk in ${dir}`);
-		}
-		for (const name of archives) {
-			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
-			for (const path of parseVpkDirectory(await readFile(join(dir, name)))) {
-				stock.add(path.toLowerCase());
-			}
-		}
-	}
-	return stock;
-}
 
 /** File lists by pack key. */
 export type PackFiles = Map<string, readonly ContentFileInput[]>;

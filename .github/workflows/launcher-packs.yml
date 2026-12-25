@@ -1,6 +1,8 @@
 # The live Titan Launcher packs must hold every file that the game servers install from the lists in game/server
 # (titantf/titan#2074): a player whose downloads are off gets files only from there. Reads the public pack lists of
 # titan.tf, nothing else. Runs when a list changes, and every day, because a pack is published outside this repository.
+# No pack may replace one of TF2's own files either (titantf/titan#2083): the job `stock` compares the packs with the
+# listings of the free dedicated server (app 232250, anonymous). Game files stay on the runner: never upload them.
 # When it fails: publish the pack that it names. Files a pack may not hold: scripts/game/launcher-pack-files.ts.
 name: Launcher packs hold the servers' files
 
@@ -12,6 +14,8 @@ on:
       - game/server/*files*.txt
       - game/server/*.sha256
       - scripts/game/launcher-pack-files.ts
+      - scripts/game/launcher-pack-stock.ts
+      - apps/server/src/services/content/stock-files.ts
       - apps/server/src/services/content/mode-packs.ts
       - .github/workflows/launcher-packs.yml
   schedule:
@@ -35,3 +39,24 @@ jobs:
         with: { bun-version-file: package.json }
       - name: Compare the lists with the live packs
         run: bun scripts/game/launcher-pack-files.ts
+
+  stock:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with: { bun-version-file: package.json }
+      - name: Listings of the stock game
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          printf 'regex:^(tf|hl2)/[^/]*_dir\\.vpk$\n' > files.txt
+          curl -fsSL --retry 3 -o dd.zip https://github.com/SteamRE/DepotDownloader/releases/download/DepotDownloader_3.4.0/DepotDownloader-linux-x64.zip
+          echo "a999dec66b4850fc961bd50366696d23c2d0fad7b18790e6a5647b2f19097a53  dd.zip" | sha256sum -c --quiet
+          unzip -q dd.zip -d dd && chmod +x dd/DepotDownloader
+          dd/DepotDownloader -app 232250 -os linux -filelist files.txt -dir tf2 > dd.log 2>&1 || { tail -n 20 dd.log; exit 1; }
+      - name: Compare the live packs with TF2's own files
+        run: bun scripts/game/launcher-pack-stock.ts "$RUNNER_TEMP/tf2/tf" "$RUNNER_TEMP/tf2/hl2"

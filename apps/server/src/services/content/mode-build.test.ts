@@ -10,7 +10,6 @@ import {
 	type ModeBuildOptions,
 	readManifestFile,
 	readModeReferences,
-	readStockPaths,
 } from "./mode-build";
 import {
 	MODE_PACKS,
@@ -20,6 +19,7 @@ import {
 } from "./mode-packs";
 import { formatModeBuild } from "./mode-report";
 import { makeMdl, makeSmx, makeVpk } from "./source-fixtures";
+import { readStockPaths } from "./stock-files";
 
 const GAME = resolve(import.meta.dir, "../../../../../game");
 const MAP_CONFIGS = join(GAME, "custom/hub/map-cfg");
@@ -419,9 +419,5 @@ describe("buildModeFiles", () => {
 		expect([...(await readManifestFile(path)).keys()]).toEqual(["core", "b"]);
 		await writeFile(path, "{}");
 		await expect(readManifestFile(path)).rejects.toThrow("manifest");
-	});
-
-	test("refuses a stock folder without VPK listings", async () => {
-		await expect(readStockPaths([join(dir, "root")])).rejects.toThrow("vpk");
 	});
 });

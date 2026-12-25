@@ -49,6 +49,22 @@ pub const BACKUP_PREFIX: &str = "_titan_backup_";
 /// `titantf/Titan-DLC`; one path per line, `//` comments).
 const DLC_FILES: &str = include_str!("../../../../../game/tf/addons/sourcemod/configs/titan/content-pack.txt");
 
+/// Files the DLC had that the list no longer names, because they replaced
+/// TF2's own Spy (titantf/titan#2083). An old copy of the DLC still has them.
+const FORMER_DLC_FILES: [&str; 11] = [
+    "materials/models/player/spy/spy_body.vmt",
+    "materials/models/player/spy/spy_body.vtf",
+    "materials/models/player/spy/spy_hands_blue.vmt",
+    "materials/models/player/spy/spy_hands_blue.vtf",
+    "materials/models/player/spy/spy_hands_exponent.vtf",
+    "materials/models/player/spy/spy_hands_normal.vtf",
+    "materials/models/player/spy/spy_hands_red.vmt",
+    "materials/models/player/spy/spy_hands_red.vtf",
+    "materials/models/player/spy/spy_head.vmt",
+    "materials/models/player/spy/spy_head.vtf",
+    "materials/models/player/spy/spy_head_blue.vtf",
+];
+
 /// Titan 2's own folders: no other mod uses these names.
 const TITAN2_FOLDERS: [&str; 4] = ["materials/titan2/", "models/titan2/", "sound/titan2.1/", "sound/titan2/"];
 
@@ -96,6 +112,7 @@ fn dlc_files() -> &'static HashSet<String> {
             .map(str::trim)
             .filter(|line| !line.is_empty() && !line.starts_with("//"))
             .map(|line| line.replace('\\', "/").to_ascii_lowercase())
+            .chain(FORMER_DLC_FILES.map(str::to_owned))
             .collect()
     })
 }
@@ -222,6 +239,16 @@ mod tests {
         assert!(files.len() > 7000, "{}", files.len());
         assert!(files.contains(&T2_EMOTE.to_ascii_lowercase()));
         assert!(!files.iter().any(|p| p.starts_with("//") || p.is_empty()));
+    }
+
+    #[test]
+    fn files_that_left_the_list_are_still_known() {
+        let listed: HashSet<&str> = DLC_FILES.lines().map(str::trim).collect();
+        for path in FORMER_DLC_FILES {
+            assert!(!listed.contains(path), "{path}");
+        }
+        let old = lower(&[T2_EMOTE, FORMER_DLC_FILES[0]]);
+        assert_eq!(legacy_reason("stuff", &old), Some(LegacyReason::KnownFiles));
     }
 
     #[test]
