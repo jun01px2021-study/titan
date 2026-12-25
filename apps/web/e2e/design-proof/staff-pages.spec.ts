@@ -32,6 +32,11 @@ const PARAM = /\[[^\]]+\]/g;
 const OPTIONAL = /\/\[\[[^\]]+\]\]$/;
 /** The fixed pages of a role, over the tests that run side by side. */
 const PARTS = 3;
+/**
+ * What stands in for a part that loads: the site's own bars, and Skullet's,
+ * which keep the width they had in pixels while they fade out.
+ */
+const LOADING = "[data-slot=skeleton], [skullet-rect], [skullet-exiting]";
 /** A plain list that every staff member has: the others start where it does. */
 const USUAL = "/admin/reports";
 
@@ -71,7 +76,7 @@ class Walk {
 		});
 		// A list that is still loading a slow part is measured all the same.
 		await this.page
-			.locator("main [data-slot=skeleton]")
+			.locator(`main :is(${LOADING})`)
 			.first()
 			.waitFor({ state: "detached", timeout: 5000 })
 			.catch(() => undefined);
