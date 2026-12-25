@@ -2,9 +2,20 @@
 // with their picture, model, sound or text, balance changes with old and new,
 // and community votes with their options and answers. As a moderator, an admin
 // and root, on a phone, a tablet and a desktop, light and dark.
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
 
-import { type Api, runId } from "../flows/helpers";
+import { encodeWavPcm16, sineWave } from "@hype/contracts/wav";
+import {
+	type Browser,
+	expect,
+	type Locator,
+	type Page,
+	test,
+} from "@playwright/test";
+
+import { BASE_URL } from "../env";
+
+import { type Api, runId, type Session } from "../flows/helpers";
 import { DESKTOP, PHONE, shoot as shootPage } from "../new-marks/kit";
 import { SLOW, write } from "../social-proof/kit";
 import { enter } from "./kit";
@@ -44,6 +55,76 @@ const cardOf = (page: Page, title: string) =>
 const press = (where: Locator, name: string) =>
 	where.getByRole("button", { exact: true, name });
 
+/** Items of the Item Designer: a text style, a chat text, a look for the site. */
+const LOOKS = [
+	[
+		"Name Tag: The Unkillable",
+		{
+			color: "ffd700",
+			kind: "name-tag",
+			tagAfterName: false,
+			tagText: "The #4bdeffUnkillable",
+		},
+	],
+	[
+		"Join message: door kicker",
+		{
+			color: "64e765",
+			kind: "join-message",
+			tagText: "{name} kicked the door in",
+		},
+	],
+	[
+		"Nameplate: Sunset Stripes",
+		{
+			kind: "nameplate",
+			look: "plate-made:1.ffb347_ff5e62.100.stripes.none.none.none",
+		},
+	],
+] as const;
+
+/** A short beep of a battle call, uploaded the way the Item Designer does. */
+async function uploadCall({ context }: Session): Promise<string> {
+	const rate = 44_100;
+	const wav = encodeWavPcm16(sineWave(1, rate, 440, 0.6), rate);
+	const res = await context.request.post("/api/workshop/uploads/audio", {
+		headers: { "idempotency-key": randomUUID(), origin: BASE_URL },
+		multipart: {
+			file: {
+				buffer: Buffer.from(wav),
+				mimeType: "audio/wav",
+				name: "call.wav",
+			},
+			kind: "battle-call",
+		},
+	});
+	expect(res.ok(), await res.text()).toBe(true);
+	return ((await res.json()) as { id: string }).id;
+}
+
+/** The demo data has the items with files; a player sends the designed ones. */
+async function sendDesigned(browser: Browser): Promise<void> {
+	const player = await enter(browser, "user");
+	const uploadId = await uploadCall(player);
+	const call = { kind: "battle-call", uploadId };
+	for (const [title, designer] of [
+		...LOOKS,
+		["Battle call: charge fanfare", call] as const,
+	]) {
+		await write(player.api, "POST", "/api/workshop/submissions", {
+			creator: true,
+			description: "Made in the Item Designer.",
+			designer,
+			itemName: title.split(": ")[1],
+			itemRarity: "Rare",
+			tags: ["Item Designer"],
+			title,
+			type: "Item",
+		});
+	}
+	await player.context.close();
+}
+
 /** An admin's change of a weapon: it waits for two other staff members. */
 async function proposeBalance(api: Api): Promise<string> {
 	const { body } = await api.get<{ version: number }>("/api/balance/x1000-pvp");
@@ -66,7 +147,8 @@ async function proposeBalance(api: Api): Promise<string> {
 test("staff see every item and vote in full in the list", async ({
 	browser,
 }) => {
-	test.setTimeout(600_000);
+	test.setTimeout(900_000);
+	await sendDesigned(browser);
 	const admin = await enter(browser, "admin");
 	const reviewId = await proposeBalance(admin.api);
 	await admin.context.close();
@@ -116,10 +198,11 @@ test("a moderator votes on the card, and a saved filter hides nothing", async ({
 }) => {
 	test.setTimeout(300_000);
 	const { context, page } = await enter(browser, "mod");
+	const title = "The Tankbreaker (rocket launcher)";
 
 	await test.step("the reason opens on the card", async () => {
 		await page.goto(ITEMS);
-		const card = cardOf(page, "Golden Wrench Trail");
+		const card = cardOf(page, title);
 		await card.scrollIntoViewIfNeeded(SLOW);
 		await press(card, "Accept").click();
 		await card.getByLabel("Reason").fill(REASON);
