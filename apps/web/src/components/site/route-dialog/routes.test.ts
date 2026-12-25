@@ -4,7 +4,14 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { DIALOG_ROUTES, dialogRouteOf, opensOver, slotPath } from "./routes";
+import {
+	DIALOG_ROUTES,
+	dialogRouteOf,
+	needsFullPage,
+	opensOver,
+	PAGES_BESIDE,
+	slotPath,
+} from "./routes";
 
 const SITE = join(import.meta.dir, "../../../app/(site)");
 const PAGE = /[\\/]page\.tsx$/;
@@ -12,7 +19,7 @@ const GROUP = /\/\([^)]+\)(?=\/)/g;
 const VOTE = "0123456789abcdef01234567";
 
 /** In the slot, with a dialog of their own (@modal/default.tsx). */
-const OWN_DIALOG = ["/activity/[id]", "/login"];
+const OWN_DIALOG = ["/login"];
 
 const addresses = (dir: string) =>
 	readdirSync(dir, { recursive: true })
@@ -30,12 +37,37 @@ describe("the pages of the route dialog (#2015)", () => {
 		expect(inSlot.toSorted()).toEqual(listed.toSorted());
 	});
 
-	test("every dialog has a full page at the same address", () => {
-		const full = new Set(
-			addresses(SITE)
-				.filter((page) => !page.startsWith("/@modal"))
-				.map((page) => page.replace(GROUP, ""))
+	const full = new Set(
+		addresses(SITE)
+			.filter((page) => !page.startsWith("/@modal"))
+			.map((page) => page.replace(GROUP, ""))
+	);
+
+	test("a page whose address looks like a dialog's is known as a page", () => {
+		const isDialog = new Set<string>(DIALOG_ROUTES);
+		const beside = [...full].filter(
+			(page) =>
+				!(page.includes("[") || isDialog.has(page)) &&
+				DIALOG_ROUTES.some((route) =>
+					new RegExp(`^${route.replace(/\[\w+\]/g, "[^/]+")}$`).test(page)
+				)
 		);
+		expect(PAGES_BESIDE.toSorted()).toEqual(beside.toSorted());
+		for (const page of beside) {
+			expect(dialogRouteOf(page)).toBeNull();
+			expect(needsFullPage("/", page)).toBe(true);
+		}
+		expect(needsFullPage("/workshop", `/workshop/${VOTE}`)).toBe(false);
+		expect(needsFullPage("/workshop", "/login")).toBe(false);
+	});
+
+	test("a page of the site does not open over the staff console", () => {
+		expect(opensOver("/admin/reports", `/forum/votes/${VOTE}`)).toBe(false);
+		expect(needsFullPage("/admin", `/forum/votes/${VOTE}`)).toBe(true);
+		expect(opensOver("/administrators", `/forum/votes/${VOTE}`)).toBe(true);
+	});
+
+	test("every dialog has a full page at the same address", () => {
 		expect(DIALOG_ROUTES.filter((route) => !full.has(route))).toEqual([]);
 		// Without it a link from the staff console would show a 404.
 		expect(existsSync(join(SITE, "default.tsx"))).toBe(true);
@@ -56,6 +88,7 @@ describe("the pages of the route dialog (#2015)", () => {
 		expect(dialogRouteOf("/workshop/balance/weapon/x1000-pvp/a_bat")).toBe(
 			"/workshop/balance/weapon/[list]/[id]"
 		);
+		expect(dialogRouteOf(`/workshop/${VOTE}`)).toBe("/workshop/[id]");
 		for (const page of ["/", "/workshop", "/workshop/balance"]) {
 			expect(dialogRouteOf(page)).toBeNull();
 		}

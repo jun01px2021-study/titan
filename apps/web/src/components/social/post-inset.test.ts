@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { POST_BLEED } from "./post-inset";
 
-const MODAL = "../../app/(site)/@modal/(.)activity/[id]/";
+const DIALOG = "../site/route-dialog/";
 const BAR =
 	"../../../../../packages/site/src/components/composer/composer-context.tsx";
 
@@ -12,21 +12,16 @@ const read = (path: string) =>
 
 describe("the post dialog's side inset (#1519)", () => {
 	test("the dialog insets all it shows, in one place", () => {
-		const dialog = read("./post-dialog.tsx");
-		expect(dialog).toContain("[--post-inset:1rem]");
-		expect(dialog.split("px-(--post-inset)")).toHaveLength(3);
-		for (const path of [
-			`${MODAL}loading.tsx`,
-			`${MODAL}page.tsx`,
-			"./post-view.tsx",
-		]) {
-			expect(read(path)).not.toContain("px-");
-		}
+		const dialog = read(`${DIALOG}dialog.tsx`);
+		expect(dialog).toContain("[--dialog-inset:1rem]");
+		expect(dialog.split("px-(--dialog-inset)")).toHaveLength(3);
+		expect(dialog).toContain("**:data-page:px-0");
+		expect(read(`${DIALOG}shapes.tsx`)).not.toContain("px-");
 	});
 
 	test("the reply box stays under the last comment (#1221)", () => {
 		// The dialog's own padding already holds it off the bottom edge.
-		expect(read("./post-dialog.tsx")).toContain("[--composer-bottom:0rem]");
+		expect(read(`${DIALOG}dialog.tsx`)).toContain("[--composer-bottom:0rem]");
 		expect(read(BAR)).toContain("md:bottom-[var(--composer-bottom,1rem)]");
 	});
 
@@ -38,9 +33,10 @@ describe("the post dialog's side inset (#1519)", () => {
 	});
 
 	test("the dialog widens where the Insights get their column", () => {
-		expect(read("./post-dialog.tsx")).toContain(
+		expect(read(`${DIALOG}looks.tsx`)).toContain(
 			"xl:has-data-post-wide:max-w-5xl"
 		);
+		expect(read(`${ACTIVITY}[id]/page.tsx`)).toContain("data-post-wide");
 		expect(read("./post-detail.tsx")).toContain("xl:grid-cols-[");
 	});
 });
@@ -74,7 +70,6 @@ describe("one side edge and one gap on the pages (#1221)", () => {
 			expect(source.slice(bar, end)).toContain(column);
 			expect(source.indexOf("<aside")).toBeGreaterThan(end);
 		}
-		expect(read("./post-view.tsx")).not.toContain("<ComposerRoot");
 		expect(read(`${ACTIVITY}[id]/page.tsx`)).not.toContain("<ComposerRoot");
 	});
 });

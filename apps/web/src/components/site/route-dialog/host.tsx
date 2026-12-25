@@ -1,5 +1,6 @@
 "use client";
 
+import { type Query, useQueryClient } from "@tanstack/react-query";
 import type { Route } from "next";
 import dynamic from "next/dynamic";
 import {
@@ -16,9 +17,10 @@ import {
 	useTransition,
 } from "react";
 
+import { closeLayerThen } from "./close-layer";
 import { type DialogGuard, NOTHING_LOST } from "./context";
 import { clickedAddress } from "./link-click";
-import { dialogRouteOf, opensOver, slotPath } from "./routes";
+import { type DialogRoute, dialogRouteOf, opensOver, slotPath } from "./routes";
 
 const loadDialog = () => import("./dialog").then((m) => m.RouteDialog);
 const RouteDialog = dynamic(loadDialog, { ssr: false });
@@ -26,11 +28,11 @@ const RouteDialog = dynamic(loadDialog, { ssr: false });
 const addressOf = ({ hash, pathname, search }: URL) =>
 	`${pathname}${search}${hash}` as Route;
 
-/** Loads the page again once the browser is back on it. */
-function afterBack(then: () => void) {
-	// After the router's own listener, which puts the page back.
-	window.addEventListener("popstate", () => setTimeout(then), { once: true });
-}
+/** The rows the server sent with the page: a refresh of it leaves them be. */
+const isSeeded = ({ options }: Query) => options.initialData !== undefined;
+
+/** The feed has the change already, and its posts must not move about. */
+const KEEPS_ITS_LIST: DialogRoute = "/activity/[id]";
 
 /**
  * The one dialog that pages open in (#2015), around the site's @modal slot.
@@ -39,11 +41,13 @@ function afterBack(then: () => void) {
  * such a page opens the dialog at once, with the page's shape in it until the
  * page is there. A link inside it changes what it shows and keeps one step in
  * the history, so dialogs never stack and closing always leads back to the
- * page behind it, scrolled as it was. What the table does not know
- * (sign-in, a post) shows as the slot has it.
+ * page behind it, scrolled as it was. That page loads its rows again after a
+ * change made in the dialog. What the table does not know (sign-in) shows as
+ * the slot has it.
  */
 export function RouteDialogHost({ children }: { children: ReactNode }) {
 	const router = useRouter();
+	const queryClient = useQueryClient();
 	const pathname = usePathname();
 	const inSlot = dialogRouteOf(slotPath(useSelectedLayoutSegments("modal")));
 	const isHere = inSlot !== null && dialogRouteOf(pathname) !== null;
@@ -53,10 +57,11 @@ export function RouteDialogHost({ children }: { children: ReactNode }) {
 	const [isClosed, setIsClosed] = useState(false);
 	/** The dialog is off the screen; its step in the history is still there. */
 	const [isGone, setIsGone] = useState(false);
-	const [refreshes, setRefreshes] = useState(false);
 	/** What waits for "Discard" while the dialog asks. */
 	const [question, setQuestion] = useState<{ then: () => void } | null>(null);
 	const isReturning = useRef(false);
+	/** Something was saved in the dialog: the page behind it is out of date. */
+	const isStale = useRef(false);
 
 	const path = isPending ? target : (isHere && pathname) || "";
 	const [shown, setShown] = useState(path);
@@ -79,7 +84,7 @@ export function RouteDialogHost({ children }: { children: ReactNode }) {
 	};
 	const close = ({ refresh = false } = {}) => {
 		guard.current = NOTHING_LOST;
-		setRefreshes(refresh);
+		isStale.current ||= refresh;
 		setIsClosed(true);
 	};
 
@@ -103,7 +108,15 @@ export function RouteDialogHost({ children }: { children: ReactNode }) {
 
 	const onClick = useEffectEvent((event: MouseEvent) => {
 		const url = clickedAddress(event);
-		if (!url || url.pathname === window.location.pathname) {
+		if (!url) {
+			return;
+		}
+		if (url.pathname === window.location.pathname) {
+			if (isOpen && isHere) {
+				// Another view of the page in it ("Edit", a comment): the same step.
+				event.preventDefault();
+				router.replace(addressOf(url), { scroll: url.hash !== "" });
+			}
 			return;
 		}
 		const isDialog =
@@ -114,10 +127,12 @@ export function RouteDialogHost({ children }: { children: ReactNode }) {
 		if (isDialog || isGuarded) {
 			// Next's links leave a click alone that somebody took.
 			event.preventDefault();
-			leave(() => {
-				guard.current = NOTHING_LOST;
-				go(url);
-			});
+			closeLayerThen(isOpen ? null : event.target, () =>
+				leave(() => {
+					guard.current = NOTHING_LOST;
+					go(url);
+				})
+			);
 		}
 	});
 
@@ -166,12 +181,30 @@ export function RouteDialogHost({ children }: { children: ReactNode }) {
 		}
 		setIsGone(false);
 		if (isHere) {
-			if (refreshes) {
-				afterBack(router.refresh);
-			}
 			router.back();
 		}
-	}, [isGone, isHere, isPending, refreshes, router]);
+	}, [isGone, isHere, isPending, router]);
+
+	const keepsList = route === KEEPS_ITS_LIST;
+	useEffect(() => {
+		if (!isOpen || keepsList) {
+			return;
+		}
+		return queryClient.getMutationCache().subscribe((event) => {
+			if (event.type === "updated" && event.action.type === "success") {
+				isStale.current = true;
+			}
+		});
+	}, [isOpen, keepsList, queryClient]);
+
+	useEffect(() => {
+		// The dialog is gone, by its X or by Back: now the address is the page's.
+		if (route === null && isStale.current) {
+			isStale.current = false;
+			router.refresh();
+			queryClient.invalidateQueries({ predicate: isSeeded });
+		}
+	}, [queryClient, route, router]);
 
 	if (route === null) {
 		return inSlot === null ? children : null;

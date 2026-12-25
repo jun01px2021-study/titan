@@ -14,6 +14,7 @@ import { useMe } from "@/hooks/use-me";
 import { useNavMarks } from "@/hooks/use-nav-marks";
 import { viewerOf } from "@/lib/staff-role";
 
+import { useCloseDialog } from "./route-dialog/context";
 import { SubNav } from "./sub-nav";
 
 function Tabs({
@@ -58,12 +59,14 @@ function Tabs({
  * same pages in the same order as in the sidebar (config/section-tabs.ts,
  * #1635). `PageHeader` puts them over its title, so a page that moves to
  * another section in the sidebar moves here too.
+ * A page in the route dialog has none: the page behind it does.
  * `path` is for a picture of a page (#1891): the page it shows, not the open one.
  */
 export function SectionTabs({ path }: { path?: string }) {
 	const open = usePathname();
+	const inDialog = useCloseDialog() !== null;
 	const pathname = path ?? open;
-	const section = sectionAt(pathname);
+	const section = inDialog ? null : sectionAt(pathname);
 	return section ? (
 		<Tabs
 			pathname={pathname}

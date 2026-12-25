@@ -19,11 +19,11 @@ import type { DialogRoute } from "./routes";
 
 /**
  * A page inside it has no "back" link and no margins of its own, and a smaller
- * title. `--page-top` and `--dialog-top` are where its sticky parts stop:
- * under the header.
+ * title. `--dialog-inset` is the room at the sides of all of it. `--page-top`
+ * and `--dialog-top` are where its sticky parts stop: under the header.
  */
 const PAGE_INSIDE =
-	"px-4 md:px-6 **:data-[slot=back-link]:hidden **:data-page:max-w-none **:data-page:px-0 **:data-page:pb-0 **:data-[slot=page-title]:text-[1.75rem]";
+	"px-(--dialog-inset) **:data-[slot=back-link]:hidden **:data-page:max-w-none **:data-page:px-0 **:data-page:pb-0 **:data-[slot=page-title]:text-[1.75rem]";
 
 /** Its frame on every page; host.tsx decides what it shows and when. */
 export function RouteDialog({
@@ -92,7 +92,7 @@ export function RouteDialog({
 				// The header and the body take the inset, not this box: the header
 				// covers what scrolls under it from edge to edge.
 				className={cn(
-					"block px-0 pt-0 pb-4 [--composer-bottom:0rem] [--dialog-top:3rem] [--page-top:3.5rem] md:pb-6",
+					"block px-0 pt-0 pb-4 [--composer-bottom:0rem] [--dialog-inset:1rem] [--dialog-top:3rem] [--page-top:3.5rem] md:pb-6 md:[--dialog-inset:1.5rem]",
 					width
 				)}
 				data-route-dialog=""
@@ -100,7 +100,7 @@ export function RouteDialog({
 				showCloseButton={false}
 			>
 				<div
-					className="mb-1 flex items-center justify-between gap-2 bg-popover px-4 pt-3 pb-2 md:sticky md:top-0 md:z-30 md:px-6"
+					className="mb-1 flex items-center justify-between gap-2 bg-popover px-(--dialog-inset) pt-3 pb-2 md:sticky md:top-0 md:z-30"
 					data-slot="dialog-header"
 				>
 					<DialogTitle>{title}</DialogTitle>

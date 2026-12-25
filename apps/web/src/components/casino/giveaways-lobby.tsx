@@ -21,9 +21,10 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import type { Route } from "next";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useState } from "react";
 import { Credits, Num } from "@/components/core/num";
+import { pressRowLink } from "@/components/core/row-link";
 import { ItemStrip } from "@/components/items/item-tile";
 import { NewHere, useNewIds } from "@/components/site/section-visit";
 import { CommentCount } from "@/components/social/comment-count";
@@ -61,7 +62,6 @@ function GiveawayTable({
 	rows: GiveawayRow[];
 	ended?: boolean;
 }) {
-	const router = useRouter();
 	const newIds = useNewIds();
 	return (
 		<Table>
@@ -87,7 +87,7 @@ function GiveawayTable({
 					<TableRow
 						className="cursor-pointer"
 						key={g.id}
-						onClick={() => router.push(`/arcade/giveaways/${g.id}` as Route)}
+						onClick={pressRowLink}
 					>
 						<TableCell className="pl-6">
 							<UserChip user={g.host} />
@@ -95,8 +95,14 @@ function GiveawayTable({
 						<TableCell className="max-w-64">
 							<div className="flex items-center gap-2">
 								<span className="truncate">
-									<span className="text-muted-foreground">#{g.number}</span>{" "}
-									{g.title}
+									<Link
+										className="hover:underline"
+										data-row-link=""
+										href={`/arcade/giveaways/${g.id}` as Route}
+									>
+										<span className="text-muted-foreground">#{g.number}</span>{" "}
+										{g.title}
+									</Link>
 									<NewHere className="ml-1.5" id={g.id} />
 								</span>
 								<CommentCount value={g.commentCount} />

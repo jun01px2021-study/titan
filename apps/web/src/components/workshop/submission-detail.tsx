@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { workshopReviewHref } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
 import { Num } from "@/components/core/num";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useCloseDialog } from "@/components/site/route-dialog/context";
 import { SIDE_TITLE } from "@/components/site/section-title";
 import { PageThread } from "@/components/social/page-thread";
 import { useMe } from "@/hooks/use-me";
@@ -68,6 +69,7 @@ function Toolbar({
 	onChanged: () => void;
 }) {
 	const router = useRouter();
+	const closeDialog = useCloseDialog();
 	const { data: me } = useMe();
 	const { permissions, staffReviewId, submission } = detail;
 	const { id } = submission;
@@ -77,6 +79,10 @@ function Toolbar({
 		onError: (error) => toast.error(errorMessage(error)),
 		onSuccess: () => {
 			toast.success("Submission deleted.");
+			if (closeDialog) {
+				closeDialog({ refresh: true });
+				return;
+			}
 			router.push("/workshop");
 			router.refresh();
 		},

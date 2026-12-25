@@ -8,7 +8,7 @@ import { BackLink } from "@/components/site/back-link";
 import { PageContainer } from "@/components/site/page-header";
 import { PostDetail } from "@/components/social/post-detail";
 import { threadHref } from "@/components/social/post-href";
-import { hasInsights } from "@/components/social/post-view";
+import { hasInsights, postMode } from "@/components/social/post-view";
 import type { FeedPost, PostDetailResponse } from "@/components/social/types";
 import { apiGetOrNull } from "@/lib/api";
 import { redirectLegacyId } from "@/lib/legacy-links";
@@ -58,7 +58,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PostPage({ params, searchParams }: Props) {
 	const { id } = await params;
 	await redirectLegacyId("post", id, (to) => `/activity/${to}`);
-	const { edit, source } = await searchParams;
 	const data = await load(id);
 	if (!data) {
 		await redirectReply(id);
@@ -68,12 +67,7 @@ export default async function PostPage({ params, searchParams }: Props) {
 	if (data.post.page) {
 		redirect(threadHref(data.post));
 	}
-	let mode: "view" | "edit" | "source" = "view";
-	if (edit && data.post.canEdit) {
-		mode = "edit";
-	} else if (source) {
-		mode = "source";
-	}
+	const mode = postMode(data, await searchParams);
 	const path = `/activity/${data.post.id}`;
 	const posting =
 		data.post.deleted === 0 && !data.post.guild?.only
@@ -102,6 +96,8 @@ export default async function PostPage({ params, searchParams }: Props) {
 					? `Post by ${plainPlayerName(data.post.author.name)}`
 					: "Post"}
 			</h1>
+			{/* The dialog over the feed is this wide too (route-dialog/looks.tsx). */}
+			{insights ? <span data-post-wide="" hidden /> : null}
 			<BackLink href="/activity">Feed</BackLink>
 			<PostDetail data={data} mode={mode} />
 		</PageContainer>

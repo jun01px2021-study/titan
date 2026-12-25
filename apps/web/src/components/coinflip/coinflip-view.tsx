@@ -17,6 +17,7 @@ import {
 } from "@/components/core/currency-amount";
 import { QueryError } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
+import { useCloseDialog } from "@/components/site/route-dialog/context";
 import { useHashPress } from "@/hooks/use-hash-press";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
 import { ApiError, api } from "@/lib/api-client";
@@ -148,6 +149,7 @@ export function CoinflipView({
 }) {
 	const me = useMe();
 	const router = useRouter();
+	const closeDialog = useCloseDialog();
 	const queryClient = useQueryClient();
 	const invalidateMe = useInvalidateMe();
 	const [joining, setJoining] = useState(false);
@@ -192,7 +194,11 @@ export function CoinflipView({
 			]),
 		onSuccess: (res) => {
 			toast.success(`Coinflip #${res.number} cancelled. ${returnedText(res)}`);
-			router.push("/arcade/coinflips");
+			if (closeDialog) {
+				closeDialog({ refresh: true });
+			} else {
+				router.push("/arcade/coinflips");
+			}
 		},
 	});
 	const cf = query.data;

@@ -5,11 +5,45 @@
 
 /** In this order: a fixed name comes before the `[id]` that would take it. */
 export const DIALOG_ROUTES = [
+	"/activity/[id]",
+	"/arcade/coinflips/[number]",
+	"/arcade/giveaways/[id]",
+	"/calendar/[id]",
+	"/forum/votes/[id]",
+	"/item/[serial]",
+	"/items/[slug]",
+	"/leaderboards/missions/run/[id]",
+	"/market/auctions/[id]",
+	"/market/posts/[id]",
+	"/shop/bundles/[slug]",
 	"/workshop/balance/new/[[...pick]]",
 	"/workshop/balance/weapon/[list]/[id]",
 	"/workshop/balance/[id]/edit",
 	"/workshop/balance/[id]",
+	"/workshop/contracts/[id]",
+	"/workshop/[id]",
 ] as const;
+
+/** Pages of their own whose address looks like one of those (routes.test.ts). */
+export const PAGES_BESIDE = [
+	"/arcade/coinflips/fair",
+	"/arcade/coinflips/history",
+	"/calendar/new",
+	"/forum/votes/mine",
+	"/forum/votes/new",
+	"/market/auctions/bids",
+	"/market/auctions/mine",
+	"/market/posts/new",
+	"/workshop/balance",
+	"/workshop/collections",
+	"/workshop/contracts",
+	"/workshop/contracts/mine",
+	"/workshop/contracts/new",
+	"/workshop/designer",
+	"/workshop/favourites",
+	"/workshop/mine",
+	"/workshop/new",
+];
 
 export type DialogRoute = (typeof DIALOG_ROUTES)[number];
 
@@ -25,18 +59,34 @@ const PATTERNS = DIALOG_ROUTES.map(
 
 /** The dialog an address opens in, or null for a page that stays a page. */
 export const dialogRouteOf = (pathname: string): DialogRoute | null =>
-	PATTERNS.find(([, pattern]) => pattern.test(pathname))?.[0] ?? null;
+	PAGES_BESIDE.includes(pathname)
+		? null
+		: (PATTERNS.find(([, pattern]) => pattern.test(pathname))?.[0] ?? null);
+
+const STAFF = /^\/admin(?:\/|$)/;
 
 /** A page that is a form and nothing else. */
-const FORM = /\/(?:new|edit)$|^\/workshop\/balance\/new\//;
+const FORM = /\/(?:new|edit|designer)$|^\/workshop\/balance\/new\//;
 
 /**
  * Whether `to` opens over the page you are on. Not over a form: once it is
- * sent, what it made is the next page, not a dialog over an old draft.
+ * sent, what it made is the next page, not a dialog over an old draft. And not
+ * a page of the site over the staff console.
  * And not over itself: the page behind a dialog loads again as a page.
  */
 export const opensOver = (behind: string, to: string): boolean =>
-	to !== behind && dialogRouteOf(to) !== null && !FORM.test(behind);
+	to !== behind &&
+	dialogRouteOf(to) !== null &&
+	!FORM.test(behind) &&
+	STAFF.test(behind) === STAFF.test(to);
+
+/**
+ * Whether Next would open `to` over `behind`, though it is a full page there:
+ * its slot goes by the look of the address alone (proxy.ts).
+ */
+export const needsFullPage = (behind: string, to: string): boolean =>
+	PAGES_BESIDE.includes(to) ||
+	(dialogRouteOf(to) !== null && !opensOver(behind, to));
 
 const INTERCEPTED = "(.)";
 

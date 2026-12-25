@@ -9,6 +9,21 @@ import {
 } from "@/components/balance/dialog-skeletons";
 
 import type { DialogRoute } from "./routes";
+import {
+	AuctionShape,
+	BundleShape,
+	CalendarShape,
+	CatalogItemShape,
+	CoinflipShape,
+	ContractShape,
+	GiveawayShape,
+	ItemHistoryShape,
+	MissionRunShape,
+	PostShape,
+	SubmissionShape,
+	TradePostShape,
+	VoteShape,
+} from "./shapes";
 
 interface DialogLook {
 	/** The page's shape while it loads. */
@@ -21,7 +36,76 @@ interface DialogLook {
 
 const WIDE = "sm:max-w-5xl";
 
+/** One column to read. */
+const TEXT = "sm:max-w-3xl";
+/**
+ * As narrow as the feed, and its rows reach the edge (post-inset.ts); with the
+ * author's Insights beside it (`data-post-wide`) as wide as the others.
+ */
+const POST =
+	"sm:max-w-2xl md:[--dialog-inset:1rem] xl:has-data-post-wide:max-w-5xl xl:has-data-post-wide:[--dialog-inset:1.5rem]";
+
 export const DIALOG_LOOKS: Record<DialogRoute, DialogLook> = {
+	"/activity/[id]": {
+		Skeleton: PostShape,
+		title: "Post",
+		width: POST,
+	},
+	"/arcade/coinflips/[number]": {
+		Skeleton: CoinflipShape,
+		title: "Coinflip",
+		width: TEXT,
+	},
+	"/arcade/giveaways/[id]": {
+		Skeleton: GiveawayShape,
+		title: "Giveaway",
+		width: WIDE,
+	},
+	"/calendar/[id]": {
+		Skeleton: CalendarShape,
+		title: "Calendar",
+		width: TEXT,
+	},
+	"/forum/votes/[id]": {
+		Skeleton: VoteShape,
+		title: "Vote",
+		width: WIDE,
+	},
+	"/item/[serial]": {
+		Skeleton: ItemHistoryShape,
+		title: "Item history",
+		width: WIDE,
+	},
+	"/items/[slug]": {
+		Skeleton: CatalogItemShape,
+		title: "Item",
+		width: WIDE,
+	},
+	"/leaderboards/missions/run/[id]": {
+		Skeleton: MissionRunShape,
+		title: "MvM run",
+		width: WIDE,
+	},
+	"/market/auctions/[id]": {
+		Skeleton: AuctionShape,
+		title: "Auction",
+		width: WIDE,
+	},
+	"/market/posts/[id]": {
+		Skeleton: TradePostShape,
+		title: "Trade post",
+		width: WIDE,
+	},
+	"/shop/bundles/[slug]": {
+		Skeleton: BundleShape,
+		title: "Bundle",
+		width: WIDE,
+	},
+	"/workshop/[id]": {
+		Skeleton: SubmissionShape,
+		title: "Workshop",
+		width: WIDE,
+	},
 	"/workshop/balance/[id]": {
 		Skeleton: VoteSkeleton,
 		title: "Vote",
@@ -40,6 +124,11 @@ export const DIALOG_LOOKS: Record<DialogRoute, DialogLook> = {
 	"/workshop/balance/weapon/[list]/[id]": {
 		Skeleton: WeaponSkeleton,
 		title: "Weapon",
+		width: WIDE,
+	},
+	"/workshop/contracts/[id]": {
+		Skeleton: ContractShape,
+		title: "Contract",
 		width: WIDE,
 	},
 };

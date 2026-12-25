@@ -10,10 +10,7 @@ import {
 import { acceptRequestId, REQUEST_ID_HEADER } from "@hype/contracts/request-id";
 import { type NextRequest, NextResponse } from "next/server";
 
-import {
-	dialogRouteOf,
-	opensOver,
-} from "@/components/site/route-dialog/routes";
+import { needsFullPage } from "@/components/site/route-dialog/routes";
 import { ENV } from "@/env";
 import { API_DOWN_API_BODY } from "@/lib/api-down";
 import {
@@ -97,7 +94,7 @@ const FROM_HEADER = "next-url";
 /** Takes the header off where the full page comes next (route-dialog/routes.ts). */
 function openFullPage(headers: Headers, to: string): boolean {
 	const from = headers.get(FROM_HEADER);
-	if (from === null || dialogRouteOf(to) === null || opensOver(from, to)) {
+	if (from === null || !needsFullPage(from, to)) {
 		return false;
 	}
 	headers.delete(FROM_HEADER);
