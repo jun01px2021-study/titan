@@ -140,6 +140,7 @@ const OWN_KEYS = new Set([
 	"components/site/play-counts.ts",
 	"components/social/profile-sponsored-slot.tsx",
 	"components/stats/item-counter.tsx",
+	"components/storms/use-storms.ts",
 	"components/supply/admin/orders-queue.tsx",
 	"components/supply/admin/rotation/use-rotation.ts",
 	"components/supply/hooks.ts",

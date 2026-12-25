@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
 
 import {
 	nextStormAsk,
@@ -57,14 +58,11 @@ export function useStorm({
 		initialDataUpdatedAt: 0,
 		queryFn: readStorms,
 		queryKey: STORMS_QUERY_KEY,
-		refetchInterval: ({ state }) =>
-			state.data && state.status !== "error"
-				? nextStormAsk(
-						state.data.answer,
-						timeOf(state.data, Date.now()),
-						spread
-					)
-				: STORM_RETRY_MS,
+		refetchInterval: livePoll<StormsRead>((read) =>
+			read
+				? nextStormAsk(read.answer, timeOf(read, Date.now()), spread)
+				: STORM_RETRY_MS
+		),
 		// Timers stop in a hidden tab.
 		refetchOnWindowFocus: true,
 	});
