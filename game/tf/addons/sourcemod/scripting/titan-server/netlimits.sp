@@ -14,7 +14,8 @@
 //   direction stays right (the engine caps each axis alone and bends it).
 // - m_flPlaybackRate of the hands (-4 to 12) is the speed of the reload and
 //   shoot animation, not of the reload itself.
-// - the ammo shown to a Medic (500) stays 500 while the real count is higher.
+// - the ammo shown to a Medic (500) stays 500 while the real count is higher:
+//   TF2 writes one line, then waits until the count fits again.
 // - m_angEyeAngles[0] (-90 to 90) is the copy of a player's pitch that others
 //   see. Some robots look up with 359 instead of -1, which was sent as 90: they
 //   seemed to look at the ground. Now it is sent as -1.
@@ -24,6 +25,8 @@
 static float s_fNetEyeHeight[MAXPLAYERS + 1];  // the real eye height while 256 stands in for it, 0 = not swapped
 static bool s_bNetEyeHooked[MAXPLAYERS + 1];
 static bool s_bNetEyeSwapped;                  // somebody's is swapped
+static int s_iMedicAmmoWeapon[MAXPLAYERS + 1]; // the weapon whose ammo TF2 capped for Medics, 0 = none
+static MedicAmmo s_MedicAmmo[MAXPLAYERS + 1];  // which of its numbers was too high
 
 void NetLimits_Init()
 {
@@ -41,7 +44,7 @@ void NetLimits_OnClientPutInServer(int client)
 	s_fNetEyeHeight[client] = 0.0;
 	s_bNetEyeHooked[client] = false;
 	SDKHook(client, SDKHook_PostThinkPost, NetLimits_OnPostThinkPost);
-	SDKHook(client, SDKHook_WeaponSwitchPost, NetLimits_OnWeaponSwitchPost);
+	s_iMedicAmmoWeapon[client] = 0;
 }
 
 void NetLimits_OnClientDisconnect(int client)
@@ -118,19 +121,52 @@ static void NetLimits_FitHands(int client)
 }
 
 /**
- * CTFPlayer::TFPlayerThink sends the active weapon's clip (or the ammo of a
- * weapon without one) to the player's healers when it differs from the last
- * number, and warns above 500. It remembers the 500 it sent, not the number it
- * saw, so it warns 4 times a second for as long as the heal lasts. Remember the
- * real number for it, also before a heal starts. That think is the first thing
- * in a player's command, after the weapon switch, so this runs right before the
- * command (it sees refills made between two frames) and right after a switch.
- * m_nActiveWpnClipPrev has no netprop of its own: it is the uint16 right behind
- * m_nActiveWpnClip (tf_player.h).
+ * CTFPlayer::TFPlayerThink sends the active weapon's ammo to the player's
+ * healers, at most every 0.25 s, when it differs from the last number it sent.
+ * Above 500 it warns, sends 500 and remembers that 500, so it warns again each
+ * 0.25 s for as long as the heal lasts. Let it do that once, then move its next
+ * send away while the ammo stays above 500: the Medic keeps seeing 500, as before.
+ *
+ * What it reads (clip or ammo pool) depends on the weapon's maximum clip, which
+ * a plugin cannot see: a minigun can have a clip number too. The 500 it just
+ * sent tells which one it was.
+ *
+ * Neither field has a netprop of its own: m_nActiveWpnClipPrev (uint16) and
+ * m_flNextClipSendTime (float) come right after m_nActiveWpnClip (tf_player.h).
+ * This runs before the player's command, so before that think.
  */
-static void NetLimits_FitMedicAmmo(int client)
+void NetLimits_OnPlayerRunCmd(int client)
 {
-	if (!IsPlayerAlive(client) || TF2_IsPlayerInCondition(client, TFCond_Disguised))
+	static int offset;
+	if (offset == 0)
+	{
+		offset = FindSendPropInfo("CTFPlayer", "m_nActiveWpnClip");
+	}
+	if (offset <= 0 || !IsPlayerAlive(client))
+	{
+		s_iMedicAmmoWeapon[client] = 0;
+		return;
+	}
+	// The clock of the player's command, which the think uses.
+	float now = GetEntProp(client, Prop_Data, "m_nTickBase") * GetTickInterval();
+	if (s_iMedicAmmoWeapon[client] != 0)
+	{
+		if (NetLimits_MedicAmmoStays(client))
+		{
+			SetEntDataFloat(client, offset + 4, now + NETLIMIT_AMMO_HOLD);
+			return;
+		}
+		s_iMedicAmmoWeapon[client] = 0;
+		SetEntDataFloat(client, offset + 4, now);   // the Medic gets the new number at once
+		return;
+	}
+	if ((GetEntData(client, offset, 2) & 0xFFFF) != NETLIMIT_AMMO || (GetEntData(client, offset + 2, 2) & 0xFFFF) != NETLIMIT_AMMO)
+	{
+		return;
+	}
+	// Only a 500 of this moment. Any other value: an old 500, or not the field we expect.
+	float wait = GetEntDataFloat(client, offset + 4) - now;
+	if (!(wait > 0.0 && wait <= NETLIMIT_AMMO_SENT))
 	{
 		return;
 	}
@@ -139,52 +175,34 @@ static void NetLimits_FitMedicAmmo(int client)
 	{
 		return;
 	}
+	int clip, pool;
+	NetLimits_ReadAmmo(client, weapon, clip, pool);
+	s_MedicAmmo[client] = NetLimits_MedicAmmo(clip, pool);
+	if (s_MedicAmmo[client] != MedicAmmo_Fits && !TF2_IsPlayerInCondition(client, TFCond_Disguised))
+	{
+		s_iMedicAmmoWeapon[client] = EntIndexToEntRef(weapon);
+	}
+}
+
+/** Same weapon in the hands, no disguise, and still more than 500? */
+static bool NetLimits_MedicAmmoStays(int client)
+{
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if (weapon == -1 || EntIndexToEntRef(weapon) != s_iMedicAmmoWeapon[client] || TF2_IsPlayerInCondition(client, TFCond_Disguised))
+	{
+		return false;
+	}
+	int clip, pool;
+	NetLimits_ReadAmmo(client, weapon, clip, pool);
+	return (s_MedicAmmo[client] == MedicAmmo_Clip ? clip : pool) > NETLIMIT_AMMO;
+}
+
+static void NetLimits_ReadAmmo(int client, int weapon, int &clip, int &pool)
+{
 	// Prop_Data: the netprops are too narrow for counts like these.
-	int ammo = GetEntProp(weapon, Prop_Data, "m_iClip1");
-	if (ammo == -1)
-	{
-		int ammoType = GetEntProp(weapon, Prop_Data, "m_iPrimaryAmmoType");
-		if (ammoType < 0 || ammoType >= GetEntPropArraySize(client, Prop_Data, "m_iAmmo"))
-		{
-			return;
-		}
-		ammo = GetEntProp(client, Prop_Data, "m_iAmmo", _, ammoType);
-	}
-	if (!NetLimits_HoldsAmmo(ammo))
-	{
-		return;
-	}
-	int offset = FindSendPropInfo("CTFPlayer", "m_nActiveWpnClip");
-	if (offset <= 0)
-	{
-		return;
-	}
-	int sent = GetEntData(client, offset, 2) & 0xFFFF;
-	int last = GetEntData(client, offset + 2, 2) & 0xFFFF;
-	if (last != sent && !NetLimits_HoldsAmmo(last))
-	{
-		return;   // not the field we expect (a TF2 update moved it): leave it alone
-	}
-	if (sent != NETLIMIT_AMMO)
-	{
-		SetEntData(client, offset, NETLIMIT_AMMO, 2, true);
-	}
-	if (last != ammo)
-	{
-		SetEntData(client, offset + 2, ammo, 2);
-	}
-}
-
-/** Before the player's command runs, so before CTFPlayer::TFPlayerThink. */
-void NetLimits_OnPlayerRunCmd(int client)
-{
-	NetLimits_FitMedicAmmo(client);
-}
-
-/** A command switches the weapon before that think runs. */
-public void NetLimits_OnWeaponSwitchPost(int client, int weapon)
-{
-	NetLimits_FitMedicAmmo(client);
+	clip = GetEntProp(weapon, Prop_Data, "m_iClip1");
+	int ammoType = GetEntProp(weapon, Prop_Data, "m_iPrimaryAmmoType");
+	pool = ammoType >= 0 && ammoType < GetEntPropArraySize(client, Prop_Data, "m_iAmmo") ? GetEntProp(client, Prop_Data, "m_iAmmo", _, ammoType) : 0;
 }
 
 /** Called for each player who gets this giant in the snapshot; the first call swaps. */

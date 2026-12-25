@@ -45,7 +45,7 @@ public void OnPluginStart()
 	Tests_Run("Staged_StepAt wait, round end, now", Test_StagedStep);
 	Tests_Run("Staged_WarnMark 10, 5 and 1 min once each", Test_StagedWarn);
 	Tests_Run("NetLimits_FitVelocity 3000 per axis, same direction", Test_NetVelocity);
-	Tests_Run("NetLimits_FitRate, FitPitch and HoldsAmmo", Test_NetRateAmmo);
+	Tests_Run("NetLimits_FitRate, FitPitch and MedicAmmo", Test_NetRateAmmo);
 	Tests_Run("JoinHelp_Why each kind of drop", Test_JoinHelpWhy);
 	Tests_Run("JoinHelp_FailsAgain only when a plain retry fails", Test_JoinHelpFailsAgain);
 	Tests_Run("JoinHelp_Message fits the engine's text", Test_JoinHelpMessage);
@@ -214,9 +214,11 @@ void Test_NetRateAmmo()
 	AssertTrue("looks 1 degree up", NetLimits_FitPitch(359.0) == -1.0);
 	AssertTrue("looks down", NetLimits_FitPitch(45.0) == 45.0);
 	AssertTrue("too far up", NetLimits_FitPitch(-100.0) == -90.0);
-	AssertFalse("500 can be sent", NetLimits_HoldsAmmo(500));
-	AssertTrue("a clip of 5000", NetLimits_HoldsAmmo(5000));
-	AssertFalse("no uint16", NetLimits_HoldsAmmo(400000));
+	AssertTrue("a clip of 500 can be sent", NetLimits_MedicAmmo(500, 2000) == MedicAmmo_Fits);
+	AssertTrue("a clip of 5000", NetLimits_MedicAmmo(5000, 32) == MedicAmmo_Clip);
+	AssertTrue("no clip, 400000 in the pool", NetLimits_MedicAmmo(-1, 400000) == MedicAmmo_Pool);
+	AssertTrue("a clip number beside the pool", NetLimits_MedicAmmo(0, 564) == MedicAmmo_Pool);
+	AssertTrue("both small", NetLimits_MedicAmmo(6, 32) == MedicAmmo_Fits);
 }
 
 void AssertDrop(const char[] what, JoinDrop why, const char[] expected)
