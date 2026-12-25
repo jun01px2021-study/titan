@@ -1,6 +1,7 @@
 // Work package: stats — extra scheduled jobs owned by this package (append here).
 import { ENV } from "../env.server";
 import { parseRetentionMode } from "../services/retention/switch";
+import { repairBotCounts } from "../services/stats/bot-count-repair";
 import { refreshRichest } from "../services/stats/richest-leaderboard";
 import { runSampleCompression } from "../services/stats/sample-rollup";
 import { saveServerStats } from "../services/stats/server-stat";
@@ -64,6 +65,27 @@ const statsRollup = defineJob({
 });
 
 /**
+ * The player counts of 13 to 23 December took the bots off twice (#2043).
+ * Logs what there is to repair, repairs it, and is one read from then on.
+ */
+const repairBotCountsJob = defineJob({
+	name: "repair-bot-counts",
+	async run(ctx) {
+		const found = await repairBotCounts({ dryRun: true });
+		if (!found) {
+			return { done: true };
+		}
+		ctx.log("player counts to repair", { ...found });
+		const report = await repairBotCounts();
+		ctx.log("player counts repaired", { ...report });
+		return report;
+	},
+	runOnStart: true,
+	schedule: "23 * * * *",
+	timeoutMs: 20 * 60_000,
+});
+
+/**
  * The Richest board (#107): prices every inventory in the game, so it runs
  * here and not in a request. Each run works the board out only when the
  * stored one is an hour old, so the 15 minute schedule and the run at each
@@ -87,5 +109,6 @@ export const statsJobs: Job[] = [
 	statsSnapshot,
 	saveServerStat,
 	statsRollup,
+	repairBotCountsJob,
 	richestBoard,
 ];

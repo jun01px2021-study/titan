@@ -62,7 +62,7 @@ const ensureIndexes = () => {
 	return indexesReady;
 };
 
-interface RolledHour {
+export interface RolledHour {
 	_id: { hour: Date; ip: string; map: string };
 	botsMax: number;
 	botsSum: number;
@@ -75,16 +75,9 @@ interface RolledHour {
 	serverId?: unknown;
 }
 
-/**
- * Recompute the rollup rows of every hour in [from, to) from the raw
- * samples (replacing what is there). Idempotent. Returns the rows written.
- */
-export async function rollupSampleHours(from: Date, to: Date): Promise<number> {
-	if (from.getTime() >= to.getTime()) {
-		return 0;
-	}
-	await ensureIndexes();
-	const rows = await ServerStatModel.aggregate<RolledHour>([
+/** The raw samples of [from, to) grouped as the rollup rows they make. */
+export function groupSampleHours(from: Date, to: Date): Promise<RolledHour[]> {
+	return ServerStatModel.aggregate<RolledHour>([
 		{ $match: { date: { $gte: from, $lt: to } } },
 		{ $project: { ...RAW_AS_ROLLUP, serverId: 1 } },
 		{
@@ -99,6 +92,18 @@ export async function rollupSampleHours(from: Date, to: Date): Promise<number> {
 			},
 		},
 	]);
+}
+
+/**
+ * Recompute the rollup rows of every hour in [from, to) from the raw
+ * samples (replacing what is there). Idempotent. Returns the rows written.
+ */
+export async function rollupSampleHours(from: Date, to: Date): Promise<number> {
+	if (from.getTime() >= to.getTime()) {
+		return 0;
+	}
+	await ensureIndexes();
+	const rows = await groupSampleHours(from, to);
 	for (let i = 0; i < rows.length; i += WRITE_BATCH) {
 		// biome-ignore lint/performance/noAwaitInLoops: one batch at a time bounds the write size
 		await ServerStatHourModel.bulkWrite(
