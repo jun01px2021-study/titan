@@ -35,6 +35,10 @@ and .45. A plugin copied onto these servers by hand is put back to the release c
 to main. Stop one server with `updates off` in its sources file. Pinned lines (`<repo> <tag> sha256=<sha256 of its
 manifest.json>`) stay the way to hold a server on one release.
 
+titan-test-1 also has the line `Zombie-Mod stable` since 25 Dec 2026 (#1755): `disabled/zombiemod.smx` follows the releases
+of titantf/Zombie-Mod. A release that changes its config, gamedata or texts also needs the new version and sha256 in
+`setup-addons.sh`, because this updater replaces only the plugin.
+
 The published build (Admin, Servers, Builds; the build each server compares its own with) follows `titan stable`
 by itself (titantf/titan#952): the API job `published-build-sync` reads the `plugins-stable` manifest every 5
 minutes and publishes its `version` (3.1.0.N), tag and commit, also after a rollback. When a server reports a newer
