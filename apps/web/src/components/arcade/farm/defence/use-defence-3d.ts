@@ -17,8 +17,8 @@ import type { CropPictures } from "./defence-3d-pictures";
 import type { DefenceWorld } from "./defence-3d-world";
 import type { DefenceView } from "./defence-loop";
 
-/** Off while the field is being looked at; `?field=3d` shows it. */
-const ON = false;
+/** False puts the flat field back for everyone; `?field=3d` still shows the 3D one. */
+const ON = true;
 /** The fight waits this long for the 3D field, then starts on the flat one. */
 const WAIT_MS = 12_000;
 /** A screen less wide than this is drawn as a phone's. */
