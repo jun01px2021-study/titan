@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
 	MIXED_FOLDERS,
 	PICTURE_CACHE,
+	PICTURE_EDGE_CACHE,
 	PICTURE_ONLY_FOLDERS,
 	PICTURE_SOURCES,
 } from "./picture-cache";
@@ -15,6 +16,7 @@ const PICTURE = /\.(?:avif|gif|jpe?g|png|svg|webp)$/;
 const VERSIONED = ["badges-3d", "trophies-3d"];
 
 const ANY_PATH = /\/:\w+\*$/;
+const MAX_AGE = /max-age=(\d+)/;
 const NAMED = /:\w+\(/g;
 /** A source as the RegExp Next makes of it (`:name(re)` and `:path*`). */
 const matchers = PICTURE_SOURCES.map(
@@ -52,6 +54,13 @@ describe("the cache of the site's own pictures (#1459)", () => {
 		]) {
 			expect(kept(path)).toBe(0);
 		}
+	});
+
+	test("Cloudflare asks again sooner than browsers do", () => {
+		const maxAge = (value: string) =>
+			Number(MAX_AGE.exec(value)?.[1] ?? Number.NaN);
+		expect(maxAge(PICTURE_EDGE_CACHE)).toBeLessThanOrEqual(600);
+		expect(maxAge(PICTURE_EDGE_CACHE)).toBeLessThan(maxAge(PICTURE_CACHE));
 	});
 
 	test("is never immutable: the names stay when a picture changes", () => {

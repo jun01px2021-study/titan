@@ -10,6 +10,15 @@ export const PICTURE_CACHE =
 	"public, max-age=86400, stale-while-revalidate=604800";
 
 /**
+ * Cloudflare asks again after ten minutes, so a picture drawn again under the
+ * same name is out soon after a release and not a day later (#2042). When the
+ * file is the same it only gets a short "not changed" answer. Browsers never
+ * see this header: Cloudflare takes it off.
+ */
+export const PICTURE_EDGE_CACHE =
+	"public, max-age=600, stale-while-revalidate=86400, stale-if-error=604800";
+
+/**
  * Folders that hold nothing but pictures and fonts: country flags, the landing
  * art (the join MOTD's hero, #1262), the profile themes (#1616), their fonts
  * (#1835) and the site themes' pictures (#1784).

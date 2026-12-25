@@ -11,7 +11,11 @@ import {
 } from "./src/lib/legacy-redirects";
 import { CONTRACTS_QUERY_REDIRECTS } from "./src/lib/legacy-redirects-contracts";
 import { HELP_SEARCH_REDIRECT } from "./src/lib/legacy-redirects-help";
-import { PICTURE_CACHE, PICTURE_SOURCES } from "./src/lib/picture-cache";
+import {
+	PICTURE_CACHE,
+	PICTURE_EDGE_CACHE,
+	PICTURE_SOURCES,
+} from "./src/lib/picture-cache";
 import { splitVarlockRule } from "./src/lib/varlock-rules";
 
 const withVarlock = varlockNextConfigPlugin();
@@ -65,7 +69,10 @@ const nextConfig: NextConfig = {
 			// background, instead of a revalidation on every page load and every
 			// join.
 			...PICTURE_SOURCES.map((source) => ({
-				headers: [{ key: "Cache-Control", value: PICTURE_CACHE }],
+				headers: [
+					{ key: "Cache-Control", value: PICTURE_CACHE },
+					{ key: "CDN-Cache-Control", value: PICTURE_EDGE_CACHE },
+				],
 				source,
 			})),
 		]);
