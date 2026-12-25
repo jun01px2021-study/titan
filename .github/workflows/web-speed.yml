@@ -21,6 +21,11 @@ on:
         description: "Loads per page; the table shows the median"
         required: false
         default: "3"
+      why:
+        description: "Also say what kept each page busy (one more load per page)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -35,15 +40,17 @@ jobs:
         with:
           sparse-checkout: |
             scripts/ci/web-speed.mjs
+            scripts/ci/web-speed-why.mjs
           sparse-checkout-cone-mode: false
       - name: Measure
         env:
           SPEED_MODES: ${{ inputs.modes }}
           SPEED_PAGES: ${{ inputs.pages }}
           SPEED_RUNS: ${{ inputs.runs }}
+          SPEED_WHY: ${{ inputs.why && '1' || '' }}
         run: |
           mkdir -p /tmp/speed-run && cd /tmp/speed-run
           npm init -y > /dev/null
           npm install --no-audit --no-fund playwright-core@1.65.2 > /dev/null
-          cp "$GITHUB_WORKSPACE"/scripts/ci/web-speed.mjs .
+          cp "$GITHUB_WORKSPACE"/scripts/ci/web-speed.mjs "$GITHUB_WORKSPACE"/scripts/ci/web-speed-why.mjs .
           HOME=/root node web-speed.mjs

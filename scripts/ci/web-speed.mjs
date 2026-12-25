@@ -8,10 +8,13 @@
 // spaces. `SPEED_MODES`: the low performance
 // mode to load them in, "off", "on" or both (#1646). Each number is the median
 // of `SPEED_RUNS` fresh loads. Prints a Markdown table and writes it to
-// `GITHUB_STEP_SUMMARY`.
+// `GITHUB_STEP_SUMMARY`. `SPEED_WHY=1` adds, per page, what kept it busy
+// (web-speed-why.mjs).
 import { appendFileSync } from "node:fs";
 // biome-ignore lint/correctness/noUndeclaredDependencies: the workflow installs playwright-core next to this script in the Playwright image; the repo never does
 import { chromium } from "playwright-core";
+
+import { watchLoad } from "./web-speed-why.mjs";
 
 const WORDS = /[\s,]+/;
 const PAGE = /^(?:https:\/\/ma\.titan\.tf)?\/[\w\-/?=&.%]*$/;
@@ -125,7 +128,8 @@ function countFrames({ ms, scroll }) {
 	});
 }
 
-async function load(browser, device, path, mode) {
+/** A fresh browser session on the slow `device`, as `use` needs it. */
+async function onDevice(browser, device, mode, use) {
 	const context = await browser.newContext({
 		colorScheme: "dark",
 		deviceScaleFactor: device.phone ? 2 : 1,
@@ -141,7 +145,6 @@ async function load(browser, device, path, mode) {
 				value: `accent%3Dtitan%26lite%3D${mode}`,
 			},
 		]);
-		await context.addInitScript(recordPaints);
 		const page = await context.newPage();
 		const cdp = await context.newCDPSession(page);
 		await cdp.send("Network.enable");
@@ -152,22 +155,37 @@ async function load(browser, device, path, mode) {
 			uploadThroughput: device.down / 2,
 		});
 		await cdp.send("Emulation.setCPUThrottlingRate", { rate: device.cpu });
+		return await use(page, cdp);
+	} finally {
+		await context.close();
+	}
+}
+
+/** The load of a page and the seconds after it: still, then scrolled. */
+async function visit(page, path) {
+	await page.goto(addressOf(path), { timeout: 120_000, waitUntil: "load" });
+	await page.waitForTimeout(4000);
+	const still = await page.evaluate(countFrames, {
+		ms: WATCH_MS,
+		scroll: false,
+	});
+	const scrolled = await page.evaluate(countFrames, {
+		ms: WATCH_MS,
+		scroll: true,
+	});
+	return { scrolled, still };
+}
+
+const load = (browser, device, path, mode) =>
+	onDevice(browser, device, mode, async (page, cdp) => {
+		await page.addInitScript(recordPaints);
 		let bytes = 0;
 		let requests = 0;
 		cdp.on("Network.loadingFinished", (event) => {
 			bytes += event.encodedDataLength;
 			requests += 1;
 		});
-		await page.goto(addressOf(path), { timeout: 120_000, waitUntil: "load" });
-		await page.waitForTimeout(4000);
-		const still = await page.evaluate(countFrames, {
-			ms: WATCH_MS,
-			scroll: false,
-		});
-		const scrolled = await page.evaluate(countFrames, {
-			ms: WATCH_MS,
-			scroll: true,
-		});
+		const { scrolled, still } = await visit(page, path);
 		// Last: the browser stops looking for the largest paint at the first key.
 		for (let press = 0; press < PRESSES; press += 1) {
 			await page.keyboard.press("Tab");
@@ -192,10 +210,19 @@ async function load(browser, device, path, mode) {
 			size: bytes / 1_048_576,
 			still,
 		};
-	} finally {
-		await context.close();
-	}
-}
+	});
+
+/** What kept the page busy, as Markdown lines. */
+const why = (browser, device, path, mode) =>
+	onDevice(browser, device, mode, (page, cdp) =>
+		watchLoad({
+			browser,
+			cdp,
+			page,
+			title: `${device.name}, ${path}, low performance mode ${mode}`,
+			visit: () => visit(page, path),
+		})
+	);
 
 const COLUMNS = [
 	["Largest paint", "lcp", (v) => `${(v / 1000).toFixed(1)} s`],
@@ -216,6 +243,7 @@ const lines = [
 	`| Device | Page | Low performance mode | ${COLUMNS.map(([title]) => title).join(" | ")} |`,
 	`| --- | --- | --- | ${COLUMNS.map(() => "---").join(" | ")} |`,
 ];
+const reasons = [];
 let failed = 0;
 const chrome = await chromium.launch({
 	args: ["--enable-unsafe-swiftshader"],
@@ -243,14 +271,28 @@ for (const device of DEVICES) {
 			const line = `| ${device.name} | \`${path}\` | ${mode} | ${cells.join(" | ")} |`;
 			console.log(line);
 			lines.push(line);
+			if (process.env.SPEED_WHY === "1") {
+				try {
+					reasons.push(...(await why(chrome, device, path, mode)));
+				} catch (error) {
+					failed += 1;
+					console.error(
+						`why ${device.name} ${path}: ${String(error).slice(0, 200)}`
+					);
+				}
+			}
 		}
 	}
 }
 await chrome.close();
+lines.push(...reasons);
+if (reasons.length > 0) {
+	console.log(reasons.join("\n"));
+}
 if (process.env.GITHUB_STEP_SUMMARY) {
 	appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`);
 }
 if (failed > 0) {
-	console.error(`${failed} pages gave no numbers`);
+	console.error(`${failed} parts gave no numbers`);
 	process.exit(1);
 }
