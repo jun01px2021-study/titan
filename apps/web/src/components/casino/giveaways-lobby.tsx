@@ -18,6 +18,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
+import { cn } from "@hype/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import type { Route } from "next";
@@ -55,6 +56,31 @@ function Outcome({ ended, row }: { ended?: boolean; row: GiveawayRow }) {
 	return <UserChip user={row.winner} />;
 }
 
+function GiveawayTitle({
+	className,
+	row,
+}: {
+	className?: string;
+	row: GiveawayRow;
+}) {
+	return (
+		<div className={cn("flex items-center gap-2", className)}>
+			<span className="min-w-0 max-md:line-clamp-2 md:truncate">
+				<Link
+					className="hover:underline"
+					data-row-link=""
+					href={`/arcade/giveaways/${row.id}` as Route}
+				>
+					<span className="text-muted-foreground">#{row.number}</span>{" "}
+					{row.title}
+				</Link>
+				<NewHere className="ml-1.5" id={row.id} />
+			</span>
+			<CommentCount value={row.commentCount} />
+		</div>
+	);
+}
+
 function GiveawayTable({
 	rows,
 	ended,
@@ -67,8 +93,11 @@ function GiveawayTable({
 		<Table>
 			<TableHeader>
 				<TableRow>
-					<TableHead className="pl-6">Host</TableHead>
-					<TableHead>Title</TableHead>
+					<TableHead className="pl-6">
+						<span className="max-md:hidden">Host</span>
+						<span className="md:hidden">Giveaway</span>
+					</TableHead>
+					<TableHead className="max-md:hidden">Title</TableHead>
 					<TableHead>Items</TableHead>
 					<TableHead className="text-right">Value</TableHead>
 					<TableHead className="text-right">Entries</TableHead>
@@ -90,23 +119,17 @@ function GiveawayTable({
 						onClick={pressRowLink}
 					>
 						<TableCell className="pl-6">
-							<UserChip user={g.host} />
-						</TableCell>
-						<TableCell className="max-w-64">
-							<div className="flex items-center gap-2">
-								<span className="truncate">
-									<Link
-										className="hover:underline"
-										data-row-link=""
-										href={`/arcade/giveaways/${g.id}` as Route}
-									>
-										<span className="text-muted-foreground">#{g.number}</span>{" "}
-										{g.title}
-									</Link>
-									<NewHere className="ml-1.5" id={g.id} />
-								</span>
-								<CommentCount value={g.commentCount} />
+							{/* On a phone the title is here, clear of the Join button. */}
+							<div className="max-md:max-w-52">
+								<GiveawayTitle
+									className="mb-1 whitespace-normal md:hidden"
+									row={g}
+								/>
+								<UserChip user={g.host} />
 							</div>
+						</TableCell>
+						<TableCell className="max-w-64 max-md:hidden">
+							<GiveawayTitle row={g} />
 						</TableCell>
 						<TableCell>
 							<ItemStrip extraOf={priceLine} items={g.items} max={6} />
