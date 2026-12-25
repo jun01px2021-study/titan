@@ -186,10 +186,9 @@ void Cache_Load(int client)
 	Cache_StockSound(client, "roundmusic", g_sRoundMusic[client], g_fRoundMusicLength[client]);
 	Cache_SlotString(client, "roundmusic", "name", g_sRoundMusicName[client], EFFECT_NAME_LEN);
 	Cache_SlotString(client, "roundmusic", "quality", g_sRoundMusicQuality[client], 32);
-	char backbling[EFFECT_FN_LEN];
-	if (Cache_SlotString(client, "backbling", "function", backbling, sizeof(backbling)))
-	{
-		g_iBackbling[client] = Backbling_Find(backbling);
-	}
+	char backbling[EFFECT_FN_LEN], backblingName[EFFECT_NAME_LEN];
+	Cache_SlotString(client, "backbling", "function", backbling, sizeof(backbling));
+	Cache_SlotString(client, "backbling", "name", backblingName, sizeof(backblingName));
+	g_iBackbling[client] = Backbling_FromSlot(client, backbling, backblingName);
 	Worn_Note(client);
 }

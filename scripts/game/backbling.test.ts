@@ -26,6 +26,8 @@ const read = (rel: string) =>
 
 const ROW = /^\t\{ "([^"]+)", "([^"]+)", ([^}]+) \},?$/gm;
 const CLASS_ROW = /^\t-?\d+\.\d,? +\/\/ (.+)$/gm;
+const HIDDEN_TEXT = /_TEXT "([^"]+)"/g;
+const NAME_LENGTH = /BACKBLING_NAME_LEN (\d+)/;
 const SLUG_LENGTH = 24;
 const MODEL_LENGTH = 64;
 
@@ -89,7 +91,7 @@ describe("a backbling on a player", () => {
 	test("sits where the supply run's briefcase does", () => {
 		expect(own).toContain('#define BACKBLING_ATTACHMENT "flag"');
 		expect(read("titan-missions/sidequest-supply.sp")).toContain('? "flag"');
-		expect(body(own, "static void Backbling_Put(")).toContain(
+		expect(body(own, "static bool Backbling_Put(")).toContain(
 			"Titan_SetParent(client, prop, BACKBLING_ATTACHMENT);"
 		);
 	});
@@ -114,9 +116,28 @@ describe("a backbling on a player", () => {
 		expect(shows).toContain("IsPlayerAlive(client)");
 		const check = body(own, "static void Backbling_Check(");
 		expect(check.indexOf("!Backbling_Shows(client)")).toBeLessThan(
-			check.indexOf("Backbling_Put(client);")
+			check.indexOf("Backbling_Put(client)")
 		);
-		expect(own.split("Backbling_Put(client);").length).toBe(2);
+		expect(own.split("Backbling_Put(client)").length).toBe(2);
+	});
+
+	test("tells the wearer when it shows, in a line that fits the chat", () => {
+		const check = body(own, "static void Backbling_Check(");
+		expect(check).toContain("if (Backbling_Put(client))");
+		expect(check).toContain("Backbling_Tell(client);");
+		const tell = body(own, "static void Backbling_Tell(");
+		expect(tell).toContain("You see it when you taunt or type !tp.");
+		const lowPerformance = read("include/titan/lowperf.inc");
+		const extra = [...lowPerformance.matchAll(HIDDEN_TEXT)].map(
+			([, text]) => text ?? ""
+		);
+		expect(extra.length).toBe(2);
+		const nameLength = Number(own.match(NAME_LENGTH)?.[1]);
+		const tag = 30;
+		for (const text of extra) {
+			const line = ` is on your back, and others see it. ${text}`;
+			expect(tag + nameLength + line.length).toBeLessThan(254);
+		}
 	});
 
 	test("is never in the view of the wearer or of who spectates them", () => {

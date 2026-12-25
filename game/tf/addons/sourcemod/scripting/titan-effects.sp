@@ -22,6 +22,9 @@
 #undef REQUIRE_PLUGIN
 #include <titan/chat>
 #define REQUIRE_PLUGIN
+#undef REQUIRE_EXTENSIONS
+#include <clientprefs>
+#define REQUIRE_EXTENSIONS
 #include <sdktools>
 #include <sdkhooks>
 #include <tf2>
@@ -224,6 +227,7 @@ public void OnEntityDestroyed(int entity)
 public void OnClientPutInServer(int client)
 {
 	Cache_Reset(client);
+	Backbling_Reset(client);
 	Emote_OnClientPutInServer(client);
 	EmoteLayout_Enlarge(client, 0.0);
 	EmoteUnusual_SetRoyale(client, ROYALE_NONE);
