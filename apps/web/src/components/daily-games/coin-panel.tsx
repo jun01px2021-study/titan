@@ -1,12 +1,12 @@
 "use client";
 
+import { formatCountdown } from "@hype/contracts/daily-games/week";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 
 import { DailyCoin } from "./art/coin";
-import { formatCountdown } from "./rules/week";
 import type { CoinStatus } from "./status";
 
 interface PanelCopy {
@@ -152,7 +152,7 @@ export function CoinPanel({
 						{status.kind === "claim" ? (
 							<Button
 								busy={pending}
-								className="bg-brand text-brand-foreground hover:bg-brand/85"
+								className="bg-brand text-brand-foreground hover:bg-brand/85 max-sm:h-11"
 								onClick={onClaim}
 								size="lg"
 							>

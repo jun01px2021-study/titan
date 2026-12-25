@@ -1,6 +1,5 @@
+import type { Haul } from "@hype/contracts/daily-games/supply-drop";
 import { cn } from "@hype/ui/lib/utils";
-
-import type { Haul } from "../rules/supply-drop";
 
 const WOOD = { dark: "#74491f", light: "#cf9a5c", mid: "#a9743a" } as const;
 const CREAM = "#efe3c6";

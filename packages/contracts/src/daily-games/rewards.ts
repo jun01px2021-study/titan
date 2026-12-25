@@ -1,10 +1,12 @@
-// Reward tables of Daily Games. All numbers are proposals for the owner.
+// Reward tables of Daily Games, used by the server that pays them and by the
+// page that lists them.
 // Every play pays something: there is no losing result, nothing is staked
 // and nothing here can be bought. The target is about 25 to 35 gems a coin.
-import { plainText } from "@hype/contracts/colour-codes";
-import { formatNumber } from "@/lib/format";
-import type { GameId, Reward, RewardItem } from "../types";
+import { plainText } from "../colour-codes";
 import { oneIn, type Rng, randInt } from "./rng";
+import type { GameId, Reward, RewardItem } from "./types";
+
+const NUMBER = new Intl.NumberFormat("en-US");
 
 export interface RewardTier {
 	/** Smallest and largest gem payout, both included. */
@@ -44,10 +46,11 @@ export const BONUS_ONE_IN = { cosmetic: 200, expPack: 25 } as const;
 /** What the 7th stamp of a week pays. */
 export const WEEKLY_BONUS = { cosmeticOneIn: 20, gems: 150, xp: 500 } as const;
 
-/** The items the rolls can give. The server owns this list. */
+/** The items the rolls can give: the server reads them from the catalogue. */
 export interface RewardPool {
 	cosmetics: RewardItem[];
-	expPack: RewardItem;
+	/** Null when the catalogue has no EXP Pack: the roll then gives nothing. */
+	expPack: RewardItem | null;
 }
 
 export const tierFor = (game: GameId, outcome: number): RewardTier => {
@@ -64,6 +67,9 @@ function rollCosmetic(rng: Rng, pool: RewardPool, n: number): Reward[] {
 	return item ? [{ item, kind: "item" }] : [];
 }
 
+const packReward = ({ expPack }: RewardPool): Reward[] =>
+	expPack ? [{ item: expPack, kind: "item" }] : [];
+
 /** The payout of one finished play. Gems first, then XP, then any item. */
 export function rollRewards(
 	game: GameId,
@@ -76,8 +82,9 @@ export function rollRewards(
 		{ amount: randInt(rng, tier.gems[0], tier.gems[1]), kind: "gems" },
 		{ amount: tier.xp, kind: "xp" },
 	];
+	// Always drawn, so the cosmetic roll below does not depend on the pool.
 	if (oneIn(rng, BONUS_ONE_IN.expPack)) {
-		rewards.push({ item: pool.expPack, kind: "item" });
+		rewards.push(...packReward(pool));
 	}
 	rewards.push(...rollCosmetic(rng, pool, BONUS_ONE_IN.cosmetic));
 	return rewards;
@@ -87,7 +94,7 @@ export function rollRewards(
 export const weeklyBonusBase = (pool: RewardPool): Reward[] => [
 	{ amount: WEEKLY_BONUS.gems, kind: "gems" },
 	{ amount: WEEKLY_BONUS.xp, kind: "xp" },
-	{ item: pool.expPack, kind: "item" },
+	...packReward(pool),
 ];
 
 export const rollWeeklyBonus = (rng: Rng, pool: RewardPool): Reward[] => [
@@ -119,7 +126,7 @@ export const describeRewards = (rewards: readonly Reward[]): string =>
 				return plainText(reward.item.name);
 			}
 			return reward.kind === "gems"
-				? `${formatNumber(reward.amount)} ${reward.amount === 1 ? "gem" : "gems"}`
-				: `${formatNumber(reward.amount)} XP`;
+				? `${NUMBER.format(reward.amount)} ${reward.amount === 1 ? "gem" : "gems"}`
+				: `${NUMBER.format(reward.amount)} XP`;
 		})
 		.join(", ");

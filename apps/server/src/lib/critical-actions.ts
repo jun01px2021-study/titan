@@ -76,6 +76,8 @@ export const ROUTINE: ReadonlySet<string> = new Set([
 	"POST /api/admin/users/:id/trade-bans",
 	"POST /api/admin/users/:id/unban",
 	"POST /api/birthday-gifts/admin/gifts/:id/return",
+	// One member's boost off one server (#429).
+	"POST /api/servers/boosts/:id/remove",
 	// A figure copied from an ad network's report (#953): it pays nobody, and
 	// the staff log keeps the old numbers, so anyone can type them in again.
 	"DELETE /api/admin/ad-earnings/figures/:id",

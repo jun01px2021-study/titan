@@ -1,0 +1,223 @@
+"use client";
+
+import type {
+	BoostedServer,
+	MyServerBoosts,
+	PlacedServerBoost,
+	ServerBoostList,
+} from "@hype/contracts/server-boosts-rules";
+import { Badge } from "@hype/ui/components/badge";
+import { Button } from "@hype/ui/components/button";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "@hype/ui/components/empty";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronsUpIcon, XIcon } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+
+import { ReasonDialog } from "@/components/core/reason-dialog";
+import { errorMessage } from "@/components/core/use-settings";
+import { RelativeTime } from "@/components/site/relative-time";
+import { useNow } from "@/hooks/use-now";
+import { api } from "@/lib/api-client";
+import { livePoll } from "@/lib/query-policy";
+import { toast } from "@/lib/toast";
+
+import { MapPicture } from "../map-picture";
+import { Booster } from "./boost-badge";
+import {
+	BOOST_RULE,
+	BOOST_XP,
+	boosterName,
+	leftUntil,
+	MY_BOOSTS_KEY,
+	SERVER_BOOSTS_KEY,
+} from "./boosts-model";
+import { MyBoosts, SignedOutBoosts } from "./my-boosts";
+
+const LIST_KEY = [...SERVER_BOOSTS_KEY, "list"] as const;
+const POLL_MS = 60_000;
+
+/** Staff take one boost off; the reason goes into the staff log. */
+function StaffRemove({
+	boost,
+	server,
+}: {
+	boost: PlacedServerBoost;
+	server: string;
+}) {
+	const queryClient = useQueryClient();
+	const name = boosterName(boost.player);
+	const remove = useMutation({
+		mutationFn: (reason: string) =>
+			api.post<{ ok: true }>(`/api/servers/boosts/${boost.id}/remove`, {
+				reason,
+			}),
+		onError: (error) => toast.error(errorMessage(error)),
+		onSettled: () =>
+			queryClient.invalidateQueries({ queryKey: SERVER_BOOSTS_KEY }),
+		onSuccess: () => toast.success("Boost removed"),
+	});
+	return (
+		<ReasonDialog
+			confirmLabel="Remove boost"
+			description={`This takes the boost of ${name} off ${server}. The reason is kept in the staff log.`}
+			destructive
+			onConfirm={(reason) => remove.mutate(reason)}
+			title="Remove this boost?"
+			trigger={
+				<Button
+					aria-label={`Remove the boost of ${name}`}
+					busy={remove.isPending}
+					className="pointer-coarse:size-11"
+					size="icon-sm"
+					variant="ghost"
+				/>
+			}
+		>
+			<XIcon />
+		</ReasonDialog>
+	);
+}
+
+function ServerItem({
+	now,
+	server,
+	staff,
+}: {
+	now: number;
+	server: BoostedServer;
+	staff: boolean;
+}) {
+	const left = leftUntil(server.xpEndsAt, now);
+	return (
+		<li className="overflow-hidden rounded-2xl bg-card">
+			<div className="flex items-center gap-3 p-4">
+				<MapPicture
+					className="aspect-video w-20 shrink-0 rounded-lg"
+					height={45}
+					map={server.map}
+					width={80}
+				/>
+				<div className="min-w-0 flex-1 space-y-1">
+					<Link
+						className="block truncate font-semibold hover:underline"
+						href={`/servers/${server.serverId}` as Route}
+					>
+						{server.name}
+					</Link>
+					<div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-xs">
+						<Badge
+							className={left ? "bg-brand/20 text-foreground" : undefined}
+							variant="secondary"
+						>
+							<ChevronsUpIcon aria-hidden="true" />
+							<span suppressHydrationWarning>
+								{left ? `${BOOST_XP}, ${left} left` : "Boosted"}
+							</span>
+						</Badge>
+						<span className="tabular-nums">
+							{server.players === null
+								? "Offline"
+								: `${server.players} of ${server.slots} playing`}
+						</span>
+					</div>
+				</div>
+			</div>
+			<ul className="space-y-1 bg-tint px-4 py-3">
+				{server.boosts.map((boost) => (
+					<li className="flex min-h-9 items-center gap-2" key={boost.id}>
+						<Booster className="flex-1" player={boost.player} />
+						<RelativeTime
+							className="shrink-0 text-muted-foreground text-xs"
+							date={boost.placedAt}
+							past
+							withTitle
+						/>
+						{staff ? <StaffRemove boost={boost} server={server.name} /> : null}
+					</li>
+				))}
+			</ul>
+		</li>
+	);
+}
+
+/**
+ * The Boosts page (#429): your own two boosts (or the way to them), then every
+ * boosted server with who boosts it. Staff can take a boost off here.
+ */
+export function BoostsView({
+	initial,
+	mine: firstMine,
+	picked,
+	staff,
+}: {
+	initial: ServerBoostList;
+	/** Null: signed out. */
+	mine: MyServerBoosts | null;
+	/** The server a "Boost this server" link asked for. */
+	picked: string | null;
+	staff: boolean;
+}) {
+	const now = useNow(30_000);
+	const { data } = useQuery({
+		initialData: initial,
+		queryFn: () => api.get<ServerBoostList>("/api/servers/boosts"),
+		queryKey: LIST_KEY,
+		refetchInterval: livePoll(POLL_MS),
+	});
+	const { data: mine } = useQuery({
+		enabled: firstMine !== null,
+		initialData: firstMine ?? undefined,
+		queryFn: () => api.get<MyServerBoosts>("/api/servers/boosts/me"),
+		queryKey: MY_BOOSTS_KEY,
+		refetchInterval: livePoll(POLL_MS),
+	});
+	return (
+		<div className="space-y-8">
+			{mine ? (
+				<MyBoosts mine={mine} picked={picked} />
+			) : (
+				<SignedOutBoosts picked={picked} />
+			)}
+			<section aria-labelledby="boosted-title" className="space-y-3">
+				<div className="space-y-1">
+					<h2
+						className="font-display font-extrabold text-2xl uppercase"
+						id="boosted-title"
+					>
+						Boosted servers
+					</h2>
+					<p className="max-w-prose text-muted-foreground text-sm">
+						{BOOST_RULE} More boosts do not add up.
+					</p>
+				</div>
+				{data.servers.length > 0 ? (
+					<ul className="grid items-start gap-3 md:grid-cols-2">
+						{data.servers.map((server) => (
+							<ServerItem
+								key={server.serverId}
+								now={now}
+								server={server}
+								staff={staff}
+							/>
+						))}
+					</ul>
+				) : (
+					<Empty className="bg-tint">
+						<EmptyHeader>
+							<EmptyTitle>No boosted servers right now</EmptyTitle>
+							<EmptyDescription>
+								A server shows here as soon as a Titan+ member boosts it.
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
+				)}
+			</section>
+		</div>
+	);
+}

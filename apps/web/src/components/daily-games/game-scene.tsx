@@ -1,3 +1,4 @@
+import type { GameId } from "@hype/contracts/daily-games/types";
 import { cn } from "@hype/ui/lib/utils";
 
 import { itemImageUrl } from "@/lib/items";
@@ -5,7 +6,6 @@ import { itemImageUrl } from "@/lib/items";
 import { Cart } from "./art/cart";
 import { Crate } from "./art/crate";
 import { LockerDoor } from "./art/locker-door";
-import type { GameId } from "./types";
 
 /** The backdrop of each scene: RED, BLU and the tan of a resupply room. */
 const BACKDROP: Record<GameId, string> = {

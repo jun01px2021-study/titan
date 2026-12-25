@@ -31,6 +31,7 @@ import {
 	teamName,
 } from "./format";
 import { type DailyRaidInfo, getDailyRaid } from "./integrations";
+import { listedServerMarks, type ServerMarks } from "./list-marks";
 import { type LiveRow, liveRows, liveRowsOf } from "./live-state/read";
 import { pollerActive } from "./live-state/state";
 import { loadLive } from "./live-state/store";
@@ -38,7 +39,6 @@ import type { LiveState } from "./live-state/types";
 import { workshopMapName } from "./map-pools/workshop-names";
 import { loadRotations } from "./rotations";
 import { LISTED_SERVERS } from "./servers-live";
-import { type ListedSponsor, listedServerSponsors } from "./sponsored/listed";
 import { steamLink, steamLinks } from "./steam-link";
 
 type ObjectId = mongoose.Types.ObjectId;
@@ -81,7 +81,8 @@ export interface LivePlayer {
 	team: "red" | "blu" | "spectator";
 }
 
-export interface ServerView {
+/** `boost` and `sponsor` are on the full list and the server page only (`withPlayers`). */
+export interface ServerView extends ServerMarks {
 	address: string;
 	alias: string;
 	connectUrl: string;
@@ -111,11 +112,6 @@ export interface ServerView {
 	/** Bumped on every visible change of this server (browser push key). */
 	revision: number;
 	serverId: string;
-	/**
-	 * The player who sponsors this server (#956), null when nobody does. Set
-	 * on the full list and the server page (`withPlayers`), absent elsewhere.
-	 */
-	sponsor?: ListedSponsor | null;
 	/** Null for dead servers (A2S: 3 missed polls in a row). */
 	state: {
 		bots: number;
@@ -235,11 +231,12 @@ function toView(
 	players: LivePlayer[],
 	raid: DailyRaidInfo | null,
 	rotation: ServerRotation | undefined,
-	sponsor: ListedSponsor | null | undefined
+	marks: ServerMarks
 ): ServerView {
 	return {
 		address: node.address,
 		alias: node.alias,
+		...marks,
 		connectUrl,
 		countryId: shownCountryId(node),
 		dailyRaid: ping ? dailyRaidMatches(raid, ping.hostname) : false,
@@ -256,7 +253,6 @@ function toView(
 		region: serverRegion(node),
 		revision: doc?.revision ?? 0,
 		serverId: String(node._id),
-		...(sponsor === undefined ? {} : { sponsor }),
 		state: ping
 			? {
 					bots: ping.bots,
@@ -321,14 +317,12 @@ export async function getServerViews(
 	const players = withPlayers
 		? await loadPlayers(pings, now)
 		: new Map<string, LivePlayer[]>();
-	const sponsors = withPlayers
-		? await listedServerSponsors(
+	const marksOf = withPlayers
+		? await listedServerMarks(
 				nodes.map((n) => n._id),
 				now
 			)
-		: null;
-	const sponsorOf = (node: ServerNode) =>
-		sponsors ? (sponsors.get(String(node._id)) ?? null) : undefined;
+		: () => ({});
 	const nodeById = new Map(nodes.map((n) => [String(n._id), n]));
 	const views: ServerView[] = [];
 	const liveIds = new Set<string>();
@@ -348,7 +342,7 @@ export async function getServerViews(
 				list,
 				raid,
 				rotations.get(String(node._id)),
-				sponsorOf(node)
+				marksOf(node._id)
 			)
 		);
 	}
@@ -363,7 +357,7 @@ export async function getServerViews(
 					[],
 					raid,
 					rotations.get(String(node._id)),
-					sponsorOf(node)
+					marksOf(node._id)
 				)
 			);
 		}

@@ -9,6 +9,9 @@
  */
 export const WRITES_ALLOWED: readonly string[] = [
 	"POST /api/advent/doors/:day/open",
+	"POST /api/arcade/daily/claim",
+	"POST /api/arcade/daily/plays",
+	"POST /api/arcade/daily/plays/:id/moves",
 	"POST /api/balance/:list/suggestions",
 	"DELETE /api/balance/suggestions/:id",
 	"PUT /api/balance/suggestions/:id",
@@ -255,6 +258,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"PUT /api/progression/tracking/order",
 	"POST /api/secret-santa/parcel/open",
 	"PUT /api/servers/:id/favorite",
+	"PUT /api/servers/boosts/slots/:slot",
 	"POST /api/servers/interested",
 	"POST /api/servers/interested/leave",
 	"POST /api/servers/maps/requests",

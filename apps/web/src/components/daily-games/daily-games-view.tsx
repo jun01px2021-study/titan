@@ -1,5 +1,16 @@
 "use client";
 
+import { WEEKLY_BONUS } from "@hype/contracts/daily-games/rewards";
+import type {
+	DailyGamesState,
+	DailyWeek,
+	GameId,
+	GameMove,
+	PlayView,
+	Reward,
+} from "@hype/contracts/daily-games/types";
+import { GAME_IDS } from "@hype/contracts/daily-games/types";
+import { WEEK_SIZE } from "@hype/contracts/daily-games/week";
 import { Badge } from "@hype/ui/components/badge";
 import type { Route } from "next";
 import Link from "next/link";
@@ -11,18 +22,7 @@ import { CoinPanel } from "./coin-panel";
 import { GameHub } from "./game-hub";
 import { GameStage } from "./game-stage";
 import { RewardsDialog } from "./rewards-dialog";
-import { WEEKLY_BONUS } from "./rules/rewards";
-import { WEEK_SIZE } from "./rules/week";
 import { coinStatus } from "./status";
-import type {
-	DailyGamesState,
-	DailyWeek,
-	GameId,
-	GameMove,
-	PlayView,
-	Reward,
-} from "./types";
-import { GAME_IDS } from "./types";
 import { WeekBonusDialog } from "./week-bonus-dialog";
 import { WeekCard } from "./week-card";
 
@@ -147,6 +147,17 @@ export function DailyGamesView({
 		play && !play.done ? play.game : null
 	);
 	const week = state?.week ?? visitorWeek(publicBonus);
+	const playedToday = (id: GameId) =>
+		state?.games.some((game) => game.id === id && game.playedToday) ?? false;
+	// Finished on another device: there is nothing left to show on the stage.
+	const stage =
+		opened && (play?.game === opened || !playedToday(opened)) ? opened : null;
+	const openStage = (game: GameId) => {
+		if (play?.done) {
+			onClosePlay();
+		}
+		setOpened(game);
+	};
 	const closeStage = () => {
 		setOpened(null);
 		if (play?.done) {
@@ -162,22 +173,23 @@ export function DailyGamesView({
 				description="Sign in each day for a daily coin. One coin is one play. No credits are staked and nothing here can be bought."
 				title="Daily Games"
 			/>
-			{state && opened ? (
+			{state && stage ? (
 				<GameStage
 					balances={state.balances}
 					coins={state.coins}
-					game={opened}
+					game={stage}
 					onClose={closeStage}
 					onMove={onMove}
-					onStart={() => onStart(opened)}
+					onStart={() => onStart(stage)}
 					pending={pending}
-					play={play?.game === opened ? play : null}
+					play={play?.game === stage ? play : null}
+					playedToday={playedToday(stage)}
 				/>
 			) : (
 				<Lobby
 					now={now}
 					onClaim={onClaim}
-					onOpen={setOpened}
+					onOpen={openStage}
 					openPlay={play && !play.done ? play : null}
 					pending={pending}
 					state={state}

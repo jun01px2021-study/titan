@@ -1,11 +1,10 @@
 // Data shapes of Daily Games: what the server sends and what the browser may
-// send back. Proposed for Engineering; move them to `@hype/contracts` when the
-// routes land. The browser only ever sends a choice (a game, a crate, a call,
+// send back. The browser only ever sends a choice (a game, a crate, a call,
 // a locker). Boards arrive with everything unknown left out, and the result
 // and the rewards arrive only after the last choice.
-import type { LockerMatchBoard, LockerMatchMove } from "./rules/locker-match";
-import type { PayloadPushBoard, PayloadPushMove } from "./rules/payload-push";
-import type { SupplyDropBoard, SupplyDropMove } from "./rules/supply-drop";
+import type { LockerMatchBoard, LockerMatchMove } from "./locker-match";
+import type { PayloadPushBoard, PayloadPushMove } from "./payload-push";
+import type { SupplyDropBoard, SupplyDropMove } from "./supply-drop";
 
 export const GAME_IDS = [
 	"supply-drop",
@@ -17,7 +16,7 @@ export type GameId = (typeof GAME_IDS)[number];
 /** An item a play or the weekly bonus can give (lands in the inventory). */
 export interface RewardItem {
 	id: string;
-	/** Legacy asset path, e.g. "images/items/exppacks/small.png". */
+	/** Asset path, e.g. "images/items/exppacks/small.png". */
 	image: string;
 	name: string;
 	quality: string;
@@ -40,6 +39,8 @@ interface PlayBase {
 	id: string;
 	/** Set once `done`: the server has paid these out. */
 	result: PlayResult | null;
+	/** Choices made so far. The next choice is sent for this turn. */
+	turn: number;
 }
 
 /** One play as the browser sees it. */
@@ -48,8 +49,15 @@ export type PlayView =
 	| (PlayBase & { board: PayloadPushBoard; game: "payload-push" })
 	| (PlayBase & { board: LockerMatchBoard; game: "locker-match" });
 
-/** `POST …/plays/:id/moves` body: the one thing the browser decides. */
+/** The one thing the browser decides. */
 export type GameMove = SupplyDropMove | PayloadPushMove | LockerMatchMove;
+
+/**
+ * `POST …/plays/:id/moves` body. `turn` is the turn the player saw, so a
+ * choice sent twice, or from a page that is behind, is never used for the
+ * next one.
+ */
+export type GameMoveBody = GameMove & { turn: number };
 
 export interface GameToday {
 	id: GameId;
@@ -70,7 +78,15 @@ export interface DailyWeek {
 	stamps: string[];
 }
 
-/** `GET /api/arcade/daily` for a signed-in player. */
+/** `GET /api/arcade/daily`. Open to everyone. */
+export interface DailyGamesResponse {
+	/** Null when nobody is signed in, or the account has no profile. */
+	state: DailyGamesState | null;
+	/** What the 7th stamp pays, fixed part (for the page without a player). */
+	weeklyBonus: Reward[];
+}
+
+/** Where a signed-in player stands. */
 export interface DailyGamesState {
 	/** After the last payout. Gems and XP as the rest of the site counts them. */
 	balances: { gems: number; xp: number };

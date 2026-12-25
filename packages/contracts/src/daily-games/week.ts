@@ -3,7 +3,7 @@
 // 7-slot card; the 7th stamp pays the weekly bonus and a new card starts.
 // A missed day costs nothing: the card waits. Only "days in a row" starts
 // again, and that number is for show.
-import type { GameId } from "../types";
+import type { GameId } from "./types";
 
 export const WEEK_SIZE = 7;
 /** Coins the pocket holds, and so the most plays that can be saved up. */

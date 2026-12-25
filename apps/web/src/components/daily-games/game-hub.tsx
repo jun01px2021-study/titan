@@ -1,5 +1,11 @@
 "use client";
 
+import { tierFor } from "@hype/contracts/daily-games/rewards";
+import type {
+	GameId,
+	GameToday,
+	PlayView,
+} from "@hype/contracts/daily-games/types";
 import { Badge } from "@hype/ui/components/badge";
 import { Button } from "@hype/ui/components/button";
 import { CheckIcon } from "lucide-react";
@@ -9,8 +15,6 @@ import { DailyCoin } from "./art/coin";
 import { GameScene } from "./game-scene";
 import { GAMES, topGems } from "./games";
 import { RewardWords } from "./reward-words";
-import { tierFor } from "./rules/rewards";
-import type { GameId, GameToday, PlayView } from "./types";
 
 /** Why the Play button of a card is off, in the player's words. */
 export type HubBlock =
@@ -80,6 +84,7 @@ function GameCard({
 						) : (
 							<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 								<Button
+									className="max-sm:h-11"
 									disabled={block !== null && !resume}
 									onClick={() => onOpen(game.id)}
 									size="lg"

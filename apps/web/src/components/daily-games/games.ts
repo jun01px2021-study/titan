@@ -1,9 +1,13 @@
 // The three daily games as the page describes them. The rules themselves
-// are in ./rules; the words here must say the same thing.
-import { TRIES } from "./rules/locker-match";
-import { CHECKPOINTS, SIGN_MAX, SIGN_MIN } from "./rules/payload-push";
-import { REWARD_TIERS } from "./rules/rewards";
-import type { GameId } from "./types";
+// are in @hype/contracts/daily-games; the words here must say the same thing.
+import { TRIES } from "@hype/contracts/daily-games/locker-match";
+import {
+	CHECKPOINTS,
+	SIGN_MAX,
+	SIGN_MIN,
+} from "@hype/contracts/daily-games/payload-push";
+import { REWARD_TIERS } from "@hype/contracts/daily-games/rewards";
+import type { GameId } from "@hype/contracts/daily-games/types";
 
 export interface GameInfo {
 	/** What decides the result: said plainly on the card. */

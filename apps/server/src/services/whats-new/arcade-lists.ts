@@ -29,7 +29,8 @@ type Id = mongoose.Types.ObjectId;
 
 const FARM = "/arcade/farm";
 const FORTUNE = "/arcade/fortune";
-const LOTTERY = "/arcade/lottery";
+/** The pages in the arcade's list that are for 18 and over. */
+const CHANCE_PAGES = ["/arcade/daily", FORTUNE, "/arcade/lottery"];
 
 const EVENT_TTL_MS = 60_000;
 
@@ -94,7 +95,7 @@ export async function arcadeNews(player: NewsPlayer): Promise<NewList> {
 		asOf: games.asOf,
 		items: chance
 			? games.items
-			: games.items.filter(({ id }) => id !== FORTUNE && id !== LOTTERY),
+			: games.items.filter(({ id }) => !CHANCE_PAGES.includes(id)),
 		todo: [...farm, ...fortune],
 	};
 }

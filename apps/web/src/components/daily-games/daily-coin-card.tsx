@@ -1,11 +1,11 @@
+import { formatCountdown } from "@hype/contracts/daily-games/week";
 import type { Route } from "next";
 import Link from "next/link";
 
 import { DailyCoin } from "./art/coin";
-import { formatCountdown } from "./rules/week";
 import type { CoinStatus } from "./status";
 
-/** Where Daily Games will live once the Arcade routes are on main. */
+/** Where Daily Games lives. */
 export const DAILY_GAMES_HREF = "/arcade/daily";
 
 function lineOf(status: CoinStatus): { action: string; text: string } {
@@ -33,8 +33,8 @@ function lineOf(status: CoinStatus): { action: string; text: string } {
 }
 
 /**
- * The daily coin in one row, for the Daily tasks page and the home rail (it
- * sits next to `DailyCard`). The whole point is the link to Daily Games.
+ * The daily coin in one row, for the Daily tasks page. The whole point is the
+ * link to Daily Games.
  */
 export function DailyCoinCard({ status }: { status: CoinStatus }) {
 	const line = lineOf(status);
@@ -55,7 +55,7 @@ export function DailyCoinCard({ status }: { status: CoinStatus }) {
 				<p className="mt-1 text-muted-foreground text-sm">{line.text}</p>
 			</div>
 			<Link
-				className="shrink-0 font-semibold text-brand-text text-xs hover:underline"
+				className="-my-2 inline-flex min-h-11 shrink-0 items-center font-semibold text-brand-text text-sm hover:underline"
 				href={DAILY_GAMES_HREF as Route}
 			>
 				{line.action}

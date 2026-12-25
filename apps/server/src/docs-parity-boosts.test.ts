@@ -60,6 +60,7 @@ describe("levels docs quote the boosts the server applies", () => {
 			["[Sponsored server]", XP_BONUS_PCT.sponsor],
 			["Seeding", XP_BONUS_PCT.lowPlayers],
 			["Party Pack", XP_BONUS_PCT.partyPack],
+			["[Server boost]", XP_BONUS_PCT.serverBoost],
 		];
 		expect(rows.length).toBe(Object.keys(XP_BONUS_PCT).length);
 		for (const [label, pct] of rows) {

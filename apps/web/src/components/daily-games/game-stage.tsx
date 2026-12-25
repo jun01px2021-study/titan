@@ -1,5 +1,11 @@
 "use client";
 
+import { tierFor } from "@hype/contracts/daily-games/rewards";
+import type {
+	GameId,
+	GameMove,
+	PlayView,
+} from "@hype/contracts/daily-games/types";
 import { Button } from "@hype/ui/components/button";
 import { ArrowLeftIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -16,8 +22,6 @@ import {
 import { SupplyDropBoard, supplyDropStatus } from "./boards/supply-drop-board";
 import { GAMES } from "./games";
 import { RewardRows } from "./reward-rows";
-import { tierFor } from "./rules/rewards";
-import type { GameId, GameMove, PlayView } from "./types";
 
 /** The coin turns for this long before the board shows. */
 const FLIP_MS = 950;
@@ -91,7 +95,7 @@ function ReadyPanel({
 				</p>
 				<div className="flex flex-wrap gap-2 pt-1">
 					<Button
-						className="bg-brand text-brand-foreground hover:bg-brand/85"
+						className="bg-brand text-brand-foreground hover:bg-brand/85 max-sm:h-11"
 						disabled={started || coins < 1}
 						onClick={onStart}
 						size="lg"
@@ -99,6 +103,7 @@ function ReadyPanel({
 						Put the coin in
 					</Button>
 					<Button
+						className="max-sm:h-11"
 						disabled={started}
 						onClick={onClose}
 						size="lg"
@@ -116,10 +121,13 @@ function ReadyPanel({
 function ResultPanel({
 	play,
 	balances,
+	playedToday,
 	onClose,
 }: {
 	play: PlayView;
 	balances: { gems: number; xp: number };
+	/** False for a play that was started on an earlier day. */
+	playedToday: boolean;
 	onClose: () => void;
 }) {
 	if (!play.result) {
@@ -135,11 +143,12 @@ function ResultPanel({
 			</div>
 			<RewardRows balances={balances} rewards={play.result.rewards} />
 			<div className="flex flex-wrap items-center gap-3 px-4 pt-2 pb-4">
-				<Button onClick={onClose} size="lg">
+				<Button className="max-sm:h-11" onClick={onClose} size="lg">
 					Back to the games
 				</Button>
 				<p className="text-muted-foreground text-xs">
-					{GAMES[play.game].name} can be played again tomorrow.
+					{GAMES[play.game].name} can be played again{" "}
+					{playedToday ? "tomorrow" : "today"}.
 				</p>
 			</div>
 		</div>
@@ -157,6 +166,7 @@ export function GameStage({
 	play,
 	coins,
 	balances,
+	playedToday,
 	pending,
 	onStart,
 	onMove,
@@ -167,6 +177,8 @@ export function GameStage({
 	play: PlayView | null;
 	coins: number;
 	balances: { gems: number; xp: number };
+	/** This game counts as played today (see `ResultPanel`). */
+	playedToday: boolean;
 	/** A request is on its way: no input until it is back. */
 	pending: boolean;
 	onStart: () => void;
@@ -212,8 +224,8 @@ export function GameStage({
 			aria-labelledby="game-stage-title"
 			className="overflow-hidden rounded-2xl bg-card"
 		>
-			<header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-border border-b px-3 py-2.5 sm:px-4">
-				<Button onClick={onClose} size="sm" variant="ghost">
+			<header className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/60 px-3 py-2.5 sm:px-4">
+				<Button className="max-sm:h-11" onClick={onClose} variant="ghost">
 					<ArrowLeftIcon aria-hidden="true" />
 					Games
 				</Button>
@@ -244,7 +256,12 @@ export function GameStage({
 							{statusOf(play)}
 						</p>
 						{play.done ? (
-							<ResultPanel balances={balances} onClose={onClose} play={play} />
+							<ResultPanel
+								balances={balances}
+								onClose={onClose}
+								play={play}
+								playedToday={playedToday}
+							/>
 						) : null}
 					</div>
 				) : (

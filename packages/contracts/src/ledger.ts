@@ -101,6 +101,8 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	"community.reward": { group: "rewards", text: "Community contract reward" },
 	"coupon.redeem": { group: "rewards", text: "Redeemed a promo code" },
 	"creator.code": { group: "rewards", text: "Sales with your creator code" },
+	"daily-games.play": { group: "rewards", text: "Daily Games play" },
+	"daily-games.week": { group: "rewards", text: "Daily Games week card" },
 	"discord.activity": { group: "rewards", text: "Active on Discord" },
 	"event.create": { group: "shop", text: "Created an event" },
 	"event.refund": {

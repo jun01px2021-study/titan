@@ -1,14 +1,14 @@
 "use client";
 
+import type {
+	PayloadPushBoard as Board,
+	PayloadPushMove,
+} from "@hype/contracts/daily-games/payload-push";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 
 import { Cart } from "../art/cart";
-import type {
-	PayloadPushBoard as Board,
-	PayloadPushMove,
-} from "../rules/payload-push";
 
 const CREAM = "bg-[#efe3c6] text-[#27475b]";
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Reward } from "@hype/contracts/daily-games/types";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -12,7 +13,6 @@ import {
 
 import { Crate } from "./art/crate";
 import { RewardRows } from "./reward-rows";
-import type { Reward } from "./types";
 
 /** Opens when the 7th stamp lands: what the bonus crate paid. */
 export function WeekBonusDialog({
@@ -50,7 +50,9 @@ export function WeekBonusDialog({
 					<RewardRows balances={balances} rewards={bonus ?? []} />
 				</div>
 				<DialogFooter>
-					<Button onClick={onClose}>Done</Button>
+					<Button className="max-sm:h-11" onClick={onClose}>
+						Done
+					</Button>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>

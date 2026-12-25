@@ -1,3 +1,4 @@
+import type { DailyWeek } from "@hype/contracts/daily-games/types";
 import { cn } from "@hype/ui/lib/utils";
 
 import { countLabel } from "@/lib/format";
@@ -6,7 +7,6 @@ import { BRASS, DailyCoin } from "./art/coin";
 import { Crate } from "./art/crate";
 import { RewardWords } from "./reward-words";
 import { weekdayOf } from "./status";
-import type { DailyWeek } from "./types";
 
 type SlotState = "ahead" | "stamped" | "today";
 

@@ -25,6 +25,7 @@ export const ITEM_SOURCE_KINDS = [
 	"community-rank",
 	"contest",
 	"contract",
+	"daily-games",
 	"daily-streak",
 	"farm",
 	"fragment",
@@ -220,6 +221,10 @@ const SOURCE_TEXT: Readonly<Record<ItemSourceKind, SourceText>> = {
 		href: ({ name }) =>
 			name ? `/contracts?q=${encodeURIComponent(name)}` : "/contracts",
 		line: named("Finished the contract", "Finished a contract"),
+	},
+	"daily-games": {
+		href: always("/arcade/daily"),
+		line: always("Won in Daily Games"),
 	},
 	"daily-streak": {
 		line: ({ numbers }) =>

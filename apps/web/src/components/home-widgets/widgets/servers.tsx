@@ -10,6 +10,7 @@ import { Flag } from "@/components/core/flag";
 import { Num } from "@/components/core/num";
 import { OpenSection } from "@/components/core/open-section";
 import { announceJoin } from "@/components/servers/announce-join";
+import { BoostMark } from "@/components/servers/boosts/boost-badge";
 import { coverOf } from "@/components/servers/modes";
 import type { BrowserResponse, ServerView } from "@/components/servers/types";
 import {
@@ -64,7 +65,10 @@ function ServerLine({ server }: { server: ServerView }) {
 		<li className="flex items-center gap-3 py-2">
 			<WidgetThumb shape="wide" src={mapSrc(coverOf(server), 256)} />
 			<span className="min-w-0 flex-1">
-				<span className="block truncate font-semibold text-sm">{name}</span>
+				<span className="flex min-w-0 items-center gap-1.5">
+					<span className="truncate font-semibold text-sm">{name}</span>
+					{server.boost ? <BoostMark boost={server.boost} /> : null}
+				</span>
 				<span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-muted-foreground text-xs">
 					<Flag className="shrink-0" code={server.flagId || server.countryId} />
 					<span className="truncate">

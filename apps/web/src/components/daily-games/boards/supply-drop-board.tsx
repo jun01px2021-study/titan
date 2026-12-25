@@ -1,15 +1,15 @@
 "use client";
 
-import { cn } from "@hype/ui/lib/utils";
-
-import { Crate } from "../art/crate";
-import { tierFor } from "../rules/rewards";
+import { tierFor } from "@hype/contracts/daily-games/rewards";
 import {
 	type SupplyDropBoard as Board,
 	HAULS,
 	type Haul,
 	type SupplyDropMove,
-} from "../rules/supply-drop";
+} from "@hype/contracts/daily-games/supply-drop";
+import { cn } from "@hype/ui/lib/utils";
+
+import { Crate } from "../art/crate";
 
 const haulLabel = (haul: Haul) =>
 	tierFor("supply-drop", HAULS.indexOf(haul)).label;

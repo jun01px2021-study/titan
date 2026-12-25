@@ -24,13 +24,14 @@ import {
 } from "./payload-push";
 import { applyMove, startPlay, viewPlay } from "./play";
 import type { RewardPool } from "./rewards";
-import { seededRng, shuffled, streamRng } from "./rng";
+import { shuffled } from "./rng";
 import {
 	dealSupplyDrop,
 	HAULS,
 	supplyDropLegal,
 	viewSupplyDrop,
 } from "./supply-drop";
+import { seededRng, streamRng, streamsOf } from "./test-rng";
 
 const POOL: RewardPool = {
 	cosmetics: [],
@@ -273,7 +274,7 @@ describe("Locker Match", () => {
 
 describe("a play record", () => {
 	test("the view is worked out from the seed and the moves alone", () => {
-		const start = startPlay("payload-push", "p1", 77);
+		const start = startPlay("payload-push", "p1", streamsOf(77));
 		const moved = applyMove(start, { guess: "higher" });
 		expect(moved).not.toBeNull();
 		if (!moved) {
@@ -281,19 +282,19 @@ describe("a play record", () => {
 		}
 		expect(viewPlay(moved, POOL)).toEqual(viewPlay({ ...moved }, POOL));
 		expect(viewPlay(start, POOL).result).toBeNull();
+		expect(viewPlay(start, POOL).turn).toBe(0);
+		expect(viewPlay(moved, POOL).turn).toBe(1);
 	});
 
 	test("refuses a move that belongs to another game", () => {
-		expect(applyMove(startPlay("supply-drop", "p2", 1), { locker: 1 })).toBe(
-			null
-		);
-		expect(applyMove(startPlay("locker-match", "p3", 1), { crate: 1 })).toBe(
-			null
-		);
+		const drop = startPlay("supply-drop", "p2", streamsOf(1));
+		expect(applyMove(drop, { locker: 1 })).toBeNull();
+		const match = startPlay("locker-match", "p3", streamsOf(1));
+		expect(applyMove(match, { crate: 1 })).toBeNull();
 	});
 
 	test("the result and the rewards come only with the last choice", () => {
-		const start = startPlay("supply-drop", "p4", 123);
+		const start = startPlay("supply-drop", "p4", streamsOf(123));
 		expect(viewPlay(start, POOL).done).toBe(false);
 		const picked = applyMove(start, { crate: 1 });
 		const view = picked && viewPlay(picked, POOL);
@@ -303,7 +304,7 @@ describe("a play record", () => {
 	});
 
 	test("the reward roll does not depend on how the player moved", () => {
-		const start = startPlay("locker-match", "p5", 900);
+		const start = startPlay("locker-match", "p5", streamsOf(900));
 		const { lockers } = dealLockerMatch(streamRng(900, 0));
 		const pairs = LOCKER_KINDS.map((kind) =>
 			lockers.flatMap((k, i) => (k === kind ? [i] : []))

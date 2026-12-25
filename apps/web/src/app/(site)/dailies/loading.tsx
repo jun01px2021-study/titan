@@ -1,3 +1,4 @@
+import { DailyCoinCard } from "@/components/daily-games/daily-coin-card";
 import { Dailies } from "@/components/progression/dailies";
 import { SAMPLE_DAILIES } from "@/components/progression/samples";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
@@ -15,6 +16,9 @@ export default function DailiesLoading() {
 					description="Complete tasks every day to earn gems."
 					title="Daily tasks"
 				/>
+				<div className="mb-4">
+					<DailyCoinCard status={{ coins: 1, kind: "play" }} />
+				</div>
 				<Dailies initial={SAMPLE_DAILIES} />
 			</SampleSkeleton>
 		</PageContainer>

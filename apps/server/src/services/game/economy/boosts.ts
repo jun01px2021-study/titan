@@ -2,11 +2,13 @@
 // gem drop bonuses `titan/currency/gem.sp`, daily raid `titan/dailyraid.sp`).
 //
 // The plugin never multiplies (§1.7): it sends BASE amounts. This module
-// computes the server-wide boost state (raid, event, sponsor, Party Pack, player count, MvM fill) and
+// computes the server-wide boost state (raid, event, sponsor, Party Pack,
+// server boost, player count, MvM fill) and
 // the per-award multiplier registered with the reward kernel
 // (`registerXpBoostProvider`). Legacy boosts are ADDITIVE: total = base × (1 +
 // Σ bonuses).
 import { COMMUNITY_BONUS_LIMITS } from "@hype/contracts/community-bonus";
+import { SERVER_BOOST_XP_PCT } from "@hype/contracts/server-boosts-rules";
 import {
 	GamePresenceModel,
 	PartyPackModel,
@@ -23,6 +25,7 @@ import {
 
 import { LEVEL_CURVE } from "../../core/level";
 import { currentRaid } from "../../events/reports";
+import { serverBoostXp } from "../../servers/boosts/active";
 import { findServerSponsor } from "../../servers/sponsored/lookup";
 import { activeWelcomeBoost } from "../../welcome-boost/active";
 import type { XpBoostInput } from "../core/rewards";
@@ -52,6 +55,8 @@ export const XP_BONUS_PCT = {
 	lowPlayers: 50,
 	/** A Party Pack used on the server (#1065), for everyone there; small for the hourly xpOut budget. */
 	partyPack: 20,
+	/** A Titan+ member boosted the server (#429), for everyone there; more boosts never add up. */
+	serverBoost: SERVER_BOOST_XP_PCT,
 	sponsor: 500,
 	twilight: 400,
 } as const;
@@ -100,6 +105,8 @@ export interface ServerBoostState {
 	/** Party Pack live on the server (#1065); null or absent = none. */
 	partyPack?: { expiresAt: number; name: string; steamId: string } | null;
 	raid: { active: boolean; gamemode: string };
+	/** Extra XP of a boosted server (#429); null or absent = none. */
+	serverBoost?: { endsAt: number } | null;
 	sponsor: { steamId: string; userId: string } | null;
 	/** Name of the event with an XP boost in force ("" = none). */
 	xpEvent: string;
@@ -166,6 +173,7 @@ async function loadServerState(
 		.select("expiresAt name steamId")
 		.sort({ expiresAt: -1 })
 		.lean();
+	const serverBoost = await serverBoostXp(server._id, now);
 	const hostname = ping?.hostname || server.name;
 	const map = ping?.map ?? "";
 	const gamemode = raid?.gamemode ?? "";
@@ -186,6 +194,7 @@ async function loadServerState(
 				}
 			: null,
 		raid: { active: raidMatches(gamemode, hostname), gamemode },
+		serverBoost,
 		sponsor,
 		xpEvent: xp.title,
 		xpEventPct: xp.strength,
@@ -208,7 +217,8 @@ export async function serverBoostState(
 }
 
 /** The XP bonus (×100) of the event in force; one event counts, never a sum. */
-const xpEventPct = (s: ServerBoostState) => s.xpEventPct ?? XP_BONUS_PCT.event;
+const xpEventPct = (s: Pick<ServerBoostState, "xpEventPct">) =>
+	s.xpEventPct ?? XP_BONUS_PCT.event;
 
 export const lowPlayers = (s: ServerBoostState) =>
 	s.isMvM ? s.humans < 3 : s.humans < 5;
@@ -250,6 +260,9 @@ export function xpBonusPct(input: {
 	}
 	if (state.partyPack) {
 		pct += XP_BONUS_PCT.partyPack;
+	}
+	if (state.serverBoost) {
+		pct += XP_BONUS_PCT.serverBoost;
 	}
 	if (state.raid.active) {
 		pct += XP_BONUS_PCT.dailyRaid;
@@ -378,6 +391,33 @@ export const luckyPerCoin = (local: LocalTime) =>
 
 /* ------------------------------ boosts section ------------------------------ */
 
+/** Longest boost name `!boosts` prints (titan-economy/boosts.sp, 64 bytes). */
+const BOOST_NAME_MAX = 63;
+
+/**
+ * The `event` line of `!boosts`. The plugin reads eight fixed lines, so a
+ * server boost (#429) is on this one, alone or together with an event.
+ */
+export function eventFlag(
+	s: Pick<ServerBoostState, "serverBoost" | "xpEvent" | "xpEventPct">
+): { active: boolean; bonusPct: number; name: string } {
+	const event = s.xpEvent ? `Event: ${s.xpEvent}` : "Event";
+	if (!s.serverBoost) {
+		return { active: Boolean(s.xpEvent), bonusPct: xpEventPct(s), name: event };
+	}
+	return s.xpEvent
+		? {
+				active: true,
+				bonusPct: xpEventPct(s) + XP_BONUS_PCT.serverBoost,
+				name: `Server boost + ${event}`.slice(0, BOOST_NAME_MAX),
+			}
+		: {
+				active: true,
+				bonusPct: XP_BONUS_PCT.serverBoost,
+				name: "Server boost",
+			};
+}
+
 export async function buildBoostsSection(
 	server: GameServerCtx,
 	now = new Date()
@@ -423,11 +463,7 @@ export async function buildBoostsSection(
 		},
 		xp: {
 			dailyRaid: flag(state.raid.active, XP_BONUS_PCT.dailyRaid, "Daily Raids"),
-			event: flag(
-				Boolean(state.xpEvent),
-				xpEventPct(state),
-				state.xpEvent ? `Event: ${state.xpEvent}` : "Event"
-			),
+			event: eventFlag(state),
 			friday: flag(
 				local.weekday === "Friday",
 				XP_BONUS_PCT.friday,

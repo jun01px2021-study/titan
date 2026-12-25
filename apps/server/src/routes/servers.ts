@@ -10,6 +10,7 @@
 //   /api/servers/sponsor/*  a sponsor picks the template of their server (./servers/sponsor)
 //   /api/servers/sponsored/*  the panel of a sponsored server's owner and co-admins (./servers/sponsored)
 //   POST /api/servers/auto-seed/next, /stop  Auto seed (./servers/auto-seed)
+//   /api/servers/boosts     Titan+ members boost a server (./servers/boosts)
 //   /api/servers/challenge  an empty server changes to what a player asks for (./servers/challenge)
 //   /api/servers/interested  who would play a server, playlist or mission (./servers/interested)
 //   /api/servers/queue      wait for players and connect together (./servers/queue)
@@ -19,6 +20,7 @@ import type { AppEnv } from "../lib/http";
 import { registerServersChatDirectory } from "../services/servers/chat-directory";
 import { adminRoutes } from "./servers/admin";
 import { autoSeedRoutes } from "./servers/auto-seed";
+import { boostsRoutes } from "./servers/boosts";
 import { challengeRoutes } from "./servers/challenge";
 import { favoritesRoutes } from "./servers/favorites";
 import { gameRoutes } from "./servers/game";
@@ -40,6 +42,7 @@ export const serversRoutes = new Hono<AppEnv>()
 	// Before the public catch-all GET /:id.
 	.route("/", favoritesRoutes)
 	.route("/auto-seed", autoSeedRoutes)
+	.route("/boosts", boostsRoutes)
 	.route("/challenge", challengeRoutes)
 	.route("/interested", interestedRoutes)
 	.route("/queue", queueRoutes)

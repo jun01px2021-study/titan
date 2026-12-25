@@ -1,7 +1,6 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { GAME_IDS, type GameId, type Reward } from "../types";
 import { dealLockerMatch, LOCKER_KINDS } from "./locker-match";
 import { betterCall } from "./payload-push";
 import { applyMove, type PlayRecord, startPlay, viewPlay } from "./play";
@@ -17,14 +16,22 @@ import {
 	WEEKLY_BONUS,
 	weeklyBonusBase,
 } from "./rewards";
-import { seededRng, streamRng } from "./rng";
+import { seededRng, streamRng, streamsOf } from "./test-rng";
+import { GAME_IDS, type GameId, type Reward, type RewardItem } from "./types";
 
+const PACK: RewardItem = {
+	id: "p",
+	image: "",
+	name: "EXP Pack",
+	quality: "Rare",
+	type: "",
+};
 const POOL: RewardPool = {
 	cosmetics: [
 		{ id: "c1", image: "", name: "Sample trail", quality: "Epic", type: "" },
 		{ id: "c2", image: "", name: "Sample paint", quality: "Rare", type: "" },
 	],
-	expPack: { id: "p", image: "", name: "EXP Pack", quality: "Rare", type: "" },
+	expPack: PACK,
 };
 
 const gemsOf = (rewards: readonly Reward[]) =>
@@ -32,7 +39,7 @@ const gemsOf = (rewards: readonly Reward[]) =>
 
 /** Plays one seed to the end the way a careful player would. */
 function playOut(game: GameId, seed: number): Reward[] {
-	let record: PlayRecord = startPlay(game, "sim", seed);
+	let record: PlayRecord = startPlay(game, "sim", streamsOf(seed));
 	if (game === "locker-match") {
 		const { lockers } = dealLockerMatch(streamRng(seed, 0));
 		const order = LOCKER_KINDS.flatMap((kind) =>
@@ -128,6 +135,17 @@ describe("rollRewards", () => {
 			expect(items).toHaveLength(1);
 		}
 	});
+
+	test("without an EXP Pack in the catalogue the rest still pays the same", () => {
+		const pool = { ...POOL, expPack: null };
+		expect(weeklyBonusBase(pool)).toEqual(weeklyBonusBase(POOL).slice(0, 2));
+		for (let seed = 1; seed <= 500; seed += 1) {
+			const full = rollRewards("supply-drop", 1, seededRng(seed), POOL);
+			expect(rollRewards("supply-drop", 1, seededRng(seed), pool)).toEqual(
+				full.filter((r) => r.kind !== "item" || r.item.id !== "p")
+			);
+		}
+	});
 });
 
 describe("the budget of a coin", () => {
@@ -166,7 +184,7 @@ describe("addToBalances", () => {
 		const after = addToBalances(before, [
 			{ amount: 24, kind: "gems" },
 			{ amount: 60, kind: "xp" },
-			{ item: POOL.expPack, kind: "item" },
+			{ item: PACK, kind: "item" },
 		]);
 		expect(after).toEqual({ gems: 124, xp: 1060 });
 		expect(before).toEqual({ gems: 100, xp: 1000 });
@@ -179,7 +197,7 @@ describe("describeRewards", () => {
 			describeRewards([
 				{ amount: 22, kind: "gems" },
 				{ amount: 50, kind: "xp" },
-				{ item: POOL.expPack, kind: "item" },
+				{ item: PACK, kind: "item" },
 			])
 		).toBe("22 gems, 50 XP, EXP Pack");
 		expect(describeRewards([{ amount: 1, kind: "gems" }])).toBe("1 gem");

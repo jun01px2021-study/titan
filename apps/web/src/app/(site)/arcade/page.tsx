@@ -197,6 +197,12 @@ export default async function ArcadePage() {
 			<SectionVisit section="arcade">
 				<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 					<GameCard
+						art="/art/tf2/skins/resupply-locker.webp"
+						description="One free coin a day for three short games. Every play pays gems and XP. Nothing is staked."
+						href="/arcade/daily"
+						title="Daily Games"
+					/>
+					<GameCard
 						art="/art/site/lottery.svg"
 						description="Weekly draw. One lucky coin per ticket."
 						footer={

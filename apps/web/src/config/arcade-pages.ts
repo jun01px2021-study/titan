@@ -1,4 +1,5 @@
 import {
+	CalendarCheckIcon,
 	CherryIcon,
 	CloverIcon,
 	ClubIcon,
@@ -50,6 +51,19 @@ export const ARCADE_CHILDREN: NavChild[] = [
 		icon: FishIcon,
 		keywords: ["fishing", "fish", "pond", "catch"],
 		title: "The Old Pond",
+	},
+	{
+		adultOnly: true,
+		href: "/arcade/daily",
+		icon: CalendarCheckIcon,
+		keywords: [
+			"daily coin",
+			"free game",
+			"supply drop",
+			"payload push",
+			"locker match",
+		],
+		title: "Daily Games",
 	},
 	{
 		adultOnly: true,

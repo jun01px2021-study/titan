@@ -1,8 +1,8 @@
-// One play, the way the server should keep it: the game, a secret seed and
-// the list of choices the player sent. The board and the rewards are worked
-// out from those three every time, so a play can be replayed and checked, and
-// the browser never holds anything it has not earned the right to see.
-import type { GameId, GameMove, PlayResult, PlayView } from "../types";
+// One play, the way the server keeps it: the game, its secret random numbers
+// and the list of choices the player sent. The board and the rewards are
+// worked out from those three every time, so a play can be replayed and
+// checked, and the browser never holds anything it has not earned the right
+// to see.
 import {
 	dealLockerMatch,
 	type LockerMatchMove,
@@ -16,21 +16,22 @@ import {
 	viewPayloadPush,
 } from "./payload-push";
 import { type RewardPool, rollRewards } from "./rewards";
-import { streamRng } from "./rng";
+import type { Streams } from "./rng";
 import {
 	dealSupplyDrop,
 	type SupplyDropMove,
 	supplyDropLegal,
 	viewSupplyDrop,
 } from "./supply-drop";
+import type { GameId, GameMove, PlayResult, PlayView } from "./types";
 
 const BOARD_STREAM = 0;
 const REWARD_STREAM = 1;
 
 interface RecordBase {
 	id: string;
-	/** Server only. Drawn from a cryptographic source, one per play. */
-	seed: number;
+	/** Server only: the random numbers this play is dealt from. */
+	streams: Streams;
 }
 
 export type PlayRecord =
@@ -38,8 +39,12 @@ export type PlayRecord =
 	| (RecordBase & { game: "payload-push"; moves: PayloadPushMove[] })
 	| (RecordBase & { game: "locker-match"; moves: LockerMatchMove[] });
 
-export function startPlay(game: GameId, id: string, seed: number): PlayRecord {
-	return { game, id, moves: [], seed };
+export function startPlay(
+	game: GameId,
+	id: string,
+	streams: Streams
+): PlayRecord {
+	return { game, id, moves: [], streams };
 }
 
 const finish = (
@@ -47,7 +52,7 @@ const finish = (
 	done: boolean,
 	outcome: number,
 	pool: RewardPool
-): { done: boolean; id: string; result: PlayResult | null } => ({
+): { done: boolean; id: string; result: PlayResult | null; turn: number } => ({
 	done,
 	id: record.id,
 	result: done
@@ -56,16 +61,17 @@ const finish = (
 				rewards: rollRewards(
 					record.game,
 					outcome,
-					streamRng(record.seed, REWARD_STREAM),
+					record.streams(REWARD_STREAM),
 					pool
 				),
 			}
 		: null,
+	turn: record.moves.length,
 });
 
 /** What the browser gets: the public board, and the result once it is over. */
 export function viewPlay(record: PlayRecord, pool: RewardPool): PlayView {
-	const rng = streamRng(record.seed, BOARD_STREAM);
+	const rng = record.streams(BOARD_STREAM);
 	if (record.game === "supply-drop") {
 		const view = viewSupplyDrop(dealSupplyDrop(rng), record.moves);
 		return {
@@ -99,7 +105,7 @@ export function applyMove(
 	record: PlayRecord,
 	move: GameMove
 ): PlayRecord | null {
-	const rng = streamRng(record.seed, BOARD_STREAM);
+	const rng = record.streams(BOARD_STREAM);
 	if (record.game === "supply-drop") {
 		return "crate" in move && supplyDropLegal(record.moves, move)
 			? { ...record, moves: [...record.moves, { crate: move.crate }] }

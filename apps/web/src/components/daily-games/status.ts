@@ -1,5 +1,8 @@
 // What the coin panel says, worked out from the state the server sent.
-import type { DailyGamesState, GameId } from "./types";
+import type {
+	DailyGamesState,
+	GameId,
+} from "@hype/contracts/daily-games/types";
 
 export type CoinStatus =
 	/** Today's coin is waiting. */

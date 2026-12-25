@@ -34,6 +34,8 @@ import { api } from "@/lib/api-client";
 import { isTfClass } from "@/lib/class-avatar";
 import { serverDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
+import { BoostBadge } from "./boosts/boost-badge";
+import { ServerBoostPanel } from "./boosts/server-boost-panel";
 import { InterestedPanel } from "./interested/interested-panel";
 import { locationOf } from "./locations";
 import { mapHref } from "./rotation-model";
@@ -178,6 +180,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 							{server.countryId} #{server.id} · {server.address}
 						</span>
 						{server.sponsor ? <SponsorChip sponsor={server.sponsor} /> : null}
+						{server.boost ? <BoostBadge boost={server.boost} /> : null}
 					</span>
 				}
 				title={s?.hostname ?? server.address}
@@ -188,6 +191,7 @@ export function ServerDetail({ initial }: { initial: ServerDetailResponse }) {
 				/>
 			) : null}
 			<NowAndNext server={server} />
+			<ServerBoostPanel server={server} />
 			<ServerFacts server={server} />
 			<Card className="gap-0 py-0">
 				<CardHeader className="py-3">

@@ -1,5 +1,10 @@
 "use client";
 
+import {
+	BONUS_ONE_IN,
+	REWARD_TIERS,
+} from "@hype/contracts/daily-games/rewards";
+import { type DailyWeek, GAME_IDS } from "@hype/contracts/daily-games/types";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -22,8 +27,6 @@ import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CurrencyIcon } from "@/components/core/currency-icon";
 import { GAMES } from "./games";
 import { RewardWords } from "./reward-words";
-import { BONUS_ONE_IN, REWARD_TIERS } from "./rules/rewards";
-import { type DailyWeek, GAME_IDS } from "./types";
 
 /** The gem, then "8 to 12" or "150". */
 function GemRange({ range: [min, max] }: { range: readonly [number, number] }) {
@@ -44,7 +47,9 @@ function GemRange({ range: [min, max] }: { range: readonly [number, number] }) {
 export function RewardsDialog({ week }: { week: DailyWeek }) {
 	return (
 		<Dialog>
-			<DialogTrigger render={<Button variant="outline" />}>
+			<DialogTrigger
+				render={<Button className="max-sm:h-11" variant="outline" />}
+			>
 				Rewards and odds
 			</DialogTrigger>
 			<DialogContent className="sm:max-w-xl">

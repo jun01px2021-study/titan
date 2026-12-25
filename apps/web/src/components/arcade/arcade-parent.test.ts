@@ -8,6 +8,7 @@ describe("arcade back link", () => {
 	test("a game goes back to the Arcade", () => {
 		for (const game of [
 			"climb",
+			"daily",
 			"farm",
 			"mine",
 			"fishing",

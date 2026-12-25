@@ -1,6 +1,5 @@
+import type { GameId } from "@hype/contracts/daily-games/types";
 import { cn } from "@hype/ui/lib/utils";
-
-import type { GameId } from "../types";
 
 /** The brass of the daily coin. It carries its own colours in both themes. */
 export const BRASS = {

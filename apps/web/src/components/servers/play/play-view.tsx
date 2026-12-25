@@ -10,6 +10,7 @@ import { ServersStorm } from "@/components/storms/storms-lazy";
 import { prefersReducedMotion } from "@/lib/a11y";
 import type { TfClass } from "@/lib/class-avatar";
 import { countLabel } from "@/lib/format";
+import { BOOSTS_HREF } from "../boosts/boosts-model";
 import { bestRow, type Row } from "../browser-model";
 import { DenseList } from "../dense-list";
 import { livePick } from "../lobby/lobby-look";
@@ -332,12 +333,17 @@ export function PlayView({
 			/>
 			<ServersStorm connectUrl={quick?.server.connectUrl ?? null} />
 			<section aria-labelledby="servers-title" className="space-y-3">
-				<h2
-					className="font-display font-extrabold text-2xl uppercase"
-					id="servers-title"
-				>
-					Servers
-				</h2>
+				<div className="flex items-baseline justify-between gap-4">
+					<h2
+						className="font-display font-extrabold text-2xl uppercase"
+						id="servers-title"
+					>
+						Servers
+					</h2>
+					<Link className={footLink} href={BOOSTS_HREF}>
+						Boosts
+					</Link>
+				</div>
 				<DenseList
 					favorites={favorites}
 					none={none}

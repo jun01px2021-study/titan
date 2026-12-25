@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 
 import { RelativeTime } from "@/components/site/relative-time";
 
+import { BoostBadge } from "./boosts/boost-badge";
 import type { Row } from "./browser-model";
 import { FavoriteStar } from "./favorite-toggle";
 import { MapPicture } from "./map-picture";
@@ -111,7 +112,7 @@ function Seats({ row }: { row: Row }) {
 
 function Badges({ row }: { row: Row }) {
 	const s = row.server.state;
-	const { sponsor } = row.server;
+	const { boost, sponsor } = row.server;
 	return (
 		<>
 			{/* #1191: wide enough for a name plus its status tag ("is AFK"). A narrow list has it on its own line (SponsorLine). */}
@@ -121,6 +122,7 @@ function Badges({ row }: { row: Row }) {
 					sponsor={sponsor}
 				/>
 			) : null}
+			{boost ? <BoostBadge boost={boost} /> : null}
 			{row.server.featured ? (
 				<Badge
 					className="shrink-0 bg-brand/20 text-foreground"

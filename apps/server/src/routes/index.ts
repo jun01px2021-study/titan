@@ -31,6 +31,7 @@ import { commerceRoutes } from "./commerce";
 import { contentRoutes } from "./content";
 import { contestRoutes } from "./contests";
 import { coreRoutes } from "./core";
+import { dailyGamesRoutes } from "./daily-games";
 import { discordRoutes } from "./discord";
 import { eventsRoutes } from "./events";
 import { factionsRoutes } from "./factions";
@@ -168,6 +169,8 @@ export const apiRoutes = new Hono<AppEnv>()
 	.route("/farm/defence", farmDefenceRoutes)
 	.route("/mine", mineRoutes)
 	.route("/fishing", fishingRoutes)
+	.use("/arcade/daily/*", arcadeGate)
+	.route("/arcade/daily", dailyGamesRoutes)
 	.use("/fortune/*", arcadeGate)
 	.route("/fortune", fortuneRoutes)
 	.route("/guilds", guildsRoutes)

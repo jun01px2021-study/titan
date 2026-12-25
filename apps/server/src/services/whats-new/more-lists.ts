@@ -20,6 +20,7 @@ const EVENT_AHEAD_MS = 6 * DAY_MS;
 
 /** When each arcade game opened, by its page: add a line when a game opens. */
 const ARCADE_GAMES: readonly NewItem[] = [
+	{ at: new Date("2026-12-25T00:00:00.000Z"), id: "/arcade/daily" },
 	{ at: new Date("2026-12-17T00:00:00.000Z"), id: "/arcade/fortune" },
 ];
 

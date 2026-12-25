@@ -126,6 +126,13 @@ export const GAME_PERKS: Perk[] = [
 		title: "Reserved slots",
 	},
 	{
+		art: "/art/tf2/skins/resupply-locker.webp",
+		description:
+			"Boost two servers, or one twice. Everyone on a server you boost earns 20% more XP for 48 hours. You can place each boost again after 7 days. If your Titan+ ends, they sleep until you have it again.",
+		rarity: "legendary",
+		title: "2 server boosts",
+	},
+	{
 		art: "/art/tf2/supply-crate-key.webp",
 		command: "!trade",
 		description:

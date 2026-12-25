@@ -5865,6 +5865,779 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/arcade/daily": {
+			"get": {
+				"operationId": "get_api_arcade_daily",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"state": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"balances": {"type":"object","properties":{"gems":{"type":"number"},"xp":{"type":"number"}},"required":["gems","xp"],"additionalProperties":false},
+														"claimedToday": {"type":"boolean"},
+														"coins": {"type":"number"},
+														"daysInRow": {"type":"number"},
+														"games": {
+															"type": "array",
+															"items": {
+																"type": "object",
+																"properties": {
+																	"id": {"type":"string","enum":["supply-drop","payload-push","locker-match"]},
+																	"playedToday": {
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																				"required": ["outcome","rewards"],
+																				"additionalProperties": false
+																			},
+																			{"type":"null"}
+																		]
+																	}
+																},
+																"required": ["id","playedToday"],
+																"additionalProperties": false
+															}
+														},
+														"maxCoins": {"type":"number"},
+														"missedDays": {"type":"number"},
+														"nextResetAt": {"type":"string"},
+														"openPlay": {
+															"anyOf": [
+																{
+																	"oneOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"done": {"type":"boolean"},
+																				"id": {"type":"string"},
+																				"result": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																							"required": ["outcome","rewards"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"turn": {"type":"number"},
+																				"board": {"type":"object","properties":{"crates":{"type":"array","items":{"anyOf":[{"type":"string","enum":["small","good","big"]},{"type":"null"}]}},"picked":{"type":["number","null"]}},"required":["crates","picked"],"additionalProperties":false},
+																				"game": {"type":"string","const":"supply-drop"}
+																			},
+																			"required": ["done","id","result","turn","board","game"],
+																			"additionalProperties": false
+																		},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"done": {"type":"boolean"},
+																				"id": {"type":"string"},
+																				"result": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																							"required": ["outcome","rewards"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"turn": {"type":"number"},
+																				"board": {"type":"object","properties":{"checkpoints":{"type":"number"},"position":{"type":"number"},"signs":{"type":"array","items":{"type":"number"}},"stopped":{"type":"boolean"}},"required":["checkpoints","position","signs","stopped"],"additionalProperties":false},
+																				"game": {"type":"string","const":"payload-push"}
+																			},
+																			"required": ["done","id","result","turn","board","game"],
+																			"additionalProperties": false
+																		},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"done": {"type":"boolean"},
+																				"id": {"type":"string"},
+																				"result": {
+																					"anyOf": [
+																						{
+																							"type": "object",
+																							"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																							"required": ["outcome","rewards"],
+																							"additionalProperties": false
+																						},
+																						{"type":"null"}
+																					]
+																				},
+																				"turn": {"type":"number"},
+																				"board": {"type":"object","properties":{"lockers":{"type":"array","items":{"anyOf":[{"type":"string","enum":["sandvich","key","bottle","gift"]},{"type":"null"}]}},"matched":{"type":"array","items":{"type":"boolean"}},"miss":{"anyOf":[{"type":"array","prefixItems":[{"type":"number"},{"type":"number"}],"items":false,"minItems":2,"maxItems":2},{"type":"null"}]},"open":{"type":["number","null"]},"pairs":{"type":"number"},"triesLeft":{"type":"number"}},"required":["lockers","matched","miss","open","pairs","triesLeft"],"additionalProperties":false},
+																				"game": {"type":"string","const":"locker-match"}
+																			},
+																			"required": ["done","id","result","turn","board","game"],
+																			"additionalProperties": false
+																		}
+																	]
+																},
+																{"type":"null"}
+															]
+														},
+														"week": {
+															"type": "object",
+															"properties": {
+																"bonus": {"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}},
+																"bonusCosmeticOneIn": {"type":"number"},
+																"completed": {"type":"number"},
+																"size": {"type":"number"},
+																"stamps": {"type":"array","items":{"type":"string"}}
+															},
+															"required": ["bonus","bonusCosmeticOneIn","completed","size","stamps"],
+															"additionalProperties": false
+														}
+													},
+													"required": ["balances","claimedToday","coins","daysInRow","games","maxCoins","missedDays","nextResetAt","openPlay","week"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"weeklyBonus": {"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}
+									},
+									"required": ["state","weeklyBonus"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["daily-games"],
+				"summary": "Your daily coins, week card, today's games and any open play (state is null when signed out)"
+			}
+		},
+		"/api/arcade/daily/claim": {
+			"post": {
+				"operationId": "post_api_arcade_daily_claim",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"state": {
+											"type": "object",
+											"properties": {
+												"balances": {"type":"object","properties":{"gems":{"type":"number"},"xp":{"type":"number"}},"required":["gems","xp"],"additionalProperties":false},
+												"claimedToday": {"type":"boolean"},
+												"coins": {"type":"number"},
+												"daysInRow": {"type":"number"},
+												"games": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"id": {"type":"string","enum":["supply-drop","payload-push","locker-match"]},
+															"playedToday": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																		"required": ["outcome","rewards"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
+														},
+														"required": ["id","playedToday"],
+														"additionalProperties": false
+													}
+												},
+												"maxCoins": {"type":"number"},
+												"missedDays": {"type":"number"},
+												"nextResetAt": {"type":"string"},
+												"openPlay": {
+													"anyOf": [
+														{
+															"oneOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"done": {"type":"boolean"},
+																		"id": {"type":"string"},
+																		"result": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"required": ["outcome","rewards"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"turn": {"type":"number"},
+																		"board": {"type":"object","properties":{"crates":{"type":"array","items":{"anyOf":[{"type":"string","enum":["small","good","big"]},{"type":"null"}]}},"picked":{"type":["number","null"]}},"required":["crates","picked"],"additionalProperties":false},
+																		"game": {"type":"string","const":"supply-drop"}
+																	},
+																	"required": ["done","id","result","turn","board","game"],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"done": {"type":"boolean"},
+																		"id": {"type":"string"},
+																		"result": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"required": ["outcome","rewards"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"turn": {"type":"number"},
+																		"board": {"type":"object","properties":{"checkpoints":{"type":"number"},"position":{"type":"number"},"signs":{"type":"array","items":{"type":"number"}},"stopped":{"type":"boolean"}},"required":["checkpoints","position","signs","stopped"],"additionalProperties":false},
+																		"game": {"type":"string","const":"payload-push"}
+																	},
+																	"required": ["done","id","result","turn","board","game"],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"done": {"type":"boolean"},
+																		"id": {"type":"string"},
+																		"result": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"required": ["outcome","rewards"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"turn": {"type":"number"},
+																		"board": {"type":"object","properties":{"lockers":{"type":"array","items":{"anyOf":[{"type":"string","enum":["sandvich","key","bottle","gift"]},{"type":"null"}]}},"matched":{"type":"array","items":{"type":"boolean"}},"miss":{"anyOf":[{"type":"array","prefixItems":[{"type":"number"},{"type":"number"}],"items":false,"minItems":2,"maxItems":2},{"type":"null"}]},"open":{"type":["number","null"]},"pairs":{"type":"number"},"triesLeft":{"type":"number"}},"required":["lockers","matched","miss","open","pairs","triesLeft"],"additionalProperties":false},
+																		"game": {"type":"string","const":"locker-match"}
+																	},
+																	"required": ["done","id","result","turn","board","game"],
+																	"additionalProperties": false
+																}
+															]
+														},
+														{"type":"null"}
+													]
+												},
+												"week": {
+													"type": "object",
+													"properties": {
+														"bonus": {"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}},
+														"bonusCosmeticOneIn": {"type":"number"},
+														"completed": {"type":"number"},
+														"size": {"type":"number"},
+														"stamps": {"type":"array","items":{"type":"string"}}
+													},
+													"required": ["bonus","bonusCosmeticOneIn","completed","size","stamps"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["balances","claimedToday","coins","daysInRow","games","maxCoins","missedDays","nextResetAt","openPlay","week"],
+											"additionalProperties": false
+										},
+										"weeklyBonus": {"anyOf":[{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}},{"type":"null"}]}
+									},
+									"required": ["state","weeklyBonus"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BANNED`","x-error-codes":["BANNED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PROFILE_NOT_FOUND`","x-error-codes":["PROFILE_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_CLAIMED`; `POCKET_FULL`; `DAILY_GAMES_BUSY`","x-error-codes":["ALREADY_CLAIMED","POCKET_FULL","DAILY_GAMES_BUSY"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["daily-games"],
+				"summary": "Claim today's coin, once per UTC day; the 7th stamp pays the weekly bonus",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/arcade/daily/plays": {
+			"post": {
+				"operationId": "post_api_arcade_daily_plays",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"play": {
+											"oneOf": [
+												{
+													"type": "object",
+													"properties": {
+														"done": {"type":"boolean"},
+														"id": {"type":"string"},
+														"result": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"required": ["outcome","rewards"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"turn": {"type":"number"},
+														"board": {"type":"object","properties":{"crates":{"type":"array","items":{"anyOf":[{"type":"string","enum":["small","good","big"]},{"type":"null"}]}},"picked":{"type":["number","null"]}},"required":["crates","picked"],"additionalProperties":false},
+														"game": {"type":"string","const":"supply-drop"}
+													},
+													"required": ["done","id","result","turn","board","game"],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"done": {"type":"boolean"},
+														"id": {"type":"string"},
+														"result": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"required": ["outcome","rewards"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"turn": {"type":"number"},
+														"board": {"type":"object","properties":{"checkpoints":{"type":"number"},"position":{"type":"number"},"signs":{"type":"array","items":{"type":"number"}},"stopped":{"type":"boolean"}},"required":["checkpoints","position","signs","stopped"],"additionalProperties":false},
+														"game": {"type":"string","const":"payload-push"}
+													},
+													"required": ["done","id","result","turn","board","game"],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"done": {"type":"boolean"},
+														"id": {"type":"string"},
+														"result": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"required": ["outcome","rewards"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"turn": {"type":"number"},
+														"board": {"type":"object","properties":{"lockers":{"type":"array","items":{"anyOf":[{"type":"string","enum":["sandvich","key","bottle","gift"]},{"type":"null"}]}},"matched":{"type":"array","items":{"type":"boolean"}},"miss":{"anyOf":[{"type":"array","prefixItems":[{"type":"number"},{"type":"number"}],"items":false,"minItems":2,"maxItems":2},{"type":"null"}]},"open":{"type":["number","null"]},"pairs":{"type":"number"},"triesLeft":{"type":"number"}},"required":["lockers","matched","miss","open","pairs","triesLeft"],"additionalProperties":false},
+														"game": {"type":"string","const":"locker-match"}
+													},
+													"required": ["done","id","result","turn","board","game"],
+													"additionalProperties": false
+												}
+											]
+										},
+										"state": {
+											"type": "object",
+											"properties": {
+												"balances": {"type":"object","properties":{"gems":{"type":"number"},"xp":{"type":"number"}},"required":["gems","xp"],"additionalProperties":false},
+												"claimedToday": {"type":"boolean"},
+												"coins": {"type":"number"},
+												"daysInRow": {"type":"number"},
+												"games": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"id": {"type":"string","enum":["supply-drop","payload-push","locker-match"]},
+															"playedToday": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																		"required": ["outcome","rewards"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
+														},
+														"required": ["id","playedToday"],
+														"additionalProperties": false
+													}
+												},
+												"maxCoins": {"type":"number"},
+												"missedDays": {"type":"number"},
+												"nextResetAt": {"type":"string"},
+												"openPlay": {
+													"anyOf": [
+														{
+															"oneOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"done": {"type":"boolean"},
+																		"id": {"type":"string"},
+																		"result": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"required": ["outcome","rewards"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"turn": {"type":"number"},
+																		"board": {"type":"object","properties":{"crates":{"type":"array","items":{"anyOf":[{"type":"string","enum":["small","good","big"]},{"type":"null"}]}},"picked":{"type":["number","null"]}},"required":["crates","picked"],"additionalProperties":false},
+																		"game": {"type":"string","const":"supply-drop"}
+																	},
+																	"required": ["done","id","result","turn","board","game"],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"done": {"type":"boolean"},
+																		"id": {"type":"string"},
+																		"result": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"required": ["outcome","rewards"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"turn": {"type":"number"},
+																		"board": {"type":"object","properties":{"checkpoints":{"type":"number"},"position":{"type":"number"},"signs":{"type":"array","items":{"type":"number"}},"stopped":{"type":"boolean"}},"required":["checkpoints","position","signs","stopped"],"additionalProperties":false},
+																		"game": {"type":"string","const":"payload-push"}
+																	},
+																	"required": ["done","id","result","turn","board","game"],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"done": {"type":"boolean"},
+																		"id": {"type":"string"},
+																		"result": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"required": ["outcome","rewards"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"turn": {"type":"number"},
+																		"board": {"type":"object","properties":{"lockers":{"type":"array","items":{"anyOf":[{"type":"string","enum":["sandvich","key","bottle","gift"]},{"type":"null"}]}},"matched":{"type":"array","items":{"type":"boolean"}},"miss":{"anyOf":[{"type":"array","prefixItems":[{"type":"number"},{"type":"number"}],"items":false,"minItems":2,"maxItems":2},{"type":"null"}]},"open":{"type":["number","null"]},"pairs":{"type":"number"},"triesLeft":{"type":"number"}},"required":["lockers","matched","miss","open","pairs","triesLeft"],"additionalProperties":false},
+																		"game": {"type":"string","const":"locker-match"}
+																	},
+																	"required": ["done","id","result","turn","board","game"],
+																	"additionalProperties": false
+																}
+															]
+														},
+														{"type":"null"}
+													]
+												},
+												"week": {
+													"type": "object",
+													"properties": {
+														"bonus": {"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}},
+														"bonusCosmeticOneIn": {"type":"number"},
+														"completed": {"type":"number"},
+														"size": {"type":"number"},
+														"stamps": {"type":"array","items":{"type":"string"}}
+													},
+													"required": ["bonus","bonusCosmeticOneIn","completed","size","stamps"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["balances","claimedToday","coins","daysInRow","games","maxCoins","missedDays","nextResetAt","openPlay","week"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["play","state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BANNED`","x-error-codes":["BANNED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PROFILE_NOT_FOUND`","x-error-codes":["PROFILE_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAY_OPEN`; `PLAYED_TODAY`; `NO_DAILY_COIN`; `DAILY_GAMES_BUSY`","x-error-codes":["PLAY_OPEN","PLAYED_TODAY","NO_DAILY_COIN","DAILY_GAMES_BUSY"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["daily-games"],
+				"summary": "Spend one daily coin on a game; each game once per UTC day",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"game":{"type":"string","enum":["supply-drop","payload-push","locker-match"]}},"required":["game"],"additionalProperties":false}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/arcade/daily/plays/{id}/moves": {
+			"post": {
+				"operationId": "post_api_arcade_daily_plays_id_moves",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"play": {
+											"oneOf": [
+												{
+													"type": "object",
+													"properties": {
+														"done": {"type":"boolean"},
+														"id": {"type":"string"},
+														"result": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"required": ["outcome","rewards"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"turn": {"type":"number"},
+														"board": {"type":"object","properties":{"crates":{"type":"array","items":{"anyOf":[{"type":"string","enum":["small","good","big"]},{"type":"null"}]}},"picked":{"type":["number","null"]}},"required":["crates","picked"],"additionalProperties":false},
+														"game": {"type":"string","const":"supply-drop"}
+													},
+													"required": ["done","id","result","turn","board","game"],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"done": {"type":"boolean"},
+														"id": {"type":"string"},
+														"result": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"required": ["outcome","rewards"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"turn": {"type":"number"},
+														"board": {"type":"object","properties":{"checkpoints":{"type":"number"},"position":{"type":"number"},"signs":{"type":"array","items":{"type":"number"}},"stopped":{"type":"boolean"}},"required":["checkpoints","position","signs","stopped"],"additionalProperties":false},
+														"game": {"type":"string","const":"payload-push"}
+													},
+													"required": ["done","id","result","turn","board","game"],
+													"additionalProperties": false
+												},
+												{
+													"type": "object",
+													"properties": {
+														"done": {"type":"boolean"},
+														"id": {"type":"string"},
+														"result": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																	"required": ["outcome","rewards"],
+																	"additionalProperties": false
+																},
+																{"type":"null"}
+															]
+														},
+														"turn": {"type":"number"},
+														"board": {"type":"object","properties":{"lockers":{"type":"array","items":{"anyOf":[{"type":"string","enum":["sandvich","key","bottle","gift"]},{"type":"null"}]}},"matched":{"type":"array","items":{"type":"boolean"}},"miss":{"anyOf":[{"type":"array","prefixItems":[{"type":"number"},{"type":"number"}],"items":false,"minItems":2,"maxItems":2},{"type":"null"}]},"open":{"type":["number","null"]},"pairs":{"type":"number"},"triesLeft":{"type":"number"}},"required":["lockers","matched","miss","open","pairs","triesLeft"],"additionalProperties":false},
+														"game": {"type":"string","const":"locker-match"}
+													},
+													"required": ["done","id","result","turn","board","game"],
+													"additionalProperties": false
+												}
+											]
+										},
+										"state": {
+											"type": "object",
+											"properties": {
+												"balances": {"type":"object","properties":{"gems":{"type":"number"},"xp":{"type":"number"}},"required":["gems","xp"],"additionalProperties":false},
+												"claimedToday": {"type":"boolean"},
+												"coins": {"type":"number"},
+												"daysInRow": {"type":"number"},
+												"games": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"id": {"type":"string","enum":["supply-drop","payload-push","locker-match"]},
+															"playedToday": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																		"required": ["outcome","rewards"],
+																		"additionalProperties": false
+																	},
+																	{"type":"null"}
+																]
+															}
+														},
+														"required": ["id","playedToday"],
+														"additionalProperties": false
+													}
+												},
+												"maxCoins": {"type":"number"},
+												"missedDays": {"type":"number"},
+												"nextResetAt": {"type":"string"},
+												"openPlay": {
+													"anyOf": [
+														{
+															"oneOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"done": {"type":"boolean"},
+																		"id": {"type":"string"},
+																		"result": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"required": ["outcome","rewards"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"turn": {"type":"number"},
+																		"board": {"type":"object","properties":{"crates":{"type":"array","items":{"anyOf":[{"type":"string","enum":["small","good","big"]},{"type":"null"}]}},"picked":{"type":["number","null"]}},"required":["crates","picked"],"additionalProperties":false},
+																		"game": {"type":"string","const":"supply-drop"}
+																	},
+																	"required": ["done","id","result","turn","board","game"],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"done": {"type":"boolean"},
+																		"id": {"type":"string"},
+																		"result": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"required": ["outcome","rewards"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"turn": {"type":"number"},
+																		"board": {"type":"object","properties":{"checkpoints":{"type":"number"},"position":{"type":"number"},"signs":{"type":"array","items":{"type":"number"}},"stopped":{"type":"boolean"}},"required":["checkpoints","position","signs","stopped"],"additionalProperties":false},
+																		"game": {"type":"string","const":"payload-push"}
+																	},
+																	"required": ["done","id","result","turn","board","game"],
+																	"additionalProperties": false
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"done": {"type":"boolean"},
+																		"id": {"type":"string"},
+																		"result": {
+																			"anyOf": [
+																				{
+																					"type": "object",
+																					"properties": {"outcome":{"type":"number"},"rewards":{"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}}},
+																					"required": ["outcome","rewards"],
+																					"additionalProperties": false
+																				},
+																				{"type":"null"}
+																			]
+																		},
+																		"turn": {"type":"number"},
+																		"board": {"type":"object","properties":{"lockers":{"type":"array","items":{"anyOf":[{"type":"string","enum":["sandvich","key","bottle","gift"]},{"type":"null"}]}},"matched":{"type":"array","items":{"type":"boolean"}},"miss":{"anyOf":[{"type":"array","prefixItems":[{"type":"number"},{"type":"number"}],"items":false,"minItems":2,"maxItems":2},{"type":"null"}]},"open":{"type":["number","null"]},"pairs":{"type":"number"},"triesLeft":{"type":"number"}},"required":["lockers","matched","miss","open","pairs","triesLeft"],"additionalProperties":false},
+																		"game": {"type":"string","const":"locker-match"}
+																	},
+																	"required": ["done","id","result","turn","board","game"],
+																	"additionalProperties": false
+																}
+															]
+														},
+														{"type":"null"}
+													]
+												},
+												"week": {
+													"type": "object",
+													"properties": {
+														"bonus": {"type":"array","items":{"oneOf":[{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"gems"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"amount":{"type":"number"},"kind":{"type":"string","const":"xp"}},"required":["amount","kind"],"additionalProperties":false},{"type":"object","properties":{"item":{"type":"object","properties":{"id":{"type":"string"},"image":{"type":"string"},"name":{"type":"string"},"quality":{"type":"string"},"type":{"type":"string"}},"required":["id","image","name","quality","type"],"additionalProperties":false},"kind":{"type":"string","const":"item"}},"required":["item","kind"],"additionalProperties":false}]}},
+														"bonusCosmeticOneIn": {"type":"number"},
+														"completed": {"type":"number"},
+														"size": {"type":"number"},
+														"stamps": {"type":"array","items":{"type":"string"}}
+													},
+													"required": ["bonus","bonusCosmeticOneIn","completed","size","stamps"],
+													"additionalProperties": false
+												}
+											},
+											"required": ["balances","claimedToday","coins","daysInRow","games","maxCoins","missedDays","nextResetAt","openPlay","week"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["play","state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BANNED`","x-error-codes":["BANNED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAY_NOT_FOUND`; `PROFILE_NOT_FOUND`","x-error-codes":["PLAY_NOT_FOUND","PROFILE_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAY_OVER`; `MOVE_NOT_ALLOWED`; `DAILY_GAMES_BUSY`","x-error-codes":["PLAY_OVER","MOVE_NOT_ALLOWED","DAILY_GAMES_BUSY"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["daily-games"],
+				"summary": "Make one choice in your open play; the last one pays it out",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"anyOf":[{"type":"object","properties":{"crate":{"type":"integer","minimum":0,"maximum":2},"turn":{"type":"integer","minimum":0,"maximum":100}},"required":["crate","turn"],"additionalProperties":false},{"type":"object","properties":{"guess":{"type":"string","enum":["higher","lower"]},"turn":{"type":"integer","minimum":0,"maximum":100}},"required":["guess","turn"],"additionalProperties":false},{"type":"object","properties":{"locker":{"type":"integer","minimum":0,"maximum":7},"turn":{"type":"integer","minimum":0,"maximum":100}},"required":["locker","turn"],"additionalProperties":false}]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/balance/{list}": {
 			"get": {
 				"operationId": "get_api_balance_list",
@@ -29104,7 +29877,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -30414,7 +31187,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -30551,7 +31324,7 @@
 																"type": "object",
 																"properties": {
 																	"id": {"type":"string"},
-																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																	"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																	"name": {"type":"string"},
 																	"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																	"server": {"type":"string"}
@@ -30693,7 +31466,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -30908,7 +31681,7 @@
 																	"type": "object",
 																	"properties": {
 																		"id": {"type":"string"},
-																		"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
+																		"kind": {"type":"string","enum":["advent","agent-tag","armageddon","art","basket-of-eggs","battlepass","birthday","blueprint","boss","bounty","card-set","challenge","challenge-set","chemistry","community-challenge","community-overtime","community-rank","contest","contract","daily-games","daily-streak","farm","fragment","gift_wrap","giftapult","hunt","kept-weapon","legend","level-up","loot","lunar-new-year","medal","mission","pet-present","player-contract","playtime","quest","rebirth","reward-chest","robot-head","season","stack-of-chests","starter-blueprint","team-contract","titan-plus","title","tournament","weekly-playtime","workshop"]},
 																		"name": {"type":"string"},
 																		"numbers": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 																		"server": {"type":"string"}
@@ -50487,6 +51260,91 @@
 			}
 		},
 		"/api/servers/auto-seed/stop": {"post":{"operationId":"post_api_servers_auto_seed_stop","responses":{"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},"tags":["servers"],"summary":"Stop Auto seed","security":[{"session":[]}],"x-required-role":"user"}},
+		"/api/servers/boosts": {
+			"get": {
+				"operationId": "get_api_servers_boosts",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"servers": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"boosts":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"placedAt":{"type":"string"},"player":{"type":"object","properties":{"avatar":{"type":"string"},"level":{"type":"number"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","level","name","nameColor","steamId"],"additionalProperties":{}}},"required":["id","placedAt","player"],"additionalProperties":false}},"map":{"type":"string"},"name":{"type":"string"},"players":{"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},"serverId":{"type":"string"},"slots":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xpEndsAt":{"type":["string","null"]}},
+												"required": ["boosts","map","name","players","serverId","slots","xpEndsAt"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["servers"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Boosted servers and who boosts them"
+			}
+		},
+		"/api/servers/boosts/{id}/remove": {
+			"post": {
+				"operationId": "post_api_servers_boosts_id_remove",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["servers"],
+				"summary": "Staff: take a boost off a server",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
+		"/api/servers/boosts/me": {
+			"get": {
+				"operationId": "get_api_servers_boosts_me",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {"schema":{"type":"object","properties":{"boosts":{"type":"array","items":{"type":"object","properties":{"freeAt":{"type":["string","null"]},"placedAt":{"type":["string","null"]},"server":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["freeAt","placedAt","server","slot"],"additionalProperties":false}},"plus":{"type":"boolean"},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}}},"required":["boosts","plus","servers"],"additionalProperties":false}}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "My server boosts",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/servers/boosts/slots/{slot}": {
+			"put": {
+				"operationId": "put_api_servers_boosts_slots_slot",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {"schema":{"type":"object","properties":{"boosts":{"type":"array","items":{"type":"object","properties":{"freeAt":{"type":["string","null"]},"placedAt":{"type":["string","null"]},"server":{"anyOf":[{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false},{"type":"null"}]},"slot":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["freeAt","placedAt","server","slot"],"additionalProperties":false}},"plus":{"type":"boolean"},"servers":{"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"],"additionalProperties":false}}},"required":["boosts","plus","servers"],"additionalProperties":false}}
+						},
+						"description": "Success"
+					},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLUS_REQUIRED`","x-error-codes":["PLUS_REQUIRED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BOOST_WAIT`: Placed less than 7 days ago","x-error-codes":["BOOST_WAIT"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["servers"],
+				"summary": "Place, move or remove one of my server boosts",
+				"parameters": [{"in":"path","name":"slot","required":true,"schema":{"type":"integer","minimum":1,"maximum":2}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"serverId":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{24}$"},{"type":"null"}]}},"required":["serverId"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/servers/challenge": {
 			"get": {
 				"operationId": "get_api_servers_challenge",

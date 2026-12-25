@@ -44,7 +44,7 @@ export function viewLockerMatch(
 	secret: LockerMatchSecret,
 	moves: readonly LockerMatchMove[]
 ): { board: LockerMatchBoard; done: boolean; outcome: number } {
-	const matched = secret.lockers.map(() => false);
+	const matched: boolean[] = secret.lockers.map(() => false);
 	let open: number | null = null;
 	let miss: [number, number] | null = null;
 	let tries = 0;

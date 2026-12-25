@@ -1,9 +1,8 @@
 import { plainText } from "@hype/contracts/colour-codes";
+import type { Reward } from "@hype/contracts/daily-games/types";
 import type { ReactNode } from "react";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
-
-import type { Reward } from "./types";
 
 function rewardPart(reward: Reward): ReactNode {
 	switch (reward.kind) {

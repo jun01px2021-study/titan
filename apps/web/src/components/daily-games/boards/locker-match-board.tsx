@@ -1,17 +1,17 @@
 "use client";
 
+import {
+	type LockerMatchBoard as Board,
+	type LockerKind,
+	type LockerMatchMove,
+	PAIRS,
+} from "@hype/contracts/daily-games/locker-match";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
 import { itemImageUrl } from "@/lib/items";
 
 import { LockerDoor } from "../art/locker-door";
-import {
-	type LockerMatchBoard as Board,
-	type LockerKind,
-	type LockerMatchMove,
-	PAIRS,
-} from "../rules/locker-match";
 
 const COLUMNS = 4;
 

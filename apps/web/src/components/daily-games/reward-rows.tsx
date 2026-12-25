@@ -1,5 +1,6 @@
 "use client";
 
+import type { Reward } from "@hype/contracts/daily-games/types";
 import type { Route } from "next";
 import Link from "next/link";
 import { CurrencyAmount } from "@/components/core/currency-amount";
@@ -7,8 +8,6 @@ import { CurrencyIcon } from "@/components/core/currency-icon";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
-
-import type { Reward } from "./types";
 
 const ICON_BOX = "flex size-11 shrink-0 items-center justify-center";
 
@@ -53,9 +52,10 @@ export function RewardRows({
 					return (
 						<Row
 							icon={
-								// No item id: the routes have not landed, so `id` is not
-								// known to be a catalog id yet.
-								<ItemTile item={{ ...reward.item, itemId: null }} size={44} />
+								<ItemTile
+									item={{ ...reward.item, itemId: reward.item.id }}
+									size={44}
+								/>
 							}
 							key={reward.item.id}
 							title={

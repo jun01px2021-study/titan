@@ -2,6 +2,7 @@
 // Shapes shared with native live in @hype/contracts/servers.
 import type { FlairLoadout } from "@hype/contracts/flair-catalog";
 import type { NameTags } from "@hype/contracts/name-tags";
+import type { ServerBoostMark } from "@hype/contracts/server-boosts-rules";
 import type { ServerPlaylist } from "@hype/contracts/server-rotation";
 import type {
 	DailyRaidInfo,
@@ -79,6 +80,11 @@ export interface ServerSponsor {
 export interface ServerView {
 	address: string;
 	alias: string;
+	/**
+	 * Who boosts this server (#429); null when nobody does. Only on the full
+	 * server list and the server page.
+	 */
+	boost?: ServerBoostMark | null;
 	connectUrl: string;
 	countryId: string;
 	dailyRaid: boolean;

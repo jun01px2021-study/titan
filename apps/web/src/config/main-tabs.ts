@@ -66,6 +66,7 @@ const MAIN_TAB_PAGES: {
 			"/profiles",
 			"/bans",
 			"/servers/parties",
+			"/servers/boosts",
 			"/emotes",
 		],
 		title: "Community",

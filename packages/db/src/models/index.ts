@@ -58,6 +58,8 @@ export * from "./commerce-sales";
 export * from "./commerce-vouchers";
 export * from "./content";
 export * from "./core";
+// Daily Games (#1812): the daily coin, the week card and the plays.
+export * from "./daily-games";
 export * from "./daily-quotes";
 export * from "./email";
 // What a player pays in gems to create an event (#396).
@@ -195,6 +197,8 @@ export * from "./servers/map-weeks";
 export * from "./servers/mission-loads";
 // Plugins admins upload, and how they stand on each server (titantf/titan#1749).
 export * from "./servers/plugin-uploads";
+// Boosts Titan+ members placed on servers (titantf/titan#429).
+export * from "./servers/server-boosts";
 export * from "./servers/server-console";
 export * from "./servers/server-files";
 export * from "./servers/server-plugins";

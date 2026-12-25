@@ -1,54 +1,83 @@
 /// <reference types="bun" />
 import { describe, expect, test } from "bun:test";
 
-import { SAMPLE_NOW, SAMPLE_STATES, sampleState } from "./sample-daily-games";
-import { blockedReason, coinStatus, gamesLeftToday, weekdayOf } from "./status";
-import type { DailyGamesState } from "./types";
+import type {
+	DailyGamesState,
+	PlayResult,
+} from "@hype/contracts/daily-games/types";
 
-const stateOf = (name: (typeof SAMPLE_STATES)[number]): DailyGamesState => {
-	const state = sampleState(name);
-	if (!state) {
-		throw new Error(`${name} is a signed-out sample`);
-	}
-	return state;
+import { blockedReason, coinStatus, gamesLeftToday, weekdayOf } from "./status";
+
+const NOW = Date.UTC(2026, 10, 30, 16, 48);
+const PLAYED: PlayResult = {
+	outcome: 1,
+	rewards: [
+		{ amount: 22, kind: "gems" },
+		{ amount: 50, kind: "xp" },
+	],
 };
 
+/** A player on 30 November 2026 who played the first `played` games. */
+const stateWith = (
+	played: number,
+	over: Partial<DailyGamesState>
+): DailyGamesState => ({
+	balances: { gems: 100, xp: 1000 },
+	claimedToday: true,
+	coins: 0,
+	daysInRow: 1,
+	games: (["supply-drop", "payload-push", "locker-match"] as const).map(
+		(id, index) => ({ id, playedToday: index < played ? PLAYED : null })
+	),
+	maxCoins: 3,
+	missedDays: 0,
+	nextResetAt: "2026-12-01T00:00:00.000Z",
+	openPlay: null,
+	week: {
+		bonus: [],
+		bonusCosmeticOneIn: 20,
+		completed: 0,
+		size: 7,
+		stamps: [],
+	},
+	...over,
+});
+
+const READY = stateWith(0, { coins: 2 });
+const UNCLAIMED = stateWith(0, { claimedToday: false, coins: 1 });
+const ALL_PLAYED = stateWith(3, { coins: 1 });
+const SPENT = stateWith(1, { coins: 0 });
+
 describe("coinStatus", () => {
-	test("each sample state lands on the status it is named for", () => {
-		expect(coinStatus(stateOf("ready"), SAMPLE_NOW)).toEqual({
-			coins: 2,
-			kind: "play",
-		});
-		expect(coinStatus(stateOf("unclaimed"), SAMPLE_NOW).kind).toBe("claim");
-		expect(coinStatus(stateOf("missed"), SAMPLE_NOW).kind).toBe("claim");
-		expect(coinStatus(stateOf("bonus-due"), SAMPLE_NOW).kind).toBe("claim");
-		expect(coinStatus(stateOf("all-played"), SAMPLE_NOW)).toEqual({
+	test("today's coin first, then the coins and the games that are left", () => {
+		expect(coinStatus(READY, NOW)).toEqual({ coins: 2, kind: "play" });
+		expect(coinStatus(UNCLAIMED, NOW).kind).toBe("claim");
+		expect(coinStatus({ ...UNCLAIMED, coins: 0 }, NOW).kind).toBe("claim");
+		expect(coinStatus(ALL_PLAYED, NOW)).toEqual({
 			coins: 1,
 			kind: "all-played",
 		});
-		expect(coinStatus(stateOf("week-complete"), SAMPLE_NOW).kind).toBe("play");
 	});
 
 	test("no coin left: the wait is the time to the reset, 7 h 12 min", () => {
-		expect(coinStatus(stateOf("spent"), SAMPLE_NOW)).toEqual({
+		expect(coinStatus(SPENT, NOW)).toEqual({
 			kind: "empty",
 			msLeft: (7 * 60 + 12) * 60_000,
 		});
 	});
 
 	test("a full pocket asks for a play before the claim", () => {
-		const state = { ...stateOf("unclaimed"), coins: 3 };
-		expect(coinStatus(state, SAMPLE_NOW).kind).toBe("pocket-full");
+		const state = { ...UNCLAIMED, coins: 3 };
+		expect(coinStatus(state, NOW).kind).toBe("pocket-full");
 	});
 });
 
 describe("blockedReason", () => {
 	test("played today wins over no coin; a coin and a fresh game is free", () => {
-		const spent = stateOf("spent");
-		expect(blockedReason(spent, "supply-drop")).toBe("played-today");
-		expect(blockedReason(spent, "payload-push")).toBe("no-coin");
-		expect(blockedReason(stateOf("ready"), "payload-push")).toBeNull();
-		expect(gamesLeftToday(stateOf("all-played"))).toEqual([]);
+		expect(blockedReason(SPENT, "supply-drop")).toBe("played-today");
+		expect(blockedReason(SPENT, "payload-push")).toBe("no-coin");
+		expect(blockedReason(READY, "payload-push")).toBeNull();
+		expect(gamesLeftToday(ALL_PLAYED)).toEqual([]);
 	});
 });
 
@@ -56,20 +85,5 @@ describe("weekdayOf", () => {
 	test("reads the day key as a UTC day", () => {
 		expect(weekdayOf("2026-11-30")).toBe("Mon");
 		expect(weekdayOf("2026-11-27")).toBe("Fri");
-	});
-});
-
-describe("sample states", () => {
-	test("every signed-in sample follows the account rules", () => {
-		for (const name of SAMPLE_STATES) {
-			const state = sampleState(name);
-			if (!state) {
-				continue;
-			}
-			expect(state.coins).toBeLessThanOrEqual(state.maxCoins);
-			expect(state.week.stamps.length).toBeLessThanOrEqual(state.week.size);
-			expect(state.games).toHaveLength(3);
-		}
-		expect(sampleState("signed-out")).toBeNull();
 	});
 });

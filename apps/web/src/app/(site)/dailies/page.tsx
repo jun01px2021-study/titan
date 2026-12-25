@@ -1,7 +1,11 @@
 // Legacy: the "Daily Tasks" modal (home.php / forum.php) + collect_daily*.php.
+import { isMinor } from "@hype/contracts/age";
+import type { DailyGamesResponse } from "@hype/contracts/daily-games/types";
 import type { Metadata } from "next";
 
 import { ContractsTabs } from "@/components/contracts-hub/contracts-header";
+import { DailyCoinCard } from "@/components/daily-games/daily-coin-card";
+import { type CoinStatus, coinStatus } from "@/components/daily-games/status";
 import { Dailies, type PlayStreak } from "@/components/progression/dailies";
 import { QuoteOfTheDay } from "@/components/progression/quote-of-the-day";
 import type { DailiesState } from "@/components/progression/types";
@@ -35,16 +39,31 @@ async function loadPlayStreak(me: Me): Promise<PlayStreak | null> {
 	};
 }
 
+/**
+ * Today's coin for Daily Games. Null for a player under 18, whom the game is
+ * not open to, and when it cannot be read: the tasks do not wait for it.
+ */
+async function loadCoin(me: Me): Promise<CoinStatus | null> {
+	if (isMinor(me.age?.bracket)) {
+		return null;
+	}
+	const daily = await apiGet<DailyGamesResponse>("/api/arcade/daily").catch(
+		() => null
+	);
+	return daily?.state ? coinStatus(daily.state, Date.now()) : null;
+}
+
 export default async function DailiesPage() {
 	const me = await getMe();
-	const [initial, playStreak] = me
+	const [initial, playStreak, coin] = me
 		? await Promise.all([
 				apiGetForPage<DailiesState>("/api/progression/dailies", undefined, {
 					callbackURL: "/dailies",
 				}),
 				loadPlayStreak(me),
+				loadCoin(me),
 			])
-		: [null, null];
+		: [null, null, null];
 	return (
 		<PageContainer>
 			<ContractsTabs view="dailies" />
@@ -53,6 +72,11 @@ export default async function DailiesPage() {
 				title="Daily tasks"
 			/>
 			{initial?.quote ? <QuoteOfTheDay quote={initial.quote} /> : null}
+			{coin ? (
+				<div className="mb-4">
+					<DailyCoinCard status={coin} />
+				</div>
+			) : null}
 			{initial ? (
 				<Dailies initial={initial} playStreak={playStreak} />
 			) : (

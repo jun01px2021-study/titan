@@ -46,6 +46,17 @@ const NOT_DROPPED = /gift|exppack|fragment|plus|chest/i;
 const COSMETIC_QUALITIES = ["Common", "Uncommon"];
 const COSMETIC_TYPE = "Cosmetic";
 
+/** The packs a drop can be (the cheapest one is taken). Daily Games uses it too. */
+export const EXP_PACK_FILTER = { function: EXP_PACK, price: { $gt: 0 } };
+
+/** The cosmetics a drop can be. Daily Games uses it too. */
+export const COSMETIC_DROP_FILTER = {
+	function: { $not: NOT_DROPPED },
+	price: { $gt: 0 },
+	quality: { $in: COSMETIC_QUALITIES },
+	type: COSMETIC_TYPE,
+};
+
 /** Whether a harvest can drop the item: the cosmetic pool of rollDropItem. */
 export const isFarmCosmetic = (item: {
 	function?: string | null;
@@ -75,19 +86,14 @@ export async function rollDropItem(
 ): Promise<{ id: ObjectId; name: string; quality: string } | null> {
 	const expPack = () =>
 		StoreItemModel.findOne(
-			{ function: EXP_PACK, price: { $gt: 0 } },
+			EXP_PACK_FILTER,
 			{ name: 1, quality: 1 },
 			{ session }
 		)
 			.sort({ price: 1, _id: 1 })
 			.lean<DropRow>();
 	const cosmetic = async () => {
-		const filter = {
-			function: { $not: NOT_DROPPED },
-			price: { $gt: 0 },
-			quality: { $in: COSMETIC_QUALITIES },
-			type: COSMETIC_TYPE,
-		};
+		const filter = COSMETIC_DROP_FILTER;
 		const count = await StoreItemModel.countDocuments(filter, { session });
 		if (count === 0) {
 			return null;

@@ -78,6 +78,7 @@ async function userWith(bracket: string): Promise<SessionUser> {
 }
 
 const ARCADE_PREFIXES = [
+	"/api/arcade/daily/",
 	"/api/casino/",
 	"/api/coinflip/",
 	"/api/fortune/",
