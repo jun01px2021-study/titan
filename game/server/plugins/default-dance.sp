@@ -146,13 +146,13 @@ void Dance_GestureSpeed(int client, float speed)
 	AcceptEntityInput(client, "RunScriptCode");
 }
 
-/** Ends the dance: normal gesture speed, the player's look back. stopMusic when it ends early. */
-void Dance_Stop(int client, bool stopMusic)
+/** Ends the dance: normal gesture speed, the player's look back. stopMusic when it ends early, newLife after a spawn. */
+void Dance_Stop(int client, bool stopMusic, bool newLife = false)
 {
 	delete g_hStop[client];
 	if (!g_bDancing[client])
 	{
-		Dance_Restore(client);
+		Dance_Restore(client, newLife);
 		return;
 	}
 	g_bDancing[client] = false;
@@ -161,7 +161,7 @@ void Dance_Stop(int client, bool stopMusic)
 		StopSound(client, SNDCHAN_AUTO, DANCE_MUSIC);
 	}
 	Dance_GestureSpeed(client, 1.0);
-	Dance_Restore(client);
+	Dance_Restore(client, newLife);
 }
 
 public Action Timer_Stop(Handle timer, int userid)
@@ -183,12 +183,13 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 	}
 }
 
+/** Also player_changeclass, which comes before the new class spawns. */
 public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0 && g_bDancing[client])
 	{
-		Dance_Stop(client, true);
+		Dance_Stop(client, true, StrEqual(name, "player_spawn"));
 	}
 }
 

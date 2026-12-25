@@ -81,7 +81,7 @@ public void OnPluginStart()
 	Dance_LoadGameData();
 	RegConsoleCmd("sm_smug", Command_Smug, "Does the Smug Dance.");
 	HookEvent("player_spawn", Event_PlayerSpawn);
-	HookEvent("player_death", Event_PlayerSpawn);
+	HookEvent("player_death", Event_PlayerDeath);
 	HookUserMessage(GetUserMessageId("PlayerTauntSoundLoopStart"), Hook_TauntMusic, true);
 	AddNormalSoundHook(Hook_Sound);
 }
@@ -134,10 +134,10 @@ public Action Command_Smug(int client, int args)
 	return Plugin_Handled;
 }
 
-void Smug_Stop(int client)
+void Smug_Stop(int client, bool newLife = false)
 {
 	g_bDancing[client] = false;
-	Dance_Restore(client);
+	Dance_Restore(client, newLife);
 }
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
@@ -167,7 +167,17 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	return Plugin_Continue;
 }
 
+/** Also after a class change in the spawn room, which is a new life without a death. */
 public void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client > 0 && g_bDancing[client])
+	{
+		Smug_Stop(client, true);
+	}
+}
+
+public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if (client > 0 && g_bDancing[client])

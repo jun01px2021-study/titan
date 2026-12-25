@@ -82,6 +82,7 @@ public void OnPluginStart()
 	RegServerCmd("dsg_aim", Command_Aim);
 	RegServerCmd("dsg_cloak", Command_Cloak);
 	RegServerCmd("dsg_left", Command_Left);
+	Dance_Commands();
 	ConVar stress = FindConVar("sv_stressbots");
 	if (stress != null)
 	{
@@ -94,6 +95,7 @@ public void OnPluginStart()
 
 #include "spy-disguise/sent.sp"
 #include "spy-disguise/items.sp"
+#include "spy-disguise/dance.sp"
 
 /* --------------------------------- the bots -------------------------------- */
 

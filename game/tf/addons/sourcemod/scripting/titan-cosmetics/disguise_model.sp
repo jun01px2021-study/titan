@@ -28,8 +28,6 @@ static int s_iForEnemies[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 static int s_iForFriends[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 /** The plain body is hidden by this file now. */
 static bool s_bHidden[MAXPLAYERS + 1];
-/** It was, some time: only then can a dance have saved that and put it back (DisguiseModel_Check). */
-static bool s_bWasHidden[MAXPLAYERS + 1];
 
 /** The disguise is on, or its target lives and may have changed. */
 void DisguiseModel_Copy(int spy, int target, bool first)
@@ -196,7 +194,6 @@ static void DisguiseModel_Cover(int spy)
 	SetEntProp(EntRefToEntIndex(s_iForFriends[spy]), Prop_Send, "m_nSkin", skin);
 	SetEntProp(spy, Prop_Send, "m_nRenderFX", SKIN_RENDERFX_HIDDEN);
 	s_bHidden[spy] = true;
-	s_bWasHidden[spy] = true;
 }
 
 /** The Spy as their own team knows them, on the bones of the hidden body; -1 when it cannot be made now. */
@@ -260,14 +257,63 @@ void DisguiseModel_OnDestroyed(int entity)
 }
 
 /**
- * The net under all of it, from Timer_Disguise, for every player: a dance (default-dance, smugdance) saves how
- * a player is drawn and puts it back later, perhaps after the disguise. Hidden with nothing over it is never right.
+ * The net under every skin, from Timer_Disguise, for each player: a living player whose body is hidden has something
+ * over it, or the body shows again. Whatever forgot it, a dance once did (#2075): nobody sees such a player, and they
+ * can shoot.
  */
 void DisguiseModel_Check(int client)
 {
-	if (s_bWasHidden[client] && !s_bHidden[client] && g_eSkinMode[client] == SkinMode_None
-		&& GetEntProp(client, Prop_Send, "m_nRenderFX") == SKIN_RENDERFX_HIDDEN)
+	if (s_bHidden[client] || !Cosmetics_IsHuman(client) || !IsPlayerAlive(client)
+		|| GetEntProp(client, Prop_Send, "m_nRenderFX") != SKIN_RENDERFX_HIDDEN)
 	{
+		return;
+	}
+	SkinMode mode = g_eSkinMode[client];
+	if (mode == SkinMode_None)
+	{
+		if (DisguiseModel_Covered(client))
+		{
+			return;
+		}
 		SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
 	}
+	else if (Titan_IsHidden(client) || EntRefToEntIndex(g_iSkinWearable[client]) > MaxClients)
+	{
+		return;
+	}
+	else
+	{
+		SkinApply_Refresh(client, false);
+	}
+	LogMessage("Skins: a player's body was hidden with nothing over it (class %d, skin mode %d): shown again.", Skin_ClassIndex(client), mode);
+}
+
+/** Another plugin put a model over the body: a tank (titan-tanks), or a wearable with another model than its item's. */
+static bool DisguiseModel_Covered(int client)
+{
+	int entity = -1;
+	while ((entity = FindEntityByClassname(entity, "prop_dynamic*")) != -1)
+	{
+		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client)
+		{
+			char model[PLATFORM_MAX_PATH];
+			GetEntPropString(entity, Prop_Data, "m_ModelName", model, sizeof(model));
+			if (StrContains(model, "models/bots/", false) == 0)
+			{
+				return true;
+			}
+		}
+	}
+	while ((entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
+	{
+		if (GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client && HasEntProp(entity, Prop_Send, "m_nModelIndexOverrides"))
+		{
+			int shown = GetEntProp(entity, Prop_Send, "m_nModelIndexOverrides", _, 0);
+			if (shown > 0 && shown != GetEntProp(entity, Prop_Send, "m_nModelIndex"))
+			{
+				return true;
+			}
+		}
+	}
+	return false;
 }

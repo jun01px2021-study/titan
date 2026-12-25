@@ -8,6 +8,7 @@
 # their own; an enemy and a friend of the Spy. Copies of the plugins are built for this test: in them a bot is a player,
 # and Test_Look gives a look that the website would give (spy-disguise/*.inc). What the engine sends to each of the
 # bots is read on every tick (spy-disguise-test.sp). What a client draws of it is not tested here.
+# Last come the dances on a player with a skin (titantf/titan#2075): nobody stays hidden with nothing over them.
 set -euo pipefail
 [[ ${GITHUB_ACTIONS:-} == true && $(id -u) == 0 && ! -e /srv/tf2 ]] || { echo "only as root on a fresh GitHub-hosted runner"; exit 2; }
 OUT=$1
@@ -54,6 +55,9 @@ done
 build() { (cd /tmp && $SPCOMP "$1" -i"$SCRIPTING" -i/tmp/sm/addons/sourcemod/scripting/include -i"$SCRIPTING/include" -o"/tmp/plugins/$(basename "$1" .sp).smx") || BAD=1; }
 build "$PETS/pets_tf2.sp"
 build "$PETS/tf2attributes.sp"
+sed -i -E 's|^(#define SMUG_MODEL +).*|\1"models/bots/scout/bot_scout.mdl"|' "$PETS/smugdance.sp" # its own model is not on this server
+build "$PETS/smugdance.sp"
+build "$PETS/default-dance.sp"; mv /tmp/plugins/default-dance.smx /tmp/ # it compiles
 build "$ROOT/game/tests/spy-disguise-test.sp"
 ((BAD == 0)) || die "a plugin does not compile"
 
@@ -166,6 +170,19 @@ sleep 3; send 'dsg_left "after ten"'; sleep 1
 entities() { new | sed -nE "s/.*DSG info $1 ten: ([0-9]+) entities.*/\1/p" | tail -n 1; }
 B=$(entities before) A=$(entities after)
 if [[ -n $A && -n $B ]] && ((A <= B + 10)); then echo "ok: $B entities before ten disguises, $A after"; else echo "FAIL: ${B:-?} entities before ten disguises, ${A:-?} after"; fi | tee -a "$OUT/lines.txt"
+
+say "a dance on a skin"
+NET="Skins: a player's body was hidden with nothing over it"
+dance() { fresh; send 'dsg_body target skin "before the dance"'; send "dsg_dance target"; sleep 2; send 'dsg_body target dance "in the dance"'; sleep 1; }
+mark
+dance; send "dsg_dance_end target"; sleep 1; send 'dsg_body target skin "after the dance"'; sleep 1
+dance; send "dsg_class target 1"; send 'dsg_body target plain "a new class in the dance, at once"'; sleep 2; send 'dsg_body target plain "a new class in the dance"'; sleep 1
+dance; send "dsg_resupply target"; sleep 1; send "dsg_dance_end target"; sleep 1; send 'dsg_body target skin "a resupply in the dance"'; sleep 1
+dance; send "dsg_look target 0"; sleep 1; send "dsg_dance_end target"; send 'dsg_body target plain "the skin taken off in the dance, at once"'; sleep 2; send 'dsg_body target plain "the skin taken off in the dance"'; sleep 1
+if new | grep -qF "$NET"; then echo "FAIL: a dance left a body hidden, and the net had to show it"; else echo "ok: no dance left a body hidden"; fi | tee -a "$OUT/lines.txt"
+mark; send "dsg_fade target"; sleep 2; send 'dsg_body target plain "hidden with nothing over it"'; check "the log says so" "$NET"
+send "dsg_fade target tank"; sleep 2; send 'dsg_body target covered "a tank over it"'
+send "dsg_fade target untank"; sleep 2; send 'dsg_body target plain "the tank is gone"'; sleep 1
 
 say "the target leaves"
 fresh; disguise; sleep 2; mark; send "dsg_end target-leaves"; sleep 1; send "dsg_watch"; sleep 2

@@ -1,5 +1,6 @@
 # A disguised Spy looks like the player they copy (titantf/titan#1841), on a real TF2 server with bots: who is sent the
-# title, effects, skin, pet, hats and weapon, and that nothing of it stays. The runner is the server: no players, gone
+# title, effects, skin, pet, hats and weapon, and that nothing of it stays. Also that a dance on a skin leaves nobody
+# invisible (titantf/titan#2075). The runner is the server: no players, gone
 # when the job ends. It downloads the whole game (about 14 GB), so it runs only when that code changes, or by hand.
 # Steps: game/tests/spy-disguise.sh.
 name: Spy disguises on a server
@@ -12,6 +13,9 @@ on:
       - game/tests/spy-disguise*
       - game/tests/spy-disguise/**
       - game/server/plugins/pets_tf2/disguise.sp
+      - game/server/plugins/dance/look.sp
+      - game/server/plugins/smugdance.sp
+      - game/tf/addons/sourcemod/scripting/titan-cosmetics/skin_apply.sp
       - game/tf/addons/sourcemod/scripting/titan-*/disguise*.sp
       - game/tf/addons/sourcemod/scripting/include/titan/disguise.inc
       - .github/workflows/spy-disguise.yml

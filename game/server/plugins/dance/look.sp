@@ -9,8 +9,15 @@
 // the skin and lost the skin after the dance (an MvM robot its robot model). Here the look is saved first, the
 // player shown and the skin wearable hidden for the dance, and all of it put back when the taunt ends, at death,
 // at respawn and when the plugin unloads.
+//
+// The faded-out player is put back only with the skin still over it (titantf/titan#2075). A dancer who took a new
+// class, a resupply or their skin off had lost the skin, and was faded out again with nothing over it: nobody saw
+// them for the rest of that life, and they could shoot.
 
 #define DANCE_HIDE_MAX 32
+#define DANCE_COVER_MAX 8
+/** m_nRenderFX of a player whose body another model covers (titan-cosmetics, titan-tanks). */
+#define DANCE_FX_COVERED 6
 
 enum struct DanceLook
 {
@@ -23,6 +30,8 @@ enum struct DanceLook
 	int alpha;
 	int body;
 	int hidden;
+	int covers;
+	char dance[PLATFORM_MAX_PATH];
 }
 
 Handle g_hDanceTaunt;
@@ -30,6 +39,7 @@ DanceLook g_DanceLook[MAXPLAYERS + 1];
 int g_DanceHide[MAXPLAYERS + 1][DANCE_HIDE_MAX];            // entity references
 RenderMode g_DanceHideMode[MAXPLAYERS + 1][DANCE_HIDE_MAX];
 int g_DanceHideAlpha[MAXPLAYERS + 1][DANCE_HIDE_MAX];
+int g_DanceCover[MAXPLAYERS + 1][DANCE_COVER_MAX];          // entity references: what stood in for the faded-out body
 
 void Dance_LoadGameData()
 {
@@ -90,8 +100,10 @@ void Dance_Wear(int client, const char[] model, bool hideAll)
 		look.mode = GetEntityRenderMode(client);
 		look.alpha = a;
 		look.body = GetEntProp(client, Prop_Send, "m_nBody");
+		strcopy(look.dance, sizeof(look.dance), model);
 		g_DanceLook[client] = look;
 		Dance_HideItems(client, hideAll);
+		Dance_NoteCovers(client);
 	}
 	SetEntProp(client, Prop_Send, "m_nRenderFX", 0);
 	if (GetEntityRenderMode(client) == RENDER_NONE)
@@ -105,8 +117,11 @@ void Dance_Wear(int client, const char[] model, bool hideAll)
 	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
 }
 
-/** Puts back what Dance_Wear changed. Nothing to do when the player is not dancing. */
-void Dance_Restore(int client)
+/**
+ * Puts back what Dance_Wear changed. Nothing to do when the player is not dancing.
+ * newLife: the player spawned since. The saved look is of the life before, so only the dance's own model goes.
+ */
+void Dance_Restore(int client, bool newLife = false)
 {
 	if (!g_DanceLook[client].saved)
 	{
@@ -130,15 +145,83 @@ void Dance_Restore(int client)
 	{
 		return;
 	}
-	SetVariantString(look.model);
-	AcceptEntityInput(client, "SetCustomModel");
-	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", look.classAnims);
-	SetEntProp(client, Prop_Send, "m_bCustomModelRotates", look.rotates);
-	SetEntProp(client, Prop_Send, "m_nRenderFX", look.renderFx);
+	if (newLife)
+	{
+		char worn[PLATFORM_MAX_PATH];
+		GetEntPropString(client, Prop_Send, "m_iszCustomModel", worn, sizeof(worn));
+		if (StrEqual(worn, look.dance, false))
+		{
+			Dance_SetModel(client, "", 0, look.rotates);
+		}
+		return;
+	}
+	// The skin over the body went during the dance: the body stays shown, and that skin's model does not come back.
+	bool bare = look.renderFx == DANCE_FX_COVERED && IsPlayerAlive(client) && !Dance_Covered(client, look.covers);
+	if (bare)
+	{
+		Dance_SetModel(client, "", 0, look.rotates);
+	}
+	else
+	{
+		Dance_SetModel(client, look.model, look.classAnims, look.rotates);
+		SetEntProp(client, Prop_Send, "m_nRenderFX", look.renderFx);
+	}
 	SetEntProp(client, Prop_Send, "m_nBody", look.body);
 	GetEntityRenderColor(client, r, g, b, a);
 	SetEntityRenderMode(client, look.mode);
 	SetEntityRenderColor(client, r, g, b, look.alpha);
+}
+
+void Dance_SetModel(int client, const char[] model, int classAnims, int rotates)
+{
+	SetVariantString(model);
+	AcceptEntityInput(client, "SetCustomModel");
+	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", classAnims);
+	SetEntProp(client, Prop_Send, "m_bCustomModelRotates", rotates);
+}
+
+/** Notes what is over a faded-out body: wearables that show another model than their item's, or props (a tank). */
+void Dance_NoteCovers(int client)
+{
+	g_DanceLook[client].covers = 0;
+	if (g_DanceLook[client].renderFx != DANCE_FX_COVERED)
+	{
+		return;
+	}
+	char classname[64];
+	int max = GetMaxEntities();
+	for (int entity = MaxClients + 1; entity < max && g_DanceLook[client].covers < DANCE_COVER_MAX; entity++)
+	{
+		if (!IsValidEntity(entity) || !HasEntProp(entity, Prop_Send, "m_hOwnerEntity")
+			|| GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") != client
+			|| !GetEntityClassname(entity, classname, sizeof(classname)))
+		{
+			continue;
+		}
+		bool covers = strncmp(classname, "prop_dynamic", 12) == 0;
+		if (strncmp(classname, "tf_wearable", 11) == 0 && HasEntProp(entity, Prop_Send, "m_nModelIndexOverrides"))
+		{
+			int shown = GetEntProp(entity, Prop_Send, "m_nModelIndexOverrides", _, 0);
+			covers = shown > 0 && shown != GetEntProp(entity, Prop_Send, "m_nModelIndex");
+		}
+		if (covers)
+		{
+			g_DanceCover[client][g_DanceLook[client].covers++] = EntIndexToEntRef(entity);
+		}
+	}
+}
+
+/** Something that Dance_NoteCovers saw is still on the player. */
+bool Dance_Covered(int client, int covers)
+{
+	for (int i = 0; i < covers; i++)
+	{
+		if (EntRefToEntIndex(g_DanceCover[client][i]) > MaxClients)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 /** A disconnected player's slot: forget the look without touching entities that may be someone else's now. */

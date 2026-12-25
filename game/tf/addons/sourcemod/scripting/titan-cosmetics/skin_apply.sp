@@ -391,6 +391,20 @@ void SkinApply_OnDeath(int client, bool feign)
 	SetEntProp(client, Prop_Send, "m_nRenderFX", feign ? SKIN_RENDERFX_HIDDEN : 0);
 }
 
+/**
+ * A dance of another plugin has its own model on the player, so a skin that was picked, or put on again at a resupply
+ * locker, waited for its end (SkinApply_ForeignModel).
+ */
+public void Frame_SkinAfterTaunt(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client > 0 && IsClientInGame(client) && g_eSkinMode[client] == SkinMode_None && g_sSkinLive[client][0] != '\0'
+		&& SkinApply_Allowed(client) && !TF2_IsPlayerInCondition(client, TFCond_Taunting))
+	{
+		SkinApply_Refresh(client, false);
+	}
+}
+
 /** Disguise, cloak and Halloween invisibility start or end, a taunt too. Not on a dead player: dying clears them, after the ragdoll got the skin. */
 void SkinApply_OnCondition(int client, TFCond condition, bool added)
 {
@@ -411,6 +425,7 @@ void SkinApply_OnCondition(int client, TFCond condition, bool added)
 		if (!added)
 		{
 			SkinCopy_RemoveFor(client, SKIN_END_TAUNT);
+			RequestFrame(Frame_SkinAfterTaunt, GetClientUserId(client));
 		}
 		SkinWeapons_OnTaunt(client);
 	}
