@@ -112,6 +112,12 @@ describe("site items", () => {
 		expect(
 			siteItemLegacyId({ id: "theme-gray-mann-factory", source: "flair" })
 		).toBe(10_139);
+		expect(
+			siteItemLegacyId({ id: "theme-dovecote-surgery", source: "flair" })
+		).toBe(10_145);
+		expect(
+			siteItemLegacyId({ id: "theme-mann-co-warehouse", source: "flair" })
+		).toBe(10_151);
 	});
 	test("a full first block goes on in the second, on nobody else's ids", () => {
 		expect(siteLegacyIdAt("flair", 199)).toBe(4499);

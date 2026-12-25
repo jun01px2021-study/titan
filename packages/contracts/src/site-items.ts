@@ -76,6 +76,12 @@ const themePieces = (theme: string): string[] =>
 		(piece) => `${piece}-theme-${theme}`
 	);
 
+/** A living theme (#1836): its bundle first, then its five pieces. */
+const livingTheme = (theme: string): string[] => [
+	`theme-${theme}`,
+	...themePieces(theme),
+];
+
 /**
  * Every Flair item, sold or earned; only the medals are none. A legacy id is a
  * place in this list: new items go at the end, and nothing is ever moved or
@@ -337,26 +343,18 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	"site-australium",
 	"site-saturnrise",
 	// The living themes and their pieces (#1836); the next theme goes at the end.
-	"theme-badwater-sundown",
-	...themePieces("badwater-sundown"),
-	"theme-egypt-sandstorm",
-	...themePieces("egypt-sandstorm"),
-	"theme-smissmas-eve",
-	...themePieces("smissmas-eve"),
-	"theme-skull-island",
-	...themePieces("skull-island"),
-	"theme-carrier-down",
-	...themePieces("carrier-down"),
-	"theme-space-base",
-	...themePieces("space-base"),
-	"theme-hydro",
-	...themePieces("hydro"),
-	"theme-sawmill",
-	...themePieces("sawmill"),
-	"theme-mannhattan-siege",
-	...themePieces("mannhattan-siege"),
-	"theme-gray-mann-factory",
-	...themePieces("gray-mann-factory"),
+	...livingTheme("badwater-sundown"),
+	...livingTheme("egypt-sandstorm"),
+	...livingTheme("smissmas-eve"),
+	...livingTheme("skull-island"),
+	...livingTheme("carrier-down"),
+	...livingTheme("space-base"),
+	...livingTheme("hydro"),
+	...livingTheme("sawmill"),
+	...livingTheme("mannhattan-siege"),
+	...livingTheme("gray-mann-factory"),
+	...livingTheme("dovecote-surgery"),
+	...livingTheme("mann-co-warehouse"),
 ];
 
 interface LegacyIdBlock {

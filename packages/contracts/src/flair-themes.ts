@@ -150,6 +150,20 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"Robots roll past the melting pot and get a chest, two arms and a head. Now and then the line stops, and one of them looks at you.",
 		{ animated: true, quality: "Mythic" }
 	),
+	flairItem(
+		"theme",
+		"theme-dovecote-surgery",
+		"Medic's Lab",
+		"The Medic stands in his surgery among his doves. One flies across now and then, and his medigun heals a wilted flower.",
+		{ animated: true, quality: "Legendary" }
+	),
+	flairItem(
+		"theme",
+		"theme-mann-co-warehouse",
+		"Mann Co. Warehouse",
+		"Shelves full of crates under old lamps that swing at night. Now and then a lid flies up, and a hat jumps out for a look around.",
+		{ animated: true, quality: "Legendary" }
+	),
 ];
 
 /**
@@ -162,24 +176,10 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 export const COMING_THEMES: readonly FlairItem[] = [
 	flairItem(
 		"theme",
-		"theme-dovecote-surgery",
-		"Medic's Lab",
-		"The Medic stands in his surgery among his doves. One flies across now and then, and his medigun heals a wilted flower.",
-		{ animated: true, event: "Not out yet", quality: "Legendary" }
-	),
-	flairItem(
-		"theme",
 		"theme-eyeaduct",
 		"Monoculus over Eyeaduct",
 		"The giant eye hangs over the bridge and looks around. When it loses its temper, it shoots an eye of its own across the sky. By day it nods off in the mist.",
 		{ animated: true, event: "Not out yet", quality: "Mythic" }
-	),
-	flairItem(
-		"theme",
-		"theme-mann-co-warehouse",
-		"Mann Co. Warehouse",
-		"Shelves full of crates under old lamps that swing at night. Now and then a lid flies up, and a hat jumps out for a look around.",
-		{ animated: true, event: "Not out yet", quality: "Legendary" }
 	),
 ];
 
