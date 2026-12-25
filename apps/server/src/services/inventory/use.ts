@@ -1,5 +1,6 @@
 // use_item.php: Shelf Expanders (once backpack expanders), refunds, the mystery bundle, gift cards,
-// the Titan+ gift and EXP packs, plus the Golden Key (#1050) and the Lunar New Year red packet (#187).
+// the Titan+ gift and EXP packs, plus the Golden Key (#1050), the Lunar New Year red packet (#187) and the
+// Double XP cheat code (#264).
 // Each handler consumes the row in the caller's transaction; the definition is unequipped when the last
 // copy is used.
 import { expPackMessage } from "@hype/contracts/exp-pack";
@@ -14,14 +15,22 @@ import {
 	SHELF_RULES,
 	shelvesFromSlots,
 } from "@hype/contracts/market-limits";
-import { ProfileModel, StoreItemModel } from "@hype/db";
+import { mongoose, ProfileModel, StoreItemModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 import { credit } from "@hype/db/lib/wallet";
-import { isCheatCodeFunction } from "@hype/game-contract";
+import {
+	cheatCodeOf,
+	isCheatCodeFunction,
+	isDoubleXpFunction,
+} from "@hype/game-contract";
 
 import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
 import { recordXpDay } from "../core/xp-day";
 import { checkRolesOfUser } from "../discord-bot/role-nudge";
+import {
+	cheatCappedMessage,
+	runPersonalCode,
+} from "../game/store/cheat-personal";
 import { madeFrom } from "../market/item-hold";
 import { addSeasonXp } from "../progression/seasons/xp";
 import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
@@ -293,11 +302,57 @@ async function applyGoldenKey({
 	return { consumed: true, message: GOLDEN_KEY_READY_MESSAGE };
 }
 
+/**
+ * Item_CheatCode_doublexp (#264): the same code the game starts through
+ * `store.use`. Refused, and kept, when it already runs for the longest time.
+ */
+async function applyDoubleXp({
+	inventoryId,
+	item,
+	owner,
+	session,
+}: UseContext): Promise<UseResult> {
+	const def = cheatCodeOf(item.function ?? "");
+	if (!def) {
+		throw notUsable();
+	}
+	const profile = await ProfileModel.findOne(
+		{ userId: owner.userId },
+		{ name: 1 },
+		{ session }
+	).lean();
+	const now = new Date();
+	const code = await runPersonalCode({
+		def,
+		eventId: `site:${String(inventoryId)}`,
+		name: profile?.name ?? "",
+		now,
+		owner: {
+			steamId: owner.steamId,
+			userId: new mongoose.Types.ObjectId(String(owner.userId)),
+		},
+		serverId: null,
+		session,
+	});
+	if (!code) {
+		throw new InventoryError(400, "CHEAT_CAPPED", cheatCappedMessage(def));
+	}
+	await consume(owner, inventoryId, session, APPLIED);
+	const minutes = Math.round((code.expiresAt * 1000 - now.getTime()) / 60_000);
+	return {
+		consumed: true,
+		message: `${def.name} is on. All XP you earn counts twice for the next ${minutes} minutes.`,
+	};
+}
+
 function applyHandler(
 	fn: string
 ): ((ctx: UseContext) => Promise<UseResult>) | null {
 	if (fn === GOLDEN_KEY_FUNCTION) {
 		return applyGoldenKey;
+	}
+	if (isDoubleXpFunction(fn)) {
+		return applyDoubleXp;
 	}
 	if (fn === SHELF_EXPANDER_FUNCTION) {
 		return applyShelfExpander;
@@ -322,8 +377,9 @@ function applyHandler(
 
 /**
  * use_item.php: Shelf Expanders, refunds, mystery bundle, gift cards, Titan+ gift,
- * EXP packs. Cheat codes switch on an in-game effect, so the website refuses
- * them without consuming the unit (the game uses them through `store.use`).
+ * EXP packs, the Double XP code. Every other cheat code switches on an in-game
+ * effect, so the website refuses it without consuming the unit (the game uses
+ * them through `store.use`).
  */
 export function applyItem(
 	owner: Owner,
@@ -333,14 +389,15 @@ export function applyItem(
 	return withTransaction(async (session) => {
 		const { item } = await loadOwned(owner, inventoryId, session);
 		assertNotCollectable(item, "use");
-		if (isCheatCodeFunction(item.function ?? "")) {
+		const fn = item.function ?? "";
+		if (isCheatCodeFunction(fn) && !isDoubleXpFunction(fn)) {
 			throw new InventoryError(
 				400,
 				"NOT_USABLE",
 				"Use this in game from your inventory. The item was not consumed."
 			);
 		}
-		const handler = applyHandler(item.function ?? "");
+		const handler = applyHandler(fn);
 		if (!handler) {
 			throw notUsable();
 		}

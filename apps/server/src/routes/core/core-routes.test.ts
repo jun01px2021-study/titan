@@ -16,6 +16,7 @@ const { IDEMPOTENCY_HEADER, IDEMPOTENT_REPLAY_HEADER } = await import(
 	"@hype/contracts"
 );
 const {
+	CheatCodeModel,
 	IdempotencyRecordModel,
 	LedgerEntryModel,
 	mongoose,
@@ -229,6 +230,29 @@ describe("GET /api/core/me", () => {
 		expect(me.profile).not.toHaveProperty("__v");
 		expect(me.profile).not.toHaveProperty("secretKey");
 		expect(typeof me.profile.id).toBe("string");
+	});
+
+	test("carries a running Double XP code (#264), and nothing without one", async () => {
+		const user = await makeUser();
+		const meOf = async () =>
+			(await (
+				await app.request("/api/core/me", {
+					headers: { cookie: user.cookie, origin: ORIGIN },
+				})
+			).json()) as { doubleXp?: { until: string } };
+		expect(await meOf()).not.toHaveProperty("doubleXp");
+		const until = new Date(Date.now() + 1_800_000);
+		await CheatCodeModel.create({
+			eventId: `site:${user.id}`,
+			expiresAt: until,
+			key: "doublexp",
+			kind: "personal",
+			seconds: 1800,
+			startedAt: new Date(Date.now() - 1000),
+			steamId: user.steamId,
+			userId: user.id,
+		});
+		expect((await meOf()).doubleXp).toEqual({ until: until.toISOString() });
 	});
 });
 

@@ -17,7 +17,8 @@
 // - server section `catalog` (rev) and `GET /catalog?since=` (paged, ETag);
 // - cheat codes (`store.use` kind `cheatCode`): the player section `cheats`
 //   (active personal codes) and the server section `cheats` (the server's
-//   shared code and its cooldown); titan-cheats applies every effect;
+//   shared code and its cooldown); titan-cheats applies every effect,
+//   Double XP alone is worked out by the reward kernel (economy/double-xp.ts);
 // - `store.showdown.win` (#274, ./store/showdown.ts): the XP of a won Showdown;
 // - `store.buddy` (#935, ./store/buddy.ts): the two of a Buddy Bond are together;
 // - Halloween spells (#1681, `store.consume` of an `Item_Spell…` function): the
@@ -198,7 +199,7 @@ export type StoreUseResult = z.infer<typeof StoreUseResult>;
 export const storeUse = defineEvent({
 	class: "value",
 	description:
-		"Use a miscellaneous item by inventory id (legacy item/type/misc.sp + misc/**): chests (inventory `openChest`, 3 % upgrade, seasonal pools), supply fragments (multi-roll), gift cards, Titan+ gift, refund, mystery bundle, Shelf Expander (inventory `applyItem`, market shelves), EXP packs (reward kernel: exactly the XP on the label, no boosts, no level rewards), quest alter (quests-law `alterQuest`) and cheat codes (`Item_CheatCode_<key>`, type Miscellaneous: a personal code starts or extends by its seconds up to 3600 s from now, CHEAT_CAPPED when already at the cap; a shared code is refused with SHARED_ACTIVE while one runs on the server, SHARED_COOLDOWN for 600 s after it ended, SHARED_DISABLED on MvM / dodgeball servers or when the plugin reports `sharedCheats: false`). One unit is consumed in the same transaction; NOT_USABLE and every rejection leave it untouched. 5 s per-player cooldown (COOLDOWN).",
+		"Use a miscellaneous item by inventory id (legacy item/type/misc.sp + misc/**): chests (inventory `openChest`, 3 % upgrade, seasonal pools), supply fragments (multi-roll), gift cards, Titan+ gift, refund, mystery bundle, Shelf Expander (inventory `applyItem`, market shelves), EXP packs (reward kernel: exactly the XP on the label, no boosts, no level rewards), quest alter (quests-law `alterQuest`) and cheat codes (`Item_CheatCode_<key>`, type Miscellaneous: a personal code starts or extends by its seconds up to 3600 s from now, CHEAT_CAPPED when already at the cap; Double XP doubles every XP reward of the kernel while it runs; a shared code is refused with SHARED_ACTIVE while one runs on the server, SHARED_COOLDOWN for 600 s after it ended, SHARED_DISABLED on MvM / dodgeball servers or when the plugin reports `sharedCheats: false`). One unit is consumed in the same transaction; NOT_USABLE and every rejection leave it untouched. 5 s per-player cooldown (COOLDOWN).",
 	domain: "store",
 	emitters: ["titan-store", "titan-consumables"],
 	immediate: true,
@@ -411,7 +412,7 @@ export type CheatsSection = z.infer<typeof CheatsSectionSchema>;
 
 export const cheatsSection = defineSection({
 	description:
-		"Active personal cheat codes of the player (key, `expiresAt` unix seconds), sorted by key. They follow the player across servers and map changes until they expire; titan-cheats applies them.",
+		"Active personal cheat codes of the player (key, `expiresAt` unix seconds), sorted by key. They follow the player across servers and map changes until they expire; titan-cheats applies them, except `doublexp`: the server doubles the XP and titan-economy shows it.",
 	domain: "store",
 	name: "cheats",
 	schema: CheatsSectionSchema,

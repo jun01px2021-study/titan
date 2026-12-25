@@ -16,6 +16,7 @@ import {
 	EVENT_TYPE_RE,
 	EventEnvelopeSchema,
 	isCheatCodeFunction,
+	isDoubleXpFunction,
 	isIndividualSteamId64,
 	LAW_PROGRESS_CAPS,
 	LIMITS,
@@ -83,7 +84,11 @@ describe("cheat codes", () => {
 		for (const c of CHEAT_CODES) {
 			expect(c.key).toMatch(CHEAT_KEY_RE);
 			expect(c.word).toMatch(CHEAT_WORD_RE);
-			expect(c.seconds).toBe(c.kind === "shared" ? 300 : 900);
+			// The Double XP code runs longer than the ones that only show off.
+			const personal = isDoubleXpFunction(`Item_CheatCode_${c.key}`)
+				? 1800
+				: 900;
+			expect(c.seconds).toBe(c.kind === "shared" ? 300 : personal);
 			expect(c.description.length).toBeGreaterThan(10);
 			expect(cheatCodeOf(`Item_CheatCode_${c.key.toUpperCase()}`)?.key).toBe(
 				c.key

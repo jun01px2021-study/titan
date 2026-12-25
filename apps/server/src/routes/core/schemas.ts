@@ -56,6 +56,10 @@ export const meResponse = z.object({
 		.nullable()
 		.optional()
 		.describe("The Contributor mark beside the player's name; null without"),
+	doubleXp: z
+		.object({ until: z.string() })
+		.optional()
+		.describe("The running Double XP cheat code; absent while none runs"),
 	flair: flairLoadoutSchema
 		.nullable()
 		.optional()

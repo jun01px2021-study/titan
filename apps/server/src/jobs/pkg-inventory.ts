@@ -15,6 +15,7 @@ import {
 	fixCashPackText,
 } from "../services/inventory/cash-packs";
 import { fixAreaConsumableDurations } from "../services/inventory/consumable-durations";
+import { ensureDoubleXpItem } from "../services/inventory/double-xp-item";
 import { ensureEmoteItems } from "../services/inventory/emote-items";
 import { ensureEntranceSprayItems } from "../services/inventory/entrance-spray-items";
 import { fixExpPackText } from "../services/inventory/exp-pack-text";
@@ -135,7 +136,8 @@ export const ensureCardSeriesJob = defineJob({
  * ("Battle Call: X" -> "Battle Cry: X", #846). The meme sound items (#1267)
  * and the music items (#305) are added once their files are on FastDL. The
  * Lunar New Year red packet (#187) is added at once: it is never sold, only
- * given during the festival. The building titles (#1346), the Gravestone
+ * given during the festival. The Double XP cheat code (#264) is added at price
+ * 0 too, in no shop and no chest. The building titles (#1346), the Gravestone
  * Messages (#255), the Death Ragdolls (#1485), the Paint Cans (#1357), the
  * Say Sounds (#1697), the Entrance Themes and Spray Sounds (#303, #306), the
  * Mention Sounds (#2013), the
@@ -159,6 +161,7 @@ export const ensureReleasedItemsJob = defineJob({
 			(await ensureMemeSoundItems()) +
 			(await ensureMusicItems()) +
 			(await ensureRedPacketItem()) +
+			(await ensureDoubleXpItem()) +
 			(await ensureBountyHeadItem()) +
 			(await ensureBuildingTitleItems()) +
 			(await ensurePetTitleItems()) +

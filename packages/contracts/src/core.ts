@@ -139,6 +139,11 @@ export interface Me {
 	 */
 	contributor?: ContributorMark | null;
 	/**
+	 * The running Double XP cheat code (#264): all XP counts twice until then.
+	 * Absent while none runs.
+	 */
+	doubleXp?: { until: string };
+	/**
 	 * What the player wears (hat, frame, backdrop...), so their own picture is
 	 * the same everywhere (#1604); null without any. Absent from an older server.
 	 */

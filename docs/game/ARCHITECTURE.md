@@ -1359,7 +1359,7 @@ implements the UI):
 | `titan-effects` | items | `titan/item/type/{emote,spray,battlecall,mediccry,taunt,ubercharge,deathcry,rem,trail,dispenser,weapon,function}.sp`, cosmetic event hooks from `titan/item/function/event.sp` |
 | `titan-store` | store | `titan/item/shop/*`, `titan/item/type/misc.sp` + `misc/**`, shop commands from `titan/item/function/command.sp` |
 | `titan-consumables` | store | `titan/item/type/consumable.sp` + `consumable/**` (incl. `stackofchests.sp`, `egg/basketofeggs.sp`), consumable round/spawn/death hooks from `titan/item/function/event.sp` |
-| `titan-cheats` | store | cheat code effects (legacy table `cheatcode`, `titan/item/type/misc/cheatcode.sp`, never built): the voice pitch of `titan/misc/pitch.sp`, the golden ragdoll of `titan/misc/gold.sp` and Pyrovision for a while (`titan/misc/pyrovision.sp`) as personal codes, plus the shared codes; **sole place that applies or removes a cheat code effect** (reads the `store.use` result and the `cheats` player and server sections), command `sm_cheats` |
+| `titan-cheats` | store | cheat code effects (legacy table `cheatcode`, `titan/item/type/misc/cheatcode.sp`, never built): the voice pitch of `titan/misc/pitch.sp`, the golden ragdoll of `titan/misc/gold.sp` and Pyrovision for a while (`titan/misc/pyrovision.sp`) as personal codes, plus the shared codes; **sole place that applies or removes a cheat code effect** (reads the `store.use` result and the `cheats` player and server sections), command `sm_cheats`. Double XP (#264) is the exception: the server doubles the XP, titan-economy shows it |
 | `titan-law` | quests-law | `titan/law/{event,function,variable,reward}.sp` (event→law dispatch engine), `include/titan.inc` `Law_Progress`, `titan/external/goomba.sp` (`OnStomp` → law `stomp`). New beside it: `titan-modes` (titantf/titan#669) finds the running game mode and counts its own objectives; see "Game modes and contracts" in `game/README.md` |
 | `titan-quests` | quests-law | `titan/quest/*` |
 | `titan-battlepass` | quests-law | `titan/item/battlepass/*` |
@@ -1672,7 +1672,7 @@ rename is a breaking change. Revision 2 fixes the path contradictions of revisio
 | `arcade` | casino | private | `adult, answer, enabled`: the in-game casino gate (linked account 18+); include/titan/arcade.inc refuses without it. `answer` is the stored 18+ answer (`none`, `under18`, `18plus`): only `none` gets the in-game question (#1447). `enabled` is always true since #1377 (kept for older plugins, not read). A server with only one of `value` and `casino` also gets `chests` (`open`, `confirm`, `under18`, `off`): whether the player can open chests there (#1670, include/titan/chests.inc) |
 | `roles` | server-admin | private | `flags, immunity, group, expiresAt, siteRole` |
 | `bans`, `shadowBan` | server-admin | private | `bans`: `active{reason, expiresAt, permanent}` or `null`. `shadowBan` (#261): `active, expiresAt`, on official servers only (every other server reads `active: false`); titan-admin acts on a live answer only, never on a cached one |
-| `cheats` | store | private | `items[{key, expiresAt}]` (active personal cheat codes, unix seconds, sorted by key) |
+| `cheats` | store | private | `items[{key, expiresAt}]` (active personal cheat codes, unix seconds, sorted by key; rev watch on `game_cheat_codes` for a Double XP code used on the website, #264) |
 | `spells` | store | private | `items[{function, kind}]` (#1681: the Halloween spells that are on, one per kind, sorted by function; a spell ends when the player has been on none of our servers for more than 600 s) |
 | `cosmetics` | presentation-gamemodes | public | `skins{scout…spy}, bodyColor{r,g,b}, respawnEffect` |
 | `plus` | presentation-gamemodes | public | `customTitle, customTitleColor, customTitle{Red,Blu}, customTitle{Red,Blu}Color, chatRainbow{Tag,Name,Message}, joinMessage, trailType, trailColor, lostTrails{lFoot,rFoot,lHand,rHand,back,head,special}, lostPresets[{name, trails}], targetHudColor` |
@@ -2038,7 +2038,7 @@ They are listed in the structured output that accompanies this doc and summarise
 | key | plugins | backend |
 |---|---|---|
 | players-chat | titan-players, titan-chat, titan-content | player features, MOTD UI (token rules are foundation), ranks/leaderboards/today, chat + global chat, reports, social, `playtime:*` counters, weekly hours and weekly rewards |
-| economy | titan-economy, titan-supply | `xp:<reason>`/`stat` counters, XP boost provider, playtime-derived time rewards, loot, supply and oddity rolls, boosts, wallet/stats sections |
+| economy | titan-economy, titan-supply | `xp:<reason>`/`stat` counters, XP boost providers (boosts, region owner, then the Double XP cheat code ×2 on all of it, `economy/double-xp.ts`, #264), playtime-derived time rewards, loot, supply and oddity rolls, boosts, wallet/stats sections |
 | items | titan-items, titan-effects | inventory/loadout events and reads, persisted random loadout rolls, trade link, Outpost listings |
 | store | titan-store, titan-consumables | catalog, purchase, cart, item use (unboxing etc.), consume with grants and undelivered refunds |
 | quests-law | titan-law, titan-quests, titan-battlepass, titan-missions | quest counters/server-side drops/replace, battle pass section, missions, law module catalog |

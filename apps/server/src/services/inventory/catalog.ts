@@ -13,7 +13,7 @@ import {
 import { SHOP_ITEM_TYPES } from "@hype/contracts/item-types";
 import { itemImageUrl as resolveItemImage } from "@hype/contracts/items";
 import { cleanItemName } from "@hype/db";
-import { FRAGMENT_ROLLS } from "@hype/game-contract";
+import { FRAGMENT_ROLLS, isDoubleXpFunction } from "@hype/game-contract";
 
 /* ------------------------------- categories ------------------------------- */
 
@@ -121,7 +121,7 @@ export const sellPrice = (
 
 const FRAGMENT_RE = /fragment/i;
 const CHEST_RE = /chest/i;
-/** Cheat codes are used in game only (`store.use`); the website refuses them. */
+/** Cheat codes are used in game only (`store.use`), apart from Double XP. */
 const CHEAT_CODE_RE = /^Item_CheatCode_/i;
 
 /** Chest detection used by the chest list (load_chests.php, case-insensitive LIKE). */
@@ -136,12 +136,12 @@ export function primaryAction(item: {
 	type: string;
 }): ItemAction {
 	const fn = item.function;
+	// The Golden Key (#1050) and the Double XP code (#264) work here too.
+	if (fn === "Item_GoldenKey" || isDoubleXpFunction(fn)) {
+		return "use";
+	}
 	if (CHEAT_CODE_RE.test(fn)) {
 		return "in-game";
-	}
-	// The Golden Key (#1050) is a consumable the website can use too.
-	if (fn === "Item_GoldenKey") {
-		return "use";
 	}
 	// Supply Drop / Supply Chest Fragments open on the site too (#922).
 	if (Object.hasOwn(FRAGMENT_ROLLS, fn)) {

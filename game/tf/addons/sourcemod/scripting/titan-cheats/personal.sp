@@ -1,6 +1,8 @@
 // titan-cheats: personal effects. Each one changes only what the user's own
 // character looks or sounds like (no damage, speed, health, hitbox or
-// visibility change):
+// visibility change). Double XP has no effect here: the server doubles the XP
+// and titan-economy shows it (#264); this plugin lists it in `!cheats` and
+// says when it has worn off.
 // - Helium / Baritone: the user's voice lines at pitch 150 / 70 (finishes
 //   legacy titan/misc/pitch.sp, a normal-sound hook; range 24 to 256 there);
 // - Midas Touch: players the user kills leave a golden statue ragdoll (the
@@ -71,6 +73,7 @@ void Personal_Apply(int client, int cheat)
 		}
 	}
 	// Midas Touch needs nothing up front: Event_CheatDeath reads the end time.
+	// Double XP needs nothing at all: the server doubles the XP.
 }
 
 /** Switch the effect of a personal code off and give back what the user had. */

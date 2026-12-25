@@ -2,16 +2,16 @@
 // titan/item/type/misc/cheatcode.sp): `store.use` kind `cheatCode`, the
 // player section `cheats` and the server section `cheats`.
 //
-// A personal code changes only what its user sees or hears; using it again
-// while active extends it (up to CHEAT_PERSONAL_CAP_SECONDS from now). A
+// A personal code works for its user only (what they see or hear, or Double XP,
+// economy/double-xp.ts); using it again while active extends it (up to
+// CHEAT_PERSONAL_CAP_SECONDS from now, ./cheat-personal.ts). A
 // shared code gives every player on the server the same effect: one at a
 // time per server, then a CHEAT_SHARED_COOLDOWN_SECONDS pause. The server
 // decides and records; titan-cheats only shows and applies.
-import { CheatCodeLockModel, CheatCodeModel } from "@hype/db";
+import { CheatCodeModel } from "@hype/db";
 import {
 	CHEAT_CODE_ITEM_TYPE,
 	CHEAT_CODES,
-	CHEAT_PERSONAL_CAP_SECONDS,
 	CHEAT_SHARED_COOLDOWN_SECONDS,
 	type CheatCodeDef,
 	type CheatCodeUse,
@@ -22,10 +22,16 @@ import {
 
 import type { EventCtx, SectionLoadCtx } from "../core/registry";
 import type { GameServerCtx, ObjectId } from "../core/types";
+import {
+	cheatCappedMessage,
+	lockCheats,
+	runPersonalCode,
+	toUse,
+	unix,
+} from "./cheat-personal";
 import { ownerOf, type StoreItemDoc } from "./items";
 
 const MS = 1000;
-const unix = (d: Date) => Math.floor(d.getTime() / MS);
 
 /** Server tags on which shared codes are always refused (game modes with their own rules). */
 const SHARED_BLOCKED_TAGS = ["mvm", "dodgeball"] as const;
@@ -44,19 +50,6 @@ export const sharedBlockedByTags = (tags: readonly string[]): boolean =>
 		SHARED_BLOCKED_TAGS.some((blocked) => t.toLowerCase().includes(blocked))
 	);
 
-/**
- * Serialise activations of one server or player: the first write of the
- * transaction hits the same row, so a concurrent activation hits a
- * WriteConflict, is retried and then sees this one's code.
- */
-async function lock(ctx: EventCtx, key: string): Promise<void> {
-	await CheatCodeLockModel.updateOne(
-		{ key },
-		{ $inc: { n: 1 } },
-		{ session: ctx.session, upsert: true }
-	);
-}
-
 /** The catalogue row of a cheat code item (NOT_USABLE for an unknown key or a wrong type). */
 export function cheatDefOf(ctx: EventCtx, item: StoreItemDoc): CheatCodeDef {
 	const def = cheatCodeOf(item.function ?? "");
@@ -68,19 +61,6 @@ export function cheatDefOf(ctx: EventCtx, item: StoreItemDoc): CheatCodeDef {
 	}
 	return def;
 }
-
-const toUse = (
-	def: CheatCodeDef,
-	expiresAt: Date,
-	extended: boolean
-): CheatCodeUse => ({
-	expiresAt: unix(expiresAt),
-	extended,
-	key: def.key,
-	kind: def.kind,
-	name: def.name,
-	word: def.word,
-});
 
 async function startShared(
 	ctx: EventCtx,
@@ -95,7 +75,7 @@ async function startShared(
 		);
 	}
 	const serverId = ctx.server._id;
-	await lock(ctx, `server:${String(serverId)}`);
+	await lockCheats(ctx.session, `server:${String(serverId)}`);
 	const now = ctx.receivedAt;
 	const last = await CheatCodeModel.findOne(
 		{ kind: "shared", serverId },
@@ -145,59 +125,16 @@ async function startPersonal(
 	ctx: EventCtx,
 	def: CheatCodeDef
 ): Promise<CheatCodeUse> {
-	const owner = ownerOf(ctx);
-	await lock(ctx, `user:${String(owner.userId)}`);
-	const now = ctx.receivedAt;
-	const cap = now.getTime() + CHEAT_PERSONAL_CAP_SECONDS * MS;
-	const active = await CheatCodeModel.findOne(
-		{
-			expiresAt: { $gt: now },
-			key: def.key,
-			kind: "personal",
-			userId: owner.userId,
-		},
-		{ expiresAt: 1 },
-		{ session: ctx.session }
-	)
-		.sort({ expiresAt: -1 })
-		.lean<Pick<CheatRow, "_id" | "expiresAt">>();
-	if (active) {
-		const from = active.expiresAt.getTime();
-		const to = Math.min(from + def.seconds * MS, cap);
-		const added = Math.floor((to - from) / MS);
-		if (added < 1) {
-			ctx.reject(
-				"CHEAT_CAPPED",
-				`${def.name} is already active for the longest time allowed (${CHEAT_PERSONAL_CAP_SECONDS / 60} minutes). The item was not consumed.`
-			);
-		}
-		const expiresAt = new Date(from + added * MS);
-		await CheatCodeModel.updateOne(
-			{ _id: active._id },
-			{ $inc: { seconds: added }, $set: { expiresAt } },
-			{ session: ctx.session }
-		);
-		return toUse(def, expiresAt, true);
-	}
-	const expiresAt = new Date(Math.min(now.getTime() + def.seconds * MS, cap));
-	await CheatCodeModel.create(
-		[
-			{
-				eventId: ctx.eventId,
-				expiresAt,
-				key: def.key,
-				kind: "personal",
-				name: ctx.profile?.name ?? "",
-				seconds: def.seconds,
-				serverId: ctx.server._id,
-				startedAt: now,
-				steamId: owner.steamId,
-				userId: owner.userId,
-			},
-		],
-		{ session: ctx.session }
-	);
-	return toUse(def, expiresAt, false);
+	const cheat = await runPersonalCode({
+		def,
+		eventId: ctx.eventId,
+		name: ctx.profile?.name ?? "",
+		now: ctx.receivedAt,
+		owner: ownerOf(ctx),
+		serverId: ctx.server._id,
+		session: ctx.session,
+	});
+	return cheat ?? ctx.reject("CHEAT_CAPPED", cheatCappedMessage(def));
 }
 
 /**

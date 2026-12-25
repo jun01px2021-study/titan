@@ -2,8 +2,9 @@
 // item function that names one and its caps. Re-exported by domains/store.ts.
 
 /**
- * Personal codes change only what the user sees or hears; shared codes give
- * every player on the server the same effect at once (legacy `cheatcode.shared`).
+ * Personal codes work for their user only: they change what the user sees or
+ * hears, and Double XP doubles the user's XP. Shared codes give every player on
+ * the server the same effect at once (legacy `cheatcode.shared`).
  */
 export const CHEAT_CODE_KINDS = ["personal", "shared"] as const;
 export type CheatCodeKind = (typeof CHEAT_CODE_KINDS)[number];
@@ -67,6 +68,15 @@ export const CHEAT_CODES = [
 		word: "STAYINALIVE",
 	},
 	{
+		description:
+			"All XP you earn counts twice, challenge and contract rewards too.",
+		key: "doublexp",
+		kind: "personal",
+		name: "Double XP",
+		seconds: 1800,
+		word: "TWICEASNICE",
+	},
+	{
 		description: "Low gravity for everyone on the server.",
 		key: "moonwalk",
 		kind: "shared",
@@ -105,6 +115,12 @@ export type CheatCodeKey = (typeof CHEAT_CODES)[number]["key"];
 export const CHEAT_CODE_FUNCTION_PREFIX = "Item_CheatCode_";
 const CHEAT_CODE_FUNCTION_RE = /^Item_CheatCode_([A-Za-z0-9]{1,32})$/i;
 
+/** The Double XP code (#264): the server doubles the XP, no plugin does. */
+export const DOUBLE_XP_CHEAT_KEY = "doublexp" satisfies CheatCodeKey;
+export const DOUBLE_XP_FUNCTION = `${CHEAT_CODE_FUNCTION_PREFIX}${DOUBLE_XP_CHEAT_KEY}`;
+/** What all XP is multiplied by while the code runs, whatever was used. */
+export const DOUBLE_XP_MULTIPLIER = 2;
+
 /** Item type every cheat code item must have. */
 export const CHEAT_CODE_ITEM_TYPE = "Miscellaneous";
 
@@ -117,6 +133,10 @@ export function cheatCodeOf(fn: string): CheatCodeDef | null {
 	const key = CHEAT_CODE_FUNCTION_RE.exec(fn)?.[1]?.toLowerCase();
 	return CHEAT_CODES.find((c) => c.key === key) ?? null;
 }
+
+/** True for the Double XP code's item function (key case-insensitive). */
+export const isDoubleXpFunction = (fn: string): boolean =>
+	cheatCodeOf(fn)?.key === DOUBLE_XP_CHEAT_KEY;
 
 /** A personal code is extended up to this many seconds from now. */
 export const CHEAT_PERSONAL_CAP_SECONDS = 3600;

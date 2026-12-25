@@ -39,8 +39,14 @@ function xpSeries(activity: ProfileActivity): number[] {
 	});
 }
 
+/** The Double XP cheat code (#264), with the time left as `!boosts` shows it. */
+function doubleXpNotes(me: Me | null | undefined): string[] {
+	const left = me?.doubleXp ? boostTimeLeft(me.doubleXp.until, Date.now()) : "";
+	return left ? [`Double XP code: all XP counts twice, ${left} left`] : [];
+}
+
 /** The welcome boost (#1716), with the time left as `!boosts` shows it. */
-function boostNotes(me: Me | null | undefined): string[] {
+function welcomeNotes(me: Me | null | undefined): string[] {
 	const boost = me?.welcomeBoost;
 	const left = boost ? boostTimeLeft(boost.until, Date.now()) : "";
 	if (!(boost && left)) {
@@ -117,7 +123,9 @@ function xpCard(
 					text: me ? `${percent}% of the way to level ${level + 1}` : "0%",
 				}}
 				note={withCurrency(
-					[...boostNotes(me), inAll].filter(Boolean).join(" · ") || undefined
+					[...welcomeNotes(me), ...doubleXpNotes(me), inAll]
+						.filter(Boolean)
+						.join(" · ") || undefined
 				)}
 				onNavigate={onNavigate}
 				stats={stats}

@@ -113,7 +113,7 @@ describe("levels docs quote the boosts the server applies", () => {
 			"loot:xpVial",
 		]);
 		expect(page).toContain(
-			"Apart from a rebirth, XP vials and supply faucets from the supply drops are never boosted"
+			"Apart from a rebirth and a Double XP code, XP vials and supply faucets from the supply drops are never boosted"
 		);
 	});
 

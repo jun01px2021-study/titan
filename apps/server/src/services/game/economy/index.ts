@@ -37,6 +37,7 @@ import { registerLevelUpHook, registerXpBoostProvider } from "../core/rewards";
 import { onPlaytime } from "../players-chat";
 import { buildBoostsSection, economyXpBoost } from "./boosts";
 import { applyBreakthrough } from "./breakthroughs";
+import { doubleXpBoost } from "./double-xp";
 import { countItemPlay } from "./item-play";
 import { grantLevelUpRewards } from "./levelup";
 import { applyLoot } from "./loot";
@@ -108,6 +109,8 @@ export function register(): void {
 	// A region owner's bonus, on top of the boosts above (services/titles).
 	registerXpBoostProvider(regionOwnerXpBoost);
 	registerXpBoostProvider(petXpBoost);
+	// The Double XP cheat code, on top of every boost above (#264).
+	registerXpBoostProvider(doubleXpBoost);
 	registerLevelUpHook(grantLevelUpRewards);
 
 	registerSnapshotSection("wallet", {

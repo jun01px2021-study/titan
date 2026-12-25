@@ -24,6 +24,7 @@ import { rebirthsOf, shownLevel } from "../services/core/shown-level";
 import { showsSiteAds } from "../services/core/site-ads";
 import { savedStaffAccess } from "../services/core/staff-access";
 import { ownFlairRefOf } from "../services/flair/ref";
+import { activeDoubleXp } from "../services/game/economy/double-xp";
 import { newCopyCount } from "../services/inventory/new-copies";
 import { playingOf } from "../services/social/playing";
 import { activeWelcomeBoost } from "../services/welcome-boost/active";
@@ -70,6 +71,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 	const [
 		ban,
 		contributors,
+		doubleXp,
 		newItems,
 		staffAccess,
 		unreadNotifications,
@@ -78,6 +80,7 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 	] = await Promise.all([
 		requestBanLockout(c),
 		contributorMarksByUserId([user.id]),
+		activeDoubleXp(user.id),
 		// The count on the Inventory row (#226).
 		newCopyCount(user.id),
 		// Players never see it: the menus of the staff console need it (#498).
@@ -99,6 +102,8 @@ async function meDto(c: Context<AppEnv>): Promise<Me> {
 		ban,
 		// The diamond beside the player's own name in the menus (#766).
 		contributor: contributors.get(user.id) ?? null,
+		// The Double XP cheat code, beside the welcome boost (#264).
+		...(doubleXp ? { doubleXp: { until: doubleXp.until.toISOString() } } : {}),
 		// The account button wears what the player's posts wear (#1604), and the
 		// website wears their site theme (#1784).
 		flair: ownFlairRefOf(profile),

@@ -44,7 +44,8 @@ export type GameStoreRefund = InferSchemaType<typeof gameStoreRefundSchema>;
 /* -------------------------------------------------------------------------- */
 /* CheatCode: one activation of a cheat code (`store.use` kind `cheatCode`,   */
 /* legacy table `cheatcode`: steamid, type, start, duration, shared). A       */
-/* personal code used again while active extends its row; a shared code      */
+/* personal code used again while active extends its row (Double XP can also  */
+/* be used on the website, #264); a shared code                               */
 /* belongs to the server it was used on. Rows are kept one day after they     */
 /* end (the 600 s shared cooldown reads the last one), then TTL-deleted.      */
 /* -------------------------------------------------------------------------- */
@@ -52,7 +53,10 @@ export const CHEAT_CODE_RETENTION_SECONDS = 86_400;
 
 const cheatCodeSchema = new Schema(
 	{
-		/** `<installId>:<seq>` of the `store.use` that started it. */
+		/**
+		 * `<installId>:<seq>` of the `store.use` that started it, or
+		 * `site:<inventoryId>` when it was used on the website.
+		 */
 		eventId: { required: true, type: String },
 		/** End of the effect; TTL deletes the row a day later. */
 		expiresAt: { required: true, type: Date },
@@ -63,8 +67,8 @@ const cheatCodeSchema = new Schema(
 		name: { default: "", type: String },
 		/** Total seconds granted (grows when a personal code is extended). */
 		seconds: { min: 1, required: true, type: Number },
-		/** Server it was used on (the owner of a shared code). */
-		serverId: { ref: "GameServer", required: true, type: ObjectId },
+		/** Server it was used on (the owner of a shared code); null on the website. */
+		serverId: { default: null, ref: "GameServer", type: ObjectId },
 		startedAt: { required: true, type: Date },
 		steamId: { required: true, type: String },
 		userId: { ref: "User", required: true, type: ObjectId },

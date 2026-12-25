@@ -300,6 +300,11 @@ int Boosts_BonusPct(int client)
 	pct += Boosts_WelcomePct(client);
 	// On top of everything else: 15 % of (base + the other bonuses).
 	pct += (100 + pct) * Boosts_TitlePct(client) / 100;
+	if (Boosts_CheatLeft(client) > 0)
+	{
+		// Double XP code (#264): all of it counts twice.
+		pct = (100 + pct) * 2 - 100;
+	}
 	return pct;
 }
 
@@ -365,6 +370,16 @@ int Boosts_DescribeAward(int client, int baseMilli, char[] out, int maxlen, bool
 			Format(out, maxlen, "%sRegion owner (%s) +%s\n", out, label, amount);
 		}
 	}
+	if (Boosts_CheatLeft(client) > 0)
+	{
+		int milli = baseMilli + bonus;
+		bonus += milli;
+		if (lines)
+		{
+			Display_Xp(milli, amount, sizeof(amount));
+			Format(out, maxlen, "%sDouble XP code +%s\n", out, amount);
+		}
+	}
 	return bonus;
 }
 
@@ -421,6 +436,15 @@ void Boosts_ShowHint(int client)
 	{
 		Boosts_Label(titlePct, label, sizeof(label));
 		Format(text, sizeof(text), "%s\nRegion owner (%s)", text, label);
+		any = true;
+	}
+	int codeLeft = Boosts_CheatLeft(client);
+	if (codeLeft > 0)
+	{
+		char left[32];
+		Titan_DurationToString(Boosts_RoundLeft(codeLeft), left, sizeof(left));
+		TrimString(left);
+		Format(text, sizeof(text), "%s\nDouble XP code (all XP counts twice), %s left", text, left);
 		any = true;
 	}
 	if (Boosts_Applies(client, BOOST_MVM) && Boosts_Pct(BOOST_MVM) < MVM_BOOST_FULL_PCT)

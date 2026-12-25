@@ -1,7 +1,7 @@
 // titan-cheats: the cheat code table (same keys as the contract's
 // CHEAT_CODES), per-player and server state and small helpers.
 
-#define CHEAT_COUNT 9
+#define CHEAT_COUNT 10
 #define CHEAT_NONE -1
 /** Tick of the expiry and Disco timer (seconds). */
 #define CHEAT_TICK 0.2
@@ -15,6 +15,7 @@ enum
 	Cheat_Midas,
 	Cheat_Pyroland,
 	Cheat_Disco,
+	Cheat_DoubleXp,
 	Cheat_Moonwalk,
 	Cheat_BigHeads,
 	Cheat_TinyTown,
@@ -22,9 +23,9 @@ enum
 }
 
 /** Contract CHEAT_CODES keys, names and kinds, in the order of the enum above. */
-char g_sCheatKeys[CHEAT_COUNT][] = { "helium", "baritone", "midas", "pyroland", "disco", "moonwalk", "bigheads", "tinytown", "party" };
-char g_sCheatNames[CHEAT_COUNT][] = { "Helium", "Baritone", "Midas Touch", "Pyroland", "Disco", "Moonwalk", "Big Heads", "Tiny Town", "Party Mode" };
-bool g_bCheatShared[CHEAT_COUNT] = { false, false, false, false, false, true, true, true, true };
+char g_sCheatKeys[CHEAT_COUNT][] = { "helium", "baritone", "midas", "pyroland", "disco", "doublexp", "moonwalk", "bigheads", "tinytown", "party" };
+char g_sCheatNames[CHEAT_COUNT][] = { "Helium", "Baritone", "Midas Touch", "Pyroland", "Disco", "Double XP", "Moonwalk", "Big Heads", "Tiny Town", "Party Mode" };
+bool g_bCheatShared[CHEAT_COUNT] = { false, false, false, false, false, false, true, true, true, true };
 
 bool g_bApi;
 bool g_bAttrib;

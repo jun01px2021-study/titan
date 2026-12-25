@@ -10,7 +10,8 @@
 //   `store.showdown.win` and `store.buddy` to the install of the consume;
 // - the server section `catalog` (rev + count; `GET /catalog` serves pages);
 // - cheat codes: the player section `cheats` (active personal codes) and the
-//   server section `cheats` (the shared code and its cooldown);
+//   server section `cheats` (the shared code and its cooldown), with a rev
+//   watch for the Double XP code used on the website;
 // - the player section `spells` (#1681): the Halloween spells that are on.
 //
 // Apart from `cheats` and `spells` the store owns no player snapshot section: the plugins
@@ -36,6 +37,7 @@ import {
 import {
 	registerEvent,
 	registerPlausibilityHook,
+	registerRevWatch,
 	registerServerSection,
 	registerSnapshotSection,
 } from "../core/registry";
@@ -100,6 +102,13 @@ export function register(): void {
 	registerSnapshotSection("cheats", {
 		load: ({ userId }) => cheatsSection({ userId }),
 		schema: CheatsSectionSchema,
+	});
+	// A Double XP code used on the website reaches the player's game (#264).
+	registerRevWatch({
+		collection: "game_cheat_codes",
+		keyOf: (doc) =>
+			typeof doc.steamId === "string" ? { steamId: doc.steamId } : null,
+		sections: ["cheats"],
 	});
 	registerSnapshotSection("spells", {
 		load: ({ steamId, userId }) => spellsSection({ steamId, userId }),

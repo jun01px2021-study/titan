@@ -44,7 +44,7 @@ public Plugin myinfo =
 {
 	name = "Titan Cheats",
 	author = "Titan",
-	description = "Cheat code effects: personal (pitch, golden ragdolls, Pyrovision, disco) and shared (gravity, big heads, tiny players, birthday)",
+	description = "Cheat code effects: personal (pitch, golden ragdolls, Pyrovision, disco, time left of Double XP) and shared (gravity, big heads, tiny players, birthday)",
 	version = TITAN_VERSION,
 	url = "https://titan.tf"
 };
