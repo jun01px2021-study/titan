@@ -5,13 +5,11 @@ import {
 	RequestTimeoutError,
 } from "@hype/contracts/http-client";
 import { IDEMPOTENCY_HEADER } from "@hype/contracts/idempotency";
-import { MAP_PARTS_PATH } from "@hype/contracts/staff-map-adds";
 
 import {
 	ApiError,
 	newIdempotencyKey,
 	parseApiResponse,
-	withQuery,
 } from "@/lib/api-client";
 import { sendWithProgress } from "@/lib/upload-request";
 
@@ -22,21 +20,22 @@ const PART_TIMEOUT_MS = 5 * 60_000;
 
 /** Sends one part of a file; `onSent` gets how much of it went out, 0 to 1. */
 export async function sendPart({
-	addId,
 	file,
 	onSent,
 	part,
 	signal,
+	url,
 }: {
-	addId: string;
 	file: File;
 	onSent: (fraction: number) => void;
 	part: UploadPart;
 	signal: AbortSignal;
+	/** Where this part goes. */
+	url: string;
 }): Promise<void> {
 	const response = await fetchWithTimeout(
 		sendWithProgress(onSent),
-		withQuery(MAP_PARTS_PATH, { addId, file: part.file, part: part.part }),
+		url,
 		{
 			body: file.slice(part.start, part.end),
 			headers: {

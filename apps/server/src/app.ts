@@ -28,6 +28,7 @@ import {
 	PLUGIN_UPLOADS_PATH,
 } from "@hype/contracts/plugin-upload-paths";
 import { REQUEST_ID_HEADER } from "@hype/contracts/request-id";
+import { SPONSORED_MAP_PARTS_PATH } from "@hype/contracts/sponsored-map-uploads";
 import { MAP_PART_BYTES, MAP_PARTS_PATH } from "@hype/contracts/staff-map-adds";
 import { TF2_HUD_COMPILE_PATH, TF2_HUD_LIMITS } from "@hype/contracts/tf2-hud";
 import {
@@ -122,9 +123,10 @@ export const BODY_LIMITS: [prefix: string, bytes: number][] = [
  * (/api/gallery/submissions). A video for that wall comes in parts of 5 MiB
  * (its /videos/part), then its still and form (its /videos/finish). The TF2 item data (/api/tf2-data/publish) is
  * fourteen JSON files zipped together, at most 8 MiB. A map file of staff
- * comes in parts of 8 MiB (/api/servers/admin/map-uploads/part). A plugin set
- * staff upload (/api/servers/admin/plugin-uploads and its check) is at most
- * 8 MiB of files. Every other route keeps its limit above.
+ * comes in parts of 8 MiB (/api/servers/admin/map-uploads/part), and so does
+ * one of a sponsor (/api/servers/sponsored/map-part). A plugin set staff
+ * upload (/api/servers/admin/plugin-uploads and its check) is at most 8 MiB of
+ * files. Every other route keeps its limit above.
  */
 export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[AUDIO_UPLOAD_PATH, AUDIO_UPLOAD_BODY_LIMIT],
@@ -136,6 +138,7 @@ export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[GALLERY_VIDEO_FINISH_PATH, GALLERY_VIDEO_LIMITS.finishBodyBytes],
 	[TF2_DATA_PUBLISH_PATH, TF2_DATA_LIMITS.bodyBytes],
 	[MAP_PARTS_PATH, MAP_PART_BYTES],
+	[SPONSORED_MAP_PARTS_PATH, MAP_PART_BYTES],
 	[PLUGIN_UPLOADS_PATH, PLUGIN_UPLOAD_BODY_BYTES],
 	[`${PLUGIN_UPLOADS_PATH}/check`, PLUGIN_UPLOAD_BODY_BYTES],
 ];

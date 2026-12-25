@@ -19,6 +19,7 @@ import {
 	NotificationModel,
 	SecretSantaEventModel,
 	ServerLiveModel,
+	SponsoredMapUploadModel,
 	WorkshopPublishModel,
 } from "@hype/db";
 
@@ -187,6 +188,15 @@ const mapAddRequests: TriggerRule = {
 	operations: ["insert", "update"],
 };
 
+/** Maps of sponsors (titantf/titan#672): one was handed in, its files wait. */
+const sponsoredMapChecks: TriggerRule = {
+	collection: collectionOf(SponsoredMapUploadModel),
+	delayMs: 1000,
+	fields: ["submittedAt"],
+	job: mapAdds,
+	operations: ["update"],
+};
+
 /**
  * Bulk jobs: a player started one. A small opening for the reel is left out:
  * its own request works on it.
@@ -211,6 +221,7 @@ export const triggerRules: readonly TriggerRule[] = [
 	...updatesSources,
 	workshopPublishes,
 	mapAddRequests,
+	sponsoredMapChecks,
 	bulkStarts,
 ];
 

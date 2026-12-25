@@ -20,6 +20,7 @@ import { EmptyState, PanelTitle } from "@/components/admin/kit/surface";
 import { countLabel } from "@/lib/format";
 
 import { poolListQuery } from "../map-pools/pool-queries";
+import { SponsoredMapsReview } from "../sponsored-maps/sponsored-maps-review";
 import { LoadError, SkeletonRows } from "../staff-list-parts";
 import { templateListQuery } from "../templates/template-queries";
 import { AddMapPanel } from "./add-map-panel";
@@ -165,6 +166,7 @@ export function MapAddsView({ canEdit }: { canEdit: boolean }) {
 			{canEdit ? (
 				<AddMapPanel upload={upload} uploadsReady={data.uploadsReady} />
 			) : null}
+			<SponsoredMapsReview canEdit={canEdit} />
 			<AddedMaps canEdit={canEdit} items={data.items} upload={upload} />
 		</div>
 	);

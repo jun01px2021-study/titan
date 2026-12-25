@@ -223,6 +223,6 @@ export function resumeProblem(
 	}
 	const other = unsent.find(({ name, size }) => sizes.get(name) !== size);
 	return other
-		? `This ${other.name} has another size than the one you began to send. Choose that one, or stop this add and add the map again.`
+		? `This ${other.name} has another size than the one you began to send. Choose that one, or give this upload up and add the map again.`
 		: "";
 }

@@ -71,6 +71,7 @@ also for a server id that is not in the registry. Lists show only the covered se
 | Plugin token | `POST /api/servers/admin/registry/:id/token` | Covered servers only |
 | Map pool servers | `PUT /api/servers/admin/map-pools/:id/servers` | Adds and removes covered servers only; the others stay as they are |
 | Add a map | `POST /api/servers/admin/map-adds`, `POST .../map-adds/:id/start`, `POST .../map-adds/:id/retry`, `DELETE .../map-adds/:id` | Every server it reaches must be covered: picked ones, those of a picked template and those that play a picked pool |
+| Maps of sponsors | `POST /api/servers/admin/sponsored-maps/:id/approve`, `POST .../sponsored-maps/:id/refuse`, `GET .../sponsored-maps/:id/files/:name` | Approve as for a map you add; refuse and download: the sponsored server must be covered |
 | Map of the week | `PUT /api/servers/admin/map-week/weeks/:week`, `PUT .../map-week/list`, `PUT .../map-week/live` | Refused: it is about every server |
 | Game API events | `GET /api/game/v1/admin/events` | Events of the covered servers |
 | Game API sync, trust, suspend, unsuspend | `GET /api/game/v1/admin/servers/:id/sync`, `POST .../trust`, `POST .../suspend`, `POST .../unsuspend` | Covered servers only |

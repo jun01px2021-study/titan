@@ -1,5 +1,6 @@
 "use client";
 
+import { MAP_PARTS_KEPT_DAYS } from "@hype/contracts/staff-map-adds";
 import { Button } from "@hype/ui/components/button";
 import {
 	Progress,
@@ -12,7 +13,7 @@ import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { ConfirmButton, ConfirmDialog } from "@/components/core/confirm-button";
 import { formatBytes } from "@/lib/format";
 
-import type { MapUploadState } from "./use-map-upload";
+import type { MapUploadState } from "./use-parts-upload";
 
 const LABEL: Record<Exclude<MapUploadState["phase"], "idle">, string> = {
 	creating: "Checking the names",
@@ -24,10 +25,13 @@ const BUTTON = "h-11 px-4 md:h-9";
 
 /** The upload that runs now: how far it is, and what to do when it stopped. */
 export function UploadPanel({
+	keptDays = MAP_PARTS_KEPT_DAYS,
 	onCancel,
 	onRetry,
 	state,
 }: {
+	/** How long a stopped upload can go on. */
+	keptDays?: number;
 	onCancel: () => void;
 	onRetry: () => void;
 	state: MapUploadState;
@@ -73,7 +77,7 @@ export function UploadPanel({
 					<ConfirmButton
 						className={BUTTON}
 						confirmLabel="Stop the upload"
-						description="The map is not added. What was sent is kept for a week: you can go on from the list below."
+						description={`The map is not added. What was sent is kept for ${keptDays} days: you can go on from the list below.`}
 						destructive
 						onConfirm={onCancel}
 						title={`Stop sending ${map}?`}
@@ -84,7 +88,7 @@ export function UploadPanel({
 			)}
 			<ConfirmDialog
 				confirmLabel="Stop the upload and leave"
-				description="The files are not all sent yet, so the map is not added. You can go on from the list on this page within a week."
+				description={`The files are not all sent yet, so the map is not added. You can go on from the list on this page within ${keptDays} days.`}
 				destructive
 				onConfirm={guard.leave}
 				onOpenChange={(open) => (open ? undefined : guard.stay())}

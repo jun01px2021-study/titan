@@ -27,6 +27,7 @@ export const READS_NEED_STEAM: readonly string[] = [
 	"GET /api/servers/sponsor/templates",
 	"GET /api/servers/sponsored/:id",
 	"GET /api/servers/sponsored/:id/machine",
+	"GET /api/servers/sponsored/:id/maps",
 	"GET /api/servers/sponsored/mine",
 	"GET /api/support/startups/invoices",
 	"GET /api/support/startups/invoices/:number",

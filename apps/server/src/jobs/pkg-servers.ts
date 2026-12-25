@@ -11,6 +11,7 @@ import { pollServers } from "../services/servers/live-state/poller";
 import { runMapAdds } from "../services/servers/map-adds/run";
 import { runMapWeek } from "../services/servers/map-week/run";
 import { tellNews } from "../services/servers/news-chat";
+import { checkSponsoredMaps } from "../services/servers/sponsored/map-check";
 import { syncPublishedBuild } from "../services/servers/stable-build";
 import { postUpdates } from "../services/updates/discord";
 import { defineJob, type Job } from "./types";
@@ -130,11 +131,13 @@ const serverCommandSync = defineJob({
  * Maps staff add from the portal (titantf/titan#1489). A change stream starts
  * it (./stream/triggers.ts); the schedule goes on with servers that were slow
  * to answer and with a storage setting that came later. A big map takes a
- * while to download, pack and send.
+ * while to download, pack and send. The same run checks the files of the maps
+ * sponsors handed in (titantf/titan#672): one big file in memory at a time.
  */
 export const mapAdds = defineJob({
 	name: "map-adds",
 	async run(ctx) {
+		await checkSponsoredMaps(ctx);
 		await runMapAdds(ctx);
 	},
 	schedule: "*/2 * * * *",

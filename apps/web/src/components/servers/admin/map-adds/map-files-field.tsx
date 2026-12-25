@@ -70,10 +70,13 @@ function ChosenFile({ file, onRemove }: { file: File; onRemove: () => void }) {
 /** Drop or pick the files of one map; `problem` says why they cannot be sent. */
 export function MapFilesField({
 	files,
+	hint = "The .bsp file, and its .nav and .pop files if it has them. Unpack a .zip or .bz2 first.",
 	onChange,
 	problem,
 }: {
 	files: readonly File[];
+	/** Which files belong here. */
+	hint?: string;
 	onChange: (change: (files: readonly File[]) => readonly File[]) => void;
 	/** "" while there is none. */
 	problem: string;
@@ -100,10 +103,7 @@ export function MapFilesField({
 			>
 				<UploadIcon aria-hidden className="size-6 text-muted-foreground" />
 				<p className="font-medium text-sm">Drop the files of one map here</p>
-				<p className="max-w-md text-muted-foreground text-sm">
-					The .bsp file, and its .nav and .pop files if it has them. Unpack a
-					.zip or .bz2 first.
-				</p>
+				<p className="max-w-md text-muted-foreground text-sm">{hint}</p>
 				<Button
 					className="mt-1 h-11 px-4 md:h-9"
 					onClick={() => picker.current?.click()}

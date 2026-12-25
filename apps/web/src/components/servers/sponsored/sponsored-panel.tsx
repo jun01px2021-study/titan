@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { SponsoredChangesPanel } from "./changes-panel";
 import { SponsoredCoAdminsPanel } from "./co-admins-panel";
 import { SponsoredMachinePanel } from "./machine-panel";
+import { SponsoredMapsPanel } from "./maps-panel";
 import { sponsoredPanelQuery } from "./panel-queries";
 import { SponsoredSettingsPanel } from "./settings-panel";
 import { SponsoredTemplatePanel } from "./template-panel";
@@ -21,6 +22,7 @@ export function SponsoredPanel({ initial }: { initial: SponsoredServerPanel }) {
 			<SponsoredMachinePanel server={server} />
 			<SponsoredTemplatePanel server={server} />
 			<SponsoredSettingsPanel server={server} />
+			<SponsoredMapsPanel serverId={server.id} />
 			<SponsoredCoAdminsPanel server={server} />
 			<SponsoredChangesPanel changes={server.changes} />
 		</div>

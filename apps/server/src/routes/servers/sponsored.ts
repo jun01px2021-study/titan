@@ -2,7 +2,8 @@
 // (titantf/titan#672). Every route reads the caller's rights on that one
 // server again (services/servers/sponsored/access); anybody else, staff
 // included, gets 404. Only the owner changes the co-admins. Every change
-// writes a log row that staff see at /admin/logs.
+// writes a log row that staff see at /admin/logs. The maps they upload:
+// ./sponsored-maps.
 //   GET  /api/servers/sponsored/mine
 //   GET  /api/servers/sponsored/:id
 //   GET  /api/servers/sponsored/:id/machine
@@ -21,12 +22,11 @@ import { CONFIG_VALUE_MAX } from "@hype/contracts/staff-server-configs";
 import { POWER_REASON_MAX } from "@hype/contracts/staff-server-hosts";
 import { SPONSORED_CO_ADMINS_MAX } from "@hype/contracts/staff-sponsored-servers";
 import { steamId64Schema } from "@hype/contracts/tf2-shared/ids";
-import { type Context, Hono } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
 
 import {
 	type AppEnv,
-	currentUser,
 	forbidden,
 	objectId,
 	rateLimit,
@@ -36,7 +36,6 @@ import {
 import { idempotent } from "../../lib/idempotency";
 import { describe } from "../../lib/route-meta";
 import { cleanText } from "../../lib/sanitize";
-import { staffActorOf } from "../../lib/staff-audit";
 import { CONFIG_CHANGED } from "../../services/servers/configs/shared";
 import { staffPlaceShape } from "../../services/servers/format";
 import {
@@ -48,11 +47,7 @@ import {
 	HOST_REFUSED,
 	HOST_UNREACHABLE,
 } from "../../services/servers/hosts/client";
-import {
-	type SponsorCaller,
-	sponsoredAccess,
-} from "../../services/servers/sponsored/access";
-import { sponsorLog } from "../../services/servers/sponsored/changes";
+import { sponsoredAccess } from "../../services/servers/sponsored/access";
 import {
 	sponsoredMachine,
 	sponsoredPower,
@@ -66,6 +61,8 @@ import {
 	sponsoredPanel,
 } from "../../services/servers/sponsored/panel";
 import { TEMPLATE_NOT_OFFERED } from "../../services/servers/templates/sponsor";
+import { callerOf, manage } from "./sponsored-caller";
+import { sponsoredMapRoutes } from "./sponsored-maps";
 
 const HOUR_MS = 60 * 60_000;
 
@@ -153,19 +150,8 @@ const machineResponse = z.object({
 
 const idParam = z.object({ id: objectId });
 
-/** The signed-in person: the SteamID is the one of their own profile. */
-const callerOf = (c: Context<AppEnv>): SponsorCaller => ({
-	id: currentUser(c).id,
-	steamId: c.get("profile")?.steamId || null,
-});
-
-/** The caller's rights on this server and the log of what they do; or 404. */
-async function manage(c: Context<AppEnv>, serverId: string) {
-	const access = await sponsoredAccess(callerOf(c), serverId);
-	return { access, log: sponsorLog(staffActorOf(c), access) };
-}
-
 export const sponsoredRoutes = new Hono<AppEnv>()
+	.route("/", sponsoredMapRoutes)
 	.get(
 		"/mine",
 		describe({

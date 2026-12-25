@@ -71,6 +71,13 @@ export const checkStep: MapAddStepRun = async (run) => {
 			file,
 			whileAllowed(readFile(String(_id), file), run.signal)
 		);
+		// The files of a sponsor come with the SHA-256 staff approved (#672), and
+		// an upload that is tried again has the one of its first check.
+		if (run.row.source === "upload" && file.sha256 && file.sha256 !== sha256) {
+			throw new MapAddRefused(
+				`${file.name} is not the file that was checked before. Add the map again.`
+			);
+		}
 		await run.save({ [`files.${at}.sha256`]: sha256 });
 		checked.push(`${file.name} (${inMb(file.size)})`);
 	}
