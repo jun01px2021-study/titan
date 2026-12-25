@@ -5,9 +5,11 @@
 // the Playwright image, no repo install.
 //
 // `SPEED_PAGES`: paths on titan.tf or full ma.titan.tf addresses, split by
-// spaces. `SPEED_MODES`: the low performance
-// mode to load them in, "off", "on" or both (#1646). Each number is the median
-// of `SPEED_RUNS` fresh loads. Prints a Markdown table and writes it to
+// spaces. `SPEED_MODES`: the low performance modes to load them in (#1646):
+// "auto" is a player's first visit, where the site itself turns it on for a
+// weak device; "off" and "on" are a player's own pick. With "off" the 3D is
+// drawn in software, which no real phone does. Each number is the median of
+// `SPEED_RUNS` fresh loads. Prints a Markdown table and writes it to
 // `GITHUB_STEP_SUMMARY`. `SPEED_WHY=1` adds, per page, what kept it busy
 // (web-speed-why.mjs).
 import { appendFileSync } from "node:fs";
@@ -34,9 +36,9 @@ if (pages.length === 0 || !pages.every((path) => PAGE.test(path))) {
 }
 if (
 	modes.length === 0 ||
-	!modes.every((mode) => mode === "on" || mode === "off")
+	!modes.every((mode) => ["auto", "off", "on"].includes(mode))
 ) {
-	console.error('SPEED_MODES must be "off", "on" or both');
+	console.error('SPEED_MODES must be "auto", "off", "on" or several');
 	process.exit(64);
 }
 
@@ -146,6 +148,12 @@ async function onDevice(browser, device, mode, use) {
 			},
 		]);
 		const page = await context.newPage();
+		if (mode === "auto") {
+			// The site leaves a browser driven by a program out of "Auto".
+			await page.addInitScript(() => {
+				Object.defineProperty(navigator, "webdriver", { get: () => false });
+			});
+		}
 		const cdp = await context.newCDPSession(page);
 		await cdp.send("Network.enable");
 		await cdp.send("Network.emulateNetworkConditions", {

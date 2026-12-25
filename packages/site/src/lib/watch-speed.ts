@@ -1,8 +1,9 @@
 // The "Auto" of low performance mode, in the browser: what this device is and
 // how fast its page draws. What counts as slow is in slow-device.ts.
 import { type Device, isWeakDevice, verdictOf } from "./slow-device";
+import { whenUsable } from "./when-usable";
 
-/** The first look waits until the page has loaded and settled. */
+/** The first look at its speed waits until the page has loaded and settled. */
 const FIRST_LOOK_MS = 8000;
 const NEXT_LOOK_MS = 12_000;
 const LOOK_LASTS_MS = 2000;
@@ -32,7 +33,7 @@ let fast: boolean | null = null;
 /**
  * WebGL on a graphics card, not worked out by the processor. For 3D that has a
  * flat picture to fall back on, asked before its code loads: `watchSpeed` only
- * looks once the page has settled.
+ * looks once the page can be used.
  */
 export function drawsFast(): boolean {
 	if (fast === null) {
@@ -80,7 +81,8 @@ const watched = () =>
 	document.visibilityState === "visible" && document.hasFocus();
 
 /**
- * Calls `onSlow` once for a weak device or a page that stays slow. The website
+ * Calls `onSlow` once: for a weak device as soon as the page can be used, when
+ * its heavy 3D would start, or later for a page that stays slow. The website
  * (components/site/lite-watch.tsx) and the launcher (its lib/lite.ts) use it.
  */
 export function watchSpeed(onSlow: () => void): () => void {
@@ -104,15 +106,19 @@ export function watchSpeed(onSlow: () => void): () => void {
 		}
 	};
 	timer = window.setTimeout(() => {
-		if (isWeakDevice(readDevice())) {
-			onSlow();
-			return;
-		}
 		look().catch(() => undefined);
 	}, FIRST_LOOK_MS);
+	const forget = whenUsable(() => {
+		if (!stopped && isWeakDevice(readDevice())) {
+			stopped = true;
+			window.clearTimeout(timer);
+			onSlow();
+		}
+	});
 
 	return () => {
 		stopped = true;
+		forget();
 		window.clearTimeout(timer);
 	};
 }

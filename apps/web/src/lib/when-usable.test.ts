@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type UsablePage, whenUsable } from "./when-usable";
+import { type UsablePage, whenUsable } from "@/lib/when-usable";
 
 /** A page that loads, falls quiet and lets time pass when told to. */
 function fakePage({ idle, readyState }: { idle: boolean; readyState: string }) {
