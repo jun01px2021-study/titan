@@ -34,6 +34,14 @@ export function entryFeeLine(c: HubContract): string | null {
 	return `${waiting ? "Entry fee" : "Entry fee paid"}: ${entryFeeText(c.entryFee)}`;
 }
 
+/**
+ * One press takes it, without the confirm (#2030): no entry fee, no late fee
+ * and free to drop, so there is nothing to agree to. A side contract counts
+ * toward the day's number even when it is dropped, so that one still asks.
+ */
+export const takenAtOnce = (c: HubContract): boolean =>
+	c.kind !== "side" && !c.entryFee && !c.dropFees && c.lateFeeCents <= 0;
+
 export interface TakeWords {
 	button: string;
 	/** The confirm's own button: it names the entry fee, if there is one. */

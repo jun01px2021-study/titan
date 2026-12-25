@@ -3,7 +3,12 @@ import { describe, expect, test } from "bun:test";
 import { placesFull, placesTaken } from "./contract-places";
 import { take } from "./sample-actions";
 import { sampleHub } from "./sample-hub";
-import { entryFeeLine, takesFromBoard, takeWords } from "./take-words";
+import {
+	entryFeeLine,
+	takenAtOnce,
+	takesFromBoard,
+	takeWords,
+} from "./take-words";
 import type { HubContract } from "./types";
 
 const NOW = Date.UTC(2026, 10, 30);
@@ -51,6 +56,25 @@ describe("taking a contract", () => {
 		for (const text of Object.values(words)) {
 			expect(text).not.toContain("—");
 		}
+	});
+
+	test("a contract that is free both ways skips the confirm", () => {
+		const free: HubContract = {
+			...sample("job-night"),
+			dropFees: undefined,
+			entryFee: undefined,
+			lateFeeCents: 0,
+		};
+		expect(takenAtOnce(free)).toBe(true);
+		expect(takenAtOnce({ ...free, lateFeeCents: 1950 })).toBe(false);
+		expect(
+			takenAtOnce({ ...free, entryFee: { amount: 50, currency: "gems" } })
+		).toBe(false);
+		expect(
+			takenAtOnce({ ...free, dropFees: { overdueCents: 2, startCents: 1 } })
+		).toBe(false);
+		// Dropping a side contract still costs one of the day's.
+		expect(takenAtOnce({ ...free, kind: "side" })).toBe(false);
 	});
 
 	test("an entry fee is named in full before it is paid (#214)", () => {

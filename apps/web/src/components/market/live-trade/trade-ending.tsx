@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { GotItems } from "@/components/inventory/got-items";
 import { SideWords } from "@/components/market/side-words";
 
 import { OfferRows } from "./table-items";
@@ -86,6 +87,10 @@ export function TradeDone({
 	const { you } = session;
 	const them = otherSeat(you);
 	const partner = session.players[them].name;
+	const got = trade.sides[them].items.flatMap((copyId) => {
+		const entry = session.items[copyId];
+		return entry ? [{ copyId, itemId: entry.item.id }] : [];
+	});
 	return (
 		<div className="space-y-4">
 			<div className="space-y-1.5">
@@ -112,9 +117,7 @@ export function TradeDone({
 				/>
 			</div>
 			<div className="flex flex-wrap gap-2">
-				<Link className={buttonVariants()} href="/inventory">
-					Open inventory
-				</Link>
+				<GotItems items={got} />
 				<Link
 					className={buttonVariants({ variant: "outline" })}
 					href="/trading/history"

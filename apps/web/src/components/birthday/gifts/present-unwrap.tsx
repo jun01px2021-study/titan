@@ -3,10 +3,16 @@
 import { type BirthdayGift, knownWrap } from "@hype/contracts/birthday-gifts";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
-import type { Route } from "next";
-import Link from "next/link";
-import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	useEffect,
+	useEffectEvent,
+	useId,
+	useRef,
+	useState,
+} from "react";
 
+import { GotItems } from "@/components/inventory/got-items";
 import {
 	ItemReveal,
 	QualityPill,
@@ -100,16 +106,19 @@ function Contents({ gift }: { gift: BirthdayGift }) {
  * Unwrapping a present. Clicking it (or Enter / Space on it) plays the
  * unwrap and asks the server to open it at the same time; the contents show
  * once both are done, through the item reveal. On an error the present stays wrapped and the reason shows under
- * it. A present that is already open shows its contents at once.
+ * it. A present that is already open shows its contents at once, and one the
+ * player already pressed Unwrap for (`pressed`) starts by itself.
  */
 export function PresentUnwrap({
 	gift: initial,
 	onOpen,
 	onClose,
+	pressed = false,
 }: {
 	gift: BirthdayGift;
 	onOpen: () => Promise<BirthdayGift>;
 	onClose: () => void;
+	pressed?: boolean;
 }) {
 	const alreadyOpen = initial.state === "opened" && initial.contents !== null;
 	const [gift, setGift] = useState(initial);
@@ -150,6 +159,14 @@ export function PresentUnwrap({
 			setError(giftErrorText(failure));
 		}
 	};
+	const started = useRef(false);
+	const start = useEffectEvent(() => {
+		if (pressed && !started.current) {
+			started.current = true;
+			unwrap();
+		}
+	});
+	useEffect(() => start(), []);
 
 	if (gift.state === "returned") {
 		return (
@@ -162,21 +179,17 @@ export function PresentUnwrap({
 	}
 
 	if (phase === "opened") {
-		const items = (gift.contents?.items.length ?? 0) > 0;
+		const items = gift.contents?.items ?? [];
 		return (
 			<div className="flex flex-col items-center gap-4 text-center">
 				<Contents gift={gift} />
 				<Note gift={gift} />
 				<div className="flex flex-wrap justify-center gap-2">
-					{items ? (
-						<Button
-							nativeButton={false}
-							render={<Link href={"/inventory" as Route} />}
-							variant="outline"
-						>
-							Open inventory
-						</Button>
-					) : null}
+					<GotItems
+						act="secondary"
+						items={items.map(({ id, itemId }) => ({ copyId: id, itemId }))}
+						onLeave={onClose}
+					/>
 					<Button onClick={onClose} ref={doneRef}>
 						Done
 					</Button>

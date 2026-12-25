@@ -11,12 +11,17 @@
  */
 import type { FoundList, FoundSeenResponse } from "@hype/contracts/found";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
 
+import { useWishes } from "@/components/inventory/item-now";
 import { api } from "@/lib/api-client";
 import { useWindowsHeld } from "@/lib/hold-windows";
 
-import { ItemFoundDialog } from "./item-found-dialog";
+const ItemFoundDialog = dynamic(
+	() => import("./item-found-dialog").then((m) => m.ItemFoundDialog),
+	{ ssr: false }
+);
 
 const FOUND_KEY = ["inventory", "found"] as const;
 
@@ -51,17 +56,22 @@ export function FoundItemsWatcher({ unread }: { unread: number }) {
 	});
 
 	const held = useWindowsHeld();
+	// An item of the window is being opened or used (#2030): the rest follows.
+	const { busy, wish } = useWishes();
+	const [round, setRound] = useState(0);
 	const items = found.data?.items ?? [];
-	if (held || items.length === 0) {
+	if (held || busy !== null || wish !== null || items.length === 0) {
 		return null;
 	}
 	return (
 		<ItemFoundDialog
 			items={items}
 			// One window per batch; a new batch remounts it at the first item.
-			key={items[0]?.id}
-			onSeen={(ids) => {
-				queryClient.setQueryData<FoundList>(FOUND_KEY, { items: [] });
+			key={`${round}-${items[0]?.id}`}
+			onSeen={(ids, more) => {
+				const left = more ? items.filter(({ id }) => !ids.includes(id)) : [];
+				queryClient.setQueryData<FoundList>(FOUND_KEY, { items: left });
+				setRound(round + 1);
 				if (ids.length > 0) {
 					seen.mutate(ids);
 				}

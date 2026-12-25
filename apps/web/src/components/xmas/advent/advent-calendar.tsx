@@ -11,8 +11,8 @@ import { ADVENT_REFRESH_SECONDS } from "@hype/contracts/advent-rules";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { useInvalidateInventory } from "@/components/inventory/hooks";
 import { QueryError } from "@/components/site/query-state";
-import { useInvalidateMe } from "@/hooks/use-me";
 import { announce, moveFocus, scrollBehavior } from "@/lib/a11y";
 import { ApiError, api } from "@/lib/api-client";
 import { NEWS_KEY } from "@/lib/live/query-keys";
@@ -69,7 +69,7 @@ function AdventView({
 	onDue: () => void;
 }) {
 	const queryClient = useQueryClient();
-	const invalidateMe = useInvalidateMe();
+	const invalidate = useInvalidateInventory();
 	const frame = useRef<HTMLDivElement>(null);
 	const [picked, setPicked] = useState<number | null>(null);
 	const [revealed, setRevealed] = useState<Revealed | null>(null);
@@ -88,7 +88,8 @@ function AdventView({
 		},
 		onSuccess: (res) => {
 			queryClient.setQueryData(ADVENT_QUERY_KEY, res.state);
-			invalidateMe();
+			// What was behind the door can be opened or equipped at once.
+			invalidate();
 			queryClient.invalidateQueries({ queryKey: NEWS_KEY });
 			setPicked(res.day);
 			setRevealed({

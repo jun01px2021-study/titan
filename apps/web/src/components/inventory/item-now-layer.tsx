@@ -14,6 +14,7 @@ import { useBrandReveal } from "@/components/items/brand-cards/brand-card-reveal
 import { isToolItem } from "@/components/tool-items/tool-panels";
 import { useFlags } from "@/hooks/use-flags";
 import { api } from "@/lib/api-client";
+import { useHoldWindows } from "@/lib/hold-windows";
 import { toast } from "@/lib/toast";
 import { toastError, useInvalidateInventory } from "./hooks";
 import { runAction } from "./item-action";
@@ -86,6 +87,8 @@ export function ItemNowLayer({ wish }: { wish: ItemWish | null }) {
 	const brand = useBrandReveal();
 	const [shownId, setShownId] = useState<string | null>(null);
 	const mounted = useOpenedOnce(shownId !== null);
+	// The window for new items waits until this one is closed.
+	useHoldWindows(shownId !== null);
 	const after = useRef<ItemWish["onDone"]>(undefined);
 	const done = () => {
 		after.current?.();

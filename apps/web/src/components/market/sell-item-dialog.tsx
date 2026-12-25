@@ -8,7 +8,6 @@ import {
 	DialogTitle,
 } from "@hype/ui/components/dialog";
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import { ItemPicker } from "@/components/items/picker/item-picker";
@@ -48,10 +47,7 @@ const listRefusal = (entry: InventoryEntry): string | null =>
 function NothingToSell() {
 	return (
 		<p className="text-muted-foreground text-sm">
-			Your inventory is empty, so there is nothing to sell yet.{" "}
-			<Link className="underline underline-offset-4" href="/inventory">
-				Open inventory
-			</Link>
+			Your inventory is empty, so there is nothing to sell yet.
 		</p>
 	);
 }

@@ -15,7 +15,8 @@
  * with a count, such as "Legendary Chest x29". Up to five tiles: one at a
  * time, each with a reveal (item-reveal.tsx), rarer ones last, Next between
  * them. More: one grid under a heading per source, the rarest first. Closing
- * early only counts the items the player has seen.
+ * early only counts the items the player has seen. One at a time, an item can
+ * be opened, used or equipped right here (#2030); the rest comes after that.
  */
 import {
 	FOUND_HEADLINES,
@@ -36,6 +37,7 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
+import { ItemActButton } from "@/components/inventory/item-act-button";
 import { QualityTag } from "@/components/items/item-image";
 import { ItemTile } from "@/components/items/item-tile";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -311,13 +313,53 @@ function GridView({
 	);
 }
 
+/** The left button of the footer: what the item is for, or the backpack. */
+function FoundAct({
+	item,
+	onClose,
+	onLeave,
+}: {
+	/** The item on show, one at a time. */
+	item: FoundItem | null;
+	onClose: () => void;
+	/** Another window opens over this one. */
+	onLeave: () => void;
+}) {
+	const backpack = (
+		<Button
+			nativeButton={false}
+			onClick={onClose}
+			render={<Link href={"/inventory" as Route} prefetch={false} />}
+			variant="outline"
+		>
+			Open backpack
+		</Button>
+	);
+	return item?.catalogId ? (
+		<ItemActButton
+			copyId={item.itemId}
+			itemId={item.catalogId}
+			key={item.id}
+			onLeave={onLeave}
+			otherwise={backpack}
+			size="default"
+			variant="outline"
+		/>
+	) : (
+		backpack
+	);
+}
+
 export function ItemFoundDialog({
 	items,
 	onSeen,
 }: {
 	items: FoundItem[];
-	/** Called once, when the window closes, with the ids the player saw. */
-	onSeen: (ids: string[]) => void;
+	/**
+	 * Called once, when the window closes, with the ids the player saw. `more`:
+	 * the player opened or used one of them, and the others are still to come.
+	 */
+	onSeen: (ids: string[], more: boolean) => void;
 }) {
 	const groups = groupFound(items);
 	const [open, setOpen] = useState(groups.length > 0);
@@ -328,11 +370,15 @@ export function ItemFoundDialog({
 	const group = groups[index];
 	const last = grid || index >= groups.length - 1;
 
-	const close = () => {
+	const leave = (more: boolean) => {
 		const seen = grid ? groups : groups.slice(0, index + 1);
 		setOpen(false);
-		onSeen(seen.flatMap((g) => g.ids));
+		onSeen(
+			seen.flatMap((g) => g.ids),
+			more
+		);
 	};
+	const close = () => leave(false);
 
 	if (!group) {
 		return null;
@@ -359,14 +405,11 @@ export function ItemFoundDialog({
 				)}
 				{/* -bottom-4: sticky counts from inside the window's padding. */}
 				<DialogFooter className="max-md:flex-row max-md:*:flex-1 md:sticky md:-bottom-4 md:z-10 md:bg-muted">
-					<Button
-						nativeButton={false}
-						onClick={close}
-						render={<Link href={"/inventory" as Route} prefetch={false} />}
-						variant="outline"
-					>
-						Open backpack
-					</Button>
+					<FoundAct
+						item={grid ? null : group.item}
+						onClose={close}
+						onLeave={() => leave(true)}
+					/>
 					<Button
 						onClick={() => (last ? close() : setIndex(index + 1))}
 						ref={nextButton}

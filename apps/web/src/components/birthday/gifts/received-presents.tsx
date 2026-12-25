@@ -109,7 +109,7 @@ export function ReceivedPresents({
 					{list.isFetchingNextPage ? "Loading…" : "Show more presents"}
 				</Button>
 			) : null}
-			<PresentDialog gift={target} onClose={close} />
+			<PresentDialog gift={target} onClose={close} pressed={shown !== null} />
 		</section>
 	);
 }
@@ -118,9 +118,12 @@ export function ReceivedPresents({
 function PresentDialog({
 	gift,
 	onClose,
+	pressed,
 }: {
 	gift: BirthdayGift | null;
 	onClose: () => void;
+	/** Opened with the card's Unwrap, so it needs no second press. */
+	pressed: boolean;
 }) {
 	const open = useOpenGift();
 	// The title names the sender; the unwrap below does not repeat it.
@@ -145,6 +148,7 @@ function PresentDialog({
 						key={gift.id}
 						onClose={onClose}
 						onOpen={async () => (await open.mutateAsync(gift.id)).gift}
+						pressed={pressed}
 					/>
 				) : null}
 			</DialogContent>

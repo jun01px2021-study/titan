@@ -12,6 +12,7 @@ import Link from "next/link";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
+import { GotItems } from "@/components/inventory/got-items";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { formatCredits } from "@/lib/format";
 
@@ -107,9 +108,7 @@ export function AuctionActions({
 		return (
 			<>
 				{state === "won" ? (
-					<Link className={buttonVariants()} href="/inventory">
-						Open inventory
-					</Link>
+					<GotItems items={[{ itemId: auction.item.id }]} />
 				) : null}
 				<Link
 					className={buttonVariants({ variant: "outline" })}

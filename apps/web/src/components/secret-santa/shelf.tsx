@@ -4,7 +4,7 @@ import type {
 	SantaEventView,
 	SantaIncomingView,
 } from "@hype/contracts/secret-santa";
-import Link from "next/link";
+import { GotItems } from "@/components/inventory/got-items";
 import { useShownZone } from "@/hooks/use-viewer-zone";
 
 import { countdownText, countdownTo, stampText } from "./format";
@@ -26,20 +26,25 @@ function openedOf(incoming: SantaIncomingView): OpenedGift | null {
 	};
 }
 
-/** Under the summary: where the items went. */
+/** Under the summary: where the items went, and what to do with them. */
 function InventoryNote({ incoming }: { incoming: SantaIncomingView }) {
 	return (
-		<p className="text-muted-foreground text-sm">
-			{incoming.autoDelivered
-				? "This parcel was delivered to your inventory after the open window ended."
-				: "The items are in your inventory."}{" "}
-			<Link
-				className="rounded-sm font-semibold text-brand-text outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-				href="/inventory"
-			>
-				Open inventory
-			</Link>
-		</p>
+		<div className="space-y-2">
+			<p className="text-muted-foreground text-sm">
+				{incoming.autoDelivered
+					? "This parcel was delivered to your inventory after the open window ended."
+					: "The items are in your inventory."}
+			</p>
+			<div className="flex flex-wrap gap-2">
+				<GotItems
+					items={(incoming.items ?? []).map(({ id, itemId }) => ({
+						copyId: id,
+						itemId,
+					}))}
+					size="sm"
+				/>
+			</div>
+		</div>
 	);
 }
 

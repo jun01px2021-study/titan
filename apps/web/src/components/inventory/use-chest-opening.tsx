@@ -20,6 +20,7 @@ import {
 	useBulkStart,
 	useMarkSeen,
 } from "@/components/bulk-jobs/use-bulk-jobs";
+import { useHoldWindows } from "@/lib/hold-windows";
 import { toast } from "@/lib/toast";
 import type { OpeningSession } from "./chest-reel/opening-dialog";
 import { useSkipRoll } from "./chest-reel/skip-roll";
@@ -51,6 +52,8 @@ export function useChestOpening({
 	const invalidate = useInvalidateInventory();
 	const [session, setSession] = useState<OpeningSession | null>(null);
 	const skipRoll = useSkipRoll();
+	// The window for new items waits until the reel is closed.
+	useHoldWindows(session !== null);
 
 	const start = useBulkStart<ChestJobRequest, ChestJobStart>(
 		"/api/inventory/chests/jobs"

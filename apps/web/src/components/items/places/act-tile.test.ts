@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import type { OwnedWearable } from "@hype/contracts/inventory";
 
-import { actOf } from "./act-tile";
+import { actOf } from "@/components/inventory/use-item-act";
 
 const wearable = (change: Partial<OwnedWearable> = {}): OwnedWearable => ({
 	id: "copy",

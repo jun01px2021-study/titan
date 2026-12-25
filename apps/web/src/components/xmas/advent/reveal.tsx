@@ -175,7 +175,7 @@ export function RevealCard({
 								Inside your present
 							</h3>
 						</div>
-						<RewardList parts={revealed.paid} />
+						<RewardList onLeave={onDone} parts={revealed.paid} />
 						{revealed.reduced ? (
 							<p className="text-muted-foreground text-sm">
 								Your account is under {ADVENT_TOTAL_PLAY_SECONDS / 3600} hours
@@ -188,7 +188,7 @@ export function RevealCard({
 								<p className="font-semibold text-sm">
 									You opened every present from your first one. Your keepsake:
 								</p>
-								<RewardList parts={revealed.keepsake} />
+								<RewardList onLeave={onDone} parts={revealed.keepsake} />
 							</div>
 						) : null}
 					</div>

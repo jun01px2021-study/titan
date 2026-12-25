@@ -1,11 +1,11 @@
 "use client";
 
 import type { CraftRecord } from "@hype/contracts/blueprints";
-import { Button, buttonVariants } from "@hype/ui/components/button";
+import { Button } from "@hype/ui/components/button";
 import { HammerIcon } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useRef } from "react";
 
+import { GotItems } from "@/components/inventory/got-items";
 import { QualityTag } from "@/components/items/item-image";
 import { countLabel } from "@/lib/format";
 
@@ -75,12 +75,11 @@ export function CraftResult({
 				>
 					All blueprints
 				</Button>
-				<Link
-					className={buttonVariants({ variant: "ghost" })}
-					href="/inventory"
-				>
-					Open inventory
-				</Link>
+				<GotItems
+					act="secondary"
+					items={[{ itemId: craft.result.itemId }]}
+					link="ghost"
+				/>
 			</div>
 		</div>
 	);

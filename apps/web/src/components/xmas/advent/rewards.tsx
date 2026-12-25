@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 import { PlusCrest } from "@/components/commerce/plus-crest";
 import { CurrencyIcon } from "@/components/core/currency-icon";
+import { ItemActButton } from "@/components/inventory/item-act-button";
 import { ItemTile } from "@/components/items/item-tile";
 
 import { utcDayLabel } from "../shared/season";
@@ -61,11 +62,14 @@ export function RewardArt({
 	);
 }
 
-/** Art, name and what it does, one row per part. */
+/** Art, name, what it does and, for an item, its action: one row per part. */
 export function RewardList({
+	onLeave,
 	parts,
 	size = "md",
 }: {
+	/** Closes the window the list is in, before another one opens. */
+	onLeave?: () => void;
 	parts: readonly AdventRewardView[];
 	size?: keyof typeof SIZES;
 }) {
@@ -74,7 +78,7 @@ export function RewardList({
 			{parts.map((part) => (
 				<li className="flex items-center gap-3" key={rewardText(part)}>
 					<RewardArt part={part} size={size} />
-					<span className="min-w-0">
+					<span className="min-w-0 flex-1">
 						<span className="block font-semibold text-[15px] leading-tight">
 							<RewardWords part={part} />
 						</span>
@@ -82,6 +86,14 @@ export function RewardList({
 							{rewardHelp(part)}
 						</span>
 					</span>
+					{part.kind === "item" ? (
+						<ItemActButton
+							itemId={part.itemId}
+							name={part.name}
+							onLeave={onLeave}
+							variant="outline"
+						/>
+					) : null}
 				</li>
 			))}
 		</ul>

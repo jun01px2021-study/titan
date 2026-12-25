@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { steamSignInUrl } from "@/lib/steam-sign-in";
 
 import type { DisplayState } from "./hub-model";
-import { takeWords } from "./take-words";
+import { takenAtOnce, takeWords } from "./take-words";
 import type { HubActions, HubContract } from "./types";
 
 /** A visitor's button: sign in, and come back to the contracts. */
@@ -48,7 +48,8 @@ const LOOK = {
 
 /**
  * Take a job, side or class contract off the board. The confirm (a drawer on
- * a phone) says the entry fee, the time limit and what dropping costs first. A refusal is
+ * a phone) says the entry fee, the time limit and what dropping costs first;
+ * one that costs nothing either way is taken at once. A refusal is
  * shown under the card's button in the server's words; the hub that comes
  * back with it may lock the card, whose reason is then on its clock strip.
  * `compact` is the small button of a row in the list view (#990).
@@ -104,7 +105,11 @@ export function TakeAction({
 				className={look.button}
 				onClick={() => {
 					setError(null);
-					setOpen(true);
+					if (takenAtOnce(contract)) {
+						take();
+					} else {
+						setOpen(true);
+					}
 				}}
 				size={look.size}
 				variant="outline"
