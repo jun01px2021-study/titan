@@ -72,9 +72,10 @@ existing items -16.6 to -2.5 (median -7.5).
 
 - FastDL: the releases above. `fastdl-sync` never replaces a file, so a
   changed sound needs a new name.
-- Servers: `titan-effects/voice.sp` (`g_FastDlSounds`) adds each file to the
-  downloads table, so clients fetch them from FastDL. Servers do not need a
-  copy; the plugin auto-update carries the change.
+- Servers: `titan-effects/voice.sp` (`g_FastDlSounds`) lists each file, and
+  `worn.sp` adds those used on the server to the downloads table, so clients
+  fetch them from FastDL. Servers do not need a copy; the plugin auto-update
+  carries the change.
 - Site: the item page play button (#638) loads the same files through
   `/item-sounds/<6|7>/<name>.mp3`.
 - Shop: the API ensure job (`meme-sounds.ts`) adds each item once its file

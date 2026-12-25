@@ -50,9 +50,9 @@ straight to the player; the dispenser file is mono, about -14 LUFS with a
 
 - FastDL: the releases above. `fastdl-sync` never replaces a file, so a changed
   sound needs a new name.
-- Servers: `titan-effects/voice.sp` (`g_FastDlSounds`) adds each file to the
-  downloads table, so clients fetch them from FastDL. The plugin auto-update
-  carries the change.
+- Servers: `titan-effects/voice.sp` (`g_FastDlSounds`) lists each file, and
+  `worn.sp` adds those used on the server to the downloads table, so clients
+  fetch them from FastDL. The plugin auto-update carries the change.
 - Site: the item page play button loads the same files through
   `/item-sounds/<78|22>/xmas_jingle_bells.mp3`.
 - Shop: the API ensure job (`music-items.ts`) adds each item once its file

@@ -2,8 +2,8 @@
 // (#1435). The moon is everyone's, with nothing in the `afksprite` slot. The
 // other designs are items of type "AFK Sprite" whose function names the design;
 // its art is materials/Titan2/Content/Misc/AFK_<file>.vmt. All of them are default
-// Titan content (configs/titan/content-defaults.txt); once worn.sp knows the items
-// worn here, clients fetch the moon and the designs in use only (#1690). A design
+// Titan content (configs/titan/content-defaults.txt); clients fetch the moon and
+// the designs worn.sp offers on this map (#1690). A design that is not offered or
 // this server does not have shows the moon. The sprite is drawn and removed here when the player goes
 // AFK or comes back (`!afk` or the idle detector, include/titan/afk.inc,
 // #1418); whether it may be drawn is decided in emote.sp and emote_pure.sp.
@@ -81,7 +81,12 @@ void AfkSprite_For(int client, char[] sprite, int maxlen)
 		if (s_bAfkLoaded[i] && StrEqual(g_sAfkSprite[client], s_AfkSprites[i]))
 		{
 			FormatEx(sprite, maxlen, "%s%s.vmt", EMOTE_AFK_PREFIX, s_AfkFiles[i]);
-			return;
+			Worn_Used(sprite); // the next map offers it
+			if (Worn_IsListed(sprite))
+			{
+				return;
+			}
+			break;
 		}
 	}
 	strcopy(sprite, maxlen, EMOTE_AFK_SPRITE);

@@ -40,8 +40,8 @@ under -2 dBFS. None is longer than 3 seconds.
 
 ## How they reach players
 
-- In game: `titan-effects/voice.sp` lists every file, so the servers offer them
-  to players who allow custom downloads, and Titan Launcher installs them.
+- In game: `titan-effects/voice.sp` lists every file. A server offers those used
+  there to players who allow custom downloads, and Titan Launcher installs them.
 - On the site: `/item-sounds/107/<file>.mp3` reads them from FastDL.
 
 ## Adding more

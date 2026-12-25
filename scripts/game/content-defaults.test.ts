@@ -362,22 +362,17 @@ describe("an item equipped after the list was made (#1848)", () => {
 		expect(hook("OnPluginEnd")).toContain("Worn_Save();");
 	});
 
-	test("titan-server leaves the item files to it once it covers its full number of days (#1690)", () => {
+	test("titan-server never offers the item files itself, so a join does not wait for all of them (#1690)", () => {
 		const content = read(
 			"game/tf/addons/sourcemod/scripting/titan-server/content.sp"
 		);
-		const data = 'data/titan-worn-content.txt"';
-		expect(worn).toContain(`#define WORN_FILE "${data}`);
-		expect(content).toContain(`"${data}`);
 		expect(worn).toContain('file.WriteLine("since %d", s_iWornSince);');
-		const days = pure.match(WORN_DAYS)?.[1];
-		expect(Number(days)).toBeGreaterThan(0);
-		expect(content).toContain(`#define CONTENT_WORN_DAYS ${days}\n`);
+		expect(Number(pure.match(WORN_DAYS)?.[1])).toBeGreaterThan(0);
 		// Every default item folder, and none of the files that must stay for everyone (mention sounds are on no list).
 		const left = DEFAULT_FOLDERS.map((folder) => folder.prefix).filter(
 			(prefix) => prefix.includes("/Content/Items/")
 		);
-		expect(content).toContain('StrContains(path, "/Content/Items/") != -1');
+		expect(content).toContain('if (StrContains(path, "/Content/Items/") != -1');
 		// The AFK designs too: worn.sp names the one a player has, and everyone gets the moon.
 		expect(content).toContain('StrContains(path, "/Content/Misc/AFK") != -1');
 		expect(pure).toContain('\t"materials/Titan2/Content/Misc/AFK_",\n');
@@ -392,11 +387,28 @@ describe("an item equipped after the list was made (#1848)", () => {
 	});
 
 	test("a server that remembers fewer kinds of items reads its saved loadouts again (#1690)", () => {
-		expect(main).toContain("Voice_OnMapStart(Worn_Covers());");
 		expect(worn).toContain('file.WriteLine("kinds %d", s_iWornKinds);');
 		const fill = worn.slice(worn.indexOf("void Worn_FillOnce()"));
 		expect(fill.indexOf("if (s_iWornKinds >= WORN_KINDS")).toBeLessThan(
 			fill.indexOf("TitanAPI_ReadSavedItems(Worn_OnSavedItem")
+		);
+	});
+
+	test("offers the files used last, and only a few, at map start only (#1690)", () => {
+		const define = (name: string) =>
+			Number(new RegExp(`#define ${name} (\\d+)`).exec(pure)?.[1]);
+		// About a quarter of a second for each file: a first join has to stay under a minute.
+		expect(define("WORN_LIST_GOAL")).toBeLessThanOrEqual(150);
+		expect(define("WORN_OFFER_FILES")).toBeLessThanOrEqual(40);
+		expect(define("WORN_OFFER_LEAST")).toBeLessThanOrEqual(
+			define("WORN_OFFER_FILES")
+		);
+		const start = worn.slice(worn.indexOf("void Worn_OnConfigsExecuted()"));
+		expect(start).toContain("Worn_OfferFirst(waiting, room, missing)");
+		const note = worn.slice(worn.indexOf("void Worn_Note(int client)"));
+		expect(note).not.toContain("Worn_Offer");
+		expect(read(`${EFFECTS}/voice.sp`)).not.toContain(
+			"AddFileToDownloadsTable"
 		);
 	});
 

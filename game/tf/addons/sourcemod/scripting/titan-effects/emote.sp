@@ -382,6 +382,7 @@ void Emote_Create(int client, const char[] sprite)
 	if (!Emote_IsAfkSprite(sprite))
 	{
 		SDKHook(spriteEnt, SDKHook_SetTransmit, Hook_VisibleToInstalled);
+		Visible_Tell(client, sprite);
 	}
 	g_iEmoteAnchor[client] = EntIndexToEntRef(anchor);
 	g_bEmoteAfkDrawn[client] = Emote_IsAfkSprite(sprite);

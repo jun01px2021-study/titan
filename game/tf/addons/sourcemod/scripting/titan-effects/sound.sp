@@ -27,6 +27,7 @@ void Sound_ToClient(const char[] sound, int client, const char[] fallback = "", 
 	{
 		return;
 	}
+	Worn_UsedSound(sound);
 	if (!g_Settings[client].mute)
 	{
 		Sound_Precache(sound);
@@ -46,6 +47,7 @@ void Sound_Voice(const char[] sound, int speaker, const char[] fallback = "")
 		Sound_StopVoice(speaker);
 		strcopy(g_sVoicePath[speaker], sizeof(g_sVoicePath[]), sound);
 	}
+	Worn_UsedSound(sound);
 	Sound_Precache(sound);
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -67,6 +69,7 @@ void Sound_Voice(const char[] sound, int speaker, const char[] fallback = "")
 /** Taunt and Ubercharge Music, attached to `entity`, for everyone with Server Music on. */
 void Sound_Body(const char[] sound, int entity, const char[] fallback = "")
 {
+	Worn_UsedSound(sound);
 	Sound_Precache(sound);
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -88,6 +91,7 @@ void Sound_Body(const char[] sound, int entity, const char[] fallback = "")
 /** Dispenser theme channel (stoppable per dispenser). */
 void Sound_Dispenser(const char[] sound, int entity)
 {
+	Worn_UsedSound(sound);
 	Sound_Precache(sound);
 	for (int i = 1; i <= MaxClients; i++)
 	{

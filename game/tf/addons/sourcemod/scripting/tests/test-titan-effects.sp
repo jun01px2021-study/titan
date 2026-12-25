@@ -42,7 +42,9 @@ public void OnPluginStart()
 	Tests_Run("WornPure_Since", Test_WornSince);
 	Tests_Run("WornPure_Kinds", Test_WornKinds);
 	Tests_Run("WornPure_SlotKind", Test_WornSlotKind);
-	Tests_Run("Voice_IsForAll", Test_VoiceIsForAll);
+	Tests_Run("WornPure_Room", Test_WornRoom);
+	Tests_Run("WornPure_Key", Test_WornKey);
+	Tests_Run("Voice_IsFastDl", Test_VoiceIsFastDl);
 	Tests_Run("Voice_Files", Test_VoiceFiles);
 	Tests_Run("Voice_DayVariant", Test_VoiceDayVariant);
 	Tests_Run("Voice_Resolve plays only what is offered today", Test_VoiceToday);
@@ -219,12 +221,38 @@ void Test_WornKinds()
 	AssertFalse("is no file", WornPure_Parse("kinds 2", 1800000000, since, path, sizeof(path)));
 }
 
-void Test_VoiceIsForAll()
+// #1690: a first join waits for every file in the table.
+void Test_WornRoom()
 {
-	AssertTrue("a mention sound of the settings", Voice_IsForAll("sound/Titan2.1/Content/Items/107/free_titan.mp3"));
-	AssertFalse("a mention sound of the shop", Voice_IsForAll("sound/Titan2.1/Content/Items/107/sonar.mp3"));
-	AssertFalse("a medic call", Voice_IsForAll("sound/Titan2.1/Content/Items/7/meme_huh_cat.mp3"));
-	AssertTrue("spawn music, which worn.sp does not know", Voice_IsForAll("sound/Titan2.1/Content/Items/78/xmas_silent_night.mp3"));
+	AssertEq("a short table", WornPure_Room(60), WORN_OFFER_FILES);
+	AssertEq("up to the goal", WornPure_Room(WORN_LIST_GOAL - 30), 30);
+	AssertEq("a map with many files of its own", WornPure_Room(338), WORN_OFFER_LEAST);
+	AssertTrue("a texture", WornPure_IsTexture("materials/Titan2/Content/Items/emote/1_2.vtf"));
+	AssertFalse("a material", WornPure_IsTexture("materials/Titan2/Content/Items/emote/1_2.vmt"));
+	AssertFalse("nothing", WornPure_IsTexture(""));
+}
+
+void Test_WornKey()
+{
+	int now = 1800000000;
+	int old = now - WORN_DAYS * 86400;
+	int sound = WornPure_Key("sound/Titan2.1/Content/Items/8/9.mp3", now, false);
+	int emote = WornPure_Key("materials/Titan2/Content/Items/emote/1_2.vmt", old, false);
+	int meme = WornPure_Key("sound/Titan2.1/Content/Items/7/meme_huh_cat.mp3", old, true);
+	int afk = WornPure_Key("materials/Titan2/Content/Misc/AFK_Snore.vmt", old, false);
+	AssertTrue("an emote before a sound", emote > sound);
+	AssertTrue("a sound that no pack has too", meme > sound);
+	AssertTrue("an AFK design before a new emote", afk > WornPure_Key("materials/Titan2/Content/Items/emote/1_2.vmt", now, false));
+	AssertTrue("the last used first", WornPure_Key("sound/Titan2.1/Content/Items/8/9.mp3", old, false) < sound);
+}
+
+void Test_VoiceIsFastDl()
+{
+	AssertTrue("a mention sound", Voice_IsFastDl("sound/Titan2.1/Content/Items/107/free_titan.mp3"));
+	AssertTrue("our Christmas music", Voice_IsFastDl("sound/Titan2.1/Content/Items/78/xmas_silent_night.mp3"));
+	AssertFalse("a sound of the pack", Voice_IsFastDl("sound/Titan2.1/Content/Items/7/749.mp3"));
+	AssertTrue("is remembered", WornPure_IsItemFile("sound/Titan2.1/Content/Items/22/xmas_jingle_bells.mp3"));
+	AssertFalse("other spawn music is not", WornPure_IsItemFile("sound/Titan2.1/Content/Items/78/1.mp3"));
 }
 
 void Test_WornSlotKind()

@@ -46,6 +46,7 @@ int Emote_Build(int client, const char[] sprite, int &spriteEnt)
 	DispatchKeyValue(spriteEnt, "rendermode", "1");
 	DispatchKeyValue(spriteEnt, "rendercolor", "255 255 255");
 	DispatchSpawn(spriteEnt);
+	Visible_SetMaterial(spriteEnt, sprite);
 
 	TeleportEntity(anchor, origin, NULL_VECTOR, NULL_VECTOR);
 	TeleportEntity(spriteEnt, origin, NULL_VECTOR, NULL_VECTOR);

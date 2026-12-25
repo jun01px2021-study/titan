@@ -11,8 +11,8 @@
 //   - the sky picture (sv_skyname). The server sends the new name to everyone, and
 //     TF2 compares it with the picture it has every time it draws the sky
 //     (R_DrawSkyBox), then loads the new one. Valve's skybox_swapper does the same.
-//     Pyroland's sky needs small files from our server: only players who fetch them
-//     get it (Theme_SkyOwn), the others see the closest one of the game;
+//     Pyroland's sky needs small files from our server, sent when the map starts with it
+//     (#1690): players who fetch them get it (Theme_SkyOwn), others the closest of the game;
 //   - the light of the map (light style 0) and, for the four dark steps, a limit on
 //     the exposure (themes_exposure.sp). Players, robots and anything else that moves
 //     keep their own light and only the exposure makes them darker, so they stand out
@@ -34,6 +34,7 @@ static ConVar s_cvSky;
 static ThemeId s_eTheme = Theme_None;    // the theme on this map
 static int s_iThemeVersion;              // ... and which state of it: a mix and a preset can change
 static char s_sMapSky[64];               // the map's own sky
+static char s_sSkySent[64];              // the sky of ours that this map offers for download, "" for none
 static int s_iSun = -1;                  // the brightness of its sun, -1 for none
 static bool s_bMapNight;                 // it is night already
 static int s_iLight = THEME_LIGHT_MAP;   // the light now, and where it is going
@@ -70,20 +71,31 @@ void Theme_OnMapStart()
 	s_cvSky.GetString(sky, sizeof(sky));
 	ThemeMenu_OnMapStart();
 	ThemeColor_OnMapStart();
-	char path[PLATFORM_MAX_PATH];
-	for (int i = 0; i < sizeof(g_sThemeOwnSkies); i++)
-	{
-		for (int side = 0; side < sizeof(g_sThemeOwnSides); side++)
-		{
-			Format(path, sizeof(path), "materials/skybox/%s%s.vmt", g_sThemeOwnSkies[i], g_sThemeOwnSides[side]);
-			AddFileToDownloadsTable(path);
-		}
-	}
+	s_sSkySent[0] = '\0';
 	ThemePresets_OnMapStart(); // a saved choice can be a preset
 	ThemeChoose_OnMapStart(sky);
+	Theme_OfferSky();
 	if (s_eTheme == Theme_None && !StrEqual(sky, s_sMapSky, false) && Theme_IsOurSky(sky))
 	{
 		s_cvSky.SetString(s_sMapSky); // left behind by the plugin before this one, and nobody wants it now
+	}
+}
+
+/** Only the sky of the theme this map starts with: every file makes a first join longer (#1690). */
+static void Theme_OfferSky()
+{
+	if (s_eTheme == Theme_None || !Theme_SkyIsOwn(s_eTheme))
+	{
+		return;
+	}
+	ThemeLook look;
+	Look_Of(s_eTheme, look);
+	strcopy(s_sSkySent, sizeof(s_sSkySent), look.sky);
+	char path[PLATFORM_MAX_PATH];
+	for (int side = 0; side < sizeof(g_sThemeOwnSides); side++)
+	{
+		Format(path, sizeof(path), "materials/skybox/%s%s.vmt", look.sky, g_sThemeOwnSides[side]);
+		AddFileToDownloadsTable(path);
 	}
 }
 
@@ -262,7 +274,10 @@ void Theme_SkyOwn(int client)
 	{
 		ThemeLook look;
 		Look_Of(theme, look);
-		s_cvSky.ReplicateToClient(client, look.sky);
+		if (StrEqual(look.sky, s_sSkySent)) // else the closest one of the game stays
+		{
+			s_cvSky.ReplicateToClient(client, look.sky);
+		}
 	}
 }
 

@@ -140,7 +140,7 @@ static void Disguise_Limit(int entity, int spy)
 public Action Hook_DisguiseTransmit(int entity, int viewer)
 {
 	Titan_LetHookDecide(entity);
-	if (!Titan_EntSlot(entity) || !Effects_IsHuman(viewer))
+	if (!Titan_EntSlot(entity) || !Effects_IsHuman(viewer) || !Visible_HasMaterial(entity, viewer))
 	{
 		return Plugin_Handled;
 	}

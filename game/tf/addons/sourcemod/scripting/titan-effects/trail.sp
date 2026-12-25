@@ -135,6 +135,7 @@ int Trail_Create(int client, const char[] material, const char[] paint)
 	DispatchKeyValue(trail, "rendercolor", "255 255 255 255");
 	DispatchKeyValue(trail, "rendermode", "5");
 	DispatchSpawn(trail);
+	Visible_SetMaterial(trail, material);
 	Paint_Apply(trail, paint);
 
 	float origin[3];

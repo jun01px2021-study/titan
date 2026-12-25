@@ -1,12 +1,12 @@
 // titan-effects: the files of the items worn on this server (titantf/titan#1848,
 // #1690). This remembers the files of the items players here really have equipped
-// and puts them in the downloads table: at once for players who join later on
-// this map, and at every map start until nobody here has worn the item for
-// WORN_DAYS days. TF2 fetches the files of a join one by one, so a first join
-// waits for the items of this server only, not for every item of the shop:
-// titan-server (content.sp) leaves the item folders and the AFK designs of
-// configs/titan/content-defaults.txt to this list once it covers WORN_DAYS days,
-// and voice.sp the sounds of its own list (Worn_Covers).
+// and, at every map start, puts the last used of them in the downloads table. TF2
+// fetches the files of a join one by one before the player is in, so there is only
+// room for a few (WornPure_Room); the others are seen and heard by players with
+// Titan Launcher, which installs all of them. An item somebody uses is among the
+// first on the next map (Worn_Used). titan-server (content.sp) leaves the item
+// folders and the AFK designs of configs/titan/content-defaults.txt to this list,
+// and voice.sp the sounds of its own list.
 // Voice lines that rest today (voice.sp) are remembered, but not offered.
 //
 // The files come from the live loadouts (Cache_Load), so nothing reads the
@@ -22,12 +22,12 @@
 // the default list is in the table already and a file on it is not counted twice.
 
 #define WORN_FILE "data/titan-worn-content.txt"
-/** The most files kept, so a first join stays short (#1690). */
+/** The most files remembered. */
 #define WORN_MAX_FILES 1024
 /** Places in the downloads table (8,192) left free for the website list and other plugins. */
 #define WORN_HEADROOM 256
-/** A file worn again moves its time at most this often (seconds). */
-#define WORN_REFRESH 3600
+/** Equipped is not used: that moves the time of a file only this often (seconds, less than WORN_DAYS). */
+#define WORN_REFRESH 172800
 
 /** Path under tf/ -> unix time a player here last had the item equipped. */
 static StringMap s_WornFiles;
@@ -70,12 +70,6 @@ void Worn_Init()
 		}
 	}
 	delete file;
-}
-
-/** True when the list knows every item worn here in the last WORN_DAYS days, of every kind. */
-bool Worn_Covers()
-{
-	return s_iWornSince > 0 && s_iWornKinds >= WORN_KINDS && GetTime() - s_iWornSince >= WORN_DAYS * 86400;
 }
 
 /**
@@ -185,7 +179,7 @@ void Worn_Save()
 }
 
 /** The file is in this map's downloads table. */
-static bool Worn_IsListed(const char[] path)
+bool Worn_IsListed(const char[] path)
 {
 	int table = FindStringTable("downloadables");
 	if (table == INVALID_STRING_TABLE)
@@ -210,12 +204,44 @@ static bool Worn_Offer(const char[] path)
 	return true;
 }
 
-/** Map start, after the default list: offer the remembered files, forget the old ones. */
+/** A remembered file that is not in the downloads table; `key` first, ArrayList.Sort looks at it. */
+enum struct WornWaiting
+{
+	int key;
+	char path[PLATFORM_MAX_PATH];
+}
+
+/** Offers the first of the waiting files while there is room; a material brings its texture. Returns how many. */
+static int Worn_OfferFirst(ArrayList waiting, int room, int &missing)
+{
+	WornWaiting file;
+	char texture[PLATFORM_MAX_PATH];
+	int added;
+	waiting.Sort(Sort_Descending, Sort_Integer);
+	for (int i = 0; i < waiting.Length && added < room; i++)
+	{
+		waiting.GetArray(i, file);
+		if (!Worn_Offer(file.path))
+		{
+			break;
+		}
+		added++;
+		missing += Titan_ServerHasFile(file.path) ? 0 : 1;
+		if (WornPure_Texture(file.path, texture, sizeof(texture)) && Worn_Offer(texture))
+		{
+			added++;
+			missing += Titan_ServerHasFile(texture) ? 0 : 1;
+		}
+	}
+	return added;
+}
+
+/** Map start, after the default list: offer the files used last, forget the old ones. */
 void Worn_OnConfigsExecuted()
 {
 	char path[PLATFORM_MAX_PATH];
 	int now = GetTime();
-	int at, listed, added, missing, resting;
+	int at, listed, missing, resting;
 	Worn_FillOnce();
 	if (s_iWornSince == 0)
 	{
@@ -223,6 +249,8 @@ void Worn_OnConfigsExecuted()
 		s_iWornKinds = WORN_KINDS;
 		s_bWornDirty = true;
 	}
+	WornWaiting file;
+	ArrayList waiting = new ArrayList(sizeof(WornWaiting));
 	StringMapSnapshot keys = s_WornFiles.Snapshot();
 	for (int i = 0; i < keys.Length; i++)
 	{
@@ -241,19 +269,20 @@ void Worn_OnConfigsExecuted()
 		{
 			listed++;
 		}
-		else if (Worn_Offer(path))
+		else if (!WornPure_IsTexture(path))
 		{
-			added++;
-			if (!Titan_ServerHasFile(path))
-			{
-				missing++;
-			}
+			file.key = WornPure_Key(path, at, Voice_IsFastDl(path));
+			strcopy(file.path, sizeof(WornWaiting::path), path);
+			waiting.PushArray(file);
 		}
 	}
 	delete keys;
 	int table = FindStringTable("downloadables");
-	LogMessage("content-worn: %d of %d files worn here in the last %d days in the downloads table, %d of them added now (%d not on this server, players get them from FastDL), %d voice lines rest today; %d files in the whole table",
-		listed + added, s_WornFiles.Size, WORN_DAYS, added, missing, resting,
+	int room = WornPure_Room(table == INVALID_STRING_TABLE ? 0 : GetStringTableNumStrings(table));
+	int added = Worn_OfferFirst(waiting, room, missing);
+	delete waiting;
+	LogMessage("content-worn: %d of %d files worn here in the last %d days in the downloads table, %d of them added now (%d not on this server, players get them from FastDL), room for %d, %d voice lines rest today; %d files in the whole table",
+		listed + added, s_WornFiles.Size, WORN_DAYS, added, missing, room, resting,
 		table == INVALID_STRING_TABLE ? 0 : GetStringTableNumStrings(table));
 }
 
@@ -314,6 +343,40 @@ static void Worn_Sound(const char[] kind, const char[] itemFunction, const char[
 	}
 }
 
+/** Our own spawn and dispenser music that only FastDL has; the big tracks stay with Titan Launcher. */
+static void Worn_Music(const char[] itemFunction, const char[] dirFormat, ArrayList files)
+{
+	char path[PLATFORM_MAX_PATH];
+	FormatEx(path, sizeof(path), dirFormat, itemFunction);
+	if (Worn_IsNew("music", path))
+	{
+		Format(path, sizeof(path), "sound/%s", path);
+		if (Voice_IsFastDl(path))
+		{
+			files.PushString(path);
+		}
+	}
+}
+
+/** An item was shown: its file is among the first that the next map offers. */
+void Worn_Used(const char[] path)
+{
+	int at;
+	if (WornPure_IsItemFile(path) && (s_WornFiles.Size < WORN_MAX_FILES || s_WornFiles.GetValue(path, at)))
+	{
+		s_WornFiles.SetValue(path, GetTime());
+		s_bWornDirty = true;
+	}
+}
+
+/** ... or heard. */
+void Worn_UsedSound(const char[] sound)
+{
+	char path[PLATFORM_MAX_PATH];
+	FormatEx(path, sizeof(path), "sound/%s", sound);
+	Worn_Used(path);
+}
+
 /** Remembers a file; true when it was not remembered yet. */
 static bool Worn_Remember(const char[] path, int now)
 {
@@ -336,7 +399,10 @@ static bool Worn_Remember(const char[] path, int now)
 	return true;
 }
 
-/** The loadout of a player was read (cache.sp): look at the items not seen on this map. */
+/**
+ * The loadout of a player was read (cache.sp): remember the items not seen on this map. The next map offers
+ * them: added now they would only make the joins of this map longer (#1690).
+ */
 void Worn_Note(int client)
 {
 	ArrayList files = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
@@ -356,6 +422,8 @@ void Worn_Note(int client)
 	Worn_Sound("death", g_sDeathCry[client], DEATHCRY_DIR_FORMAT, files);
 	Worn_Sound("taunt", g_sTaunt[client], TAUNT_DIR_FORMAT, files);
 	Worn_Sound("uber", g_sUbercharge[client], UBER_DIR_FORMAT, files);
+	Worn_Music(g_sSpawnMusic[client], "Titan2.1/Content/Items/78/%s.mp3", files);
+	Worn_Music(g_sDispenserTheme[client], "Titan2.1/Content/Items/22/%s.mp3", files);
 
 	char path[PLATFORM_MAX_PATH];
 	int now = GetTime();
@@ -363,14 +431,7 @@ void Worn_Note(int client)
 	for (int i = 0; i < files.Length; i++)
 	{
 		files.GetString(i, path, sizeof(path));
-		if (Worn_Remember(path, now))
-		{
-			found = true;
-			if (!Voice_IsResting(path) && !Worn_IsListed(path))
-			{
-				Worn_Offer(path);
-			}
-		}
+		found = Worn_Remember(path, now) || found;
 	}
 	delete files;
 	if (found)

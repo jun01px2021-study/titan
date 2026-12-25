@@ -5,6 +5,16 @@
 #define WORN_DAYS 3
 /** Goes up when the list starts to remember another kind of item: each server then reads its saved loadouts again. */
 #define WORN_KINDS 2
+/**
+ * TF2 fetches the files of a first join one by one, about a quarter of a second each (#1690). So the list
+ * fills the downloads table up to WORN_LIST_GOAL files only, with at most WORN_OFFER_FILES of its own. On a
+ * map that needs many files itself it still offers WORN_OFFER_LEAST.
+ */
+#define WORN_LIST_GOAL 150
+#define WORN_OFFER_FILES 40
+#define WORN_OFFER_LEAST 24
+/** What the next step of WornPure_Key is worth: more than any file here is old. */
+#define WORN_KEY_STEP 604800
 
 /** What an item of a loadout slot shows or plays to others. */
 enum WornKind
@@ -24,7 +34,8 @@ enum WornKind
 /**
  * The folders of the items other players see or hear (DEFAULT_FOLDERS of
  * scripts/game/content-defaults.ts). Dispenser (22), round-end (24), spawn (78)
- * and upgrade station music (81) stay optional: those files are big. The AFK
+ * and upgrade station music (81) stay optional: those files are big. Only our own
+ * Christmas tracks of 22 and 78 are here, as only FastDL has them. The AFK
  * designs are single files of a folder (afk_sprite.sp). Mention sounds (107) are
  * heard by their owner only, but a short one a creator made has no other way to
  * them (#2013).
@@ -40,6 +51,8 @@ static const char s_sWornFolders[][] =
 	"sound/Titan2.1/Content/Items/15/",
 	"sound/Titan2.1/Content/Items/107/",
 	"materials/Titan2/Content/Misc/AFK_",
+	"sound/Titan2.1/Content/Items/22/xmas_",
+	"sound/Titan2.1/Content/Items/78/xmas_",
 };
 
 /** Only a plain path in an item folder: never a file of the game itself ("sound/vo/...") or "..". */
@@ -79,6 +92,37 @@ bool WornPure_Texture(const char[] material, char[] texture, int maxlen)
 	strcopy(texture, maxlen, material);
 	ReplaceString(texture, maxlen, ".vmt", ".vtf");
 	return true;
+}
+
+/** A ".vtf", which goes with the ".vmt" of the same name. */
+bool WornPure_IsTexture(const char[] path)
+{
+	int dot = strlen(path) - 4;
+	return dot > 0 && StrEqual(path[dot], ".vtf");
+}
+
+/** How many files the list may add to a downloads table that has `inTable` files already (#1690). */
+int WornPure_Room(int inTable)
+{
+	int room = WORN_LIST_GOAL - inTable;
+	if (room > WORN_OFFER_FILES)
+	{
+		return WORN_OFFER_FILES;
+	}
+	return room < WORN_OFFER_LEAST ? WORN_OFFER_LEAST : room;
+}
+
+/**
+ * The higher, the sooner a file is offered: AFK designs first (few, and everyone sees them for long), then what
+ * players look at and the sounds no pack has (`onlyFastDl`), then the other sounds; of each the last used first.
+ */
+int WornPure_Key(const char[] path, int at, bool onlyFastDl)
+{
+	if (StrContains(path, "/Misc/AFK_") != -1)
+	{
+		return at + 2 * WORN_KEY_STEP;
+	}
+	return onlyFastDl || strncmp(path, "materials/", 10) == 0 ? at + WORN_KEY_STEP : at;
 }
 
 /** True when `at` (unix time) is too long ago. */

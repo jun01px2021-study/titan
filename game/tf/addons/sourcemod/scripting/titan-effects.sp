@@ -207,7 +207,7 @@ public void OnMapStart()
 	UpgradeMusic_OnMapStart();
 	RoundStart_OnMapStart();
 	RoundMusic_OnMapStart();
-	Voice_OnMapStart(Worn_Covers());
+	Voice_OnMapStart();
 }
 
 /** After every plugin's OnMapStart, so the default content is in the downloads table. */

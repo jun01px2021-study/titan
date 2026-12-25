@@ -162,6 +162,10 @@ void Spray_Place(int client, const char[] itemFunction)
 	}
 	int[] viewers = new int[MaxClients];
 	int total = Spray_Viewers(client, players, count, viewers);
+	char material[PLATFORM_MAX_PATH];
+	FormatEx(material, sizeof(material), "materials/%s", decal);
+	total = Visible_Filter(material, viewers, total);
+	Visible_Tell(client, material);
 	if (total == 0)
 	{
 		return;

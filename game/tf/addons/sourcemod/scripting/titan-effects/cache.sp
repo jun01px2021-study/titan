@@ -60,6 +60,7 @@ void Cache_Reset(int client)
 	g_sRoundMusicName[client][0] = '\0';
 	g_sRoundMusicQuality[client][0] = '\0';
 	g_iBackbling[client] = -1;
+	Visible_Reset(client);
 }
 
 /** A looping music function, "<sound>,<loop length in seconds>". */
