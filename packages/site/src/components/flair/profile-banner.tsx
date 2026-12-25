@@ -10,7 +10,7 @@ import { preload as preloadImage } from "react-dom";
 import { siteArt } from "@/lib/platform";
 
 import { BannerArt } from "./art";
-import { ownerAttr, wornId, wornTheme } from "./flair-model";
+import { flairSlug, ownerAttr, wornId, wornTheme } from "./flair-model";
 import { ProfileEffect } from "./profile-effect";
 import { ThemeBannerMotion } from "./theme-scene";
 
@@ -60,9 +60,14 @@ export function ProfileBanner({
 			? theme
 			: undefined;
 	const src = siteArt(background || DEFAULT_BANNER);
-	// The banner of a theme covers it, so it need not come first.
-	if (preload && !(banner && themeOfSetItem(banner))) {
-		preloadImage(src, { as: "image", fetchPriority: "high" });
+	// The banner of a theme covers the background, so that one comes first: by
+	// night, as the site is unless the viewer chose the light look (#1459).
+	const cover = banner ? themeOfSetItem(banner) : undefined;
+	if (preload) {
+		preloadImage(
+			cover ? siteArt(`/themes/${flairSlug(cover.id)}/banner-night.webp`) : src,
+			{ as: "image", fetchPriority: "high" }
+		);
 	}
 	return (
 		<div
