@@ -9,6 +9,7 @@ import {
 } from "@hype/tf-stage";
 
 import { partOf } from "./pool-filters";
+import { propItem } from "./taunt-prop-item";
 import type { WornFigure } from "./worn-figure";
 
 /** The merc with a weapon in hand, or a cosmetic on. A cosmetic is shown with
@@ -28,13 +29,14 @@ export function figureSpec(
 	};
 }
 
-/** The merc playing a taunt, by its clip (useTauntClip). */
+/** The merc playing a taunt, by its clip (useTauntClip), with its prop. */
 export const tauntSpec = (
-	{ cls, pick, team }: WornFigure,
+	{ cls, pick, prop, team }: WornFigure,
 	clip: string
 ): MercSpec => ({
 	act: { clip, taunt: true },
 	cls,
+	items: prop ? [propItem(cls, pick.defindex)] : [],
 	pose: "idle",
 	team,
 	unusual: pick.unusual,

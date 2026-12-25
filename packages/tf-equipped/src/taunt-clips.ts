@@ -5,8 +5,8 @@
 // scene (.vcd) the item names in items_game.txt says which one it is.
 // A partner taunt plays the wait for a partner: he is alone here. A taunt
 // that is not in the table (the newest ones) has no animation extracted yet.
-// A ride plays the rider's own move: the site has no vehicle models. The
-// Victory Lap's clip is not made: all he does is sit in a car that isn't there.
+// The props he plays them with are made for the taunts in this table too
+// (tools/tf-assets/taunt_props.py): run it before a new taunt goes live.
 
 import type { TfClass } from "./positions";
 

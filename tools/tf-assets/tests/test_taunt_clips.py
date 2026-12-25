@@ -161,7 +161,6 @@ class TauntClipsTest(unittest.TestCase):
         table = taunt_clips.read_table(taunt_clips.TABLE)
         self.assertGreater(len(table), 100)
         self.assertEqual(table[1113], ["coffee"])
-        self.assertTrue(set(taunt_clips.NOT_DRAWN) < set(table))
 
 
 if __name__ == "__main__":

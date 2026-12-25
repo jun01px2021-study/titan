@@ -7,6 +7,7 @@
 import type * as Three from "three";
 
 import type { Vec3 } from "./camera";
+import { PROP_MARK } from "./taunt-prop";
 import { eachMesh, isSkinnedMesh } from "./tree";
 
 /** Moments measured in a second of a clip. An arm at its highest hardly
@@ -101,15 +102,21 @@ function toBone(
 	return bone;
 }
 
-/** The outermost points of everything shown, by the bone (or the mesh
- * without bones) that carries them, in its own space. */
-export function outline(THREE: typeof Three, root: Three.Object3D) {
+const isProp = (mesh: Three.Mesh) => Boolean(mesh.userData[PROP_MARK]);
+
+/** The outermost points of everything shown, or of the meshes `wanted`, by
+ * the bone (or the mesh without bones) that carries them, in its own space. */
+export function outline(
+	THREE: typeof Three,
+	root: Three.Object3D,
+	wanted: (mesh: Three.Mesh) => boolean = () => true
+) {
 	const found = new Map<Three.Object3D, Farthest>();
 	const at = new THREE.Vector3();
 	const ways = boneWays();
 	eachMesh(root, (mesh) => {
 		const vertices = mesh.geometry.getAttribute("position");
-		if (!(mesh.visible && vertices)) {
+		if (!(mesh.visible && vertices && wanted(mesh))) {
 			return;
 		}
 		for (let vertex = 0; vertex < vertices.count; vertex += 1) {
@@ -129,6 +136,16 @@ export function outline(THREE: typeof Three, root: Three.Object3D) {
 	}));
 }
 
+/** How far around him, and how high, a taunt's prop counts, in metres. The
+ * largest (a car, a boat) stay within. */
+const PROP_AROUND = 2.6;
+const PROP_TOP = 3.6;
+
+/** Whether a point of a prop is part of the scene: one under the floor or far
+ * away is put there to hide it. */
+const inScene = ({ x, y, z }: Three.Vector3): boolean =>
+	y >= 0 && y <= PROP_TOP && Math.hypot(x, z) <= PROP_AROUND;
+
 /** The moments of a clip to measure, in seconds, its two ends among them. */
 export function clipMoments(duration: number): number[] {
 	const steps = Math.max(1, Math.ceil(duration * MOMENTS));
@@ -146,16 +163,24 @@ export function clipReach(
 	moments: readonly number[],
 	show: (moment: number) => void
 ): readonly Vec3[] {
-	const parts = outline(THREE, root);
+	const parts = [
+		...outline(THREE, root, (mesh) => !isProp(mesh)).map((part) => ({
+			...part,
+			prop: false,
+		})),
+		...outline(THREE, root, isProp).map((part) => ({ ...part, prop: true })),
+	];
 	const farthest = createFarthest(clipWays());
 	const at = new THREE.Vector3();
 	for (const moment of moments) {
 		show(moment);
 		root.updateMatrixWorld(true);
-		for (const { carrier, points } of parts) {
+		for (const { carrier, points, prop } of parts) {
 			for (const point of points) {
 				at.copy(point).applyMatrix4(carrier.matrixWorld);
-				farthest.add(at.x, at.y, at.z);
+				if (!prop || inScene(at)) {
+					farthest.add(at.x, at.y, at.z);
+				}
 			}
 		}
 	}

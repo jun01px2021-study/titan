@@ -29,6 +29,7 @@ import {
 	type Stances,
 	stanceFor,
 } from "./stance";
+import { drawPropAlone, PROP_MARK, showProp } from "./taunt-prop";
 import type { TeamSkin } from "./team-skins";
 import { drawnBounds, eachBone, eachMesh } from "./tree";
 
@@ -67,6 +68,8 @@ export interface BuiltMerc {
 	height: number;
 	/** Poses again, or plays `act`, then stands the feet back on the floor. */
 	pose: (pose: MercPose, act?: MercAct | null) => void;
+	/** The prop of the taunt he plays is there. */
+	prop: boolean;
 	/** The outermost points he gets to over all of the clip he plays, or at
 	 * `parts` of it (0 to 1 of its length); at the one moment he holds. Items
 	 * in, in model units from the floor under his hips; none in a stand pose. */
@@ -138,16 +141,19 @@ function showHeld(root: Three.Object3D, show: boolean) {
 	});
 }
 
-/** Bounds of the body as posed now, of everything shown, and of what he
- * stands on: everything shown but the weapon in his hands and what hangs on
- * his back, which may dip below his soles without lifting him off the
- * floor. */
+/** Bounds of the body as posed now, of everything shown (but the prop of his
+ * taunt, parts of which may be thrown far away), and of what he stands on:
+ * everything shown but the weapon in his hands and what hangs on his back,
+ * which may dip below his soles without lifting him off the floor. */
 function posedBounds(THREE: typeof Three, root: Three.Object3D) {
 	root.updateMatrixWorld(true);
 	const body = new THREE.Box3();
 	const all = new THREE.Box3();
 	const worn = new THREE.Box3();
 	eachMesh(root, (mesh) => {
+		if (mesh.userData[PROP_MARK]) {
+			return;
+		}
 		const box = drawnBounds(THREE, mesh);
 		// Body groups an item hides still count, so the merc stands at his
 		// own height whatever he wears.
@@ -227,6 +233,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 				dressed.shine(null);
 			}
 			mixer?.update(delta);
+			swapProp();
 			breath?.step(seconds);
 		},
 		floor: null,
@@ -235,6 +242,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		head: root.getObjectByName("bip_head") ?? null,
 		height: 0,
 		shine,
+		prop: false,
 		soles: null,
 		streak: null,
 		pose(pose, act) {
@@ -246,10 +254,15 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			if (act) {
 				const { armed, clip, hold } = act;
 				arm(armed);
-				play(clip, (hold ?? 0) * clip.duration, hold !== undefined);
+				bringProp(dressed.prop !== null && !armed);
+				play(clip, (hold ?? 0) * clip.duration, {
+					armed,
+					still: hold !== undefined,
+				});
 				stand(true);
 				return;
 			}
+			bringProp(false);
 			const clipPose = CLIPS.has(pose);
 			const stance =
 				clipPose || !stances ? undefined : stanceFor(stances, pose);
@@ -300,6 +313,7 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 			if (playing) {
 				playing.time = seconds;
 				mixer?.update(0);
+				swapProp();
 			}
 		},
 		width: 0,
@@ -311,14 +325,44 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		merc.streak = (show && streak) || null;
 	}
 
-	/** Starts a clip at a second of it; `still` keeps it there. */
-	function play(clip: Three.AnimationClip, at: number, still = false) {
+	/** Shows the prop of his taunt, or puts it away. */
+	function bringProp(show: boolean) {
+		merc.prop = show;
+		showProp(root, show);
+		drawPropAlone(root, null);
+	}
+
+	/** Shows him or the prop, for one that he takes the place of. */
+	function swapProp() {
+		const swap = dressed.prop?.swap;
+		if (merc.prop && swap && playing) {
+			drawPropAlone(root, playing.time < swap);
+		}
+	}
+
+	/** Starts a clip at a second of it; `still` keeps it there. The prop's own
+	 * moves play with it. */
+	function play(
+		clip: Three.AnimationClip,
+		at: number,
+		{ armed = true, still = false } = {}
+	) {
 		mixer = new THREE.AnimationMixer(root);
-		const action = mixer.clipAction(dropFlyaways(clip, root)).play();
+		const own = dropFlyaways(clip, root, armed);
+		const moves = (merc.prop && dressed.prop?.moves) || [];
+		const whole =
+			moves.length > 0
+				? new THREE.AnimationClip(own.name, own.duration, [
+						...own.tracks,
+						...moves,
+					])
+				: own;
+		const action = mixer.clipAction(whole).play();
 		action.time = at;
 		action.paused = still;
 		playing = action;
 		mixer.update(0);
+		swapProp();
 	}
 
 	/** Feet on the floor, stood by the hips: a Heavy's arms reach out to
@@ -330,8 +374,9 @@ export async function buildMerc(input: BuildInput): Promise<BuiltMerc> {
 		parent?.remove(root);
 		root.position.set(0, 0, 0);
 		const { all, body, worn } = posedBounds(THREE, root);
-		// His soles (or a worn item's, a boot) on the floor, not a weapon.
-		const feet = Math.min(worn.min.y, body.min.y);
+		// His soles (or a worn item's, a boot) on the floor, not a weapon. With
+		// a prop he may sit in it: then the floor is the game's own.
+		const feet = merc.prop ? 0 : Math.min(worn.min.y, body.min.y);
 		const center = body.getCenter(new THREE.Vector3());
 		const hips = root.getObjectByName("bip_pelvis");
 		if (hips) {

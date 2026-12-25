@@ -14,8 +14,8 @@ that an index that has changed since is not overwritten).
 
 A clip passes when the scene its item names in items_game.txt plays the clip's
 sequence, the item's prop model is in the game files, and the written file has
-motion in it. The site shows a taunt without its prop and sound; the log names
-both, and the sounds the game itself lacks (Valve's scenes name a few). For one
+motion in it. The site shows a taunt with its prop (taunt_props.py makes that
+file) and without its sound; the log names both, and the sounds the game itself lacks (Valve's scenes name a few). For one
 that is left out the log lists the class's sequences that could be it.
 
 A line of lists/anims.txt with @scene as its sequence plays whatever the item's
@@ -51,8 +51,6 @@ _ROW = re.compile(r"^\t(\d+): \[(.*?)\]", re.MULTILINE)
 _PART = re.compile(r"^(layer_)?(taunt_)?|(_(intro|outro|loop|start|end|layer))+$")
 # In lists/anims.txt: the sequence the item's scene plays, for a taunt whose sequence nobody has read yet.
 SCENE = "@scene"
-# Taunts no clip can show as they are, by definition index.
-NOT_DRAWN = {1172: "the merc sits in a bumper car, and the site has no vehicle models"}
 # Parts of a name that say nothing of which taunt it is.
 _PLAIN = {"allclass", "intro", "layer", "loop", "outro", "start", "taunt", *CLASS_MODELS, *CLASS_MODELS.values()}
 # Fewer moving channels than this is a still pose and not a taunt.
@@ -94,7 +92,7 @@ class Item:
 
     def __init__(self, entry, cls, image):
         taunt = entry.get("taunt", {})
-        # `notes` is what went wrong with the prop's own scenes: the site shows no prop, so a clip passes with it.
+        # `notes` is what went wrong with the prop's own scenes: his clip has none of the prop's moves, so it passes with it.
         self.problems, self.notes, self.sequences, self.sounds, self.scenes = [], [], [], [], []
         for key in (*SCENE_KEYS, *PROP_SCENE_KEYS):
             for path in per_class(taunt, key, cls):
@@ -259,9 +257,6 @@ def make(args):
                 continue
             found = Item(resolve(entry, schema["prefabs"]), cls, image)
             wanted = table.get(defindex, [])
-            if defindex in NOT_DRAWN:
-                print(f"LEFT OUT {what}: {NOT_DRAWN[defindex]}; its scene plays {', '.join(found.sequences) or 'nothing'}")
-                continue
             lines = by_scene(entries, wanted, found, sequences)
             clips = {clip["clip"]: clip for clip in expand(lines, cls, sequences)[0]}
             clip = next((clips[name] for name in wanted if name in clips), None)
@@ -279,7 +274,7 @@ def make(args):
             lacks = missing_sounds(found, names)
             print(
                 f"OK {what}: {clip['clip']} plays {clip['sequence']} {clip['seconds']:.1f} s"
-                f" | prop, not shown: {', '.join(found.props) or 'none'} | sound, not played: {', '.join(found.sounds) or 'none'}"
+                f" | prop: {', '.join(found.props) or 'none'} | sound, not played: {', '.join(found.sounds) or 'none'}"
                 + (f" | note, the game lacks its sound: {', '.join(lacks)}" if lacks else "")
                 + (f" | note, the prop's scene: {'; '.join(found.notes)}" if found.notes else "")
                 + (f" | {SCENE} in lists/anims.txt is {played(found, sequences)}" if lines != entries else "")

@@ -17,6 +17,11 @@ export const MAX_STRETCH = 100;
 
 const MOVE = ".position";
 
+/** The bones that carry a weapon or a taunt's prop. A taunt without a weapon
+ * throws them far away to hide what hangs on them, and back again. */
+const PROP_BONE =
+	/^(weapon_|prop_|joint_hose|rocket_joint|root_rocket|effect_hand|taunt_effect)/i;
+
 /** The longest a move track makes its bone, in model units. */
 function farthest(values: ArrayLike<number>): number {
 	let far = 0;
@@ -31,18 +36,25 @@ function farthest(values: ArrayLike<number>): number {
 
 /**
  * Drops the move (position) tracks of `clip` that stretch a bone of `root`,
- * standing at rest, more than MAX_STRETCH past its rest length. Changes
- * `clip` in place (a second call finds nothing) and returns it.
+ * standing at rest, more than MAX_STRETCH past its rest length. When he holds
+ * no weapon (`armed` false), the bones for props keep all their moves: only the
+ * prop of his taunt hangs on them. Changes `clip` in place (a second call finds
+ * nothing) and returns it.
  */
 export function dropFlyaways(
 	clip: AnimationClip,
-	root: Object3D
+	root: Object3D,
+	armed = true
 ): AnimationClip {
 	clip.tracks = clip.tracks.filter((track) => {
 		if (!track.name.endsWith(MOVE)) {
 			return true;
 		}
-		const bone = root.getObjectByName(track.name.slice(0, -MOVE.length));
+		const name = track.name.slice(0, -MOVE.length);
+		if (!armed && PROP_BONE.test(name)) {
+			return true;
+		}
+		const bone = root.getObjectByName(name);
 		return (
 			!bone || farthest(track.values) <= bone.position.length() + MAX_STRETCH
 		);

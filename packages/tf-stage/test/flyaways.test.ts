@@ -62,6 +62,22 @@ describe("dropFlyaways (#454)", () => {
 		expect(MAX_STRETCH).toBeLessThan(500);
 	});
 
+	test("a prop is hidden by such a move, a weapon is not", () => {
+		const root = rig();
+		const holder = new Bone();
+		holder.name = "weapon_bone";
+		root.add(holder);
+		const hiding = () =>
+			new AnimationClip("coffee", 1, [
+				new VectorKeyframeTrack("weapon_bone.position", [0], [900, 0, 0]),
+				new VectorKeyframeTrack("bip_dogtag_1.position", [0], [900, 0, 0]),
+			]);
+		expect(names(dropFlyaways(hiding(), root, false))).toEqual([
+			"weapon_bone.position",
+		]);
+		expect(names(dropFlyaways(hiding(), root))).toEqual([]);
+	});
+
 	test("leaves tracks of bones the model does not have", () => {
 		const clip = new AnimationClip("idle", 1, [
 			new VectorKeyframeTrack("prp_hat.position", [0], [900, 0, 0]),

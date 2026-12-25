@@ -10,7 +10,8 @@ import { goldFor } from "./gold";
 import type { Killstreaked } from "./killstreaks";
 import { paintItem } from "./materials";
 import { type SheenCoat, sheenFor } from "./sheen";
-import { paintForTeam } from "./team";
+import { type LoadedModel, readyProp, type TauntProp } from "./taunt-prop";
+import { paintForTeam, type TeamId } from "./team";
 import type { TeamSkin } from "./team-skins";
 import { disposeTree, eachBone, findUp, skinnedMeshes } from "./tree";
 
@@ -38,6 +39,9 @@ export interface StageItem {
 	/** Paint colour as 0xRRGGBB, for paintable items. A team paint given by
 	 * its RED colour shows its BLU side on a BLU merc. */
 	paint?: number;
+	/** The prop of the taunt he plays, shown only while he plays it. Its file
+	 * has both teams' skins (taunt-prop.ts). */
+	prop?: boolean;
 }
 
 /** Marks a mesh as an item, not part of the class's body. */
@@ -226,7 +230,30 @@ function bonemerge(
 	return placed;
 }
 
+/** Puts the prop of his taunt on him. One with a scene of its own stands
+ * beside him, where his clip starts. */
+async function putProp(
+	THREE: typeof Three,
+	merc: Three.Object3D,
+	pose: RestPose,
+	gltf: LoadedModel,
+	team: TeamId
+): Promise<{ added: Three.Object3D[]; prop: TauntProp }> {
+	const prop = await readyProp(THREE, gltf, team);
+	if (prop.moves.length === 0) {
+		return { added: bonemerge(THREE, merc, pose, gltf.scene, {}), prop };
+	}
+	for (const mesh of skinnedMeshes(gltf.scene)) {
+		mesh.userData[ITEM_MARK] = true;
+	}
+	merc.add(gltf.scene);
+	return { added: [gltf.scene], prop };
+}
+
 export interface Dressed {
+	/** The prop of his taunt; null without one, or when its model failed to
+	 * load. */
+	prop: TauntProp | null;
 	/** Runs the sheen over the weapon in his hands; seconds since the stage
 	 * started. Without it, or with null, the sheen stands still where it can be
 	 * seen. */
@@ -247,7 +274,7 @@ export interface Dressed {
  */
 export async function putOn(
 	THREE: typeof Three,
-	load: (url: string) => Promise<{ scene: Three.Object3D }>,
+	load: (url: string) => Promise<LoadedModel>,
 	base: string,
 	merc: Three.Object3D,
 	items: readonly StageItem[],
@@ -258,6 +285,7 @@ export async function putOn(
 	const takeOff: (() => void)[] = [];
 	const added: Three.Object3D[] = [];
 	const coats: SheenCoat[] = [];
+	let prop: TauntProp | null = null;
 	const team = skin?.team ?? "red";
 	const pose = restPose(merc);
 	await Promise.all(
@@ -271,6 +299,12 @@ export async function putOn(
 					? sheenFor(THREE, item.killstreak, team)
 					: null;
 				const gltf = await load(itemModelUrl(base, item.model));
+				if (item.prop) {
+					const put = await putProp(THREE, merc, pose, gltf, team);
+					added.push(...put.added);
+					({ prop } = put);
+					return;
+				}
 				const gild = item.gold ? await goldFor(THREE, base, gltf.scene) : null;
 				await skin?.wearItem(gltf.scene);
 				paintItem(
@@ -295,6 +329,7 @@ export async function putOn(
 		})
 	);
 	return {
+		prop,
 		shine(seconds) {
 			for (const coat of coats) {
 				coat.step(seconds);

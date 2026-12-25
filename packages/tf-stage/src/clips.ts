@@ -136,7 +136,9 @@ export function createClipLibrary(
 				: clipFiles.get(cls));
 		}
 		const found = source.animations.find((entry) => entry.name === name);
-		return found ? { clip: dropFlyaways(found, model.scene), info } : null;
+		return found
+			? { clip: dropFlyaways(found, model.scene, holdsWeapon(cls, info)), info }
+			: null;
 	}
 
 	return { clip, list };

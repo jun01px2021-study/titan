@@ -5,9 +5,9 @@
 
 The class models and the item GLBs are converted in their RED look (skin 0).
 For the nine class models and every item in the lists this reads the skin
-families (mdl.py); where skin 1 (BLU) uses another material than skin 0, it
-reads both materials (vmt.py) and notes what BLU changes: another base
-texture, another tint. Each BLU texture is written once as
+families; where skin 1 (BLU) uses another material than skin 0, it reads both
+materials and notes what BLU changes (team_look.py): another base texture,
+another tint. Each BLU texture is written once as
 <out>/skins/<texture>.webp (Blender, convert_items.py texture jobs), and the
 index <out>/skins/blu.json maps each RED material, by the path the GLBs name
 it, to its BLU look:
@@ -31,9 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # Run with python -I, which leaves the script's folder off the path.
 sys.path.insert(0, HERE)
 
-import mdl  # noqa: E402
-import vmt  # noqa: E402
 from clip_list import CLASS_MODELS  # noqa: E402
+from team_look import blu_look, team_pairs  # noqa: E402
 from toolkit import (  # noqa: E402
     DEFAULT_LISTS,
     add_tool_args,
@@ -46,7 +45,6 @@ from toolkit import (  # noqa: E402
 )
 
 INDEX_VERSION = 1
-WHITE = "#ffffff"
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--out", required=True)
@@ -73,52 +71,6 @@ GAME = open_game(args)
 log("vpk index", len(GAME), "files")
 
 
-def read_text(path):
-    data = GAME.read(path)
-    return None if data is None else data.decode("utf-8", "replace")
-
-
-def has_file(path):
-    return GAME.read(path) is not None
-
-
-def team_pairs(key):
-    """(RED material, BLU material) for each slot whose BLU material is
-    another one, by path under materials/; None when the model is missing."""
-    data = GAME.read(f"models/{key}.mdl")
-    if data is None:
-        return None
-    families = mdl.skins(data)
-    if len(families) < 2:
-        return []
-    _, folders = mdl.materials(data)
-    pairs = []
-    for red, blu in zip(families[0], families[1]):
-        if not (red and blu) or red == blu:
-            continue
-        red_path = mdl.material_path(red, folders, has_file)
-        blu_path = mdl.material_path(blu, folders, has_file)
-        if red_path and blu_path and red_path != blu_path:
-            pairs.append((red_path, blu_path))
-    return pairs
-
-
-def blu_look(red_path, blu_path):
-    """What the BLU material changes: {"map": texture} when it has another
-    base texture, {"tint": "#rrggbb"} when another tint."""
-    red = vmt.params(read_text, f"materials/{red_path}.vmt") or {}
-    blu = vmt.params(read_text, f"materials/{blu_path}.vmt") or {}
-    look = {}
-    red_map = vmt.texture_key(red.get("$basetexture", ""))
-    blu_map = vmt.texture_key(blu.get("$basetexture", ""))
-    if blu_map and blu_map != red_map:
-        look["map"] = blu_map
-    red_tint, blu_tint = vmt.tint(red), vmt.tint(blu)
-    if blu_tint != red_tint:
-        look["tint"] = blu_tint or WHITE
-    return look
-
-
 # ---------- What BLU changes ----------
 
 classes = [f"player/{model}" for model in CLASS_MODELS.values()]
@@ -127,14 +79,14 @@ looks = {}
 class_maps = set()
 missing = []
 for key in classes + items:
-    pairs = team_pairs(key)
+    pairs = team_pairs(GAME.read, f"models/{key}.mdl")
     if pairs is None:
         missing.append(key)
         continue
     for red_path, blu_path in pairs:
         if red_path in looks:
             continue
-        look = blu_look(red_path, blu_path)
+        look = blu_look(GAME.read, red_path, blu_path)
         if not look:
             continue
         looks[red_path] = look

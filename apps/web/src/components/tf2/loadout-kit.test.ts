@@ -392,11 +392,11 @@ describe("loadout kit", () => {
 		expect(notDrawn(WITH_TAUNTS, kit, false, "taunt3")).toEqual(["Conga"]);
 	});
 
-	test("a taunt's prop is named for the classes that have one", () => {
+	test("a prop not converted yet is named for the classes that have one", () => {
 		const items = {
-			"1172": {
+			"9999": {
 				classes: ["soldier", "heavy"],
-				name: "Victory Lap",
+				name: "Newest Taunt",
 				picture: null,
 				props: ["soldier"],
 			},
@@ -404,12 +404,23 @@ describe("loadout kit", () => {
 		const missing = (cls: "heavy" | "soldier", unusual?: number) =>
 			notDrawn(
 				withTaunts(CATALOG, { items, v: 1 }, cls),
-				{ taunt: { defindex: 1172, unusual } },
+				{ taunt: { defindex: 9999, unusual } },
 				true
 			);
-		expect(missing("soldier")).toEqual(["Victory Lap (prop)"]);
-		expect(missing("soldier", 3002)).toEqual(["Victory Lap (prop, effect)"]);
+		expect(missing("soldier")).toEqual(["Newest Taunt (prop)"]);
+		expect(missing("soldier", 3002)).toEqual(["Newest Taunt (prop, effect)"]);
 		expect(missing("heavy")).toEqual([]);
+	});
+
+	test("he plays a taunt with the prop his class has for it", () => {
+		const spec = mercSpec(CATALOG, "soldier", FULL.kit, "primary", "", "blu");
+		const lap = (entry: { np?: 1 }) =>
+			withTaunt(spec, "victory_lap", { defindex: 1172, entry }).items;
+		expect(lap({ np: 1 })).toEqual([
+			...(spec.items ?? []),
+			{ model: "taunts/1172/soldier", prop: true },
+		]);
+		expect(lap({})).toEqual(spec.items);
 	});
 
 	test("he plays the taunt in what he wears", () => {

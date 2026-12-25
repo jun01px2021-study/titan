@@ -32,6 +32,7 @@ import {
 } from "@hype/tf-stage";
 
 import { kitEntry, sameGun, sameItem } from "./gold-items";
+import { hasPropModel, propItem } from "./taunt-prop-item";
 import {
 	isTauntSlot,
 	TAUNT_SLOTS,
@@ -380,9 +381,10 @@ function undrawnParts(item: KitItem, crowned: boolean): string[] {
 /**
  * What of a kit the 3D merc does not show yet, by name: weapon skins, lights,
  * effects, a killstreaker with no sheen, spells, hat effects the stage has no
- * drawing of (and any after the first), the watch, the prop and effect of the
- * taunt he shows (`shown`, its slot), that taunt when he can't play it
- * (`plays` false), and items newer than the converted models.
+ * drawing of (and any after the first), the watch, the effect of the taunt he
+ * shows (`shown`, its slot) and a prop that is not converted yet, that taunt
+ * when he can't play it (`plays` false), and items newer than the converted
+ * models.
  */
 export function notDrawn(
 	catalog: ClassCatalog,
@@ -402,7 +404,9 @@ export function notDrawn(
 			return [entry.n];
 		}
 		const parts = [
-			...(entry.np ? ["prop"] : []),
+			...(entry.np && !hasPropModel(entry, catalog.class, item.defindex)
+				? ["prop"]
+				: []),
 			...undrawnParts(item, slot === crowned),
 		];
 		return parts.length > 0 ? [`${entry.n} (${parts.join(", ")})`] : [];
@@ -442,7 +446,18 @@ export function mercSpec(
 }
 
 /** The merc playing his taunt, by its clip (useTauntClip), in place of his
- * pose. */
-export function withTaunt(spec: MercSpec, clip: string): MercSpec {
-	return { ...spec, act: { clip, taunt: true } };
+ * pose, with the prop it has for his class. */
+export function withTaunt(
+	spec: MercSpec,
+	clip: string,
+	taunt?: { defindex: number; entry: Pick<CatalogEntry, "np"> }
+): MercSpec {
+	const act = { clip, taunt: true };
+	return taunt && hasPropModel(taunt.entry, spec.cls, taunt.defindex)
+		? {
+				...spec,
+				act,
+				items: [...(spec.items ?? []), propItem(spec.cls, taunt.defindex)],
+			}
+		: { ...spec, act };
 }

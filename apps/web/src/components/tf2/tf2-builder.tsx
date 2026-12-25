@@ -109,8 +109,13 @@ export function Tf2Builder() {
 		loadout.effect,
 		team
 	);
-	const spec = taunting && taunt.clip ? withTaunt(posed, taunt.clip) : posed;
 	const tauntItem = catalog && danced && catalogItem(catalog, danced.defindex);
+	const played =
+		danced && tauntItem
+			? { defindex: danced.defindex, entry: tauntItem }
+			: undefined;
+	const spec =
+		taunting && taunt.clip ? withTaunt(posed, taunt.clip, played) : posed;
 	// The taunt slots wait for the list of taunts, the others don't.
 	const listState = isTauntSlot(at) && state === "ready" ? taunts : state;
 

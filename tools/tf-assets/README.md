@@ -57,13 +57,13 @@ the free dedicated server, makes the item lists, `trade-goods.json`,
 them and keeps the last good ones when something is wrong:
 
 - `skins.json`: weapon skins and war paints, their grade, wears and weapons (`skin_data.py`, `proto_defs.py`)
-- `taunts.json`: taunts, the classes that can use them and those with a prop in it, which 3D does not draw yet (`taunts_effects.py`)
+- `taunts.json`: taunts, the classes that can use them and those with a prop in it (`taunts_effects.py`)
 - `unusuals.json`: the unusual effects of hats, weapons and taunts, a team-coloured one under its first id
 
 `live_models.py` marks a new item whose model is not on the site yet (`nm`);
-models are still converted on a PC with the tools below. `wiki_pictures.py`
-takes pictures of skins, and icons the site does not have, from the TF2 Wiki,
-one request a second and only the missing ones. `site_client.py` talks to the
+`item_models.py` converts those on a PC. `wiki_pictures.py` takes pictures of
+skins, and icons the site does not have, from the TF2 Wiki, one request a
+second and only the missing ones. `site_client.py` talks to the
 site. To look at the counts without sending anything:
 
 ```sh
@@ -136,9 +136,8 @@ animation set. The stage reads both kinds.
 clip for, for each class that can do it: it checks each against
 `items_game.txt` (`taunt_clips.py`), prints why one is left out with the
 sequences that could be it, and keeps the files of the others for a day. It
-publishes nothing; the workflow's top says how the files get to the site. The
-Victory Lap is always left out: the merc sits in a bumper car, and the site has
-no vehicle models.
+publishes nothing; the workflow's top says how the files get to the site. Make
+the taunt's prop too (Taunt props, below).
 
 ## Stand poses
 
@@ -216,6 +215,35 @@ species: `--only <number>`, put the file on the site, then raise
 `PETS_WITH_A_MODEL` in `apps/web/src/components/pets/pet-model.ts`. It reads
 the VPKs of TF2 and Half-Life 2 in the game folder, and the Selbyen map for
 the seals.
+
+## Taunt props
+
+```sh
+python tools/tf-assets/taunt_props.py --tf2 "<Team Fortress 2>" --out E:\party-tf\assets [--only 1015,1172]
+```
+
+Writes `models/taunts/<definition index>/<class>.glb`, the guitar, scooter or
+barrel of every taunt in `packages/tf-equipped/src/taunt-clips.ts` that has
+one, for each class, in about a minute and without Blender. Most hang on bones
+of the class that the taunt's clip moves; the others hold a clip of their own
+scene, on bones named `own_...`. Both teams' skins are in the file. The stage
+(`packages/tf-stage/src/taunt-prop.ts`) shows it only while he plays the
+taunt. For a new taunt, make its clip first and put both on the site before
+the table names it.
+
+## Models of new items
+
+```sh
+python tools/tf-assets/item_models.py --models <list> --tf2 "<Team Fortress 2>" --out E:\party-tf\assets
+```
+
+After a TF2 update: `models/<model>.glb` for every model of the list that has
+no file yet, without Blender (200 in half a minute), as `pipeline.py` makes
+them. It adds what BLU changes to `skins/blu.json` and writes those textures,
+so take the site's own `blu.json` first. Put the new files on the site, then
+`blu.json`; the next run of `live_models.py` finds the models and drops `nm`.
+Where the paint takes the place of the colour (`$blendtintcoloroverbase`, a
+gold medal), the texture is made whiter there, for the stage multiplies.
 
 ## Colour under the alpha
 

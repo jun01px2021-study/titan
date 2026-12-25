@@ -10,7 +10,9 @@ import { type WornFigure, wornFigure } from "./worn-figure";
 const ITEMS: Record<string, CatalogEntry> = {
 	"6": { i: "shovel", m: "shovel", n: "Shovel", s: "melee" },
 	"18": { i: "rocket", m: "rocket", n: "Rocket Launcher", s: "primary" },
-	"30": { i: "watch", m: "watch", n: "Invis Watch", s: "pda2" },
+	"25": { i: "builder", m: "builder", n: "Construction PDA", s: "pda" },
+	"26": { a: "pda", m: "destroyer", n: "Destruction PDA", s: "pda2" },
+	"30": { i: "watch", n: "Invis Watch", s: "pda2", w: 1 },
 	"378": {
 		i: "team_captain",
 		m: "captain",
@@ -23,7 +25,8 @@ const ITEMS: Record<string, CatalogEntry> = {
 	"381": { m: "boots", n: "Boots", r: ["feet"], s: "cosmetic" },
 	"999": { m: "new", n: "Newest Hat", nm: 1, s: "cosmetic" },
 	"1118": { n: "Conga", s: "taunt" },
-	"1119": { n: "Taunt with a prop", np: 1, s: "taunt" },
+	"1113": { n: "Fresh Brewed Victory", np: 1, s: "taunt" },
+	"9999": { n: "Newest taunt with a prop", np: 1, s: "taunt" },
 };
 const CATALOG: ClassCatalog = {
 	class: "soldier",
@@ -46,10 +49,12 @@ function figure(pick: KitItem): WornFigure {
 describe("which TF2 items have a figure", () => {
 	const shown: readonly [string, KitItem][] = [
 		["a weapon", { defindex: 18 }],
+		["a PDA", { defindex: 25 }],
 		["a killstreak weapon", { defindex: 18, killstreak: 3, sheen: 7 }],
 		["a painted Unusual hat", HAT],
 		["a cosmetic that only changes the body", { defindex: 380 }],
 		["a taunt", { defindex: 1118 }],
+		["a taunt with a prop", { defindex: 1113 }],
 	];
 	for (const [what, pick] of shown) {
 		test(`${what} has one, as this copy is`, () => {
@@ -67,7 +72,7 @@ describe("which TF2 items have a figure", () => {
 		["a watch", { defindex: 30 }],
 		["an item without a model", { defindex: 379 }],
 		["an item whose model is not converted yet", { defindex: 999 }],
-		["a taunt with a prop", { defindex: 1119 }],
+		["a taunt whose prop is not converted yet", { defindex: 9999 }],
 		["an item the class does not have", { defindex: 1 }],
 	];
 	for (const [what, pick] of flat) {
@@ -100,11 +105,31 @@ describe("what the viewer draws", () => {
 		expect(JSON.stringify(spec.items)).toContain("rocket");
 	});
 
+	test("a PDA in his hands, in the pose of one", () => {
+		for (const [defindex, model] of [
+			[25, "builder"],
+			[26, "destroyer"],
+		] as const) {
+			const spec = figureSpec(CATALOG, figure({ defindex }));
+			expect(spec.pose).toBe("pda");
+			expect(JSON.stringify(spec.items)).toContain(model);
+		}
+	});
+
 	test("a taunt played by its clip, with its effect", () => {
 		const taunt = figure({ defindex: 1118, unusual: 3002 });
 		expect(tauntSpec(taunt, "conga")).toMatchObject({
 			act: { clip: "conga", taunt: true },
+			items: [],
 			unusual: 3002,
+		});
+	});
+
+	test("a taunt with a prop has it with him", () => {
+		const taunt = figure({ defindex: 1113 });
+		expect(tauntSpec(taunt, "coffee")).toMatchObject({
+			items: [{ model: "taunts/1113/soldier", prop: true }],
+			team: "blu",
 		});
 	});
 

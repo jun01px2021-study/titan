@@ -77,6 +77,8 @@ export async function createStageCore(
 		preserveDrawingBuffer: options.preserveDrawingBuffer ?? false,
 	});
 	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+	// A taunt's prop is cut off at the floor (taunt-prop.ts).
+	renderer.localClippingEnabled = true;
 	const scene = new THREE.Scene();
 	const camera = new THREE.PerspectiveCamera(fov, 1, 0.05, 100);
 	const lighting = createLighting(kit, renderer, scene, options.light);

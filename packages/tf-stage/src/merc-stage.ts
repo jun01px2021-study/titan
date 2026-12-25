@@ -203,7 +203,8 @@ export async function createMercStage(
 		if (reducedMotion || jumping || !entry) {
 			return;
 		}
-		if (entry.head) {
+		// A jump would leave the prop of his taunt behind.
+		if (entry.head || entry.built.prop) {
 			turner.spin();
 			return;
 		}

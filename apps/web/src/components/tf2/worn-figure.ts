@@ -12,27 +12,35 @@ import {
 } from "@hype/tf-stage";
 
 import type { KitItem } from "./loadout-kit";
+import { hasPropModel } from "./taunt-prop-item";
 
 export interface WornFigure {
 	cls: TfClass;
 	pick: KitItem;
+	/** The taunt is played with a prop. */
+	prop?: true;
 	/** The catalog's slot of it: "primary", "cosmetic", "taunt". */
 	slot: string;
 	/** The team it is shown on; RED when left out. */
 	team?: TeamId;
 }
 
-/** The slots a merc holds something of; a watch or a PDA is not drawn. */
-const HANDS: readonly string[] = [...HELD_ORDER, "building"];
+/** The slots a merc holds something of. The Spy's watches share a PDA's slot and
+ * have no model: TF2 draws them in first person only. */
+const HANDS: readonly string[] = [...HELD_ORDER, "building", "pda", "pda2"];
 
 /** It has a model, or changes the body as the Gunslinger does the arm. */
 const showsOn = ({ b = {}, m, nm }: CatalogEntry): boolean =>
 	!nm && (Boolean(m) || Object.values(b).some((choice) => choice > 0));
 
-function drawn(entry: CatalogEntry, { festive, skin }: KitItem): boolean {
+function drawn(
+	entry: CatalogEntry,
+	{ defindex, festive, skin }: KitItem,
+	cls: string
+): boolean {
 	if (entry.s === "taunt") {
 		// Without its prop it is another taunt.
-		return !entry.np;
+		return !entry.np || hasPropModel(entry, cls, defindex);
 	}
 	// The stage has no weapon skins and no Festive lights.
 	return (
@@ -51,7 +59,13 @@ export function wornFigure(
 	team?: TeamId
 ): WornFigure | undefined {
 	const entry = catalog ? catalogItem(catalog, pick.defindex) : undefined;
-	return catalog && entry && drawn(entry, pick)
-		? { cls: catalog.class as TfClass, pick, slot: entry.s, team }
+	return catalog && entry && drawn(entry, pick, catalog.class)
+		? {
+				cls: catalog.class as TfClass,
+				pick,
+				...(entry.np ? { prop: true as const } : {}),
+				slot: entry.s,
+				team,
+			}
 		: undefined;
 }

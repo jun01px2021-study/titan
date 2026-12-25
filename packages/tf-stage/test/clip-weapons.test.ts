@@ -63,6 +63,8 @@ describe("clipHold", () => {
 			"bear_hug",
 			"yeti_punch",
 			"luxury_lounge",
+			"victory_lap",
+			"brutal_legend",
 			"rps_rock_lose",
 			"flippin_flipped",
 			"fist_bump",

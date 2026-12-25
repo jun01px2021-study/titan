@@ -31,6 +31,31 @@ def as_light(image):
     return Image.frombytes("RGBA", image.size, bytes(out))
 
 
+def over_base(kv):
+    """How far the paint of a material takes the place of the colour under it
+    (0 to 1), where the game would otherwise multiply the two."""
+    if kv.get("$blendtintbybasealpha") != "1":
+        return 0.0
+    return min(1.0, max(0.0, float(kv.get("$blendtintcoloroverbase") or 0)))
+
+
+def as_multiplied(image, much):
+    """A picture whose paint takes the place of its colour, for a viewer that
+    multiplies: whiter where the paint goes, and its mask to match. Exact on a
+    grey, and on a colour as near as its brightest part."""
+    out = bytearray()
+    for red, green, blue, mask in zip(*[iter(image.convert("RGBA").tobytes())] * 4):
+        added = mask * much / 255
+        colours = [colour + (255 - colour) * added for colour in (red, green, blue)]
+        most = max(colours)
+        under = max(red, green, blue) * (255 - mask) / 255
+        out += bytes(round(colour) for colour in colours)
+        out.append(round(255 * (1 - under / most)) if most else mask)
+    from PIL import Image
+
+    return Image.frombytes("RGBA", image.size, bytes(out))
+
+
 class Textures:
     """Each game texture once, as a PNG in the GLB (a WebP for the web)."""
 
@@ -57,12 +82,14 @@ class Textures:
             lambda number: {"extensions": {"EXT_texture_webp": {"source": number}}},
         )
 
-    def get(self, name, see_through=True, glow=False):
-        """The number of a texture; `glow`: as the light that it adds."""
+    def get(self, name, see_through=True, glow=False, over=0.0):
+        """The number of a texture; `glow`: as the light that it adds; `over`:
+        how far its paint takes the place of its colour."""
         key = vmt.texture_key(name)
-        if (key, glow) in self.done:
-            return self.done[key, glow]
-        self.done[key, glow] = None
+        kept = (key, glow, over)
+        if kept in self.done:
+            return self.done[kept]
+        self.done[kept] = None
         data = self.read(f"materials/{key}.vtf")
         if data is None:
             self.warnings.append(f"missing texture {key}")
@@ -81,6 +108,8 @@ class Textures:
             )
         if glow:
             image = as_light(image)
+        elif over:
+            image = as_multiplied(image, over)
         mime, data, named = self._source(image, see_through)
         g = self.glb.gltf
         g["images"].append(
@@ -89,8 +118,8 @@ class Textures:
         g["textures"].append({**named(len(g["images"]) - 1), "sampler": 0})
         if self.web:
             g["extensionsUsed"] = g["extensionsRequired"] = ["EXT_texture_webp"]
-        self.done[key, glow] = len(g["textures"]) - 1
-        return self.done[key, glow]
+        self.done[kept] = len(g["textures"]) - 1
+        return self.done[kept]
 
 
 # How much of a pane of glass ($additive) is seen: its texture is opaque.
@@ -129,8 +158,10 @@ def material_of(name, folders, read, textures, warnings, drawn=True, masks=False
     pbr = {"metallicFactor": 0, "roughnessFactor": 0.75}
     alpha = _alpha_mode(kv)
     see_through = alpha is not None or (masks and any(kv.get(key) == "1" for key in _MASKS))
-    glow = masks and kv.get("$additive") == "1" and kv.get("$translucent") != "1"
-    base = textures.get(base_name, see_through, glow) if base_name and drawn else None
+    # With a paint mask in its alpha, a texture has to stay as it is.
+    painted = kv.get("$blendtintbybasealpha") == "1"
+    glow = masks and kv.get("$additive") == "1" and kv.get("$translucent") != "1" and not painted
+    base = textures.get(base_name, see_through, glow, over_base(kv) if masks else 0.0) if base_name and drawn else None
     if base is not None:
         pbr["baseColorTexture"] = {"index": base}
     side = {}
