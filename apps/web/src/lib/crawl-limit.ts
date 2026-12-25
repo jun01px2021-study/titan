@@ -9,7 +9,8 @@
 // pages, up to 2,000 in a minute, and the API answered late in those minutes.
 // The versions next to it opened 175 and 600. So signed-out visits from an old
 // desktop Chrome share one budget per version. Somebody who is signed in is
-// never limited, and /login always opens.
+// never limited, and /login always opens. A crawler with a current browser:
+// network-limit.ts.
 
 import { oldChromeName } from "@hype/contracts/old-chrome";
 
@@ -29,6 +30,8 @@ const CRAWLER_NAME = /[a-z-]{0,40}(?:bot|crawler|spider)\b/;
 /** One visit per shared link or check, not a crawl; Cubot makes phones. */
 const NOT_A_CRAWL =
 	/cubot|discordbot|twitterbot|slackbot|telegrambot|linkedinbot|redditbot|facebook|whatsapp|steam|uptime|statuscake|pingdom/;
+/** The browser inside Steam and the game. */
+const GAME_BROWSER = /valve|steam/;
 
 /** The crawler's own name in lower case, null for everybody else. */
 export function crawlerName(agent: string | null | undefined): string | null {
@@ -39,6 +42,20 @@ export function crawlerName(agent: string | null | undefined): string | null {
 	return CRAWLER_NAME.exec(lower)?.[0] ?? null;
 }
 
+/**
+ * Has its own pace or none at all: crawlers that name themselves, link
+ * previews, uptime checks, Steam and the game. The network limit
+ * (network-limit.ts) leaves them out.
+ */
+export function isKnownVisitor(agent: string | null | undefined): boolean {
+	const lower = agent?.toLowerCase() ?? "";
+	return (
+		NOT_A_CRAWL.test(lower) ||
+		GAME_BROWSER.test(lower) ||
+		CRAWLER_NAME.test(lower)
+	);
+}
+
 /** What the limit has to know about a visit besides its browser. */
 export interface CrawlVisit {
 	pathname: string;
@@ -46,7 +63,7 @@ export interface CrawlVisit {
 }
 
 /** The pages of a sign-in, the launcher's included. */
-const SIGN_IN = /^\/(?:login|connect)(?:\/|$)/;
+export const SIGN_IN = /^\/(?:login|connect)(?:\/|$)/;
 
 /** Signed out on an old Chrome, and not on the way to sign in. */
 export const isOldChromeGuest = (

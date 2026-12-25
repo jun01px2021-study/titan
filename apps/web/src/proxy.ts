@@ -41,6 +41,7 @@ import {
 	maintenancePageHtml,
 } from "@/lib/maintenance";
 import { maintenanceStatus } from "@/lib/maintenance-status";
+import { createNetworkLimit } from "@/lib/network-limit";
 import { hasSessionCookie } from "@/lib/session-cookie";
 import { statusPageHtml } from "@/lib/status-html";
 
@@ -126,22 +127,43 @@ const apiWatch = createApiWatch(
 
 /** Crawlers open pages at a fixed pace (#1467, #2032). */
 const crawlLimit = createCrawlLimit((line) => console.warn(line));
+/** And so do the signed-out visitors of one busy network together (#2032). */
+const networkLimit = createNetworkLimit((line) => console.warn(line));
+
+const clientIp = (request: NextRequest) =>
+	resolveClientIp(request.headers, null, {
+		header: ENV.CLIENT_IP_HEADER,
+		hops: ENV.TRUSTED_PROXY_HOPS,
+	});
+
+/** What a person who lands on the 429 page reads. */
+const TOO_MANY = {
+	chrome: {
+		detail: "Update Chrome or sign in, and every page opens again.",
+		title: "Too many visits from old versions of Chrome.",
+	},
+	network: {
+		detail: "Sign in, and every page opens again.",
+		title: "Too many visits from your network.",
+	},
+} as const;
 
 /**
- * 429 for a page over the pace. A person on an old Chrome can land here too,
- * so a page load says what to do; prefetches and page data get no body.
+ * 429 for a page over the pace. A person on an old Chrome or a busy network can
+ * land here too, so a page load says what to do; prefetches and page data get
+ * no body, and neither does a crawler that names itself (`copy` null).
  */
 function tooManyPages(
 	request: NextRequest,
 	requestId: string,
-	oldChrome: boolean
+	copy: (typeof TOO_MANY)[keyof typeof TOO_MANY] | null
 ) {
 	const headers = {
 		"Cache-Control": "no-store",
 		"Retry-After": String(CRAWL_RETRY_SECONDS),
 		[REQUEST_ID_HEADER]: requestId,
 	};
-	if (!oldChrome || request.headers.has("rsc") || isRouterPrefetch(request)) {
+	if (!copy || request.headers.has("rsc") || isRouterPrefetch(request)) {
 		return new NextResponse(null, { headers, status: 429 });
 	}
 	const nonce = btoa(crypto.randomUUID());
@@ -149,9 +171,9 @@ function tooManyPages(
 		statusPageHtml({
 			action: { href: "/login", label: "Sign in" },
 			description: "Or try again in a minute.",
-			detail: "Update Chrome or sign in, and every page opens again.",
+			detail: copy.detail,
 			nonce,
-			title: "Too many visits from old versions of Chrome.",
+			title: copy.title,
 		}),
 		{
 			headers: {
@@ -175,11 +197,20 @@ function overPace(request: NextRequest, requestId: string) {
 		signedIn: hasSessionCookie(request.cookies),
 	};
 	const oldChrome = isOldChromeGuest(agent, visit);
+	const prefetch = isRouterPrefetch(request);
 	// A prefetch is only a head start: the click itself still opens the page.
-	const refused = isRouterPrefetch(request)
-		? oldChrome
-		: crawlLimit.refuses(agent, visit);
-	return refused ? tooManyPages(request, requestId, oldChrome) : null;
+	if (prefetch ? oldChrome : crawlLimit.refuses(agent, visit)) {
+		return tooManyPages(request, requestId, oldChrome ? TOO_MANY.chrome : null);
+	}
+	const busyNetwork = networkLimit.refuses({
+		...visit,
+		address: clientIp(request),
+		agent,
+		prefetch,
+	});
+	return busyNetwork
+		? tooManyPages(request, requestId, TOO_MANY.network)
+		: null;
 }
 
 /** Headers every 503 status answer carries: never cached, never indexed. */
@@ -270,12 +301,7 @@ export async function proxy(request: NextRequest) {
 	const maintenance = maintenanceAction({
 		allowIps: switchState.allowIps,
 		enabled: switchState.enabled,
-		ip: switchState.enabled
-			? resolveClientIp(request.headers, null, {
-					header: ENV.CLIENT_IP_HEADER,
-					hops: ENV.TRUSTED_PROXY_HOPS,
-				})
-			: null,
+		ip: switchState.enabled ? clientIp(request) : null,
 		pathname: request.nextUrl.pathname,
 	});
 	if (maintenance === "api") {
