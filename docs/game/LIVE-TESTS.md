@@ -109,3 +109,13 @@ gh workflow run szf-maps.yml -f maps="2936066992 2880167405 3380093008" -f plugi
 ```
 
 `plugin=installed` builds the version the live servers have (4.4.0.483); `plugin=newest` takes upstream's release, for a map that needs it. Steps: `game/tests/szf/szf-maps.sh`.
+
+## Extra health on the normal x1000 maps (by hand, throwaway server)
+
+`.github/workflows/x1000-health.yml` lets 18 bots fight on a GitHub-hosted runner with the weapon list of the normal x1000 maps, once for each value of `tf2x1000_basehealth`. It checks that every class gets exactly that much more health and loses it again at 0, and makes a table: kills a minute, the share of one-hit kills and how long a fight lasts. Bots carry stock weapons only, so the table compares the values with each other; it does not say how a game with people feels.
+
+```sh
+gh workflow run x1000-health.yml -f values="0 500 1000 2000" -f seconds=240
+```
+
+Steps: `game/tests/x1000-health.sh`.
