@@ -1,7 +1,14 @@
 // Profile view aggregates are cached for other viewers (perf: dozens of
 // counts per GET /api/social/profiles/:id) but always fresh for the owner.
 //   cd apps/server && bun test src/services/social/profile-view.test.ts
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import {
+	afterAll,
+	beforeAll,
+	describe,
+	expect,
+	setSystemTime,
+	test,
+} from "bun:test";
 import {
 	InventoryItemModel,
 	mongoose,
@@ -20,7 +27,11 @@ import { profileOps } from "../../testing/profiler";
 import { seedLive } from "../servers/live-state/testing";
 import { clearCache } from "../stats/cache";
 import { createPost } from "./posts";
-import { getProfileView, type ProfileView } from "./profiles";
+import {
+	getProfileView,
+	PROFILE_AGGREGATES_TTL_MS,
+	type ProfileView,
+} from "./profiles";
 
 const TEST_DB = SERVER_TEST_DB_URL;
 
@@ -208,5 +219,36 @@ describe("profile view aggregates", () => {
 		);
 		expect(rankCounts.length).toBeLessThanOrEqual(3);
 		expect(second.ranking).toEqual(first.ranking);
+	});
+
+	test("a private profile is hidden at once, also with its counters in memory", async () => {
+		const owner = await makeUser("Shy");
+		expect((await view(owner.steamId, null)).activity.posts).toBe(0);
+		await ProfileModel.collection.updateOne(
+			{ steamId: owner.steamId },
+			{ $set: { settings: { privateProfile: true } } }
+		);
+		const hidden = await getProfileView(owner.steamId, null);
+		expect(Object.keys(hidden).sort()).toEqual([
+			"isPrivate",
+			"user",
+			"viewable",
+		]);
+		expect(hidden.user.steamId).toBe(owner.steamId);
+	});
+
+	test("expired counters are still sent while they are counted again (#1459)", async () => {
+		const owner = await makeUser("Busy");
+		expect((await view(owner.steamId, null)).activity.posts).toBe(0);
+		await createPost(owner, "one more post");
+		setSystemTime(new Date(Date.now() + PROFILE_AGGREGATES_TTL_MS + 1000));
+		try {
+			expect((await view(owner.steamId, null)).activity.posts).toBe(0);
+		} finally {
+			setSystemTime();
+		}
+		// The owner never gets the older ones.
+		expect((await view(owner.steamId, owner)).activity.posts).toBe(1);
+		expect((await view(owner.steamId, null)).activity.posts).toBe(1);
 	});
 });

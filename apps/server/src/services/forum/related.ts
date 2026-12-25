@@ -50,7 +50,17 @@ export function titleTerms(title: string): string[] {
 	return [...terms];
 }
 
-type Candidate = ThreadDoc & { textScore?: number };
+/** What ranking reads of a thread: never its message (#1459). */
+const RANK_FIELDS = {
+	createdAt: 1,
+	lastActivityAt: 1,
+	tagIds: 1,
+	title: 1,
+} as const;
+
+type Candidate = Pick<ThreadDoc, "_id" | keyof typeof RANK_FIELDS> & {
+	textScore?: number;
+};
 
 const DAY_MS = 86_400_000;
 
@@ -95,6 +105,22 @@ export function relatedScore(
 const ids = (doc: { tagIds?: unknown[] | null }) =>
 	(doc.tagIds ?? []).map(String);
 
+/** The picked threads in full, in the order of `picked`; still only visible ones. */
+async function threadsInOrder(
+	picked: ThreadDoc["_id"][],
+	visible: Record<string, unknown>
+): Promise<ThreadDoc[]> {
+	if (picked.length === 0) {
+		return [];
+	}
+	const docs = await ForumThreadModel.find({
+		...visible,
+		_id: { $in: picked },
+	}).lean<ThreadDoc[]>();
+	const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
+	return picked.flatMap((id) => byId.get(String(id)) ?? []);
+}
+
 /** `GET /threads/:id/related`: up to RELATED_LIMIT threads by category and topic. */
 export async function relatedThreads(
 	param: string,
@@ -114,7 +140,10 @@ export async function relatedThreads(
 	const current = { tagIds: ids(thread), terms: titleTerms(thread.title) };
 	const [byCategory, byTopic] = await Promise.all([
 		current.tagIds.length > 0
-			? ForumThreadModel.find({ ...visible, tagIds: { $in: thread.tagIds } })
+			? ForumThreadModel.find(
+					{ ...visible, tagIds: { $in: thread.tagIds } },
+					RANK_FIELDS
+				)
 					.sort({ createdAt: -1, _id: -1 })
 					.limit(CANDIDATES)
 					.lean<Candidate[]>()
@@ -122,7 +151,7 @@ export async function relatedThreads(
 		current.terms.length > 0
 			? ForumThreadModel.find(
 					{ ...visible, $text: { $search: current.terms.join(" ") } },
-					{ textScore: { $meta: "textScore" } }
+					{ ...RANK_FIELDS, textScore: { $meta: "textScore" } }
 				)
 					.sort({ textScore: { $meta: "textScore" } })
 					.limit(CANDIDATES)
@@ -163,14 +192,12 @@ export async function relatedThreads(
 				b.lastActivityAt.getTime() - a.lastActivityAt.getTime()
 		)
 		.slice(0, RELATED_LIMIT)
-		.map(({ doc }) => {
-			const { textScore: _score, ...rest } = doc;
-			return rest as ThreadDoc;
-		});
-	if (ranked.length > 0) {
+		.map(({ doc }) => doc._id);
+	const picked = await threadsInOrder(ranked, visible);
+	if (picked.length > 0) {
 		// `kind: "tag"` = picked by category and topic; `tag` is the thread's
 		// first category when any pick shares it.
-		const items = await toListItems(ranked);
+		const items = await toListItems(picked);
 		const [primary] = current.tagIds;
 		const tag =
 			items.flatMap((i) => i.tags).find((t) => t.id === primary) ?? null;

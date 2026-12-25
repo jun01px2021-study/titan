@@ -64,6 +64,23 @@ type WeekDoc = NonNullable<
 	Awaited<ReturnType<typeof CommunityChallengeWeekModel.findOne>>
 >;
 
+/** The best players of a week. Accounts staff left out of the seasons hold no place here either. */
+async function topOf(weekId: Id): Promise<CommunityWeek["topContributors"]> {
+	const ranked = withoutExcluded(await seasonExcludedIds());
+	const top = await CommunityChallengeContributionModel.find(
+		{ ...ranked, weekId },
+		{ points: 1, userId: 1 }
+	)
+		.sort({ points: -1, _id: 1 })
+		.limit(TOP_CONTRIBUTORS)
+		.lean();
+	const users = await userViews(top.map((t) => t.userId));
+	return top.map((t) => ({
+		points: t.points,
+		user: t.userId ? (users.get(String(t.userId)) ?? null) : null,
+	}));
+}
+
 async function toView(
 	week: Pick<
 		WeekDoc,
@@ -81,28 +98,21 @@ async function toView(
 		| "week"
 	> & { overtime?: StoredOvertime | null }
 ): Promise<CommunityWeekView> {
-	// Accounts staff left out of the seasons hold no place here either.
-	const ranked = withoutExcluded(await seasonExcludedIds());
-	const [challenge, law, participants, top, bonus] = await Promise.all([
-		CommunityChallengeModel.findById(week.challengeId, {
-			name: 1,
-			points: 1,
-		}).lean(),
-		GameCommunityLawModel.findOne(
-			{ challengeId: week.challengeId },
-			{ filter: 1, module: 1 }
-		).lean(),
-		CommunityChallengeContributionModel.countDocuments({ weekId: week._id }),
-		CommunityChallengeContributionModel.find(
-			{ ...ranked, weekId: week._id },
-			{ points: 1, userId: 1 }
-		)
-			.sort({ points: -1, _id: 1 })
-			.limit(TOP_CONTRIBUTORS)
-			.lean(),
-		communityBonusView(week),
-	]);
-	const users = await userViews(top.map((t) => t.userId));
+	// The best players do not wait for the count of all helpers (#1459).
+	const [challenge, law, participants, topContributors, bonus] =
+		await Promise.all([
+			CommunityChallengeModel.findById(week.challengeId, {
+				name: 1,
+				points: 1,
+			}).lean(),
+			GameCommunityLawModel.findOne(
+				{ challengeId: week.challengeId },
+				{ filter: 1, module: 1 }
+			).lean(),
+			CommunityChallengeContributionModel.countDocuments({ weekId: week._id }),
+			topOf(week._id),
+			communityBonusView(week),
+		]);
 	// The name says who counts, as the game shows it (#1607).
 	const challengeName = toldTask({
 		filter: filterOf({ filter: law?.filter }),
@@ -125,10 +135,7 @@ async function toView(
 		rules: stepRules({ filter: law?.filter }),
 		startedAt: week.startedAt.toISOString(),
 		status: week.status as "active" | "completed",
-		topContributors: top.map((t) => ({
-			points: t.points,
-			user: t.userId ? (users.get(String(t.userId)) ?? null) : null,
-		})),
+		topContributors,
 		week: week.week,
 	};
 }

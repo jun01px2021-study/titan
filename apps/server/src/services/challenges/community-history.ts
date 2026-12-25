@@ -2,7 +2,8 @@
 // whether the goal was met, how many players helped, the best of them and what
 // was really paid, plus the chests as store items. Every lookup is one query
 // for all weeks together, and the answer is shared for a minute: it is the
-// same for everyone, and the home page reads it too.
+// same for everyone, and the home page reads it too. After that minute the
+// last answer is still sent while the weeks are counted again (#1459).
 import type {
 	CommunityOverview,
 	CommunityWeekPaid,
@@ -28,7 +29,7 @@ import {
 	seasonExcludedIds,
 	withoutExcluded,
 } from "../progression/seasons/excluded";
-import { cached } from "../stats/cache";
+import { BRIEF_STALE_MS, cached } from "../stats/cache";
 
 import { CHEST_LEGACY_IDS } from "./community-chests";
 import { weekName } from "./community-goal";
@@ -78,10 +79,15 @@ const readHelpers = (weekIds: Id[]) =>
 	]);
 
 /** The best few of each week; accounts left out by staff hold no place. */
-async function readTop(weekIds: Id[]): Promise<TopRow[]> {
-	const ranked = withoutExcluded(await seasonExcludedIds());
-	return await CommunityChallengeContributionModel.aggregate<TopRow>([
-		{ $match: { ...ranked, points: { $gt: 0 }, weekId: { $in: weekIds } } },
+const readTop = (weekIds: Id[], excluded: Id[]) =>
+	CommunityChallengeContributionModel.aggregate<TopRow>([
+		{
+			$match: {
+				...withoutExcluded(excluded),
+				points: { $gt: 0 },
+				weekId: { $in: weekIds },
+			},
+		},
 		{
 			$group: {
 				_id: "$weekId",
@@ -95,7 +101,6 @@ async function readTop(weekIds: Id[]): Promise<TopRow[]> {
 			},
 		},
 	]);
-}
 
 /** What was paid by place in each week: paid rows only. */
 const readPaid = (weekIds: Id[]) =>
@@ -136,7 +141,7 @@ function paidOf(
 	return everyone || places ? { everyone, places } : null;
 }
 
-async function readRecent(): Promise<RecentCommunityWeek[]> {
+async function readRecent(excluded: Id[]): Promise<RecentCommunityWeek[]> {
 	const weeks = await CommunityChallengeWeekModel.find({})
 		.sort({ week: -1 })
 		.limit(RECENT_WEEKS)
@@ -148,7 +153,7 @@ async function readRecent(): Promise<RecentCommunityWeek[]> {
 			{ name: 1, points: 1 }
 		).lean(),
 		readHelpers(weekIds),
-		readTop(weekIds),
+		readTop(weekIds, excluded),
 		readPaid(weekIds),
 	]);
 	const users = await userViews(
@@ -180,9 +185,21 @@ async function readRecent(): Promise<RecentCommunityWeek[]> {
 	});
 }
 
-/** The most recent weeks, newest first, with the one that runs. */
-export const recentCommunityWeeks = (): Promise<RecentCommunityWeek[]> =>
-	cached("community:recent", TTL_MS, readRecent);
+/**
+ * The most recent weeks, newest first, with the one that runs. The accounts
+ * staff left out are part of the key, so an older answer is never sent after
+ * that list changes.
+ */
+export async function recentCommunityWeeks(): Promise<RecentCommunityWeek[]> {
+	const excluded = await seasonExcludedIds();
+	const out = excluded.map(String).sort().join(",");
+	return await cached(
+		`community:recent:${out}`,
+		TTL_MS,
+		() => readRecent(excluded),
+		BRIEF_STALE_MS
+	);
+}
 
 async function readChests(): Promise<Chests> {
 	const docs = await StoreItemModel.find({
@@ -208,4 +225,4 @@ async function readChests(): Promise<Chests> {
 
 /** The chests of the rewards as store items, for their pictures. */
 export const communityChests = () =>
-	cached("community:chests", TTL_MS, readChests);
+	cached("community:chests", TTL_MS, readChests, BRIEF_STALE_MS);

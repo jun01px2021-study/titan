@@ -35,6 +35,8 @@ export interface RewardRow {
 
 interface ItemLean {
 	_id: Id;
+	/** Its picture, for the contracts hub. */
+	image?: string | null;
 	legacyId?: unknown;
 	name: string;
 	quality?: string | null;
@@ -109,7 +111,7 @@ async function rewardItems(
 	const ids = [...new Set(rows.map((r) => String(r.itemId)))];
 	const items = await StoreItemModel.find(
 		{ _id: { $in: ids } },
-		{ legacyId: 1, name: 1, quality: 1, titleKey: 1, type: 1 },
+		{ image: 1, legacyId: 1, name: 1, quality: 1, titleKey: 1, type: 1 },
 		session ? { session } : {}
 	).lean<ItemLean[]>();
 	return new Map(items.map((i) => [String(i._id), i]));

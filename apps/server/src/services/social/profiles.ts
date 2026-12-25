@@ -22,7 +22,7 @@ import { factionTagOfUser } from "../factions/tags";
 import { guildTagOfUser } from "../guilds/tags";
 import { loadNameTags } from "../inventory/name-tags";
 import { liveCrowd } from "../servers/live-state/read";
-import { cached, clearCache } from "../stats/cache";
+import { BRIEF_STALE_MS, cached, clearCache } from "../stats/cache";
 import { contractRunsOf } from "../stats/contracts-done";
 import { countryCode, countryName } from "../stats/countries";
 import { type StandingRanks, standingRanks } from "../stats/player-standing";
@@ -291,14 +291,20 @@ export function enlisted(
 	return at ? { at, generation: 2 } : { at: null, generation: 1 };
 }
 
-/** How long other viewers may see a profile's counters/ranks (owner: always fresh). */
+/**
+ * How long a profile's counters/ranks are shared by other viewers (owner:
+ * always fresh). The first visit after that still gets them while they are
+ * counted again, for BRIEF_STALE_MS at most (#1459).
+ */
 export const PROFILE_AGGREGATES_TTL_MS = 60_000;
 
 /**
  * The heavy, viewer-independent part of a profile view: activity counts
  * (posts, comments, likes, forum), overall/country rank, casino stats and
  * playtime — dozens of counts/aggregations. Cached per profile for
- * PROFILE_AGGREGATES_TTL_MS with in-flight de-duplication; the owner always
+ * PROFILE_AGGREGATES_TTL_MS with in-flight de-duplication; nothing in it
+ * depends on who may see the profile (getProfileView checks that on every
+ * request, before it gets here). The owner always
  * gets a fresh read so their own changes show immediately (and refresh the
  * cache for everyone else).
  */
@@ -318,7 +324,7 @@ function profileAggregates(profile: ProfileDocLean, fresh: boolean) {
 	if (fresh) {
 		clearCache(key);
 	}
-	return cached(key, PROFILE_AGGREGATES_TTL_MS, load);
+	return cached(key, PROFILE_AGGREGATES_TTL_MS, load, BRIEF_STALE_MS);
 }
 
 /** `presenceOf`, with away while the server they are on marks them AFK. */
@@ -333,6 +339,20 @@ async function livePresenceOf(
 	return away.has(profile.steamId) ? { ...presence, away: true } : presence;
 }
 
+/** The player's name chip: account and name tags, read together. */
+async function profileSummary(profile: ProfileDocLean): Promise<AuthorSummary> {
+	const [user, tags] = await Promise.all([
+		UserModel.findById(profile.userId).select("role name image").lean(),
+		loadNameTags([
+			{ preset: profile.gameSettings?.loadoutPreset, userId: profile.userId },
+		]),
+	]);
+	return {
+		...toAuthorSummary(profile, user?.role, user ?? undefined),
+		tags: tags.get(String(profile.userId)) ?? null,
+	};
+}
+
 export async function getProfileView(
 	steamId: string,
 	viewer: Viewer | null
@@ -340,22 +360,14 @@ export async function getProfileView(
 	ProfileView | { isPrivate: true; user: AuthorSummary; viewable: false }
 > {
 	const profile = await loadProfileDoc(steamId);
-	const user = await UserModel.findById(profile.userId)
-		.select("role name image")
-		.lean();
-	const tags = await loadNameTags([
-		{ preset: profile.gameSettings?.loadoutPreset, userId: profile.userId },
-	]);
-	const summary: AuthorSummary = {
-		...toAuthorSummary(profile, user?.role, user ?? undefined),
-		tags: tags.get(String(profile.userId)) ?? null,
-	};
 	if (!canViewProfile(profile, viewer)) {
-		return { isPrivate: true, user: summary, viewable: false };
+		const user = await profileSummary(profile);
+		return { isPrivate: true, user, viewable: false };
 	}
 	const isOwner = Boolean(viewer && viewer.id === String(profile.userId));
 	const copies = isOwner || !profile.settings?.privateInventory;
 	const [
+		user,
 		{ activity, ranks, casino, playtime, runs },
 		featured,
 		badge,
@@ -366,6 +378,7 @@ export async function getProfileView(
 		plusTier,
 		presence,
 	] = await Promise.all([
+		profileSummary(profile),
 		profileAggregates(profile, isOwner),
 		featuredItems(profile.userId, profile.settings?.featuredItems, copies),
 		badgeShowcase(
@@ -410,6 +423,6 @@ export async function getProfileView(
 		sectionOrder: profile.settings?.profileSections ?? [],
 		stats: buildStats(profile, playtime?.total ?? null, runs),
 		statusText: profile.statusText ?? "",
-		user: summary,
+		user,
 	};
 }

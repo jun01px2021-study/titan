@@ -133,9 +133,10 @@ export async function lockedPlusQuests(
 	if (isPlusActive(plusUntil, now)) {
 		return [];
 	}
-	const [paused, pool] = await Promise.all([
+	const [paused, pool, pass] = await Promise.all([
 		owner ? pausedQuests(owner, now) : [],
 		plusPool(now),
+		owner ? battlepassStatus(owner.userId, now) : visitorPass(now),
 	]);
 	const holds = new Set(paused.map((p) => String(p.quest._id)));
 	const offers = pool.filter((p) => !holds.has(p.id)).slice(0, SHOWN);
@@ -143,10 +144,7 @@ export async function lockedPlusQuests(
 	if (locked.length === 0) {
 		return [];
 	}
-	const [pass, descriptions] = await Promise.all([
-		owner ? battlepassStatus(owner.userId, now) : visitorPass(now),
-		moduleDescriptions(locked.map((q) => q.code)),
-	]);
+	const descriptions = await moduleDescriptions(locked.map((q) => q.code));
 	return locked.map((q) =>
 		questCard(
 			{

@@ -3,12 +3,12 @@
 // contracts hub (hub-runs.ts) and the guild contract cards (#1655).
 
 import type { HubTask } from "@hype/contracts/contracts-hub";
+import { LawModuleModel } from "@hype/db";
 
 import { taskLaw } from "../../game/challenges-contracts/bot-tasks";
-import { moduleCodes } from "../../game/challenges-contracts/caps";
 import type { TaskRow } from "../../game/challenges-contracts/contract-info";
 import { bonusCentsOf } from "../../game/challenges-contracts/steps";
-import { moduleDescriptions, ruleOf } from "./hub-parts";
+import { ruleOf } from "./hub-parts";
 
 /** What the rules of some tasks need: module codes and their descriptions. */
 export interface TaskRules {
@@ -18,10 +18,22 @@ export interface TaskRules {
 	modules: Map<string, string>;
 }
 
+/** Code and description come from the same rows: one read (#1459). */
 export async function taskRules(tasks: readonly TaskRow[]): Promise<TaskRules> {
-	const modules = await moduleCodes(tasks.map((t) => t.lawModuleId));
-	const descriptions = await moduleDescriptions([...modules.values()]);
-	return { descriptions, modules };
+	const ids = new Set(
+		tasks.flatMap((t) => (t.lawModuleId ? [String(t.lawModuleId)] : []))
+	);
+	if (ids.size === 0) {
+		return { descriptions: new Map(), modules: new Map() };
+	}
+	const rows = await LawModuleModel.find(
+		{ _id: { $in: [...ids] } },
+		{ code: 1, description: 1 }
+	).lean();
+	return {
+		descriptions: new Map(rows.map((r) => [r.code, r.description ?? ""])),
+		modules: new Map(rows.map((r) => [String(r._id), r.code])),
+	};
 }
 
 export function hubTaskOf(t: TaskRow, rules: TaskRules): HubTask {

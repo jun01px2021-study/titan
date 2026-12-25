@@ -7,6 +7,7 @@ import {
 	describe,
 	expect,
 	setDefaultTimeout,
+	setSystemTime,
 	test,
 } from "bun:test";
 
@@ -39,6 +40,9 @@ process.env.DATABASE_URL = DB_URL;
 process.env.JOBS_ENABLED = "false";
 const { onError } = await import("../../lib/http");
 const { challengesRoutes } = await import("../challenges");
+const { setSeasonExcluded } = await import(
+	"../../services/progression/seasons/excluded"
+);
 
 setDefaultTimeout(60_000);
 
@@ -306,5 +310,39 @@ describe("GET /community", () => {
 		expect(Object.keys(chests ?? {}).sort()).toEqual(["epic", "legendary"]);
 		expect(chests?.legendary?.name).toBe("Legendary Chest");
 		expect(chests?.legendary?.itemId).toBeTruthy();
+	});
+
+	test("expired weeks are still sent, but never with an account just left out (#1459)", async () => {
+		const [bot, player] = await Promise.all([makePlayer(), makePlayer()]);
+		await UserModel.create({
+			_id: bot.userId,
+			email: `${bot.steamId}@steam.invalid`,
+			name: "second proof bot",
+			steamId: bot.steamId,
+		});
+		const weekId = await pastWeek(6);
+		await helped(weekId, [[bot, 500]], true);
+		clearCache("community:");
+		clearCache("seasons:");
+		const best = async () =>
+			(await overview()).recent
+				.find((w) => w.week === 6)
+				?.topContributors?.map((t) => t.user.steamId);
+		expect(await best()).toEqual([bot.steamId]);
+
+		await helped(weekId, [[player, 100]], true);
+		setSystemTime(new Date(Date.now() + 2 * 60_000));
+		try {
+			// Nobody waits for the recount: the last answer comes first.
+			expect(await best()).toEqual([bot.steamId]);
+		} finally {
+			setSystemTime();
+		}
+		await setSeasonExcluded(
+			{ id: new mongoose.Types.ObjectId(), name: "Admin", steamId: "1" },
+			{ id: String(bot.userId), label: "the bot" },
+			{ excluded: true, reason: "proof bot account" }
+		);
+		expect(await best()).toEqual([player.steamId]);
 	});
 });

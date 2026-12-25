@@ -3,19 +3,14 @@
 // or locked cards. Every time, fee and state comes from the same helpers the
 // game handlers and the overdue sweep use (`runClock`, `dropFeeCents`).
 
-import { bannerImage } from "@hype/contracts/challenges";
 import type { HubContract } from "@hype/contracts/contracts-hub";
 import type { ContractsSettings } from "@hype/contracts/contracts-hub-staff";
-import { contractWords } from "@hype/contracts/law-words";
 import {
-	ChallengeCategoryModel,
-	ChallengeSetModel,
 	CONTRACT_RUN_STATUSES,
 	ContractRunModel,
 	type mongoose,
 } from "@hype/db";
 import { isoOrNull } from "@hype/db/lib/created-at";
-import type { RewardView } from "@hype/game-contract";
 
 import {
 	contractsConfig,
@@ -25,14 +20,12 @@ import { dropFeeCents } from "../../game/challenges-contracts/contract-fees";
 import {
 	type ContractInfo,
 	contractInfos,
-	contractRewardLists,
 	OPEN_STATUSES,
 	runClock,
 	type TaskRow,
 	tasksByOwner,
 } from "../../game/challenges-contracts/contract-info";
 import { liveOfferGroups } from "../../game/challenges-contracts/contract-offers";
-import { authorFor } from "../../game/challenges-contracts/guild-author";
 import {
 	type RankViewer,
 	rankClears,
@@ -40,91 +33,17 @@ import {
 	rankRules,
 } from "../../game/challenges-contracts/ranks";
 import { SIDE_CONTRACT_AUTHOR } from "../../game/challenges-contracts/side-contracts-data";
-import { type GuildPick, guildPicksOf } from "../../guilds/guild-picks";
+import { guildPicksOf } from "../../guilds/guild-picks";
 import { boardJobLocks } from "../../player-contracts/board";
+import { cardData, type Lookups } from "./hub-card-data";
 import { dropFeesOf, entryFeeParts, lateFeeOf } from "./hub-fees";
-import { hubRewardsOf, itemImages } from "./hub-parts";
-import { hubTaskOf, type TaskRules, taskRules } from "./hub-tasks";
+import { hubRewardsOf } from "./hub-parts";
+import { hubTaskOf } from "./hub-tasks";
 
 type Id = mongoose.Types.ObjectId;
 
 /** Finished runs the hub keeps showing (newest first) next to the open ones. */
 export const RECENT_RUNS = 20;
-
-interface Lookups extends TaskRules {
-	/** The campaign packs behind the contracts (#1627), by set id. */
-	campaigns: Map<string, NonNullable<HubContract["campaign"]>>;
-	/** The viewer's side-contract author: their own guild (#980). */
-	guildAuthor: string;
-	/** What the viewer's guild picked this week (#797), by contract id. */
-	guildPicks: ReadonlySet<string>;
-	images: Map<string, string>;
-	rewards: Map<string, RewardView[]>;
-}
-
-/** Name and picture of the campaign packs these contracts stand for. */
-async function campaignsOf(
-	infos: ReadonlyMap<string, ContractInfo>
-): Promise<Lookups["campaigns"]> {
-	const ids = [...infos.values()].flatMap((i) => i.campaignSetId ?? []);
-	if (ids.length === 0) {
-		return new Map();
-	}
-	const sets = await ChallengeSetModel.find(
-		{ _id: { $in: ids } },
-		{ categoryId: 1, image: 1, name: 1 }
-	).lean();
-	const categories = await ChallengeCategoryModel.find(
-		{ _id: { $in: sets.map((s) => s.categoryId) } },
-		{ banner: 1 }
-	).lean();
-	const banners = new Map(categories.map((c) => [String(c._id), c.banner]));
-	return new Map(
-		sets.map((s) => {
-			const setId = String(s._id);
-			const banner = banners.get(String(s.categoryId)) ?? "";
-			return [
-				setId,
-				{
-					image: s.image || bannerImage(banner),
-					name: contractWords(s.name ?? ""),
-					setId,
-				},
-			];
-		})
-	);
-}
-
-async function lookups(
-	infos: ReadonlyMap<string, ContractInfo>,
-	contractIds: readonly Id[],
-	tasks: readonly TaskRow[],
-	picks: readonly GuildPick[],
-	userId?: Id | null
-): Promise<Lookups> {
-	const unique = [
-		...new Map(contractIds.map((id) => [String(id), id])).values(),
-	];
-	const [campaigns, rewardLists, rules, side] = await Promise.all([
-		campaignsOf(infos),
-		contractRewardLists(unique),
-		taskRules(tasks),
-		authorFor(SIDE_CONTRACT_AUTHOR, userId),
-	]);
-	const rewards = new Map(
-		[...rewardLists].map(([id, list]) => [id, list.map((r) => r.view)])
-	);
-	const images = await itemImages([...rewards.values()].flat());
-	const guildPicks = new Set(picks.map((p) => String(p.contractId)));
-	return {
-		...rules,
-		campaigns,
-		guildAuthor: side,
-		guildPicks,
-		images,
-		rewards,
-	};
-}
 
 /**
  * Who a card says it is from. A side contract is a solo, daily-capped extra:
@@ -305,16 +224,13 @@ export async function heldContracts(
 	]);
 	const runs = [...open, ...ended];
 	const ids = runs.map((r) => r.contractId);
-	const [infos, tasks, picks] = await Promise.all([
-		contractInfos(ids),
-		tasksByOwner({ runId: { $in: runs.map((r) => r._id) } }),
-		guildPicksOf(userId, now),
-	]);
-	const look = await lookups(
-		infos,
+	const { infos, look, tasks } = await cardData(
 		ids,
-		[...tasks.values()].flat(),
-		picks,
+		{
+			infos: contractInfos(ids),
+			picks: guildPicksOf(userId, now),
+			tasks: tasksByOwner({ runId: { $in: runs.map((r) => r._id) } }),
+		},
 		userId
 	);
 	let lastProgressAt: Date | null = null;
@@ -378,8 +294,20 @@ function lockOf(
 	return null;
 }
 
-/** The rank ladder and the viewer's clears, for class contract locks. */
-async function boardRankViewer(viewer: BoardViewer): Promise<RankViewer> {
+/**
+ * The rank ladder and the viewer's clears, for class contract locks. Null
+ * for a visitor and for a board without ranked contracts.
+ */
+async function boardRankViewer(
+	infos: ReadonlyMap<string, ContractInfo>,
+	viewer: BoardViewer | null
+): Promise<RankViewer | null> {
+	const ranked = [...infos.values()].some(
+		(info) => info.category === "class" && info.tier
+	);
+	if (!(viewer && ranked)) {
+		return null;
+	}
 	const [rules, clears] = await Promise.all([
 		rankRules(),
 		rankClears(viewer.userId),
@@ -434,17 +362,12 @@ export async function boardContracts(
 	}
 	const side = { perDay: config.sidePerDay, today };
 	const ids = [...groups.values()].map((g) => g.contractId);
-	const [infos, templates] = await Promise.all([
-		contractInfos(ids, undefined, true),
-		tasksByOwner({ contractId: { $in: ids }, runId: null }),
-	]);
-	const ranked = [...infos.values()].some(
-		(info) => info.category === "class" && info.tier
-	);
-	const [look, rank, jobs] = await Promise.all([
-		lookups(infos, ids, [...templates.values()].flat(), picks, viewer?.userId),
-		viewer && ranked ? boardRankViewer(viewer) : Promise.resolve(null),
-		playerJobLocks(infos, viewer, now),
+	const read = contractInfos(ids, undefined, true);
+	const tasks = tasksByOwner({ contractId: { $in: ids }, runId: null });
+	const [{ infos, look, tasks: templates }, rank, jobs] = await Promise.all([
+		cardData(ids, { infos: read, picks, tasks }, viewer?.userId),
+		read.then((found) => boardRankViewer(found, viewer)),
+		read.then((found) => playerJobLocks(found, viewer, now)),
 	]);
 	const cards = [...groups.values()].flatMap((group): HubContract[] => {
 		const info = infos.get(String(group.contractId));

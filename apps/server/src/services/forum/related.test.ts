@@ -1,7 +1,7 @@
 // Related threads (#1215): picked by category and title topic, never the
 // current, deleted, archived or pinned threads; trending when nothing matches.
 // Run: cd apps/server && bun test src/services/forum/related.test.ts
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import {
 	createDb,
 	ForumCategoryModel,
@@ -207,5 +207,26 @@ describe("relatedThreads", () => {
 		for (const key of ["lonely", "deleted", "archived", "pinned"]) {
 			expect(got).not.toContain(ids[key] as string);
 		}
+	});
+
+	test("ranks without messages and reads only the picks in full (#1459)", async () => {
+		const find = spyOn(ForumThreadModel, "find");
+		const related = await relatedThreads(ids.current as string);
+		const calls = [...find.mock.calls] as unknown[][];
+		find.mockRestore();
+		const ranking = calls.flatMap(([, fields]) => (fields ? [fields] : []));
+		expect(ranking).toHaveLength(2);
+		for (const fields of ranking) {
+			expect(fields).toMatchObject({ tagIds: 1, title: 1 });
+			expect(fields).not.toHaveProperty("message");
+		}
+		const full = calls.filter(([, fields]) => !fields);
+		expect(full).toHaveLength(1);
+		// Read by id, still without hidden threads, and sent in ranked order.
+		expect(full[0]?.[0]).toMatchObject({ deleted: 0, pinned: false });
+		const byId = full[0]?.[0] as { _id: { $in: ObjectId[] } } | undefined;
+		expect(related.items.map((t) => t.id)).toEqual(
+			(byId?._id.$in ?? []).map(String)
+		);
 	});
 });
