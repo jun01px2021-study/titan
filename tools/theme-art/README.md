@@ -5,9 +5,9 @@ maps and models: Blender renders every layer of a scene with one pass a light,
 and the light is mixed afterwards into day and night.
 
 1. **Pack**, on a PC with TF2: `python pack.py map koth_lakeside_event --upload`,
-   `python pack.py cast skull-island --upload` (`packs.json` lists them). Packs
-   hold the game's own textures: they go to the draft release `theme-art-packs`
-   and never into git or a public release.
+   `python pack.py cast skull-island --upload` (`packs.json` lists them,
+   `casts/` holds the long ones). Packs hold the game's own textures: they go to
+   the draft release `theme-art-packs` and never into git or a public release.
 2. **Look**, on GitHub: `gh workflow run theme-art.yml -f scene=skull-island -f step=look`,
    then `gh run download <run id> -n theme-art`: every view small, by day and by
    night, and each lamp alone.

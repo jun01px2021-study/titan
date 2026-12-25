@@ -7,7 +7,8 @@ still in a pose. The renderer (render.py, on a GitHub runner) reads the packs.
   python tools/theme-art/pack.py poses models/bots/merasmus/merasmus.mdl
   python tools/theme-art/pack.py find boss          (model paths with a word)
 
-packs.json lists the maps and the casts. Reads the game's files, changes
+packs.json lists the maps and the casts; a long cast has a file of its own in
+casts/. Reads the game's files, changes
 none. A pack holds the game's own textures, so it never goes into git, a
 public release or an artifact: `--upload` puts it on the draft release
 `theme-art-packs`, which only people who can push here can see.
@@ -100,6 +101,14 @@ def pack_map(name, folder, limit):
     return write(os.path.join(folder, f"map-{name}.zip"), library, meshes, meta, limit), library
 
 
+def cast_of(slug, listed):
+    """The cast from packs.json, or from its own file in casts/."""
+    if slug in listed:
+        return listed[slug]
+    with open(os.path.join(HERE, "casts", f"{slug}.json"), encoding="utf-8") as handle:
+        return json.load(handle)
+
+
 def pack_cast(slug, cast, folder, limit):
     """Every model of the cast on its own place, in its own units; a pose is
     {"model", "skin", "anim", "frame", "groups", "on"}: `on` is who holds it."""
@@ -181,7 +190,7 @@ def main():
         limit = listed["maps"].get(args.name, {}).get("limit", args.limit)
         path, library = pack_map(args.name, args.out, limit)
     else:
-        path, library = pack_cast(args.name, listed["casts"][args.name], args.out, args.limit)
+        path, library = pack_cast(args.name, cast_of(args.name, listed["casts"]), args.out, args.limit)
     print(f"{path}: {os.path.getsize(path) / 1e6:.1f} MB, {len(library.textures)} textures")
     for line in sorted(library.missing):
         print("  missing", line)

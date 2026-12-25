@@ -1,0 +1,156 @@
+/* Monoculus over Eyeaduct: its colours, its art and its small pictures. What
+ * the numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="eyeaduct"] {
+	--pt-h: 225;
+	--pt-c: 0.012;
+	--pt-primary: oklch(0.42 0.12 292);
+	--pt-brand: oklch(0.82 0.15 148);
+}
+.flair-name--theme-eyeaduct {
+	--pt-name-1: oklch(0.3 0.09 292);
+	--pt-name-2: oklch(0.42 0.085 165);
+}
+.flair-plate--theme-eyeaduct {
+	--eye-on: 0.16;
+	--pt-paper: oklch(0.94 0.008 225);
+	--day: url("/themes/eyeaduct/plate-day.webp");
+	--night: url("/themes/eyeaduct/plate-night.webp");
+}
+.dark [data-profile-theme="eyeaduct"] {
+	--pt-h: 288;
+	--pt-c: 0.036;
+	--pt-primary: oklch(0.86 0.15 148);
+	--pt-brand: oklch(0.82 0.16 148);
+}
+.dark .flair-name--theme-eyeaduct {
+	--pt-name-1: oklch(0.985 0.012 292);
+	--pt-name-2: oklch(0.88 0.13 150);
+}
+.dark .flair-plate--theme-eyeaduct {
+	--eye-on: 0.3;
+	--pt-paper: oklch(0.18 0.045 288);
+}
+.flair-frame--theme-eyeaduct {
+	--day: url("/themes/eyeaduct/frame.webp");
+}
+.flair-backdrop--theme-eyeaduct {
+	--day: url("/themes/eyeaduct/backdrop-day.webp");
+	--night: url("/themes/eyeaduct/backdrop-night.webp");
+}
+.flair-banner--theme-eyeaduct {
+	--day: url("/themes/eyeaduct/banner-day.webp");
+	--night: url("/themes/eyeaduct/banner-night.webp");
+	--eye: url("/themes/eyeaduct/banner-eye-day.webp");
+}
+.dark .flair-banner--theme-eyeaduct {
+	--eye: url("/themes/eyeaduct/banner-eye-night.webp");
+}
+.theme-thumb--eyeaduct {
+	--day: url("/themes/eyeaduct/thumb-day.webp");
+	--night: url("/themes/eyeaduct/thumb-night.webp");
+	--eye: url("/themes/eyeaduct/card-eye-day.webp");
+}
+.dark .theme-thumb--eyeaduct {
+	--eye: url("/themes/eyeaduct/card-eye-night.webp");
+}
+
+/* This light lies on the far hill and shifts with it. By night it is on the
+ * rocks of the page instead, and shifts with the land. */
+.living-stage--eyeaduct .theme-layer--flash-2 {
+	transform: translate3d(
+		calc(var(--living-x, 0) * 0.9%),
+		calc(var(--living-y, 0) * 0.9%),
+		0
+	);
+}
+.dark .theme-scene .living-stage--eyeaduct .theme-layer--flash-2 {
+	transform: none;
+}
+
+/* The eye blinks by night, and by day it opens for a while. */
+:is(.theme-thumb--eyeaduct, .flair-banner--theme-eyeaduct)::before {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background: var(--eye) center / cover no-repeat;
+	opacity: 0;
+}
+/* Its rocket goes round the lid. */
+.flair-frame--theme-eyeaduct::before {
+	content: "";
+	background: url("/themes/eyeaduct/rocket.webp") 50% 1% / 19% no-repeat;
+	opacity: 1;
+}
+/* The name stands on the left of a plate: the eye looks over the edge at its
+ * right end. A long name reaches that end too, so it is faint. */
+.flair-plate--theme-eyeaduct::before {
+	position: absolute;
+	top: 4%;
+	right: 5%;
+	height: 150%;
+	aspect-ratio: 1;
+	content: "";
+	background: url("/themes/eyeaduct/peek.webp") center / contain no-repeat;
+	opacity: var(--eye-on);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	:is(.theme-thumb--eyeaduct, .flair-banner--theme-eyeaduct)::before {
+		animation: eyeaduct-wake 9s linear infinite;
+	}
+	.dark :is(.theme-thumb--eyeaduct, .flair-banner--theme-eyeaduct)::before {
+		animation: eyeaduct-blink 5.3s linear infinite;
+	}
+	.flair-frame--theme-eyeaduct::before {
+		animation: eyeaduct-orbit 11s linear infinite;
+	}
+	.flair-plate--theme-eyeaduct::before {
+		animation: eyeaduct-peek 8s ease-in-out infinite;
+	}
+}
+@keyframes eyeaduct-blink {
+	0%,
+	60%,
+	66%,
+	72%,
+	78%,
+	to {
+		opacity: 0;
+	}
+	62%,
+	64%,
+	74%,
+	76% {
+		opacity: 1;
+	}
+}
+@keyframes eyeaduct-wake {
+	0%,
+	42%,
+	82%,
+	to {
+		opacity: 0;
+	}
+	46%,
+	78% {
+		opacity: 1;
+	}
+}
+@keyframes eyeaduct-orbit {
+	to {
+		transform: rotate(-360deg);
+	}
+}
+@keyframes eyeaduct-peek {
+	0%,
+	20%,
+	92%,
+	to {
+		transform: translateY(75%);
+	}
+	34%,
+	78% {
+		transform: none;
+	}
+}

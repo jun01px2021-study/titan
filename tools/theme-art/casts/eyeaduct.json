@@ -1,0 +1,193 @@
+{
+  "look-00": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 0
+  },
+  "look-01": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 10
+  },
+  "look-02": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 15
+  },
+  "look-03": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 25
+  },
+  "look-04": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 30
+  },
+  "look-05": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 35
+  },
+  "look-06": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 40
+  },
+  "look-07": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 50
+  },
+  "look-08": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 55
+  },
+  "look-09": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 60
+  },
+  "look-10": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 70
+  },
+  "look-11": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 80
+  },
+  "look-12": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 90
+  },
+  "look-13": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 100
+  },
+  "look-14": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 110
+  },
+  "look-15": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 120
+  },
+  "look-16": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 125
+  },
+  "look-17": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 135
+  },
+  "look-18": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 155
+  },
+  "look-19": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 160
+  },
+  "look-20": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 170
+  },
+  "look-21": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "lookaround1",
+    "frame": 180
+  },
+  "fire-00": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "firing2",
+    "frame": 3
+  },
+  "fire-01": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "firing2",
+    "frame": 5
+  },
+  "fire-02": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "firing2",
+    "frame": 7
+  },
+  "fire-03": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "firing2",
+    "frame": 9
+  },
+  "fire-04": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "firing2",
+    "frame": 11
+  },
+  "fire-05": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "firing2",
+    "frame": 13
+  },
+  "fire-06": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "firing2",
+    "frame": 17
+  },
+  "fire-07": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "firing2",
+    "frame": 21
+  },
+  "doze-00": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "huff2",
+    "frame": 20
+  },
+  "doze-01": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "huff2",
+    "frame": 25
+  },
+  "doze-02": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "huff2",
+    "frame": 28
+  },
+  "doze-03": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "huff2",
+    "frame": 30
+  },
+  "doze-04": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "huff2",
+    "frame": 33
+  },
+  "doze-05": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "huff2",
+    "frame": 36
+  },
+  "doze-06": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "huff2",
+    "frame": 40
+  },
+  "doze-07": {
+    "model": "models/props_halloween/halloween_demoeye.mdl",
+    "anim": "huff2",
+    "frame": 45
+  },
+  "rocket": { "model": "models/props_halloween/eyeball_projectile.mdl" }
+}

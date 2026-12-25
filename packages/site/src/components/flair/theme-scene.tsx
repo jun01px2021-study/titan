@@ -69,6 +69,7 @@ export const THEME_LAYERS: Readonly<
 		"snow-0",
 		"snow-1"
 	),
+	eyeaduct: same("sky", "far", "hill", "flash-1", "flash-2"),
 	"gray-mann-factory": same("hill", "lamp-a", "lamp-b"),
 	halloween: { banner: ["glow", "float"], page: ["glow", "drift", "float"] },
 	hydro: same(

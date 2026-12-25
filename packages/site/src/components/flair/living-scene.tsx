@@ -61,6 +61,7 @@ export const LIVING_VIEWS: Readonly<Record<string, LivingTheme>> = {
 	"badwater-sundown": onLand(() => import("./living-badwater")),
 	"dovecote-surgery": onLand(() => import("./living-dovecote")),
 	"egypt-sandstorm": onLand(() => import("./living-egypt")),
+	eyeaduct: onLand(() => import("./living-eyeaduct")),
 	"gray-mann-factory": onLand(() => import("./living-factory")),
 	hydro: onLand(() => import("./living-hydro")),
 	"mann-co-warehouse": onLand(() => import("./living-warehouse")),
