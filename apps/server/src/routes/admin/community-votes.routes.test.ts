@@ -145,7 +145,7 @@ describe("the question and the answers", () => {
 			{ position: 1, text: "No", voteId: id },
 		]);
 		const answer = (optionId: unknown, votingTicket = false) => ({
-			optionId,
+			optionId: String(optionId),
 			userId: new mongoose.Types.ObjectId(),
 			voteId: id,
 			votingTicket,
