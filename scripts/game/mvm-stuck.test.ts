@@ -39,10 +39,16 @@ type Decide = (
 	patient: boolean
 ) => number;
 
+interface Rules {
+	boss: BossDecide;
+	decide: Decide;
+	known: Decide;
+}
+
 type BossDecide = (seconds: number, keep: boolean, patient: boolean) => number;
 
 /** stuck-pure.sp as JavaScript: its defines and its plain int and bool functions. */
-function loadRules(): { boss: BossDecide; decide: Decide } {
+function loadRules(): Rules {
 	const code = pure
 		.replace(/^#define (\w+) (\d+).*$/gm, "const $1 = $2;")
 		.replace(/^stock int (\w+)\(([^)]*)\)/gm, (_all, name, args) => {
@@ -50,8 +56,8 @@ function loadRules(): { boss: BossDecide; decide: Decide } {
 			return `function ${name}(${names})`;
 		});
 	return new Function(
-		`${code}\nreturn { boss: Stuck_BossDecide, decide: Stuck_Decide };`
-	)() as { boss: BossDecide; decide: Decide };
+		`${code}\nreturn { boss: Stuck_BossDecide, decide: Stuck_Decide, known: Stuck_KnownDecide };`
+	)() as Rules;
 }
 
 /** The body of the function whose head is `head`, up to its closing brace. */
@@ -62,7 +68,7 @@ function body(source: string, head: string) {
 }
 
 describe("stuck MvM robots (#1543)", () => {
-	const { boss, decide } = loadRules();
+	const { boss, decide, known } = loadRules();
 
 	test("a robot that walks and gets nowhere for 10 s is moved, twice, then removed", () => {
 		expect(decide(9, 7, 0, false, false)).toBe(LEAVE);
@@ -84,6 +90,15 @@ describe("stuck MvM robots (#1543)", () => {
 		expect(decide(20, 15, 0, true, false)).toBe(MOVE);
 		expect(decide(29, 25, 0, false, true)).toBe(LEAVE);
 		expect(decide(30, 25, 0, false, true)).toBe(MOVE);
+	});
+
+	test("where the map held a robot before, the next one is moved after 4 s (#2085)", () => {
+		expect(known(3, 1, 0, false, false)).toBe(LEAVE);
+		expect(known(4, 1, 0, false, false)).toBe(MOVE);
+		expect(known(60, 0, 0, false, false)).toBe(LEAVE);
+		expect(known(20, 9, 0, false, true)).toBe(LEAVE);
+		expect(known(20, 9, 0, true, false)).toBe(LEAVE);
+		expect(known(4, 1, 1, false, false)).toBe(LEAVE);
 	});
 
 	test("in a Machine Attacks boss fight a stuck plain robot goes, bosses and story helpers stay (#1873)", () => {

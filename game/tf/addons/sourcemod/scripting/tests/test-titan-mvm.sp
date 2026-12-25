@@ -29,6 +29,7 @@ public void OnPluginStart()
 	Tests_Run("Scale_Keeps", Test_Keeps);
 	Tests_Run("Scale_KindStay", Test_KindStay);
 	Tests_Run("Scale_AliveCap", Test_AliveCap);
+	Tests_Run("Scale_OwnLimit (#2084)", Test_OwnLimit);
 	Tests_Run("Scale_CanCut", Test_CanCut);
 	Tests_Run("Scale_SpawnCountOf", Test_SpawnCountOf);
 	Tests_Run("Scale_ProgressRuns (#139, #1640)", Test_ProgressRuns);
@@ -183,6 +184,15 @@ void Test_AliveCap()
 	AssertEq("never over the server's limit", Scale_AliveCap(22, 1, 10.0, 46), 22);
 	AssertEq("never under 1", Scale_AliveCap(2, 1, 10.0, 0), 1);
 	AssertEq("no limit set", Scale_AliveCap(0, 1, 10.0, 0), 0);
+}
+
+void Test_OwnLimit()
+{
+	AssertEq("a mission puts back a cut", Scale_OwnLimit(15, 22), 22);
+	AssertEq("TF2's default", Scale_OwnLimit(22, 22), 22);
+	AssertEq("a mission with a higher limit", Scale_OwnLimit(24, 22), 24);
+	AssertEq("no limit set", Scale_OwnLimit(0, 22), 0);
+	AssertEq("a group of 16 fits again with 2 defenders", Scale_AliveCap(Scale_OwnLimit(15, 22), 2, 10.0, 17), 17);
 }
 
 void Test_CanCut()

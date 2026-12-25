@@ -23,6 +23,7 @@ public void OnPluginStart()
 	Tests_Begin("titan-mvm-stuck");
 	Tests_Run("Stuck_Wait", Test_Wait);
 	Tests_Run("Stuck_Decide", Test_Decide);
+	Tests_Run("Stuck_KnownDecide (#2085)", Test_KnownDecide);
 	Tests_Run("Stuck_BossDecide", Test_BossDecide);
 	Tests_End();
 }
@@ -32,6 +33,16 @@ void Test_Wait()
 	AssertEq("a walking robot", Stuck_Wait(false, false), 10);
 	AssertEq("a Sniper, Engineer, Spy or Medic", Stuck_Wait(true, false), 20);
 	AssertEq("a door or defender in the way", Stuck_Wait(false, true), 30);
+}
+
+void Test_KnownDecide()
+{
+	AssertEq("4 s at a known spot", Stuck_KnownDecide(4, 1, 0, false, false), STUCK_MOVE);
+	AssertEq("not yet", Stuck_KnownDecide(3, 1, 0, false, false), STUCK_LEAVE);
+	AssertEq("stands on purpose", Stuck_KnownDecide(300, 0, 0, false, false), STUCK_LEAVE);
+	AssertEq("a door or defender in the way", Stuck_KnownDecide(20, 9, 0, false, true), STUCK_LEAVE);
+	AssertEq("a Sniper", Stuck_KnownDecide(20, 9, 0, true, false), STUCK_LEAVE);
+	AssertEq("moved before", Stuck_KnownDecide(4, 1, 1, false, false), STUCK_LEAVE);
 }
 
 void Test_BossDecide()

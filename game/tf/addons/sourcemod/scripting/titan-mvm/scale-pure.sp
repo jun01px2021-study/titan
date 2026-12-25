@@ -175,6 +175,17 @@ int Scale_KindStay(int total, int spawned, int kept, int keep)
 }
 
 /**
+ * The server's own limit of robots alive at once after something else set it to `value`. A mission
+ * with a RobotLimit puts back the value it found when it ends, and that can be a cut made here for
+ * few defenders. Kept as the server's own, it stalled every wave with a bigger group (#2084). So
+ * less than TF2's default (`normal`) never counts; a mission's own lower limit is lost with it.
+ */
+int Scale_OwnLimit(int value, int normal)
+{
+	return value > 0 && value < normal ? normal : value;
+}
+
+/**
  * Most robots alive at once (tf_mvm_max_invaders): `base` times the cut, rounded up, never under
  * `least` (one more than the mission's biggest SpawnCount, so every group still fits and the
  * wave cannot stall), never over `base`.

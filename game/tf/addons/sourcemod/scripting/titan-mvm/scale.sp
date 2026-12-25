@@ -89,7 +89,7 @@ void Scale_Init()
 	g_cvMaxInvaders = FindConVar("tf_mvm_max_invaders");
 	if (g_cvMaxInvaders != null)
 	{
-		g_iScaleAliveBase = g_cvMaxInvaders.IntValue;
+		Scale_TakeLimit(g_cvMaxInvaders.IntValue); // an unload in a mission can leave a cut behind
 		g_cvMaxInvaders.AddChangeHook(Scale_OnInvadersChanged);
 	}
 	HookEvent("player_team", Event_ScaleTeam);
@@ -106,17 +106,28 @@ public void Scale_OnCvarChanged(ConVar convar, const char[] oldValue, const char
 	Scale_Update();
 }
 
-/** A config or staff changed tf_mvm_max_invaders: that is the server's value from now on. */
+/** A config, staff or a mission (RobotLimit) changed tf_mvm_max_invaders: the server's value from now on, see Scale_OwnLimit. */
 public void Scale_OnInvadersChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
 	if (g_bScaleSelf)
 	{
 		return;
 	}
-	g_iScaleAliveBase = StringToInt(newValue);
+	Scale_TakeLimit(StringToInt(newValue));
 	g_iScaleAliveCap = -1;
 	g_iScaleDefenders = -1;
 	RequestFrame(Frame_ScaleUpdate);
+}
+
+static void Scale_TakeLimit(int value)
+{
+	char normal[12];
+	g_cvMaxInvaders.GetDefault(normal, sizeof(normal));
+	g_iScaleAliveBase = Scale_OwnLimit(value, StringToInt(normal));
+	if (g_iScaleAliveBase != value)
+	{
+		LogMessage("MvM scale: found %d robots alive at once, an old cut: the server keeps %d (#2084)", value, g_iScaleAliveBase);
+	}
 }
 
 public void Event_ScaleTeam(Event event, const char[] name, bool dontBroadcast)

@@ -9,6 +9,7 @@
 // way to the bomb hatch: at most STUCK_AHEAD units of walking, never past STUCK_HATCH_GAP from the
 // hatch. A charged robot goes back to its own size first. Still stuck after STUCK_MOVES moves: it
 // is removed, so the wave can end; its bomb drops there. One log line each, with what blocked it.
+// Where the map itself held a robot, the next one is moved after STUCK_KNOWN_AFTER seconds (#2085).
 // Left alone: robots that do not try to walk, taunt, are stunned or frozen or deploy the bomb,
 // tanks (not players), and titan-legends' legends (titan-legends/unstick.sp).
 //
@@ -27,6 +28,8 @@
 #define STUCK_SPOTS 12
 #define STUCK_TOUCH 12.0       // what is this close beside the robot blocks it
 #define STUCK_STEP 18.0        // a robot walks up this much
+#define STUCK_KNOWN_MAX 16     // spots of this map where the map held a robot
+#define STUCK_KNOWN_UP 128.0   // giants hang at different heights there
 
 // Loaded on the spot finder's script entity (titan/spots/path.inc). The clear areas robots reach,
 // nearest first by the walk to the hatch; without bomb distances, nearest first around the robot.
@@ -66,6 +69,8 @@ static float g_fStuckMovedTo[MAXPLAYERS + 1][3];
 static int g_iStuckStill[MAXPLAYERS + 1];
 static int g_iStuckReports[MAXPLAYERS + 1];
 static int g_iStuckMoves[MAXPLAYERS + 1];
+static float g_fStuckKnown[STUCK_KNOWN_MAX][3];
+static int g_iStuckKnown;
 
 void Stuck_Init()
 {
@@ -77,6 +82,11 @@ void Stuck_OnMapStart()
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		Stuck_Forget(client);
+	}
+	g_iStuckKnown = 0;
+	if (Mvm_MapContains("mvm_skullcove"))
+	{
+		Stuck_Remember(view_as<float>({ 691.0, 3768.0, 360.0 })); // its giants spawn too close to a wall
 	}
 	if (Mvm_MapContains("mvm_") && !Mvm_IsSpecial())
 	{
@@ -101,6 +111,27 @@ static void Stuck_Forget(int client)
 	g_iStuckStill[client] = 0;
 	g_iStuckReports[client] = 0;
 	g_iStuckMoves[client] = 0;
+}
+
+static bool Stuck_Known(const float at[3])
+{
+	for (int i = 0; i < g_iStuckKnown; i++)
+	{
+		if (FloatAbs(at[0] - g_fStuckKnown[i][0]) <= STUCK_STILL_UNITS && FloatAbs(at[1] - g_fStuckKnown[i][1]) <= STUCK_STILL_UNITS
+			&& FloatAbs(at[2] - g_fStuckKnown[i][2]) <= STUCK_KNOWN_UP)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+static void Stuck_Remember(const float at[3])
+{
+	if (g_iStuckKnown < STUCK_KNOWN_MAX && !Stuck_Known(at))
+	{
+		g_fStuckKnown[g_iStuckKnown++] = at;
+	}
 }
 
 public Action Timer_Stuck(Handle timer)
@@ -170,12 +201,19 @@ static void Stuck_Check(int client)
 	float botSeconds;
 	g_iStuckReports[client] = TitanSpots_BotStuck(client, botSeconds) ? g_iStuckReports[client] + 1 : 0;
 	bool worker = Stuck_IsWorker(client);
-	if (Stuck_Decide(g_iStuckStill[client], g_iStuckReports[client], g_iStuckMoves[client], worker, false) == STUCK_LEAVE)
+	bool known = Stuck_Known(at);
+	if (Stuck_Decide(g_iStuckStill[client], g_iStuckReports[client], g_iStuckMoves[client], worker, false) == STUCK_LEAVE
+		&& (!known || Stuck_KnownDecide(g_iStuckStill[client], g_iStuckReports[client], g_iStuckMoves[client], worker, false) == STUCK_LEAVE))
 	{
 		return;
 	}
 	char blocker[64];
 	bool patient = Stuck_Blocker(client, at, blocker, sizeof(blocker));
+	if (known && Stuck_KnownDecide(g_iStuckStill[client], g_iStuckReports[client], g_iStuckMoves[client], worker, patient) == STUCK_MOVE)
+	{
+		Stuck_Move(client, at, blocker);
+		return;
+	}
 	switch (Stuck_Decide(g_iStuckStill[client], g_iStuckReports[client], g_iStuckMoves[client], worker, patient))
 	{
 		case STUCK_MOVE: Stuck_Move(client, at, blocker);
@@ -338,6 +376,10 @@ static void Stuck_Move(int client, const float from[3], const char[] blocker)
 	{
 		LogMessage("titan-mvm: %N stuck %d s at %.0f %.0f %.0f, blocked by %s, no clear spot ahead of it (#1543)", client, seconds, from[0], from[1], from[2], blocker);
 		return;
+	}
+	if (StrContains(blocker, "the map") != -1)
+	{
+		Stuck_Remember(from);
 	}
 	TeleportEntity(client, to, NULL_VECTOR, view_as<float>({ 0.0, 0.0, 0.0 }));
 	g_fStuckAnchor[client] = to;

@@ -7,6 +7,7 @@
 #define STUCK_WORKER_AFTER 20  // Snipers, Engineers, Spies and Medics stop and turn more
 #define STUCK_PATIENT_AFTER 30 // a door or a defender is in the way: both may go on their own
 #define STUCK_REPORTS 3        // seconds in a row its own bot says it is stuck
+#define STUCK_KNOWN_AFTER 4    // at a spot where the map held another robot before (#2085)
 #define STUCK_MOVES 2          // moves before it is removed
 #define STUCK_KEEP_HEALTH 100000 // Machine Attacks: hidden helpers that keep a wave open have far more
 
@@ -36,6 +37,15 @@ stock int Stuck_Decide(int still, int reports, int moves, bool worker, bool pati
 		return STUCK_LEAVE;
 	}
 	return moves < STUCK_MOVES ? STUCK_MOVE : STUCK_REMOVE;
+}
+
+/**
+ * At a spot where the map held another robot before (#2085): moved as soon as its own bot says it
+ * is stuck. Only the first move; after that Stuck_Decide goes on.
+ */
+stock int Stuck_KnownDecide(int still, int reports, int moves, bool worker, bool patient)
+{
+	return !worker && !patient && moves == 0 && reports > 0 && still >= STUCK_KNOWN_AFTER ? STUCK_MOVE : STUCK_LEAVE;
 }
 
 /**
