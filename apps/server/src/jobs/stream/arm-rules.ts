@@ -24,6 +24,7 @@ import {
 	TradeOfferModel,
 	UpdateEntryModel,
 	VoteBetPoolModel,
+	VoteQuizModel,
 } from "@hype/db";
 import { CASINO_ESCROW_TIMEOUT_SECONDS } from "@hype/game-contract";
 import { COINFLIP_EXPIRY_MS } from "../../services/coinflip/coinflips";
@@ -64,6 +65,7 @@ import { expireKeyOrders } from "../pkg-tradebot";
 import { playPokerJob } from "../poker-play";
 import { spinRouletteJob } from "../roulette-spin";
 import { settleVoteBetsJob } from "../vote-bets";
+import { payVoteQuizzesJob } from "../vote-quizzes";
 import { type ArmDoc, type ArmRule, dateOf, dueEach, plus } from "./arming";
 
 const collectionOf = (model: { collection: { collectionName: string } }) =>
@@ -387,6 +389,20 @@ const voteBets: ArmRule = {
 	projection: { endsAt: 1, status: 1 },
 };
 
+/** The quiz of a vote ends with it (#394), and is due until all is paid. */
+const voteQuizzes: ArmRule = {
+	collection: collectionOf(VoteQuizModel),
+	due: dueEach((doc) => [
+		doc.status === "open" || doc.status === "paying"
+			? dateOf(doc.endsAt)
+			: null,
+	]),
+	fields: ["endsAt", "status"],
+	jobs: [payVoteQuizzesJob],
+	open: () => ({ status: { $in: ["open", "paying"] } }),
+	projection: { endsAt: 1, status: 1 },
+};
+
 export const armRules: readonly ArmRule[] = [
 	giveaways,
 	auctions,
@@ -406,4 +422,5 @@ export const armRules: readonly ArmRule[] = [
 	renewalStops,
 	updates,
 	voteBets,
+	voteQuizzes,
 ];

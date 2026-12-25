@@ -9,6 +9,7 @@ import {
 } from "@hype/db";
 import { quote } from "../forum/notify";
 import { authorOf, loadAuthors } from "../workshop/common";
+import { shownAnswerOf } from "../workshop/vote-quiz-views";
 import { isResolved, isVotingOpen } from "../workshop/vote-rules";
 import {
 	type FindSubject,
@@ -115,12 +116,17 @@ export const findVote: FindSubject = async (id, now) => {
 				type: "vote.new",
 			});
 		},
-		result: async () =>
-			tell({
-				message: `${await outcomeOf(id)}: "${quote(vote.title)}"`,
+		result: async () => {
+			const answer = await shownAnswerOf(vote, now);
+			const correct = answer
+				? `. The correct answer is "${quote(answer)}"`
+				: "";
+			return tell({
+				message: `${await outcomeOf(id)}: "${quote(vote.title)}"${correct}`,
 				title: "Vote results",
 				type: "vote.result",
-			}),
+			});
+		},
 		voters: (after) => votersOf(id, after),
 	};
 };

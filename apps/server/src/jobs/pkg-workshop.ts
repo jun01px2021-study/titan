@@ -11,6 +11,7 @@ import { recountWorkshopSocial } from "../services/workshop/social-recount";
 import { sweepUploads } from "../services/workshop/uploads";
 import type { Job } from "./types";
 import { defineJob } from "./types";
+import { payVoteQuizzesJob } from "./vote-quizzes";
 import { wearePackJobs } from "./weare-pack";
 
 /**
@@ -168,5 +169,6 @@ export const workshopJobs: Job[] = [
 	workshopItemImages,
 	workshopCreatorCopies,
 	workshopPublish,
+	payVoteQuizzesJob,
 	...wearePackJobs,
 ];

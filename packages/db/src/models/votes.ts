@@ -119,6 +119,11 @@ const voteResultSchema = new Schema(
 		ballotIndex: { default: null, type: Number }, // derived
 		createdAt: { default: Date.now, type: Date }, // date
 		optionId: { ref: "VoteOption", required: true, type: ObjectId }, // response
+		/**
+		 * Integer cents for the correct answer of a quiz (#394): set once, when the
+		 * vote is over; 0 = correct, but no reward for this voter.
+		 */
+		quizReward: { type: Number },
 		/** Integer cents credited for the submission (same on every row of it; 0 for tickets). */
 		reward: { default: 0, type: Number }, // reward
 		steamId: { type: String }, // steamid (denormalized SteamID64)

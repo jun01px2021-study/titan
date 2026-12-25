@@ -31,6 +31,7 @@ import {
 } from "./common";
 import { countVotingTickets } from "./tickets";
 import { canSetVoteBets, latestPoolOf, voteBetsView } from "./vote-bet-views";
+import { quizOf, quizzesByVote, voteQuizView } from "./vote-quiz-views";
 import {
 	categoryOf,
 	isExpired,
@@ -169,12 +170,13 @@ export async function listVotes(
 			.lean();
 	const votes = await (q ? inSearchSlot(board) : board());
 	const voteIds = votes.map((v) => v._id);
-	const [options, tallies, responded] = await Promise.all([
+	const [options, tallies, responded, quizzes] = await Promise.all([
 		optionsByVote(voteIds),
 		tallyRowsByVote(voteIds),
 		actor
 			? respondedVoteIds(voteIds, actor.id)
 			: Promise.resolve(new Set<string>()),
+		quizzesByVote(voteIds),
 	]);
 	const now = Date.now();
 	const cards = votes.map((v) => {
@@ -208,6 +210,7 @@ export async function listVotes(
 			maxReward: v.maxReward ?? 0,
 			minReward: v.minReward ?? 0,
 			official: Boolean(v.official),
+			quiz: quizzes.get(key) ?? null,
 			responded: didRespond,
 			result,
 			statusLabel: voteStatusLabel(result, expired),
@@ -300,7 +303,7 @@ function myRows(voteId: ObjectId, actor: Actor | null) {
 	}
 	return VoteResultModel.find(
 		{ userId: toObjectId(actor.id), voteId },
-		{ createdAt: 1, optionId: 1, reward: 1, votingTicket: 1 }
+		{ createdAt: 1, optionId: 1, quizReward: 1, reward: 1, votingTicket: 1 }
 	)
 		.sort({ _id: 1 })
 		.lean();
@@ -329,6 +332,7 @@ export async function getVoteDetail(
 		authors,
 		commentCounts,
 		pool,
+		quiz,
 	] = await Promise.all([
 		optionsByVote([vote._id]),
 		tallyRowsByVote([vote._id]),
@@ -338,6 +342,7 @@ export async function getVoteDetail(
 		loadAuthors([vote.userId]),
 		pageCommentCounts("vote", [String(vote._id)]),
 		latestPoolOf(vote._id),
+		quizOf(vote._id),
 	]);
 	const opts = options.get(String(vote._id)) ?? [];
 	const t = summarizeTally(opts, tallies.get(String(vote._id)) ?? []);
@@ -380,6 +385,7 @@ export async function getVoteDetail(
 			canEdit: canEditVote(vote, shown),
 			canSetBets: canSetVoteBets(vote, opts.length, { betsOpen, mod }),
 		},
+		quiz: voteQuizView(quiz, vote, opts, myNormal[0]),
 		results: resultsHidden ? null : resultRows(byText, t),
 		resultsHidden,
 		stats: {

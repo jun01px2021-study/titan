@@ -60,6 +60,8 @@ export interface VoteCard {
 	maxReward: number;
 	minReward: number;
 	official: boolean;
+	/** One option is the correct answer (#394): cents for picking it, or 0. */
+	quiz: { reward: number } | null;
 	responded: boolean;
 	result: ReviewResult;
 	statusLabel: string;
@@ -100,6 +102,20 @@ export interface VoteResultRow {
 	winner: boolean;
 }
 
+/**
+ * The quiz of a vote (#394). Until the vote is over nobody gets the answer, the
+ * author and staff included: `answer`, `right` and `paid` are null.
+ */
+export interface VoteQuizView {
+	answer: { optionId: string; text: string } | null;
+	/** Cents the viewer got; null when nothing was paid (yet). */
+	paid: number | null;
+	/** Cents for each voter who picks the correct answer; 0 = none. */
+	reward: number;
+	/** Did the viewer pick it; null also without a normal vote. */
+	right: boolean | null;
+}
+
 export interface VoteDetail {
 	/** Bets with Lucky Coins on the outcome (#397); null without them. */
 	bets: VoteBetsView | null;
@@ -122,6 +138,8 @@ export interface VoteDetail {
 		/** Staff can turn the bets on or off. */
 		canSetBets: boolean;
 	};
+	/** null: the vote has no correct answer. */
+	quiz: VoteQuizView | null;
 	results: VoteResultRow[] | null;
 	resultsHidden: boolean;
 	stats: {
@@ -345,6 +363,12 @@ export interface VoteBody {
 	minReward?: number;
 	official?: boolean;
 	options?: string[];
+	/**
+	 * One option is the correct answer (#394). null: none. Left out on an edit:
+	 * as it was. `correctOption` is its place in `options` (left out on an edit:
+	 * the stored one); `reward` is cents for each voter who picks it.
+	 */
+	quiz?: { correctOption?: number; reward?: number } | null;
 	tags?: string[];
 	title: string;
 }

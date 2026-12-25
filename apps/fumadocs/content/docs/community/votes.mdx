@@ -1,6 +1,6 @@
 ---
 title: Votes
-description: Community polls, creating votes with voting tickets, voting, payouts and results. Multiple choice, extra ticket votes, vote fields, statuses and moderation.
+description: Community polls, creating votes with voting tickets, voting, payouts and results. Quizzes with a correct answer, multiple choice, extra ticket votes, vote fields, statuses and moderation.
 ---
 
 The <SiteLink href="/forum/votes">voting board</SiteLink> is the **Votes** tab of the
@@ -34,6 +34,21 @@ It is the same vote as on the website: one per account, wherever you cast it, an
 the same payout. After you voted, the menu shows the results, and
 **Next vote** opens the next open vote you have not voted on. The first row of a vote opens
 its page, with the details, the pictures, the discussion and voting tickets.
+
+### Quizzes
+
+A poll with the **Quiz** badge has one correct answer. Nobody can see it while the poll is
+open: not even the author or staff, on the site or through the API.
+
+- When the poll ends, or is closed or accepted before that, its page shows the correct
+  answer and whether you had it right.
+- Some quizzes have a **reward** in credits, shown on the poll. Everyone who picked the
+  correct answer gets it once, a few minutes after the end at the latest, with a
+  notification in the bell.
+- Only your normal vote counts, and like any vote you cannot change it. Extra votes with
+  voting tickets are not an answer.
+- Whoever made the poll or picked its correct answer gets no reward.
+- When a quiz is deleted before its end, the answer stays hidden and nothing is paid.
 
 ### Bets on a vote
 
@@ -79,12 +94,20 @@ at most **10 votes per hour**. A vote has:
 | Category | Bug, Suggestion or None. The first two show as a badge |
 | Options | At least one; the form starts with two |
 | End date | Or **No End** |
+| Quiz | Optional. Mark the option that is the correct answer |
 | Multiple Choice | Optional |
 | Allow Voting Tickets | Optional |
 
 You can edit, close or delete your own votes. Once people have started voting, the
 options are locked: to change them, close the vote and make a new one. When staff have
 set up the Discord webhook, new votes are announced on Discord.
+
+A [quiz](#quizzes) needs an end date and at least two different options, and it cannot be
+multiple choice. Only the site owner can set its reward. When you edit it, the form does not
+show which answer you marked, only that there is one. If you change the options, mark the
+correct answer again. Once people have started voting, the answer and the reward are locked
+too, and once the quiz is over its end date cannot change. If you marked the wrong answer,
+delete the vote before it ends.
 
 ## Statuses
 

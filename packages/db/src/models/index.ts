@@ -291,6 +291,8 @@ export * from "./updates";
 export * from "./vote-bets";
 // Telling players about new votes and polls, and their results (#262).
 export * from "./vote-notices";
+// Votes with a correct answer (#394).
+export * from "./vote-quizzes";
 export * from "./votes";
 export * from "./wardrobe";
 // The welcome boost for new and returning players (#1716).

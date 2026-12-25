@@ -9,6 +9,7 @@ import type { VoteDetail } from "./types";
 import { useWorkshopDetail } from "./use-workshop-detail";
 import { VoteBets } from "./vote-bets";
 import { VoteHeader, VoteStats } from "./vote-header";
+import { VoteQuiz } from "./vote-quiz";
 import { Results } from "./vote-results";
 import { VotingForm } from "./vote-voting-form";
 
@@ -72,6 +73,7 @@ export function VoteDetailView({ initial }: { initial: VoteDetail }) {
 					</div>
 					<div className="space-y-6">
 						{voting}
+						<VoteQuiz quiz={detail.quiz} />
 						{bets}
 						<Results detail={detail} />
 					</div>
@@ -80,6 +82,7 @@ export function VoteDetailView({ initial }: { initial: VoteDetail }) {
 				<div className="max-w-3xl space-y-6">
 					{details}
 					{voting}
+					<VoteQuiz quiz={detail.quiz} />
 					{bets}
 					<Results detail={detail} />
 					{discussion}

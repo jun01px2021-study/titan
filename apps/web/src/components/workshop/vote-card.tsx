@@ -103,6 +103,17 @@ export function VoteCard({ vote }: { vote: VoteCardData }) {
 							<ListChecksIcon />
 						</Badge>
 					) : null}
+					{vote.quiz ? (
+						<Badge title="One option is the correct answer" variant="outline">
+							Quiz
+							{vote.quiz.reward > 0 ? (
+								<>
+									{" "}
+									<Credits cents={vote.quiz.reward} />
+								</>
+							) : null}
+						</Badge>
+					) : null}
 					<VoteStatusBadge expired={vote.expired} result={vote.result} />
 					<VoteCategoryBadge category={vote.category} />
 					{vote.deleted ? <Badge variant="destructive">Deleted</Badge> : null}

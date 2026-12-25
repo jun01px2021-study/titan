@@ -37,6 +37,8 @@ import {
 import { FormSection } from "./shared";
 import type { CreateVoteResult, VoteCategory, VoteDetail } from "./types";
 import { VoteCategoryPicker } from "./vote-category-picker";
+import { movedAnswer, quizBody } from "./vote-quiz-answer";
+import { VoteQuizFields } from "./vote-quiz-fields";
 
 const WEEK_MS = 7 * 86_400_000;
 
@@ -150,6 +152,58 @@ function DeleteVoteButton({ vote }: { vote: VoteDetail["vote"] }) {
 	);
 }
 
+const initialQuiz = (initial?: VoteDetail) => ({
+	correct: null as number | null,
+	on: Boolean(initial?.quiz),
+	reward: dollars(initial?.quiz?.reward ?? 0),
+});
+
+type QuizDraft = ReturnType<typeof initialQuiz>;
+
+/** The quiz switch and, when it is on, its fields (#394). */
+function QuizRows({
+	canSetReward,
+	locked,
+	onChange,
+	options,
+	quiz,
+	saved,
+}: {
+	canSetReward: boolean;
+	/** The quiz can no longer change, so nothing shows. */
+	locked: boolean;
+	onChange: (quiz: QuizDraft) => void;
+	options: readonly string[];
+	quiz: QuizDraft;
+	saved: boolean;
+}) {
+	if (locked) {
+		return null;
+	}
+	return (
+		<>
+			<SwitchRow
+				checked={quiz.on}
+				description="One option is the correct answer. It shows when the vote is over. Needs an end date, and cannot be Multiple Choice."
+				id="vote-quiz"
+				label="Quiz"
+				onChange={(on) => onChange({ ...quiz, on })}
+			/>
+			{quiz.on ? (
+				<VoteQuizFields
+					canSetReward={canSetReward}
+					correct={quiz.correct}
+					onCorrect={(correct) => onChange({ ...quiz, correct })}
+					onReward={(reward) => onChange({ ...quiz, reward })}
+					options={options}
+					reward={quiz.reward}
+					saved={saved}
+				/>
+			) : null}
+		</>
+	);
+}
+
 /** Create (/forum/votes/new) or edit (/forum/votes/[id]/edit) a vote. */
 export function VoteForm({
 	initial,
@@ -193,8 +247,18 @@ export function VoteForm({
 	const [allowTickets, setAllowTickets] = useState(init.allowTickets);
 	const [official, setOfficial] = useState(init.official);
 	const [options, setOptions] = useState<string[]>(init.options);
+	const [quiz, setQuiz] = useState(() => initialQuiz(initial));
 	const [noEnd, setNoEnd] = useState(init.noEnd);
 	const [endsAt, setEndsAt] = useState(init.endsAt);
+
+	const optionsLocked = editing && hasResponses;
+	// Once players voted, or saw the answer, the quiz stays as it is.
+	const quizLocked = optionsLocked || Boolean(initial?.quiz?.answer);
+	const changeOptions = (next: string[]) => {
+		const correct = movedAnswer(options, next, quiz.correct);
+		setQuiz({ ...quiz, correct });
+		setOptions(next);
+	};
 
 	const body = () => ({
 		allowMultiple,
@@ -209,6 +273,9 @@ export function VoteForm({
 			: {}),
 		...(isMod ? { official } : {}),
 		options: options.map((o) => o.trim()).filter(Boolean),
+		...(quizLocked
+			? {}
+			: quizBody(options, quiz, isMaster ? toCents(quiz.reward) : undefined)),
 		tags,
 		title: title.trim(),
 	});
@@ -252,8 +319,6 @@ export function VoteForm({
 			</Empty>
 		);
 	}
-
-	const optionsLocked = editing && hasResponses;
 
 	return (
 		<form
@@ -360,9 +425,17 @@ export function VoteForm({
 				<StringListInput
 					disabled={optionsLocked}
 					min={1}
-					onChange={setOptions}
+					onChange={changeOptions}
 					placeholder={(i) => `Option ${i + 1}`}
 					values={options}
+				/>
+				<QuizRows
+					canSetReward={isMaster}
+					locked={quizLocked}
+					onChange={setQuiz}
+					options={options}
+					quiz={quiz}
+					saved={Boolean(initial?.quiz)}
 				/>
 			</FormSection>
 			<FormSection step={4} title="Voting Period">

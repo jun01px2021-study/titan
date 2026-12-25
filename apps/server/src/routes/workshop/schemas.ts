@@ -92,6 +92,16 @@ export const voteBody = z
 		minReward: z.number().int().min(0).max(10_000_000).optional(),
 		official: z.boolean().optional(),
 		options: z.array(text(200)).max(100).default([]),
+		/** One option is the correct answer (#394); left out on an edit: as it was. */
+		quiz: z
+			.object({
+				/** Its place in `options`, from 0. */
+				correctOption: z.number().int().min(0).max(99).optional(),
+				/** Cents for each voter who picked it (root only). */
+				reward: z.number().int().min(0).max(10_000_000).optional(),
+			})
+			.nullable()
+			.optional(),
 		tags: z.array(z.string().max(64)).max(20).default([]),
 		title: text(200).pipe(z.string().min(1, "Question is required")),
 	})

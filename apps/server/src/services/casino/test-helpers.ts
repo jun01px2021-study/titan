@@ -43,6 +43,7 @@ import {
 	VoteBetPoolModel,
 	VoteModel,
 	VoteOptionModel,
+	VoteQuizModel,
 	VoteResultModel,
 } from "@hype/db";
 
@@ -94,6 +95,7 @@ const MODELS = [
 	VoteBetPoolModel,
 	VoteModel,
 	VoteOptionModel,
+	VoteQuizModel,
 	VoteResultModel,
 ];
 

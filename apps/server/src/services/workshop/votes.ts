@@ -35,6 +35,9 @@ import { consumeVotingTickets } from "./tickets";
 import { keepBetTerms } from "./vote-bet-lock";
 import { countBallot, endVoteBets } from "./vote-bet-settle";
 import { canEditVote, findVisibleVote } from "./vote-queries";
+import { editedQuiz, newQuiz, saveQuiz } from "./vote-quiz";
+import type { QuizInput } from "./vote-quiz-rules";
+import { countQuizBallot, endQuiz } from "./vote-quiz-settle";
 import { isVotingOpen, rollPayout } from "./vote-rules";
 
 /* --------------------------------- writes --------------------------------- */
@@ -54,6 +57,8 @@ export interface VoteInput {
 	/** Honoured only for moderators. */
 	official?: boolean;
 	options: string[];
+	/** null = no quiz; left out on edit: unchanged (#394). */
+	quiz?: QuizInput | null;
 	tags: string[];
 	title: string;
 }
@@ -134,6 +139,7 @@ export async function createVote(
 		}
 	}
 	const rewards = rewardsFor(actor, input) ?? { maxReward: 0, minReward: 0 };
+	const quiz = newQuiz(actor, input, { endsAt: input.endsAt, options });
 	let voteId: ObjectId;
 	try {
 		voteId = await withTransaction(async (session) => {
@@ -165,6 +171,7 @@ export async function createVote(
 				options.map((text, position) => ({ position, text, voteId: vote._id })),
 				{ session }
 			);
+			await saveQuiz(vote._id, actor, quiz, session);
 			await announceLater("vote", vote._id, session);
 			return vote._id;
 		});
@@ -214,12 +221,20 @@ export async function updateVote(actor: Actor, id: string, input: VoteInput) {
 			responses === 0 ? options : null,
 			session
 		);
+		const endsAt = betsEndAt ?? input.endsAt;
+		const quiz = await editedQuiz(
+			vote._id,
+			actor,
+			input,
+			{ endsAt, options, responses },
+			session
+		);
 		const set: Record<string, unknown> = {
 			allowMultiple: input.allowMultiple,
 			allowVotingTickets: input.allowVotingTickets,
 			banner: input.banner,
 			description: input.description,
-			endsAt: betsEndAt ?? input.endsAt,
+			endsAt: quiz?.endsAt ?? endsAt,
 			tags: normalizeTags(input.tags),
 			title: input.title.trim(),
 		};
@@ -242,6 +257,7 @@ export async function updateVote(actor: Actor, id: string, input: VoteInput) {
 				{ session }
 			);
 		}
+		await saveQuiz(vote._id, actor, quiz, session);
 	});
 	return { id: String(vote._id) };
 }
@@ -265,6 +281,7 @@ export async function deleteVote(
 			{ session }
 		);
 		await endVoteBets(vote._id, now, session, "deleted");
+		await endQuiz(vote._id, now, session, "deleted");
 		if (!all) {
 			return 0;
 		}
@@ -279,6 +296,7 @@ export async function deleteVote(
 		for (const { _id } of children) {
 			// biome-ignore lint/performance/noAwaitInLoops: one session, one write at a time
 			await endVoteBets(_id, now, session, "deleted");
+			await endQuiz(_id, now, session, "deleted");
 		}
 		return res.modifiedCount;
 	});
@@ -305,6 +323,7 @@ export async function closeVote(actor: Actor, id: string, reason: string) {
 			{ session }
 		);
 		await endVoteBets(vote._id, new Date(), session, "closed");
+		await endQuiz(vote._id, new Date(), session, "closed");
 		return modifiedCount === 1;
 	});
 	if (mod) {
@@ -340,6 +359,7 @@ export async function acceptVote(actor: Actor, id: string) {
 		);
 		// An accepted vote takes no more ballots, so its bets end too.
 		await endVoteBets(vote._id, new Date(), session, "closed");
+		await endQuiz(vote._id, new Date(), session, "closed");
 		if (modifiedCount === 1) {
 			const about = { id: String(vote._id), name: vote.title };
 			await shareThings("vote_accepted", vote.userId, [about], { session });
@@ -415,6 +435,9 @@ export async function castVote(
 					{ session }
 				);
 				return { payout: 0, ticket: true };
+			}
+			if (!(await countQuizBallot(vote._id, now, session))) {
+				throw voteClosedError();
 			}
 			const already = await VoteResultModel.exists({
 				userId,
