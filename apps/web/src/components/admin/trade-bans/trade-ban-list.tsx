@@ -6,7 +6,11 @@ import {
 	type TradeBanListResponse,
 } from "@hype/contracts/trade-bans";
 import { Button } from "@hype/ui/components/button";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useInfiniteQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { HandshakeIcon } from "lucide-react";
 
 import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
@@ -53,6 +57,8 @@ export function TradeBanList() {
 		getNextPageParam: (last: TradeBanListResponse) =>
 			last.nextCursor ?? undefined,
 		initialPageParam: undefined as string | undefined,
+		// The rows stay while the list changes, until the new ones arrive.
+		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>
 			api.get<TradeBanListResponse>("/api/admin/trade-bans", {
 				cursor: pageParam,
@@ -80,7 +86,9 @@ export function TradeBanList() {
 				empty={<EmptyState icon={HandshakeIcon} {...EMPTY[list]} />}
 				error={query.error}
 				isEmpty={items.length === 0}
-				loading={query.isPending}
+				loading={
+					query.isPending || (query.isPlaceholderData && items.length === 0)
+				}
 				onRetry={query.refetch}
 				skeleton={<SkeletonList className="h-28" count={3} />}
 			>

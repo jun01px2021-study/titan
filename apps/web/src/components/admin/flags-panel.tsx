@@ -7,20 +7,35 @@ import {
 } from "@hype/contracts/flag-registry";
 import { Badge } from "@hype/ui/components/badge";
 import { Switch } from "@hype/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { flagAnchor } from "@/components/admin/search/admin-search-index";
-import { toastError } from "@/components/commerce/use-api-error";
 import { SettingRow, SettingsCard } from "@/components/core/setting-controls";
 import { QueryView } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { FLAGS_QUERY_KEY } from "@/hooks/use-flags";
 import { api } from "@/lib/api-client";
+import { changeRows, instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 const ADMIN_FLAGS_KEY = ["admin", "flags"] as const;
 
+interface FlagList {
+	items: AdminFeatureFlag[];
+}
+
+interface FlagSwitch {
+	enabled: boolean;
+	key: string;
+}
+
+const changeFlag = (
+	list: FlagList,
+	key: string,
+	change: (flag: AdminFeatureFlag) => AdminFeatureFlag
+) => changeRows<AdminFeatureFlag, FlagList>(list, (f) => f.key === key, change);
+
 /** Layout only, never shown: every registered flag at its default. */
-const SAMPLE_FLAGS: { items: AdminFeatureFlag[] } = {
+const SAMPLE_FLAGS: FlagList = {
 	items: FEATURE_FLAG_KEYS.map((key) => ({
 		default: FEATURE_FLAGS[key].default,
 		description: FEATURE_FLAGS[key].description,
@@ -39,36 +54,33 @@ const SAMPLE_FLAGS: { items: AdminFeatureFlag[] } = {
 export function FlagsPanel() {
 	const queryClient = useQueryClient();
 	const { data, error, isPending, refetch } = useQuery({
-		queryFn: () => api.get<{ items: AdminFeatureFlag[] }>("/api/admin/flags"),
+		queryFn: () => api.get<FlagList>("/api/admin/flags"),
 		queryKey: ADMIN_FLAGS_KEY,
 	});
-	const save = useMutation({
-		mutationFn: ({ key, enabled }: { key: string; enabled: boolean }) =>
+	const save = useInstantSave<FlagSwitch, AdminFeatureFlag>({
+		failed: ({ key }) => `Could not switch ${key}`,
+		onSaved: (flag) =>
+			toast.success(
+				`${flag.key} is ${flag.enabled ? "on" : "off"}. Everyone sees it within a minute.`
+			),
+		refresh: () => {
+			queryClient.invalidateQueries({ queryKey: ADMIN_FLAGS_KEY });
+			queryClient.invalidateQueries({ queryKey: FLAGS_QUERY_KEY });
+		},
+		save: ({ enabled, key }) =>
 			api.put<AdminFeatureFlag>(`/api/admin/flags/${encodeURIComponent(key)}`, {
 				enabled,
 			}),
-		onError: (e) => toastError(e, "Could not switch the flag"),
-		onSuccess: (flag) => {
-			queryClient.setQueryData<{ items: AdminFeatureFlag[] }>(
-				ADMIN_FLAGS_KEY,
-				(d) =>
-					d && {
-						items: d.items.map((f) => (f.key === flag.key ? flag : f)),
-					}
-			);
-			toast.success(
-				`${flag.key} is ${flag.enabled ? "on" : "off"}. Everyone sees it within a minute.`
-			);
-			queryClient
-				.invalidateQueries({ queryKey: FLAGS_QUERY_KEY })
-				.catch(() => undefined);
-		},
+		scope: ADMIN_FLAGS_KEY,
+		views: [
+			instantView<FlagList, FlagSwitch, AdminFeatureFlag>({
+				queryKey: ADMIN_FLAGS_KEY,
+				saved: (list, { key }, flag) => changeFlag(list, key, () => flag),
+				show: (list, { enabled, key }) =>
+					changeFlag(list, key, (flag) => ({ ...flag, enabled })),
+			}),
+		],
 	});
-	/** The switch shows what was picked while it saves. */
-	const isOn = (flag: AdminFeatureFlag) =>
-		save.isPending && save.variables.key === flag.key
-			? save.variables.enabled
-			: flag.enabled;
 
 	return (
 		<SettingsCard
@@ -116,8 +128,7 @@ export function FlagsPanel() {
 							>
 								<Switch
 									aria-label={`${flag.key} on`}
-									checked={isOn(flag)}
-									disabled={save.isPending}
+									checked={flag.enabled}
 									onCheckedChange={(enabled) =>
 										save.mutate({ enabled, key: flag.key })
 									}

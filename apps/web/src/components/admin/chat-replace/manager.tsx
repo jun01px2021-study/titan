@@ -23,6 +23,12 @@ import { QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { formatDayUtc } from "@/lib/format";
+import {
+	changeLists,
+	changeRows,
+	instantView,
+	useInstantSave,
+} from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import { Section, TableSkeleton } from "../shared";
@@ -31,6 +37,11 @@ import { ChatReplaceForm } from "./form";
 
 const KEY = ["admin", "chat-replace"] as const;
 const PATH = "/api/admin/chat-replace";
+
+interface Switch {
+	enabled: boolean;
+	rule: ChatReplaceRule;
+}
 
 function RuleRow({
 	busy,
@@ -134,10 +145,48 @@ export function ChatReplaceManager() {
 			done("Saved. Game servers follow within 5 minutes.");
 		},
 	});
+	const toggle = useInstantSave<Switch, ChatReplaceRule>({
+		failed: ({ enabled }) =>
+			`Could not switch the rule ${enabled ? "on" : "off"}`,
+		onSaved: () =>
+			toast.success("Saved. Game servers follow within 5 minutes."),
+		refresh,
+		save: ({ enabled, rule }) =>
+			api.put<ChatReplaceRule>(`${PATH}/${rule.id}`, {
+				...ruleDraftOf(rule),
+				enabled,
+			}),
+		scope: KEY,
+		views: [
+			instantView<ChatReplaceRules, Switch, ChatReplaceRule>({
+				queryKey: KEY,
+				saved: (list, _vars, answer) =>
+					changeRows<ChatReplaceRule, ChatReplaceRules>(
+						list,
+						(row) => row.id === answer.id,
+						() => answer
+					),
+				show: (list, { enabled, rule }) =>
+					changeRows<ChatReplaceRule, ChatReplaceRules>(
+						list,
+						(row) => row.id === rule.id,
+						(row) => ({ ...row, enabled })
+					),
+			}),
+		],
+	});
 	const remove = useMutation({
 		mutationFn: (id: string) => api.delete<{ ok: true }>(`${PATH}/${id}`),
 		onError: failed,
-		onSuccess: () => done("Removed. Game servers follow within 5 minutes."),
+		onSuccess: (_answer, id) => {
+			changeLists<ChatReplaceRule>(
+				queryClient,
+				KEY,
+				(row) => row.id === id,
+				() => null
+			);
+			done("Removed. Game servers follow within 5 minutes.");
+		},
 	});
 	const items = query.data?.items ?? [];
 	const editing = open === "new" || open === null ? undefined : open;
@@ -176,12 +225,7 @@ export function ChatReplaceManager() {
 							key={rule.id}
 							onEdit={() => setOpen(rule)}
 							onRemove={() => remove.mutate(rule.id)}
-							onSwitch={() =>
-								save.mutate({
-									id: rule.id,
-									input: { ...ruleDraftOf(rule), enabled: !rule.enabled },
-								})
-							}
+							onSwitch={() => toggle.mutate({ enabled: !rule.enabled, rule })}
 							rule={rule}
 						/>
 					))}
@@ -189,7 +233,8 @@ export function ChatReplaceManager() {
 			</QueryState>
 			{open ? (
 				<ChatReplaceForm
-					busy={save.isPending}
+					// An edit waits for a switch that is still being saved.
+					busy={save.isPending || toggle.isPending}
 					key={editing?.id ?? "new"}
 					onClose={() => setOpen(null)}
 					onSave={(input) => save.mutate({ id: editing?.id, input })}

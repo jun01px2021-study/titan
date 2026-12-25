@@ -9,6 +9,7 @@ import { ShieldOffIcon } from "lucide-react";
 import { TEAM_KEY } from "@/components/admin-xp/queries";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { api, errorMessage } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 /**
@@ -35,9 +36,18 @@ export function TwoStepReset({
 		mutationFn: (reason: string) =>
 			api.post(`/api/admin/staff/${member.id}/two-step/reset`, { reason }),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success(`Two-step sign-in of ${member.name} is reset`);
-			await queryClient.invalidateQueries({ queryKey: TEAM_KEY });
+			changeLists<TeamMember>(
+				queryClient,
+				TEAM_KEY,
+				({ id }) => id === member.id,
+				(row) => ({
+					...row,
+					grant: row.grant && { ...row.grant, twoStep: false },
+				})
+			);
+			queryClient.invalidateQueries({ queryKey: TEAM_KEY });
 		},
 	});
 	const possible =

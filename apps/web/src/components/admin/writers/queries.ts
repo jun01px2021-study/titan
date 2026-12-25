@@ -7,6 +7,7 @@ import {
 } from "@hype/contracts/blog-drafts";
 import type {
 	BlogDraftPublished,
+	BlogWriter,
 	BlogWriterList,
 	StaffBlogDraft,
 	StaffBlogDraftPage,
@@ -21,6 +22,7 @@ import {
 
 import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
 import { ApiError, api, errorMessage } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 const KEY = ["admin", "writers"] as const;
@@ -57,11 +59,10 @@ export function useWriters() {
 /** The lists, and the counts in the sidebar and on the console home. */
 function useRefresh() {
 	const queryClient = useQueryClient();
-	return () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: KEY }),
-			queryClient.invalidateQueries({ queryKey: STAFF_QUEUES_KEY }),
-		]);
+	return () => {
+		queryClient.invalidateQueries({ queryKey: KEY });
+		queryClient.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
+	};
 }
 
 /** Someone else was first, or the writer took the post back: read again. */
@@ -70,13 +71,14 @@ function useRefused() {
 	return (error: unknown) => {
 		toast.error(errorMessage(error));
 		if (error instanceof ApiError && error.status < 500) {
-			return refresh();
+			refresh();
 		}
 	};
 }
 
 /** Publish or turn down with a reason. The server tells the writer. */
 export function useDecidePost() {
+	const queryClient = useQueryClient();
 	const refresh = useRefresh();
 	const onError = useRefused();
 	return useMutation({
@@ -101,19 +103,26 @@ export function useDecidePost() {
 			});
 		},
 		onError,
-		onSuccess: (_, { reason }) => {
+		onSuccess: (_, { post, reason }) => {
+			changeLists<StaffBlogDraftRow>(
+				queryClient,
+				[...KEY, "list", "review"],
+				(row) => row.id === post.id,
+				() => null
+			);
+			refresh();
 			toast.success(
 				reason === null
 					? "Published. It is on the blog now."
 					: "Not published. The writer is told why."
 			);
-			return refresh();
 		},
 	});
 }
 
 /** Give a player the writer role, or take it away. */
 export function useSetWriter() {
+	const queryClient = useQueryClient();
 	const refresh = useRefresh();
 	const onError = useRefused();
 	return useMutation({
@@ -122,11 +131,19 @@ export function useSetWriter() {
 				? api.put(`${BLOG_WRITERS_PATH}/${userId}`)
 				: api.delete(`${BLOG_WRITERS_PATH}/${userId}`),
 		onError,
-		onSuccess: (_, { writer }) => {
+		onSuccess: (_, { userId, writer }) => {
+			if (!writer) {
+				changeLists<BlogWriter>(
+					queryClient,
+					[...KEY, "people"],
+					(row) => row.user.id === userId,
+					() => null
+				);
+			}
+			refresh();
 			toast.success(
 				writer ? "They can write blog posts now." : "They are not a writer now."
 			);
-			return refresh();
 		},
 	});
 }

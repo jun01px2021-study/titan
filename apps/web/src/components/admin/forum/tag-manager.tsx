@@ -10,6 +10,7 @@ import { hexColor } from "@/components/forum/author-chip";
 import type { Category } from "@/components/forum/types";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 const KEY = ["forum", "categories"] as const;
@@ -148,7 +149,15 @@ export function TagManager({ initial }: { initial: Category[] }) {
 	const remove = useMutation({
 		mutationFn: (id: string) => api.delete(`/api/forum/categories/${id}`),
 		onError: (e) => toast.error(errorMessage(e)),
-		onSuccess: () => done("Tag deleted."),
+		onSuccess: (_answer, id) => {
+			changeLists<Category>(
+				queryClient,
+				KEY,
+				(row) => row.id === id,
+				() => null
+			);
+			done("Tag deleted.");
+		},
 	});
 	return (
 		<div className="overflow-hidden rounded-xl bg-tint">

@@ -94,7 +94,7 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 				}
 			),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async ({ set: created }) => {
+		onSuccess: ({ set: created }) => {
 			toast.success(`Campaign “${created.name}” created`, {
 				description: created.enabled
 					? "It is live now."
@@ -102,7 +102,7 @@ export function CreateSetForm({ options }: { options: FactoryOptions }) {
 			});
 			setForm((f) => ({ ...f, code: "", description: "", name: "" }));
 			setRewards([]);
-			await queryClient.invalidateQueries({ queryKey: OPTIONS_KEY });
+			queryClient.invalidateQueries({ queryKey: OPTIONS_KEY });
 		},
 	});
 	const submit = (e: FormEvent) => {

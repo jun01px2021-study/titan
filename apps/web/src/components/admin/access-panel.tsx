@@ -198,11 +198,22 @@ export function StaffAccessPanel({ owner }: { owner: boolean }) {
 			attempt.settle(e);
 			toastError(e, "Could not change the access");
 		},
-		onSettled: () =>
+		onSettled: () => {
 			// Another owner may have changed it: show what the server has.
-			queryClient.invalidateQueries({ queryKey: ACCESS_KEY }),
+			queryClient.invalidateQueries({ queryKey: ACCESS_KEY });
+		},
 		onSuccess: ({ key, role }) => {
 			attempt.reset();
+			queryClient.setQueryData<StaffAccessView>(
+				ACCESS_KEY,
+				(view) =>
+					view && {
+						...view,
+						features: view.features.map((row) =>
+							row.key === key ? { ...row, role } : row
+						),
+					}
+			);
 			toast.success(
 				`${STAFF_ACCESS_TEXT[key].label}: ${ROLE_WORDS[role]}. It works in a few seconds.`
 			);

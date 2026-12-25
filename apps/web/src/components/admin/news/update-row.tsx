@@ -31,6 +31,7 @@ import { useState } from "react";
 
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { ApiError, api } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { formatViewerDateTime } from "@/lib/utc";
 
@@ -82,6 +83,16 @@ const titleOf = (action: Action, title: string): string => {
 	return action === "hide" ? `Hide “${title}”?` : `Delete “${title}”?`;
 };
 
+/** The row once the action is done; null: it is gone. */
+const after = (action: Action, row: StaffUpdateRow): StaffUpdateRow | null => {
+	if (action === "delete") {
+		return null;
+	}
+	return action === "hide"
+		? { ...row, state: "hidden" }
+		: { ...row, gameUntil: null };
+};
+
 const send = (action: Action, id: string): Promise<unknown> =>
 	action === "delete"
 		? api.delete(`/api/updates/admin/${id}`)
@@ -103,9 +114,18 @@ function UpdateActions({
 			toast.error(
 				error instanceof ApiError ? error.message : ACTIONS[action].failed
 			),
-		onSettled: () =>
-			queryClient.invalidateQueries({ queryKey: STAFF_UPDATES_KEY }),
-		onSuccess: (_result, action) => toast.success(ACTIONS[action].done),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: STAFF_UPDATES_KEY });
+		},
+		onSuccess: (_result, action) => {
+			toast.success(ACTIONS[action].done);
+			changeLists<StaffUpdateRow>(
+				queryClient,
+				STAFF_UPDATES_KEY,
+				({ id }) => id === row.id,
+				(update) => after(action, update)
+			);
+		},
 	});
 	const ask = (action: Action) => {
 		setAsked(action);

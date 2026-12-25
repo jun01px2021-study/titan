@@ -1,7 +1,7 @@
 "use client";
 
 import { hasRole } from "@hype/auth/role-rank";
-import type { EmoteItem } from "@hype/contracts/chat";
+import type { EmoteItem, EmotesResponse } from "@hype/contracts/chat";
 import { Button } from "@hype/ui/components/button";
 import {
 	Table,
@@ -11,7 +11,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { XIcon } from "lucide-react";
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { Highlight } from "@/components/site/highlight";
@@ -21,6 +21,7 @@ import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 
 import { EmoteCell, Section, Submitter, When } from "./emote-cells";
+import { EMOTES_QUERY_KEY } from "./emote-picker";
 import { EmoteImage } from "./emote-text";
 
 interface ListProps {
@@ -70,6 +71,7 @@ function StaffList({
 	onDecided,
 	words,
 }: ListProps & { onDecided: () => void }) {
+	const queryClient = useQueryClient();
 	// No reason: approved.
 	const decide = useMutation({
 		mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
@@ -78,8 +80,19 @@ function StaffList({
 				: api.post(`/api/chat/emotes/${id}/reject`, { reason }),
 		onError: (error) => toast.error(error.message),
 		// Also after an error: other staff may have decided on it.
-		onSettled: onDecided,
-		onSuccess: (_data, { reason }) => {
+		onSettled: () => {
+			onDecided();
+		},
+		onSuccess: (_data, { id, reason }) => {
+			// It leaves the list with the answer, not with the reload.
+			queryClient.setQueryData<EmotesResponse>(
+				EMOTES_QUERY_KEY,
+				(emotes) =>
+					emotes && {
+						...emotes,
+						waiting: emotes.waiting.filter((emote) => emote.id !== id),
+					}
+			);
 			toast.success(
 				reason === undefined ? "Emote approved." : "Emote rejected."
 			);

@@ -20,6 +20,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/admin/kit/surface";
 import { QueryState } from "@/components/site/query-state";
 import { api, errorMessage } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import { Pager } from "../contests/pager";
@@ -109,8 +110,16 @@ export function TournamentsManager({ isRoot }: { isRoot: boolean }) {
 	const change = useMutation({
 		mutationFn: send,
 		onError: failed,
-		onSuccess: (_, { do: what }) => {
+		onSuccess: (_, { do: what, id }) => {
 			toast.success(DONE[what]);
+			if (what === "delete") {
+				changeLists<StaffTournament>(
+					queryClient,
+					STAFF_KEY,
+					(row) => row.id === id,
+					() => null
+				);
+			}
 			refresh();
 		},
 	});

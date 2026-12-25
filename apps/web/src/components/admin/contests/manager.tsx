@@ -30,6 +30,7 @@ import { ConfirmButton } from "@/components/core/confirm-button";
 import { QueryState } from "@/components/site/query-state";
 import { api, errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { formatViewerDateTime } from "@/lib/utc";
 
@@ -180,7 +181,15 @@ export function ContestsManager({ canConfirm }: { canConfirm: boolean }) {
 		mutationFn: (id: string) =>
 			api.delete<ContestRemoved>(`${STAFF_CONTESTS_PATH}/${id}`),
 		onError: failed,
-		onSuccess: () => done("Deleted."),
+		onSuccess: (_answer, id) => {
+			changeLists<Contest>(
+				queryClient,
+				[...STAFF_CONTESTS_KEY, "list"],
+				(row) => row.id === id,
+				() => null
+			);
+			done("Deleted.");
+		},
 	});
 	const items = query.data?.items ?? [];
 	const editing = open === "new" || open === null ? undefined : open;

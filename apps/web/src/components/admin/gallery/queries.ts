@@ -4,6 +4,8 @@ import { GALLERY_SUBMISSIONS_PATH } from "@hype/contracts/gallery-submissions";
 import type {
 	GalleryAcceptBody,
 	GalleryAdminPage,
+	GalleryAdminSubmission,
+	GalleryBan,
 	GalleryBans,
 	GalleryDecision,
 	GalleryRejectBody,
@@ -17,6 +19,7 @@ import {
 
 import { STAFF_QUEUES_KEY } from "@/components/admin/admin-sidebar";
 import { ApiError, api, errorMessage } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 const ADMIN = `${GALLERY_SUBMISSIONS_PATH}/admin`;
@@ -46,14 +49,25 @@ export function useSubmitBans(enabled: boolean) {
 	});
 }
 
+/** Take an answered picture out of its tab; the reload brings the rest. */
+function useDrop(status: ScreenshotTab) {
+	const queryClient = useQueryClient();
+	return (id: string) =>
+		changeLists<GalleryAdminSubmission>(
+			queryClient,
+			[...KEY, "list", status],
+			(shot) => shot.id === id,
+			() => null
+		);
+}
+
 /** The lists, and the counts in the sidebar and on the console home. */
 function useRefresh() {
 	const queryClient = useQueryClient();
-	return () =>
-		Promise.all([
-			queryClient.invalidateQueries({ queryKey: KEY }),
-			queryClient.invalidateQueries({ queryKey: STAFF_QUEUES_KEY }),
-		]);
+	return () => {
+		queryClient.invalidateQueries({ queryKey: KEY });
+		queryClient.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
+	};
 }
 
 export type Decision =
@@ -67,6 +81,7 @@ const acceptedText = ({ submission }: GalleryDecision) =>
 
 /** Accept or reject. The player is told by the server. */
 export function useDecide() {
+	const drop = useDrop("pending");
 	const refresh = useRefresh();
 	return useMutation({
 		mutationFn: (decision: Decision) =>
@@ -83,12 +98,13 @@ export function useDecide() {
 			toast.error(errorMessage(error));
 			// Another staff member was first, or the file is gone: read again.
 			if (error instanceof ApiError && error.status < 500) {
-				return refresh();
+				refresh();
 			}
 		},
-		onSuccess: async (answer, decision) => {
-			// Waits for the list, so the next picture is there with the answer.
-			await refresh();
+		onSuccess: (answer, decision) => {
+			// The next picture is there with the answer, before the list reloads.
+			drop(decision.id);
+			refresh();
 			toast.success(
 				"accept" in decision
 					? acceptedText(answer)
@@ -100,24 +116,27 @@ export function useDecide() {
 
 /** Take an accepted picture off the wall or out of its map's gallery. */
 export function useTakeDown() {
+	const drop = useDrop("accepted");
 	const refresh = useRefresh();
 	return useMutation({
 		mutationFn: (id: string) =>
 			api.post<GalleryDecision>(`${ADMIN}/${id}/take-down`),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: ({ submission }) => {
+		onSuccess: ({ submission }, id) => {
+			drop(id);
+			refresh();
 			toast.success(
 				submission.place === "map"
 					? "Taken out of the map's gallery."
 					: "Taken off the wall."
 			);
-			return refresh();
 		},
 	});
 }
 
 /** Stop a player from sending in screenshots, or let them again. */
 export function useSubmitBan() {
+	const queryClient = useQueryClient();
 	const refresh = useRefresh();
 	return useMutation({
 		mutationFn: ({
@@ -131,13 +150,30 @@ export function useSubmitBan() {
 				? api.delete(`${ADMIN}/bans/${userId}`)
 				: api.put(`${ADMIN}/bans/${userId}`, { reason }),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: (_, { reason }) => {
+		onSuccess: (_, { reason, userId }) => {
+			if (reason === null) {
+				changeLists<GalleryBan>(
+					queryClient,
+					[...KEY, "bans"],
+					(ban) => ban.user.id === userId,
+					() => null
+				);
+			}
+			changeLists<GalleryAdminSubmission>(
+				queryClient,
+				[...KEY, "list"],
+				({ uploader }) => uploader.id === userId,
+				(shot) => ({
+					...shot,
+					uploader: { ...shot.uploader, banned: reason !== null },
+				})
+			);
+			refresh();
 			toast.success(
 				reason === null
 					? "They can send in screenshots and videos again."
 					: "They can't send in screenshots or videos anymore."
 			);
-			return refresh();
 		},
 	});
 }

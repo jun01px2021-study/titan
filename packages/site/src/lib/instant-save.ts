@@ -125,6 +125,20 @@ export function changeRows<Row, Data>(
 	return data;
 }
 
+/**
+ * `changeRows` on every cached list under `queryKey`: what the server
+ * answered, while the lists reload.
+ */
+export const changeLists = <Row>(
+	client: QueryClient,
+	queryKey: QueryKey,
+	is: (row: Row) => boolean,
+	change: (row: Row) => Row | null
+) =>
+	client.setQueriesData({ queryKey }, (data: unknown) =>
+		changeRows(data, is, change)
+	);
+
 /** After this long the player is told that the server is slow. */
 const SLOW_MS = 5000;
 

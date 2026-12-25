@@ -10,7 +10,7 @@ import {
 	WORKSHOP_REVIEW_SORTS,
 	type WorkshopReviewListResponse,
 } from "@hype/contracts/workshop-reviews";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { VoteIcon } from "lucide-react";
 
 import { useSearchText } from "@/components/admin/content/use-search-text";
@@ -82,6 +82,8 @@ export function WorkshopReviewList() {
 		setFilters({ q: next })
 	);
 	const query = useQuery({
+		// The rows stay while the filters change, until the new ones arrive.
+		placeholderData: keepPreviousData,
 		queryFn: () =>
 			api.get<WorkshopReviewListResponse>("/api/admin/workshop-reviews", {
 				kind,
@@ -92,7 +94,10 @@ export function WorkshopReviewList() {
 		queryKey: [...WORKSHOP_REVIEWS_KEY, "list", status, kind, q, sort],
 	});
 	const items = query.data?.items ?? [];
-	useNothingHidden(memory, query.isSuccess && items.length === 0);
+	useNothingHidden(
+		memory,
+		query.isSuccess && !query.isPlaceholderData && items.length === 0
+	);
 	const empty = EMPTY[q || kind ? "filtered" : status];
 	return (
 		<div className="space-y-3">
@@ -128,7 +133,9 @@ export function WorkshopReviewList() {
 				}
 				error={query.error}
 				isEmpty={items.length === 0}
-				loading={query.isPending}
+				loading={
+					query.isPending || (query.isPlaceholderData && items.length === 0)
+				}
 				onRetry={query.refetch}
 				skeleton={<SkeletonList className="h-96" count={2} />}
 			>

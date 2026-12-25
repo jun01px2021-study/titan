@@ -24,6 +24,7 @@ import { SeasonalArt } from "@/components/events/seasonal-events";
 import { QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import { Section, TableSkeleton } from "../shared";
@@ -120,7 +121,15 @@ export function SeasonalEventsManager() {
 	const remove = useMutation({
 		mutationFn: (id: string) => api.delete<{ ok: true }>(`${PATH}/${id}`),
 		onError: (e) => toast.error(errorMessage(e)),
-		onSuccess: () => done("Event deleted."),
+		onSuccess: (_answer, id) => {
+			changeLists<StaffSeasonalEvent>(
+				queryClient,
+				KEY,
+				(row) => row.id === id,
+				() => null
+			);
+			done("Event deleted.");
+		},
 	});
 	const items = query.data?.items ?? [];
 	const editing = open === "new" || open === null ? undefined : open;

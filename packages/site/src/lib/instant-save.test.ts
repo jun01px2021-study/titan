@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 
 import {
+	changeLists,
 	changeRows,
 	instantSave,
 	instantView,
@@ -158,6 +159,23 @@ describe("lists", () => {
 		});
 		const count = { unread: 3 };
 		expect(changeRows(count, isTwo, () => null)).toBe(count);
+	});
+
+	test("an answered row changes in every loaded filter of its list", () => {
+		const { client } = setup();
+		client.setQueryData(["rows", "all"], { items });
+		client.setQueryData(["rows", "two"], { items: [items[1]] });
+		client.setQueryData(["rows", "count"], 2);
+		client.setQueryData(["other"], { items });
+		changeLists<Row>(client, ["rows"], isTwo, () => null);
+		expect(client.getQueryData<unknown>(["rows", "all"])).toEqual({
+			items: [items[0]],
+		});
+		expect(client.getQueryData<unknown>(["rows", "two"])).toEqual({
+			items: [],
+		});
+		expect(client.getQueryData<unknown>(["rows", "count"])).toBe(2);
+		expect(client.getQueryData<unknown>(["other"])).toEqual({ items });
 	});
 
 	test("finds every loaded filter of a list", () => {

@@ -4,6 +4,7 @@ import type { StaffContentRow } from "@hype/contracts/staff-content";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import { fail } from "../content/parts";
@@ -40,6 +41,13 @@ export function useContentAction(onChanged?: (row: StaffContentRow) => void) {
 					: `Restored the ${what}. It is back on the site.`
 			);
 			onChanged?.(updated);
+			// The row as the server answered it, before the lists reload.
+			changeLists<StaffContentRow>(
+				queryClient,
+				POSTS_KEY,
+				(row) => row.id === updated.id && row.kind === updated.kind,
+				() => updated
+			);
 			queryClient.invalidateQueries({ queryKey: POSTS_KEY });
 		},
 	});

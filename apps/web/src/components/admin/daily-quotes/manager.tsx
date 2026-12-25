@@ -22,6 +22,12 @@ import { QueryState } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
 import { formatDayUtc } from "@/lib/format";
+import {
+	changeLists,
+	changeRows,
+	instantView,
+	useInstantSave,
+} from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import { Section, TableSkeleton } from "../shared";
@@ -30,6 +36,14 @@ import { DailyQuoteForm } from "./form";
 
 const KEY = ["admin", "daily-quotes"] as const;
 const PATH = "/api/admin/daily-quotes";
+
+const savedText = (quote: StaffDailyQuote) =>
+	quote.today ? "Saved. Players see the change from the next day." : "Saved.";
+
+interface Switch {
+	enabled: boolean;
+	quote: StaffDailyQuote;
+}
 
 function QuoteRow({
 	busy,
@@ -126,17 +140,50 @@ export function DailyQuotesManager() {
 		onError: failed,
 		onSuccess: (quote) => {
 			setOpen(null);
-			done(
-				quote.today
-					? "Saved. Players see the change from the next day."
-					: "Saved."
-			);
+			done(savedText(quote));
 		},
+	});
+	const toggle = useInstantSave<Switch, StaffDailyQuote>({
+		failed: ({ enabled }) =>
+			`Could not switch the quote ${enabled ? "on" : "off"}`,
+		onSaved: (quote) => toast.success(savedText(quote)),
+		refresh,
+		save: ({ enabled, quote }) =>
+			api.put<StaffDailyQuote>(`${PATH}/${quote.id}`, {
+				...quoteDraftOf(quote),
+				enabled,
+			}),
+		scope: KEY,
+		views: [
+			instantView<StaffDailyQuotes, Switch, StaffDailyQuote>({
+				queryKey: KEY,
+				saved: (list, _vars, answer) =>
+					changeRows<StaffDailyQuote, StaffDailyQuotes>(
+						list,
+						(row) => row.id === answer.id,
+						() => answer
+					),
+				show: (list, { enabled, quote }) =>
+					changeRows<StaffDailyQuote, StaffDailyQuotes>(
+						list,
+						(row) => row.id === quote.id,
+						(row) => ({ ...row, enabled })
+					),
+			}),
+		],
 	});
 	const remove = useMutation({
 		mutationFn: (id: string) => api.delete<{ ok: true }>(`${PATH}/${id}`),
 		onError: failed,
-		onSuccess: () => done("Removed."),
+		onSuccess: (_answer, id) => {
+			changeLists<StaffDailyQuote>(
+				queryClient,
+				KEY,
+				(row) => row.id === id,
+				() => null
+			);
+			done("Removed.");
+		},
 	});
 	const items = query.data?.items ?? [];
 	const editing = open === "new" || open === null ? undefined : open;
@@ -175,12 +222,7 @@ export function DailyQuotesManager() {
 							key={quote.id}
 							onEdit={() => setOpen(quote)}
 							onRemove={() => remove.mutate(quote.id)}
-							onSwitch={() =>
-								save.mutate({
-									id: quote.id,
-									input: { ...quoteDraftOf(quote), enabled: !quote.enabled },
-								})
-							}
+							onSwitch={() => toggle.mutate({ enabled: !quote.enabled, quote })}
 							quote={quote}
 						/>
 					))}
@@ -188,7 +230,8 @@ export function DailyQuotesManager() {
 			</QueryState>
 			{open ? (
 				<DailyQuoteForm
-					busy={save.isPending}
+					// An edit waits for a switch that is still being saved.
+					busy={save.isPending || toggle.isPending}
 					key={editing?.id ?? "new"}
 					onClose={() => setOpen(null)}
 					onSave={(input) => save.mutate({ id: editing?.id, input })}

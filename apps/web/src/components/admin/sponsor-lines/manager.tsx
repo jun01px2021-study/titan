@@ -24,6 +24,7 @@ import { QueryState } from "@/components/site/query-state";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
 import { errorMessage } from "@/lib/error-message";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { formatViewerDateTime } from "@/lib/utc";
 
@@ -143,6 +144,16 @@ export function SponsorLinesManager() {
 		toast.success(message);
 		refresh();
 	};
+	/** The row as the server answered it, before the list reloads. */
+	const answered = (line: StaffSponsorLine, message: string) => {
+		changeLists<StaffSponsorLine>(
+			queryClient,
+			KEY,
+			(row) => row.id === line.id,
+			() => line
+		);
+		done(message);
+	};
 	const failed = (error: unknown) => {
 		toast.error(errorMessage(error));
 		// Someone else may have changed or removed the line.
@@ -163,13 +174,14 @@ export function SponsorLinesManager() {
 		mutationFn: ({ id, revision }: StaffSponsorLine) =>
 			api.post<StaffSponsorLine>(`${PATH}/${id}/approve`, { revision }),
 		onError: failed,
-		onSuccess: () => done("Approved. It shows between its two dates."),
+		onSuccess: (line) =>
+			answered(line, "Approved. It shows between its two dates."),
 	});
 	const remove = useMutation({
 		mutationFn: ({ id, reason }: { id: string; reason: string }) =>
 			api.post<StaffSponsorLine>(`${PATH}/${id}/remove`, { reason }),
 		onError: failed,
-		onSuccess: () => done("Removed. It no longer shows."),
+		onSuccess: (line) => answered(line, "Removed. It no longer shows."),
 	});
 	const items = query.data?.items ?? [];
 	const editing = open === "new" || open === null ? undefined : open;

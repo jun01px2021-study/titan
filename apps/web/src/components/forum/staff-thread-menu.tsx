@@ -103,6 +103,7 @@ export function StaffThreadMenu({
 		actions.refresh();
 		actions.changed();
 	});
+	const menuBusy = actions.moderate.isPending || staff.busy || staff.switching;
 	const { thread } = detail;
 	const editHref = `/forum/thread/${thread.id}/edit` as Route;
 
@@ -171,7 +172,7 @@ export function StaffThreadMenu({
 											className={
 												item.destructive ? `${ROW} text-destructive` : ROW
 											}
-											disabled={actions.moderate.isPending || staff.busy}
+											disabled={menuBusy}
 											onClick={() => run(item.action as Action)}
 											type="button"
 										>
@@ -203,7 +204,7 @@ export function StaffThreadMenu({
 						) : (
 							<FragmentItem
 								destructive={item.destructive}
-								disabled={actions.moderate.isPending || staff.busy}
+								disabled={menuBusy}
 								icon={item.icon}
 								key={item.action}
 								label={item.label}

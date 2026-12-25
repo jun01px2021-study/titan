@@ -21,6 +21,7 @@ import { hexColor } from "@/components/forum/author-chip";
 import { QueryView } from "@/components/site/query-state";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
+import { changeLists, instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import { fail, ListError } from "../content/parts";
@@ -41,6 +42,17 @@ import {
 
 /** The public category list of the forum pages (thread form, Forum tags). */
 const SITE_CATEGORIES_KEY = ["forum", "categories"] as const;
+
+/** The categories in the order of `ids`. */
+const inOrder = (
+	list: StaffForumCategoryList,
+	ids: string[]
+): StaffForumCategoryList => ({
+	...list,
+	items: ids
+		.map((id) => list.items.find((c) => c.id === id))
+		.filter((c): c is StaffForumCategory => Boolean(c)),
+});
 
 function deleteWords(category: StaffForumCategory): string {
 	if (category.threadCount === 0) {
@@ -178,42 +190,35 @@ export function CategoriesView({ canManage }: { canManage: boolean }) {
 			api.delete(`/api/forum/categories/${category.id}`),
 		onError: fail("Could not delete the category"),
 		onSuccess: (_res, category) => {
+			changeLists<StaffForumCategory>(
+				queryClient,
+				CATEGORIES_KEY,
+				(row) => row.id === category.id,
+				() => null
+			);
 			toast.success(`Deleted “${category.name}”.`);
 			refresh();
 		},
 	});
-	const showOrder = (ids: string[]) =>
-		queryClient.setQueryData<StaffForumCategoryList>(CATEGORIES_KEY, (old) =>
-			old
-				? {
-						items: ids
-							.map((id) => old.items.find((c) => c.id === id))
-							.filter((c): c is StaffForumCategory => Boolean(c)),
-					}
-				: old
-		);
-	const reorder = useMutation({
-		mutationFn: (ids: string[]) =>
+	const reorder = useInstantSave<string[], StaffCategoryOrderResult>({
+		failed: () => "Could not save the order",
+		onSaved: () => toast.success("Order saved."),
+		refresh,
+		save: (ids) =>
 			api.post<StaffCategoryOrderResult>(
 				`${FORUM_STAFF_API}/categories/reorder`,
 				{ ids }
 			),
-		onError: (e) => {
-			fail("Could not save the order")(e);
-			refresh();
-		},
-		// The row moves on the tap; the saved order confirms it.
-		onMutate: async (ids) => {
-			await queryClient.cancelQueries({ queryKey: CATEGORIES_KEY });
-			showOrder(ids);
-		},
-		onSuccess: ({ ids }) => {
-			showOrder(ids);
-			toast.success("Order saved.");
-			refresh();
-		},
+		scope: CATEGORIES_KEY,
+		views: [
+			instantView<StaffForumCategoryList, string[], StaffCategoryOrderResult>({
+				queryKey: CATEGORIES_KEY,
+				saved: (list, _ids, answer) => inOrder(list, answer.ids),
+				show: inOrder,
+			}),
+		],
 	});
-	const busy = save.isPending || remove.isPending || reorder.isPending;
+	const busy = save.isPending || remove.isPending;
 	const openDialog = (category: StaffForumCategory | null) => {
 		setEditing(category);
 		setDialogOpen(true);

@@ -2,6 +2,7 @@
 
 import type {
 	StaffEmail,
+	StaffEmailOverview,
 	StaffEmailResult,
 	StaffEmailState,
 } from "@hype/contracts/staff-email";
@@ -50,6 +51,19 @@ export function resultSentence(email: StaffEmail | null): string {
 	return `${email.address} is saved, but forwarding is off`;
 }
 
+/** The page with the address the server answered. */
+const withEmail = (
+	page: StaffEmailOverview,
+	email: StaffEmail
+): StaffEmailOverview => ({
+	...page,
+	members: page.members.map((member) =>
+		member.id === email.userId ? { ...member, email } : member
+	),
+	mine: page.mine?.userId === email.userId ? email : page.mine,
+	outside: page.outside.filter((rule) => rule.ruleId !== email.ruleId),
+});
+
 /**
  * A change to staff email: runs `call`, refreshes the page's query and shows
  * `done(result)` as a toast (or the server's reason when it fails).
@@ -62,7 +76,18 @@ export function useEmailChange<V = void>(
 	return useMutation({
 		mutationFn: call,
 		onError: (e) => toast.error(errorMessage(e)),
-		onSettled: () => queryClient.invalidateQueries({ queryKey: EMAIL_KEY }),
-		onSuccess: (result) => toast.success(done(result)),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: EMAIL_KEY });
+		},
+		onSuccess: (result) => {
+			const { email } = result;
+			if (email) {
+				queryClient.setQueryData<StaffEmailOverview>(
+					EMAIL_KEY,
+					(page) => page && withEmail(page, email)
+				);
+			}
+			toast.success(done(result));
+		},
 	});
 }

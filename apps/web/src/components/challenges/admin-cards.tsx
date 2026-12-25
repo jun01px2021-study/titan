@@ -9,6 +9,7 @@ import type {
 } from "@hype/contracts/challenge-cards";
 import { Button } from "@hype/ui/components/button";
 import {
+	keepPreviousData,
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,
@@ -25,6 +26,7 @@ import { QueryState, SkeletonList } from "@/components/site/query-state";
 import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 const DEFAULTS = { status: "open" };
@@ -48,9 +50,17 @@ function RemoveButton({ card }: { card: CardAdminItem }) {
 			attempt.settle(error);
 			toastError(error);
 		},
-		onSettled: () => queryClient.invalidateQueries({ queryKey: CARDS_KEY }),
+		onSettled: () => {
+			queryClient.invalidateQueries({ queryKey: CARDS_KEY });
+		},
 		onSuccess: () => {
 			attempt.reset();
+			changeLists<CardAdminItem>(
+				queryClient,
+				[...CARDS_KEY, "open"],
+				({ id }) => id === card.id,
+				() => null
+			);
 			toast.success("Card removed.");
 		},
 	});
@@ -112,6 +122,8 @@ export function CardAdminCards() {
 	const query = useInfiniteQuery({
 		getNextPageParam: (last: CardAdminList) => last.nextCursor ?? undefined,
 		initialPageParam: undefined as string | undefined,
+		// The cards stay while the tab changes, until the new ones arrive.
+		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>
 			api.get<CardAdminList>("/api/challenge-cards/admin", {
 				cursor: pageParam,
@@ -139,7 +151,9 @@ export function CardAdminCards() {
 				}
 				error={query.error}
 				isEmpty={cards.length === 0}
-				loading={query.isPending}
+				loading={
+					query.isPending || (query.isPlaceholderData && cards.length === 0)
+				}
 				onRetry={query.refetch}
 				skeleton={<SkeletonList className="h-28" count={3} />}
 			>

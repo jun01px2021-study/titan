@@ -33,7 +33,7 @@ import { feedHealth, intervalLabel } from "./feed-health";
 import type { AdminFeed } from "./types";
 
 export interface FeedRowActions {
-	/** The feed a change is being saved for: its buttons wait. */
+	/** The feed that is being deleted: its buttons wait. */
 	busyId: string | null;
 	onDelete: (feed: AdminFeed) => void;
 	onEdit: (feed: AdminFeed) => void;
@@ -113,6 +113,7 @@ function Actions({
 					render={
 						<Button
 							aria-label={`More actions for ${feed.bot.name}`}
+							busy={busy}
 							size="icon-sm"
 							variant="ghost"
 						/>

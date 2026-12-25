@@ -22,7 +22,11 @@ import {
 	TableHeader,
 	TableRow,
 } from "@hype/ui/components/table";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useInfiniteQuery,
+	useQuery,
+} from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchText } from "@/components/admin/content/use-search-text";
 import {
@@ -108,6 +112,8 @@ export function LogBrowser({ actor }: { actor?: string }) {
 		getNextPageParam: (last: CursorPage<ServerLogRow>) =>
 			last.nextCursor ?? undefined,
 		initialPageParam: undefined as string | undefined,
+		// The rows stay while the filters change, until the new ones arrive.
+		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>
 			api.get<CursorPage<ServerLogRow>>("/api/admin/logs", {
 				actor,
@@ -156,11 +162,13 @@ export function LogBrowser({ actor }: { actor?: string }) {
 					value={sort}
 				/>
 			</FilterBar>
-			{logs.isPending ? <TableSkeleton rows={12} /> : null}
+			{logs.isPending || (logs.isPlaceholderData && rows.length === 0) ? (
+				<TableSkeleton rows={12} />
+			) : null}
 			{logs.isError ? (
 				<p className="text-destructive text-sm">{errorMessage(logs.error)}</p>
 			) : null}
-			{logs.isSuccess && rows.length === 0 ? (
+			{logs.isSuccess && !logs.isPlaceholderData && rows.length === 0 ? (
 				<Empty className="rounded-xl bg-card">
 					<EmptyHeader>
 						<EmptyTitle>No logs</EmptyTitle>

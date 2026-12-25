@@ -26,10 +26,10 @@ function useAction<T extends object>(path: string, done: string) {
 			api.post<TugAdmin>(`${PATH}${path}`, body, {
 				idempotencyKey: attempt.keyFor(body),
 			}),
-		onError: async (error) => {
+		onError: (error) => {
 			attempt.settle(error);
 			toastError(error);
-			await queryClient.invalidateQueries({ queryKey: KEY });
+			queryClient.invalidateQueries({ queryKey: KEY });
 		},
 		onSuccess: (state) => {
 			attempt.reset();

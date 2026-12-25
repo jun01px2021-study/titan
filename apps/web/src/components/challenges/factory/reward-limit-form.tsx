@@ -54,11 +54,19 @@ export function RewardLimitForm({
 		mutationFn: (body: RewardLimits & { reason: string }) =>
 			api.put<RewardLimits>("/api/challenges/factory/reward-limits", body),
 		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: async () => {
+		onSuccess: ({ perDay, perWeek }) => {
 			toast.success("Reward limit saved");
-			await queryClient.invalidateQueries({ queryKey: OPTIONS_KEY });
+			queryClient.setQueryData<FactoryOptions>(
+				OPTIONS_KEY,
+				(all) =>
+					all && {
+						...all,
+						rewardLimits: { canEdit: limits.canEdit, perDay, perWeek },
+					}
+			);
 			setDraft({});
 			setReason("");
+			queryClient.invalidateQueries({ queryKey: OPTIONS_KEY });
 		},
 	});
 	if (!limits.canEdit) {

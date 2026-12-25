@@ -12,6 +12,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { QueryState } from "@/components/site/query-state";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import { errorMessage, Section, TableSkeleton } from "../shared";
@@ -23,9 +24,14 @@ import { FeedLog } from "./feed-log";
 import type { TestState } from "./feed-test-panel";
 import type { FeedsSource } from "./feeds-source";
 import { FeedsTable } from "./feeds-table";
-import type { AdminFeed } from "./types";
+import type { AdminFeed, FeedsSnapshot } from "./types";
 
 const FEEDS_KEY = ["admin", "feeds"] as const;
+
+interface Pause {
+	feed: AdminFeed;
+	paused: boolean;
+}
 
 function Summary({ feeds, now }: { feeds: AdminFeed[]; now: number }) {
 	const running = feeds.filter((feed) => !feed.paused);
@@ -94,18 +100,29 @@ export function FeedsManager({
 	const refresh = () => queryClient.invalidateQueries({ queryKey: FEEDS_KEY });
 	const onError = (error: unknown) => toast.error(errorMessage(error));
 
-	const pause = useMutation({
-		mutationFn: ({ feed, paused }: { feed: AdminFeed; paused: boolean }) =>
-			source.setPaused(feed.id, paused),
-		onError,
-		onSuccess: (_data, { feed, paused }) => {
+	const pause = useInstantSave<Pause, unknown>({
+		failed: ({ feed, paused }) =>
+			`Could not ${paused ? "pause" : "resume"} ${feed.bot.name}`,
+		onSaved: (_data, { feed, paused }) =>
 			toast.success(
 				paused
 					? `Paused ${feed.bot.name}. It posts nothing until you resume it.`
 					: `Resumed ${feed.bot.name}. It posts the next new item.`
-			);
-			return refresh();
-		},
+			),
+		refresh,
+		save: ({ feed, paused }) => source.setPaused(feed.id, paused),
+		scope: FEEDS_KEY,
+		views: [
+			instantView<FeedsSnapshot, Pause>({
+				queryKey: FEEDS_KEY,
+				show: (data, { feed, paused }) => ({
+					...data,
+					feeds: data.feeds.map((row) =>
+						row.id === feed.id ? { ...row, paused } : row
+					),
+				}),
+			}),
+		],
 	});
 	const remove = useMutation({
 		mutationFn: ({ feed, posts }: { feed: AdminFeed; posts: boolean }) =>
@@ -121,6 +138,14 @@ export function FeedsManager({
 			toast.dismiss(`delete-feed-${feed.id}`);
 		},
 		onSuccess: (_data, { feed, posts }) => {
+			queryClient.setQueryData<FeedsSnapshot>(
+				FEEDS_KEY,
+				(data) =>
+					data && {
+						...data,
+						feeds: data.feeds.filter((row) => row.id !== feed.id),
+					}
+			);
 			toast.success(
 				posts
 					? `Deleted ${feed.bot.name} and its posts`
@@ -190,9 +215,7 @@ export function FeedsManager({
 				>
 					<FeedsTable
 						actions={{
-							busyId: pause.isPending
-								? (pause.variables?.feed.id ?? null)
-								: null,
+							busyId: remove.isPending ? remove.variables.feed.id : null,
 							onDelete: setDeleting,
 							onEdit: openForm,
 							onPause: (feed, paused) => pause.mutate({ feed, paused }),

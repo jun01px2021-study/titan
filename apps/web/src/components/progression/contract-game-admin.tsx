@@ -138,11 +138,12 @@ export function ContractsConfigCard() {
 			api.put<ContractsSettings>(`${BASE}/config`, body),
 		meta: { silent: true },
 		onError: failed,
-		onSuccess: async () => {
+		onSuccess: (saved) => {
 			toast.success("Contract settings saved");
+			queryClient.setQueryData(["contracts-config"], saved);
 			setDraft(NO_DRAFT);
 			setReason("");
-			await queryClient.invalidateQueries({ queryKey: ["contracts-config"] });
+			queryClient.invalidateQueries({ queryKey: ["contracts-config"] });
 		},
 	});
 	const filled = SETTINGS.filter(({ key }) => draft[key] !== "");
@@ -277,8 +278,9 @@ function MetaForm({
 			api.put<ContractMeta>(`${BASE}/${contractId}/meta`, { meta, reason }),
 		meta: { silent: true },
 		onError: failed,
-		onSuccess: () => {
+		onSuccess: (saved) => {
 			toast.success("Contract game settings saved");
+			queryClient.setQueryData(["contract-meta", contractId], saved);
 			queryClient.invalidateQueries({
 				queryKey: ["contract-meta", contractId],
 			});

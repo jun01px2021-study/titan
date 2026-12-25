@@ -2,16 +2,22 @@
 
 import { Badge } from "@hype/ui/components/badge";
 import { Switch } from "@hype/ui/components/switch";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { api } from "@/lib/api-client";
-import { toast } from "@/lib/toast";
+import { instantView, useInstantSave } from "@/lib/instant-save";
 import { formatUtcDateTime, formatViewerDateTime } from "@/lib/utc";
 import type { FactoryOptions } from "../types";
 import { errorMessage } from "../utils";
 
 import { packLine } from "./pack-line";
 import { OPTIONS_KEY } from "./shared";
+
+interface Toggle {
+	enabled: boolean;
+	id: string;
+	name: string;
+}
 
 function PackDetails({ pack }: { pack: FactoryOptions["sets"][number] }) {
 	const dateTime = useHydrated() ? formatViewerDateTime : formatUtcDateTime;
@@ -21,11 +27,25 @@ function PackDetails({ pack }: { pack: FactoryOptions["sets"][number] }) {
 
 export function PackList({ options }: { options: FactoryOptions }) {
 	const queryClient = useQueryClient();
-	const toggle = useMutation({
-		mutationFn: ({ id, enabled }: { enabled: boolean; id: string }) =>
+	const toggle = useInstantSave<Toggle, unknown>({
+		failed: ({ enabled, name }) =>
+			`Could not switch ${name} ${enabled ? "on" : "off"}`,
+		reason: errorMessage,
+		refresh: () => queryClient.invalidateQueries({ queryKey: OPTIONS_KEY }),
+		save: ({ enabled, id }) =>
 			api.patch(`/api/challenges/factory/sets/${id}`, { enabled }),
-		onError: (error) => toast.error(errorMessage(error)),
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: OPTIONS_KEY }),
+		scope: OPTIONS_KEY,
+		views: [
+			instantView<FactoryOptions, Toggle>({
+				queryKey: OPTIONS_KEY,
+				show: (all, { enabled, id }) => ({
+					...all,
+					sets: all.sets.map((set) =>
+						set.id === id ? { ...set, enabled } : set
+					),
+				}),
+			}),
+		],
 	});
 	if (options.sets.length === 0) {
 		return <p className="text-muted-foreground text-sm">No campaigns yet.</p>;
@@ -51,14 +71,9 @@ export function PackList({ options }: { options: FactoryOptions }) {
 					{options.isRoot ? (
 						<Switch
 							aria-label={`Enable ${s.name}`}
-							checked={
-								toggle.isPending && toggle.variables.id === s.id
-									? toggle.variables.enabled
-									: s.enabled
-							}
-							disabled={toggle.isPending}
+							checked={s.enabled}
 							onCheckedChange={(enabled) =>
-								toggle.mutate({ enabled, id: s.id })
+								toggle.mutate({ enabled, id: s.id, name: s.name })
 							}
 						/>
 					) : (

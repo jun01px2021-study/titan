@@ -92,8 +92,16 @@ export function AdEarningsManager() {
 	const remove = useMutation({
 		mutationFn: (id: string) => api.delete<AdFigure>(`${PATH}/figures/${id}`),
 		onError: failed,
-		onSuccess: () => {
+		onSuccess: (_answer, id) => {
 			toast.success("Removed.");
+			queryClient.setQueriesData<AdEarnings>(
+				{ queryKey: KEY },
+				(earnings) =>
+					earnings && {
+						...earnings,
+						figures: earnings.figures.filter((figure) => figure.id !== id),
+					}
+			);
 			refresh();
 		},
 	});

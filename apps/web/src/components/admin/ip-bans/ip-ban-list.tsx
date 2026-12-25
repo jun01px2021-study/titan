@@ -10,6 +10,7 @@ import {
 } from "@hype/contracts/ip-bans";
 import { Button } from "@hype/ui/components/button";
 import {
+	keepPreviousData,
 	useInfiniteQuery,
 	useMutation,
 	useQueryClient,
@@ -34,6 +35,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { api } from "@/lib/api-client";
 import { useAttemptKey } from "@/lib/attempt-keys";
 import { formatDate } from "@/lib/format";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 export const IP_BANS_KEY = ["admin", "ip-bans"] as const;
@@ -73,6 +75,8 @@ export function IpBanList({
 	const query = useInfiniteQuery({
 		getNextPageParam: (last: IpBanListResponse) => last.nextCursor ?? undefined,
 		initialPageParam: undefined as string | undefined,
+		// The rows stay while the filters change, until the new ones arrive.
+		placeholderData: keepPreviousData,
 		queryFn: ({ pageParam }) =>
 			api.get<IpBanListResponse>("/api/admin/ip-bans", {
 				cursor: pageParam,
@@ -124,7 +128,9 @@ export function IpBanList({
 				}
 				error={query.error}
 				isEmpty={items.length === 0}
-				loading={query.isPending}
+				loading={
+					query.isPending || (query.isPlaceholderData && items.length === 0)
+				}
 				onRetry={query.refetch}
 				skeleton={<SkeletonList className="h-28" count={3} />}
 			>
@@ -226,6 +232,12 @@ function LiftButton({ row }: { row: IpBanRow }) {
 		},
 		onSuccess: () => {
 			attempt.reset();
+			changeLists<IpBanRow>(
+				queryClient,
+				[...IP_BANS_KEY, "active"],
+				({ id }) => id === row.id,
+				() => null
+			);
 			queryClient.invalidateQueries({ queryKey: IP_BANS_KEY });
 			toast.success("IP ban lifted. Game servers follow within 5 minutes.");
 		},

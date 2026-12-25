@@ -17,6 +17,7 @@ import { QueryView } from "@/components/site/query-state";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useZonedInput } from "@/hooks/use-zoned-input";
 import { api } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { formatUtcDateTime, formatViewerDateTime } from "@/lib/utc";
 import { zonePlace } from "@/lib/zone";
@@ -60,12 +61,18 @@ function EventDateRow({ item }: { item: EventDate }) {
 				{ endsAt: next, reason: reason.trim() }
 			),
 		onError: (e) => toastError(e, "Could not move the end date"),
-		onSuccess: async (change) => {
+		onSuccess: (change) => {
 			toast.success(
 				`${item.label} now ends ${formatViewerDateTime(change.to)}.`
 			);
 			setReason("");
-			await queryClient.invalidateQueries({ queryKey: EVENT_DATES_KEY });
+			changeLists<EventDate>(
+				queryClient,
+				EVENT_DATES_KEY,
+				(row) => row.key === item.key,
+				(row) => ({ ...row, endsAt: change.to })
+			);
+			queryClient.invalidateQueries({ queryKey: EVENT_DATES_KEY });
 		},
 	});
 	const fieldId = `event-date-${item.key.replace(/[^a-z0-9]/giu, "-")}`;

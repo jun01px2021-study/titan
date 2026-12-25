@@ -37,6 +37,7 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { ReviewActions } from "@/components/workshop/review-actions";
 import { ResultBars } from "@/components/workshop/vote-results";
 import { api } from "@/lib/api-client";
+import { changeLists } from "@/lib/instant-save";
 
 import { WORKSHOP_REVIEWS_KEY } from "./review-bits";
 
@@ -88,9 +89,15 @@ export function CommunityVoteList() {
 		query.isSuccess && !query.isPlaceholderData && items.length === 0
 	);
 	const empty = EMPTY[category === "all" ? "none" : "filtered"];
-	const refresh = () => {
+	const decided = (id: string) => {
+		changeLists<CommunityVoteQueueItem>(
+			client,
+			LIST_KEY,
+			(vote) => vote.id === id,
+			() => null
+		);
 		client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
-		return client.invalidateQueries({ queryKey: LIST_KEY });
+		client.invalidateQueries({ queryKey: LIST_KEY });
 	};
 	return (
 		<div className="space-y-3">
@@ -131,7 +138,7 @@ export function CommunityVoteList() {
 				<ul className="grid gap-3">
 					{items.map((vote) => (
 						<li key={vote.id}>
-							<VoteRow onChanged={refresh} vote={vote} />
+							<VoteRow onChanged={() => decided(vote.id)} vote={vote} />
 						</li>
 					))}
 				</ul>
@@ -151,7 +158,7 @@ function VoteRow({
 	onChanged,
 	vote,
 }: {
-	onChanged: () => unknown;
+	onChanged: () => void;
 	vote: CommunityVoteQueueItem;
 }) {
 	return (

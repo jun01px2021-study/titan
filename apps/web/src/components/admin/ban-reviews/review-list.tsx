@@ -9,7 +9,7 @@ import {
 	type BanReviewSort,
 } from "@hype/contracts/ban-reviews";
 import { Button } from "@hype/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ScaleIcon } from "lucide-react";
 
 import { useSearchText } from "@/components/admin/content/use-search-text";
@@ -67,6 +67,8 @@ export function BanReviewList({ root }: { root: boolean }) {
 		setFilters({ q: next })
 	);
 	const query = useQuery({
+		// The rows stay while the filters change, until the new ones arrive.
+		placeholderData: keepPreviousData,
 		queryFn: () =>
 			api.get<BanReviewListResponse>("/api/admin/ban-reviews", {
 				kind,
@@ -77,7 +79,10 @@ export function BanReviewList({ root }: { root: boolean }) {
 		queryKey: [...BAN_REVIEWS_KEY, "list", status, kind, q, sort],
 	});
 	const items = query.data?.items ?? [];
-	useNothingHidden(memory, query.isSuccess && items.length === 0);
+	useNothingHidden(
+		memory,
+		query.isSuccess && !query.isPlaceholderData && items.length === 0
+	);
 	const filtered = Boolean(q || kind);
 	const showAll = () => {
 		setSearch("");
@@ -128,7 +133,9 @@ export function BanReviewList({ root }: { root: boolean }) {
 				}
 				error={query.error}
 				isEmpty={items.length === 0}
-				loading={query.isPending}
+				loading={
+					query.isPending || (query.isPlaceholderData && items.length === 0)
+				}
 				onRetry={query.refetch}
 				skeleton={<SkeletonList className="h-96" count={2} />}
 			>

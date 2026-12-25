@@ -22,6 +22,7 @@ import { ReasonDialog } from "@/components/core/reason-dialog";
 import { QueryState } from "@/components/site/query-state";
 import { api, errorMessage } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
+import { changeLists } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
 import { TableSkeleton } from "../shared";
@@ -120,8 +121,14 @@ export function ContestEntries({ contest }: { contest: Contest }) {
 			// The player or other staff may have taken it out already.
 			refresh();
 		},
-		onSuccess: () => {
+		onSuccess: (_answer, { entryId }) => {
 			toast.success("Removed. The player was told why.");
+			changeLists<ContestEntry>(
+				queryClient,
+				[...STAFF_CONTESTS_KEY, id],
+				(row) => row.id === entryId,
+				() => null
+			);
 			refresh();
 		},
 	});

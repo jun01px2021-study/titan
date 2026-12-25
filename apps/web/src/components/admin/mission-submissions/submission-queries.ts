@@ -93,14 +93,12 @@ export const useMissionTargets = (enabled: boolean) =>
 /** After a refusal somebody else decided, or a newer version came: show it. */
 function useRefusal() {
 	const client = useQueryClient();
-	return async (error: unknown) => {
+	return (error: unknown) => {
 		toastError(error);
 		if (error instanceof ApiError && error.status < 500) {
-			await Promise.all([
-				client.invalidateQueries({ queryKey: MISSION_SUBMISSIONS_KEY }),
-				client.invalidateQueries({ queryKey: WORKSHOP_KEY }),
-				client.invalidateQueries({ queryKey: WORKSHOP_REVIEWS_KEY }),
-			]);
+			client.invalidateQueries({ queryKey: MISSION_SUBMISSIONS_KEY });
+			client.invalidateQueries({ queryKey: WORKSHOP_KEY });
+			client.invalidateQueries({ queryKey: WORKSHOP_REVIEWS_KEY });
 		}
 	};
 }
@@ -122,18 +120,16 @@ function useDecision<B, O>(
 			await client.cancelQueries({ queryKey: oneKey(id) });
 			client.setQueryData(oneKey(id), detailOf(out));
 			onDone(out);
-			await Promise.all([
-				client.invalidateQueries({ queryKey: WORKSHOP_KEY }),
-				client.invalidateQueries({
-					queryKey: [...MISSION_SUBMISSIONS_KEY, "list"],
-				}),
-				client.invalidateQueries({
-					queryKey: [...MISSION_SUBMISSIONS_KEY, "targets"],
-				}),
-				client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY }),
-				// Asking for changes ends the staff vote.
-				client.invalidateQueries({ queryKey: WORKSHOP_REVIEWS_KEY }),
-			]);
+			client.invalidateQueries({ queryKey: WORKSHOP_KEY });
+			client.invalidateQueries({
+				queryKey: [...MISSION_SUBMISSIONS_KEY, "list"],
+			});
+			client.invalidateQueries({
+				queryKey: [...MISSION_SUBMISSIONS_KEY, "targets"],
+			});
+			client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
+			// Asking for changes ends the staff vote.
+			client.invalidateQueries({ queryKey: WORKSHOP_REVIEWS_KEY });
 		},
 	});
 }
@@ -152,15 +148,13 @@ export function usePropose(id: string, onDone: () => void) {
 				body
 			),
 		onError: refused,
-		onSuccess: async () => {
+		onSuccess: () => {
 			toast.success("Saved. Staff vote on it now.");
 			onDone();
-			await Promise.all([
-				client.invalidateQueries({ queryKey: oneKey(id) }),
-				client.invalidateQueries({ queryKey: WORKSHOP_KEY }),
-				client.invalidateQueries({ queryKey: WORKSHOP_REVIEWS_KEY }),
-				client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY }),
-			]);
+			client.invalidateQueries({ queryKey: oneKey(id) });
+			client.invalidateQueries({ queryKey: WORKSHOP_KEY });
+			client.invalidateQueries({ queryKey: WORKSHOP_REVIEWS_KEY });
+			client.invalidateQueries({ queryKey: STAFF_QUEUES_KEY });
 		},
 	});
 }

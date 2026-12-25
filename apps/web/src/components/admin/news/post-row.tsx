@@ -30,6 +30,12 @@ import { ConfirmDialog } from "@/components/core/confirm-button";
 import { Num } from "@/components/core/num";
 import { ApiError, api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
+import {
+	changeLists,
+	changeRows,
+	instantViews,
+	useInstantSave,
+} from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 import { formatViewerDate } from "@/lib/utc";
 
@@ -45,6 +51,17 @@ import {
 	UNPUBLISH_EFFECT,
 } from "./post-words";
 
+interface Pin {
+	pinned: boolean;
+	row: StaffPostRow;
+}
+
+const changePost = (
+	list: unknown,
+	id: string,
+	change: (post: StaffPostRow) => StaffPostRow
+) => changeRows<StaffPostRow, unknown>(list, (post) => post.id === id, change);
+
 /** What an admin does with a blog post. */
 function PostActions({ row }: { row: StaffPostRow }) {
 	const queryClient = useQueryClient();
@@ -52,30 +69,58 @@ function PostActions({ row }: { row: StaffPostRow }) {
 	const name = postName(row);
 	const published = row.state === "published";
 
+	const refresh = () => queryClient.invalidateQueries({ queryKey: POSTS_KEY });
+	const pin = useInstantSave<Pin, StaffPostStateResult>({
+		failed: (tap) => `Could not change ${postName(tap.row)}`,
+		onSaved: (_result, tap) =>
+			toast.success(
+				tap.pinned
+					? `${postName(tap.row)} is pinned to the home page`
+					: `${postName(tap.row)} is no longer pinned`
+			),
+		refresh,
+		save: (tap) =>
+			api.patch<StaffPostStateResult>(postStatePath(tap.row), {
+				pinned: tap.pinned,
+			} satisfies StaffPostStateInput),
+		scope: POSTS_KEY,
+		views: (client) =>
+			instantViews<unknown, Pin, StaffPostStateResult>(client, POSTS_KEY, {
+				saved: (list, tap, { item }) =>
+					changePost(list, tap.row.id, () => item),
+				show: (list, tap) =>
+					changePost(list, tap.row.id, (post) => ({
+						...post,
+						pinned: tap.pinned,
+					})),
+			}),
+	});
 	const change = useMutation({
-		mutationFn: (input: StaffPostStateInput) =>
-			api.patch<StaffPostStateResult>(postStatePath(row), input),
+		mutationFn: (visible: boolean) =>
+			api.patch<StaffPostStateResult>(postStatePath(row), {
+				visible,
+			} satisfies StaffPostStateInput),
 		onError: (error) =>
 			toast.error(
 				error instanceof ApiError ? error.message : `Could not change ${name}`
 			),
-		onSuccess: (result, input) => {
-			if (input.visible === true) {
+		onSuccess: (result, visible) => {
+			if (visible) {
 				toast.success(
 					result.firstPublish
 						? `${name} is published and in the feed`
 						: `${name} is published again`
 				);
-			} else if (input.visible === false) {
-				toast.success(`${name} is unpublished. Players can no longer open it.`);
 			} else {
-				toast.success(
-					input.pinned
-						? `${name} is pinned to the home page`
-						: `${name} is no longer pinned`
-				);
+				toast.success(`${name} is unpublished. Players can no longer open it.`);
 			}
-			queryClient.invalidateQueries({ queryKey: POSTS_KEY });
+			changeLists<StaffPostRow>(
+				queryClient,
+				POSTS_KEY,
+				(post) => post.id === result.item.id,
+				() => result.item
+			);
+			refresh();
 		},
 	});
 
@@ -118,7 +163,7 @@ function PostActions({ row }: { row: StaffPostRow }) {
 						</DropdownMenuItem>
 					)}
 					<DropdownMenuItem
-						onClick={() => change.mutate({ pinned: !row.pinned })}
+						onClick={() => pin.mutate({ pinned: !row.pinned, row })}
 					>
 						{row.pinned ? <PinOffIcon aria-hidden /> : <PinIcon aria-hidden />}
 						{row.pinned ? "Unpin" : "Pin"}
@@ -132,7 +177,7 @@ function PostActions({ row }: { row: StaffPostRow }) {
 			<ConfirmDialog
 				confirmLabel="Publish blog post"
 				description={publishEffect(row)}
-				onConfirm={() => change.mutate({ visible: true })}
+				onConfirm={() => change.mutate(true)}
 				onOpenChange={(open) => setConfirm(open ? "publish" : null)}
 				open={confirm === "publish"}
 				title={`Publish “${name}”?`}
@@ -141,7 +186,7 @@ function PostActions({ row }: { row: StaffPostRow }) {
 				confirmLabel="Unpublish blog post"
 				description={UNPUBLISH_EFFECT}
 				destructive
-				onConfirm={() => change.mutate({ visible: false })}
+				onConfirm={() => change.mutate(false)}
 				onOpenChange={(open) => setConfirm(open ? "unpublish" : null)}
 				open={confirm === "unpublish"}
 				title={`Unpublish “${name}”?`}
