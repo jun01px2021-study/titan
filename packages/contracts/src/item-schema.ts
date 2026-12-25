@@ -176,18 +176,46 @@ export function itemTypeExplanation(
 
 const KEEPSAKE_TYPE = /\b(badge|bounty head|medal)s?\b/i;
 
+/** Types that rank contracts and earned site looks use (#2019). */
+export const REWARD_TYPES = [
+	"Limited Name Tag",
+	"Player Title",
+	"Site Look",
+] as const;
+
 /** What decides if an item is a keepsake. */
 export interface KeepsakeFields {
+	isGiftable?: boolean | null;
+	isMarketable?: boolean | null;
+	isTradable?: boolean | null;
+	/** In cents. */
+	price?: number | null;
 	/** Only on a title that is awarded (./title-keys.ts). */
 	titleKey?: string | null;
 	type?: string | null;
 }
 
 /**
- * Badges, medals and bounty heads (#52) are keepsakes: their owner can never
- * delete one (#1469). So are pets (#1608) and awarded titles (#2019): a title
- * without a title key can be deleted.
- * It goes by the item type, so every new badge and medal is covered.
+ * A title, name tag or site look that is only ever earned (#2019): no price,
+ * and staff switched off giving, trading and the market. A switch that is not
+ * set counts as on, so an item read without its switches is not one.
  */
-export const isKeepsakeItem = ({ titleKey, type }: KeepsakeFields): boolean =>
-	KEEPSAKE_TYPE.test(type ?? "") || isPetType(type) || Boolean(titleKey);
+export const isEarnedReward = (item: KeepsakeFields): boolean =>
+	(REWARD_TYPES as readonly string[]).includes(item.type ?? "") &&
+	!item.price &&
+	item.isGiftable === false &&
+	item.isMarketable === false &&
+	item.isTradable === false;
+
+/**
+ * Badges, medals and bounty heads (#52) are keepsakes: their owner can never
+ * delete one (#1469). So are pets (#1608), awarded titles and earned rewards
+ * (#2019): any other title can be deleted.
+ * It goes by the item type, so every new badge and medal is covered. Pass the
+ * whole store item: without its switches an earned reward is not known.
+ */
+export const isKeepsakeItem = (item: KeepsakeFields): boolean =>
+	KEEPSAKE_TYPE.test(item.type ?? "") ||
+	isPetType(item.type) ||
+	Boolean(item.titleKey) ||
+	isEarnedReward(item);

@@ -4,6 +4,7 @@
 // list. Season items: ./season-items.test.ts.
 // Requires the local replica set: bun test apps/server/src/services/flair
 import { describe, expect, test } from "bun:test";
+import { isKeepsakeItem } from "@hype/contracts/item-schema";
 import { SITE_FLAIR_IDS, siteItemLegacyId } from "@hype/contracts/site-items";
 import {
 	FlairUnlockModel,
@@ -88,6 +89,7 @@ describe("an earned look", () => {
 			price: 0,
 			type: "Site Look",
 		});
+		expect(isKeepsakeItem(item ?? {})).toBe(true);
 		expect(isFlairLocked({ function: item?.function })).toBe(true);
 		expect(item && giftBlockReason(item)).not.toBeNull();
 		await expect(assertNoMedals([item?._id ?? ""])).rejects.toMatchObject({

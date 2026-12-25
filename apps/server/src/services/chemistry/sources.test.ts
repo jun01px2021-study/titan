@@ -101,6 +101,21 @@ describe("allowed targets", () => {
 		expect(found.map((item) => item.name)).toEqual([other.name]);
 	});
 
+	test("no title or name tag that is only earned (#2019)", async () => {
+		const tag = { function: "", quality: "Rare", type: "Limited Name Tag" };
+		const off = { isGiftable: false, isMarketable: false, isTradable: false };
+		const reward = await makeItem({ ...tag, ...off, name: "Rank A", price: 0 });
+		const sold = await makeItem({ ...tag, ...off, name: "Rank B" });
+		expect(isAllowedTarget(reward)).toBe(false);
+		expect(isAllowedTarget(sold)).toBe(true);
+		const found = await searchTargets("Rank");
+		expect(found.map((item) => item.name)).toEqual([sold.name]);
+		await expectCode(
+			withTransaction((s) => findOrCreateSetDefinition(reward, "Holy", s)),
+			"CHEMISTRY_TARGET_NOT_ALLOWED"
+		);
+	});
+
 	test("a set for a disallowed item cannot be defined", async () => {
 		const gift = await makeItem({ function: "Item_Gift5" });
 		await expectCode(

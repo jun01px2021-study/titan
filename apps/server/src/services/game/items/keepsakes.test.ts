@@ -28,6 +28,9 @@ beforeEach(async () => {
 
 /** The player in game with one copy of the item; `press` is a key of its menu. */
 async function holding(fields: {
+	isGiftable?: boolean;
+	isMarketable?: boolean;
+	isTradable?: boolean;
 	price?: number;
 	titleKey?: string;
 	type: string;
@@ -71,6 +74,12 @@ test.each([
 	{ type: "Badge" },
 	{ type: "Medal" },
 	{ titleKey: "contributor.5", type: "Player Title" },
+	{
+		isGiftable: false,
+		isMarketable: false,
+		isTradable: false,
+		type: "Limited Name Tag",
+	},
 ])(
 	"items.delete refuses $type and the menu knows before the press",
 	async (fields) => {

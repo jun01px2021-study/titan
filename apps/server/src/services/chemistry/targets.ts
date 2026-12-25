@@ -3,13 +3,18 @@
 // staff-only nor Iconic (one moment, #299), that are not chests, sets, medals, robot heads, pets (their eggs and food too), trash or battle
 // passes, do not
 // stay with the player who earned them (a look, #438), are not a title the
-// site hands out (`titleKey`: a set would use it up, #843), are not
-// currency-like, whose function mints nothing (credits, gems, XP, other
+// site hands out (`titleKey`: a set would use it up, #843) or another reward
+// that is only earned (#2019), are not currency-like, whose function mints nothing (credits, gems, XP, other
 // items) and that are not meant to be used (consumables and anything a use
 // path accepts: a crafted rarity is a collectable, #821).
 import { BOUNTY_HEAD_ITEM_TYPE } from "@hype/contracts/bounty-head-item";
 import { CHEMISTRY_SET_TYPE } from "@hype/contracts/chemistry-rules";
 import { HUNT_CARD_TYPE } from "@hype/contracts/hunt";
+import {
+	isEarnedReward,
+	type KeepsakeFields,
+	REWARD_TYPES,
+} from "@hype/contracts/item-schema";
 import {
 	CRAFTED_QUALITIES,
 	MOMENT_QUALITIES,
@@ -68,21 +73,29 @@ const NOT_TARGET_QUALITIES: readonly string[] = [
 	...STAFF_QUALITIES,
 ];
 
-export interface TargetLike {
+export interface TargetLike extends KeepsakeFields {
 	function?: string | null;
 	legacyId?: unknown;
 	name: string;
 	parentId?: unknown;
 	quality?: string | null;
-	titleKey?: string | null;
-	type?: string | null;
 }
+
+/** `isEarnedReward` as a query. */
+const EARNED_REWARD = {
+	isGiftable: false,
+	isMarketable: false,
+	isTradable: false,
+	price: { $in: [0, null] },
+	type: { $in: [...REWARD_TYPES] },
+};
 
 /** Whether a Chemistry Set may name this item (the rule; the filter below matches it). */
 export function isAllowedTarget(def: TargetLike): boolean {
 	return !(
 		def.parentId ||
 		def.titleKey ||
+		isEarnedReward(def) ||
 		NOT_TARGET_QUALITIES.includes(def.quality ?? "Common") ||
 		(EXCLUDED_TARGET_TYPES as readonly string[]).includes(def.type ?? "") ||
 		MINTING_FUNCTION_RE.test(def.function ?? "") ||
@@ -95,7 +108,7 @@ export function isAllowedTarget(def: TargetLike): boolean {
 
 /** Mongo filter equivalent to `isAllowedTarget`. */
 export const allowedTargetFilter = (): Record<string, unknown> => ({
-	$nor: usableClauses(),
+	$nor: [...usableClauses(), EARNED_REWARD],
 	function: { $not: MINTING_FUNCTION_RE },
 	legacyId: { $nin: [...CURRENCY_LIKE_LEGACY_IDS, ...EARNED_LOOKS] },
 	name: { $nin: [...CURRENCY_LIKE_NAMES] },

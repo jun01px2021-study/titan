@@ -30,7 +30,7 @@ static void Actions_FailureText(const char[] type, const char[] code, char[] out
 	}
 	else if (StrEqual(code, "NOT_DELETABLE"))
 	{
-		strcopy(out, maxlen, "Badges, medals, bounty heads, pets and awarded titles can't be deleted.");
+		strcopy(out, maxlen, "Badges, medals, bounty heads, pets, awarded titles and rewards you earned can't be deleted.");
 	}
 	else if (StrEqual(code, "PRICE_CHANGED"))
 	{

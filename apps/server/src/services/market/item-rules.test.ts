@@ -4,7 +4,7 @@
 // Requires the local replica set: bun test apps/server/src/services/market
 import { describe, expect, test } from "bun:test";
 import type { ItemUseKind } from "@hype/contracts/item-details";
-import { isKeepsakeItem } from "@hype/contracts/item-schema";
+import { isKeepsakeItem, REWARD_TYPES } from "@hype/contracts/item-schema";
 import { mongoose, StoreItemModel } from "@hype/db";
 
 import { isSellable, type StoreItemLike } from "../inventory/catalog";
@@ -41,6 +41,17 @@ const SAMPLES: Sample[] = [
 		fields: { titleKey: "contributor.5", type: "Player Title" },
 		name: "awarded title",
 	},
+	...REWARD_TYPES.map((type) => ({
+		closed: WAYS,
+		fields: {
+			isGiftable: false,
+			isMarketable: false,
+			isTradable: false,
+			price: 0,
+			type,
+		},
+		name: `${type} that is only earned`,
+	})),
 	{ closed: ["shop", "delete"], fields: { type: "Badge" }, name: "badge" },
 	{ closed: WAYS, fields: { type: "Medal" }, name: "medal" },
 	{ closed: WAYS, fields: { type: "Bounty Head" }, name: "bounty head" },

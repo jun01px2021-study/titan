@@ -2,6 +2,7 @@
 // Collection book: ./collection-book.ts; loadout view: ./loadout.ts; trading
 // cards: ./card-list.ts.
 import { isBountyHeadType } from "@hype/contracts/bounty-head-item";
+import { isKeepsakeItem } from "@hype/contracts/item-schema";
 import {
 	BankItemModel,
 	CollectionSlotModel,
@@ -411,13 +412,13 @@ const inOwnBook = async (
 	isOwn(userId, viewer) &&
 	(await CollectionSlotModel.exists({ itemId, userId })) !== null;
 
-/** `refusals` when the item has some; a present does not tell them. */
+/** The delete lock, and `refusals` when there are some; a present tells neither. */
 function refusalsOf(
 	item: Parameters<typeof moveRefusals>[0],
 	hold: Parameters<typeof withHold>[1]
 ) {
 	const refusals = withHold(moveRefusals(item), hold, true);
-	return refusals ? { refusals } : {};
+	return { keepsake: isKeepsakeItem(item), ...(refusals && { refusals }) };
 }
 
 /** How a copy was earned, its hold (#483) and whether it is worn, for its owner only. */

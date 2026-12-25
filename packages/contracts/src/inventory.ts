@@ -171,10 +171,7 @@ export interface LoadoutSlotDef {
 	slot: number;
 }
 
-/**
- * How many copies of one item a player has and has ever had (#1666). `total`
- * counts every copy once, the first time it was theirs, and never goes down.
- */
+/** Copies of one item a player has and had (#1666). `total` counts each copy once and never goes down. */
 export interface ItemOwnership {
 	/** Weapons kept from MvM that broke while they were theirs. */
 	broken: number;
@@ -186,6 +183,8 @@ export interface ItemOwnership {
 export interface InspectResult {
 	actions: {
 		equipSlots: LoadoutSlotDef[];
+		/** Its owner can never delete it (isKeepsakeItem, ./item-schema.ts). */
+		keepsake?: boolean;
 		/** True for a medal or an earned look: it can never be listed or traded. */
 		marketLocked?: boolean;
 		preview: boolean;

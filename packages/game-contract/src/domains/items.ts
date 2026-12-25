@@ -73,7 +73,7 @@ const DeleteResult = z.object({
 export const itemsDelete = defineEvent({
 	class: "value",
 	description:
-		"Delete (trash) an owned, unfavourited inventory row (legacy `titan/item/inventory/delete.sp`). Ownership, the favourite guard and the rule for badges, medals, bounty heads, pets and awarded titles (`NOT_DELETABLE`) are checked server-side (`deleteItem`).",
+		"Delete (trash) an owned, unfavourited inventory row (legacy `titan/item/inventory/delete.sp`). Ownership, the favourite guard and the rule for badges, medals, bounty heads, pets, awarded titles and earned rewards (`NOT_DELETABLE`) are checked server-side (`deleteItem`).",
 	domain: "items",
 	emitters: ["titan-items"],
 	limits: { perPlayerPerMinute: 60 },

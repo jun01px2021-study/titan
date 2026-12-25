@@ -9,6 +9,7 @@ import {
 	itemLevelRange,
 	itemLevelRangeLabel,
 	itemTypeExplanation,
+	REWARD_TYPES,
 } from "./item-schema";
 import { TITLE_ITEM_TYPE } from "./player-titles";
 import { SITE_LOOK_TYPES } from "./site-items";
@@ -47,6 +48,23 @@ describe("isKeepsakeItem", () => {
 		for (const titleKey of ["", null, undefined]) {
 			expect(isKeepsakeItem({ titleKey, type })).toBe(false);
 		}
+	});
+
+	test("a title, name tag or site look that is only earned (#2019)", () => {
+		const off = { isGiftable: false, isMarketable: false, isTradable: false };
+		for (const type of REWARD_TYPES) {
+			const reward = { ...off, price: 0, type };
+			expect(isKeepsakeItem(reward)).toBe(true);
+			expect(isKeepsakeItem({ ...reward, price: 500 })).toBe(false);
+			expect(isKeepsakeItem({ price: 0, type })).toBe(false);
+			for (const open of Object.keys(off)) {
+				expect(isKeepsakeItem({ ...reward, [open]: true })).toBe(false);
+				expect(isKeepsakeItem({ ...reward, [open]: undefined })).toBe(false);
+			}
+		}
+		expect(isKeepsakeItem({ ...off, price: 0, type: "Chat Bubble" })).toBe(
+			false
+		);
 	});
 
 	test("no other type", () => {

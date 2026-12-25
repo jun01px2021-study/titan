@@ -29,7 +29,7 @@ afterAll(async () => {
 }, 60_000);
 
 /** A signed-in player asks to delete their copy of a new title. */
-async function deleteTitle(fields: { titleKey?: string }) {
+async function deleteTitle(fields: Record<string, unknown>) {
 	const user = await makeUser("user");
 	const title = await StoreItemModel.create({
 		...fields,
@@ -59,6 +59,15 @@ test("an awarded title is refused and stays", async () => {
 				message: "Awarded titles can't be deleted.",
 			},
 		},
+		copies: 1,
+		status: 400,
+	});
+});
+
+test("the title of a rank contract is refused and stays", async () => {
+	const off = { isGiftable: false, isMarketable: false, isTradable: false };
+	expect(await deleteTitle(off)).toMatchObject({
+		body: { error: { message: "Rewards you earned can't be deleted." } },
 		copies: 1,
 		status: 400,
 	});
