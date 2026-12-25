@@ -35,10 +35,11 @@ export const CRAFT_SOURCES: KeptWeaponSource[] = [
 /** Only the player puts these in, one by one. A Legend's weapon as well. */
 const BY_HAND: ReadonlySet<string> = new Set(["Exotic", "Mythic"]);
 
-/** A copy, and the hold of what is made from it (#483). */
+/** A copy, and the hold (#483) and shop rule (#2038) of what is made from it. */
 export interface CraftCopy {
 	heldUntil?: Date | null;
 	item: OwnedItem;
+	noResale?: boolean | null;
 }
 
 /** The definitions of the blueprints, by id. */
@@ -75,7 +76,14 @@ export async function craftCopies(
 			...NOT_BROKEN,
 			...NOT_WRAPPED,
 		},
-		{ favourite: 1, heldUntil: 1, itemId: 1, shiny: 1, weapon: 1 }
+		{
+			favourite: 1,
+			heldUntil: 1,
+			itemId: 1,
+			noResale: 1,
+			shiny: 1,
+			weapon: 1,
+		}
 	)
 		.sort({ _id: -1 })
 		.session(session)
@@ -114,6 +122,6 @@ export async function craftCopies(
 			tradable,
 			uncraftable: !tradable,
 		};
-		return [{ heldUntil: row.heldUntil, item }];
+		return [{ heldUntil: row.heldUntil, item, noResale: row.noResale }];
 	});
 }

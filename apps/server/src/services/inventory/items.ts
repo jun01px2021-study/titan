@@ -128,6 +128,8 @@ export interface GrantOptions {
 	cause: ItemCause;
 	/** Bought with real money or new gems, or made from such a copy: the end of its hold (#483). */
 	heldUntil?: Date;
+	/** From a repeat set crate: the shop does not buy it (#2038). */
+	noResale?: boolean;
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;
 	/** The paint every copy of the grant comes with (#309), found only. */
@@ -157,7 +159,16 @@ export function grantItems(
 	itemId: Id,
 	quantity: number,
 	session: ClientSession | undefined,
-	{ cause, heldUntil, paidPrice, paint, pet, unusual, weapon }: GrantOptions
+	{
+		cause,
+		heldUntil,
+		noResale,
+		paidPrice,
+		paint,
+		pet,
+		unusual,
+		weapon,
+	}: GrantOptions
 ): Promise<ObjectId[]> {
 	if (
 		!Number.isSafeInteger(quantity) ||
@@ -175,6 +186,7 @@ export function grantItems(
 					{
 						heldUntil,
 						itemId,
+						noResale,
 						owner,
 						paidPrice: validPaidPrice(paidPrice),
 						paint,

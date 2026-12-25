@@ -41,7 +41,7 @@ import {
 	isWrapped,
 	wrappedMessage,
 } from "../../inventory/wrapped";
-import { latestHold } from "../../market/item-hold";
+import { type MadeFrom, madeFrom } from "../../market/item-hold";
 import { causeServer } from "../core/item-cause";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
@@ -119,7 +119,7 @@ async function consumeRow(
 	ctx: EventCtx,
 	item: StoreItemDoc,
 	inventoryId: string
-): Promise<Date | undefined> {
+): Promise<MadeFrom> {
 	const owner = ownerOf(ctx);
 	// A website action stores no GameEvent: its ledger ref names the action.
 	const site = ctx.origin === "site";
@@ -139,7 +139,7 @@ async function consumeRow(
 	);
 	ctx.budget("itemsDestroyed", 1);
 	ctx.touch(owner.steamId, "inventory", "loadout");
-	return latestHold([used]);
+	return madeFrom([used]);
 }
 
 /** Open a Supply Drop / Supply Chest Fragment: use up the unit, roll its items (in game and on the website). */
@@ -148,12 +148,12 @@ export async function openFragment(
 	item: StoreItemDoc,
 	inventoryId: string
 ): Promise<GrantedItem[]> {
-	const heldUntil = await consumeRow(ctx, item, inventoryId);
+	const from = await consumeRow(ctx, item, inventoryId);
 	return await rollFragment(
 		ctx,
 		ownerOf(ctx),
 		item.function as FragmentFunction,
-		{ heldUntil, itemId: item._id }
+		{ ...from, itemId: item._id }
 	);
 }
 

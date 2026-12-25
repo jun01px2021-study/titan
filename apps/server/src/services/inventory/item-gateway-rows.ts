@@ -25,6 +25,8 @@ export interface InventoryRowLean {
 	itemId: ObjectId;
 	legacyId?: number | string | null;
 	loadoutSlot?: number | null;
+	/** From a repeat set crate: the shop does not buy it (#2038). */
+	noResale?: boolean | null;
 	/** Gift, giveaway prize or staff grant (#1053), carried with the copy. */
 	origin?: StoredItemOrigin | null;
 	paidPrice?: number | null;
@@ -46,6 +48,8 @@ export interface InventoryRowLean {
 export interface CopyMarks {
 	/** Whose head a Bounty Head is (#52). */
 	bountyHead?: NewBountyHead;
+	/** From a repeat set crate: the shop does not buy it (#2038). */
+	noResale?: boolean;
 	/** Credits (cents) paid per unit in the shop; caps the 60% buy-back. */
 	paidPrice?: number;
 	/** The paint a found copy comes with (#309). */
@@ -59,13 +63,16 @@ export interface CopyMarks {
 /** The marks that are set, for the new row. */
 export const ownMarks = ({
 	bountyHead,
+	noResale,
 	paidPrice,
 	paint,
 	pet,
 	unusual,
 }: CopyMarks) => ({
 	...(bountyHead ? { bountyHead } : {}),
-	...(paidPrice === undefined ? {} : { paidPrice }),
+	// The price limits the buy-back, so 0 goes with it.
+	...(noResale ? { noResale, paidPrice: 0 } : {}),
+	...(noResale || paidPrice === undefined ? {} : { paidPrice }),
 	...(paint ? { paint: { ...paint, at: new Date() } } : {}),
 	...(pet ? { pet } : {}),
 	...(unusual === undefined ? {} : { unusual }),

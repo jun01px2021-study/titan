@@ -80,6 +80,24 @@ function SfmBaseChip({ base }: { base: CardBaseView }) {
 	);
 }
 
+/** What the shop does with the items of the set's next supply crates (#2038). */
+function ResaleNote({ series }: { series: CardSeries }) {
+	if (!series.craftable) {
+		return null;
+	}
+	const sets = Math.min(...series.cards.map((card) => card.count));
+	if (!series.crafted && sets < 2) {
+		return null;
+	}
+	return (
+		<p className="text-muted-foreground text-sm">
+			{series.crafted
+				? "Items from this crate can't be sold to the shop."
+				: "Only items from the first crate can be sold to the shop."}
+		</p>
+	);
+}
+
 /**
  * cards.php + load_trading_cards.php + craft_set.php + reveal_item.php. The
  * words of `query` (`?q=`) keep the sets whose title or cards hold them.
@@ -193,6 +211,7 @@ export function TradingCards({ query }: { query: string }) {
 					</CardHeader>
 					<CardContent className="space-y-4">
 						<CardSetBadge crafted={s.crafted ?? 0} series={s.id} />
+						<ResaleNote series={s} />
 						<Progress
 							aria-label="Cards collected"
 							value={s.total ? (s.owned / s.total) * 100 : 0}

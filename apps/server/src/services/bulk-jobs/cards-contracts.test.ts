@@ -9,7 +9,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { mongoose, ProfileModel } from "@hype/db";
+import { InventoryItemModel, mongoose, ProfileModel } from "@hype/db";
 
 import {
 	player,
@@ -88,6 +88,15 @@ describe("cards", () => {
 		const drops = await dropsOf(job.id);
 		expect(drops.copies).toBeGreaterThan(0);
 		expect(await ownedOf(owner.userId, drops.itemIds)).toBe(drops.copies);
+		// Only the first crate is an ordinary one, over all groups (#2038).
+		const repeat = await InventoryItemModel.countDocuments({
+			noResale: true,
+			userId: owner.userId,
+		});
+		expect(repeat).toBeGreaterThanOrEqual(6 * 10);
+		expect(drops.copies - repeat).toBeGreaterThanOrEqual(10);
+		// At most 6, 4, 2 and 1 of a roll's item: one crate, not two.
+		expect(drops.copies - repeat).toBeLessThanOrEqual(37);
 	});
 
 	test("an incomplete set starts no job", async () => {

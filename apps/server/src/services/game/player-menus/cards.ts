@@ -113,26 +113,43 @@ function cardRow({ count, itemId, name, quality }: Card): MenuRow {
 	};
 }
 
-function confirmText({ title, total }: CardSet, count: number): string {
+/** What the shop does with the items of `count` crates, after `before` crafts. */
+function resaleText(before: number, count: number): string {
+	if (before > 0) {
+		return `Items from ${count > 1 ? "these crates" : "this crate"} can't be sold to the shop.`;
+	}
+	return count > 1
+		? "Only items from the first crate can be sold to the shop."
+		: "";
+}
+
+function confirmText(
+	{ title, total }: CardSet,
+	count: number,
+	before: number
+): string {
 	const many = count > 1;
 	return [
 		`Uses up ${many ? `${fullNumber(count)} of each` : "one of each"} of the ${total} cards of ${title}, for good.`,
 		`You get ${many ? `${fullNumber(count)} supply crates` : "a supply crate"}`,
 		`with ${SUPPLY_CRATE_ROLLS.length} random rewards${many ? " each" : ""}.`,
 		"It costs no credits.",
-	].join(" ");
+		resaleText(before, count),
+	]
+		.filter(Boolean)
+		.join(" ");
 }
 
 /** The random part is the craft's key: one confirm can craft only once. */
-const craftAction = (set: CardSet, count: number): MenuRow => ({
-	confirm: confirmText(set, count),
+const craftAction = (set: CardSet, count: number, before: number): MenuRow => ({
+	confirm: confirmText(set, count, before),
 	id: `craft:${set.id}:${count}:${randomBytes(NONCE_BYTES).toString("hex")}`,
 	kind: "act",
 	text: count === 1 ? "Craft one set" : `Craft ${setsText(count)}`,
 	yes: count === 1 ? "Craft one set" : `Craft ${setsText(count)}`,
 });
 
-function craftRows(set: CardSet, busy: boolean): MenuRow[] {
+function craftRows(set: CardSet, busy: boolean, before: number): MenuRow[] {
 	const sets = Math.min(fullSets(set), BULK_MAX);
 	if (sets === 0 || busy) {
 		const off: MenuRow = {
@@ -145,7 +162,7 @@ function craftRows(set: CardSet, busy: boolean): MenuRow[] {
 	}
 	const counts = sets > 1 ? [1, sets] : [1];
 	return counts.map((count, at) => ({
-		...craftAction(set, count),
+		...craftAction(set, count, before),
 		gap: at === counts.length - 1,
 	}));
 }
@@ -167,13 +184,17 @@ async function setPage(player: MenuPlayer, id: number): Promise<MenuScreen> {
 	const missing = set.cards.filter(({ count }) => count === 0);
 	const owned = set.cards.filter(({ count }) => count > 0);
 	return {
-		rows: [...craftRows(set, busy), ...[...missing, ...owned].map(cardRow)],
+		rows: [
+			...craftRows(set, busy, before),
+			...[...missing, ...owned].map(cardRow),
+		],
 		site: SITE,
 		text: [
 			sets > 0
 				? `Your cards make ${setsText(sets)}.`
 				: `You have ${set.owned} of ${set.total} cards.`,
 			before > 0 ? `Crafted so far: ${setsText(before)}.` : "",
+			sets > 0 && before > 0 ? resaleText(before, 1) : "",
 			busy ? "A craft is running. Wait until it is done." : "",
 		],
 		title: `${TITLE} -> ${set.title}`,

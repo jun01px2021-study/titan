@@ -32,7 +32,7 @@ import { endCopies } from "../inventory/item-gateway";
 import { grantItems, type Id, type Owner } from "../inventory/items";
 import { pruneLoadout } from "../inventory/loadout";
 import { NOT_WRAPPED } from "../inventory/wrapped";
-import { latestHold } from "../market/item-hold";
+import { madeFrom } from "../market/item-hold";
 import { type CraftCopy, craftCopies } from "./inventory";
 import { craftItemDef } from "./item-def";
 import { listBlueprints, recipeName } from "./recipes";
@@ -210,7 +210,7 @@ async function craftIn(
 		session,
 		{
 			cause: { activity: "blueprint", origin: "craft", ref },
-			heldUntil: latestHold(used),
+			...madeFrom(used),
 			// The shop never buys the result back for more than what went in.
 			...(made.pool
 				? { paidPrice: used.reduce((sum, { basis = 0 }) => sum + basis, fee) }

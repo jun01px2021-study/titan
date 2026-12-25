@@ -19,6 +19,7 @@ import {
 	STACK_OF_CHESTS_TABLE,
 } from "@hype/game-contract";
 
+import type { MadeFrom } from "../../market/item-hold";
 import type { EventCtx } from "../core/registry";
 import { grantRewards } from "../core/rewards";
 import type { ObjectId } from "../core/types";
@@ -74,14 +75,14 @@ export async function aimGiftapult(
 /**
  * Grants the aimed gift to its recipient as the giver's gift and sends them a
  * `store.gift` notice. The one granted item is the consume result's grant.
- * `heldUntil`: of the used Giftapult (#483).
+ * `from`: the hold and shop rule of the used Giftapult.
  */
 export async function fireGiftapult(
 	ctx: EventCtx,
 	giver: { steamId: string; userId: ObjectId },
 	giverName: string,
 	{ item, recipient }: GiftapultShot,
-	heldUntil?: Date
+	from: MadeFrom = {}
 ): Promise<GrantedItem[]> {
 	const summary = await grantRewards(
 		ctx,
@@ -97,7 +98,7 @@ export async function fireGiftapult(
 				qty: 1,
 			},
 		],
-		{ heldUntil, reason: GIFTAPULT_FUNCTION }
+		{ ...from, reason: GIFTAPULT_FUNCTION }
 	);
 	const inventoryId = summary.items[0]?.inventoryIds[0];
 	if (!inventoryId) {

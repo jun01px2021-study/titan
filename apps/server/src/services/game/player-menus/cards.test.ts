@@ -210,6 +210,11 @@ describe("crafting", () => {
 		const { text } = await read("s:2");
 		expect(text).toContain("Your cards make 1 set.");
 		expect(text).toContain("Crafted so far: 1 set.");
+		// The next one is said to be a repeat before it is confirmed.
+		expect(text).toContain("Items from this crate can't be sold to the shop.");
+		expect((await craftsOf())[0]?.confirm).toEndWith(
+			"It costs no credits. Items from this crate can't be sold to the shop."
+		);
 		expect(textsOf(await read())[0]).toBe("Your last craft: 1 set");
 	});
 
@@ -218,6 +223,9 @@ describe("crafting", () => {
 		const [, all] = await craftsOf();
 		expect(all?.text).toBe("Craft 3 sets");
 		expect(all?.confirm).toStartWith("Uses up 3 of each of the 8 cards");
+		expect(all?.confirm).toEndWith(
+			"Only items from the first crate can be sold to the shop."
+		);
 		await done(await pick(all?.id ?? ""));
 		await runBulkJobs();
 		const { text } = await read("s:2");

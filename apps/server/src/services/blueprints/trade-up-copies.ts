@@ -33,6 +33,7 @@ interface Row {
 	favourite?: boolean | null;
 	heldUntil?: Date | null;
 	itemId: mongoose.Types.ObjectId;
+	noResale?: boolean | null;
 	paidPrice?: number | null;
 }
 
@@ -66,7 +67,7 @@ function readRows(
 			...PLAIN_COPY,
 			...(ids ? { _id: { $in: ids } } : {}),
 		} as Record<string, unknown>,
-		{ favourite: 1, heldUntil: 1, itemId: 1, paidPrice: 1 }
+		{ favourite: 1, heldUntil: 1, itemId: 1, noResale: 1, paidPrice: 1 }
 	)
 		.sort({ _id: -1 })
 		.limit(limit)
@@ -130,6 +131,6 @@ export async function tradeUpCopies(
 				prices.get(def.id)?.cents ?? Number.POSITIVE_INFINITY
 			),
 		};
-		return [{ basis, heldUntil: row.heldUntil, item }];
+		return [{ basis, heldUntil: row.heldUntil, item, noResale: row.noResale }];
 	});
 }

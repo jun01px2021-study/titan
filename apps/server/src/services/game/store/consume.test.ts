@@ -344,6 +344,28 @@ describe("store.consume.undelivered", () => {
 		expect(refunded).toEqual([heldUntil, null]);
 	});
 
+	test("the refunded unit has the shop rule of the used one (#2038)", async () => {
+		const ids = await seedCatalog();
+		const sim = await createSimServer(app);
+		await join(sim, A);
+		const [unit] = await give(A, ids.get(CONSUMABLE));
+		await InventoryItemModel.updateOne({ _id: unit }, { noResale: true });
+		const used = sim.emit(
+			"store.consume",
+			A,
+			{ itemRef: String(CONSUMABLE), slot: 1 },
+			{ immediate: true }
+		);
+		await sim.flush();
+		sim.emit("store.consume.undelivered", A, {
+			consumeEventId: sim.eventId(used.seq),
+		});
+		await sim.flush();
+		expect(
+			await InventoryItemModel.findOne({ itemId: ids.get(CONSUMABLE) }).lean()
+		).toMatchObject({ noResale: true, paidPrice: 0 });
+	});
+
 	test("server-side consumables, foreign consumes and late refunds are refused", async () => {
 		const ids = await seedCatalog();
 		const sim = await createSimServer(app);

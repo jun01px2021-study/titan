@@ -8,6 +8,7 @@ import { isMvmOnlyItem } from "@hype/contracts/item-modes";
 import { ServerLiveModel } from "@hype/db";
 import { type GrantedItem, TOUR_TICKET_BONUS } from "@hype/game-contract";
 
+import type { MadeFrom } from "../../market/item-hold";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { isMvmServer } from "../economy/boosts";
@@ -37,11 +38,11 @@ export async function requireMvmServer(
 	}
 }
 
-/** The Tour Ticket's mission-complete bonus, granted to its owner. `heldUntil`: the ticket's (#483). */
+/** The Tour Ticket's mission-complete bonus, granted to its owner. `from`: the ticket's hold and shop rule. */
 export async function grantTourTicketBonus(
 	ctx: EventCtx,
 	owner: { steamId: string; userId: ObjectId },
-	heldUntil?: Date
+	from: MadeFrom = {}
 ): Promise<GrantedItem[]> {
-	return [await grantChest(ctx, owner, TOUR_TICKET_BONUS.tier, { heldUntil })];
+	return [await grantChest(ctx, owner, TOUR_TICKET_BONUS.tier, from)];
 }

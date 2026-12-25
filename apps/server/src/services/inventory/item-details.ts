@@ -85,6 +85,7 @@ export interface DetailsCopy {
 	heldUntil?: Date | null;
 	level?: unknown;
 	levelXp?: unknown;
+	noResale?: boolean | null;
 	paint?: PaintRead | null;
 	strange?: StrangeRead | null;
 	titleSize?: TitleSizeRead | null;
@@ -101,6 +102,7 @@ const COPY_FIELDS = [
 	"heldUntil",
 	"level",
 	"levelXp",
+	"noResale",
 	"paint",
 	"strange",
 	"titleSize",
@@ -274,6 +276,9 @@ function plainDetails(
 			if (broken) {
 				return { ...use, allowed: false, note: BROKEN };
 			}
+			if (copy?.noResale && use.kind === "shop") {
+				return { ...use, allowed: false, note: "The shop does not buy it." };
+			}
 			const note = mine && use.allowed ? copyNote(copy, use.kind, own) : null;
 			return note === null ? use : { ...use, allowed: false, note };
 		}),
@@ -322,6 +327,7 @@ async function copyOfSerial(
 				customText: 1,
 				level: 1,
 				levelXp: 1,
+				noResale: 1,
 				paint: 1,
 				strange: 1,
 				titleSize: 1,
@@ -341,13 +347,14 @@ async function copyOfSerial(
 		}
 		const { customName, customText, level, levelXp, paint } =
 			listing.snapshot ?? {};
-		const { strange, titleSize, unusual, weapon, wrap } =
+		const { noResale, strange, titleSize, unusual, weapon, wrap } =
 			listing.snapshot ?? {};
 		return {
 			customName,
 			customText,
 			level,
 			levelXp,
+			noResale,
 			paint,
 			strange,
 			titleSize,

@@ -74,7 +74,10 @@ describe("Giftapult (#276)", () => {
 		await join(sim, B);
 		const [unit] = await give(A, ids.get(GIFTAPULT));
 		const heldUntil = new Date(Date.now() + 3_600_000);
-		await InventoryItemModel.updateOne({ _id: unit }, { heldUntil });
+		await InventoryItemModel.updateOne(
+			{ _id: unit },
+			{ heldUntil, noResale: true }
+		);
 		sim.emit(
 			"store.consume",
 			A,
@@ -84,7 +87,9 @@ describe("Giftapult (#276)", () => {
 		await sim.flush();
 		const { userId } = (await profileOf(B)) ?? {};
 		const gifts = await InventoryItemModel.find({ userId }).lean();
-		expect(gifts.map((gift) => gift.heldUntil)).toEqual([heldUntil]);
+		expect(gifts).toHaveLength(1);
+		// And the shop rule of a repeat set crate (#2038).
+		expect(gifts[0]).toMatchObject({ heldUntil, noResale: true, paidPrice: 0 });
 	});
 
 	test("gives one chest to the other present player, never the user", async () => {

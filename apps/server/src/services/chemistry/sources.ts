@@ -26,6 +26,7 @@ import type {
 	Owner,
 	StoreItemDoc,
 } from "../inventory/items";
+import type { MadeFrom } from "../market/item-hold";
 import { ChemistryError } from "./errors";
 import { grantOne } from "./movement";
 import { findOrCreateSetDefinition } from "./recipes";
@@ -45,7 +46,7 @@ async function grantSet(
 	rarity: ChemistryRarity,
 	reason: "chemistry.drop" | "chemistry.purchase" | "chemistry.grant",
 	session: ClientSession,
-	by: { actorId?: Id; heldUntil?: Date } = {}
+	by: MadeFrom & { actorId?: Id } = {}
 ): Promise<{ inventoryId: string; set: ChemistrySetView }> {
 	const { recipe, set } = await findOrCreateSetDefinition(
 		target,
@@ -114,13 +115,13 @@ export function rollSetRarity(
 
 /**
  * Inside the chest-open transaction: maybe grant a bonus set. Returns the
- * set's definition view when one dropped. `heldUntil`: the chest's (#483).
+ * set's definition view when one dropped. `from`: the chest's hold and shop rule.
  */
 export async function maybeDropSet(
 	owner: Owner,
 	chest: { function?: string | null; quality?: string | null },
 	session: ClientSession,
-	heldUntil?: Date
+	from: MadeFrom = {}
 ): Promise<ItemDef | null> {
 	const rarity = rollSetRarity(chest);
 	if (!rarity) {
@@ -136,7 +137,7 @@ export async function maybeDropSet(
 		rarity,
 		"chemistry.drop",
 		session,
-		{ heldUntil }
+		from
 	);
 	return set.set;
 }

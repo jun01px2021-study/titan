@@ -127,6 +127,23 @@ describe("POST /api/inventory/fragments/open", () => {
 		expect(rows.map((row) => row.heldUntil)).toEqual(rows.map(() => heldUntil));
 	});
 
+	test("what it held has the fragment's shop rule (#2038)", async () => {
+		const ids = await seedCatalog();
+		const sim = await createSimServer(app);
+		const userId = await join(sim, A);
+		const [frag] = await give(A, ids.get(FRAGMENT));
+		await InventoryItemModel.updateOne(
+			{ _id: frag },
+			{ noResale: true, paidPrice: 0 }
+		);
+		expect((await open(frag, userId)).status).toBe(200);
+		const rows = await InventoryItemModel.find({ userId }).lean();
+		expect(rows.length).toBeGreaterThan(0);
+		for (const row of rows) {
+			expect(row).toMatchObject({ noResale: true, paidPrice: 0 });
+		}
+	});
+
 	test("someone else's fragment: refused, nothing used or granted", async () => {
 		const ids = await seedCatalog();
 		const sim = await createSimServer(app);

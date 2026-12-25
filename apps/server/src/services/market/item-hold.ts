@@ -54,9 +54,11 @@ const END_TIME = new Intl.DateTimeFormat("en-GB", {
 	year: "numeric",
 });
 
-/** The part of a copy the hold is read from. */
+/** The part of a copy the hold and the shop rule are read from. */
 export interface HoldCopy {
 	heldUntil?: Date | null;
+	/** From a repeat set crate: the shop does not buy it (#2038). */
+	noResale?: boolean | null;
 }
 
 /** The hold that ends last of `copies`: what is made from them keeps it. */
@@ -64,6 +66,18 @@ export function latestHold(copies: readonly HoldCopy[]): Date | undefined {
 	const ends = copies.flatMap((copy) => copy.heldUntil?.getTime() ?? []);
 	return ends.length > 0 ? new Date(Math.max(...ends)) : undefined;
 }
+
+/** What copies made from others keep of them: the hold and the shop rule. */
+export interface MadeFrom {
+	heldUntil?: Date;
+	noResale?: boolean;
+}
+
+/** What is made from `copies` keeps this of them (#483, #2038). */
+export const madeFrom = (copies: readonly HoldCopy[]): MadeFrom => ({
+	heldUntil: latestHold(copies),
+	...(copies.some(({ noResale }) => noResale) ? { noResale: true } : {}),
+});
 
 /** The hold that ends at `end`; null once it is that time. */
 function holdUntil(

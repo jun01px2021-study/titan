@@ -21,8 +21,10 @@ import {
 } from "@hype/game-contract";
 
 import { DROP_EXCLUDED_FUNCTION_RE } from "../../inventory/catalog";
+import { poolOf } from "../../inventory/drop-pool";
 import { type ClientSession, pickRandomItem } from "../../inventory/items";
 import { droppableFilter } from "../../inventory/variants";
+import type { MadeFrom } from "../../market/item-hold";
 import { GameRejection } from "../core/errors";
 import type { FoundVia } from "../core/found";
 import type { EventCtx } from "../core/registry";
@@ -52,11 +54,11 @@ async function grantOne(
 		earned,
 		found,
 		heldUntil,
+		noResale,
 		sourceItemId,
-	}: {
+	}: MadeFrom & {
 		earned?: ItemSource;
 		found?: FoundVia;
-		heldUntil?: Date;
 		sourceItemId?: ObjectId;
 	} = {}
 ): Promise<GrantedItem> {
@@ -71,7 +73,7 @@ async function grantOne(
 				...(found ? { found } : {}),
 			},
 		],
-		{ earned, heldUntil, reason, sourceItemId }
+		{ earned, heldUntil, noResale, reason, sourceItemId }
 	);
 	const inventoryId = summary.items[0]?.inventoryIds[0];
 	if (!inventoryId) {
@@ -107,12 +109,12 @@ export const chestRewardHandler: RewardHandler = async (
 	return await grantChest(ctx, { steamId, userId }, tier, { earned, found });
 };
 
-/** One chest item of rarity `tier`. `heldUntil`: of what it is made from (#483). */
+/** One chest item of rarity `tier`. `how`: also what it keeps of what it is made from. */
 export async function grantChest(
 	ctx: EventCtx,
 	recipient: { steamId: string; userId: ObjectId },
 	tier: string,
-	how: { earned?: ItemSource; found?: FoundVia; heldUntil?: Date }
+	how: MadeFrom & { earned?: ItemSource; found?: FoundVia }
 ): Promise<GrantedItem> {
 	const legacyId = CHEST_BY_TIER.get(tier.toLowerCase());
 	if (legacyId === undefined) {
@@ -154,14 +156,14 @@ async function presentRecipients(
 /**
  * Stack of Chests / Basket of Eggs: one rolled item for every player on the
  * server. Recipients other than the actor get a `store.gift` notice.
- * `heldUntil`: of the used consumable (#483).
+ * `from`: the hold and shop rule of the used consumable.
  */
 export async function grantToServer(
 	ctx: EventCtx,
 	actor: { steamId: string; userId: ObjectId },
 	fn: "Item_StackOfChests" | "Item_BasketOfEggs",
 	fromName: string,
-	heldUntil?: Date
+	from: MadeFrom = {}
 ): Promise<GrantedItem[]> {
 	const ids =
 		fn === "Item_StackOfChests"
@@ -189,8 +191,8 @@ export async function grantToServer(
 				: { from: { name: fromName, userId: actor.userId }, method: "gift" };
 		// biome-ignore lint/performance/noAwaitInLoops: grants share the event transaction
 		const granted = await grantOne(ctx, recipient, item, fn, {
+			...from,
 			found: gift,
-			heldUntil,
 		});
 		grants.push(granted);
 		if (recipient.steamId !== actor.steamId) {
@@ -222,7 +224,8 @@ const rollCount = ([min, max]: readonly [number, number]) =>
  */
 export async function pickConsumableAtOrBelow(
 	quality: string,
-	session?: ClientSession
+	session?: ClientSession,
+	made: MadeFrom = {}
 ): Promise<StoreItemDoc | null> {
 	const rank = ITEM_RARITY_ORDER.indexOf(
 		quality as (typeof ITEM_RARITY_ORDER)[number]
@@ -231,7 +234,7 @@ export async function pickConsumableAtOrBelow(
 	for (const q of [...chain].reverse()) {
 		// biome-ignore lint/performance/noAwaitInLoops: stops at the first rarity with items
 		const item = await pickRandomItem(
-			{ ...fragmentBase(), quality: q, type: "Consumable" },
+			poolOf({ ...fragmentBase(), quality: q, type: "Consumable" }, made),
 			session
 		);
 		if (item) {
@@ -246,9 +249,9 @@ export async function rollFragment(
 	ctx: EventCtx,
 	owner: { steamId: string; userId: ObjectId },
 	fn: FragmentFunction,
-	{ heldUntil, itemId }: { heldUntil?: Date; itemId?: ObjectId } = {}
+	{ itemId, ...made }: MadeFrom & { itemId?: ObjectId } = {}
 ): Promise<GrantedItem[]> {
-	const from = { heldUntil, sourceItemId: itemId };
+	const from = { ...made, sourceItemId: itemId };
 	const rolls = FRAGMENT_ROLLS[fn];
 	const granted: GrantedItem[] = [];
 	for (let i = rollCount(rolls.consumables); i > 0; i -= 1) {
@@ -257,7 +260,7 @@ export async function rollFragment(
 			randomInt(1, FRAGMENT_CONSUMABLE_ROLL_SPACE + 1)
 		);
 		// biome-ignore lint/performance/noAwaitInLoops: rolls share the event transaction
-		const item = await pickConsumableAtOrBelow(quality, ctx.session);
+		const item = await pickConsumableAtOrBelow(quality, ctx.session, made);
 		if (item) {
 			granted.push(await grantOne(ctx, owner, item, fn, from));
 		}
@@ -279,7 +282,7 @@ export async function rollFragment(
 	for (const filter of picks) {
 		// biome-ignore lint/performance/noAwaitInLoops: rolls share the event transaction
 		const item = (await pickRandomItem(
-			filter,
+			poolOf(filter, made),
 			ctx.session
 		)) as StoreItemDoc | null;
 		if (item) {

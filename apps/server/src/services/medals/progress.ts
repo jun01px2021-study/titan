@@ -176,14 +176,15 @@ async function setsOf(userId: Id): Promise<number> {
  * its least used card. Single cards a Chemistry Set used up make no set.
  */
 export async function cardSetsOf(
-	userId: Id
+	userId: Id,
+	session: mongoose.ClientSession | null = null
 ): Promise<MedalProgress["cardSets"]> {
 	const rows = await ItemHistoryModel.aggregate<{ _id: Id; n: number }>([
 		{ $match: { event: "used", fromUserId: userId, via: "craft" } },
 		{
 			$group: { _id: "$itemId", n: { $sum: { $ifNull: ["$quantity", 1] } } },
 		},
-	]);
+	]).session(session);
 	if (rows.length === 0) {
 		return [];
 	}
@@ -191,7 +192,9 @@ export async function cardSetsOf(
 	const cards = await StoreItemModel.find(
 		{ $or: CARD_SERIES.map(({ set }) => legacyIdFilter(set)) },
 		{ legacyId: 1 }
-	).lean<{ _id: Id; legacyId?: number | null }[]>();
+	)
+		.session(session)
+		.lean<{ _id: Id; legacyId?: number | null }[]>();
 	return CARD_SERIES.flatMap(({ id, set }) => {
 		const counts = cards
 			.filter((card) => inLegacySet(card.legacyId, set))

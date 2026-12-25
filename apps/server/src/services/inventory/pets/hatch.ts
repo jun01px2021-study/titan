@@ -13,7 +13,7 @@ import {
 import { pick, randomFloat } from "@hype/db/lib/fair";
 import { withTransaction } from "@hype/db/lib/tx";
 
-import { latestHold } from "../../market/item-hold";
+import { madeFrom } from "../../market/item-hold";
 import { InventoryError, itemNotFound } from "../errors";
 import { itemRefs, recordUnboxed } from "../found";
 import {
@@ -89,7 +89,7 @@ export function hatchEgg(
 				ref: { id: String(eggId), type: "InventoryItem" },
 				sourceItemId: item._id,
 			},
-			heldUntil: latestHold([used]),
+			...madeFrom([used]),
 			pet,
 			unusual,
 		});

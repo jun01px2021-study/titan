@@ -23,7 +23,7 @@ import { withTransaction } from "@hype/db/lib/tx";
 
 import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
 import { recordXpDay } from "../core/xp-day";
-import { latestHold } from "../market/item-hold";
+import { madeFrom } from "../market/item-hold";
 import { addSeasonXp } from "../progression/seasons/xp";
 import { tradedCopies } from "./auto-slot-rules";
 import { InventoryError } from "./errors";
@@ -38,6 +38,7 @@ interface PieceCopy {
 	free: boolean;
 	heldUntil?: Date | null;
 	id: string;
+	noResale?: boolean | null;
 }
 
 /** The player's copies by the `legacyId` of their piece, oldest first. */
@@ -60,7 +61,7 @@ async function pieceCopies(
 	);
 	const rows = await InventoryItemModel.find(
 		{ itemId: { $in: defs.map(({ _id }) => _id) }, userId, ...NOT_WRAPPED },
-		{ favourite: 1, heldUntil: 1, itemId: 1 }
+		{ favourite: 1, heldUntil: 1, itemId: 1, noResale: 1 }
 	)
 		.sort({ _id: 1 })
 		.session(session)
@@ -77,6 +78,7 @@ async function pieceCopies(
 				free: !(row.favourite || traded.has(id)),
 				heldUntil: row.heldUntil,
 				id,
+				noResale: row.noResale,
 			},
 		]);
 	}
@@ -220,7 +222,7 @@ async function finishIn(
 	}
 	await grantItems(owner, finished._id, 1, session, {
 		cause: { activity: "art", origin: "craft", ref },
-		heldUntil: latestHold(used),
+		...madeFrom(used),
 	});
 	const xp =
 		row.times === 1 ? await payFirst(owner, artwork, row._id, session) : 0;

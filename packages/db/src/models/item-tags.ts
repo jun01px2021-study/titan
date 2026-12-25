@@ -32,7 +32,12 @@ const strangeSchema = new Schema(
 );
 
 /** Their names, for the lists of what stays with a copy (./items.ts). */
-export const OWN_FIELDS = ["customName", "customText", "strange"] as const;
+export const OWN_FIELDS = [
+	"customName",
+	"customText",
+	"noResale",
+	"strange",
+] as const;
 
 /** The marks as fields of an inventory row, a held row and a parcel item. */
 export const itemTagFields = {
@@ -44,6 +49,8 @@ export const itemTagFields = {
 		default: undefined,
 		type: itemTagSchema(ITEM_TAGS.description.maxLength),
 	},
+	/** From a repeat set crate: the shop does not buy it (#2038). */
+	noResale: { type: Boolean },
 	strange: { default: undefined, type: strangeSchema },
 };
 

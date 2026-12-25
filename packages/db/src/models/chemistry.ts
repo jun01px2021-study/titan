@@ -54,6 +54,8 @@ const chemistrySetProgressSchema = new Schema(
 		craftedItemId: { ref: "StoreItem", type: ObjectId },
 		/** The latest hold of the set and the copies poured in (#483): the crafted copy keeps it. */
 		heldUntil: { type: Date },
+		/** From a repeat set crate: the shop does not buy what it makes (#2038). */
+		noResale: { type: Boolean },
 		/** Copies the set takes (the recipe's, kept with the run). */
 		needed: { min: 1, required: true, type: Number },
 		rarity: { required: true, type: String },

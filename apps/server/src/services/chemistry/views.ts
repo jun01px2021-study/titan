@@ -42,6 +42,8 @@ export interface ProgressDoc {
 	craftedItemId?: unknown;
 	heldUntil?: Date | null;
 	needed: number;
+	/** Something in it is from a repeat set crate (#2038). */
+	noResale?: boolean | null;
 	rarity: string;
 	setItemId: unknown;
 	startedAt?: Date | null;

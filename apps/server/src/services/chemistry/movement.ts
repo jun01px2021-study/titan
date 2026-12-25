@@ -14,7 +14,12 @@ import {
 } from "../inventory/items";
 import { pruneLoadout } from "../inventory/loadout";
 import { NOT_WRAPPED } from "../inventory/wrapped";
-import { gemHoldUntil, type HoldCopy, latestHold } from "../market/item-hold";
+import {
+	gemHoldUntil,
+	type HoldCopy,
+	type MadeFrom,
+	madeFrom,
+} from "../market/item-hold";
 import { ChemistryError } from "./errors";
 
 /** Why an item was destroyed or granted (for the ownership log). */
@@ -37,13 +42,13 @@ export async function destroyRows(
 	rowIds: Id[],
 	_reason: ChemistryMovement,
 	session: ClientSession
-): Promise<Date | undefined> {
+): Promise<MadeFrom> {
 	if (rowIds.length === 0) {
-		return;
+		return {};
 	}
 	const rows = await InventoryItemModel.find(
 		{ _id: { $in: rowIds }, userId: owner.userId },
-		{ heldUntil: 1 },
+		{ heldUntil: 1, noResale: 1 },
 		{ session }
 	).lean<HoldCopy[]>();
 	const removed = await endCopies(
@@ -61,7 +66,7 @@ export async function destroyRows(
 		);
 	}
 	await pruneLoadout(owner.userId, { itemIds: [itemId], session });
-	return latestHold(rows);
+	return madeFrom(rows);
 }
 
 /** Item history origin of each granting movement. */
@@ -80,6 +85,8 @@ interface GrantOneOptions {
 	actorId?: Id;
 	/** The hold of what the copy is made from (#483). */
 	heldUntil?: Date;
+	/** One of them is from a repeat set crate (#2038). */
+	noResale?: boolean;
 }
 
 /** Give `owner` one copy of `itemId`; returns the new inventory row id. */
@@ -88,12 +95,12 @@ export async function grantOne(
 	itemId: Id,
 	reason: keyof typeof GRANT_ORIGIN,
 	session: ClientSession,
-	{ actorId, heldUntil: madeFrom }: GrantOneOptions = {}
+	{ actorId, heldUntil: held, noResale }: GrantOneOptions = {}
 ): Promise<string> {
 	const heldUntil =
 		reason === "chemistry.purchase"
 			? await gemHoldUntil(owner.userId, new Date(), session)
-			: madeFrom;
+			: held;
 	const [inventoryId] = await grantItems(owner, itemId, 1, session, {
 		cause: {
 			activity: "chemistry",
@@ -101,6 +108,7 @@ export async function grantOne(
 			origin: GRANT_ORIGIN[reason],
 		},
 		heldUntil,
+		noResale,
 	});
 	return String(inventoryId);
 }

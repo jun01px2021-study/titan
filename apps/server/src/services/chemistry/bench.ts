@@ -38,7 +38,7 @@ import {
 	DefinitionRaceError,
 	findOrCreateVariant,
 } from "../inventory/variants";
-import { latestHold } from "../market/item-hold";
+import { madeFrom } from "../market/item-hold";
 import { shareThings } from "../social/moment-events-site";
 import { pickCopies } from "./copies";
 import { ChemistryError, setNotFound } from "./errors";
@@ -165,7 +165,7 @@ export function startSet(
 				"You already have this set running. Complete or abandon it first."
 			);
 		}
-		const heldUntil = await destroyRows(
+		const from = await destroyRows(
 			owner,
 			item._id,
 			[row._id],
@@ -176,7 +176,7 @@ export function startSet(
 			[
 				{
 					added: 0,
-					heldUntil,
+					...from,
 					needed: recipe.copiesNeeded,
 					rarity: recipe.rarity,
 					recipeId: recipe._id,
@@ -239,7 +239,7 @@ export function addCopies(
 					: "You own no plain copies of this item. Favourited copies and the copy you have equipped are only added when you pick them."
 			);
 		}
-		const heldUntil = await destroyRows(
+		const { heldUntil, noResale } = await destroyRows(
 			owner,
 			run.targetItemId as Id,
 			rows,
@@ -251,6 +251,7 @@ export function addCopies(
 			{
 				$inc: { added: rows.length },
 				...(heldUntil ? { $max: { heldUntil } } : {}),
+				...(noResale ? { $set: { noResale } } : {}),
 			},
 			{ returnDocument: "after", session }
 		).lean<ProgressDoc>();
@@ -311,7 +312,7 @@ export function completeSet(
 			variant._id,
 			"chemistry.craft",
 			session,
-			{ heldUntil: latestHold([closed]) }
+			madeFrom([closed])
 		);
 		if (variant !== base) {
 			await shareThings(

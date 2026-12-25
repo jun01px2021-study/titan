@@ -19,17 +19,13 @@ import {
 	tally,
 } from "../core/batch-action";
 import { toItemDefView } from "./catalog";
-import {
-	cardSeries,
-	consumeSet,
-	openSupplyCrate,
-	seriesCards,
-	shareSet,
-} from "./chests";
+import { cardSeries, consumeSet, seriesCards, shareSet } from "./chests";
 import { InventoryError } from "./errors";
 import type { ClientSession, Owner, StoreItemDoc } from "./items";
 import { pruneLoadout } from "./loadout";
 import { plainItem } from "./plain-item";
+import { craftedBefore } from "./repeat-sets";
+import { openSupplyCrate } from "./supply-crate";
 import { NOT_WRAPPED } from "./wrapped";
 
 /**
@@ -140,9 +136,13 @@ export async function craftBatch(
 		}
 		const { take } = batchTake(requested, { available: possible });
 		const sets = Array.from({ length: take }, (_, i) => i);
-		const crates = await eachInOrder(sets, async () => {
+		const before = await craftedBefore(owner, series.id, session);
+		const crates = await eachInOrder(sets, async (_, at) => {
 			const heldUntil = await consumeSet(owner, cards, session);
-			return await openSupplyCrate(owner, session, heldUntil);
+			return await openSupplyCrate(owner, session, {
+				heldUntil,
+				noResale: before + at > 0,
+			});
 		});
 		await pruneLoadout(owner.userId, {
 			itemIds: cards.map((card) => card._id),

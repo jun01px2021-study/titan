@@ -87,6 +87,8 @@ export interface GrantOpts {
 	earned?: ItemSource;
 	/** Granted items: the hold of the copy they are made from (#483). */
 	heldUntil?: Date;
+	/** Granted items: from a repeat set crate, the shop does not buy them (#2038). */
+	noResale?: boolean;
 	reason: string;
 	/** The chest or fragment granted items came out of (item history, drops feed). */
 	sourceItemId?: ObjectId | string;
@@ -347,6 +349,7 @@ async function grantItemReward(
 	const ids = await grantItems(user, itemId, reward.qty, ctx.session, {
 		cause,
 		heldUntil: opts.heldUntil,
+		noResale: opts.noResale,
 	});
 	ctx.budget("itemsOut", reward.qty);
 	summary.items.push({

@@ -22,7 +22,7 @@ import { isCheatCodeFunction } from "@hype/game-contract";
 import { MILLI_XP, raiseCareerXp } from "../core/career-xp";
 import { recordXpDay } from "../core/xp-day";
 import { checkRolesOfUser } from "../discord-bot/role-nudge";
-import { latestHold } from "../market/item-hold";
+import { madeFrom } from "../market/item-hold";
 import { addSeasonXp } from "../progression/seasons/xp";
 import { syncRoleTitlesSoon } from "../titles/role-sync-soon";
 import { MYSTERY_BUNDLE, PLUS_GIFT_MS, REFUND_CREDITS } from "./catalog";
@@ -166,7 +166,7 @@ async function applyMysteryBundle({
 				server: origin.server,
 				sourceItemId: item._id,
 			},
-			heldUntil: latestHold([used]),
+			...madeFrom([used]),
 		});
 		refs.push(...itemRefs(ids, reward._id));
 	}

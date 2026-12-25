@@ -411,6 +411,19 @@ describe("the hold of what went in (#483)", () => {
 		expect(await craftedHold(owner, run.id)).toEqual(later);
 	});
 
+	test("one copy of a repeat set crate: the crafted copy has its shop rule (#2038)", async () => {
+		const { owner, run, target } = await startedRun(NEEDED);
+		await InventoryItemModel.updateOne(
+			{ itemId: String(target._id) },
+			{ $set: { noResale: true, paidPrice: 0 } }
+		);
+		await addCopies(owner, run.id, NEEDED, false);
+		const { inventoryId } = await completeSet(owner, run.id);
+		expect(await InventoryItemModel.findById(inventoryId).lean()).toMatchObject(
+			{ noResale: true, paidPrice: 0 }
+		);
+	});
+
 	test("nothing held: no hold", async () => {
 		const { owner, run } = await startedRun(NEEDED);
 		expect(await craftedHold(owner, run.id)).toBeNull();

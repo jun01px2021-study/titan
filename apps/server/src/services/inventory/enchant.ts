@@ -141,7 +141,7 @@ export async function enchantItem(
 			plan.target ??
 			(await findOrCreateVariant(plan.base, to, session, { enchanted: true }))
 				.variant;
-		const paidPrice = plan.basis + cost;
+		const paidPrice = row.noResale ? 0 : plan.basis + cost;
 		const changed = await enchantCopy(
 			row,
 			owner.userId,

@@ -58,7 +58,7 @@ import {
 	NOT_WRAPPED,
 	wrappedMessage,
 } from "../../inventory/wrapped";
-import { latestHold } from "../../market/item-hold";
+import { type MadeFrom, madeFrom } from "../../market/item-hold";
 import {
 	armContractBooster,
 	CONTRACT_BOOSTER_FUNCTION,
@@ -144,7 +144,7 @@ export async function applyConsume(
 	// Giftapult (#276): NO_GIFT_RECIPIENT / REWARD_MISSING before the unit is spent.
 	const giftapult =
 		fn === GIFTAPULT_FUNCTION ? await aimGiftapult(ctx, owner) : null;
-	const heldUntil = await spendUnit(ctx, owner, item);
+	const from = await spendUnit(ctx, owner, item);
 	const remaining = await countOwned(ctx, owner.userId, item._id);
 
 	const profile = await ProfileModel.findOne(
@@ -191,8 +191,8 @@ export async function applyConsume(
 	return {
 		...(fizzled ? { fizzled } : {}),
 		grants: await consumeGrants(ctx, owner, fn, {
+			from,
 			giftapult,
-			heldUntil,
 			name: profile?.name ?? "",
 		}),
 		item: toItemRef(item),
@@ -209,7 +209,7 @@ async function spendUnit(
 	ctx: EventCtx,
 	owner: { userId: ObjectId },
 	item: StoreItemDoc
-): Promise<Date | undefined> {
+): Promise<MadeFrom> {
 	// Through the item gateway: the used unit gets its history entry.
 	// A wrapped present (#1351) is never used: an unwrapped copy or nothing.
 	const removed = await endCopy(
@@ -237,11 +237,11 @@ async function spendUnit(
 	}
 	ctx.budget("itemsDestroyed", 1);
 	// Kept with the event: what the use gives, or its refund, has it too.
-	const heldUntil = latestHold([removed]);
-	if (heldUntil) {
-		ctx.audit({ heldUntil });
+	const from = madeFrom([removed]);
+	if (from.heldUntil || from.noResale) {
+		ctx.audit({ ...from });
 	}
-	return heldUntil;
+	return from;
 }
 
 /** The items a used consumable grants through the API (none for most). */
@@ -250,19 +250,19 @@ async function consumeGrants(
 	owner: { steamId: string; userId: ObjectId },
 	fn: string,
 	{
+		from,
 		giftapult,
-		heldUntil,
 		name,
-	}: { giftapult: GiftapultShot | null; heldUntil?: Date; name: string }
+	}: { from: MadeFrom; giftapult: GiftapultShot | null; name: string }
 ): Promise<GrantedItem[]> {
 	if (fn === "Item_StackOfChests" || fn === "Item_BasketOfEggs") {
-		return await grantToServer(ctx, owner, fn, name, heldUntil);
+		return await grantToServer(ctx, owner, fn, name, from);
 	}
 	if (fn === MVM_TOUR_TICKET_FUNCTION) {
-		return await grantTourTicketBonus(ctx, owner, heldUntil);
+		return await grantTourTicketBonus(ctx, owner, from);
 	}
 	if (giftapult) {
-		return await fireGiftapult(ctx, owner, name, giftapult, heldUntil);
+		return await fireGiftapult(ctx, owner, name, giftapult, from);
 	}
 	return [];
 }
@@ -296,7 +296,7 @@ export async function applyUndelivered(
 		{ session: ctx.session }
 	).lean<{
 		appliedAt?: Date;
-		extra?: { heldUntil?: Date };
+		extra?: MadeFrom;
 		result?: StoreConsumeResult;
 		status: string;
 		steamId: string | null;
@@ -335,6 +335,7 @@ export async function applyUndelivered(
 			ref: { id: ctx.gameEventId, type: "GameEvent" },
 		},
 		heldUntil: consume.extra?.heldUntil,
+		noResale: consume.extra?.noResale,
 	});
 	if (!inventoryId) {
 		throw new Error("refund: nothing granted");

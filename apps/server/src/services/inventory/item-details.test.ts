@@ -113,6 +113,21 @@ describe("details of a copy", () => {
 		expect(use(visitor, "trade")?.allowed).toBe(true);
 	});
 
+	test("says that the shop does not buy a copy of a repeat set crate (#2038)", async () => {
+		const { serial, set, viewer } = await setUp();
+		await set({ noResale: true, paidPrice: 0 });
+		for (const who of [viewer, null]) {
+			// biome-ignore lint/performance/noAwaitInLoops: one viewer after the other
+			const details = await detailsOfSerial(serial, who);
+			expect(use(details, "shop")).toMatchObject({
+				allowed: false,
+				note: "The shop does not buy it.",
+			});
+			expect(use(details, "trade")?.allowed).toBe(true);
+			expect(use(details, "market")?.allowed).toBe(true);
+		}
+	});
+
 	test("says how far an item that levels while worn is (#300)", async () => {
 		const trail = await setUp("Trail");
 		await trail.set({ level: 12 });

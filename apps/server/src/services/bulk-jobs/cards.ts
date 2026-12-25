@@ -7,7 +7,6 @@ import { toItemDefView } from "../inventory/catalog";
 import {
 	cardSeries,
 	consumeSet,
-	openSupplyCrate,
 	seriesCards,
 	shareSet,
 } from "../inventory/chests";
@@ -15,6 +14,8 @@ import { cardCounts, setsPossible } from "../inventory/craft-batch";
 import { InventoryError } from "../inventory/errors";
 import type { Owner } from "../inventory/items";
 import { pruneLoadout } from "../inventory/loadout";
+import { craftedBefore } from "../inventory/repeat-sets";
+import { openSupplyCrate } from "../inventory/supply-crate";
 import type { BulkHandler } from "./types";
 
 /** Sets that share one transaction. */
@@ -40,9 +41,13 @@ export const cardsHandler: BulkHandler = {
 	async work(job, owner, sets, session) {
 		const series = cardSeries(job.pick?.series ?? 0);
 		const cards = await seriesCards(series, session);
-		const crates = await eachInOrder(sets, async () => {
+		const before = await craftedBefore(owner, series.id, session);
+		const crates = await eachInOrder(sets, async (_, at) => {
 			const heldUntil = await consumeSet(owner, cards, session);
-			return await openSupplyCrate(owner, session, heldUntil);
+			return await openSupplyCrate(owner, session, {
+				heldUntil,
+				noResale: before + at > 0,
+			});
 		});
 		await pruneLoadout(owner.userId, {
 			itemIds: cards.map((card) => card._id),
