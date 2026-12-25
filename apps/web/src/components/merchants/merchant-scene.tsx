@@ -23,6 +23,7 @@ import { CurrencyText } from "@/components/core/currency-amount";
 import { ShowIn3dButton } from "@/components/site/show-in-3d";
 import { MercStill } from "@/components/tf2/merc-still";
 import { useStill3d } from "@/hooks/use-lite";
+import { useUsable } from "@/hooks/use-usable";
 import type { MerchantNews } from "./merchant-events";
 import { readMemory } from "./merchant-memory";
 import {
@@ -120,7 +121,10 @@ export function MerchantScene({
 	topic?: string;
 }) {
 	const gesture = GESTURES[merchant.id];
-	const { hold: still, offer, show } = useStill3d();
+	const { hold: held, offer, show } = useStill3d();
+	// His 3D is heavy: a weak device is found before it loads, not after.
+	const usable = useUsable();
+	const still = held || !usable;
 	const [said, setSaid] = useState<Said | null>(null);
 	const [egg, setEgg] = useState(() => readMemory(merchant.id).egg);
 	const voice = useRef<MerchantVoice | null>(null);
