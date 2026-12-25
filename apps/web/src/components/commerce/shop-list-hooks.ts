@@ -21,6 +21,7 @@ import {
 	shopFiltersQuery,
 	shopItemsQuery,
 } from "./shop-filters";
+import { shopLink } from "./shop-link";
 import { SITE_PERK_ITEMS, searchSiteShop } from "./site-shop";
 import type { Paged, ShopItem } from "./types";
 
@@ -68,16 +69,22 @@ export function useSettledSearch(
  * catalogue fetch on every filter change (profile-tabs.tsx does the same).
  * The state is null: with Next's own state Next takes the call for its own,
  * useSearchParams keeps the old address and the list memory saves nothing.
+ * `onAddress` hears what the address opens, so a refresh keeps this view.
  */
-export function useShopUrl(view: ShopGridView, look: string | null) {
+export function useShopUrl(
+	view: ShopGridView,
+	look: string | null,
+	onAddress: (link: string) => void
+) {
 	const pathname = usePathname();
 	useEffect(() => {
 		const qs = shopFiltersQuery(view, look, view.kind, view.chosen);
+		onAddress(shopLink(Object.fromEntries(new URLSearchParams(qs))));
 		if (qs === window.location.search.replace(LEADING_QUESTION, "")) {
 			return;
 		}
 		window.history.replaceState(null, "", `${pathname}${qs ? `?${qs}` : ""}`);
-	}, [view, look, pathname]);
+	}, [view, look, pathname, onAddress]);
 }
 
 /** Whether two sets of shop filters ask for the same catalogue page. */

@@ -13,7 +13,8 @@ import {
 	parseShopFilters,
 	shopItemsQuery,
 } from "@/components/commerce/shop-filters";
-import { ShopView } from "@/components/commerce/shop-view";
+import { shopLink } from "@/components/commerce/shop-link";
+import { ShopStart } from "@/components/commerce/shop-start";
 import type { Paged, ShopItem } from "@/components/commerce/types";
 import { itemParam } from "@/components/items/share/shared-item";
 import { breadcrumbList, JsonLd } from "@/components/seo/json-ld";
@@ -69,16 +70,14 @@ export default async function ShopPage({
 	return (
 		<>
 			<JsonLd data={breadcrumbList([{ name: "Shop", path: "/shop" }])} />
-			<ShopView
+			<ShopStart
 				initialChosen={chosen}
 				initialData={initialData}
 				initialFilters={filters}
 				initialItem={item}
 				initialKind={kind}
 				initialLook={look}
-				// A link from one view of the shop to another ("See all new")
-				// starts that view, not the filters of the one before.
-				key={JSON.stringify([filters, chosen, kind, look, item])}
+				link={shopLink(params)}
 				shelves={shelves}
 			/>
 		</>

@@ -220,6 +220,7 @@ test("shop: a final 409 retires the attempt key, so the next Buy now is a new pu
 	);
 	await dialog.getByRole("button", { name: /Buy now/ }).click();
 	await expect(page.getByText(/already went through/)).toBeVisible();
+	// The refusal refreshes the page: the item stays open after the search.
 	const bought = page.waitForResponse((r) =>
 		r.url().endsWith("/api/commerce/shop/buy")
 	);

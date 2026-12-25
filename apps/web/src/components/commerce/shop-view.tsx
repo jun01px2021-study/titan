@@ -40,6 +40,7 @@ export function ShopView({
 	initialItem = null,
 	initialKind = null,
 	initialLook = null,
+	onAddress,
 	shelves,
 }: {
 	/** The URL names a category: a search keeps it. */
@@ -57,6 +58,8 @@ export function ShopView({
 	 * hydration and a browser request.
 	 */
 	initialData?: Paged<ShopItem>;
+	/** Told what the address opens that this view wrote (shop-start.tsx). */
+	onAddress: (link: string) => void;
 	/** The front page's shelves; left out when the URL opens the catalogue. */
 	shelves?: InitialShelves;
 }) {
@@ -87,7 +90,7 @@ export function ShopView({
 		});
 	};
 	useSettledSearch(text, view, change);
-	useShopUrl(view, look);
+	useShopUrl(view, look, onAddress);
 	const newIds = useSectionVisit("shop");
 
 	const isInitialView =
