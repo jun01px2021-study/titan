@@ -31,7 +31,21 @@ export interface ListingsRequest {
 	token: string;
 }
 
-type SnapshotBody = { listings?: unknown } | null | undefined;
+type SnapshotBody = { listings?: unknown; sku?: unknown } | null | undefined;
+
+/**
+ * A name backpack.tf has no listings under comes back alone, without a list:
+ * the item may have another name, so that is no failure.
+ */
+function readBody(body: SnapshotBody): ListingsAnswer {
+	if (Array.isArray(body?.listings)) {
+		return { listings: body.listings, outcome: "listings" };
+	}
+	const nameOnly =
+		typeof body?.sku === "string" &&
+		(body.listings === undefined || body.listings === null);
+	return { outcome: nameOnly ? "unknown" : "failed" };
+}
 
 function refusal(response: Response): ListingsAnswer {
 	const { status } = response;
@@ -68,10 +82,7 @@ export async function readListings({
 			return refusal(response);
 		}
 		const text = await readCapped(response, MAX_BYTES);
-		const body = parseJson(text ?? "") as SnapshotBody;
-		return Array.isArray(body?.listings)
-			? { listings: body.listings, outcome: "listings" }
-			: { outcome: "failed" };
+		return readBody(parseJson(text ?? "") as SnapshotBody);
 	} catch {
 		// The error is not kept: its text can hold the address with the token.
 		return { outcome: "failed" };

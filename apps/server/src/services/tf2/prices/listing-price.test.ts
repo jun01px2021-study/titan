@@ -138,7 +138,7 @@ describe("outliers", () => {
 
 describe("other copies", () => {
 	const others: Record<string, Copy> = {
-		"a craft number": { attributes: [{ defindex: 229, value: 42 }] },
+		"a low craft number": { attributes: [{ defindex: 229, value: 42 }] },
 		"a killstreak": { attributes: [{ defindex: 2025, float_value: 3 }] },
 		"a paint": { attributes: [{ defindex: 142, float_value: 1_315_860 }] },
 		"a spell": { attributes: [{ defindex: 1009, value: 1 }] },
@@ -160,6 +160,17 @@ describe("other copies", () => {
 			).toEqual({ listings: 3, scrap: 18 });
 		});
 	}
+
+	test("any other craft number keeps it plain", () => {
+		const numbered = (value: unknown) =>
+			listing(2, { attributes: [{ defindex: 229, value }] });
+		expect(
+			priceOfListings(
+				[numbered(101), numbered(76_826), numbered(null)],
+				wanted()
+			)
+		).toEqual({ listings: 3, scrap: 18 });
+	});
 
 	test("saying there is no paint or part keeps it plain", () => {
 		const details = "Buying for 2 ref. No paint, no parts and no spells";

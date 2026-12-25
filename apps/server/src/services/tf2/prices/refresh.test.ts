@@ -49,6 +49,17 @@ describe("reading listings", () => {
 		expect(await outcome(502)).toBe("failed");
 	});
 
+	test("a name without listings is unknown, so the next one is tried", async () => {
+		const body = {
+			appid: 440,
+			createdAt: 1_798_182_090,
+			sku: "Non-Craftable The Scorch Shot",
+		};
+		expect(await ask(() => Response.json(body))).toEqual({
+			outcome: "unknown",
+		});
+	});
+
 	test("an answer that is not a list of listings is a failure", async () => {
 		expect(await ask(() => new Response("<html>"))).toEqual({
 			outcome: "failed",

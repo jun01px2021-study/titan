@@ -1,7 +1,7 @@
 // The price of an item from the listings backpack.tf has for its name: the
 // median of the plain copies, buy and sell orders together. A copy with
-// paint, strange parts, spells, a killstreak or a craft number of its own
-// costs more and is left out, and so is a price far from the others: one buy
+// paint, strange parts, spells, a killstreak or a low craft number costs
+// more and is left out, and so is a price far from the others: one buy
 // order was about 48 times the usual price (#1375). Pure.
 
 import { wearFromDecimal } from "@hype/contracts/tf2-items/skin";
@@ -28,9 +28,16 @@ const OUTLIER_FACTOR = 3;
 /** Traders count every key the same, usable in crafting or not. */
 const KEY = 5021;
 
+/**
+ * The highest craft number collectors pay for. Every crafted copy has a
+ * number, and an item such as Buck Turner All-Stars has no copy without one.
+ */
+const LOW_CRAFT_NUMBER = 100;
+
 /** Attribute definition indexes of the game files. */
 const ATTRIBUTE = {
 	australium: 2027,
+	craftNumber: 229,
 	effect: 134,
 	elevatedStrange: 214,
 	festivized: 2053,
@@ -43,13 +50,13 @@ const ATTRIBUTE = {
 
 /**
  * What makes a copy worth something else: paint (142, 261), strange parts
- * (379 to 384), a craft number (229), spells (1004 to 1009), a killstreak's
- * sheen and effect (2013, 2014) come with the tier below, and a kit or
- * strangifier made for one item (2012).
+ * (379 to 384), spells (1004 to 1009), a killstreak's sheen and effect (2013,
+ * 2014) come with the tier below, and a kit or strangifier made for one item
+ * (2012). A low craft number is looked at by itself.
  */
 const EXTRA_ATTRIBUTES: ReadonlySet<number> = new Set([
-	142, 229, 261, 379, 380, 381, 382, 383, 384, 1004, 1005, 1006, 1007, 1008,
-	1009, 2012,
+	142, 261, 379, 380, 381, 382, 383, 384, 1004, 1005, 1006, 1007, 1008, 1009,
+	2012,
 ]);
 
 /** The same extras in a trader's own words. */
@@ -110,15 +117,26 @@ function wholeValue(attribute: Attribute | undefined): number | undefined {
 	return float !== undefined && float >= 1 ? Math.round(float) : value;
 }
 
+/** True for "#42", not for "#76826" or a buy order that names no number. */
+function hasLowCraftNumber(attribute: Attribute): boolean {
+	const number = wholeValue(attribute) ?? 0;
+	return (
+		attribute.defindex === ATTRIBUTE.craftNumber &&
+		number > 0 &&
+		number <= LOW_CRAFT_NUMBER
+	);
+}
+
 /** True when nothing on the copy but what the item itself has. */
 function isPlain(
 	{ details, item }: BackpackListing,
 	{ name, tool }: WantedCopy
 ): boolean {
 	const extra = (item.attributes ?? []).some(
-		({ defindex }) =>
-			EXTRA_ATTRIBUTES.has(defindex) &&
-			!(tool && defindex === ATTRIBUTE.paintCan)
+		(attribute) =>
+			hasLowCraftNumber(attribute) ||
+			(EXTRA_ATTRIBUTES.has(attribute.defindex) &&
+				!(tool && attribute.defindex === ATTRIBUTE.paintCan))
 	);
 	if (extra) {
 		return false;
