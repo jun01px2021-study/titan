@@ -49,6 +49,29 @@ export function waitingLine(
 		: `${state.needed} more players to start`;
 }
 
+/** Where the search stands, on the playlist's card: the wait, then the server. */
+export function searchLines(
+	state: Pick<
+		ServerQueueState,
+		"joinedAt" | "match" | "needed" | "state" | "waitingFor"
+	>,
+	now: number
+): { found: boolean; line: string; title: string } {
+	if (state.state === "matched" && state.match) {
+		return {
+			found: true,
+			line: `${state.match.server}, ${state.match.map}`,
+			title: "Match found",
+		};
+	}
+	const waited = now - new Date(state.joinedAt ?? now).getTime();
+	return {
+		found: false,
+		line: waitingLine(state),
+		title: `Searching ${clock(waited)}`,
+	};
+}
+
 export interface QueueNews {
 	description: string;
 	title: string;

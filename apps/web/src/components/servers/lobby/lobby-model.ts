@@ -88,17 +88,22 @@ export function findSelf(
 /**
  * The four party slots around the player's figure, inner left, inner right,
  * outer left, outer right: the people on the server the stage shows, the ones
- * in a team before spectators, the longest there first. Never the player
- * themself. A slot nobody fills is null (an open slot).
+ * the player follows first, then the ones in a team before spectators, the
+ * longest there first. Never the player themself. A slot nobody fills is null
+ * (an open slot).
  */
 export function flankSlots(
 	server: ServerView | null,
-	selfSteamId: string | null | undefined
+	selfSteamId: string | null | undefined,
+	/** Steam ids the player follows. */
+	following: readonly string[] = []
 ): (LivePlayer | null)[] {
+	const friends = new Set(following);
 	const people = (server?.players ?? [])
 		.filter((p) => p.steamId !== selfSteamId)
 		.sort(
 			(a, b) =>
+				Number(friends.has(b.steamId)) - Number(friends.has(a.steamId)) ||
 				Number(a.team === "spectator") - Number(b.team === "spectator") ||
 				b.sessionMinutes - a.sessionMinutes ||
 				a.name.localeCompare(b.name)

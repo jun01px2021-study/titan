@@ -3,62 +3,14 @@
 import type { FavoriteServerDto } from "@hype/contracts/push";
 import { seedingTarget } from "@hype/contracts/servers-limits";
 import { cn } from "@hype/ui/lib/utils";
-import {
-	ArrowDownIcon,
-	DicesIcon,
-	LoaderCircleIcon,
-	PlayIcon,
-} from "lucide-react";
-import type { Route } from "next";
-import Link from "next/link";
+import { LoaderCircleIcon, PlayIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { announceJoin } from "../announce-join";
 import type { Row } from "../browser-model";
 import { SeedingAlertSwitch } from "../favorite-toggle";
-import { PingMeter } from "../ping-meter";
-import { ModeTag, SeatCount, StatusTag } from "../server-card";
-import { serverHref, serverName } from "../utils";
-
-/** Quick join and Change server: under PLAY, and in the phone's bottom bar. */
-export function PlayShortcuts({
-	quick,
-	onChangeServer,
-	className,
-}: {
-	/** The best server for this player now (`bestRow`), if any. */
-	quick: Row | null;
-	/** Without it there is no Change server (the phone's bar). */
-	onChangeServer?: () => void;
-	className?: string;
-}) {
-	return (
-		<div className={cn("flex flex-wrap gap-2", className)}>
-			{quick ? (
-				<a
-					aria-label={`Quick join: the best server for you now, ${serverName(quick.server)}`}
-					className="lobby-secondary"
-					href={quick.server.connectUrl}
-					onClick={announceJoin}
-				>
-					<DicesIcon aria-hidden="true" className="size-4" />
-					Quick join
-				</a>
-			) : null}
-			{onChangeServer ? (
-				<button
-					className="lobby-secondary"
-					onClick={onChangeServer}
-					type="button"
-				>
-					<ArrowDownIcon aria-hidden="true" className="size-4" />
-					Change server
-				</button>
-			) : null}
-		</div>
-	);
-}
+import { serverName } from "../utils";
 
 /** Steam takes about this long to bring the game up after a press. */
 const JOINING_MS = 10_000;
@@ -131,86 +83,6 @@ export function PlayButton({
 	);
 }
 
-/**
- * The bottom right of the stage, Fortnite's mode card: the mode and state of
- * the server on the stage, its name and map, the seats, your ping, then PLAY
- * and the two ways to pick another.
- */
-export function PlayPanel({
-	row,
-	quick,
-	onChangeServer,
-	className,
-}: {
-	row: Row;
-	quick: Row | null;
-	onChangeServer: () => void;
-	className?: string;
-}) {
-	const s = row.server.state;
-	return (
-		<section
-			aria-label="Play"
-			className={cn("lobby-panel", className)}
-			data-mode={row.mode.key}
-		>
-			<div className="flex flex-wrap items-center gap-1.5">
-				<ModeTag row={row} />
-				<StatusTag row={row} />
-			</div>
-			<h2 className="mt-2 line-clamp-2 font-display font-extrabold text-2xl uppercase leading-none">
-				{serverName(row.server)}
-			</h2>
-			<p className="mt-1 truncate text-sm opacity-85">
-				{s ? s.mapName : "Map unknown while it is down"}
-				{s?.locked ? ". Needs the server password" : ""}
-			</p>
-			{s ? <SeatCount className="mt-3" row={row} /> : null}
-			<div className="mt-2 flex items-center justify-between gap-3 text-sm">
-				<PingMeter ping={row.ping} />
-				<Link className="lobby-link" href={serverHref(row.server) as Route}>
-					Server page
-				</Link>
-			</div>
-			<PlayButton className="mt-4" row={row} />
-			<PlayShortcuts
-				className="mt-2"
-				onChangeServer={onChangeServer}
-				quick={quick}
-			/>
-		</section>
-	);
-}
-
-/**
- * The phone's play panel: a bar fixed above the site's bottom navigation
- * with the server on the stage in one line, PLAY and Quick join, so a way in
- * is always one tap away.
- */
-export function PhoneBar({ row, quick }: { row: Row; quick: Row | null }) {
-	return (
-		<section
-			aria-label="Play"
-			className="lobby-phone-bar dark"
-			data-mode={row.mode.key}
-		>
-			<p className="flex min-w-0 items-center gap-2 text-sm">
-				<ModeTag row={row} />
-				<span className="min-w-0 flex-1 truncate font-semibold">
-					{serverName(row.server)}
-				</span>
-				<span className="shrink-0 tabular-nums opacity-85">
-					{row.humans} of {row.slots}
-				</span>
-			</p>
-			<div className="flex items-center gap-2">
-				<PlayButton className="flex-1" row={row} />
-				<PlayShortcuts className="flex-nowrap" quick={quick} />
-			</div>
-		</section>
-	);
-}
-
 /** The seeding numbers, from the one rule the game servers follow. */
 const SEED_MVM = seedingTarget("mvm_");
 const SEED_OTHER = seedingTarget("");
@@ -250,8 +122,8 @@ export function StartServerPanel({
 			{offer.length > 0 && signedIn ? (
 				<ul className="mt-4 space-y-3">
 					{offer.map((row) => (
-						<li className="lobby-panel-row" key={row.server.serverId}>
-							<p className="mb-1.5 truncate font-semibold text-sm">
+						<li key={row.server.serverId}>
+							<p className="wrap-anywhere mb-1.5 font-semibold text-sm">
 								{serverName(row.server)}
 							</p>
 							<SeedingAlertSwitch

@@ -190,7 +190,7 @@ export function joinRandom(pool: readonly Row[]): void {
 	window.location.href = row.server.connectUrl;
 }
 
-/** "Random server": the second way in, next to PLAY. */
+/** "Random": any server with room, short so it fits beside its neighbour. */
 export function RandomButton({
 	pool,
 	className,
@@ -203,12 +203,13 @@ export function RandomButton({
 	}
 	return (
 		<button
+			aria-label="Random server"
 			className={cn("lobby-secondary", className)}
 			onClick={() => joinRandom(pool)}
 			type="button"
 		>
 			<ShuffleIcon aria-hidden="true" className="size-4" />
-			Random server
+			Random
 		</button>
 	);
 }
@@ -387,7 +388,7 @@ export function PlayHero({
 						</p>
 					) : null}
 					<h1
-						className="font-display font-extrabold text-6xl uppercase leading-[0.9] md:text-7xl"
+						className="play-hero-word font-display font-extrabold uppercase leading-[0.9]"
 						id="play-title"
 					>
 						Play

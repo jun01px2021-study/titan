@@ -10,11 +10,6 @@
 		background: oklch(0.13 0.01 250 / 0.82);
 		border-radius: 1.25rem;
 	}
-	.lobby-panel-row {
-		padding: 0.75rem;
-		background: oklch(1 0 0 / 0.06);
-		border-radius: 0.875rem;
-	}
 	.lobby-play {
 		display: flex;
 		gap: 0.5rem;
@@ -64,8 +59,12 @@
 	.lobby-secondary {
 		background: oklch(1 0 0 / 0.12);
 	}
-	.lobby-secondary:hover {
+	.lobby-secondary:not(:disabled):hover {
 		background: oklch(1 0 0 / 0.2);
+	}
+	.lobby-secondary:disabled {
+		cursor: default;
+		opacity: 0.55;
 	}
 	.lobby-join {
 		height: 2.25rem;
@@ -105,6 +104,20 @@
 		background: oklch(0.16 0.01 250);
 		border-radius: 1.75rem;
 		isolation: isolate;
+	}
+	.play-hero-word {
+		font-size: 3.75rem;
+	}
+	@media (min-width: 768px) {
+		.play-hero-word {
+			font-size: 4.5rem;
+		}
+	}
+	/* A short phone: room for PLAY on the first screen. */
+	@media (max-width: 639.98px) and (max-height: 740px) {
+		.play-hero-word {
+			font-size: 2.5rem;
+		}
 	}
 	.lobby-backdrops,
 	.lobby-backdrop {

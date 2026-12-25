@@ -6,6 +6,7 @@ import { ArrowUpRightIcon, ChevronDownIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useFollowingIds } from "@/components/home-widgets/widgets/friends";
 import { ServersStorm } from "@/components/storms/storms-lazy";
 import { prefersReducedMotion } from "@/lib/a11y";
 import type { TfClass } from "@/lib/class-avatar";
@@ -24,6 +25,7 @@ import {
 } from "../lobby/lobby-model";
 import { useLobbyLook } from "../lobby/use-lobby-look";
 import type { LobbyMe } from "../lobby/you-figure";
+import { PlayBar } from "../playlists/play-bar";
 import {
 	PlaylistCard,
 	PlaylistRail,
@@ -129,6 +131,12 @@ function playlistTarget(playlist: Lobby["current"], picked: Row | null) {
 	return kept ?? playlist.best ?? playlist.lead;
 }
 
+/** Who stands beside you: the people on the stage's server, yours first. */
+function useSquad(row: Row | null, steamId: string | null) {
+	const following = useFollowingIds(steamId);
+	return flankSlots(row?.server ?? null, steamId, following.data);
+}
+
 /** Only a region page names its place; the main page says nothing. */
 function placeOf(region: string): string | null {
 	if (region === "dev") {
@@ -212,7 +220,8 @@ export interface PlayViewProps {
  * the parties looking for players, what the servers cost this month against
  * what supporters paid (#954), the Titan Desktop banner and a quiet line of
  * links with the hop timer. Picking a server in the list puts it on the stage
- * in its playlist. Data: server-lobby.tsx.
+ * in its playlist. Scrolled past the stage, a slim bar keeps PLAY in view
+ * (playlists/play-bar.tsx). Data: server-lobby.tsx.
  */
 export function PlayView({
 	rows,
@@ -228,6 +237,7 @@ export function PlayView({
 	thumbnails,
 }: PlayViewProps) {
 	const heroRef = useRef<HTMLElement>(null);
+	const playRef = useRef<HTMLDivElement>(null);
 	const scoped = scopeRows(rows, { place: "", region, sections });
 	const online = scoped.filter(isOnline);
 	const [pickedId, setPickedId] = useState<string | null>(null);
@@ -253,7 +263,7 @@ export function PlayView({
 		live: livePick(self?.player),
 		steamId: me?.steamId ?? null,
 	});
-	const slots = flankSlots(row?.server ?? null, me?.steamId);
+	const slots = useSquad(row, me?.steamId ?? null);
 
 	const place = placeOf(region);
 
@@ -277,18 +287,21 @@ export function PlayView({
 		/>
 	);
 
+	const play =
+		playlist && target
+			? {
+					playingHere: self?.server.serverId === target.server.serverId,
+					playlist,
+					spot: playRef,
+					target,
+				}
+			: null;
+
 	return (
 		<div className="space-y-8">
+			{play ? <PlayBar {...play} stage={heroRef} /> : null}
 			<PlayHero
-				card={
-					playlist && target ? (
-						<PlaylistCard
-							playingHere={self?.server.serverId === target.server.serverId}
-							playlist={playlist}
-							target={target}
-						/>
-					) : undefined
-				}
+				card={play ? <PlaylistCard {...play} /> : undefined}
 				fallback={fallback}
 				favorites={favorites}
 				figure={{

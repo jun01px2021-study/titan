@@ -17,9 +17,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
-import { Settled } from "@/components/site/settled";
 import { api } from "@/lib/api-client";
-import { mapSources } from "@/lib/art-src";
 import { countLabel } from "@/lib/format";
 
 import type { Row } from "../browser-model";
@@ -32,6 +30,7 @@ import { QueueButton } from "../queue/queue-button";
 import { prettyMap } from "../rotation-model";
 import { ModeTag, SeatCount } from "../server-card";
 import { regionName, serverHref, serverName } from "../utils";
+import { Art } from "./playlist-art";
 import {
 	type Playlist,
 	type PlaylistLive,
@@ -119,23 +118,6 @@ function Live({ players }: { players: number }) {
 			/>
 			{playingLabel(players)}
 		</span>
-	);
-}
-
-function Art({ src }: { src: string }) {
-	return (
-		<Settled>
-			{/* biome-ignore lint/performance/noImgElement: staff map thumbnails are outside https pictures of any size; a plain img keeps them off the image optimizer */}
-			<img
-				alt=""
-				className="playlist-art"
-				decoding="async"
-				height={360}
-				loading="lazy"
-				{...mapSources(src, 640)}
-				width={640}
-			/>
-		</Settled>
 	);
 }
 
@@ -265,7 +247,10 @@ function AllPlaylists({
 				<span className="tabular-nums opacity-70">{playlists.length}</span>
 			</button>
 			<Dialog onOpenChange={setOpen} open={open}>
-				<DialogContent className="sm:max-w-4xl sm:p-6" initialFocus={pickedRef}>
+				<DialogContent
+					className="sm:max-w-[min(56rem,calc(100%-2rem))] sm:p-6"
+					initialFocus={pickedRef}
+				>
 					<DialogHeader>
 						<DialogTitle className="font-display font-extrabold text-2xl uppercase leading-none">
 							Playlists
@@ -357,10 +342,13 @@ export function PlaylistCard({
 	playlist,
 	target,
 	playingHere,
+	spot,
 }: {
 	playlist: Playlist;
 	/** The player is in game on `target` now: PLAY says Rejoin. */
 	playingHere: boolean;
+	/** Set around PLAY: once it is scrolled away, the bar has it (PlayBar). */
+	spot: RefObject<HTMLDivElement | null>;
 	/** What PLAY joins: the server picked in the list, else the best. */
 	target: Row;
 }) {
@@ -382,12 +370,12 @@ export function PlaylistCard({
 				{playlist.line}
 			</p>
 			<dl className="playlist-maps">
-				<div className="lobby-panel-row">
+				<div>
 					<dt>Now</dt>
 					<dd>{s ? s.mapName || prettyMap(s.map) : "Map unknown"}</dd>
 				</div>
 				{s?.nextMap ? (
-					<div className="lobby-panel-row">
+					<div>
 						<dt>Next</dt>
 						<dd>{prettyMap(s.nextMap)}</dd>
 					</div>
@@ -395,7 +383,7 @@ export function PlaylistCard({
 			</dl>
 			<div className="mt-3 flex items-center justify-between gap-3 text-sm">
 				<Link
-					className="lobby-link min-w-0 truncate"
+					className="lobby-link wrap-anywhere min-w-0"
 					href={serverHref(target.server) as Route}
 				>
 					{placeName(target, playlist.name)}
@@ -403,22 +391,24 @@ export function PlaylistCard({
 				<PingMeter ping={target.ping} />
 			</div>
 			{s ? <SeatCount className="mt-2" row={target} /> : null}
-			<PlayButton className="mt-4" playingHere={playingHere} row={target} />
+			<div className="mt-4 outline-none" ref={spot} tabIndex={-1}>
+				<PlayButton playingHere={playingHere} row={target} />
+			</div>
 			<QueueButton playlist={playlist} />
 			<InterestedPanel
 				look="lobby"
 				target={{ kind: "mode", playlist: playlist.key }}
 			/>
-			<div className="mt-2 flex gap-2">
+			<div className="mt-2 flex flex-wrap gap-2">
 				<a
-					className="lobby-secondary flex-1 justify-center"
+					className="lobby-secondary flex-1 justify-center px-2"
 					href="#servers-title"
 				>
 					<ListIcon aria-hidden="true" className="size-4" />
 					Browse servers
 				</a>
 				<RandomButton
-					className="flex-1 justify-center"
+					className="flex-1 justify-center px-2"
 					pool={randomPool(playlist.rows)}
 				/>
 			</div>

@@ -111,6 +111,13 @@ describe("you and your squad", () => {
 		expect(slots.map((p) => p?.steamId)).toEqual(["b", "c", "a", "spec"]);
 	});
 
+	test("the people you follow stand closest, spectating or not", () => {
+		const [first = null] = servers;
+		expect(
+			flankSlots(first, "me", ["spec", "a", "gone"]).map((p) => p?.steamId)
+		).toEqual(["a", "spec", "b", "c"]);
+	});
+
 	test("fewer people: the rest are open slots", () => {
 		const slots = flankSlots(server(3, { players: [player("solo")] }), "me");
 		expect(slots.map((p) => p?.steamId ?? null)).toEqual([

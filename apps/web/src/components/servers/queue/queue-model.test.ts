@@ -8,6 +8,7 @@ import {
 	isQueued,
 	queueNews,
 	queueServerIds,
+	searchLines,
 	waitingLine,
 } from "./queue-model";
 
@@ -72,6 +73,27 @@ describe("the bar's lines", () => {
 			"0:05",
 			"0:00",
 		]);
+	});
+});
+
+describe("the card's search lines", () => {
+	const now = Date.parse("2026-12-24T10:01:23.000Z");
+	test("waiting: how long and for what", () => {
+		expect(searchLines(state(), now)).toEqual({
+			found: false,
+			line: "2 more players to start",
+			title: "Searching 1:23",
+		});
+		expect(searchLines(state({ joinedAt: null }), now).title).toBe(
+			"Searching 0:00"
+		);
+	});
+	test("matched: the server and its map", () => {
+		expect(searchLines(matched("a", "MvM #1"), now)).toEqual({
+			found: true,
+			line: "MvM #1, Coaltown",
+			title: "Match found",
+		});
 	});
 });
 

@@ -245,7 +245,7 @@ export function ServerRow({
 						) : null}
 						{onPick ? (
 							<button
-								className="min-h-6 min-w-0 max-w-full truncate rounded-sm text-left font-medium text-[15px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+								className="min-h-6 wrap-anywhere min-w-0 max-w-full rounded-sm text-left font-medium text-[15px] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 								onClick={() => onPick(row)}
 								type="button"
 							>
@@ -253,7 +253,7 @@ export function ServerRow({
 							</button>
 						) : (
 							<Link
-								className="min-w-0 max-w-full truncate font-medium text-[15px] hover:underline"
+								className="wrap-anywhere min-w-0 max-w-full font-medium text-[15px] hover:underline"
 								href={serverHref(server) as Route}
 							>
 								{serverName(server)}
@@ -265,7 +265,7 @@ export function ServerRow({
 						) : null}
 					</div>
 					{s ? (
-						<p className="truncate text-muted-foreground text-xs">
+						<p className="wrap-anywhere text-muted-foreground text-xs">
 							<Link
 								className="hover:text-foreground hover:underline"
 								href={mapHref(s.map)}
@@ -280,7 +280,7 @@ export function ServerRow({
 							<NextMap map={s.nextMap} />
 						</p>
 					) : (
-						<p className="truncate text-xs">
+						<p className="wrap-anywhere text-xs">
 							Offline
 							{server.lastHeartbeatAt ? (
 								<>
