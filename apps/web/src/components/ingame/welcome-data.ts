@@ -1,7 +1,7 @@
 // What the in-game welcome page (`/welcome`) shows, read in one go. Each
 // read that fails leaves its part out: the page never shows an empty panel.
 import type { FeatureSwitches } from "@hype/contracts/feature-switches";
-import type { FeatureFlags } from "@hype/contracts/flag-registry";
+import type { FeatureFlags } from "@hype/contracts/flag-keys";
 import type { UpdateCard, UpdatesPage } from "@hype/contracts/updates";
 import type { LucideIcon } from "lucide-react";
 import type { Route } from "next";

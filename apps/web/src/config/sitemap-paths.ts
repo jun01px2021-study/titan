@@ -5,7 +5,7 @@ import {
 import {
 	defaultFeatureFlags,
 	type FeatureFlags,
-} from "@hype/contracts/flag-registry";
+} from "@hype/contracts/flag-keys";
 
 import { internalItems, navGroups } from "./nav";
 import { isFlagOn } from "./nav-rules";

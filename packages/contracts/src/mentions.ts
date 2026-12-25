@@ -16,14 +16,13 @@
 import { plainItemMentions } from "./item-mentions";
 import { plainPageMentions } from "./page-mentions";
 
+export { mentionName, mentionToken } from "./mention-token";
+
 /** Players one post, comment or message can notify. */
 export const MENTION_MAX = 10;
 
 /** Longest search the picker sends while a name is typed after `@`. */
 export const MENTION_QUERY_MAX = 32;
-
-/** Longest name kept in a stored mention. */
-const NAME_MAX = 64;
 
 const STEAM_ID_RE = /^7656\d{13}$/u;
 
@@ -37,12 +36,7 @@ const CODE_SPLIT_RE = /(```[\s\S]*?```|`[^`\n]*`)/u;
 const MENTION_RE =
 	/@\[((?:\\.|[^\\\]\n]){1,160})\]\(\/u\/(7656\d{13})\)|(^|[^A-Za-z0-9_/[`\\])@([A-Za-z0-9_]{1,32})(?![A-Za-z0-9_])/gu;
 
-/** Characters a name escapes inside the link label. */
-const LABEL_ESCAPE_RE = /[\\[\]*_`~<>|]/gu;
 const LABEL_UNESCAPE_RE = /\\(.)/gu;
-const CONTROL_RE = /[\p{Cc}\p{Cf}]+/gu;
-const SPACES_RE = /\s+/gu;
-
 /** One mention in a text. */
 export type Mention =
 	| {
@@ -64,21 +58,6 @@ export const mentionKey = (mention: Mention): string =>
 	mention.kind === "account"
 		? mention.steamId
 		: `@${mention.handle.toLowerCase()}`;
-
-/** A name as one plain line, short enough for a mention. */
-export function mentionName(name: string): string {
-	return name
-		.replace(CONTROL_RE, "")
-		.replace(SPACES_RE, " ")
-		.trim()
-		.slice(0, NAME_MAX);
-}
-
-/** The stored mention of a player: `@[Name](/u/<SteamID64>)`. */
-export function mentionToken(name: string, steamId: string): string {
-	const label = mentionName(name) || steamId;
-	return `@[${label.replace(LABEL_ESCAPE_RE, "\\$&")}](/u/${steamId})`;
-}
 
 /**
  * Rewrites every mention outside code. `replace` returns the new text of the

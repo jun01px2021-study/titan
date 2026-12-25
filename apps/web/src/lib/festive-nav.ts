@@ -1,4 +1,4 @@
-import { defaultSantaSchedule } from "@hype/contracts/secret-santa";
+import { defaultSantaSchedule } from "@hype/contracts/secret-santa-schedule";
 import type { Route } from "next";
 
 /**

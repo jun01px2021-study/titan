@@ -1,7 +1,7 @@
 import {
 	defaultFeatureFlags,
 	type FeatureFlags,
-} from "@hype/contracts/flag-registry";
+} from "@hype/contracts/flag-keys";
 import type { SavedStaffAccess } from "@hype/contracts/staff-access";
 import type { StaffQueues } from "@hype/contracts/staff-queues";
 import type { Route } from "next";

@@ -1,7 +1,7 @@
 /**
  * Secret Santa (`/secret-santa`, `/api/secret-santa/*`): limits, stages and
- * the response types the web reads. Type imports only: client components take
- * the constants from here without pulling zod into the page.
+ * the response types the web reads. No zod: client components take the
+ * constants from here without pulling it into the page.
  *
  * How it works: any signed-in player joins by putting a gift in (the items
  * leave their inventory into a sealed parcel). Players who are waiting are
@@ -9,13 +9,21 @@
  * `signupClosesAt` (24 Dec, 23:00 UTC), parcels open on 25 Dec.
  */
 import type { ItemCopyView } from "./item-copy";
+import {
+	defaultSantaSchedule,
+	type SantaSchedule,
+} from "./secret-santa-schedule";
+
+export {
+	defaultSantaSchedule,
+	SANTA_OPEN_DAYS,
+	type SantaSchedule,
+} from "./secret-santa-schedule";
 
 /** Items in one gift. */
 export const SANTA_GIFT_MAX_ITEMS = 5;
 /** Card message that travels with the parcel. */
 export const SANTA_CARD_MAX = 500;
-/** Unopened parcels are delivered this many days after opening day. */
-export const SANTA_OPEN_DAYS = 30;
 
 /** Drawn wrapping papers (cosmetic only). */
 export const SANTA_PAPERS = [
@@ -50,17 +58,6 @@ export const SANTA_STAGES = [
 ] as const;
 export type SantaStage = (typeof SANTA_STAGES)[number];
 
-/** Every stage time of one event, ISO strings in UTC. */
-export interface SantaSchedule {
-	/** Unopened parcels are delivered to their recipients. */
-	deliverAt: string;
-	/** Recipients can open their parcel. */
-	opensAt: string;
-	/** Joining closes; the last match runs. */
-	signupClosesAt: string;
-	/** Joining opens. */
-	signupOpensAt: string;
-}
 export const SANTA_SCHEDULE_KEYS = [
 	"signupOpensAt",
 	"signupClosesAt",
@@ -75,25 +72,6 @@ export const SANTA_SCHEDULE_LABELS: Record<SantaScheduleKey, string> = {
 	signupClosesAt: "Joining closes, last match",
 	signupOpensAt: "Joining opens",
 };
-
-const HOUR_MS = 3_600_000;
-const DAY_MS = 24 * HOUR_MS;
-
-/**
- * The schedule of a year, in UTC: joining opens on 1 Dec at 00:00 and closes
- * on 24 Dec at 23:00 (the last match), gifts open on 25 Dec at 00:00, and
- * unopened ones are delivered SANTA_OPEN_DAYS later.
- */
-export function defaultSantaSchedule(year: number): SantaSchedule {
-	const dec = (day: number, hour = 0) => Date.UTC(year, 11, day, hour);
-	const iso = (ms: number) => new Date(ms).toISOString();
-	return {
-		deliverAt: iso(dec(25) + SANTA_OPEN_DAYS * DAY_MS),
-		opensAt: iso(dec(25)),
-		signupClosesAt: iso(dec(24, 23)),
-		signupOpensAt: iso(dec(1)),
-	};
-}
 
 /** The stage a schedule puts an active event in at `now` (ms). */
 export function santaStageAt(schedule: SantaSchedule, now: number): SantaStage {

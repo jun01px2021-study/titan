@@ -1,5 +1,5 @@
 import type { Role } from "@hype/auth/role-rank";
-import type { FeatureFlagKey } from "@hype/contracts/flag-registry";
+import type { FeatureFlagKey } from "@hype/contracts/flag-keys";
 import type { LucideIcon } from "lucide-react";
 import type { Route } from "next";
 

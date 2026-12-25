@@ -7,7 +7,7 @@ import { normalizeQuality } from "@hype/contracts/items";
 import {
 	type WeaponClass,
 	weaponClassOf,
-} from "@hype/contracts/weapon-loadout";
+} from "@hype/contracts/weapon-classes";
 
 import type { PreviewItem } from "./preview-data";
 

@@ -26,20 +26,12 @@ import {
 } from "./item-details";
 import { weaponWearSchema } from "./weapon-wear-schema";
 
-/** TF2's classes as TFClassType numbers, in the loadout screen's order. */
-export const WEAPON_CLASSES = [
-	{ classType: 1, id: "scout", name: "Scout" },
-	{ classType: 3, id: "soldier", name: "Soldier" },
-	{ classType: 7, id: "pyro", name: "Pyro" },
-	{ classType: 4, id: "demoman", name: "Demoman" },
-	{ classType: 6, id: "heavy", name: "Heavy" },
-	{ classType: 9, id: "engineer", name: "Engineer" },
-	{ classType: 5, id: "medic", name: "Medic" },
-	{ classType: 2, id: "sniper", name: "Sniper" },
-	{ classType: 8, id: "spy", name: "Spy" },
-] as const;
-export type WeaponClass = (typeof WEAPON_CLASSES)[number];
-export type WeaponClassId = WeaponClass["id"];
+export {
+	WEAPON_CLASSES,
+	type WeaponClass,
+	type WeaponClassId,
+	weaponClassOf,
+} from "./weapon-classes";
 
 /** The weapon slots a custom weapon replaces: TF2's slot numbers. */
 export const LOADOUT_WEAPON_SLOTS = [
@@ -47,9 +39,6 @@ export const LOADOUT_WEAPON_SLOTS = [
 	{ label: "Secondary", slot: 1 },
 	{ label: "Melee", slot: 2 },
 ] as const;
-
-export const weaponClassOf = (classType: number): WeaponClass | undefined =>
-	WEAPON_CLASSES.find((c) => c.classType === classType);
 
 export const weaponSlotLabel = (slot: number): string =>
 	LOADOUT_WEAPON_SLOTS.find((s) => s.slot === slot)?.label ?? "Weapon";

@@ -2,7 +2,7 @@ import { hasRole } from "@hype/auth/role-rank";
 import {
 	defaultFeatureFlags,
 	type FeatureFlags,
-} from "@hype/contracts/flag-registry";
+} from "@hype/contracts/flag-keys";
 import type { SavedStaffAccess } from "@hype/contracts/staff-access";
 
 import { pageMinRole } from "./admin-access";

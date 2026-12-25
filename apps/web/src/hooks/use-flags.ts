@@ -4,7 +4,7 @@ import type { FeatureSwitches } from "@hype/contracts/feature-switches";
 import {
 	defaultFeatureFlags,
 	type FeatureFlags,
-} from "@hype/contracts/flag-registry";
+} from "@hype/contracts/flag-keys";
 import { useQuery } from "@tanstack/react-query";
 import { useIsMinor } from "@/components/age/use-minor";
 import { useHydrated } from "@/hooks/use-hydrated";

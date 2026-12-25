@@ -6,7 +6,7 @@
  */
 import { plainPlayerName } from "@hype/contracts/colour-codes";
 import { htmlToPlainText } from "@hype/contracts/html-text";
-import { mentionName, mentionToken } from "@hype/contracts/mentions";
+import { mentionName, mentionToken } from "@hype/contracts/mention-token";
 import { replyHref } from "./reply-href";
 
 /** Characters of a reply that a quote keeps. */

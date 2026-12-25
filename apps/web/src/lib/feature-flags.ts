@@ -6,7 +6,7 @@ import {
 	defaultFeatureFlags,
 	type FeatureFlags,
 	overlayFeatureFlags,
-} from "@hype/contracts/flag-registry";
+} from "@hype/contracts/flag-keys";
 import { cache } from "react";
 
 import { apiGetPublic } from "./api";

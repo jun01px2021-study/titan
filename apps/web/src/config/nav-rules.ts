@@ -9,7 +9,7 @@ import {
 import {
 	defaultFeatureFlags,
 	type FeatureFlags,
-} from "@hype/contracts/flag-registry";
+} from "@hype/contracts/flag-keys";
 
 import { tabAt } from "@/components/social/feed-tabs";
 
