@@ -102,6 +102,15 @@
 	border-radius: 1px;
 	box-shadow: 0 0 0.5em oklch(0.8 0.14 205 / 0.5);
 }
+/* At night a long name is as blue as the windows: they are dimmed behind it. */
+.dark .flair-plate--theme-carrier-down::before {
+	background: repeating-linear-gradient(
+		90deg,
+		oklch(0.9 0.12 205 / 0.34) 0 9%,
+		transparent 9% 17%
+	);
+	box-shadow: 0 0 0.5em oklch(0.8 0.14 205 / 0.25);
+}
 
 @media (prefers-reduced-motion: no-preference) {
 	.flair-frame--theme-carrier-down::before,

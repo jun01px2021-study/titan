@@ -28,6 +28,7 @@
 }
 .dark .flair-plate--theme-skull-island {
 	--pt-paper: oklch(0.17 0.026 200);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 78%, transparent);
 }
 .flair-frame--theme-skull-island {
 	--day: url("/themes/skull-island/frame.webp");
@@ -94,6 +95,15 @@
 		closest-side,
 		oklch(0.86 0.22 142 / 0.75),
 		oklch(0.7 0.2 145 / 0.25) 60%,
+		transparent
+	);
+}
+/* At night the name is light, and a long one reaches the glow. */
+.dark .flair-plate--theme-skull-island::before {
+	background: radial-gradient(
+		closest-side,
+		oklch(0.86 0.22 142 / 0.34),
+		oklch(0.7 0.2 145 / 0.16) 60%,
 		transparent
 	);
 }

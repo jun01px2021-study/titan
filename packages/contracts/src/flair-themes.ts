@@ -82,6 +82,13 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 	),
 	flairItem(
 		"theme",
+		"theme-sawmill",
+		"Sawmill in the Rain",
+		"Rain you can almost hear, and a crow on the roof that has had enough of it. Now and then the big saw starts, and a log goes through.",
+		{ animated: true, quality: "Legendary" }
+	),
+	flairItem(
+		"theme",
 		"theme-midnight",
 		"Midnight Over Upward",
 		"The tower clock strikes twelve and the whole valley lights up. Fireworks burst behind the mine, string lights glow and the scene moves with you.",
@@ -94,60 +101,51 @@ export const THEME_FLAIR: readonly FlairItem[] = [
 		"The rocket stands on its pad in the steam and the warning lights turn red. Then the engine lights up the desert and it goes up through the clouds.",
 		{ animated: true, quality: "Mythic" }
 	),
-];
-
-const COMING = "Not out yet";
-
-/**
- * Themes on the site and not out yet: no list, shop or item has them. Only
- * their own address shows one (`/u/<steamId>?try=<id>`), so that its look is
- * checked on the live site first. A theme comes out by moving to THEME_FLAIR,
- * without its `event`, and its set getting store ids in ./site-items.
- */
-export const COMING_THEMES: readonly FlairItem[] = [
+	flairItem(
+		"theme",
+		"theme-smissmas-eve",
+		"Smissmas Eve",
+		"The lights come on house by house, up to the star on the tower. Snow falls, a present hops and the present train crosses the trestle.",
+		{ animated: true, quality: "Mythic" }
+	),
 	flairItem(
 		"theme",
 		"theme-skull-island",
 		"Skull Island",
 		"Green light wakes behind the eyes of Merasmus' island. Bats leave its mouth, and now and then a portal opens between the teeth.",
-		{ animated: true, event: COMING, quality: "Mythic" }
+		{ animated: true, quality: "Mythic" }
 	),
 	flairItem(
 		"theme",
 		"theme-carrier-down",
 		"Carrier Down",
 		"Gray Mann's carrier lies burning behind Coal Town. The last lights stutter in its windows, and something inside still blows up.",
-		{ animated: true, event: COMING, quality: "Mythic" }
-	),
-	flairItem(
-		"theme",
-		"theme-smissmas-eve",
-		"Smissmas Eve",
-		"The lights come on house by house, up to the star on the tower. Snow falls, a present hops and the present train crosses the trestle.",
-		{ animated: true, event: COMING, quality: "Mythic" }
+		{ animated: true, quality: "Mythic" }
 	),
 	flairItem(
 		"theme",
 		"theme-space-base",
 		"Space Base",
 		"A quiet base on a rock without air, until the meteors come down. One hits close, and the lamps stutter back on.",
-		{ animated: true, event: COMING, quality: "Mythic" }
+		{ animated: true, quality: "Mythic" }
 	),
 	flairItem(
 		"theme",
 		"theme-hydro",
 		"Hydro Thunderstorm",
 		"Rain over the dam and one lamp in the wind. Then lightning finds the rod, and for a blink you see all of it.",
-		{ animated: true, event: COMING, quality: "Mythic" }
-	),
-	flairItem(
-		"theme",
-		"theme-sawmill",
-		"Sawmill in the Rain",
-		"Rain you can almost hear, and a crow on the roof that has had enough of it. Now and then the big saw starts, and a log goes through.",
-		{ animated: true, event: COMING, quality: "Legendary" }
+		{ animated: true, quality: "Mythic" }
 	),
 ];
+
+/**
+ * Themes on the site and not out yet: no list, shop or item has them. Only
+ * their own address shows one (`/u/<steamId>?try=<id>`), so that its look is
+ * checked on the live site first. A theme waits here with `event: "Not out yet"`
+ * and comes out by moving to THEME_FLAIR without it, and its set getting store
+ * ids in ./site-items.
+ */
+export const COMING_THEMES: readonly FlairItem[] = [];
 
 /** Every theme the site can draw. */
 export const DRAWN_THEMES: readonly FlairItem[] = [

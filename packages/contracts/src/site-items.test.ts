@@ -88,6 +88,24 @@ describe("site items", () => {
 		expect(
 			siteItemLegacyId({ id: "theme-egypt-sandstorm", source: "flair" })
 		).toBe(10_091);
+		expect(
+			siteItemLegacyId({ id: "theme-smissmas-eve", source: "flair" })
+		).toBe(10_097);
+		expect(
+			siteItemLegacyId({ id: "theme-skull-island", source: "flair" })
+		).toBe(10_103);
+		expect(
+			siteItemLegacyId({ id: "theme-carrier-down", source: "flair" })
+		).toBe(10_109);
+		expect(siteItemLegacyId({ id: "theme-space-base", source: "flair" })).toBe(
+			10_115
+		);
+		expect(siteItemLegacyId({ id: "theme-hydro", source: "flair" })).toBe(
+			10_121
+		);
+		expect(siteItemLegacyId({ id: "theme-sawmill", source: "flair" })).toBe(
+			10_127
+		);
 	});
 	test("a full first block goes on in the second, on nobody else's ids", () => {
 		expect(siteLegacyIdAt("flair", 199)).toBe(4499);

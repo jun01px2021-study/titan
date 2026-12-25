@@ -341,6 +341,18 @@ export const SITE_FLAIR_IDS: readonly string[] = [
 	...themePieces("badwater-sundown"),
 	"theme-egypt-sandstorm",
 	...themePieces("egypt-sandstorm"),
+	"theme-smissmas-eve",
+	...themePieces("smissmas-eve"),
+	"theme-skull-island",
+	...themePieces("skull-island"),
+	"theme-carrier-down",
+	...themePieces("carrier-down"),
+	"theme-space-base",
+	...themePieces("space-base"),
+	"theme-hydro",
+	...themePieces("hydro"),
+	"theme-sawmill",
+	...themePieces("sawmill"),
 ];
 
 interface LegacyIdBlock {

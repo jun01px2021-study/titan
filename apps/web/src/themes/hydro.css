@@ -116,6 +116,15 @@
 	);
 	opacity: 0;
 }
+/* At night the name is light too, so the flash is a low one. */
+.dark .flair-plate--theme-hydro::before {
+	background: linear-gradient(
+		100deg,
+		transparent 52%,
+		oklch(0.9 0.05 255 / 0.18) 82%,
+		transparent
+	);
+}
 
 @media (prefers-reduced-motion: no-preference) {
 	.flair-frame--theme-hydro::before {

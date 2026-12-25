@@ -13,6 +13,8 @@
 }
 .flair-plate--theme-smissmas-eve {
 	--train: url("/themes/smissmas-eve/train-west-day.webp");
+	--train-on: 0.17;
+	--veil-end: color-mix(in srgb, var(--pt-paper) 86%, transparent);
 	--pt-paper: oklch(0.975 0.014 20);
 	--day: url("/themes/smissmas-eve/plate-day.webp");
 	--night: url("/themes/smissmas-eve/plate-night.webp");
@@ -29,6 +31,8 @@
 }
 .dark .flair-plate--theme-smissmas-eve {
 	--train: url("/themes/smissmas-eve/train-west-night.webp");
+	--train-on: 1;
+	--veil-end: var(--veil);
 	--pt-paper: oklch(0.17 0.04 262);
 }
 .flair-frame--theme-smissmas-eve {
@@ -89,7 +93,8 @@
 	background:
 		url("/themes/smissmas-eve/snow-1.webp") 0 0 / var(--tile) var(--tile);
 }
-/* The name stands on the left of a plate: the train comes from the right. */
+/* The name stands on the left of a plate: the train comes from the right. A long
+ * name reaches that end too, so by day the dark train is faint in the snow. */
 .flair-plate--theme-smissmas-eve::before {
 	position: absolute;
 	right: -4%;
@@ -97,6 +102,7 @@
 	height: 66%;
 	aspect-ratio: 10;
 	background: var(--train) center / contain no-repeat;
+	opacity: var(--train-on);
 	transform: translateX(62%);
 }
 
@@ -114,11 +120,11 @@
 /* In at the right end, and gone in the snow before it reaches the name. */
 @keyframes smissmas-train {
 	0% {
-		opacity: 1;
+		opacity: var(--train-on);
 		transform: translateX(104%);
 	}
 	48% {
-		opacity: 1;
+		opacity: var(--train-on);
 	}
 	60%,
 	to {

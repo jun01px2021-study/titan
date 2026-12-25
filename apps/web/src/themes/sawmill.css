@@ -111,7 +111,8 @@
 	background: url("/themes/sawmill/snow-1.webp") 0 0 / var(--tile) var(--tile);
 	opacity: 0.6;
 }
-/* The name stands on the left of a plate: half a blade is on the right. */
+/* The name stands on the left of a plate: half a blade is on the right. A long
+ * name runs over it, so by day the dark blade is faint. */
 .flair-plate--theme-sawmill::before {
 	position: absolute;
 	top: 12%;
@@ -119,6 +120,9 @@
 	height: 176%;
 	aspect-ratio: 1;
 	background: var(--blade) center / contain no-repeat;
+	opacity: 0.18;
+}
+.dark .flair-plate--theme-sawmill::before {
 	opacity: 0.85;
 }
 

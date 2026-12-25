@@ -13,6 +13,7 @@
 }
 .flair-plate--theme-space-base {
 	--pt-paper: oklch(0.975 0.004 250);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 84%, transparent);
 	--day: url("/themes/space-base/plate-day.webp");
 	--night: url("/themes/space-base/plate-night.webp");
 }
@@ -102,13 +103,14 @@
 	transform: rotate(-30deg) translateX(-110%);
 	transform-origin: 0 50%;
 }
-/* By day a name plate is light: there the meteor is dark. */
+/* By day a name plate is light: there the meteor is dark. It is faint, and
+ * the veil is thicker here, as a long name reaches this end. */
 .flair-plate--theme-space-base::after {
 	--far: -190%;
-	background: linear-gradient(90deg, #2b3648, #5d7396 12%, #8ba2c800);
+	background: linear-gradient(90deg, #2b364866, #5d739659 12%, #8ba2c800);
 }
 .dark .flair-plate--theme-space-base::after {
-	background: linear-gradient(90deg, #fff, #cfe4ff 12%, #96beff00);
+	background: linear-gradient(90deg, #ffffff80, #cfe4ff66 12%, #96beff00);
 }
 
 @media (prefers-reduced-motion: no-preference) {
