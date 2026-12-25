@@ -17,7 +17,8 @@ name: CI
 # A push to main gets its machines first (#966). Its jobs never wait in a line;
 # the other regular heavy work takes turns in ten lines shared by all workflows,
 # one job each, so about half of the 20 machines are left for the jobs of a push:
-#   side-1, side-2                 pictures: web-shots, web-speed, theme-art
+#   side-1                         web-shots alone, so a proof picture never waits for art
+#   side-2                         web-speed, theme-art
 #   side-3 to side-8               tests: hand-started runs of this file, try, e2e-one
 #   game-server-tests-1, -2        the tests on a real game server
 # A new heavy workflow joins one of these lines (`concurrency` with `queue: max`).
@@ -685,14 +686,12 @@ jobs:
         with: { sbom: "${{ runner.temp }}/sbom/hype-discord-bot.cdx.json", only-fixed: true, severity-cutoff: high, output-format: table }
 
   # The release images of a push to main, built next to its checks: a green
-  # commit always has them and no commit builds them twice (#991). They start when
-  # the two minutes of `audit` are over, passed or not: the type check, the tests
-  # and the build get the free machines first, and the images are still ready
-  # before the last test ends (#966).
+  # commit always has them and no commit builds them twice (#991). They start with
+  # the checks: the box loads them (about 3 minutes) while the tests still run.
+  # After `audit` they came last, and the release waited for them (#966).
   images:
     name: Release images
-    needs: audit
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/release-images.yml
 
   # The deploy signal (autoship, #991). Biome, scans, full-only suites: CI OK.

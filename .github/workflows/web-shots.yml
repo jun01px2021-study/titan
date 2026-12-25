@@ -49,10 +49,10 @@ permissions:
 
 jobs:
   shots:
-    # Main's checks get the machines first: pictures take turns in the lines side-1
-    # and side-2, shared with web-speed and theme-art (list in ci.yml, #966).
+    # Main's checks get the machines first: one at a time, in a line of its own that
+    # theme pictures cannot fill (list in ci.yml, #966).
     concurrency:
-      group: side-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '2') || endsWith(github.run_number, '4') || endsWith(github.run_number, '6') || endsWith(github.run_number, '8')) && 1 || 2 }}
+      group: side-1
       queue: max
     # `gpu` needs a machine with a graphics card: GitHub's Macs have one.
     runs-on: ${{ contains(inputs.options, 'gpu') && 'macos-latest' || 'ubuntu-latest' }}
