@@ -31,6 +31,7 @@
 // door.sp lets only signed-up players in for the first minutes of an event (#385).
 // netlimits.sp keeps values in the range TF2 can send, so the console stays readable (#1580).
 // challenge.sp changes an empty server to the map and mission of a Challenge now request (#1894).
+// botred.sp moves bots to RED on maps where every player must join RED (#173).
 // voicechat.sp switches voice chat between players (#1919).
 // voicelines.sp precaches a listed voice line when it first plays (#1579).
 //
@@ -47,6 +48,7 @@
 #define TITAN_AFK_WATCH
 #include <titan/afk>
 #include <titan/botname>
+#include <titan/legends>
 #define REQUIRE_PLUGIN
 #include <sdktools>
 #include <sdkhooks>
@@ -62,6 +64,7 @@
 #include <titan/common/fit>
 #include <titan/common/loading>
 #include <titan/common/entity>
+#include <titan/common/tf2>
 #include <titan/site>
 #include <titan/common/number>
 #include <titan/common/string>
@@ -119,6 +122,7 @@
 #include "titan-server/botquota.sp"
 #include "titan-server/setspawn.sp"
 #include "titan-server/teamguard.sp"
+#include "titan-server/botred.sp"
 #include "titan-server/afkvotes.sp"
 #include "titan-server/votetally.sp"
 #include "titan-server/reserved.sp"
@@ -184,6 +188,7 @@ public void OnPluginStart()
 	BotQuota_Init();
 	Setspawn_Init();
 	TeamGuard_Init();
+	BotRed_Init();
 	AfkVotes_Init();
 	Staged_Init();
 	Reserved_Init();
@@ -264,6 +269,7 @@ public void OnMapEnd()
 	Template_OnMapEnd();
 	Tf2Update_OnMapEnd();
 	BotQuota_OnMapEnd();
+	BotRed_OnMapEnd();
 }
 
 public void OnGameFrame()

@@ -1697,6 +1697,14 @@
 			"plugin": "titan-server"
 		},
 		{
+			"default": "1",
+			"description": "Bots that spawn on BLU move to RED without a death, next to a random RED teammate (#173): 0 = off, 1 = only while mp_humans_must_join_team is red, 2 = on every map. Never in MvM.",
+			"max": "2",
+			"min": "0",
+			"name": "titan_bots_red",
+			"plugin": "titan-server"
+		},
+		{
 			"default": "2",
 			"description": "Last free slots kept for Titan+ members and staff (0 = off).",
 			"max": "16",
