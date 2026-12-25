@@ -49,6 +49,7 @@ const messages = "/api/social/messages";
 const groups = "/api/social/group-chats";
 const settings = "/api/core/player-settings";
 const switches = "/api/core/settings/notifications";
+const gifts = "/api/inventory/found";
 
 const text = (words) => `${words} ${MARK}`;
 const say = (who, path, words) =>
@@ -176,8 +177,17 @@ const unreadRows = (tab) =>
 		.map((one) => one.innerText.match(/(\\d+)\\+?\\s*unread/u)?.[1])
 		.filter(Boolean).sort().join(",")`);
 
-/** The website in Chrome, signed in as one demo player. */
+/**
+ * The website in Chrome, signed in as one demo player. New gifts count as seen
+ * first: their window opens over the page and takes the next click.
+ */
 async function website(chrome, who, path) {
+	const { items } = await call(who, "GET", gifts);
+	if (items.length > 0) {
+		await call(who, "POST", `${gifts}/seen`, {
+			ids: items.map(({ id }) => id),
+		});
+	}
 	const tab = await connect(await chrome.open("about:blank"));
 	await tab.send("Network.setCookie", {
 		expires: who.cookie.expires,
