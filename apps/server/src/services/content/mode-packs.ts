@@ -59,7 +59,8 @@ const AMPLIFIER_SOURCES = ["Amplifier.sp", "Amplifier/"] as const;
 /**
  * Mann vs Machine. The maps are the packs maps-mvm and maps-ma. The missions
  * name most files, and the lists below follow them (scripts/game/
- * mvm-assets.test.ts). The robot models of the old servers are in no list, so
+ * mvm-assets.test.ts); ma-music-files.txt has our copies of Machine Attacks
+ * music. The robot models of the old servers are in no list, so
  * published files stay.
  */
 export const MVM_PACK: ModePack = {
@@ -69,7 +70,11 @@ export const MVM_PACK: ModePack = {
 	excludePacks: ["core"],
 	keepPublished: true,
 	key: "mode-mvm",
-	lists: ["custom/mvm/mission-assets.txt", "custom/mvm/mode-mvm-additions.txt"],
+	lists: [
+		"custom/mvm/mission-assets.txt",
+		"custom/mvm/mode-mvm-additions.txt",
+		"server/ma-music-files.txt",
+	],
 	mapConfigs: [],
 	mapPrefixes: [],
 	name: "Mann vs Machine",
@@ -173,6 +178,10 @@ export const MODE_PACKS: readonly ModePack[] = [
 			"materials/models/predatorcz/amnesia/",
 			"models/predatorcz/amnesia/",
 		],
+		// The source writes its overlays without `materials/` and an extension,
+		// which the build does not take for a file. The list of the files on the
+		// server's disk has them in full (titantf/titan#2076).
+		lists: ["server/slender-files.txt"],
 		mapConfigs: ["slender/slender_.cfg"],
 		mapPrefixes: [],
 		name: "Slender Fortress",

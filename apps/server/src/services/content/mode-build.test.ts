@@ -106,6 +106,10 @@ describe("MODE_PACKS", () => {
 		for (const [path, from] of [
 			["materials/color/white.vtf", "custom/mvm/mode-mvm-additions.txt"],
 			[
+				"sound/titan/ma_music_ep15/ma_music_ep15_1.mp3",
+				"server/ma-music-files.txt",
+			],
+			[
 				"models/buildables/amplifier_test/amplifier.mdl",
 				"server/plugins/Amplifier.sp",
 			],
@@ -138,6 +142,21 @@ describe("MODE_PACKS", () => {
 				"sound/prophunt/snaaake.mp3",
 			])
 		);
+	});
+	test("Slender Fortress takes the overlays on the server's disk (#2076)", async () => {
+		const [mode] = selectModePacks("mode-sf2");
+		const { refs } = await readModeReferences(mode as ModePack, {
+			game: GAME,
+			mapConfigs: MAP_CONFIGS,
+			sourcemod: join(GAME, "tf/addons/sourcemod"),
+		});
+		for (const name of ["ghostcamera", "newcamerahud_3", "nofilmgrain"]) {
+			for (const extension of ["vmt", "vtf"]) {
+				expect(
+					refs.get(`materials/overlays/slender/${name}.${extension}`)
+				).toBe("game/server/slender-files.txt");
+			}
+		}
 	});
 	test("selects by key, or all", () => {
 		expect(selectModePacks("all")).toEqual(MODE_PACKS);

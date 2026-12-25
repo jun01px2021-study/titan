@@ -107,6 +107,8 @@ test("extractListRefs takes the file of each row of a file list", () => {
 				"mvm_x\t0a1b\t12\ttitan\tscripts/items/mvm_x.txt",
 				"mvm_x\t0a1b\t12\ttitan\tmaterials/../secret.vmt",
 				"mvm_y\t0a1b\t12\towner/repo@c0de\tmodels/bot.mdl",
+				// Sounds below sound/: the map's own one first, then ours.
+				"mvm_y\tma/one.wav\t103.50\t0a1b\ttitan/ma/one.mp3",
 				"",
 			].join("\n")
 		)
@@ -114,6 +116,7 @@ test("extractListRefs takes the file of each row of a file list", () => {
 		"materials/hud/icon.vmt",
 		"materials/hud/new.vtf",
 		"models/bot.mdl",
+		"sound/titan/ma/one.mp3",
 	]);
 });
 

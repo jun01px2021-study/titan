@@ -134,7 +134,8 @@ export const extractAssetRefs = (text: string): string[] =>
  * Asset paths in a tab-separated file list of this repo
  * (`game/custom/mvm/*.txt`), one file a line, `#` for comments. A row's file
  * is its last cell that is an asset path, since a cell before it can hold the
- * path at the source. Rows that say `map` (packed inside the map) or
+ * path at the source. A row without one can name its sound below `sound/`, as
+ * the game does (`game/server/ma-music-files.txt`). Rows that say `map` (packed inside the map) or
  * `missing: <why>` are left out.
  */
 export function extractListRefs(text: string): string[] {
@@ -147,12 +148,13 @@ export function extractListRefs(text: string): string[] {
 		) {
 			continue;
 		}
-		const path = cells.findLast(
-			(cell) =>
-				TOP_DIR_RE.test(cell) &&
-				ASSET_EXT_RE.test(cell) &&
-				!UNSAFE_RE.test(cell)
+		const named = cells.filter(
+			(cell) => ASSET_EXT_RE.test(cell) && !UNSAFE_RE.test(cell)
 		);
+		const sound = named.findLast((cell) => SOUND_EXT_RE.test(cell));
+		const path =
+			named.findLast((cell) => TOP_DIR_RE.test(cell)) ??
+			(sound && `sound/${sound}`);
 		if (path) {
 			refs.add(path);
 		}
