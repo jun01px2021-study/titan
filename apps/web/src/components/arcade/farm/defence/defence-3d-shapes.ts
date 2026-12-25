@@ -11,7 +11,7 @@ import type * as Three from "three";
 
 import { disposeClone, type FarmModels } from "../farm-3d-models";
 import type { FarmPiece } from "../farm-3d-spec";
-import { HIDDEN_PARTS } from "./defence-3d-spec";
+import { HIDDEN_PARTS, SOLID_PARTS } from "./defence-3d-spec";
 
 type Kit = typeof Three;
 
@@ -133,6 +133,10 @@ function patchesOf({ geometry, material }: Three.Mesh): Patch[] {
 	for (const group of groups) {
 		const wears = list[group.materialIndex ?? 0] ?? list[0];
 		if (wears && !HIDDEN_PARTS.test(wears.name)) {
+			if (SOLID_PARTS.test(wears.name)) {
+				wears.transparent = false;
+				wears.depthWrite = true;
+			}
 			patches.push({
 				end: Math.min(count, group.start + group.count),
 				material: wears,

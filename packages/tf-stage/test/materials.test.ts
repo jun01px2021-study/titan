@@ -109,6 +109,20 @@ describe("an item's surface", () => {
 		expect(plain.material.color.getHex()).toBe(0xff_ff_ff);
 	});
 
+	test("only a blended one lets what is behind it show", () => {
+		const depth = (userData: Record<string, unknown>) => {
+			const { material } = meshOf(userData);
+			// As the GLB loader leaves a file that says "blend".
+			material.transparent = true;
+			material.depthWrite = false;
+			tfSurface(THREE, material);
+			return [material.transparent, material.depthWrite];
+		};
+		expect(depth({ rn_alpha: "test" })).toEqual([false, true]);
+		expect(depth({})).toEqual([false, true]);
+		expect(depth({ rn_alpha: "blend" })).toEqual([true, false]);
+	});
+
 	test("tfSurface tints a masked one through its alpha, not all over", () => {
 		const masked = meshOf({ rn_mask: true, rn_tint: "#ff0000" }).material;
 		tfSurface(THREE, masked);

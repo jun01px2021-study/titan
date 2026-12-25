@@ -118,7 +118,9 @@ function applyPaintMask(
 }
 
 /** An unmasked material: alpha test or blend as marked, its own tint laid
- * over its colour. One TF2 tints is painted all over: the paint takes the
+ * over its colour. What is not blended hides what is behind it: a file that
+ * says "blend" loads without that, and soil or glass drawn later would paint
+ * over its leaves. One TF2 tints is painted all over: the paint takes the
  * tint's place. */
 function applyOwnLook(
 	THREE: typeof Three,
@@ -129,9 +131,11 @@ function applyOwnLook(
 	if (extras.rn_alpha === "test") {
 		material.transparent = false;
 		material.alphaTest = 0.5;
+		material.depthWrite = true;
 		material.needsUpdate = true;
 	} else if (extras.rn_alpha !== "blend") {
 		material.transparent = false;
+		material.depthWrite = true;
 	}
 	const tint = ownTint(extras);
 	if (tint !== undefined) {

@@ -73,6 +73,8 @@ const smallPumpkin = (at: Vec, height: number, turn: number): FarmPiece => ({
 	at,
 	height,
 	model: SMALL_PUMPKIN,
+	// Its own skin is pale: next to the big ones it read as a peach.
+	paint: "#b08e50",
 	turn,
 });
 
@@ -253,8 +255,12 @@ export const CROP_LOOKS: Readonly<Record<DefenceCropId, Levels>> = {
 	],
 };
 
-/** The parts of a model that are only a beam or a glow in the game. */
-export const HIDDEN_PARTS = /laser/i;
+/** The parts of a model that are only a beam, a glow or clear glass in the
+ * game. */
+export const HIDDEN_PARTS = /laser|urinejar_glass/i;
+
+/** The parts the game shows through glass: without it they are solid. */
+export const SOLID_PARTS = /urinejar_urine/i;
 
 /* --------------------------------- robots --------------------------------- */
 
@@ -421,10 +427,11 @@ export const BARN_DEBRIS: readonly (FarmPiece & { from: number })[] = [
 	},
 ];
 
-/** The sign the robots come in under, stretched over all five lanes: its
- * height and its width across the lanes, in metres. */
+/** The sign the robots come in under, stretched over all five lanes, behind
+ * the ones that wait so its beam hides none of them: its height and its width
+ * across the lanes, in metres. */
 export const DEFENCE_GATE = {
-	at: [10.55, 0, 3.75] as Vec,
+	at: [12.9, 0, 3.75] as Vec,
 	height: 3,
 	model: "props_farm/gate_sign001",
 	width: 8.1,
