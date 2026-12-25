@@ -14,6 +14,10 @@ const IN_LISTS = '[data-flair-context="list"]';
 /** After a comma that starts a new selector, not one inside brackets. */
 const NEXT_SELECTOR = /,\s*(?=\[|\.)(?![^()]*\))/;
 
+/** The keyframes that play a sheet, and the one property each sets. */
+const SHEET_KEYFRAMES =
+	/@keyframes (look-rows?) \{\s*to \{\s*([\w-]+):[^;]*;\s*\}\s*\}/g;
+
 /** Every selector that holds something in a list still. */
 const heldStill = (sheet: string): string[] =>
 	[
@@ -36,6 +40,18 @@ describe("avatars move in lists too (#1996)", () => {
 		for (const selector of held) {
 			expect(selector).toContain(":not(.flair-avatar *");
 		}
+	});
+
+	test("what plays a sheet only moves a layer: no style work per frame", () => {
+		const sheet = readFileSync(join(STYLES, "flair-motion.css"), "utf8");
+		const moved = [...sheet.matchAll(SHEET_KEYFRAMES)].map(([, name, set]) => [
+			name,
+			set,
+		]);
+		expect(moved).toEqual([
+			["look-row", "transform"],
+			["look-rows", "translate"],
+		]);
 	});
 });
 

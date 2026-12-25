@@ -53,25 +53,25 @@
 		.flair-anim *,
 		.flair-effect i,
 		.item-frame,
-		.look-motion,
 		.market-tape-row,
 		.rm-ember,
 		.rm-flake,
 		.streak-fire,
-		.tl-reel,
-		.unusual-film
+		.tl-reel
 	),
 :root[data-lite] .flair-anim::before,
 :root[data-lite] .flair-anim::after,
 :root[data-lite] .item-frame::after,
 :root[data-lite] .item-tip-art::after,
+:root[data-lite] .look-motion::before,
 :root[data-lite] .shiny-mark::before,
 :root[data-lite] .streak-fire::before,
 :root[data-lite] .streak-fire::after,
 :root[data-lite] [class*="--theme-"]::before,
 :root[data-lite] [class*="--theme-"]::after,
 :root[data-lite] .theme-thumb::before,
-:root[data-lite] .theme-thumb::after {
+:root[data-lite] .theme-thumb::after,
+:root[data-lite] .unusual-film::before {
 	animation: none !important;
 	will-change: auto;
 }

@@ -23,6 +23,7 @@
 //   reload               load the page again
 //   cpu:<times>          the processor this many times slower from now on (4 is
 //                        about a mid-range phone); 1 is its own speed
+//   css:<rules>          styles on top, to try a change that is not live yet
 //   net:<KB per second>  a slow line from now on; 0 is no internet at all
 //   back                 the browser's Back, then log the address
 //   away                 move the mouse off the page, so no hover card shows
@@ -298,6 +299,7 @@ const STEPS = {
 		console.log(`${name}: back on ${page.url()}`);
 	},
 	cpu,
+	css: (page, _name, content) => page.addStyleTag({ content }),
 	click: (page, _name, target) =>
 		page.locator(target).first().click({ timeout: 10_000 }),
 	double,
@@ -372,7 +374,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|back|click|cpu|double|drag|frames|hold|hover|measure|net|picture|press|refetch|reload|scroll|shot|smooth|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|cpu|css|double|drag|frames|hold|hover|measure|net|picture|press|refetch|reload|scroll|shot|smooth|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);

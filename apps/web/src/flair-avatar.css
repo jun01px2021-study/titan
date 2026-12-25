@@ -82,7 +82,19 @@
 		border-radius: inherit;
 	}
 	:is(.look-motion, .unusual-film)[data-playing] {
-		background-size: 800% calc(var(--look-rows) * 100%);
+		overflow: hidden;
+	}
+	/* The whole sheet, moved behind the box of its avatar. Only its place
+	   changes, so the graphics card does it alone; moving a background makes
+	   the page work out its styles 60 times a second for every avatar. */
+	:is(.look-motion, .unusual-film)[data-playing]::before {
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 800%;
+		height: calc(var(--look-rows) * 100%);
+		content: "";
+		background: var(--look-sheet) 0 0 / 100% 100% no-repeat;
 		animation:
 			look-row calc(var(--look-ms) / var(--look-rows)) steps(8) infinite,
 			look-rows var(--look-ms) steps(var(--look-rows)) infinite;

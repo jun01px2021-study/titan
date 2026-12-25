@@ -10,5 +10,5 @@ export const sheetStyle = (
 	({
 		"--look-ms": `${ms}ms`,
 		"--look-rows": frames / SHEET_COLUMNS,
-		backgroundImage: `url("${address}")`,
+		"--look-sheet": `url("${address}")`,
 	}) as CSSProperties;

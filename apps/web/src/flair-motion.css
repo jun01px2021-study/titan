@@ -75,32 +75,23 @@
 		.flair-anim::after,
 		.flair-anim *,
 		.flair-effect i,
-		.look-motion,
-		.unusual-film {
+		.look-motion::before,
+		.unusual-film::before {
 			animation: none !important;
 		}
 	}
 
 	/* A sheet of moments, eight in a row (flair-avatar.css, .look-motion): one
-	   row after another, each from left to right. */
+	   row after another, each from left to right. Two properties, so both run
+	   at once on the graphics card. */
 	@keyframes look-row {
-		from {
-			background-position-x: 0%;
-		}
 		to {
-			background-position-x: calc(800% / 7);
+			transform: translateX(-100%);
 		}
 	}
 	@keyframes look-rows {
-		from {
-			background-position-y: 0%;
-		}
 		to {
-			background-position-y: calc(
-				100% *
-				var(--look-rows) /
-				(var(--look-rows) - 1)
-			);
+			translate: 0 -100%;
 		}
 	}
 	@keyframes flair-spin {
