@@ -1,38 +1,24 @@
 "use client";
 
 import type { ChatChannel } from "@hype/contracts/chat";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@hype/ui/components/tooltip";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
+import { useRef, useState } from "react";
+
+import { LastMessage } from "@/components/social/messages/chat-row";
 
 import { ChannelAvatar } from "./channel-avatar";
 import {
-	type ChannelState,
 	channelName,
-	channelState,
-	channelSubline,
+	channelRegion,
 	slotsLabel,
 	slotsText,
 } from "./channel-identity";
-
-const STATE_DOT: Record<ChannelState, string> = {
-	empty: "bg-muted-foreground/50",
-	filling: "bg-warning",
-	playing: "bg-success",
-	unavailable: "bg-muted-foreground/30",
-};
-
-/** The small state dot. Decorative: the count beside it says the same. */
-export function StateDot({ channel }: { channel: ChatChannel }) {
-	return (
-		<span
-			aria-hidden="true"
-			className={cn(
-				"inline-block size-2 shrink-0 rounded-full",
-				STATE_DOT[channelState(channel)]
-			)}
-		/>
-	);
-}
 
 /** "12/24" for the eye, "12 of 24 playing" for screen readers. */
 export function SlotsCount({
@@ -52,23 +38,67 @@ export function SlotsCount({
 	);
 }
 
+/** The server's place, small and grey, as "Guild" stands in a guild's row. */
+export function ChannelRegion({ channel }: { channel: ChatChannel }) {
+	const region = channelRegion(channel);
+	return region ? (
+		<span className="shrink-0 text-muted-foreground text-xs">
+			<span className="sr-only">, </span>
+			{region}
+		</span>
+	) : null;
+}
+
+/** The newest message, as the rows of Messages show it. */
+function LastLine({
+	channel: { last },
+	emotes,
+}: {
+	channel: ChatChannel;
+	emotes: Record<string, string>;
+}) {
+	return (
+		<span className="mt-0.5 block truncate text-muted-foreground text-sm">
+			{last ? (
+				<LastMessage
+					emotes={emotes}
+					from={last.mine ? "You" : last.author}
+					text={last.message}
+				/>
+			) : (
+				"No messages yet"
+			)}
+		</span>
+	);
+}
+
 /**
- * One channel, laid out like an X conversation: round avatar, the name in
- * bold, players of slots where X shows the time, the map and a state dot
- * underneath. `compact` is the dropdown option (one line, a tick when
+ * One channel, laid out like a conversation in Messages (ChatRow): the picture
+ * of the server's map with its flag, the name in bold with the region beside
+ * it, players of slots where the time stands, the newest message underneath.
+ * The map's name shows while the picture is hovered or the row has the
+ * keyboard's focus. `compact` is the dropdown option (one line, a tick when
  * picked). Unavailable servers are a dimmed, inert row.
  */
 export function ChannelRow({
 	channel,
 	active,
+	emotes,
 	onSelect,
 	compact = false,
 }: {
 	channel: ChatChannel;
 	active: boolean;
+	/** Lowercased emote name → image URL, for the newest message. */
+	emotes: Record<string, string>;
 	onSelect: (channel: ChatChannel) => void;
 	compact?: boolean;
 }) {
+	const [tip, setTip] = useState(false);
+	const picture = useRef<HTMLSpanElement>(null);
+	const size = compact ? "sm" : "lg";
+	const name = channelName(channel);
+	const { map } = channel;
 	if (!channel.joinable) {
 		return (
 			<li
@@ -76,13 +106,16 @@ export function ChannelRow({
 				className="flex items-center gap-3 rounded-2xl px-3 py-2.5 opacity-60"
 				title="This server is offline"
 			>
-				<ChannelAvatar channel={channel} size={compact ? "sm" : "lg"} />
+				<ChannelAvatar channel={channel} size={size} />
 				<span className="min-w-0 flex-1">
-					<span className="block truncate font-bold text-[15px] text-muted-foreground">
-						Unavailable
+					<span className="flex items-baseline gap-1.5">
+						<span className="truncate font-bold text-[15px] text-muted-foreground">
+							{name}
+						</span>
+						<ChannelRegion channel={channel} />
 					</span>
 					{compact ? null : (
-						<span className="block truncate text-muted-foreground text-sm">
+						<span className="mt-0.5 block truncate text-muted-foreground text-sm">
 							Server is offline
 						</span>
 					)}
@@ -102,32 +135,40 @@ export function ChannelRow({
 					active && "bg-tint"
 				)}
 				data-chat-channel
+				onBlur={() => setTip(false)}
 				onClick={() => onSelect(channel)}
-				title={channelName(channel)}
+				onFocus={(event) =>
+					setTip(event.currentTarget.matches(":focus-visible"))
+				}
 				type="button"
 			>
-				<ChannelAvatar channel={channel} size={compact ? "sm" : "lg"} />
+				<Tooltip onOpenChange={setTip} open={tip && map !== ""}>
+					<TooltipTrigger
+						render={<span className="shrink-0 rounded-full" ref={picture} />}
+					>
+						<ChannelAvatar channel={channel} size={size} />
+					</TooltipTrigger>
+					<TooltipContent anchor={picture}>{map}</TooltipContent>
+				</Tooltip>
 				<span className="min-w-0 flex-1">
-					<span className="flex items-baseline justify-between gap-2">
+					<span className="flex items-baseline gap-1.5">
 						<span
 							className={cn(
 								"truncate font-bold",
 								compact ? "text-sm" : "text-[15px]"
 							)}
+							title={name}
 						>
-							{channelName(channel)}
+							{name}
 						</span>
+						<ChannelRegion channel={channel} />
+						{map ? <span className="sr-only">, map {map}, </span> : null}
 						<SlotsCount
 							channel={channel}
-							className={compact ? "text-xs" : "text-sm"}
+							className={cn("ml-auto", compact ? "text-xs" : "text-sm")}
 						/>
 					</span>
-					{compact ? null : (
-						<span className="mt-0.5 flex items-center gap-1.5 text-muted-foreground text-sm">
-							<StateDot channel={channel} />
-							<span className="truncate">{channelSubline(channel)}</span>
-						</span>
-					)}
+					{compact ? null : <LastLine channel={channel} emotes={emotes} />}
 				</span>
 				{compact ? (
 					<CheckIcon

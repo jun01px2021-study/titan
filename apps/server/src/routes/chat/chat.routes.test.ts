@@ -18,6 +18,7 @@ const db = await import("@hype/db");
 const { createApp } = await import("../../app");
 const { auth } = await import("../../services");
 const { ENV } = await import("../../env.server");
+const { setBlock } = await import("../../services/social/blocks");
 
 const {
 	ActivityModel,
@@ -454,6 +455,36 @@ describe("chat channel previews", () => {
 
 		const forAuthor = await globalRow(author);
 		expect(forAuthor?.last?.mine).toBe(true);
+	});
+
+	const say = async (user: TestUser, message: string) => {
+		const res = await call("POST", "/api/chat/messages", {
+			body: { channel: "global", message },
+			key: randomUUID(),
+			user,
+		});
+		expect(res.status).toBe(201);
+	};
+
+	test("a blocked player's message is passed over, for the blocker only", async () => {
+		const reader = await makeUser();
+		const friend = await makeUser();
+		const pest = await makeUser();
+		await say(friend, "from a friend");
+		await say(pest, "from a pest");
+		expect((await globalRow(reader))?.last?.message).toBe("from a pest");
+
+		await setBlock(new mongoose.Types.ObjectId(reader.id), pest.steamId, true);
+		expect((await globalRow(reader))?.last?.message).toBe("from a friend");
+		expect((await globalRow(friend))?.last?.message).toBe("from a pest");
+	});
+
+	test("a deleted message gives way to the one before it", async () => {
+		const author = await makeUser();
+		await say(author, "stays");
+		await say(author, "goes");
+		await ChatMessageModel.deleteOne({ message: "goes" });
+		expect((await globalRow(author))?.last?.message).toBe("stays");
 	});
 
 	test("the list needs sign-in", async () => {

@@ -23,6 +23,7 @@ export function MapPicture({
 	height = 360,
 	map,
 	mode,
+	px = 400,
 	width = 640,
 }: {
 	className?: string;
@@ -32,6 +33,8 @@ export function MapPicture({
 	map: string | null | undefined;
 	/** The mode of a map whose name does not tell it. */
 	mode?: ModeKey;
+	/** About how wide it is drawn, in CSS pixels: a small one loads a small file. */
+	px?: number;
 	width?: number;
 }) {
 	const { covers, ready } = useMapCovers(!cover);
@@ -71,7 +74,7 @@ export function MapPicture({
 					img.addEventListener("error", fail);
 					return () => img.removeEventListener("error", fail);
 				}}
-				{...mapSources(src, 400)}
+				{...mapSources(src, px)}
 				width={width}
 			/>
 		</Settled>

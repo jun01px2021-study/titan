@@ -32,6 +32,12 @@ describe("stream url and data", () => {
 		);
 	});
 
+	test("the channel list asks for the message lines only", () => {
+		expect(streamUrl("global", null, true)).toBe(
+			"/api/chat/stream?channel=global&list=1"
+		);
+	});
+
 	test("bad JSON is dropped, not thrown", () => {
 		expect(parseData<{ id: string }>('{"id":"a"}')).toEqual({ id: "a" });
 		expect(parseData("{nope")).toBeNull();

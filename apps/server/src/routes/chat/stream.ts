@@ -1,6 +1,6 @@
 // Live chat: the push side of the chat package.
 //
-//   GET  /stream?channel&live&viewer
+//   GET  /stream?channel&list&live&viewer
 //                                Server-Sent Events: ready, message, delete,
 //                                typing, presence, members, blocks, reset
 //                                (contracts/chat.ts)
@@ -12,7 +12,11 @@
 // blip or a deploy; when the cursor can no longer be replayed the first event
 // says `resumed: false` and the client reloads the channel.
 
-import { streamQuerySchema, typingBodySchema } from "@hype/contracts/chat";
+import {
+	type ChatStreamEventName,
+	streamQuerySchema,
+	typingBodySchema,
+} from "@hype/contracts/chat";
 import { Hono } from "hono";
 import { type SSEStreamingApi, streamSSE } from "hono/streaming";
 import { z } from "zod";
@@ -71,6 +75,13 @@ export const CHAT_STREAM_MAX_BACKLOG = 500;
 /** Delay the browser waits before it reconnects (SSE `retry:`). */
 const RECONNECT_MS = 3000;
 
+/** What the channel list's stream passes on of its channel's events. */
+const LIST_EVENTS: ReadonlySet<ChatStreamEventName> = new Set([
+	"delete",
+	"message",
+	"reset",
+]);
+
 interface OpenStream {
 	close: () => void;
 	userId: string;
@@ -112,6 +123,8 @@ function takeSlot(userId: string): OpenStream {
 
 interface StreamInput {
 	hub: ChatHub;
+	/** The channel list's message lines (#2036): nothing else is sent. */
+	list: boolean;
 	/** Cursor to continue from (`Last-Event-ID`, else the `live` query). */
 	resumeFrom: string | undefined;
 	slot: OpenStream;
@@ -173,7 +186,7 @@ function sendMembers(
 /** Write the viewer's frames until the client leaves or the stream ends. */
 async function runStream(
 	stream: SSEStreamingApi,
-	{ hub, resumeFrom, slot, viewer, watching }: StreamInput
+	{ hub, list, resumeFrom, slot, viewer, watching }: StreamInput
 ): Promise<void> {
 	let finish: () => void = () => undefined;
 	const finished = new Promise<void>((resolve) => {
@@ -209,7 +222,7 @@ async function runStream(
 		enqueue(async () => {
 			const blocksRead = await followBlocks(entry, viewer);
 			const frame = await frameOf(hub, entry, viewer);
-			if (frame) {
+			if (frame && (!list || LIST_EVENTS.has(frame.event))) {
 				await stream.writeSSE({
 					data: JSON.stringify(frame.data),
 					event: frame.event,
@@ -260,7 +273,7 @@ async function runStream(
 		const id = hub.cursor();
 		enqueue(() => stream.writeSSE({ data: "{}", event: "ping", id }));
 	}, CHAT_STREAM_HEARTBEAT_MS);
-	const members = sendMembers(stream, viewer, view, enqueue);
+	const members = list ? null : sendMembers(stream, viewer, view, enqueue);
 	const viewing = watching
 		? keepViewing({
 				channel: viewer.channel,
@@ -272,7 +285,7 @@ async function runStream(
 	try {
 		await finished;
 	} finally {
-		members.stop();
+		members?.stop();
 		viewing?.stop();
 		clearInterval(heartbeat);
 		clearTimeout(maxAge);
@@ -292,7 +305,7 @@ export const streamRoutes = new Hono<AppEnv>()
 		requireUser,
 		validate("query", streamQuerySchema),
 		async (c) => {
-			const { channel, live, viewer } = c.req.valid("query");
+			const { channel, list, live, viewer } = c.req.valid("query");
 			const actor = actorOf(c);
 			const slot = takeSlot(actor.userId);
 			let hidden: ReadonlySet<string>;
@@ -307,6 +320,7 @@ export const streamRoutes = new Hono<AppEnv>()
 			}
 			const input: StreamInput = {
 				hub: chatHub(),
+				list: list === "1",
 				resumeFrom: c.req.header("Last-Event-ID") ?? live,
 				slot,
 				viewer: {

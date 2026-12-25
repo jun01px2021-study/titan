@@ -1,8 +1,9 @@
 // How a chat channel is shown (its avatar mark, name, counts, busy state),
 // the channel list's filters and the chat's short times. Pure, shared by the
 // website's chat (apps/web/src/components/chat) and the launcher's.
-import type { ChatChannel } from "./chat";
-import { GLOBAL_CHANNEL } from "./chat-limits";
+import type { ChatChannel, ChatMention } from "./chat";
+import { CHAT_PREVIEW_MAX, GLOBAL_CHANNEL } from "./chat-limits";
+import { splitMentions } from "./chat-mentions";
 
 /**
  * A channel known only by its id (a `?channel=` link, Start chatting) until
@@ -106,6 +107,25 @@ export const channelName = (channel: ChatChannel): string =>
 /** The line under the name: the map, or what Global is. */
 export const channelSubline = (channel: ChatChannel): string =>
 	channel.kind === "global" ? "Every server" : channel.map || "Map unknown";
+
+/**
+ * A message as one line of the channel list: the players it mentions by their
+ * current name (#1568), whitespace folded, cut on a character boundary.
+ */
+export function chatPreview(
+	message: string,
+	mentions?: readonly ChatMention[]
+): string {
+	const flat = splitMentions(message, mentions)
+		.map(({ mention, text }) => (mention ? `@${mention.name}` : text))
+		.join("")
+		.replace(/\s+/g, " ")
+		.trim();
+	const chars = [...flat];
+	return chars.length > CHAT_PREVIEW_MAX
+		? `${chars.slice(0, CHAT_PREVIEW_MAX - 1).join("")}…`
+		: flat;
+}
 
 /** "12/24", with the players still connecting as "(+2)". */
 export function slotsText(channel: ChatChannel): string {

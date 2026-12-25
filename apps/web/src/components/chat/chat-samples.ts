@@ -17,12 +17,17 @@ const channel = (
 	players: number
 ): ChatChannel => ({
 	connecting: 0,
-	countryId: "",
+	countryId: "DE",
 	flagId: "",
 	id: `203.0.113.${n}:27015`,
 	joinable: true,
 	kind: "server",
-	last: null,
+	last: {
+		at: "2026-12-10T18:00:00.000Z",
+		author: "Scout",
+		message: "anyone up for a round?",
+		mine: false,
+	},
 	map,
 	name,
 	online: true,

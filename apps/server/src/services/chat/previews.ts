@@ -2,12 +2,12 @@
 // list. Global shows every message (like its timeline), so its preview is
 // the newest message of the whole network.
 import type { ChatChannelLast } from "@hype/contracts/chat";
-import { CHAT_PREVIEW_MAX } from "@hype/contracts/chat-limits";
-import { splitMentions } from "@hype/contracts/chat-mentions";
+import { chatPreview } from "@hype/contracts/chat-view";
 import { ChatMessageModel, GLOBAL_CHAT_CHANNEL } from "@hype/db";
 
 import { authorOfRow, loadAuthors } from "./authors";
-import { resolveEmotes } from "./emotes";
+import { hiddenAuthorsOf } from "./blocked";
+import { type ChatActor, resolveEmotes } from "./emotes";
 import type { ChatLiveRow } from "./live/hub";
 import { shownMentions } from "./mention-people";
 
@@ -31,27 +31,22 @@ const LAST_FIELDS = {
 	steamId: 1,
 };
 
-/** One line of preview text: whitespace folded, cut on a character boundary. */
-export function previewText(message: string): string {
-	const flat = message.replace(/\s+/g, " ").trim();
-	const chars = [...flat];
-	return chars.length > CHAT_PREVIEW_MAX
-		? `${chars.slice(0, CHAT_PREVIEW_MAX - 1).join("")}…`
-		: flat;
-}
-
-/** A message with the current names of the players it mentions (#1568). */
-const namedText = (
-	row: LastRow,
-	mentions: Awaited<ReturnType<typeof shownMentions>>
-): string =>
-	splitMentions(row.message ?? "", mentions.get(String(row._id)))
-		.map(({ mention, text }) => (mention ? `@${mention.name}` : text))
-		.join("");
-
-/** Newest message matching `filter`, chat bubbles aside (a short index walk). */
-const newest = (filter: { channel?: string }): Promise<LastRow | null> =>
-	ChatMessageModel.findOne({ ...filter, bubble: { $ne: true } }, LAST_FIELDS)
+/**
+ * Newest message matching `filter`, chat bubbles and the players the viewer
+ * blocked (`hidden`) aside (a short index walk).
+ */
+const newest = (
+	filter: { channel?: string },
+	hidden: ReadonlySet<string>
+): Promise<LastRow | null> =>
+	ChatMessageModel.findOne(
+		{
+			...filter,
+			bubble: { $ne: true },
+			...(hidden.size > 0 ? { steamId: { $nin: [...hidden] } } : {}),
+		},
+		LAST_FIELDS
+	)
 		.sort({ _id: -1 })
 		.lean<LastRow>()
 		.exec();
@@ -61,34 +56,43 @@ const newest = (filter: { channel?: string }): Promise<LastRow | null> =>
  * dozen servers cost a few dozen index hits, where a $group over the
  * collection would read every message of those channels.
  */
-async function newestPerServer(ids: string[]): Promise<LastRow[]> {
-	const rows = await Promise.all(ids.map((channel) => newest({ channel })));
+async function newestPerServer(
+	ids: string[],
+	hidden: ReadonlySet<string>
+): Promise<LastRow[]> {
+	const rows = await Promise.all(
+		ids.map((channel) => newest({ channel }, hidden))
+	);
 	return rows.filter((row): row is LastRow => row !== null);
 }
 
 /**
  * channel id → newest message, for the given channels (channels without
- * messages are left out), plus the emote images the previews use.
+ * messages are left out), plus the emote images the previews use. A player the
+ * viewer blocked is passed over: the line is the newest one they may see.
  */
 export async function lastMessages(
 	channelIds: readonly string[],
-	viewerSteamId: string | null
+	viewer: Pick<ChatActor, "steamId" | "userId"> | null
 ): Promise<{
 	emotes: Record<string, string>;
 	last: Map<string, ChatChannelLast<Date>>;
 }> {
 	const wantsGlobal = channelIds.includes(GLOBAL_CHAT_CHANNEL);
 	const servers = channelIds.filter((id) => id !== GLOBAL_CHAT_CHANNEL);
+	const hidden = await hiddenAuthorsOf(viewer);
 	const [perServer, overall] = await Promise.all([
-		newestPerServer(servers),
-		wantsGlobal ? newest({}) : Promise.resolve(null),
+		newestPerServer(servers, hidden),
+		wantsGlobal ? newest({}, hidden) : Promise.resolve(null),
 	]);
 	const rows: [string, LastRow][] = perServer.map((r) => [r.channel, r]);
 	if (overall) {
 		rows.push([GLOBAL_CHAT_CHANNEL, overall]);
 	}
 	const mentions = await shownMentions(rows.map(([, r]) => r));
-	const texts = rows.map(([, r]) => previewText(namedText(r, mentions)));
+	const texts = rows.map(([, r]) =>
+		chatPreview(r.message ?? "", mentions.get(String(r._id)))
+	);
 	const [authors, emotes] = await Promise.all([
 		loadAuthors(rows.map(([, r]) => r.steamId)),
 		resolveEmotes(texts),
@@ -99,7 +103,7 @@ export async function lastMessages(
 			at: row.createdAt,
 			author: authorOfRow(authors, row).name,
 			message: texts[i] ?? "",
-			mine: viewerSteamId !== null && viewerSteamId === row.steamId,
+			mine: viewer?.steamId === row.steamId,
 		});
 	});
 	return { emotes, last };

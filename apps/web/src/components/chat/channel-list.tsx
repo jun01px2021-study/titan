@@ -9,6 +9,8 @@ import { ChannelRow } from "./channel-row";
 import { SAMPLE_CHANNELS, SAMPLE_CHANNELS_COMPACT } from "./chat-samples";
 import type { ChatChannelsQuery } from "./use-chat-channels";
 
+const NO_EMOTES: Record<string, string> = {};
+
 /**
  * The channels of a loaded list with loading, error (retry) and empty
  * states: the chat page's list pane and, `compact`, the mini chat dropdown.
@@ -19,6 +21,7 @@ export function ChannelList({
 	activeId,
 	onSelect,
 	empty,
+	emotes = NO_EMOTES,
 	compact = false,
 }: {
 	query: ChatChannelsQuery;
@@ -28,6 +31,8 @@ export function ChannelList({
 	onSelect: (channel: ChatChannel) => void;
 	/** Why the list is empty and what to do. */
 	empty: ReactNode;
+	/** The emotes of the message lines (`compact` rows have none). */
+	emotes?: Record<string, string>;
 	compact?: boolean;
 }) {
 	return (
@@ -49,6 +54,7 @@ export function ChannelList({
 							active={channel.id === activeId}
 							channel={channel}
 							compact={compact}
+							emotes={emotes}
 							key={channel.id}
 							onSelect={onSelect}
 						/>

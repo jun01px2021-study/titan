@@ -38,6 +38,8 @@ interface Options {
 	/** False until the channel's first load is in (it gives `live`). */
 	enabled: boolean;
 	handlers: ChatStreamHandlers;
+	/** The channel list's stream: messages, deletes and blocks only. */
+	list?: boolean;
 	/** Stream cursor from the channel's first load. */
 	live: string | null;
 }
@@ -61,6 +63,7 @@ export function useChatStream({
 	channelId,
 	enabled,
 	handlers,
+	list = false,
 	live,
 }: Options): StreamStatus {
 	const [status, setStatus] = useState<StreamStatus>("connecting");
@@ -120,7 +123,7 @@ export function useChatStream({
 			setStatus("connecting");
 			lastEvent = Date.now();
 			const es = new EventSource(
-				streamUrl(channelId, lastId.current ?? liveRef.current),
+				streamUrl(channelId, lastId.current ?? liveRef.current, list),
 				{ withCredentials: true }
 			);
 			source = es;
@@ -242,7 +245,7 @@ export function useChatStream({
 			window.removeEventListener("online", online);
 			source?.close();
 		};
-	}, [channelId, enabled]);
+	}, [channelId, enabled, list]);
 
 	return status;
 }

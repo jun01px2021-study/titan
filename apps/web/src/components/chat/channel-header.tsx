@@ -16,12 +16,13 @@ import {
 	ChannelPlayersButton,
 } from "./channel-header-actions";
 import { channelName, channelSubline } from "./channel-identity";
+import { ChannelRegion } from "./channel-row";
 import { SAMPLE_CHANNEL_NAME } from "./chat-samples";
 
 /**
  * The open conversation's header, like X's: the round avatar, the name in
- * bold with the map under it where X shows the handle, and icon buttons on
- * the right (players, details). Phones get "Back to channels" first.
+ * bold with the region beside it, the map under it where X shows the handle,
+ * and icon buttons on the right (players, details). Phones get "Back to channels" first.
  */
 export function ChannelHeader({
 	channel,
@@ -53,9 +54,12 @@ export function ChannelHeader({
 			<div className="min-w-0 flex-1">
 				{/* A `?channel=` link opens before the list has the name. */}
 				<LoadingPart label="Loading the channel name" loading={!name}>
-					<h2 className="truncate font-bold text-[17px] leading-tight">
-						{name || SAMPLE_CHANNEL_NAME}
-					</h2>
+					<div className="flex items-baseline gap-1.5">
+						<h2 className="truncate font-bold text-[17px] leading-tight">
+							{name || SAMPLE_CHANNEL_NAME}
+						</h2>
+						<ChannelRegion channel={channel} />
+					</div>
 				</LoadingPart>
 				<p className="truncate text-muted-foreground text-sm">
 					{channelSubline(channel)}

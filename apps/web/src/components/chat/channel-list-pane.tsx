@@ -4,9 +4,16 @@ import type { ChatChannel } from "@hype/contracts/chat";
 import { Button } from "@hype/ui/components/button";
 import { useListMemory } from "@hype/ui/hooks/use-list-memory";
 import { defineList, oneOf } from "@hype/ui/lib/list-memory";
-import { useDeferredValue, useLayoutEffect, useRef, useState } from "react";
+import {
+	useDeferredValue,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 
 import { Inbox } from "@/components/social/messages/inbox";
+import { useRendered } from "@/hooks/use-rendered";
 
 import { ChannelFilterMenu } from "./channel-filter-menu";
 import {
@@ -15,9 +22,11 @@ import {
 	filterChannels,
 	filterCounts,
 } from "./channel-filters";
+import { withLasts } from "./channel-last";
 import { ChannelList } from "./channel-list";
 import { SearchPill } from "./search-pill";
 import { useChatChannels } from "./use-chat-channels";
+import { useLiveLast } from "./use-live-last";
 
 /** What the pane keeps for the next visit (#1623). */
 const CHANNEL_LIST = defineList<{ show: ChannelFilter }>("chat-channels", {
@@ -114,7 +123,17 @@ export function ChannelListPane({
 	const filter = values.show;
 	const q = useDeferredValue(search.trim());
 	const channels = useChatChannels(q);
-	const all = channels.data?.channels ?? [];
+	// A phone hides the list behind an open conversation: no stream then.
+	const root = useRef<HTMLDivElement>(null);
+	const live = useLiveLast(useRendered(root));
+	const all = useMemo(
+		() => withLasts(channels.data?.channels ?? [], live.lasts),
+		[channels.data, live.lasts]
+	);
+	const emotes = useMemo(
+		() => ({ ...channels.data?.emotes, ...live.emotes }),
+		[channels.data, live.emotes]
+	);
 	const shown = filterChannels(all, filter);
 	const { players, scroller } = useStartAtPlayers(
 		playersFirst,
@@ -123,7 +142,7 @@ export function ChannelListPane({
 	);
 
 	return (
-		<div className="flex h-full flex-col" {...pending}>
+		<div className="flex h-full flex-col" ref={root} {...pending}>
 			<div className="space-y-3 px-4 pb-3 md:pt-5">
 				<div className="flex items-center justify-between gap-3">
 					{/* The page's h1 is chat-shell.tsx's (this pane is hidden on a phone in a conversation). */}
@@ -148,6 +167,7 @@ export function ChannelListPane({
 			>
 				<ChannelList
 					activeId={activeId}
+					emotes={emotes}
 					empty={
 						<EmptyList filter={filter} onShowAll={reset} searching={q !== ""} />
 					}

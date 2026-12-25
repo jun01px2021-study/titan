@@ -1,14 +1,14 @@
 import { describe, expect, test } from "bun:test";
 
+import { channelMark, channelState, mapMode } from "@hype/contracts/chat-view";
+
 import {
-	channelMark,
 	channelName,
-	channelState,
+	channelRegion,
 	channelStub,
 	channelSubline,
 	chatHref,
 	countryCode,
-	mapMode,
 	slotsLabel,
 	slotsText,
 } from "./channel-identity";
@@ -74,6 +74,19 @@ describe("avatar mark", () => {
 		expect(mapMode("pl_upward")).toBe("pl");
 		expect(mapMode("CP_Process_Final")).toBe("cp");
 		expect(mapMode("itemtest")).toBeNull();
+	});
+});
+
+describe("region", () => {
+	test("is the place the server browser names", () => {
+		expect(channelRegion(channel({ countryId: "hk" }))).toBe("Hong Kong");
+		expect(channelRegion(channel({ countryId: "US" }))).toBe("Virginia");
+	});
+
+	test("an unknown place keeps its code, none is none", () => {
+		expect(channelRegion(channel({ countryId: "XX" }))).toBe("XX");
+		expect(channelRegion(channel({ countryId: "" }))).toBeNull();
+		expect(channelRegion(channelStub("global"))).toBeNull();
 	});
 });
 

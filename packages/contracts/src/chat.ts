@@ -320,12 +320,12 @@ export const typingBodySchema = z.object({ channel: channelSchema });
 export type TypingBody = z.infer<typeof typingBodySchema>;
 
 /**
- * `GET /api/chat/stream` query. `live` is a cursor from {@link ChatCursor.live}.
- * The website sends `viewer=1`: while its stream of a server channel is open,
- * the user is one of the channel's {@link ChatViewers}.
+ * `live`: a cursor from {@link ChatCursor.live}. `viewer`: the user counts in
+ * {@link ChatViewers}. `list`: only what the channel list draws (#2036).
  */
 export const streamQuerySchema = z.object({
 	channel: channelSchema,
+	list: z.literal("1").optional(),
 	live: z.string().max(64).optional(),
 	viewer: z.literal("1").optional(),
 });

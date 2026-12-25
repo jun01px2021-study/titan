@@ -53,9 +53,16 @@ export function streamStale(
 /**
  * URL of the stream of `channel`, continuing from cursor `live` if known.
  * `viewer`: a server's channel lists who reads it here (titantf/titan#842).
+ * `list`: only the message lines, for the channel list (titantf/titan#2036).
  */
-export function streamUrl(channel: string, live: string | null): string {
-	const query = new URLSearchParams({ channel, viewer: "1" });
+export function streamUrl(
+	channel: string,
+	live: string | null,
+	list = false
+): string {
+	const query = new URLSearchParams(
+		list ? { channel, list: "1" } : { channel, viewer: "1" }
+	);
 	if (live) {
 		query.set("live", live);
 	}

@@ -53,8 +53,7 @@ export const messageRoutes = new Hono<AppEnv>()
 		describe({ summary: "Chat channel list", tags }),
 		requireUser,
 		validate("query", z.object({ q: z.string().max(100).default("") })),
-		async (c) =>
-			c.json(await listChannels(c.req.valid("query").q, actorOf(c).steamId))
+		async (c) => c.json(await listChannels(c.req.valid("query").q, actorOf(c)))
 	)
 	.get(
 		"/channels/:channel",

@@ -92,7 +92,7 @@ const contains = (haystack: string, needle: string) =>
  */
 export async function listChannels(
 	search = "",
-	viewerSteamId: string | null = null
+	viewer: Pick<ChatActor, "steamId" | "userId"> | null = null
 ): Promise<ChannelList<Date>> {
 	const q = search.trim().toLowerCase();
 	const servers = await chatServerDirectory().listServers();
@@ -173,7 +173,7 @@ export async function listChannels(
 	const listed = showGlobal ? [globalChannel, ...channels] : channels;
 	const previews = await lastMessages(
 		listed.filter((c) => c.joinable).map((c) => c.id),
-		viewerSteamId
+		viewer
 	);
 	return {
 		channels: listed.map((c) => ({
