@@ -3,6 +3,8 @@
 // ../services/inventory/pets decide everything; feeding, naming and
 // titles in game use the same ones. Hatching is a random opening: ./index.ts asks for the stored
 // 18+ answer first, as for chests.
+import { BULK_MAX } from "@hype/contracts/bulk-jobs";
+import { eggsJobStartSchema } from "@hype/contracts/bulk-jobs-schemas";
 import {
 	feedPetRequestSchema,
 	feedPetResponseSchema,
@@ -23,6 +25,7 @@ import { z } from "zod";
 import {
 	type AppEnv,
 	notFound,
+	objectId,
 	type ProfileDoc,
 	rateLimit,
 	requireUser,
@@ -30,6 +33,7 @@ import {
 } from "../lib/http";
 import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
+import { startEggsJob } from "../services/bulk-jobs/start";
 import { renamePet } from "../services/inventory/pets/care";
 import { hatchEgg } from "../services/inventory/pets/hatch";
 import { myPets, publicPet } from "../services/inventory/pets/list";
@@ -48,6 +52,9 @@ const ITEM_NOT_FOUND = { code: "ITEM_NOT_FOUND", status: 404 };
 const pageQuery = z.object({
 	page: z.coerce.number().int().min(1).max(1000).default(1),
 });
+
+/** Hand-picked eggs in one request; it has to fit the body limit. */
+const CHOSEN_MAX = 5000;
 
 const readLimit = rateLimit({ key: "pets.read", max: 240, windowMs: 60_000 });
 
@@ -98,6 +105,39 @@ export const petsRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("json", hatchPetRequestSchema),
 		async (c) => c.json(await hatchEgg(me(c), c.req.valid("json").eggId))
+	)
+	.post(
+		"/hatch/jobs",
+		describe({
+			description:
+				"Hatches many eggs as one press: one saved job that the server carries out, whatever happens to the page. Up to 10 eggs hatch right away and come back in `results`; more hatch in the background (`GET /api/bulk-jobs/:id`). Wrapped eggs are left out. The same `key` again, or a press while another such job runs, answers that job with `started: false`.",
+			errors: [
+				{
+					code: "NO_EGGS",
+					description: "No unwrapped egg of this kind",
+					status: 400,
+				},
+			],
+			response: eggsJobStartSchema,
+			summary: "Hatch pet eggs as one saved job",
+			tags: ["inventory"],
+		}),
+		requireUser,
+		rateLimit({ key: "pets.hatch-jobs", max: 60, windowMs: 60_000 }),
+		validate(
+			"json",
+			z.object({
+				key: z.string().trim().min(8).max(100),
+				pick: z.union([
+					z.object({ ids: z.array(objectId).min(1).max(CHOSEN_MAX) }),
+					z.object({
+						count: z.number().int().min(1).max(BULK_MAX),
+						itemId: objectId.optional(),
+					}),
+				]),
+			})
+		),
+		async (c) => c.json(await startEggsJob(me(c), c.req.valid("json")))
 	)
 	.get(
 		"/:id",

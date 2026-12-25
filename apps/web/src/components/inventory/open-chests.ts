@@ -38,14 +38,15 @@ export async function reelTiles(chestId: string): Promise<ItemDef[]> {
 /** How many of `kind` a typed amount opens (none: one), or why it cannot. */
 export function kindAmount(
 	text: string,
-	kind: Pick<ChestKind, "count">
+	kind: Pick<ChestKind, "count">,
+	noun = "chest"
 ): number | string {
 	const n = text.trim() === "" ? 1 : Number(text);
 	if (!Number.isInteger(n) || n <= 0) {
 		return "Enter a whole number greater than 0.";
 	}
 	if (n > kind.count) {
-		return `You only have ${formatNumber(kind.count)} of this chest.`;
+		return `You only have ${formatNumber(kind.count)} of this ${noun}.`;
 	}
 	return n;
 }

@@ -1,0 +1,268 @@
+/*
+ * An egg hatching (#1997, hatch-stage.tsx). The times are those of
+ * hatch-moment.ts: knocks at 500, 1050 and 1600ms, the burst at 2200ms. It is
+ * only drawn when it plays: with reduced motion, low performance mode, the
+ * Quiet look or the skip choice the window starts with the pet instead.
+ */
+@layer components {
+	.hatch {
+		--hatch-egg: min(12rem, 25dvh);
+		position: relative;
+		display: grid;
+		flex: none;
+		place-items: center;
+		height: min(15rem, 31dvh);
+		overflow: clip;
+		background: var(--muted);
+		border-radius: 0.75rem;
+	}
+	.hatch > * {
+		grid-area: 1 / 1;
+	}
+
+	/* The light of its rarity, brighter the rarer it is. */
+	.hatch-glow {
+		width: 100%;
+		height: 100%;
+		background: radial-gradient(
+			50% 65% at 50% 52%,
+			color-mix(in oklab, var(--rar) 70%, transparent),
+			transparent
+		);
+		opacity: calc(0.35 + var(--moment) * 0.12);
+		animation: hatch-glow 2200ms ease-in both;
+	}
+	.hatch-rays {
+		width: 40rem;
+		height: 40rem;
+		background: repeating-conic-gradient(
+			color-mix(in oklab, var(--rar) 45%, transparent) 0deg 9deg,
+			transparent 9deg 24deg
+		);
+		border-radius: 50%;
+		opacity: 0;
+		-webkit-mask-image: radial-gradient(closest-side, #000, transparent 55%);
+		mask-image: radial-gradient(closest-side, #000, transparent 55%);
+	}
+
+	.hatch-egg {
+		position: relative;
+		width: var(--hatch-egg);
+		height: var(--hatch-egg);
+		transform-origin: 50% 72%;
+		animation: hatch-wobble 2200ms ease-in-out both;
+	}
+	/* The picture is cut along one zigzag; the halves overlap by a hair, so no
+	   line shows before it breaks. */
+	.hatch-half {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+	.hatch-half[data-half="top"] {
+		clip-path: polygon(
+			0 0,
+			100% 0,
+			100% 37%,
+			75% 36.5%,
+			67% 40.5%,
+			61% 35.5%,
+			56% 40.5%,
+			50% 36.5%,
+			43% 32.5%,
+			38% 38.5%,
+			31% 34.5%,
+			25% 39.5%,
+			0 37%
+		);
+	}
+	.hatch-half[data-half="bottom"] {
+		clip-path: polygon(
+			0 36%,
+			25% 39%,
+			31% 34%,
+			38% 38%,
+			43% 32%,
+			50% 36%,
+			56% 40%,
+			61% 35%,
+			67% 40%,
+			75% 36%,
+			100% 36%,
+			100% 100%,
+			0 100%
+		);
+	}
+	.hatch-cracks {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		filter: drop-shadow(0 0 0.35rem var(--rar));
+		fill: none;
+		stroke: color-mix(in oklab, var(--rar) 55%, #fff);
+		stroke-width: 1.6;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.hatch-cracks path {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 1;
+		animation: hatch-crack 180ms ease-out 500ms forwards;
+	}
+	.hatch-cracks path:nth-child(2) {
+		animation-delay: 1050ms;
+	}
+	.hatch-cracks path:nth-child(3) {
+		animation-delay: 1600ms;
+	}
+
+	.hatch-pet {
+		width: var(--hatch-egg);
+		opacity: 0;
+	}
+	.hatch-flash {
+		width: 12rem;
+		height: 12rem;
+		background: radial-gradient(
+			closest-side,
+			#fff,
+			color-mix(in oklab, var(--rar) 60%, transparent) 45%,
+			transparent
+		);
+		border-radius: 50%;
+		opacity: 0;
+	}
+
+	/* The burst: the top flies off, the pet comes up, the rest fades. */
+	.hatch[data-phase="pet"] .hatch-glow {
+		animation: none;
+	}
+	.hatch[data-phase="pet"] .hatch-rays {
+		animation:
+			hatch-in 400ms ease-out forwards,
+			hatch-turn 24s linear infinite;
+	}
+	.hatch[data-phase="pet"] .hatch-egg {
+		animation: none;
+	}
+	.hatch[data-phase="pet"] .hatch-cracks {
+		opacity: 0;
+	}
+	.hatch[data-phase="pet"] .hatch-half[data-half="top"] {
+		animation: hatch-top 700ms cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+	}
+	.hatch[data-phase="pet"] .hatch-half[data-half="bottom"] {
+		animation: hatch-bottom 500ms ease-in 250ms forwards;
+	}
+	.hatch[data-phase="pet"] .hatch-pet {
+		animation: hatch-pet 640ms
+			var(--micro-spring, cubic-bezier(0.34, 1.4, 0.64, 1)) 60ms both;
+	}
+	.hatch[data-phase="pet"] .hatch-flash {
+		animation: hatch-flash 520ms ease-out both;
+	}
+
+	@keyframes hatch-glow {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes hatch-in {
+		to {
+			opacity: 1;
+		}
+	}
+	@keyframes hatch-turn {
+		to {
+			rotate: 360deg;
+		}
+	}
+	@keyframes hatch-crack {
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+	/* Three knocks, each harder than the one before. */
+	@keyframes hatch-wobble {
+		0%,
+		20%,
+		38%,
+		45%,
+		64%,
+		70%,
+		94% {
+			transform: rotate(0);
+		}
+		23% {
+			transform: rotate(-5deg);
+		}
+		28% {
+			transform: rotate(4deg);
+		}
+		33% {
+			transform: rotate(-2deg);
+		}
+		48% {
+			transform: rotate(8deg);
+		}
+		53% {
+			transform: rotate(-7deg);
+		}
+		58% {
+			transform: rotate(4deg);
+		}
+		73% {
+			transform: rotate(-12deg) scale(1.02);
+		}
+		78% {
+			transform: rotate(11deg) scale(1.03);
+		}
+		83% {
+			transform: rotate(-9deg) scale(1.04);
+		}
+		88% {
+			transform: rotate(6deg) scale(1.05);
+		}
+		100% {
+			transform: scale(1.1);
+		}
+	}
+	@keyframes hatch-top {
+		to {
+			opacity: 0;
+			transform: translate(45%, -85%) rotate(65deg);
+		}
+	}
+	@keyframes hatch-bottom {
+		to {
+			opacity: 0;
+			transform: translateY(18%);
+		}
+	}
+	@keyframes hatch-pet {
+		from {
+			opacity: 0;
+			transform: translateY(18%) scale(0.25);
+		}
+		35% {
+			opacity: 1;
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@keyframes hatch-flash {
+		from {
+			opacity: 0.95;
+			transform: scale(0.4);
+		}
+		to {
+			opacity: 0;
+			transform: scale(2.6);
+		}
+	}
+}

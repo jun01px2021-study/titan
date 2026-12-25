@@ -11,6 +11,7 @@ import {
 } from "@hype/ui/components/empty";
 import { Input } from "@hype/ui/components/input";
 import { PackageOpenIcon } from "lucide-react";
+import dynamic from "next/dynamic";
 import { type FormEvent, useState } from "react";
 import { Num } from "@/components/core/num";
 import {
@@ -25,6 +26,12 @@ import { ChestKindsBar } from "./chest-contents";
 import { ChestKinds } from "./chest-kinds";
 import { useChestList } from "./use-chest-list";
 import { useChestOpening } from "./use-chest-opening";
+
+/* Eggs hatch as chests open (#1997); they load after the chests. */
+const EggKinds = dynamic(
+	() => import("@/components/pets/egg-kinds").then((m) => m.EggKinds),
+	{ ssr: false }
+);
 
 /**
  * chests.php + load_chests.php + use_chest.php, with the rolling reel: the
@@ -102,6 +109,8 @@ export function ChestOpener({
 					})
 				}
 			/>
+
+			<EggKinds />
 
 			<ChestKindsBar kinds={kinds} />
 

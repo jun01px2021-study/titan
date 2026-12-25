@@ -64,9 +64,9 @@ export const SITE_CHOICE_SETTINGS = [
 	),
 	choice(
 		"skipChestRoll",
-		"Skip the Chest Roll",
+		"Skip Chest and Egg Animations",
 		false,
-		"Show what a chest held at once, without the reel."
+		"Show what a chest or a pet egg held at once, without the reel or the hatching."
 	),
 ];
 

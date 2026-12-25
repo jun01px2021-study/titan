@@ -1,12 +1,10 @@
 "use client";
 
-import { hasRole } from "@hype/auth/role-rank";
 import type { InventoryRow } from "@hype/contracts/inventory";
 import {
 	PET_EGG_ITEM_TYPE,
 	PET_FOOD_ITEM_TYPE,
 	PET_ITEM_TYPE,
-	petsShownTo,
 } from "@hype/contracts/pets";
 import { petFoodOf } from "@hype/contracts/pets/care";
 import { isPetTitleItemType } from "@hype/contracts/pets/title-item";
@@ -17,12 +15,11 @@ import { useState } from "react";
 
 import { ToolCard } from "@/components/tool-items/tool-cards";
 import { useFlags } from "@/hooks/use-flags";
-import { useMe } from "@/hooks/use-me";
-import { roleOf } from "@/lib/staff-role";
 
 import { EggOddsNote } from "./egg-odds-note";
 import { HatchDialog } from "./hatch-dialog";
 import { PetCare } from "./pet-care";
+import { usePetsShown } from "./use-pets-shown";
 
 interface PetPanelProps {
 	item: InventoryRow;
@@ -44,7 +41,7 @@ function EggCard({ item, onDone }: PetPanelProps) {
 	) : (
 		<ToolCard
 			icon={<EggIcon aria-hidden className="size-5 shrink-0" />}
-			name="Pet Egg"
+			name={item.name}
 			onUse={() => setOpen(true)}
 			text="Hatch it to get a random pet. You see the odds first."
 			use="See odds and hatch"
@@ -97,8 +94,8 @@ export function PetActions(props: PetPanelProps) {
  * public. Someone else's egg shows its odds only.
  */
 export function PetPanel(props: PetPanelProps) {
-	const { data: me } = useMe();
-	if (!petsShownTo(hasRole(roleOf(me), "mod"))) {
+	const shown = usePetsShown();
+	if (!shown) {
 		return null;
 	}
 	return props.owned ? (

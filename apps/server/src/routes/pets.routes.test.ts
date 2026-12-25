@@ -5,6 +5,8 @@
 // Run: bun test src/routes/pets.routes.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
+import type { EggsJobStart } from "@hype/contracts/bulk-jobs";
+import { eggsJobStartSchema } from "@hype/contracts/bulk-jobs-schemas";
 import { PET_EGG_ITEM_TYPE, PET_FOOD_ITEM_TYPE } from "@hype/contracts/pets";
 import type {
 	FeedPetResponse,
@@ -149,6 +151,28 @@ describe("POST /api/pets/hatch", () => {
 		);
 		expect(late.code).toBe("ITEM_NOT_FOUND");
 		expect(await pets()).toBe(before + 1);
+	});
+
+	test("many eggs are one saved job, for adults only", async () => {
+		const user = await makeUser("Egg Collector");
+		const eggId = await giveItem(user, PET_EGG_ITEM_TYPE, "Job Egg");
+		const path = "/api/pets/hatch/jobs";
+		const press = { key: randomUUID(), pick: { count: 5 } };
+		expect((await send("POST", path, press)).status).toBe(401);
+
+		setAgeChecksForTests(true);
+		await setBracket(user, "16plus");
+		const young = await send("POST", path, press, { user });
+		setAgeChecksForTests(false);
+		expect(young.code).toBe("ADULT_CONFIRMATION_REQUIRED");
+		expect(await InventoryItemModel.exists({ _id: eggId })).not.toBeNull();
+
+		const none = { ...press, pick: { count: 0 } };
+		expect((await send("POST", path, none, { user })).status).toBe(400);
+		const start = await send<EggsJobStart>("POST", path, press, { user });
+		expect(eggsJobStartSchema.safeParse(start.body).success).toBe(true);
+		expect(start.body.job).toMatchObject({ done: 1, kind: "eggs" });
+		expect(start.body.results).toMatchObject([{ eggId }]);
 	});
 
 	test("the odds are public and add up", async () => {

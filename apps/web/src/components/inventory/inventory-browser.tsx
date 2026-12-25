@@ -6,6 +6,7 @@ import {
 	kindOfFilter,
 	typeFilterName,
 } from "@hype/contracts/item-type-filter";
+import { PET_EGG_ITEM_TYPE, PET_ITEM_TYPE } from "@hype/contracts/pets";
 import { Button } from "@hype/ui/components/button";
 import {
 	Empty,
@@ -62,6 +63,16 @@ const ChestOpener = dynamic(
 	() => import("./chest-opener").then((m) => m.ChestOpener),
 	{ loading: () => <ItemGridSkeleton /> }
 );
+
+/* Your eggs, hatched a number at a time (#1997): the pet and egg lists only. */
+const EggKinds = dynamic(
+	() => import("@/components/pets/egg-kinds").then((m) => m.EggKinds),
+	{ ssr: false }
+);
+const EGG_LISTS: ReadonlySet<string> = new Set([
+	PET_EGG_ITEM_TYPE,
+	PET_ITEM_TYPE,
+]);
 
 /** Tiles above the fold get eager, high-priority images. */
 const PRIORITY_TILES = 4;
@@ -266,8 +277,13 @@ function ItemsView({
 	const items = pages?.flatMap((page) => page.items) ?? [];
 	useScrollToShown(shownId, items, query);
 	const grouped = view.mode === "group";
+	const type = filterBaseType(view.category);
+	const looking = grouped || view.mode === "inspect";
 	const list = (
 		<>
+			{isMine && looking && EGG_LISTS.has(type) ? (
+				<EggKinds className="mb-4" />
+			) : null}
 			<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
 				<span className="text-muted-foreground text-xs">
 					{resultText(
@@ -286,10 +302,7 @@ function ItemsView({
 			</div>
 			<QueryState
 				empty={
-					<NoItems
-						looks={filterBaseType(view.category) === SITE_LOOK}
-						narrowed={isNarrowed(view)}
-					/>
+					<NoItems looks={type === SITE_LOOK} narrowed={isNarrowed(view)} />
 				}
 				error={query.error}
 				errorTitle="Couldn't load this inventory"

@@ -13,6 +13,7 @@ import { type BulkJobDropDoc, BulkJobDropModel, BulkJobModel } from "@hype/db";
 import { pageResult } from "@hype/db/lib/pagination";
 
 import { shinyMark } from "../inventory/shiny";
+import { ownCopy } from "./drops";
 import type { BulkJobRow } from "./types";
 import { wakeWorker } from "./wake";
 
@@ -75,6 +76,7 @@ export async function getBulkJob(
 
 const toBulkDrop = (row: BulkJobDropDoc): BulkDrop => ({
 	bonus: row.bonus,
+	...ownCopy(row),
 	count: row.count,
 	item: row.item,
 	key: row.key,

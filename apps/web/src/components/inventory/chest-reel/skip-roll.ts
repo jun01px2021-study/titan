@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * "Skip the roll" is for players who open many chests: the result shows at
- * once, without the reel. This is the browser's copy, "1" or "0", unset when
+ * "Skip the roll" is for players who open many chests or eggs (#1997): the
+ * result shows at once, without the reel or the hatching. This is the browser's copy, "1" or "0", unset when
  * nobody chose; a signed-in player's choice is on the account too
  * (lib/site-choices.ts, #668).
  */
@@ -59,6 +59,6 @@ function subscribe(listener: () => void) {
 const readSkipRoll = () => readSkipRollChoice() ?? false;
 const serverSkipRoll = () => false;
 
-/** Whether chests open without the reel, live. */
+/** Whether chests and eggs open without their animation, live. */
 export const useSkipRoll = (): boolean =>
 	useSyncExternalStore(subscribe, readSkipRoll, serverSkipRoll);

@@ -20,7 +20,6 @@ import {
 	useBulkStart,
 	useMarkSeen,
 } from "@/components/bulk-jobs/use-bulk-jobs";
-import { useSetSiteChoice } from "@/components/site/site-choice-sync";
 import { toast } from "@/lib/toast";
 import type { OpeningSession } from "./chest-reel/opening-dialog";
 import { useSkipRoll } from "./chest-reel/skip-roll";
@@ -52,7 +51,6 @@ export function useChestOpening({
 	const invalidate = useInvalidateInventory();
 	const [session, setSession] = useState<OpeningSession | null>(null);
 	const skipRoll = useSkipRoll();
-	const setChoice = useSetSiteChoice();
 
 	const start = useBulkStart<ChestJobRequest, ChestJobStart>(
 		"/api/inventory/chests/jobs"
@@ -116,7 +114,6 @@ export function useChestOpening({
 					reel.close();
 				}}
 				onOpenAnother={another ? () => opening.mutate(another) : undefined}
-				onSkipRollChange={(value) => setChoice("skipChestRoll", value)}
 				session={session}
 				skipRoll={skipRoll}
 			/>

@@ -4,7 +4,6 @@ import { plainText, shownName } from "@hype/contracts/colour-codes";
 import { shinyName } from "@hype/contracts/shiny";
 import { unusualLine } from "@hype/contracts/unusual-effects";
 import { Button } from "@hype/ui/components/button";
-import { Checkbox } from "@hype/ui/components/checkbox";
 import {
 	Dialog,
 	DialogContent,
@@ -16,7 +15,6 @@ import { cn } from "@hype/ui/lib/utils";
 import { ArrowUpIcon, KeyRoundIcon, PackageOpenIcon } from "lucide-react";
 import { type CSSProperties, useState } from "react";
 import { ConfettiBurst } from "@/components/core/micro/confetti-burst";
-import { SfxToggle } from "@/components/core/micro/sfx-toggle";
 import { ItemGrid, ItemTile } from "@/components/items/item-tile";
 import { itemKindLabel } from "@/components/items/item-type-info";
 import { ShinyPill } from "@/components/items/shiny-mark";
@@ -32,6 +30,7 @@ import { previewCommand } from "../constants";
 import { copyToClipboard } from "../hooks";
 import type { ChestResult, ItemDef } from "../types";
 import { ChestReel } from "./chest-reel";
+import { OpeningFooter } from "./opening-footer";
 import { bestPull } from "./reel-model";
 
 /** One press of "Unbox": what came out, and tiles for the reel. */
@@ -63,14 +62,12 @@ function openingLine(many: boolean, landed: boolean): string {
 export function OpeningDialog({
 	session,
 	skipRoll,
-	onSkipRollChange,
 	onOpenAnother,
 	onClose,
 	busy,
 }: {
 	session: OpeningSession;
 	skipRoll: boolean;
-	onSkipRollChange: (skip: boolean) => void;
 	onOpenAnother?: () => void;
 	onClose: () => void;
 	busy: boolean;
@@ -145,39 +142,21 @@ export function OpeningDialog({
 
 				{landed && many ? <HaulGrid results={results} /> : null}
 
-				{/* The name pins it to the drawer's foot on a phone (drawer-phone.css). */}
-				<div
-					className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 max-md:-mx-4 max-md:bg-popover max-md:px-4 max-md:pt-2"
-					data-slot="opening-footer"
-				>
-					<div className="flex items-center gap-2 text-sm">
-						<Checkbox
-							checked={skipRoll}
-							id="chest-skip-roll"
-							onCheckedChange={(checked) => onSkipRollChange(checked === true)}
+				<OpeningFooter label="Skip the roll" settled={landed}>
+					{landed ? (
+						<LandedActions
+							busy={busy}
+							featured={featured}
+							many={many}
+							onClose={onClose}
+							onOpenAnother={onOpenAnother}
 						/>
-						<label className="text-muted-foreground" htmlFor="chest-skip-roll">
-							Skip the roll
-							<span className={cn(landed && "max-md:sr-only")}> next time</span>
-						</label>
-						<SfxToggle />
-					</div>
-					<div className="flex flex-wrap items-center gap-2">
-						{landed ? (
-							<LandedActions
-								busy={busy}
-								featured={featured}
-								many={many}
-								onClose={onClose}
-								onOpenAnother={onOpenAnother}
-							/>
-						) : (
-							<Button onClick={() => setSkipped(true)} variant="secondary">
-								Skip
-							</Button>
-						)}
-					</div>
-				</div>
+					) : (
+						<Button onClick={() => setSkipped(true)} variant="secondary">
+							Skip
+						</Button>
+					)}
+				</OpeningFooter>
 			</DialogContent>
 		</Dialog>
 	);

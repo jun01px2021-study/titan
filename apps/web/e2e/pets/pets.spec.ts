@@ -5,6 +5,7 @@
 // the whole site, so it runs alone (playwright.config.ts):
 //   E2E_PETS=1 bun run test:e2e -- --project pets
 import { randomUUID } from "node:crypto";
+import type { EggsJobStart } from "@hype/contracts/bulk-jobs";
 import { PETS_PUBLIC } from "@hype/contracts/pets";
 import type { OwnPet } from "@hype/contracts/pets/api";
 import { expect, type Locator, type Page, test } from "@playwright/test";
@@ -24,7 +25,7 @@ import {
 	connectApp,
 	eggCount,
 	foodCount,
-	giveEgg,
+	giveEggs,
 	giveMoney,
 	makeHungry,
 	makePetItems,
@@ -37,12 +38,16 @@ import {
 	searchShop,
 	sendAgain,
 	shoot,
+	skipHatching,
+	workJobs,
 } from "./kit";
 
 const EGG = { expectedPrice: 9999, itemId: "14200" };
 const BREAD = { expectedPrice: 80, itemId: "14202" };
 const BUY = "/api/commerce/shop/buy";
-const HATCHED = /^You hatched an? /;
+const HATCH_JOBS = /\/api\/pets\/hatch\/jobs$/;
+const HATCHED = /^(?:Hatching your egg|You hatched an? )/;
+const HATCHED_ALL = /^(?:Hatching|Hatched) 12 eggs$/;
 const PET_NAME = `Pip ${runId()}`;
 
 test.describe.configure({ mode: "serial" });
@@ -111,7 +116,7 @@ test("nobody without staff rights sees pets while they are off", async () => {
 	await expect(petSlots).toHaveCount(0);
 
 	// Not even with an egg that staff gave.
-	giveEgg(ROLE_USERS.user);
+	giveEggs(ROLE_USERS.user, 1);
 	const [egg] = (await petsOf(api)).eggs;
 	await openItem(player, egg?.id ?? "");
 	const dialog = page.getByRole("dialog");
@@ -166,22 +171,20 @@ test("an egg hatches one pet, clicked twice and sent again", async () => {
 	await clickUntil(button(page, "See odds and hatch"), odds);
 	await expect(button(odds, "Hatch")).toBeEnabled();
 	await shoot(page, "03-egg-odds");
-	const hatch = await clickTwice(
-		page,
-		button(odds, "Hatch"),
-		/\/api\/pets\/hatch$/
-	);
-	({ pet } = hatch.body as { pet: OwnPet });
+	const hatch = await clickTwice(page, button(odds, "Hatch"), HATCH_JOBS);
+	const { job, results } = hatch.body as EggsJobStart;
+	expect(results).toHaveLength(1);
+	pet = results?.[0]?.pet as OwnPet;
 	const result = page.getByRole("dialog", { name: HATCHED });
 	await expect(result).toContainText("It is in your inventory.");
+	await skipHatching(result);
 	await shoot(page, "04-hatched");
 	await button(result, "Done").click();
 	await expect(result).toBeHidden();
 
 	const again = await sendAgain(api, hatch);
 	expect(again.status).toBe(200);
-	expect(again.headers["idempotent-replayed"]).toBe("true");
-	expect(again.body).toEqual(hatch.body);
+	expect((again.body as unknown as EggsJobStart).job.id).toBe(job.id);
 	// The used egg, as another attempt.
 	const used = await api.send("POST", "/api/pets/hatch", { eggId });
 	expect(used.status).toBe(404);
@@ -362,9 +365,45 @@ test("a player buys an egg in the shop and hatches it", async () => {
 	await openItem(player, (await petsOf(api)).eggs[0]?.id ?? "");
 	const odds = page.getByRole("dialog", { name: "Hatch a pet" });
 	await clickUntil(button(page, "See odds and hatch"), odds);
-	await clickTwice(page, button(odds, "Hatch"), /\/api\/pets\/hatch$/);
-	await expect(page.getByRole("dialog", { name: HATCHED })).toBeVisible();
+	await clickTwice(page, button(odds, "Hatch"), HATCH_JOBS);
+	const result = page.getByRole("dialog", { name: HATCHED });
+	await skipHatching(result);
 	await shoot(page, "13-player-hatched");
 	expect(await eggCount(api)).toBe(0);
 	expect((await petsOf(api)).total).toBe(1);
+});
+
+test("a dozen eggs hatch in one go, with the page left", async () => {
+	test.skip(!PETS_PUBLIC, "pets are not public yet");
+	const { api, page } = player;
+	giveEggs(ROLE_USERS.user, 12);
+	const before = (await petsOf(api)).total;
+	await clearRewards(api);
+	await page.goto("/inventory/me?category=Pet%20Egg");
+	const odds = page.getByRole("dialog", { name: "Hatch a pet" });
+	await clickUntil(button(page, "See odds and hatch"), odds);
+	await button(odds, "All 12").click();
+	await shoot(page, "14-hatch-many");
+	await clickTwice(page, button(odds, "Hatch"), HATCH_JOBS);
+
+	// Another page: the job goes on, and its result waits there.
+	await page.goto("/shop");
+	workJobs(ROLE_USERS.user);
+	const see = page.getByRole("button", { name: /^See result/ });
+	await expect(see).toBeVisible({ timeout: 60_000 });
+	expect(await eggCount(api)).toBe(0);
+	expect((await petsOf(api)).total).toBe(before + 12);
+	await see.click();
+	const result = page.getByRole("dialog", { name: HATCHED_ALL });
+	await skipHatching(result);
+	await expect(result).toContainText("Rarest of them all");
+	await shoot(page, "15-hatched-many");
+	// Each pet opens its own window.
+	await result
+		.locator('[data-long-list="tiles"]')
+		.getByRole("button")
+		.first()
+		.click();
+	await expect(page.getByText("Personality")).toBeVisible();
+	await shoot(page, "16-pet-of-a-batch");
 });

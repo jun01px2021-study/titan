@@ -17,6 +17,7 @@ import {
 	type BulkJobStart,
 	type BulkJobView,
 	type ChestJobStart,
+	type EggsJobStart,
 } from "./bulk-jobs";
 import { lotteryBatchResultSchema, safeBatchResultSchema } from "./casino";
 import { autoSlotSkippedSchema } from "./collection-auto-slot-schemas";
@@ -24,15 +25,19 @@ import { HubRewardSchema } from "./contracts-hub";
 import type { ChestResult } from "./inventory";
 import { itemCopyDefSchema, itemDefSchema } from "./inventory-schemas";
 import type { PageResult } from "./pagination";
+import { hatchPetResponseSchema } from "./pets/api-schemas";
+import { petCopySchema } from "./pets/copy-schema";
 
 const unusualEffectSchema = z.object({ id: z.number(), name: z.string() });
 
 export const bulkDropSchema = z.object({
 	bonus: z.boolean(),
+	copyId: z.string().optional(),
 	count: z.number().int(),
 	item: itemDefSchema,
 	key: z.string(),
 	level: z.number().nullable(),
+	pet: petCopySchema.optional(),
 	shiny: z.boolean().optional(),
 	unusual: unusualEffectSchema.nullable(),
 });
@@ -121,6 +126,11 @@ export const chestJobStartSchema = bulkJobStartSchema.extend({
 	results: z.array(chestResultSchema).nullable(),
 });
 
+/** `POST /api/pets/hatch/jobs`. */
+export const eggsJobStartSchema = bulkJobStartSchema.extend({
+	results: z.array(hatchPetResponseSchema).nullable(),
+});
+
 // Compile-time check: the schemas describe exactly the exported types.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 export const BULK_JOB_SCHEMAS_MATCH_TYPES: [
@@ -133,4 +143,5 @@ export const BULK_JOB_SCHEMAS_MATCH_TYPES: [
 	Same<z.infer<typeof bulkJobStartSchema>, BulkJobStart>,
 	Same<z.infer<typeof chestResultSchema>, ChestResult>,
 	Same<z.infer<typeof chestJobStartSchema>, ChestJobStart>,
-] = [true, true, true, true, true, true, true, true, true];
+	Same<z.infer<typeof eggsJobStartSchema>, EggsJobStart>,
+] = [true, true, true, true, true, true, true, true, true, true];

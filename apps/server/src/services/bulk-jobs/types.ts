@@ -9,6 +9,8 @@ import type {
 } from "@hype/contracts/bulk-jobs";
 import type { AutoSlotRules } from "@hype/contracts/collection-auto-slot";
 import type { ChestResult, ItemDef } from "@hype/contracts/inventory";
+import type { HatchPetResponse } from "@hype/contracts/pets/api";
+import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import type { UnusualEffectView } from "@hype/contracts/unusual-effects";
 import type { mongoose } from "@hype/db";
 
@@ -56,12 +58,19 @@ export interface BulkJobRow {
 	userId: ObjectId;
 }
 
+/** What an opening the page waits for gets back: a chest's or an egg's answer. */
+export type BulkResult = ChestResult | HatchPetResponse;
+
 /** Something a step gave the player, before the same items are added up. */
 export interface BulkGain {
 	bonus?: boolean;
+	/** Its inventory id, when the copy is a drop of its own (a pet). */
+	copyId?: string;
 	count?: number;
 	item: ItemDef;
 	level?: number | null;
+	/** What the pet rolled (#1997). */
+	pet?: PetCopyView;
 	/** A Shiny copy (#313). */
 	shiny?: boolean | null;
 	unusual?: UnusualEffectView | null;
@@ -74,8 +83,8 @@ export interface BulkStep {
 	/** The job's whole detail after this group (kinds that keep one). */
 	detail?: BulkDetail;
 	gains: BulkGain[];
-	/** The opened chests themselves, for an opening the page waits for. */
-	results?: ChestResult[];
+	/** The openings themselves, for a job the page waits for. */
+	results?: BulkResult[];
 }
 
 /** The next things to work on, at most `want`; none when nothing is left. */

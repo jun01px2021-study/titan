@@ -9,7 +9,12 @@ import { Button } from "@hype/ui/components/button";
 import { Input } from "@hype/ui/components/input";
 import { cn } from "@hype/ui/lib/utils";
 import { PackageOpenIcon } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import {
+	type ComponentProps,
+	type FormEvent,
+	type ReactNode,
+	useState,
+} from "react";
 import { Num } from "@/components/core/num";
 import { ItemPicture } from "@/components/items/item-picture";
 import { ColouredText } from "@/components/name-tags/coloured-text";
@@ -30,23 +35,44 @@ export const chestLabel = (
 	return plainText(name) === "Chest" ? `${chest.quality} ${name}` : name;
 };
 
+/** What the button says of a kind that is opened, or hatched (#1997). */
+export interface KindWords {
+	icon: ReactNode;
+	/** "You only have 3 of this egg." */
+	noun: string;
+	/** "Hatch" */
+	verb: string;
+}
+
+const OPEN: KindWords = {
+	icon: <PackageOpenIcon />,
+	noun: "chest",
+	verb: "Open",
+};
+
 /** How many of one kind to open: a number (one when left empty), or all. */
-function KindAmount({
+export function KindAmount({
 	kind,
 	busy,
 	className,
+	disabled,
 	onOpen,
+	size = "sm",
+	variant = "secondary",
+	words = OPEN,
 }: {
-	kind: ChestKind;
+	kind: Pick<ChestKind, "count" | "function" | "name" | "quality">;
 	busy: boolean;
 	className?: string;
+	disabled?: boolean;
 	onOpen: (count: number) => void;
-}) {
+	words?: KindWords;
+} & Pick<ComponentProps<typeof Button>, "size" | "variant">) {
 	const [amount, setAmount] = useState("");
 
 	function submit(event: FormEvent) {
 		event.preventDefault();
-		const n = kindAmount(amount, kind);
+		const n = kindAmount(amount, kind, words.noun);
 		if (typeof n === "string") {
 			toast.error(n);
 			return;
@@ -63,7 +89,7 @@ function KindAmount({
 			{kind.count > 1 ? (
 				<>
 					<Input
-						aria-label={`How many ${plainText(chestLabel(kind))} to open`}
+						aria-label={`How many ${plainText(chestLabel(kind))} to ${words.verb.toLowerCase()}`}
 						className="w-20 flex-1 sm:flex-none"
 						inputMode="numeric"
 						onChange={(e) => setAmount(e.target.value)}
@@ -72,7 +98,7 @@ function KindAmount({
 					/>
 					<Button
 						onClick={() => setAmount(String(kind.count))}
-						size="sm"
+						size={size}
 						type="button"
 						variant="ghost"
 					>
@@ -80,11 +106,50 @@ function KindAmount({
 					</Button>
 				</>
 			) : null}
-			<Button busy={busy} size="sm" type="submit" variant="secondary">
-				<PackageOpenIcon />
-				Open
+			<Button
+				busy={busy}
+				disabled={disabled}
+				size={size}
+				type="submit"
+				variant={variant}
+			>
+				{words.icon}
+				{words.verb}
 			</Button>
 		</form>
+	);
+}
+
+/** One kind the player holds: its picture, name and count, and what to do. */
+export function KindRow({
+	children,
+	kind,
+}: {
+	children: ReactNode;
+	kind: ChestKind;
+}) {
+	return (
+		<li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+			<div className="size-10 shrink-0">
+				<ItemPicture
+					alt={plainText(chestLabel(kind))}
+					count={kind.count}
+					item={kind}
+				/>
+			</div>
+			<div className="min-w-0 flex-1">
+				<p
+					className="truncate font-medium text-sm"
+					style={{ color: qualityTextColor(kind.quality) }}
+				>
+					<ColouredText text={chestLabel(kind)} />
+				</p>
+				<p className="text-muted-foreground text-xs">
+					<Num value={kind.count} /> owned
+				</p>
+			</div>
+			{children}
+		</li>
 	);
 }
 
@@ -105,28 +170,7 @@ export function ChestKinds({
 		<section aria-label="Open by kind">
 			<ul className="divide-y rounded-xl bg-card">
 				{kinds.map((kind) => (
-					<li
-						className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2"
-						key={kind.itemId}
-					>
-						<div className="size-10 shrink-0">
-							<ItemPicture
-								alt={plainText(chestLabel(kind))}
-								count={kind.count}
-								item={kind}
-							/>
-						</div>
-						<div className="min-w-0 flex-1">
-							<p
-								className="truncate font-medium text-sm"
-								style={{ color: qualityTextColor(kind.quality) }}
-							>
-								<ColouredText text={chestLabel(kind)} />
-							</p>
-							<p className="text-muted-foreground text-xs">
-								<Num value={kind.count} /> owned
-							</p>
-						</div>
+					<KindRow key={kind.itemId} kind={kind}>
 						<KindAmount
 							busy={busy}
 							// On a phone the amount gets its own line, the name the first.
@@ -134,7 +178,7 @@ export function ChestKinds({
 							kind={kind}
 							onOpen={(count) => onOpen(kind, count)}
 						/>
-					</li>
+					</KindRow>
 				))}
 			</ul>
 		</section>

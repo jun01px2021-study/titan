@@ -6,8 +6,8 @@
  * Two shapes, one record:
  * - `chests`, `cards` (auto craft), `contracts` (Claim all) and `collection`
  *   (Auto slot, ./collection-auto-slot) are worked off in groups by the
- *   server; what they gave, or slotted, is in the drops list. So is `takeout`
- *   (copies back from the collection book, #1821).
+ *   server; what they gave, or slotted, is in the drops list. So are `takeout`
+ *   (copies back from the collection book, #1821) and `eggs` (pet eggs, #1997).
  * - `lottery` (auto buy) and `safe` (random tries) are one transaction; the
  *   answer of their own route is kept as the job's `detail`.
  *
@@ -16,7 +16,8 @@
  *   `POST /api/inventory/collection/auto-slot/jobs` (`CollectionJobRequest`),
  *   `POST /api/inventory/collection/take-out/jobs` (`TakeOutJobRequest`) and
  *   `POST /api/progression/hub/contracts/claim-jobs` (`ContractsJobRequest`),
- *   all four `BulkJobStart`. Lottery and safe keep their routes and answers.
+ *   all four `BulkJobStart`; `POST /api/pets/hatch/jobs` (`EggsJobRequest`,
+ *   answer `EggsJobStart`). Lottery and safe keep their routes and answers.
  * - `GET /api/bulk-jobs`: the viewer's running jobs and finished ones they
  *   have not seen, newest first (`BulkJobList`). Live topic `bulk-jobs`.
  * - `GET /api/bulk-jobs/:id`: one job with its `detail` (`BulkJobView`).
@@ -35,6 +36,8 @@ import type {
 	CraftBatchItem,
 	ItemDef,
 } from "./inventory";
+import type { HatchPetResponse } from "./pets/api";
+import type { PetCopyView } from "./pets/copy-view";
 import type { UnusualEffectView } from "./unusual-effects";
 
 export const BULK_KINDS = [
@@ -42,6 +45,7 @@ export const BULK_KINDS = [
 	"cards",
 	"collection",
 	"contracts",
+	"eggs",
 	"lottery",
 	"safe",
 	"takeout",
@@ -55,25 +59,32 @@ export type BulkKind = (typeof BULK_KINDS)[number];
 export const BULK_STATUSES = ["running", "done", "stopped"] as const;
 export type BulkStatus = (typeof BULK_STATUSES)[number];
 
-/** Most chests one job opens; more than any account holds. */
+/** Most chests or eggs one job opens; more than any account holds. */
 export const BULK_MAX = 100_000;
 /** `BulkFailure.code` of a thing skipped because our side kept failing. */
 export const BULK_FAULT_CODE = "BULK_FAULT";
-/** Up to this many chests open while the page waits, with the reel. */
+/** Up to this many chests or eggs open while the page waits, with the reel. */
 export const BULK_REEL_MAX = 10;
 /** Rows of one page of `GET /api/bulk-jobs/:id/drops`. */
 export const BULK_DROPS_PAGE = 60;
 
-/** Every copy of one item a job gave (one row per item, Unusual effect and Shiny mark). */
+/**
+ * Every copy of one item a job gave (one row per item, Unusual effect and
+ * Shiny mark). A pet is a row of its own: no two have the same genes.
+ */
 export interface BulkDrop {
 	/** Dropped on top of the normal item (a Chemistry Set). */
 	bonus: boolean;
+	/** Inventory id, when the row is one copy: a hatched pet (#1997). */
+	copyId?: string;
 	count: number;
 	item: ItemDef;
 	/** Stable key of the row within its job. */
 	key: string;
 	/** The best level a copy rolled; null when the item has no level. */
 	level: number | null;
+	/** What this pet rolled, as it hatched. */
+	pet?: PetCopyView;
 	/** The copies are Shiny (#313): a row of their own. */
 	shiny?: boolean;
 	unusual: UnusualEffectView | null;
@@ -90,7 +101,7 @@ export interface BulkJob {
 	/** The best item so far. */
 	best: BulkDrop | null;
 	createdAt: string;
-	/** How many went through (chests opened). */
+	/** How many went through (chests opened, eggs hatched). */
 	done: number;
 	failed: BulkFailure[];
 	finishedAt: string | null;
@@ -179,6 +190,17 @@ export interface BulkJobStart {
 export interface ChestJobStart extends BulkJobStart {
 	/** The chests themselves when the job was small enough for the reel. */
 	results: ChestResult[] | null;
+}
+
+/**
+ * `POST /api/pets/hatch/jobs`: the chosen eggs, or the next `count` of one kind
+ * (`itemId`) or of any. Wrapped eggs are never among the next ones.
+ */
+export type EggsJobRequest = ChestJobRequest;
+
+export interface EggsJobStart extends BulkJobStart {
+	/** Each egg with its pet when the job was small enough to wait for. */
+	results: HatchPetResponse[] | null;
 }
 
 /** Chosen things that did not go through, for whatever reason. */

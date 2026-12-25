@@ -57,6 +57,27 @@ export async function foodItems(
 	return items.filter((item) => petFoodOf(item.function) === key);
 }
 
+/**
+ * The eggs "Hatch N" uses next: the oldest `count`, of one kind with `itemId`.
+ * Wrapped ones are left out.
+ */
+export async function nextEggIds(
+	userId: Id,
+	count: number,
+	itemId?: string
+): Promise<string[]> {
+	const items = await itemsOfTypes([PET_EGG_ITEM_TYPE]);
+	const kinds = items.filter((item) => !itemId || String(item._id) === itemId);
+	const rows = await InventoryItemModel.find(
+		{ itemId: { $in: kinds.map((item) => item._id) }, userId, ...NOT_WRAPPED },
+		{ _id: 1 }
+	)
+		.sort({ _id: 1 })
+		.limit(count)
+		.lean();
+	return rows.map((row) => String(row._id));
+}
+
 /** What a player can feed and hatch. */
 export async function petStock(
 	userId: Id

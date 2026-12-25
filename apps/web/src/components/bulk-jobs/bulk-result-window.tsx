@@ -21,8 +21,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@hype/ui/components/dialog";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import {
+	type UseQueryResult,
+	useInfiniteQuery,
+	useQuery,
+} from "@tanstack/react-query";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 import { playRewardText } from "@/components/arcade/play-reward";
 import { LotteryBatchSummary } from "@/components/casino/lottery-batch-result";
 import { SafeBatchSummary } from "@/components/casino/safe-batch-result";
@@ -46,18 +51,33 @@ import { isRunning, sumRewards } from "./bulk-model";
 import { bulkTitle, kindNote, levelLine, missedLines } from "./bulk-words";
 import { bulkDropsKey, bulkJobKey, useMarkSeen } from "./use-bulk-jobs";
 
+/* The hatching and a pet's own window load with the first eggs (#1997). */
+const EggsResult = dynamic(
+	() => import("@/components/pets/eggs-result").then((m) => m.EggsResult),
+	{ loading: () => <ItemGridSkeleton count={6} />, ssr: false }
+);
+const InspectDialog = dynamic(
+	() =>
+		import("@/components/inventory/inspect-dialog").then(
+			(m) => m.InspectDialog
+		),
+	{ ssr: false }
+);
+
 /** Kinds that give items; the others are told by their `detail`. */
 const WITH_DROPS: ReadonlySet<BulkKind> = new Set([
 	"cards",
 	"chests",
 	"collection",
 	"contracts",
+	"eggs",
 	"takeout",
 ]);
 
-const tileItem = ({ item, level, shiny, unusual }: BulkDrop) => ({
+const tileItem = ({ item, level, pet, shiny, unusual }: BulkDrop) => ({
 	...item,
 	level,
+	pet,
 	shiny,
 	unusual,
 });
@@ -82,7 +102,14 @@ function BestDrop({ drop }: { drop: BulkDrop }) {
 }
 
 /** Everything the job gave, best first; more loads as the list is scrolled. */
-function Drops({ id }: { id: string }) {
+function Drops({
+	id,
+	onInspect,
+}: {
+	id: string;
+	/** Opens the window of a copy the player can look at. */
+	onInspect?: (copyId: string) => void;
+}) {
 	const drops = useInfiniteQuery({
 		getNextPageParam: (last: PageResult<BulkDrop>) =>
 			last.page < last.pages ? last.page + 1 : undefined,
@@ -113,12 +140,14 @@ function Drops({ id }: { id: string }) {
 	return (
 		<div className="shrink-0 md:max-h-[38vh] md:overflow-y-auto">
 			<ItemGrid>
-				{items.map((drop) => (
+				{items.map(({ copyId, ...drop }) => (
 					<ItemTile
+						copyId={copyId}
 						count={drop.count > 1 ? drop.count : undefined}
 						item={tileItem(drop)}
 						key={drop.key}
 						note={drop.bonus ? "Came on top of a normal item" : undefined}
+						onClick={copyId && onInspect ? () => onInspect(copyId) : undefined}
 					/>
 				))}
 			</ItemGrid>
@@ -255,10 +284,43 @@ function Result({ view: { detail, job } }: { view: BulkJobView }) {
 	);
 }
 
+/** The title, the result and Done; every kind but eggs. */
+function PlainResult({
+	onClose,
+	view,
+}: {
+	onClose: () => void;
+	view: UseQueryResult<BulkJobView>;
+}) {
+	const job = view.data?.job;
+	return (
+		<>
+			<DialogHeader>
+				<DialogTitle>{job ? bulkTitle(job) : "Your result"}</DialogTitle>
+				<DialogDescription>
+					{job ? kindNote(job) : "One moment."}
+				</DialogDescription>
+			</DialogHeader>
+			{view.isPending ? <ItemGridSkeleton count={12} /> : null}
+			{view.error && !view.data ? (
+				<QueryError
+					error={view.error}
+					onRetry={() => view.refetch()}
+					title="Couldn't load the result"
+				/>
+			) : null}
+			{view.data ? <Result view={view.data} /> : null}
+			<DialogFooter>
+				<Button onClick={onClose}>Done</Button>
+			</DialogFooter>
+		</>
+	);
+}
+
 /**
  * The result of one bulk job (#1721), over whatever page the player is on;
  * a drawer on a phone, like every dialog. Once it is on the screen the job
- * counts as seen and leaves the toast.
+ * counts as seen and leaves the toast; eggs hatch first (#1997).
  */
 export function BulkResultWindow({
 	id,
@@ -275,8 +337,12 @@ export function BulkResultWindow({
 		queryKey: bulkJobKey(id),
 	});
 	const markSeen = useMarkSeen();
+	/** The pet whose own window is open over this one. */
+	const [inspecting, setInspecting] = useState<string | null>(null);
 	const job = view.data?.job;
-	const unseen = open && job !== undefined && !isRunning(job) && !job.seen;
+	const hatched = job?.kind === "eggs" && !isRunning(job) ? job : null;
+	const unseen =
+		open && job !== undefined && !(hatched || isRunning(job) || job.seen);
 	useEffect(() => {
 		if (unseen) {
 			markSeen(id);
@@ -285,26 +351,28 @@ export function BulkResultWindow({
 
 	return (
 		<Dialog onOpenChange={(next) => (next ? null : onClose())} open={open}>
-			<DialogContent className="sm:max-w-2xl">
-				<DialogHeader>
-					<DialogTitle>{job ? bulkTitle(job) : "Your result"}</DialogTitle>
-					<DialogDescription>
-						{job ? kindNote(job) : "One moment."}
-					</DialogDescription>
-				</DialogHeader>
-				{view.isPending ? <ItemGridSkeleton count={12} /> : null}
-				{view.error && !view.data ? (
-					<QueryError
-						error={view.error}
-						onRetry={() => view.refetch()}
-						title="Couldn't load the result"
-					/>
-				) : null}
-				{view.data ? <Result view={view.data} /> : null}
-				<DialogFooter>
-					<Button onClick={onClose}>Done</Button>
-				</DialogFooter>
+			<DialogContent
+				className={hatched?.total === 1 ? "sm:max-w-lg" : "sm:max-w-2xl"}
+			>
+				{hatched ? (
+					<EggsResult
+						job={hatched}
+						lines={<Lines job={hatched} />}
+						onClose={onClose}
+						onInspect={setInspecting}
+					>
+						<Drops id={id} onInspect={setInspecting} />
+					</EggsResult>
+				) : (
+					<PlainResult onClose={onClose} view={view} />
+				)}
 			</DialogContent>
+			{hatched ? (
+				<InspectDialog
+					id={inspecting}
+					onOpenChange={() => setInspecting(null)}
+				/>
+			) : null}
 		</Dialog>
 	);
 }

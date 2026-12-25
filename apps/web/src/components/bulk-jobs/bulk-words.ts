@@ -53,6 +53,13 @@ const WORDS: Record<BulkKind, KindWords> = {
 		one: "contract",
 		other: "contracts",
 	},
+	eggs: {
+		doing: "Hatching eggs",
+		done: "hatched",
+		note: "Every pet is already in your inventory.",
+		one: "egg",
+		other: "eggs",
+	},
 	lottery: {
 		doing: "Buying tickets",
 		done: "bought",

@@ -48,9 +48,9 @@ const bulkJobSchema = new Schema(
 		/** Not before this time: the wait after a group that failed. */
 		nextAt: { default: () => new Date(), type: Date },
 		/**
-		 * What was chosen: `ids` (chests, contract runs, entries of the collection
-		 * book to take out), the next `total` chests of `itemId` or of any kind, or a card `series`. An Auto slot (#1772)
-		 * keeps its `ids` with the item of each (`itemIds`) and its `rules`
+		 * What was chosen: `ids` (chests, eggs, contract runs, entries of the
+		 * collection book to take out), the next `total` chests or eggs of `itemId`
+		 * or of any kind, or a card `series`. An Auto slot (#1772) keeps its `ids` with the item of each (`itemIds`) and its `rules`
 		 * (contracts AutoSlotRules).
 		 */
 		pick: {
@@ -96,15 +96,22 @@ export type BulkJobDoc = InferSchemaType<typeof bulkJobSchema>;
 const bulkJobDropSchema = new Schema(
 	{
 		bonus: { default: false, type: Boolean },
+		/** Inventory id, when the row is one copy (a hatched pet, #1997). */
+		copyId: { type: String },
 		count: { default: 0, min: 0, type: Number },
 		expiresAt: { type: Date },
 		/** The item as it was drawn (contracts ItemDef). */
 		item: { required: true, type: Mixed },
 		jobId: { ref: "BulkJob", required: true, type: ObjectId },
-		/** Item id, plus the Unusual effect, the Shiny mark and the bonus mark. */
+		/**
+		 * Item id, plus the Unusual effect, the Shiny mark and the bonus mark. A
+		 * pet is a row of its own, by its inventory id.
+		 */
 		key: { required: true, type: String },
 		/** Best level a copy rolled. */
 		level: { default: null, type: Number },
+		/** What the pet rolled (contracts PetCopyView). */
+		pet: { type: Mixed },
 		price: { default: 0, type: Number },
 		/** Rank of the quality in ITEM_QUALITIES. */
 		qualityRank: { default: 0, type: Number },
@@ -112,7 +119,7 @@ const bulkJobDropSchema = new Schema(
 		shiny: { type: Boolean },
 		/** Unusual effect id. */
 		unusual: { type: Number },
-		/** 1 when Unusual or Shiny, 2 when both: before the price within one quality. */
+		/** 1 when Unusual, Shiny or a pet with an effect, 2 for an Unusual pet or two of them: before the price within one quality. */
 		unusualRank: { default: 0, type: Number },
 	},
 	{ collection: "bulk_job_drops", timestamps: false, versionKey: false }

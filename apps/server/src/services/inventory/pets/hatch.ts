@@ -17,6 +17,7 @@ import { latestHold } from "../../market/item-hold";
 import { InventoryError, itemNotFound } from "../errors";
 import { itemRefs, recordUnboxed } from "../found";
 import {
+	type ClientSession,
 	consumeAndRelease,
 	grantItems,
 	type Id,
@@ -49,14 +50,16 @@ const rollEffect = () => rollUnusualPet(randomFloat);
 /**
  * Use up one egg of `owner` for one pet. The odds are those of ./odds.
  * `effectOf` is there for the tests: the real roll gives one pet in a hundred
- * an effect.
+ * an effect. `joined`: the transaction of a group of eggs
+ * (services/bulk-jobs/eggs.ts).
  */
 export function hatchEgg(
 	owner: Owner,
 	eggId: Id,
-	effectOf: () => number | undefined = rollEffect
+	effectOf: () => number | undefined = rollEffect,
+	joined?: ClientSession
 ): Promise<HatchPetResponse> {
-	return withTransaction(async (session) => {
+	const hatch = async (session: ClientSession): Promise<HatchPetResponse> => {
 		const { item, row } = await loadOwned(owner, eggId, session);
 		if (item.type !== PET_EGG_ITEM_TYPE) {
 			throw new InventoryError(
@@ -97,5 +100,6 @@ export function hatchEgg(
 			throw itemNotFound();
 		}
 		return { eggId: String(eggId), pet: hatched };
-	});
+	};
+	return withTransaction(hatch, { session: joined });
 }

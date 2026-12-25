@@ -24,6 +24,7 @@ import type {
 	BulkJobStart,
 	BulkJobView,
 	ChestJobStart,
+	EggsJobStart,
 } from "@hype/contracts/bulk-jobs";
 import type {
 	CasinoOverview,
@@ -205,6 +206,7 @@ export type ContractConformance = [
 	Expect<Check<Json<"/bulk-jobs/:id/stop", "$post">, BulkJob>>,
 	Expect<Check<Json<"/inventory/cards/jobs", "$post">, BulkJobStart>>,
 	Expect<Check<Json<"/inventory/chests/jobs", "$post">, ChestJobStart>>,
+	Expect<Check<Json<"/pets/hatch/jobs", "$post">, EggsJobStart>>,
 	Expect<
 		Check<Json<"/inventory/collection/auto-slot/jobs", "$post">, BulkJobStart>
 	>,

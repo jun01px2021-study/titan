@@ -7,7 +7,6 @@ import {
 	type BulkFailure,
 	bulkLeftCount,
 } from "@hype/contracts/bulk-jobs";
-import type { ChestResult } from "@hype/contracts/inventory";
 import { mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -25,7 +24,7 @@ import {
 import { bestDrop, saveDrops, stored, tallyDrops } from "./drops";
 import { handlerOf } from "./handlers";
 import { finishJob, PAY_EVERY, payDue } from "./pay";
-import type { BulkHandler, BulkJobRow, BulkPicker } from "./types";
+import type { BulkHandler, BulkJobRow, BulkPicker, BulkResult } from "./types";
 
 /** A job that worked this long lets a waiting one go first. */
 const TURN_MS = 10_000;
@@ -42,8 +41,8 @@ const FAULT = {
 };
 
 export interface WorkOptions {
-	/** Gets the chests of every saved group (an opening the page waits for). */
-	onResults?: (results: ChestResult[]) => void;
+	/** Gets the openings of every saved group (a job the page waits for). */
+	onResults?: (results: BulkResult[]) => void;
 	/** Aborted: the job is let go after the group it is on. */
 	signal?: AbortSignal;
 }

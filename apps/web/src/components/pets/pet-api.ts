@@ -6,8 +6,6 @@
 import type {
 	FeedPetRequest,
 	FeedPetResponse,
-	HatchPetRequest,
-	HatchPetResponse,
 	PetOddsResponse,
 	PetsResponse,
 	RenamePetRequest,
@@ -17,10 +15,6 @@ import type {
 } from "@hype/contracts/pets/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import {
-	isAdultGateClosed,
-	withAdultCheck,
-} from "@/components/age/adult-check";
 import {
 	INVENTORY_KEY,
 	useInvalidateInventory,
@@ -35,8 +29,9 @@ import { type PetAction, petRefusal } from "./pet-words";
 const PETS_KEY = [...INVENTORY_KEY, "pets"] as const;
 
 /** The first hundred pets, the worn one, and how much food there is. */
-export const useOwnPets = () =>
+export const useOwnPets = (enabled = true) =>
 	useQuery({
+		enabled,
 		queryFn: () => api.get<PetsResponse>("/api/pets", { page: 1 }),
 		queryKey: PETS_KEY,
 	});
@@ -67,9 +62,7 @@ function usePetWrite<Body, Answer>(
 			}
 		},
 		onError: (error) => {
-			if (!isAdultGateClosed(error)) {
-				toast.error(petRefusal(action, error));
-			}
+			toast.error(petRefusal(action, error));
 		},
 		onSuccess: (answer) => {
 			attempt.reset();
@@ -77,18 +70,6 @@ function usePetWrite<Body, Answer>(
 		},
 	});
 }
-
-/** Hatching asks for the 18+ answer once, as opening a chest does. */
-export const useHatchPet = (onHatched: (answer: HatchPetResponse) => void) =>
-	usePetWrite<HatchPetRequest, HatchPetResponse>(
-		"hatch",
-		(body, options) =>
-			withAdultCheck(
-				() => api.post<HatchPetResponse>("/api/pets/hatch", body, options),
-				"arcade"
-			),
-		onHatched
-	);
 
 export function useFeedPet(petId: string) {
 	const refresh = useInvalidateInventory();

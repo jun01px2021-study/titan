@@ -2,6 +2,7 @@
 // What a player reads of a pet (#1608): its facts in the item window, a food
 // with its count, the odds before an egg is hatched, and each refusal.
 import { describe, expect, test } from "bun:test";
+import type { BulkDrop, BulkJob } from "@hype/contracts/bulk-jobs";
 import { PETS_PUBLIC } from "@hype/contracts/pets";
 import type {
 	OwnPet,
@@ -23,6 +24,7 @@ import {
 import type { Me } from "@/lib/types";
 
 import { EggOddsNote } from "./egg-odds-note";
+import { EggsResult } from "./eggs-result";
 import { PetBriefs } from "./pet-brief";
 import { PetFood } from "./pet-care";
 import { PetFacts } from "./pet-facts";
@@ -96,6 +98,8 @@ const render = (node: React.ReactNode) =>
 /** The same, signed in with `role`. */
 const renderAs = (role: string, node: React.ReactNode) =>
 	renderWithSwitches(node, allSwitches(true), { user: { role } } as Me);
+
+const TAGS = /<[^>]+>/g;
 
 describe("the facts of a pet", () => {
 	test("are a list of labels and values", () => {
@@ -315,6 +319,73 @@ describe("the owner's card", () => {
 		);
 		const theirs = <PetPanel {...props} item={EGG} owned={false} />;
 		expect(renderAs("mod", theirs)).toContain("What can hatch");
+	});
+});
+
+// Rendered without a browser there is no motion, as with reduced motion, low
+// performance mode or the skip choice: the pet is there at once (#1997).
+describe("what hatched, without the animation", () => {
+	const SEAL: BulkDrop = {
+		bonus: false,
+		copyId: PET.id,
+		count: 1,
+		item: PET,
+		key: `copy:${PET.id}`,
+		level: null,
+		pet: REX,
+		unusual: null,
+	};
+	const result = (over: Partial<BulkJob>) =>
+		render(
+			<Dialog open>
+				<EggsResult
+					job={{
+						best: SEAL,
+						createdAt: "2026-12-25T00:00:00.000Z",
+						done: 1,
+						failed: [],
+						finishedAt: "2026-12-25T00:00:01.000Z",
+						id: "6b17c15cc0fdef37b62cd291",
+						kind: "eggs",
+						label: null,
+						play: null,
+						reel: true,
+						retrying: false,
+						seen: false,
+						status: "done",
+						stopping: false,
+						total: 1,
+						...over,
+					}}
+					lines={<p>What did not hatch</p>}
+					onClose={nothing}
+					onInspect={nothing}
+				>
+					<p>Every pet</p>
+				</EggsResult>
+			</Dialog>
+		);
+	const words = (html: string) => html.replaceAll(TAGS, "");
+
+	test("one egg: its pet with its facts, colour and size", () => {
+		const html = result({});
+		expect(words(html)).toContain("You hatched a Rare Seal");
+		expect(html).toContain("It is in your inventory.");
+		expect(html).toContain("Playful");
+		expect(html).toContain("width:88%");
+		expect(html).toContain("feComponentTransfer");
+		expect(html).toContain("Open pet");
+		expect(html).not.toContain("Every pet</p>");
+		expect(html).not.toContain('class="hatch"');
+	});
+
+	test("a batch: the rarest, then all of them, then what did not hatch", () => {
+		const html = result({ done: 11, total: 12 });
+		expect(words(html)).toContain("Hatched 11 of 12 eggs");
+		for (const text of ["Rarest of them all", "Every pet", "What did not"]) {
+			expect(html).toContain(text);
+		}
+		expect(html).not.toContain("Open pet");
 	});
 });
 

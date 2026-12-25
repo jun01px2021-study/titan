@@ -212,7 +212,7 @@ export const OWN_PREVIEWS: Readonly<Record<string, string>> = {
 	siteMusic: "Turning it on starts the music.",
 	siteSounds: "Turning it on plays a sound.",
 	skipChestRoll:
-		"The chest window has the same switch, and shows the reel or the result.",
+		"The chest and egg windows have the same switch, and show the animation or the result.",
 	targetHudColor: IN_GAME_CARD,
 	targetHudStatus: IN_GAME_CARD,
 	trailColor: IN_GAME_CARD,

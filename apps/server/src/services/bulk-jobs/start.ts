@@ -10,10 +10,11 @@ import {
 	type ChestJobRequest,
 	type ChestJobStart,
 	type ContractsJobRequest,
+	type EggsJobRequest,
+	type EggsJobStart,
 	type TakeOutJobRequest,
 } from "@hype/contracts/bulk-jobs";
 import type { CollectionJobRequest } from "@hype/contracts/collection-auto-slot";
-import type { ChestResult } from "@hype/contracts/inventory";
 import { BulkJobModel, mongoose } from "@hype/db";
 import { isDuplicateKeyError } from "@hype/db/lib/errors";
 
@@ -21,10 +22,11 @@ import { nextChestIds } from "../inventory/chest-list";
 import { cardSeries } from "../inventory/chests";
 import { InventoryError } from "../inventory/errors";
 import type { Owner } from "../inventory/items";
+import { nextEggIds } from "../inventory/pets/stock";
 import { setsLeft } from "./cards";
 import { newClaim } from "./claims";
 import { workJob } from "./engine";
-import type { BulkJobRow, BulkPick, ObjectId } from "./types";
+import type { BulkJobRow, BulkPick, BulkResult, ObjectId } from "./types";
 import { toBulkJob } from "./views";
 import { wakeWorker } from "./wake";
 
@@ -100,9 +102,11 @@ async function startJob(
 	);
 }
 
-async function chestPlan(
-	owner: Owner,
-	pick: ChestJobRequest["pick"]
+/** Chests or eggs: the chosen ones, or the next `count` that `next` finds. */
+async function openingPlan(
+	pick: ChestJobRequest["pick"],
+	next: (count: number, itemId?: string) => Promise<string[]>,
+	none: InventoryError
 ): Promise<Plan> {
 	if ("ids" in pick) {
 		const ids = uniqueIds(pick.ids);
@@ -113,9 +117,9 @@ async function chestPlan(
 		};
 	}
 	const { count, itemId } = pick;
-	const total = (await nextChestIds(owner.userId, count, 0, itemId)).length;
+	const total = (await next(count, itemId)).length;
 	if (total === 0) {
-		throw new InventoryError(400, "NO_CHESTS", "You do not have any chests.");
+		throw none;
 	}
 	return {
 		pick: itemId ? { itemId: objectId(itemId) } : {},
@@ -125,11 +129,13 @@ async function chestPlan(
 }
 
 /**
- * Opens a small job while the request waits. When a group failed the job is
- * still running and the worker goes on with it, so there are no results yet.
+ * Works off a small job while the request waits. When a group failed the job
+ * is still running and the worker goes on with it, so there are no results yet.
  */
-async function openNow(claim: BulkJobRow): Promise<ChestJobStart> {
-	const results: ChestResult[] = [];
+async function openNow(
+	claim: BulkJobRow
+): Promise<{ job: BulkJobRow; results: BulkResult[] | null }> {
+	const results: BulkResult[] = [];
 	await workJob(claim, { onResults: (opened) => results.push(...opened) });
 	const job =
 		(await BulkJobModel.findById(claim._id).lean<BulkJobRow>()) ?? claim;
@@ -137,24 +143,50 @@ async function openNow(claim: BulkJobRow): Promise<ChestJobStart> {
 	if (!finished) {
 		await wakeWorker();
 	}
+	return { job, results: finished ? results : null };
+}
+
+/** One press on "open N"; a small one answers with what came out. */
+async function startOpening<T extends BulkResult>(
+	press: Press,
+	planOf: () => Promise<Plan>
+): Promise<BulkJobStart & { results: T[] | null }> {
+	const { job, started } = await startJob(press, planOf);
+	const opened =
+		started && job.reel ? await openNow(job) : { job, results: null };
 	return {
-		job: toBulkJob(job),
-		results: finished ? results : null,
-		started: true,
+		job: toBulkJob(opened.job),
+		// The handler of the press's own kind made them.
+		results: opened.results as T[] | null,
+		started,
 	};
 }
 
 /** `POST /api/inventory/chests/jobs`. */
-export async function startChestJob(
+export const startChestJob = (
 	owner: Owner,
 	{ key, pick }: ChestJobRequest
-): Promise<ChestJobStart> {
-	const press: Press = { key, kind: "chests", userId: objectId(owner.userId) };
-	const { job, started } = await startJob(press, () => chestPlan(owner, pick));
-	return started && job.reel
-		? await openNow(job)
-		: { job: toBulkJob(job), results: null, started };
-}
+): Promise<ChestJobStart> =>
+	startOpening({ key, kind: "chests", userId: objectId(owner.userId) }, () =>
+		openingPlan(
+			pick,
+			(count, itemId) => nextChestIds(owner.userId, count, 0, itemId),
+			new InventoryError(400, "NO_CHESTS", "You do not have any chests.")
+		)
+	);
+
+/** `POST /api/pets/hatch/jobs`. */
+export const startEggsJob = (
+	owner: Owner,
+	{ key, pick }: EggsJobRequest
+): Promise<EggsJobStart> =>
+	startOpening({ key, kind: "eggs", userId: objectId(owner.userId) }, () =>
+		openingPlan(
+			pick,
+			(count, itemId) => nextEggIds(owner.userId, count, itemId),
+			new InventoryError(400, "NO_EGGS", "You do not have any pet eggs.")
+		)
+	);
 
 /** `POST /api/inventory/cards/jobs`. */
 export async function startCardsJob(

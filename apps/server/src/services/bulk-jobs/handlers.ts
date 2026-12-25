@@ -7,6 +7,7 @@ import { cardsHandler } from "./cards";
 import { chestsHandler } from "./chests";
 import { collectionHandler } from "./collection";
 import { contractsHandler } from "./contracts";
+import { eggsHandler } from "./eggs";
 import { takeoutHandler } from "./takeout";
 import type { BulkHandler } from "./types";
 
@@ -15,6 +16,7 @@ const HANDLERS: Partial<Record<BulkKind, BulkHandler>> = {
 	chests: chestsHandler,
 	collection: collectionHandler,
 	contracts: contractsHandler,
+	eggs: eggsHandler,
 	takeout: takeoutHandler,
 };
 

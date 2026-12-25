@@ -1,8 +1,9 @@
 // What a bulk job gave: one `bulk_job_drops` row per item, Unusual effect and
-// Shiny mark (#313), and the job's best item. Both are written in the transaction of the group
-// that gave them (./engine.ts).
+// Shiny mark (#313), or per pet (#1997), and the job's best item. Both are
+// written in the transaction of the group that gave them (./engine.ts).
 import type { BulkDrop } from "@hype/contracts/bulk-jobs";
 import { ITEM_QUALITIES, type ItemQuality } from "@hype/contracts/items";
+import type { PetCopyView } from "@hype/contracts/pets/copy-view";
 import { BULK_JOB_KEEP_MS, BulkJobDropModel } from "@hype/db";
 
 import { plainItem } from "../inventory/plain-item";
@@ -15,15 +16,24 @@ import type { BulkGain, ObjectId, Session } from "./types";
  */
 export const stored = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
+/** An Unusual pet (#1949) comes before one with a small effect. */
+const effectRank = ({ pet, unusual }: Pick<BulkDrop, "pet" | "unusual">) => {
+	if (pet && unusual) {
+		return 2;
+	}
+	return unusual || pet?.effect ? 1 : 0;
+};
+
 /** Sort values: the order a Golden Key picks by (inventory/chests.ts betterRoll). */
 export const dropRank = ({
 	item,
+	pet,
 	shiny,
 	unusual,
-}: Pick<BulkDrop, "item" | "shiny" | "unusual">) => ({
+}: Pick<BulkDrop, "item" | "pet" | "shiny" | "unusual">) => ({
 	price: item.price,
 	qualityRank: ITEM_QUALITIES.indexOf(item.quality as ItemQuality),
-	unusualRank: (unusual ? 1 : 0) + (shiny ? 1 : 0),
+	unusualRank: effectRank({ pet, unusual }) + (shiny ? 1 : 0),
 });
 
 /** The better of two drops; `a` on a tie, so the first one found stays. */
@@ -51,12 +61,27 @@ export function bestDrop(
 }
 
 function dropKey(gain: BulkGain): string {
-	const { bonus, item, shiny, unusual, weaponName } = gain;
+	const { bonus, copyId, item, shiny, unusual, weaponName } = gain;
+	if (copyId) {
+		return `copy:${copyId}`;
+	}
 	const effect = unusual ? `:u${unusual.id}` : "";
 	const rolled = weaponName ? `:w:${weaponName}` : "";
 	const mark = shiny ? ":shiny" : "";
 	return `${item.itemId}${effect}${rolled}${mark}${bonus ? ":bonus" : ""}`;
 }
+
+/** What only a row of one copy has. */
+export const ownCopy = ({
+	copyId,
+	pet,
+}: {
+	copyId?: string | null;
+	pet?: PetCopyView | null;
+}): Pick<BulkDrop, "copyId" | "pet"> => ({
+	...(copyId ? { copyId } : {}),
+	...(pet ? { pet } : {}),
+});
 
 /** Adds up the same items: one drop per key, with the best level. */
 export function tallyDrops(gains: readonly BulkGain[]): BulkDrop[] {
@@ -69,6 +94,7 @@ export function tallyDrops(gains: readonly BulkGain[]): BulkDrop[] {
 		if (!drop) {
 			drops.set(key, {
 				bonus: gain.bonus ?? false,
+				...ownCopy(gain),
 				count,
 				// A row stands for every copy of the item, not for the first one.
 				item: plainItem(gain.item),
@@ -108,6 +134,7 @@ export async function saveDrops(
 					$set: { expiresAt },
 					$setOnInsert: {
 						bonus: drop.bonus,
+						...ownCopy(drop),
 						item: stored(drop.item),
 						...dropRank(drop),
 						...shinyMark(drop.shiny),

@@ -31,16 +31,21 @@ const MONEY = `
 		ref: { type: "Seed" },
 	});
 `;
-const GIVE_EGG = `
+const GIVE_EGGS = `
 	const { grantItems } = await import("./src/services/inventory/items");
 	const egg = await db.StoreItemModel.findOne({ legacyId: 14200 });
 	await grantItems(
 		{ steamId: user.steamId, userId: String(user._id) },
 		String(egg._id),
-		1,
+		Number(process.env.EGGS),
 		undefined,
 		{ cause: { origin: "unknown" } }
 	);
+`;
+/** What the server's own job runner does, once: it is off in the tests. */
+const WORK_JOBS = `
+	const { runBulkJobs } = await import("./src/services/bulk-jobs/worker");
+	await runBulkJobs();
 `;
 /** A new pet is full: this one has played for a while. */
 const HUNGRY = `
@@ -57,8 +62,10 @@ export const makePetItems = (key: string) =>
 	inDatabase("make the pet items", PET_ITEMS, { KEY: key });
 export const giveMoney = (key: string) =>
 	inDatabase("give credits", MONEY, { KEY: key });
-export const giveEgg = (key: string) =>
-	inDatabase("give an egg", GIVE_EGG, { KEY: key });
+export const giveEggs = (key: string, count: number) =>
+	inDatabase("give eggs", GIVE_EGGS, { EGGS: String(count), KEY: key });
+export const workJobs = (key: string) =>
+	inDatabase("run the bulk jobs", WORK_JOBS, { KEY: key });
 export const makeHungry = (key: string, pet: string) =>
 	inDatabase("make a pet hungry", HUNGRY, { KEY: key, PET: pet });
 
@@ -145,6 +152,18 @@ export async function clickTwice(page: Page, button: Locator, path: RegExp) {
 	const response = await request.response();
 	expect(response?.status()).toBe(200);
 	return { body: await response?.json(), request };
+}
+
+/** Ends the hatching animation (#1997), when it plays. */
+export async function skipHatching(result: Locator) {
+	const skip = result.getByRole("button", { exact: true, name: "Skip" });
+	const done = result.getByRole("button", { exact: true, name: "Done" });
+	await expect(skip.or(done)).toBeVisible();
+	if (await skip.isVisible()) {
+		// It may just have ended by itself.
+		await skip.click({ timeout: 5000 }).catch(() => undefined);
+	}
+	await expect(done).toBeVisible();
 }
 
 /** Sends a request of the page again, as after a lost answer. */

@@ -52,6 +52,19 @@ const job = (over: Partial<BulkJob>): BulkJob => ({
 });
 
 describe("the words of a bulk job (#1721)", () => {
+	test("eggs hatch (#1997)", () => {
+		const eggs = { kind: "eggs", total: 250 } as const;
+		expect(bulkTitle(job({ ...eggs, done: 40 }))).toBe(
+			"Hatching eggs, 40 of 250"
+		);
+		expect(bulkTitle(job({ ...eggs, done: 250, status: "done" }))).toBe(
+			"Hatched 250 eggs"
+		);
+		expect(bulkTitle(job({ ...eggs, done: 1, status: "done", total: 1 }))).toBe(
+			"Hatched 1 egg"
+		);
+	});
+
 	test("the title counts while it runs and sums up after", () => {
 		expect(bulkTitle(job({ done: 2400 }))).toBe(
 			"Opening chests, 2,400 of 7,000"
