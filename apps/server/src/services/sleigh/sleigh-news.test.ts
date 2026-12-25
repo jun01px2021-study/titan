@@ -35,6 +35,8 @@ const best = (userId: Oid, day: number, score: number) =>
 		userId,
 		year: 2026,
 	});
+/** A new player, by id. */
+const pilot = async () => (await player()).userId;
 const viewerOf = (userId: Oid) => ({
 	id: userId.toHexString(),
 	minor: false,
@@ -43,7 +45,7 @@ const viewerOf = (userId: Oid) => ({
 
 describe("the card on the arcade page", () => {
 	test("says who leads today's route, and what the player flew", async () => {
-		const [ann, bob, cat] = [await player(), await player(), await player()];
+		const [ann, bob, cat] = [await pilot(), await pilot(), await pilot()];
 		await best(ann, TODAY, 900);
 		await best(bob, TODAY, 400);
 		await best(cat, SEASON, 5000);
@@ -79,10 +81,10 @@ describe("the card on the arcade page", () => {
 describe('the "!" for today\'s route', () => {
 	const todo = (userId: Oid, now: Date) =>
 		sleighTodo({ id: userId.toHexString() }, now);
-	const WAITS = [{ id: "/arcade/sleigh", kind: "sleigh-route" }];
+	const WAITS = [{ id: "/arcade/sleigh", kind: "sleigh-route" as const }];
 
 	test("waits for who flies this December until the route is flown", async () => {
-		const [flies, never] = [await player(), await player()];
+		const [flies, never] = [await pilot(), await pilot()];
 		await best(flies, SEASON, 900);
 		expect(await todo(flies, NOW)).toEqual(WAITS);
 		await best(flies, TODAY, 900);
@@ -92,7 +94,7 @@ describe('the "!" for today\'s route', () => {
 	});
 
 	test("asks nothing once the season is over, nor of last year's pilots", async () => {
-		const flew = await player();
+		const flew = await pilot();
 		await best(flew, SEASON, 900);
 		expect(await todo(flew, JANUARY)).toEqual([]);
 		expect(await todo(flew, new Date("2027-12-01T00:00:00Z"))).toEqual([]);

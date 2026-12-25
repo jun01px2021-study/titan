@@ -26,7 +26,7 @@ import {
 	signPicture,
 	warningPicture,
 } from "./sleigh-3d-art";
-import { createCards } from "./sleigh-3d-cards";
+import { type Cards, createCards } from "./sleigh-3d-cards";
 import { PRESENT_TINTS } from "./sleigh-3d-sleigh";
 import {
 	CLIPS,

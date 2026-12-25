@@ -45,6 +45,7 @@ export const MIXED_FOLDERS = [
 	"arcade/fortune",
 	"arcade/mine",
 	"arcade/rhythm",
+	"arcade/sleigh",
 	"art",
 	"avatars",
 	"brand",

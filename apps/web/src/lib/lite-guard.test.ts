@@ -68,6 +68,8 @@ const DECIDED_IN: Record<string, string> = {
 		"apps/web/src/components/xmas/gift-3d/gift-3d.tsx",
 	"packages/site/src/components/badges-3d/badge-stage.ts":
 		"packages/site/src/components/badges-3d/badge-3d.tsx",
+	"packages/site/src/components/streaks/flame-gpu.ts":
+		"packages/site/src/components/streaks/flame-renderer.ts",
 	// An avatar's effect and its film; the backdrop of an item asks by itself.
 	"packages/site/src/components/worn-look/fx-frame.ts":
 		"packages/site/src/components/flair/use-avatar-motion.ts",
