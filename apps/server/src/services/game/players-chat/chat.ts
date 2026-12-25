@@ -36,6 +36,9 @@
 //   same for a line on the sender's own server.
 // - A website line has no server that drew it: chat/sender-look.ts draws it
 //   with the sender's saved loadout, after the grey "(Web)" (titantf/titan#1723).
+//   So is a line from Discord by a player who shows there; anyone else gets
+//   their Discord name with the username beside it (titantf/titan#2003).
+import { isDiscordAuthor } from "@hype/contracts/chat-discord";
 import { byteLength } from "@hype/contracts/name-tags";
 import { ChatMessageModel, mongoose } from "@hype/db";
 import {
@@ -66,7 +69,7 @@ import {
 	type PlayerLineRow,
 	playerLineText,
 } from "../../chat/player-line-reads";
-import { senderLine } from "../../chat/sender-look";
+import { discordLine, senderLine } from "../../chat/sender-look";
 import {
 	chatServerNames,
 	gameServerTag,
@@ -153,8 +156,8 @@ export interface GameChatLine {
 	steamId: string;
 	/**
 	 * The line as the sender's server drew it (titantf/titan#813), the players
-	 * it mentions by name (#1568); a website line as the game would draw it for
-	 * its sender (#1723). "" for the plain look: white name, white text.
+	 * it mentions by name (#1568); a line from the website (#1723) or from a
+	 * player in Discord (#2003) as the game would draw it for its sender. "" for the plain look: white name, white text.
 	 */
 	styled: string;
 	web: boolean;
@@ -181,6 +184,19 @@ const relayFilter = (server: GameServerCtx) => ({
 const relays = (server: GameServerCtx, row: Row): boolean =>
 	row.channel === server.address ? row.web === true : row.global === true;
 
+/** The line as its own server drew it, or as the API draws it; "" for neither. */
+async function drawnOf(
+	row: Row,
+	line: { before: number; message: string; name: string }
+): Promise<string> {
+	if (isDiscordAuthor(row.steamId)) {
+		return discordLine({ ...line, username: row.discordUsername });
+	}
+	return row.web || row.discordName
+		? await senderLine(row.steamId, line)
+		: (row.global && row.styled) || "";
+}
+
 /** A relayed line as the game prints it, "" for its plain look. */
 async function styledOf(
 	row: Row,
@@ -188,9 +204,8 @@ async function styledOf(
 ): Promise<string> {
 	const mentions = usable(row);
 	const before = SERVER_TAG_BYTES + byteLength(line.tag);
-	const drawn = row.web
-		? await senderLine(row.steamId, { before, message: line.message })
-		: (row.global && row.styled) || "";
+	const { message, name } = line;
+	const drawn = await drawnOf(row, { before, message, name });
 	if (!drawn && mentions.length === 0) {
 		return "";
 	}
@@ -199,7 +214,7 @@ async function styledOf(
 		before,
 		mentions,
 		message: row.message ?? "",
-		styled: drawn || `${WHITE}${line.name} : ${line.message}`,
+		styled: drawn || `${WHITE}${name} : ${message}`,
 	});
 	return cleanStyledText(styled, CHAT_STYLED_MAX);
 }

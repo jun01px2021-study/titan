@@ -146,6 +146,7 @@ describe("rank", () => {
 		expect(calls.at(-1)).toBe(`setSharing:${ID.alpha}:false`);
 		expect(off.data.flags).toBe(64);
 		expect(off.data.content).toContain("Sharing is off");
+		expect(off.data.content).toContain("your Discord name and username");
 		const hidden = await run(command("rank", ID.nobody, user(ID.alpha)));
 		expect(hidden.data.embeds).toBeUndefined();
 		expect(hidden.data.content).not.toContain("Alpha");
@@ -205,6 +206,8 @@ describe("sharing", () => {
 		expect(calls.at(-1)).toBe(`sharing:${ID.alpha}`);
 		expect(off.data.flags).toBe(64);
 		expect(off.data.content).toContain("Sharing is off");
+		// Nothing chosen: chat may still show them, so the reply points there.
+		expect(off.data.content).toContain("Settings, Connections");
 		const on = await run(command("sharing", ID.bravo));
 		expect(on.data.flags).toBe(64);
 		expect(on.data.content).toContain("Sharing is on");

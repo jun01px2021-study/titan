@@ -16,7 +16,9 @@
 // turned sharing on (/sharing, off by default). Not linked, sharing off and a
 // private profile all get the same reply (game/player-option.ts), so the reply
 // says nothing about the user. With user install both also work in DMs, so
-// sharing means "anyone who uses them on you", and the wording says so.
+// sharing means "anyone who uses them on you", and the wording says so. The
+// global chat channel is different: a linked member shows there as their titan
+// player until they turn that off (titantf/titan#2003, chat-bridge.ts).
 //
 // Every reply sets allowed_mentions to none and escapes player names, so a
 // name can never ping @everyone or carry a masked link.
@@ -178,7 +180,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 					components: [
 						linkButton("View profile", site(`/u/${p.steamId}?from=discord`)),
 					],
-					content: `Your Discord is linked to **${escapeName(p.name)}** (SteamID ${p.steamId}). Others can see it with /rank user and /profile user only if you turn sharing on with /sharing. Use /unlink to remove the link.`,
+					content: `Your Discord is linked to **${escapeName(p.name)}** (SteamID ${p.steamId}). Others can see it with /rank user and /profile user only if you turn sharing on with /sharing. What you write in our chat channel shows as your Titan player; you can turn that off on the website in Settings, Connections. Use /unlink to remove the link.`,
 				},
 				true
 			);
@@ -186,7 +188,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		return reply(
 			{
 				components: [linkButton("Link my accounts", settingsUrl)],
-				content: `To link your Discord to your Steam account: ${howToLink} Discord asks you to approve, and the link is done. Link Discord to get the Titan+ role. Nobody can look you up by your Discord name until you turn sharing on with /sharing.`,
+				content: `To link your Discord to your Steam account: ${howToLink} Discord asks you to approve, and the link is done. Link Discord to get the Titan+ role. Nobody can look you up by your Discord name until you turn sharing on with /sharing. What you write in our chat channel then shows as your Titan player, unless you turn that off.`,
 			},
 			true
 		);
@@ -206,16 +208,28 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		);
 	}
 
-	const sharingNotice = (state: Sharing): InteractionResponse => {
+	const chatNote = (shared: boolean): string =>
+		shared
+			? "What you write in our chat channel shows as your Titan player, unless your profile is private."
+			: "What you write in our chat channel shows with your Discord name and username.";
+
+	/** `chosen`: the member set it just now, so chat follows it too. */
+	const sharingNotice = (
+		state: Sharing,
+		chosen: boolean
+	): InteractionResponse => {
 		if (!state.linked) {
 			return notLinked(
 				"Your Discord is not linked to a Steam account, so there is nothing to share."
 			);
 		}
+		const chat = chosen
+			? chatNote(state.shared)
+			: "Who you are in our chat channel is set on the website in Settings, Connections.";
 		return notice(
 			state.shared
-				? "Sharing is on. Anyone who uses /rank user or /profile user on you, in a server or a DM, sees your Steam name, SteamID, stats, guild and badges. A private profile stays hidden. Turn it off with /sharing state:Off."
-				: "Sharing is off. Nobody can look you up with /rank user or /profile user. Turn it on with /sharing state:On."
+				? `Sharing is on. Anyone who uses /rank user or /profile user on you, in a server or a DM, sees your Steam name, SteamID, stats, guild and badges. A private profile stays hidden. ${chat} Turn it off with /sharing state:Off.`
+				: `Sharing is off. Nobody can look you up with /rank user or /profile user. ${chat} Turn it on with /sharing state:On.`
 		);
 	};
 
@@ -226,13 +240,13 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 		}
 		const raw = option(i, "state");
 		if (raw === undefined) {
-			return sharingNotice(await backend.sharing(me.id));
+			return sharingNotice(await backend.sharing(me.id), false);
 		}
 		if (!SHARING_STATES.includes(raw as SharingState)) {
 			return notice("Choose On or Off.");
 		}
 		// Only ever the caller's own id, taken from the signed interaction.
-		return sharingNotice(await backend.setSharing(me.id, raw === "on"));
+		return sharingNotice(await backend.setSharing(me.id, raw === "on"), true);
 	}
 
 	const inviteButton = inviteAnswer(context);

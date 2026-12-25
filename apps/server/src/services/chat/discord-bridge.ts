@@ -8,11 +8,15 @@
 //   the website read it like any other line, marked "Discord". It names nobody
 //   (no mentions). Its id is made from the Discord message id, so a message
 //   handed in twice is one line, and a deleted message finds its line.
-// - A member's titan name shows only when they share their linked account and
-//   the profile is not private. A ban, gag or mute of the linked player holds
-//   for everyone.
+// - A member who linked their account shows as their titan player, unless they
+//   turned that off or the profile is private (titantf/titan#2003). Everyone
+//   else shows under their Discord name with their username beside it. A ban,
+//   gag or mute of the linked player holds for everyone.
 import { createHash } from "node:crypto";
-import { DISCORD_AUTHOR_PREFIX } from "@hype/contracts/chat-discord";
+import {
+	DISCORD_AUTHOR_PREFIX,
+	showsInChat,
+} from "@hype/contracts/chat-discord";
 import {
 	ChatMessageModel,
 	GLOBAL_CHAT_CHANNEL,
@@ -219,7 +223,7 @@ export const discordLineId = (messageId: string): mongoose.Types.ObjectId => {
 	);
 };
 
-/** Who a Discord member is in chat; `player` is set only when they share it. */
+/** Who a Discord member is in chat; `player` is set only when it may show. */
 async function memberOf(discordId: string): Promise<{
 	/** The linked player, shown or not: bans and gags are theirs. */
 	linked: string | null;
@@ -237,7 +241,7 @@ async function memberOf(discordId: string): Promise<{
 	if (!(link && profile?.steamId)) {
 		return { linked: null, player: null };
 	}
-	const shown = link.shareRank === true && !profile.settings?.privateProfile;
+	const shown = showsInChat(link) && !profile.settings?.privateProfile;
 	return {
 		linked: profile.steamId,
 		player: shown ? { steamId: profile.steamId, userId: link.userId } : null,
@@ -262,12 +266,26 @@ async function tooMany(member: string): Promise<boolean> {
 	return all.count > CHANNEL_MAX;
 }
 
+/** The names of somebody who is not shown as a player; the same one only once. */
+function discordNames(input: { name: string; username?: string }): {
+	discordName: string;
+	discordUsername?: string;
+} {
+	const username = plainLine(input.username ?? "", NAME_MAX);
+	const discordName =
+		plainLine(input.name, NAME_MAX) || username || "Discord member";
+	return username && username.toLowerCase() !== discordName.toLowerCase()
+		? { discordName, discordUsername: username }
+		: { discordName };
+}
+
 /** A message of the Discord channel into Global. Never says who was refused. */
 export async function postDiscordLine(input: {
 	discordId: string;
 	messageId: string;
 	name: string;
 	text: string;
+	username?: string;
 }): Promise<DiscordLineResult> {
 	const message = plainLine(input.text, CHAT_MESSAGE_MAX);
 	if (!message || COMMAND_RE.test(message)) {
@@ -284,17 +302,20 @@ export async function postDiscordLine(input: {
 	if (linked && (await silenced(linked))) {
 		return "refused";
 	}
+	const { discordName, discordUsername } = discordNames(input);
 	try {
 		await ChatMessageModel.create({
 			_id: discordLineId(input.messageId),
 			channel: GLOBAL_CHAT_CHANNEL,
-			discordName: plainLine(input.name, NAME_MAX) || "Discord member",
+			discordName,
 			global: true,
 			mentions: [],
 			message,
 			serverName: DISCORD_SERVER,
 			steamId: player?.steamId ?? `${DISCORD_AUTHOR_PREFIX}${hash}`,
-			...(player ? { userId: player.userId } : {}),
+			// The username is kept only where it shows. It is plain text: with no
+			// mentions on the line it can name or notify nobody.
+			...(player ? { userId: player.userId } : { discordUsername }),
 			web: false,
 		});
 		return "posted";

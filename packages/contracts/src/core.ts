@@ -379,6 +379,8 @@ export interface Connections {
 		| (LinkedAccount & {
 				/** The bot may send direct messages about guild invites. */
 				messageMe: boolean;
+				/** Their Discord messages show them as their titan player in chat. */
+				showInChat: boolean;
 		  })
 		| null;
 	/** Discord linking is set up on this server (else the row is hidden). */

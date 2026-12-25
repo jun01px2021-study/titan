@@ -35,6 +35,7 @@ import { formatDate } from "@/lib/format";
 import { instantView, useInstantSave } from "@/lib/instant-save";
 import { toast } from "@/lib/toast";
 
+import { DiscordChatRow } from "./discord-chat-row";
 import { DiscordMessagesRow } from "./discord-messages-row";
 
 const KEY = ["core", "connections"] as const;
@@ -47,7 +48,7 @@ const ICONS: Record<LinkedAccountProvider, ReactNode> = {
 /** What linking does, shown while the account is not linked. */
 const HINTS: Record<LinkedAccountProvider, string> = {
 	discord:
-		"Use /rank, /link and /sharing with the bot on the community Discord server. Link Discord to get the Titan+ role.",
+		"Use /rank, /link and /sharing with the bot on the community Discord server. Link Discord to get the Titan+ role. Messages you write in its chat channel then show your Titan player, which you can turn off here.",
 	github:
 		"Link GitHub to show it on your profile. Commits to a public titantf repository earn the Contributor badge.",
 };
@@ -55,7 +56,7 @@ const HINTS: Record<LinkedAccountProvider, string> = {
 /** What disconnecting takes away, in the confirm dialog. */
 const UNLINK_NOTES: Record<LinkedAccountProvider, string> = {
 	discord:
-		"The Discord bot stops knowing your titan.tf account, stops messaging you, your /sharing choice is removed and the Titan+ role goes. You can connect again at any time.",
+		"The Discord bot stops knowing your titan.tf account, stops messaging you, your /sharing and chat choices are removed and the Titan+ role goes. You can connect again at any time.",
 	github:
 		"Your GitHub login leaves your profile and the Contributor badge is removed. You can connect again at any time.",
 };
@@ -337,7 +338,10 @@ export function ConnectionsSettings() {
 							provider="discord"
 						/>
 						{value.discord ? (
-							<DiscordMessagesRow discord={value.discord} queryKey={KEY} />
+							<>
+								<DiscordChatRow discord={value.discord} queryKey={KEY} />
+								<DiscordMessagesRow discord={value.discord} queryKey={KEY} />
+							</>
 						) : null}
 						<LinkedAccountRow
 							account={value.github}

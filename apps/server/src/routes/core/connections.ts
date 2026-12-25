@@ -4,6 +4,7 @@
 // and unlinking happen here, so they also refresh the Contributor icon in game
 // and the public medals.
 import { linkedProvidersEnabled } from "@hype/auth";
+import { showsInChat } from "@hype/contracts/chat-discord";
 import { contributorLevelFor } from "@hype/contracts/contributor-levels";
 import {
 	CONTRIBUTOR_TITLE_MODES,
@@ -73,6 +74,8 @@ export const connectionsRoutes = new Hono<AppEnv>()
 				githubMergedPrs: 1,
 				messageMe: 1,
 				providerId: 1,
+				shareRank: 1,
+				showInChat: 1,
 				showOnProfile: 1,
 				username: 1,
 			})
@@ -110,7 +113,11 @@ export const connectionsRoutes = new Hono<AppEnv>()
 				)) > 0);
 		return c.json({
 			discord: discord
-				? { ...discord.view, messageMe: discord.row.messageMe === true }
+				? {
+						...discord.view,
+						messageMe: discord.row.messageMe === true,
+						showInChat: showsInChat(discord.row),
+					}
 				: null,
 			discordEnabled: enabled.discord,
 			github: github
@@ -135,19 +142,21 @@ export const connectionsRoutes = new Hono<AppEnv>()
 	})
 	/**
 	 * PATCH /api/core/settings/connections/:provider { showOnProfile?,
-	 * contributorTitle?, messageMe? } → show or hide a linked Discord or GitHub
+	 * contributorTitle?, messageMe?, showInChat? } → show or hide a linked Discord or GitHub
 	 * account on the public profile; on GitHub also where a Contributor wears
-	 * the title, on Discord also whether the bot may message the player.
+	 * the title, on Discord also whether the bot may message the player and
+	 * whether their messages in the Discord chat channel show them as a player.
 	 */
 	.patch(
 		"/connections/:provider",
 		describe({
 			description:
-				"Show or hide a linked Discord or GitHub account on your public profile. On GitHub, contributorTitle sets where a Contributor wears the title: auto (when no other title is held), always, or off. On Discord, messageMe lets the bot send you a direct message about a guild invite (off until you turn it on). Hiding the GitHub account also hides the Contributor badge on the profile. Send at least one field. 404 when that account is not linked.",
+				"Show or hide a linked Discord or GitHub account on your public profile. On GitHub, contributorTitle sets where a Contributor wears the title: auto (when no other title is held), always, or off. On Discord, messageMe lets the bot send you a direct message about a guild invite (off until you turn it on), and showInChat shows you as your player on the messages you write in our Discord chat channel (on until you turn it off; a private profile never shows). Hiding the GitHub account also hides the Contributor badge on the profile. Send at least one field. 404 when that account is not linked.",
 			errors: [{ code: "NOT_LINKED", status: 404 }],
 			response: z.object({
 				contributorTitle: z.enum(CONTRIBUTOR_TITLE_MODES).optional(),
 				messageMe: z.boolean().optional(),
+				showInChat: z.boolean().optional(),
 				showOnProfile: z.boolean(),
 			}),
 			summary: "Change how a linked account shows",
@@ -162,6 +171,7 @@ export const connectionsRoutes = new Hono<AppEnv>()
 				.object({
 					contributorTitle: z.enum(CONTRIBUTOR_TITLE_MODES).optional(),
 					messageMe: z.boolean().optional(),
+					showInChat: z.boolean().optional(),
 					showOnProfile: z.boolean().optional(),
 				})
 				.strict()
@@ -169,11 +179,12 @@ export const connectionsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const user = currentUser(c);
 			const { provider } = c.req.valid("param");
-			const { contributorTitle, messageMe, showOnProfile } =
+			const { contributorTitle, messageMe, showInChat, showOnProfile } =
 				c.req.valid("json");
 			if (
 				contributorTitle === undefined &&
 				messageMe === undefined &&
+				showInChat === undefined &&
 				showOnProfile === undefined
 			) {
 				throw badRequest("Nothing to change");
@@ -184,18 +195,28 @@ export const connectionsRoutes = new Hono<AppEnv>()
 			if (messageMe !== undefined && provider !== "discord") {
 				throw badRequest("Only a Discord link has a message setting");
 			}
+			if (showInChat !== undefined && provider !== "discord") {
+				throw badRequest("Only a Discord link has a chat setting");
+			}
 			const row = await AccountModel.findOneAndUpdate(
 				{ providerId: provider, userId: user.id },
 				{
 					$set: {
 						...(contributorTitle === undefined ? {} : { contributorTitle }),
 						...(messageMe === undefined ? {} : { messageMe }),
+						...(showInChat === undefined ? {} : { showInChat }),
 						...(showOnProfile === undefined ? {} : { showOnProfile }),
 					},
 				},
 				{ returnDocument: "after" }
 			)
-				.select({ contributorTitle: 1, messageMe: 1, showOnProfile: 1 })
+				.select({
+					contributorTitle: 1,
+					messageMe: 1,
+					shareRank: 1,
+					showInChat: 1,
+					showOnProfile: 1,
+				})
 				.lean();
 			if (!row) {
 				throw new HttpError(404, "NOT_LINKED", "This account is not linked");
@@ -206,7 +227,10 @@ export const connectionsRoutes = new Hono<AppEnv>()
 			return c.json({
 				...(provider === "github"
 					? { contributorTitle: contributorTitleMode(row.contributorTitle) }
-					: { messageMe: row.messageMe === true }),
+					: {
+							messageMe: row.messageMe === true,
+							showInChat: showsInChat(row),
+						}),
 				showOnProfile:
 					row.showOnProfile ?? LINKED_ACCOUNT_SHOWN_BY_DEFAULT[provider],
 			});

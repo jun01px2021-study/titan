@@ -74,7 +74,8 @@ export function openProfile(steamId: string) {
 
 /**
  * The player's name in their site colour: hover shows their card (#1834), a
- * press opens their profile. A plain name for someone writing from Discord.
+ * press opens their profile. Someone writing from Discord who is not shown as a
+ * player has a plain name with their username beside it (#2003).
  */
 export function AuthorName({
 	author,
@@ -84,7 +85,17 @@ export function AuthorName({
 	className?: string;
 }) {
 	if (isDiscordAuthor(author.steamId)) {
-		return <span className={cn("font-medium", className)}>{author.name}</span>;
+		return (
+			<span className={cn("font-medium", className)}>
+				{author.name}
+				{author.discordUsername ? (
+					<span className="font-normal text-[11px] text-muted-foreground">
+						{" "}
+						@{author.discordUsername}
+					</span>
+				) : null}
+			</span>
+		);
 	}
 	return (
 		<PlayerLink

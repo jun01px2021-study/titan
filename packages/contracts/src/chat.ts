@@ -140,6 +140,7 @@ export interface ChatAuthor extends PlayerMarkFields {
 	badge: ChatBadge;
 	/** True while it is this player's birthday in their own time zone. */
 	birthday?: boolean;
+	discordUsername?: string; // beside a name from Discord that differs (#2003)
 	/** Equipped flair ids (`null` when nothing is worn). */
 	flair?: FlairLoadout | null;
 	level: number;

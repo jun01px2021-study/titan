@@ -31,7 +31,10 @@ export function LevelPill({ author }: { author: ChatAuthor }) {
 	return <CareerLevelChip level={author.level} rebirths={author.rebirths} />;
 }
 
-/** Linked player name in their site name colour; a plain name from Discord. */
+/**
+ * Linked player name in their site name colour. Someone writing from Discord
+ * who is not shown as a player: a plain name, their username beside it (#2003).
+ */
 export function AuthorName({
 	author,
 	className,
@@ -40,7 +43,17 @@ export function AuthorName({
 	className?: string;
 }) {
 	if (isDiscordAuthor(author.steamId)) {
-		return <span className={cn("font-medium", className)}>{author.name}</span>;
+		return (
+			<span className={cn("font-medium", className)}>
+				{author.name}
+				{author.discordUsername ? (
+					<span className="font-normal text-[11px] text-muted-foreground">
+						{" "}
+						@{author.discordUsername}
+					</span>
+				) : null}
+			</span>
+		);
 	}
 	return (
 		<PlayerLink

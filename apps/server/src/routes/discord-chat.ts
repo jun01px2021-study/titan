@@ -43,7 +43,7 @@ export const discordChatRoutes = (auth: string) =>
 		.post(
 			"/chat/post",
 			describe({
-				description: `${auth} One message of the Discord channel into global chat. The same message twice is one line. result tells what happened: posted, duplicate, empty (nothing to show, or a command), late (over a minute old), limited (too many lines) or refused (the linked player is banned, gagged or muted).`,
+				description: `${auth} One message of the Discord channel into global chat. name is what the member goes by there, username their Discord username: it shows beside the name of a member who does not show as their player. The same message twice is one line. result tells what happened: posted, duplicate, empty (nothing to show, or a command), late (over a minute old), limited (too many lines) or refused (the linked player is banned, gagged or muted).`,
 				response: z.object({ result: z.enum(DISCORD_LINE_RESULTS) }),
 				summary: "Post a Discord message to global chat",
 				tags: ["discord"],
@@ -55,6 +55,7 @@ export const discordChatRoutes = (auth: string) =>
 					messageId: snowflake,
 					name: z.string().max(100),
 					text: z.string().max(4000),
+					username: z.string().max(100).optional(),
 				})
 			),
 			async (c) => {

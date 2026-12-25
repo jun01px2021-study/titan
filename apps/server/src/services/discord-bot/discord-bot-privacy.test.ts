@@ -106,6 +106,24 @@ describe("links: sharing is opt-in", () => {
 		).toBe(0);
 	});
 
+	test("the newest choice counts for chat: sharing clears the switch for chat alone", async () => {
+		const chat = { accountId: ID.alpha, providerId: "discord" };
+		for (const shared of [true, false]) {
+			// biome-ignore lint/performance/noAwaitInLoops: sequential by design
+			await AccountModel.updateOne(chat, { $set: { showInChat: !shared } });
+			await putSharing({ shared }, ID.alpha);
+			const link = await discordLink(ID.alpha);
+			expect(link?.shareRank).toBe(shared);
+			expect(link?.showInChat).toBeUndefined();
+		}
+		// Shown in chat never opens the lookups.
+		await AccountModel.updateOne(chat, { $set: { showInChat: true } });
+		expect((await call("/link", { discordId: ID.alpha })).body).toEqual(
+			NOT_FOUND
+		);
+		await AccountModel.updateOne(chat, { $unset: { showInChat: 1 } });
+	});
+
 	test("without a link nothing is stored; a bad body or id is a 400 and changes nothing", async () => {
 		const accounts = await AccountModel.countDocuments({});
 		expect((await putSharing({ shared: true }, ID.nobody)).body).toEqual({

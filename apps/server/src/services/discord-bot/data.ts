@@ -11,7 +11,9 @@
 // Privacy rules, enforced here and not in the bot:
 // - Someone else sees the player behind a Discord account only when the
 //   owner of the link turned sharing on (`shareRank` on the link row, off by
-//   default) and the profile is not private.
+//   default) and the profile is not private. Global chat is the exception: a
+//   linked member shows there unless they turned it off (titantf/titan#2003,
+//   services/chat/discord-bridge.ts).
 // - Whatever the asker may not see answers "not_found", exactly like a player
 //   or a link that does not exist.
 import { AccountModel, type mongoose, ProfileModel } from "@hype/db";
@@ -144,13 +146,14 @@ const linkOf = (discordId: string) => ({
 
 interface DiscordLink {
 	shareRank?: boolean;
+	showInChat?: boolean;
 	userId: mongoose.Types.ObjectId;
 }
 
 /** The link of one Discord account, or null. */
 export function findLink(discordId: string): Promise<DiscordLink | null> {
 	return AccountModel.findOne(linkOf(discordId))
-		.select({ shareRank: 1, userId: 1 })
+		.select({ shareRank: 1, showInChat: 1, userId: 1 })
 		.lean<DiscordLink | null>()
 		.exec();
 }
@@ -189,7 +192,8 @@ export async function linkSharing(discordId: string): Promise<LinkSharing> {
 
 /**
  * Turn sharing on or off on the link of one Discord account. Without a link
- * nothing is stored: consent cannot be given ahead of linking.
+ * nothing is stored: consent cannot be given ahead of linking. Chat follows the
+ * newest choice, so this one takes the place of the switch for chat alone.
  */
 export async function setLinkSharing(
 	discordId: string,
@@ -197,6 +201,7 @@ export async function setLinkSharing(
 ): Promise<LinkSharing> {
 	const { matchedCount } = await AccountModel.updateOne(linkOf(discordId), {
 		$set: { shareRank: shared },
+		$unset: { showInChat: 1 },
 	});
 	const linked = matchedCount > 0;
 	return { linked, shared: linked && shared };

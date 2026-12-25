@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { byteLength } from "@hype/contracts/name-tags";
 import {
 	ChatMessageModel,
+	GLOBAL_CHAT_CHANNEL,
 	InventoryItemModel,
 	ProfileModel,
 	StoreItemModel,
@@ -13,7 +14,7 @@ import {
 import type { App } from "../../../app";
 import type { PlayerLook } from "../../chat/mention-look";
 import { MENTION_PEOPLE_CACHE } from "../../chat/mention-people";
-import { drawSenderLine } from "../../chat/sender-look";
+import { discordLine, drawSenderLine } from "../../chat/sender-look";
 import { clearCache } from "../../stats/cache";
 import { createSimServer, type SimServer } from "../testing/sim";
 import {
@@ -69,7 +70,10 @@ async function wear(
 }
 
 interface Line {
+	mentions: string[];
 	message: string;
+	name: string;
+	serverName: string;
 	styled: string;
 	web: boolean;
 }
@@ -103,6 +107,21 @@ async function server() {
 	await join(sim, B, "Kiwi");
 	return sim;
 }
+
+/** What somebody wrote in the Discord channel, as `sim` gets it. */
+const fromDiscord = (
+	sim: SimServer,
+	message: string,
+	extra: Record<string, unknown>
+) =>
+	fromWeb(sim, message, {
+		channel: GLOBAL_CHAT_CHANNEL,
+		discordName: "Kiwi [SG]",
+		global: true,
+		serverName: "Discord",
+		web: false,
+		...extra,
+	});
 
 /** The default prefix of a new player. */
 const LEVEL = "\u0007B0C3D9Lvl 1 \u0007FFFFFF| ";
@@ -151,6 +170,45 @@ describe("a website line in game (#1723)", () => {
 		expect(line?.styled).toBe(
 			`${LEVEL}Kiwi : hi \u0007FFFFFFAlpha\u0007FFFFFF!`
 		);
+	});
+});
+
+describe("a line from Discord in game (#2003)", () => {
+	const STRANGER = "discord:0123456789abcdef";
+
+	test("a player who shows there: the look of a website line", async () => {
+		const sim = await server();
+		expect(await fromDiscord(sim, "gg", {})).toMatchObject({
+			name: "Kiwi",
+			serverName: "Discord",
+			styled: `${LEVEL}Kiwi : gg`,
+		});
+	});
+
+	test("anyone else: the Discord name, the username quieter beside it", async () => {
+		const sim = await server();
+		expect(
+			await fromDiscord(sim, "gg", {
+				discordUsername: "alpha",
+				steamId: STRANGER,
+			})
+		).toMatchObject({
+			// A player of that name is on the server and hears nothing.
+			mentions: [],
+			name: "Kiwi [SG]",
+			styled: "\u0007FFFFFFKiwi [SG] \u00079A9A9A@alpha\u0007FFFFFF : gg",
+		});
+		expect(
+			await fromDiscord(sim, "plain", { steamId: STRANGER })
+		).toMatchObject({ name: "Kiwi [SG]", styled: "" });
+	});
+
+	test("a message that needs the room keeps all of it", () => {
+		const line = { name: "Kiwi", username: "kiwi_tf" };
+		expect(discordLine({ ...line, message: "x".repeat(400) })).toContain(
+			"@kiwi_tf"
+		);
+		expect(discordLine({ ...line, message: "x".repeat(500) })).toBe("");
 	});
 });
 

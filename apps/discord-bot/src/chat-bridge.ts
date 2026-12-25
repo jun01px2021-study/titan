@@ -290,7 +290,8 @@ export function createChatBridge(deps: ChatBridgeDeps): ChatBridge {
 		const text = plainMessage(data);
 		if (text) {
 			const name = nameOf(author, field(data, "member"));
-			hand("/chat/post", { discordId, messageId, name, text });
+			const username = cleanText(textOf(field(author, "username")), NAME_MAX);
+			hand("/chat/post", { discordId, messageId, name, text, username });
 		}
 	}
 

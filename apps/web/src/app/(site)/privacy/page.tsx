@@ -79,7 +79,7 @@ const SECTIONS: LegalDocSection[] = [
 							"Running the servers, progression and moderation",
 						],
 						[
-							"Chat lines, in game and on the website, with your SteamID, server and map",
+							"Chat lines, in game and on the website, with your SteamID, server and map; and what you write in our Discord chat channel, with your Discord name, and your username when you don't show there as your player",
 							"Our game servers and the website",
 							"Chat, and moderation",
 						],
@@ -104,7 +104,7 @@ const SECTIONS: LegalDocSection[] = [
 							"Keeping Titan for people aged 16 or older, and games of chance, chests and card payments for people aged 18 or older",
 						],
 						[
-							"Discord: account id, username, sign-in tokens Discord gives us, whether the Discord bot may show your stats or message you, and whether your profile shows your username",
+							"Discord: account id, username, sign-in tokens Discord gives us, whether the Discord bot may show your stats or message you, whether chat shows you as your player (on until you turn it off), and whether your profile shows your username",
 							"Discord, when you link your account",
 							"Linked Discord features",
 						],
@@ -194,9 +194,9 @@ const SECTIONS: LegalDocSection[] = [
 					You can take back consent where a way exists today: unlink Discord or
 					GitHub in{" "}
 					<Link href="/settings/connections">Settings, Connections</Link>, turn
-					off bot sharing with the Discord bot's /sharing command, sign out of
-					the mobile app to remove its push token, or turn off browser
-					notifications or clear your contact email in Settings.
+					off /sharing with the Discord bot or the chat switch in Connections,
+					sign out of the mobile app to remove its push token, or turn off
+					browser notifications or clear your contact email in Settings.
 				</p>
 			</>
 		),
@@ -493,7 +493,7 @@ export default function PrivacyPage() {
 			}
 			sections={SECTIONS}
 			title="Privacy Policy"
-			updated="2026-12-24"
+			updated="2026-12-25"
 		/>
 	);
 }

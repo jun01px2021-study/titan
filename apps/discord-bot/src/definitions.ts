@@ -212,7 +212,8 @@ export const COMMAND_DEFINITIONS = [
 	},
 	{
 		...EVERYWHERE,
-		description: "Let others see your rank and profile, or stop it",
+		description:
+			"Let others see your rank, profile and player in chat, or stop it",
 		name: "sharing",
 		options: [
 			{

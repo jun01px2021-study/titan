@@ -124,9 +124,17 @@ const accountSchema = new Schema(
 		 * Discord bot show their Steam name, SteamID and stats to other members
 		 * (`/sharing`, apps/server/src/services/discord-bot/data.ts). Absent =
 		 * off, so every link starts private. It lives on the link row on
-		 * purpose: removing the link removes the consent with it.
+		 * purpose: removing the link removes the consent with it. In chat, off
+		 * by the owner (false) counts and absent does not, see `showInChat`.
 		 */
 		shareRank: { type: Boolean },
+		/**
+		 * Discord rows only: the owner's messages in the Discord chat channel
+		 * show them as their titan player (Settings > Connections, #2003).
+		 * Absent = shown, unless `shareRank` is false; `/sharing` clears it.
+		 * Read it with showsInChat of @hype/contracts/chat-discord.
+		 */
+		showInChat: { type: Boolean },
 		/**
 		 * Discord rows only: the owner lets the bot send them direct messages
 		 * about guild invites (Settings > Connections, #717). Absent = off.

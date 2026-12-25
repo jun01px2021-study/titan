@@ -3,7 +3,8 @@
 // name with tags, icons and paint (mention-look.ts), their divider, then the
 // message in their Chat Paint. All of it is what they have saved right now, so
 // it also works for a player who is on no server. The message itself has its
-// colour codes taken out before it comes here.
+// colour codes taken out before it comes here. A line written in Discord by a
+// player who shows in chat is drawn the same way (titantf/titan#2003).
 //
 // Two choices need the server the player is on, and show here without it: the
 // Speed Dodgeball rating and the server owner's sponsor name.
@@ -58,6 +59,8 @@ import {
 const RANDOM_MAX = 18;
 /** titan-chat Say_Divider without a Prefix Divider. */
 const DIVIDER = `${colourCode(WHITE)} : `;
+/** A Discord username, quieter than the name before it. */
+const USERNAME_COLOR = "9A9A9A";
 /** The chat's default colour (CHAT_DEFAULT as a code). */
 const DEFAULT_CODE = "\u0001";
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the colour codes of TF2 chat
@@ -247,4 +250,21 @@ export async function senderLine(
 		logEvent("warn", { action: "chat.sender_look_failed" }, error);
 		return "";
 	}
+}
+
+/**
+ * The line of somebody who shows under their Discord name, with their username
+ * beside it (titantf/titan#2003). "" (the plain look) without a username, and
+ * when the message needs the room.
+ */
+export function discordLine(line: {
+	message: string;
+	name: string;
+	username?: string | null;
+}): string {
+	if (!line.username) {
+		return "";
+	}
+	const drawn = `${colourCode(WHITE)}${line.name} ${colourCode(USERNAME_COLOR)}@${line.username}${DIVIDER}${line.message}`;
+	return byteLength(drawn) <= STYLED_LINE_BYTES ? drawn : "";
 }

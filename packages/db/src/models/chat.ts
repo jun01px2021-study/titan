@@ -55,6 +55,11 @@ const chatMessageSchema = new Schema(
 		 * so it is never sent back.
 		 */
 		discordName: { type: String },
+		/**
+		 * Their Discord username, only on lines of somebody who does not show as
+		 * a player, and only when it is not the name itself (titantf/titan#2003).
+		 */
+		discordUsername: { type: String },
 		/** Sent to the global channel (legacy `global`). */
 		global: { default: false, type: Boolean },
 		map: { default: "", type: String }, // map

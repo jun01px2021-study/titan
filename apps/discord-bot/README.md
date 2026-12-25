@@ -25,7 +25,7 @@ added the app to their own account (user install):
 | `/ticket` | The same for a support ticket |
 | `/link` | Which Steam account your Discord is linked to, or how to link it |
 | `/unlink` | Remove the link between your Discord and Steam accounts |
-| `/sharing [state]` | Let others see your rank and profile with the `user` option, or stop it. Off by default |
+| `/sharing [state]` | Let others see your rank and profile with the `user` option, or stop it. Off by default. The choice also counts for global chat, where a linked member shows by default |
 | `/help` | Every command with what it does (private) |
 
 Commands that show something answer with a PNG card in titan.tf's look (`src/cards`); errors,
@@ -107,14 +107,18 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
 - **Sharing is opt-in.** `/rank user:@member` and `/profile user:@member` show a member's
   Steam name, SteamID, stats, guild and badges only after that member ran `/sharing state:On`. A new link starts with sharing
   off, and so does every link that existed before this command.
+- **Global chat shows linked members by default.** What a linked member writes in the chat
+  channel shows as their titan player. It stops when they run `/sharing state:Off`, turn off
+  **Show me as my Titan player in chat** in Settings > Connections, or have a private profile.
+  Whoever does not show as a player shows with their Discord name and username.
 - **One answer for everything hidden.** Not linked, sharing off and a private profile all
   get the same reply, so the bot never tells whether a member linked a Steam account.
   The API enforces this, not the bot: it answers `not_found` in all three cases.
 - **Private profiles stay private.** The API returns a private profile only to its owner,
   and then the reply is visible to them alone. `/rank player:name` and `/profile player:name` answer "No player
   found" for a private profile, as for a name nobody has.
-- **`/unlink` removes the sharing choice with the link.** Linking again starts with
-  sharing off.
+- **`/unlink` removes the sharing and chat choices with the link.** Linking again starts with
+  sharing off and with the player shown in global chat.
 
 ### What is stored
 
@@ -122,11 +126,12 @@ bot --verify Ed25519 signature--> /api/discord/bot/* (Bearer token) --> hype API
 |---|---|
 | Bot | Nothing on disk. In memory: leaderboard rows and drawn cards for 60 s, Steam avatars for 10 minutes, and the ids of answered interactions for about 10 minutes (an interaction id names no user) |
 | Presence service | In memory: the ids of users who got the DM help card in the last 10 minutes (cooldown). With staff answers on, the few it is sending right now |
-| API database, `chat_messages` | A message written in the global chat channel: its text, the name used in Discord, and a hash instead of the Discord id (the SteamID when the member shares a linked account). Kept and deleted like every other chat line |
+| API database, `chat_messages` | A message written in the global chat channel: its text, the name used in Discord, and the member's SteamID when they show as their titan player. For everyone else a hash instead of the Discord id, and the Discord username when it differs from the name. Kept and deleted like every other chat line |
 | API database, support tickets | A ticket from `/bug` or `/ticket`: what the member wrote, the files, and that it came from Discord. Kept and deleted like every other ticket |
 | API database, `account` row of the link (written by the website's Discord sign-in) | The Discord id, the website user it belongs to, the Discord OAuth tokens and scope, creation and update time |
-| Same row, written by `/sharing` | `shareRank`, true or false. Absent means off |
+| Same row, written by `/sharing` | `shareRank`, true or false. Absent means off for the lookups and shown in global chat |
 | Same row, written by Settings > Connections | `messageMe`, true or false: the bot may send guild invites as DMs. Absent means off |
+| Same row, written by Settings > Connections | `showInChat`, true or false: global chat shows the member as their titan player. Absent means shown unless `shareRank` is false. `/sharing` removes it, so the newest choice counts |
 
 ### What is logged
 
@@ -230,10 +235,11 @@ a few minutes, while Discord still drops a repeat by its nonce, and then left ou
 backend settings, `GUILD_MESSAGES` and the privileged `MESSAGE_CONTENT` intent, View Channel
 and Send Messages): every line of global chat, from the game servers and the website, is
 posted in that channel, and what people write there shows in game and on the website, marked
-"Discord". Posts ping nobody and show no link previews. A member appears under their titan.tf
-name only when they linked it, ran `/sharing state:On` and the profile is not private;
-everyone else under their Discord name, without a profile. A ban, gag or mute of the linked
-player holds in both directions, also when the link is not shared. The bot's own messages,
+"Discord". Posts ping nobody and show no link previews. A member who
+linked their account appears as their titan.tf player, unless they turned that off or the
+profile is private; everyone else under their Discord name with their username beside it,
+without a profile. A ban, gag or mute of the linked player holds in both directions, shown
+or not. The bot's own messages,
 other bots and webhooks are never read back. Deleting a message in Discord takes it out of
 global chat. Commands (`!` or `/` first) are not sent.
 

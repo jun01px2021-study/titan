@@ -25,6 +25,8 @@ export interface ChatLiveRow {
 	createdAt: Date;
 	/** The writer's name in Discord, on lines from there only (#194). */
 	discordName?: string | null;
+	/** Their Discord username, when it stands beside that name (#2003). */
+	discordUsername?: string | null;
 	global?: boolean;
 	map?: string;
 	/** Absent on lines from before mentions were stored. */

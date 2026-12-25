@@ -31,7 +31,7 @@ something answer with an image card.
 | `/ticket` | Opens a form to ask staff for help. Needs a linked account. |
 | `/link` | Shows which Steam account your Discord is linked to, or how to link it. |
 | `/unlink` | Removes the link between your Discord and Steam accounts. |
-| `/sharing` | Shows whether others can look you up. `/sharing state:On` allows it, `/sharing state:Off` stops it. |
+| `/sharing` | Shows whether others can look you up. `/sharing state:On` allows it, `/sharing state:Off` stops it and also hides your player in chat. |
 | `/help` | Lists every command with what it does. |
 
 Replies about your own account (`/link`, `/unlink`, `/sharing`, `/inventory`, `/wallet` and `/help`,
@@ -70,6 +70,17 @@ The bot can only reach you if you are on our Discord server or added the bot to 
 if your Discord settings let it message you. Turn the setting off, or unlink Discord, and the
 messages stop at once. Answers to tickets you opened from Discord still arrive.
 
+## Chat from Discord
+
+What you write in the chat channel of our Discord server also shows in Global chat, in game
+and on the website, marked **Discord**. With a linked account it shows as your Titan player:
+your name, picture, level, flair and tags.
+
+To show your Discord name instead, turn off **Show me as my Titan player in chat** in
+**Settings**, **Connections**, or run `/sharing state:Off`. The last choice you made counts, for
+new messages. Without a linked account, or with a private profile, chat always shows your Discord
+name with your username beside it.
+
 ## The Titan+ role
 
 Link Discord to get the Titan+ role. If your [Titan+](/docs/economy/titan-plus) is active,
@@ -87,11 +98,13 @@ sharing off or when you unlink.
 
 ## Privacy
 
-Linking does not show your Steam account to anyone. Others can look you up with
+Linking shows your Titan player on the messages you write in our
+[Discord chat channel](#chat-from-discord), until you turn that off. Everything else stays
+hidden: others can look you up with
 `/rank user:@you` and `/profile user:@you`, in a server or in a DM, only after you run `/sharing state:On`. Until then the bot answers them as
 if you had never linked, and it never says which Steam account is yours. Turn it off again
-with `/sharing state:Off` at any time. `/unlink` also removes the setting, so a new link
-starts with sharing off.
+with `/sharing state:Off` at any time. `/unlink` also removes your choices, so a new link
+starts with sharing off and your player shown in chat.
 
 If your profile is private (**Settings**, then **Privacy**), others can't see your rank
 or profile through the bot, with sharing on or off, and the `player` option does not find you. You

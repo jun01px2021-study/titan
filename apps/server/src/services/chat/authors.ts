@@ -21,15 +21,25 @@ const unknownAuthor = (steamId: string): ChatAuthor => ({
 
 /**
  * The author of a stored line. Someone writing from Discord who is not shown
- * as a player (titantf/titan#194) goes by their name there.
+ * as a player (titantf/titan#194) goes by their name and username there.
  */
 export function authorOfRow(
 	authors: ReadonlyMap<string, ChatAuthor>,
-	row: { discordName?: string | null; steamId: string }
+	row: {
+		discordName?: string | null;
+		discordUsername?: string | null;
+		steamId: string;
+	}
 ): ChatAuthor {
 	const author = authors.get(row.steamId) ?? unknownAuthor(row.steamId);
 	return row.discordName && author.userId === null
-		? { ...author, name: row.discordName }
+		? {
+				...author,
+				...(row.discordUsername
+					? { discordUsername: row.discordUsername }
+					: {}),
+				name: row.discordName,
+			}
 		: author;
 }
 

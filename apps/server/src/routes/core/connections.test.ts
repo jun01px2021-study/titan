@@ -332,7 +332,11 @@ describe("/api/core/settings/connections", () => {
 		const path = "/api/core/settings/connections/discord";
 		const on = await call("PATCH", path, a, { messageMe: true });
 		expect(on.status).toBe(200);
-		expect(await on.json()).toEqual({ messageMe: true, showOnProfile: false });
+		expect(await on.json()).toEqual({
+			messageMe: true,
+			showInChat: true,
+			showOnProfile: false,
+		});
 		const listed = async (who: TestUser) =>
 			(
 				(await (

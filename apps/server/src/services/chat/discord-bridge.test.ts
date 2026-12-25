@@ -16,8 +16,14 @@ process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
 process.env.DISCORD_BOT_API_TOKEN_SHA256 = TOKEN_HASHES;
 
-const { BanModel, ChatMessageModel, GLOBAL_CHAT_CHANNEL, RateLimitModel } =
-	await import("@hype/db");
+const {
+	AccountModel,
+	BanModel,
+	ChatMessageModel,
+	GLOBAL_CHAT_CHANNEL,
+	RateLimitModel,
+} = await import("@hype/db");
+const { authorOfRow, loadAuthors } = await import("./authors");
 const { stopChatFeed } = await import("./live/feed");
 const { markNetworkGag } = await import("./network-gags");
 const { discordLineId, listenForDiscord, plainLine } = await import(
@@ -48,14 +54,20 @@ const messageId = (ago = 0): string => {
 const say = async (
 	discordId: string,
 	text: string,
-	extra: { id?: string; requestId?: string } = {}
+	extra: {
+		id?: string;
+		name?: string;
+		requestId?: string;
+		username?: string;
+	} = {}
 ) => {
 	const options: CallOptions = {
 		body: {
 			discordId,
 			messageId: extra.id ?? messageId(),
-			name: "Kiwi [SG]",
+			name: extra.name ?? "Kiwi [SG]",
 			text,
+			username: extra.username,
 		},
 		method: "POST",
 		requestId: extra.requestId,
@@ -88,26 +100,95 @@ describe("plainLine", () => {
 });
 
 describe("Discord to global chat", () => {
-	test("only a member who shares the link appears as their titan player", async () => {
-		for (const id of [ID.nobody, ID.alpha, ID.hidden, ID.bravo]) {
-			// biome-ignore lint/performance/noAwaitInLoops: one after the other
-			expect(await say(id, `from ${id}`)).toBe("posted");
-		}
-		const rows = new Map((await stored()).map((row) => [row.message, row]));
-		for (const id of [ID.nobody, ID.alpha, ID.hidden]) {
-			const row = rows.get(`from ${id}`);
-			expect(row?.steamId).toBe(`discord:${sha256(id).slice(0, 16)}`);
-			expect(row?.userId ?? null).toBeNull();
-			expect(row).toMatchObject({
-				channel: GLOBAL_CHAT_CHANNEL,
-				discordName: "Kiwi [SG]",
-				global: true,
-				serverName: "Discord",
-			});
-		}
-		const shared = rows.get(`from ${ID.bravo}`);
-		expect(shared?.steamId).toBe(steamIds.Bravo);
-		expect(String(shared?.userId)).toBe(userIds.Bravo);
+	/** One line of a member, with the author chat shows for it. */
+	const lineOf = async (discordId: string, name?: string) => {
+		const id = messageId();
+		expect(await say(discordId, "hi", { id, name, username: "kiwi_tf" })).toBe(
+			"posted"
+		);
+		const row = await ChatMessageModel.findById(discordLineId(id))
+			.orFail()
+			.lean();
+		const author = authorOfRow(await loadAuthors([row.steamId]), row);
+		return { author, row };
+	};
+	const asPlayer = async (
+		discordId: string,
+		player: keyof typeof steamIds & keyof typeof userIds
+	) => {
+		const { author, row } = await lineOf(discordId);
+		expect(row.steamId).toBe(steamIds[player]);
+		expect(String(row.userId)).toBe(userIds[player] as string);
+		// Their Discord username is not kept.
+		expect(row.discordUsername).toBeUndefined();
+		expect(author.name).toBe(player);
+		expect(author.discordUsername).toBeUndefined();
+	};
+	const asDiscordMember = async (discordId: string) => {
+		const { author, row } = await lineOf(discordId);
+		expect(row.steamId).toBe(`discord:${sha256(discordId).slice(0, 16)}`);
+		expect(row.userId ?? null).toBeNull();
+		expect(row).toMatchObject({
+			channel: GLOBAL_CHAT_CHANNEL,
+			discordName: "Kiwi [SG]",
+			discordUsername: "kiwi_tf",
+			global: true,
+			mentions: [],
+			serverName: "Discord",
+		});
+		expect(author).toMatchObject({
+			discordUsername: "kiwi_tf",
+			name: "Kiwi [SG]",
+		});
+	};
+	const unsetOf = (choice: object) =>
+		Object.fromEntries(
+			["shareRank", "showInChat"]
+				.filter((key) => !(key in choice))
+				.map((key) => [key, 1])
+		);
+	/** Alpha's own choices; none = linked and never chose. */
+	const choose = (choice: { shareRank?: boolean; showInChat?: boolean }) =>
+		AccountModel.updateOne(
+			{ accountId: ID.alpha, providerId: "discord" },
+			{ $set: choice, $unset: unsetOf(choice) }
+		);
+
+	test("a linked member who never chose shows as their titan player", () =>
+		asPlayer(ID.alpha, "Alpha"));
+
+	test("a member who turned sharing on shows as their titan player", () =>
+		asPlayer(ID.bravo, "Bravo"));
+
+	test("a member who turned it off shows with Discord name and username", async () => {
+		await choose({ shareRank: false });
+		await asDiscordMember(ID.alpha);
+		// The switch for chat alone goes before sharing, both ways.
+		await choose({ shareRank: false, showInChat: true });
+		await asPlayer(ID.alpha, "Alpha");
+		await choose({ shareRank: true, showInChat: false });
+		await asDiscordMember(ID.alpha);
+		await choose({ showInChat: false });
+		await asDiscordMember(ID.alpha);
+		await choose({});
+		await asPlayer(ID.alpha, "Alpha");
+	});
+
+	test("a private profile shows with Discord name and username", () =>
+		asDiscordMember(ID.hidden));
+
+	test("a member without a link shows with Discord name and username", () =>
+		asDiscordMember(ID.nobody));
+
+	test("a username that is the name shows once; an older bot sends none", async () => {
+		const same = await lineOf(ID.nobody, "Kiwi_TF");
+		expect(same.row.discordName).toBe("Kiwi_TF");
+		expect(same.row.discordUsername).toBeUndefined();
+		expect(same.author.discordUsername).toBeUndefined();
+		expect(await say(ID.nobody, "older")).toBe("posted");
+		const row = await ChatMessageModel.findOne({ message: "older" }).lean();
+		expect(row?.discordName).toBe("Kiwi [SG]");
+		expect(row?.discordUsername).toBeUndefined();
 	});
 
 	test("the same message twice is one line; codes, commands and old messages", async () => {
@@ -124,7 +205,7 @@ describe("Discord to global chat", () => {
 		expect(String(rows[0]?._id)).toBe(String(discordLineId(id)));
 	});
 
-	test("a ban or a gag of the linked player holds, shared or not", async () => {
+	test("a ban or a gag of the linked player holds, shown or not", async () => {
 		await markNetworkGag(steamIds.Bravo, { marks: ["gag"], on: true });
 		expect(await say(ID.bravo, "gagged")).toBe("refused");
 		await BanModel.create({
