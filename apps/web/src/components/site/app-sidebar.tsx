@@ -6,12 +6,10 @@ import { useSidebar } from "@hype/ui/components/sidebar/provider";
 import { XIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { ModeToggle } from "@/components/mode-toggle";
 import { Logo, LogoMark } from "@/components/site/logo";
 import { LoadingPart, SKULLET_BLOCK } from "@/components/site/skullet";
-import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { useMe } from "@/hooks/use-me";
 import { useCustomising } from "@/hooks/use-nav-layout";
 import { useRailKeptOpen } from "@/hooks/use-rail-kept-open";
@@ -19,9 +17,7 @@ import { RAIL_ID } from "@/hooks/use-rail-resize";
 import { useT } from "@/i18n/provider";
 import { IntentLink } from "./intent-link";
 import { NavList } from "./nav-list";
-import { RailPlay } from "./rail-play";
 import { RailResizeHandle } from "./rail-sidebar-provider";
-import { TeamPicker } from "./team-picker";
 
 /** The account button's circle while the viewer or its chunk loads. */
 function AccountLoading() {
@@ -40,10 +36,10 @@ const RailAccount = dynamic(
 	{ loading: AccountLoading }
 );
 
-// The signed-out help menu is a dropdown too: its menu code loads on demand.
-const HelpMenu = dynamic(
-	() => import("./account-links").then((m) => m.HelpMenu),
-	{ loading: () => <div aria-hidden="true" className="h-12" /> }
+// What a visitor sees there is one too: signed-in players never download it.
+const SignedOutFooter = dynamic(
+	() => import("./signed-out-footer").then((m) => m.SignedOutFooter),
+	{ loading: AccountLoading }
 );
 
 // Customise mode (drag, eyes, the phone's sheet) loads when it is opened.
@@ -55,11 +51,7 @@ const CustomiseSheet = dynamic(() =>
 	import("./customise-sidebar").then((m) => m.CustomiseSheet)
 );
 
-/** The footer's labels fade in with the last rows of the menu. */
-const LATE = { "--i": 6 } as CSSProperties;
-
 function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
-	const t = useT();
 	const { data: me, isPending } = useMe();
 	if (isPending) {
 		return <AccountLoading />;
@@ -67,31 +59,7 @@ function RailFooter({ onNavigate }: { onNavigate?: () => void }) {
 	if (me) {
 		return <RailAccount me={me} onNavigate={onNavigate} />;
 	}
-	// Signed out, the blue button is still Play: the server list is public.
-	// Sign-in takes the avatar's place below it, an ink circle with the Steam
-	// mark that opens into "Sign in with Steam", so both states keep the same
-	// two buttons in the same two spots.
-	return (
-		<div className="flex flex-col gap-2">
-			<RailPlay onNavigate={onNavigate} />
-			<SteamSignInButton
-				className="h-12 w-full justify-start gap-0 rounded-full bg-foreground p-0 font-bold text-[15px] text-background hover:bg-foreground/85 [&>svg]:mx-3.5 [&>svg]:size-5"
-				label={t("Sign in with Steam")}
-				labelClassName="rail-label"
-				size="lg"
-			/>
-			<div className="flex items-center">
-				<span className="grid size-12 shrink-0 place-items-center">
-					<ModeToggle />
-				</span>
-				<span className="rail-label" style={LATE}>
-					<TeamPicker />
-				</span>
-			</div>
-			{/* No account menu yet: help, rules and legal open from here. */}
-			<HelpMenu style={LATE} />
-		</div>
-	);
+	return <SignedOutFooter onNavigate={onNavigate} />;
 }
 
 /**

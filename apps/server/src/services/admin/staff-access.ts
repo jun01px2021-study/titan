@@ -6,9 +6,9 @@ import {
 	accessRole,
 	isStaffAccessKey,
 	isStaffAccessRole,
-	STAFF_ACCESS,
 	type StaffAccessChange,
 } from "@hype/contracts/staff-access";
+import { STAFF_ACCESS_TEXT } from "@hype/contracts/staff-access-text";
 import { StaffAccessModel } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -58,7 +58,7 @@ export async function saveStaffAccess(
 		);
 		await logStaffAction(
 			actor,
-			`changed the lowest role for ${STAFF_ACCESS[key].label} from ${ROLE_NAMES[before]} to ${ROLE_NAMES[role]} reason: ${reason}`,
+			`changed the lowest role for ${STAFF_ACCESS_TEXT[key].label} from ${ROLE_NAMES[before]} to ${ROLE_NAMES[role]} reason: ${reason}`,
 			{
 				on: {
 					target: `access:${key}`,

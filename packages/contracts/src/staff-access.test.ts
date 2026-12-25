@@ -16,6 +16,7 @@ import {
 	setStaffAccessSchema,
 	staffAccessParamSchema,
 } from "./staff-access-schemas";
+import { STAFF_ACCESS_TEXT } from "./staff-access-text";
 
 const SENSITIVE =
 	/access$|role|staff|payment|payout|money|price|gem|credit|refund|withdraw|secret|token|flag|email/i;
@@ -36,7 +37,8 @@ describe("the staff features an owner can hand out", () => {
 	test("have names and pages of their own", () => {
 		const all = Object.values(STAFF_ACCESS);
 		const pages = all.flatMap(({ page }) => (page ? [page] : []));
-		expect(new Set(all.map(({ label }) => label)).size).toBe(all.length);
+		const labels = Object.values(STAFF_ACCESS_TEXT).map(({ label }) => label);
+		expect(new Set(labels).size).toBe(all.length);
 		expect(new Set<string>(pages).size).toBe(pages.length);
 	});
 

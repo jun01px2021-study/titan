@@ -7,7 +7,6 @@ import { ArrowLeftIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 
-import { AdminDrawer } from "@/components/admin/admin-drawer";
 import { AdminNavGroup } from "@/components/admin/admin-nav-group";
 import { CommandMenu } from "@/components/site/command-menu";
 import { IntentLink } from "@/components/site/intent-link";
@@ -54,6 +53,11 @@ function AccountLoading() {
 		</LoadingPart>
 	);
 }
+
+// Only a phone has the drawer, so only a phone downloads it.
+const AdminDrawer = dynamic(() =>
+	import("@/components/admin/admin-drawer").then((m) => m.AdminDrawer)
+);
 
 // The account menu is the site rail's own, in its own chunk as there.
 const UserMenu = dynamic(

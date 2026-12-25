@@ -6,6 +6,9 @@
 // while nothing is saved. The server stores only what the owner changed
 // (collection `staff_access`); a key that is not in this list is refused.
 //
+// Every staff page loads this file for its menu, so the names and lines of the
+// features are in ./staff-access-text.
+//
 // Never add: changing access, staff roles, payments and money settings,
 // secrets and keys. Those stay on `requireRole`, so nobody can hand them out.
 
@@ -14,9 +17,6 @@ export const STAFF_ACCESS_ROLES = ["mod", "admin", "root"] as const;
 export type StaffAccessRole = (typeof STAFF_ACCESS_ROLES)[number];
 
 export interface StaffAccessDefinition {
-	/** What the lowest role and everyone above it may do. */
-	description: string;
-	label: string;
 	/** Staff page of the feature, null when it has none. */
 	page: string | null;
 	/** The whole page is the feature: it opens and shows in the menu with it. */
@@ -27,98 +27,66 @@ export interface StaffAccessDefinition {
 
 export const STAFF_ACCESS = {
 	challengeCards: {
-		description: "Read the challenge cards of players and remove one.",
-		label: "Challenge cards",
 		page: "/admin/progression/challenge-cards",
 		pageOpensWithIt: true,
 		role: "mod",
 	},
 	chatCommands: {
-		description:
-			"Add, change and delete the chat commands on /commands. Every moderator can read the page.",
-		label: "Chat commands",
 		page: "/admin/servers/commands",
 		pageOpensWithIt: false,
 		role: "admin",
 	},
 	dailyQuotes: {
-		description: "Add, change, switch off and delete the quote of the day.",
-		label: "Quote of the day",
 		page: "/admin/daily-quotes",
 		pageOpensWithIt: true,
 		role: "mod",
 	},
 	discord: {
-		description: "Post an announcement on the Discord server.",
-		label: "Discord announcements",
 		page: "/admin/discord",
 		pageOpensWithIt: true,
 		role: "mod",
 	},
 	familyPhoto: {
-		description:
-			"Pick the server and the weekends of the family photo, and call one off.",
-		label: "Family photo",
 		page: "/admin/events",
 		pageOpensWithIt: false,
 		role: "admin",
 	},
 	forumTags: {
-		description: "Add, change, reorder and delete forum categories and tags.",
-		label: "Forum tags",
 		page: "/admin/forum/tags",
 		pageOpensWithIt: true,
 		role: "admin",
 	},
 	gallery: {
-		description:
-			"Accept and turn down screenshots, stop a player from sending them, and pick map pictures.",
-		label: "Screenshots",
 		page: "/admin/gallery",
 		pageOpensWithIt: true,
 		role: "mod",
 	},
 	helpers: {
-		description: "See which players newcomers thank the most, and who did.",
-		label: "Helpers",
 		page: "/admin/helpers",
 		pageOpensWithIt: true,
 		role: "mod",
 	},
 	seasonalEvents: {
-		description: "Add, change and delete the events on /events/seasonal.",
-		label: "Seasonal events",
 		page: "/admin/seasonal-events",
 		pageOpensWithIt: true,
 		role: "admin",
 	},
 	siteAlerts: {
-		description:
-			"Change the alerts on every page and the home page, and the Renown card.",
-		label: "Site alerts",
 		page: "/admin/alerts",
 		pageOpensWithIt: true,
 		role: "admin",
 	},
 	storms: {
-		description:
-			"Start and call off Overcharge Storms, and change how often they come.",
-		label: "Overcharge Storms",
 		page: null,
 		pageOpensWithIt: false,
 		role: "admin",
 	},
 	tradeCloses: {
-		description: "Read where Outpost posts sold, week by week.",
-		label: "Outpost sales",
 		page: "/admin/commerce/trade-closes",
 		pageOpensWithIt: true,
 		role: "admin",
 	},
 	updates: {
-		description:
-			"Write, change, hide and delete what is new on the site, the servers and Discord.",
-		label: "Updates",
 		page: "/admin/updates",
 		pageOpensWithIt: true,
 		role: "mod",

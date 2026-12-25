@@ -13,6 +13,7 @@ import {
 	type StaffAccessView,
 	type StaffAction,
 } from "@hype/contracts/staff-access";
+import { STAFF_ACCESS_TEXT } from "@hype/contracts/staff-access-text";
 import {
 	Accordion,
 	AccordionContent,
@@ -90,7 +91,7 @@ function FeatureRow({
 	/** The role being saved for this feature right now. */
 	saving: StaffAccessRole | null;
 }) {
-	const { description, label } = STAFF_ACCESS[row.key];
+	const { description, label } = STAFF_ACCESS_TEXT[row.key];
 	const changed = row.role !== row.default;
 	return (
 		<div>
@@ -203,7 +204,7 @@ export function StaffAccessPanel({ owner }: { owner: boolean }) {
 		onSuccess: ({ key, role }) => {
 			attempt.reset();
 			toast.success(
-				`${STAFF_ACCESS[key].label}: ${ROLE_WORDS[role]}. It works in a few seconds.`
+				`${STAFF_ACCESS_TEXT[key].label}: ${ROLE_WORDS[role]}. It works in a few seconds.`
 			);
 			// The menus of this browser follow the saved roles too.
 			queryClient
@@ -277,7 +278,7 @@ export function StaffAccessPanel({ owner }: { owner: boolean }) {
 				open={asking}
 				title={
 					picked
-						? `Change who may use ${STAFF_ACCESS[picked.key].label}?`
+						? `Change who may use ${STAFF_ACCESS_TEXT[picked.key].label}?`
 						: "Change the access?"
 				}
 			/>

@@ -63,9 +63,14 @@ describe("signed-out shell stays light", () => {
 		expect(source).toContain('import("./signed-in-actions")');
 	});
 
-	test("the rail loads its account block with next/dynamic only", () => {
+	test("the rail loads its foot, signed in or out, with next/dynamic only", () => {
 		const imports = staticImports("./app-sidebar.tsx");
-		for (const heavy of ["./user-menu", "./balances", "./rail-account"]) {
+		for (const heavy of [
+			"./user-menu",
+			"./balances",
+			"./rail-account",
+			"./signed-out-footer",
+		]) {
 			expect(imports).not.toContain(heavy);
 		}
 		const source = readFileSync(
@@ -73,6 +78,7 @@ describe("signed-out shell stays light", () => {
 			"utf8"
 		);
 		expect(source).toContain('import("./rail-account")');
+		expect(source).toContain('import("./signed-out-footer")');
 	});
 
 	test("the rail loads its Customise mode with next/dynamic only", () => {

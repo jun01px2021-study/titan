@@ -11,6 +11,7 @@ import { MISSION_TIER_LABELS } from "@hype/contracts/staff-map-pools";
 import { Button } from "@hype/ui/components/button";
 import { DownloadIcon } from "lucide-react";
 import type { Route } from "next";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -28,7 +29,6 @@ import { RelativeTime } from "@/components/site/relative-time";
 import { saveBlob } from "@/lib/file-downloads";
 import { countLabel } from "@/lib/format";
 
-import { MissionReviewActions } from "./review-actions";
 import { useSubmission } from "./submission-queries";
 import {
 	mapState,
@@ -38,6 +38,12 @@ import {
 } from "./submission-text";
 import { WarningLines } from "./warning-lines";
 import { WavePreview } from "./wave-preview";
+
+// The decision's dialogs are a chunk of their own: the page is at its size limit.
+const MissionReviewActions = dynamic(
+	() => import("./review-actions").then((m) => m.MissionReviewActions),
+	{ loading: () => <div aria-busy="true" className="h-31" /> }
+);
 
 type DetailProps = Readonly<{ detail: MissionSubmissionDetail }>;
 
