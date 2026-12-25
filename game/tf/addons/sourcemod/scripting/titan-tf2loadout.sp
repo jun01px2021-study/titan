@@ -78,11 +78,11 @@ native int TF2Econ_GetItemLoadoutSlot(int defindex, TFClassType playerClass);
 native bool TF2Econ_TranslateWeaponEntForClass(char[] buffer, int maxlen, TFClassType playerClass);
 native int TF2Econ_GetItemEquipRegionMask(int defindex);
 native int TF2Econ_GetItemEquipRegionGroupBits(int defindex);
-native bool TF2Econ_GetParticleAttributeSystemName(int particleIndex, char[] buffer, int maxlen);
 
 // Freak Fortress, only on its own maps.
 native int FF2_GetBossIndex(int client);
 
+#include "titan-tf2loadout/effects_data.sp"
 #include "titan-tf2loadout/pure.sp"
 #include "titan-tf2loadout/counters_pure.sp"
 #include "titan-tf2loadout/random_data.sp"
@@ -126,7 +126,6 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int errMax)
 	MarkNativeAsOptional("TF2Econ_TranslateWeaponEntForClass");
 	MarkNativeAsOptional("TF2Econ_GetItemEquipRegionMask");
 	MarkNativeAsOptional("TF2Econ_GetItemEquipRegionGroupBits");
-	MarkNativeAsOptional("TF2Econ_GetParticleAttributeSystemName");
 	MarkNativeAsOptional("FF2_GetBossIndex");
 	CreateNative("TitanTf2Loadout_HasKillstreak", Native_HasKillstreak);
 	CreateNative("TitanTf2Loadout_GetTaunt", Native_GetTaunt);
@@ -150,6 +149,7 @@ public void OnPluginStart()
 	g_bAttrib = LibraryExists("tf2attributes");
 	g_bEcon = LibraryExists("tf_econ_data");
 	LogMessage("titan-tf2loadout: menu sweep, the list stays open after a pick, a row opens the builder");
+	LogMessage("titan-tf2loadout: taunt effects from our own list (#2041)");
 	Fetch_Start();
 	Items_Start();
 	Counts_Start();

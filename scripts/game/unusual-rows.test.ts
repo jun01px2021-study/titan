@@ -13,9 +13,11 @@ import type { UnusualEffect } from "./gen-unusuals";
 import {
 	parseShapes,
 	renderEffectRows,
+	renderTauntEffects,
 	renderUnusualData,
 	shapeOffset,
 	shapeRolls,
+	TAUNT_EFFECTS_PATH,
 	UNUSUAL_DATA_PATH,
 	UNUSUAL_SHAPES_PATHS,
 	withoutShape,
@@ -122,6 +124,18 @@ describe("the committed files", () => {
 			const shape = shapes.get(system);
 			expect(shape && shapeOffset(shape)).toBe(offset);
 		}
+	});
+
+	test("the TF2 loadout has the particle system of every taunt effect (#2041)", () => {
+		expect(read(TAUNT_EFFECTS_PATH)).toBe(renderTauntEffects(UNUSUAL_EFFECTS));
+	});
+
+	test("no plugin searches the game's memory for an effect (#2041)", () => {
+		const plugin = "game/tf/addons/sourcemod/scripting/titan-tf2loadout";
+		for (const path of [`${plugin}.sp`, `${plugin}/give.sp`]) {
+			expect(read(path)).not.toContain("TF2Econ_GetParticle");
+		}
+		expect(read(`${plugin}/give.sp`)).toContain("Tf2L_TauntEffect(");
 	});
 
 	test("a flat, a tall and a hat effect", () => {

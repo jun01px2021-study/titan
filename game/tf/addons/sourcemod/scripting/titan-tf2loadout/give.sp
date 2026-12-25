@@ -247,7 +247,7 @@ int Give_Taunt(int client, char[] effect, int maxlen)
 		{
 			continue;
 		}
-		if (item.unusual > 0 && TF2Econ_GetParticleAttributeSystemName(item.unusual, effect, maxlen))
+		if (item.unusual > 0 && Tf2L_TauntEffect(item.unusual, effect, maxlen))
 		{
 			Tf2L_TeamEffect(effect, maxlen, GetClientTeam(client));
 		}

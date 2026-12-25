@@ -402,6 +402,21 @@ bool Tf2L_GivesIn(Tf2Slot slot, PvpOff off)
 	return off == PvpOff_None || slot == Tf2Slot_Cosmetic || slot == Tf2Slot_Taunt;
 }
 
+/** The particle system of the unusual taunt effect `id`. False: not a taunt effect we know. */
+bool Tf2L_TauntEffect(int id, char[] effect, int maxlen)
+{
+	effect[0] = '\0';
+	for (int i = 0; i < sizeof(g_iTauntEffects); i++)
+	{
+		if (g_iTauntEffects[i] == id)
+		{
+			strcopy(effect, maxlen, g_sTauntEffects[i]);
+			return true;
+		}
+	}
+	return false;
+}
+
 /** The unusual effect of a taunt has one particle system per team: the one for `team` (3 is BLU). */
 void Tf2L_TeamEffect(char[] effect, int maxlen, int team)
 {

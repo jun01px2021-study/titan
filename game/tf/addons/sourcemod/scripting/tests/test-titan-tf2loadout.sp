@@ -5,6 +5,7 @@
 
 #include <sourcemod>
 #include "harness.sp"
+#include "../titan-tf2loadout/effects_data.sp"
 #include "../titan-tf2loadout/pure.sp"
 #include "../titan-tf2loadout/counters_pure.sp"
 #include "../titan-tf2loadout/random_data.sp"
@@ -107,6 +108,10 @@ public void Test_Looks()
 	strcopy(effect, sizeof(effect), "utaunt_test");
 	Tf2L_TeamEffect(effect, sizeof(effect), 3);
 	AssertStrEq("one effect for both", effect, "utaunt_test");
+	AssertTrue("known effect", Tf2L_TauntEffect(3249, effect, sizeof(effect)));
+	AssertStrEq("its particles", effect, "utaunt_ornamental_orb_parent");
+	AssertTrue("not a taunt effect", !Tf2L_TauntEffect(13, effect, sizeof(effect)));
+	AssertStrEq("no particles", effect, "");
 }
 
 /** #1911: what a Strange weapon counts, one number per weapon and kind. */

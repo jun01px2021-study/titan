@@ -13,7 +13,8 @@
  * - `@hype/contracts` `unusual-hat-rows.ts` and `unusual-taunt-weapon-rows.ts`:
  *   every hat, taunt and weapon effect with its name, for Unusual titles
  *   (#1449), and `titan-hud/unusual_data.sp`: where each plays (#1725). Both
- *   are in unusual-rows.ts.
+ *   are in unusual-rows.ts, with `titan-tf2loadout/effects_data.sp`: the
+ *   particle system of each taunt effect (#2041).
  *
  * Run it after every TF2 update that adds unusual effects (measure-unusuals.ts
  * first, for their shapes), then compile and commit. `--check` writes nothing
@@ -28,7 +29,9 @@ import { kvBlock, kvString, parseKeyValues } from "./keyvalues";
 import {
 	parseShapes,
 	renderEffectRows,
+	renderTauntEffects,
 	renderUnusualData,
+	TAUNT_EFFECTS_PATH,
 	UNUSUAL_DATA_PATH,
 	UNUSUAL_SHAPES_PATHS,
 	withoutShape,
@@ -408,6 +411,7 @@ export function generateUnusualFiles(tfDir: string): {
 			[UNUSUAL_LISTS_PATH, renderUnusualLists(lists)],
 			...renderEffectRows(effects, shapes),
 			[UNUSUAL_DATA_PATH, renderUnusualData(effects, shapes)],
+			[TAUNT_EFFECTS_PATH, renderTauntEffects(effects)],
 		],
 		lists,
 		skipped,
