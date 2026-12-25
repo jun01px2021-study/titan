@@ -1,0 +1,76 @@
+# Missions made with the Mission Maker (titantf/titan#919), played on a real TF2 server: the tool's own code makes one
+# for each level (apps/web/scripts/mission-maker-play.ts), then bots play them from the first to the last wave
+# (game/tests/missions/map-try.sh). The runner is the server: no players, gone when the job ends. It downloads the whole
+# game (about 14 GB), so it runs only when these files change, or by hand with another seed for other missions:
+#   gh workflow run mission-maker-play.yml -f seed=42
+# The table is on the run's page; the .pop files and the logs are the artifact `mission-maker-play`.
+name: Mission Maker missions on a server
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "A number: every seed makes other missions"
+        default: "919"
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/mission-maker-play.yml
+      - apps/web/scripts/mission-maker-play.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mission-maker-play
+
+jobs:
+  play:
+    # Two game server tests at a time over all workflows: the site's CI goes
+    # first on the 20 shared runners (#966).
+    concurrency: { group: game-server-tests-1, queue: max }
+    runs-on: ubuntu-22.04 # the i386 packages of game/server/setup.sh
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+      - run: bun install --frozen-lockfile
+      - name: Make the missions
+        env:
+          SEED: ${{ inputs.seed || '919' }}
+        run: bun apps/web/scripts/mission-maker-play.ts "$RUNNER_TEMP/scan" "$SEED"
+      - name: Play the missions
+        run: sudo --preserve-env=GITHUB_ACTIONS,GITHUB_STEP_SUMMARY bash game/tests/missions/map-try.sh "$RUNNER_TEMP/scan" 0 1 "$RUNNER_TEMP/results"
+      - name: Every mission has to be won to its last wave
+        run: |
+          python3 - "$RUNNER_TEMP/results" <<'P'
+          import glob, json, sys
+          last = {}
+          for path in sorted(glob.glob(sys.argv[1] + "/*.json")):
+              with open(path, encoding="utf-8") as f:
+                  r = json.load(f)
+              last[r["mission"]] = r
+          print({m: (r["status"], r.get("won"), r.get("total")) for m, r in last.items()})
+          sys.exit(len(last) != 4 or any(r["status"] == "FAIL" for r in last.values()))
+          P
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mission-maker-play
+          path: |
+            ${{ runner.temp }}/results
+            ${{ runner.temp }}/scan
+          retention-days: 14
