@@ -39,13 +39,13 @@ export interface FieldShot {
 export const SHOTS: Readonly<Record<"desk" | "phone", FieldShot>> = {
 	desk: {
 		aspect: 1.9,
-		box: { least: [-3, 0, -0.6], most: [12.2, 0.9, 7.7] },
+		box: { least: [-1.9, 0, -0.6], most: [11.9, 0.9, 7.7] },
 		fov: 30,
-		pitch: 46,
+		pitch: 48,
 	},
 	phone: {
 		aspect: 1.3,
-		box: { least: [-1, 0, -0.3], most: [10.8, 0.5, 7.6] },
+		box: { least: [-1, 0, -0.3], most: [11.3, 0.5, 7.6] },
 		fov: 22,
 		pitch: 60,
 	},

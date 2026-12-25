@@ -18,9 +18,6 @@ import type { TeamId } from "./team";
 import { createTeamSkins } from "./team-skins";
 import { disposeTree, drawnBounds, eachMesh } from "./tree";
 
-/** Metres in one of TF2's units. */
-const UNIT = 0.0254;
-
 export interface RobotSpec {
 	/** TF2's animations it plays, by name; the first one is how it stands. */
 	clips: readonly string[];
@@ -62,8 +59,8 @@ const meshesOf = (root: Three.Object3D): Three.Mesh[] => {
 	return found;
 };
 
-/** Where its soles and the top of its head are as it stands now, in the
- * model's own units; the weapon it holds does not count. */
+/** Where its soles and the top of its head are as it stands now, in
+ * metres; the weapon it holds does not count. */
 function reachOf(THREE: typeof Three, root: Three.Object3D) {
 	root.updateMatrixWorld(true);
 	const body = new THREE.Box3();
@@ -124,8 +121,8 @@ export function createRobotKit(
 		const make = (): StageRobot => {
 			const copy = cloneSkinned(model);
 			const root = new THREE.Group();
+			// The model is in metres already: its own root turns TF2's units.
 			root.add(copy);
-			copy.scale.setScalar(UNIT);
 			const poser = createPoser(THREE, copy);
 			return { meshes: meshesOf(copy), pose: poser.pose, root };
 		};
