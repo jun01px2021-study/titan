@@ -128,9 +128,15 @@ jobs:
 
   # The React UI in Chromium against the in-memory mock backend at the
   # minimum window size: console errors, axe, busy installs, error states.
+  # Two halves side by side: in one job the 434 tests ran into the 20 minutes,
+  # and a job that is cut off stops the release, also with ui-e2e-blocks off.
   ui-e2e:
     runs-on: ${{ 'ubuntu-latest' }}
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -147,7 +153,7 @@ jobs:
         working-directory: apps/desktop
         run: bunx playwright install --with-deps chromium
       - id: e2e
-        run: bun run test:e2e:desktop
+        run: bun run test:e2e:desktop --shard=${{ matrix.part }}/2
         continue-on-error: ${{ !inputs.ui-e2e-blocks }}
         env:
           CI: "true"
@@ -164,7 +170,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure() || steps.e2e.outcome == 'failure'
         with:
-          name: desktop-ui-e2e
+          name: desktop-ui-e2e-${{ matrix.part }}
           path: |
             apps/desktop/playwright-report
             apps/desktop/test-results
@@ -173,7 +179,7 @@ jobs:
         if: always()
         continue-on-error: true
         with:
-          name: desktop-home-live-shots
+          name: desktop-home-live-shots-${{ matrix.part }}
           path: apps/desktop/live-shots
           if-no-files-found: ignore
           retention-days: 7
