@@ -38,6 +38,34 @@ test("the list has the guild, groups, invites and players", async ({
 	expect(problems).toEqual([]);
 });
 
+test("the smallest window has whole server names and nothing too wide", async ({
+	page,
+}) => {
+	await page.setViewportSize({ height: 600, width: 900 });
+	await open(page, "chat", MOCKS);
+	await expect(row(page, "Copper Crows")).toBeVisible();
+	const list = page.getByRole("navigation", { name: "Chat channels" });
+	const names = list.locator("[data-chat-channel] span[title]");
+	expect(await names.count()).toBeGreaterThan(1);
+	// A name may only be cut when it has the whole line for itself.
+	const cut = await names.evaluateAll((all) =>
+		all
+			.filter(
+				(name) =>
+					name.scrollWidth > name.clientWidth &&
+					name.clientWidth < (name.parentElement?.clientWidth ?? 0) - 1
+			)
+			.map((name) => name.textContent)
+	);
+	expect(cut).toEqual([]);
+	const tooWide = await list
+		.locator(":scope > div")
+		.last()
+		.evaluate((pane) => pane.scrollWidth - pane.clientWidth);
+	expect(tooWide).toBe(0);
+	await expect(page.getByRole("button", { name: "New group" })).toBeVisible();
+});
+
 test("a player's chat opens beside the list, is read and answered", async ({
 	page,
 }) => {

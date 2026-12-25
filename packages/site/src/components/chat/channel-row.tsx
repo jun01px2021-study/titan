@@ -49,6 +49,33 @@ export function ChannelRegion({ channel }: { channel: ChatChannel }) {
 	) : null;
 }
 
+/**
+ * The name with the region beside it on one line. A region without room wraps
+ * out of sight, so that the name stays whole; the flag on the picture stays.
+ */
+function NameLine({
+	channel,
+	className,
+}: {
+	channel: ChatChannel;
+	className: string;
+}) {
+	const name = channelName(channel);
+	return (
+		<span
+			className={cn(
+				"flex h-[1lh] min-w-0 flex-1 flex-wrap items-baseline gap-1.5 overflow-hidden",
+				className
+			)}
+		>
+			<span className="max-w-full truncate font-bold" title={name}>
+				{name}
+			</span>
+			<ChannelRegion channel={channel} />
+		</span>
+	);
+}
+
 /** The newest message, as the rows of Messages show it. */
 function LastLine({
 	channel: { last },
@@ -97,7 +124,6 @@ export function ChannelRow({
 	const [tip, setTip] = useState(false);
 	const picture = useRef<HTMLSpanElement>(null);
 	const size = compact ? "sm" : "lg";
-	const name = channelName(channel);
 	const { map } = channel;
 	if (!channel.joinable) {
 		return (
@@ -108,11 +134,11 @@ export function ChannelRow({
 			>
 				<ChannelAvatar channel={channel} size={size} />
 				<span className="min-w-0 flex-1">
-					<span className="flex items-baseline gap-1.5">
-						<span className="truncate font-bold text-[15px] text-muted-foreground">
-							{name}
-						</span>
-						<ChannelRegion channel={channel} />
+					<span className="flex">
+						<NameLine
+							channel={channel}
+							className="text-[15px] text-muted-foreground"
+						/>
 					</span>
 					{compact ? null : (
 						<span className="mt-0.5 block truncate text-muted-foreground text-sm">
@@ -152,20 +178,14 @@ export function ChannelRow({
 				</Tooltip>
 				<span className="min-w-0 flex-1">
 					<span className="flex items-baseline gap-1.5">
-						<span
-							className={cn(
-								"truncate font-bold",
-								compact ? "text-sm" : "text-[15px]"
-							)}
-							title={name}
-						>
-							{name}
-						</span>
-						<ChannelRegion channel={channel} />
+						<NameLine
+							channel={channel}
+							className={compact ? "text-sm" : "text-[15px]"}
+						/>
 						{map ? <span className="sr-only">, map {map}, </span> : null}
 						<SlotsCount
 							channel={channel}
-							className={cn("ml-auto", compact ? "text-xs" : "text-sm")}
+							className={compact ? "text-xs" : "text-sm"}
 						/>
 					</span>
 					{compact ? null : <LastLine channel={channel} emotes={emotes} />}

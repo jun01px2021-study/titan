@@ -126,26 +126,29 @@ export function Inbox({
 	);
 	return (
 		<section aria-labelledby="chat-players" className="pt-3" ref={ref}>
-			<div className="flex items-center gap-1 px-3 pb-1">
+			{/* In a narrow list the buttons go under the title. */}
+			<div className="flex flex-wrap items-center gap-1 px-3 pb-1">
 				<h3
 					className="mr-auto font-display font-extrabold text-lg uppercase leading-none"
 					id="chat-players"
 				>
 					Messages
 				</h3>
-				<NewGroupButton />
-				<NewMessageButton
-					aria-label="New message"
-					className="rounded-full"
-					size="icon"
-					title="New message"
-					variant="ghost"
-				>
-					<SquarePenIcon />
-				</NewMessageButton>
-				<HeadLink href="/settings/privacy" label="Who can write to me">
-					<SettingsIcon />
-				</HeadLink>
+				<div className="flex items-center gap-1">
+					<NewGroupButton />
+					<NewMessageButton
+						aria-label="New message"
+						className="rounded-full"
+						size="icon"
+						title="New message"
+						variant="ghost"
+					>
+						<SquarePenIcon />
+					</NewMessageButton>
+					<HeadLink href="/settings/privacy" label="Who can write to me">
+						<SettingsIcon />
+					</HeadLink>
+				</div>
 			</div>
 			<GroupChats active={activeChat} q={q} />
 			<QueryView
