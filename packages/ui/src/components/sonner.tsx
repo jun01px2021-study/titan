@@ -17,11 +17,54 @@ import { Toaster as Sonner, type ToasterProps } from "sonner";
  * and the closing timer is a ring around it in the same colour. They sit
  * at the top centre, clear of the announcement pill and the phone tab bar.
  * Toasts with art, a label or a link use the same capsule (toast-card.tsx).
+ * A toast is as wide as what it says, up to `--width` (#2048).
  * Styles: `.cn-toast` and `.cn-toast-card` in styles/toast.css.
  */
 const badge = (icon: React.ReactNode) => (
 	<span className="cn-toast-badge">{icon}</span>
 );
+
+const FRONT = '[data-sonner-toast][data-front="true"]';
+
+/**
+ * Keeps the width of the front toast in `--front-toast-width`, as Sonner does
+ * its height, so the toasts behind it do not stick out (styles/toast.css).
+ */
+function watchFront(section: HTMLElement | null) {
+	if (!section) {
+		return;
+	}
+	let front: HTMLElement | null = null;
+	const size = new ResizeObserver(() => {
+		if (front) {
+			section.style.setProperty(
+				"--front-toast-width",
+				`${front.offsetWidth}px`
+			);
+		}
+	});
+	const find = () => {
+		const now = section.querySelector<HTMLElement>(FRONT);
+		if (now !== front) {
+			size.disconnect();
+			front = now;
+			if (front) {
+				size.observe(front);
+			}
+		}
+	};
+	const stack = new MutationObserver(find);
+	stack.observe(section, {
+		attributeFilter: ["data-front"],
+		childList: true,
+		subtree: true,
+	});
+	find();
+	return () => {
+		stack.disconnect();
+		size.disconnect();
+	};
+}
 
 const Toaster = ({ ...props }: ToasterProps) => {
 	const { theme = "system" } = useTheme();
@@ -40,6 +83,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
 				warning: badge(<TriangleAlertIcon strokeWidth={2.75} />),
 			}}
 			position="top-center"
+			ref={watchFront}
 			style={
 				{
 					"--border-radius": "1.75rem",

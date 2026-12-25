@@ -37,6 +37,55 @@
 	font-family: inherit;
 }
 
+/*
+ * A toast is as wide as what it says, up to `--width`, and sits in the middle
+ * (#2048). Sonner gives every toast the full width, on a phone by a rule of
+ * its own, so the list keeps that width and each toast finds its own place.
+ */
+.toaster[data-sonner-toaster] [data-sonner-toast] {
+	width: fit-content;
+	max-width: min(100%, var(--width));
+}
+/* `--width` counts the room kept for the page's scrollbar, `100%` does not:
+ * in a narrow window the list would stand off the middle by half of it. */
+.toaster[data-sonner-toaster][data-x-position="center"] {
+	width: min(100% - 2rem, var(--width));
+	margin-inline: auto;
+}
+.toaster[data-sonner-toaster][data-x-position="center"] [data-sonner-toast] {
+	right: 0;
+	left: 0;
+	margin-inline: auto;
+}
+.toaster[data-sonner-toaster][data-x-position="right"] [data-sonner-toast] {
+	left: auto;
+}
+
+/* In a closed stack a wide toast does not stick out beside a short one in
+ * front of it: it shows as wide as the front one (`--front-toast-width`, set
+ * by sonner.tsx), without its text. The room around it is for its shadow. */
+.toaster [data-sonner-toast] {
+	--toast-beside: calc((100% - var(--front-toast-width, 100%)) / 2);
+	clip-path: inset(-6rem round 1.75rem);
+}
+.toaster
+	[data-sonner-toast][data-expanded="false"][data-front="false"]:not(
+		[data-removed="true"]
+	) {
+	clip-path: inset(0 max(0px, var(--toast-beside)) round 1.75rem);
+}
+.toaster[data-x-position="right"]
+	[data-sonner-toast][data-expanded="false"][data-front="false"]:not(
+		[data-removed="true"]
+	) {
+	clip-path: inset(0 0 0 max(0px, 2 * var(--toast-beside)) round 1.75rem);
+}
+.toaster
+	[data-sonner-toast][data-expanded="false"][data-front="false"]
+	:is(.cn-toast-card > *, [data-slot="progress"]) {
+	opacity: 0;
+}
+
 /* The card for custom toasts (`data-styled="false"`), as Sonner's capsule. */
 .cn-toast-card {
 	box-sizing: border-box;

@@ -456,6 +456,7 @@
 		opacity var(--toast-open) var(--toast-ease),
 		height var(--toast-open) var(--toast-ease),
 		filter var(--toast-open) var(--toast-ease),
+		clip-path var(--toast-open) var(--toast-ease),
 		box-shadow var(--duration-quick);
 }
 .toaster [data-sonner-toast][data-mounted="false"] {

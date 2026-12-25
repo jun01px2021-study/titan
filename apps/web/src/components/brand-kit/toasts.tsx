@@ -94,6 +94,7 @@ const SAMPLES: { label: string; show: () => void }[] = [
 				})
 			),
 	},
+	{ label: "Copied", show: () => toast.success("Link copied") },
 	{ label: "Saved", show: () => toast.success("Settings saved") },
 	{
 		label: "Info",
@@ -124,6 +125,10 @@ const SAMPLES: { label: string; show: () => void }[] = [
 			const id = toast.loading("Saving your loadout");
 			setTimeout(() => toast.success("Loadout saved", { id }), 1500);
 		},
+	},
+	{
+		label: "Progress",
+		show: () => import("./sample-progress").then((m) => m.showProgress()),
 	},
 ];
 

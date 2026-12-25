@@ -114,7 +114,8 @@ interface BulkToastProps {
 /** A row per job. The Toaster draws it, so all it needs comes in as props. */
 function BulkToast({ jobs, onSee, onStop }: BulkToastProps) {
 	return (
-		<div className="flex w-full flex-col gap-2">
+		// The full toast width all the time: the counter must not resize it.
+		<div className="flex w-(--width) flex-col gap-2">
 			{jobs.slice(0, MAX_ROWS).map((job) => (
 				<JobRow job={job} key={job.id} onSee={onSee} onStop={onStop} />
 			))}
@@ -124,13 +125,14 @@ function BulkToast({ jobs, onSee, onStop }: BulkToastProps) {
 
 /**
  * Shows or updates the one toast of all bulk jobs (#1721): Stop while a job
- * runs, and "See result" until the player looked at it.
+ * runs, and "See result" until the player looked at it. The brand kit's sample
+ * has an `id` of its own.
  */
-export function showBulkToast(props: BulkToastProps) {
+export function showBulkToast(props: BulkToastProps, id = TOAST_ID) {
 	toast.custom(() => <BulkToast {...props} />, {
 		dismissible: false,
 		duration: Number.POSITIVE_INFINITY,
-		id: TOAST_ID,
+		id,
 	});
 }
 
