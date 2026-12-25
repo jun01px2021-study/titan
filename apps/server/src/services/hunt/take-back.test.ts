@@ -380,6 +380,9 @@ describe("the dry run", () => {
 
 		await setRun({ returns: true });
 		await day(8.02);
+		// Late in the evening (UTC) 8.02 and 9.1 lie two dates apart. Without play
+		// on the later one, play time does not count and every card stays.
+		await play(kim.steamId, later(found, 9.1), 1);
 		const next = (await previewReturns(later(found, 9.1))).cards;
 		expect(next.map((card) => card.due)).toEqual([true, false]);
 		expect(await holderOf()).toBe(String(sam.userId));
