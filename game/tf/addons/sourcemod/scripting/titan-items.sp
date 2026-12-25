@@ -48,6 +48,7 @@
 #include <basecomm>
 #include <titan/effects>
 #include <titan/own-weapon>
+#include <titan/store>
 #include <titan/tf2loadout>
 #define REQUIRE_PLUGIN
 
@@ -81,6 +82,7 @@
 #include "titan-items/outpost_details.sp"
 #include "titan-items/outpost_ads.sp"
 #include "titan-items/chestoffer.sp"
+#include "titan-items/chestopen.sp"
 #include "titan-items/paint.sp"
 #include "titan-items/style.sp"
 
@@ -122,6 +124,7 @@ public void OnPluginStart()
 	OutpostAds_Init();
 	AutoExecConfig(true, "titan-items");
 	LogMessage("titan-items: item styles ready (up to %d per item)", STYLE_ROWS_MAX);
+	LogMessage("titan-items: one press opens a chest (question, chest list, Open another)");
 	LogMessage("titan-items: loadout search ready (%d slots in %d groups)", Slots_Count(), LoadoutGroup_Count);
 }
 
@@ -205,6 +208,7 @@ public void OnClientDisconnect(int client)
 	Paint_OnClientDisconnect(client);
 	Style_OnClientDisconnect(client);
 	ChestOffer_OnClientDisconnect(client);
+	ChestOpen_OnClientDisconnect(client);
 }
 
 public void TitanAPI_OnPlayerUnloading(int client, bool mapChange)

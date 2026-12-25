@@ -305,9 +305,13 @@ static void Inspect_LoadSell(int client, any data)
 /** "Use" of consumables and miscellaneous items belongs to the store plugins. */
 static void Inspect_Use(int client)
 {
+	if (ChestOpen_IsFunction(g_Selected[client].itemFn))
+	{
+		ChestOpen_ByRef(client, g_Selected[client].itemRef, g_Selected[client].name,
+			ChestOpen_IsFragment(g_Selected[client].itemFn), false);
+		return;
+	}
 	float startedAt = GetEngineTime();
-	bool chest = StrContains(g_Selected[client].itemFn, "chest", false) != -1
-		&& StrContains(g_Selected[client].itemFn, "fragment", false) == -1;
 	Action result = Plugin_Continue;
 	Call_StartForward(g_fwdItemUse);
 	Call_PushCell(client);
@@ -322,21 +326,12 @@ static void Inspect_Use(int client)
 		Inspect_Panel(client);
 		return;
 	}
-	// titan-store answered at once ("Opening Chest..", its own double-press guard)
-	// and sends store.use: its result consumes the copy here and ends the roll timing.
+	// titan-store sends store.use: its result consumes the copy here.
 	if (g_Menu[client].useSince == 0.0 || startedAt - g_Menu[client].useSince > USE_RESULT_SECONDS)
 	{
 		g_Menu[client].useSince = startedAt;
-		g_Menu[client].useChest = chest;
+		g_Menu[client].useChest = false;
 		strcopy(g_Menu[client].usedId, sizeof(g_Menu[].usedId), g_Selected[client].inventoryId);
-		if (chest)
-		{
-			ChestOffer_OnChestUsed(client, g_Selected[client].name);
-		}
-	}
-	if (chest)
-	{
-		TitanPerf_Log("chest", "cache", startedAt);
 	}
 }
 

@@ -386,7 +386,7 @@ static void Use_ShowFailure(int client, TitanEventStatus status, const char[] co
 	}
 	else if (StrEqual(code, "COOLDOWN"))
 	{
-		Titan_PrintPlain(client, "\x07FF4040You cannot use another item yet. For faster chest openings, go to /chests.");
+		Titan_PrintPlain(client, "\x07FF4040You cannot use another item yet. The item was not consumed. Try again in a few seconds.");
 	}
 	else if (StrEqual(code, "NOT_OWNED") || StrEqual(code, "ITEM_NOT_FOUND") || StrEqual(code, "ITEM_GONE"))
 	{

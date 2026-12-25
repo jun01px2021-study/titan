@@ -102,6 +102,8 @@ enum struct MenuState
 	int listPosition;
 	/** The list was asked for with a search: its only hit opens as an item (backpack_search.sp). */
 	bool searching;
+	/** The chest list shows what is inside the chest that is picked, instead of opening it (#2028). */
+	bool chestLook;
 	/** Where the type and the rarity list were left. */
 	int typePosition;
 	int rarityPosition;

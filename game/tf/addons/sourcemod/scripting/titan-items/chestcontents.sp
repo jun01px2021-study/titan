@@ -1,7 +1,8 @@
 // titan-items: "Possible contents" of a chest in the inspect panel (#125).
 // GET /catalog/chests/:itemRef/contents gives the items the chest can give,
 // with their rarity and chance, from the pool the opening draws from. The rows
-// only inform; Back returns to the previous part of the list, then to the panel.
+// only inform, "[Open it]" above them opens the chest; Back returns to the
+// previous part of the list, then to the panel or the chest list it came from.
 
 /** Rows of one read; "[More...]" on the last of them reads the next. */
 #define CONTENTS_PAGE_SIZE "40"
@@ -17,6 +18,17 @@ bool Contents_IsChest(int client)
 {
 	return (StrEqual(g_Selected[client].itemFn, "Chest") || StrContains(g_Selected[client].itemFn, "Chest_") == 0)
 		&& StrContains(g_Selected[client].itemFn, "fragment", false) == -1;
+}
+
+/** Back to where the contents were asked for: the chest list or the inspect panel. */
+static void Contents_Leave(int client)
+{
+	if (g_Menu[client].chestLook && g_Menu[client].view == View_Chests)
+	{
+		Backpack_ProcessPrevious(client);
+		return;
+	}
+	Inspect_Panel(client);
 }
 
 /** Read part `page` of the selected chest's contents and show it. */
@@ -55,7 +67,7 @@ public void Contents_OnPage(int status, JSON body, const char[] error, any data)
 	if (status == 400 || status == 404)
 	{
 		PrintToChat(client, "%s The contents of this item are not known.", CHAT_TAG);
-		Inspect_Panel(client);
+		Contents_Leave(client);
 		return;
 	}
 	if (status != 200 || body == null)
@@ -105,6 +117,10 @@ static void Contents_Menu(int client, JSONObject body)
 		painted[0] = '\0';
 	}
 	Titan_MenuTitle(menu, "Backpack -> Possible contents\n" ... FIT_NAME ... ": %s%s%s\n \n", label, size, unusual, painted);
+	if (g_iContentsPage[client] == 0)
+	{
+		menu.AddItem("#open", "[Open it]");
+	}
 	JSONArray rows = view_as<JSONArray>(body.Get("items"));
 	int count = rows == null ? 0 : rows.Length;
 	char name[ITEM_NAME_LEN], quality[32], chance[16], display[256];
@@ -147,12 +163,20 @@ public int Contents_Handler(Menu menu, MenuAction action, int client, int item)
 		}
 		else
 		{
-			Inspect_Panel(client);
+			Contents_Leave(client);
 		}
 	}
 	else if (action == MenuAction_Select && Items_IsHuman(client))
 	{
-		Contents_Open(client, g_iContentsPage[client] + 1); // "[More...]" is the only row to pick
+		char info[8];
+		menu.GetItem(item, info, sizeof(info));
+		if (StrEqual(info, "#open"))
+		{
+			ChestOpen_ByRef(client, g_Selected[client].itemRef, g_Selected[client].name, false,
+				g_Menu[client].chestLook && g_Menu[client].view == View_Chests);
+			return 0;
+		}
+		Contents_Open(client, g_iContentsPage[client] + 1); // "[More...]"
 	}
 	return 0;
 }

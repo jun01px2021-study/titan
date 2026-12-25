@@ -17,6 +17,7 @@ const read = (path: string) =>
 
 const chests = read("include/titan/chests.inc");
 const offer = read("titan-items/chestoffer.sp");
+const open = read("titan-items/chestopen.sp");
 const backpack = read("titan-items/backpack.sp");
 const hub = read("titan-items/store.sp");
 const use = read("titan-store/use.sp");
@@ -45,7 +46,7 @@ describe("the question and the opening share one check", () => {
 			show.indexOf("new Menu(")
 		);
 		expect(fn(offer, "ChestOffer_CanOffer")).toContain(
-			"&& TitanChest_CanOffer(client, ChestOffer_IsFragment(name));"
+			"&& TitanChest_CanOffer(client, ChestOpen_IsFragment(name));"
 		);
 	});
 
@@ -59,8 +60,11 @@ describe("the question and the opening share one check", () => {
 	});
 
 	test("every way a chest opens uses it", () => {
-		expect(fn(offer, "ChestOffer_Open")).toMatch(
-			/if \(!TitanChest_CanOpen\(client, fragment, "sm_chests"\)\)\s*\{\s*return;/u
+		expect(fn(offer, "ChestOffer_Open")).toContain(
+			"ChestOpen_ByName(client, g_sChestOfferName[client]);"
+		);
+		expect(fn(open, "ChestOpen_Start")).toMatch(
+			/if \(!TitanChest_CanOpen\(client, s_Open\[client\]\.fragment, "sm_chests " \.\.\. CHEST_OPEN_ARG\)\)\s*\{\s*return;/u
 		);
 		expect(fn(backpack, "Command_Chests")).toContain(
 			"if (!TitanChest_Command(client, gate))"
@@ -72,7 +76,7 @@ describe("the question and the opening share one check", () => {
 		expect(fn(use, "Use_Start")).toContain(
 			"if ((kind == Use_Chest || kind == Use_Fragment) && !TitanChest_CanOpen(client, kind == Use_Fragment))"
 		);
-		for (const source of [offer, backpack, use]) {
+		for (const source of [offer, open, backpack, use]) {
 			expect(source).not.toMatch(/TitanArcade_(?:CanPlay|Command)\(/u);
 		}
 	});
@@ -125,8 +129,8 @@ describe("the server log", () => {
 		expect(
 			fn(read("titan-items/actions_results.sp"), "Actions_OnUseResult")
 		).toContain("ChestOffer_OnChestResult(client, applied);");
-		expect(fn(read("titan-items/inspect_panel.sp"), "Inspect_Use")).toContain(
-			"ChestOffer_OnChestUsed(client, g_Selected[client].name);"
+		expect(fn(open, "ChestOpen_Use")).toContain(
+			"ChestOffer_OnChestUsed(client, item.name);"
 		);
 	});
 });

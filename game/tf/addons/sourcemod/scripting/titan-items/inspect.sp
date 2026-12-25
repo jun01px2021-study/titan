@@ -78,7 +78,7 @@ void Inspect_Fetch(int client, const char[] inventoryId, int mode, int token, fl
 }
 
 /** The cached detail of the row, else its backpack row (no description yet); false when neither. */
-static bool Inspect_FromCache(int client, const char[] inventoryId, SelectedItem item, bool &fresh)
+bool Inspect_FromCache(int client, const char[] inventoryId, SelectedItem item, bool &fresh)
 {
 	JSON detail = InvCache_GetDetail(client, inventoryId, fresh);
 	if (detail != null)

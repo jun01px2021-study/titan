@@ -45,9 +45,10 @@ public Action Command_Chests(int client, int args)
 	{
 		return gate;
 	}
-	if (Items_IsHuman(client))
+	if (Items_IsHuman(client) && !ChestOpen_Resume(client, args)) // resumed: the 18+ question came before a chest
 	{
 		Backpack_LeaveLoadout(client);
+		g_Menu[client].chestLook = false;
 		Backpack_OpenTyped(client, args, View_Chests);
 	}
 	return Plugin_Handled;
@@ -212,9 +213,10 @@ static Menu Backpack_Build(int client, JSONObject obj, int &sig)
 			}
 			else
 			{
-				Titan_MenuTitle(menu, "Backpack -> Chests\n \n");
+				Titan_MenuTitle(menu, g_Menu[client].chestLook ? "Backpack -> Chests -> What's inside\n \n" : "Backpack -> Chests\nPick one to open it\n \n");
 			}
 			menu.AddItem("#web", "[Web UI: Chests]");
+			menu.AddItem("#look", g_Menu[client].chestLook ? "[Open chests instead]" : "[See what's inside first]");
 		}
 		case View_Unusual:
 		{
@@ -322,6 +324,11 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 	{
 		Items_OpenWeb(client, "Titan", g_Menu[client].view == View_Chests ? "/casino/chests" : "/inventory");
 	}
+	else if (StrEqual(info, "#look"))
+	{
+		g_Menu[client].chestLook = !g_Menu[client].chestLook;
+		Backpack_ProcessPrevious(client);
+	}
 	else if (StrEqual(info, "#type"))
 	{
 		g_Menu[client].typePosition = 0;
@@ -371,9 +378,31 @@ public int Backpack_MenuHandler(Menu menu, MenuAction action, int client, int it
 	else
 	{
 		g_Menu[client].listPosition = menu.Selection;
-		Inspect_Open(client, info);
+		if (g_Menu[client].view != View_Chests || !Backpack_PickChest(client, info))
+		{
+			Inspect_Open(client, info);
+		}
 	}
 	return 0;
+}
+
+/** A chest of the chest list: opened at once, or what is inside it. False when it is not in memory. */
+static bool Backpack_PickChest(int client, const char[] inventoryId)
+{
+	SelectedItem item;
+	bool fresh;
+	if (!Inspect_FromCache(client, inventoryId, item, fresh) || !ChestOpen_IsFunction(item.itemFn))
+	{
+		return false;
+	}
+	if (g_Menu[client].chestLook)
+	{
+		g_Selected[client] = item;
+		Contents_Open(client, 0);
+		return true;
+	}
+	ChestOpen_ByRef(client, item.itemRef, item.name, ChestOpen_IsFragment(item.itemFn), true);
+	return true;
 }
 
 static void Backpack_Back(int client)

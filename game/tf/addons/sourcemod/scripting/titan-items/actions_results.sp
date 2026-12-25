@@ -220,9 +220,10 @@ static void Actions_OnPendingResult(int client, PendingAction act, bool applied,
 	}
 }
 
-/** store.use (titan-store) of an item used from the inspect panel: one copy less; a chest's roll timed. */
-static void Actions_OnUseResult(int client, bool applied)
+/** store.use (titan-store) of an item used here: one copy less; a chest's roll timed and its contents shown. */
+static void Actions_OnUseResult(int client, bool applied, JSONObject result)
 {
+	ChestOpen_OnResult(client, applied, result);
 	float since = g_Menu[client].useSince;
 	if (since == 0.0)
 	{
@@ -273,7 +274,7 @@ public void TitanAPI_OnEventResult(const char[] eventId, const char[] type, cons
 	bool applied = status == TitanEvent_Applied || status == TitanEvent_Duplicate;
 	if (use)
 	{
-		Actions_OnUseResult(client, applied);
+		Actions_OnUseResult(client, applied, result);
 		return;
 	}
 	if (pending)

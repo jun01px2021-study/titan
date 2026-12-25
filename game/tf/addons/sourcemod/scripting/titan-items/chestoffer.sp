@@ -1,9 +1,8 @@
 // titan-items: "Open your chest now?" (#141). titan-economy asks after the
 // level-up panel's Continue, titan-supply after a supply chest or supply drop
 // fragment (or a found chest) arrives, through TitanItems_OfferChest. Yes opens
-// the backpack where the chest is, the same list !chests (or !si <name> for a
-// fragment) shows, so it opens through the inventory's own inspect and Use;
-// No closes. After a No (or a prompt left to close) the same item is not
+// that chest or fragment at once and shows what was inside (chestopen.sp,
+// #2028); No closes. After a No (or a prompt left to close) the same item is not
 // offered again for a minute, so the fragments of one supply drop ask once.
 // The question and the opening use one check (include/titan/chests.inc, #1670):
 // where the chest can't be opened, nothing is asked. A chest opened after Yes
@@ -23,7 +22,7 @@ static bool g_bChestOfferLevelUp[MAXPLAYERS + 1];
 /** The last Yes on a level-up's question: when (0 = none, or its chest was opened) and for which chest. */
 static float g_flLevelUpYesAt[MAXPLAYERS + 1];
 static char g_sLevelUpYesName[MAXPLAYERS + 1][ITEM_NAME_LEN];
-/** The chest whose "Use" was pressed after that Yes, until its result. */
+/** The chest that was sent to open after that Yes, until its result. */
 static char g_sLevelUpUsedName[MAXPLAYERS + 1][ITEM_NAME_LEN];
 
 public any Native_OfferChest(Handle plugin, int numParams)
@@ -50,16 +49,11 @@ void ChestOffer_OnClientDisconnect(int client)
 	g_sLevelUpUsedName[client][0] = '\0';
 }
 
-static bool ChestOffer_IsFragment(const char[] name)
-{
-	return StrContains(name, "fragment", false) != -1;
-}
-
-/** Whether Yes would open this chest, by the check ChestOffer_Open uses. */
+/** Whether Yes would open this chest, by the check the opening uses (ChestOpen_Start). */
 static bool ChestOffer_CanOffer(int client, const char[] name)
 {
 	return Items_IsHuman(client) && !IsFakeClient(client) && name[0] != '\0'
-		&& TitanChest_CanOffer(client, ChestOffer_IsFragment(name));
+		&& TitanChest_CanOffer(client, ChestOpen_IsFragment(name));
 }
 
 void ChestOffer_Show(int client, const char[] name, bool levelUp)
@@ -67,6 +61,10 @@ void ChestOffer_Show(int client, const char[] name, bool levelUp)
 	if (!ChestOffer_CanOffer(client, name) || g_bChestOfferShown[client])
 	{
 		return;
+	}
+	if (ChestOpen_CountsAnother(client, name))
+	{
+		return; // the result of the one that is opening has "Open another"
 	}
 	if (g_flChestOfferClosedAt[client] > 0.0 && GetEngineTime() - g_flChestOfferClosedAt[client] < CHEST_OFFER_QUIET
 		&& StrEqual(g_sChestOfferName[client], name))
@@ -119,33 +117,23 @@ public int ChestOffer_Handler(Menu menu, MenuAction action, int client, int item
 	return 0;
 }
 
-/** The list the chest is in, as !chests or !si <name> opens it. */
+/** Yes: open it, no list in between. */
 static void ChestOffer_Open(int client)
 {
 	if (!Items_IsHuman(client))
 	{
 		return;
 	}
-	bool fragment = ChestOffer_IsFragment(g_sChestOfferName[client]);
 	if (g_bChestOfferLevelUp[client])
 	{
-		// Before the check: after the 18+ question the list opens through sm_chests.
+		// Before the check: the 18+ question may come first (ChestOpen_Resume).
 		g_flLevelUpYesAt[client] = GetEngineTime();
 		strcopy(g_sLevelUpYesName[client], sizeof(g_sLevelUpYesName[]), g_sChestOfferName[client]);
 	}
-	if (!TitanChest_CanOpen(client, fragment, "sm_chests"))
-	{
-		return;
-	}
-	if (fragment)
-	{
-		Backpack_Open(client, View_Search, g_sChestOfferName[client]);
-		return;
-	}
-	Backpack_Open(client, View_Chests, "");
+	ChestOpen_ByName(client, g_sChestOfferName[client]);
 }
 
-/** "Use" was pressed on a chest in the inventory (Inspect_Use). */
+/** A chest was sent to open (ChestOpen_Use). */
 void ChestOffer_OnChestUsed(int client, const char[] name)
 {
 	g_sLevelUpUsedName[client][0] = '\0';

@@ -37,9 +37,8 @@
 native void TitanItems_AnnounceItem(int client, const char[] method, const char[] quality, const char[] name, int quantity = 1, bool announceAll = true);
 
 /**
- * Ask "Open your <name> now?" (#141). Yes opens the backpack where that chest
- * is (the chest list, or the search list for a fragment), from which it opens
- * like any chest in the inventory; No closes. An offer still on screen is not
+ * Ask "Open your <name> now?" (#141). Yes opens that chest or fragment at once
+ * and shows what was inside (#2028); No closes. An offer still on screen is not
  * replaced by the next one, so a run of pickups asks once. Nothing is asked
  * where TitanItems_CanOfferChest is false.
  *

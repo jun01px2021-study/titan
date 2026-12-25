@@ -47,6 +47,7 @@ public Action Command_Store(int client, int args)
 
 void Store_Menu(int client)
 {
+	g_Menu[client].chestLook = false; // the chest list opens chests again
 	Menu menu = new Menu(Store_MenuHandler, MENU_ACTIONS_DEFAULT | MenuAction_Cancel);
 	// From the decimal text, not a cell, so a large balance cannot wrap (#816).
 	char cents[24], balance[40];
