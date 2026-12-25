@@ -55,6 +55,8 @@ interface Mapped {
 const num = (v: unknown) =>
 	typeof v === "number" && Number.isFinite(v) ? v : 0;
 const str = (v: unknown) => (typeof v === "string" ? v : "");
+/** The bonus staff put on a safe (#382); nothing when it had none. */
+const safeBonus = (v: unknown) => (num(v) > 0 ? { bonusCents: num(v) } : {});
 
 /** What subscribeHosts reads of a post just made. */
 interface MirroredPost {
@@ -143,6 +145,7 @@ export function mapActivity(
 				authored: false,
 				kind: "safe_unlocked",
 				payload: {
+					...safeBonus(p.bonus),
 					potCents: num(p.pot),
 					safeNumber: num(p.number),
 					...(winner
@@ -162,6 +165,7 @@ export function mapActivity(
 				kind: "safe_status",
 				payload: {
 					attempts: num(p.attempts),
+					...safeBonus(p.bonus),
 					potCents: num(p.pot),
 					safeNumber: num(p.number),
 				},

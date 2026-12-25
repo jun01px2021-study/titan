@@ -27,7 +27,7 @@ import {
 	pickFree,
 	withRetries,
 } from "../core/batch-action";
-import { dollars, ordinal } from "./common";
+import { ordinal } from "./common";
 import { CasinoError } from "./errors";
 import {
 	type Actor,
@@ -38,6 +38,7 @@ import {
 	type SafeDoc,
 	unlockSafe,
 } from "./safe";
+import { bonusOf, safeLoot } from "./safe-bonus";
 import type { Session } from "./types";
 
 /** Random picks retry this often when another player took a picked code first. */
@@ -162,11 +163,11 @@ function checkInput(input: BatchInput): number {
 function batchMessage(
 	plan: BatchPlan,
 	requested: number,
-	won: { number: number; pot: number } | null
+	won: SafeDoc | null
 ): string {
 	if (won) {
 		const code = String(plan.tried.at(-1)).padStart(4, "0");
-		return `Code ${code} unlocked the ${ordinal(won.number)} safe. You earned $${dollars(won.pot)}`;
+		return `Code ${code} unlocked the ${ordinal(won.number)} safe. You earned ${safeLoot(won)}`;
 	}
 	const n = plan.tried.length;
 	const none =
@@ -334,6 +335,7 @@ async function runBatch(
 			const { won, announce } = await unlockSafe(user, safe, session);
 			const unlocked = {
 				...base,
+				bonus: bonusOf(won),
 				exploded: false,
 				message: batchMessage(plan, requested, won),
 				pot: won.pot,

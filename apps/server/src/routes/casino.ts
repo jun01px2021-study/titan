@@ -67,6 +67,7 @@ import {
 	verifySafe,
 } from "../services/casino/safe-reads";
 import { stakeableGroups, stakeablePage } from "../services/casino/stake-list";
+import { safeAdminRoutes } from "./casino-safe-admin";
 
 const hashSchema = z.object({
 	hash: z
@@ -464,4 +465,5 @@ export const casinoRoutes = new Hono<AppEnv>()
 		idempotent(),
 		validate("param", idParam),
 		async (c) => c.json(await joinGiveaway(actor(c), c.req.valid("param").id))
-	);
+	)
+	.route("/admin/safe", safeAdminRoutes);

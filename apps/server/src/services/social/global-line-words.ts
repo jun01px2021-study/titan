@@ -12,7 +12,7 @@ import { normalizeQuality, qualityHex } from "@hype/contracts/items";
 import type { PostKind } from "@hype/db";
 
 import { countOf, type FoundItem } from "./item-refs";
-import { count, fmt } from "./post-words";
+import { count, fmt, money } from "./post-words";
 import { describeSystemPost, ordinal } from "./system-post-describe";
 import type { SystemPayloads } from "./system-posts";
 
@@ -169,11 +169,17 @@ const WORDS: { readonly [K in keyof SystemPayloads]?: Words<K> } = {
 	],
 	rebirth: ({ to = 0 }, player) =>
 		to > 0 ? [{ player }, ` reached Rebirth ${fmt(to)}`] : null,
-	safe_unlocked: ({ safeNumber = 0, winnerName, winnerSteamId }) =>
+	safe_unlocked: ({
+		bonusCents = 0,
+		safeNumber = 0,
+		winnerName,
+		winnerSteamId,
+	}) =>
 		winnerName
 			? [
 					playerPart(winnerName, winnerSteamId),
 					` unlocked ${safeNumber > 0 ? `the ${ordinal(safeNumber)} safe` : "a safe"}`,
+					...(bonusCents > 0 ? [` and its ${money(bonusCents)} bonus`] : []),
 				]
 			: null,
 	season_top: ({ name, season = 0, top = [] }) => [

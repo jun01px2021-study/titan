@@ -214,8 +214,16 @@ export interface SystemPayloads {
 	reputation: { count: number; steamId: string };
 	safe_exploded: { safeNumber: number };
 	safe_new: { safeNumber?: number };
-	safe_status: { attempts: number; potCents: number; safeNumber: number };
+	safe_status: {
+		attempts: number;
+		/** The one-off prize staff put on it, when there is one (#382). */
+		bonusCents?: number;
+		potCents: number;
+		safeNumber: number;
+	};
 	safe_unlocked: {
+		/** Paid with the pot, when staff had put one on it (#382). */
+		bonusCents?: number;
 		code?: string;
 		potCents?: number;
 		safeNumber: number;

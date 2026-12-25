@@ -22,6 +22,7 @@ function Cost({ coins }: { coins: number }) {
 
 /** Send the code for its cost, with what it can win right beside it. */
 export function TryBar({
+	bonus,
 	busy,
 	button,
 	cost,
@@ -29,6 +30,8 @@ export function TryBar({
 	pot,
 	signedIn,
 }: {
+	/** What staff put on top of the pot (cents). */
+	bonus: number;
 	busy: boolean;
 	button: TryButtonView;
 	cost: number;
@@ -69,6 +72,11 @@ export function TryBar({
 					<span className="flex items-center gap-1.5 font-semibold text-2xl text-success tabular-nums">
 						<Credits cents={pot} />
 					</span>
+					{bonus > 0 ? (
+						<span className="block font-medium text-sm text-success">
+							<Credits cents={bonus} sign="+" /> bonus
+						</span>
+					) : null}
 				</p>
 			</div>
 			{signedIn ? (

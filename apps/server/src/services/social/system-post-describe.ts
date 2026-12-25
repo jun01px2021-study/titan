@@ -162,6 +162,7 @@ function safeUnlocked({ n, s, safe }: Reader): SystemDescription {
 	const details = [
 		s("code") ? `Code ${s("code").padStart(4, "0")}` : "",
 		n("potCents") > 0 ? `Pot ${money(n("potCents"))}` : "",
+		n("bonusCents") > 0 ? `Bonus ${money(n("bonusCents"))}` : "",
 	]
 		.filter(Boolean)
 		.join(" · ");
@@ -171,6 +172,17 @@ function safeUnlocked({ n, s, safe }: Reader): SystemDescription {
 		`${safe()} was unlocked${winner ? ` by ${winner}` : ""}`,
 		details || "The safe has been cracked."
 	);
+}
+
+/** The tries on the active safe, and the bonus staff put on it (#382). */
+function safeStatusDetails({ n }: Reader): string {
+	const bonus =
+		n("bonusCents") > 0 ? `a bonus of ${money(n("bonusCents"))}` : "";
+	if (n("attempts") > 0) {
+		const tries = `with a total of ${fmt(n("attempts"))} unlock attempts`;
+		return bonus ? `${tries} and ${bonus}` : `${tries}.`;
+	}
+	return bonus ? `with ${bonus}` : "No unlock attempts yet.";
 }
 
 function lotteryWinner({ lottery, n, p, s }: Reader): SystemDescription {
@@ -399,17 +411,17 @@ const DESCRIBE: Partial<Record<PostKind, Describe>> = {
 			"A new safe has arrived!",
 			"Crack it open!"
 		),
-	safe_status: ({ n, safe }) =>
-		casino(
+	safe_status: (r) => {
+		const { n, safe } = r;
+		return casino(
 			"/casino/breakthesafe",
 			"key",
 			n("potCents") > 0
 				? `${safe()} currently has ${money(n("potCents"))}`
 				: `${safe()} is waiting to be cracked`,
-			n("attempts") > 0
-				? `with a total of ${fmt(n("attempts"))} unlock attempts.`
-				: "No unlock attempts yet."
-		),
+			safeStatusDetails(r)
+		);
+	},
 	safe_unlocked: safeUnlocked,
 	season_top: seasonTop,
 	secret_santa: ({ n }) => ({

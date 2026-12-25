@@ -13,6 +13,7 @@ import { historyOrder, historySearchFilter } from "../core/list-search-history";
 import { searchedRows } from "../core/list-search-total";
 import { summaryOf, userSummaries } from "./common";
 import { ensureActiveSafe, type SafeDoc, safeHash } from "./safe";
+import { bonusOf } from "./safe-bonus";
 
 const durationOf = (s: SafeDoc): number | null =>
 	s.endedAt
@@ -21,6 +22,7 @@ const durationOf = (s: SafeDoc): number | null =>
 
 const publicSafe = (s: SafeDoc) => ({
 	attemptCount: s.attemptCount,
+	bonus: bonusOf(s),
 	endedAt: s.endedAt ?? null,
 	hash: s.hash,
 	id: String(s._id),

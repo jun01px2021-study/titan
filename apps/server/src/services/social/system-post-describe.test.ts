@@ -113,6 +113,12 @@ describe("describeSystemPost on legacy posts", () => {
 		});
 		expect(full.title).toBe("The 61st safe was unlocked by Lecubon");
 		expect(full.subtitle).toBe("Code 0042 · Pot $22,831");
+		expect(
+			card("safe_unlocked", "61", {
+				bonusCents: 500_000,
+				potCents: 2_283_100,
+			}).subtitle
+		).toBe("Pot $22,831 · Bonus $5,000");
 		const bare = card("safe_unlocked", "61");
 		expect(bare.title).toBe("The 61st safe was unlocked");
 		expect(bare.subtitle).toBe("The safe has been cracked.");
@@ -132,6 +138,12 @@ describe("describeSystemPost on legacy posts", () => {
 		expect(card("safe_status", "135////22831////0").subtitle).toBe(
 			"No unlock attempts yet."
 		);
+		expect(
+			card("safe_status", "1////31640////337", { bonusCents: 500_000 }).subtitle
+		).toBe("with a total of 337 unlock attempts and a bonus of $5,000");
+		expect(
+			card("safe_status", "1////31640////0", { bonusCents: 500_000 }).subtitle
+		).toBe("with a bonus of $5,000");
 		expect(card("safe_status", "135////0////0").title).toBe(
 			"The 135th safe is waiting to be cracked"
 		);

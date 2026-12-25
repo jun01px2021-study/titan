@@ -103,6 +103,8 @@ const safeSchema = new Schema(
 	{
 		...legacyField, // id
 		attemptCount: { default: 0, type: Number }, // COUNT(breakthesafe_entry) (denormalised)
+		/** One-off prize staff put on this safe, paid with the pot (cents, #382). */
+		bonus: { default: 0, min: 0, type: Number },
 		/** 4-digit PIN 0..9999. Secret until the round ends. */
 		code: { max: 9999, min: 0, required: true, select: false, type: Number }, // code
 		endedAt: { type: Date }, // end

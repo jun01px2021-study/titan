@@ -31,6 +31,15 @@ export function SafeFacts({ view }: { view: SafeView }) {
 					<span className="text-success">
 						<CurrencyAmount amount={previous.pot} currency="credits" />
 					</span>
+					{previous.bonus > 0 ? (
+						<>
+							{" "}
+							and a bonus of{" "}
+							<span className="text-success">
+								<CurrencyAmount amount={previous.bonus} currency="credits" />
+							</span>
+						</>
+					) : null}
 					.
 				</p>
 			) : null}
@@ -72,6 +81,14 @@ export function RoundInfo({ view }: { view: SafeView }) {
 						<CurrencyAmount amount={rules.explodeAt} currency="credits" /> and a
 						new one takes its place.
 					</p>
+					{safe.bonus > 0 ? (
+						<p>
+							Staff put a bonus of{" "}
+							<CurrencyAmount amount={safe.bonus} currency="credits" /> on this
+							safe. It is paid once, with the prize, to whoever opens it. If the
+							safe explodes, the bonus is gone.
+						</p>
+					) : null}
 				</CardContent>
 			</Card>
 			<Card>

@@ -17,10 +17,10 @@ const IN_CREDITS: ReadonlySet<string> = new Set([
 
 /**
  * "$640" where the server's sentence has its amount, and not in a name: after
- * "Pot", "won the" and so on, and before "jackpot", "from" or the end.
+ * "Pot", "won the" and so on, and before "jackpot", "from", a "·" or the end.
  */
 const DOLLARS =
-	/(^|\b(?:Pot|for|has|won|won a|won the|worth) )(\$\d[\d,]*(?:\.\d+)?)(?= (?:coinflip|from|jackpot|to|won)\b|!?$)/g;
+	/(^|\b(?:Bonus|Pot|bonus of|for|has|won|won a|won the|worth) )(\$\d[\d,]*(?:\.\d+)?)(?= ·| (?:coinflip|from|jackpot|to|won)\b|!?$)/g;
 
 /** The sentence with "credits" behind its amounts, as `CurrencyText` reads it. */
 export const headlineWords = (kind: string, text: string): string =>

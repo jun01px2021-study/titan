@@ -134,6 +134,7 @@ describe("where gems come from", () => {
 			"market.listing.buy",
 			"market.listing.trade",
 			"trade.receive",
+			"casino.safe.bonus",
 			"casino.safe.unlocked",
 			"exchange.staff-gems",
 			"game:casino.expire",

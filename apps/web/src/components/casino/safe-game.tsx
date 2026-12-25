@@ -12,6 +12,7 @@ import { livePoll } from "@/lib/query-policy";
 import { randomSafeCode, SAFE_CODES } from "./quick-stake";
 import { Safe3D, type SafeHandle } from "./safe-3d/safe-3d";
 import { AttemptStatus } from "./safe-attempt-status";
+import { SafeBonusButton } from "./safe-bonus-button";
 import {
 	codeOf,
 	EMPTY_ENTRY,
@@ -236,6 +237,7 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 									randomLeft={taken.size < SAFE_CODES}
 								/>
 								<TryBar
+									bonus={safe.bonus}
 									busy={trying !== null}
 									button={button}
 									cost={rules.attemptCost}
@@ -251,8 +253,9 @@ export function SafeGame({ initial }: { initial: SafeView | null }) {
 								/>
 							</form>
 						</div>
-						<div className="pt-4">
+						<div className="flex flex-wrap items-end justify-between gap-3 pt-4">
 							<SafeFacts view={view} />
+							<SafeBonusButton safe={safe} />
 						</div>
 					</CardContent>
 				</Card>

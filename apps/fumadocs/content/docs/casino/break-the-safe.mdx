@@ -19,6 +19,7 @@ Using your [lucky coins](/docs/economy#lucky-coins), anyone can guess the safe's
 | Each failed attempt | Adds **$3** to the pot |
 | Over time | Every hour the pot grows by a random whole amount from $50 to $100 |
 | Explosion | At **$50,000** the safe explodes |
+| Bonus | Now and then staff put a one-off bonus on a safe, up to **$50,000** credits. It is not part of the pot, so it never makes the safe explode sooner |
 | Random tries | Try up to **100** random untried codes in one go. Each code costs and counts like a single attempt, and the batch stops at the code that opens the safe |
 
 <Figure name="break-the-safe-round" />
@@ -26,13 +27,19 @@ Using your [lucky coins](/docs/economy#lucky-coins), anyone can guess the safe's
 ### What happens when it is opened?
 
 The player who enters the correct PIN **secures all the loot**: the whole pot is credited
-to them as credits. The win is announced on every game server and in the feed,
+to them as credits, with the bonus if staff put one on this safe. The win is announced on every game server and in the feed,
 and a new safe spawns.
+
+### What is the bonus?
+
+The page shows it beside the prize, and the game chat tells every server when staff add one.
+It belongs to that one safe and is paid once, together with the pot, to the player who opens
+it. When the safe is opened or explodes, the bonus is gone and the next safe starts without one.
 
 ### What happens when it is not opened?
 
 The safe **explodes** when the hourly growth takes the pot to $50,000, or when a wrong
-code is tried while the pot is at $49,995 or more. Nobody wins, and a new safe spawns
+code is tried while the pot is at $49,995 or more. Nobody wins, a bonus on it is lost, and a new safe spawns
 with the value reset to **$1,000**.
 
 Every six hours a status report with the pot and the attempt count is posted to the

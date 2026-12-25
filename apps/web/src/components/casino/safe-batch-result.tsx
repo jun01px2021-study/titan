@@ -19,7 +19,15 @@ function headline(result: SafeBatchResult) {
 					tone="success"
 				/>{" "}
 				opened the safe! You won{" "}
-				<CurrencyAmount amount={result.pot} currency="credits" />.
+				<CurrencyAmount amount={result.pot} currency="credits" />
+				{result.bonus ? (
+					<>
+						{" "}
+						and a bonus of{" "}
+						<CurrencyAmount amount={result.bonus} currency="credits" />
+					</>
+				) : null}
+				.
 			</>
 		);
 	}

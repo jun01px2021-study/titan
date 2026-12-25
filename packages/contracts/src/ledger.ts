@@ -95,6 +95,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 	},
 	"casino.lottery.tickets": { group: "casino", text: "Lottery ticket" },
 	"casino.safe.attempt": { group: "casino", text: "Break the Safe attempt" },
+	"casino.safe.bonus": { group: "casino", text: "Break the Safe bonus" },
 	"casino.safe.unlocked": { group: "casino", text: "Cracked the safe" },
 	"challenges.unlock": { group: "shop", text: "Unlocked a campaign contract" },
 	"chemistry.purchase": { group: "shop", text: "Bought a Chemistry Set" },

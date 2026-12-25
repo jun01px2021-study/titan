@@ -16,7 +16,6 @@ import { applyDeltas, credit, InsufficientFunds } from "@hype/db/lib/wallet";
 import {
 	ACTIVITY_TYPES,
 	announce,
-	dollars,
 	nextRoundNumber,
 	nextSequence,
 	ordinal,
@@ -24,6 +23,7 @@ import {
 	siteUrl,
 } from "./common";
 import { CasinoError, isDuplicateKey } from "./errors";
+import { bonusOf, safeLoot } from "./safe-bonus";
 import type { ObjectId, Session } from "./types";
 
 export type SafeDoc = Safe & { _id: ObjectId };
@@ -211,7 +211,11 @@ export async function chargeAttempt(
 	return balances.luckycoins;
 }
 
-/** Correct code: close the safe (status CAS → single winner), pay the pot, spawn the next. */
+/**
+ * Correct code: close the safe (status CAS → single winner), pay the pot and
+ * the bonus staff put on it, spawn the next. The bonus is read from the closed
+ * safe, so one set a moment before is paid as well (./safe-bonus.ts).
+ */
 export async function unlockSafe(user: Actor, safe: SafeDoc, session: Session) {
 	const won = await SafeModel.findOneAndUpdate(
 		{ _id: safe._id, status: "active" },
@@ -235,10 +239,19 @@ export async function unlockSafe(user: Actor, safe: SafeDoc, session: Session) {
 		ref: { id: won._id, type: "Safe" },
 		session,
 	});
+	const bonus = bonusOf(won);
+	if (bonus > 0) {
+		await credit(user.id, "credits", bonus, {
+			meta: { safe: won.number },
+			reason: "casino.safe.bonus",
+			ref: { id: won._id, type: "Safe" },
+			session,
+		});
+	}
 	await recordActivity(
 		{
 			actorId: user.id,
-			payload: { number: won.number, pot: won.pot },
+			payload: { bonus, number: won.number, pot: won.pot },
 			refId: won._id,
 			refType: "Safe",
 			type: ACTIVITY_TYPES.safeUnlocked,
@@ -256,7 +269,7 @@ export async function unlockSafe(user: Actor, safe: SafeDoc, session: Session) {
 		announce: () =>
 			announce({
 				color: 0x1f_de_a7,
-				description: `${name} has unlocked the ${ordinal(won.number)} safe containing $${dollars(won.pot)}!`,
+				description: `${name} has unlocked the ${ordinal(won.number)} safe containing ${safeLoot(won)}!`,
 				title: `Safe #${won.number} Unlocked`,
 				url: siteUrl("/casino/breakthesafe"),
 			}),
@@ -322,7 +335,7 @@ export async function tryCode(
 				after: post,
 				result: {
 					luckycoins,
-					message: `You have unlocked the ${ordinal(won.number)} safe. You earned $${dollars(won.pot)}`,
+					message: `You have unlocked the ${ordinal(won.number)} safe. You earned ${safeLoot(won)}`,
 					pot: won.pot,
 					result: "unlocked" as const,
 					safeNumber: won.number,
@@ -385,6 +398,7 @@ export async function safeReport() {
 	await recordActivity({
 		payload: {
 			attempts: safe.attemptCount,
+			bonus: bonusOf(safe),
 			number: safe.number,
 			pot: safe.pot,
 		},
@@ -394,7 +408,7 @@ export async function safeReport() {
 	});
 	announce({
 		color: 0x4b_de_ff,
-		description: `The ${ordinal(safe.number)} safe currently has $${dollars(safe.pot)} with a total of ${safe.attemptCount.toLocaleString("en-US")} unlock attempts.`,
+		description: `The ${ordinal(safe.number)} safe currently has ${safeLoot(safe)} with a total of ${safe.attemptCount.toLocaleString("en-US")} unlock attempts.`,
 		title: "Safe Report",
 		url: siteUrl("/casino/breakthesafe"),
 	});

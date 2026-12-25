@@ -138,6 +138,11 @@ describe("one short sentence", () => {
 			{ potCents: 100, safeNumber: 3, winnerName: "Bo" },
 			"Bo unlocked the 3rd safe",
 		],
+		[
+			"safe_unlocked",
+			{ bonusCents: 500_000, potCents: 100, safeNumber: 3, winnerName: "Bo" },
+			"Bo unlocked the 3rd safe and its $5,000 bonus",
+		],
 		["safe_unlocked", { safeNumber: 3 }, "The 3rd safe was unlocked"],
 		[
 			"season_top",

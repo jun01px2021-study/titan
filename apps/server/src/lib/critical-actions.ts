@@ -273,6 +273,8 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"* /api/tug-of-war/admin/*",
 		// Moving the end of a season pays its prizes when that moment passes.
 		"PATCH /api/admin/event-dates/:key",
+		// Paid to whoever cracks the safe (#382).
+		"POST /api/casino/admin/safe/bonus",
 		"POST /api/secret-santa/admin/cancel",
 		"PUT /api/admin/tickets/settings",
 		// What every player trade costs (#147).

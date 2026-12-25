@@ -63,6 +63,8 @@ export type CasinoStakeGroups = z.infer<typeof casinoStakeGroupsSchema>;
 
 export interface SafeInfo {
 	attemptCount: number;
+	/** One-off prize staff put on it, paid with the pot (cents); 0 for none. */
+	bonus: number;
 	endedAt: string | null;
 	hash: string;
 	id: string;
@@ -117,6 +119,9 @@ export type TryCodeResult =
 			message: string;
 	  };
 
+/** Most credits (cents) staff can put on a safe as a bonus: what a pot can hold. */
+export const SAFE_BONUS_MAX = 5_000_000;
+
 /** Most codes one batch try (`POST /api/casino/safe/try-batch`) takes. */
 export const SAFE_BATCH_MAX = 100;
 
@@ -134,6 +139,8 @@ export const SAFE_BATCH_STOPS = [
 
 /** POST /api/casino/safe/try-batch: one batch of codes, each a normal try. */
 export const safeBatchResultSchema = z.object({
+	/** The bonus won with the pot (cents); older saved results have none. */
+	bonus: z.number().int().optional(),
 	/** Codes tried, in order; a winning code is the last one. */
 	codes: z.array(z.number().int()),
 	exploded: z.boolean(),

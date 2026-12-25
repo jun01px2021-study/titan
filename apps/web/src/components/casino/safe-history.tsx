@@ -37,6 +37,7 @@ const SAMPLE_ATTEMPTS: SafeAttempt[] = Array.from({ length: 8 }, (_, n) => ({
 /** Layout only (never shown): ended safes while the history loads. */
 const SAMPLE_SAFES: SafeHistoryItem[] = Array.from({ length: 8 }, (_, n) => ({
 	attemptCount: 120 + n * 37,
+	bonus: 0,
 	code: 4821 + n * 97,
 	durationSec: 3600 + n * 900,
 	endedAt: SAMPLE_DATE,
@@ -119,6 +120,11 @@ function SafeRow({ safe }: { safe: SafeHistoryItem }) {
 				<span className="inline-flex items-center gap-1 text-success tabular-nums">
 					<Credits cents={safe.pot} />
 				</span>
+				{safe.bonus > 0 ? (
+					<span className="text-muted-foreground text-xs">
+						<Credits cents={safe.bonus} sign="+" /> bonus
+					</span>
+				) : null}
 				<span className="flex items-center gap-1.5">
 					<span className="text-muted-foreground text-xs">Code</span>
 					<CodeDigits
