@@ -34,6 +34,8 @@ export interface ActiveCampaign {
 	endsAt: Date;
 	maxLevel: number;
 	name: string;
+	/** Set on a season's own pass (../../progression/seasons/pass.ts). */
+	seasonNumber?: number | null;
 	slug: string;
 	startsAt: Date;
 }
@@ -62,7 +64,7 @@ export async function activeCampaign(
 ): Promise<ActiveCampaign | null> {
 	const c = await CampaignModel.findOne(
 		{ enabled: true, endsAt: { $gt: at }, startsAt: { $lte: at } },
-		{ endsAt: 1, name: 1, slug: 1, startsAt: 1 },
+		{ endsAt: 1, name: 1, seasonNumber: 1, slug: 1, startsAt: 1 },
 		{ session }
 	)
 		.sort({ startsAt: -1, _id: -1 })

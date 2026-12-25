@@ -7,14 +7,14 @@ import { GiftIcon, type LucideIcon, PackageOpenIcon } from "lucide-react";
 
 import { CakeGlyph } from "@/components/birthday/birthday-badge";
 
-/** True for the three birthday notification types (category `items`). */
+/** True for the birthday notification types (category `items`). */
 export const isBirthdayNotice = (type: string): type is BirthdayNoticeType =>
 	(BIRTHDAY_NOTICE_TYPES as readonly string[]).includes(type);
 
 /**
  * The icon of a birthday notification, in place of its category's icon: the
- * badge's cake for a friend's birthday, a present for a gift that arrived,
- * an open box for a gift that was unwrapped. Sized and coloured by the
+ * badge's cake for a friend's birthday and for the player's own hat, a present
+ * for a gift that arrived, an open box for a gift that was unwrapped. Sized and coloured by the
  * caller like a lucide icon. Decoration only.
  */
 export function BirthdayNoticeIcon({
@@ -24,7 +24,7 @@ export function BirthdayNoticeIcon({
 	type: BirthdayNoticeType;
 	className?: string;
 }) {
-	if (type === "birthday.alert") {
+	if (type === "birthday.alert" || type === "birthday.hat") {
 		return <CakeGlyph className={cn("shrink-0", className)} />;
 	}
 	const Icon = type === "birthday.gift_opened" ? PackageOpenIcon : GiftIcon;

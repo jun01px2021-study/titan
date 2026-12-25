@@ -67,6 +67,8 @@ interface CampaignDoc {
 	endsAt?: Date | null;
 	legacyId?: number | string | null;
 	name: string;
+	/** A season's own pass (./seasons/pass.ts). */
+	seasonNumber?: number | null;
 	slug: string;
 	startsAt?: Date | null;
 }
@@ -184,11 +186,36 @@ export function createCampaign(input: {
 	);
 }
 
+/** The dates of a season's pass are the season's; the form sends whole minutes. */
+async function assertSeasonDates(
+	id: string,
+	input: Record<string, unknown>
+): Promise<void> {
+	const pass = await CampaignModel.findOne(
+		{ _id: id, seasonNumber: { $gte: 1 } },
+		{ endsAt: 1, startsAt: 1 }
+	).lean<Pick<CampaignDoc, "endsAt" | "startsAt">>();
+	const minute = (at: unknown) =>
+		at instanceof Date ? Math.floor(at.getTime() / 60_000) : null;
+	const moved = (["endsAt", "startsAt"] as const).some(
+		(key) =>
+			input[key] !== undefined && minute(input[key]) !== minute(pass?.[key])
+	);
+	if (pass && moved) {
+		throw new ProgressionAdminError(
+			409,
+			"SEASON_PASS_DATES",
+			"This battle pass has the dates of its season. Move the end of the season instead."
+		);
+	}
+}
+
 export function updateCampaign(
 	id: string,
 	input: Record<string, unknown>
 ): Promise<AdminCampaignDto> {
 	return slugGuard(async () => {
+		await assertSeasonDates(id, input);
 		const campaign = await CampaignModel.findByIdAndUpdate(
 			id,
 			{ $set: input },

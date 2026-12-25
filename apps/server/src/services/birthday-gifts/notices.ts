@@ -3,6 +3,7 @@
 //   birthday.gift_received   "You have a present from <name>"    to the receiver
 //   birthday.gift_opened     "<name> opened your present"        to the sender
 //   birthday.titan_gift      "Happy birthday from titan.tf"      to the player
+//   birthday.hat             "Happy birthday, here is your hat"  to the player
 // The notification row itself is the live hint ("me" topic); the gift lists
 // refresh through the `birthday-gifts` topic (../live/topic-routes.ts).
 import {
@@ -110,4 +111,16 @@ export const titanGiftNotice = (
 	recipientId,
 	title: "Happy birthday from titan.tf",
 	type: "birthday.titan_gift",
+});
+
+/** The year's birthday hat (#532), for a player who gets no birthday email. */
+export const birthdayHatNotice = (
+	recipientId: Id,
+	{ hatName, year }: { hatName: string; year: number }
+): BirthdayNotice => ({
+	message: `${hatName} (${year}) is yours to keep. Wear it on your avatar.`,
+	payload: { href: "/loadout/website#look" },
+	recipientId,
+	title: "Happy birthday, here is your hat",
+	type: "birthday.hat",
 });

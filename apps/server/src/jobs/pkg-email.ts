@@ -36,14 +36,14 @@ export const emailSend = defineJob({
 /**
  * Birthday hats and emails: from 09:00 on a player's saved birthday in their
  * own time zone. Every 15 minutes, so each time zone (some are :30 or :45 off
- * UTC) gets its mail within a quarter of an hour of 09:00.
+ * UTC) gets its hat within a quarter of an hour of 09:00.
  */
 export const emailBirthdays = defineJob({
 	name: "email-birthdays",
 	async run(ctx) {
 		const stats = await sendBirthdayEmails({ signal: ctx.signal });
-		if (stats.queued > 0) {
-			ctx.log("birthday emails queued", { ...stats });
+		if (stats.hats > 0 || stats.queued > 0) {
+			ctx.log("birthday hats and emails", { ...stats });
 		}
 		return stats;
 	},

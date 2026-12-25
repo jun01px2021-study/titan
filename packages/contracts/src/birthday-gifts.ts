@@ -72,6 +72,7 @@ export const BIRTHDAY_NOTICE_TYPES = [
 	"birthday.gift_received",
 	"birthday.gift_opened",
 	"birthday.titan_gift",
+	"birthday.hat",
 ] as const;
 export type BirthdayNoticeType = (typeof BIRTHDAY_NOTICE_TYPES)[number];
 

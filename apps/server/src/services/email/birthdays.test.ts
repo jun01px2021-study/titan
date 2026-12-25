@@ -1,7 +1,7 @@
 // The birthday email job: from 09:00 on the player's birthday in their own
-// time zone, the year's hat first and then one mail per player and year;
-// nothing without a saved birthday, a confirmed address, recap mail on or a
-// hat for that year.
+// time zone, the year's hat first and then one mail per player and year. With
+// no confirmed address, recap mail off or no mail provider the hat still comes,
+// with one notification. Nothing without a saved birthday or a hat for the year.
 import { beforeEach, describe, expect, test } from "bun:test";
 
 process.env.JOBS_ENABLED = "false";
@@ -14,6 +14,7 @@ const {
 	EmailOutboxModel,
 	FlairUnlockModel,
 	MapPlayerStatModel,
+	NotificationModel,
 	ProfileModel,
 	ServerPlaytimeModel,
 } = await import("@hype/db");
@@ -67,6 +68,7 @@ async function mailStats() {
 	return stats;
 }
 const hats = (steamId: string) => FlairUnlockModel.find({ steamId }).lean();
+const notices = () => NotificationModel.find({ type: "birthday.hat" }).lean();
 
 beforeEach(async () => {
 	await Promise.all([
@@ -74,6 +76,7 @@ beforeEach(async () => {
 		EmailOutboxModel.deleteMany({}),
 		FlairUnlockModel.deleteMany({}),
 		MapPlayerStatModel.deleteMany({}),
+		NotificationModel.deleteMany({}),
 		ProfileModel.deleteMany({}),
 		ServerPlaytimeModel.deleteMany({}),
 	]);
@@ -103,11 +106,12 @@ describe("birthday email job", () => {
 		const early = await sendBirthdayEmails({
 			now: new Date("2026-12-13T00:59:00Z"),
 		});
-		expect(early).toEqual({ due: 0, queued: 0, skipped: 0 });
+		expect(early).toEqual({ due: 0, hats: 0, queued: 0, skipped: 0 });
 		expect(await hats(sg.steamId)).toHaveLength(0);
 
 		expect(await sendBirthdayEmails({ now: SG_NINE })).toEqual({
 			due: 1,
+			hats: 1,
 			queued: 1,
 			skipped: 0,
 		});
@@ -158,8 +162,9 @@ describe("birthday email job", () => {
 		const again = await sendBirthdayEmails({
 			now: new Date("2026-12-13T05:00:00Z"),
 		});
-		expect(again).toEqual({ due: 1, queued: 0, skipped: 1 });
+		expect(again).toEqual({ due: 1, hats: 0, queued: 0, skipped: 1 });
 		expect(await mails()).toHaveLength(1);
+		expect(await notices()).toHaveLength(0);
 		expect(await hats(p.steamId)).toHaveLength(1);
 	});
 
@@ -186,14 +191,43 @@ describe("birthday email job", () => {
 		expect(stats.queued).toBe(1);
 	});
 
-	test("unconfirmed address or recap mail off: no mail and no hat", async () => {
+	test("unconfirmed address or recap mail off: the hat, no mail, one notification", async () => {
 		const unconfirmed = await player({ confirmed: false });
 		const optedOut = await player({ optOut: ["recap"] });
 		const stats = await sendBirthdayEmails({ now: SG_NINE });
-		expect(stats).toEqual({ due: 2, queued: 0, skipped: 2 });
+		expect(stats).toEqual({ due: 2, hats: 2, queued: 0, skipped: 2 });
 		expect(await mails()).toHaveLength(0);
-		expect(await hats(unconfirmed.steamId)).toHaveLength(0);
-		expect(await hats(optedOut.steamId)).toHaveLength(0);
+		for (const { steamId } of [unconfirmed, optedOut]) {
+			// biome-ignore lint/performance/noAwaitInLoops: two test players, one at a time
+			expect((await hats(steamId)).map((h) => h.itemId)).toEqual([
+				"hat-birthday-2026",
+			]);
+		}
+
+		// The next run of the day gives and says nothing more.
+		const again = await sendBirthdayEmails({
+			now: new Date("2026-12-13T05:00:00Z"),
+		});
+		expect(again).toEqual({ due: 2, hats: 0, queued: 0, skipped: 2 });
+		const told = await notices();
+		expect(told.map((n) => String(n.recipientId)).sort()).toEqual(
+			[unconfirmed.userId, optedOut.userId].sort()
+		);
+		expect(told[0]).toMatchObject({
+			category: "items",
+			message: "Confetti Cone (2026) is yours to keep. Wear it on your avatar.",
+			payload: { href: "/loadout/website#look" },
+			title: "Happy birthday, here is your hat",
+		});
+	});
+
+	test("no mail provider: the hat still comes", async () => {
+		const p = await player();
+		const stats = await sendBirthdayEmails({ mailOn: false, now: SG_NINE });
+		expect(stats).toEqual({ due: 1, hats: 1, queued: 0, skipped: 1 });
+		expect(await mails()).toHaveLength(0);
+		expect(await hats(p.steamId)).toHaveLength(1);
+		expect(await notices()).toHaveLength(1);
 	});
 
 	test("a year without a hat sends nothing", async () => {
@@ -201,8 +235,9 @@ describe("birthday email job", () => {
 		const stats = await sendBirthdayEmails({
 			now: new Date("2099-12-13T01:00:00Z"),
 		});
-		expect(stats).toEqual({ due: 1, queued: 0, skipped: 1 });
+		expect(stats).toEqual({ due: 1, hats: 0, queued: 0, skipped: 1 });
 		expect(await mails()).toHaveLength(0);
+		expect(await notices()).toHaveLength(0);
 		expect(await hats(p.steamId)).toHaveLength(0);
 	});
 });

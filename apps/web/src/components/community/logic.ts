@@ -4,6 +4,7 @@
  */
 
 import { compactNumber, fullNumber } from "@hype/contracts/number-format";
+import { SEASON_QUALIFY_HOURS } from "@hype/contracts/season-goal";
 
 import type { CommunityMilestone, CommunityTrack } from "./types";
 
@@ -110,9 +111,6 @@ export function weeklyQualifyText(
 	}
 	return `Add ${formatWhole(Math.ceil(you.needed))} more ${unit} to qualify`;
 }
-
-/** Season hours needed to qualify. */
-export const SEASON_QUALIFY_HOURS = 2;
 
 function hours(n: number): string {
 	const rounded = Math.ceil(n * 10) / 10;

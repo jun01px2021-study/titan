@@ -187,6 +187,65 @@ seasonBadgeSchema.index({ steamId: 1, season: -1 });
 export const SeasonBadgeModel = defineModel("SeasonBadge", seasonBadgeSchema);
 export type SeasonBadge = InferSchemaType<typeof seasonBadgeSchema>;
 
+/**
+ * The community goal of a season (#532), made once per season: what every
+ * player together has to reach on each track, and which milestones they
+ * reached. The event of the milestone boost has this row's id.
+ */
+const seasonGoalSchema = new Schema(
+	{
+		/** Set once the final stats of the frozen season are counted and paid. */
+		closedAt: { type: Date },
+		goals: {
+			healing: { min: 1, required: true, type: Number },
+			kills: { min: 1, required: true, type: Number },
+			rounds: { min: 1, required: true, type: Number },
+		},
+		/** Milestones reached, once each; they stay reached. */
+		reached: {
+			default: [],
+			type: [
+				new Schema(
+					{
+						at: { required: true, type: Date },
+						percent: { required: true, type: Number },
+					},
+					{ _id: false }
+				),
+			],
+		},
+		season: { min: 1, required: true, type: Number },
+	},
+	{ collection: "season_goals", timestamps: true }
+);
+seasonGoalSchema.index({ season: 1 }, { unique: true });
+
+export const SeasonGoalModel = defineModel("SeasonGoal", seasonGoalSchema);
+export type SeasonGoal = InferSchemaType<typeof seasonGoalSchema>;
+
+/**
+ * One chest paid for one milestone of a season's goal (#532). The unique index
+ * is the pay-once guard: the row is written with the chest, in one transaction.
+ */
+const seasonGoalRewardSchema = new Schema(
+	{
+		percent: { required: true, type: Number },
+		season: { min: 1, required: true, type: Number },
+		userId: { ref: "User", required: true, type: ObjectId },
+	},
+	{ collection: "season_goal_rewards", timestamps: true }
+);
+seasonGoalRewardSchema.index(
+	{ season: 1, userId: 1, percent: 1 },
+	{ unique: true }
+);
+
+export const SeasonGoalRewardModel = defineModel(
+	"SeasonGoalReward",
+	seasonGoalRewardSchema
+);
+export type SeasonGoalReward = InferSchemaType<typeof seasonGoalRewardSchema>;
+
 export const SEASON_REWARD_STATUSES = ["paid", "skipped"] as const;
 export const SEASON_REWARD_SKIPS = ["banned", "deleted", "excluded"] as const;
 

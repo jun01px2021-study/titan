@@ -155,6 +155,27 @@ describe("battle pass", () => {
 		expect(item?.reward).toEqual({ battlepassXp: 0, gems: 100, xp: 2000 });
 	});
 
+	test("a season's own pass pays its XP on top of the normal reward", async () => {
+		const { campaign: c } = await campaign(3);
+		await CampaignModel.updateOne(
+			{ _id: c._id },
+			{ $set: { seasonNumber: 9 } }
+		);
+		const [normal, hard] = await Promise.all([
+			quest({ points: 1, reward: 5 }),
+			quest({ points: 1, reward: 10 }),
+		]);
+		const sim = await createSimServer(app);
+		await joined(sim, A);
+		await noDrop(A);
+		const ids = [await hold(A, normal), await hold(A, hard)];
+		const { items } = await questsSection(sim, A);
+		expect(ids.map((id) => items.find((i) => i.id === id)?.reward)).toEqual([
+			{ battlepassXp: 5, gems: 100, xp: 2000 },
+			{ battlepassXp: 10, gems: 200, xp: 4000 },
+		]);
+	});
+
 	test("GET /battlepass/:campaign returns the reward track; unknown → 404", async () => {
 		await campaign(2);
 		const sim = await createSimServer(app);

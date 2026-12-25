@@ -15,6 +15,7 @@ import {
 	SEASON_BOARD_STATS,
 	SEASON_STAT_KEYS,
 } from "@hype/contracts/progression-season-stats";
+import type { SeasonGoalResponse } from "@hype/contracts/season-goal";
 import { type Context, Hono } from "hono";
 import { z } from "zod";
 
@@ -27,6 +28,7 @@ import {
 	validate,
 } from "../../lib/http";
 import { describe } from "../../lib/route-meta";
+import { seasonGoalView } from "../../services/progression/seasons/goal-view";
 import {
 	seasonAround,
 	seasonCountries,
@@ -162,6 +164,55 @@ const playerResponseSchema = z.object({
 	ranks: z.array(rankSchema),
 });
 
+const goalResponseSchema = z.object({
+	goal: z
+		.object({
+			boostActiveUntil: z.string().nullable(),
+			milestones: z.array(
+				z.object({
+					kind: z.string(),
+					paidToYou: z.boolean(),
+					percent: z.number(),
+					reached: z.boolean(),
+					reward: z.string(),
+				})
+			),
+			percent: z.number(),
+			season: z.object({
+				endsAt: z.string(),
+				name: z.string(),
+				number: z.number().int(),
+				startsAt: z.string(),
+			}),
+			top: z.array(
+				z.object({
+					amount: z.number(),
+					avatarUrl: z.string().nullable(),
+					href: z.string().optional(),
+					name: z.string(),
+					rank: z.number().int(),
+				})
+			),
+			tracks: z.array(
+				z.object({
+					current: z.number(),
+					goal: z.number(),
+					id: z.string(),
+					label: z.string(),
+					unit: z.string(),
+				})
+			),
+			you: z
+				.object({
+					contributed: z.boolean(),
+					hours: z.number(),
+					qualifies: z.boolean(),
+				})
+				.nullable(),
+		})
+		.nullable(),
+});
+
 export const seasonsRoutes = new Hono<AppEnv>()
 	.get(
 		"/",
@@ -173,6 +224,22 @@ export const seasonsRoutes = new Hono<AppEnv>()
 		async (c) => {
 			const body: SeasonsResponse = await seasonsOverview();
 			publicCache(c);
+			return c.json(body);
+		}
+	)
+	.get(
+		"/goal",
+		describe({
+			response: goalResponseSchema,
+			summary:
+				"The running season's community goal: tracks, milestones, top players and, signed in, your part (null while the season has no goal yet)",
+			tags: TAGS,
+		}),
+		async (c) => {
+			// Depends on the viewer: keeps the API's default `private, no-store`.
+			const body: SeasonGoalResponse = {
+				goal: await seasonGoalView(c.get("user")?.id ?? null),
+			};
 			return c.json(body);
 		}
 	)

@@ -76,7 +76,7 @@ export const seasonHref = (season: number) =>
  * account left out of the seasons after its standing was frozen.
  */
 export async function skipsOf(
-	places: Place[],
+	places: Pick<Place, "steamId" | "userId">[],
 	now: Date
 ): Promise<Map<string, SeasonPayoutSkip>> {
 	const [users, profiles] = await Promise.all([

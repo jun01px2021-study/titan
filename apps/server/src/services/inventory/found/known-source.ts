@@ -29,6 +29,7 @@ const KIND_BY_REF: Readonly<Record<string, ItemSourceKind>> = {
 	CommunityOvertimeReward: "community-overtime",
 	CommunityReward: "community-rank",
 	PlusChest: "titan-plus",
+	SeasonGoal: "season",
 	SeasonReward: "season",
 	TournamentPlayer: "tournament",
 	XpEntry: "level-up",

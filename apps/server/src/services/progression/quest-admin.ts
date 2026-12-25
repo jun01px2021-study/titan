@@ -26,7 +26,10 @@ import { isoOrNull } from "@hype/db/lib/created-at";
 import { withTransaction } from "@hype/db/lib/tx";
 
 import { logStaffAction, type StaffActor } from "../admin/logs";
-import type { BattlepassStatus } from "../game/quests-law/battlepass";
+import {
+	activeCampaign,
+	type BattlepassStatus,
+} from "../game/quests-law/battlepass";
 import { notOver } from "../game/quests-law/quest-expiry";
 import {
 	type HeldTerms,
@@ -108,6 +111,12 @@ const OPEN_PASS: BattlepassStatus = {
 const baseOf = (input: DailyContractInput, session?: Session) =>
 	input.ruleFrom ? questBase(input.ruleFrom, session) : null;
 
+/** The pass that runs now at its start (a season's pays differently), else any. */
+async function openPass(): Promise<BattlepassStatus> {
+	const campaign = await activeCampaign(new Date());
+	return campaign ? { campaign, level: 0, xp: 0 } : OPEN_PASS;
+}
+
 /** The card players will get, with the same words, rule and rewards. */
 export async function previewDailyContract(
 	input: DailyContractInput
@@ -122,7 +131,7 @@ export async function previewDailyContract(
 		hard: isHard(quest),
 		rarity: quest.rarity,
 		rewards: rewards(NO_PASS),
-		rewardsWithPass: rewards(OPEN_PASS),
+		rewardsWithPass: rewards(await openPass()),
 		rule: ruleOf(def.code, shown.filter, await moduleDescriptions([def.code])),
 	};
 }

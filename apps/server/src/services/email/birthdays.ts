@@ -1,17 +1,21 @@
-// The birthday email (Designer 2, round 2: Shared/design/titan-emails-1212.md
-// section 1). Run by the email-birthdays job every 15 minutes: a player with a
-// saved birthday gets that year's birthday hat and then the email, from 09:00
-// on their birthday in their own time zone (UTC when none is saved), with the
-// same day rule as the birthday badge (`isBirthdayToday`). A run that misses
-// 09:00 (a deploy, an outage) catches up later the same local day.
+// The birthday hat and email (Designer 2, round 2: Shared/design/
+// titan-emails-1212.md section 1). Run by the email-birthdays job every 15
+// minutes: a player with a saved birthday gets that year's birthday hat and
+// then the email, from 09:00 on their birthday in their own time zone (UTC
+// when none is saved), with the same day rule as the birthday badge
+// (`isBirthdayToday`). A run that misses 09:00 (a deploy, an outage) catches
+// up later the same local day.
 //
-// Who: a confirmed address and recap mail on. No saved birthday, no mail: we
-// never guess one. The hat is given first, so it really is theirs when the
-// mail lands, and the mail goes only when the year has a hat. One mail per
-// player and local year (idempotency key `birthday:<userId>:<year>`).
+// The hat: every player with a saved birthday, once a year (#532). The mail:
+// only with a confirmed address and recap mail on; everyone else is told about
+// the hat by a notification. No saved birthday, nothing: we never guess one.
+// The hat is given first, so it really is theirs when the mail lands, and the
+// mail goes only when the year has a hat. One mail per player and local year
+// (idempotency key `birthday:<userId>:<year>`).
 import { birthdayHatName } from "@hype/contracts/flair-birthday";
 import { EmailOutboxModel, ProfileModel } from "@hype/db";
 
+import { birthdayHatNotice, birthdayNotify } from "../birthday-gifts/notices";
 import {
 	BIRTHDAY_PROJECTION,
 	birthdayCandidates,
@@ -23,7 +27,7 @@ import {
 import { joinDateOrNull } from "../core/join-date";
 import { giveBirthdayHat } from "../flair/birthday";
 import { birthdayStats } from "./birthday-stats";
-import { emailSendConfig } from "./config";
+import { emailSendingEnabled } from "./config";
 import { deliveryAddress, enqueueEmail } from "./outbox";
 import type { BirthdayData } from "./templates/birthday";
 import { KIND_CATEGORY } from "./types";
@@ -112,6 +116,8 @@ export async function birthdayEmailData(
 export interface BirthdayRunStats {
 	/** Birthdays at or after 09:00 local seen this run. */
 	due: number;
+	/** Birthday hats given this run (once per player and year). */
+	hats: number;
 	/** Mails written to the outbox this run. */
 	queued: number;
 	/** Due, but no address, opted out, already sent or no hat this year. */
@@ -121,8 +127,16 @@ export interface BirthdayRunStats {
 export interface BirthdayRunOptions {
 	/** Enqueue function (tests swap it to check the hat came first). */
 	enqueue?: typeof enqueueEmail;
+	/** Whether a mail provider is set up (tests switch it off). */
+	mailOn?: boolean;
 	now?: Date;
 	signal?: AbortSignal;
+}
+
+interface MailRun {
+	enqueue: typeof enqueueEmail;
+	mailOn: boolean;
+	now: Date;
 }
 
 /** Give today's birthday hats and queue the birthday emails that are due. */
@@ -130,12 +144,12 @@ export async function sendBirthdayEmails(
 	options: BirthdayRunOptions = {}
 ): Promise<BirthdayRunStats> {
 	const now = options.now ?? new Date();
-	const enqueue = options.enqueue ?? enqueueEmail;
-	const stats: BirthdayRunStats = { due: 0, queued: 0, skipped: 0 };
-	// No mail provider: no mail, so no hats either (they come with the mail).
-	if (!emailSendConfig()) {
-		return stats;
-	}
+	const run: MailRun = {
+		enqueue: options.enqueue ?? enqueueEmail,
+		mailOn: options.mailOn ?? emailSendingEnabled(),
+		now,
+	};
+	const stats: BirthdayRunStats = { due: 0, hats: 0, queued: 0, skipped: 0 };
 	const rows = await ProfileModel.find(
 		birthdayDaysFilter(birthdayCandidates(now))
 	)
@@ -159,31 +173,40 @@ export async function sendBirthdayEmails(
 		}
 		stats.due += 1;
 		// biome-ignore lint/performance/noAwaitInLoops: one player at a time keeps the job light and lets the abort signal stop it between players
-		const sent = await sendOne(row, now, enqueue);
-		stats[sent ? "queued" : "skipped"] += 1;
+		const { hat, mail } = await celebrate(row, run);
+		stats.hats += hat ? 1 : 0;
+		stats[mail ? "queued" : "skipped"] += 1;
 	}
 	return stats;
 }
 
-async function sendOne(
+/** True when this player can get the birthday email. */
+async function takesMail(userId: string): Promise<boolean> {
+	const target = await deliveryAddress(userId);
+	return target.ok && !target.optOut.includes(KIND_CATEGORY.birthday);
+}
+
+/** One player's hat, then the email or, without one, the notification. */
+async function celebrate(
 	row: Candidate,
-	now: Date,
-	enqueue: typeof enqueueEmail
-): Promise<boolean> {
+	{ enqueue, mailOn, now }: MailRun
+): Promise<{ hat: boolean; mail: boolean }> {
 	const userId = String(row.userId);
 	const { year } = localDate(now, row.settings?.timezone);
-	const idempotencyKey = `birthday:${userId}:${year}`;
-	if (await EmailOutboxModel.exists({ idempotencyKey })) {
-		return false;
-	}
-	const target = await deliveryAddress(userId);
-	if (!target.ok || target.optOut.includes(KIND_CATEGORY.birthday)) {
-		return false;
-	}
 	const hatName = birthdayHatName(year);
 	const hat = hatName ? await giveBirthdayHat(row.steamId ?? "", year) : null;
 	if (!(hat && hatName)) {
-		return false;
+		return { hat: false, mail: false };
+	}
+	const idempotencyKey = `birthday:${userId}:${year}`;
+	if (await EmailOutboxModel.exists({ idempotencyKey })) {
+		return { hat: hat.isNew, mail: false };
+	}
+	if (!(mailOn && (await takesMail(userId)))) {
+		if (hat.isNew) {
+			await birthdayNotify([birthdayHatNotice(userId, { hatName, year })]);
+		}
+		return { hat: hat.isNew, mail: false };
 	}
 	const data = await birthdayEmailData(row, { hatName, now, year });
 	const result = await enqueue({
@@ -192,5 +215,5 @@ async function sendOne(
 		kind: "birthday",
 		userId,
 	});
-	return result.status === "queued";
+	return { hat: hat.isNew, mail: result.status === "queued" };
 }

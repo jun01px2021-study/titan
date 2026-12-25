@@ -15,6 +15,8 @@ import {
 	restockContracts,
 } from "../services/progression/contracts";
 import { runSeasonRollover } from "../services/progression/seasons/freeze";
+import { runSeasonGoals } from "../services/progression/seasons/goal";
+import { syncSeasonPasses } from "../services/progression/seasons/pass";
 import { grantSeasonTitles } from "../services/progression/seasons/titles";
 import { sponsoredQuestsLifecycleJob } from "../services/sponsored-quests/jobs";
 import { defineJob, type Job } from "./types";
@@ -243,6 +245,46 @@ export const seasonRolloverJob = defineJob({
 	timeoutMs: 30 * 60_000,
 });
 
+/**
+ * Every season has its own battle pass (#532): opens the running season's pass
+ * with its reward track once, and keeps the dates of every season pass equal to
+ * its season's, so moving the end of a season moves its pass. Staff can change
+ * the pass's rewards, name and picture, or switch it off; that stays.
+ */
+export const seasonPassJob = defineJob({
+	name: "season-pass",
+	async run(ctx) {
+		const result = await syncSeasonPasses(ctx.startedAt);
+		if (result.created !== null || result.moved.length > 0) {
+			ctx.log("season battle passes synced", { ...result });
+		}
+		if (result.missing.length > 0) {
+			ctx.log("season battle pass waits for chest items", {
+				missing: result.missing,
+			});
+		}
+		return result;
+	},
+	schedule: "*/5 * * * *",
+});
+
+/**
+ * The season's community goal (#532): makes it once per season, stamps the
+ * milestones everyone reached together, starts the 60% XP boost and pays each
+ * player who qualifies one chest per milestone. Safe to run again.
+ */
+export const seasonGoalJob = defineJob({
+	name: "season-goal",
+	async run(ctx) {
+		const result = await runSeasonGoals(ctx.startedAt, { signal: ctx.signal });
+		if (result.opened || result.chests > 0 || result.reached.length > 0) {
+			ctx.log("season community goal", { ...result });
+		}
+		return result;
+	},
+	schedule: "*/5 * * * *",
+});
+
 export const progressionJobs: Job[] = [
 	restockContractsJob,
 	seedRankContractsJob,
@@ -255,4 +297,6 @@ export const progressionJobs: Job[] = [
 	sponsoredQuestsLifecycleJob,
 	hireSweepJob,
 	seasonRolloverJob,
+	seasonPassJob,
+	seasonGoalJob,
 ];

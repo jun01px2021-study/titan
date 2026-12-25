@@ -39,7 +39,9 @@ export function bonusOf(stored: unknown): CommunityBonus | null {
 export async function startCommunityBonus(
 	week: Pick<BonusWeek, "_id" | "bonus">,
 	now: Date,
-	session: mongoose.ClientSession
+	session: mongoose.ClientSession,
+	/** Who reached what; a season's goal says so itself (#532). */
+	reached = "Our players met the goal of the community contract together."
 ): Promise<CommunityBonus | null> {
 	const bonus = bonusOf(week.bonus);
 	if (!bonus) {
@@ -49,7 +51,7 @@ export async function startCommunityBonus(
 		[
 			{
 				_id: week._id,
-				description: `Our players met the goal of the community contract together. ${communityBonusStarted(bonus)}`,
+				description: `${reached} ${communityBonusStarted(bonus)}`,
 				endAt: new Date(now.getTime() + bonus.hours * HOUR_MS),
 				rsvpCounts: {},
 				startAt: now,

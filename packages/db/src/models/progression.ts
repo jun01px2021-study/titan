@@ -290,6 +290,8 @@ const campaignSchema = new Schema(
 		enabled: { default: true, type: Boolean }, // enabled (!= 0 shown)
 		endsAt: { required: true, type: Date }, // end (unix ts)
 		name: { required: true, trim: true, type: String }, // name
+		/** The season this pass belongs to (#532): its dates follow that season. Unset: a pass staff made. */
+		seasonNumber: { min: 1, type: Number },
 		/** URL slug; legacy also used it as suffix of user.battlepass_<url>/swords_<url>. */
 		slug: {
 			lowercase: true,
@@ -306,6 +308,8 @@ campaignSchema.plugin(legacyPlugin);
 // Legacy campaign 3 has no start or end.
 exemptLegacy(campaignSchema, { endsAt: ["required"], startsAt: ["required"] });
 campaignSchema.index({ enabled: 1, startsAt: -1 });
+// One pass per season.
+campaignSchema.index({ seasonNumber: 1 }, { sparse: true, unique: true });
 
 export const CampaignModel = defineModel("Campaign", campaignSchema);
 export type Campaign = InferSchemaType<typeof campaignSchema>;

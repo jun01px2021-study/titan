@@ -287,7 +287,8 @@ export function questReward(
  * nothing); without one, `reward == 5` pays the normal tier and EVERY other
  * value (0, 7, 10, 15 …) the HARD tier (`StrEqual(sReward, "5")`). One with a
  * reward of its own (`pay`, #1699) pays that to everyone; its battle pass XP
- * needs an open battle pass.
+ * needs an open battle pass. A season's own pass (#532) runs all the time, so
+ * it takes nothing away: the tier is paid as without a pass, plus `reward` BP XP.
  */
 function usualReward(
 	quest: Pick<QuestLean, "pay" | "reward"> | null,
@@ -298,11 +299,17 @@ function usualReward(
 		return { battlepassXp: battlepassOpen(bp) ? battlepassXp : 0, gems, xp };
 	}
 	const reward = Math.trunc(quest?.reward ?? 0);
-	if (battlepassOpen(bp)) {
+	const open = battlepassOpen(bp);
+	const season = typeof bp.campaign?.seasonNumber === "number";
+	if (open && !season) {
 		return reward > 0
 			? { battlepassXp: reward, gems: 0, xp: QUESTS.battlepass.xp }
 			: { battlepassXp: 0, gems: 0, xp: 0 };
 	}
 	const tier = reward === QUESTS.normalReward ? QUESTS.normal : QUESTS.hard;
-	return { battlepassXp: 0, gems: tier.gems, xp: tier.xp };
+	return {
+		battlepassXp: open ? Math.max(0, reward) : 0,
+		gems: tier.gems,
+		xp: tier.xp,
+	};
 }
