@@ -11,6 +11,7 @@ import { hex6, parseTagItemName } from "@hype/contracts/workshop-tags";
 import { WorkshopDesignModel, WorkshopUploadModel } from "@hype/db";
 
 import type { Actor, ObjectId } from "./common";
+import { designPictureUrl } from "./design-picture";
 import { type DesignDoc, recordOf } from "./design-record";
 import { audioView } from "./upload-access";
 import type { UploadDoc } from "./uploads";
@@ -50,6 +51,7 @@ function legacyView(submission: SubmissionForView): WorkshopDesignView | null {
 		gradient: "",
 		kind: kind.id,
 		look: "",
+		picture: "",
 		soundName: "",
 		tagAfterName: false,
 		tagText: "",
@@ -99,6 +101,7 @@ export async function loadDesignView(
 		gradient: record.gradient,
 		kind: record.kind,
 		look: record.look,
+		picture: designPictureUrl(record.picture),
 		soundName: record.soundName,
 		tagAfterName: record.tagAfterName,
 		tagText: record.tagText,

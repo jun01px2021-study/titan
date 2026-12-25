@@ -20,6 +20,7 @@ import {
 
 import type { JobContext } from "../../../jobs/types";
 import { packFiles } from "../../content/patch";
+import { NO_FILES, rowFiles } from "./row-files";
 import {
 	checkStep,
 	done,
@@ -59,7 +60,7 @@ const UNDO: readonly Planned[] = [
 		after: [],
 		id: "check",
 		step: () =>
-			Promise.resolve(done("The submission or its sound was removed.")),
+			Promise.resolve(done("The submission or its file was removed.")),
 	},
 	{ after: [], id: "shop", step: undoShop },
 	{ after: [], id: "launcher", step: undoLauncher },
@@ -194,7 +195,7 @@ async function workOff(
 		attempts: finished ? 0 : tries,
 		checkedAt: new Date(),
 		open: !(finished || gaveUp),
-		...(finished && removing ? { path: "", sha256: "" } : {}),
+		...(finished && removing ? NO_FILES : {}),
 	});
 	if (gaveUp && failures.length > 0) {
 		await notes.alert(
@@ -221,14 +222,21 @@ async function reopenDropped(): Promise<number> {
 			"steps.launcher.state": "done",
 			wanted: "published",
 		},
-		{ path: 1 }
-	).lean<Pick<WorkshopPublishRow, "_id" | "path">[]>();
+		{ packOwned: 1, path: 1, sha256: 1, texture: 1 }
+	).lean<
+		Pick<
+			WorkshopPublishRow,
+			"_id" | "packOwned" | "path" | "sha256" | "texture"
+		>[]
+	>();
 	const files = rows.length > 0 ? await packFiles(LAUNCHER_PACK) : null;
 	if (!files) {
 		return 0;
 	}
 	const listed = new Set(files.map((file) => file.path.toLowerCase()));
-	const lost = rows.filter((row) => !listed.has(row.path.toLowerCase()));
+	const lost = rows.filter((row) =>
+		rowFiles(row).some(({ path }) => !listed.has(path.toLowerCase()))
+	);
 	if (lost.length === 0) {
 		return 0;
 	}

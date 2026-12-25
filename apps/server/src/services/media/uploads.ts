@@ -27,7 +27,7 @@ import { shownInContest } from "../contests/picture-use";
 import { prepareMedia } from "./prepare";
 import { releaseSpace, reserveSpace, uploadsCap } from "./space";
 import { type MediaBucket, mediaBucket, UPLOADS_PREFIX } from "./storage";
-import { shownInWorkshop } from "./workshop-use";
+import { shownInWorkshop, takeOutOfGame } from "./workshop-use";
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
@@ -284,7 +284,11 @@ export async function removeMedia(
 			},
 			{ session }
 		);
-		return marked.modifiedCount === 1;
+		if (marked.modifiedCount !== 1) {
+			return false;
+		}
+		await takeOutOfGame(session, id);
+		return true;
 	});
 	return { byStaff: !own, key: row.key, ownerId };
 }

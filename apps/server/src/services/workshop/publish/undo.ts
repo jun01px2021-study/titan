@@ -7,6 +7,7 @@ import { GameContentFileModel, StoreItemModel } from "@hype/db";
 
 import { packFiles, patchPack } from "../../content/patch";
 import { setStaffItemRetired } from "../../inventory/staff-items/lifecycle";
+import { rowFiles } from "./row-files";
 import {
 	done,
 	ownerOf,
@@ -39,29 +40,41 @@ export const undoShop: PublishStep = async (run) => {
 };
 
 export const undoLauncher: PublishStep = async (run) => {
-	const { launcherAt, packOwned, path, sha256 } = run.row;
-	if (packOwned) {
+	const mine = rowFiles(run.row);
+	for (const { ownedField, path, sha256 } of mine.filter((f) => f.owned)) {
+		// biome-ignore lint/performance/noAwaitInLoops: each one changes the same pack
 		await patchPack(LAUNCHER_PACK, { remove: { path, sha256 } });
-		await run.save({ packOwned: false });
+		await run.save({ [ownedField]: false });
 	}
-	if (launcherAt) {
+	if (run.row.launcherAt) {
 		const files = (await packFiles(LAUNCHER_PACK)) ?? [];
-		const { key } = packTarget(files, path, sha256);
-		await bucketFor("launcher").removeOwn(key, ownerOf(run.row));
+		const bucket = bucketFor("launcher");
+		await Promise.all(
+			mine.map(({ path, sha256 }) =>
+				bucket.removeOwn(packTarget(files, path, sha256).key, ownerOf(run.row))
+			)
+		);
 		await run.save({ launcherAt: null });
 	}
 	return done("Out of the launcher pack.");
 };
 
 export const undoServers: PublishStep = async ({ row }) => {
-	await GameContentFileModel.deleteOne({ _id: row._id });
+	// Also without a path: the row's own id is only ever its own entry.
+	await GameContentFileModel.deleteMany({
+		_id: { $in: [row._id, ...rowFiles(row).map((file) => file.entryId)] },
+	});
 	return done("Out of the game servers' file list.");
 };
 
 export const undoFastdl: PublishStep = async (run) => {
-	const { fastdlAt, path } = run.row;
-	if (fastdlAt) {
-		await bucketFor("fastdl").removeOwn(fastdlKey(path), ownerOf(run.row));
+	if (run.row.fastdlAt) {
+		const bucket = bucketFor("fastdl");
+		await Promise.all(
+			rowFiles(run.row).map(({ path }) =>
+				bucket.removeOwn(fastdlKey(path), ownerOf(run.row))
+			)
+		);
 		await run.save({ fastdlAt: null });
 	}
 	return done("Removed. Caches can keep a copy for up to 7 days.");

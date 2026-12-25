@@ -22,12 +22,14 @@ function CardArt({
 	artColor,
 	kind,
 	look,
+	picture,
 	quality,
 	shown,
 }: {
 	artColor: string;
 	kind: DesignerKind;
 	look: string;
+	picture: string;
 	quality: string;
 	shown: string;
 }) {
@@ -40,6 +42,18 @@ function CardArt({
 				alt={shown}
 				className="size-full object-contain"
 				look={look}
+			/>
+		) : null;
+	}
+	if (kind.art === "picture") {
+		return picture ? (
+			// biome-ignore lint/performance/noImgElement: an upload of the player (no next/image loader)
+			<img
+				alt={shown}
+				className="size-full object-contain"
+				height={160}
+				src={picture}
+				width={160}
 			/>
 		) : null;
 	}
@@ -67,6 +81,7 @@ export function DesignItemCard({
 	kind,
 	look = "",
 	name,
+	picture = "",
 	quality,
 	text,
 }: {
@@ -77,6 +92,8 @@ export function DesignItemCard({
 	/** A Death Ragdoll's look, or the id of a look of the website. */
 	look?: string;
 	name: string;
+	/** Address of the picture of a Trail, an Emote or a Badge. */
+	picture?: string;
 	quality: string;
 	/** The line of a text kind: it is written on the item's picture. */
 	text: string;
@@ -104,6 +121,7 @@ export function DesignItemCard({
 						artColor={artColor}
 						kind={kind}
 						look={look}
+						picture={picture}
 						quality={quality}
 						shown={shown}
 					/>

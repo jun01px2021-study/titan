@@ -198,10 +198,10 @@ describe("text kinds", () => {
 		});
 		expect([res.status, res.code]).toEqual([422, "DESIGN_REQUIRED"]);
 		const plain = await submit({
-			file: "https://files.example/trail.zip",
-			itemImage: "https://img.example/trail.png",
-			itemName: "A trail",
-			itemType: "Trail",
+			file: "https://files.example/sprite.zip",
+			itemImage: "https://img.example/sprite.png",
+			itemName: "A sprite",
+			itemType: "AFK Sprite",
 			title: "Still fine",
 			type: "Item",
 		});
@@ -236,9 +236,12 @@ describe("text kinds", () => {
 			[{ itemType: "Miscellaneous" }, "ITEM_TYPE_CLOSED"],
 			// A sound without its upload could never be accepted.
 			[{ itemType: "Medic Cry" }, "DESIGN_REQUIRED"],
-			[{ itemType: "Trail" }, "ITEM_FILE_REQUIRED"],
-			[{ itemImage: "", itemType: "Badge" }, "ITEM_IMAGE_REQUIRED"],
-			[{ itemType: "Badge" }, ""],
+			// Nor a picture that was not made in the Item Designer (#1630).
+			[{ itemType: "Trail" }, "DESIGN_REQUIRED"],
+			[{ itemType: "Badge" }, "DESIGN_REQUIRED"],
+			[{ itemType: "AFK Sprite" }, "ITEM_FILE_REQUIRED"],
+			[{ itemImage: "", itemType: "Profile Theme" }, "ITEM_IMAGE_REQUIRED"],
+			[{ itemType: "Profile Theme" }, ""],
 		];
 		for (const [fields, code] of cases) {
 			// biome-ignore lint/performance/noAwaitInLoops: one author, sequential submissions

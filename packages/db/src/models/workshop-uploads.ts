@@ -87,7 +87,9 @@ const workshopDesignSchema = new Schema(
 		 * the Flair id that holds the design. Else empty.
 		 */
 		look: { default: "", type: String },
-		/** File name of the sound in the game, without `.mp3`. */
+		/** Trail, Emote, Badge: the id of its picture (a media upload), else empty. */
+		picture: { default: "", type: String },
+		/** File name of the sound or sprite in the game, without its ending. */
 		soundName: { default: "", type: String },
 		/** Name Tag: shown after the name (the `*` of the item name). */
 		tagAfterName: { default: false, type: Boolean },

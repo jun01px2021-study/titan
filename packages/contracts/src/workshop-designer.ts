@@ -13,7 +13,9 @@
  * Cans a hex colour or a gradient spec (`./title-gradient`), a Death Ragdoll
  * the name of its look (`./death-ragdolls`). A look for the website is
  * `Site_Flair:<its id>` (`./site-items`), and the id is the whole design
- * (`./flair-piece`): the game never reads it.
+ * (`./flair-piece`): the game never reads it. A Trail is the path of its
+ * material and an Emote the name of it (`./workshop-picture-kinds`); a Badge
+ * has no function.
  *
  * The kinds themselves are in `./workshop-designer-kinds`, name tag text in
  * `./workshop-tags`, the text kinds' rules in `./workshop-text`, the titles'
@@ -32,6 +34,7 @@ import {
 	type DesignerKind,
 	type DesignerKindId,
 } from "./workshop-designer-kinds";
+import { pictureFunction } from "./workshop-picture-kinds";
 
 export {
 	DESIGNER_KIND_IDS,
@@ -40,6 +43,12 @@ export {
 	type DesignerKindId,
 	type DesignerNeeds,
 } from "./workshop-designer-kinds";
+export {
+	DESIGN_PICTURE_ID,
+	DESIGN_PICTURE_MAX,
+	DESIGN_PICTURE_MIN,
+	gamePictureFiles,
+} from "./workshop-picture-kinds";
 
 const KIND_BY_ID = new Map(DESIGNER_KINDS.map((k) => [k.id, k]));
 const KIND_BY_ITEM_TYPE = new Map(DESIGNER_KINDS.map((k) => [k.itemType, k]));
@@ -60,7 +69,7 @@ export function designerKind(id: DesignerKindId): DesignerKind {
 }
 
 /**
- * The kind a workshop item type belongs to, or null ("Others", trails…). A
+ * The kind a workshop item type belongs to, or null ("Others", weapons…). A
  * nameplate, frame or name style shares its type with the looks of the normal
  * form: only its `function` says that it is designed, and as what.
  */
@@ -98,6 +107,10 @@ export const isRagdollKind = (kind: DesignerKind): boolean =>
 export const isLookKind = (kind: DesignerKind): boolean =>
 	kind.needs === "piece";
 
+/** A Trail, an Emote or a Badge: one picture the player made. */
+export const isPictureKind = (kind: DesignerKind): boolean =>
+	kind.needs === "picture";
+
 /**
  * The kinds that exist only as designs: the normal form cannot make one (it
  * would skip the kind's rules).
@@ -107,7 +120,8 @@ export const needsDesign = (kind: DesignerKind): boolean =>
 	isTitleKind(kind) ||
 	isPaintKind(kind) ||
 	isRagdollKind(kind) ||
-	isLookKind(kind);
+	isLookKind(kind) ||
+	isPictureKind(kind);
 
 /* --------------------------------- sounds --------------------------------- */
 
@@ -152,8 +166,8 @@ const EDGE_UNDERSCORES = /^_+|_+$/g;
 const COMBINING_MARKS = /\p{M}/gu;
 
 /**
- * File name (and store item `function`) of an accepted sound: letters,
- * digits and `_` only, at most 64 characters (`Voice_IsSafeName` in
+ * File name (and store item `function`) of an accepted sound, and of the
+ * sprite of a Trail or an Emote: letters, digits and `_` only, at most 64 characters (`Voice_IsSafeName` in
  * titan-effects). The `ws_` prefix keeps it from reading as a number: the
  * taunt code treats the numbers 1425 to 1427 as the old disco items.
  */
@@ -202,7 +216,7 @@ export interface DesignValues {
 	 * id of a designed look ("plate-made:1...").
 	 */
 	look?: string;
-	/** File name of the attached sound without `.mp3`. */
+	/** File name of the attached sound or of the picture's sprite, without its ending. */
 	soundName?: string;
 	/** The line of a text kind (a template keeps its `{name}`). */
 	text?: string;
@@ -218,6 +232,7 @@ export interface DesignValues {
  * - Titles and Paint Cans: `RRGGBB`, or a gradient spec.
  * - Death Ragdoll: the name of its look.
  * - Nameplate, frame, name style: `Site_Flair:<the design's id>`.
+ * - Trail: the path of its material; Emote: the name of it; Badge: nothing.
  * - Sounds: `<sound>`; looped music: `<sound>,<loop seconds>`.
  */
 export function designFunction(kind: DesignerKind, d: DesignValues): string {
@@ -243,6 +258,8 @@ export function designFunction(kind: DesignerKind, d: DesignValues): string {
 			return d.look ?? "";
 		case "piece":
 			return d.look ? siteItemFunction({ id: d.look, source: "flair" }) : "";
+		case "picture":
+			return pictureFunction(kind.picture, d.soundName ?? "");
 		default: {
 			if (!d.soundName) {
 				return "";

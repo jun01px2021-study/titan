@@ -20,6 +20,8 @@ export interface DesignInput {
 	 * (./flair-piece).
 	 */
 	look?: string;
+	/** Trail, Emote, Badge: the id of the player's own uploaded picture. */
+	picture?: string;
 	tagAfterName?: boolean;
 	/**
 	 * Name Tag: the text with `#rrggbb` codes, without the `*`. Text kinds
@@ -68,6 +70,9 @@ export interface WorkshopDesignView {
 	kind: DesignerKindId;
 	/** The look, as in DesignInput; "" for the other kinds. */
 	look: string;
+	/** Trail, Emote, Badge: the address of its picture; "" for the other kinds. */
+	picture: string;
+	/** File name of the sound or of the sprite in the game; "" without one. */
 	soundName: string;
 	tagAfterName: boolean;
 	/** A Name Tag's text (with colour codes), a text kind's line, a title's words. */

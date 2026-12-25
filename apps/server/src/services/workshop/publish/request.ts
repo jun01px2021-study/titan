@@ -1,9 +1,14 @@
 // Asking for an accepted item to be published, or taken out again (#679).
 // Written in the transaction of the accept, close or delete itself, so the
 // `workshop-publish` job (./run) never misses one. Asking twice is one row.
+import {
+	type DesignerKindId,
+	designerKind,
+} from "@hype/contracts/workshop-designer";
 import { WORKSHOP_PUBLISH_STEPS } from "@hype/contracts/workshop-publish";
 import {
 	type mongoose,
+	type WorkshopDesign,
 	WorkshopDesignModel,
 	WorkshopPublishModel,
 	WorkshopUploadModel,
@@ -28,37 +33,63 @@ const freshStart = (now: Date) => ({
 	),
 });
 
-/** The sound uploaded with a submission; null for one without. */
-export async function uploadOf(
-	submissionId: Id
-): Promise<mongoose.Types.ObjectId | null> {
+/** What a submission's game files are made from. */
+interface SubmittedFiles {
+	/** The uploaded picture of a Trail or an Emote (32 hex digits), or "". */
+	picture: string;
+	/** The uploaded sound; null for an item without one. */
+	uploadId: mongoose.Types.ObjectId | null;
+}
+
+/** A Badge has a picture too, but no file in the game. */
+const drawnFile = ({
+	kind,
+	picture,
+}: Pick<WorkshopDesign, "kind" | "picture">): string =>
+	designerKind(kind as DesignerKindId).picture?.folder ? picture : "";
+
+/**
+ * The sound or picture sent with a submission. A picture that staff removed
+ * is still named: its item is then not published and stays without a price.
+ */
+export async function filesOf(submissionId: Id): Promise<SubmittedFiles> {
 	const design = await WorkshopDesignModel.findOne(
 		{ workshopId: submissionId },
-		{ uploadId: 1 }
-	).lean<{ uploadId?: mongoose.Types.ObjectId | null }>();
+		{ kind: 1, picture: 1, uploadId: 1 }
+	).lean<Pick<WorkshopDesign, "kind" | "picture" | "uploadId">>();
 	const upload = design?.uploadId
 		? await WorkshopUploadModel.exists({ ...LIVE, _id: design.uploadId })
 		: null;
-	return upload ? (design?.uploadId ?? null) : null;
+	return {
+		picture: design ? drawnFile(design) : "",
+		uploadId: upload ? (design?.uploadId ?? null) : null,
+	};
 }
 
-export interface PublishRequest {
+export interface PublishRequest extends SubmittedFiles {
 	/** Shop price kept back until the file is out; null when it is on sale. */
 	heldPrice: number | null;
 	itemId: Id;
 	submissionId: Id;
-	uploadId: mongoose.Types.ObjectId | null;
 }
 
 /** An accept: publish the item. One that is published or on its way stays. */
 export async function requestPublish(
 	session: ClientSession,
-	{ heldPrice, itemId, submissionId, uploadId }: PublishRequest
+	{ heldPrice, itemId, picture, submissionId, uploadId }: PublishRequest
 ): Promise<void> {
 	const now = new Date();
 	const again = await WorkshopPublishModel.updateOne(
 		{ submissionId, wanted: "removed" },
-		{ $set: { ...freshStart(now), itemId, uploadId, wanted: "published" } },
+		{
+			$set: {
+				...freshStart(now),
+				itemId,
+				picture,
+				uploadId,
+				wanted: "published",
+			},
+		},
 		{ session }
 	);
 	if (again.matchedCount > 0) {
@@ -71,6 +102,7 @@ export async function requestPublish(
 				...freshStart(now),
 				heldPrice,
 				itemId,
+				picture,
 				uploadId,
 				wanted: "published",
 			},

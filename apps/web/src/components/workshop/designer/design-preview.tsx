@@ -37,6 +37,7 @@ import {
 	TitleOverBuilding,
 	TitleOverHead,
 } from "./game-scenes";
+import { BadgePreview, SpritePicturePreview } from "./picture-preview";
 import {
 	type ChatLook,
 	Ink,
@@ -62,6 +63,8 @@ export interface PreviewValues {
 	gradient: string;
 	/** A Death Ragdoll's look or the id of a designed one, "" for the rest. */
 	look: string;
+	/** Address of the picture of a Trail, an Emote or a Badge, else "". */
+	picture: string;
 	tagAfterName: boolean;
 	/** A Name Tag's text with its colour codes, a text kind's line or a title. */
 	tagText: string;
@@ -386,17 +389,32 @@ function SiteLookPreview({ v }: PreviewProps) {
 	return <LookPreview look={v.look} />;
 }
 
+function SpriteKindPreview({ kind, v }: PreviewProps) {
+	return (
+		<SpritePicturePreview
+			kind={kind.id === "trail" ? "trail" : "emote"}
+			picture={v.picture}
+		/>
+	);
+}
+
+function BadgeKindPreview({ name, v }: PreviewProps) {
+	return <BadgePreview name={name} picture={v.picture} />;
+}
+
 /** One preview per kind. Sound kinds have none: their preview is the player. */
 const PREVIEWS: Partial<
 	Record<DesignerKindId, (props: PreviewProps) => ReactNode>
 > = {
 	"avatar-frame": SiteLookPreview,
+	badge: BadgeKindPreview,
 	"building-title": BuildingTitlePreview,
 	"chat-bubble": ChatBubblePreview,
 	"chat-dye": ChatDyePreview,
 	"dead-tag": StateTagPreview,
 	"death-card": DeathCardPreview,
 	"death-ragdoll": DeathRagdollPreview,
+	emote: SpriteKindPreview,
 	"gravestone-message": GravestonePreview,
 	"hud-title": HudTitlePreview,
 	"join-message": JoinLeavePreview,
@@ -410,6 +428,7 @@ const PREVIEWS: Partial<
 	"prefix-divider": DividerPreview,
 	"spectator-tag": StateTagPreview,
 	title: TitlePreview,
+	trail: SpriteKindPreview,
 };
 
 /** Everything a player sees of a designed item, for its kind. */

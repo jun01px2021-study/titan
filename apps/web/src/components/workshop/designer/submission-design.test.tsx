@@ -23,10 +23,12 @@ const BLANK: Omit<WorkshopDesignView, "kind"> = {
 	dyeRed: "",
 	gradient: "",
 	look: "",
+	picture: "",
 	soundName: "",
 	tagAfterName: false,
 	tagText: "",
 };
+const NO_PICTURE = "There is no picture yet.";
 const NO_SOUND = "This submission has no sound attached.";
 const CODE = /#[0-9a-f]{6}Unkillable/i;
 
@@ -73,6 +75,22 @@ describe("a designed item on the card staff vote on", () => {
 			).not.toBe("");
 		});
 	}
+
+	test("a trail, an emote and a badge show their picture (#1630)", () => {
+		const picture = "https://media.example.test/uploads/sample.webp";
+		const kinds = SAMPLE_DESIGNS.filter(({ kind }) => kind.needs === "picture");
+		expect(kinds.map(({ kind }) => kind.id)).toEqual([
+			"trail",
+			"emote",
+			"badge",
+		]);
+		for (const { design } of kinds) {
+			const page = shown({ ...BLANK, ...design, picture });
+			expect(page).toContain(`src="${picture}"`);
+			expect(page).not.toContain(NO_PICTURE);
+			expect(shown({ ...BLANK, kind: design.kind })).toContain(NO_PICTURE);
+		}
+	});
 
 	test("a Name Tag reads without its colour codes", () => {
 		const tag = SAMPLE_DESIGNS.find(({ kind }) => kind.needs === "tag");

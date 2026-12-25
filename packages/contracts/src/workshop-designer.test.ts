@@ -34,6 +34,7 @@ describe("the kinds registry", () => {
 		);
 		expect(DESIGNER_KINDS.map((k) => k.itemType).sort()).toEqual(
 			[
+				"Badge",
 				"Battle Call",
 				"Building Title",
 				"Charge Reaction",
@@ -44,6 +45,7 @@ describe("the kinds registry", () => {
 				"Death Cry",
 				"Death Ragdoll",
 				"Dispenser Theme",
+				"Emote",
 				"Gravestone Message",
 				"Hud Title",
 				"Join Message",
@@ -62,6 +64,7 @@ describe("the kinds registry", () => {
 				"Spawn Music",
 				"Spectator Tag",
 				"Taunt Reaction",
+				"Trail",
 				"Ubercharge Reaction",
 				"Upgrade Station Music",
 			].sort()
@@ -80,7 +83,7 @@ describe("the kinds registry", () => {
 			expect(fn).toBe(`Site_Flair:${look}`);
 			expect(fn.length).toBeLessThanOrEqual(ITEM_FUNCTION_MAX_LENGTH);
 			expect(designerKindForItemType(kind.itemType, fn)?.id).toBe(kind.id);
-			expect(designerKindForItemType("Emote", fn)).toBeNull();
+			expect(designerKindForItemType("Weapon", fn)).toBeNull();
 		}
 		// A hat of the normal form has no designer.
 		expect(designerKindForItemType("Site Look")).toBeNull();

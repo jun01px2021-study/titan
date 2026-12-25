@@ -44,7 +44,7 @@ export interface ThumbnailSpec {
 	/** A look of the website: its id, which is the whole design. */
 	look?: string;
 	name: string;
-	/** Address of the picture in the middle (a Death Ragdoll's look), if any. */
+	/** Address of the picture in the middle (a Death Ragdoll, a Badge), if any. */
 	picture?: string | null;
 	/** Item quality (the workshop's rarity). */
 	quality: string;
@@ -473,6 +473,7 @@ export function drawThumbnail(
 		case "paint":
 			drawPaintCan(ctx, titleColors(spec.color), EDGE / 2);
 			break;
+		case "picture":
 		case "ragdoll":
 			if (picture) {
 				const { side, y } = PICTURE;

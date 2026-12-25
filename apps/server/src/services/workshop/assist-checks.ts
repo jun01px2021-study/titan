@@ -131,6 +131,7 @@ const READERS: Record<DesignerNeeds, Reader> = {
 	paint: reader(z.strictObject({ ...named, colors, motion }), (_, answer) => ({
 		spec: need(specOf(answer.colors, answer.motion)),
 	})),
+	picture: nameOnly,
 	piece: nameOnly,
 	ragdoll: reader(
 		z.strictObject({

@@ -66913,7 +66913,7 @@
 				},
 				"tags": ["workshop"],
 				"summary": "Fill an Item Designer draft from a short idea (nothing is saved)",
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style"]},"prompt":{"type":"string","minLength":3,"maxLength":300}},"required":["kind","prompt"],"additionalProperties":false}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},"prompt":{"type":"string","minLength":3,"maxLength":300}},"required":["kind","prompt"],"additionalProperties":false}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}
@@ -67080,8 +67080,9 @@
 											"dyeBlu": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"dyeRed": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"gradient": {"type":"string","maxLength":100},
-											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style"]},
+											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},
 											"look": {"anyOf":[{"type":"string","enum":["Ash","Burning","Decapitated","Dissolve","Electrocuted","Gibs","Gold","Ice","Launch","Random","Shatter"]},{"type":"string","maxLength":200}]},
+											"picture": {"type":"string","pattern":"^[0-9a-f]{32}$"},
 											"tagAfterName": {"type":"boolean"},
 											"tagText": {"type":"string","maxLength":200},
 											"uploadId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
@@ -67156,8 +67157,9 @@
 											"dyeBlu": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"dyeRed": {"type":"string","pattern":"^#?[0-9a-f]{6}$"},
 											"gradient": {"type":"string","maxLength":100},
-											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style"]},
+											"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},
 											"look": {"anyOf":[{"type":"string","enum":["Ash","Burning","Decapitated","Dissolve","Electrocuted","Gibs","Gold","Ice","Launch","Random","Shatter"]},{"type":"string","maxLength":200}]},
+											"picture": {"type":"string","pattern":"^[0-9a-f]{32}$"},
 											"tagAfterName": {"type":"boolean"},
 											"tagText": {"type":"string","maxLength":200},
 											"uploadId": {"type":"string","pattern":"^[a-f0-9]{24}$"}
@@ -67377,7 +67379,14 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"durationMs":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style"]},"sampleRate":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"sha256":{"type":"string"}},
+									"properties": {
+										"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"durationMs": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"id": {"type":"string"},
+										"kind": {"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]},
+										"sampleRate": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"sha256": {"type":"string"}
+									},
 									"required": ["bytes","durationMs","id","kind","sampleRate","sha256"],
 									"additionalProperties": false
 								}
@@ -67392,7 +67401,7 @@
 				"tags": ["workshop"],
 				"summary": "Upload a sound cut in the Item Designer (mono 16 bit PCM WAV, 44.1 or 22.05 kHz)",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"file":{},"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style"]}},"required":["file","kind"]}}},"required":true},
+				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"file":{},"kind":{"type":"string","enum":["name-tag","name-dye","chat-dye","prefix-divider","hud-title","join-message","leave-message","join-team-message","death-card","spectator-tag","dead-tag","chat-bubble","gravestone-message","title","building-title","paint-can","death-ragdoll","battle-call","death-cry","medic-cry","taunt-reaction","ubercharge-reaction","charge-reaction","rem","dispenser-theme","spawn-music","upgrade-music","nameplate","avatar-frame","name-style","trail","emote","badge"]}},"required":["file","kind"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

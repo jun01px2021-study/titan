@@ -46,12 +46,7 @@ describe("the list of item types", () => {
 	test("the types whose designer is still to come", () => {
 		// Take a type off this list with its designer. Never add one to it to
 		// get past this test: a new type ships with its designer.
-		expect([...ITEM_TYPES_WITHOUT_DESIGNER].sort()).toEqual([
-			"Badge",
-			"Emote",
-			"Profile Theme",
-			"Trail",
-		]);
+		expect([...ITEM_TYPES_WITHOUT_DESIGNER].sort()).toEqual(["Profile Theme"]);
 	});
 
 	test("every designer is in one group of the picker", () => {
@@ -65,22 +60,28 @@ describe("the list of item types", () => {
 
 	test("an accepted design can be sold: shop category, staff kind, picture", () => {
 		for (const kind of DESIGNER_KINDS) {
-			const { itemType, label, piece, slot } = kind;
-			// A look of the website is all in its function.
+			const { itemType, label, picture, piece, slot } = kind;
+			// A look of the website is all in its function, a sprite in its name.
+			const sprite = picture
+				? designFunction(kind, { soundName: "ws_test_44ee55" })
+				: "";
 			const fn = piece
 				? designFunction(kind, { look: idOfPiece(PIECE_START[piece], true) })
-				: "";
+				: sprite;
+			const itemImage = picture ? "https://media.test/uploads/a.webp" : "";
 			expect([label, isWorkshopItemCategory(itemType)]).toEqual([label, true]);
-			expect([label, workshopItemImage(itemType, "", fn).problem]).toEqual([
+			expect([
 				label,
-				null,
-			]);
-			// Text items are read by their own format, the rest by a staff kind.
+				workshopItemImage(itemType, itemImage, fn).problem,
+			]).toEqual([label, null]);
+			// Text items are read by their own format, the rest by a staff kind. A
+			// Badge is its picture: it has no function to read.
 			expect([
 				label,
 				itemEffectOf(itemType) !== null ||
 					itemKindOf(itemType, fn) !== "other" ||
-					siteItemOfFunction(fn) !== null,
+					siteItemOfFunction(fn) !== null ||
+					picture?.reads === "nothing",
 			]).toEqual([label, true]);
 			// A Paint Can is used up, never worn, and a look is worn on the
 			// website: neither has a loadout slot of the game.

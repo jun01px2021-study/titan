@@ -31,6 +31,9 @@ function lineOf({ text }: DesignerKind): string {
 	return text.maxLength <= 10 ? "GHOST" : "Rocket Jumper";
 }
 
+/** The id of a picture; the staff walk gives its senders one of their own. */
+const PICTURE = "5a".repeat(16);
+
 /** What a player sends in; a sound kind also needs its `uploadId`. */
 export function sampleDesign(kind: DesignerKind): DesignInput {
 	const { id, needs, piece, title } = kind;
@@ -58,6 +61,8 @@ export function sampleDesign(kind: DesignerKind): DesignInput {
 				kind: id,
 				look: piece ? idOfPiece(PIECE_START[piece], true) : "",
 			};
+		case "picture":
+			return { kind: id, picture: PICTURE };
 		case "color":
 			return { color: COLOR, kind: id };
 		default:

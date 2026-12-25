@@ -5,7 +5,10 @@ import { DEATH_RAGDOLL_LOOK_KEYS } from "@hype/contracts/death-ragdolls";
 import { pieceOfId } from "@hype/contracts/flair-piece";
 import { isMadePieceId, PIECE_ID_MAX } from "@hype/contracts/flair-piece-id";
 import { parseTitleGradient } from "@hype/contracts/title-gradient";
-import { DESIGNER_KIND_IDS } from "@hype/contracts/workshop-designer";
+import {
+	DESIGN_PICTURE_ID,
+	DESIGNER_KIND_IDS,
+} from "@hype/contracts/workshop-designer";
 import { z } from "zod";
 
 import { objectId } from "../../lib/http";
@@ -40,6 +43,8 @@ export const designerBody = z.object({
 	kind: kindId,
 	/** How a Death Ragdoll's body looks, or the look a player designed. */
 	look: z.union([z.enum(DEATH_RAGDOLL_LOOK_KEYS), madeLook]).optional(),
+	/** The id of the player's uploaded picture (Trail, Emote, Badge). */
+	picture: z.string().regex(DESIGN_PICTURE_ID).optional(),
 	tagAfterName: z.boolean().optional(),
 	/** With `#rrggbb` codes; checked against the game's limit in the service. */
 	tagText: z.string().max(200).optional(),

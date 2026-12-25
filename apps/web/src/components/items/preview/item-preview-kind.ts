@@ -101,17 +101,38 @@ const SPRITE_PICTURES: Readonly<Record<string, readonly string[]>> = {
 const EMOTE_PICTURE = /(?:^|\/)art\/items\/emote-([a-z]+)\.webp$/;
 
 /**
+ * The files of a Trail or an Emote of the Item Designer (#1630) are made from
+ * the item's own picture: they end in the last 6 digits of the upload's id
+ * (contracts/workshop-designer, soundFunctionName).
+ */
+const DESIGNED_SPRITE =
+	/^(?:materials\/titan2\/content\/items\/trail\/)?ws_(?:[a-z0-9_]+_)?([0-9a-f]{6})(?:\.vmt)?$/i;
+const UPLOADED_PICTURE = /\/uploads\/[0-9a-f]{26}([0-9a-f]{6})\.webp$/;
+
+function designedSprite(type: string, fn: string, image: string): boolean {
+	const made = DESIGNED_SPRITE.exec(fn)?.[1];
+	return (
+		(type === "Trail" || type === "Emote") &&
+		made !== undefined &&
+		UPLOADED_PICTURE.exec(image)?.[1] === made.toLowerCase()
+	);
+}
+
+/**
  * The picture is the sprite the game draws only when it is the sprite's
  * base texture: in a sprite picture folder and with the material's name
  * (Trail: materials/.../trail/icloud.vmt and images/items/trails/icloud.png;
  * Emote: 1857 and images/items/emotes/1857.png, or 2704_3 and 2704.gif), or
- * the art the sprite was made from (EMOTE_PICTURE). Any other picture is art,
- * not the sprite, and gets no preview.
+ * the art the sprite was made from (EMOTE_PICTURE, designedSprite). Any other
+ * picture is art, not the sprite, and gets no preview.
  */
 export function spritePicture(item: PreviewSubject): boolean {
 	const type = (item.type ?? "").trim();
 	const fn = (item.function ?? "").trim();
 	const image = (item.image ?? "").trim();
+	if (designedSprite(type, fn, image)) {
+		return true;
+	}
 	if (type === "Emote" && fn) {
 		const own = EMOTE_PICTURE.exec(image)?.[1];
 		if (own) {

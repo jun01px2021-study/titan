@@ -69,12 +69,7 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	Backbling: closed(
 		"Its place on all nine classes is set in the game plugin, one model at a time."
 	),
-	Badge: {
-		file: null,
-		how: "form",
-		picture: "The badge itself: square, on a transparent background.",
-		staffStep: null,
-	},
+	Badge: DESIGNER,
 	"Battle Call": DESIGNER,
 	"Battle Pass": closed("A battle pass is a season with its own rewards."),
 	"Building Title": DESIGNER,
@@ -92,12 +87,7 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	"Death Ragdoll": DESIGNER,
 	"Description Tag": closed("What it does when used is built into the site."),
 	"Dispenser Theme": DESIGNER,
-	Emote: {
-		file: { help: MATERIAL_FILES, required: true },
-		how: "form",
-		picture: "The emote as players see it in game.",
-		staffStep: "Its picture goes into the game files first.",
-	},
+	Emote: DESIGNER,
 	"Entrance Theme": closed(
 		"These are sounds TF2 already has. Make a Battle Cry with your own sound instead."
 	),
@@ -193,12 +183,7 @@ const SHOP_DECISIONS: Readonly<Record<ShopItemType, WorkshopItemDecision>> = {
 	"Taunt Reaction": DESIGNER,
 	"Title Resizer": closed("What it does when used is built into the site."),
 	"Trading Card": closed("Cards come out in sets that staff number."),
-	Trail: {
-		file: { help: MATERIAL_FILES, required: true },
-		how: "form",
-		picture: "The trail as it looks behind a player.",
-		staffStep: "Its material goes into the game files first.",
-	},
+	Trail: DESIGNER,
 	Trash: closed("The game drops it, and it is worth nothing on purpose."),
 	"Ubercharge Reaction": DESIGNER,
 	"Upgrade Station Music": DESIGNER,

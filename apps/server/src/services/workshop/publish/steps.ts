@@ -5,6 +5,7 @@
 // setting, not served yet) or `PublishRefused` (staff have to act).
 import {
 	GameContentFileModel,
+	mongoose,
 	StoreItemModel,
 	type WorkshopPublishRow,
 } from "@hype/db";
@@ -22,12 +23,9 @@ import type { ItemActor } from "../../inventory/staff-items/audit";
 import { setStaffItemRetired } from "../../inventory/staff-items/lifecycle";
 import { updateStaffItem } from "../../inventory/staff-items/mutations";
 import { automaticActor } from "../../inventory/staff-items/workshop-backfill";
-import {
-	type GameFile,
-	gameSoundPath,
-	makeGameFile,
-	needsArtFile,
-} from "./file";
+import { madeFilePath, makeGameFiles, needsArtFile } from "./file";
+import type { GameFile } from "./game-file";
+import { type RowFile, rowFiles, sameFiles } from "./row-files";
 import {
 	bucketFor,
 	fastdlKey,
@@ -40,7 +38,7 @@ import {
 
 /** One row being worked on. */
 export interface PublishRun {
-	file?: GameFile;
+	files?: GameFile[];
 	row: WorkshopPublishRow;
 	/** Write to the row and read it back; throws when a newer request is there. */
 	save: (set: Record<string, unknown>) => Promise<void>;
@@ -91,29 +89,53 @@ export async function publishActor(): Promise<ItemActor> {
 	return actor;
 }
 
-/** The game file, made once per run and always the one that was checked. */
-async function fileOf(run: PublishRun): Promise<GameFile> {
-	if (!run.file) {
-		const file = await makeGameFile(run.row.path, run.row.uploadId);
-		if (file.sha256 !== run.row.sha256) {
+/** The game files, made once per run and always the ones that were checked. */
+async function filesOf(
+	run: PublishRun
+): Promise<{ bytes: GameFile["bytes"]; file: RowFile }[]> {
+	if (!run.files) {
+		const files = await makeGameFiles(run.row.path, run.row);
+		if (!sameFiles(run.row, files)) {
 			throw new PublishRefused(
-				"The sound converts to a different file than the one that was checked. Close the submission and accept it again."
+				`The ${run.row.picture ? "picture" : "sound"} converts to a different file than the one that was checked. Close the submission and accept it again.`
 			);
 		}
-		run.file = file;
+		run.files = files;
 	}
-	return run.file;
+	const made = run.files;
+	return rowFiles(run.row).flatMap((file, index) => {
+		const bytes = made[index]?.bytes;
+		return bytes ? [{ bytes, file }] : [];
+	});
+}
+
+/** What the row keeps about its files; a texture keeps the id it has. */
+function keptFiles(
+	row: WorkshopPublishRow,
+	[first, second]: readonly GameFile[]
+) {
+	return {
+		path: first?.path ?? "",
+		sha256: first?.sha256 ?? "",
+		texture: second
+			? {
+					entryId: row.texture?.entryId ?? new mongoose.Types.ObjectId(),
+					packOwned: row.texture?.packOwned ?? false,
+					sha256: second.sha256,
+				}
+			: null,
+	};
 }
 
 export const checkStep: PublishStep = async (run) => {
 	const { row } = run;
 	const item = await storeItem(row);
-	const path = gameSoundPath(item);
+	const path = madeFilePath(item, row);
 	if (!path) {
 		await run.save({ path: "" });
 		return needsArtFile(item)
 			? skipped(
-					"The Workshop takes no sprite or material files: make sure its files are in the launcher pack and on FastDL."
+					"This sprite was not made in the Item Designer: make sure its files are in the launcher pack and on FastDL."
 				)
 			: skipped("This item has no file.");
 	}
@@ -122,14 +144,14 @@ export const checkStep: PublishStep = async (run) => {
 		await run.save({ path: "" });
 		return skipped(`${path} is in the launcher pack already.`);
 	}
-	const file = await makeGameFile(path, row.uploadId);
-	if (started && (row.path !== path || row.sha256 !== file.sha256)) {
+	const files = await makeGameFiles(path, row);
+	if (started && !sameFiles(row, files)) {
 		throw new PublishRefused(
 			`${row.path} is published already, but the item now needs another file. Close the submission and accept it again.`
 		);
 	}
-	await run.save({ path, sha256: file.sha256 });
-	run.file = file;
+	await run.save(keptFiles(row, files));
+	run.files = files;
 	return done(path);
 };
 
@@ -145,27 +167,32 @@ const takenBy = (where: string, path: string) =>
 	);
 
 export const fastdlStep = withFile(async (run) => {
-	const { path, sha256 } = run.row;
 	const bucket = bucketFor("fastdl");
-	const { bytes } = await fileOf(run);
-	const packed = await publishTargets().compress(bytes);
-	await run.save({ fastdlAt: run.row.fastdlAt ?? new Date() });
-	const put = await bucket.putNew(fastdlKey(path), packed, {
-		contentType: "application/octet-stream",
-		owner: ownerOf(run.row),
-		sha256,
-	});
-	if (put === "taken") {
-		throw takenBy("FastDL", path);
+	const files = await filesOf(run);
+	let fresh = false;
+	for (const { bytes, file } of files) {
+		const { path, sha256 } = file;
+		// biome-ignore lint/performance/noAwaitInLoops: the material before its texture, and nothing after a refusal
+		const packed = await publishTargets().compress(bytes);
+		await run.save({ fastdlAt: run.row.fastdlAt ?? new Date() });
+		const put = await bucket.putNew(fastdlKey(path), packed, {
+			contentType: "application/octet-stream",
+			owner: ownerOf(run.row),
+			sha256,
+		});
+		if (put === "taken") {
+			throw takenBy("FastDL", path);
+		}
+		if (!(await publishTargets().served(fastdlUrl(path)))) {
+			throw new PublishWait("Uploaded, but FastDL does not serve it yet.");
+		}
+		fresh ||= put !== "same";
 	}
-	if (!(await publishTargets().served(fastdlUrl(path)))) {
-		throw new PublishWait("Uploaded, but FastDL does not serve it yet.");
-	}
-	return done(put === "same" ? "The same file was there already." : "");
+	return done(fresh ? "" : "The same file was there already.");
 });
 
-/** The row's own id is the entry's: that is how the undo knows it. */
-export const serversStep = withFile(async ({ row: { _id, path } }) => {
+/** Its own id is the entry's: that is how the undo knows it. */
+async function listFile({ entryId, path, type }: RowFile): Promise<void> {
 	const listed = () =>
 		GameContentFileModel.findOne({ path }, { enabled: 1 }).lean<{
 			enabled?: boolean;
@@ -174,12 +201,13 @@ export const serversStep = withFile(async ({ row: { _id, path } }) => {
 	if (!entry) {
 		try {
 			await GameContentFileModel.create({
-				_id,
+				_id: entryId,
 				download: true,
 				enabled: true,
 				path,
-				precache: true,
-				type: "sound",
+				// The plugin that draws a material precaches it itself.
+				precache: type === "sound",
+				type,
 			});
 		} catch (error) {
 			if (!isDuplicateKeyError(error)) {
@@ -192,6 +220,13 @@ export const serversStep = withFile(async ({ row: { _id, path } }) => {
 		throw new PublishRefused(
 			`${path} is turned off in the game servers' file list. Turn it on there, then retry.`
 		);
+	}
+}
+
+export const serversStep = withFile(async ({ row }) => {
+	for (const file of rowFiles(row)) {
+		// biome-ignore lint/performance/noAwaitInLoops: at most two files, in their order
+		await listFile(file);
 	}
 	return done("Servers load it from their next map.");
 });
@@ -212,22 +247,22 @@ export function packTarget(
 	return { key: decodeURIComponent(new URL(url).pathname.slice(1)), url };
 }
 
-export const launcherStep = withFile(async (run) => {
-	const { path, sha256 } = run.row;
-	const files = await packFiles(LAUNCHER_PACK);
-	if (!files) {
-		throw new PublishWait(`There is no launcher pack "${LAUNCHER_PACK}".`);
-	}
+async function addToPack(
+	run: PublishRun,
+	files: readonly ContentFileInput[],
+	{ bytes, file }: { bytes: GameFile["bytes"]; file: RowFile }
+): Promise<void> {
+	const { path, sha256 } = file;
 	const { key, url } = packTarget(files, path, sha256);
 	const bucket = bucketFor("launcher");
-	const { bytes } = await fileOf(run);
 	await run.save({
 		launcherAt: run.row.launcherAt ?? new Date(),
 		// Listed by someone else: theirs, and never taken out by the undo.
-		packOwned: run.row.packOwned || !fileAt(files, path),
+		[file.ownedField]: file.owned || !fileAt(files, path),
 	});
 	const put = await bucket.putNew(key, bytes, {
-		contentType: "audio/mpeg",
+		contentType:
+			file.type === "sound" ? "audio/mpeg" : "application/octet-stream",
 		owner: ownerOf(run.row),
 		sha256,
 	});
@@ -249,6 +284,17 @@ export const launcherStep = withFile(async (run) => {
 			throw takenBy("The launcher pack", path);
 		}
 		throw error;
+	}
+}
+
+export const launcherStep = withFile(async (run) => {
+	const files = await packFiles(LAUNCHER_PACK);
+	if (!files) {
+		throw new PublishWait(`There is no launcher pack "${LAUNCHER_PACK}".`);
+	}
+	for (const made of await filesOf(run)) {
+		// biome-ignore lint/performance/noAwaitInLoops: each one changes the same pack
+		await addToPack(run, files, made);
 	}
 	return done("Launchers download it with their next update.");
 });

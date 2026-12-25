@@ -35,6 +35,16 @@ const MOTIONS = [
 ] as const;
 
 const AFK = "AFK Sprite";
+/** Worn on the website: it has no preview in the game. */
+const BADGE = "Badge";
+
+/** What using the picture does, by where it is made. */
+const NOTES = {
+	designer: "It becomes the picture of your item.",
+	moving:
+		"Fills in the item's image with a still picture, and its file with the moving one.",
+	still: "Fills in the item's image and its file.",
+} as const;
 
 /** The sprite over a running Soldier, as the plugin hangs it there. */
 function HeadPreview({
@@ -117,10 +127,12 @@ function GamePreviews({
 }
 
 function SpriteEditor({
+	designer,
 	itemType,
 	onDone,
 	source,
 }: {
+	designer: boolean;
 	itemType: string;
 	onDone: (result: StudioResult) => void;
 	source: StudioSource;
@@ -130,7 +142,7 @@ function SpriteEditor({
 	const [size, setSize] = useState<SizeChoice>("256");
 	const lively = source.durationMs > 0;
 	const [motion, setMotion] = useState<"moving" | "still">(
-		lively ? "moving" : "still"
+		lively && !designer ? "moving" : "still"
 	);
 	const control = useCut(source, SPRITE_RULES);
 	const save = useStudioSave();
@@ -167,39 +179,47 @@ function SpriteEditor({
 				out={out}
 				source={source}
 			/>
-			<div className="grid gap-4 sm:grid-cols-2">
-				<Choices label="Size" onChange={setSize} options={SIZES} value={size} />
-				{lively ? (
+			{designer ? null : (
+				<div className="grid gap-4 sm:grid-cols-2">
 					<Choices
-						label="Motion"
-						onChange={(next) => {
-							// One frame may sit later than a cut can start.
-							control.change(clampSelection(cut, limits));
-							setMotion(next);
-						}}
-						options={MOTIONS}
-						value={motion}
+						label="Size"
+						onChange={setSize}
+						options={SIZES}
+						value={size}
 					/>
-				) : null}
-			</div>
+					{lively ? (
+						<Choices
+							label="Motion"
+							onChange={(next) => {
+								// One frame may sit later than a cut can start.
+								control.change(clampSelection(cut, limits));
+								setMotion(next);
+							}}
+							options={MOTIONS}
+							value={motion}
+						/>
+					) : null}
+				</div>
+			)}
 			{lively ? <CutRange control={control} oneFrame={!moving} /> : null}
-			<p className="text-muted-foreground text-xs">
-				Over a player's head, a larger size is drawn larger.
-			</p>
-			<GamePreviews
-				canvas={canvas}
-				itemType={itemType}
-				makeFile={still}
-				settings={JSON.stringify([crop, size, cut.start])}
-			/>
+			{designer ? null : (
+				<p className="text-muted-foreground text-xs">
+					Over a player's head, a larger size is drawn larger.
+				</p>
+			)}
+			{itemType === BADGE ? null : (
+				<GamePreviews
+					canvas={canvas}
+					itemType={itemType}
+					makeFile={still}
+					settings={JSON.stringify([crop, size, cut.start])}
+				/>
+			)}
 			<SaveBar
+				designer={designer}
 				disabled={finding}
 				make={make}
-				note={
-					moving
-						? "Fills in the item's image with a still picture, and its file with the moving one."
-						: "Fills in the item's image and its file."
-				}
+				note={NOTES[designer ? "designer" : motion]}
 				onUrls={([file = "", image = file]) => onDone({ file, image })}
 				save={save}
 			/>
@@ -207,22 +227,35 @@ function SpriteEditor({
 	);
 }
 
-/** An emote (also the game's spray) or an AFK sprite, from the player's own
- * picture, animated picture or short video. */
+/** An emote (also the game's spray), an AFK sprite or a badge, from the player's
+ * own picture, animated picture or short video. The Item Designer makes one
+ * still picture of a set size. */
 export function SpriteStudio({
+	designer = false,
 	itemType,
 	onDone,
 }: {
+	/** In the Item Designer, not in the form. */
+	designer?: boolean;
 	itemType: string;
 	onDone: (result: StudioResult) => void;
 }) {
 	return (
 		<StudioShell
-			hint="PNG, JPG, WebP or GIF up to 50 MB, or an MP4, WebM or MOV video up to 1 GB. The best 2 seconds of a video are picked for you."
-			takesVideo
+			hint={
+				designer
+					? "PNG, JPG, WebP or GIF up to 50 MB. It becomes one still, square picture. A see-through background stays see-through."
+					: "PNG, JPG, WebP or GIF up to 50 MB, or an MP4, WebM or MOV video up to 1 GB. The best 2 seconds of a video are picked for you."
+			}
+			takesVideo={!designer}
 		>
 			{(source) => (
-				<SpriteEditor itemType={itemType} onDone={onDone} source={source} />
+				<SpriteEditor
+					designer={designer}
+					itemType={itemType}
+					onDone={onDone}
+					source={source}
+				/>
 			)}
 		</StudioShell>
 	);

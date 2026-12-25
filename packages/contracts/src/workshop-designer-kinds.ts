@@ -28,6 +28,10 @@ import {
 	TITLE_SLOT_ID,
 } from "./player-titles";
 import { SITE_ITEM_TYPE } from "./site-items";
+import {
+	type DesignerPicture,
+	PICTURE_DESIGNER_KINDS,
+} from "./workshop-picture-kinds";
 
 export const DESIGNER_KIND_IDS = [
 	"name-tag",
@@ -60,6 +64,9 @@ export const DESIGNER_KIND_IDS = [
 	"nameplate",
 	"avatar-frame",
 	"name-style",
+	"trail",
+	"emote",
+	"badge",
 ] as const;
 export type DesignerKindId = (typeof DESIGNER_KIND_IDS)[number];
 
@@ -68,8 +75,8 @@ export type DesignerKindId = (typeof DESIGNER_KIND_IDS)[number];
  * text), two team colours, one colour, a sound, one line of plain text with
  * a colour (`text` is the game's rules for that line), a title (words with a
  * colour or a gradient, `title` is its rules), a paint (a colour or a
- * gradient), the look of a dead body, or a whole look for the website
- * (`piece`: which one, ./flair-piece).
+ * gradient), the look of a dead body, a whole look for the website (`piece`:
+ * which one, ./flair-piece), or a picture (./workshop-picture-kinds).
  */
 export type DesignerNeeds =
 	| "tag"
@@ -80,19 +87,21 @@ export type DesignerNeeds =
 	| "title"
 	| "paint"
 	| "ragdoll"
-	| "piece";
+	| "piece"
+	| "picture";
 
 export interface DesignerKind {
 	/**
 	 * What the item card draws: one of the drawings of `GeneratedItemArt`, a
-	 * Paint Can in its paint, the picture of a death ragdoll's look, or the
-	 * designed look itself.
+	 * Paint Can in its paint, the picture of a death ragdoll's look, the
+	 * designed look itself, or the picture the player made.
 	 */
 	art:
 		| "chat-dye"
 		| "music"
 		| "name-dye"
 		| "paint-can"
+		| "picture"
 		| "ragdoll"
 		| "site-look"
 		| "sound"
@@ -116,6 +125,8 @@ export interface DesignerKind {
 	/** Shortest clip in seconds (sound kinds). */
 	minSeconds?: number;
 	needs: DesignerNeeds;
+	/** How the game uses its picture (`needs: "picture"`). */
+	picture?: DesignerPicture;
 	/** Which look of the website it makes (`needs: "piece"`). */
 	piece?: PieceKind;
 	/** Loadout slot id; for sounds also the folder in the content pack. */
@@ -472,4 +483,5 @@ export const DESIGNER_KINDS: readonly DesignerKind[] = [
 		piece: "nameStyle",
 		slot: null,
 	},
+	...PICTURE_DESIGNER_KINDS,
 ];

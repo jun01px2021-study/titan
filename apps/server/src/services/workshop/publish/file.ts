@@ -1,23 +1,32 @@
-// The game file of an accepted item (#679): which one the item plays, and
+// The game files of an accepted item (#679): which one the item plays, and
 // the checks it has to pass before it goes anywhere. The path is built from
 // the item's kind and function and must be a sound in the item folder; the
 // bytes are the Item Designer's WAV (checked again here) made into an MP3.
+// A Trail or an Emote has a material and a texture: ./picture-file.ts.
 // Nothing else, no script and no program, can get through.
-import { createHash } from "node:crypto";
-
 import {
 	ITEM_KIND_BY_ID,
 	itemKindOf,
 	itemSoundPath,
 } from "@hype/contracts/staff-item-kinds";
 import { designerKind } from "@hype/contracts/workshop-designer";
-import { type mongoose, WorkshopUploadModel } from "@hype/db";
+import {
+	type mongoose,
+	type WorkshopPublishRow,
+	WorkshopUploadModel,
+} from "@hype/db";
 
 import { isSafeContentPath } from "../../content/manifest";
 import { uploadKey, uploadStorage } from "../upload-storage";
 import { LIVE, type UploadDoc } from "../uploads";
 import { parseDesignerWav, WavError } from "../wav";
 import { isMp3 } from "./encode";
+import { type GameFile, gameFile, sha256Of } from "./game-file";
+import {
+	gameMaterialPath,
+	isMaterialPath,
+	makePictureFiles,
+} from "./picture-file";
 import { PublishRefused, publishTargets } from "./targets";
 
 const ITEM_SOUND =
@@ -29,11 +38,6 @@ interface ItemRef {
 	type?: string | null;
 }
 
-export interface GameFile {
-	bytes: Uint8Array<ArrayBuffer>;
-	sha256: string;
-}
-
 const kindOf = (item: ItemRef) =>
 	itemKindOf(item.type ?? "", item.function ?? "");
 
@@ -43,14 +47,18 @@ export function gameSoundPath(item: ItemRef): string | null {
 	return path ? `sound/${path}` : null;
 }
 
-/** The item shows a sprite or material; the Workshop takes no such files. */
+/** The file an item names that this job can make; null without one. */
+export const madeFilePath = (
+	item: ItemRef,
+	row: Pick<WorkshopPublishRow, "picture">
+): string | null =>
+	gameSoundPath(item) ?? (row.picture ? gameMaterialPath(item) : null);
+
+/** The item shows a sprite or material: staff add one that was not made here. */
 export function needsArtFile(item: ItemRef): boolean {
 	const { input } = ITEM_KIND_BY_ID[kindOf(item)];
 	return input === "sprite" || input === "material";
 }
-
-const sha256Of = (bytes: Uint8Array): string =>
-	createHash("sha256").update(bytes).digest("hex");
 
 async function uploadedWav(
 	uploadId: mongoose.Types.ObjectId
@@ -83,7 +91,7 @@ async function uploadedWav(
 }
 
 /** The checked MP3 for `path`, made from the submission's upload. */
-export async function makeGameFile(
+async function makeSoundFile(
 	path: string,
 	uploadId: mongoose.Types.ObjectId | null
 ): Promise<GameFile> {
@@ -101,5 +109,15 @@ export async function makeGameFile(
 	if (!isMp3(bytes) || bytes.length > MAX_MP3_BYTES) {
 		throw new PublishRefused("The sound did not convert to a usable MP3.");
 	}
-	return { bytes, sha256: sha256Of(bytes) };
+	return gameFile(path, bytes);
+}
+
+/** The checked files of an item, the one at `path` first. */
+export async function makeGameFiles(
+	path: string,
+	{ picture, uploadId }: Pick<WorkshopPublishRow, "picture" | "uploadId">
+): Promise<GameFile[]> {
+	return isMaterialPath(path)
+		? await makePictureFiles(path, picture)
+		: [await makeSoundFile(path, uploadId)];
 }

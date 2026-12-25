@@ -25,6 +25,8 @@ import {
 	type DesignerKindId,
 	designerKind,
 	designFunction,
+	isLookKind,
+	soundFunctionName,
 } from "@hype/contracts/workshop-designer";
 import type { DesignInput } from "@hype/contracts/workshop-designs";
 import {
@@ -53,6 +55,13 @@ export type PieceDrafts = {
 	[Kind in PieceKind]: Extract<FlairPiece, { kind: Kind }>;
 };
 
+/** A picture the player made and uploaded, for a Trail, an Emote or a Badge. */
+export interface MadePicture {
+	/** The upload's id, which the submission sends. */
+	id: string;
+	url: string;
+}
+
 export interface DesignState {
 	/** Name Tag: shown after the name. */
 	afterName: boolean;
@@ -74,6 +83,8 @@ export interface DesignState {
 	nameInk: string[];
 	/** Paint Can: "RRGGBB" or a gradient spec, like `titleSpec`. */
 	paintSpec: string;
+	/** The picture of each kind that is one, kept while another is open. */
+	pictures: Partial<Record<DesignerKindId, MadePicture>>;
 	/** Looks of the website, each kept while another kind is open. */
 	pieces: PieceDrafts;
 	/** Item quality (the workshop's rarity). */
@@ -114,6 +125,7 @@ export const INITIAL_DESIGN: DesignState = {
 	// The colours PIECE_START.nameStyle is made of.
 	nameInk: ["#4fe3d0", "#3a7bd5"],
 	paintSpec: "sweep 6 FF6A3D FFB347 FFE08A",
+	pictures: {},
 	pieces: PIECE_START,
 	quality: "Rare",
 	tagColors: [],
@@ -187,6 +199,20 @@ function lookOfKind(state: DesignState, kind: DesignerKind): string {
 	return kind.needs === "ragdoll" ? state.look : "";
 }
 
+/* --------------------------------- pictures -------------------------------- */
+
+const UPLOAD_ID = /([0-9a-f]{32})\.webp$/;
+
+/** The upload behind an address of the studio, or null when it is none. */
+export function uploadedPicture(url: string): MadePicture | null {
+	const id = UPLOAD_ID.exec(url)?.[1];
+	return id ? { id, url } : null;
+}
+
+/** What shows on the website only: its looks, and a Badge. */
+export const isSiteKind = (kind: DesignerKind): boolean =>
+	isLookKind(kind) || kind.picture?.folder === null;
+
 /* ---------------------------------- text ---------------------------------- */
 
 /** The line of the current text kind or title. */
@@ -256,6 +282,7 @@ export const previewValues = (
 	dyeRed: state.dyeRed,
 	gradient: kindGradient(state, kind),
 	look: lookOfKind(state, kind),
+	picture: state.pictures[kind.id]?.url ?? "",
 	tagAfterName: state.afterName,
 	tagText: designText(state, kind),
 });
@@ -347,10 +374,19 @@ export function designProblem(
 	if (kind.needs === "sound" && !hasSound) {
 		return "Choose a sound file first.";
 	}
+	if (kind.needs === "picture" && !state.pictures[kind.id]) {
+		return "Make a picture first.";
+	}
 	return itemNameOf(state, kind) ? null : "Give the item a name.";
 }
 
-/** The store item's `function` (sounds: once uploaded). */
+/** What the game files of a Trail or an Emote are called; "" without a picture. */
+function pictureFileName(state: DesignState, kind: DesignerKind): string {
+	const picture = state.pictures[kind.id];
+	return picture ? soundFunctionName(itemNameOf(state, kind), picture.id) : "";
+}
+
+/** The store item's `function` (sounds and pictures: once uploaded). */
 export const functionPreview = (
 	state: DesignState,
 	kind: DesignerKind
@@ -361,6 +397,7 @@ export const functionPreview = (
 		dyeRed: state.dyeRed,
 		gradient: kindGradient(state, kind),
 		look: lookOfKind(state, kind),
+		soundName: pictureFileName(state, kind),
 		text: designText(state, kind),
 	});
 
@@ -394,6 +431,8 @@ export function designInput(
 		Object.assign(input, paintInput(state, kind));
 	} else if (kind.needs === "ragdoll" || kind.needs === "piece") {
 		input.look = lookOfKind(state, kind);
+	} else if (kind.needs === "picture") {
+		input.picture = state.pictures[kind.id]?.id;
 	} else if (kind.needs === "color") {
 		input.color = state.color;
 	} else if (kind.needs === "team-colors") {

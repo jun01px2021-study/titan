@@ -26,9 +26,9 @@ import { priceCents } from "./submission-form-state";
 import { RARITIES } from "./types";
 
 /**
- * Name tags, dyes, chat lines, sounds and profile looks are made in the Item
- * Designer (/workshop/designer): this form links there, and says so when
- * editing one.
+ * Name tags, dyes, chat lines, sounds, trails, emotes, badges and profile
+ * looks are made in the Item Designer (/workshop/designer): this form links
+ * there, and says so when editing one.
  */
 function DesignerSection({
 	designed,
@@ -47,7 +47,8 @@ function DesignerSection({
 			<FormSection step={5} title="Item Designer">
 				<p className="text-sm">
 					This item was made in the Item Designer. Its design (text, colours,
-					sound) stays as it is: this form changes everything around it.
+					sound, picture) stays as it is: this form changes everything around
+					it.
 				</p>
 			</FormSection>
 		);
@@ -58,7 +59,8 @@ function DesignerSection({
 	return (
 		<FormSection step={5} title="Item Designer">
 			<p className="text-sm">
-				A {kind.label} is made in the Item Designer, with a live preview
+				This item type ({kind.label}) is made in the Item Designer, with a live
+				preview
 				{isSoundKind(kind) ? " and the song cut to length for you" : ""}.
 				{placed ? " It cannot be submitted from this form." : ""}
 			</p>
@@ -80,16 +82,6 @@ const STUDIO: Readonly<
 		hint: "Make it here from a picture, a GIF or a short video. This fills in the image and the file.",
 		label: "Make the sprite",
 		tool: "sprite",
-	},
-	Emote: {
-		hint: "Make it here from a picture, a GIF or a short video, and see it on a wall. This fills in the image and the file.",
-		label: "Make the emote",
-		tool: "sprite",
-	},
-	Trail: {
-		hint: "Make it here from a picture: set its colour and pattern, and see it move. This fills in the image and the file.",
-		label: "Make the trail",
-		tool: "trail",
 	},
 };
 

@@ -77,7 +77,7 @@ describe("POST /uploads/audio", () => {
 		const json = await call("POST", "/uploads/audio", user, { kind: "rem" });
 		expect(json.status).toBe(400);
 		expect(json.code).toBe("VALIDATION_ERROR");
-		expect((await upload(user, tone(1), "trail")).code).toBe(
+		expect((await upload(user, tone(1), "no-such-kind")).code).toBe(
 			"VALIDATION_ERROR"
 		);
 	});
@@ -91,6 +91,7 @@ describe("POST /uploads/audio", () => {
 			[tone(1, 440, 48_000), "battle-call", "WAV_SAMPLE_RATE", 422],
 			[tone(6), "battle-call", "WAV_TOO_LONG", 422],
 			[tone(1), "name-tag", "NOT_A_SOUND_KIND", 422],
+			[tone(1), "trail", "NOT_A_SOUND_KIND", 422],
 			[tone(0.1), "medic-cry", "WAV_TOO_SHORT", 422],
 		];
 		for (const [bytes, kind, code, status] of refused) {

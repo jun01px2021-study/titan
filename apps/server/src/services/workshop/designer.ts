@@ -23,6 +23,7 @@ import {
 	designFunction,
 	isLookKind,
 	isPaintKind,
+	isPictureKind,
 	isRagdollKind,
 	isSoundKind,
 	isTitleKind,
@@ -58,6 +59,7 @@ import {
 	type ObjectId,
 	WorkshopError,
 } from "./common";
+import { designedPicture, designPictureUrl } from "./design-picture";
 import { designedLook } from "./design-piece";
 import {
 	blankDesign as blank,
@@ -170,7 +172,7 @@ function designedRagdoll(kind: DesignerKind, input: DesignInput): DesignRecord {
 	return { ...blank(kind.id), look: input.look };
 }
 
-/** The design of a kind without a sound or a look, from the designer's input. */
+/** The design of a kind without a sound, a look or a picture, from the designer's input. */
 function designedRecord(kind: DesignerKind, input: DesignInput): DesignRecord {
 	switch (kind.needs) {
 		case "tag":
@@ -246,15 +248,20 @@ function designedName(
 		: itemName;
 }
 
-const fieldsFor = (
+function fieldsFor(
 	kind: DesignerKind,
 	record: DesignRecord,
 	itemName: string
-): DesignFields => ({
-	itemFunction: designFunction(kind, valuesOf(record)),
-	itemName: designedName(kind, record, itemName),
-	itemType: kind.itemType,
-});
+): DesignFields {
+	// The picture of a Trail, an Emote or a Badge is the item's own.
+	const itemImage = designPictureUrl(record.picture);
+	return {
+		itemFunction: designFunction(kind, valuesOf(record)),
+		itemName: designedName(kind, record, itemName),
+		itemType: kind.itemType,
+		...(itemImage ? { itemImage } : {}),
+	};
+}
 
 /**
  * Colour items sent with the old colour fields (`nametagColor`,
@@ -293,10 +300,26 @@ function legacyRecord(source: DesignSource): DesignRecord | null {
 	return color ? { ...blank(kind.id), color } : null;
 }
 
+/** The design of a kind without a sound, whatever it is made from. */
+async function silentRecord(
+	actor: Actor,
+	kind: DesignerKind,
+	input: DesignInput,
+	itemName: string
+): Promise<DesignRecord> {
+	if (isLookKind(kind)) {
+		return await designedLook(actor, kind, input);
+	}
+	return isPictureKind(kind)
+		? await designedPicture(actor, kind, input, itemName)
+		: designedRecord(kind, input);
+}
+
 /**
  * Plan the design of a new submission. Throws 422 when the designed item
  * is not complete (a tag without text, a dye without a colour, a sound
- * that is not the player's own unattached upload, a look that cannot be read).
+ * that is not the player's own unattached upload, a look that cannot be read, a
+ * picture that is not theirs).
  */
 export async function planNewDesign(
 	actor: Actor,
@@ -323,9 +346,7 @@ export async function planNewDesign(
 		throw invalid("MISSING_FIELDS", "Give the item a name");
 	}
 	if (kind.needs !== "sound") {
-		const record = isLookKind(kind)
-			? await designedLook(actor, kind, input)
-			: designedRecord(kind, input);
+		const record = await silentRecord(actor, kind, input, itemName);
 		return {
 			fields: fieldsFor(kind, record, itemName),
 			keepItemFunction: false,

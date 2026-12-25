@@ -3,7 +3,7 @@
 // balance changes with old and new, and community votes with their options and
 // answers. As a moderator, an admin and root, on a phone, a tablet and a
 // desktop, light and dark. Only on the demo site.
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import { encodeWavPcm16, sineWave } from "@hype/contracts/wav";
 import {
@@ -21,6 +21,8 @@ import {
 import { BASE_URL } from "../env";
 import { type Api, runId, type Session } from "../flows/helpers";
 import { SLOW, write } from "../social-proof/kit";
+import { MEDIA } from "../social-proof/picture-store";
+import { inDatabase } from "../two-step/kit";
 import { enter } from "./kit";
 import {
 	cardOf,
@@ -55,6 +57,9 @@ const DEMO_ITEMS = [
 	["mvm_ironworks", "map"],
 ] as const;
 
+const STAR =
+	'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><path fill="#ffb347" d="M128 12l34 78 84 8-64 56 19 83-73-44-73 44 19-83-64-56 84-8z"/></svg>';
+
 const titleOf = ({ label }: DesignerKind) => `Sample: ${label}`;
 
 /** A beep the kind takes, uploaded the way the Item Designer does. */
@@ -81,6 +86,39 @@ async function uploadSound(
 	return ((await res.json()) as { id: string }).id;
 }
 
+/** The row of an uploaded picture, as services/media/uploads.ts stores it. */
+const ADD_PICTURE = `
+	await db.MediaUploadModel.create({
+		animated: false,
+		bytes: 1000,
+		height: 256,
+		key: "uploads/" + process.env.PICTURE + ".webp",
+		type: "image/webp",
+		userId: user._id,
+		width: 256,
+	});
+`;
+
+/**
+ * A picture of the player's own. Only its row: the bucket of the walks has one
+ * port, and staff-gallery.spec.ts may be using it at the same time.
+ */
+function addPicture(key: string): string {
+	const id = randomBytes(16).toString("hex");
+	inDatabase("add a picture", ADD_PICTURE, { KEY: key, PICTURE: id });
+	return id;
+}
+
+/** The page gets a drawn star for every picture of `addPicture`. */
+const showPictures = (page: Page) =>
+	page.route(`${MEDIA}/uploads/**`, (route) =>
+		route.fulfill({
+			body: STAR,
+			contentType: "image/svg+xml",
+			headers: { "access-control-allow-origin": "*" },
+		})
+	);
+
 /** The demo data has the items with files; players send one of each design. */
 async function sendDesigns(browser: Browser): Promise<void> {
 	const players: Session[] = [];
@@ -90,6 +128,10 @@ async function sendDesigns(browser: Browser): Promise<void> {
 	}
 	for (const [at, { design, kind }] of SAMPLE_DESIGNS.entries()) {
 		const player = players[at % players.length] as Session;
+		const picture =
+			kind.needs === "picture"
+				? { picture: addPicture(SENDERS[at % SENDERS.length] as string) }
+				: {};
 		const sound = isSoundKind(kind)
 			? // Another note for each: the same file would be the same upload.
 				{ uploadId: await uploadSound(player, kind, 300 + 20 * at) }
@@ -97,7 +139,7 @@ async function sendDesigns(browser: Browser): Promise<void> {
 		await write(player.api, "POST", "/api/workshop/submissions", {
 			creator: true,
 			description: "Made in the Item Designer.",
-			designer: { ...design, ...sound },
+			designer: { ...design, ...picture, ...sound },
 			itemName: `Sample ${kind.label}`,
 			itemRarity: "Rare",
 			tags: ["Item Designer"],
@@ -169,6 +211,10 @@ async function seeItems(page: Page, role: StaffRole): Promise<string[]> {
 			if (kind.needs === "tag") {
 				await expect.soft(card.getByText(TAG_WORDS).first()).toBeVisible(SLOW);
 			}
+			if (kind.needs === "picture") {
+				const drawn = card.locator(`img[src^="${MEDIA}/uploads/"]`).first();
+				await expect.soft(drawn, title).toBeVisible(SLOW);
+			}
 			if (role === "mod") {
 				await shoot(page, `2002-mod-design-${kind.id}`, card);
 			}
@@ -211,6 +257,7 @@ for (const role of STAFF) {
 		test.setTimeout(25 * MINUTES);
 		const { reviewId } = await prepare(browser);
 		const { page } = await enter(browser, role);
+		await showPictures(page);
 		await page.goto(ITEMS);
 		const faults = await seeItems(page, role);
 		await seeBalance(page, role, reviewId);

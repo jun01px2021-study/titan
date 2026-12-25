@@ -14,6 +14,7 @@ import {
 	AUDIO_UPLOAD_PATH,
 	AUDIO_UPLOADS_PER_HOUR,
 	DESIGNER_KINDS,
+	isPictureKind,
 	isSoundKind,
 	isTextKind,
 	SOUND_SHORT_MAX_SECONDS,
@@ -64,6 +65,17 @@ describe("item designer docs", () => {
 		expect(row("Name Tag")).toContain(`**${TAG_COLOR_BYTES}**`);
 		expect(row("Name Paint")).toBeTruthy();
 		expect(row("Chat Paint")).toBeTruthy();
+	});
+
+	test("every kind that is one picture, with the picture's size", () => {
+		for (const kind of DESIGNER_KINDS.filter(isPictureKind)) {
+			expect([kind.label, row(kind.label)]).toEqual([
+				kind.label,
+				expect.stringContaining("picture"),
+			]);
+			const size = kind.picture?.size;
+			expect(page).toContain(`**${size} × ${size}** pixels`);
+		}
 	});
 
 	test("the game's word filter, palette and divider symbols, word for word", () => {

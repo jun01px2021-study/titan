@@ -25,6 +25,10 @@ export const ASSIST_HELP: Record<
 		example: "A sunset over Dustbowl, slowly moving",
 		fills: "the name, the colours and the description",
 	},
+	picture: {
+		example: "A rubber duck in a Demoman hat",
+		fills: "the name and the description. The picture is yours to make",
+	},
 	piece: {
 		example: "Gold and black, for a duelling Spy",
 		fills: "the name and the description. The look is yours to make",

@@ -11,7 +11,6 @@ import {
 import { ClipStudio } from "./clip-studio";
 import { SpriteStudio } from "./sprite-studio";
 import type { StudioResult, StudioTool } from "./studio-types";
-import { TrailStudio } from "./trail-studio";
 
 const ABOUT: Readonly<Record<StudioTool, { lead: string; title: string }>> = {
 	clip: {
@@ -21,10 +20,6 @@ const ABOUT: Readonly<Record<StudioTool, { lead: string; title: string }>> = {
 	sprite: {
 		lead: "Crop a picture, or cut a short video, to the size the game draws.",
 		title: "Make the sprite",
-	},
-	trail: {
-		lead: "Turn a picture into a trail, and see it run behind a player.",
-		title: "Make the trail",
 	},
 };
 
@@ -55,7 +50,6 @@ export function StudioDialog({
 				{tool === "sprite" ? (
 					<SpriteStudio itemType={itemType} onDone={onDone} />
 				) : null}
-				{tool === "trail" ? <TrailStudio onDone={onDone} /> : null}
 			</DialogContent>
 		</Dialog>
 	);

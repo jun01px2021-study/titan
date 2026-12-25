@@ -154,6 +154,23 @@ describe("itemPreviewKind", () => {
 		).toBe(false);
 		expect(spritePicture({ ...trail, image: null })).toBe(false);
 		expect(spritePicture({ ...emote, type: "Badge" })).toBe(false);
+		// Made in the Item Designer: its files carry the upload's last 6 digits.
+		const upload = `https://media.example.test/uploads/${"0".repeat(26)}ab12cd.webp`;
+		const designed = {
+			function: "ws_rubber_duck_ab12cd",
+			image: upload,
+			name: "Rubber Duck",
+			type: "Emote",
+		};
+		const path = "materials/Titan2/Content/Items/trail/ws_ab12cd.vmt";
+		expect(itemPreviewKind(designed)).toBe("emote");
+		expect(
+			itemPreviewKind({ ...designed, function: path, type: "Trail" })
+		).toBe("trail");
+		expect(spritePicture({ ...designed, function: "ws_duck_ffffff" })).toBe(
+			false
+		);
+		expect(spritePicture({ ...designed, type: "Badge" })).toBe(false);
 		const drawn = { ...emote, function: "SapperSmile" };
 		expect(
 			itemPreviewKind({ ...drawn, image: "art/items/emote-sappersmile.webp" })

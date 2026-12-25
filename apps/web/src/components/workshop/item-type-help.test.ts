@@ -15,8 +15,8 @@ describe("the item types of the submission form", () => {
 			const sentHere = formDecisionOf(type) !== null;
 			expect([type, isMadeInDesigner(type)]).toEqual([type, !sentHere]);
 		}
-		expect(formDecisionOf("Trail")?.file?.required).toBe(true);
-		expect(formDecisionOf("Badge")?.file).toBeNull();
+		expect(formDecisionOf("AFK Sprite")?.file?.required).toBe(true);
+		expect(formDecisionOf("Badge")).toBeNull();
 		expect(isMadeInDesigner("Name Tag")).toBe(true);
 		expect(isMadeInDesigner("")).toBe(false);
 	});

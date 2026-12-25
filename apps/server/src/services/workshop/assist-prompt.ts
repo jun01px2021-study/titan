@@ -62,6 +62,8 @@ function fieldRules(kind: DesignerKind): string {
 			return "look: the one that fits the idea best.";
 		case "sound":
 			return "You cannot make the sound. Write the name and the description for the sound the player picks.";
+		case "picture":
+			return "You cannot draw the picture. Write the name and the description for the picture the player makes.";
 		case "piece":
 			return "You cannot draw the look. Write the name and the description for the look the player makes.";
 		default:

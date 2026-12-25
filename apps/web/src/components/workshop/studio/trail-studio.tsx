@@ -139,8 +139,9 @@ function TrailEditor({
 				from the game: each part of it fades in 1 second.
 			</p>
 			<SaveBar
+				designer
 				make={async ({ signal }) => [await make(signal)]}
-				note="Fills in the item's image and its file."
+				note="It becomes the picture of your item, and the trail in the game is made from it."
 				onUrls={([image = ""]) => onDone({ file: image, image })}
 				save={save}
 			/>
@@ -148,7 +149,7 @@ function TrailEditor({
 	);
 }
 
-/** A trail's texture from the player's own picture. */
+/** A trail's texture from the player's own picture, for the Item Designer. */
 export function TrailStudio({
 	onDone,
 }: {

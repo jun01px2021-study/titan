@@ -28,6 +28,13 @@ export type WorkshopPublishSteps = Record<
 	WorkshopPublishStep
 >;
 
+/** The second file of a Trail or an Emote (#1630). */
+export interface WorkshopPublishTexture {
+	entryId: Types.ObjectId;
+	packOwned: boolean;
+	sha256: string;
+}
+
 /** One row, as `.lean<WorkshopPublishRow>()` reads it. */
 export interface WorkshopPublishRow {
 	_id: Types.ObjectId;
@@ -40,11 +47,15 @@ export interface WorkshopPublishRow {
 	open: boolean;
 	packOwned: boolean;
 	path: string;
+	/** The media upload its material and texture are made from, or "". */
+	picture: string;
 	requestedAt: Date;
 	retired: boolean;
 	sha256: string;
 	steps: WorkshopPublishSteps;
 	submissionId: Types.ObjectId;
+	/** The texture next to the material at `path`. */
+	texture: WorkshopPublishTexture | null;
 	uploadId: Types.ObjectId | null;
 	wanted: "published" | "removed";
 }
@@ -59,6 +70,18 @@ const stepSchema = new Schema(
 			enum: WORKSHOP_PUBLISH_STATES,
 			type: String,
 		},
+	},
+	{ _id: false }
+);
+
+/** The second file of a Trail or an Emote: its path is the material's, .vtf. */
+const textureSchema = new Schema(
+	{
+		/** Its entry in the game servers' file list (the material has the row's id). */
+		entryId: { required: true, type: ObjectId },
+		/** The launcher pack's entry for it was added by this row. */
+		packOwned: { default: false, type: Boolean },
+		sha256: { required: true, type: String },
 	},
 	{ _id: false }
 );
@@ -82,11 +105,13 @@ const workshopPublishSchema = new Schema(
 		packOwned: { default: false, type: Boolean },
 		/** The game file, relative to tf/ ("" = none published here). */
 		path: { default: "", type: String },
+		/** The picture its sprite is made from (a media upload's id); "" without. */
+		picture: { default: "", type: String },
 		/** The last accept, removal or retry: a run for an older one stops. */
 		requestedAt: { required: true, type: Date },
 		/** The removal retired the store item (another accept restores it). */
 		retired: { default: false, type: Boolean },
-		/** SHA-256 of the game file (the MP3 made from the upload). */
+		/** SHA-256 of the game file (the MP3 or the material made from the upload). */
 		sha256: { default: "", type: String },
 		steps: Object.fromEntries(
 			WORKSHOP_PUBLISH_STEPS.map((id) => [
@@ -100,6 +125,8 @@ const workshopPublishSchema = new Schema(
 			type: ObjectId,
 			unique: true,
 		},
+		/** The texture next to the material at `path`; null without one. */
+		texture: { default: null, type: textureSchema },
 		/** The attached sound; null for an item without a file. */
 		uploadId: { default: null, ref: "WorkshopUpload", type: ObjectId },
 		wanted: {

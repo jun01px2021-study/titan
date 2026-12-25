@@ -59,8 +59,9 @@ describe("item types sent with the normal form", () => {
 				form?.file?.required ? "ITEM_FILE_REQUIRED" : "",
 			]);
 		}
-		expect(codeOf("Trail", { file: "" })).toBe("ITEM_FILE_REQUIRED");
-		expect(codeOf("Badge", { file: "" })).toBe("");
+		expect(codeOf("AFK Sprite", { file: "" })).toBe("ITEM_FILE_REQUIRED");
+		// Made in the Item Designer, which has the picture itself.
+		expect(codeOf("Badge", { file: "", itemImage: "" })).toBe("");
 	});
 
 	test("no type, an unknown one and a closed one are refused", () => {

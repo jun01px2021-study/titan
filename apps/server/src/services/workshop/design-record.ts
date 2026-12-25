@@ -26,6 +26,8 @@ export interface DesignSource {
 /** Submission fields a design decides. */
 export interface DesignFields {
 	itemFunction?: string;
+	/** Only of a kind whose picture is the design. */
+	itemImage?: string;
 	itemName?: string;
 	itemType?: string;
 }
@@ -40,6 +42,8 @@ export interface DesignRecord {
 	kind: DesignerKindId;
 	/** A Death Ragdoll's look, or the id of a designed one ("plate-made:1..."), else empty. */
 	look: string;
+	/** The id of a Trail's, an Emote's or a Badge's picture, else empty. */
+	picture: string;
 	soundName: string;
 	tagAfterName: boolean;
 	/** A Name Tag's text, the one line of a text kind or a title's words. */
@@ -65,6 +69,7 @@ export const blankDesign = (kind: DesignerKindId): DesignRecord => ({
 	gradient: "",
 	kind,
 	look: "",
+	picture: "",
 	soundName: "",
 	tagAfterName: false,
 	tagText: "",
@@ -92,6 +97,7 @@ export const recordOf = (doc: DesignDoc): DesignRecord => ({
 	gradient: doc.gradient ?? "",
 	kind: doc.kind as DesignerKindId,
 	look: doc.look ?? "",
+	picture: doc.picture ?? "",
 	soundName: doc.soundName ?? "",
 	tagAfterName: Boolean(doc.tagAfterName),
 	tagText: doc.tagText ?? "",

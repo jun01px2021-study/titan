@@ -10,7 +10,7 @@ import type { StaffItemSaveInput } from "@hype/contracts/staff-items";
 import { acceptedItemImage } from "@hype/contracts/workshop-item-image";
 import { mongoose, WorkshopSubmissionModel } from "@hype/db";
 
-import { requestPublish, uploadOf } from "../../workshop/publish/request";
+import { filesOf, requestPublish } from "../../workshop/publish/request";
 import { acceptSubmission } from "../../workshop/submissions";
 import type { ItemActor } from "./audit";
 import { checkNewStaffItem, createStaffItem } from "./mutations";
@@ -153,7 +153,7 @@ async function publishAgain(
 		heldPrice: null,
 		itemId,
 		submissionId,
-		uploadId: await uploadOf(submissionId),
+		...(await filesOf(submissionId)),
 	});
 	await giveCreatorCopy(session, submissionId);
 }

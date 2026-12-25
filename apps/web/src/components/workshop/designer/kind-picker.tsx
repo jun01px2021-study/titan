@@ -5,6 +5,7 @@ import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import {
 	AudioLinesIcon,
+	AwardIcon,
 	BadgeIcon,
 	BoneIcon,
 	CircleUserRoundIcon,
@@ -30,9 +31,11 @@ import {
 	SeparatorVerticalIcon,
 	ShieldIcon,
 	SkullIcon,
+	SmileIcon,
 	TagIcon,
 	TrophyIcon,
 	TypeIcon,
+	WindIcon,
 	WrenchIcon,
 	ZapIcon,
 } from "lucide-react";
@@ -45,6 +48,7 @@ import { kindGroups } from "./kind-search";
 /** One icon per kind: a new kind does not compile without one. */
 const KIND_ICON: Record<DesignerKindId, LucideIcon> = {
 	"avatar-frame": CircleUserRoundIcon,
+	badge: AwardIcon,
 	"battle-call": MegaphoneIcon,
 	"building-title": HammerIcon,
 	"charge-reaction": ShieldIcon,
@@ -55,6 +59,7 @@ const KIND_ICON: Record<DesignerKindId, LucideIcon> = {
 	"death-cry": GhostIcon,
 	"death-ragdoll": BoneIcon,
 	"dispenser-theme": AudioLinesIcon,
+	emote: SmileIcon,
 	"gravestone-message": CrossIcon,
 	"hud-title": ScanTextIcon,
 	"join-message": LogInIcon,
@@ -72,6 +77,7 @@ const KIND_ICON: Record<DesignerKindId, LucideIcon> = {
 	"spectator-tag": EyeIcon,
 	"taunt-reaction": MusicIcon,
 	title: BadgeIcon,
+	trail: WindIcon,
 	"ubercharge-reaction": FlameIcon,
 	"upgrade-music": WrenchIcon,
 };

@@ -16,10 +16,12 @@ import {
 	designProblem,
 	functionPreview,
 	INITIAL_DESIGN,
+	isSiteKind,
 	itemNameOf,
 	lookId,
 	openedPiece,
 	previewValues,
+	uploadedPicture,
 	withPiece,
 } from "./designer-state";
 
@@ -137,6 +139,51 @@ describe("paint cans and death ragdolls in the designer", () => {
 			kind: "death-ragdoll",
 			look: "Gold",
 		});
+	});
+});
+
+describe("kinds that are one picture", () => {
+	const id = `${"0".repeat(26)}ab12cd`;
+	const url = `https://media.example.test/uploads/${id}.webp`;
+
+	test("the studio's address holds the upload the design is sent with", () => {
+		expect(uploadedPicture(url)).toEqual({ id, url });
+		expect(uploadedPicture("https://media.example.test/a.webp")).toBeNull();
+		expect(uploadedPicture("")).toBeNull();
+	});
+
+	test("a trail and an emote need a picture, and name their files after it", () => {
+		const paths = {
+			emote: "ws_test_ab12cd",
+			trail: "materials/Titan2/Content/Items/trail/ws_test_ab12cd.vmt",
+		};
+		for (const kindId of ["emote", "trail"] as const) {
+			const kind = designerKind(kindId);
+			const empty = textState({ kindId });
+			expect(designProblem(empty, kind, false)).toBe("Make a picture first.");
+			expect(functionPreview(empty, kind)).toBe("");
+			const made = textState({ kindId, pictures: { [kindId]: { id, url } } });
+			expect(designProblem(made, kind, false)).toBeNull();
+			expect(functionPreview(made, kind)).toBe(paths[kindId]);
+			expect(previewValues(made, kind).picture).toBe(url);
+			expect(designInput(made, null)).toEqual({ kind: kindId, picture: id });
+			expect(isSiteKind(kind)).toBe(false);
+		}
+	});
+
+	test("a badge has no function and shows on the website", () => {
+		const badge = designerKind("badge");
+		const state = textState({
+			kindId: "badge",
+			pictures: { badge: { id, url } },
+		});
+		expect(functionPreview(state, badge)).toBe("");
+		expect(isSiteKind(badge)).toBe(true);
+		expect(designProblem({ ...state, itemName: "" }, badge, false)).toBe(
+			"Give the item a name."
+		);
+		// The picture of one kind is not the picture of another.
+		expect(previewValues(state, designerKind("emote")).picture).toBe("");
 	});
 });
 

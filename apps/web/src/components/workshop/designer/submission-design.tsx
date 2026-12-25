@@ -7,7 +7,6 @@ import {
 	designerKind,
 	designFunction,
 	gameSoundFile,
-	isLookKind,
 	isSoundKind,
 	isTextKind,
 	isTitleKind,
@@ -30,7 +29,7 @@ import { roleOf } from "@/lib/staff-role";
 import { placementQuery } from "../destination-picker";
 import type { WorkshopDetail } from "../types";
 import { DesignPreview } from "./design-preview";
-import { artColorOf } from "./designer-state";
+import { artColorOf, isSiteKind } from "./designer-state";
 import { DesignItemCard } from "./item-card";
 
 // Only sound submissions play audio, so the player (waveform, WAV reading)
@@ -65,7 +64,7 @@ function Row({
 
 /** What stands over the item: how a player gets to know it. */
 function headingOf(kind: DesignerKind): string {
-	if (isLookKind(kind)) {
+	if (isSiteKind(kind)) {
 		return "On the website";
 	}
 	return isSoundKind(kind) ? "Listen" : "As the game shows it";
@@ -206,6 +205,7 @@ export function SubmissionDesign({
 					kind={kind}
 					look={design.look}
 					name={name}
+					picture={design.picture}
 					quality={submission.itemRarity || "Common"}
 					text={design.tagText}
 				/>

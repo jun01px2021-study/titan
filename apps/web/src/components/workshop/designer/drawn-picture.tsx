@@ -13,6 +13,7 @@ import {
 } from "react";
 import { uploadPicture } from "@/lib/media-upload";
 
+import type { PreviewValues } from "./design-preview";
 import {
 	artColorOf,
 	cardNameOf,
@@ -57,6 +58,20 @@ function loadPicture(
 		image.onerror = () => resolve(null);
 		image.src = src;
 	});
+}
+
+/** The address of what stands in the middle of the drawing, if anything. */
+function middleOf(
+	kind: DesignerKind,
+	state: DesignState,
+	{ look, picture }: Pick<PreviewValues, "look" | "picture">
+): string | null {
+	if (kind.needs === "picture") {
+		return picture || null;
+	}
+	return kind.needs === "ragdoll"
+		? `/${deathRagdollImage(state.look)}`
+		: piecePicture(look);
 }
 
 /** What a drawing waits for: the site's font, and its picture. */
@@ -106,10 +121,7 @@ export function DrawnPicture({
 		kind,
 		look: values.look,
 		name: cardNameOf(state, kind),
-		picture:
-			kind.needs === "ragdoll"
-				? `/${deathRagdollImage(state.look)}`
-				: piecePicture(values.look),
+		picture: middleOf(kind, state, values),
 		quality: state.quality,
 		samples,
 		text: designText(state, kind),

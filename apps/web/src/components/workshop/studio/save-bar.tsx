@@ -8,17 +8,31 @@ import type { MakeFiles, StudioSave } from "./use-studio-save";
 
 const STEP_WORDS = { making: "Making the file", sending: "Uploading" } as const;
 
+const FORM_WORDS = {
+	off: "Uploads are not available right now. Save the file, put it on a host you use and paste its link in the form.",
+	use: "Use in my submission",
+} as const;
+
+/** In the Item Designer the picture is the item, and only an upload will do. */
+const DESIGNER_WORDS = {
+	off: "Uploads are not available right now, so the picture cannot be used. You can save it and use it later.",
+	use: "Use this picture",
+} as const;
+
 /** The studio's last step: use the file in the submission, or keep it. */
 export function SaveBar({
+	designer = false,
 	disabled = false,
 	make,
 	note,
 	onUrls,
 	save,
 }: {
+	/** In the Item Designer, not in the form. */
+	designer?: boolean;
 	disabled?: boolean;
 	make: MakeFiles;
-	/** What using it changes in the form. */
+	/** What using it changes. */
 	note: string;
 	onUrls: (urls: string[]) => void;
 	save: StudioSave;
@@ -26,10 +40,8 @@ export function SaveBar({
 	const { busy, state, uploads } = save;
 	const working =
 		state.step === "making" || state.step === "sending" ? state : null;
-	const text =
-		uploads === false
-			? "Uploads are not available right now. Save the file, put it on a host you use and paste its link in the form."
-			: note;
+	const words = designer ? DESIGNER_WORDS : FORM_WORDS;
+	const text = uploads === false ? words.off : note;
 	return (
 		<div className="grid gap-3 border-t pt-4">
 			{working ? (
@@ -71,7 +83,7 @@ export function SaveBar({
 						onClick={() => save.send(make, onUrls)}
 						type="button"
 					>
-						Use in my submission
+						{words.use}
 					</Button>
 				)}
 			</div>

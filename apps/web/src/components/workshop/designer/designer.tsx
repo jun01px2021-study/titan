@@ -34,6 +34,7 @@ import {
 	EDITOR_ID,
 	functionPreview,
 	INITIAL_DESIGN,
+	isSiteKind,
 	itemNameOf,
 	namesItself,
 	previewValues,
@@ -71,6 +72,11 @@ const PieceEditor = dynamic(
 	() => import("./piece-editor").then((m) => m.PieceEditor),
 	{ loading: () => <Skeleton className="h-96" />, ssr: false }
 );
+// The studio that makes the picture of a trail, an emote and a badge.
+const PictureEditor = dynamic(
+	() => import("./picture-editor").then((m) => m.PictureEditor),
+	{ loading: () => <Skeleton className="h-96" />, ssr: false }
+);
 const MyPieces = dynamic(() => import("./my-pieces").then((m) => m.MyPieces), {
 	loading: () => <Skeleton className="h-24" />,
 	ssr: false,
@@ -81,7 +87,7 @@ const PANEL = "rounded-xl bg-card p-4 sm:p-5";
 
 /** What stands over the preview: where the item shows. */
 function previewHeading(kind: DesignerKind): string {
-	if (isLookKind(kind)) {
+	if (isSiteKind(kind)) {
 		return "On the website";
 	}
 	return kind.needs === "sound" ? "Your item" : "As the game shows it";
@@ -111,6 +117,16 @@ function Editor({
 			return <NameDyeEditor kind={kind} state={state} update={update} />;
 		case "color":
 			return <ChatDyeEditor kind={kind} state={state} update={update} />;
+		case "picture":
+			// Each kind starts with its own file and settings.
+			return (
+				<PictureEditor
+					key={kind.id}
+					kind={kind}
+					state={state}
+					update={update}
+				/>
+			);
 		case "piece":
 			return <PieceEditor kind={kind} state={state} update={update} />;
 		default:
@@ -171,6 +187,7 @@ export function ItemDesigner({
 			kind={kind}
 			look={values.look}
 			name={cardNameOf(state, kind)}
+			picture={values.picture}
 			quality={state.quality}
 			text={values.tagText}
 		/>
@@ -231,6 +248,11 @@ export function ItemDesigner({
 									The sound file in the game is named after it.
 								</p>
 							) : null}
+							{kind.picture?.folder ? (
+								<p className="text-muted-foreground text-xs">
+									Its files in the game are named after it.
+								</p>
+							) : null}
 						</div>
 					)}
 					{isSound ? (
@@ -257,7 +279,7 @@ export function ItemDesigner({
 						<dl className="min-w-40 flex-1 space-y-2 text-sm">
 							<div>
 								<dt className="text-muted-foreground text-xs">
-									{isLook ? "Where it shows" : "In the game"}
+									{isSiteKind(kind) ? "Where it shows" : "In the game"}
 								</dt>
 								<dd>{kind.game}</dd>
 							</div>
