@@ -64,6 +64,7 @@ describe("textPropOf", () => {
 		const rarities = ["Common", "Uncommon", "Rare", "Epic", "Legendary"];
 		expect(new Set(rarities.map(stone)).size).toBe(rarities.length);
 		expect(stone("Mythic")).toBe("gravestone-legendary");
+		expect(stone("Iconic")).toBe("gravestone-legendary");
 		expect(stone()).toBe("gravestone-common");
 	});
 

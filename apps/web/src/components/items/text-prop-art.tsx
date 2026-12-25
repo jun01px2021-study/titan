@@ -145,7 +145,7 @@ const PROPS: Record<string, TextProp> = {
 	"Voice Line Message": BUBBLE,
 };
 
-/** The prop of an item type; a stone by its rarity, Mythic as Legendary. */
+/** The prop of an item type; a stone by its rarity, Mythic and Iconic as Legendary. */
 export function textPropOf(
 	type: string,
 	quality: string | null | undefined
@@ -154,10 +154,9 @@ export function textPropOf(
 		return PROPS[type] ?? null;
 	}
 	const rarity = quality?.trim().toLowerCase() ?? "";
+	const asLegendary = rarity === "mythic" || rarity === "iconic";
 	return (
-		(rarity === "mythic" ? STONES.legendary : STONES[rarity]) ??
-		STONES.common ??
-		null
+		(asLegendary ? STONES.legendary : STONES[rarity]) ?? STONES.common ?? null
 	);
 }
 
