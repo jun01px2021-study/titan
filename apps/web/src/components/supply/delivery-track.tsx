@@ -37,7 +37,7 @@ export function DeliveryTrack({
 		: {};
 	const [first] = order.items;
 	return (
-		<div aria-hidden className={cn("relative h-11", className)}>
+		<div aria-hidden className={cn("relative h-11 overflow-x-clip", className)}>
 			<div className="absolute inset-x-5.5 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-tint-strong">
 				<div
 					className={cn(

@@ -9,10 +9,15 @@ import { CHEMISTRY_RULES } from "@hype/contracts/chemistry-rules";
 import { plainText } from "@hype/contracts/colour-codes";
 import { Button } from "@hype/ui/components/button";
 import { useState } from "react";
+import {
+	GetCurrencyButton,
+	MissingNote,
+} from "@/components/commerce/swap/get-currency-button";
 import { AmountControl } from "@/components/core/amount-control";
 import { ConfirmDialog } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { CatalogPick, fromDef } from "@/components/items/picker/catalog-pick";
+import { useKeptChoices } from "@/hooks/use-kept-choices";
 import { useMe } from "@/hooks/use-me";
 import { mostAffordable } from "@/lib/amount";
 import { api } from "@/lib/api-client";
@@ -20,6 +25,13 @@ import { formatNumber } from "@/lib/format";
 import { toast } from "@/lib/toast";
 
 import { CHEMISTRY_KEY, useBuySet } from "./hooks";
+
+/** The item and how many sets, kept while the player gets gems (#2057). */
+interface SetChoices {
+	amount: number;
+	picked: ChemistryTarget | null;
+}
+const SET_PLACE = "chemistry-set";
 
 const { gems, rarity } = CHEMISTRY_RULES.shop;
 const priceOf = (sets: number) => `${formatNumber(gems * sets)} gems`;
@@ -46,6 +58,11 @@ export function BuySet() {
 	const balance = me?.balances.gems ?? 0;
 	const [amount, setAmount] = useState(1);
 	const [picked, setPicked] = useState<ChemistryTarget | null>(null);
+	useKeptChoices<SetChoices>(SET_PLACE, true, (kept) => {
+		setAmount(kept.amount ?? 1);
+		setPicked(kept.picked ?? null);
+	});
+	const missing = gems * amount - balance;
 	const buy = useBuySet((res: ChemistryPurchaseResult) => {
 		toast.success(
 			res.amount > 1
@@ -89,15 +106,16 @@ export function BuySet() {
 							onChange={setAmount}
 							value={amount}
 						/>
-						{balance < gems * amount ? (
-							<p className="w-full text-muted-foreground text-xs">
-								You have <CurrencyAmount amount={balance} currency="gems" />,
-								not enough for {amount > 1 ? `${amount} sets` : "a set"}.
-							</p>
+						{missing > 0 ? (
+							<MissingNote
+								amount={missing}
+								className="w-full text-muted-foreground text-xs"
+								currency="gems"
+								price={gems * amount}
+							/>
 						) : null}
 					</div>
 				}
-				confirmDisabled={balance < gems * amount}
 				confirmLabel={
 					amount > 1
 						? `Buy ${amount} for ${priceOf(amount)}`
@@ -107,6 +125,18 @@ export function BuySet() {
 					picked
 						? `${amount > 1 ? "Each set" : "It"} takes ${CHEMISTRY_RULES.copiesNeeded[rarity]} copies of ${plainText(picked.item.name)} (you own ${picked.owned} you can add) and gives one ${rarity} ${plainText(picked.item.name)}.`
 						: null
+				}
+				instead={
+					missing > 0 ? (
+						<GetCurrencyButton
+							amount={missing}
+							currency="gems"
+							keep={{
+								choices: { amount, picked } satisfies SetChoices,
+								place: SET_PLACE,
+							}}
+						/>
+					) : undefined
 				}
 				onConfirm={() => {
 					if (picked) {

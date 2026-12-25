@@ -27,6 +27,8 @@ export interface ConfirmDialogText {
 	destructive?: boolean;
 	/** The confirm button must be held down (for what can't be undone). */
 	hold?: boolean;
+	/** What to do first ("Get gems"), in place of a confirm that can't work. */
+	instead?: ReactNode;
 	title: ReactNode;
 }
 
@@ -42,6 +44,7 @@ export function ConfirmDialogView({
 	destructive = false,
 	finalFocus,
 	hold = false,
+	instead,
 	onConfirm,
 	open,
 	setOpen,
@@ -57,6 +60,23 @@ export function ConfirmDialogView({
 		setOpen(false);
 		onConfirm();
 	};
+	const button = hold ? (
+		<HoldButton
+			disabled={confirmDisabled}
+			onConfirm={confirm}
+			variant={destructive ? "destructive" : "default"}
+		>
+			{withCurrency(`Hold to ${confirmLabel.toLowerCase()}`)}
+		</HoldButton>
+	) : (
+		<AlertDialogAction
+			disabled={confirmDisabled}
+			onClick={confirm}
+			variant={destructive ? "destructive" : "default"}
+		>
+			{withCurrency(confirmLabel)}
+		</AlertDialogAction>
+	);
 	return (
 		<AlertDialog onOpenChange={setOpen} open={open}>
 			<AlertDialogContent finalFocus={finalFocus}>
@@ -71,23 +91,7 @@ export function ConfirmDialogView({
 				{body}
 				<AlertDialogFooter>
 					<AlertDialogCancel>Cancel</AlertDialogCancel>
-					{hold ? (
-						<HoldButton
-							disabled={confirmDisabled}
-							onConfirm={confirm}
-							variant={destructive ? "destructive" : "default"}
-						>
-							{withCurrency(`Hold to ${confirmLabel.toLowerCase()}`)}
-						</HoldButton>
-					) : (
-						<AlertDialogAction
-							disabled={confirmDisabled}
-							onClick={confirm}
-							variant={destructive ? "destructive" : "default"}
-						>
-							{withCurrency(confirmLabel)}
-						</AlertDialogAction>
-					)}
+					{instead ?? button}
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>

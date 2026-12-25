@@ -3,6 +3,10 @@
 import type { HireJobView, HireMine } from "@hype/contracts/hire";
 import { Button } from "@hype/ui/components/button";
 
+import {
+	GetCurrencyButton,
+	MissingNote,
+} from "@/components/commerce/swap/get-currency-button";
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { useNow } from "@/hooks/use-now";
@@ -26,40 +30,42 @@ function AnswerButtons({
 }) {
 	const answer = useAnswer(ask.id);
 	const iPay = sideOf(ask, steamId) === "hirer";
-	const short = iPay && mine.gems < ask.totalGems;
+	const missing = iPay ? Math.max(0, ask.totalGems - mine.gems) : 0;
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			{short ? (
-				<span className="text-destructive text-xs">
-					You don't have enough gems
-				</span>
-			) : null}
-			<ConfirmButton
-				body={
-					<DealSummary
-						feePercent={ask.feePercent}
-						minutes={ask.minutes}
-						pricePerMinute={ask.pricePerMinute}
-					/>
-				}
-				busy={answer.isPending}
-				confirmLabel="Accept"
-				description={
-					iPay
-						? "Titan takes the gems from you now and holds them until the job ends."
-						: "Titan takes the gems from the hirer now and holds them until the job ends."
-				}
-				disabled={late || short || mine.job !== null}
-				onConfirm={() => answer.mutate({ accept: true })}
-				title={
-					iPay
-						? `Hire ${ask.target.name}?`
-						: `Stand as a target for ${ask.hirer.name}?`
-				}
-				variant="default"
-			>
-				Accept
-			</ConfirmButton>
+			{missing > 0 ? (
+				<>
+					<MissingNote amount={missing} currency="gems" />
+					<GetCurrencyButton amount={missing} currency="gems" size="sm" />
+				</>
+			) : (
+				<ConfirmButton
+					body={
+						<DealSummary
+							feePercent={ask.feePercent}
+							minutes={ask.minutes}
+							pricePerMinute={ask.pricePerMinute}
+						/>
+					}
+					busy={answer.isPending}
+					confirmLabel="Accept"
+					description={
+						iPay
+							? "Titan takes the gems from you now and holds them until the job ends."
+							: "Titan takes the gems from the hirer now and holds them until the job ends."
+					}
+					disabled={late || mine.job !== null}
+					onConfirm={() => answer.mutate({ accept: true })}
+					title={
+						iPay
+							? `Hire ${ask.target.name}?`
+							: `Stand as a target for ${ask.hirer.name}?`
+					}
+					variant="default"
+				>
+					Accept
+				</ConfirmButton>
+			)}
 			<Button
 				busy={answer.isPending}
 				disabled={late}
