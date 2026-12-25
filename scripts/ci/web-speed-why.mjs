@@ -5,13 +5,16 @@
 // are in the built files, which code made the browser work out styles and
 // layout, what changed on the page's outermost parts (each such change can
 // style the whole page once more), what the largest paint was, and what moved
-// when the layout shifted. What it downloaded comes from web-speed-net.mjs.
+// when the layout shifted. What it downloaded comes from web-speed-net.mjs,
+// and why the styles were worked out again from web-speed-restyle.mjs.
 import { downloads, watchRequests } from "./web-speed-net.mjs";
+import { RESTYLE_CATEGORY, restyleLines } from "./web-speed-restyle.mjs";
 
 const CATEGORIES = [
 	"devtools.timeline",
 	"disabled-by-default-devtools.timeline",
 	"disabled-by-default-devtools.timeline.stack",
+	RESTYLE_CATEGORY,
 ];
 /** A task of the page longer than this blocks it, in microseconds. */
 const LONG_TASK = 50_000;
@@ -314,6 +317,7 @@ export async function watchLoad({ browser, cdp, page, title, visit }) {
 				({ at, by, count, ms, what }) =>
 					`| ${at.toFixed(1)} s | ${what} | ${by} | ${count} | ${ms.toFixed(0)} ms |`
 			),
+		...restyleLines(traceEvents, pageEvents(traceEvents)),
 		"",
 		"| Changed at | On the page's outermost parts |",
 		"| --- | --- |",

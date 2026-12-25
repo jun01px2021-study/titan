@@ -46,6 +46,7 @@ jobs:
             scripts/ci/web-speed.mjs
             scripts/ci/web-speed-why.mjs
             scripts/ci/web-speed-net.mjs
+            scripts/ci/web-speed-restyle.mjs
           sparse-checkout-cone-mode: false
       - name: Measure
         env:
@@ -57,5 +58,5 @@ jobs:
           mkdir -p /tmp/speed-run && cd /tmp/speed-run
           npm init -y > /dev/null
           npm install --no-audit --no-fund playwright-core@1.65.2 > /dev/null
-          cp "$GITHUB_WORKSPACE"/scripts/ci/web-speed.mjs "$GITHUB_WORKSPACE"/scripts/ci/web-speed-why.mjs "$GITHUB_WORKSPACE"/scripts/ci/web-speed-net.mjs .
+          cp "$GITHUB_WORKSPACE"/scripts/ci/web-speed*.mjs .
           HOME=/root node web-speed.mjs
