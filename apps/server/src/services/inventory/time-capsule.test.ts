@@ -127,7 +127,8 @@ describe("opening (#935)", () => {
 			row?.opensAt?.toISOString(),
 		]);
 		expect(await nextChestIds(owner.userId, 5)).toEqual([]);
-		expect(await ownCopy(capsule, owner.userId)).toEqual({
+		const userId = owner.userId as mongoose.Types.ObjectId;
+		expect(await ownCopy(capsule, userId)).toEqual({
 			action: null,
 			id: String(id),
 		});

@@ -162,16 +162,17 @@ describe("store.buddy (#935)", () => {
 		expect((await report(sim, refunded)).code).toBe("BUDDY_NOT_FOUND");
 	});
 
-	test("a second account of the same player is no buddy", async () => {
-		const sim = await setup();
-		const consumeEventId = await start(sim);
+	test("no other profile can belong to the same player", async () => {
+		await setup();
 		const me = await profileOf(A);
-		await ProfileModel.collection.updateOne(
-			{ steamId: B },
-			{ $set: { userId: me?.userId } }
-		);
-		expect((await report(sim, consumeEventId)).code).toBe("BUDDY_NOT_FOUND");
-		expect(await pct(sim, A)).toBe(0);
+		// The unique index keeps one profile per account, so a bond never pays one
+		// player twice.
+		await expect(
+			ProfileModel.collection.updateOne(
+				{ steamId: B },
+				{ $set: { userId: me?.userId } }
+			)
+		).rejects.toMatchObject({ code: 11_000 });
 	});
 
 	test("ends 3 hours after the use at the latest", async () => {
