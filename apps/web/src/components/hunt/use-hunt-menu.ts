@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api-client";
 
-import { showInMenu } from "./hunt-words";
+import { showInMenu } from "./hunt-in-menu";
 
 /** Every read of the hunt is under this key, the player's own cards too. */
 export const HUNT_KEY = ["hunt"] as const;

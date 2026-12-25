@@ -12,9 +12,6 @@ const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-/** How long the menu still leads to a hunt that is over. */
-export const WON_IN_MENU_MS = 14 * DAY;
-
 /** "2d 3h", "1h 20m" or "5:09" until `at`; null without a time or once it is past. */
 export function countdown(at: string | null, now: number): string | null {
 	const left = at ? Date.parse(at) - now : Number.NaN;
@@ -29,22 +26,6 @@ export function countdown(at: string | null, now: number): string | null {
 	}
 	const seconds = Math.ceil(left / SECOND);
 	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-/** Does the main menu lead to `hunt`? While it runs, and for two weeks after. */
-export function showInMenu(
-	hunt: Pick<HuntView, "endedAt" | "state"> | null | undefined,
-	now: number
-): boolean {
-	if (!hunt) {
-		return false;
-	}
-	if (hunt.state === "running") {
-		return true;
-	}
-	return (
-		hunt.endedAt !== null && now < Date.parse(hunt.endedAt) + WON_IN_MENU_MS
-	);
 }
 
 export type CardState = "found" | "hidden" | "out";

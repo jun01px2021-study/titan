@@ -1,26 +1,13 @@
 "use client";
 
-import type { StaffServerChoices } from "@hype/contracts/admin";
 import { Button } from "@hype/ui/components/button";
 import { Checkbox } from "@hype/ui/components/checkbox";
 import { RadioGroup, RadioGroupItem } from "@hype/ui/components/radio-group";
 import { Spinner } from "@hype/ui/components/spinner";
 import { cn } from "@hype/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { api } from "@/lib/api-client";
 
-import { SERVER_CHOICES_KEY } from "./server-scope";
-
-/** The servers and modes a ban or a grant can be limited to (mod+). */
-export function useServerChoices(enabled = true) {
-	return useQuery({
-		enabled,
-		queryFn: () => api.get<StaffServerChoices>("/api/admin/staff/servers"),
-		queryKey: SERVER_CHOICES_KEY,
-		staleTime: 60_000,
-	});
-}
+import { useServerChoices } from "./use-server-choices";
 
 const ROW =
 	"flex min-h-9 cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 hover:bg-tint has-data-disabled:cursor-not-allowed has-data-disabled:opacity-60";

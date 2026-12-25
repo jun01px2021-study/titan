@@ -25,7 +25,7 @@ import { formatNumber } from "@/lib/format";
 
 import { banState } from "./ban-state";
 import { isAllServers, scopeText } from "./server-scope";
-import { useServerChoices } from "./server-scope-picker";
+import { useServerChoices } from "./use-server-choices";
 
 type Detail = AdminUserDetail;
 

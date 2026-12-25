@@ -26,7 +26,7 @@ import { useId, useState } from "react";
 import { type FormErrors, useFormErrors } from "@/hooks/use-form-errors";
 import { formatUtcDate } from "@/lib/utc";
 
-import { useServerChoices } from "../people/server-scope-picker";
+import { useServerChoices } from "../people/use-server-choices";
 import { SimpleSelect } from "../simple-select";
 import {
 	type FigureDraft,

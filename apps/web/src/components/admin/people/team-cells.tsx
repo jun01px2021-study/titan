@@ -16,13 +16,13 @@ import { AdminRankBadge } from "@/components/admin-xp/rank-badge";
 
 import { dayCount, roleEnd } from "./people-format";
 import { scopeText } from "./server-scope";
-import { useServerChoices } from "./server-scope-picker";
 import {
 	immunitySummary,
 	parseStaffFlags,
 	staffFlagsSummary,
 } from "./sourcemod-flags";
 import { staffRightsName } from "./staff-presets";
+import { useServerChoices } from "./use-server-choices";
 
 /*
  * What the Team table (#1333) says about one staff member. The table's cells

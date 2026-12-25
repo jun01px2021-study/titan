@@ -3,14 +3,13 @@ import { describe, expect, test } from "bun:test";
 
 import { HUNT_CARDS, type HuntView } from "@hype/contracts/hunt";
 
+import { showInMenu, WON_IN_MENU_MS } from "./hunt-in-menu";
 import {
 	countdown,
 	endWords,
 	heldLine,
 	huntRules,
 	leavesTogether,
-	showInMenu,
-	WON_IN_MENU_MS,
 } from "./hunt-words";
 
 const NOW = Date.parse("2099-01-01T00:00:00.000Z");

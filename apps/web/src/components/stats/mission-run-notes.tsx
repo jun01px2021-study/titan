@@ -9,12 +9,9 @@ import type {
 	MissionPlayedOn,
 	MissionTimeRow,
 } from "@hype/contracts/mission-times";
-import { Button } from "@hype/ui/components/button";
+import dynamic from "next/dynamic";
 
-import { ReasonDialog } from "@/components/core/reason-dialog";
-import { useMarketAction } from "@/components/market/use-market-action";
 import { useMe } from "@/hooks/use-me";
-import { api } from "@/lib/api-client";
 import { roleOf } from "@/lib/staff-role";
 
 import { invalidText, modsText, versionText } from "./mission-times";
@@ -25,38 +22,10 @@ export type BoardRun = Omit<MissionTimeRow, "rank"> & {
 	rank: number | null;
 };
 
-function MarkRun({ id, valid }: { id: string; valid: boolean }) {
-	const mark = useMarketAction(
-		(reason: string, attempt) =>
-			api.post(
-				`/api/admin/mission-runs/${id}/valid`,
-				{ reason, valid },
-				attempt
-			),
-		{
-			success: () =>
-				valid
-					? "The run counts again. The records show it within a minute."
-					: "The run is invalid. The records show it within a minute.",
-		}
-	);
-	return (
-		<ReasonDialog
-			confirmLabel={valid ? "Mark valid" : "Mark invalid"}
-			description={
-				valid
-					? "It counts for the records, best times and star times again."
-					: "It stays saved, but no longer counts for the records, best times and star times. XP the players got for it stays theirs."
-			}
-			destructive={!valid}
-			onConfirm={(reason) => mark.mutate(reason)}
-			title={valid ? "Mark this run valid?" : "Mark this run invalid?"}
-			trigger={<Button busy={mark.isPending} size="xs" variant="ghost" />}
-		>
-			{valid ? "Mark valid" : "Mark invalid"}
-		</ReasonDialog>
-	);
-}
+/** Only staff load the button and its window. */
+const MarkRun = dynamic(() => import("./mark-run").then((m) => m.MarkRun), {
+	ssr: false,
+});
 
 export function RunNotes({
 	run,

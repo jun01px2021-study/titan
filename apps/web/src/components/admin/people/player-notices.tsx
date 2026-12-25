@@ -5,7 +5,7 @@ import type { AdminUserDetail } from "@hype/contracts/admin";
 import { formatViewerDateTime } from "@/lib/utc";
 
 import { scopeText } from "./server-scope";
-import { useServerChoices } from "./server-scope-picker";
+import { useServerChoices } from "./use-server-choices";
 
 function BanBox({ reason, title }: { reason?: string | null; title: string }) {
 	return (
