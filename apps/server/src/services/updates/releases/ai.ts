@@ -59,7 +59,7 @@ lines: at most ${MAX_PER_GROUP} in a group and at most 22 in total: choose what 
 
 Rules:
 - A player who reads a sentence must know at once what is different for them. If they would not, leave it out.
-- Say only what the lines say. Never add a change, number, name, date or reason that is not there. When you are not sure what a line means, leave it out.
+- Say only what the lines say. Never add a change, number, name, date or reason that is not there. When you are not sure what a line means, leave it out. A line often names a thing without saying what kind it is ("Deep Sea Lab is in the shop"): then write only its name, never a guess such as map, hat or theme.
 - Leave out everything a player cannot notice: tests, builds, code, files, settings of servers, documents, tools and pages for staff or moderators, work in progress, things not switched on yet, small layout corrections.
 - Leave out anything about security, cheating, exploits, abuse, duplicated items, leaks, bans or legal terms. Do not hint at it.
 - When lines change how a weapon works or how strong it is on the game servers (x1000, x10, MvM), always have the group "Weapons", also on a busy day: players feel it in every fight. Say on which servers, and name the weapon when a line does. Such a change is never too small, and it is not about cheating or abuse.
@@ -71,6 +71,7 @@ const REVIEW = `You check the daily update of a game community before it is publ
 
 An item is wrong when its text
 - says something its notes do not say: another change, number, name, date, reason or result;
+- says what kind of thing something is (a map, a hat, a theme) when its notes do not;
 - is about security, cheating, exploits, abuse, leaks or bans, or hints at it;
 - is about work players cannot notice, such as tests, code or tools for staff.
 Leaving a detail out, merging notes or using simpler words is not wrong. The title and the summary were written from all the notes together. A note that starts with "Launcher:" is about the desktop app.
