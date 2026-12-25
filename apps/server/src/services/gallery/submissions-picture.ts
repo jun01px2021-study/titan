@@ -31,7 +31,7 @@ const WIDTH_QUALITY = 80;
 
 export class GallerySubmissionError extends DomainError {
 	constructor(
-		status: 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 503,
+		status: 400 | 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 503,
 		code: string,
 		message: string
 	) {

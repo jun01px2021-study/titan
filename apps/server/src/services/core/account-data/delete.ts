@@ -19,6 +19,7 @@ import {
 import { deleteChatLinesQuietly } from "../../chat/live/quiet-delete";
 import { eraseDesigns } from "../../flair/own-theme/pictures";
 import { erasePieces } from "../../flair/pieces/pictures";
+import { eraseWaitingFiles } from "../../gallery/videos-upload";
 import { eraseDrafts } from "../../social/draft-pictures";
 import { leaveAllGroups } from "../../social/groups/leave";
 import { eraseAvatarPictures } from "../avatar-choice";
@@ -209,6 +210,13 @@ export async function eraseAccount(
 		bump(tally.deleted, "social_post_drafts", drafts);
 	} catch {
 		tally.failed.push("social_post_drafts");
+	}
+	try {
+		// Before the plans: the rows name the private files that wait for staff.
+		const uploads = await eraseWaitingFiles(subject.userId);
+		bump(tally.deleted, "gallery_video_uploads", uploads);
+	} catch {
+		tally.failed.push("gallery_video_uploads");
 	}
 	try {
 		// Before the profile goes: it names the pictures of their avatar.

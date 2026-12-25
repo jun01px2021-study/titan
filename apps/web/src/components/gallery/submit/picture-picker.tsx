@@ -1,5 +1,6 @@
 "use client";
 
+import { GALLERY_VIDEO_TYPE } from "@hype/contracts/gallery-videos";
 import { buttonVariants } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
 import { CheckIcon, ImageUpIcon } from "lucide-react";
@@ -8,7 +9,8 @@ import { useEffect, useId, useState } from "react";
 import { formatBytes } from "@/lib/format";
 
 import { SCREENSHOT_ACCEPT } from "./submissions";
-import type { PickedPicture } from "./use-screenshot-draft";
+import { isVideo, type PickedPicture } from "./use-screenshot-draft";
+import { VideoPreview } from "./video-preview";
 
 /** A picture pasted anywhere on the page while the form is open. */
 function usePastedPicture(onPick: (file: File) => void, off: boolean) {
@@ -39,26 +41,40 @@ export function PicturePicker({
 	disabled,
 	onMeasured,
 	onPick,
+	onStill,
 	onUnreadable,
 	picture,
 	problem,
 	rules,
+	videos = false,
 }: {
 	disabled: boolean;
 	onMeasured: (width: number, height: number) => void;
 	onPick: (file: File) => void;
+	/** The picture a chosen video stands at. */
+	onStill: (still: File) => void;
 	onUnreadable: () => void;
 	picture: PickedPicture | null;
 	problem: string | null;
 	/** What a picture must be, from the server's limits. */
 	rules: readonly string[];
+	/** An mp4 may be chosen too. */
+	videos?: boolean;
 }) {
 	const id = useId();
 	const [over, setOver] = useState(false);
+	const shown = cn(
+		"max-h-[14dvh] w-full rounded-lg bg-tint object-contain md:max-h-80",
+		over && "opacity-50"
+	);
 	usePastedPicture(onPick, disabled);
 	const input = (
 		<input
-			accept={SCREENSHOT_ACCEPT}
+			accept={
+				videos
+					? `${SCREENSHOT_ACCEPT},${GALLERY_VIDEO_TYPE}`
+					: SCREENSHOT_ACCEPT
+			}
 			aria-describedby={problem ? `${id}-problem` : undefined}
 			aria-invalid={problem ? true : undefined}
 			className="peer sr-only"
@@ -96,24 +112,32 @@ export function PicturePicker({
 		>
 			{picture ? (
 				<>
-					{/* biome-ignore lint/correctness/useImageSize: its size is read from this very load */}
-					{/* biome-ignore lint/performance/noImgElement: a file of this device, shown from memory */}
-					{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: load and error, not an interaction */}
-					<img
-						alt="Your screenshot"
-						className={cn(
-							"max-h-[14dvh] w-full rounded-lg bg-tint object-contain md:max-h-80",
-							over && "opacity-50"
-						)}
-						onError={onUnreadable}
-						onLoad={(event) =>
-							onMeasured(
-								event.currentTarget.naturalWidth,
-								event.currentTarget.naturalHeight
-							)
-						}
-						src={picture.url}
-					/>
+					{isVideo(picture) ? (
+						<VideoPreview
+							className={shown}
+							key={picture.url}
+							onMeasured={onMeasured}
+							onStill={onStill}
+							onUnreadable={onUnreadable}
+							url={picture.url}
+						/>
+					) : (
+						// biome-ignore lint/correctness/useImageSize: its size is read from this very load
+						// biome-ignore lint/performance/noImgElement: a file of this device, shown from memory
+						// biome-ignore lint/a11y/noNoninteractiveElementInteractions: load and error, not an interaction
+						<img
+							alt="Your screenshot"
+							className={shown}
+							onError={onUnreadable}
+							onLoad={(event) =>
+								onMeasured(
+									event.currentTarget.naturalWidth,
+									event.currentTarget.naturalHeight
+								)
+							}
+							src={picture.url}
+						/>
+					)}
 					<div className="flex items-center justify-between gap-3">
 						<p className="min-w-0 text-muted-foreground text-xs tabular-nums">
 							<span className="block truncate text-foreground text-sm">
@@ -150,7 +174,9 @@ export function PicturePicker({
 						htmlFor={id}
 					>
 						<ImageUpIcon aria-hidden className="size-7 text-muted-foreground" />
-						<span className="font-medium text-sm">Choose a screenshot</span>
+						<span className="font-medium text-sm">
+							{videos ? "Choose a screenshot or video" : "Choose a screenshot"}
+						</span>
 						<span className="pointer-coarse:hidden text-muted-foreground text-xs">
 							or drop or paste it here
 						</span>

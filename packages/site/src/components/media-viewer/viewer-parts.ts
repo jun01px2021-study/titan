@@ -24,6 +24,8 @@ export interface ViewerItem {
 	src: string;
 	/** A small version for the thumbnail row (else `src`). */
 	thumb?: string;
+	/** A video: its file. `src` is then its still. */
+	video?: string;
 	width?: number;
 }
 

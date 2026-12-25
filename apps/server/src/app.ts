@@ -11,6 +11,11 @@ import {
 	GALLERY_SUBMISSIONS_PATH,
 } from "@hype/contracts/gallery-submissions";
 import {
+	GALLERY_VIDEO_FINISH_PATH,
+	GALLERY_VIDEO_LIMITS,
+	GALLERY_VIDEO_PART_PATH,
+} from "@hype/contracts/gallery-videos";
+import {
 	MEDIA_UPLOAD_LIMITS,
 	MEDIA_UPLOADS_PATH,
 } from "@hype/contracts/media-uploads";
@@ -113,7 +118,8 @@ export const BODY_LIMITS: [prefix: string, bytes: number][] = [
  * font files (1920 KiB together); the page background is one picture of at
  * most 1.5 MiB; a picture upload (/api/media/uploads) is one file of at most
  * 8 MiB, and so is a screenshot for the We Are Titan wall
- * (/api/gallery/submissions). The TF2 item data (/api/tf2-data/publish) is
+ * (/api/gallery/submissions). A video for that wall comes in parts of 5 MiB
+ * (its /videos/part), then its still and form (its /videos/finish). The TF2 item data (/api/tf2-data/publish) is
  * fourteen JSON files zipped together, at most 8 MiB. A map file of staff
  * comes in parts of 8 MiB (/api/servers/admin/map-uploads/part). A plugin set
  * staff upload (/api/servers/admin/plugin-uploads and its check) is at most
@@ -125,6 +131,8 @@ export const UPLOAD_BODY_LIMITS: [path: string, bytes: number][] = [
 	[PAGE_BACKGROUND_PATH, PAGE_BACKGROUND_LIMITS.bodyBytes],
 	[MEDIA_UPLOADS_PATH, MEDIA_UPLOAD_LIMITS.bodyBytes],
 	[GALLERY_SUBMISSIONS_PATH, GALLERY_SUBMISSION_LIMITS.bodyBytes],
+	[GALLERY_VIDEO_PART_PATH, GALLERY_VIDEO_LIMITS.partBytes],
+	[GALLERY_VIDEO_FINISH_PATH, GALLERY_VIDEO_LIMITS.finishBodyBytes],
 	[TF2_DATA_PUBLISH_PATH, TF2_DATA_LIMITS.bodyBytes],
 	[MAP_PARTS_PATH, MAP_PART_BYTES],
 	[PLUGIN_UPLOADS_PATH, PLUGIN_UPLOAD_BODY_BYTES],

@@ -45,18 +45,21 @@ export function SubmitPanels({
 	children,
 	limits,
 	map,
+	videos = false,
 }: {
 	children: (panels: OpenPanels) => ReactNode;
 	/** The server's limits; null while it takes no screenshots. */
 	limits: ScreenshotLimits | null;
 	map?: ScreenshotMap;
+	/** The server takes an mp4 too (only for the wall). */
+	videos?: boolean;
 }) {
 	const { close, hash, open } = usePageHash();
 	const { data: me } = useMe();
 	const canSubmit = limits !== null;
 	// Closed: no form opens, the draft only waits with the contract's limits.
 	const rules = limits ?? GALLERY_SUBMISSION_LIMITS;
-	const form = useScreenshotDraft(rules);
+	const form = useScreenshotDraft(rules, videos);
 	const submitting = canSubmit && hash === SUBMIT_HASH;
 	const listing = hash === MINE_HASH && (canSubmit || !!me);
 	const submitSeen = useOnce(submitting);
@@ -76,6 +79,7 @@ export function SubmitPanels({
 					onSent={openMine}
 					open={submitting}
 					path={path}
+					videos={videos}
 				/>
 			) : null}
 			{listSeen ? (
@@ -84,6 +88,7 @@ export function SubmitPanels({
 					onSubmit={canSubmit ? openSubmit : undefined}
 					open={listing}
 					path={path}
+					videos={videos}
 				/>
 			) : null}
 		</>

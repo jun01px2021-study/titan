@@ -1,5 +1,6 @@
 "use client";
 
+import { GALLERY_SUBMISSION_LIMITS } from "@hype/contracts/gallery-submissions";
 import type { GalleryAdminSubmission } from "@hype/contracts/gallery-submissions-schemas";
 import { Button } from "@hype/ui/components/button";
 import { cn } from "@hype/ui/lib/utils";
@@ -9,6 +10,7 @@ import { useState } from "react";
 import { StaffTime } from "@/components/admin/kit/staff-time";
 import { Panel, PanelTitle } from "@/components/admin/kit/surface";
 import { SubmissionThumb } from "@/components/gallery/submit/submission-thumb";
+import { videoLength } from "@/components/gallery/video-length";
 import { MediaViewer } from "@/components/media-viewer/media-viewer";
 import { formatBytes } from "@/lib/format";
 
@@ -16,18 +18,60 @@ import { DecisionForm, useQueueKeys } from "./decision-form";
 import { useDecide } from "./queries";
 import { Sender } from "./sender";
 
+/** The file is gone, or this browser cannot read it. */
+function Gone({ what }: { what: "picture" | "video" }) {
+	return (
+		<div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-xl bg-card text-muted-foreground text-sm">
+			<ImageOffIcon aria-hidden className="size-6" />
+			The {what} could not be loaded.
+		</div>
+	);
+}
+
+/** The video in a player, from the private bucket and for staff only. */
+function Video({ shot, src }: { shot: GalleryAdminSubmission; src: string }) {
+	const [gone, setGone] = useState(false);
+	return gone ? (
+		<Gone what="video" />
+	) : (
+		// biome-ignore lint/a11y/useMediaCaption: a player's own clip; nobody writes captions for it
+		<video
+			aria-label={shot.caption ?? `Video by ${shot.uploader.name}`}
+			className="aspect-video w-full rounded-xl bg-card object-contain outline-none focus-visible:ring-2 focus-visible:ring-ring"
+			controls
+			onError={() => setGone(true)}
+			playsInline
+			poster={shot.imageUrl}
+			preload="metadata"
+			src={src}
+		/>
+	);
+}
+
+/** "1920 × 1080 · 1:05 · 84.2 MB", of the video itself when it is one. */
+function factsOf({ bytes, height, video, width }: GalleryAdminSubmission) {
+	return [
+		`${width} × ${height}`,
+		video?.seconds ? videoLength(video.seconds) : null,
+		formatBytes(video?.bytes ?? bytes),
+	]
+		.filter(Boolean)
+		.join(" · ");
+}
+
+/** The bucket keeps a waiting file this long. */
+const waitsUntil = (createdAt: string) =>
+	new Date(
+		Date.parse(createdAt) + GALLERY_SUBMISSION_LIMITS.pendingDays * 86_400_000
+	).toISOString();
+
 /** The screenshot, large; a click opens it full size. */
 function Picture({ shot }: { shot: GalleryAdminSubmission }) {
 	const [open, setOpen] = useState(false);
 	const [gone, setGone] = useState(false);
 	const alt = shot.caption ?? `Screenshot by ${shot.uploader.name}`;
 	if (gone) {
-		return (
-			<div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-xl bg-card text-muted-foreground text-sm">
-				<ImageOffIcon aria-hidden className="size-6" />
-				The picture could not be loaded.
-			</div>
-		);
+		return <Gone what="picture" />;
 	}
 	return (
 		<>
@@ -67,7 +111,7 @@ function Picture({ shot }: { shot: GalleryAdminSubmission }) {
 }
 
 /**
- * The pending queue: one screenshot large, the others in a strip under it,
+ * The pending queue: one screenshot or video large, the others in a strip under it,
  * and the answer beside it. Arrow keys move through the strip.
  */
 export function ReviewDesk({
@@ -104,7 +148,11 @@ export function ReviewDesk({
 	return (
 		<div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
 			<div className="min-w-0 space-y-3">
-				<Picture key={shot.id} shot={shot} />
+				{shot.video ? (
+					<Video key={shot.id} shot={shot} src={shot.video.url} />
+				) : (
+					<Picture key={shot.id} shot={shot} />
+				)}
 				<div className="flex items-start justify-between gap-3">
 					<div className="min-w-0 text-sm">
 						<p className="break-words font-medium">
@@ -120,8 +168,16 @@ export function ReviewDesk({
 							{shot.fileName}
 						</p>
 						<p className="text-muted-foreground text-xs tabular-nums">
-							{shot.width} × {shot.height} · {formatBytes(shot.bytes)}
+							{factsOf(shot)}
 						</p>
+						<div className="flex flex-wrap items-baseline gap-x-1 text-muted-foreground text-xs">
+							Without an answer the file is deleted on
+							<StaffTime
+								date={waitsUntil(shot.createdAt)}
+								dateOnly
+								relative={false}
+							/>
+						</div>
 					</div>
 					<div className="flex shrink-0 gap-1">
 						<Button
@@ -155,7 +211,7 @@ export function ReviewDesk({
 							<li className="shrink-0" key={item.id}>
 								<button
 									aria-current={i === at}
-									aria-label={`Screenshot ${i + 1}, by ${item.uploader.name}`}
+									aria-label={`${item.video ? "Video" : "Screenshot"} ${i + 1}, by ${item.uploader.name}`}
 									className={cn(
 										"block rounded-lg outline-none ring-offset-2 ring-offset-background focus-visible:ring-2 focus-visible:ring-ring",
 										i === at

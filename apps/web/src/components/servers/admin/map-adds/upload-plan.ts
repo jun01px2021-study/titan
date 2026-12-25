@@ -77,8 +77,12 @@ export function uploadProgress(
  * How long to wait before a part is sent again after its `tries`-th failure;
  * null when that cannot help: the API refused it, or it failed too often.
  */
-export function retryDelay(error: unknown, tries: number): number | null {
-	if (tries >= PART_TRIES || attemptFinished(error)) {
+export function retryDelay(
+	error: unknown,
+	tries: number,
+	most = PART_TRIES
+): number | null {
+	if (tries >= most || attemptFinished(error)) {
 		return null;
 	}
 	const asked = error instanceof ApiError ? (error.retryAfterMs ?? 0) : 0;
@@ -109,6 +113,8 @@ interface SendPartsOptions {
 	parts: readonly UploadPart[];
 	send: (part: UploadPart, signal: AbortSignal) => Promise<unknown>;
 	signal: AbortSignal;
+	/** How often one part is sent before the upload stops. */
+	tries?: number;
 	wait?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 
@@ -123,6 +129,7 @@ export async function sendParts({
 	parts,
 	send,
 	signal,
+	tries: most = PART_TRIES,
 	wait = waitFor,
 }: SendPartsOptions): Promise<void> {
 	signal.throwIfAborted();
@@ -138,7 +145,7 @@ export async function sendParts({
 			await send(part, halt.signal);
 		} catch (error) {
 			halt.signal.throwIfAborted();
-			const delay = retryDelay(error, tries);
+			const delay = retryDelay(error, tries, most);
 			if (delay === null) {
 				throw error;
 			}

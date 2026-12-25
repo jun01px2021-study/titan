@@ -18,7 +18,7 @@ export function AllowButton({ id, name }: { id: string; name: string }) {
 		<ConfirmButton
 			busy={ban.isPending}
 			confirmLabel="Let them submit"
-			description="They can send in screenshots again, up to the daily limit."
+			description="They can send in screenshots and videos again, up to the daily limit."
 			onConfirm={() => ban.mutate({ reason: null, userId: id })}
 			title={`Let ${name} submit again?`}
 			variant="secondary"
@@ -59,7 +59,7 @@ export function Sender({
 			) : (
 				<ReasonDialog
 					confirmLabel="Stop submissions"
-					description="They can't send in screenshots until staff allow it again. They see your reason. The rest of their account is not affected."
+					description="They can't send in screenshots or videos until staff allow it again. They see your reason. The rest of their account is not affected."
 					destructive
 					onConfirm={(reason) => ban.mutate({ reason, userId: uploader.id })}
 					title={`Stop ${uploader.name} from submitting?`}

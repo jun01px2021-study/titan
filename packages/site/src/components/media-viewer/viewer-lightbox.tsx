@@ -48,6 +48,46 @@ function measureBottomRow(row: HTMLDivElement | null) {
 	return () => observer.disconnect();
 }
 
+/**
+ * The open slide of a video: it plays right away, with the player's own
+ * controls. It doesn't zoom, and a pull on its controls doesn't close the
+ * viewer. The slides beside it, and the viewer on its way out, show the still.
+ */
+function VideoMedia({
+	item,
+	size,
+}: {
+	item: ViewerItem;
+	size: [number, number] | undefined;
+}) {
+	return (
+		<div className="relative flex size-full items-center justify-center [container-type:size]">
+			<Lightbox.Media
+				className={cn(
+					"mv-media overflow-hidden sm:rounded-lg",
+					!size && "size-full"
+				)}
+				height={size?.[1]}
+				width={size?.[0]}
+			>
+				{/* biome-ignore lint/a11y/useMediaCaption: players' own clips; nobody writes captions for them */}
+				<video
+					aria-label={item.alt || "Video"}
+					autoPlay
+					className={size ? undefined : "size-full object-contain"}
+					controls
+					data-ramka-no-pull
+					height={size?.[1]}
+					playsInline
+					poster={item.src}
+					src={item.video}
+					width={size?.[0]}
+				/>
+			</Lightbox.Media>
+		</div>
+	);
+}
+
 function Thumbnails({
 	items,
 	active,
@@ -208,42 +248,46 @@ export function LightboxViewer({
 										index={index}
 										itemId={item.id}
 									>
-										<Lightbox.Zoom>
-											<Lightbox.Media
-												className={cn(
-													"mv-media overflow-hidden sm:rounded-lg",
-													!size && "size-full",
-													item.matte && "bg-white"
-												)}
-												height={size?.[1]}
-												width={size?.[0]}
-											>
-												{/* biome-ignore lint/performance/noImgElement: full-size files from the media host and user posts; no next/image loader */}
-												{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad reads the file's size, not a user interaction */}
-												<img
-													alt={item.alt}
-													className={
-														size ? undefined : "size-full object-contain"
-													}
-													decoding="async"
-													draggable={false}
+										{item.video && isOpen && item.id === active ? (
+											<VideoMedia item={item} size={size} />
+										) : (
+											<Lightbox.Zoom>
+												<Lightbox.Media
+													className={cn(
+														"mv-media overflow-hidden sm:rounded-lg",
+														!size && "size-full",
+														item.matte && "bg-white"
+													)}
 													height={size?.[1]}
-													onLoad={(event) => {
-														if (!size) {
-															measure(item.id, event.currentTarget);
-														}
-													}}
-													// A cached file can finish before onLoad is attached.
-													ref={(node) => {
-														if (!size) {
-															measure(item.id, node);
-														}
-													}}
-													src={item.src}
 													width={size?.[0]}
-												/>
-											</Lightbox.Media>
-										</Lightbox.Zoom>
+												>
+													{/* biome-ignore lint/performance/noImgElement: full-size files from the media host and user posts; no next/image loader */}
+													{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad reads the file's size, not a user interaction */}
+													<img
+														alt={item.alt}
+														className={
+															size ? undefined : "size-full object-contain"
+														}
+														decoding="async"
+														draggable={false}
+														height={size?.[1]}
+														onLoad={(event) => {
+															if (!size) {
+																measure(item.id, event.currentTarget);
+															}
+														}}
+														// A cached file can finish before onLoad is attached.
+														ref={(node) => {
+															if (!size) {
+																measure(item.id, node);
+															}
+														}}
+														src={item.src}
+														width={size?.[0]}
+													/>
+												</Lightbox.Media>
+											</Lightbox.Zoom>
+										)}
 									</Lightbox.Item>
 								</Lightbox.Slide>
 							);

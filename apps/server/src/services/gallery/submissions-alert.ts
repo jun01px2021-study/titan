@@ -1,4 +1,4 @@
-// Tells staff that a screenshot for the photo wall or a map's gallery waits
+// Tells staff that a screenshot or a video for the photo wall or a map's gallery waits
 // for them: a card in the staff tickets channel on Discord
 // (../support/discord.ts), the same place as a new ticket. It links to the review page and never carries the picture:
 // nothing a player sent in leaves the site before staff accept it.
@@ -15,7 +15,7 @@ export const GALLERY_REVIEW_HREF = "/admin/gallery";
 
 export const submissionAlert = (
 	submission: Pick<GallerySubmission, "map" | "year"> &
-		Partial<Pick<GallerySubmission, "place">>,
+		Partial<Pick<GallerySubmission, "place" | "video">>,
 	playerName: string
 ): StaffAlert => ({
 	color: DISCORD_COLORS.created,
@@ -24,7 +24,7 @@ export const submissionAlert = (
 		...(submission.map ? [`Map ${submission.map}`] : []),
 	].join(". "),
 	path: GALLERY_REVIEW_HREF,
-	title: `New screenshot for ${submission.place === "map" ? "a map's gallery" : "the photo wall"} from ${playerName}`,
+	title: `New ${submission.video ? "video" : "screenshot"} for ${submission.place === "map" ? "a map's gallery" : "the photo wall"} from ${playerName}`,
 });
 
 /** Call it once the file is kept. Never throws: the post is in either way. */

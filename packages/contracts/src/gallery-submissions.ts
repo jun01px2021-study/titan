@@ -8,6 +8,8 @@
  * with `place` "map" and the map. Accepted, it joins the "maps" set and shows
  * in that map's gallery, and staff can make it the map's thumbnail.
  *
+ * Videos for the wall join the same queue: ./gallery-videos.
+ *
  * Import-free (no zod) so the site's form can read the limits; the request
  * and response shapes are in ./gallery-submissions-schemas.
  *
@@ -139,6 +141,15 @@ export type GalleryRejectReason = keyof typeof GALLERY_REJECT_REASONS;
 export const GALLERY_REJECT_REASON_IDS = Object.keys(
 	GALLERY_REJECT_REASONS
 ) as [GalleryRejectReason, ...GalleryRejectReason[]];
+
+/** The words of a reason, for a screenshot or for a video. */
+export const galleryRejectLabel = (
+	reason: GalleryRejectReason,
+	video: boolean
+): string => {
+	const label = GALLERY_REJECT_REASONS[reason];
+	return video ? label.replace("screenshot", "video") : label;
+};
 
 export const GALLERY_REJECT_NOTE_MAX = 300;
 export const GALLERY_BAN_REASON_MAX = 300;

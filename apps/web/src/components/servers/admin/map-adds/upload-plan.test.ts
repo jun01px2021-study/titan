@@ -85,6 +85,9 @@ describe("retryDelay", () => {
 		]);
 		expect(retryDelay(new RequestTimeoutError(1), 1)).toBe(1000);
 		expect(retryDelay(offline(), PART_TRIES)).toBeNull();
+		// A longer upload may ask for more patience.
+		expect(retryDelay(offline(), PART_TRIES, 12)).toBe(15_000);
+		expect(retryDelay(offline(), 12, 12)).toBeNull();
 	});
 
 	test("keeps to Retry-After", () => {

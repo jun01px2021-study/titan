@@ -8,6 +8,10 @@
 // "accepting" holds a lease (`claimedAt`): a failed accept goes back to
 // pending, a stale one may be claimed again. A decision is final.
 //
+// A video (#1141) is a row of its still with `video` set; the mp4 waits beside
+// the still. While it is being sent it is a GalleryVideoUpload
+// (./gallery-video-uploads.ts) with the id the submission gets.
+//
 // GallerySubmitBan: players staff stopped from submitting.
 import { GALLERY_PLACES } from "@hype/contracts/gallery-submissions";
 import { type InferSchemaType, Schema } from "mongoose";
@@ -61,6 +65,16 @@ const gallerySubmissionSchema = new Schema(
 		/** When it was taken: the Steam file name's time, else the upload. */
 		takenAt: { required: true, type: Date },
 		userId: { ref: "User", required: true, type: ObjectId },
+		/** Set on a video: the picture above is its still. */
+		video: {
+			type: new Schema(
+				{
+					bytes: { min: 1, required: true, type: Number },
+					seconds: { min: 0, type: Number },
+				},
+				{ _id: false }
+			),
+		},
 		width: { min: 1, required: true, type: Number },
 		/** The year it was taken; rows from before the tag: that of `takenAt`. */
 		year: { type: Number },

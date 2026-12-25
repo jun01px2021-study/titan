@@ -11,6 +11,7 @@ import {
 import { Settled } from "@/components/site/settled";
 
 import type { GalleryImage, GallerySetId } from "./types";
+import { VideoMark } from "./video-mark";
 import {
 	captionOf,
 	describe,
@@ -50,7 +51,7 @@ function Tile({
 			}}
 		>
 			<ViewerTrigger
-				aria-label={`Open picture. ${describe(image)}`}
+				aria-label={`Open ${image.video ? "video" : "picture"}. ${describe(image)}`}
 				className="relative block size-full overflow-hidden rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
 				data-photo={image.id}
 				itemId={image.id}
@@ -86,6 +87,7 @@ function Tile({
 								width={image.width}
 							/>
 						</Settled>
+						{image.video ? <VideoMark seconds={image.video.seconds} /> : null}
 						<span className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end gap-2 bg-linear-to-t from-black/75 to-transparent px-2.5 pt-8 pb-2 text-left text-white opacity-0 transition-opacity duration-200 group-hover/viewer:opacity-100 group-focus-visible/viewer:opacity-100">
 							<span className="min-w-0 flex-1">
 								{title ? (

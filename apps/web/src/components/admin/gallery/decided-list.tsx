@@ -33,7 +33,7 @@ function TakeDownButton({ shot }: { shot: GalleryAdminSubmission }) {
 			}
 			destructive
 			onConfirm={() => takeDown.mutate(shot.id)}
-			title="Take this screenshot down?"
+			title={`Take this ${shot.video ? "video" : "screenshot"} down?`}
 			variant="secondary"
 		>
 			{label}
@@ -99,7 +99,7 @@ function DecidedRow({ shot }: { shot: GalleryAdminSubmission }) {
 	);
 }
 
-/** Accepted or rejected screenshots, the latest first. */
+/** Accepted or rejected screenshots and videos, the latest first. */
 export function DecidedList({
 	shots,
 }: {

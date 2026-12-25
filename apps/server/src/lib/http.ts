@@ -8,6 +8,7 @@ import {
 	highestRole,
 	type Role,
 } from "@hype/auth";
+import { GALLERY_VIDEO_PART_PATH } from "@hype/contracts/gallery-videos";
 import { MAP_PARTS_PATH } from "@hype/contracts/staff-map-adds";
 import {
 	type mongoose,
@@ -357,7 +358,10 @@ export const EMAIL_UNSUBSCRIBE_PATH = "/api/core/email/unsubscribe";
 export const GITHUB_WEBHOOK_PATH = "/api/github/webhook";
 const ALLOWED_CONTENT_TYPES = ["application/json", "multipart/form-data"];
 /** Routes that take one part of a big file as the body itself. */
-const FILE_PART_PATHS = new Set<string>([MAP_PARTS_PATH]);
+const FILE_PART_PATHS = new Set<string>([
+	GALLERY_VIDEO_PART_PATH,
+	MAP_PARTS_PATH,
+]);
 const FILE_PART_TYPE = "application/octet-stream";
 
 /** See `csrfOriginsFor`: web origins exact, our own native apps by scheme. */

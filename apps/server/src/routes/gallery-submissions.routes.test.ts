@@ -80,6 +80,7 @@ describe("open or closed", () => {
 				uploadBytes: LIMITS.uploadBytes,
 			},
 			open: true,
+			videos: true,
 		});
 	});
 });

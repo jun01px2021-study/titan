@@ -4,7 +4,8 @@
 // One row per picture. The files are on R2 under the row's `key`
 // (`@hype/contracts/gallery`); rows come from the archive import of the old
 // mini-sites (source "archive") and from accepted screenshot submissions
-// ("submission"). Staff hide a picture instead of deleting it.
+// ("submission"). Staff hide a picture instead of deleting it. A video is the
+// row of its still, with `video` set.
 import { GALLERY_STORED_SETS } from "@hype/contracts/gallery";
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -54,6 +55,16 @@ const galleryImageSchema = new Schema(
 		takenAt: { required: true, type: Date },
 		/** Set "maps": staff chose it as its map's thumbnail (one per map). */
 		thumbnail: { type: Boolean },
+		/** Set on a video: the picture above is its still. */
+		video: {
+			type: new Schema(
+				{
+					bytes: { min: 1, required: true, type: Number },
+					seconds: { min: 0, type: Number },
+				},
+				{ _id: false }
+			),
+		},
 		width: { min: 1, required: true, type: Number },
 		/** Only this year is known (its tag); `takenAt` is then the year's end. */
 		year: { type: Number },

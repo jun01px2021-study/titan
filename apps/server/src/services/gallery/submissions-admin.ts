@@ -209,7 +209,7 @@ export async function listSubmitBans(): Promise<GalleryBans> {
 const noSuchPlayer = () =>
 	new GallerySubmissionError(404, "PLAYER_NOT_FOUND", "No such player.");
 
-/** Stops a player from sending in screenshots (or changes the reason). */
+/** Stops a player from sending in screenshots and videos (or changes the reason). */
 export async function banSubmitter(
 	staff: StaffActor,
 	userId: string,
@@ -229,11 +229,11 @@ export async function banSubmitter(
 	);
 	await logStaffAction(
 		staff,
-		`stopped ${profile.name || userId} (${profile.steamId ?? userId}) from sending in screenshots. Reason: ${reason}`
+		`stopped ${profile.name || userId} (${profile.steamId ?? userId}) from sending in screenshots and videos. Reason: ${reason}`
 	);
 }
 
-/** Lets a player send in screenshots again. False when they were not stopped. */
+/** Lets a player send in screenshots and videos again. False when they were not stopped. */
 export async function unbanSubmitter(
 	staff: StaffActor,
 	userId: string
@@ -242,6 +242,9 @@ export async function unbanSubmitter(
 	if (deletedCount === 0) {
 		return false;
 	}
-	await logStaffAction(staff, `let player ${userId} send in screenshots again`);
+	await logStaffAction(
+		staff,
+		`let player ${userId} send in screenshots and videos again`
+	);
 	return true;
 }

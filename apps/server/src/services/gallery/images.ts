@@ -28,6 +28,7 @@ export {
 	galleryKeyOf,
 	galleryManifestKey,
 	galleryObjectKeys,
+	galleryVideoKey,
 } from "./images-keys";
 
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
@@ -51,6 +52,13 @@ export const addGalleryImageSchema = z.object({
 	size: z.number().int().min(0).optional(),
 	source: z.enum(["archive", "submission"]),
 	takenAt: z.coerce.date(),
+	/** Set on a video: the picture is its still. */
+	video: z
+		.object({
+			bytes: z.number().int().min(1),
+			seconds: z.number().int().min(0).optional(),
+		})
+		.optional(),
 	width: z.number().int().min(1).max(20_000),
 	year: z.number().int().min(2000).max(2100).optional(),
 });
@@ -252,6 +260,14 @@ export async function listGallery(
 			...(row.map ? { map: row.map } : {}),
 			name: row.name,
 			...(row.thumbnail ? { thumbnail: true } : {}),
+			...(row.video
+				? {
+						video: {
+							bytes: row.video.bytes,
+							...(row.video.seconds ? { seconds: row.video.seconds } : {}),
+						},
+					}
+				: {}),
 			width: row.width,
 			...(row.year ? { year: row.year } : {}),
 		})),

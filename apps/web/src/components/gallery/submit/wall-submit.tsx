@@ -10,7 +10,12 @@ import { useMe } from "@/hooks/use-me";
 import { submissionsStatusQuery } from "./submissions";
 import { type OpenPanels, SubmitPanels } from "./submit-panels";
 
-function Buttons({ canSubmit, openMine, openSubmit }: OpenPanels) {
+function Buttons({
+	canSubmit,
+	openMine,
+	openSubmit,
+	videos,
+}: OpenPanels & { videos: boolean }) {
 	const { data: me } = useMe();
 	if (!canSubmit) {
 		return null;
@@ -19,7 +24,7 @@ function Buttons({ canSubmit, openMine, openSubmit }: OpenPanels) {
 		<div className="flex flex-wrap gap-2 pt-2">
 			<Button onClick={openSubmit} type="button">
 				<ImageUpIcon aria-hidden />
-				Send a screenshot
+				{videos ? "Send a screenshot or video" : "Send a screenshot"}
 			</Button>
 			{me ? (
 				<Button onClick={openMine} type="button" variant="secondary">
@@ -39,6 +44,7 @@ function Buttons({ canSubmit, openMine, openSubmit }: OpenPanels) {
 export function WallSubmit({ discordHref }: { discordHref: string }) {
 	const { data: status } = useQuery(submissionsStatusQuery);
 	const limits = status?.open ? status.limits : null;
+	const videos = limits !== null && status?.videos === true;
 	return (
 		<>
 			{limits ? null : (
@@ -55,8 +61,8 @@ export function WallSubmit({ discordHref }: { discordHref: string }) {
 				</p>
 			)}
 			<Suspense fallback={null}>
-				<SubmitPanels limits={limits}>
-					{(panels) => <Buttons {...panels} />}
+				<SubmitPanels limits={limits} videos={videos}>
+					{(panels) => <Buttons {...panels} videos={videos} />}
 				</SubmitPanels>
 			</Suspense>
 		</>

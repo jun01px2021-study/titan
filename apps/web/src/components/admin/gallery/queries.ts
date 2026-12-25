@@ -135,8 +135,8 @@ export function useSubmitBan() {
 			await refresh();
 			toast.success(
 				reason === null
-					? "They can send in screenshots again."
-					: "They can't send in screenshots anymore."
+					? "They can send in screenshots and videos again."
+					: "They can't send in screenshots or videos anymore."
 			);
 		},
 	});

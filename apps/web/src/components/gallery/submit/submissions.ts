@@ -104,16 +104,17 @@ export function fileProblem(
 export function pixelProblem(
 	width: number,
 	height: number,
-	limits: Pick<ScreenshotLimits, "minHeight" | "minWidth">
+	limits: Pick<ScreenshotLimits, "minHeight" | "minWidth">,
+	what: "picture" | "video" = "picture"
 ): string | null {
 	if (width < limits.minWidth || height < limits.minHeight) {
-		return `This picture is ${width} × ${height}. It must be at least ${limits.minWidth} × ${limits.minHeight}.`;
+		return `This ${what} is ${width} × ${height}. It must be at least ${limits.minWidth} × ${limits.minHeight}.`;
 	}
 	if (
 		Math.max(width, height) > LIMITS.maxEdge ||
 		width * height > LIMITS.maxPixels
 	) {
-		return `This picture is ${width} × ${height}, which is too large.`;
+		return `This ${what} is ${width} × ${height}, which is too large.`;
 	}
 	return null;
 }
@@ -178,9 +179,12 @@ export async function sendScreenshot(
 }
 
 /** Why sending failed, in words: the server's own reason when it gave one. */
-export function sendErrorText(error: unknown): string {
+export function sendErrorText(
+	error: unknown,
+	what: "screenshot" | "video" = "screenshot"
+): string {
 	if (isUnauthorized(error)) {
-		return "Sign in to send a screenshot.";
+		return `Sign in to send a ${what}.`;
 	}
 	if (error instanceof ApiError && !error.code.startsWith("HTTP_")) {
 		return error.message;
@@ -188,5 +192,5 @@ export function sendErrorText(error: unknown): string {
 	if (error instanceof RequestTimeoutError) {
 		return "Sending took too long. Check your connection and try again.";
 	}
-	return "The screenshot could not be sent. Try again.";
+	return `The ${what} could not be sent. Try again.`;
 }

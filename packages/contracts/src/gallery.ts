@@ -5,7 +5,8 @@
  *
  * Files live in the public bucket behind https://media.titan.tf:
  * `gallery/<set>/<width>/<key>.webp` for every width of `GALLERY_WIDTHS`
- * and the untouched upload at `gallery/<set>/orig/<key>.<ext>`.
+ * and the untouched upload at `gallery/<set>/orig/<key>.<ext>`. A video's
+ * pictures are its still; the video is at `gallery/<set>/video/<key>.mp4`.
  *
  * The "maps" set holds the players' screenshots of maps (#426): not a wall,
  * each map's page shows its own (`?map=`).
@@ -107,6 +108,14 @@ export const galleryPictureSchema = z.object({
 	name: z.string(),
 	/** True on the one picture staff chose as its map's thumbnail. */
 	thumbnail: z.boolean().optional(),
+	/** Set on a video: this picture is its still. */
+	video: z
+		.object({
+			bytes: z.number().int(),
+			/** Its length, when the file says it. */
+			seconds: z.number().int().optional(),
+		})
+		.optional(),
 	width: z.number().int(),
 	/** Set when only the year is known: the tag of a post from another year. */
 	year: z.number().int().optional(),

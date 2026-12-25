@@ -21910,7 +21910,28 @@
 									"type": "object",
 									"properties": {
 										"from": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
-										"images": {"type":"array","items":{"type":"object","properties":{"caption":{"type":"string"},"color":{"type":"string"},"credit":{"type":"object","properties":{"name":{"type":"string"},"userId":{"type":"string"}},"required":["name"],"additionalProperties":false},"date":{"type":"string","description":"ISO 8601 time (UTC)"},"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"map":{"type":"string"},"name":{"type":"string"},"thumbnail":{"type":"boolean"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["color","date","height","id","name","width"],"additionalProperties":false}},
+										"images": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"caption": {"type":"string"},
+													"color": {"type":"string"},
+													"credit": {"type":"object","properties":{"name":{"type":"string"},"userId":{"type":"string"}},"required":["name"],"additionalProperties":false},
+													"date": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"height": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"map": {"type":"string"},
+													"name": {"type":"string"},
+													"thumbnail": {"type":"boolean"},
+													"video": {"type":"object","properties":{"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bytes"],"additionalProperties":false},
+													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["color","date","height","id","name","width"],
+												"additionalProperties": false
+											}
+										},
 										"nextCursor": {"type":["string","null"]},
 										"set": {"type":"string","enum":["weare","history","maps"]},
 										"to": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
@@ -21940,7 +21961,24 @@
 							"application/json": {
 								"schema": {
 									"type": "object",
-									"properties": {"caption":{"type":["string","null"]},"createdAt":{"type":"string","description":"ISO 8601 time (UTC)"},"decidedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"galleryKey":{"type":["string","null"]},"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"imageUrl":{"type":"string"},"map":{"type":["string","null"]},"place":{"type":"string","enum":["wall","map"]},"rejectReason":{"type":["string","null"]},"showName":{"type":"boolean"},"status":{"type":"string","enum":["pending","accepted","rejected"]},"takenDown":{"type":"boolean"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+									"properties": {
+										"caption": {"type":["string","null"]},
+										"createdAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+										"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+										"galleryKey": {"type":["string","null"]},
+										"height": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"id": {"type":"string"},
+										"imageUrl": {"type":"string"},
+										"map": {"type":["string","null"]},
+										"place": {"type":"string","enum":["wall","map"]},
+										"rejectReason": {"type":["string","null"]},
+										"showName": {"type":"boolean"},
+										"status": {"type":"string","enum":["pending","accepted","rejected"]},
+										"takenDown": {"type":"boolean"},
+										"video": {"type":"object","properties":{"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"}},"required":["bytes","url"],"additionalProperties":false},
+										"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
 									"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","takenDown","width","year"],
 									"additionalProperties": false
 								}
@@ -21997,6 +22035,18 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/gallery/submissions/{id}/video": {
+			"get": {
+				"operationId": "get_api_gallery_submissions_id_video",
+				"responses": {"200":{"content":{"video/mp4":{"schema":{"type":"string"}}},"description":"Success"},"404":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SUBMISSION_NOT_FOUND`","x-error-codes":["SUBMISSION_NOT_FOUND"]},"416":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEO_RANGE`","x-error-codes":["VIDEO_RANGE"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["gallery"],
+				"summary": "The video of a submission",
+				"description": "Only the uploader and staff. Waiting for staff: the kept file, at most 4 MiB per range. Accepted: a redirect to the public file.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
 		"/api/gallery/submissions/admin": {
 			"get": {
 				"operationId": "get_api_gallery_submissions_admin",
@@ -22025,6 +22075,7 @@
 													"showName": {"type":"boolean"},
 													"status": {"type":"string","enum":["pending","accepted","rejected"]},
 													"takenDown": {"type":"boolean"},
+													"video": {"type":"object","properties":{"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"}},"required":["bytes","url"],"additionalProperties":false},
 													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 													"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -22081,6 +22132,7 @@
 												"showName": {"type":"boolean"},
 												"status": {"type":"string","enum":["pending","accepted","rejected"]},
 												"takenDown": {"type":"boolean"},
+												"video": {"type":"object","properties":{"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"}},"required":["bytes","url"],"additionalProperties":false},
 												"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -22109,7 +22161,7 @@
 				},
 				"tags": ["gallery"],
 				"summary": "Accept a screenshot submission onto the We Are Titan wall or into its map's gallery",
-				"description": "Writes the wall's widths and original to the public bucket and adds the picture to the weare wall, or to its map's gallery (place \"map\", which keeps a map we know). caption/map: null clears, absent keeps the player's. year: absent keeps the player's.",
+				"description": "Writes the wall's widths and original (and the file of a video) to the public bucket and adds the picture to the weare wall, or to its map's gallery (place \"map\", which keeps a map we know). caption/map: null clears, absent keeps the player's. year: absent keeps the player's.",
 				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"caption":{"anyOf":[{"type":"string","maxLength":400},{"type":"null"}]},"map":{"anyOf":[{"type":"string","maxLength":100},{"type":"null"}]},"showName":{"type":"boolean"},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}}}}},"required":true},
 				"security": [{"session":[]}],
@@ -22142,6 +22194,7 @@
 												"showName": {"type":"boolean"},
 												"status": {"type":"string","enum":["pending","accepted","rejected"]},
 												"takenDown": {"type":"boolean"},
+												"video": {"type":"object","properties":{"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"}},"required":["bytes","url"],"additionalProperties":false},
 												"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -22201,6 +22254,7 @@
 												"showName": {"type":"boolean"},
 												"status": {"type":"string","enum":["pending","accepted","rejected"]},
 												"takenDown": {"type":"boolean"},
+												"video": {"type":"object","properties":{"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"}},"required":["bytes","url"],"additionalProperties":false},
 												"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bytes": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -22320,16 +22374,34 @@
 											"type": "array",
 											"items": {
 												"type": "object",
-												"properties": {"caption":{"type":["string","null"]},"createdAt":{"type":"string","description":"ISO 8601 time (UTC)"},"decidedAt":{"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},"galleryKey":{"type":["string","null"]},"height":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string"},"imageUrl":{"type":"string"},"map":{"type":["string","null"]},"place":{"type":"string","enum":["wall","map"]},"rejectReason":{"type":["string","null"]},"showName":{"type":"boolean"},"status":{"type":"string","enum":["pending","accepted","rejected"]},"takenDown":{"type":"boolean"},"width":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"year":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+												"properties": {
+													"caption": {"type":["string","null"]},
+													"createdAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+													"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+													"galleryKey": {"type":["string","null"]},
+													"height": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"id": {"type":"string"},
+													"imageUrl": {"type":"string"},
+													"map": {"type":["string","null"]},
+													"place": {"type":"string","enum":["wall","map"]},
+													"rejectReason": {"type":["string","null"]},
+													"showName": {"type":"boolean"},
+													"status": {"type":"string","enum":["pending","accepted","rejected"]},
+													"takenDown": {"type":"boolean"},
+													"video": {"type":"object","properties":{"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"}},"required":["bytes","url"],"additionalProperties":false},
+													"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
 												"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","takenDown","width","year"],
 												"additionalProperties": false
 											}
 										},
 										"limits": {"type":"object","properties":{"minHeight":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"minWidth":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"perDay":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"uploadBytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["minHeight","minWidth","perDay","uploadBytes"],"additionalProperties":false},
 										"open": {"type":"boolean"},
-										"usedToday": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+										"usedToday": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"videos": {"type":"boolean"}
 									},
-									"required": ["ban","items","limits","open","usedToday"],
+									"required": ["ban","items","limits","open","usedToday","videos"],
 									"additionalProperties": false
 								}
 							}
@@ -22348,13 +22420,120 @@
 			"get": {
 				"operationId": "get_api_gallery_submissions_status",
 				"responses": {
-					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"limits":{"type":"object","properties":{"minHeight":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"minWidth":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"perDay":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"uploadBytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["minHeight","minWidth","perDay","uploadBytes"],"additionalProperties":false},"open":{"type":"boolean"}},"required":["limits","open"],"additionalProperties":false}}},"description":"Success"},
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"limits":{"type":"object","properties":{"minHeight":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"minWidth":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"perDay":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"uploadBytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["minHeight","minWidth","perDay","uploadBytes"],"additionalProperties":false},"open":{"type":"boolean"},"videos":{"type":"boolean"}},"required":["limits","open","videos"],"additionalProperties":false}}},"description":"Success"},
 					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
 					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
 				},
 				"tags": ["gallery"],
 				"summary": "Whether the We Are Titan wall takes screenshots, and the limits",
-				"description": "open is false when the server has no storage for submissions: the site then links to Discord only."
+				"description": "open is false when the server has no storage for submissions: the site then links to Discord only. videos is false when it takes screenshots only."
+			}
+		},
+		"/api/gallery/submissions/videos": {
+			"post": {
+				"operationId": "post_api_gallery_submissions_videos",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"got":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"id":{"type":"string"}},"required":["got","id"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SUBMISSIONS_BANNED`","x-error-codes":["SUBMISSIONS_BANNED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEO_FINISHING`","x-error-codes":["VIDEO_FINISHING"]},
+					"413": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEO_TOO_LARGE`","x-error-codes":["VIDEO_TOO_LARGE"]},
+					"429": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SUBMISSIONS_DAILY_LIMIT`","x-error-codes":["SUBMISSIONS_DAILY_LIMIT"]},
+					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEOS_CLOSED`","x-error-codes":["VIDEOS_CLOSED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["gallery"],
+				"summary": "Start sending a video in for the We Are Titan wall",
+				"description": "An mp4 of at most 1 GB for the We Are Titan wall. Answers the id to send the parts to, and the parts that are here already: the same file again takes up the open upload. Another file takes its place, as one upload per player is open at a time. Nobody sends a part for 24 hours: it is thrown away.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"fileName":{"type":"string","minLength":1,"maxLength":200},"modified":{"type":"integer","minimum":0,"maximum":8640000000000000},"size":{"type":"integer","minimum":1,"maximum":9007199254740991}},"required":["fileName","modified","size"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/gallery/submissions/videos/{id}": {
+			"delete": {
+				"operationId": "delete_api_gallery_submissions_videos_id",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"stopped":{"type":"boolean","const":true}},"required":["stopped"],"additionalProperties":false}}},"description":"Success"},"400":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},"409":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEO_FINISHING`","x-error-codes":["VIDEO_FINISHING"]},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["gallery"],
+				"summary": "Stop your upload of a video",
+				"description": "What was sent so far is deleted. An upload that is gone already is fine.",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/gallery/submissions/videos/finish": {
+			"post": {
+				"operationId": "post_api_gallery_submissions_videos_finish",
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"caption": {"type":["string","null"]},
+										"createdAt": {"type":"string","description":"ISO 8601 time (UTC)"},
+										"decidedAt": {"anyOf":[{"type":"string","description":"ISO 8601 time (UTC)"},{"type":"null"}]},
+										"galleryKey": {"type":["string","null"]},
+										"height": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"id": {"type":"string"},
+										"imageUrl": {"type":"string"},
+										"map": {"type":["string","null"]},
+										"place": {"type":"string","enum":["wall","map"]},
+										"rejectReason": {"type":["string","null"]},
+										"showName": {"type":"boolean"},
+										"status": {"type":"string","enum":["pending","accepted","rejected"]},
+										"takenDown": {"type":"boolean"},
+										"video": {"type":"object","properties":{"bytes":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"seconds":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"url":{"type":"string"}},"required":["bytes","url"],"additionalProperties":false},
+										"width": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"year": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["caption","createdAt","decidedAt","galleryKey","height","id","imageUrl","map","place","rejectReason","showName","status","takenDown","width","year"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`","x-error-codes":["VALIDATION_ERROR"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SUBMISSIONS_BANNED`","x-error-codes":["SUBMISSIONS_BANNED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEO_UPLOAD_NOT_FOUND`","x-error-codes":["VIDEO_UPLOAD_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEO_FINISHING`; `VIDEO_DUPLICATE`; `VIDEO_PARTS_MISSING`","x-error-codes":["VIDEO_FINISHING","VIDEO_DUPLICATE","VIDEO_PARTS_MISSING"]},
+					"413": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEO_TOO_LARGE`; `SCREENSHOT_TOO_LARGE`","x-error-codes":["VIDEO_TOO_LARGE","SCREENSHOT_TOO_LARGE"]},
+					"415": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEO_NOT_AN_MP4`; `SCREENSHOT_NOT_A_PICTURE`","x-error-codes":["VIDEO_NOT_AN_MP4","SCREENSHOT_NOT_A_PICTURE"]},
+					"422": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SCREENSHOT_ANIMATED`; `SCREENSHOT_DIMENSIONS`; `SCREENSHOT_TOO_SMALL`; `SCREENSHOT_UNREADABLE`","x-error-codes":["SCREENSHOT_ANIMATED","SCREENSHOT_DIMENSIONS","SCREENSHOT_TOO_SMALL","SCREENSHOT_UNREADABLE"]},
+					"429": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SUBMISSIONS_DAILY_LIMIT`","x-error-codes":["SUBMISSIONS_DAILY_LIMIT"]},
+					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEOS_CLOSED`","x-error-codes":["VIDEOS_CLOSED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["gallery"],
+				"summary": "Finish a video and send it to staff for review",
+				"description": "Once every part is here. Multipart: \"upload\" (the id), \"file\" (a still of the video, with the checks of a screenshot), \"year\", \"caption\" and \"map\" (optional), \"own\"=true, \"showName\"=false to stay unnamed. The stored file is measured and read: an mp4 with a video track. It waits privately until staff decide, and counts toward the same daily limit as screenshots. Asked again, it answers the same submission.",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"multipart/form-data":{"schema":{"type":"object","properties":{"caption":{"type":"string","maxLength":400},"file":{},"map":{"type":"string","maxLength":100},"own":{"type":"string","enum":["true","on"]},"showName":{"type":"string","enum":["true","false"]},"year":{"type":"string","pattern":"^\\d{4}$"},"upload":{"type":"string","pattern":"^[a-f0-9]{24}$"}},"required":["file","own","year","upload"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/gallery/submissions/videos/part": {
+			"post": {
+				"operationId": "post_api_gallery_submissions_videos_part",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"got":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"id":{"type":"string"}},"required":["got","id"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VALIDATION_ERROR`; `VIDEO_PART_SIZE`","x-error-codes":["VALIDATION_ERROR","VIDEO_PART_SIZE"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEO_UPLOAD_NOT_FOUND`","x-error-codes":["VIDEO_UPLOAD_NOT_FOUND"]},
+					"415": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEO_NOT_AN_MP4`","x-error-codes":["VIDEO_NOT_AN_MP4"]},
+					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`VIDEOS_CLOSED`","x-error-codes":["VIDEOS_CLOSED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["gallery"],
+				"summary": "Send one part of a video",
+				"description": "The body is the part itself: 5 MiB, only the last one is smaller. Parts count from 1 and go in any order. Sent again, a part replaces itself.",
+				"parameters": [{"in":"query","name":"part","required":true,"schema":{"type":"integer","minimum":1,"maximum":205}},{"in":"query","name":"upload","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
 			}
 		},
 		"/api/game/v1/admin/events": {

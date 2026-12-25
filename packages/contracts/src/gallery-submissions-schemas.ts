@@ -77,6 +77,15 @@ export const gallerySubmitFormSchema = z.object({
 	[FIELDS.year]: yearField,
 });
 
+/** Set on a video: `imageUrl` is then its still. */
+export const gallerySubmissionVideoSchema = z.object({
+	bytes: z.number().int(),
+	/** Its length, when the file says it. */
+	seconds: z.number().int().optional(),
+	/** Same-site address of the video (uploader and staff only). */
+	url: z.string(),
+});
+
 /** One submission as its uploader sees it. */
 export const gallerySubmissionSchema = z.object({
 	caption: z.string().nullable(),
@@ -100,6 +109,7 @@ export const gallerySubmissionSchema = z.object({
 	status: gallerySubmissionStatusSchema,
 	/** Accepted, and later taken down by staff: it is not public anymore. */
 	takenDown: z.boolean(),
+	video: gallerySubmissionVideoSchema.optional(),
 	width: z.number().int(),
 	/** The year it was taken, as the player (or staff) tagged it. */
 	year: z.number().int(),
@@ -118,6 +128,8 @@ export const gallerySubmissionsOpenSchema = z.object({
 	limits: gallerySubmissionLimitsSchema,
 	/** False while the server has no storage for submissions. */
 	open: z.boolean(),
+	/** Whether the wall takes videos too (./gallery-videos). */
+	videos: z.boolean(),
 });
 export type GallerySubmissionsOpen = z.infer<
 	typeof gallerySubmissionsOpenSchema
@@ -133,6 +145,8 @@ export const galleryMySubmissionsSchema = z.object({
 	open: z.boolean(),
 	/** Sent in today (UTC), counted against `limits.perDay`. */
 	usedToday: z.number().int(),
+	/** Whether the wall takes videos too. */
+	videos: z.boolean(),
 });
 export type GalleryMySubmissions = z.infer<typeof galleryMySubmissionsSchema>;
 

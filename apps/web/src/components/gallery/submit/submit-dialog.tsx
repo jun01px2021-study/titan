@@ -1,6 +1,7 @@
 "use client";
 
 import { GALLERY_SUBMISSION_LIMITS } from "@hype/contracts/gallery-submissions";
+import type { GalleryMySubmissions } from "@hype/contracts/gallery-submissions-schemas";
 import { Button } from "@hype/ui/components/button";
 import {
 	Dialog,
@@ -34,7 +35,14 @@ import {
 	sendScreenshot,
 } from "./submissions";
 import { SUBMIT_HASH, signInReturn } from "./use-page-hash";
-import type { useScreenshotDraft } from "./use-screenshot-draft";
+import {
+	isVideo,
+	type ScreenshotDraft,
+	type useScreenshotDraft,
+} from "./use-screenshot-draft";
+import { useVideoUpload, type VideoUpload } from "./use-video-upload";
+import { VideoProgress } from "./video-progress";
+import { VIDEO_RULES } from "./videos";
 import { YearField } from "./year-field";
 
 /** A sentence in place of the form: signed out, stopped, or enough for today. */
@@ -71,30 +79,76 @@ function destination(map: ScreenshotMap | undefined): {
 const leftText = (left: number | null, perDay: number) =>
 	left === null ? null : `You have ${left} of ${perDay} left today. `;
 
-function SendError({ error }: { error: Error | null }) {
-	return error ? (
+function SendError({
+	error,
+	what,
+}: {
+	error: Error | null;
+	what: "screenshot" | "video";
+}) {
+	// Stopped by the player: the progress says so.
+	return error && error.name !== "AbortError" ? (
 		<p className="text-destructive text-sm" role="alert">
-			{sendErrorText(error)}
+			{sendErrorText(error, what)}
 		</p>
 	) : null;
 }
 
 /** The form as it is sent, or what is still missing. */
-function complete(draft: ReturnType<typeof useScreenshotDraft>["draft"]) {
+function complete(draft: ScreenshotDraft) {
 	if (!draft.picture) {
 		throw new Error("Choose a screenshot first.");
 	}
 	if (draft.year === null) {
 		throw new Error("Pick the year it was taken first.");
 	}
-	return { ...draft, file: draft.picture.file, year: draft.year };
+	const { file, still } = draft.picture;
+	return { ...draft, file, still, year: draft.year };
+}
+
+/** Everything it needs is there; the still of a video is made after picking. */
+const isComplete = ({ picture, problem, year }: ScreenshotDraft) =>
+	!!picture?.size && picture.still !== null && !problem && year !== null;
+
+/** Why this player can't send anything in now, or null. */
+function refusalOf(mine: GalleryMySubmissions, videos: boolean): ReactNode {
+	if (mine.ban) {
+		return (
+			<Notice>
+				<p className="font-medium">
+					You can't send in screenshots{videos ? " or videos" : null}.
+				</p>
+				<p className="text-muted-foreground">{mine.ban.reason}</p>
+			</Notice>
+		);
+	}
+	if (!mine.open) {
+		return <Notice>Sending in screenshots is closed right now.</Notice>;
+	}
+	return leftToday(mine) === 0 ? (
+		<Notice>
+			You sent in {mine.limits.perDay} today, which is the limit. You can send
+			more after midnight UTC.
+		</Notice>
+	) : null;
+}
+
+function sendLabel(pending: boolean, { percent, phase }: VideoUpload["state"]) {
+	if (phase === "paused") {
+		return "Go on sending";
+	}
+	if (!pending) {
+		return "Send for review";
+	}
+	return phase === "sending" ? `Sending… ${percent}%` : "Sending…";
 }
 
 /**
  * "Send a screenshot": the picture on the left, year, caption, map and name
  * on the right. On a phone it is a drawer of half the screen: the picture first,
  * with the send button always in reach. With `map` it goes in that map's
- * gallery, and the form does not ask for one.
+ * gallery, and the form does not ask for one. With `videos` an mp4 may be sent
+ * too: in parts, with its progress in the form.
  */
 export function SubmitDialog({
 	form,
@@ -104,6 +158,7 @@ export function SubmitDialog({
 	onSent,
 	open,
 	path,
+	videos,
 }: {
 	form: ReturnType<typeof useScreenshotDraft>;
 	/** From `GET /status`; `GET /mine` has the same once it is read. */
@@ -116,6 +171,8 @@ export function SubmitDialog({
 	open: boolean;
 	/** The page to come back to after signing in. */
 	path?: string;
+	/** An mp4 may be sent too. */
+	videos: boolean;
 }) {
 	const id = useId();
 	const queryClient = useQueryClient();
@@ -123,15 +180,21 @@ export function SubmitDialog({
 	const mine = useQuery({ ...mySubmissionsQuery, enabled: open && !!me });
 	const { draft } = form;
 	const { goesTo, words } = destination(map);
+	const upload = useVideoUpload();
+	const what = isVideo(draft.picture) ? "video" : "screenshot";
 	const send = useMutation({
 		// Async, so a form that isn't complete shows as the request's error.
-		mutationFn: async () =>
-			await sendScreenshot({ ...complete(draft), ...goesTo }, draft.key),
+		mutationFn: async () => {
+			const { still, ...shot } = complete(draft);
+			return still
+				? await upload.send({ ...shot, still })
+				: await sendScreenshot({ ...shot, ...goesTo }, draft.key);
+		},
 		onSettled: () =>
 			queryClient.invalidateQueries({ queryKey: mySubmissionsQuery.queryKey }),
 		onSuccess: () => {
 			form.clear();
-			toast.success("Sent. Staff will look at your screenshot.");
+			toast.success(`Sent. Staff will look at your ${what}.`);
 			// Closed while it was being sent: the toast says enough.
 			if (open) {
 				onSent();
@@ -140,12 +203,8 @@ export function SubmitDialog({
 	});
 	const left = mine.data ? leftToday(mine.data) : null;
 	const perDay = mine.data?.limits.perDay ?? limits.perDay;
-	const ready =
-		!!draft.picture?.size &&
-		!draft.problem &&
-		draft.year !== null &&
-		!!left &&
-		!send.isPending;
+	const refusal = mine.data ? refusalOf(mine.data, videos) : null;
+	const ready = !!left && !send.isPending && isComplete(draft);
 	const change = (patch: Parameters<typeof form.edit>[0]) => {
 		send.reset();
 		form.edit(patch);
@@ -169,22 +228,8 @@ export function SubmitDialog({
 				title="Couldn't open the form"
 			/>
 		);
-	} else if (mine.data?.ban) {
-		body = (
-			<Notice>
-				<p className="font-medium">You can't send in screenshots.</p>
-				<p className="text-muted-foreground">{mine.data.ban.reason}</p>
-			</Notice>
-		);
-	} else if (mine.data && !mine.data.open) {
-		body = <Notice>Sending in screenshots is closed right now.</Notice>;
-	} else if (left === 0) {
-		body = (
-			<Notice>
-				You sent in {perDay} today, which is the limit. You can send more after
-				midnight UTC.
-			</Notice>
-		);
+	} else if (refusal) {
+		body = refusal;
 	} else {
 		canSend = true;
 		body = (
@@ -203,12 +248,18 @@ export function SubmitDialog({
 					onMeasured={form.measured}
 					onPick={(file) => {
 						send.reset();
+						upload.forget();
 						form.pick(file);
 					}}
+					onStill={form.still}
 					onUnreadable={form.unreadable}
 					picture={draft.picture}
 					problem={draft.problem}
-					rules={screenshotRules(mine.data?.limits ?? limits)}
+					rules={[
+						...screenshotRules(mine.data?.limits ?? limits),
+						...(videos ? VIDEO_RULES : []),
+					]}
+					videos={videos}
 				/>
 				<fieldset className="min-w-0 space-y-4" disabled={send.isPending}>
 					<YearField
@@ -247,11 +298,13 @@ export function SubmitDialog({
 					</Field>
 					<p className="text-muted-foreground text-xs">
 						{leftText(left, perDay)}
-						By sending it you say that you took it yourself. You get a
+						By sending it you say that you{" "}
+						{what === "video" ? "recorded" : "took"} it yourself. You get a
 						notification when staff accept it or not.
 					</p>
-					<SendError error={send.error} />
+					<SendError error={send.error} what={what} />
 				</fieldset>
+				<VideoProgress upload={upload} />
 			</form>
 		);
 	}
@@ -270,7 +323,9 @@ export function SubmitDialog({
 				    -mb so nothing moves), so the form scrolls out of sight there
 				    instead of right under the description. */}
 				<DialogHeader className="max-md:-mb-4 max-md:pb-4">
-					<DialogTitle>Send a screenshot</DialogTitle>
+					<DialogTitle>
+						{videos ? "Send a screenshot or video" : "Send a screenshot"}
+					</DialogTitle>
 					<DialogDescription>{words.description}</DialogDescription>
 				</DialogHeader>
 				{body}
@@ -286,7 +341,7 @@ export function SubmitDialog({
 							Cancel
 						</Button>
 						<Button disabled={!ready} form={id} type="submit">
-							{send.isPending ? "Sending…" : "Send for review"}
+							{sendLabel(send.isPending, upload.state)}
 						</Button>
 					</DialogFooter>
 				) : null}

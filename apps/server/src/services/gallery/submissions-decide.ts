@@ -10,10 +10,13 @@
 // the way puts the row back to pending; a crashed accept is retaken once
 // its lease is stale. Reject: pending → rejected, then the pending file is
 // deleted.
+//
+// A video (#1141) is accepted with its still: the bucket copies the mp4 beside
+// it before the wall shows it, and a failed accept takes that copy back.
 import {
 	GALLERY_SUBMISSION_ERROR_CODES as CODES,
-	GALLERY_REJECT_REASONS,
 	type GalleryRejectReason,
+	galleryRejectLabel,
 } from "@hype/contracts/gallery-submissions";
 import { GalleryImageModel, GallerySubmissionModel, mongoose } from "@hype/db";
 import { withTransaction } from "@hype/db/lib/tx";
@@ -23,7 +26,7 @@ import { adminXpForGallery } from "../admin-xp/hooks-site";
 import { notify } from "../core/notifications";
 import { loadProfileCards } from "../core/user-cards";
 import { shareThings } from "../social/moment-events-site";
-import { addGalleryImage, galleryObjectKeys } from "./images";
+import { addGalleryImage, galleryObjectKeys, galleryVideoKey } from "./images";
 import { closed, type SubmissionRow, submissionNotFound } from "./submissions";
 import {
 	averageColor,
@@ -32,12 +35,14 @@ import {
 } from "./submissions-picture";
 import {
 	mapForPlace,
+	nounOf,
 	placeOf,
 	setOfPlace,
 	wordsFor,
 } from "./submissions-place";
 import { pendingKey, submissionStores } from "./submissions-storage";
 import { wallDate, wallFileName, yearOfRow } from "./submissions-year";
+import { pendingVideoKey, videoStore } from "./videos-storage";
 
 /** How long an accept may run before another staff member may retake it. */
 export const ACCEPT_LEASE_MS = 5 * 60_000;
@@ -52,7 +57,8 @@ async function notClaimable(id: string): Promise<GallerySubmissionError> {
 	const row = await GallerySubmissionModel.findById(id, {
 		status: 1,
 		storedAt: 1,
-	}).lean<Pick<SubmissionRow, "status" | "storedAt">>();
+		video: 1,
+	}).lean<Pick<SubmissionRow, "status" | "storedAt" | "video">>();
 	if (!row?.storedAt) {
 		return submissionNotFound();
 	}
@@ -63,7 +69,7 @@ async function notClaimable(id: string): Promise<GallerySubmissionError> {
 	return new GallerySubmissionError(
 		409,
 		CODES.alreadyDecided,
-		`This screenshot ${what}.`
+		`This ${nounOf(row)} ${what}.`
 	);
 }
 
@@ -100,7 +106,53 @@ export interface AcceptEdits {
 const pick = (edit: string | null | undefined, kept?: string | null) =>
 	(edit === undefined ? kept : edit) || undefined;
 
-/** Puts a pending screenshot on the weare wall or in its map's gallery. */
+const fileGone = () =>
+	new GallerySubmissionError(
+		410,
+		CODES.fileGone,
+		"The file is gone (pending files are deleted after 7 days). Reject it instead."
+	);
+
+/** Copies a waiting video to its public place. Takes a while for a big one. */
+async function publishVideo(id: string, galleryKey: string): Promise<void> {
+	const videos = videoStore();
+	if (!videos) {
+		throw closed();
+	}
+	const kept = pendingVideoKey(id);
+	if ((await videos.size(kept)) === null) {
+		throw fileGone();
+	}
+	await videos.publish(kept, galleryVideoKey(galleryKey));
+}
+
+/** After a failed accept: the public copy goes, unless the wall shows it. */
+async function takeBackVideo(galleryKey: string): Promise<void> {
+	const shown = await GalleryImageModel.exists({
+		key: galleryKey,
+		set: "weare",
+	});
+	if (!shown) {
+		await videoStore()
+			?.removePublic(galleryVideoKey(galleryKey))
+			.catch(() => undefined);
+	}
+}
+
+/** The waiting files of a decided post. The bucket's 7-day rule gets the rest. */
+async function removeWaiting(row: SubmissionRow): Promise<void> {
+	const id = String(row._id);
+	await submissionStores()
+		?.pending.delete(pendingKey(id))
+		.catch(() => undefined);
+	if (row.video) {
+		await videoStore()
+			?.remove(pendingVideoKey(id))
+			.catch(() => undefined);
+	}
+}
+
+/** Puts a pending post on the weare wall or in its map's gallery. */
 export async function acceptSubmission(
 	staff: StaffActor,
 	id: string,
@@ -137,17 +189,19 @@ export async function acceptSubmission(
 	};
 	const place = placeOf(claimed);
 	const set = setOfPlace(place);
+	const video = claimed.video ?? null;
+	const noun = nounOf(claimed);
 	// The gallery row this run added, taken back if the accept fails after it.
 	let added: string | null = null;
 	try {
 		const map = await mapForPlace(place, pick(edits.map, claimed.map));
 		const webp = await stores.pending.get(pendingKey(id));
 		if (!webp) {
-			throw new GallerySubmissionError(
-				410,
-				CODES.fileGone,
-				"The file is gone (pending files are deleted after 7 days). Reject it instead."
-			);
+			throw fileGone();
+		}
+		// First, so a video that is gone leaves no stills in public.
+		if (video) {
+			await publishVideo(id, claimed.galleryKey);
 		}
 		const keys = galleryObjectKeys(set, claimed.galleryKey, "webp");
 		const widths = await wallWidths(webp);
@@ -164,7 +218,7 @@ export async function acceptSubmission(
 		const caption = pick(edits.caption, claimed.caption);
 		const showName = edits.showName ?? claimed.showName !== false;
 		const year = edits.year ?? yearOfRow(claimed);
-		const words = wordsFor({ map, place });
+		const words = wordsFor({ map, place, video });
 		const image = await addGalleryImage({
 			caption,
 			color: await averageColor(webp),
@@ -183,6 +237,9 @@ export async function acceptSubmission(
 			set,
 			size: webp.length,
 			source: "submission",
+			...(video
+				? { video: { bytes: video.bytes, seconds: video.seconds ?? undefined } }
+				: {}),
 			width: claimed.width,
 			...wallDate(claimed, year, now),
 		});
@@ -210,7 +267,7 @@ export async function acceptSubmission(
 			}
 			await logStaffAction(
 				staff,
-				`accepted screenshot submission ${id} by ${card?.name || userId} (${claimed.steamId ?? userId}) ${words.onto} as ${claimed.galleryKey}`,
+				`accepted ${noun} submission ${id} by ${card?.name || userId} (${claimed.steamId ?? userId}) ${words.onto} as ${claimed.galleryKey}`,
 				{ session }
 			);
 			await notify(
@@ -219,13 +276,14 @@ export async function acceptSubmission(
 					...words.accepted,
 					payload: { submissionId: id },
 					recipientId: claimed.userId,
-					title: "Screenshot accepted",
+					title: video ? "Video accepted" : "Screenshot accepted",
 					type: NOTIFY_TYPES.accepted,
 				},
 				session
 			);
-			// Only a picture that names its player on the wall (#1739).
-			if (showName && place === "wall") {
+			// Only a picture that names its player on the wall (#1739). The feed
+			// has no words for a video yet.
+			if (showName && place === "wall" && !video) {
 				await shareThings(
 					"screenshot_shared",
 					claimed.userId,
@@ -236,7 +294,7 @@ export async function acceptSubmission(
 			return done;
 		});
 		// Public now; the pending copy has done its job.
-		await stores.pending.delete(pendingKey(id)).catch(() => undefined);
+		await removeWaiting(row);
 		await decisionXp(staff, row, "accepted");
 		return row;
 	} catch (error) {
@@ -249,6 +307,9 @@ export async function acceptSubmission(
 		if (modifiedCount === 1 && added) {
 			await GalleryImageModel.deleteOne({ _id: added });
 		}
+		if (modifiedCount === 1 && video) {
+			await takeBackVideo(claimed.galleryKey);
+		}
 		throw error;
 	}
 }
@@ -258,19 +319,16 @@ export interface RejectInput {
 	reason: GalleryRejectReason;
 }
 
-/** Turns a pending screenshot down and deletes its file. */
+/** Turns a pending post down and deletes its files. */
 export async function rejectSubmission(
 	staff: StaffActor,
 	id: string,
 	input: RejectInput
 ): Promise<SubmissionRow> {
-	const stores = submissionStores();
-	if (!stores) {
+	if (!submissionStores()) {
 		throw closed();
 	}
 	const _id = asObjectId(id);
-	const label = GALLERY_REJECT_REASONS[input.reason];
-	const said = input.note ? `${label}: ${input.note}` : label;
 	const row = await withTransaction(async (session) => {
 		const done = await GallerySubmissionModel.findOneAndUpdate(
 			{ _id, status: "pending", storedAt: { $ne: null } },
@@ -288,9 +346,11 @@ export async function rejectSubmission(
 		if (!done) {
 			throw await notClaimable(id);
 		}
+		const label = galleryRejectLabel(input.reason, Boolean(done.video));
+		const said = input.note ? `${label}: ${input.note}` : label;
 		await logStaffAction(
 			staff,
-			`rejected screenshot submission ${id} by ${done.steamId ?? String(done.userId)}. Reason: ${said}`,
+			`rejected ${nounOf(done)} submission ${id} by ${done.steamId ?? String(done.userId)}. Reason: ${said}`,
 			{ session }
 		);
 		const { href, message } = wordsFor(done).rejected;
@@ -301,15 +361,14 @@ export async function rejectSubmission(
 				message: `${message} Reason: ${said}`,
 				payload: { submissionId: id },
 				recipientId: done.userId,
-				title: "Screenshot not accepted",
+				title: done.video ? "Video not accepted" : "Screenshot not accepted",
 				type: NOTIFY_TYPES.rejected,
 			},
 			session
 		);
 		return done;
 	});
-	// The bucket's 7-day rule deletes it anyway when this fails.
-	await stores.pending.delete(pendingKey(id)).catch(() => undefined);
+	await removeWaiting(row);
 	await decisionXp(staff, row, "rejected");
 	return row;
 }

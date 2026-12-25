@@ -165,6 +165,7 @@ export const READS_ALLOWED: readonly string[] = [
 	"GET /api/forum/threads/new",
 	"GET /api/forum/threads/pinned",
 	"GET /api/gallery/submissions/:id/image",
+	"GET /api/gallery/submissions/:id/video",
 	"GET /api/gallery/submissions/mine",
 	"GET /api/gallery/submissions/status",
 	"GET /api/guilds",

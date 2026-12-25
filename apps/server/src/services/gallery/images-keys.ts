@@ -12,6 +12,7 @@ import {
 	type GalleryWidth,
 	GALLERY_WIDTHS as WIDTHS,
 } from "@hype/contracts/gallery";
+import { galleryVideoFile } from "@hype/contracts/gallery-videos";
 
 /** Stored widths of every picture (WebP), as `imageSrc()` on the web reads them. */
 export const GALLERY_WIDTHS = WIDTHS;
@@ -79,6 +80,14 @@ export function galleryObjectKeys(
 	) as Record<GalleryWidth, string>;
 	const original = `gallery/${set}/orig/${key}.${type}`;
 	return { all: [...Object.values(widths), original], original, widths };
+}
+
+/** The R2 object name of a video of the photo wall; its still is the picture. */
+export function galleryVideoKey(key: string): string {
+	if (!isGalleryKey(key)) {
+		throw new Error(`Bad gallery key "${key}"`);
+	}
+	return `gallery/weare/${galleryVideoFile(key)}`;
 }
 
 /** R2 object name of a set's manifest (the archive import reads it). */

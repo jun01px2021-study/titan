@@ -82,6 +82,7 @@ export * from "./forum-watch";
 // Picture walls (titan.tf/weare, /history).
 export * from "./gallery";
 export * from "./gallery-submissions";
+export * from "./gallery-video-uploads";
 // Game API v1 (docs/game/ARCHITECTURE.md): foundation + per-domain models.
 export * from "./game";
 export * from "./game-casino";

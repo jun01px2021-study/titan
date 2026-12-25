@@ -1,7 +1,7 @@
 // Where a screenshot submission goes: the We Are Titan wall, or the gallery on
 // the page of its map (#426). Everything that differs between the two is here:
 // the set its files and row are stored under, the map it needs, and the words
-// for the player and the staff log.
+// for the player and the staff log. Videos (#1141) go on the wall only.
 import {
 	GALLERY_SUBMISSION_ERROR_CODES as CODES,
 	GALLERY_MY_SUBMISSIONS_HREF,
@@ -17,7 +17,13 @@ import { GallerySubmissionError } from "./submissions-picture";
 interface Placed {
 	map?: string | null;
 	place?: GalleryPlace | null;
+	/** Set on a video. */
+	video?: object | null;
 }
+
+/** What the player and staff read it called. */
+export const nounOf = (row: Placed): "screenshot" | "video" =>
+	row.video ? "video" : "screenshot";
 
 export const placeOf = (row: Placed): GalleryPlace =>
 	row.place === "map" ? "map" : "wall";
@@ -87,21 +93,21 @@ export function wordsFor(row: Placed): PlaceWords {
 			},
 		};
 	}
+	const noun = nounOf(row);
 	return {
 		accepted: {
 			href: GALLERY_MY_SUBMISSIONS_HREF,
-			message: "Your screenshot is on the We Are Titan wall now.",
+			message: `Your ${noun} is on the We Are Titan wall now.`,
 		},
 		off: "off the weare wall",
 		onto: "onto the weare wall",
 		rejected: {
 			href: GALLERY_MY_SUBMISSIONS_HREF,
-			message: "Your screenshot was not added to the wall.",
+			message: `Your ${noun} was not added to the wall.`,
 		},
 		stays: {
-			accepted:
-				"This screenshot is on the wall. Ask staff if you want it taken down.",
-			accepting: "Staff are adding this screenshot to the wall right now.",
+			accepted: `This ${noun} is on the wall. Ask staff if you want it taken down.`,
+			accepting: `Staff are adding this ${noun} to the wall right now.`,
 		},
 	};
 }

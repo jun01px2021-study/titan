@@ -1,5 +1,6 @@
 "use client";
 
+import { galleryVideoFile } from "@hype/contracts/gallery-videos";
 import { linkTargetProps } from "@hype/contracts/own-site";
 import { ExpandIcon, FlagIcon, LinkIcon } from "lucide-react";
 import type { Route } from "next";
@@ -28,6 +29,7 @@ async function copyLink() {
 /**
  * A gallery picture as a viewer item: the 1600 px file, its title, who sent
  * it in and its date. A date alone is not a caption: it only follows those.
+ * A video plays over its still, which stands in for it everywhere else.
  */
 export function galleryItem(
 	image: GalleryImage,
@@ -41,6 +43,9 @@ export function galleryItem(
 		id: image.id,
 		src: imageSrc(base, set, image.id, 1600),
 		thumb: imageSrc(base, set, image.id, 480),
+		video: image.video
+			? `${base}/${set}/${galleryVideoFile(image.id)}`
+			: undefined,
 		width: image.width,
 		height: image.height,
 		alt: title ?? whenLabel(image),
@@ -85,6 +90,8 @@ export function Lightbox({
 		<MediaViewer
 			actions={(item) => {
 				const image = byId.get(item.id);
+				const file = item.video ?? item.src;
+				const openLabel = item.video ? "Open the video file" : "Open full size";
 				return (
 					<>
 						<button
@@ -97,11 +104,11 @@ export function Lightbox({
 							<LinkIcon aria-hidden="true" />
 						</button>
 						<a
-							aria-label="Open full size"
+							aria-label={openLabel}
 							className={VIEWER_BUTTON}
-							href={item.src}
-							{...linkTargetProps(item.src)}
-							title="Open full size"
+							href={file}
+							{...linkTargetProps(file)}
+							title={openLabel}
 						>
 							<ExpandIcon aria-hidden="true" />
 						</a>

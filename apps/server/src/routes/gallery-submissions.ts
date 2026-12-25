@@ -19,6 +19,8 @@
 //   DELETE /admin/bans/:userId    let them submit again           mod
 //   PUT    /admin/map-pictures/:key/thumbnail  the map's thumbnail  mod
 //   DELETE /admin/map-pictures/:key/thumbnail  the usual one again  mod
+//
+// Sending a video in and watching it: ./gallery-videos.ts.
 import { hasRole } from "@hype/auth";
 import {
 	GALLERY_SUBMISSION_ERROR_CODES as CODES,
@@ -84,6 +86,7 @@ import {
 import { deleteMySubmission } from "../services/gallery/submissions-delete";
 import { takeDownSubmission } from "../services/gallery/submissions-take-down";
 import { assertNotBanned } from "./chat/context";
+import { galleryVideoRoutes } from "./gallery-videos";
 
 const tags = ["gallery"];
 const MINUTE_MS = 60_000;
@@ -136,7 +139,7 @@ const playerRoutes = new Hono<AppEnv>()
 		"/status",
 		describe({
 			description:
-				"open is false when the server has no storage for submissions: the site then links to Discord only.",
+				"open is false when the server has no storage for submissions: the site then links to Discord only. videos is false when it takes screenshots only.",
 			errors: [{ code: "VALIDATION_ERROR", status: 400 }],
 			response: gallerySubmissionsOpenSchema,
 			summary:
@@ -304,7 +307,7 @@ const staffRoutes = new Hono<AppEnv>()
 		"/:id/accept",
 		describe({
 			description:
-				"Writes the wall's widths and original to the public bucket and adds the picture to the weare wall, or to its map's gallery (place \"map\", which keeps a map we know). caption/map: null clears, absent keeps the player's. year: absent keeps the player's.",
+				"Writes the wall's widths and original (and the file of a video) to the public bucket and adds the picture to the weare wall, or to its map's gallery (place \"map\", which keeps a map we know). caption/map: null clears, absent keeps the player's. year: absent keeps the player's.",
 			errors: [
 				...decided,
 				{ code: CODES.fileGone, status: 410 },
@@ -478,4 +481,5 @@ const staffRoutes = new Hono<AppEnv>()
 
 export const gallerySubmissionRoutes = new Hono<AppEnv>()
 	.route("/admin", staffRoutes)
+	.route("/", galleryVideoRoutes)
 	.route("/", playerRoutes);

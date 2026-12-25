@@ -6,6 +6,9 @@
 // A submission row is written before its file (so the daily limit holds
 // under parallel uploads) and marked `storedAt` once the file is in the
 // pending bucket; rows without `storedAt` are never listed or decided.
+//
+// A video (#1141) is a submission too, sent in through ./videos-upload.ts and
+// ./videos-finish.ts and watched through ./videos-watch.ts.
 import {
 	GALLERY_SUBMISSION_ERROR_CODES as CODES,
 	GALLERY_MINE_LIMIT,
@@ -14,6 +17,7 @@ import {
 	type GalleryPlace,
 	type GalleryRejectReason,
 	type GallerySubmissionStatus,
+	galleryRejectLabel,
 	GALLERY_SUBMISSION_LIMITS as LIMITS,
 } from "@hype/contracts/gallery-submissions";
 import type {
@@ -38,6 +42,7 @@ import {
 import { mapForPlace, placeOf, setOfPlace } from "./submissions-place";
 import { pendingKey, submissionStores } from "./submissions-storage";
 import { yearOfRow } from "./submissions-year";
+import { videoStore } from "./videos-storage";
 
 type ObjectId = mongoose.Types.ObjectId;
 
@@ -64,6 +69,8 @@ export interface SubmissionRow {
 	takenAt: Date;
 	takenDownAt?: Date | null;
 	userId: ObjectId;
+	/** Set on a video: the picture is its still. */
+	video?: { bytes: number; seconds?: number | null } | null;
 	width: number;
 	year?: number | null;
 }
@@ -94,8 +101,10 @@ export function rejectText(row: SubmissionRow): string | null {
 	if (row.status !== "rejected") {
 		return null;
 	}
-	const label =
-		GALLERY_REJECT_REASONS[row.rejectReason as GalleryRejectReason] ?? null;
+	const reason = row.rejectReason as GalleryRejectReason;
+	const label = GALLERY_REJECT_REASONS[reason]
+		? galleryRejectLabel(reason, Boolean(row.video))
+		: null;
 	const note = row.rejectNote?.trim();
 	if (row.rejectReason === "other" || !label) {
 		return note || label;
@@ -105,6 +114,9 @@ export function rejectText(row: SubmissionRow): string | null {
 
 export const submissionImagePath = (id: string) =>
 	`${GALLERY_SUBMISSIONS_PATH}/${id}/image`;
+
+const submissionVideoPath = (id: string) =>
+	`${GALLERY_SUBMISSIONS_PATH}/${id}/video`;
 
 export function toSubmissionDto(row: SubmissionRow): GallerySubmission {
 	const id = row._id.toString();
@@ -122,6 +134,15 @@ export function toSubmissionDto(row: SubmissionRow): GallerySubmission {
 		rejectReason: rejectText(row),
 		showName: row.showName !== false,
 		status: publicStatus(row.status),
+		...(row.video
+			? {
+					video: {
+						bytes: row.video.bytes,
+						...(row.video.seconds ? { seconds: row.video.seconds } : {}),
+						url: submissionVideoPath(id),
+					},
+				}
+			: {}),
 		takenDown: Boolean(row.takenDownAt),
 		width: row.width,
 		year: yearOfRow(row),
@@ -138,12 +159,26 @@ export const countToday = (userId: string, now = new Date()) =>
 		userId,
 	});
 
-function dailyLimit() {
+export function dailyLimit() {
 	return new GallerySubmissionError(
 		429,
 		CODES.dailyLimit,
-		`You can send in ${LIMITS.perDay} screenshots a day. Try again tomorrow (UTC).`
+		`You can send in ${LIMITS.perDay} posts a day, screenshots and videos together. Try again tomorrow (UTC).`
 	);
+}
+
+/** Throws when staff stopped the player, or the day is full. */
+export async function assertMaySend(userId: string, now: Date): Promise<void> {
+	if (await isSubmitBanned(userId)) {
+		throw new GallerySubmissionError(
+			403,
+			CODES.banned,
+			"Staff stopped you from sending in screenshots and videos."
+		);
+	}
+	if ((await countToday(userId, now)) >= LIMITS.perDay) {
+		throw dailyLimit();
+	}
 }
 
 const duplicate = (place: GalleryPlace) =>
@@ -186,16 +221,7 @@ export async function submitScreenshot(
 	if (!stores) {
 		throw closed();
 	}
-	if (await isSubmitBanned(user.id)) {
-		throw new GallerySubmissionError(
-			403,
-			CODES.banned,
-			"Staff stopped you from sending in screenshots."
-		);
-	}
-	if ((await countToday(user.id, now)) >= LIMITS.perDay) {
-		throw dailyLimit();
-	}
+	await assertMaySend(user.id, now);
 	const place = input.place ?? "wall";
 	const map = await mapForPlace(place, input.map);
 	const prepared = await prepareScreenshot(input.bytes);
@@ -276,10 +302,11 @@ const limits = {
 	uploadBytes: LIMITS.uploadBytes,
 };
 
-/** GET /status: whether screenshots can be sent in, and the limits. */
+/** GET /status: whether screenshots and videos can be sent in, and the limits. */
 export const submissionsOpen = (): GallerySubmissionsOpen => ({
 	limits,
 	open: submissionStores() !== null,
+	videos: submissionStores() !== null && videoStore() !== null,
 });
 
 /** GET /mine: the caller's submissions, newest first, and where they stand. */

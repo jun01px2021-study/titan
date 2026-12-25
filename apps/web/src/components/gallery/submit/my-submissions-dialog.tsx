@@ -62,14 +62,14 @@ function DeleteButton({
 			confirmLabel="Delete"
 			description={
 				waiting
-					? "Staff won't see it, and the picture is deleted."
+					? `Staff won't see it, and the ${submission.video ? "video" : "picture"} is deleted.`
 					: "It goes from your list."
 			}
 			destructive
 			disabled={deleting}
 			onConfirm={onDelete}
 			size="xs"
-			title="Delete this screenshot?"
+			title={`Delete this ${submission.video ? "video" : "screenshot"}?`}
 			variant="ghost"
 		>
 			<Trash2Icon aria-hidden />
@@ -158,7 +158,7 @@ function Row({
 
 function summary(mine: GalleryMySubmissions | undefined): string {
 	if (!mine) {
-		return "The screenshots you sent in, and what staff said.";
+		return "What you sent in, and what staff said.";
 	}
 	if (mine.ban) {
 		return `You can't send in screenshots. ${mine.ban.reason}`;
@@ -175,6 +175,7 @@ export function MySubmissionsDialog({
 	onSubmit,
 	open,
 	path,
+	videos = false,
 }: {
 	onClose: () => void;
 	/** Opens the form; missing while the feature is off. */
@@ -182,6 +183,8 @@ export function MySubmissionsDialog({
 	open: boolean;
 	/** The page to come back to after signing in. */
 	path?: string;
+	/** The form takes an mp4 too. */
+	videos?: boolean;
 }) {
 	const { data: me } = useMe();
 	const mine = useQuery({ ...mySubmissionsQuery, enabled: open && !!me });
@@ -201,7 +204,7 @@ export function MySubmissionsDialog({
 			<QueryState
 				empty={
 					<p className="rounded-lg bg-tint p-6 text-center text-muted-foreground text-sm">
-						You have not sent in a screenshot yet.
+						You have not sent in anything yet.
 					</p>
 				}
 				error={mine.error}
@@ -248,7 +251,7 @@ export function MySubmissionsDialog({
 				{send ? (
 					<DialogFooter>
 						<Button onClick={send} type="button">
-							Send a screenshot
+							{videos ? "Send a screenshot or video" : "Send a screenshot"}
 						</Button>
 					</DialogFooter>
 				) : null}

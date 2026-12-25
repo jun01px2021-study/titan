@@ -23,6 +23,7 @@ import {
 } from "../../../testing/db";
 import { setTestEnv } from "../../../testing/test-env";
 import { png } from "../../page-background/testing/pictures";
+import { memoryVideos, openUploads } from "./video-store";
 
 setTestEnv({ DATABASE_URL: SERVER_TEST_DB_URL, JOBS_ENABLED: "false" });
 
@@ -32,6 +33,7 @@ const { auth } = await import("../../../services");
 const { ENV } = await import("../../../env.server");
 const { sessionUserFactory } = await import("../../../testing/session-users");
 const storage = await import("../submissions-storage");
+const videoStorage = await import("../videos-storage");
 
 export type SessionUser = import("../../../testing/session-users").SessionUser;
 
@@ -88,10 +90,21 @@ export function setOpen(on: boolean): void {
 				}
 			: null
 	);
+	setVideos(on);
+}
+
+/** Without the video buckets the wall takes screenshots only. */
+export function setVideos(on: boolean): void {
+	videoStorage.setVideoStore(
+		on ? memoryVideos(pending, media, failures) : null
+	);
 }
 
 export interface CallOptions {
+	/** Sent as they are, as a part of a video is. */
+	bytes?: Uint8Array<ArrayBuffer>;
 	form?: FormData;
+	headers?: Record<string, string>;
 	json?: unknown;
 	/** false sends no Origin, as a cross-site form post would. */
 	origin?: boolean;
@@ -102,9 +115,9 @@ export async function call(
 	method: string,
 	path: string,
 	user: SessionUser | null = null,
-	{ form, json, origin = true }: CallOptions = {}
+	{ bytes, form, headers: extra, json, origin = true }: CallOptions = {}
 ): Promise<Response> {
-	const headers: Record<string, string> = {};
+	const headers: Record<string, string> = { ...extra };
 	if (origin) {
 		headers.origin = ORIGIN;
 	}
@@ -121,7 +134,8 @@ export async function call(
 		? path
 		: `${GALLERY_SUBMISSIONS_PATH}${path}`;
 	return await app.request(url, {
-		body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
+		body:
+			form ?? bytes ?? (json === undefined ? undefined : JSON.stringify(json)),
 		headers,
 		method,
 	});
@@ -256,6 +270,7 @@ export function registerSubmissionSuite(): void {
 	beforeEach(() => {
 		pending.clear();
 		media.clear();
+		openUploads.clear();
 		failures.media = false;
 		failures.pending = false;
 		setOpen(true);
@@ -263,6 +278,7 @@ export function registerSubmissionSuite(): void {
 
 	afterAll(async () => {
 		storage.setSubmissionStores(undefined);
+		videoStorage.setVideoStore(undefined);
 		await clearTestDatabase();
 		await db.mongoose.disconnect();
 	}, 60_000);

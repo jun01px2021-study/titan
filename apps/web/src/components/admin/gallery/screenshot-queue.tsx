@@ -25,15 +25,15 @@ const TABS: { label: string; value: View }[] = [
 ];
 const EMPTY: Record<ScreenshotTab, { hint: string; title: string }> = {
 	accepted: {
-		hint: "Screenshots you accept go on the We Are Titan wall or in their map's gallery. They are listed here too.",
+		hint: "What you accept goes on the We Are Titan wall or in the map's gallery. It is listed here too.",
 		title: "Nothing accepted yet",
 	},
 	pending: {
-		hint: "New screenshots from players show up here, the oldest first.",
-		title: "No screenshots to review",
+		hint: "New screenshots and videos from players show up here, the oldest first.",
+		title: "Nothing to review",
 	},
 	rejected: {
-		hint: "Screenshots you turn down are listed here with the reason. Their files are deleted.",
+		hint: "What you turn down is listed here with the reason. The files are deleted.",
 		title: "Nothing turned down yet",
 	},
 };

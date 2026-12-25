@@ -3,9 +3,9 @@
 import {
 	GALLERY_REJECT_NOTE_MAX,
 	GALLERY_REJECT_REASON_IDS,
-	GALLERY_REJECT_REASONS,
 	GALLERY_SUBMISSION_LIMITS,
 	type GalleryRejectReason,
+	galleryRejectLabel,
 } from "@hype/contracts/gallery-submissions";
 import type { GalleryAdminSubmission } from "@hype/contracts/gallery-submissions-schemas";
 import { Button } from "@hype/ui/components/button";
@@ -28,8 +28,10 @@ const busy = ({ key, target }: KeyboardEvent) =>
 	(target instanceof HTMLElement &&
 		(target.isContentEditable ||
 			TYPING.test(target.tagName) ||
-			// Digits and arrows change the year while its field has the focus.
-			(target.role === "combobox" && !LETTER.test(key.toLowerCase())))) ||
+			// Digits and arrows change the year while its field has the focus, and
+			// arrows move through a video that is being watched.
+			((target.role === "combobox" || target.tagName === "VIDEO") &&
+				!LETTER.test(key.toLowerCase())))) ||
 	document.querySelector(
 		'[role="dialog"], [role="alertdialog"], [role="listbox"]'
 	) !== null;
@@ -52,7 +54,7 @@ export function useQueueKeys(keys: Record<string, (() => void) | undefined>) {
 }
 
 /**
- * The answer to one screenshot: its year, caption and map as the wall or
+ * The answer to one screenshot or video: its year, caption and map as the wall or
  * the map's gallery will show them, then Accept, or a reason and Reject.
  * Keys: A accepts, 1 to 7 pick a reason, R rejects with it. Give it the submission's id as `key`.
  */
@@ -154,7 +156,8 @@ export function DecisionForm({
 				/>
 				{missing === "map" ? (
 					<p className="text-destructive text-sm" role="alert">
-						Pick the map first. The screenshot goes in its gallery.
+						Pick the map first. The {submission.video ? "video" : "screenshot"}{" "}
+						goes in its gallery.
 					</p>
 				) : null}
 				{submission.showName ? (
@@ -205,7 +208,7 @@ export function DecisionForm({
 							onClick={() => choose(key)}
 							type="button"
 						>
-							{GALLERY_REJECT_REASONS[key]}
+							{galleryRejectLabel(key, Boolean(submission.video))}
 						</button>
 					))}
 				</div>
