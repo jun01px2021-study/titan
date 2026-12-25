@@ -7,11 +7,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import {
-	GameServerBudgetModel,
-	GameTowerRunModel,
-	ProfileModel,
-} from "@hype/db";
+import { GameTowerRunModel, ProfileModel } from "@hype/db";
 import {
 	TOWERS_LUCKY_COINS,
 	type TowersCashoutResult,
@@ -25,7 +21,14 @@ import {
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import { credits, join, luckycoins, ok, run } from "./casino-test-helpers";
+import {
+	budgetUsed,
+	credits,
+	join,
+	luckycoins,
+	ok,
+	run,
+} from "./casino-test-helpers";
 import { rowBombs } from "./towers";
 
 const A = "76561198000004321";
@@ -114,10 +117,7 @@ describe("casino.towers", () => {
 		expect(out.payoutCents).toBe(700);
 		expect(out.layout).toHaveLength(10);
 		expect(await credits(A)).toBe(99_500 + 700);
-		const budget = await GameServerBudgetModel.findOne({
-			serverId: sim.serverId,
-		}).lean();
-		expect(budget?.creditsOutCents).toBe(200);
+		expect(await budgetUsed(sim, "creditsOutCents")).toBe(200);
 		expect(
 			await run(sim, "casino.towers.step", A, { column: 1, runId: start.runId })
 		).toMatchObject({ code: "RUN_NOT_ACTIVE", status: "rejected" });

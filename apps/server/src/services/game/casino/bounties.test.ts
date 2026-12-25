@@ -7,17 +7,13 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import {
-	GameBountyModel,
-	GameServerBudgetModel,
-	GameServerModel,
-} from "@hype/db";
+import { GameBountyModel, GameServerModel } from "@hype/db";
 import type { BountiesTopPage, BountyClaimResult } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import { credits, IMM, join, ok, run } from "./casino-test-helpers";
+import { budgetUsed, credits, IMM, join, ok, run } from "./casino-test-helpers";
 
 const A = "76561198000004321";
 const B = "76561198000000001";
@@ -93,10 +89,7 @@ describe("casino.bounty", () => {
 		expect(
 			await run(sim, "casino.bounty.claim", A, { victimSteamId: C })
 		).toMatchObject({ code: "NO_BOUNTY", status: "rejected" });
-		const budget = await GameServerBudgetModel.findOne({
-			serverId: sim.serverId,
-		}).lean();
-		expect(budget?.p2pTransfersCents).toBe(4000);
+		expect(await budgetUsed(sim, "p2pTransfersCents")).toBe(4000);
 	});
 
 	test("rules: self, absent target, claim result", async () => {

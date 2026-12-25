@@ -1,5 +1,5 @@
 // Helpers shared by the game casino suites (casino.test.ts, expire-queue.test.ts).
-import { ProfileModel } from "@hype/db";
+import { GameServerBudgetModel, ProfileModel } from "@hype/db";
 import type { EventResult } from "@hype/game-contract";
 
 import type { SimServer } from "../testing/sim";
@@ -36,6 +36,17 @@ export async function credits(steamId: string): Promise<number> {
 export async function luckycoins(steamId: string): Promise<number> {
 	const p = await ProfileModel.findOne({ steamId }, { luckycoins: 1 }).lean();
 	return p?.luckycoins ?? -1;
+}
+
+/** What the server's budget counted, over every hour: a test may run across a full hour, which starts a new row. */
+export async function budgetUsed(
+	sim: SimServer,
+	field: "creditsOutCents" | "p2pTransfersCents"
+): Promise<number> {
+	const rows = await GameServerBudgetModel.find({
+		serverId: sim.serverId,
+	}).lean();
+	return rows.reduce((sum, row) => sum + row[field], 0);
 }
 
 /** Emit one event, flush, and return its result. */

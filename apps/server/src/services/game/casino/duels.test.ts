@@ -7,14 +7,13 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import { GameServerBudgetModel } from "@hype/db";
 import { hashSeed, roll } from "@hype/db/lib/fair";
 import type { DuelAcceptResult, DuelCreateResult } from "@hype/game-contract";
 
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import { credits, IMM, join, ok, run } from "./casino-test-helpers";
+import { budgetUsed, credits, IMM, join, ok, run } from "./casino-test-helpers";
 
 const A = "76561198000004321";
 const B = "76561198000000001";
@@ -93,10 +92,7 @@ describe("casino.duel", () => {
 		expect(settled.outcome).toBe(winner === A ? "challenger" : "opponent");
 		expect(await credits(winner)).toBe(102_500);
 		expect(await credits(winner === A ? B : A)).toBe(97_500);
-		const budget = await GameServerBudgetModel.findOne({
-			serverId: sim.serverId,
-		}).lean();
-		expect(budget?.p2pTransfersCents).toBe(2500);
+		expect(await budgetUsed(sim, "p2pTransfersCents")).toBe(2500);
 		expect(
 			await run(sim, "casino.duel.accept", B, {
 				challengerSteamId: A,

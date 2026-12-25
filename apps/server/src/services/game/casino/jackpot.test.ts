@@ -7,11 +7,7 @@ import {
 	setDefaultTimeout,
 	test,
 } from "bun:test";
-import {
-	GameJackpotRoundModel,
-	GameServerBudgetModel,
-	LedgerEntryModel,
-} from "@hype/db";
+import { GameJackpotRoundModel, LedgerEntryModel } from "@hype/db";
 import { hashSeed, pickWeighted, roll } from "@hype/db/lib/fair";
 import type {
 	JackpotCurrent,
@@ -22,7 +18,7 @@ import type {
 import type { App } from "../../../app";
 import { clearGameDb, setupGameTests } from "../testing/setup";
 import { createSimServer } from "../testing/sim";
-import { credits, IMM, join, ok, run } from "./casino-test-helpers";
+import { budgetUsed, credits, IMM, join, ok, run } from "./casino-test-helpers";
 
 const A = "76561198000004321";
 const B = "76561198000000001";
@@ -112,10 +108,9 @@ describe("casino.jackpot", () => {
 		expect(await credits(winner)).toBe((winner === A ? 97_000 : 99_000) + 4000);
 		expect(await credits(loser)).toBe(loser === A ? 97_000 : 99_000);
 		// p2p budget counts the loser's deposit only.
-		const budget = await GameServerBudgetModel.findOne({
-			serverId: sim.serverId,
-		}).lean();
-		expect(budget?.p2pTransfersCents).toBe(winner === A ? 1000 : 3000);
+		expect(await budgetUsed(sim, "p2pTransfersCents")).toBe(
+			winner === A ? 1000 : 3000
+		);
 
 		const closed = await run(sim, "casino.jackpot.deposit", C, {
 			amountCents: 100,
