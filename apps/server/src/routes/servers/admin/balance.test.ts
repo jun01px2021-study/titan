@@ -37,6 +37,7 @@ const mod = buildApp("mod");
 const BASE = "/admin/balance/x1000";
 const BAT = "tf_weapon_bat";
 const KUKRI = "tf_weapon_club";
+const DAY_MS = 86_400_000;
 
 beforeAll(connect, 60_000);
 beforeEach(async () => {
@@ -180,10 +181,105 @@ describe("saving", () => {
 	});
 });
 
+/** The updates players see, oldest first. */
+const shown = async () =>
+	(
+		await UpdateEntryModel.find({ hidden: { $ne: true } })
+			.sort({ date: 1, _id: 1 })
+			.lean()
+	).map(({ summary, title }) => ({ summary, title }));
+/** As if everything until now was saved a day ago. */
+const aDayLater = async () => {
+	for (const version of await BalanceVersionModel.find().lean()) {
+		// biome-ignore lint/performance/noAwaitInLoops: a handful of rows
+		await BalanceVersionModel.updateOne(
+			{ _id: version._id },
+			{ $set: { createdAt: new Date(version.createdAt.getTime() - DAY_MS) } }
+		);
+	}
+};
+
+describe("news", () => {
+	const old = attributesOf("x1000", [], BAT) ?? [];
+
+	test("a change and its undo close together leave no update, only versions", async () => {
+		await save(0, BAT, bat("8"));
+		expect(await shown()).toHaveLength(1);
+		await save(1, BAT, old);
+		expect(await shown()).toEqual([]);
+		expect((await list()).version).toBe(2);
+		// Changed after all: the same update is back, with the new value.
+		await save(2, BAT, bat("7"));
+		expect(await shown()).toEqual([
+			{
+				summary: "Bat: damage bonus 11 to 7",
+				title: "x1000 base weapon changes: Bat",
+			},
+		]);
+		expect(await UpdateEntryModel.countDocuments()).toBe(1);
+	});
+
+	test("changes close together are one update, from the start to the end", async () => {
+		await save(0, BAT, bat("8"));
+		await save(1, BAT, bat("6"));
+		await save(2, KUKRI, bat("6"));
+		const [news, ...more] = await shown();
+		expect(more).toEqual([]);
+		expect(news?.title).toBe("x1000 base weapon changes: Bat, Kukri");
+		expect(news?.summary).toStartWith("Bat: damage bonus 11 to 6");
+	});
+
+	test("a change a day later is an update of its own", async () => {
+		await save(0, BAT, bat("8"));
+		await aDayLater();
+		await save(1, BAT, bat("6"));
+		expect((await shown()).map(({ summary }) => summary)).toEqual([
+			"Bat: damage bonus 11 to 8",
+			"Bat: damage bonus 8 to 6",
+		]);
+	});
+
+	test("one that staff rewrote stays, and the next change gets its own", async () => {
+		await save(0, BAT, bat("8"));
+		await UpdateEntryModel.updateOne(
+			{},
+			{ $set: { staffEditedAt: new Date(), summary: "Ours" } }
+		);
+		await save(1, BAT, bat("6"));
+		expect((await shown()).map(({ summary }) => summary)).toEqual([
+			"Ours",
+			"Bat: damage bonus 8 to 6",
+		]);
+	});
+
+	test("a subtitle: capitals and punctuation are no news, new words are", async () => {
+		const [line] = balanceBase("ma-subtitles");
+		const was = line?.attributes[0]?.value ?? "";
+		const text = async (base: number, value: string) =>
+			accept(
+				await send(admin, "POST", "/admin/balance/ma-subtitles", {
+					base,
+					changes: [
+						{ attributes: [{ name: "text", value }], id: line?.id ?? "" },
+					],
+					note: "",
+				})
+			);
+		await text(0, `${was.toUpperCase()}!!`);
+		expect(await UpdateEntryModel.countDocuments()).toBe(0);
+		await text(1, `${was} Run!`);
+		expect(await shown()).toHaveLength(1);
+		await text(2, `${was}...`);
+		expect(await shown()).toEqual([]);
+	});
+});
+
 describe("history", () => {
 	test("a roll back is a new version, and ends the news of what it undid", async () => {
 		await save(0, BAT, bat("8"));
+		await aDayLater();
 		await save(1, KUKRI, bat("6"));
+		await aDayLater();
 		const back = await rollBack(2, 1);
 		expect(back.status).toBe(200);
 		const now = (await back.json()) as BalanceListDetail;
@@ -214,6 +310,22 @@ describe("history", () => {
 		}).lean();
 		expect(running.map(({ summary }) => summary).sort()).toHaveLength(2);
 		expect(running.some(({ summary }) => summary.includes("Bat"))).toBe(true);
+	});
+
+	test("a roll back close to the change takes only that out of the update", async () => {
+		await save(0, BAT, bat("8"));
+		await save(1, KUKRI, bat("6"));
+		expect((await rollBack(2, 1)).status).toBe(200);
+		expect(await shown()).toEqual([
+			{
+				summary: "Bat: damage bonus 11 to 8",
+				title: "x1000 base weapon changes: Bat",
+			},
+		]);
+		const news = await UpdateEntryModel.findOne().lean();
+		expect(news?.game?.endsAt.getTime()).toBeGreaterThan(Date.now());
+		expect((await rollBack(3, 0)).status).toBe(200);
+		expect(await shown()).toEqual([]);
 	});
 
 	test("version 0 is the file; a version that never was is a 404", async () => {

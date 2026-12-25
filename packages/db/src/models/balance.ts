@@ -35,7 +35,12 @@ const balanceVersionSchema = new Schema(
 		createdAt: { default: Date.now, required: true, type: Date },
 		createdBy: { ref: "User", type: ObjectId },
 		list: { required: true, type: String },
-		/** The in-game news entry about it; ended when staff roll it back. */
+		/**
+		 * Versions saved close together share one update (#2035): the version
+		 * before the first of them. Null: saved before that was so.
+		 */
+		newsFrom: { default: null, min: 0, type: Number },
+		/** Their update; taken back when they change nothing in the end. */
 		newsId: { default: null, ref: "UpdateEntry", type: ObjectId },
 		note: { default: "", maxlength: 300, type: String },
 		number: { min: 1, required: true, type: Number },

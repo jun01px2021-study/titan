@@ -31,6 +31,24 @@ export function diffLine({ after, before, name }: BalanceDiff): string {
 	return `${name}: ${parts.join(", ")}`;
 }
 
+const QUIET = /[\p{P}\s]+/gu;
+
+/** The words of a line, without capitals and punctuation. */
+const wordsOf = (attributes: BalanceDiff["after"]): string =>
+	attributes
+		.map(({ value }) => value.toLowerCase().replaceAll(QUIET, ""))
+		.join("|");
+
+/** What players hear about: not a subtitle with only a new comma or capital. */
+export const worthTelling = (
+	list: BalanceListId,
+	diffs: readonly BalanceDiff[]
+): BalanceDiff[] =>
+	diffs.filter(
+		({ after, before }) =>
+			!isTextList(list) || wordsOf(after) !== wordsOf(before)
+	);
+
 function whatChanged(list: BalanceListId): string {
 	if (isTextList(list)) {
 		return "subtitle changes";

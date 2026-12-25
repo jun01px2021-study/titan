@@ -29,12 +29,11 @@ import {
 	listItem,
 } from "@hype/contracts/balance/lists";
 import { loadSubtitles } from "@hype/contracts/balance/subtitles";
-import { UPDATE_BODY_FORMAT, updatePath } from "@hype/contracts/updates-limits";
 import {
 	BalanceLoadModel,
 	BalanceVersionModel,
 	GameServerModel,
-	mongoose,
+	type mongoose,
 	ProfileModel,
 	UpdateEntryModel,
 } from "@hype/db";
@@ -44,8 +43,8 @@ import { withTransaction } from "@hype/db/lib/tx";
 import { badRequest, HttpError, notFound } from "../../lib/errors";
 import { STAFF_PLACE_FIELDS, staffPlace } from "../servers/format";
 import { liveHostnames } from "../servers/live-names";
-import { freeSlug } from "../updates/slug";
-import { balanceNews, weaponNames } from "./news";
+import { weaponNames } from "./news";
+import { tellVersion } from "./news-run";
 
 type Id = mongoose.Types.ObjectId;
 type Session = mongoose.ClientSession;
@@ -63,13 +62,10 @@ export const BALANCE_SAME = {
 	status: 409,
 };
 
-const NEWS_MS = 7 * 86_400_000;
-
 interface VersionDoc {
 	changes: BalanceChange[];
 	createdAt: Date;
 	createdBy?: Id | null;
-	newsId?: Id | null;
 	note: string;
 	number: number;
 	restored: number | null;
@@ -244,37 +240,6 @@ function logText(
 		: `saved version ${number} of the ${name}`;
 }
 
-/** The update players read about a new version, in game for a week. */
-async function addUpdate(
-	list: BalanceListId,
-	diffs: Parameters<typeof balanceNews>[1],
-	userId: string,
-	now: Date,
-	session: Session
-): Promise<Id> {
-	const _id = new mongoose.Types.ObjectId();
-	const { body, summary, title } = balanceNews(list, diffs);
-	const slug = await freeSlug(title, now);
-	await UpdateEntryModel.create(
-		[
-			{
-				_id,
-				body: { format: UPDATE_BODY_FORMAT, text: body },
-				createdBy: userId,
-				date: now,
-				game: { endsAt: new Date(now.getTime() + NEWS_MS), startsAt: now },
-				slug,
-				source: { id: String(_id), kind: "titan", url: updatePath(slug) },
-				summary,
-				title,
-				type: "update",
-			},
-		],
-		{ session }
-	);
-	return _id;
-}
-
 /** Adds a version with its update and staff log row, all or nothing. */
 export async function addVersion(
 	{ base, list, log, note = "", session: joined, userId }: Save,
@@ -291,16 +256,23 @@ export async function addVersion(
 			throw new HttpError(409, BALANCE_SAME.code, "This changes nothing.");
 		}
 		const now = new Date();
-		const newsId = await addUpdate(list, diffs, userId, now, session);
+		const news = await tellVersion({
+			changes: next.changes,
+			list,
+			live,
+			now,
+			session,
+			userId,
+		});
 		const number = live.number + 1;
 		await BalanceVersionModel.create(
 			[
 				{
 					...next,
+					...news,
 					createdAt: now,
 					createdBy: userId,
 					list,
-					newsId,
 					note,
 					number,
 				},
@@ -308,7 +280,7 @@ export async function addVersion(
 			{ session }
 		);
 		if (next.restored !== null) {
-			await endNews(list, next.restored, number, now, session);
+			await endNews(list, next.restored, news.newsId, now, session);
 		}
 		const names = weaponNames(diffs.map(({ name }) => name));
 		await log(`${logText(list, next, number)}: ${names}`, session);
@@ -325,14 +297,15 @@ export async function addVersion(
 async function endNews(
 	list: BalanceListId,
 	restored: number,
-	added: number,
+	/** The update about the roll back itself. */
+	own: Id | null,
 	now: Date,
 	session: Session
 ) {
 	const undone = await BalanceVersionModel.find({
 		list,
-		newsId: { $ne: null },
-		number: { $gt: restored, $lt: added },
+		newsId: { $nin: [null, own] },
+		number: { $gt: restored },
 	})
 		.select("newsId")
 		.session(session)
