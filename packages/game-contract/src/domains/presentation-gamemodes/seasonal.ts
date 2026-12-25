@@ -18,6 +18,13 @@ export const SEASONAL_BOSSES = [
 	"other",
 ] as const;
 
+/**
+ * The boss of the running season (titantf/titan#534): `any` picks one of both
+ * each time. The same list as `SEASON_BOSSES` of `@hype/contracts/season-plans`
+ * (this package depends on zod only); a server test compares them.
+ */
+export const SEASONAL_BOSS_PICKS = ["any", "monoculus", "merasmus"] as const;
+
 /** Base XP per participant of a defeated boss (legacy titan/boss/function.sp: 300). */
 export const SEASONAL_BOSS_XP = 300;
 /** Boss rewards per player and wall-clock day (plausibility; legacy bosses spawn every 30–60 min). */
@@ -101,6 +108,7 @@ export const SEASONAL_XP_REASONS = defineXpReasons(
 
 export const SeasonalServerSectionSchema = z.object({
 	active: z.object(keyedShape(HOLIDAYS, z.boolean())),
+	boss: z.enum(SEASONAL_BOSS_PICKS),
 	bossXp: z.number().int(),
 	date: z.string(),
 });
@@ -108,7 +116,7 @@ export type SeasonalServerSection = z.infer<typeof SeasonalServerSectionSchema>;
 
 export const seasonalServerSection = defineServerSection({
 	description:
-		"Holiday calendar in force (UTC day): which seasonal events are active, and the boss XP shown in game.",
+		"Holiday calendar in force (UTC day): which seasonal events are active, the boss of the running season, and the boss XP shown in game.",
 	domain: "presentation-gamemodes",
 	name: "seasonal",
 	schema: SeasonalServerSectionSchema,

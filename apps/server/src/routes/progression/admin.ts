@@ -63,6 +63,7 @@ import {
 import { setSeasonEnd } from "../../services/progression/seasons/end";
 import { seasonPayouts } from "../../services/progression/seasons/payouts";
 import { questAdminRoutes } from "./quests-admin";
+import { seasonPlanAdminRoutes } from "./season-plans-admin";
 
 const idParam = z.object({ id: objectId });
 const seasonNumberParam = z.object({
@@ -181,6 +182,7 @@ export const progressionAdminRoutes = new Hono<AppEnv>()
 	.get("/overview", async (c) => c.json(await progressionAdminOverview()))
 	/* daily contracts: ./quests-admin */
 	.route("/quests", questAdminRoutes)
+	.route("/season-plans", seasonPlanAdminRoutes)
 	/** Who was paid for a season's top 100, and what (#753). */
 	.get(
 		"/seasons/:number/rewards",

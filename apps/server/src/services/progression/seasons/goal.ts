@@ -4,7 +4,8 @@
 //
 // The `season-goal` job runs this:
 //  1. The goal is made once per season, from the season before it. Without one
-//     (Season 1) it is made from the season's own first days.
+//     (Season 1) it is made from the season's own first days. Amounts that
+//     staff set ahead of time (#534, ./plan-admin.ts) win, from the first run.
 //  2. Every milestone the meter passes is stamped once. The 60% one starts the
 //     server-wide XP boost in the same transaction, through the community
 //     contract's bonus (../../challenges/community-bonus.ts).
@@ -43,6 +44,7 @@ import { grantItemToMany } from "../../inventory/items";
 import { clearCache } from "../../stats/cache";
 import type { SeasonWindow } from "./clock";
 import { seasonExcludedIds, withoutExcluded } from "./excluded";
+import { seasonPlan } from "./plan-store";
 import { skipsOf } from "./rewards";
 import { seasonAtTime, seasonByNumber } from "./seasons";
 
@@ -136,7 +138,8 @@ async function openGoal(now: Date, excluded: Id[]): Promise<boolean> {
 	if (!season || (await SeasonGoalModel.exists({ season: season.number }))) {
 		return false;
 	}
-	const goals = await planGoal(season, now, excluded);
+	const plan = await seasonPlan(season.number);
+	const goals = plan?.goals ?? (await planGoal(season, now, excluded));
 	if (!goals) {
 		return false;
 	}

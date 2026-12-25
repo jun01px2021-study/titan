@@ -15,6 +15,7 @@ import {
 	seasonName,
 	seasonWindow,
 } from "./clock";
+import { seasonPlan } from "./plan-store";
 
 export type ClientSession = mongoose.ClientSession;
 
@@ -68,18 +69,22 @@ export async function firstSeasonStart(
 	return first?.startsAt ?? null;
 }
 
-/** Create the season of `window` (idempotent: an existing document is kept as is). */
+/**
+ * Create the season of `window` (idempotent: an existing document is kept as
+ * is), with the name staff planned for it (#534) or "Season N".
+ */
 async function openSeason(
 	window: SeasonWindow,
 	session?: ClientSession
 ): Promise<void> {
+	const plan = await seasonPlan(window.number, session);
 	try {
 		await SeasonModel.updateOne(
 			{ number: window.number },
 			{
 				$setOnInsert: {
 					endsAt: window.endsAt,
-					name: seasonName(window.number),
+					name: plan?.name ?? seasonName(window.number),
 					players: 0,
 					startsAt: window.startsAt,
 					status: "active",
@@ -138,7 +143,9 @@ export async function seasonAtTime(
 	if (!latest || at < latest.endsAt) {
 		return null;
 	}
-	return seasonAfter(latest, at);
+	const next = seasonAfter(latest, at);
+	const plan = await seasonPlan(next.number, session);
+	return plan?.name ? { ...next, name: plan.name } : next;
 }
 
 /** Most seasons one call opens (catching up a long gap stays bounded). */

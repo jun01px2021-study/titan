@@ -17,6 +17,7 @@ import { toast } from "@/lib/toast";
 import { formatViewerDateTime } from "@/lib/utc";
 import { zonePlace } from "@/lib/zone";
 
+import { SEASON_PLANS_KEY } from "./season-plan-model";
 import { Section, SectionEmpty } from "./section";
 
 /** Shared with the season rewards section, so both show the new end. */
@@ -66,6 +67,8 @@ export function SeasonEndAdmin() {
 			queryClient.setQueryData<SeasonsResponse>(KEY, (data) =>
 				withSeason(data, season)
 			);
+			// The next seasons start where this one ends.
+			queryClient.invalidateQueries({ queryKey: SEASON_PLANS_KEY });
 		},
 	});
 

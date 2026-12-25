@@ -49,10 +49,10 @@ export const CONTRACTS_NAV: AdminNavGroup = {
 			title: "Campaigns",
 		},
 		{
-			description: "Battle passes, season ends and rewards",
+			description: "Battle passes, season names, bosses, goals and ends",
 			href: "/admin/progression",
 			icon: SparklesIcon,
-			keywords: "progression battle pass",
+			keywords: "progression battle pass season name boss goal",
 			minRole: "admin",
 			title: "Passes and seasons",
 		},

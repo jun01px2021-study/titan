@@ -10,6 +10,7 @@
 // During a boss fight event (#338, `bossFight` of effects.sp) one more comes
 // every BOSS_EVENT_MIN to BOSS_EVENT_MAX seconds, with the same players, cap,
 // place checks, law progress and XP.
+// Staff can pick the boss of a season on titan.tf (#534, Boss_Pick); `sm_spawnboss` stays random.
 
 #define MONOCULUS_BASEHEALTH 8000
 #define MONOCULUS_HEALTH_PER_PLAYER 200
@@ -25,6 +26,7 @@
 #define BOSS_EVENT_RETRY 30    // no players, no room or no checked spot
 
 // headless_hatman stays disabled (server crash in CBaseAnimating::GetAttachment, legacy note).
+// The order of BOSS_MONOCULUS and BOSS_MERASMUS (boss_pure.sp).
 static const char g_sBosses[][] = { "eyeball_boss", "merasmus" };
 
 float g_flBossPos[3][3];
@@ -179,6 +181,17 @@ static bool Boss_MaySpawn()
 	return Seasonal_MapContains("cp_orange_") && Boss_PlayerCount() >= MINPLAYERS_BOSS && Boss_Count() <= 8;
 }
 
+/** The boss of the running season, set by staff on titan.tf (#534); a random one while they picked none. */
+static int Boss_Pick()
+{
+	char pick[16];
+	if (g_bApi)
+	{
+		TitanAPI_GetServerString("seasonal.boss", pick, sizeof(pick));
+	}
+	return Boss_Choice(pick, GetRandomInt(0, sizeof(g_sBosses) - 1));
+}
+
 /** Every second from effects.sp: the bosses of a boss fight event (#338). */
 void Boss_EventTick(bool on)
 {
@@ -197,7 +210,7 @@ void Boss_EventTick(bool on)
 	{
 		return;
 	}
-	bool came = Boss_MaySpawn() && Boss_Spawn(g_flBossPos[0], g_sBosses[GetRandomInt(0, sizeof(g_sBosses) - 1)]);
+	bool came = Boss_MaySpawn() && Boss_Spawn(g_flBossPos[0], g_sBosses[Boss_Pick()]);
 	s_iBossEventNext = now + (came ? GetRandomInt(BOSS_EVENT_MIN, BOSS_EVENT_MAX) : BOSS_EVENT_RETRY);
 }
 
@@ -210,15 +223,15 @@ public Action Timer_SpawnBoss(Handle timer)
 	bool halloween = Holiday_Active(Holiday_Halloween);
 	if (halloween || GetRandomInt(1, 2) == 1)
 	{
-		Boss_Spawn(g_flBossPos[0], g_sBosses[GetRandomInt(0, sizeof(g_sBosses) - 1)]);
+		Boss_Spawn(g_flBossPos[0], g_sBosses[Boss_Pick()]);
 	}
 	if ((!halloween && GetRandomInt(1, 10) == 1) || (halloween && GetRandomInt(1, 5) == 1))
 	{
-		Boss_Spawn(g_flBossPos[1], g_sBosses[GetRandomInt(0, sizeof(g_sBosses) - 1)]);
+		Boss_Spawn(g_flBossPos[1], g_sBosses[Boss_Pick()]);
 	}
 	if ((!halloween && GetRandomInt(1, 20) == 1) || (halloween && GetRandomInt(1, 10) == 1))
 	{
-		Boss_Spawn(g_flBossPos[2], g_sBosses[GetRandomInt(0, sizeof(g_sBosses) - 1)]);
+		Boss_Spawn(g_flBossPos[2], g_sBosses[Boss_Pick()]);
 	}
 	return Plugin_Continue;
 }

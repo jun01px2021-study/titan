@@ -21,6 +21,7 @@ import {
 } from "./admin-shared";
 import { formatDateRange } from "./format";
 import { SeasonEndAdmin } from "./season-end-admin";
+import { SeasonPlansAdmin } from "./season-plans-admin";
 import { SeasonRewardsAdmin } from "./season-rewards-admin";
 import { Section, SectionEmpty } from "./section";
 
@@ -92,7 +93,7 @@ function NewCampaignForm() {
 	);
 }
 
-/** Battle passes, and the ends and rewards of the seasons. */
+/** Battle passes, and the settings, ends and rewards of the seasons. */
 export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 	const toggleCampaign = useAdminMutation(
 		({ id, enabled }: { id: string; enabled: boolean }) =>
@@ -142,6 +143,7 @@ export function ProgressionAdmin({ data }: { data: AdminOverview }) {
 				</Section>
 			</TabsContent>
 			<TabsContent className="space-y-3 pt-4" value="seasons">
+				<SeasonPlansAdmin />
 				<SeasonEndAdmin />
 				<SeasonRewardsAdmin />
 			</TabsContent>

@@ -155,9 +155,14 @@ describe("seasonal", () => {
 		const sim = await createSimServer(app);
 		const boot = (await (await sim.request("GET", "/bootstrap")).json()) as {
 			sections: {
-				seasonal: { active: Record<string, boolean>; bossXp: number };
+				seasonal: {
+					active: Record<string, boolean>;
+					boss: string;
+					bossXp: number;
+				};
 			};
 		};
+		expect(boot.sections.seasonal.boss).toBe("any");
 		expect(boot.sections.seasonal.bossXp).toBe(SEASONAL_BOSS_XP);
 		expect(Object.keys(boot.sections.seasonal.active)).toHaveLength(11);
 	});

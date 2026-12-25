@@ -179,6 +179,8 @@ export * from "./reward-tickets";
 export * from "./rhythm-rounds";
 // Role levels staff set by hand (#1431).
 export * from "./role-levels";
+// What staff set for a season ahead of time (#534).
+export * from "./season-plans";
 // The big official events of the year on /events/seasonal (#144).
 export * from "./seasonal-events";
 export * from "./seasons";

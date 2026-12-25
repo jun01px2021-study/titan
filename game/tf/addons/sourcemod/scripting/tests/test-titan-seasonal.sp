@@ -6,7 +6,7 @@
 // files of their own, the fireworks (seasonal-fireworks.sp, -show.sp and -sky.sp, #1540, #1768; -item.sp, #1979),
 // the snow's boxes and limits (seasonal-snowfall.sp and seasonal-snowfar.sp, #1326), the themes of a map
 // (seasonal-themes.sp, #330, #1768), the falling leaves and the rain (seasonal-fall.sp, #1857), the New Year contract (seasonal-newyear-contract.sp, #1684)
-// and the timed event effects (seasonal-effects.sp, #381, #391); one reward for one boss (titan-seasonal/boss_pure.sp, #1926); and the server
+// and the timed event effects (seasonal-effects.sp, #381, #391); one reward for one boss and the boss of the season (titan-seasonal/boss_pure.sp, #1926, #534); and the server
 // XP meter (seasonal-xpmeter.sp, #127).
 // Run by `bun run game:test:sm`.
 #pragma semicolon 1
@@ -71,6 +71,7 @@ public void OnPluginStart()
 	Tests_Run("Christmas text size", Test_ChristmasTextSize);
 	Tests_Run("Spawn room music", Test_SpawnTrack);
 	Tests_Run("One reward for one boss", Test_BossReward);
+	Tests_Run("Boss of the season", Test_BossChoice);
 	Fireworks_RunTests();
 	FireworksItem_RunTests();
 	Snowfall_RunTests();
@@ -359,6 +360,15 @@ void Test_SpawnTrack()
 	Holiday_ApplyForced(5, holidays);
 	SpawnTrack_Title(SpawnTrack_Pick(holidays, 9999), text, sizeof(text));
 	AssertStrEq("Rick May", text, "Saluting the Fallen");
+}
+
+void Test_BossChoice()
+{
+	AssertEq("MONOCULUS", Boss_Choice("monoculus", BOSS_MERASMUS), BOSS_MONOCULUS);
+	AssertEq("Merasmus", Boss_Choice("merasmus", BOSS_MONOCULUS), BOSS_MERASMUS);
+	AssertEq("both: the random one", Boss_Choice("any", BOSS_MERASMUS), BOSS_MERASMUS);
+	AssertEq("an older site sends nothing", Boss_Choice("", BOSS_MONOCULUS), BOSS_MONOCULUS);
+	AssertEq("a boss this plugin does not know", Boss_Choice("hhh", BOSS_MERASMUS), BOSS_MERASMUS);
 }
 
 void Test_BossReward()

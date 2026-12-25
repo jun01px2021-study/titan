@@ -9,7 +9,7 @@
 //   The Hunt (#387, ../../hunt/game.ts);
 // - the `legend:<legendId>` counter prefix (Defeat the 7 Legends, ./legends.ts);
 // - the public snapshot sections `cosmetics`, `plus`, `dodgeball`;
-// - the server sections `dodgeball` (world record), `seasonal` (holidays) and
+// - the server sections `dodgeball` (world record), `seasonal` (holidays, boss) and
 //   `eventEffects` (timed events, ../../events/event-effects-schedule.ts);
 // - a playtime listener that gives the Nukes of an armageddon event
 //   (../../events/armageddon.ts);
@@ -125,7 +125,7 @@ export function register(): void {
 		schema: DodgeballServerSectionSchema,
 	});
 	registerServerSection("seasonal", {
-		load: () => Promise.resolve(seasonalSection()),
+		load: () => seasonalSection(),
 		schema: SeasonalServerSectionSchema,
 	});
 	registerServerSection("eventEffects", {

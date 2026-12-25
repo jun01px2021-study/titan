@@ -1,7 +1,8 @@
 // Seasonal events (legacy titan/event/**, titan/boss/*, §16.2 I6–I8):
 // `seasonal.boss.defeated` grants the boss XP to every present participant
 // through the reward kernel (boosts server-side, capped per player and UTC
-// day), and the `seasonal` server section publishes the holiday calendar.
+// day), and the `seasonal` server section publishes the holiday calendar and
+// the boss staff picked for the running season (#534).
 // SF2 page/escape and Rick May tribute XP arrive as `xp:<reason>` counters
 // (reasons declared in the contract, applied by economy's `xp` prefix).
 import { GameSeasonalDailyModel, ProfileModel } from "@hype/db";
@@ -12,6 +13,7 @@ import {
 	type SeasonalServerSection,
 } from "@hype/game-contract";
 
+import { seasonBossAt } from "../../progression/seasons/boss";
 import type { EventCtx } from "../core/registry";
 import type { ObjectId } from "../core/types";
 import { unique, utcDay } from "./common";
@@ -71,10 +73,13 @@ export async function applyBossDefeated(
 	return { capped, rewarded, xp: SEASONAL_BOSS_XP };
 }
 
-/** Bootstrap `seasonal`: holidays active on the current UTC day. */
-export function seasonalSection(now = new Date()): SeasonalServerSection {
+/** Bootstrap `seasonal`: the holidays of the UTC day and the season's boss. */
+export async function seasonalSection(
+	now = new Date()
+): Promise<SeasonalServerSection> {
 	return {
 		active: activeHolidays(now),
+		boss: await seasonBossAt(now),
 		bossXp: SEASONAL_BOSS_XP,
 		date: utcDay(now),
 	};

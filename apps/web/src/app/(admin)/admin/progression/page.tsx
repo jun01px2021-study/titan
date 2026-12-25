@@ -1,4 +1,4 @@
-// Battle passes, and the ends and rewards of the seasons.
+// Battle passes, and the settings, ends and rewards of the seasons.
 import type { Metadata } from "next";
 
 import { requireAdminRole } from "@/components/admin/require-role";
@@ -19,7 +19,7 @@ export default async function ProgressionAdminPage() {
 	return (
 		<PageContainer>
 			<PageHeader
-				description="Battle passes, season ends and rewards."
+				description="Battle passes, and the names, bosses, goals, ends and rewards of seasons."
 				title="Passes and seasons"
 			/>
 			<ProgressionAdmin data={data} />

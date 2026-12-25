@@ -8,6 +8,7 @@ import {
 	ProfileModel,
 	SeasonBadgeModel,
 	SeasonModel,
+	SeasonPlanModel,
 	SeasonPlayerModel,
 	SeasonRewardModel,
 	SeasonStandingModel,
@@ -54,6 +55,7 @@ export function setupSeasonsDatabase(): void {
 			[
 				ProfileModel,
 				SeasonModel,
+				SeasonPlanModel,
 				SeasonPlayerModel,
 				SeasonStandingModel,
 				SeasonBadgeModel,
@@ -67,6 +69,7 @@ export function setupSeasonsDatabase(): void {
 			ProfileModel.deleteMany({}),
 			LedgerEntryModel.deleteMany({}),
 			SeasonModel.deleteMany({}),
+			SeasonPlanModel.deleteMany({}),
 			SeasonPlayerModel.deleteMany({}),
 			SeasonStandingModel.deleteMany({}),
 			SeasonBadgeModel.deleteMany({}),
