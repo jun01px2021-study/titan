@@ -1,7 +1,8 @@
 // The Death Ragdoll items (titan#1485): what a body looks like when a player
 // dies. Each picture is one of TF2's own mercenaries (the TF2 Wiki's class
 // renders, merc-render.js) painted the way the game shows that death. Every
-// item has its own class, so they are easy to tell apart in a list.
+// item has its own class, so they are easy to tell apart in a list. The gold
+// statue is a 3D render: gold-statue-scene.js.
 import { canvas2d, noise } from "./item-art-stage.js";
 import { place, wikiRender } from "./merc-render.js";
 import { blast, bolt, flames } from "./ragdoll-effects.js";
@@ -67,13 +68,6 @@ const FULL = { h: 0.94, w: 0.94, x: 0.03, y: 0.03 };
 const standing = (ctx, size, render) =>
 	place(ctx, size, render, FULL, { shadow: true });
 
-const GOLD = [
-	[52, 28, 4],
-	[134, 82, 14],
-	[214, 150, 34],
-	[250, 208, 84],
-	[255, 246, 200],
-];
 const ICE = [
 	[38, 78, 122],
 	[84, 146, 196],
@@ -166,12 +160,6 @@ function apart(ctx, size, render, box, pieces) {
 		ctx.restore();
 	}
 }
-
-export const ragdollGold = body(
-	"0/08/Heavy.png",
-	(r) => tinted(r, GOLD, 1.12),
-	standing
-);
 
 export const ragdollIce = body(
 	"3/36/Spy.png",

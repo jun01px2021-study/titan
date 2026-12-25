@@ -42,6 +42,7 @@ import {
 } from "./field-items-scene.js";
 import { fireworksShow } from "./fireworks-show-scene.js";
 import { floss } from "./floss-scene.js";
+import { ragdollGold } from "./gold-statue-scene.js";
 import { goldenKey } from "./golden-key-scene.js";
 import { grandFinale } from "./grand-finale-scene.js";
 import { graveSurprise } from "./grave-surprise-scene.js";
@@ -95,7 +96,6 @@ import {
 	ragdollDissolve,
 	ragdollElectrocuted,
 	ragdollGibs,
-	ragdollGold,
 	ragdollIce,
 	ragdollLaunch,
 	ragdollRandom,
