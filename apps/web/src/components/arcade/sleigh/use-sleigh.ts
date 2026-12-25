@@ -158,15 +158,6 @@ export function useSleigh(
 		let raf = 0;
 		let last = 0;
 		let seen = true;
-		/** The last picture; a canvas that changes its size loses it. */
-		let drawn: { own: SleighFlight; size: string } | null = null;
-		/** Is this flight on the canvas already, at this size? */
-		const isDrawn = (own: SleighFlight) => {
-			const size = `${node.width} ${node.height}`;
-			const there = drawn?.own === own && drawn.size === size;
-			drawn = { own, size };
-			return there;
-		};
 		const demo = () => {
 			const next = newFlight(DEMO_SEED, true);
 			for (let k = 0; k < DEMO_TICKS; k += 6) {
@@ -199,7 +190,7 @@ export function useSleigh(
 			flight.current ??= demo();
 			const own = flight.current;
 			const resting = own.pilot ? still : now.current.paused;
-			if (!seen || (resting && isDrawn(own))) {
+			if (!seen || (resting && painter.shows(own.game))) {
 				return;
 			}
 			const shot = advance(own, resting ? 0 : seconds);

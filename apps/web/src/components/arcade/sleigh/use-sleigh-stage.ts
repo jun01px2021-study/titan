@@ -10,7 +10,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 import { useStill3d } from "@/hooks/use-lite";
 import { prefersReducedMotion } from "@/lib/a11y";
-import type { SleighPainter } from "./sleigh-painter";
+import { onCanvas, type SleighCanvas } from "./sleigh-painter";
 
 /** The 3D town may take this long, then the flat one is there. */
 const WAIT_MS = 12_000;
@@ -24,7 +24,7 @@ export interface SleighStage {
 	/** Low performance mode: the player may still ask for 3D. */
 	offer: boolean;
 	/** Null while the town is loaded. */
-	painter: SleighPainter | null;
+	painter: SleighCanvas | null;
 	show: () => void;
 	/** The player asked for less motion: nothing flies by itself. */
 	still: boolean;
@@ -34,23 +34,24 @@ async function makePainter(
 	canvas: HTMLCanvasElement,
 	flat: boolean,
 	reducedMotion: boolean
-): Promise<SleighPainter> {
+): Promise<SleighCanvas> {
 	if (flat) {
 		const { createSleighFlat } = await import("./sleigh-flat");
-		return createSleighFlat(canvas);
+		return onCanvas(createSleighFlat(canvas));
 	}
 	const { createSleighWorld } = await import("./sleigh-3d-world");
-	return createSleighWorld(canvas, {
+	const town = await createSleighWorld(canvas, {
 		phone: Math.min(window.innerWidth, window.innerHeight) < PHONE,
 		reducedMotion,
 	});
+	return onCanvas(town);
 }
 
 export function useSleighStage(): SleighStage {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const { hold, offer, show } = useStill3d();
 	const [failed, setFailed] = useState(false);
-	const [painter, setPainter] = useState<SleighPainter | null>(null);
+	const [painter, setPainter] = useState<SleighCanvas | null>(null);
 	const [still, setStill] = useState(false);
 	const flat = offer || failed;
 	// Nobody knows about low performance mode before the page is up.
@@ -69,7 +70,7 @@ export function useSleighStage(): SleighStage {
 			return;
 		}
 		let gone = false;
-		let made: SleighPainter | null = null;
+		let made: SleighCanvas | null = null;
 		const fail = (error: unknown) => {
 			if (!(gone || flat)) {
 				console.warn("The sleigh run stays flat:", error);

@@ -161,7 +161,9 @@ export function SleighHudLayer({
 	hud: SleighHud;
 	play: SleighPlay;
 }) {
-	const { hint, pause, pop, throwNow } = play;
+	const { hint, pause, paused, pop, throwNow } = play;
+	// On a short stage these lie where the pause menu is.
+	const said = paused ? null : pop;
 	return (
 		<div className="sleigh-layer flex flex-col">
 			<div className="mb-3 flex items-center gap-2">
@@ -172,17 +174,17 @@ export function SleighHudLayer({
 			</div>
 			<Numbers hud={hud} onPause={() => pause(true)} />
 			<div className="mt-3 flex min-h-12 flex-col items-center gap-2">
-				{pop ? (
+				{said ? (
 					<p
 						aria-hidden
 						className="sleigh-pop sleigh-ink"
-						data-tone={pop.tone}
-						key={pop.id}
+						data-tone={said.tone}
+						key={said.id}
 					>
-						{pop.text}
+						{said.text}
 					</p>
 				) : null}
-				{hint && !pop ? <Hint hint={hint} /> : null}
+				{hint && !(pop || paused) ? <Hint hint={hint} /> : null}
 			</div>
 			<div className="mt-auto flex items-end justify-between gap-3">
 				<div className="flex flex-col items-start gap-1.5">

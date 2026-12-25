@@ -24,6 +24,32 @@ export interface SleighPainter {
 	paint: (shot: SleighShot) => void;
 }
 
+/** A painter that knows what is on its canvas. */
+export interface SleighCanvas extends SleighPainter {
+	/** Is this game's last picture still there? */
+	shows: (game: SleighGame) => boolean;
+}
+
+/**
+ * A run that stands still is painted once. But a canvas that is given a size
+ * goes blank, also when it is the size it had, so frame() forgets the picture.
+ */
+export function onCanvas(painter: SleighPainter): SleighCanvas {
+	let shown: SleighGame | null = null;
+	return {
+		dispose: painter.dispose,
+		frame(width, height) {
+			shown = null;
+			painter.frame(width, height);
+		},
+		paint(shot) {
+			painter.paint(shot);
+			shown = shot.game;
+		},
+		shows: (game) => shown === game,
+	};
+}
+
 /** Under the tree the presents that are left fly over to it, one by one: how
  * many have left the sleigh. */
 export const GIFT_EVERY = 0.11;
