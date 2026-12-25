@@ -40,7 +40,10 @@ export function MapWall({
 
 	return (
 		<div className="space-y-6">
-			<ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+			<ul
+				className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4"
+				data-long-list="cards"
+			>
 				{items.map((map, index) => (
 					<li className="grid" key={map.name}>
 						<MapCard eager={index < eagerCards} map={map} sort={state.sort} />

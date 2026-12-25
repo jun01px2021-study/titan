@@ -18,7 +18,7 @@ import { itemHref } from "./market-card";
 
 /** Seconds one sale takes to cross: the tape's speed does not depend on its length. */
 const SECONDS_PER_SALE = 4.5;
-/** Entries in one pass of the loop, so a pass is wider than the page. */
+/** Entries that are wider than the page together: one pass has at least these. */
 const MIN_ENTRIES_PER_PASS = 12;
 
 function TapeEntries({
@@ -26,7 +26,7 @@ function TapeEntries({
 	copy = false,
 }: {
 	sales: PulseSale[];
-	/** The second pass of the loop: hidden from assistive tech and the keyboard. */
+	/** Not the first list: hidden from assistive tech and the keyboard. */
 	copy?: boolean;
 }) {
 	return (
@@ -90,11 +90,9 @@ export function MarketTicker({ sales }: { sales: PulseSale[] }) {
 	// than the page, so the loop never shows a gap. Only the first list is
 	// read out and reachable by keyboard.
 	const repeats = Math.ceil(MIN_ENTRIES_PER_PASS / sales.length);
-	// A loading screen stands still, so it needs no loop: enough to fill the row.
-	const passes = Array.from(
-		{ length: sample ? repeats : repeats * 2 },
-		(_, i) => `pass-${i}`
-	);
+	const passes = Array.from({ length: repeats }, (_, i) => `pass-${i}`);
+	// Behind the pass comes its start again, only as much as fills the page.
+	const start = sales.slice(0, MIN_ENTRIES_PER_PASS);
 	const style = {
 		"--tape-seconds": `${sales.length * repeats * SECONDS_PER_SALE}s`,
 	} as CSSProperties;
@@ -112,10 +110,18 @@ export function MarketTicker({ sales }: { sales: PulseSale[] }) {
 			    wide as the whole tape once the row stood still, and that is also
 			    as soon as it is scrolled out of view (titan#2071). */}
 			<div className="market-tape-view relative scroll-fade-x motion-safe:scroll-fade-none min-w-0 flex-1 overflow-hidden">
-				<div className="market-tape-row flex" style={style}>
+				<div className="market-tape-row relative flex" style={style}>
 					{passes.map((key, i) => (
 						<TapeEntries copy={i > 0} key={key} sales={sales} />
 					))}
+					{/* A loading screen stands still, so it needs no loop. */}
+					{sample ? null : (
+						<div className="absolute top-0 left-full flex">
+							{passes.map((key) => (
+								<TapeEntries copy key={key} sales={start} />
+							))}
+						</div>
+					)}
 				</div>
 			</div>
 			<Button

@@ -38,7 +38,10 @@ export function WorkshopGrid({
 	next.set("page", String((lastPage?.page ?? first.page) + 1));
 	return (
 		<>
-			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+			<div
+				className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
+				data-long-list="cards"
+			>
 				{items.map((item) => (
 					<Link
 						className="group overflow-hidden rounded-xl bg-card transition-colors hover:bg-tint-strong"

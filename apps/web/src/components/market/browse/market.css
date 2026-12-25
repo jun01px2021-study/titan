@@ -2,20 +2,21 @@
  * The Marketplace tape (market-ticker.tsx): the newest sales, moving right to
  * left along the top of the page.
  *
- * The list is rendered twice in one row; the row slides left by half its
- * width and starts over, so the loop has no seam. `--tape-seconds` is set by
+ * The start of the list is rendered once more behind the row, as much as fills
+ * the page; the row slides left by its width and starts over, so the loop has
+ * no seam. `--tape-seconds` is set by
  * the component from the number of sales (a longer tape takes longer, the
  * speed stays the same). The tape stops while the pointer is on it, while a
  * link in it has keyboard focus and when the viewer pressed Pause
  * (`data-paused`). Under reduced motion there is no animation at all: the
- * second copy is hidden and the row scrolls by hand.
+ * copy is hidden and the row scrolls by hand.
  */
 @keyframes market-tape {
 	from {
 		transform: translateX(0);
 	}
 	to {
-		transform: translateX(-50%);
+		transform: translateX(-100%);
 	}
 }
 

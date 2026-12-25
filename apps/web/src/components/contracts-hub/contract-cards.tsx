@@ -80,7 +80,11 @@ export function ContractCards({
 		);
 	}
 	return (
-		<ul aria-label={label} className={cn("grid gap-4", className)}>
+		<ul
+			aria-label={label}
+			className={cn("grid gap-4", className)}
+			data-long-list="cards"
+		>
 			{list.map((contract) => (
 				<li className="flex [&>article]:w-full" key={contract.id}>
 					{card(contract)}
