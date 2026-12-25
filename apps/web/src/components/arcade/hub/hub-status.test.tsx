@@ -47,6 +47,8 @@ const QUIET: ArcadeOverview = {
 };
 
 const TAGS = /<[^>]*>/g;
+const DAYS_LEFT = /\d+d \d+h \d+m/;
+const SECONDS_LEFT = /\d+m \d+s/;
 const seen = (
 	game: keyof ArcadeOverview,
 	overview: Partial<ArcadeOverview> = {}
@@ -111,6 +113,11 @@ describe("the live part of a game's card", () => {
 		expect(seen("coinflips", { coinflips: { best: 25, open: 3 } })).toContain(
 			"open flips to join"
 		);
+	});
+
+	test("a countdown of days leaves out the seconds, so its line keeps its width", () => {
+		expect(seen("lottery")).toMatch(DAYS_LEFT);
+		expect(seen("lottery")).not.toMatch(SECONDS_LEFT);
 	});
 
 	test("ripe crops go before growing ones", () => {
