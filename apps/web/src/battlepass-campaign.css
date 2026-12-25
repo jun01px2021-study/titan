@@ -14,7 +14,7 @@
 		background-size: 600% 100%;
 	}
 
-	.bpc-page > * + * {
+	.bpc-page > :where(:not(:first-child)) {
 		margin-top: 1.25rem;
 	}
 

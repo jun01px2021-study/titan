@@ -13,6 +13,7 @@ import "../index.css";
 import { IngameLinks } from "@/components/ingame/ingame-links";
 import Providers from "@/components/providers";
 import { ListMemoryScript } from "@/components/site/list-memory-script";
+import { PageThemeScript } from "@/components/site/page-theme-script";
 import { SeenBadgesScript } from "@/components/site/seen-badges-script";
 import { StaffConsoleMark } from "@/components/site/staff-console-mark";
 import { ENV } from "@/env";
@@ -189,7 +190,7 @@ export default async function RootLayout({
 			data-staff-console={isStaffPath(path) ? "" : undefined}
 			lang="en"
 			// The custom properties of the nav colour and of an own design;
-			// next-themes adds color-scheme.
+			// PageThemeScript adds color-scheme.
 			style={bare ? { ...style, colorScheme: "dark" } : style}
 			suppressHydrationWarning
 		>
@@ -202,6 +203,7 @@ export default async function RootLayout({
 					/>
 				) : (
 					<>
+						<PageThemeScript nonce={nonce} />
 						<SeenBadgesScript nonce={nonce} />
 						<ListMemoryScript nonce={nonce} />
 					</>

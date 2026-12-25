@@ -178,7 +178,7 @@
 	font-size: 1.08rem;
 	line-height: 1.6;
 }
-.t2-copy > * + * {
+.t2-copy > :where(:not(:first-child)) {
 	margin-top: 1rem;
 }
 .t2-copy--wide {

@@ -310,7 +310,7 @@ html[data-quiet] {
 [data-quiet] [data-post-actions] > button[aria-pressed="true"] {
 	color: var(--foreground);
 }
-[data-quiet] [data-post-actions] > * + *::before {
+[data-quiet] [data-post-actions] > :where(:not(:first-child))::before {
 	margin-inline: 0.5em 0.2em;
 	color: var(--muted-foreground);
 	content: "·";

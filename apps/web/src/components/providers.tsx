@@ -280,13 +280,7 @@ export default function Providers({
 		)
 	);
 	return (
-		<ThemeProvider
-			attribute="class"
-			defaultTheme="dark"
-			disableTransitionOnChange
-			enableSystem
-			nonce={nonce}
-		>
+		<ThemeProvider nonce={nonce}>
 			<CSPProvider nonce={nonce}>
 				{/* Skullet's settings are in the site and admin shells (SkulletShell). */}
 				<QueryClientProvider client={queryClient}>
