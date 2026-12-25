@@ -56,9 +56,12 @@ export function ChannelRegion({ channel }: { channel: ChatChannel }) {
 function NameLine({
 	channel,
 	className,
+	hint = true,
 }: {
 	channel: ChatChannel;
 	className: string;
+	/** Off where the row has a hint of its own. */
+	hint?: boolean;
 }) {
 	const name = channelName(channel);
 	return (
@@ -68,7 +71,10 @@ function NameLine({
 				className
 			)}
 		>
-			<span className="max-w-full truncate font-bold" title={name}>
+			<span
+				className="max-w-full truncate font-bold"
+				title={hint ? name : undefined}
+			>
 				{name}
 			</span>
 			<ChannelRegion channel={channel} />
@@ -138,6 +144,7 @@ export function ChannelRow({
 						<NameLine
 							channel={channel}
 							className="text-[15px] text-muted-foreground"
+							hint={false}
 						/>
 					</span>
 					{compact ? null : (
