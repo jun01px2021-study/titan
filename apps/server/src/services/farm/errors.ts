@@ -36,6 +36,12 @@ export const FARM_ERRORS = {
 			"FIELD_IN_USE",
 			"Something is already growing in this bed. Harvest it first, or plant in another bed."
 		),
+	buildingNotForSale: () =>
+		new FarmError(
+			409,
+			"BUILDING_NOT_FOR_SALE",
+			"That building already stands on your farm."
+		),
 	busy: () =>
 		new FarmError(409, "FARM_BUSY", "Your farm changed. Please try again."),
 	cannotWaterSelf: () =>

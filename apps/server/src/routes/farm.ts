@@ -8,12 +8,14 @@
 //   POST /harvest { bed? }               user  collect a ripe crop (credits, XP, maybe seed/item)
 //   POST /seeds/buy { cropId, quantity } user  Seed Shop (credits)
 //   POST /land { bed }                   user  buy the next plot of land (credits)
+//   POST /buildings { building }         user  buy a farm building (credits)
 //   POST /soil { bed, tier }             user  better soil for one bed (credits)
 //   POST /idle/collect                   user  collect the ripe crops' idle pay (credits, XP)
 //   POST /check-in                       user  daily bonus drips + one seed
 //   GET  /friends                        user  friends (follows both ways) and their crops
 //   POST /friends/:steamId/water { amount }  user  water a friend's crops
 import {
+	farmBuildingBuySchema,
 	farmCheckInResultSchema,
 	farmFriendsSchema,
 	farmFriendWaterResultSchema,
@@ -46,6 +48,7 @@ import { idempotent } from "../lib/idempotency";
 import { describe } from "../lib/route-meta";
 import { farmErrorDocs } from "../services/farm/errors";
 import {
+	buyFarmBuilding,
 	buyFarmLand,
 	buyFarmSeeds,
 	buyFarmSoil,
@@ -177,6 +180,26 @@ export const farmRoutes = new Hono<AppEnv>()
 		validate("json", farmLandBuySchema),
 		async (c) =>
 			c.json(await buyFarmLand(currentUser(c).id, c.req.valid("json").bed))
+	)
+	.post(
+		"/buildings",
+		describe({
+			errors: [
+				...farmErrorDocs("buildingNotForSale", "profileNotFound"),
+				{ code: "INSUFFICIENT_FUNDS", status: 400 },
+			],
+			response: farmLandBuyResultSchema,
+			summary: "Buy a building that raises the farm's idle pay with credits",
+			tags: TAGS,
+		}),
+		requireUser,
+		shopLimit,
+		idempotent(),
+		validate("json", farmBuildingBuySchema),
+		async (c) =>
+			c.json(
+				await buyFarmBuilding(currentUser(c).id, c.req.valid("json").building)
+			)
 	)
 	.post(
 		"/soil",

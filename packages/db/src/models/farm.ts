@@ -33,6 +33,8 @@ const bedCropSchema = new Schema(
 
 const farmPlotSchema = new Schema(
 	{
+		/** Ids of the buildings bought (@hype/contracts/farm-buildings). */
+		buildings: { default: () => [], type: [String] },
 		/** UTC day of the last daily check-in. */
 		checkInDay: { default: "", type: String },
 		/**

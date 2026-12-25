@@ -55,6 +55,29 @@ describe("idle pay", () => {
 		expect(after(crops, 10).cents).toBe(326);
 	});
 
+	test("buildings add their percent on top of the crops' own boosts", () => {
+		const both = { cents: 50, xp: 100 };
+		expect(idlePerHour(["corn"], both)).toEqual({ cents: 19.5, xp: 8 });
+		expect(idlePerHour(["pumpkin", "pumpkin"], both)).toEqual({
+			cents: 82.5,
+			xp: 32,
+		});
+		const crops: IdleCrop[] = [{ id: "corn", since: 0 }];
+		expect(wholePay(idleStore(NONE, crops, 2 * HOUR, both))).toEqual({
+			cents: 39,
+			xp: 16,
+		});
+	});
+
+	test("buildings add nothing to pay kept from before, nor to the day's limit", () => {
+		const both = { cents: 100, xp: 100 };
+		const kept = { cents: 40, xp: 10 };
+		expect(idleStore(kept, [], HOUR, both)).toEqual(kept);
+		expect(
+			idleStore(kept, [{ id: "pumpkin", since: 0 }], 1000 * HOUR, both)
+		).toEqual({ ...FARM_IDLE_DAY });
+	});
+
 	test("two steps give the same as one", () => {
 		const crops: IdleCrop[] = [{ id: "squash", since: 0 }];
 		const half = idleStore(NONE, crops, 0.5 * HOUR);

@@ -160,6 +160,7 @@ export const LEDGER_REASONS: Record<string, LedgerReasonRule> = {
 		group: "exchange",
 		text: "Withdrew gems",
 	},
+	"farm.building_buy": { group: "shop", text: "Bought a farm building" },
 	"farm.defence": { group: "rewards", text: "Farm defence goal" },
 	"farm.harvest": { group: "rewards", text: "Farm harvest" },
 	"farm.idle": { group: "rewards", text: "Farm idle pay" },

@@ -1,8 +1,13 @@
-// Farm land: buy the next plot of land, and better soil for one bed. Both are
-// paid with credits in the caller's transaction, and both name what the
-// player saw: the number of the new bed, or the bed and its next tier. A
-// second press or a second tab names a bed the farm already has and is
-// refused, so nothing is bought twice.
+// Farm land: buy the next plot of land, better soil for one bed, and the
+// farm's buildings. All are paid with credits in the caller's transaction,
+// and all name what the player saw: the number of the new bed, the bed and
+// its next tier, or the building. A second press or a second tab names
+// something the farm already has and is refused, so nothing is bought twice.
+import {
+	type FarmBuildingId,
+	farmBuilding,
+	ownedBuildings,
+} from "@hype/contracts/farm-buildings";
 import { isFarmBed } from "@hype/contracts/farm-catalog";
 import { nextLand, nextSoil } from "@hype/contracts/farm-land";
 import { mongoose } from "@hype/db";
@@ -11,6 +16,7 @@ import { applyDeltas } from "@hype/db/lib/wallet";
 import type { FarmCtx } from "./context";
 import { bedsOf, soilFields, soilOf } from "./crops";
 import { FARM_ERRORS } from "./errors";
+import { settleFields } from "./idle";
 import { loadPlot, type ObjectId, type Plot, savePlot } from "./plot";
 
 interface Bought {
@@ -56,6 +62,35 @@ export async function buyLand(
 	});
 	const after = await savePlot(plot, { $inc: { land: 1 } }, ctx.session);
 	return { balanceCents, costCents: next.priceCents, plot: after };
+}
+
+/**
+ * Put up building `id`, once (`farm.building_buy`). The idle pay of the hours
+ * before is settled first: a building raises only what the crops earn from
+ * now on.
+ */
+export async function buyBuilding(
+	ctx: FarmCtx,
+	userId: ObjectId,
+	id: FarmBuildingId
+): Promise<Bought> {
+	const plot = await loadPlot(userId, ctx.session, ctx.now);
+	const owned = ownedBuildings(plot.buildings);
+	if (owned.includes(id)) {
+		throw FARM_ERRORS.buildingNotForSale();
+	}
+	const { priceCents } = farmBuilding(id);
+	const balanceCents = await pay(ctx, userId, priceCents, {
+		meta: { building: id },
+		reason: "farm.building_buy",
+		type: "FarmBuildingBuy",
+	});
+	const after = await savePlot(
+		plot,
+		{ $set: { ...settleFields(plot, ctx.now), buildings: [...owned, id] } },
+		ctx.session
+	);
+	return { balanceCents, costCents: priceCents, plot: after };
 }
 
 /** Put soil of `tier` in bed `bed`, one tier at a time (`farm.soil_buy`). */

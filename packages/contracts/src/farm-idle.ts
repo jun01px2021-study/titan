@@ -1,8 +1,9 @@
 /**
  * Titan Farm idle pay: ripe crops left standing earn credits and XP by the
- * hour, bigger crops more, and two of them add a boost. What they earned waits
- * on the farm until the player collects it. Shared by the server (which
- * decides) and the web. Zod free.
+ * hour, bigger crops more, two of them add a boost, and so do the farm's
+ * buildings (./farm-buildings). What they earned waits on the farm until the
+ * player collects it. Shared by the server (which decides) and the web. Zod
+ * free.
  */
 import type { FarmCropId } from "./farm-catalog";
 
@@ -40,6 +41,9 @@ export interface IdleCrop {
 	since: number;
 }
 
+/** The percent buildings add, on a farm without any. */
+const NO_BUILDINGS: Readonly<IdlePay> = { cents: 0, xp: 0 };
+
 const HOUR_MS = 3_600_000;
 const hours = (since: number, now: number) =>
 	Math.max(0, now - since) / HOUR_MS;
@@ -47,13 +51,14 @@ const hours = (since: number, now: number) =>
 function earned(
 	crops: readonly IdleCrop[],
 	now: number,
-	kind: keyof IdlePay
+	kind: keyof IdlePay,
+	buildings: IdlePay
 ): number {
 	const booster = FARM_IDLE_BOOSTERS[kind];
 	const boostSince = Math.min(
 		...crops.filter((c) => c.id === booster).map((c) => c.since)
 	);
-	return crops.reduce((sum, { id, since }) => {
+	const pay = crops.reduce((sum, { id, since }) => {
 		const boosted =
 			boostSince === Number.POSITIVE_INFINITY
 				? 0
@@ -64,23 +69,26 @@ function earned(
 				(hours(since, now) + (boosted * FARM_IDLE_BOOST) / 100)
 		);
 	}, 0);
+	return (pay * (100 + buildings[kind])) / 100;
 }
 
 /**
  * What waits on the farm at `now`: the pay kept from before plus what the ripe
  * crops earned since, never more than one day's pay. Holds fractions, so
  * nothing is lost between two settlements; `wholePay` is what can be paid.
+ * `buildings` is the percent the farm's buildings add (`buildingBoost`).
  */
 export const idleStore = (
 	kept: IdlePay,
 	crops: readonly IdleCrop[],
-	now: number
+	now: number,
+	buildings: IdlePay = NO_BUILDINGS
 ): IdlePay => ({
 	cents: Math.min(
 		FARM_IDLE_DAY.cents,
-		kept.cents + earned(crops, now, "cents")
+		kept.cents + earned(crops, now, "cents", buildings)
 	),
-	xp: Math.min(FARM_IDLE_DAY.xp, kept.xp + earned(crops, now, "xp")),
+	xp: Math.min(FARM_IDLE_DAY.xp, kept.xp + earned(crops, now, "xp", buildings)),
 });
 
 /** Whole cents and XP of a store. The small part undoes rounding (29.9999...). */
@@ -89,14 +97,17 @@ export const wholePay = ({ cents, xp }: IdlePay): IdlePay => ({
 	xp: Math.floor(xp + 1e-6),
 });
 
-/** What these ripe crops earn an hour together, boosts included. */
-export function idlePerHour(ids: readonly FarmCropId[]): IdlePay {
+/** What these ripe crops earn an hour together, all boosts included. */
+export function idlePerHour(
+	ids: readonly FarmCropId[],
+	buildings: IdlePay = NO_BUILDINGS
+): IdlePay {
 	const rate = (kind: keyof IdlePay) => {
 		const plain = ids.reduce((sum, id) => sum + FARM_IDLE_CROPS[id][kind], 0);
 		const percent = ids.includes(FARM_IDLE_BOOSTERS[kind])
 			? 100 + FARM_IDLE_BOOST
 			: 100;
-		return (plain * percent) / 100;
+		return (((plain * percent) / 100) * (100 + buildings[kind])) / 100;
 	};
 	return { cents: rate("cents"), xp: rate("xp") };
 }

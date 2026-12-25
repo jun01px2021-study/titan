@@ -43,6 +43,7 @@ export async function seedFarm(s: Seeder): Promise<void> {
 		cropId: bought ? "cabbage" : "squash",
 	});
 	await s.attempt(me, "POST", "/farm/water", { amount: 10 });
+	await s.attempt(me, "POST", "/farm/buildings", { building: "sprinklers" });
 
 	const friend = s.user("u07");
 	await s.attempt(friend, "POST", "/farm/plant", { cropId: "squash" });

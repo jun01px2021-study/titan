@@ -12,6 +12,8 @@ import { isValidElement } from "react";
 
 import {
 	bedRows,
+	buildingRows,
+	buildingsNote,
 	canCollectIdle,
 	checkInSeedText,
 	farmFacts,
@@ -47,6 +49,7 @@ const idlePay = (over: Partial<FarmState["idle"]> = {}): FarmState["idle"] => ({
 const farm = (over: Partial<FarmState> = {}): FarmState => ({
 	beds: 5,
 	bonusCap: 150,
+	buildings: [],
 	canHarvest: false,
 	checkIn: { done: false, nextAt: "2026-12-08T12:00:00.000Z" },
 	crop: null,
@@ -180,6 +183,31 @@ describe("the Idle pay menu", () => {
 		expect(
 			canCollectIdle(farm({ idle: idlePay({ collect: { cents: 0, xp: 3 } }) }))
 		).toBe(true);
+	});
+});
+
+describe("the farm's buildings", () => {
+	test("every one with its boost, its price and whether the farm has it", () => {
+		const rows = buildingRows(farm({ buildings: ["greenhouse"] }));
+		expect(rows.map((r) => [r.name, r.owned, r.price])).toEqual([
+			["Sprinklers", false, 2500],
+			["Greenhouse", true, 5000],
+			["Dispenser Shed", false, 7500],
+			["Silo", false, 10_000],
+		]);
+		expect(rows.map((r) => r.boost)).toEqual([
+			"Idle pay gives 50% more XP.",
+			"Idle pay gives 50% more credits.",
+			"Idle pay gives 25% more credits and XP.",
+			"Idle pay gives 25% more credits and XP.",
+		]);
+	});
+
+	test("the Idle pay menu says what they add together", () => {
+		expect(buildingsNote(farm())).toBeNull();
+		expect(buildingsNote(farm({ buildings: ["greenhouse", "silo"] }))).toBe(
+			"Your buildings give 75% more credits and 25% more XP."
+		);
 	});
 });
 

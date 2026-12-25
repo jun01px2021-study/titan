@@ -20148,6 +20148,7 @@
 									"properties": {
 										"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 										"canHarvest": {"type":"boolean"},
 										"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
 										"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
@@ -20178,7 +20179,7 @@
 										"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 										"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 									},
-									"required": ["beds","bonusCap","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+									"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
 									"additionalProperties": false
 								}
 							}
@@ -20194,9 +20195,9 @@
 				"x-required-role": "user"
 			}
 		},
-		"/api/farm/check-in": {
+		"/api/farm/buildings": {
 			"post": {
-				"operationId": "post_api_farm_check_in",
+				"operationId": "post_api_farm_buildings",
 				"responses": {
 					"200": {
 						"content": {
@@ -20204,14 +20205,14 @@
 								"schema": {
 									"type": "object",
 									"properties": {
-										"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
-										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
-										"seed": {"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},
+										"balanceCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"costCents": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 										"state": {
 											"type": "object",
 											"properties": {
 												"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 												"canHarvest": {"type":"boolean"},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
 												"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
@@ -20242,7 +20243,80 @@
 												"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["beds","bonusCap","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+											"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["balanceCents","costCents","state"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INSUFFICIENT_FUNDS`","x-error-codes":["INSUFFICIENT_FUNDS"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PROFILE_NOT_FOUND`","x-error-codes":["PROFILE_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`BUILDING_NOT_FOR_SALE`","x-error-codes":["BUILDING_NOT_FOR_SALE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "Buy a building that raises the farm's idle pay with credits",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"building":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},"required":["building"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/farm/check-in": {
+			"post": {
+				"operationId": "post_api_farm_check_in",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"play": {"anyOf":[{"type":"object","properties":{"action":{"type":"string"},"battlepassXp":{"type":"integer","minimum":0,"maximum":9007199254740991},"capped":{"type":"boolean"},"dailyGems":{"type":"integer","minimum":0,"maximum":9007199254740991},"game":{"type":"string","enum":["farm","fortune","climb","chests","mine","fishing","sleigh"]},"levelUps":{"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"xp":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpCap":{"type":"integer","minimum":0,"maximum":9007199254740991},"xpToday":{"type":"integer","minimum":0,"maximum":9007199254740991}},"required":["action","battlepassXp","capped","dailyGems","game","levelUps","xp","xpCap","xpToday"],"additionalProperties":false},{"type":"null"}]},
+										"seed": {"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},
+										"state": {
+											"type": "object",
+											"properties": {
+												"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
+												"canHarvest": {"type":"boolean"},
+												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
+												"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
+												"crops": {"type":"array","items":{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false}},
+												"dripCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"dripSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"drips": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"finds": {"type":"object","properties":{"perDay":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"today":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
+												"friends": {"type":"object","properties":{"perDay":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"today":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["perDay","today"],"additionalProperties":false},
+												"fullInSeconds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"idle": {
+													"type": "object",
+													"properties": {
+														"collect": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","xp"],"additionalProperties":false},
+														"perDay": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","xp"],"additionalProperties":false},
+														"perHour": {"type":"object","properties":{"cents":{"type":"number"},"xp":{"type":"number"}},"required":["cents","xp"],"additionalProperties":false},
+														"today": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","xp"],"additionalProperties":false},
+														"waiting": {"type":"object","properties":{"cents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["cents","xp"],"additionalProperties":false}
+													},
+													"required": ["collect","perDay","perHour","today","waiting"],
+													"additionalProperties": false
+												},
+												"land": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"priceCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","priceCents"],"additionalProperties":false},{"type":"null"}]},
+												"nextDripInSeconds": {"anyOf":[{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},{"type":"null"}]},
+												"seeds": {"type":"object","propertyNames":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"additionalProperties":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"required":["squash","cabbage","peppers","corn","wheat","pumpkin"]},
+												"serverTime": {"type":"string"},
+												"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
+											},
+											"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
 											"additionalProperties": false
 										}
 									},
@@ -20427,6 +20501,7 @@
 											"properties": {
 												"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 												"canHarvest": {"type":"boolean"},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
 												"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
@@ -20457,7 +20532,7 @@
 												"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["beds","bonusCap","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+											"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
 											"additionalProperties": false
 										},
 										"thanks": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
@@ -20500,6 +20575,7 @@
 											"properties": {
 												"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 												"canHarvest": {"type":"boolean"},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
 												"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
@@ -20530,7 +20606,7 @@
 												"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["beds","bonusCap","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+											"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
 											"additionalProperties": false
 										}
 									},
@@ -20568,6 +20644,7 @@
 											"properties": {
 												"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 												"canHarvest": {"type":"boolean"},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
 												"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
@@ -20598,7 +20675,7 @@
 												"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["beds","bonusCap","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+											"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
 											"additionalProperties": false
 										},
 										"xp": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
@@ -20638,6 +20715,7 @@
 											"properties": {
 												"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 												"canHarvest": {"type":"boolean"},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
 												"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
@@ -20668,7 +20746,7 @@
 												"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["beds","bonusCap","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+											"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
 											"additionalProperties": false
 										}
 									},
@@ -20708,6 +20786,7 @@
 											"properties": {
 												"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 												"canHarvest": {"type":"boolean"},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
 												"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
@@ -20738,7 +20817,7 @@
 												"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["beds","bonusCap","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+											"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
 											"additionalProperties": false
 										}
 									},
@@ -20780,6 +20859,7 @@
 											"properties": {
 												"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 												"canHarvest": {"type":"boolean"},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
 												"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
@@ -20810,7 +20890,7 @@
 												"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["beds","bonusCap","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+											"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
 											"additionalProperties": false
 										}
 									},
@@ -20850,6 +20930,7 @@
 											"properties": {
 												"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 												"canHarvest": {"type":"boolean"},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
 												"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
@@ -20880,7 +20961,7 @@
 												"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["beds","bonusCap","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+											"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
 											"additionalProperties": false
 										}
 									},
@@ -20921,6 +21002,7 @@
 											"properties": {
 												"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
 												"bonusCap": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 												"canHarvest": {"type":"boolean"},
 												"checkIn": {"type":"object","properties":{"done":{"type":"boolean"},"nextAt":{"type":"string"}},"required":["done","nextAt"],"additionalProperties":false},
 												"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
@@ -20951,7 +21033,7 @@
 												"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
 												"week": {"type":"object","properties":{"capCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"paidCents":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["capCents","paidCents","resetsAt"],"additionalProperties":false}
 											},
-											"required": ["beds","bonusCap","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
+											"required": ["beds","bonusCap","buildings","canHarvest","checkIn","crop","crops","dripCap","dripSeconds","drips","finds","friends","fullInSeconds","harvests","idle","land","nextDripInSeconds","seeds","serverTime","soils","week"],
 											"additionalProperties": false
 										}
 									},
@@ -21026,6 +21108,7 @@
 									"type": "object",
 									"properties": {
 										"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"buildings": {"type":"array","items":{"type":"string","enum":["sprinklers","greenhouse","shed","silo"]}},
 										"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
 										"crops": {"type":"array","items":{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false}},
 										"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
@@ -21036,7 +21119,7 @@
 										"player": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},
 										"previous": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
 									},
-									"required": ["beds","crop","crops","harvests","soils","friend","mine","next","player","previous"],
+									"required": ["beds","buildings","crop","crops","harvests","soils","friend","mine","next","player","previous"],
 									"additionalProperties": false
 								}
 							}

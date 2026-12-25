@@ -32,6 +32,8 @@ export interface PlotCrop extends FieldCrop {
 
 export interface Plot {
 	_id: ObjectId;
+	/** Ids of the buildings bought (missing: none yet). */
+	buildings?: string[];
 	checkInDay: string;
 	/** Only on farms from before there were beds: read crops with `cropsOf`. */
 	crop?: FieldCrop | null;

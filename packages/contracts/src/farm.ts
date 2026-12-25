@@ -6,6 +6,7 @@
 import { z } from "zod";
 
 import { arcadePlayField } from "./arcade-play";
+import { FARM_BUILDING_IDS } from "./farm-buildings";
 import { FARM_CROP_IDS, FARM_RULES } from "./farm-catalog";
 import { FARM_MAX_BEDS, FARM_SOILS } from "./farm-land";
 
@@ -42,6 +43,10 @@ export const farmLandBuySchema = z.object({
 		.int()
 		.min(FARM_RULES.cropBeds + 1)
 		.max(FARM_MAX_BEDS),
+});
+/** A building the farm does not have yet. */
+export const farmBuildingBuySchema = z.object({
+	building: z.enum(FARM_BUILDING_IDS),
 });
 /** The next soil tier for one bed. */
 export const farmSoilBuySchema = z.object({
@@ -97,6 +102,8 @@ export const farmStateSchema = z.object({
 	/** Beds the farm has: how many crops grow at the same time. */
 	beds: z.number().int(),
 	bonusCap: z.number().int(),
+	/** The buildings that stand on the farm (./farm-buildings). */
+	buildings: z.array(z.enum(FARM_BUILDING_IDS)),
 	/** Whether any crop is ripe. */
 	canHarvest: z.boolean(),
 	checkIn: z.object({ done: z.boolean(), nextAt: isoDate }),
@@ -181,7 +188,8 @@ export const farmSeedBuyResultSchema = z.object({
 });
 export type FarmSeedBuyResult = z.infer<typeof farmSeedBuyResultSchema>;
 
-/** Land or soil bought: what it cost, what is left and the farm with it. */
+/** Land, soil or a building bought: what it cost, what is left and the farm
+ * with it. */
 export const farmLandBuyResultSchema = z.object({
 	balanceCents: z.number().int(),
 	costCents: z.number().int(),

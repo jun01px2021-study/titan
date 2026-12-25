@@ -26,6 +26,7 @@ export interface FarmIdleCropRow {
 export function FarmIdleSheet({
 	open,
 	onOpenChange,
+	boost,
 	canCollect,
 	cents,
 	crops,
@@ -35,6 +36,8 @@ export function FarmIdleSheet({
 	status,
 	xp,
 }: FarmSheetProps & {
+	/** What the farm's buildings add to the pay, null without one. */
+	boost: string | null;
 	/** Whether a press pays anything now. */
 	canCollect: boolean;
 	/** Credits (cents) that wait. */
@@ -87,6 +90,9 @@ export function FarmIdleSheet({
 				<p className="tf-sheet-soft text-center text-[13px]">
 					<CurrencyText>{status}</CurrencyText>
 				</p>
+				{boost ? (
+					<p className="tf-sheet-owned text-center text-[13px]">{boost}</p>
+				) : null}
 			</div>
 			<ul>
 				{crops.map((crop) => (

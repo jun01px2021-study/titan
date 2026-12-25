@@ -140,6 +140,7 @@ function VisitScene({
 			<FarmLand />
 			<Farm3D
 				beds={beds}
+				buildings={farm.buildings}
 				fx={fx}
 				hold={hold}
 				onReady={setSolid}

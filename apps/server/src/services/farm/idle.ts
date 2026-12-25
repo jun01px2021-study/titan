@@ -6,12 +6,14 @@
 // Exactly once: collecting pays and moves `idleAt` in one write that matches
 // the plot's version, in the caller's transaction. A second press reads a farm
 // that was just settled and finds nothing to collect. A harvest settles first,
-// so what the crop earned is kept when it leaves its bed.
+// so what the crop earned is kept when it leaves its bed, and so does buying a
+// building, so the hours before it are paid without its boost.
 //
 // A ripe crop from before idle pay has no `ripeAt`; it counts from when it was
 // planted. The store never holds more than one day's pay, so that is the most
 // it can bring.
 import type { FarmState } from "@hype/contracts/farm";
+import { buildingBoost } from "@hype/contracts/farm-buildings";
 import { farmDay, farmWeeklyPay } from "@hype/contracts/farm-catalog";
 import {
 	FARM_IDLE_DAY,
@@ -47,7 +49,8 @@ function storeOf(plot: Plot, now: Date): IdlePay {
 	return idleStore(
 		{ cents: plot.idleCents ?? 0, xp: plot.idleXp ?? 0 },
 		crops,
-		now.getTime()
+		now.getTime(),
+		buildingBoost(plot.buildings)
 	);
 }
 
@@ -85,7 +88,8 @@ export function idleState(
 		perHour: idlePerHour(
 			cropsOf(plot)
 				.filter((crop) => isRipe(plot, crop))
-				.map((crop) => crop.cropId)
+				.map((crop) => crop.cropId),
+			buildingBoost(plot.buildings)
 		),
 		today,
 		waiting,

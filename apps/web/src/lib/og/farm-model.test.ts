@@ -25,6 +25,7 @@ const crop = (
 
 const FARM: FarmVisit = {
 	beds: 4,
+	buildings: [],
 	crop: null,
 	crops: [
 		crop(1, "cabbage", "Med Cabbage", 1),

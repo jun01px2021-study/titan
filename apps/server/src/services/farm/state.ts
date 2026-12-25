@@ -1,6 +1,7 @@
 // The player's farm as the website and the game see it (`FarmState`), built
 // from the plot, the week's paid credits and the server's clock only.
 import type { FarmCropState, FarmState } from "@hype/contracts/farm";
+import { ownedBuildings } from "@hype/contracts/farm-buildings";
 import {
 	dripsAt,
 	FARM_DRIP_SECONDS,
@@ -67,6 +68,7 @@ export function farmState(plot: Plot, paidCents: number, now: Date): FarmState {
 	return {
 		beds,
 		bonusCap: FARM_RULES.bonusCap,
+		buildings: ownedBuildings(plot.buildings),
 		canHarvest: crops.some((crop) => isRipe(plot, crop)),
 		checkIn: {
 			done: plot.checkInDay === farmDay(now),

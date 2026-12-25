@@ -2,6 +2,11 @@
 // server's answers (`/api/farm` and `/api/farm/friends`). Plain mapping only:
 // every number comes from the server or the shared catalogue.
 import type { FarmFriend, FarmState } from "@hype/contracts/farm";
+import {
+	buildingBoost,
+	FARM_BUILDINGS,
+	type FarmBuilding,
+} from "@hype/contracts/farm-buildings";
 import { FARM_CROPS, type FarmStage } from "@hype/contracts/farm-catalog";
 import {
 	FARM_IDLE_BOOST,
@@ -22,7 +27,11 @@ import type { FarmBedRow } from "./farm-beds";
 import type { FarmBeltSeed } from "./farm-belt";
 import type { FarmShopRow } from "./farm-sheets";
 import type { FarmIdleCropRow } from "./farm-sheets-idle";
-import type { FarmPlotForSale, FarmSoilRow } from "./farm-sheets-land";
+import type {
+	FarmBuildingRow,
+	FarmPlotForSale,
+	FarmSoilRow,
+} from "./farm-sheets-land";
 import type { FarmFriendRow } from "./farm-sheets-social";
 
 /** One row a bed, from 1, with the crop that grows in it. */
@@ -125,6 +134,39 @@ const boostText = (id: string): string | null => {
 		? `Adds ${FARM_IDLE_BOOST}% XP to all idle pay while it is ripe.`
 		: null;
 };
+
+/** Percents as words: "50% more credits and 25% more XP". */
+function moreText({ cents, xp }: FarmBuilding["boost"]): string {
+	if (cents === xp) {
+		return `${cents}% more credits and XP`;
+	}
+	const parts = [
+		cents > 0 ? `${cents}% more credits` : null,
+		xp > 0 ? `${xp}% more XP` : null,
+	];
+	return parts.filter((part) => part !== null).join(" and ");
+}
+
+/** Every building, what it does and whether the farm has it. */
+export const buildingRows = ({
+	buildings,
+}: Pick<FarmState, "buildings">): FarmBuildingRow[] =>
+	FARM_BUILDINGS.map(({ blurb, boost, id, name, priceCents }) => ({
+		blurb,
+		boost: `Idle pay gives ${moreText(boost)}.`,
+		id,
+		name,
+		owned: buildings.includes(id),
+		price: priceCents,
+	}));
+
+/** What the farm's buildings add to its idle pay, null without one. */
+export const buildingsNote = ({
+	buildings,
+}: Pick<FarmState, "buildings">): string | null =>
+	buildings.length > 0
+		? `Your buildings give ${moreText(buildingBoost(buildings))}.`
+		: null;
 
 /** What each crop earns an hour once it is ripe, and how many are. */
 export const idleCropRows = (farm: FarmState): FarmIdleCropRow[] =>

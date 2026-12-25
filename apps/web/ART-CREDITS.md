@@ -114,6 +114,14 @@ with gltf-transform (meshopt, WebP textures at 512). They are served from the
 TF2 asset host as `/assets/tf/models/<path>.glb`, never from this repo; the
 list is `farmModels()` in `farm-3d-spec.ts`.
 
+The farm's buildings (`farm-3d-buildings-spec.ts`) are put together from the
+same kind of models: `props_2fort/window004` and
+`props_island/island_plant01_large` for the greenhouse,
+`props_farm/wood_shack001`, `props_farm/awning002` and
+`buildables/dispenser_light` for the Dispenser Shed, `props_skybox/farm_silo`
+for the silo and `props_farm/water_spigot` for the sprinklers. The greenhouse's
+glass panes and the sprinklers' water drops are drawn in code.
+
 | File | What it is | Source in the TF2 game files |
 | --- | --- | --- |
 | `soil.webp` | The soil in the 3D bed's tray | `materials/nature/dirtground004.vtf`, graded and saved as WebP |

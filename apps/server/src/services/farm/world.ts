@@ -11,6 +11,7 @@
 // to nobody else, and two players who blocked one another do not see each
 // other's. A hidden farm answers like one that does not exist.
 import type { FarmCropState } from "@hype/contracts/farm";
+import { ownedBuildings } from "@hype/contracts/farm-buildings";
 import { farmDay } from "@hype/contracts/farm-catalog";
 import type {
 	FarmNeighbour,
@@ -61,7 +62,12 @@ import { type ObjectId, type Plot, toObjectId } from "./plot";
 import { cropState } from "./state";
 
 /** The only plot fields a visit reads: nothing of what the owner holds. */
-const WORLD_FIELDS = { ...BED_FIELDS, harvests: 1, userId: 1 } as const;
+const WORLD_FIELDS = {
+	...BED_FIELDS,
+	buildings: 1,
+	harvests: 1,
+	userId: 1,
+} as const;
 /** Farms in the world: at least one crop collected. */
 const IN_WORLD = { harvests: { $gt: 0 } } as const;
 /** Before every plot, so each read has a range on `_id`. */
@@ -75,7 +81,7 @@ const NEIGHBOUR_ROUNDS = 4;
 /** Players a name search looks through for farms. */
 const SEARCH_OWNERS = 1000;
 
-type WorldPlot = Beds & Pick<Plot, "_id" | "harvests" | "userId">;
+type WorldPlot = Beds & Pick<Plot, "_id" | "buildings" | "harvests" | "userId">;
 
 interface WorldProfile extends ProfileLean {
 	settings?: { privateProfile?: boolean; timezone?: string | null } | null;
@@ -339,6 +345,7 @@ export async function visitFarm(
 	const beds = bedsOf(plot);
 	return {
 		beds,
+		buildings: ownedBuildings(plot.buildings),
 		crop: lead ? cropState(plot, lead) : null,
 		crops: cropsOf(plot).map((crop) => cropState(plot, crop)),
 		friend,

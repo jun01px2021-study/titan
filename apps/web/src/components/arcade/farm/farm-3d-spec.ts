@@ -8,6 +8,7 @@
  * from the soil, z towards you. The crop grows from the middle of the soil.
  */
 
+import { FARM_SITES } from "./farm-3d-buildings-spec";
 import type { FarmStage } from "./farm-art-crops";
 
 /** A model, by its TF2 path under models/ without .mdl. */
@@ -336,7 +337,8 @@ export function cropPieces(id: string, stage: FarmStage): readonly FarmPiece[] {
 /** Every model the farm can show, for preloading and the asset check. */
 export function farmModels(): string[] {
 	const all = new Set<string>([FARM_BED.model, FARM_BUCKET]);
-	for (const piece of [...FARM_YARD, ...FARM_SOIL_SACKS]) {
+	const buildings = Object.values(FARM_SITES).flatMap((site) => site.pieces);
+	for (const piece of [...FARM_YARD, ...FARM_SOIL_SACKS, ...buildings]) {
 		all.add(piece.model);
 	}
 	for (const stages of Object.values(FARM_CROPS)) {

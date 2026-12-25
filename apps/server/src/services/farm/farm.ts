@@ -12,6 +12,7 @@ import type {
 	FarmState,
 	FarmWaterResult,
 } from "@hype/contracts/farm";
+import type { FarmBuildingId } from "@hype/contracts/farm-buildings";
 import type { FarmCropId, FarmWaterAmount } from "@hype/contracts/farm-catalog";
 import { withTransaction } from "@hype/db/lib/tx";
 
@@ -22,7 +23,7 @@ import { FARM_ERRORS } from "./errors";
 import { waterFriend } from "./friends";
 import { harvestCrop } from "./harvest";
 import { collectIdle } from "./idle";
-import { buyLand, buySoil } from "./land";
+import { buyBuilding, buyLand, buySoil } from "./land";
 import { type Plot, peekPlot, type Session, toObjectId } from "./plot";
 import { FAIR_RNG, type FarmRng } from "./rolls";
 import { farmState, loadFarmState } from "./state";
@@ -174,6 +175,17 @@ export const buyFarmLand = (
 ): Promise<FarmLandBuyResult> =>
 	webTx(options, async (ctx) => {
 		const { plot, ...paid } = await buyLand(ctx, toObjectId(userId), bed);
+		return { ...paid, state: await loadFarmState(plot, ctx.now, ctx.session) };
+	});
+
+/** A building the farm does not have yet. */
+export const buyFarmBuilding = (
+	userId: string,
+	id: FarmBuildingId,
+	options: FarmOptions = {}
+): Promise<FarmLandBuyResult> =>
+	webTx(options, async (ctx) => {
+		const { plot, ...paid } = await buyBuilding(ctx, toObjectId(userId), id);
 		return { ...paid, state: await loadFarmState(plot, ctx.now, ctx.session) };
 	});
 

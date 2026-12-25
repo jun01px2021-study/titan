@@ -53,7 +53,10 @@ export interface FarmVisitWater {
 
 /** `GET /api/farm/world/:steamId`: one farm, to look at. */
 export interface FarmVisit
-	extends Pick<FarmState, "beds" | "crop" | "crops" | "harvests" | "soils"> {
+	extends Pick<
+		FarmState,
+		"beds" | "buildings" | "crop" | "crops" | "harvests" | "soils"
+	> {
 	/** Null for a visitor who is not a friend of the owner. */
 	friend: FarmVisitWater | null;
 	/** True on the visitor's own farm. */
@@ -94,7 +97,14 @@ export const farmWorldPageSchema = z.object({
 
 /** Response doc of `GET /api/farm/world/:steamId`. */
 export const farmVisitSchema = farmStateSchema
-	.pick({ beds: true, crop: true, crops: true, harvests: true, soils: true })
+	.pick({
+		beds: true,
+		buildings: true,
+		crop: true,
+		crops: true,
+		harvests: true,
+		soils: true,
+	})
 	.extend({
 		friend: z
 			.object({

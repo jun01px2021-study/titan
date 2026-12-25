@@ -201,6 +201,7 @@ describe("a visit", () => {
 		const own = await getFarm(p.id, opts(T0));
 		expect(visit).toMatchObject({
 			beds: own.beds,
+			buildings: own.buildings,
 			crop: own.crop,
 			crops: own.crops,
 			friend: null,
@@ -212,6 +213,7 @@ describe("a visit", () => {
 		expect(visit.player.steamId).toBe(p.steamId);
 		expect(Object.keys(visit).sort()).toEqual([
 			"beds",
+			"buildings",
 			"crop",
 			"crops",
 			"friend",

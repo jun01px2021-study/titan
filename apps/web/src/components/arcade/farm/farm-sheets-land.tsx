@@ -1,11 +1,13 @@
 "use client";
 
 /**
- * The farm's Land menu: the next plot of land and the soil of every bed,
- * bought with credits. Presentational like the other menus (farm-sheets.tsx):
- * it shows the rows it is given and reports what was bought. Both ask once
- * more before they take the credits.
+ * The farm's Land menu: the next plot of land, the buildings and the soil of
+ * every bed, bought with credits. Presentational like the other menus
+ * (farm-sheets.tsx): it shows the rows it is given and reports what was
+ * bought. All ask once more before they take the credits.
  */
+import type { FarmBuildingId } from "@hype/contracts/farm-buildings";
+
 import { ConfirmButton } from "@/components/core/confirm-button";
 import { Credits, Num } from "@/components/core/num";
 import { formatCredits } from "@/lib/format";
@@ -16,6 +18,17 @@ import { FarmSheet, type FarmSheetProps } from "./farm-sheets";
 export interface FarmPlotForSale {
 	/** The number the new bed gets. */
 	bed: number;
+	/** Price in credit cents. */
+	price: number;
+}
+
+export interface FarmBuildingRow {
+	blurb: string;
+	/** What it adds to the idle pay, in words. */
+	boost: string;
+	id: FarmBuildingId;
+	name: string;
+	owned: boolean;
 	/** Price in credit cents. */
 	price: number;
 }
@@ -31,8 +44,9 @@ export interface FarmSoilRow {
 	soil: string;
 }
 
-/** Which purchase is on its way: a bed number, "land" for the plot. */
-export type FarmLandPending = number | "land" | null;
+/** Which purchase is on its way: a bed number for its soil, "land" for the
+ * plot, a building by its id. */
+export type FarmLandPending = FarmBuildingId | number | "land" | null;
 
 function BuyButton({
 	credits,
@@ -83,20 +97,33 @@ function BuyButton({
 	);
 }
 
+/** The name over one part of the menu. */
+function Part({ children }: { children: string }) {
+	return (
+		<h3 className="px-4 pt-5 pb-2 font-display font-extrabold text-lg uppercase leading-none">
+			{children}
+		</h3>
+	);
+}
+
 export function FarmLandSheet({
 	open,
 	onOpenChange,
+	buildings,
 	credits,
 	land,
+	onBuyBuilding,
 	onBuyLand,
 	onBuySoil,
 	pending,
 	soils,
 }: FarmSheetProps & {
+	buildings: readonly FarmBuildingRow[];
 	/** The player's credits in cents, or null when not known. */
 	credits: number | null;
 	/** The next plot for sale, null once the farm has them all. */
 	land: FarmPlotForSale | null;
+	onBuyBuilding: (id: FarmBuildingId) => void;
 	onBuyLand: (bed: number) => void;
 	onBuySoil: (bed: number, tier: number) => void;
 	pending: FarmLandPending;
@@ -114,7 +141,7 @@ export function FarmLandSheet({
 					</>
 				)
 			}
-			lead="More land is one more bed. Better soil makes the crops in a bed need less water."
+			lead="More land is one more bed. Buildings raise your idle pay. Better soil makes the crops in a bed need less water."
 			onOpenChange={onOpenChange}
 			open={open}
 			title="Land"
@@ -143,6 +170,46 @@ export function FarmLandSheet({
 					/>
 				) : null}
 			</div>
+			<Part>Buildings</Part>
+			<p className="tf-sheet-soft px-4 pb-3 text-[13px] leading-snug">
+				Each one stands on your farm for good. Your idle pay fills up sooner,
+				and its daily limit and the weekly farm limit stay the same.
+			</p>
+			<ul>
+				{buildings.map((row) => (
+					<li
+						className="tf-sheet-shelf flex items-center gap-3 px-4 py-3"
+						key={row.id}
+					>
+						<div className="min-w-0 flex-1 space-y-1">
+							<p className="font-display font-extrabold text-base uppercase leading-none">
+								{row.name}
+							</p>
+							<p className="tf-sheet-soft text-[13px] leading-snug">
+								{row.blurb}
+							</p>
+							<p className="tf-sheet-facts text-xs">{row.boost}</p>
+						</div>
+						{row.owned ? (
+							<span className="tf-sheet-owned shrink-0 text-xs">
+								On your farm
+							</span>
+						) : (
+							<BuyButton
+								credits={credits}
+								label={`Buy ${row.name}`}
+								onBuy={() => onBuyBuilding(row.id)}
+								pending={pending !== null}
+								price={row.price}
+								text="Buy"
+								title={`Buy ${row.name}?`}
+								working={pending === row.id}
+							/>
+						)}
+					</li>
+				))}
+			</ul>
+			<Part>Soil</Part>
 			<ul>
 				{soils.map((row) => {
 					const { next } = row;

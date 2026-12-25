@@ -106,6 +106,7 @@ export const WRITES_ALLOWED: readonly string[] = [
 	"DELETE /api/factions/:tag/pending",
 	"POST /api/factions/:tag/requests/:userId/accept",
 	"POST /api/factions/:tag/requests/:userId/decline",
+	"POST /api/farm/buildings",
 	"POST /api/farm/check-in",
 	"POST /api/farm/defence/runs",
 	"POST /api/farm/defence/runs/:id/finish",

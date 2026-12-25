@@ -52,6 +52,8 @@ export interface FarmSceneProps {
 	/** Every bed of the farm, in order. */
 	beds: readonly FarmBedRow[];
 	bonusCap: number;
+	/** Ids of the buildings the farm has. */
+	buildings: readonly string[];
 	checkedIn: boolean;
 	className?: string;
 	credits: number | null;
@@ -108,6 +110,7 @@ export function FarmScene(props: FarmSceneProps) {
 			<FarmLand />
 			<Farm3D
 				beds={beds}
+				buildings={props.buildings}
 				fx={fx}
 				hold={hold}
 				onReady={setSolid}

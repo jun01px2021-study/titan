@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { ARCADE_PLAY_RULES } from "@hype/contracts/arcade-play";
+import { FARM_BUILDINGS } from "@hype/contracts/farm-buildings";
 import {
 	FARM_CROPS,
 	FARM_DRIP_SECONDS,
@@ -101,6 +102,18 @@ describe("Titan Farm docs quote the farm's rules", () => {
 			`up to **${usd(FARM_IDLE_DAY.cents)}** and
 **${FARM_IDLE_DAY.xp} XP** per day (UTC)`
 		);
+	});
+
+	test("buildings: every price and boost, and what all of them add", () => {
+		for (const { boost, name, priceCents } of FARM_BUILDINGS) {
+			expect(page).toContain(
+				`| ${name} | ${usd(priceCents)} | ${boost.cents}% | ${boost.xp}% |`
+			);
+		}
+		const all = (key: "cents" | "xp") =>
+			FARM_BUILDINGS.reduce((sum, { boost }) => sum + boost[key], 0);
+		expect([all("cents"), all("xp")]).toEqual([100, 100]);
+		expect(page).toContain("with all four, ripe crops earn twice as\nmuch");
 	});
 
 	test("the chat tip in game says the same", () => {

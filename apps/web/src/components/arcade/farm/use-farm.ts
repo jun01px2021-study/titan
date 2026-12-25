@@ -20,6 +20,10 @@ import type {
 	FarmWaterResult,
 } from "@hype/contracts/farm";
 import {
+	type FarmBuildingId,
+	farmBuilding,
+} from "@hype/contracts/farm-buildings";
+import {
 	FARM_RULES,
 	type FarmCropId,
 	type FarmWaterAmount,
@@ -171,6 +175,15 @@ export function useFarmActions() {
 				{ icon: creditsToastIcon }
 			)
 	);
+	const building = useFarmAction(
+		(vars: { building: FarmBuildingId }) =>
+			api.post<FarmLandBuyResult>("/api/farm/buildings", vars),
+		(r, vars) =>
+			toast.success(
+				`${farmBuilding(vars.building).name} built for ${formatCredits(r.costCents, { unit: true })}. Your ripe crops earn more now.`,
+				{ icon: creditsToastIcon }
+			)
+	);
 	const soil = useFarmAction(
 		(vars: { bed: number; tier: number }) =>
 			api.post<FarmLandBuyResult>("/api/farm/soil", vars),
@@ -210,6 +223,7 @@ export function useFarmActions() {
 		}
 	);
 	return {
+		building,
 		buy,
 		checkIn,
 		collectIdle,

@@ -26,8 +26,17 @@ const bedsKey = (beds: readonly FarmBedRow[]): string =>
 		.map((b) => `${b.crop?.id ?? ""}:${b.stage}:${b.ripe ? 1 : 0}:${b.soil}`)
 		.join("|");
 
+/** A building that does not load is left out; the farm itself still shows. */
+const raise = (world: FarmWorld, buildings: readonly string[]) =>
+	world
+		.setBuildings(buildings)
+		.catch((error: unknown) =>
+			console.warn("Titan Farm shows without a building:", error)
+		);
+
 export function Farm3D({
 	beds,
+	buildings,
 	picked,
 	theme,
 	fx,
@@ -37,6 +46,8 @@ export function Farm3D({
 	onReady,
 }: {
 	beds: readonly FarmBedRow[];
+	/** Ids of the buildings the farm has. */
+	buildings: readonly string[];
 	/** The bed in the middle, from 1. */
 	picked: number;
 	theme: FarmTheme;
@@ -48,8 +59,8 @@ export function Farm3D({
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const [world, setWorld] = useState<FarmWorld | null>(null);
-	const now = useRef({ beds, picked, theme });
-	now.current = { beds, picked, theme };
+	const now = useRef({ beds, buildings, picked, theme });
+	now.current = { beds, buildings, picked, theme };
 	const report = useRef(onReady);
 	report.current = onReady;
 
@@ -77,7 +88,10 @@ export function Farm3D({
 					next.dispose();
 					return;
 				}
-				await next.setBeds(now.current.beds, now.current.picked);
+				await Promise.all([
+					next.setBeds(now.current.beds, now.current.picked),
+					raise(next, now.current.buildings),
+				]);
 				if (!gone) {
 					setWorld(next);
 				}
@@ -156,6 +170,14 @@ export function Farm3D({
 	useEffect(() => {
 		world?.setBeds(now.current.beds, picked).catch(() => report.current(false));
 	}, [world, look, picked]);
+
+	const built = buildings.join("|");
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `built` stands for the buildings, a new list with every answer.
+	useEffect(() => {
+		if (world) {
+			raise(world, now.current.buildings);
+		}
+	}, [world, built]);
 
 	useEffect(() => {
 		world?.setTheme(theme).catch(() => report.current(false));

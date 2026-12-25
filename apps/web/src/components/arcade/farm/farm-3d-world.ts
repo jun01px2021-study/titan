@@ -7,8 +7,8 @@
  * harvest flying to the wallet) and the stake sign stay where they were.
  *
  * The models are farm-3d-models.ts, a bed and its crop farm-3d-crop.ts, the
- * row of beds farm-3d-row.ts, the moments' motion and the lights
- * farm-3d-fx.ts.
+ * row of beds farm-3d-row.ts, the buildings farm-3d-buildings.ts, the moments'
+ * motion and the lights farm-3d-fx.ts.
  *
  * No React here: farm-3d.tsx owns the canvas and calls this.
  */
@@ -21,6 +21,7 @@ import {
 	type MapSet,
 	type StageKit,
 } from "@hype/tf-stage";
+import { createFarmBuildings } from "./farm-3d-buildings";
 import { type FarmFrame, fitDistance } from "./farm-3d-frame";
 import {
 	FARM_LOOKS,
@@ -78,6 +79,8 @@ export interface FarmWorld {
 	run: (on: boolean) => void;
 	/** Shows these beds with bed `picked` in the middle; resolves when they show. */
 	setBeds: (beds: readonly FarmRowBed[], picked: number) => Promise<void>;
+	/** Shows the farm's buildings, by id; resolves when they stand. */
+	setBuildings: (ids: readonly string[]) => Promise<void>;
 	setTheme: (theme: FarmTheme) => Promise<void>;
 }
 
@@ -179,6 +182,12 @@ export async function createFarmWorld(
 		return dt;
 	};
 	let groundY = 0;
+	/** The ground's height at a place in bed space, from the farm's own foot. */
+	const groundOf = (x: number, z: number) => {
+		const spot = farm.localToWorld(new THREE.Vector3(x, 0, z));
+		return groundAt(spot.x, spot.z, groundY) - groundY;
+	};
+	const buildings = createFarmBuildings(kit, models, { farm, groundOf });
 
 	function place() {
 		const [x, z] = view.bed;
@@ -187,18 +196,12 @@ export async function createFarmWorld(
 		// The bed faces the camera.
 		farm.rotation.y = view.heading * DEG + Math.PI;
 		farm.updateMatrixWorld(true);
-		row.settle(
-			rowSlots().map((side) => {
-				const spot = farm.localToWorld(new THREE.Vector3(side, 0, 0));
-				return groundAt(spot.x, spot.z, groundY) - groundY;
-			})
-		);
+		row.settle(rowSlots().map((side) => groundOf(side, 0)));
 		for (const child of yard.children) {
-			const local = child.userData.at as [number, number, number];
-			const world = farm.localToWorld(new THREE.Vector3(local[0], 0, local[2]));
-			const y = groundAt(world.x, world.z, groundY) - groundY;
-			child.position.set(local[0], y, local[2]);
+			const at = child.userData.at as [number, number, number];
+			child.position.set(at[0], groundOf(at[0], at[2]), at[2]);
 		}
+		buildings.settle();
 	}
 
 	function light(look: FarmLook) {
@@ -295,6 +298,9 @@ export async function createFarmWorld(
 	function animate(t: number, dt: number) {
 		stepMoments(moments, dt);
 		row.animate({ dt, moments, still: options.reducedMotion, t });
+		if (!options.reducedMotion) {
+			buildings.animate(t);
+		}
 
 		// The bucket swings in over the crop, tips, and goes.
 		bucket.visible = moments.pour !== null;
@@ -347,6 +353,7 @@ export async function createFarmWorld(
 			mapSet.dispose();
 			models.dispose();
 			row.dispose();
+			buildings.dispose();
 			renderer.dispose();
 			if (!canvas.isConnected) {
 				renderer.forceContextLoss();
@@ -383,6 +390,12 @@ export async function createFarmWorld(
 				});
 			}
 			await row.set(beds, picked);
+			if (!running) {
+				draw(0);
+			}
+		},
+		setBuildings: async (ids) => {
+			await buildings.set(ids);
 			if (!running) {
 				draw(0);
 			}

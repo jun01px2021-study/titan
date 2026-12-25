@@ -24,6 +24,8 @@ import type { FarmPanel, FarmPending } from "./farm-belt";
 import { FARM_PAGE } from "./farm-page";
 import {
 	bedRows,
+	buildingRows,
+	buildingsNote,
 	canCollectIdle,
 	friendRow,
 	friendsNote,
@@ -75,12 +77,15 @@ function pendingOf(actions: ReturnType<typeof useFarmActions>): FarmPending {
 	return null;
 }
 
-/** What the Land menu is buying: the plot, or soil for a bed. */
+/** What the Land menu is buying: the plot, a building, or soil for a bed. */
 function landPendingOf(
 	actions: ReturnType<typeof useFarmActions>
 ): FarmLandPending {
 	if (actions.land.isPending) {
 		return "land";
+	}
+	if (actions.building.isPending) {
+		return actions.building.variables?.building ?? null;
 	}
 	return actions.soil.isPending ? (actions.soil.variables?.bed ?? null) : null;
 }
@@ -148,6 +153,7 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 			<FarmScene
 				beds={beds}
 				bonusCap={farm.bonusCap}
+				buildings={farm.buildings}
 				checkedIn={farm.checkIn.done}
 				className="md:rounded-2xl"
 				credits={me.data ? me.data.balances.credits : null}
@@ -215,6 +221,7 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 				}
 			/>
 			<FarmIdleSheet
+				boost={buildingsNote(farm)}
 				canCollect={canCollectIdle(farm)}
 				cents={farm.idle.waiting.cents}
 				crops={idleCropRows(farm)}
@@ -227,8 +234,10 @@ export function FarmGame({ initial }: { initial: FarmState }) {
 				xp={farm.idle.waiting.xp}
 			/>
 			<FarmLandSheet
+				buildings={buildingRows(farm)}
 				credits={me.data ? me.data.balances.credits : null}
 				land={landRow(farm)}
+				onBuyBuilding={(building) => actions.building.mutate({ building })}
 				onBuyLand={(next) => actions.land.mutate({ bed: next })}
 				onBuySoil={(of, tier) => actions.soil.mutate({ bed: of, tier })}
 				onOpenChange={close}
