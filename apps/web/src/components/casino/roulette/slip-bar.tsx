@@ -64,7 +64,7 @@ export function SlipBar({
 }) {
 	const waiting = rouletteTotal(slip);
 	return (
-		<TableBar>
+		<TableBar atEnd>
 			<ToggleGroup
 				aria-label="Chip"
 				className="w-full"

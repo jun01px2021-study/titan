@@ -18,12 +18,22 @@ function measured(bar: HTMLDivElement) {
 	};
 }
 
-/** The bar with what the player can do now, kept in reach under the table. */
-export function TableBar({ children }: { children: ReactNode }) {
+/**
+ * The bar with what the player can do now, kept in reach under the table.
+ * `atEnd` is for a table in the right column: the bar reaches the corner of a
+ * wide window, and what floats there stands above it (corner.css).
+ */
+export function TableBar({
+	atEnd = false,
+	children,
+}: {
+	atEnd?: boolean;
+	children: ReactNode;
+}) {
 	return (
 		<div
 			className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 md:bottom-4"
-			data-bottom-bar=""
+			data-bottom-bar={atEnd ? "end" : ""}
 			ref={measured}
 		>
 			<div className="space-y-2 rounded-2xl bg-popover p-2.5 shadow-lg">
