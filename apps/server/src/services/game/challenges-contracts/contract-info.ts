@@ -32,7 +32,12 @@ import { playerRewardViews } from "../../player-contracts/rewards";
 import type { EventCtx } from "../core/registry";
 import { entryFeeOf } from "./contract-entry-fee";
 import { rankRules } from "./ranks";
-import { type ResolvedReward, resolveRewards } from "./rewards";
+import {
+	type ResolvedReward,
+	type RewardRow,
+	resolveRewardLists,
+	resolveRewards,
+} from "./rewards";
 
 export type Id = mongoose.Types.ObjectId;
 export type Session = mongoose.ClientSession;
@@ -176,6 +181,27 @@ export async function contractRewards(
 		opt(session)
 	).lean();
 	return await resolveRewards(rows, session);
+}
+
+/** `contractRewards` of many contracts by id, in two reads for all of them. */
+export async function contractRewardLists(
+	contractIds: readonly Id[]
+): Promise<Map<string, ResolvedReward[]>> {
+	if (contractIds.length === 0) {
+		return new Map();
+	}
+	const rows = await GameContractRewardModel.find(
+		{ contractId: { $in: contractIds } },
+		{ contractId: 1, itemId: 1, quantity: 1 }
+	).lean();
+	const lists = new Map<string, RewardRow[]>();
+	for (const row of rows) {
+		const key = String(row.contractId);
+		const list = lists.get(key) ?? [];
+		list.push(row);
+		lists.set(key, list);
+	}
+	return await resolveRewardLists(lists);
 }
 
 /**

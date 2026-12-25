@@ -98,13 +98,13 @@ export const noticeReward = ({
 	quantity,
 });
 
-/** Resolve reward rows (missing store items are skipped), ordered by item name. */
-export async function resolveRewards(
+/** The store items of some reward rows, by id. */
+async function rewardItems(
 	rows: readonly RewardRow[],
 	session?: mongoose.ClientSession
-): Promise<ResolvedReward[]> {
+): Promise<Map<string, ItemLean>> {
 	if (rows.length === 0) {
-		return [];
+		return new Map();
 	}
 	const ids = [...new Set(rows.map((r) => String(r.itemId)))];
 	const items = await StoreItemModel.find(
@@ -112,7 +112,14 @@ export async function resolveRewards(
 		{ legacyId: 1, name: 1, quality: 1, titleKey: 1, type: 1 },
 		session ? { session } : {}
 	).lean<ItemLean[]>();
-	const byId = new Map(items.map((i) => [String(i._id), i]));
+	return new Map(items.map((i) => [String(i._id), i]));
+}
+
+/** Rows with their items (missing store items are skipped), by item name. */
+function resolvedOf(
+	rows: readonly RewardRow[],
+	byId: ReadonlyMap<string, ItemLean>
+): ResolvedReward[] {
 	const out: ResolvedReward[] = [];
 	for (const row of rows) {
 		const item = byId.get(String(row.itemId));
@@ -128,6 +135,24 @@ export async function resolveRewards(
 		(a, b) =>
 			a.view.name.localeCompare(b.view.name) ||
 			String(a.item._id).localeCompare(String(b.item._id))
+	);
+}
+
+/** Resolve reward rows (missing store items are skipped), ordered by item name. */
+export async function resolveRewards(
+	rows: readonly RewardRow[],
+	session?: mongoose.ClientSession
+): Promise<ResolvedReward[]> {
+	return resolvedOf(rows, await rewardItems(rows, session));
+}
+
+/** The same for several lists of rows, with one read of the items. */
+export async function resolveRewardLists(
+	lists: ReadonlyMap<string, readonly RewardRow[]>
+): Promise<Map<string, ResolvedReward[]>> {
+	const byId = await rewardItems([...lists.values()].flat());
+	return new Map(
+		[...lists].map(([key, rows]) => [key, resolvedOf(rows, byId)])
 	);
 }
 

@@ -25,7 +25,7 @@ import { dropFeeCents } from "../../game/challenges-contracts/contract-fees";
 import {
 	type ContractInfo,
 	contractInfos,
-	contractRewards,
+	contractRewardLists,
 	OPEN_STATUSES,
 	runClock,
 	type TaskRow,
@@ -102,15 +102,17 @@ async function lookups(
 	picks: readonly GuildPick[],
 	userId?: Id | null
 ): Promise<Lookups> {
-	const unique = [...new Map(contractIds.map((id) => [String(id), id]))];
-	const [campaigns, rewardList, rules, side] = await Promise.all([
+	const unique = [
+		...new Map(contractIds.map((id) => [String(id), id])).values(),
+	];
+	const [campaigns, rewardLists, rules, side] = await Promise.all([
 		campaignsOf(infos),
-		Promise.all(unique.map(([, id]) => contractRewards(id))),
+		contractRewardLists(unique),
 		taskRules(tasks),
 		authorFor(SIDE_CONTRACT_AUTHOR, userId),
 	]);
 	const rewards = new Map(
-		unique.map(([key], i) => [key, (rewardList[i] ?? []).map((r) => r.view)])
+		[...rewardLists].map(([id, list]) => [id, list.map((r) => r.view)])
 	);
 	const images = await itemImages([...rewards.values()].flat());
 	const guildPicks = new Set(picks.map((p) => String(p.contractId)));
