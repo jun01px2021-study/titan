@@ -119,11 +119,11 @@ describe("an item that was switched off since (#2019)", () => {
 				/>,
 				null
 			);
-		expect(panel()).toContain("Sign in");
+		expect(panel()).toContain("Login to");
 		const html = panel(STOPPED);
 		expect(html).toContain(line);
 		expect(html).toContain("Seller");
-		expect(html).not.toContain("Sign in");
+		expect(html).not.toContain("Login to");
 		expect(html).not.toContain("Buy");
 	});
 
