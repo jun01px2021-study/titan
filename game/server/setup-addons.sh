@@ -56,6 +56,18 @@ addons_hunt() {
 	fi
 }
 
+# The merchants go with the item plugins too (titantf/titan#340): their menus are there. TITAN_MERCHANTS=0 in the
+# settings file keeps them off.
+addons_merchants() {
+	local all=" $TITAN_PLUGINS "
+	[[ ${TITAN_MERCHANTS:-1} == [01] ]] || { say "bad TITAN_MERCHANTS in $ENV (0 or 1)"; exit 2; }
+	if [[ ${TITAN_MERCHANTS:-1} == 0 ]]; then
+		TITAN_PLUGINS=${all// titan-merchants / }
+	elif [[ $all != *" titan-merchants "* && $all == *" titan-economy "* ]]; then
+		TITAN_PLUGINS+=" titan-merchants"
+	fi
+}
+
 addons_fetch() {
 	local u
 	# Every server: StAC 6.4.0 (sapphonie), the anti-cheat, with the extensions it needs (titantf/titan#614).

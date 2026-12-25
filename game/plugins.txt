@@ -48,3 +48,4 @@ titan-hire.sp
 titan-tanks.sp
 titan-infection.sp
 titan-hunt.sp
+titan-merchants.sp

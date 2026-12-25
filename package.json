@@ -64,6 +64,7 @@
     "game:fastdl": "bun scripts/game/fastdl-sync.ts",
     "game:gen-docs": "bun run --cwd packages/game-contract docs:gen",
     "game:gen-item-effects": "bun scripts/game/item-effects-sp.ts",
+    "game:gen-merchants": "bun scripts/game/merchant-lines-sp.ts",
     "game:gen-sp": "bun run --cwd packages/game-contract gen:sp",
     "game:includes": "bun scripts/game/plugin-deps.ts --includes",
     "game:live": "bun scripts/game/live/index.ts",

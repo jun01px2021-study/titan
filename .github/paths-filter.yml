@@ -6,6 +6,8 @@ game:
   - "packages/game-contract/**"
   # The !settings menu is generated from it (sp:check).
   - "packages/contracts/src/player-settings.ts"
+  # So are the lines of titan-merchants (merchant-lines-sp.test.ts).
+  - "packages/contracts/src/merchant*"
   - "packages/db/src/models/game*.ts"
   - "packages/db/src/lib/tx.ts"
   - "apps/server/src/routes/game/**"

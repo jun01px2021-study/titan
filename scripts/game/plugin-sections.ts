@@ -28,6 +28,7 @@ export const PLUGIN_SECTIONS: Record<string, string> = {
 	"titan-items": "Backpack and loadout",
 	"titan-law": "LAW",
 	"titan-maps": "Maps",
+	"titan-merchants": "Merchants",
 	"titan-missions": "Team Contracts",
 	"titan-modes": "Game modes",
 	"titan-mvm": "Mann vs. Machine",
