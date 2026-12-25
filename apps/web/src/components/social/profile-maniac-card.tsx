@@ -7,13 +7,21 @@ import {
 } from "@hype/ui/components/card";
 import { FlameIcon } from "lucide-react";
 
+import { LinkDiscordButton } from "@/components/apply/link-discord-button";
 import { TimeAgo } from "@/components/social/time-ago";
 
 /**
  * The Maniac titles a player holds (#779): most active in a game mode, as a
- * class or overall. In the sidebar only when there is one.
+ * class or overall. In the sidebar only when there is one. `linkDiscord`: it is
+ * your own profile and the Discord role waits for you to link.
  */
-export function ProfileManiacCard({ titles }: { titles: HeldManiacTitle[] }) {
+export function ProfileManiacCard({
+	linkDiscord = false,
+	titles,
+}: {
+	linkDiscord?: boolean;
+	titles: HeldManiacTitle[];
+}) {
 	return (
 		<Card size="sm">
 			<CardHeader>
@@ -36,6 +44,15 @@ export function ProfileManiacCard({ titles }: { titles: HeldManiacTitle[] }) {
 						</li>
 					))}
 				</ul>
+				{linkDiscord ? (
+					<div className="mt-3 border-t pt-3">
+						<p className="text-muted-foreground text-xs">
+							Link your Discord to get the role on our server. Then run{" "}
+							<code>/sharing state:On</code> there.
+						</p>
+						<LinkDiscordButton />
+					</div>
+				) : null}
 			</CardContent>
 		</Card>
 	);

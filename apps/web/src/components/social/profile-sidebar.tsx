@@ -4,7 +4,7 @@ import {
 	orderedSections,
 	type ProfileSection,
 } from "@hype/contracts/profile-sections";
-import type { HeldManiacTitle } from "@hype/contracts/titles";
+import type { PlayerTitles } from "@hype/contracts/titles";
 import type { WornLooks } from "@hype/contracts/worn-look";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -231,7 +231,7 @@ interface SidebarProps {
 	/** Who they are married to (#764); no marriage, no card. */
 	couple?: Couple | null;
 	/** The Maniac titles they hold (#779); none, no card. */
-	maniac?: HeldManiacTitle[];
+	maniac?: PlayerTitles | null;
 	profile: ProfileView;
 	/** Your way to the staff team (#1480), on your own profile only. */
 	staffProgress?: ReactNode;
@@ -275,7 +275,12 @@ function sectionCards({
 				<ItemLinks user={user} />
 			</FeaturedItemsCard>
 		),
-		maniac: maniac?.length ? <ProfileManiacCard titles={maniac} /> : null,
+		maniac: maniac?.maniac.length ? (
+			<ProfileManiacCard
+				linkDiscord={maniac.linkDiscord}
+				titles={maniac.maniac}
+			/>
+		) : null,
 		medals: (
 			<ProfileMedalsCard
 				adminBadge={adminBadgeOf(profile)}

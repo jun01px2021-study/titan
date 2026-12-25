@@ -1,9 +1,9 @@
 // Work package: discord community
 //
-// Two small books for the community Discord server: which linked players the
-// bot keeps roles for and when each one is looked at next, and how many
-// credits each player got for being active there on a day. Both stay empty
-// while the parts that fill them are off (DISCORD_ROLE_RULES,
+// Small books for the community Discord server: which linked players the bot
+// keeps roles for and when each one is looked at next, which roles it made
+// itself, and how many credits each player got for being active there on a day.
+// All stay empty while the parts that fill them are off (DISCORD_ROLE_RULES,
 // DISCORD_ACTIVITY_CREDITS).
 import { type InferSchemaType, Schema } from "mongoose";
 
@@ -39,6 +39,31 @@ export const DiscordRoleStateModel = defineModel(
 	discordRoleStateSchema
 );
 export type DiscordRoleState = InferSchemaType<typeof discordRoleStateSchema>;
+
+/**
+ * One row per Maniac title (#779) whose role the bot makes itself, written
+ * when the role is first asked for (`createdAt`). The bot touches no role that
+ * is not here or in DISCORD_ROLE_RULES.
+ */
+const discordManiacRoleSchema = new Schema(
+	{
+		/** Id of the title: "orange", "scout", "titan". */
+		title: { required: true, type: String, unique: true },
+		/** The role in Discord; missing until the bot made it. */
+		roleId: { type: String },
+		/** When the bot last saw the role. */
+		checkedAt: { type: Date },
+		/** Deleted in Discord: not given any more, and not made again. */
+		goneAt: { type: Date },
+	},
+	{ collection: "discord_maniac_roles", timestamps: true, versionKey: false }
+);
+
+export const DiscordManiacRoleModel = defineModel(
+	"DiscordManiacRole",
+	discordManiacRoleSchema
+);
+export type DiscordManiacRole = InferSchemaType<typeof discordManiacRoleSchema>;
 
 /** The day's books are dropped this long after they were opened. */
 export const DISCORD_ACTIVITY_TTL_SECONDS = 3 * 24 * 60 * 60;

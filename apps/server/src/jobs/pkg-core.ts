@@ -27,6 +27,7 @@ import { giveTitlesTheirPicture } from "../services/titles/item-art";
 import { backfillTitleItemInfo } from "../services/titles/item-info";
 import { refreshChangedLevels } from "../services/titles/level-refresh";
 import { runManiacTitles } from "../services/titles/maniac";
+import { postWeeklyManiacs } from "../services/titles/maniac-weekly";
 import { runRoleTitleSync } from "../services/titles/role-sync";
 import { defineJob, type Job } from "./types";
 
@@ -74,6 +75,24 @@ export const awardManiacTitles = defineJob({
 		return result;
 	},
 	schedule: "20 0 * * *",
+});
+
+/**
+ * The new Maniacs of last week in one Discord post (#779,
+ * services/titles/maniac-weekly.ts), on Monday at 17:00 UTC, or on Tuesday
+ * when Monday's run was missed. One post per week, and none while the titles
+ * are switched off.
+ */
+export const postManiacsOfWeek = defineJob({
+	name: "titles-maniac-weekly",
+	async run(ctx) {
+		const result = await postWeeklyManiacs(ctx.startedAt);
+		if (result.players > 0) {
+			ctx.log("new maniacs of the week", { ...result });
+		}
+		return result;
+	},
+	schedule: "0 17 * * *",
 });
 
 /**
@@ -396,6 +415,7 @@ export const coreJobs: Job[] = [
 	pruneDeviceSessions,
 	awardTitles,
 	awardManiacTitles,
+	postManiacsOfWeek,
 	runAccountDeletions,
 	runAccountMoves,
 	syncGithubContributors,

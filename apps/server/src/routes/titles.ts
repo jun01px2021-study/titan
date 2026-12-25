@@ -125,7 +125,7 @@ export const titlesRoutes = new Hono<AppEnv>()
 			return c.json(await titleHolders(limit, holders));
 		}
 	)
-	/** GET /api/titles/players/:steamId → { current, history }. */
+	/** GET /api/titles/players/:steamId → PlayerTitles. */
 	.get(
 		"/players/:steamId",
 		describe({
@@ -141,7 +141,9 @@ export const titlesRoutes = new Hono<AppEnv>()
 				c.req.valid("param").steamId,
 				// A private profile's titles: the owner and staff only.
 				(userId) =>
-					Boolean(user) && (user?.id === userId || hasRole(user?.role, "mod"))
+					Boolean(user) && (user?.id === userId || hasRole(user?.role, "mod")),
+				new Date(),
+				user?.id ?? null
 			);
 			if (!titles) {
 				throw notFound();

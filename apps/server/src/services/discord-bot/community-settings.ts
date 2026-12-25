@@ -16,6 +16,7 @@ interface Tier {
 	role: string;
 }
 
+/** From the setting, or a role the bot made itself (./maniac-roles.ts). */
 interface ManiacRule {
 	role: string;
 	/** Id of a Maniac title (#779): "orange", "scout", "titan". */

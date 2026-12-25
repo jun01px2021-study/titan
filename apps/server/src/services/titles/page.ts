@@ -38,6 +38,7 @@ import { countryCode } from "../stats/countries";
 
 import { currentRows, type TitleRow, toTitleRow } from "./holders";
 import { heldManiacTitles } from "./maniac-held";
+import { lacksDiscordLink } from "./maniac-link";
 import { type MostHeld, mostHeldByTitle } from "./most-held";
 import { DAY_MS, dayStart, utcDayKey, WEEK_MS, weekStartKey } from "./periods";
 import { addNameTags, holderPlayers, viewerPlayer } from "./players";
@@ -297,13 +298,15 @@ const toHeld = (row: TitleRow): HeldTitle[] => {
 /**
  * A profile's titles: held now, how often each was held before (revoked ones
  * are not counted), and the Maniac titles held now (#779). Empty for a private
- * profile unless `allowPrivate` (the owner or staff is looking). Null when
- * there is no such player.
+ * profile unless `allowPrivate` (the owner or staff is looking). The player
+ * themselves (`viewerId`) also hears that a Maniac role waits for a Discord
+ * link. Null when there is no such player.
  */
 export async function playerTitles(
 	steamId: string,
 	allowPrivate: (userId: string) => boolean,
-	now: Date = new Date()
+	now: Date = new Date(),
+	viewerId: string | null = null
 ): Promise<PlayerTitles | null> {
 	const profile = await ProfileModel.findOne({ steamId })
 		.select("userId settings.privateProfile")
@@ -325,6 +328,11 @@ export async function playerTitles(
 			.lean<Parameters<typeof toTitleRow>[0][]>(),
 		heldManiacTitles([profile.userId]),
 	]);
+	const mine = maniac.get(userId) ?? [];
+	const linkDiscord =
+		viewerId === userId &&
+		mine.length > 0 &&
+		(await lacksDiscordLink(profile.userId));
 	const rows = docs
 		.map(toTitleRow)
 		.filter((row) => !row.revokedAt && row.startsAt <= now);
@@ -352,6 +360,7 @@ export async function playerTitles(
 					: [];
 			})
 			.sort((a, b) => titlePriority(a.id) - titlePriority(b.id)),
-		maniac: maniac.get(userId) ?? [],
+		maniac: mine,
+		...(linkDiscord ? { linkDiscord } : {}),
 	};
 }

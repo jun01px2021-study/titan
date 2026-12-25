@@ -17,6 +17,7 @@ import {
 
 process.env.DATABASE_URL = SERVER_TEST_DB_URL;
 process.env.JOBS_ENABLED = "false";
+process.env.DISCORD_ROLE_RULES = "";
 
 const {
 	GamePlaytimeDayModel,
@@ -114,6 +115,10 @@ describe("runManiacTitles", () => {
 				type: "title.granted",
 			})
 		).toBe(3);
+		// Without the Discord roles nobody is told to link (maniac-link.test.ts).
+		expect(
+			await NotificationModel.countDocuments({ type: "title.maniac_discord" })
+		).toBe(0);
 		// Only titles somebody won have an item.
 		expect(
 			await StoreItemModel.countDocuments({

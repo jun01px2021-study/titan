@@ -259,12 +259,18 @@ above, the backend settings, and its own setting in the API:
   again every 6 hours. Each change is logged by the
   role's name (`presence: roles: added "Titan Plus"`), never a user id. Taking a role out
   of the rules, or switching the part off, leaves the roles already given where they are.
-  **Maniac roles**: one rule per title, `maniac:<title>=<role id>`, where `<title>` is the
-  last part of the title key: `maniac:titan`, `maniac:orange`, `maniac:mvm`, `maniac:zombie`,
-  `maniac:scout`… (`packages/contracts/src/maniac-titles.ts` has them all). A wrong name
-  switches the role rules off with a warning at boot. The bot never makes a role: create them
-  in Discord first, without permissions and below the bot's own role. A role goes when its
-  title goes, some days after the player last qualified (`/admin/progression/maniacs`).
+  **Maniac roles** (`src/maniac-roles.ts`): while `DISCORD_ROLE_RULES` is set and an admin has
+  switched the Maniac titles on (`/admin/progression/maniacs`), the bot makes these roles
+  itself, each one once a player who may have it holds the title: the title's name, one
+  colour, no permissions, at the bottom of the list and so below the bot's own role. The API
+  keeps their ids (`discord_maniac_roles`). The bot never changes or deletes a role, so staff
+  may rename, recolour or move them (below the bot's role). One deleted in Discord is not made
+  again. When Discord refuses, the bot tries again after an hour. To use a role of your own for
+  a title, add the rule `maniac:<title>=<role id>`, where `<title>` is the last part of the
+  title key: `maniac:titan`, `maniac:orange`, `maniac:mvm`, `maniac:zombie`, `maniac:scout`…
+  (`packages/contracts/src/maniac-titles.ts` has them all). A wrong name switches the role
+  rules off with a warning at boot. A role goes when its title goes, some days after the player
+  last qualified.
 - **Activity** (`src/activity.ts`, API `DISCORD_ACTIVITY_CREDITS`): asks for `GUILD_MESSAGES`
   and keeps in memory, per five minutes and channel, only the ids of who wrote. A channel
   counts when at least two people wrote in it. The API pays a linked player once per five
@@ -277,7 +283,7 @@ repository). Image: `docker build -f apps/discord-bot/Dockerfile.presence -t
 hype-discord-presence .` from the repository root (one bundled script on the Bun base,
 nothing installed). Tests: `test/presence.test.ts`, `test/presence-gateway.test.ts`
 (fake socket and fake clock), `test/dm-relay.test.ts`,
-`test/community.test.ts` and `test/chat-bridge.test.ts`.
+`test/community.test.ts`, `test/maniac-roles.test.ts` and `test/chat-bridge.test.ts`.
 
 ## Setup with Discord (once)
 

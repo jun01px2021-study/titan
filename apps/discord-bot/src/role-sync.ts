@@ -2,9 +2,12 @@
 // donor, season rank). The backend says which members are due and which roles
 // each should have; this part reads the member from Discord, adds and removes
 // only what differs, and reports back. It never touches a role the backend
-// does not name as managed. Each change is logged by the role's name only
-// ("added \"Titan Plus\""): no user id, role id or token is ever logged.
+// does not name as managed. It also makes the roles of the Maniac titles when
+// the backend asks for them (./maniac-roles.ts). Each change is logged by the
+// role's name only ("added \"Titan Plus\""): no user id, role id or token is
+// ever logged.
 import type { BackendPost } from "./backend-post";
+import { createManiacRoles } from "./maniac-roles";
 
 const DISCORD_API = "https://discord.com/api/v10";
 const TIMEOUT_MS = 10_000;
@@ -26,6 +29,7 @@ export interface RoleSyncDeps {
 	fetch?: FetchLike;
 	guildId: string;
 	log: (line: string) => void;
+	now?: () => number;
 }
 
 export interface RoleSync {
@@ -81,9 +85,15 @@ export function createRoleSync(deps: RoleSyncDeps): RoleSync {
 	}
 
 	/** Discord's answer; throws unless it is a success or a plain refusal. */
-	async function discord(method: string, path: string): Promise<Response> {
+	async function discord(
+		method: string,
+		path: string,
+		body?: unknown
+	): Promise<Response> {
 		const res = await fetchImpl(`${apiBase}/guilds/${deps.guildId}${path}`, {
+			...(body === undefined ? {} : { body: JSON.stringify(body) }),
 			headers: {
+				...(body === undefined ? {} : { "Content-Type": "application/json" }),
 				Authorization: `Bot ${deps.botToken}`,
 				"X-Audit-Log-Reason": encodeURIComponent(AUDIT_REASON),
 			},
@@ -99,6 +109,27 @@ export function createRoleSync(deps: RoleSyncDeps): RoleSync {
 		throw res.status === TOO_MANY
 			? new RateLimited(message)
 			: new Error(message);
+	}
+
+	const maniacRoles = createManiacRoles({
+		backend: deps.backend,
+		discord,
+		guildId: deps.guildId,
+		log: deps.log,
+		now: deps.now,
+	});
+
+	/** Makes the Maniac roles that are missing. A failure waits an hour. */
+	async function makeRoles(asked: unknown): Promise<void> {
+		try {
+			await maniacRoles(asked);
+		} catch (err) {
+			if (err instanceof RateLimited) {
+				throw err;
+			}
+			// The members still get their other roles.
+			say(`Maniac roles: ${err instanceof Error ? err.message : "error"}`);
+		}
 	}
 
 	/** The server's role names by id, for the log. Never throws. */
@@ -201,12 +232,14 @@ export function createRoleSync(deps: RoleSyncDeps): RoleSync {
 			const due = (await deps.backend("/roles/due", {})) as {
 				enabled?: unknown;
 				managed?: unknown;
+				maniac?: unknown;
 				members?: unknown;
 			} | null;
 			if (due?.enabled !== true) {
 				say("off in the backend (DISCORD_ROLE_RULES)");
 				return;
 			}
+			await makeRoles(due.maniac);
 			const managed = new Set(idsOf(due.managed));
 			for (const member of membersOf(due.members)) {
 				try {

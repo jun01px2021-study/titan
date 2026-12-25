@@ -16,6 +16,9 @@ export const ORANGE_MODE = "orange";
 /** The title of the most active players over every mode and class. */
 export const OVERALL_MANIAC_ID = "titan";
 
+/** One colour for all of them: on the site, in game and in Discord. */
+export const MANIAC_COLOR = "FF6A3D";
+
 export const MANIAC_KINDS = ["overall", "mode", "class"] as const;
 export type ManiacKind = (typeof MANIAC_KINDS)[number];
 

@@ -19010,10 +19010,48 @@
 		"/api/discord/bot/roles/due": {
 			"post": {
 				"operationId": "post_api_discord_bot_roles_due",
-				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"},"managed":{"type":"array","items":{"type":"string"},"description":"Every role the bot looks after"},"members":{"type":"array","items":{"type":"object","properties":{"discordId":{"type":"string"},"roles":{"type":"array","items":{"type":"string"},"description":"The managed roles to have"}},"required":["discordId","roles"],"additionalProperties":false}}},"required":["enabled","managed","members"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"enabled": {"type":"boolean"},
+										"managed": {"type":"array","items":{"type":"string"},"description":"Every role the bot looks after"},
+										"maniac": {
+											"description": "Work on the Maniac roles; left out when there is none",
+											"type": "object",
+											"properties": {"check":{"type":"array","items":{"type":"object","properties":{"roleId":{"type":"string"},"title":{"type":"string"}},"required":["roleId","title"],"additionalProperties":false},"description":"Roles the bot made: are they still there?"},"make":{"type":"array","items":{"type":"object","properties":{"color":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"name":{"type":"string"},"since":{"type":"number","description":"When it was first asked for (unix ms)"},"title":{"type":"string"}},"required":["color","name","since","title"],"additionalProperties":false},"description":"Roles to make, without permissions"}},
+											"required": ["check","make"],
+											"additionalProperties": false
+										},
+										"members": {"type":"array","items":{"type":"object","properties":{"discordId":{"type":"string"},"roles":{"type":"array","items":{"type":"string"},"description":"The managed roles to have"}},"required":["discordId","roles"],"additionalProperties":false}}
+									},
+									"required": ["enabled","managed","members"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
 				"tags": ["discord"],
 				"summary": "Members whose Discord roles are due for a check",
-				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Up to 25 members whose roles are to be compared with Discord now, with the roles each should have. A member without any is to lose every managed role. They stay due until reported. enabled is false while no role rules are set.",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Up to 25 members whose roles are to be compared with Discord now, with the roles each should have. A member without any is to lose every managed role. They stay due until reported. maniac names the Discord roles of the Maniac titles to make or look after. enabled is false while no role rules are set.",
+				"security": [{"bearer":[]}],
+				"x-required-role": "discord-bot"
+			}
+		},
+		"/api/discord/bot/roles/maniac": {
+			"post": {
+				"operationId": "post_api_discord_bot_roles_maniac",
+				"responses": {"200":{"content":{"application/json":{"schema":{"type":"object","properties":{"enabled":{"type":"boolean"}},"required":["enabled"],"additionalProperties":false}}},"description":"Success"},"default":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}},
+				"tags": ["discord"],
+				"summary": "Report one Discord role of a Maniac title",
+				"description": "Server-to-server (the Discord bot service): `Authorization: Bearer <token>` whose sha256 is in DISCORD_BOT_API_TOKEN_SHA256. Reports one role of a Maniac title that /roles/due named: made (with its new id), kept (still there) or gone (deleted in Discord, so it is not given or made again).",
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"roleId":{"type":"string","pattern":"^\\d{15,22}$"},"state":{"type":"string","enum":["made","kept","gone"]},"title":{"type":"string","minLength":1,"maxLength":32}},"required":["roleId","state","title"]}}},"required":true},
 				"security": [{"bearer":[]}],
 				"x-required-role": "discord-bot"
 			}
@@ -65170,6 +65208,7 @@
 									"properties": {
 										"current": {"type":"array","items":{"type":"object","properties":{"boostPct":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"icon":{"type":"string","enum":["gift","zap","clock","scroll","checks","store","coins","heart","lifebuoy","globe-sea","globe-eu","globe-na","globe-sa","globe-oce","globe-asia","globe-mea"]},"id":{"type":"string"},"label":{"type":"string"},"name":{"type":"string"},"text":{"type":"string"},"tone":{"type":"string","enum":["gold","red","blue","green","sea","eu","na","sa","oce","asia","mea"]},"until":{"type":"string"}},"required":["boostPct","icon","id","label","name","text","tone","until"],"additionalProperties":false}},
 										"history": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"lastDay":{"type":"string"},"name":{"type":"string"},"times":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["id","lastDay","name","times"],"additionalProperties":false}},
+										"linkDiscord": {"type":"boolean"},
 										"maniac": {"type":"array","items":{"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"},"since":{"type":"string"}},"required":["id","name","since"],"additionalProperties":false}}
 									},
 									"required": ["current","history","maniac"],

@@ -212,6 +212,8 @@ export type HeldManiacTitle = z.infer<typeof heldManiacTitleSchema>;
 export const playerTitlesSchema = z.object({
 	current: z.array(heldTitleSchema),
 	history: z.array(titleHistoryRowSchema),
+	/** Only for the player: a Maniac title waits for a Discord link (#779). */
+	linkDiscord: z.boolean().optional(),
 	maniac: z.array(heldManiacTitleSchema),
 });
 export type PlayerTitles = z.infer<typeof playerTitlesSchema>;

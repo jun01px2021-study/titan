@@ -12,8 +12,12 @@ process.env.DISCORD_ROLE_RULES = "";
 process.env.DISCORD_ACTIVITY_CREDITS = "";
 
 const { call } = await bootBotApi();
-const { DiscordActivityDayModel, DiscordRoleStateModel, LedgerEntryModel } =
-	await import("@hype/db");
+const {
+	DiscordActivityDayModel,
+	DiscordManiacRoleModel,
+	DiscordRoleStateModel,
+	LedgerEntryModel,
+} = await import("@hype/db");
 
 const post = async (path: string, body: unknown, token?: string) => {
 	const res = await call(path, { body, method: "POST", token });
@@ -22,6 +26,11 @@ const post = async (path: string, body: unknown, token?: string) => {
 const ACTIVITY = {
 	slot: Math.floor(Date.now() / 300_000),
 	users: [ID.alpha, ID.bravo],
+};
+const MANIAC = {
+	roleId: "900000000000000011",
+	state: "made",
+	title: "orange",
 };
 const REPORT = { discordId: ID.bravo, held: 1, outcome: "ok" };
 
@@ -34,6 +43,9 @@ test("off: nobody is due, nothing is paid, nothing is written", async () => {
 	expect((await post("/roles/report", REPORT)).body).toEqual({
 		enabled: false,
 	});
+	expect((await post("/roles/maniac", MANIAC)).body).toEqual({
+		enabled: false,
+	});
 	expect((await post("/activity", ACTIVITY)).body).toEqual({
 		credited: 0,
 		enabled: false,
@@ -44,6 +56,7 @@ test("off: nobody is due, nothing is paid, nothing is written", async () => {
 		method: "PUT",
 	});
 	expect(await DiscordRoleStateModel.countDocuments()).toBe(0);
+	expect(await DiscordManiacRoleModel.countDocuments()).toBe(0);
 	expect(await DiscordActivityDayModel.countDocuments()).toBe(0);
 	expect(
 		await LedgerEntryModel.countDocuments({ reason: "discord.activity" })
@@ -54,6 +67,7 @@ test("only the bot's token opens them", async () => {
 	for (const [path, body] of [
 		["/roles/due", {}],
 		["/roles/report", REPORT],
+		["/roles/maniac", MANIAC],
 		["/activity", ACTIVITY],
 	] as const) {
 		// biome-ignore lint/performance/noAwaitInLoops: sequential by design

@@ -111,7 +111,8 @@ function NumbersEditor({ data }: { data: ManiacAdminData }) {
 						<FieldLabel htmlFor="maniac-enabled">Give the titles</FieldLabel>
 						<FieldDescription>
 							Off: nobody gains or loses a Maniac title. Active time is counted
-							either way.
+							either way. On: the bot also makes the Discord roles and posts the
+							new Maniacs once a week.
 						</FieldDescription>
 					</div>
 					<Switch

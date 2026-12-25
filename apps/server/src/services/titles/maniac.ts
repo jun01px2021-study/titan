@@ -4,7 +4,8 @@
 // time (GamePlaytimeDay, written by game/players-chat/active-time.ts) and
 // hands them out as title items through grants.ts, so a player can wear one
 // on the site and in game. Discord roles follow the titles
-// (discord-bot/role-sync.ts, rule "maniac:<title>=<role id>").
+// (discord-bot/maniac-roles.ts); the week's new Maniacs are posted by
+// maniac-weekly.ts, and maniac-link.ts tells who has to link Discord first.
 //
 // Off until an admin switches it on; while off nothing is given or taken.
 // The rules are in maniac-ranking.ts, the numbers in maniac-settings.ts.
@@ -12,6 +13,7 @@
 // gave by hand is never taken back here.
 import type { ManiacAdmin, ManiacSettings } from "@hype/contracts/maniac";
 import {
+	MANIAC_COLOR,
 	MANIAC_TITLES,
 	type ManiacTitle,
 	maniacTitleOfKey,
@@ -27,6 +29,7 @@ import { logEvent } from "../../lib/request-log";
 import { bannedAmong } from "../core/bans";
 import { checkRolesOfUserNow } from "../discord-bot/role-nudge";
 import { ensureGrant, ensureTitleDefinition, revokeGrant } from "./grants";
+import { tellToLinkDiscord } from "./maniac-link";
 import {
 	type ManiacStandings,
 	maniacStandings,
@@ -40,8 +43,6 @@ type ObjectId = mongoose.Types.ObjectId;
 
 /** `TitleGrant.source` of the titles given here. */
 export const MANIAC_SOURCE = "titles-maniac";
-/** One colour for all of them, on the site and in game. */
-const MANIAC_COLOR = "FF6A3D";
 
 /** SteamID64 → user id of the players a title may go to. */
 async function eligiblePlayers(
@@ -204,6 +205,9 @@ export async function runManiacTitles({
 			if (await applyChange(change)) {
 				result[change.op === "grant" ? "granted" : "revoked"] += 1;
 				await checkRolesOfUserNow(change.userId);
+				if (change.op === "grant") {
+					await tellToLinkDiscord(change.userId, change.title, MANIAC_SOURCE);
+				}
 			}
 		} catch (error) {
 			result.failed += 1;

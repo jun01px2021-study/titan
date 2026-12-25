@@ -1,9 +1,9 @@
 // What the Discord presence service asks for the community server: which
-// members should have which roles, and credits for activity. Mounted under
-// /api/discord/bot behind the bot's token (./discord.ts). Both answer
-// enabled false, and do nothing, until their setting is there
-// (services/discord-bot/community-settings.ts). Discord ids travel in bodies
-// only, so no URL or request log names a member.
+// members should have which roles, the roles it makes for the Maniac titles,
+// and credits for activity. Mounted under /api/discord/bot behind the bot's
+// token (./discord.ts). All answer enabled false, and do nothing, until their
+// setting is there (services/discord-bot/community-settings.ts). Discord ids
+// travel in bodies only, so no URL or request log names a member.
 import { Hono } from "hono";
 import { z } from "zod";
 
@@ -16,7 +16,13 @@ import {
 	managedRoles,
 	parseActivityRates,
 	parseRoleRules,
+	type RoleRules,
 } from "../services/discord-bot/community-settings";
+import {
+	maniacRoleWork,
+	recordManiacRole,
+	withManiacRoles,
+} from "../services/discord-bot/maniac-roles";
 import { dueMembers, recordRoleCheck } from "../services/discord-bot/role-sync";
 
 const snowflake = z.string().regex(/^\d{15,22}$/);
@@ -49,6 +55,24 @@ export function reportDiscordCommunityConfig(): void {
 const rolesDueSchema = z.object({
 	enabled: z.boolean(),
 	managed: z.array(z.string()).describe("Every role the bot looks after"),
+	maniac: z
+		.object({
+			check: z
+				.array(z.object({ roleId: z.string(), title: z.string() }))
+				.describe("Roles the bot made: are they still there?"),
+			make: z
+				.array(
+					z.object({
+						color: z.number().int(),
+						name: z.string(),
+						since: z.number().describe("When it was first asked for (unix ms)"),
+						title: z.string(),
+					})
+				)
+				.describe("Roles to make, without permissions"),
+		})
+		.optional()
+		.describe("Work on the Maniac roles; left out when there is none"),
 	members: z.array(
 		z.object({
 			discordId: z.string(),
@@ -57,12 +81,28 @@ const rolesDueSchema = z.object({
 	),
 });
 
+async function rolesDue(
+	setting: RoleRules
+): Promise<z.infer<typeof rolesDueSchema>> {
+	const rules = await withManiacRoles(setting);
+	const [members, maniac] = await Promise.all([
+		dueMembers(rules),
+		maniacRoleWork(setting),
+	]);
+	return {
+		enabled: true,
+		managed: managedRoles(rules),
+		members,
+		...(maniac ? { maniac } : {}),
+	};
+}
+
 export const discordCommunityRoutes = (auth: string) =>
 	new Hono<AppEnv>()
 		.post(
 			"/roles/due",
 			describe({
-				description: `${auth} Up to 25 members whose roles are to be compared with Discord now, with the roles each should have. A member without any is to lose every managed role. They stay due until reported. enabled is false while no role rules are set.`,
+				description: `${auth} Up to 25 members whose roles are to be compared with Discord now, with the roles each should have. A member without any is to lose every managed role. They stay due until reported. maniac names the Discord roles of the Maniac titles to make or look after. enabled is false while no role rules are set.`,
 				response: rolesDueSchema,
 				summary: "Members whose Discord roles are due for a check",
 				tags: ["discord"],
@@ -70,11 +110,7 @@ export const discordCommunityRoutes = (auth: string) =>
 			async (c) =>
 				c.json(
 					roleRules
-						? {
-								enabled: true,
-								managed: managedRoles(roleRules),
-								members: await dueMembers(roleRules),
-							}
+						? await rolesDue(roleRules)
 						: { enabled: false, managed: [], members: [] }
 				)
 		)
@@ -97,6 +133,29 @@ export const discordCommunityRoutes = (auth: string) =>
 			async (c) => {
 				if (roleRules) {
 					await recordRoleCheck(roleRules, c.req.valid("json"));
+				}
+				return c.json({ enabled: roleRules !== null });
+			}
+		)
+		.post(
+			"/roles/maniac",
+			describe({
+				description: `${auth} Reports one role of a Maniac title that /roles/due named: made (with its new id), kept (still there) or gone (deleted in Discord, so it is not given or made again).`,
+				response: z.object({ enabled: z.boolean() }),
+				summary: "Report one Discord role of a Maniac title",
+				tags: ["discord"],
+			}),
+			validate(
+				"json",
+				z.object({
+					roleId: snowflake,
+					state: z.enum(["made", "kept", "gone"]),
+					title: z.string().min(1).max(32),
+				})
+			),
+			async (c) => {
+				if (roleRules) {
+					await recordManiacRole(c.req.valid("json"));
 				}
 				return c.json({ enabled: roleRules !== null });
 			}

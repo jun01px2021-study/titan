@@ -308,7 +308,7 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 					`/api/social/profiles/${steamId}/missions`
 				).catch(() => null)
 			: null,
-		STEAMID64_RE.test(steamId) ? maniacTitlesOf(steamId) : [],
+		STEAMID64_RE.test(steamId) ? maniacTitlesOf(steamId) : null,
 		// The chips that wrapped the header onto new rows when they came late.
 		STEAMID64_RE.test(steamId) ? profileLateOf(steamId) : undefined,
 	]);

@@ -13,7 +13,7 @@ import { ENV } from "../../env.server";
 import { logEvent } from "../../lib/request-log";
 
 /** The role sync is set up in the API (DISCORD_ROLE_RULES). */
-const rolesOn = (): boolean => Boolean(ENV.DISCORD_ROLE_RULES?.trim());
+export const rolesOn = (): boolean => Boolean(ENV.DISCORD_ROLE_RULES?.trim());
 
 /**
  * Makes this Discord member due now. The row is made when missing, so an
