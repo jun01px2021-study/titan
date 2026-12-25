@@ -391,6 +391,8 @@ test("Home: Quick access does what waits in place, once (#2049)", async () => {
 		await card.getByRole("button", { name }).dblclick();
 		await expect.poll(() => waiting(api, "arcade"), SLOW).not.toContain(kind);
 		await expect(card.getByText(why)).toHaveCount(0, SLOW);
+		// The second click marks no words of the card.
+		expect(await page.evaluate(() => String(getSelection()))).toBe("");
 	};
 	await act("Check in", "farm-check-in", CHECK_IN);
 	await act("Harvest", "farm-harvest", "Your crop is ready to harvest");
