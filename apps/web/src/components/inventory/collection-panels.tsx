@@ -55,21 +55,25 @@ export function BookTile({
 	const press = item.owned ? onTakeOut : onSlot;
 	return (
 		<div className="w-20" ref={wanted ? showTile : undefined}>
-			<ItemTile
-				badge={
-					item.available ? (
-						<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-warning font-bold text-[10px] text-background">
-							!
-						</span>
-					) : null
-				}
-				item={{ ...item, ...item.copy }}
-				missing={!(item.owned || past)}
-				note={ownership ? ownershipText(ownership) : undefined}
-				onClick={press ? () => press(item) : undefined}
-				past={past}
-				selected={wanted}
-			/>
+			<div className="relative">
+				<ItemTile
+					item={{ ...item, ...item.copy }}
+					missing={!(item.owned || past)}
+					note={ownership ? ownershipText(ownership) : undefined}
+					onClick={press ? () => press(item) : undefined}
+					past={past}
+					selected={wanted}
+				/>
+				{item.available ? (
+					// Outside the tile: a tile not slotted yet is faded, the mark is not.
+					<span
+						aria-hidden="true"
+						className="pointer-events-none absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-warning font-bold text-[10px] text-background"
+					>
+						!
+					</span>
+				) : null}
+			</div>
 			{ownership ? (
 				// The tile's own label says the same to a screen reader.
 				<p
