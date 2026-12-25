@@ -5,12 +5,12 @@
 "use client";
 
 import { Label } from "@hype/ui/components/label";
-import { OptionSelect } from "@hype/ui/components/option-select";
 import { RotateCcwIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 import { lobbyModels } from "@/components/servers/lobby/lobby-look";
 import { CLASSES, classTitle } from "@/components/tf2/classes";
+import { EffectPicker } from "@/components/tf2/item-look/effect-picker";
 import type { Team } from "@/components/tf2-scene/screen/lines";
 import { WornStageScene } from "@/components/worn-look/worn-look-stage";
 import { prefersReducedMotion, subscribeReducedMotion } from "@/lib/a11y";
@@ -23,10 +23,7 @@ import {
 import { RESPAWN_EFFECTS } from "./plus-respawn-effects";
 import { ChipField } from "./plus-try-options";
 
-const EFFECT_OPTIONS = RESPAWN_EFFECTS.map(([id, label]) => ({
-	label,
-	value: String(id),
-}));
+const EFFECT_OPTIONS = RESPAWN_EFFECTS.map(([id, name]) => ({ id, name }));
 
 const CLASS_OPTIONS = CLASSES.map(({ id, name }) => ({
 	label: name,
@@ -96,12 +93,16 @@ export function RespawnOptions({
 		<>
 			<div className="min-w-0 space-y-1.5">
 				<Label htmlFor="plus-try-respawn-effect">Effect (!re)</Label>
-				<OptionSelect
+				<EffectPicker
 					className="sm:max-w-80"
 					id="plus-try-respawn-effect"
-					onValueChange={(value) => onLook({ ...look, effect: Number(value) })}
+					label="Respawn effect"
+					onPick={(effect) =>
+						onLook({ ...look, effect: effect ?? look.effect })
+					}
 					options={EFFECT_OPTIONS}
-					value={String(look.effect)}
+					placeholder="Pick an effect"
+					value={look.effect}
 				/>
 				<p className="text-muted-foreground text-xs">
 					{RESPAWN_EFFECTS.length} of the {RESPAWN_TOTAL} Titan+ effects can be

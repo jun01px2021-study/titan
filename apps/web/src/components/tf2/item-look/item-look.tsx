@@ -30,6 +30,7 @@ import { OptionSelect } from "@hype/ui/components/option-select";
 import { cn } from "@hype/ui/lib/utils";
 import { type ReactNode, useId } from "react";
 
+import { EffectPicker } from "./effect-picker";
 import { type LookOption, LookSelect } from "./look-select";
 import { type ItemLookChoices, useItemLook } from "./use-item-look";
 
@@ -291,15 +292,13 @@ function LoadedFields({
 			) : null}
 			{shown.includes("effect") ? (
 				<LookField id={`${id}-effect`} label="Unusual effect">
-					<LookSelect
+					<EffectPicker
 						disabled={loading}
 						id={`${id}-effect`}
-						label="Unusual effect"
 						none={words.effect}
 						onPick={(effect) => change(patched(value, "effect", effect))}
 						options={withPicked(effectOptions(effects), value.effect, "Effect")}
 						placeholder={loading ? LOADING : words.effect}
-						search="Search effects"
 						value={loading ? undefined : value.effect}
 					/>
 				</LookField>

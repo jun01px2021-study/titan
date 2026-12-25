@@ -131,4 +131,12 @@ describe("item look fields", () => {
 	test("a pick the data no longer lists can still be seen", () => {
 		expect(render(SCATTERGUN, { value: { skin: 99 } })).toContain("Skin 99");
 	});
+
+	test("the picked effect shows its picture on the button (#2008)", () => {
+		const hat: LookItem = { defindex: 378, kind: "cosmetic" };
+		const worn = render(hat, { value: { effect: 13 } });
+		expect(worn).toContain("Burning Flames");
+		expect(worn).toContain('src="/art/unusual/13.webp"');
+		expect(render(hat)).not.toContain("<img");
+	});
 });

@@ -7,10 +7,10 @@
 "use client";
 
 import { Label } from "@hype/ui/components/label";
-import { OptionSelect } from "@hype/ui/components/option-select";
 
 import { lobbyModels } from "@/components/servers/lobby/lobby-look";
 import { CLASSES, classTitle } from "@/components/tf2/classes";
+import { EffectPicker } from "@/components/tf2/item-look/effect-picker";
 import type { Team } from "@/components/tf2-scene/screen/lines";
 import { FEET } from "@/components/worn-look/look";
 import { WornStageScene } from "@/components/worn-look/worn-look-stage";
@@ -27,18 +27,14 @@ import { LOST_EFFECTS } from "./plus-lost-effects";
 import { RESPAWN_EFFECTS } from "./plus-respawn-effects";
 import { ChipField } from "./plus-try-options";
 
-const NONE = "0";
-
 /** Plays once and is gone, so it would leave the figure bare. */
 const SHOWSTOPPER = 3001;
 
 /** The effects of the special point: the same taunt effects as !re has. */
 const SPECIAL_EFFECTS = RESPAWN_EFFECTS.filter(([id]) => id !== SHOWSTOPPER);
 
-const optionsOf = (effects: typeof LOST_EFFECTS) => [
-	{ label: "None", value: NONE },
-	...effects.map(([id, label]) => ({ label, value: String(id) })),
-];
+const optionsOf = (effects: typeof LOST_EFFECTS) =>
+	effects.map(([id, name]) => ({ id, name }));
 
 const EFFECT_OPTIONS = optionsOf(LOST_EFFECTS);
 const SPECIAL_OPTIONS = optionsOf(SPECIAL_EFFECTS);
@@ -110,6 +106,9 @@ export function LostOptions({
 	const pointName =
 		LOST_POINTS.find((entry) => entry.attachment === point)?.label ?? "";
 	const special = point === FEET;
+	const effectLabel = special
+		? "Taunt effect around you"
+		: `Effect on the ${pointName.toLowerCase()}`;
 	const handless = HAND_POINTS.has(point) && !LOST_HAND_CLASSES.has(tfClass);
 	const worn = LOST_POINTS.flatMap(({ attachment, label }) => {
 		const name = nameOf(look[attachment]);
@@ -124,22 +123,16 @@ export function LostOptions({
 				value={point}
 			/>
 			<div className="min-w-0 space-y-1.5">
-				<Label htmlFor="plus-try-lost-effect">
-					{special
-						? "Taunt effect around you"
-						: `Effect on the ${pointName.toLowerCase()}`}
-				</Label>
-				<OptionSelect
+				<Label htmlFor="plus-try-lost-effect">{effectLabel}</Label>
+				<EffectPicker
 					className="sm:max-w-80"
 					id="plus-try-lost-effect"
-					onValueChange={(value) =>
-						onLook({
-							...look,
-							[point]: value === NONE ? undefined : Number(value),
-						})
-					}
+					label={effectLabel}
+					none="None"
+					onPick={(effect) => onLook({ ...look, [point]: effect })}
 					options={special ? SPECIAL_OPTIONS : EFFECT_OPTIONS}
-					value={String(look[point] ?? NONE)}
+					placeholder="None"
+					value={look[point]}
 				/>
 				{handless ? (
 					<p className="text-muted-foreground text-xs">{handNote(tfClass)}</p>

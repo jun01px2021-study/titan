@@ -7,7 +7,7 @@
 import type { EffectKind } from "@hype/contracts/tf2-items/skin";
 import { useMemo } from "react";
 
-import { LookSelect } from "../item-look/look-select";
+import { EffectPicker } from "../item-look/effect-picker";
 import { useEffects } from "./use-trades";
 
 /** An effect as it is picked: its id for the board, its name to show. */
@@ -47,10 +47,9 @@ export function EffectSelect({
 		[effects.data, kinds]
 	);
 	return (
-		<LookSelect
+		<EffectPicker
 			disabled={effects.isPending}
 			id={id}
-			label="Unusual effect"
 			none="Any effect"
 			onPick={(picked) => {
 				const effect = options.find((option) => option.id === picked);
@@ -58,7 +57,6 @@ export function EffectSelect({
 			}}
 			options={options}
 			placeholder={effects.isError ? "Effects didn't load" : "Any effect"}
-			search="Search effects"
 			value={value ?? undefined}
 		/>
 	);

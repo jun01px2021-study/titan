@@ -15,6 +15,11 @@ import {
 	CommandList,
 } from "@hype/ui/components/command";
 import {
+	type OptionMark,
+	OptionRow,
+	OptionSign,
+} from "@hype/ui/components/option-row";
+import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
@@ -27,6 +32,8 @@ import { useState } from "react";
 
 export interface LookOption {
 	id: number;
+	/** Shown in front of the name, here and on the button. */
+	mark?: OptionMark | undefined;
 	name: string;
 	/** A short line after the name (a skin's grade). */
 	note?: string | undefined;
@@ -68,13 +75,16 @@ function Picture({ picture }: { picture: string | null }) {
 	);
 }
 
-interface LookSelectProps {
+export interface LookSelectProps {
+	/** Goes on the button. */
+	className?: string;
 	disabled?: boolean;
 	id: string;
 	/** What is picked ("Skin"), the drawer's title. */
 	label: string;
-	/** The row that takes the pick off ("Any skin", "No skin"). */
-	none: string;
+	/** The row that takes the pick off ("Any skin", "No skin"); left out where
+	 * something is always picked. */
+	none?: string;
 	onPick: (id: number | undefined) => void;
 	options: readonly LookOption[];
 	/** Shown on the button while nothing is picked. */
@@ -92,7 +102,7 @@ function LookList({
 	options,
 	search,
 	value,
-}: Omit<LookSelectProps, "disabled" | "id" | "placeholder"> & {
+}: Omit<LookSelectProps, "className" | "disabled" | "id" | "placeholder"> & {
 	className: string;
 }) {
 	return (
@@ -106,14 +116,16 @@ function LookList({
 			<CommandList className={className} data-sheet-body="">
 				<CommandEmpty>Nothing by that name.</CommandEmpty>
 				<CommandGroup>
-					<CommandItem
-						data-checked={value === undefined}
-						keywords={[none]}
-						onSelect={() => onPick(undefined)}
-						value={NONE}
-					>
-						{none}
-					</CommandItem>
+					{none === undefined ? null : (
+						<CommandItem
+							data-checked={value === undefined}
+							keywords={[none]}
+							onSelect={() => onPick(undefined)}
+							value={NONE}
+						>
+							{none}
+						</CommandItem>
+					)}
 					{options.map((option) => (
 						<CommandItem
 							data-checked={option.id === value}
@@ -125,14 +137,11 @@ function LookList({
 							{option.picture === undefined ? null : (
 								<Picture picture={option.picture} />
 							)}
-							<span className="min-w-0">
-								<span className="block">{option.name}</span>
-								{option.note ? (
-									<span className="block text-muted-foreground text-xs">
-										{option.note}
-									</span>
-								) : null}
-							</span>
+							<OptionRow
+								mark={option.mark}
+								name={option.name}
+								note={option.note}
+							/>
 						</CommandItem>
 					))}
 				</CommandGroup>
@@ -142,6 +151,7 @@ function LookList({
 }
 
 export function LookSelect({
+	className,
 	disabled,
 	id,
 	placeholder,
@@ -158,7 +168,7 @@ export function LookSelect({
 		}
 	};
 	const trigger = {
-		className: cn(selectTriggerClass, "w-full"),
+		className: cn(selectTriggerClass, "w-full", className),
 		"data-placeholder": picked ? undefined : "",
 		"data-size": "default",
 		disabled,
@@ -166,6 +176,7 @@ export function LookSelect({
 	};
 	const face = (
 		<>
+			<OptionSign mark={picked?.mark} small />
 			<span className="min-w-0 flex-1 truncate text-left">
 				{picked?.name ?? placeholder}
 			</span>
