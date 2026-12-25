@@ -30,6 +30,6 @@ public void Test_Parts(int client, int own[40], int enemy[40], int friends[40])
 {
 	own[0] = g_iTrail[client];
 	own[1] = Test_Sprite(g_iEmoteAnchor[client]);
-	enemy[0] = s_iTrailCopy[client];
+	enemy[0] = g_iTrailCopy[client];
 	enemy[1] = Test_Sprite(s_iAnchorCopy[client]);
 }
