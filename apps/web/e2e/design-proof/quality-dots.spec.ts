@@ -10,8 +10,8 @@ import { SLOW } from "../social-proof/kit";
 import { enter } from "./kit";
 
 const DOT = "[data-slot=option-dot]";
-/** No background: the ring. */
-const CLEAR = "rgba(0, 0, 0, 0)";
+/** A dot has its own colour; the ring of "any" has none. */
+const COLOURED = /background-color/u;
 
 /** Picks an option of the dropdown and sees its dot; the first is "any". */
 async function pickWithDot(
@@ -31,21 +31,21 @@ async function pickWithDot(
 	await button.scrollIntoViewIfNeeded();
 	await clickUntil(button, row(any));
 	await expect(rows.locator(DOT)).toHaveCount(await rows.count());
-	await expect(row(any).locator(DOT)).toHaveCSS("background-color", CLEAR);
-	await expect(row(pick).locator(DOT)).not.toHaveCSS("background-color", CLEAR);
+	await expect(row(any).locator(DOT)).not.toHaveAttribute("style", COLOURED);
+	await expect(row(pick).locator(DOT)).toHaveAttribute("style", COLOURED);
 	await take("list");
 
 	await row(pick).click();
 	await expect(rows).toHaveCount(0, SLOW);
 	await expect(button).toContainText(pick);
-	await expect(button.locator(DOT)).not.toHaveCSS("background-color", CLEAR);
+	await expect(button.locator(DOT)).toHaveAttribute("style", COLOURED);
 	await take("picked");
 
 	// The site remembers the choice for the player: leave none behind.
 	await clickUntil(button, row(any));
 	await row(any).click();
 	await expect(button).toContainText(any);
-	await expect(button.locator(DOT)).toHaveCSS("background-color", CLEAR);
+	await expect(button.locator(DOT)).not.toHaveAttribute("style", COLOURED);
 }
 
 for (const [width, size] of [
