@@ -7,6 +7,7 @@ import {
 	type ClassCatalog,
 	catalogItem,
 	HELD_ORDER,
+	hasPaint,
 	type TeamId,
 	type TfClass,
 } from "@hype/tf-stage";
@@ -42,9 +43,9 @@ function drawn(
 		// Without its prop it is another taunt.
 		return !entry.np || hasPropModel(entry, cls, defindex);
 	}
-	// The stage has no weapon skins, and the newest weapons no lights yet.
+	// The newest skins, and the lights of the newest weapons, come later.
 	return (
-		skin === undefined &&
+		(skin === undefined || hasPaint(skin)) &&
 		(!festive || Boolean(entry.l)) &&
 		(entry.s === "cosmetic" || HANDS.includes(entry.s)) &&
 		showsOn(entry)

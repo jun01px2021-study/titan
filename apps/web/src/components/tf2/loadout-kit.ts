@@ -21,6 +21,7 @@ import {
 	type ClassCatalog,
 	catalogItem,
 	HELD_ORDER,
+	hasPaint,
 	type ItemPick,
 	type MercSpec,
 	outfitFor,
@@ -373,7 +374,7 @@ function undrawnParts(
 	crowned: boolean
 ): string[] {
 	return [
-		...(item.skin === undefined ? [] : ["skin"]),
+		...(item.skin === undefined || hasPaint(item.skin) ? [] : ["skin"]),
 		...(item.festive && !entry.l ? ["Festive"] : []),
 		...(item.unusual === undefined || crowned ? [] : ["effect"]),
 		...(item.killstreaker === undefined || item.sheen ? [] : ["killstreaker"]),
@@ -382,12 +383,12 @@ function undrawnParts(
 }
 
 /**
- * What of a kit the 3D merc does not show yet, by name: weapon skins,
- * lights that are not converted yet, effects, a killstreaker with no sheen, spells, hat effects the stage has no
- * drawing of (and any after the first), the watch, the effect of the taunt he
- * shows (`shown`, its slot) and a prop that is not converted yet, that taunt
- * when he can't play it (`plays` false), and items newer than the converted
- * models.
+ * What of a kit the 3D merc does not show yet, by name: skins and lights that
+ * are not converted yet, effects, a killstreaker with no sheen, spells, hat
+ * effects the stage has no drawing of (and any after the first), the watch,
+ * the effect of the taunt he shows (`shown`, its slot) and a prop that is not
+ * converted yet, that taunt when he can't play it (`plays` false), and items
+ * newer than the converted models.
  */
 export function notDrawn(
 	catalog: ClassCatalog,

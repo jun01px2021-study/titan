@@ -9,11 +9,13 @@ import { showWornBodygroups, wearBodygroups } from "./bodygroups";
 import { goldFor } from "./gold";
 import type { Killstreaked } from "./killstreaks";
 import { paintItem } from "./materials";
+import type { PaintPick } from "./paint-kits";
 import { type SheenCoat, sheenFor } from "./sheen";
 import { type LoadedModel, readyProp, type TauntProp } from "./taunt-prop";
 import { paintForTeam, type TeamId } from "./team";
 import type { TeamSkin } from "./team-skins";
 import { disposeTree, eachBone, findUp, skinnedMeshes } from "./tree";
+import { paintFor } from "./weapon-paint";
 
 /** One item to put on, by its TF2 model path. */
 export interface StageItem {
@@ -42,6 +44,8 @@ export interface StageItem {
 	/** The prop of the taunt he plays, shown only while he plays it. Its file
 	 * has both teams' skins (taunt-prop.ts). */
 	prop?: boolean;
+	/** The war paint on the weapon, laid over all of it (weapon-paint.ts). */
+	skin?: PaintPick;
 }
 
 /** Marks a mesh as an item, not part of the class's body. */
@@ -298,6 +302,7 @@ export async function putOn(
 				const sheen = item.killstreak
 					? sheenFor(THREE, item.killstreak, team)
 					: null;
+				const cover = paintFor(THREE, base, item.skin, team);
 				const gltf = await load(itemModelUrl(base, item.model));
 				if (item.prop) {
 					const put = await putProp(THREE, merc, pose, gltf, team);
@@ -313,6 +318,7 @@ export async function putOn(
 					item.paint === undefined ? undefined : paintForTeam(item.paint, team)
 				);
 				gild?.();
+				(await cover)?.(gltf.scene);
 				const coat = await sheen;
 				if (coat) {
 					coat.lay(gltf.scene);

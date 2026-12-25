@@ -176,6 +176,20 @@ gold textures it names, the gold reflection (`skins/cubemaps/cubemap_gold001`)
 and the gold backpack pictures. The weapons are listed at its top and in
 `packages/contracts/src/tf2-items/gold.ts`: a new Australium goes in both.
 
+## War paints and weapon skins
+
+```sh
+python tools/tf-assets/paints.py --tf2 "<Team Fortress 2>" --out E:\party-tf\assets [--kits 102,290]
+```
+
+Writes how TF2 lays each war paint and skin on each weapon and wear
+(`paints/<kit>.json`), and the patterns, stickers and weapon parts it is laid
+from (`paints/<path>.webp`), in about two minutes and without Blender. The
+stage (`packages/tf-stage/src/weapon-paint.ts`) lays the picture together in
+the browser when a painted weapon is shown. For new paints, run it, put the
+files on the site, then raise `NEWEST_PAINT` in
+`packages/tf-stage/src/paint-kits.ts`.
+
 ## Titan+ skin models
 
 ```sh

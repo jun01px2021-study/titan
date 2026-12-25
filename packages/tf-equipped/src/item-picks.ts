@@ -1,5 +1,5 @@
 // What one class wears, as the stage dresses a merc: item picks (definition
-// index, gold, paint, style) and the unusual effect over his head.
+// index, gold, paint, war paint, style) and the unusual effect over his head.
 
 import type { ClassLoadout } from "./contract";
 import {
@@ -21,7 +21,11 @@ export interface ItemPick {
 	paint?: number;
 	/** TF2's id of a killstreak weapon's sheen. */
 	sheen?: number;
+	/** The war paint or skin of a weapon, by its paint kit's number. */
+	skin?: number;
 	style?: number;
+	/** How worn the war paint is: 1 (Factory New) to 5. */
+	wear?: number;
 }
 
 /** The class's worn items in loadout order, painted for `team`. */

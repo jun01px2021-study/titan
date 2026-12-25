@@ -70,8 +70,8 @@ export const hasWeaponModel = (
 	defindex: number
 ): boolean => draws(catalog, { defindex }, positionOf(cls, slot));
 
-/** The part of a pick that the stage draws, so that another skin or spell
- * does not build the player again. */
+/** The part of a pick that the stage draws, so that another spell or
+ * quality does not build the player again. */
 const drawn = ({
 	australium,
 	defindex,
@@ -79,7 +79,9 @@ const drawn = ({
 	killstreaker,
 	paint,
 	sheen,
+	skin,
 	style,
+	wear,
 }: ItemPick | KitItem): ItemPick => ({
 	defindex,
 	...(australium ? { australium } : {}),
@@ -87,7 +89,9 @@ const drawn = ({
 	...(killstreaker === undefined ? {} : { killstreaker }),
 	...(paint === undefined ? {} : { paint }),
 	...(sheen === undefined ? {} : { sheen }),
+	...(skin === undefined ? {} : { skin }),
 	...(style === undefined ? {} : { style }),
+	...(wear === undefined ? {} : { wear }),
 });
 
 /** The kept, picked or own weapon of one slot, in the order the game takes

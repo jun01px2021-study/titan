@@ -15,6 +15,8 @@
 //   <base>/skins/blu.json            what BLU changes per RED material (skins.py)
 //   <base>/skins/<texture>.webp      the BLU textures it names
 //   <base>/skins/gold.json           the gold weapons' textures (gold.py)
+//   <base>/paints/<kit>.json         how TF2 lays one war paint (paints.py)
+//   <base>/paints/<picture>.webp     the patterns and weapon parts it names
 //   <base>/maps/index.json           the TF2 maps a scene can stand in (maps.py)
 //
 // The item data (items-<class>.json, effects.json, skins.json, taunts.json,
@@ -117,6 +119,16 @@ export function skinIndexUrl(base: string, team: string): string {
 /** A team skin's texture, by its path under TF2's materials/. */
 export function skinTextureUrl(base: string, texture: string): string {
 	return `${base}/skins/${texture}.webp`;
+}
+
+/** The recipe of a war paint, by its paint kit's number (paint-plan.ts). */
+export function paintUrl(base: string, kit: number): string {
+	return `${base}/paints/${kit}.json`;
+}
+
+/** A picture a war paint is laid from, by its path under materials/. */
+export function paintTextureUrl(base: string, picture: string): string {
+	return `${base}/paints/${picture}.webp`;
 }
 
 /** A file that did not answer, with the status it gave. */

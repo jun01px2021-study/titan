@@ -58,6 +58,7 @@ describe("which TF2 items have a figure", () => {
 		["a PDA", { defindex: 25 }],
 		["a Festive weapon", { defindex: 18, festive: true }],
 		["a killstreak weapon", { defindex: 18, killstreak: 3, sheen: 7 }],
+		["a weapon with a skin", { defindex: 18, skin: 0, wear: 5 }],
 		["a painted Unusual hat", HAT],
 		["a cosmetic that only changes the body", { defindex: 380 }],
 		["a taunt", { defindex: 1118 }],
@@ -74,7 +75,7 @@ describe("which TF2 items have a figure", () => {
 	}
 
 	const flat: readonly [string, KitItem][] = [
-		["a weapon with a skin", { defindex: 18, skin: 0 }],
+		["a weapon with a newer skin", { defindex: 18, skin: 99_999 }],
 		["a Festive weapon without lights yet", { defindex: 6, festive: true }],
 		["a watch", { defindex: 30 }],
 		["an item without a model", { defindex: 379 }],
@@ -117,6 +118,19 @@ describe("what the viewer draws", () => {
 			JSON.stringify(figureSpec(CATALOG, figure(pick)).items);
 		expect(models({ defindex: 18, festive: true })).toContain("lights");
 		expect(models({ defindex: 18 })).not.toContain("lights");
+	});
+
+	test("a weapon in its skin, as worn as this copy is", () => {
+		const { items } = figureSpec(
+			CATALOG,
+			figure({ defindex: 18, skin: 290, wear: 5 })
+		);
+		expect(items).toContainEqual(
+			expect.objectContaining({
+				model: "rocket",
+				skin: { kit: 290, weapon: 18, wear: 5 },
+			})
+		);
 	});
 
 	test("a PDA in his hands, in the pose of one", () => {

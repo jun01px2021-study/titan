@@ -131,6 +131,13 @@ def _normal_weapons(legacy, items, weapons):
     return found
 
 
+def older_weapons(schema, defs):
+    """{older skin's defindex: its normal weapon}, for paints.py."""
+    weapons = {_index(weapon): weapon for weapon in defs.get(KIND_WEAPON, [])}
+    _, legacy, items = _kit_items(schema)
+    return _normal_weapons(legacy, items, weapons)
+
+
 def build_skins(schema, tokens, defs, names):
     """(skins.json without pictures, {what: count} for the job's log)."""
     kits = {_index(kit): kit for kit in defs.get(KIND_KIT, [])}

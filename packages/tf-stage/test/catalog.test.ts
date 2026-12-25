@@ -133,6 +133,26 @@ describe("outfitFor", () => {
 		expect(lights("primary", true)).toEqual([]);
 	});
 
+	test("a war paint goes on the weapon in his hands, and gold covers it", () => {
+		const paints = (...of: Parameters<typeof outfitFor>) =>
+			outfitFor(...of).items.flatMap(({ model, skin }) =>
+				skin ? [[model, skin]] : []
+			);
+		const painted = { defindex: 132, skin: 290, wear: 3 };
+		expect(paints(demoman, [painted], "melee")).toEqual([
+			[
+				"weapons/c_models/c_claymore/c_claymore",
+				{ kit: 290, weapon: 132, wear: 3 },
+			],
+		]);
+		expect(paints(demoman, [painted], "primary")).toEqual([]);
+		const gold = { ...painted, australium: true };
+		expect(paints(demoman, [gold], "melee")).toEqual([]);
+		// One from after the last run of the converter.
+		const newer = { ...painted, skin: 99_999 };
+		expect(paints(demoman, [newer], "melee")).toEqual([]);
+	});
+
 	test("a worn weapon gives no pose; the next held one does", () => {
 		const shield = outfitFor(demoman, [{ defindex: 131 }], "secondary");
 		expect([shield.held, shield.pose]).toEqual(["primary", "secondary"]);

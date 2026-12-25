@@ -106,6 +106,16 @@ describe("the player of the loadout page", () => {
 		expect(held(scout({ kit }))).toEqual(["scattergun", "lights"]);
 	});
 
+	test("a picked skin is on the weapon in their hands", () => {
+		const kit = { primary: { defindex: 13, skin: 290, wear: 2 } } as const;
+		expect(scout({ kit }).items).toContainEqual(
+			expect.objectContaining({
+				model: "scattergun",
+				skin: { kit: 290, weapon: 13, wear: 2 },
+			})
+		);
+	});
+
 	test("a picked killstreak shows on the weapon in their hands", () => {
 		const look = { killstreaker: 2003, sheen: 4 };
 		const kit = { primary: { defindex: 13, killstreak: 3, ...look } };

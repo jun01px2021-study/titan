@@ -8,6 +8,7 @@ import { catalogFile, fetchDataFile } from "./assets";
 import { HELD_ORDER } from "./classes";
 import type { StageItem } from "./dress";
 import type { Killstreaked } from "./killstreaks";
+import { hasPaint, type PaintPick } from "./paint-kits";
 
 /** One catalog entry, as Renown's tools/tf-items.ts writes it. */
 export interface CatalogEntry {
@@ -56,6 +57,9 @@ export interface CatalogEntry {
 	r?: string[];
 	/** primary, secondary, melee, pda, pda2, building, or cosmetic. */
 	s: string;
+	/** The war paint on a weapon: set for a pick (entryFor), never in the
+	 * file. */
+	skin?: PaintPick;
 	/** Styles that change the model or hide more. */
 	st?: Record<string, { m?: string; b?: Record<string, number> }>;
 	/** A weapon worn rather than held: boots, shields, backpacks. */
@@ -91,7 +95,16 @@ export function catalogItem(
  * Golden Frying Pan. They are gold with nothing switched on. */
 export const ALWAYS_GOLD: readonly number[] = [169, 423, 1071];
 
-/** The entry with its style laid over, gold and Festive when the pick is. */
+/** The war paint of a pick that the stage can draw. Gold covers it, and one
+ * without a wear is Factory New. */
+function skinOf({ defindex, skin, wear = 1 }: ItemPick): PaintPick | undefined {
+	return skin !== undefined && hasPaint(skin)
+		? { kit: skin, weapon: defindex, wear }
+		: undefined;
+}
+
+/** The entry with its style laid over, gold, Festive and in its war paint
+ * when the pick is. */
 export function entryFor(
 	catalog: ClassCatalog,
 	pick: ItemPick
@@ -101,10 +114,12 @@ export function entryFor(
 		return;
 	}
 	const gold = pick.australium || ALWAYS_GOLD.includes(pick.defindex);
+	const skin = gold ? undefined : skinOf(pick);
 	const entry: CatalogEntry = {
 		...plain,
 		...(gold && { gold: true as const }),
 		...(pick.festive && { lit: true as const }),
+		...(skin && { skin }),
 	};
 	const style = pick.style === undefined ? undefined : entry.st?.[pick.style];
 	if (!style) {
@@ -158,6 +173,7 @@ export function toItems(
 			...(entry.gold && { gold: true }),
 			...(held && { held }),
 			...(held && killstreak && { killstreak }),
+			...(entry.skin && { skin: entry.skin }),
 		});
 	}
 	if (entry.lit && entry.l) {

@@ -203,6 +203,25 @@ describe("putOn: gold", () => {
 	});
 });
 
+describe("putOn: war paint", () => {
+	test("a weapon whose paint is missing goes on plain", async () => {
+		const realFetch = globalThis.fetch;
+		const asked: string[] = [];
+		globalThis.fetch = ((url: string) => {
+			asked.push(url);
+			return Promise.resolve(new Response("", { status: 404 }));
+		}) as unknown as typeof fetch;
+		const soldier = classModel(["soldier", 0]);
+		const { load } = loader({ rocket: "load" });
+		await putOn(THREE, load, "/a", soldier, [
+			{ model: "rocket", skin: { kit: 290, weapon: 205, wear: 1 } },
+		]);
+		globalThis.fetch = realFetch;
+		expect(itemsOn(soldier)).toBe(1);
+		expect(asked).toEqual(["/a/paints/290.json"]);
+	});
+});
+
 describe("putOn: an item swapped while it still loads", () => {
 	test("a slow hat that fails after the swap leaves nothing behind", async () => {
 		const soldier = classModel(["soldier", 0], ["hat", 0], ["grenades", 0]);

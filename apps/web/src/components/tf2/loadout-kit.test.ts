@@ -364,7 +364,7 @@ describe("loadout kit", () => {
 
 	test("what 3D doesn't show yet is named", () => {
 		expect(notDrawn(WITH_TAUNTS, FULL.kit ?? {})).toEqual([
-			"Rocket Launcher (skin, effect, spells)",
+			"Rocket Launcher (effect, spells)",
 			"Team Captain (spells)",
 			"Newest Hat",
 			"Conga",
@@ -372,6 +372,9 @@ describe("loadout kit", () => {
 		expect(
 			notDrawn(WITH_TAUNTS, { cosmetic1: { defindex: 378, unusual: 13 } })
 		).toEqual([]);
+		expect(
+			notDrawn(WITH_TAUNTS, { primary: { defindex: 18, skin: 99_999 } })
+		).toEqual(["Rocket Launcher (skin)"]);
 		// The sheen gives a killstreaker its colour.
 		const primary = { defindex: 18, killstreak: 3, killstreaker: 2002 };
 		expect(notDrawn(WITH_TAUNTS, { primary })).toEqual([
