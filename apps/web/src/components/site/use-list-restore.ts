@@ -26,19 +26,18 @@ interface Saved {
 let poppedAt = 0;
 let firstLoadUsed = false;
 if (typeof window !== "undefined") {
-	// Capture: the router's own listener is older and draws a page it still has
-	// at once, so a plain listener hears of the Back only after the list is there.
-	window.addEventListener(
-		"popstate",
-		() => {
-			poppedAt = Date.now();
-		},
-		{ capture: true }
-	);
+	window.addEventListener("popstate", () => {
+		poppedAt = Date.now();
+	});
 }
 
 /** True when this page view came from Back or Forward. */
-function cameBack(): boolean {
+export function cameBack(): boolean {
+	// The router's popstate listener is older than the one above, and it draws a
+	// page it still has at once: the list is there while the event still runs.
+	if (window.event?.type === "popstate") {
+		return true;
+	}
 	if (Date.now() - poppedAt < POP_WINDOW_MS) {
 		return true;
 	}
