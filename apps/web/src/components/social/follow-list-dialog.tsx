@@ -7,6 +7,7 @@
 // birthday window gets the birthday badge and "Send a gift" (the viewer's
 // /birthday-gifts/friends, read once).
 import type { BirthdayFriend } from "@hype/contracts/birthday-gifts";
+import { plainPlayerName } from "@hype/contracts/colour-codes";
 import type { FollowListKind } from "@hype/contracts/follows";
 import {
 	Dialog,
@@ -196,6 +197,8 @@ export function FollowListDialog({
 	own: boolean;
 }) {
 	const close = () => onKindChange(null);
+	// Some names carry colour codes, which plain text would show as they are.
+	const shownName = plainPlayerName(name) || "Player";
 	const me = useMe();
 	const friends = useBirthdayFriends({
 		enabled: kind !== null && Boolean(me.data),
@@ -215,10 +218,10 @@ export function FollowListDialog({
 		>
 			<DialogContent className="content-start gap-2 sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle className="truncate pr-8">{name}</DialogTitle>
+					<DialogTitle className="truncate pr-8">{shownName}</DialogTitle>
 					<DialogDescription className="sr-only">
-						The friends of {name}, players who follow {name}, and players {name}{" "}
-						follows.
+						The friends of {shownName}, players who follow {shownName}, and
+						players {shownName} follows.
 					</DialogDescription>
 				</DialogHeader>
 				{kind ? (
