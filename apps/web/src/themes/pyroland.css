@@ -1,0 +1,166 @@
+/* Pyroland: its colours, its art and its small pictures. What the
+ * numbers are for is in flair-themes.css, how a small picture moves in
+ * flair-theme-living.css. */
+[data-profile-theme="pyroland"] {
+	--pt-h: 175;
+	--pt-c: 0.018;
+	--pt-primary: oklch(0.44 0.085 190);
+	--pt-brand: oklch(0.79 0.13 32);
+}
+.flair-name--theme-pyroland {
+	--pt-name-1: oklch(0.34 0.07 225);
+	--pt-name-2: oklch(0.42 0.13 30);
+}
+.flair-plate--theme-pyroland {
+	--pt-paper: oklch(0.965 0.025 95);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 86%, transparent);
+	--day: url("/themes/pyroland/plate-day.webp");
+	--night: url("/themes/pyroland/plate-night.webp");
+}
+.dark [data-profile-theme="pyroland"] {
+	--pt-h: 210;
+	--pt-c: 0.028;
+	--pt-primary: oklch(0.87 0.1 170);
+	--pt-brand: oklch(0.82 0.12 50);
+}
+.dark .flair-name--theme-pyroland {
+	--pt-name-1: oklch(0.95 0.06 95);
+	--pt-name-2: oklch(0.85 0.1 40);
+}
+.dark .flair-plate--theme-pyroland {
+	--pt-paper: oklch(0.18 0.03 215);
+	--veil-end: color-mix(in srgb, var(--pt-paper) 70%, transparent);
+}
+.flair-frame--theme-pyroland {
+	--day: url("/themes/pyroland/frame.webp");
+	--lights-a: url("/themes/pyroland/frame-glow.webp");
+	--lights-b: url("/themes/pyroland/rider.webp");
+}
+.flair-backdrop--theme-pyroland {
+	--day: url("/themes/pyroland/backdrop-day.webp");
+	--night: url("/themes/pyroland/backdrop-night.webp");
+}
+.flair-banner--theme-pyroland {
+	--day: url("/themes/pyroland/banner-day.webp");
+	--night: url("/themes/pyroland/banner-night.webp");
+}
+.theme-thumb--pyroland {
+	--day: url("/themes/pyroland/thumb-day.webp");
+	--night: url("/themes/pyroland/thumb-night.webp");
+}
+
+/* The act sets how bright they are; until then the sweets do not glow. */
+.living-stage--pyroland :is(.theme-layer--lamp-a, .theme-layer--lamp-b) {
+	opacity: 0;
+	will-change: opacity;
+}
+
+.flair-frame--theme-pyroland::before,
+.flair-frame--theme-pyroland::after,
+.flair-plate--theme-pyroland::before,
+:is(.theme-thumb--pyroland, .flair-banner--theme-pyroland)::before {
+	content: "";
+}
+/* A small snail flies round the frame. Without motion it stands on top. */
+.flair-frame--theme-pyroland::after {
+	opacity: 1;
+}
+/* The glow of the organ and the rope, over the picture. */
+:is(.theme-thumb--pyroland, .flair-banner--theme-pyroland)::before {
+	position: absolute;
+	inset: 0;
+	background: var(--glow) center / cover no-repeat;
+	opacity: 0;
+}
+.theme-thumb--pyroland {
+	--glow: url("/themes/pyroland/card-glow-day.webp");
+}
+.dark .theme-thumb--pyroland {
+	--glow: url("/themes/pyroland/card-glow-night.webp");
+}
+/* The banner's own layers are drawn 1.08 times as wide as they show. */
+.flair-banner--theme-pyroland {
+	--glow: url("/themes/pyroland/banner-lamp-b-day.webp");
+}
+.dark .flair-banner--theme-pyroland {
+	--glow: url("/themes/pyroland/banner-lamp-b-night.webp");
+}
+/* It stays off the snail and the sweets in front. */
+.flair-banner--theme-pyroland::before {
+	inset: -4%;
+	mask-image: linear-gradient(
+		90deg,
+		transparent 32%,
+		#000 44%,
+		#000 66%,
+		transparent 78%
+	);
+}
+/* The name stands on the left of a plate: the light comes up on the right, and
+ * stays low, for a long name reaches there too. */
+.flair-plate--theme-pyroland::before {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		90deg,
+		transparent 55%,
+		oklch(0.88 0.12 90 / 0.35) 88%,
+		transparent
+	);
+	opacity: 0;
+}
+.dark .flair-plate--theme-pyroland::before {
+	background: linear-gradient(
+		90deg,
+		transparent 55%,
+		oklch(0.88 0.1 60 / 0.16) 88%,
+		transparent
+	);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.flair-frame--theme-pyroland::before {
+		animation: pyroland-shine 3.7s ease-in-out infinite;
+	}
+	.flair-frame--theme-pyroland::after {
+		animation: pyroland-ride 26s linear infinite;
+	}
+	.flair-plate--theme-pyroland::before,
+	:is(.theme-thumb--pyroland, .flair-banner--theme-pyroland)::before {
+		animation: pyroland-song 8.5s ease-in-out infinite;
+	}
+}
+@keyframes pyroland-shine {
+	0%,
+	to {
+		opacity: 1;
+	}
+	38% {
+		opacity: 0.6;
+	}
+	55% {
+		opacity: 0.85;
+	}
+	70% {
+		opacity: 0.65;
+	}
+}
+@keyframes pyroland-ride {
+	to {
+		transform: rotate(360deg);
+	}
+}
+@keyframes pyroland-song {
+	0%,
+	34%,
+	to {
+		opacity: 0;
+	}
+	52%,
+	72% {
+		opacity: 1;
+	}
+	62% {
+		opacity: 0.75;
+	}
+}

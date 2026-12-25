@@ -131,6 +131,7 @@ export const THEME_LAYERS: Readonly<
 		],
 	},
 	mvm: { banner: ["sway", "glow", "rise"], page: ["sway", "glow", "rise"] },
+	pyroland: same("sky", "far", "hill", "lamp-a", "lamp-b", "near"),
 	sawmill: same("sky", "far", "hill", "lamp-a", "near", "snow-0", "snow-1"),
 	"skull-island": same("sky", "far", "hill", "eye-a", "eye-b", "mouth", "near"),
 	"smissmas-eve": same(

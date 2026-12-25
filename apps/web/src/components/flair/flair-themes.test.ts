@@ -16,6 +16,7 @@ import { factoryArt } from "@/components/flair/living-factory";
 import { helltowerArt } from "@/components/flair/living-helltower";
 import { hydroArt } from "@/components/flair/living-hydro";
 import { launchArt } from "@/components/flair/living-launch";
+import { pyrolandArt } from "@/components/flair/living-pyroland";
 import { sawmillArt } from "@/components/flair/living-sawmill";
 import { LIVING_VIEWS } from "@/components/flair/living-scene";
 import { siegeArt } from "@/components/flair/living-siege";
@@ -180,6 +181,7 @@ describe("profile themes", () => {
 				helltowerArt(night),
 				warehouseArt(night),
 				workshopArt(night),
+				pyrolandArt(night),
 				spaceBaseArt(true)(night),
 				spaceBaseArt(false)(night),
 			].flatMap((art) => Object.values<string>(art))

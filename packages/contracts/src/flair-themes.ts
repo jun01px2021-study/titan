@@ -202,6 +202,13 @@ export const COMING_THEMES: readonly FlairItem[] = [
 		"Glass domes glow on the sea floor. Then something huge swims past behind them, and the lamps fail one by one.",
 		{ animated: true, event: "Not out yet", quality: "Mythic" }
 	),
+	flairItem(
+		"theme",
+		"theme-pyroland",
+		"Pyroland",
+		"An organ on a candy hill blows bubbles, and a balloon snail drifts by. When it plays, a ribbon in five colours streams over the land.",
+		{ animated: true, event: "Not out yet", quality: "Legendary" }
+	),
 ];
 
 /** Every theme the site can draw. */

@@ -88,6 +88,7 @@ export const LIVING_VIEWS: Readonly<Record<string, LivingTheme>> = {
 		},
 		show: () => import("./living-show"),
 	},
+	pyroland: onLand(() => import("./living-pyroland")),
 	sawmill: onLand(() => import("./living-sawmill")),
 	"skull-island": onLand(() => import("./living-skull")),
 	"smissmas-eve": onLand(() => import("./living-smissmas")),
