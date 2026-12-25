@@ -58,7 +58,9 @@ export function DefenceChallenge({
 								Hold {goal.waves} waves
 								{done ? <span className="sr-only"> (done)</span> : null}
 							</span>
-							<CurrencyText>{goalPay(goal)}</CurrencyText>
+							<span>
+								<CurrencyText>{goalPay(goal)}</CurrencyText>
+							</span>
 						</li>
 					);
 				})}

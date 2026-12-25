@@ -7,7 +7,10 @@
 	position: relative;
 	z-index: 6;
 	display: grid;
+	/* Never wider than the scene: the row of beds scrolls instead. */
+	grid-template-columns: minmax(0, 1fr);
 	justify-items: center;
+	min-width: 0;
 	padding: 0 0.6rem clamp(0.5rem, 1.4cqw, 1rem);
 }
 .tf-belt {

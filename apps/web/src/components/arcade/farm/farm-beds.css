@@ -129,7 +129,11 @@
 		flex: 1 1 auto;
 	}
 	.tf-bed-tab {
-		flex: 1 0 2.9rem;
+		flex: 1 0 2.4rem;
+	}
+	.tf-beds-tool {
+		min-width: 3rem;
+		padding: 0 0.3rem;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
