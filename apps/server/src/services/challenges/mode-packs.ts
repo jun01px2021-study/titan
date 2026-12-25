@@ -6,7 +6,7 @@
 // campaign while no server has a map of its mode; progress stays. Names, texts
 // and rewards are staff's after that, like the season packs.
 import { gameModeByName } from "@hype/contracts/game-modes";
-import { MODE_CAMPAIGNS } from "@hype/contracts/mode-titles";
+import { campaignModes } from "@hype/contracts/mode-titles";
 import { modeTitleKey } from "@hype/contracts/title-keys";
 import {
 	ChallengeModel,
@@ -61,7 +61,7 @@ async function packsInPlay(): Promise<PackInPlay | null> {
 	const modes = new Set(groups.map((group) => modeOfGroup(group.name)?.id));
 	const maps = groups.flatMap((group) => group.maps);
 	return ({ id, mapPrefix }) =>
-		modes.has(gameModeByName(MODE_CAMPAIGNS[id].mode)?.id) ||
+		campaignModes(id).some((mode) => modes.has(gameModeByName(mode)?.id)) ||
 		(mapPrefix !== undefined && maps.some((map) => map.startsWith(mapPrefix)));
 }
 

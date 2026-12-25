@@ -2,7 +2,7 @@
 // and rewards, hidden while no server has the mode, and the title is paid once
 // with the last goal.
 import { beforeEach, describe, expect, test } from "bun:test";
-import { MODE_CAMPAIGNS } from "@hype/contracts/mode-titles";
+import { campaignModes, MODE_CAMPAIGNS } from "@hype/contracts/mode-titles";
 import { modeTitleKey } from "@hype/contracts/title-keys";
 import {
 	ChallengeModel,
@@ -85,13 +85,13 @@ describe("the list", () => {
 		const steps = MODE_PACKS.flatMap((pack) =>
 			pack.steps.map((step) => ({
 				...step,
-				mode: MODE_CAMPAIGNS[pack.id].mode,
+				modes: campaignModes(pack.id),
 			}))
 		);
 		expect(new Set(steps.map((step) => step.key)).size).toBe(steps.length);
-		for (const { filter, key, mode } of steps) {
+		for (const { filter, key, modes } of steps) {
 			expect(key.startsWith(MODE_STEP_PREFIX)).toBe(true);
-			expect(LawFilterSchema.parse(filter).gamemodes).toEqual({ any: [mode] });
+			expect(LawFilterSchema.parse(filter).gamemodes).toEqual({ any: modes });
 		}
 	});
 });

@@ -1,17 +1,7 @@
 // The campaigns of the modes that are about moving, building and party games
 // (titantf/titan#1977). The list of all campaigns is in ./mode-packs-data.ts.
 // Data only, like that file.
-import {
-	type Goal,
-	inOneRound,
-	type ModePack,
-	modePack,
-} from "./mode-pack-steps";
-
-/** On the maps whose name holds `pattern`, whatever their version. */
-const onMap = (pattern: string): Goal["rule"] => ({
-	maps: { any: [{ caseSensitive: false, match: "contains", pattern }] },
-});
+import { inOneRound, type ModePack, modePack, onMap } from "./mode-pack-steps";
 
 export const MOVE_MODE_PACKS: readonly ModePack[] = [
 	modePack({

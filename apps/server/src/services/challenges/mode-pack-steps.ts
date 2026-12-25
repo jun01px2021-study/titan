@@ -1,6 +1,7 @@
 // What a game mode's campaign is made of (titantf/titan#1977), and the helpers
 // that ./mode-packs-rounds.ts and ./mode-packs-data.ts write them with.
 import {
+	campaignModes,
 	MODE_CAMPAIGNS,
 	type ModeCampaignId,
 } from "@hype/contracts/mode-titles";
@@ -58,7 +59,8 @@ export function modePack({
 	about: string;
 	goals: Goal[];
 }): ModePack {
-	const { campaign, mode } = MODE_CAMPAIGNS[id];
+	const { campaign } = MODE_CAMPAIGNS[id];
+	const any = campaignModes(id);
 	return {
 		...rest,
 		description: `${about} Finish all ${COUNTS[goals.length]} for 20,000 XP, 1,000 Gems and the title ${rest.title.text}.`,
@@ -67,12 +69,16 @@ export function modePack({
 		name: campaign,
 		steps: goals.map(({ rule, slug, ...goal }) => ({
 			...goal,
-			filter: { ...rule, gamemodes: { any: [mode] }, v: 1 },
+			filter: { ...rule, gamemodes: { any }, v: 1 },
 			key: `${MODE_STEP_PREFIX}${id}/${slug}`,
 		})),
 	};
 }
 
+/** On the maps whose name holds `pattern`, whatever their version. */
+export const onMap = (pattern: string): Goal["rule"] => ({
+	maps: { any: [{ caseSensitive: false, match: "contains", pattern }] },
+});
 /** Counts once for every `points` points in one round. */
 export const inOneRound = (points: number): Goal["rule"] => ({
 	streak: { kind: "oneround", max: points - 1 },
