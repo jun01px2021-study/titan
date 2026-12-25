@@ -254,7 +254,7 @@ const note = (name, m, by) => {
 
 if (pages.some((path) => path.includes("{top}"))) {
 	const tab = await openTab();
-	await go(tab.page, "/leaderboards");
+	await go(tab.page, "/leaderboards/career");
 	const href = await tab.page
 		.locator('main a[href^="/u/"]')
 		.first()

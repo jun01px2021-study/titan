@@ -1,9 +1,10 @@
 ---
 title: Leaderboards
-description: The website leaderboards (overall, activity, time played, casino, countries, Dodgeball League, richest) and the in-game rank and leaderboard commands.
+description: The website leaderboards (seasons, career, activity, time played, casino, countries, Dodgeball League, richest) and the in-game rank and leaderboard commands.
 ---
 
-The <SiteLink href="/leaderboards">leaderboards</SiteLink> page has a tab for each board. Your
+The <SiteLink href="/leaderboards">leaderboards</SiteLink> page has a tab for each board. It
+opens on **Seasons**, or on **Career** when no season runs. Your
 **score** is your total XP, and the level shown next to it comes from that score (see
 [levels and XP](/docs/getting-started/levels)). After a [rebirth](/docs/progression/rebirth) the
 level starts over, but the score and your place stay. The boards are recalculated at most every
@@ -11,7 +12,8 @@ level starts over, but the score and your place stay. The boards are recalculate
 
 | Tab | Who is on it | Order |
 | --- | --- | --- |
-| Overall | The top **10** players by score | Score |
+| Seasons | The top **100** players of the season | Season XP, or a season stat |
+| Career | The top **25** players of all time | Score |
 | Activity | The **25** players with the most posts plus forum threads | Activity score |
 | Time played | The **25** players with the most hours on Titan servers, this week or all time | Hours |
 | Casino | The top **25** players by score | Coinflip wins |
@@ -21,7 +23,9 @@ level starts over, but the score and your place stay. The boards are recalculate
 
 The tab bar also links to the couples leaderboard and the MvM leaderboard.
 
-## Overall
+## Career
+
+The players with the most XP since they started, over every season.
 
 Each row shows the player's country, score, level, currency, gems, kills, assists, deaths, KDR,
 rounds won, Daily contracts completed and two battle pass columns (Killing Camp and Tour of Destruction).
@@ -88,13 +92,13 @@ every **10 minutes**.
 
 | Command | What it does |
 | --- | --- |
-| `!leaderboards` (or `!lb`, `!leaderboard`, `!top`, `!top10` and the other `!top` numbers) | Opens **Leaderboards - Overall**: the players by XP, six per page, with **[&lt;]** and **[&gt;]** to page |
-| `!ntop` (or `!topnations`, `!nation`, `!national` and similar) | Opens **Top Countries - Overall**. Pick a country to see its top players |
+| `!leaderboards` (or `!lb`, `!leaderboard`, `!top`, `!top10` and the other `!top` numbers) | Opens **Leaderboards -> Career**: the players by XP, six per page, with **[&lt;]** and **[&gt;]** to page |
+| `!ntop` (or `!topnations`, `!nation`, `!national` and similar) | Opens **Top Nations**. Pick a country to see its top players |
 | `!rank` (or `!pos`, `!position`, `!place`, `!xp`, `!exp`, `!level`) | Posts your level, XP bar and your place among all players to the chat |
 | `!nrank` (or `!nr`) | Posts your place among the players of your country to the chat |
 | `!around` (or `!near`) | Shows the 10 players ranked around you on the XP board |
 | `!toptime` (or `!toptimes`, `!topplaytime`, `!mostactive`) | Opens **Time played** for this week, or the period you looked at last, six per page. Key **7** switches between this week and all time |
 
-On the overall panel, **[Top Nations]** switches to the countries list, and inside a country
-**[Overall Top Players]** switches back. `!rank` and `!nrank` can be used once every **5
+On the Career panel, **[Top Nations]** switches to the countries list, and inside a country
+**[Career Top Players]** switches back. `!rank` and `!nrank` can be used once every **5
 seconds**.

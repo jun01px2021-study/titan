@@ -164,9 +164,9 @@ for (const size of SIZES) {
 			const { next } = window as unknown as {
 				next: { router: { push: (href: string) => void } };
 			};
-			next.router.push("/leaderboards");
+			next.router.push("/leaderboards/career");
 		});
-		await page.waitForURL((url) => url.pathname === "/leaderboards");
+		await page.waitForURL((url) => url.pathname === "/leaderboards/career");
 		await expect(page.locator("main h1").first()).toBeVisible();
 		await page.goBack();
 		await expect
@@ -174,7 +174,7 @@ for (const size of SIZES) {
 			.toBeLessThanOrEqual(4);
 		await expectAt(page, two);
 		await page.goForward();
-		await page.waitForURL((url) => url.pathname === "/leaderboards");
+		await page.waitForURL((url) => url.pathname === "/leaderboards/career");
 		await page.goBack();
 		await expect
 			.poll(async () => Math.abs((await topOf(page, two)) - deep), OPEN)
@@ -182,7 +182,7 @@ for (const size of SIZES) {
 
 		// The same when the page loads anew and slowly, behind its samples.
 		await expectAt(page, two);
-		await page.goto("/leaderboards");
+		await page.goto("/leaderboards/career");
 		const setSpeed = await speedOf(page);
 		await setSpeed(20_000);
 		await page.goBack({ waitUntil: "commit" });

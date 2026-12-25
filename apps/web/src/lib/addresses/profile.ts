@@ -1,18 +1,37 @@
 import { isFeedTab } from "@/components/social/feed-tabs";
-import { LEADERBOARD_CHILDREN } from "@/config/leaderboard-pages";
+import { CAREER_HREF, LEADERBOARD_CHILDREN } from "@/config/leaderboard-pages";
 import { isProfileTab } from "@/config/profile-pages";
 
-import { type AddressRule, pageByKey } from "./rule";
+import type { AddressRule } from "./rule";
 
 const LEADERBOARDS = "/leaderboards";
 
 /** `couples` -> `/leaderboards/couples`, for every board of the one list. */
-const BOARDS = Object.fromEntries(
+const BOARDS: Readonly<Record<string, string>> = Object.fromEntries(
 	LEADERBOARD_CHILDREN.map(({ href }) => [
 		href.slice(LEADERBOARDS.length + 1),
 		href,
 	])
 );
+
+/**
+ * `?tab=<board>` is a page below it. A region or country belongs to Career,
+ * which was /leaderboards before the season (#2051): it stays in the query.
+ */
+const LEADERBOARD_TABS: AddressRule = {
+	from: LEADERBOARDS,
+	keys: ["tab"],
+	to: (query) => {
+		const tab = query.get("tab");
+		if (tab && Object.hasOwn(BOARDS, tab)) {
+			return BOARDS[tab] ?? LEADERBOARDS;
+		}
+		if (tab === "overall" || query.has("region") || query.has("country")) {
+			return CAREER_HREF;
+		}
+		return tab === null ? null : LEADERBOARDS;
+	},
+};
 
 const PROFILE = /^\/u\/[^/]+$/;
 const FEED = /^\/(?:activity)?$/;
@@ -63,7 +82,7 @@ const FEED_TABS: AddressRule = {
 
 /** Old addresses (#1637) of profiles, the collection book, the home feed and the leaderboards. */
 export const PROFILE_ADDRESSES: readonly AddressRule[] = [
-	pageByKey(LEADERBOARDS, "tab", BOARDS),
+	LEADERBOARD_TABS,
 	PROFILE_TABS,
 	COLLECTION_VIEWS,
 	FEED_TABS,

@@ -10,7 +10,6 @@ import { LEADERBOARD_PAGES } from "@/config/leaderboard-pages";
  */
 export const LEADERBOARD_NAV: SubNavItem[] = LEADERBOARD_PAGES.map(
 	({ href, plain, title }) => ({
-		exact: href === "/leaderboards",
 		href,
 		plain,
 		title,

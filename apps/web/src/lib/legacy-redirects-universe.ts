@@ -21,7 +21,7 @@ const PAGES: [string, string][] = [
 	["progression/levels/levels-table", "getting-started/levels#level-formula"],
 	// Leaderboards.
 	["leaderboards/overview", "progression/leaderboards"],
-	["leaderboards/overall", "progression/leaderboards#overall"],
+	["leaderboards/overall", "progression/leaderboards#career"],
 	["leaderboards/national", "progression/leaderboards#countries"],
 	["leaderboards/activity", "progression/leaderboards#activity"],
 	["leaderboards/couple", "community/couples"],

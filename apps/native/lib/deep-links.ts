@@ -83,7 +83,7 @@ const RULES: Rule[] = [
 	// account
 	fixed("/notifications", "/notifications"),
 	fixed("/settings/notifications", "/settings/notifications"),
-	fixed("/leaderboards(?:/overall)?", "/leaderboards"),
+	fixed("/leaderboards(?:/(?:career|overall))?", "/leaderboards"),
 ];
 
 const SCHEME_RE = /^([a-z][a-z0-9+.-]*):/i;

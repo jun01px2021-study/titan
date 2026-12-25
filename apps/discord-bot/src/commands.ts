@@ -88,7 +88,7 @@ export function createCommands(deps: CommandDeps): InteractionHandler {
 			: "overall";
 		const rows = (await backend.leaderboard(board)).slice(0, TOP);
 		const path =
-			board === "overall" ? "/leaderboards" : `/leaderboards/${board}`;
+			board === "overall" ? "/leaderboards/career" : `/leaderboards/${board}`;
 		const response = reply({
 			components: [linkButton("Full leaderboard", site(path))],
 			embeds: [

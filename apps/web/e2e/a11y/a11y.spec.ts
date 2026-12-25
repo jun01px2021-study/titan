@@ -365,7 +365,7 @@ test("reduced motion: animations and smooth scrolling are switched off", async (
 
 test("sortable tables expose aria-sort and a caption", async ({ browser }) => {
 	const { context, page } = await session(browser, "signed-out");
-	await page.goto("/leaderboards");
+	await page.goto("/leaderboards/career");
 	await settle(page);
 	const table = page.locator("table").first();
 	await expect(table).toBeVisible();

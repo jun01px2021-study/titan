@@ -99,7 +99,6 @@ export const SECTION_EXTRAS: Readonly<Record<string, readonly string[]>> = {
 	"/arcade/roulette": ["/arcade/roulette/fair"],
 	"/events": [EVENTS_PAGES.past.path],
 	"/forum": LISTED_FEED_PATHS,
-	"/leaderboards": ["/leaderboards/bounties"],
 	"/leaderboards/arcade": ARCADE_BOARD_PATHS,
 	"/titles": [TITLES_PAGES.weekly.path],
 	"/market": ["/market/bundles"],
@@ -122,6 +121,8 @@ export const NOINDEX_SECTIONS: ReadonlySet<string> = new Set([
 	"/helpers",
 	"/inventory",
 	"/inventory/tickets",
+	// It only sends a visitor on: its boards are listed themselves.
+	"/leaderboards",
 	"/loadout",
 	"/loadout/builder",
 	"/loadout/builder/browse",

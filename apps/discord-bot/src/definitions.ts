@@ -11,7 +11,7 @@ export type Board = (typeof BOARDS)[number];
 export const BOARD_TITLES: Record<Board, string> = {
 	countries: "Countries",
 	dodgeball: "Dodgeball League",
-	overall: "Top players",
+	overall: "Career",
 };
 
 /** Values of the /sharing `state` option. */
@@ -87,7 +87,7 @@ export const COMMAND_DEFINITIONS = [
 		options: [
 			{
 				choices: BOARDS.map((b) => ({ name: BOARD_TITLES[b], value: b })),
-				description: "Which leaderboard (default: top players)",
+				description: "Which leaderboard (default: Career)",
 				name: "board",
 				required: false,
 				type: OPTION_STRING,

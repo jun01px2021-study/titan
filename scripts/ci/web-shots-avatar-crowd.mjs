@@ -15,7 +15,7 @@ const CROWD_STEAM_ID = "765611999999999";
 /** Pages that list many players. */
 const PAGES = [
 	"https://titan.tf/activity",
-	"https://titan.tf/leaderboards",
+	"https://titan.tf/leaderboards/career",
 	"https://titan.tf/players",
 ];
 const MEDIA = "https://media.titan.tf";

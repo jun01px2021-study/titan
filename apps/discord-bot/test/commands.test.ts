@@ -50,8 +50,9 @@ describe("leaderboard", () => {
 		expect(text).toContain(":flag_sg:");
 		expect(res.data.flags).toBeUndefined();
 		expect(res.data.components[0].components[0].url).toBe(
-			`${SITE}/leaderboards`
+			`${SITE}/leaderboards/career`
 		);
+		expect(res.data.embeds[0].title).toContain("Career");
 	});
 
 	test("board=countries and dodgeball answer; an unknown board falls back to overall", async () => {

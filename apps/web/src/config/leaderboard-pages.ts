@@ -21,6 +21,9 @@ export interface LeaderboardPage extends NavChild {
 	plain?: true;
 }
 
+/** The all-time board (#2051): countries, regions and ranks link to it. */
+export const CAREER_HREF = "/leaderboards/career";
+
 /** The Couples board: linked from weddings, profiles and the feed too. */
 export const COUPLES_HREF = "/leaderboards/couples";
 
@@ -28,15 +31,21 @@ export const COUPLES_HREF = "/leaderboards/couples";
  * The leaderboards, in order (#1334): the one list behind the rows under
  * Stats in the sidebar (main-tabs.ts), the command palette and the tabs on
  * every board (leaderboard-nav.ts). Add, rename or move a board here, never
- * in one of them.
+ * in one of them. `/leaderboards` itself is no board: it opens the running
+ * season, or Career between seasons.
  */
 export const LEADERBOARD_PAGES: readonly LeaderboardPage[] = [
-	{ href: "/leaderboards", icon: TrophyIcon, title: "Overall" },
 	{
 		href: "/leaderboards/seasons",
 		icon: CalendarRangeIcon,
 		keywords: ["season", "season xp", "season level"],
 		title: "Seasons",
+	},
+	{
+		href: CAREER_HREF,
+		icon: TrophyIcon,
+		keywords: ["overall", "all time", "top players", "total xp"],
+		title: "Career",
 	},
 	{ href: "/leaderboards/activity", icon: ActivityIcon, title: "Activity" },
 	{
@@ -108,5 +117,5 @@ export const LEADERBOARD_PAGES: readonly LeaderboardPage[] = [
  * Guilds has a row of its own in the sidebar.
  */
 export const LEADERBOARD_CHILDREN: NavChild[] = LEADERBOARD_PAGES.filter(
-	(page) => page.href !== "/leaderboards" && page.href !== "/guilds"
+	(page) => page.href !== "/guilds"
 ).map(({ plain: _plain, ...page }) => page);

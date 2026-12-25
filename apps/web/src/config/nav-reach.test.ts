@@ -341,10 +341,14 @@ describe("site navigation", () => {
 			(community?.children?.find((c) => c.href === href)?.pages ?? []).map(
 				(page): [string, string] => [page.title, page.href]
 			);
-		// Overall is the Stats row itself; Guilds has a row of its own.
-		const boards = LEADERBOARD_NAV.filter(
-			(tab) => tab.href !== "/leaderboards" && tab.href !== "/guilds"
-		).map((tab) => [tab.title, tab.href]);
+		// Guilds has a row of its own.
+		const boards = LEADERBOARD_NAV.filter((tab) => tab.href !== "/guilds").map(
+			(tab) => [tab.title, tab.href]
+		);
+		expect(boards.slice(0, 2)).toEqual([
+			["Seasons", "/leaderboards/seasons"],
+			["Career", "/leaderboards/career"],
+		]);
 		expect(under("/leaderboards").slice(0, boards.length)).toEqual(
 			boards as [string, string][]
 		);

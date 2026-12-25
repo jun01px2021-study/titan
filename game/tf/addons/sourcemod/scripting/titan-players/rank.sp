@@ -247,7 +247,7 @@ public void OnLeaderboards(int status, JSON body, const char[] error, any userid
 	Panel panel = new Panel();
 	char line[192], name[MAX_NAME_LENGTH], score[24], level[TITAN_LEVEL_TEXT], before[16], after[TITAN_LEVEL_TEXT + 32];
 	bool national = g_sCountry[client][0] != '\0';
-	Lists_Row(line, sizeof(line), "Leaderboards -> ", national ? g_sCountryName[client] : "Overall", "");
+	Lists_Row(line, sizeof(line), "Leaderboards -> ", national ? g_sCountryName[client] : "Career", "");
 	Titan_PanelTitle(panel, line);
 	Board_Begin(client, BOARD_XP);
 	int count = items == null ? 0 : items.Length;
@@ -275,7 +275,7 @@ public void OnLeaderboards(int status, JSON body, const char[] error, any userid
 		panel.DrawText(g_iPage[client] > 0 ? "No more players here." : "Nobody is ranked here yet.");
 	}
 	panel.CurrentKey = 7;
-	panel.DrawItem(national ? "Overall Top Players" : "Top Nations");
+	panel.DrawItem(national ? "Career Top Players" : "Top Nations");
 	TitanMenu_PageEnd(panel, true, hasMore);
 	panel.Send(client, Panel_Leaderboards, MENU_TIME_FOREVER);
 	delete panel;

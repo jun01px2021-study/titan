@@ -31,6 +31,8 @@ describe("resolveLink — push urls from the server", () => {
 		[`/events/${ID}`, `/events/${ID}`],
 		[`/servers/${ID}`, `/servers/${ID}`],
 		["/notifications", "/notifications"],
+		["/leaderboards", "/leaderboards"],
+		["/leaderboards/career", "/leaderboards"],
 		["/dailies", "/progress"],
 		["/battlepass/summer-2026", "/progress"],
 		["/inventory", "/inventory"],

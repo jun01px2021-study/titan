@@ -7,7 +7,13 @@ import { type CDPSession, expect, type Page, test } from "@playwright/test";
 import { BASE_URL } from "../env";
 import { routeDemoCdn } from "../fixtures";
 
-const PAGES = ["/market", "/leaderboards", "/events", "/arcade", "/"] as const;
+const PAGES = [
+	"/market",
+	"/leaderboards/career",
+	"/events",
+	"/arcade",
+	"/",
+] as const;
 /** The first rounds load what stays for good: code, shared stages, menus. */
 const FIRST_ROUNDS = 2;
 const MORE_ROUNDS = 3;

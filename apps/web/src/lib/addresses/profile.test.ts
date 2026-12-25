@@ -27,11 +27,21 @@ describe("old leaderboard addresses", () => {
 		}
 	});
 
-	test("an unknown board is the Overall one; a scope stays a filter", () => {
-		expect(movedTo("/leaderboards?tab=nope&region=eu")).toBe(
-			"/leaderboards?region=eu"
+	test("a region or country opens Career, the board they were made for (#2051)", () => {
+		for (const scope of ["region=eu", "country=SG"]) {
+			const career = `/leaderboards/career?${scope}`;
+			expect(movedTo(`/leaderboards?${scope}`)).toBe(career);
+			expect(movedTo(`/leaderboards?tab=nope&${scope}`)).toBe(career);
+			expect(movedTo(career)).toBeNull();
+		}
+		expect(movedTo("/leaderboards?tab=activity&region=eu")).toBe(
+			"/leaderboards/activity?region=eu"
 		);
-		expect(movedTo("/leaderboards?region=eu")).toBeNull();
+		expect(movedTo("/leaderboards?tab=overall")).toBe("/leaderboards/career");
+	});
+
+	test("an unknown board opens the first one", () => {
+		expect(movedTo("/leaderboards?tab=nope")).toBe("/leaderboards");
 		expect(movedTo("/leaderboards")).toBeNull();
 	});
 });

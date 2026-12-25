@@ -55,7 +55,7 @@ export default function LeaderboardsScreen() {
 			}
 			ListHeaderComponent={
 				<Text className="px-4 pt-4 pb-2 text-muted text-xs">
-					Overall — top players by score
+					Career: top players by all the XP they earned
 				</Text>
 			}
 			refreshControl={

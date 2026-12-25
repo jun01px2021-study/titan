@@ -161,7 +161,7 @@ test("an avatar anywhere burns for a player on a streak, and only for them", asy
 	await page.route("**/api/social/streaks", (route) =>
 		route.fulfill({ json: { streaks: { [steamId]: 12 } } })
 	);
-	await page.goto("/leaderboards");
+	await page.goto("/leaderboards/career");
 	const fires = page.locator('[data-slot="avatar"] .streak-fire:visible');
 	await expect(fires.first()).toHaveAttribute("data-streak-tier", "green");
 	const picture = () =>

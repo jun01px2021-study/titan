@@ -75,7 +75,8 @@ describe("sitemap sections", () => {
 			"/updates",
 			"/updates?year=2025",
 			"/leaderboards",
-			"/leaderboards?region=eu",
+			"/leaderboards/career",
+			"/leaderboards/career?region=eu",
 			"/arcade/jackpot",
 			"/forum",
 		]);
@@ -89,8 +90,7 @@ describe("sitemap sections", () => {
 			"/forum/trending",
 			"/updates",
 			"/blog",
-			"/leaderboards",
-			"/leaderboards/bounties",
+			"/leaderboards/career",
 			"/arcade/jackpot",
 			"/arcade/jackpot/fair",
 		]);

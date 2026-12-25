@@ -35,7 +35,7 @@ function rebirth({ n }: Reader, ctx: DescribeContext): SystemDescription {
 }
 
 const levelUp: Describe = ({ n }, ctx) => ({
-	href: "/leaderboards",
+	href: "/leaderboards/career",
 	icon: "trophy",
 	subtitle: "",
 	title: `${who(ctx)} reached level ${fmt(n("level"))}`,

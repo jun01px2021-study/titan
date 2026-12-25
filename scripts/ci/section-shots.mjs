@@ -83,12 +83,12 @@ const SECTIONS = {
 	inventory: {
 		// Right below the line with the number of items.
 		pad: 6,
-		path: "/leaderboards",
+		path: "/leaderboards/career",
 		steps: openTopInventory,
 		top: 'main [data-long-list="tiles"]',
 	},
 	items: { path: "/items", top: '[aria-labelledby="catalog-results-title"]' },
-	leaderboards: { pad: 8, path: "/leaderboards", top: "main .podium" },
+	leaderboards: { pad: 8, path: "/leaderboards/career", top: "main .podium" },
 	loadout: { path: "/loadout/builder" },
 	maps: { path: "/maps", top: '[aria-labelledby="new-maps-title"]' },
 	market: { path: "/market", top: '[aria-labelledby="limited-offers-title"]' },

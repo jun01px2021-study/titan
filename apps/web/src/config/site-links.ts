@@ -87,6 +87,7 @@ const MENU_TITLES: Record<string, string> = {
 	"/apply": "Join the staff",
 	"/leaderboards/activity": "Activity ranks",
 	"/leaderboards/arcade": "Arcade ranks",
+	"/leaderboards/career": "Career ranks",
 	"/leaderboards/countries": "Country ranks",
 	"/leaderboards/dodgeball": "Dodgeball ranks",
 	"/leaderboards/seasons": "Season ranks",

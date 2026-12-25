@@ -11,6 +11,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits } from "@/components/core/num";
 import { CountryPodium } from "@/components/leaderboards/podium/board-podiums";
+import { CAREER_HREF } from "@/config/leaderboard-pages";
 
 import {
 	boardHref,
@@ -53,7 +54,7 @@ const COLUMNS: Column<Placed>[] = [
 			r.code ? (
 				<Link
 					className="inline-flex items-center gap-1.5 font-medium hover:underline"
-					href={boardHref("/leaderboards", { country: r.code }) as Route}
+					href={boardHref(CAREER_HREF, { country: r.code }) as Route}
 					prefetch={false}
 					title={`Players of ${r.name}`}
 				>

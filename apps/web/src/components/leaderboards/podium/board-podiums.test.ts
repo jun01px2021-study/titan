@@ -128,7 +128,7 @@ describe("countryPodiumEntries", () => {
 		const entries = countryPodiumEntries(rows, "score");
 		expect(entries[0]).toMatchObject({
 			flagCode: "US",
-			href: "/leaderboards?country=US",
+			href: "/leaderboards/career?country=US",
 			name: "United States",
 			rank: 1,
 			value: "1.1M XP",

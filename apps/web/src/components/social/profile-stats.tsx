@@ -17,6 +17,7 @@ import {
 	type StatTone,
 	toneStyle,
 } from "@/components/stats/stat-icon";
+import { CAREER_HREF } from "@/config/leaderboard-pages";
 import { formatNumberFull } from "@/lib/format";
 
 export const TILE =
@@ -127,7 +128,7 @@ const n = (value: number) => <Num value={value} />;
 const level = (value: number) => <>Level {n(value)}</>;
 const sr = (value: number) => <Num suffix=" SR" value={value} />;
 const mph = (value: number) => <Num suffix=" MPH" value={value} />;
-const BOARDS = "/leaderboards";
+const BOARDS = CAREER_HREF;
 
 interface RecordRow {
 	icon: StatGlyphName;
@@ -234,7 +235,7 @@ export function ProfileStats({
 				<RankStat
 					href={BOARDS}
 					icon="medal"
-					label="Overall"
+					label="Career"
 					rank={ranking.overall}
 				/>
 				{ranking.region ? (

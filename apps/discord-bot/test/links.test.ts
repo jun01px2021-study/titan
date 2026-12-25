@@ -105,7 +105,7 @@ describe("links in replies", () => {
 		);
 		expect([...kinds].sort()).toEqual([
 			"/guilds/FIX",
-			"/leaderboards",
+			"/leaderboards/career",
 			"/leaderboards/countries",
 			"/leaderboards/dodgeball",
 			"/leaderboards/seasons",

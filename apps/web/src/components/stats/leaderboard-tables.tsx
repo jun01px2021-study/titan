@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Credits, Num } from "@/components/core/num";
 import { CareerLevelChip } from "@/components/rebirth/career-level-chip";
+import { CAREER_HREF } from "@/config/leaderboard-pages";
 import { useMe } from "@/hooks/use-me";
 import { boardHref } from "./board-scope";
 import { type Column, DataTable } from "./data-table";
@@ -124,7 +125,7 @@ function CountryCell({ country }: { country: OverallRow["country"] }) {
 	return country.code ? (
 		<Link
 			className="inline-flex items-center gap-1.5 hover:underline"
-			href={boardHref("/leaderboards", { country: country.code }) as Route}
+			href={boardHref(CAREER_HREF, { country: country.code }) as Route}
 			prefetch={false}
 			scroll={false}
 			title={`Leaderboard of ${country.name}`}
@@ -254,7 +255,7 @@ export function OverallTable({ rows, where = "" }: BoardProps<OverallRow>) {
 	];
 	return (
 		<DataTable
-			caption={`Overall leaderboard${where}`}
+			caption={`Career leaderboard${where}`}
 			columns={columns}
 			defaultSort={{ desc: true, id: "score" }}
 			empty={

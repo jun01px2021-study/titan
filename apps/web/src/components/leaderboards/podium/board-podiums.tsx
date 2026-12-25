@@ -8,6 +8,7 @@ import type {
 import { profileHref } from "@/components/core/user-chip";
 import { boardHref, type CountryRankBy } from "@/components/stats/board-scope";
 import { formatHours } from "@/components/stats/format";
+import { CAREER_HREF } from "@/config/leaderboard-pages";
 import { formatNumber } from "@/lib/format";
 import { LeaderboardPodium } from "./leaderboard-podium";
 import { PodiumMerc } from "./podium-merc";
@@ -63,9 +64,7 @@ export const countryPodiumEntries = (
 ): PodiumEntry[] =>
 	toPodiumEntries(rows, (row) => ({
 		flagCode: row.code,
-		href: row.code
-			? boardHref("/leaderboards", { country: row.code })
-			: undefined,
+		href: row.code ? boardHref(CAREER_HREF, { country: row.code }) : undefined,
 		name: row.name,
 		value: COUNTRY_VALUE[by].value(row),
 	}));

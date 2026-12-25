@@ -136,7 +136,7 @@ describe("switches off", () => {
 
 	test("the sitemap has no page of a switched section", async () => {
 		const paths = sitemapPaths(await readSwitches());
-		expect(paths).toContain("/leaderboards");
+		expect(paths).toContain("/leaderboards/career");
 		expect(paths).toContain("/drops");
 		expect(paths).toContain("/leaderboards/missions");
 		expect(paths.filter((path) => SWITCHED.test(path))).toEqual([]);

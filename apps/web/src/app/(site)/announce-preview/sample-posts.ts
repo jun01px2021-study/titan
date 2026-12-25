@@ -153,7 +153,7 @@ export const SAMPLE_SYSTEM_POSTS: FeedPost[] = [
 		20,
 		"level_up",
 		{
-			href: "/leaderboards",
+			href: "/leaderboards/career",
 			icon: "trophy",
 			subtitle: "On the way up again after Rebirth 1.",
 			title: "Wrenchley reached level 75",

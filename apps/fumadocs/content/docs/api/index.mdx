@@ -22,7 +22,7 @@ trade bot all use the same REST API under `/api` on the main site
 
 Many read routes answer without signing in, for example the market listings
 (`/api/market/listings`), the shop items (`/api/commerce/shop/items`), the forum
-categories (`/api/forum/categories`) and the overall leaderboard
+categories (`/api/forum/categories`) and the Career leaderboard
 (`/api/stats/leaderboards/overall`). Other routes need a session, and staff
 routes also need a staff role. Each reference page and `/api/openapi.json` tell
 you which.
@@ -94,7 +94,7 @@ versioned: `/api/v1` only gains fields, and a change that breaks one gets a new
 version. The rest of the API is not versioned by URL: every area lives at
 `/api/<area>/...`. When a
 field or route is renamed, the old name stays as an alias for a while (for
-example, the overall and casino leaderboards still send `rows` next to `items`).
+example, the Career and casino leaderboards still send `rows` next to `items`).
 Deprecated routes are marked `deprecated` in the reference and in
 `/api/openapi.json`.
 

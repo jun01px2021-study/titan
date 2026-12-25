@@ -17,7 +17,7 @@ on:
       pages:
         description: "Paths on titan.tf, split by spaces; {top} is the top player"
         required: true
-        default: "/ /chat /u/{top} /inventory/{top} /collection/{top} /market /items /leaderboards /events /servers /maps /outpost /studio/missions /arcade"
+        default: "/ /chat /u/{top} /inventory/{top} /collection/{top} /market /items /leaderboards/career /events /servers /maps /outpost /studio/missions /arcade"
       lite:
         description: "Low performance mode: off or on"
         required: true

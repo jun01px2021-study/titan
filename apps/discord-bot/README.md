@@ -5,7 +5,7 @@ added the app to their own account (user install):
 
 | Command | What it does |
 |---|---|
-| `/leaderboard [board]` | Top 10 of a leaderboard: top players, Dodgeball League or countries |
+| `/leaderboard [board]` | Top 10 of a leaderboard: Career, Dodgeball League or countries |
 | `/rank` | Your own rank, level, XP, kills and KDR (needs a linked account) |
 | `/rank user:@member` | The rank of a member who linked their account and turned sharing on |
 | `/rank player:name` | Any public player by Steam name, SteamID or profile URL name |

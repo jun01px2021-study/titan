@@ -11,7 +11,7 @@ import {
 
 const CARD = '[data-slot="hover-card-content"]';
 const PLAYER = 'a[data-slot="hover-card-trigger"]';
-const BOARD = "https://titan.tf/leaderboards";
+const BOARD = "https://titan.tf/leaderboards/career";
 const PROFILE = "https://titan.tf/api/social/profiles";
 const BADGES = ["adminBadge", "contributor", "donor"];
 const FEED_CARDS = 12;

@@ -77,7 +77,9 @@ function StandingPanel({
 			</p>
 			<div className="min-w-0 text-sm">
 				<p className="font-medium">
-					{scope.kind === "global" ? "You, overall" : `You, in ${where}`}
+					{scope.kind === "global"
+						? "You, on the Career board"
+						: `You, in ${where}`}
 				</p>
 				<p className="text-[13px] text-muted-foreground tabular-nums">
 					of {countLabel(rank.total, "player")}, with{" "}

@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { CurrencyAmount } from "@/components/core/currency-amount";
 import { Num } from "@/components/core/num";
+import { CAREER_HREF } from "@/config/leaderboard-pages";
 
 import { boardHref } from "./board-scope";
 import { PlayerCell } from "./player-cell";
@@ -48,9 +49,7 @@ export function RegionStandingsStrip({
 							<div className="flex items-center justify-between gap-2">
 								<Link
 									className="min-w-0 truncate font-semibold outline-none after:absolute after:inset-0 after:rounded-lg hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring"
-									href={
-										boardHref("/leaderboards", { region: region.id }) as Route
-									}
+									href={boardHref(CAREER_HREF, { region: region.id }) as Route}
 								>
 									{region.name}
 								</Link>
