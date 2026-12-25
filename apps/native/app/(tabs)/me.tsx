@@ -146,31 +146,35 @@ export default function MeScreen() {
 						</View>
 					</View>
 					<SectionTitle>Balances</SectionTitle>
-					<View className="flex-row gap-2 px-4">
-						<Stat
-							exact={formatCreditsFull(data.balances.credits)}
-							icon={<CurrencyIcon currency="credits" size={18} />}
-							label="Credits"
-							value={formatCredits(data.balances.credits)}
-						/>
-						<Stat
-							exact={formatNumberFull(data.balances.gems)}
-							icon={<CurrencyIcon currency="gems" size={18} />}
-							label="Gems"
-							value={formatNumber(data.balances.gems)}
-						/>
-						<Stat
-							exact={formatNumberFull(data.balances.luckycoins)}
-							icon={<CurrencyIcon currency="luckycoins" size={18} />}
-							label="Lucky coins"
-							value={formatNumber(data.balances.luckycoins)}
-						/>
-						<Stat
-							exact={formatNumberFull(data.balances.tickets)}
-							icon={<CurrencyIcon currency="tickets" size={18} />}
-							label="Tickets"
-							value={formatNumber(data.balances.tickets)}
-						/>
+					<View className="gap-2 px-4">
+						<View className="flex-row gap-2">
+							<Stat
+								exact={formatCreditsFull(data.balances.credits)}
+								icon={<CurrencyIcon currency="credits" size={18} />}
+								label="Credits"
+								value={formatCredits(data.balances.credits)}
+							/>
+							<Stat
+								exact={formatNumberFull(data.balances.gems)}
+								icon={<CurrencyIcon currency="gems" size={18} />}
+								label="Gems"
+								value={formatNumber(data.balances.gems)}
+							/>
+						</View>
+						<View className="flex-row gap-2">
+							<Stat
+								exact={formatNumberFull(data.balances.luckycoins)}
+								icon={<CurrencyIcon currency="luckycoins" size={18} />}
+								label="Lucky coins"
+								value={formatNumber(data.balances.luckycoins)}
+							/>
+							<Stat
+								exact={formatNumberFull(data.balances.tickets)}
+								icon={<CurrencyIcon currency="tickets" size={18} />}
+								label="Tickets"
+								value={formatNumber(data.balances.tickets)}
+							/>
+						</View>
 					</View>
 				</>
 			) : (

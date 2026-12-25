@@ -57,7 +57,7 @@ export const KIND: Record<
 	quest: {
 		color: "var(--accent-blue)",
 		Icon: TargetIcon,
-		ink: LIGHT_INK,
+		ink: DARK_INK,
 		label: "Daily",
 		plural: "Daily",
 	},
@@ -121,7 +121,7 @@ export function KindTab({
 		>
 			<Icon aria-hidden="true" className="size-3.5" />
 			{kindLabel(contract)}
-			{contract.hard ? <span className="opacity-80">· Hard</span> : null}
+			{contract.hard ? <span>· Hard</span> : null}
 			{contract.rarity ? (
 				<>
 					<QualityDot

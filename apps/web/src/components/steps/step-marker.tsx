@@ -33,7 +33,7 @@ export function StepMarker({
 			aria-hidden="true"
 			className={cn(
 				"relative inline-flex size-7 shrink-0 items-center justify-center rounded-full font-semibold text-xs tabular-nums",
-				state === "done" && "bg-success text-white",
+				state === "done" && "bg-success text-background",
 				state === "current" && "text-foreground",
 				state === "next" && "bg-background text-muted-foreground",
 				state === "locked" && "bg-tint-strong text-muted-foreground",

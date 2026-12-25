@@ -25,7 +25,7 @@ function Slot({
 	return (
 		<div className="min-w-0 space-y-0.5">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="truncate text-sm">{children}</dd>
+			<dd className="wrap-anywhere text-sm">{children}</dd>
 		</div>
 	);
 }

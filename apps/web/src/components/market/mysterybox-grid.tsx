@@ -94,7 +94,7 @@ export function MysteryboxGrid({
 	return (
 		<div className="space-y-3">
 			<Link
-				className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground"
+				className="relative inline-flex items-center gap-1 text-muted-foreground text-xs after:absolute after:-inset-3 hover:text-foreground"
 				href={docsUrl("economy/market#bundles") as Route}
 			>
 				<HelpCircleIcon className="size-3.5" />

@@ -20,7 +20,7 @@ export function ClaimTracked({
 		<ClaimButton
 			aria-label={`Claim ${name}`}
 			busy={pending.includes(contract.id)}
-			className="shrink-0 bg-success text-white hover:bg-success/90"
+			className="shrink-0 bg-success text-background hover:bg-success/90"
 			contracts={[contract]}
 			onClaim={onClaim}
 			size="sm"

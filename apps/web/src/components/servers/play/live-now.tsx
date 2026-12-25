@@ -129,10 +129,10 @@ const metaLine = (parts: readonly (string | null)[]): string =>
 
 function LiveChip({ children }: { children: ReactNode }) {
 	return (
-		<span className={cn(chip, "bg-destructive text-white")}>
+		<span className={cn(chip, "bg-destructive text-background")}>
 			<span aria-hidden="true" className="relative flex size-1.5">
-				<span className="absolute inline-flex size-full animate-ping rounded-full bg-white opacity-75 motion-reduce:hidden" />
-				<span className="relative inline-flex size-1.5 rounded-full bg-white" />
+				<span className="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-75 motion-reduce:hidden" />
+				<span className="relative inline-flex size-1.5 rounded-full bg-current" />
 			</span>
 			{children}
 		</span>

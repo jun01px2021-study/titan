@@ -160,7 +160,7 @@ export function MainAction({
 		return (
 			<ClaimButton
 				busy={pending}
-				className="w-full bg-success text-white hover:bg-success/90"
+				className="w-full bg-success text-background hover:bg-success/90"
 				contracts={[contract]}
 				onClaim={actions.onClaim}
 				size="lg"

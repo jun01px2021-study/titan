@@ -126,7 +126,7 @@ function MapTile({
 							className={cn(
 								"absolute top-1.5 left-1.5 rounded px-1.5 py-0.5 font-semibold text-[10px] uppercase leading-none shadow-sm",
 								mark === "Now"
-									? "bg-success text-white"
+									? "bg-success text-background"
 									: "bg-background/90 text-foreground"
 							)}
 						>

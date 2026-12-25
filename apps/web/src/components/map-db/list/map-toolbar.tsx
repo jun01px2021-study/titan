@@ -217,7 +217,7 @@ export function MapSortSelect({
 				Sort by
 			</label>
 			<OptionSelect
-				className="h-9 w-full sm:w-60"
+				className="h-9 w-full min-w-0 sm:w-60"
 				id="map-sort"
 				onValueChange={(next) =>
 					navigate({ sort: next as MapListState["sort"] })

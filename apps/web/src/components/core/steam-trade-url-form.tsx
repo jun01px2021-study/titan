@@ -101,7 +101,7 @@ export function SteamTradeUrlForm({
 					Steam trade URL
 				</label>
 				<a
-					className="inline-flex items-center gap-1 text-muted-foreground text-xs hover:underline"
+					className="relative inline-flex items-center gap-1 text-muted-foreground text-xs after:absolute after:-inset-3 hover:underline"
 					href="https://steamcommunity.com/my/tradeoffers/privacy#trade_offer_access_url"
 					rel="noopener noreferrer"
 					target="_blank"

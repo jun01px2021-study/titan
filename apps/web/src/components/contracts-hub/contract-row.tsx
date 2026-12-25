@@ -110,7 +110,7 @@ export function ContractRow({
 			<ClaimButton
 				aria-label={`Claim ${title}`}
 				busy={pending}
-				className="bg-success text-white hover:bg-success/90"
+				className="bg-success text-background hover:bg-success/90"
 				contracts={[contract]}
 				onClaim={actions.onClaim}
 				size="sm"

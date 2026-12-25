@@ -24,7 +24,7 @@ export const tabVars = (tab: BigTab): CSSProperties =>
 /** How many finished contracts wait on a tab, so it is found from another. */
 function ToClaim({ count }: { count: number }) {
 	return (
-		<span className="inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-success px-1.5 font-bold font-sans text-white text-xs tabular-nums leading-none">
+		<span className="inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-success px-1.5 font-bold font-sans text-background text-xs tabular-nums leading-none">
 			<span>
 				{count}
 				<span className="sr-only"> to claim</span>

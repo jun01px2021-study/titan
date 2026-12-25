@@ -111,7 +111,7 @@ function StepMark({ state, n }: { state: StepState; n: number }) {
 			aria-hidden="true"
 			className={cn(
 				"mt-px inline-flex size-5 shrink-0 items-center justify-center rounded-full font-semibold text-[11px] tabular-nums",
-				state === "done" && "bg-success text-white",
+				state === "done" && "bg-success text-background",
 				state === "current" && "border-(--kind) border-2 text-(--kind)",
 				state === "locked" && "bg-tint-strong text-muted-foreground"
 			)}

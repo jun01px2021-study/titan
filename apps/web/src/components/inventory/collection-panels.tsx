@@ -58,7 +58,7 @@ export function BookTile({
 			<ItemTile
 				badge={
 					item.available ? (
-						<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-warning font-bold text-[10px] text-black">
+						<span className="absolute top-0.5 right-0.5 flex size-4 items-center justify-center rounded-full bg-warning font-bold text-[10px] text-background">
 							!
 						</span>
 					) : null

@@ -20,7 +20,7 @@ export const SECTION_LOOK: Record<
 > = {
 	active: { Icon: PlayIcon, mark: "bg-primary text-primary-foreground" },
 	available: { Icon: CirclePlusIcon, mark: "bg-foreground text-background" },
-	completed: { Icon: CircleCheckIcon, mark: "bg-success text-white" },
+	completed: { Icon: CircleCheckIcon, mark: "bg-success text-background" },
 	locked: { Icon: LockIcon, mark: "bg-tint-strong text-muted-foreground" },
 };
 

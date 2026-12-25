@@ -13,7 +13,7 @@ import { RewardAmount } from "./reward-amount";
 /** The small green check of a reward that was paid. */
 function Paid() {
 	return (
-		<span className="absolute -top-1 -left-1 flex size-4 items-center justify-center rounded-full bg-success text-white">
+		<span className="absolute -top-1 -left-1 flex size-4 items-center justify-center rounded-full bg-success text-background">
 			<CheckIcon aria-hidden="true" className="size-3" strokeWidth={3} />
 			<span className="sr-only">Paid</span>
 		</span>
@@ -126,7 +126,7 @@ export function TrophyMark({
 			aria-hidden="true"
 			className={cn(
 				"flex size-7 shrink-0 items-center justify-center rounded-full",
-				earned && "bg-success text-white"
+				earned && "bg-success text-background"
 			)}
 			style={earned ? undefined : { backgroundColor: tint, color: colour }}
 		>

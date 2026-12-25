@@ -100,7 +100,7 @@ function Glance({ campaign }: { campaign: Campaign }) {
 					<span className="relative inline-flex shrink-0">
 						<LaterRewardTile amount reward={first} size={32} />
 						{earned ? (
-							<span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-white">
+							<span className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-success text-background">
 								<CheckIcon className="size-3" strokeWidth={3} />
 								<span className="sr-only">Bonus earned</span>
 							</span>

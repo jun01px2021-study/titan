@@ -131,8 +131,8 @@ export default async function CoinflipFairPage({
 				<CardContent className="space-y-3 text-sm">
 					<p>
 						Every casino game uses a provably fair system: the outcome of a
-						round is decided — and committed to with a SHA-256 hash — before
-						anyone joins, so nobody can manipulate it afterwards.
+						round is decided, and locked in with a SHA-256 hash, before anyone
+						joins, so nobody can manipulate it afterwards.
 					</p>
 					<p>
 						Replicate any past outcome with the snippet below: replace the seeds

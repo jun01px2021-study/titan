@@ -344,6 +344,11 @@
 	text-underline-offset: 0.2em;
 	cursor: pointer;
 }
+@media (pointer: coarse) {
+	.ff-link {
+		min-height: 2.75rem;
+	}
+}
 .ff-link:hover {
 	color: #fbeecb;
 }

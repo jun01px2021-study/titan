@@ -328,7 +328,7 @@ export function CatalogItemView({ detail }: { detail: CatalogDetail }) {
 					</h2>
 					<HowToGetList name={name} status={item.status} ways={ways} />
 					<Link
-						className="mt-3 inline-block text-muted-foreground text-xs underline underline-offset-2 hover:text-foreground"
+						className="relative mt-3 inline-block text-muted-foreground text-xs underline underline-offset-2 after:absolute after:-inset-3 hover:text-foreground"
 						href={docsUrl("economy/where-to-get-it") as Route}
 					>
 						Drop rates of every kind of item

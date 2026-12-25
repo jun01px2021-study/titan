@@ -30,7 +30,12 @@ export function Stat({
 			<Text className="text-muted text-xs">{label}</Text>
 			<View className="mt-1 flex-row items-center gap-1.5">
 				{icon}
-				<Text className="font-semibold text-foreground text-lg tabular-nums">
+				<Text
+					adjustsFontSizeToFit
+					className="shrink font-semibold text-foreground text-lg tabular-nums"
+					minimumFontScale={0.7}
+					numberOfLines={1}
+				>
 					{value}
 				</Text>
 			</View>
