@@ -256,7 +256,7 @@ describe("a new player says who invited them (#2090)", () => {
 	});
 
 	test("`!invite <name>` finds a player on the server", async () => {
-		expect(ids(await read(B, "find:0101"))).toEqual(["code", `by:${A}`]);
+		expect(ids(await read(B, "find:player 0101"))).toEqual(["code", `by:${A}`]);
 		const none = await read(B, "find:nobody");
 		expect(ids(none)).toEqual(["code"]);
 		expect(none.text).toContain('No player here is called "nobody".');
