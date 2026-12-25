@@ -307,6 +307,12 @@
 			"plugin": "titan-mvm"
 		},
 		{
+			"args": "[start | test | stop | status]",
+			"description": "Spy operation: sm_spyops [start | test | stop | status]",
+			"name": "sm_spyops",
+			"plugin": "titan-spyops"
+		},
+		{
 			"args": "<0-11>",
 			"description": "Force a holiday: sm_fh <0-11>",
 			"name": "sm_fh",
@@ -2761,6 +2767,22 @@
 			"min": "0",
 			"name": "titan_loading_braille",
 			"plugin": "titan-dodgeball"
+		},
+		{
+			"default": "360",
+			"description": "Seconds until the bomb of a spy operation goes off (sm_spyops)",
+			"max": "1200",
+			"min": "180",
+			"name": "titan_spyops_time",
+			"plugin": "titan-spyops"
+		},
+		{
+			"default": "4",
+			"description": "People on RED and BLU that a spy operation with rewards needs, bots do not count (sm_spyops)",
+			"max": "32",
+			"min": "2",
+			"name": "titan_spyops_min_players",
+			"plugin": "titan-spyops"
 		},
 		{
 			"default": "0",

@@ -1664,6 +1664,12 @@
 	{
 		"alias": "",
 		"category": "Staff",
+		"command": "sm_spyops [start / test / stop / status]",
+		"description": "Spy operation: sm_spyops [start / test / stop / status]. Staff only (admin flag i)."
+	},
+	{
+		"alias": "",
+		"category": "Staff",
 		"command": "sm_spawnspells",
 		"description": "Spawn rare spells where you stand. Staff only (admin flag n)."
 	},

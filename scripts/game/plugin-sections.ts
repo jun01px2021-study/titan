@@ -40,6 +40,7 @@ export const PLUGIN_SECTIONS: Record<string, string> = {
 	"titan-saysounds": "Say sounds",
 	"titan-seasonal": "Seasonal events",
 	"titan-server": "Server, links and fun",
+	"titan-spyops": "Spy operations",
 	"titan-store": "Shop and website",
 	"titan-supply": "Supply drops and loot",
 	"titan-tanks": "Tank battles",
