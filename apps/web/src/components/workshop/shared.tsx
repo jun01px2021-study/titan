@@ -2,8 +2,9 @@
 import { stripColourCodes } from "@hype/contracts/colour-codes";
 import { Badge } from "@hype/ui/components/badge";
 import { cn } from "@hype/ui/lib/utils";
-import { BugIcon, LightbulbIcon, StarIcon } from "lucide-react";
+import { BugIcon, LightbulbIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { StarRow } from "@/components/core/star-row";
 import { PlayerLevel } from "@/components/player/player-level";
 import { PlayerPicture } from "@/components/player/player-picture";
 import { PlayerLink } from "@/components/social/profile-hover";
@@ -205,23 +206,11 @@ export function Stars({
 	className?: string;
 }) {
 	return (
-		<span
-			aria-label={`${stars} of 5 stars`}
-			className={cn("inline-flex items-center gap-0.5", className)}
-			role="img"
-		>
-			{[1, 2, 3, 4, 5].map((n) => (
-				<StarIcon
-					className={cn(
-						"size-3.5",
-						n <= stars
-							? "fill-foreground text-foreground"
-							: "text-muted-foreground/40"
-					)}
-					key={n}
-				/>
-			))}
-		</span>
+		<StarRow
+			className={cn("text-foreground", className)}
+			label={`${stars} of 5 stars`}
+			on={stars}
+		/>
 	);
 }
 

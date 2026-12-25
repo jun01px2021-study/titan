@@ -2,7 +2,6 @@ import { cn } from "@hype/ui/lib/utils";
 import {
 	BriefcaseIcon,
 	type LucideIcon,
-	StarIcon,
 	SwordsIcon,
 	TargetIcon,
 	TimerIcon,
@@ -11,6 +10,7 @@ import {
 } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { StarRow } from "@/components/core/star-row";
 import { QualityDot } from "@/components/items/item-image";
 
 import type { ClassTier, ContractKind, HubContract } from "./types";
@@ -135,26 +135,16 @@ export function KindTab({
 	);
 }
 
-/** Difficulty as the in-game stars, with the number for screen readers. */
+/** Difficulty as the in-game stars. */
 export function Stars({ level }: { level: number }) {
 	if (level <= 0) {
 		return null;
 	}
 	return (
-		<span className="inline-flex items-center gap-px">
-			<span className="sr-only">Difficulty {level} of 5</span>
-			{[1, 2, 3, 4, 5].map((n) => (
-				<StarIcon
-					aria-hidden="true"
-					className={cn(
-						"size-3",
-						n <= level
-							? "fill-(--kind) text-(--kind)"
-							: "text-muted-foreground/40"
-					)}
-					key={n}
-				/>
-			))}
-		</span>
+		<StarRow
+			className="text-(--kind) [--star-gap:1px] [--star:0.75rem]"
+			label={`Difficulty ${level} of 5`}
+			on={level}
+		/>
 	);
 }
