@@ -41,6 +41,7 @@ void NetLimits_OnClientPutInServer(int client)
 	s_fNetEyeHeight[client] = 0.0;
 	s_bNetEyeHooked[client] = false;
 	SDKHook(client, SDKHook_PostThinkPost, NetLimits_OnPostThinkPost);
+	SDKHook(client, SDKHook_WeaponSwitchPost, NetLimits_OnWeaponSwitchPost);
 }
 
 void NetLimits_OnClientDisconnect(int client)
@@ -74,7 +75,6 @@ public Action NetLimits_OnProjectileTransmit(int entity, int client)
 public void NetLimits_OnPostThinkPost(int client)
 {
 	NetLimits_FitHands(client);
-	NetLimits_FitMedicAmmo(client);
 
 	float pitch = GetEntPropFloat(client, Prop_Send, "m_angEyeAngles[0]");
 	float fitted = NetLimits_FitPitch(pitch);
@@ -122,9 +122,11 @@ static void NetLimits_FitHands(int client)
  * weapon without one) to the player's healers when it differs from the last
  * number, and warns above 500. It remembers the 500 it sent, not the number it
  * saw, so it warns 4 times a second for as long as the heal lasts. Remember the
- * real number for it, also before a heal starts: that think runs before this
- * one. m_nActiveWpnClipPrev has no netprop of its own: it is the
- * uint16 right behind m_nActiveWpnClip (tf_player.h).
+ * real number for it, also before a heal starts. That think is the first thing
+ * in a player's command, after the weapon switch, so this runs right before the
+ * command (it sees refills made between two frames) and right after a switch.
+ * m_nActiveWpnClipPrev has no netprop of its own: it is the uint16 right behind
+ * m_nActiveWpnClip (tf_player.h).
  */
 static void NetLimits_FitMedicAmmo(int client)
 {
@@ -171,6 +173,18 @@ static void NetLimits_FitMedicAmmo(int client)
 	{
 		SetEntData(client, offset + 2, ammo, 2);
 	}
+}
+
+/** Before the player's command runs, so before CTFPlayer::TFPlayerThink. */
+void NetLimits_OnPlayerRunCmd(int client)
+{
+	NetLimits_FitMedicAmmo(client);
+}
+
+/** A command switches the weapon before that think runs. */
+public void NetLimits_OnWeaponSwitchPost(int client, int weapon)
+{
+	NetLimits_FitMedicAmmo(client);
 }
 
 /** Called for each player who gets this giant in the snapshot; the first call swaps. */
