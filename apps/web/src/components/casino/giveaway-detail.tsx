@@ -11,6 +11,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Credits } from "@/components/core/num";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { ItemTile } from "@/components/items/item-tile";
 import { PageHeader } from "@/components/site/page-header";
 import { Prose } from "@/components/site/prose";
@@ -22,7 +23,6 @@ import { formatNumber } from "@/lib/format";
 import { giveawayDetailKey } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { Countdown } from "./countdown";
-import { formatDateTime } from "./format";
 import { JoinGiveawayButton } from "./join-giveaway-button";
 import { SAMPLE_DATE, sampleUser } from "./samples";
 import { PriceLabel, priceLine } from "./stake-price";
@@ -224,7 +224,7 @@ function GiveawayBody({ g }: { g: GiveawayDetail }) {
 						) : (
 							<div className="space-y-1">
 								<p className="text-muted-foreground">
-									Ended {g.endedAt ? formatDateTime(g.endedAt) : ""}
+									Ended <ViewerDate at={g.endedAt} format="time" />
 								</p>
 								{g.returnedToHost ? (
 									<p>

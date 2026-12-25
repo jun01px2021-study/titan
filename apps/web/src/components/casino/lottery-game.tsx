@@ -27,6 +27,7 @@ import { Coin3D } from "@/components/core/coin/coin-3d";
 import { creditsToastIcon } from "@/components/core/credits-toast";
 import { RollingNumber } from "@/components/core/micro/rolling-number";
 import { Num } from "@/components/core/num";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { ItemTile } from "@/components/items/item-tile";
 import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe, useMe } from "@/hooks/use-me";
@@ -36,7 +37,7 @@ import { LOTTERY_KEY } from "@/lib/live/query-keys";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
 import { Countdown } from "./countdown";
-import { countLabel, formatDateTime, padTicket } from "./format";
+import { countLabel, padTicket } from "./format";
 import { AutoBuyDialog, useRandomTickets } from "./lottery-auto-buy";
 import { CONTRIBUTION, itemsLine } from "./pick-limit";
 import { QuickItemPick } from "./quick-stake-bar";
@@ -201,7 +202,7 @@ export function LotteryGame({ initial }: { initial: LotteryView | null }) {
 						</CardTitle>
 						<CardDescription>
 							<Num value={view.lottery.itemCount} /> items · draws on{" "}
-							{formatDateTime(view.lottery.drawAt)} (in{" "}
+							<ViewerDate at={view.lottery.drawAt} format="time" /> (in{" "}
 							<Countdown endedLabel="drawing…" to={view.lottery.drawAt} />)
 						</CardDescription>
 						<CardAction className="flex gap-2">

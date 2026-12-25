@@ -20,9 +20,10 @@ import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
 import { useInvalidateMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
-import { formatDate, formatNumberFull } from "@/lib/format";
+import { formatNumberFull } from "@/lib/format";
 import { ReferralLink } from "./referral-link";
 import { UserChip } from "./user-chip";
+import { ViewerDate } from "./viewer-date";
 
 const KEY = ["core", "referrals"] as const;
 
@@ -122,7 +123,9 @@ function ReferralRow({ item }: { item: ReferralItem }) {
 					</span>
 				)}
 				<div className="flex items-center gap-2 text-muted-foreground text-xs">
-					<span>Joined {formatDate(item.createdAt)}</span>
+					<span>
+						Joined <ViewerDate at={item.createdAt} />
+					</span>
 					<StateChip item={item} />
 				</div>
 			</div>
@@ -131,7 +134,7 @@ function ReferralRow({ item }: { item: ReferralItem }) {
 					<Progress item={item} />
 					{item.deadline ? (
 						<p className="text-muted-foreground text-xs">
-							Counts if they get there by {formatDate(item.deadline)}.
+							Counts if they get there by <ViewerDate at={item.deadline} />.
 						</p>
 					) : null}
 				</>
@@ -146,7 +149,7 @@ function ReferralRow({ item }: { item: ReferralItem }) {
 					each
 					{item.paidAt ? (
 						<span className="text-muted-foreground">
-							, paid {formatDate(item.paidAt)}
+							, paid <ViewerDate at={item.paidAt} />
 						</span>
 					) : null}
 				</p>

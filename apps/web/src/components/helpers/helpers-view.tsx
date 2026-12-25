@@ -1,9 +1,9 @@
 "use client";
 
 import { UserChip } from "@/components/core/user-chip";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { QueryError } from "@/components/site/query-state";
-import { formatDate } from "@/lib/format";
 
 import { LevelCard } from "./level-card";
 import { ThankForm } from "./thank-form";
@@ -65,7 +65,7 @@ export function HelpersView({ initial }: { initial: Helpers }) {
 							>
 								<UserChip user={player} />
 								<span className="shrink-0 text-muted-foreground text-xs tabular-nums">
-									{formatDate(createdAt)}
+									<ViewerDate at={createdAt} />
 								</span>
 							</li>
 						))}

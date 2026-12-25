@@ -8,13 +8,14 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { UserChip as PlayerChip } from "@/components/core/user-chip";
+import { ViewerDate } from "@/components/core/viewer-date";
 import { BackLink } from "@/components/site/back-link";
 import { PageContainer, PageHeader } from "@/components/site/page-header";
 import { RelativeTime } from "@/components/site/relative-time";
 import { TodoMark } from "@/components/site/section-count";
 import { TradeScore } from "@/components/trade-reputation/trade-score";
 import { api } from "@/lib/api-client";
-import { countLabel, formatDate } from "@/lib/format";
+import { countLabel } from "@/lib/format";
 import type { TradeStatus } from "../types";
 import { UserChip } from "../user-chip";
 import { BOARD_HREF } from "./board-query";
@@ -217,7 +218,7 @@ export function PostDetail({
 					<RelativeTime date={post.bumpedAt} prefix="Bumped" withTitle />
 					{open ? (
 						<span className="inline-flex items-center gap-1.5">
-							Expires {formatDate(post.expiresAt)}
+							Expires <ViewerDate at={post.expiresAt} />
 							<TodoMark id={post.id} kinds={["post-ending"]} />
 						</span>
 					) : null}
