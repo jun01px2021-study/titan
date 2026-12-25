@@ -19,6 +19,8 @@ run-name: E2E ${{ inputs.suite }} ${{ inputs.commit || 'main' }}
 #   gh workflow run e2e-one.yml --ref main -f suite=desktop -f grep="hat"
 #   gh workflow run e2e-one.yml --ref main -f suite=challenge  (with screenshots)
 #   gh workflow run e2e-one.yml --ref main -f suite=pets       (with screenshots)
+# A change that is not pushed yet, as in try.yml (it says how to make the blob):
+#   gh workflow run e2e-one.yml --ref main -f suite=journeys -f grep="its list" -f patch=<base commit>:<blob>
 on:
   workflow_dispatch:
     inputs:
@@ -35,12 +37,16 @@ on:
         description: Site code to test, a full commit id, such as the live one (empty is main)
         required: false
         type: string
+      patch:
+        description: A change that is not pushed yet, as base commit:blob (see try.yml)
+        required: false
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
-  group: e2e-one-${{ github.ref }}-${{ inputs.suite }}-${{ inputs.commit }}
+  group: e2e-one-${{ github.ref }}-${{ inputs.suite }}-${{ inputs.commit }}-${{ inputs.patch }}
   cancel-in-progress: true
 
 env:
@@ -69,6 +75,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.commit || github.sha }}
+      - name: Apply the change
+        if: ${{ inputs.patch != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash scripts/ci/apply-patch.sh "$PATCH"
       # The site is the older commit's, the walk is the newest one.
       - name: Take the walk from main
         if: ${{ inputs.commit != '' && contains(fromJSON('["two-step", "trade-trust", "auto-slot", "ban", "queue", "challenge", "social-proof", "new-marks", "design-proof", "pets"]'), inputs.suite) }}
