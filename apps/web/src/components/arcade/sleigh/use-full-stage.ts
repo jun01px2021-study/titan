@@ -5,12 +5,22 @@ import { type RefObject, useEffect } from "react";
 /**
  * A run on a phone or a tablet fills the screen. The stage goes into the
  * browser's top layer (the popover API), so no box around it can cut it off,
- * and the page behind it does not scroll. A mouse keeps the page.
+ * and the page behind it does not scroll. A mouse keeps the page. On both the
+ * site's own falling snow rests: the run has its own, and the frames.
  */
 export function useFullStage(
 	stage: RefObject<HTMLElement | null>,
 	on: boolean
 ) {
+	useEffect(() => {
+		if (!on) {
+			return;
+		}
+		const root = document.documentElement;
+		root.setAttribute("data-game-on", "");
+		return () => root.removeAttribute("data-game-on");
+	}, [on]);
+
 	useEffect(() => {
 		const node = stage.current;
 		if (!(on && node && matchMedia("(pointer: coarse)").matches)) {

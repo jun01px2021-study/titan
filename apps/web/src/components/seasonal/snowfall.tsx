@@ -46,7 +46,8 @@ function makeFlake(width: number, height: number, anywhere: boolean): Flake {
  * Falling snow on one fixed, full-screen canvas (portfolio-dex used
  * react-snowfall; this is the same idea without the dependency). It never
  * takes pointer events, sits under menus, dialogs and toasts (z-50 and up)
- * and stops drawing while the tab is hidden. The colour is the
+ * and stops drawing while the tab is hidden, and while a game that draws its
+ * own snow is on (`data-game-on` on <html>). The colour is the
  * `--season-snow` token.
  */
 export function Snowfall() {
@@ -126,7 +127,7 @@ export function Snowfall() {
 		};
 
 		const start = () => {
-			if (frame === 0 && !document.hidden) {
+			if (frame === 0) {
 				last = performance.now();
 				frame = requestAnimationFrame(tick);
 			}
@@ -135,25 +136,38 @@ export function Snowfall() {
 			cancelAnimationFrame(frame);
 			frame = 0;
 		};
-		const onVisibility = () => (document.hidden ? stop() : start());
+		const root = document.documentElement;
+		const update = () => {
+			if (root.hasAttribute("data-game-on")) {
+				stop();
+				ctx.clearRect(0, 0, width, height);
+			} else if (document.hidden) {
+				stop();
+			} else {
+				start();
+			}
+		};
 
 		// The token changes with light and dark.
 		const themeObserver = new MutationObserver(readColor);
-		themeObserver.observe(document.documentElement, {
+		themeObserver.observe(root, {
 			attributeFilter: ["class", "data-new-year", "data-season"],
 			attributes: true,
 		});
+		const gameObserver = new MutationObserver(update);
+		gameObserver.observe(root, { attributeFilter: ["data-game-on"] });
 
 		readColor();
 		resize();
-		start();
+		update();
 		window.addEventListener("resize", resize);
-		document.addEventListener("visibilitychange", onVisibility);
+		document.addEventListener("visibilitychange", update);
 		return () => {
 			stop();
 			themeObserver.disconnect();
+			gameObserver.disconnect();
 			window.removeEventListener("resize", resize);
-			document.removeEventListener("visibilitychange", onVisibility);
+			document.removeEventListener("visibilitychange", update);
 		};
 	}, []);
 
