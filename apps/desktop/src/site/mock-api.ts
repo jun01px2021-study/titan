@@ -403,6 +403,10 @@ function read(route: string, query: URLSearchParams): SiteAnswer | null {
 	if (route === "/api/hud/defaults") {
 		return { ...json(200, null), body: HUD_DEFAULTS };
 	}
+	// No picture of a map: each shows the cover of its mode, which is bundled.
+	if (route === "/api/maps/covers") {
+		return json(200, { covers: {} });
+	}
 	if (route === STORMS_PATH) {
 		return json(200, storms());
 	}

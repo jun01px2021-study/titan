@@ -10,7 +10,7 @@ import {
 	isSiteArt,
 	MEDIA_ORIGIN,
 	originalUrl,
-} from "./art-src";
+} from "@/lib/art-src";
 import { resolveAssetPath } from "./asset-path";
 
 // The /img resizer (app/img/[...path]/route.ts): legacy art from the asset

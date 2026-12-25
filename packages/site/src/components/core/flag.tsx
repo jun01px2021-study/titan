@@ -1,6 +1,7 @@
 import { cn } from "@hype/ui/lib/utils";
 
 import { flagFile } from "@/lib/flags";
+import { siteArt } from "@/lib/platform";
 
 /**
  * A country flag as a small picture (public/flags, 3:2, 18 × 12 px unless
@@ -44,7 +45,7 @@ export function Flag({
 			decoding="async"
 			height={12}
 			loading="lazy"
-			src={`/flags/${file}.svg`}
+			src={siteArt(`/flags/${file}.svg`)}
 			width={18}
 		/>
 	);

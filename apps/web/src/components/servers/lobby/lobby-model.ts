@@ -4,8 +4,9 @@
  * flanks, where the signed-in player is playing right now, and the backdrop
  * when nothing is online. Pure (bun-tested in lobby-model.test.ts).
  */
-import { gradeInfo } from "@/lib/ping/grade";
 
+import { MODES, type ModeKey } from "@/components/servers/modes";
+import { gradeInfo } from "@/lib/ping/grade";
 import {
 	NO_FILTERS,
 	type Row,
@@ -13,7 +14,6 @@ import {
 	visibleRows,
 } from "../browser-model";
 import type { Place } from "../browser-places";
-import { MODES, type ModeKey } from "../modes";
 import { isOnline, seated } from "../server-status";
 import type { BrowserSection, LivePlayer, ServerView } from "../types";
 import { regionPlace } from "../utils";

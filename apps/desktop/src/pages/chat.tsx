@@ -144,10 +144,13 @@ function useUnread(): boolean {
 /** The list and what is open beside it. */
 function ChatPanes({
 	channels,
+	emotes,
 	item,
 	me,
 }: {
 	channels: ChatChannel[];
+	/** The pictures of the emotes in the newest messages. */
+	emotes: Record<string, string>;
 	/** The private chat in the address, if any. */
 	item: string | null;
 	/** Another account starts anew. */
@@ -191,6 +194,7 @@ function ChatPanes({
 				<ChannelList
 					atMessages={place !== null || unread}
 					channels={channels}
+					emotes={emotes}
 					onSelect={openChannel}
 					place={place}
 					selected={current?.id ?? null}
@@ -233,8 +237,6 @@ export function ChatPage({ item }: { item: string | null }) {
 		}
 	}, [signedOut]);
 
-	const list = channels.data?.channels;
-
 	let content: ReactNode;
 	if (account.isPending) {
 		content = <ChatSkeleton />;
@@ -257,7 +259,7 @@ export function ChatPage({ item }: { item: string | null }) {
 				<SignInPrompt />
 			</div>
 		);
-	} else if (channels.isError && !list) {
+	} else if (channels.isError && !channels.data) {
 		content = (
 			<div
 				className="flex flex-col items-center justify-center gap-3 py-16 text-center text-sm"
@@ -268,8 +270,15 @@ export function ChatPage({ item }: { item: string | null }) {
 				<RetryButton query={channels} />
 			</div>
 		);
-	} else if (list) {
-		content = <ChatPanes channels={list} item={item} me={me.user.id} />;
+	} else if (channels.data) {
+		content = (
+			<ChatPanes
+				channels={channels.data.channels}
+				emotes={channels.data.emotes}
+				item={item}
+				me={me.user.id}
+			/>
+		);
 	} else {
 		content = <ChatSkeleton />;
 	}

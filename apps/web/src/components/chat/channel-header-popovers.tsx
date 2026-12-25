@@ -14,12 +14,16 @@ import { GlobeIcon, InfoIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactElement, ReactNode } from "react";
 import { AuthorAvatar, AuthorName, LevelPill } from "@/components/chat/author";
+import {
+	countryCode,
+	slotsLabel,
+	slotsText,
+} from "@/components/chat/channel-identity";
 import { Flag } from "@/components/core/flag";
 import { OpenSection } from "@/components/core/open-section";
 import { AwayMark } from "@/components/core/presence-dot";
 import { PlayerMarks } from "@/components/social/player-marks";
 import { RoleMarks } from "@/components/social/role-mark";
-import { countryCode, slotsLabel, slotsText } from "./channel-identity";
 
 /*
  * The channel header's popovers (drawers on a phone). A chunk of their own: channel-header-actions

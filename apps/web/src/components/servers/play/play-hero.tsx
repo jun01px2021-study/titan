@@ -11,28 +11,29 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
-
-import { Settled } from "@/components/site/settled";
-import { mapSrc } from "@/lib/art-src";
-import type { TfClass } from "@/lib/class-avatar";
-import { countLabel } from "@/lib/format";
-import { SEASON_QUERY } from "@/lib/seasonal-theme";
-
-import { announceJoin } from "../announce-join";
-import type { Row } from "../browser-model";
-import { FavoriteStar } from "../favorite-toggle";
-import type { LobbyLook, LobbyTeam } from "../lobby/lobby-look";
 import {
 	drawMenuBackdrop,
 	isHalloween,
 	type MenuBackdrop,
 	menuSrc,
 	menuSrcSet,
-} from "../lobby/menu-backdrops";
+} from "@/components/servers/lobby/menu-backdrops";
+import {
+	type MapBackdrop,
+	mapBackdrop,
+} from "@/components/servers/map-pictures";
+import { Settled } from "@/components/site/settled";
+import { mapSrc } from "@/lib/art-src";
+import type { TfClass } from "@/lib/class-avatar";
+import { countLabel } from "@/lib/format";
+import { SEASON_QUERY } from "@/lib/seasonal-theme";
+import { announceJoin } from "../announce-join";
+import type { Row } from "../browser-model";
+import { FavoriteStar } from "../favorite-toggle";
+import type { LobbyLook, LobbyTeam } from "../lobby/lobby-look";
 import { PlayButton } from "../lobby/play-panel";
 import { SquadFaces, SquadFlanks } from "../lobby/squad-flanks";
 import { type LobbyMe, YouFigure } from "../lobby/you-figure";
-import { type MapBackdrop, mapBackdrop } from "../map-pictures";
 import { PingMeter } from "../ping-meter";
 import { ModeTag, SeatCount, StatusTag } from "../server-card";
 import { plusSeats } from "../server-status";

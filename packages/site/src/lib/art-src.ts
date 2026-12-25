@@ -1,3 +1,5 @@
+import { siteArt } from "@/lib/platform";
+
 /**
  * Resized legacy art. The item and skin pictures under /assets/images are the
  * legacy site's PNG and GIF files, up to 512px and some over 300 KB each, but
@@ -111,7 +113,12 @@ export function mapSources(
 	const at = (want: number) =>
 		mapSrc(url, MAP_WIDTHS.find((w) => w >= want) ?? 1024);
 	const src = at(px);
-	return src === url ? { src } : { src, srcSet: `${src} 1x, ${at(px * 2)} 2x` };
+	return src === url
+		? { src: siteArt(src) }
+		: {
+				src: siteArt(src),
+				srcSet: `${siteArt(src)} 1x, ${siteArt(at(px * 2))} 2x`,
+			};
 }
 
 /**

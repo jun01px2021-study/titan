@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { itemThumbSrc, PAINTED_THUMB_PREFIX } from "./art-src";
+import { itemThumbSrc, PAINTED_THUMB_PREFIX } from "@/lib/art-src";
 
 // Shop tiles draw every painted picture from public/art/items-256 (#475), so
 // each one in public/art/items needs its 256px copy there (scripts/item-art

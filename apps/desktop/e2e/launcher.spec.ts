@@ -268,9 +268,15 @@ test.describe("chat", () => {
 		await expect(
 			page.getByRole("button", { name: "Back to channels" })
 		).toBeHidden();
-		// Each server shows its flag and its name, with the map underneath.
+		// The website's row: the map's picture with the flag, name and region.
 		const de = channelsOf(page).getByRole("button", { name: /DE - MvM/u });
-		await expect(de).toHaveAttribute("title", "DE - MvM x1000");
+		await expect(de.getByTitle("DE - MvM x1000")).toBeVisible();
+		await expect(de).toContainText("Germany");
+		await expect(de.locator("img[data-map-picture]")).toHaveJSProperty(
+			"complete",
+			true
+		);
+		await expect(de.locator('[data-flag="de"]')).toHaveCount(1);
 		await expect(de).toContainText("mvm_grand_canyon");
 		await page.setViewportSize({ height: 760, width: 1180 });
 		await expect.poll(async () => (await pane.boundingBox())?.width).toBe(340);

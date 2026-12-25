@@ -12,12 +12,14 @@ import {
 import type { Route } from "next";
 import Link from "next/link";
 import { useRef } from "react";
-
+import { ChannelAvatar } from "@/components/chat/channel-avatar";
+import {
+	channelName,
+	channelStub,
+	chatHref,
+} from "@/components/chat/channel-identity";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
 import { useRendered } from "@/hooks/use-rendered";
-
-import { ChannelAvatar } from "./channel-avatar";
-import { channelName, channelStub, chatHref } from "./channel-identity";
 import { ChannelPicker } from "./channel-picker";
 import { ChannelView } from "./channel-view";
 import type { Dock, DockAction } from "./mini-chat-dock";

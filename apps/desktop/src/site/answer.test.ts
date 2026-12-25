@@ -92,10 +92,11 @@ describe("the launcher's view of packages/site", () => {
 			new URL(`../../../../packages/site/src/${path}`, import.meta.url),
 			"utf8"
 		);
-	const declared = readFileSync(
-		new URL("./site-modules.d.ts", import.meta.url),
-		"utf8"
-	);
+	const declared = ["chat-modules", "site-modules"]
+		.map((name) =>
+			readFileSync(new URL(`./${name}.d.ts`, import.meta.url), "utf8")
+		)
+		.join("\n");
 	const membersOf = (source: string, name: string) => {
 		const body = source.match(
 			new RegExp(`interface ${name} \\{([^}]*)\\}`, "u")
@@ -174,6 +175,37 @@ describe("the launcher's view of packages/site", () => {
 		expect(hover).toContain("export function ProfileHoverCard()");
 		expect(hover).toContain("export function PlayerLink({");
 		expect(hover).toContain("\tsteamId: string;");
+	});
+
+	test("the servers' rows in Chat are the ones declared (#2036)", () => {
+		for (const [path, name] of [
+			["channel-avatar", "ChannelAvatar"],
+			["channel-row", "ChannelRow"],
+		]) {
+			const props =
+				site(`components/chat/${path}.tsx`).match(
+					new RegExp(`export function ${name}\\(\\{([^}]*)\\}`, "u")
+				)?.[1] ?? "";
+			const real = [...props.matchAll(PROP)].map((m) => m[1]).sort();
+			expect(real).toContain("channel");
+			const mine = declared.match(
+				new RegExp(`${name}: ComponentType<\\{([^}]*)\\}`, "u")
+			);
+			expect(membersOf(`interface X {${mine?.[1]}}`, "X")).toEqual(real);
+		}
+		const lasts = site("components/chat/use-lasts.ts");
+		expect(membersOf(declared, "LastsHandlers")).toEqual(
+			membersOf(lasts, "LastsHandlers")
+		);
+		for (const [path, start] of [
+			["components/chat/channel-last.ts", "export const withLasts = ("],
+			["components/chat/use-lasts.ts", "export function useLasts(): {"],
+			["components/servers/modes.ts", "export const modeCover = ("],
+			["components/servers/modes.ts", "export function modeOf(server: "],
+			["hooks/use-rendered.ts", "export function useRendered("],
+		] as const) {
+			expect(site(path)).toContain(start);
+		}
 	});
 
 	test("the role mark's props are the ones declared", () => {

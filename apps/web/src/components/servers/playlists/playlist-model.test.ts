@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
-
+import { modeByKey } from "@/components/servers/modes";
 import { toRows } from "../browser-model";
-import { modeByKey } from "../modes";
 import { ok, readings, server } from "../server-fixtures";
 import type { ServerView } from "../types";
 import {

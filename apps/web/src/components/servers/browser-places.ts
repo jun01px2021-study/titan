@@ -3,8 +3,9 @@
  * place per country the map knows, nearest first. Pure (bun-tested in
  * browser-model.test.ts).
  */
+
+import type { ServerLocation } from "@/components/servers/locations";
 import type { Row, RowPing } from "./browser-model";
-import type { ServerLocation } from "./locations";
 
 export interface Place {
 	code: string;

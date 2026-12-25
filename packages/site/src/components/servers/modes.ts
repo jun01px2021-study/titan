@@ -6,7 +6,12 @@
  * (bun-tested in modes.test.ts).
  */
 import { mapCover } from "./map-pictures";
-import type { ServerView } from "./types";
+
+/** What tells a server's mode and cover; the website's and the launcher's fit. */
+interface ModeServer {
+	state: { map: string; mapCover?: string; mission?: string } | null;
+	tags: readonly string[];
+}
 
 export type ModeKey =
 	| "machineattacks"
@@ -114,7 +119,7 @@ function modeOfMap(map: string | null | undefined): Mode | null {
  * (Machine Attacks missions end in "machineattacks"), then its map's prefix.
  * An offline server has no map: its tags decide, else Classic.
  */
-export function modeOf(server: Pick<ServerView, "tags" | "state">): Mode {
+export function modeOf(server: ModeServer): Mode {
 	const tags = new Set(server.tags.map((t) => t.toLowerCase()));
 	const byTag = MODES.find((m) => m.tags.some((t) => tags.has(t)));
 	if (byTag) {
@@ -160,7 +165,7 @@ export const mapPictureUrl = (
  * server, or looked up in `covers`), else its mode's.
  */
 export function coverOf(
-	server: Pick<ServerView, "tags" | "state">,
+	server: ModeServer,
 	covers: ReadonlyMap<string, string> = NO_THUMBNAILS
 ): string {
 	return (

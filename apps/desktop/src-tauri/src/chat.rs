@@ -8,9 +8,11 @@
 //! session cookie stays here. The webview parses the events, counts failed
 //! connects and falls back to polling `chat_messages`, as the website does.
 
+use serde::Deserialize;
 use serde_json::{json, Value};
 use tauri::ipc::Channel;
 use tauri::State;
+use tokio_util::sync::CancellationToken;
 
 use crate::api;
 use crate::auth::has_session_for_site;
@@ -18,9 +20,47 @@ use crate::error::{AppError, AppResult};
 use crate::live::{self, LiveFrame, LiveSlot, LiveStreamEnd};
 use crate::state::AppState;
 
-/// The open chat stream (one channel at a time), apart from `/api/live`'s.
+/// The open chat streams, apart from `/api/live`'s: one of the open channel
+/// and one of the channel list, for the newest message of each (#2036).
 #[derive(Default)]
-pub struct ChatStreamSlot(pub LiveSlot);
+pub struct ChatStreamSlot {
+    channel: LiveSlot,
+    list: LiveSlot,
+}
+
+impl ChatStreamSlot {
+    /// Registers stream `id`, ending the one of its kind that ran before it.
+    fn replace(&self, id: u32, list: bool) -> CancellationToken {
+        let slot = if list { &self.list } else { &self.channel };
+        slot.replace(id)
+    }
+
+    /// Ends stream `id`, whichever of the two it is: no two share an id.
+    fn close(&self, id: u32) {
+        self.channel.close(id);
+        self.list.close(id);
+    }
+
+    /// Ends both (their page is gone).
+    pub fn end(&self) {
+        self.channel.end();
+        self.list.end();
+    }
+}
+
+/// What a chat stream is of, as the webview asks for it.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StreamTarget {
+    channel: String,
+    /// The channel's first-load cursor.
+    live: Option<String>,
+    /// The last event seen (resume).
+    last_event_id: Option<String>,
+    /// The channel list's own stream: the reader is in no channel.
+    #[serde(default)]
+    list: bool,
+}
 
 /// Longest message the API keeps (`CHAT_MESSAGE_MAX`); it accepts twice that
 /// before normalising and cutting.
@@ -94,8 +134,9 @@ pub fn is_stream_cursor(cursor: &str) -> bool {
     (1..=64).contains(&cursor.len()) && cursor.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | ':'))
 }
 
-/// Path of `GET /api/chat/stream` for `channel`, continuing after `live`.
-pub fn stream_path(channel: &str, live: Option<&str>) -> AppResult<String> {
+/// Path of `GET /api/chat/stream` for `channel`, continuing after `live`;
+/// `list` for the channel list's own.
+pub fn stream_path(channel: &str, live: Option<&str>, list: bool) -> AppResult<String> {
     check_channel(channel)?;
     let mut query = url::form_urlencoded::Serializer::new(String::new());
     query.append_pair("channel", channel);
@@ -104,6 +145,9 @@ pub fn stream_path(channel: &str, live: Option<&str>) -> AppResult<String> {
             return Err(AppError::invalid("invalid stream cursor"));
         }
         query.append_pair("live", cursor);
+    }
+    if list {
+        query.append_pair("list", "1");
     }
     Ok(format!("/chat/stream?{}", query.finish()))
 }
@@ -184,23 +228,20 @@ pub async fn chat_emotes(state: State<'_, AppState>) -> AppResult<Value> {
     api::get_json_limited(&state, "/chat/emotes", api::MAX_JSON_BYTES).await
 }
 
-/// Streams `GET /api/chat/stream` of `channel` to the webview as stream `id`;
+/// Streams `GET /api/chat/stream` of `target` to the webview as stream `id`;
 /// resolves when it ends (dropped, closed by the server, or ended by
-/// `chat_stream_close` or the next `chat_stream`). `live` is the channel's
-/// first-load cursor, `last_event_id` the last event seen (resume).
+/// `chat_stream_close` or the next `chat_stream` of its kind).
 #[tauri::command]
 pub async fn chat_stream(
     state: State<'_, AppState>,
     slot: State<'_, ChatStreamSlot>,
     id: u32,
-    channel: String,
-    live: Option<String>,
-    last_event_id: Option<String>,
+    target: StreamTarget,
     on_frame: Channel<LiveFrame>,
 ) -> AppResult<LiveStreamEnd> {
-    let path = stream_path(&channel, live.as_deref())?;
-    let resume = last_event_id.filter(|cursor| is_stream_cursor(cursor));
-    let token = slot.0.replace(id);
+    let path = stream_path(&target.channel, target.live.as_deref(), target.list)?;
+    let resume = target.last_event_id.filter(|cursor| is_stream_cursor(cursor));
+    let token = slot.replace(id, target.list);
     if !has_session_for_site(&state).await {
         // The API would answer 401; the webview treats it as a failed connect.
         return Ok(LiveStreamEnd {
@@ -214,25 +255,50 @@ pub async fn chat_stream(
 /// Ends chat stream `id` (no-op when another stream replaced it).
 #[tauri::command]
 pub fn chat_stream_close(slot: State<'_, ChatStreamSlot>, id: u32) {
-    slot.0.close(id);
+    slot.close(id);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::live::tests::{recording_channel, serve, state_for};
-    use tokio_util::sync::CancellationToken;
+
+    #[test]
+    fn the_lists_stream_runs_beside_the_channels() {
+        let slot = ChatStreamSlot::default();
+        let channel = slot.replace(1, false);
+        let list = slot.replace(2, true);
+        assert!(!channel.is_cancelled() && !list.is_cancelled());
+        let next = slot.replace(3, false);
+        assert!(channel.is_cancelled() && !list.is_cancelled());
+        slot.close(2);
+        assert!(list.is_cancelled() && !next.is_cancelled());
+        let again = slot.replace(4, true);
+        slot.end();
+        assert!(next.is_cancelled() && again.is_cancelled());
+    }
+
+    #[test]
+    fn a_stream_is_asked_for_as_the_webview_writes_it() {
+        let target = |value| serde_json::from_value::<StreamTarget>(value).unwrap();
+        let open = target(serde_json::json!({ "channel": "global", "lastEventId": "a.1", "live": "a.0" }));
+        assert_eq!(open.last_event_id.as_deref(), Some("a.1"));
+        assert!(!open.list);
+        let list = target(serde_json::json!({ "channel": "global", "lastEventId": null, "live": null, "list": true }));
+        assert!(list.list && list.live.is_none() && list.last_event_id.is_none());
+    }
 
     #[test]
     fn stream_paths_are_encoded_and_checked() {
-        assert_eq!(stream_path("global", None).unwrap(), "/chat/stream?channel=global");
+        assert_eq!(stream_path("global", None, false).unwrap(), "/chat/stream?channel=global");
+        assert_eq!(stream_path("global", None, true).unwrap(), "/chat/stream?channel=global&list=1");
         assert_eq!(
-            stream_path("1.2.3.4:27015", Some("29bf2616.0")).unwrap(),
+            stream_path("1.2.3.4:27015", Some("29bf2616.0"), false).unwrap(),
             "/chat/stream?channel=1.2.3.4%3A27015&live=29bf2616.0"
         );
-        assert!(stream_path("global", Some("x&channel=1")).is_err());
-        assert!(stream_path("global", Some(&"1".repeat(65))).is_err());
-        assert!(stream_path("nope", None).is_err());
+        assert!(stream_path("global", Some("x&channel=1"), false).is_err());
+        assert!(stream_path("global", Some(&"1".repeat(65)), false).is_err());
+        assert!(stream_path("nope", None, false).is_err());
         assert!(is_stream_cursor("29bf2616.41"));
         assert!(!is_stream_cursor(""));
         assert!(!is_stream_cursor("a\nb"));
@@ -247,7 +313,7 @@ mod tests {
         .await;
         let state = state_for(&origin);
         let (channel, frames) = recording_channel();
-        let path = stream_path("global", Some("a.0")).unwrap();
+        let path = stream_path("global", Some("a.0"), false).unwrap();
         let end = live::run(&state, &CancellationToken::new(), &path, Some("a.1"), &channel).await;
         assert_eq!(end.status, 200);
         let frames = frames.lock().expect("lock").clone();

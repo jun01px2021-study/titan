@@ -25,7 +25,7 @@ export interface LightSource {
 }
 
 // The website's rules, so both ask for the same cached files:
-// packages/site/src/lib/avatar.ts and apps/web/src/lib/art-src.ts.
+// packages/site/src/lib/avatar.ts and art-src.ts.
 
 /** Steam's 184 px picture of a player; its 64 px copy is `_medium.jpg`. */
 const STEAM_FULL_AVATAR =

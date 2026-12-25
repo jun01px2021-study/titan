@@ -30,6 +30,8 @@ export const STREAM_IDLE_MS = 45_000;
 
 /** What the channel does with each live event. */
 export interface ChatStreamHandlers {
+	/** The players hidden from the viewer now; only the list's stream needs it. */
+	onBlocks?: (data: ChatStreamEvents["blocks"]) => void;
 	onDelete: (data: ChatStreamEvents["delete"]) => void;
 	/** A map started on the channel's server (in Global: a public server's new map). */
 	onMap: (data: ChatStreamEvents["map"]) => void;
@@ -54,6 +56,8 @@ export interface ChatTransport {
 		target: {
 			channel: string;
 			lastEventId: string | null;
+			/** The channel list's own stream, apart from the open channel's. */
+			list?: true;
 			live: string | null;
 		},
 		handlers: ChatTransportHandlers
@@ -63,6 +67,8 @@ export interface ChatTransport {
 interface Options {
 	channel: string;
 	handlers: ChatStreamHandlers;
+	/** For the list of channels: its messages, and nobody shows as here. */
+	list?: boolean;
 	/** Stream cursor from the channel's first load (`cursor.live`). */
 	live: string | null;
 	now?: () => number;
@@ -84,6 +90,13 @@ function dispatch(event: SseEvent, handlers: ChatStreamHandlers): boolean {
 			const data = parseData<ChatStreamEvents["message"]>(event.data);
 			if (data?.item) {
 				handlers.onMessage(data);
+			}
+			return false;
+		}
+		case "blocks": {
+			const data = parseData<ChatStreamEvents["blocks"]>(event.data);
+			if (data?.hidden) {
+				handlers.onBlocks?.(data);
 			}
 			return false;
 		}
@@ -135,6 +148,7 @@ function dispatch(event: SseEvent, handlers: ChatStreamHandlers): boolean {
 export function openChatStream({
 	channel,
 	handlers,
+	list,
 	live,
 	now = Date.now,
 	timers = systemTimers,
@@ -205,7 +219,7 @@ export function openChatStream({
 			);
 		};
 		const closeThis = transport.open(
-			{ channel, lastEventId, live },
+			{ channel, lastEventId, live, ...(list ? { list: true } : {}) },
 			{
 				onEnd: end,
 				onOpen: () => {

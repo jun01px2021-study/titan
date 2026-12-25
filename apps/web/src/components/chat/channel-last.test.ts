@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { channel, message } from "@/components/chat/chat-test-fixtures";
-import { channelStub } from "./channel-identity";
+import { channelStub } from "@/components/chat/channel-identity";
 import {
 	NO_LASTS,
 	withLasts,
 	withMessage,
 	withoutMessage,
 	withoutPlayers,
-} from "./channel-last";
+} from "@/components/chat/channel-last";
+import { channel, message } from "@/components/chat/chat-test-fixtures";
 
 const SERVER = channel();
 const OTHER = channel({ id: "203.0.113.6:27015" });

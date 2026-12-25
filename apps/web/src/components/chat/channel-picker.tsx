@@ -6,14 +6,14 @@ import { PopoverSheet } from "@hype/ui/components/popover-sheet";
 import { SheetBody } from "@hype/ui/components/sheet-parts";
 import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
+import { ChannelAvatar } from "@/components/chat/channel-avatar";
+import { channelName } from "@/components/chat/channel-identity";
 import { SearchPill } from "@/components/chat/search-pill";
-import { ChannelAvatar } from "./channel-avatar";
 import {
 	matchesChannel,
 	PICKER_SEARCH_ABOVE,
 	pickerOrder,
 } from "./channel-filters";
-import { channelName } from "./channel-identity";
 import { ChannelList } from "./channel-list";
 import type { ChatChannelsQuery } from "./use-chat-channels";
 

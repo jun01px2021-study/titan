@@ -21,12 +21,10 @@ import { useQuery } from "@tanstack/react-query";
 import { RepeatIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-
+import { MapPicture } from "@/components/servers/map-picture";
+import { type ModeKey, modeOf } from "@/components/servers/modes";
 import { api } from "@/lib/api-client";
 import { countLabel } from "@/lib/format";
-
-import { MapPicture } from "./map-picture";
-import { type ModeKey, modeOf } from "./modes";
 import {
 	filterRotation,
 	groupHas,

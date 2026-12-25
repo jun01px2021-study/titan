@@ -21,13 +21,12 @@ import Link from "next/link";
 
 import { ReasonDialog } from "@/components/core/reason-dialog";
 import { errorMessage } from "@/components/core/use-settings";
+import { MapPicture } from "@/components/servers/map-picture";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useNow } from "@/hooks/use-now";
 import { api } from "@/lib/api-client";
 import { livePoll } from "@/lib/query-policy";
 import { toast } from "@/lib/toast";
-
-import { MapPicture } from "../map-picture";
 import { regionName } from "../utils";
 import { Booster } from "./boost-badge";
 import {

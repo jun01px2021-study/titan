@@ -7,15 +7,18 @@ import type {
 } from "@hype/contracts/chat";
 import { Button } from "@hype/ui/components/button";
 import { ArrowLeftIcon } from "lucide-react";
+import { ChannelAvatar } from "@/components/chat/channel-avatar";
+import {
+	channelName,
+	channelSubline,
+} from "@/components/chat/channel-identity";
+import { ChannelRegion } from "@/components/chat/channel-row";
 import { SAMPLE_CHANNEL_NAME } from "@/components/chat/chat-samples";
 import { LoadingPart } from "@/components/site/skullet";
-import { ChannelAvatar } from "./channel-avatar";
 import {
 	ChannelInfoButton,
 	ChannelPlayersButton,
 } from "./channel-header-actions";
-import { channelName, channelSubline } from "./channel-identity";
-import { ChannelRegion } from "./channel-row";
 
 /**
  * The open conversation's header, like X's: the round avatar, the name in

@@ -10,7 +10,7 @@ import {
 	MENU_BACKDROPS,
 	menuSrc,
 	menuSrcSet,
-} from "./menu-backdrops";
+} from "@/components/servers/lobby/menu-backdrops";
 
 const PUBLIC = join(import.meta.dir, "../../../../public");
 

@@ -43,6 +43,7 @@ function fakeTransport() {
 		target: {
 			channel: string;
 			lastEventId: string | null;
+			list?: true;
 			live: string | null;
 		};
 	}[] = [];
@@ -54,6 +55,7 @@ function fakeTransport() {
 				target: {
 					channel: string;
 					lastEventId: string | null;
+					list?: true;
 					live: string | null;
 				},
 				handlers: ChatTransportHandlers
@@ -68,7 +70,7 @@ function fakeTransport() {
 	};
 }
 
-function setup() {
+function setup(list?: boolean) {
 	const time = fakeTimers();
 	const net = fakeTransport();
 	const statuses: StreamStatus[] = [];
@@ -76,6 +78,7 @@ function setup() {
 	const stop = openChatStream({
 		channel: "global",
 		handlers: {
+			onBlocks: ({ hidden }) => log.push(`blocks ${hidden.join(",")}`),
 			onDelete: ({ id }) => log.push(`delete ${id}`),
 			onMap: ({ item }) => log.push(`map ${item.id}`),
 			onMembers: ({ players }) =>
@@ -85,6 +88,7 @@ function setup() {
 			onResync: () => log.push("resync"),
 			onStatus: (s) => statuses.push(s),
 		},
+		list,
 		live: "a.0",
 		now: () => 0,
 		timers: time.timers,
@@ -117,6 +121,21 @@ describe("chat stream", () => {
 		);
 		expect(statuses).toEqual(["connecting", "live"]);
 		expect(log).toEqual(["message m1", "delete m0"]);
+	});
+
+	test("the list's stream says it is one, and tells of blocked players", () => {
+		const { log, net } = setup(true);
+		expect(net.last()?.target).toEqual({
+			channel: "global",
+			lastEventId: null,
+			list: true,
+			live: "a.0",
+		});
+		const h = net.last()?.handlers;
+		h?.onText(ready(true));
+		h?.onText('event: blocks\ndata: {"hidden":["1","2"]}\n\n');
+		h?.onText("event: blocks\ndata: {}\n\n");
+		expect(log).toEqual(["blocks 1,2"]);
 	});
 
 	test("the member list arrives whole, also when nobody is left", () => {

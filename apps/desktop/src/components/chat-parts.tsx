@@ -1,14 +1,9 @@
 import type {
 	ChatAuthor,
-	ChatChannel,
 	ChatMessage,
 	ChatViewers,
 } from "@hype/contracts/chat";
-import {
-	channelMark,
-	membersLabel,
-	unnamedLabel,
-} from "@hype/contracts/chat-view";
+import { membersLabel, unnamedLabel } from "@hype/contracts/chat-view";
 import { PlayerLink } from "@hype/site/components/social/profile-hover";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -22,7 +17,6 @@ import {
 	ArrowUpIcon,
 	GlobeIcon,
 	LoaderCircleIcon,
-	ServerIcon,
 	UsersIcon,
 } from "lucide-react";
 import type { KeyboardEvent } from "react";
@@ -32,96 +26,11 @@ import { CHAT_MAX, uuidV4 } from "../lib/chat";
 import { sendChat } from "../lib/chat-send";
 import type { FailedMessage } from "../lib/chat-store";
 import { formatNumber } from "../lib/format";
-import { flagUrl } from "../lib/web-assets";
 import { AuthorAvatar } from "./chat-author";
 import { EmotePicker } from "./chat-emotes";
 
-// The channel avatar, the header's player list and the composer, shaped like
-// the website's chat (channel-avatar, channel-header-actions, composer).
-
-export type ChannelAvatarSize = "lg" | "md" | "sm";
-
-/** Circle, and the size of a letter or icon in it (the website's sizes). */
-const SIZES: Record<
-	ChannelAvatarSize,
-	{ circle: string; icon: string; letter: string }
-> = {
-	lg: { circle: "size-11", icon: "size-5", letter: "text-base" },
-	md: { circle: "size-10", icon: "size-5", letter: "text-[15px]" },
-	sm: { circle: "size-7", icon: "size-3.5", letter: "text-xs" },
-};
-
-const TEAM_FILL = {
-	blue: "bg-accent-blue text-white",
-	red: "bg-accent-red text-white",
-} as const;
-
-/**
- * A channel's round avatar, as on the website: the globe on the brand fill
- * for Global, the server's country flag cropped round, the map's game mode
- * initial on a team colour when there is no country, else a server icon.
- * Decorative: the name is always written beside it.
- */
-export function ChannelAvatar({
-	channel,
-	className,
-	size = "lg",
-}: {
-	channel: ChatChannel;
-	className?: string;
-	size?: ChannelAvatarSize;
-}) {
-	const mark = channelMark(channel);
-	const s = SIZES[size];
-	const base = cn(
-		"grid shrink-0 place-items-center overflow-hidden rounded-full font-bold font-display leading-none",
-		s.circle,
-		className
-	);
-	if (mark.kind === "global") {
-		return (
-			<span
-				aria-hidden="true"
-				className={cn(base, "bg-brand text-brand-foreground")}
-			>
-				<GlobeIcon className={s.icon} />
-			</span>
-		);
-	}
-	const flag = mark.kind === "flag" ? flagUrl(mark.code) : null;
-	if (flag) {
-		return (
-			<span aria-hidden="true" className={cn(base, "bg-tint-strong")}>
-				{/* biome-ignore lint/performance/noImgElement: a Vite app, no next/image; a bundled flag */}
-				<img
-					alt=""
-					className="h-full w-full object-cover"
-					height={44}
-					src={flag}
-					width={44}
-				/>
-			</span>
-		);
-	}
-	if (mark.kind === "mode") {
-		return (
-			<span
-				aria-hidden="true"
-				className={cn(base, TEAM_FILL[mark.team], s.letter)}
-			>
-				{mark.letter}
-			</span>
-		);
-	}
-	return (
-		<span
-			aria-hidden="true"
-			className={cn(base, "bg-tint-strong text-muted-foreground")}
-		>
-			<ServerIcon className={s.icon} />
-		</span>
-	);
-}
+// The header's player list and the composer, shaped like the website's chat
+// (channel-header-actions, composer).
 
 function MemberRow({ member }: { member: ChatAuthor }) {
 	return (

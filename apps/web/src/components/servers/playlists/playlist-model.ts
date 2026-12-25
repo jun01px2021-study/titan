@@ -6,9 +6,13 @@
  * ping). Pure, bun-tested in playlist-model.test.ts.
  */
 import { playlistKey, playlistOwnName } from "@hype/contracts/playlists";
-
+import {
+	coverOf,
+	MODES,
+	type Mode,
+	type ModeKey,
+} from "@/components/servers/modes";
 import { bestRow, type Row } from "../browser-model";
-import { coverOf, MODES, type Mode, type ModeKey } from "../modes";
 import { prettyMap } from "../rotation-model";
 import { isOnline } from "../server-status";
 

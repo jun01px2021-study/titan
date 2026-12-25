@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 
 import { LiveStatus } from "@/components/live/live-status";
+import { useMapThumbnails } from "@/components/servers/use-map-thumbnails";
 import { RelativeTime } from "@/components/site/relative-time";
 import { useMe } from "@/hooks/use-me";
 import { api } from "@/lib/api-client";
@@ -23,13 +24,11 @@ import { serverBrowserKey } from "@/lib/live/query-keys";
 import { usePings } from "@/lib/ping/use-pings";
 import { livePoll } from "@/lib/query-policy";
 import { steamConnectUrl } from "@/lib/steam-connect";
-
 import { pingTargets, type Row, toRows } from "./browser-model";
 import type { LobbyMe } from "./lobby/you-figure";
 import { PlayView } from "./play/play-view";
 import type { BrowserResponse } from "./types";
 import { useListFavorites } from "./use-favorites";
-import { useMapThumbnails } from "./use-map-thumbnails";
 
 const CONNECT_RE = /^[\w.-]+:\d{1,5}$/u;
 

@@ -5,7 +5,7 @@ import {
 	mapBaseName,
 	mapCover,
 	mapFileName,
-} from "./map-pictures";
+} from "@/components/servers/map-pictures";
 
 describe("mapBaseName", () => {
 	test("drops the folder, the mode prefix and the suffixes", () => {

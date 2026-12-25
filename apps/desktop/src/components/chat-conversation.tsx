@@ -4,6 +4,8 @@ import type {
 	ChatViewers,
 } from "@hype/contracts/chat";
 import { channelName, channelSubline } from "@hype/contracts/chat-view";
+import { ChannelAvatar } from "@hype/site/components/chat/channel-avatar";
+import { ChannelRegion } from "@hype/site/components/chat/channel-row";
 import { Button } from "@hype/ui/components/button";
 import { Skeleton } from "@hype/ui/components/skeleton";
 import { useQueryClient } from "@tanstack/react-query";
@@ -29,7 +31,7 @@ import {
 	PresenceLine,
 } from "./chat-bubbles";
 import { MapChangeRow } from "./chat-map-change";
-import { ChannelAvatar, ChannelPlayersButton, Composer } from "./chat-parts";
+import { ChannelPlayersButton, Composer } from "./chat-parts";
 import { RetryButton } from "./load-error";
 
 /** Within this of the bottom the thread follows new lines. */
@@ -80,7 +82,7 @@ function useCanModerate(): boolean {
 	return me ? MOD_ROLES.has(accountRole(me)) : false;
 }
 
-/** The channel's name, map and online count; "Back" when the list is hidden. */
+/** The channel's name, region, map and online count; "Back" when the list is hidden. */
 function ConversationHeader({
 	channel,
 	onBack,
@@ -109,9 +111,13 @@ function ConversationHeader({
 			) : null}
 			<ChannelAvatar channel={channel} size="md" />
 			<div className="min-w-0 flex-1">
-				<h2 className="truncate font-bold text-[17px] leading-tight">
-					{channelName(channel)}
-				</h2>
+				{/* The region goes when the name needs the room, as on the website. */}
+				<div className="flex h-[1lh] flex-wrap items-baseline gap-1.5 overflow-hidden text-[17px] leading-tight">
+					<h2 className="max-w-full truncate font-bold">
+						{channelName(channel)}
+					</h2>
+					<ChannelRegion channel={channel} />
+				</div>
 				<p className="truncate text-muted-foreground text-sm">
 					{channelSubline(channel)}
 				</p>

@@ -26,7 +26,7 @@ const STOCK_FOLDER = /servers\/stock\b/;
 const COVERS_READ = /\/api\/maps\/covers["'`]/;
 const MAP_COVER_CALL = /\bmapCover\(/;
 const MAP_PICTURE = /<MapPicture\b/;
-const SERVERS = "apps/web/src/components/servers";
+const SERVERS = "packages/site/src/components/servers";
 
 const files = SOURCES.flatMap((source) =>
 	readdirSync(join(ROOT, source), { encoding: "utf8", recursive: true })
@@ -56,8 +56,10 @@ describe("map pictures", () => {
 
 	test("the covers are read in one place", () => {
 		expect(using(COVERS_READ)).toEqual([
-			`${SERVERS}/use-map-thumbnails.ts`,
+			// The launcher's stand-in for the API (vite dev and its tests).
+			"apps/desktop/src/site/mock-api.ts",
 			"packages/contracts/src/public-reads.ts",
+			`${SERVERS}/use-map-thumbnails.ts`,
 		]);
 		expect(using(MAP_COVER_CALL)).toEqual([
 			`${SERVERS}/map-pictures.ts`,

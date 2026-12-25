@@ -1,10 +1,9 @@
 // Pictures the launcher shares with the website, bundled from apps/web/public
-// at build time, so there is no second copy in the repo: the country flags of
-// the chat's server avatars, the class silhouettes drawn for players with
-// no avatar (both lists come from @hype/ui, as the website reads them),
-// the coin art of the balances and the stat icons of the player card.
+// at build time, so there is no second copy in the repo and they show offline:
+// the country flags and the covers of the game modes on the servers' pictures,
+// the class silhouettes drawn for players with no avatar, the coin art of the
+// balances and the stat icons of the player card.
 import { classAvatar } from "@hype/ui/lib/class-avatar";
-import { flagFile } from "@hype/ui/lib/flags";
 import type { CSSProperties } from "react";
 
 // Files of their own (#1459): as small as they are, the build would write all
@@ -14,6 +13,10 @@ const FLAGS = import.meta.glob<string>("../../../web/public/flags/*.svg", {
 	import: "default",
 	query: "?no-inline",
 });
+const MODE_COVERS = import.meta.glob<string>(
+	"../../../web/public/servers/covers/*.webp",
+	{ eager: true, import: "default", query: "?url" }
+);
 const CLASSES = import.meta.glob<string>(
 	"../../../web/public/avatars/class/*.svg",
 	{ eager: true, import: "default", query: "?url" }
@@ -35,9 +38,13 @@ const STAT_SHAPES = import.meta.glob<string>(
 
 /** The website's path of each picture above, to its bundled URL. */
 const BY_PATH = new Map(
-	Object.entries({ ...CLASSES, ...CURRENCIES, ...STAT_SHAPES }).map(
-		([file, url]) => [file.slice(file.indexOf("/public/") + 7), url]
-	)
+	Object.entries({
+		...CLASSES,
+		...CURRENCIES,
+		...FLAGS,
+		...MODE_COVERS,
+		...STAT_SHAPES,
+	}).map(([file, url]) => [file.slice(file.indexOf("/public/") + 7), url])
 );
 
 /** The bundled copy of a picture of the website ("/art/…"), or null. */
@@ -60,19 +67,12 @@ function byName(
 	);
 }
 
-const FLAG_URLS = byName(FLAGS);
 const CLASS_URLS = byName(CLASSES);
 const CURRENCY_URLS = byName(CURRENCIES, "-96.webp");
 
 /** The website's art of a currency ("credits", "gems", "tickets"), or null. */
 export function currencyArt(currency: string): string | null {
 	return CURRENCY_URLS.get(currency) ?? null;
-}
-
-/** The flag picture of a two-letter country code, or null. */
-export function flagUrl(code: string | null | undefined): string | null {
-	const file = flagFile(code);
-	return file ? (FLAG_URLS.get(file) ?? null) : null;
 }
 
 /**

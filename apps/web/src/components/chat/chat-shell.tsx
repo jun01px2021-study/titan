@@ -8,14 +8,12 @@ import { cn } from "@hype/ui/lib/utils";
 import type { Route } from "next";
 import { useRouter, useSelectedLayoutSegments } from "next/navigation";
 import { type CSSProperties, type ReactNode, useRef } from "react";
-
+import { chatHref } from "@/components/chat/channel-identity";
 import {
 	setChatListWidth,
 	useChatListWidth,
 } from "@/hooks/use-chat-list-width";
 import { useRefocusOnChange } from "@/hooks/use-refocus";
-
-import { chatHref } from "./channel-identity";
 import { ChannelListPane } from "./channel-list-pane";
 import { openChannel, useOpenChannel } from "./open-channel";
 import { CHAT_VIEW, CHAT_VIEW_OPEN } from "./page-skeletons";

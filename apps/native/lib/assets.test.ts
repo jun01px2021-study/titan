@@ -104,7 +104,7 @@ describe("the website's rules", () => {
 	test("the copies the app asks for are the ones the website serves", () => {
 		const read = (path: string) =>
 			readFileSync(join(import.meta.dir, "../../..", path), "utf8");
-		const art = read("apps/web/src/lib/art-src.ts");
+		const art = read("packages/site/src/lib/art-src.ts");
 		expect(art).toContain('ART_VERSION = "v1"');
 		expect(art).toContain("items-256/");
 		expect(read("packages/site/src/lib/avatar.ts")).toContain(

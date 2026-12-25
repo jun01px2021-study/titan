@@ -16,7 +16,7 @@ let lastStreamId = 0;
 
 /** Each connection is one `chat_stream` call; closing it calls `chat_stream_close`. */
 export const tauriChatTransport: ChatTransport = {
-	open({ channel, lastEventId, live }, handlers) {
+	open(target, handlers) {
 		lastStreamId += 1;
 		const id = lastStreamId;
 		let closed = false;
@@ -32,11 +32,9 @@ export const tauriChatTransport: ChatTransport = {
 			}
 		};
 		invoke<LiveTransportEnd>("chat_stream", {
-			channel,
 			id,
-			lastEventId,
-			live,
 			onFrame,
+			target,
 		})
 			.catch((): LiveTransportEnd => ({ retryAfter: null, status: 0 }))
 			.then((end) => {
@@ -51,11 +49,15 @@ export const tauriChatTransport: ChatTransport = {
 	},
 };
 
-/** The stream of `channel` in the app, or `fallback` (polling) outside Tauri. */
+/**
+ * The stream of `channel` in the app, or `fallback` (polling) outside Tauri.
+ * `list`: the channel list's own stream, which runs beside the open channel's.
+ */
 export function listenToChannel(
 	channel: string,
 	live: string | null,
-	handlers: ChatStreamHandlers
+	handlers: ChatStreamHandlers,
+	{ list }: { list?: boolean } = {}
 ): () => void {
 	if (!isTauri()) {
 		handlers.onStatus("fallback");
@@ -64,6 +66,7 @@ export function listenToChannel(
 	return openChatStream({
 		channel,
 		handlers,
+		list,
 		live,
 		transport: tauriChatTransport,
 	});

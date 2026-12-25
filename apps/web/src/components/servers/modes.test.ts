@@ -8,7 +8,7 @@ import {
 	modeCover,
 	modeOf,
 	thumbnailsByMap,
-} from "./modes";
+} from "@/components/servers/modes";
 import { server } from "./server-fixtures";
 
 describe("modeOf", () => {

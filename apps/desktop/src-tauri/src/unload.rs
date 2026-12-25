@@ -255,7 +255,7 @@ fn let_go<R: Runtime>(app: &AppHandle<R>, window: &Window<R>) {
     }
     note_frame(&unload, window);
     app.state::<crate::live::LiveSlot>().end();
-    app.state::<crate::chat::ChatStreamSlot>().0.end();
+    app.state::<crate::chat::ChatStreamSlot>().end();
     app.state::<crate::content::queue::Queue>().page_gone();
     app.state::<crate::rest::Rest>().forget();
     unload.gone.store(true, Ordering::SeqCst);

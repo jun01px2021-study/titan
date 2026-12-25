@@ -17,6 +17,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { channelStub } from "@/components/chat/channel-identity";
 import { SAMPLE_ENTRIES } from "@/components/chat/chat-samples";
 import { QueryError } from "@/components/site/query-state";
 import { SkeletonOf } from "@/components/site/skullet";
@@ -26,7 +27,6 @@ import { api } from "@/lib/api-client";
 import { roleOf } from "@/lib/staff-role";
 import { toast } from "@/lib/toast";
 import { ChannelHeader } from "./channel-header";
-import { channelStub } from "./channel-identity";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { newMessagesLabel, withDivider } from "./unread";

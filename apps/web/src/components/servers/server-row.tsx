@@ -12,14 +12,12 @@ import { ArrowRightIcon, LockIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
+import { MapPicture } from "@/components/servers/map-picture";
+import { coverOf } from "@/components/servers/modes";
 import { RelativeTime } from "@/components/site/relative-time";
-
 import { BoostBadge } from "./boosts/boost-badge";
 import type { Row } from "./browser-model";
 import { FavoriteStar } from "./favorite-toggle";
-import { MapPicture } from "./map-picture";
-import { coverOf } from "./modes";
 import { PingMeter } from "./ping-meter";
 import { PlayerIcons } from "./player-icons";
 import { mapHref } from "./rotation-model";

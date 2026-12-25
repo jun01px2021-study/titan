@@ -14,7 +14,7 @@ import {
 	originalUrl,
 	parseArtPath,
 	widestOf,
-} from "./art-src";
+} from "@/lib/art-src";
 
 describe("art URLs", () => {
 	test("legacy art and legacy uploads resize, the rest stays as is", () => {

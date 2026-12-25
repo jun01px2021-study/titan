@@ -4,7 +4,7 @@ import { isValidChannel } from "@hype/contracts/chat-limits";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { chatHref } from "./channel-identity";
+import { chatHref } from "@/components/chat/channel-identity";
 
 /**
  * The channel the address opens (`/chat?channel=`), so a reload, a shared

@@ -1,6 +1,6 @@
 // The newest message of each channel as the live stream brings it, laid over
-// the list the server sent (titantf/titan#2036). Pure; the hook that owns the
-// stream is use-live-last.ts.
+// the list the server sent (titantf/titan#2036). Pure; the hook that keeps
+// them is use-lasts.ts.
 import type {
 	ChatChannel,
 	ChatChannelLast,

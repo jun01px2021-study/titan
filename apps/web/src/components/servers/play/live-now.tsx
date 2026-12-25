@@ -27,15 +27,14 @@ import { LegendHealthBar } from "@/components/legends/legend-health-bar";
 import { legendPicture } from "@/components/legends/legend-picture";
 import { UPDATE_SLUG } from "@/components/legends/legends-data";
 import { PlayerPicture } from "@/components/player/player-picture";
+import { coverOf } from "@/components/servers/modes";
 import { useNow } from "@/hooks/use-now";
 import { api } from "@/lib/api-client";
 import { mapSrc } from "@/lib/art-src";
 import { countLabel } from "@/lib/format";
 import { livePoll } from "@/lib/query-policy";
-
 import { announceJoin } from "../announce-join";
 import { bestRow, type Row } from "../browser-model";
-import { coverOf } from "../modes";
 import { serverName } from "../utils";
 import {
 	legendJoinRow,

@@ -1,7 +1,7 @@
 //! The site's own API calls for pages the launcher draws with the website's
 //! components (the Feed, #677; the player card, #1834), the sidebar's counters (#1559), the
 //! updates on Home (#1962), the Overcharge Storm with its reminder (#1973), the chat
-//! prefix in Settings (#814) and the private chats (#2034; what they say is never logged). The webview can't reach the network (CSP) and
+//! prefix in Settings (#814), the maps' pictures in Chat (#2036) and the private chats (#2034; what they say is never logged). The webview can't reach the network (CSP) and
 //! never sees the session cookie, so each call comes here, and only to the
 //! parts of the API those pages use. The answer goes back whole, error
 //! statuses included: the website's client reads it like its own `fetch`.
@@ -25,6 +25,7 @@ const ALLOWED: &[&str] = &[
     "/api/commerce/recipients",
     SETTINGS,
     EMOTES,
+    MAP_COVERS,
     "/api/core/format/preview",
     "/api/core/client-errors",
     "/api/core/settings/notifications",
@@ -41,6 +42,8 @@ const ALLOWED: &[&str] = &[
 
 /// The emotes to pick from; also the start of an emote's own address.
 const EMOTES: &str = "/api/chat/emotes";
+/// Every map's picture, by its name.
+const MAP_COVERS: &str = "/api/maps/covers";
 /// Whether titan.tf takes pictures. Sending one is `site_upload`'s work.
 const UPLOAD_STATUS: &str = "/api/media/uploads/status";
 /// Under it, a picture that was sent: the launcher only takes it back.
@@ -137,13 +140,13 @@ fn checked_method(method: &str) -> AppResult<Method> {
     }
 }
 
-/// The settings only take a read or a change, the emotes and the state of the
-/// uploads a read, a sent picture a removal; the other pages use every method.
+/// The settings only take a read or a change, the emotes, the maps' pictures and
+/// the state of the uploads a read, a sent picture a removal; the other pages use every method.
 fn checked_pair(method: &Method, path: &str) -> AppResult<()> {
     let route = path.split('?').next().unwrap_or(path);
     let fits = match route {
         SETTINGS => method == Method::GET || method == Method::PATCH,
-        EMOTES | UPLOAD_STATUS => method == Method::GET,
+        EMOTES | MAP_COVERS | UPLOAD_STATUS => method == Method::GET,
         _ => !route.starts_with(UPLOADS) || method == Method::DELETE,
     };
     if fits {
@@ -254,6 +257,7 @@ mod tests {
             "/api/social/group-chats/65f0a1b2c3d4e5f6a7b8c9d0/invite/decline",
             "/api/chat/emotes",
             "/api/chat/emotes/65f0a1b2c3d4e5f6a7b8c9d0/favourite",
+            "/api/maps/covers",
             "/api/media/uploads/status",
             "/api/media/uploads/0123456789abcdef0123456789abcdef",
         ] {
@@ -334,7 +338,7 @@ mod tests {
     #[test]
     fn emotes_are_read_and_a_picture_only_taken_back() {
         let sent = "/api/media/uploads/0123456789abcdef0123456789abcdef";
-        for path in ["/api/chat/emotes", "/api/media/uploads/status"] {
+        for path in ["/api/chat/emotes", "/api/maps/covers", "/api/media/uploads/status"] {
             assert!(checked_pair(&Method::GET, path).is_ok(), "{path}");
             assert!(checked_pair(&Method::POST, path).is_err(), "{path}");
             assert!(checked_pair(&Method::DELETE, path).is_err(), "{path}");
