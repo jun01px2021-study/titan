@@ -7,8 +7,8 @@
 // it at an hour), so a lost connection alone does not end like that. The log
 // had only the late line, so nothing could be matched to the crash itself.
 //
-//   [Drop] [U:1:123] silent: entered=14s page=5s round=8s wave=-1s team=2
-//     class=1 alive=1 mat_queue_mode=2 mat_dxlevel=95 mat_hdr_level=2
+//   [Drop] [U:1:123] silent: entered=14s page=5s round=8s wave=-1s spawn=2s team=2
+//     class=1 alive=1 health=125 items=45*,23,0 mat_queue_mode=2 mat_dxlevel=95 mat_hdr_level=2
 //     cl_ragdoll_physics_enable=1 map=<map> players=3 robots=22 edicts=548 glows=0 top=tf_wearable:41,...
 //   [Drop] [U:1:123] back after 6s
 //   [Drop] [U:1:123] gone after 12s: timed out
@@ -17,8 +17,11 @@
 // in it are already moved back to that packet. "back" means lag, "gone" with
 // "timed out" means the game closed or crashed. round = since the round (or the
 // mission) started, wave = since the wave began, page = since the welcome page
-// opened (join.sp), -1 = not yet. cl_ragdoll_physics_enable=0 is the setting of
-// the game that crashed while it made a dead body (#1453).
+// opened (join.sp), spawn = since the player last spawned, -1 = not yet. items =
+// the item numbers of the weapons, * = in the hands: a Scout's game can hang
+// right after the spawn, and only some weapons seem to do it (#2073).
+// cl_ragdoll_physics_enable=0 is the setting of the game that crashed while it
+// made a dead body (#1453).
 
 #define DROPWATCH_TICK 1.0
 // CNetChan::IsTimingOut: the engine's own limit for "connection problem".
@@ -32,12 +35,14 @@ static float s_fDropEntered[MAXPLAYERS + 1];
 static float s_fDropSilent[MAXPLAYERS + 1]; // time of the last packet, 0 = answers
 static char s_sDropCvar[MAXPLAYERS + 1][sizeof(g_sDropCvars)][8];
 static float s_fDropPage[MAXPLAYERS + 1];
+static float s_fDropSpawn[MAXPLAYERS + 1];
 static float s_fDropRound;
 static float s_fDropWave;
 
 void DropWatch_Init()
 {
 	HookEvent("player_disconnect", Event_DropWatchDisconnect, EventHookMode_Pre);
+	HookEvent("player_spawn", Event_DropWatchSpawn);
 	HookEvent("teamplay_round_start", Event_DropWatchRound, EventHookMode_PostNoCopy);
 	HookEvent("mvm_begin_wave", Event_DropWatchWave, EventHookMode_PostNoCopy);
 	CreateTimer(DROPWATCH_TICK, Timer_DropWatch, _, TIMER_REPEAT);
@@ -71,6 +76,7 @@ void DropWatch_OnClientPutInServer(int client)
 {
 	s_fDropEntered[client] = GetEngineTime();
 	s_fDropSilent[client] = 0.0;
+	s_fDropSpawn[client] = 0.0;
 	for (int i = 0; i < sizeof(g_sDropCvars); i++)
 	{
 		strcopy(s_sDropCvar[client][i], sizeof(s_sDropCvar[][]), "?");
@@ -89,6 +95,15 @@ public void OnQuery_DropWatch(QueryCookie cookie, int client, ConVarQueryResult 
 	}
 	// The player's game sends this text: only a number is taken from it.
 	IntToString(StringToInt(cvarValue), s_sDropCvar[client][index], sizeof(s_sDropCvar[][]));
+}
+
+public void Event_DropWatchSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (client > 0)
+	{
+		s_fDropSpawn[client] = GetEngineTime();
+	}
 }
 
 public void Event_DropWatchRound(Event event, const char[] name, bool dontBroadcast)
@@ -153,17 +168,39 @@ public Action Event_DropWatchDisconnect(Event event, const char[] name, bool don
 
 static void DropWatch_LogSilent(int client, const char[] scene)
 {
-	char id[32], cvars[160];
+	char id[32], cvars[160], items[64];
 	DropWatch_Id(client, id, sizeof(id));
+	DropWatch_Items(client, items, sizeof(items));
 	for (int i = 0; i < sizeof(g_sDropCvars); i++)
 	{
 		Format(cvars, sizeof(cvars), "%s %s=%s", cvars, g_sDropCvars[i], s_sDropCvar[client][i]);
 	}
 	float last = s_fDropSilent[client];
-	LogMessage("[Drop] %s silent: entered=%ds page=%ds round=%ds wave=%ds team=%d class=%d alive=%d%s %s",
+	LogMessage("[Drop] %s silent: entered=%ds page=%ds round=%ds wave=%ds spawn=%ds team=%d class=%d alive=%d health=%d items=%s%s %s",
 		id, DropWatch_Since(s_fDropEntered[client], last), DropWatch_Since(s_fDropPage[client], last),
-		DropWatch_Since(s_fDropRound, last), DropWatch_Since(s_fDropWave, last),
-		GetClientTeam(client), view_as<int>(TF2_GetPlayerClass(client)), IsPlayerAlive(client), cvars, scene);
+		DropWatch_Since(s_fDropRound, last), DropWatch_Since(s_fDropWave, last), DropWatch_Since(s_fDropSpawn[client], last),
+		GetClientTeam(client), view_as<int>(TF2_GetPlayerClass(client)), IsPlayerAlive(client), GetClientHealth(client),
+		items, cvars, scene);
+}
+
+/** The item numbers of the player's weapons, "45*,23,0": * is the one in the hands. "-" without weapons. */
+static void DropWatch_Items(int client, char[] items, int maxlen)
+{
+	items[0] = '\0';
+	int held = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	for (int slot = TFWeaponSlot_Primary; slot <= TFWeaponSlot_Item2; slot++)
+	{
+		int weapon = GetPlayerWeaponSlot(client, slot);
+		int item = Titan_GetWeaponIndex(weapon);
+		if (item != -1)
+		{
+			Format(items, maxlen, "%s%s%d%s", items, items[0] == '\0' ? "" : ",", item, weapon == held ? "*" : "");
+		}
+	}
+	if (items[0] == '\0')
+	{
+		strcopy(items, maxlen, "-");
+	}
 }
 
 /** Whole seconds from `start` to `end`, -1 when it never started. */
