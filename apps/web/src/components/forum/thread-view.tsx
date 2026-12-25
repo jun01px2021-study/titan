@@ -42,7 +42,6 @@ import { EmotePicker } from "./emote-picker";
 import { ForumMarkdown } from "./forum-markdown";
 import { NotifyLevelSelect } from "./notify-level";
 import { TagPill } from "./tag-pill";
-import { ThreadAnswer } from "./thread-answer";
 import { ThreadInsightsSlot } from "./thread-insights-slot";
 import { Reactions, Stats } from "./thread-stats";
 import type { ThreadDetail } from "./types";
@@ -60,6 +59,11 @@ export { threadKey } from "./use-thread-actions";
 /* A poll is in the page's HTML; only a thread that has one loads its code. */
 const PollCard = dynamic(() =>
 	import("./poll-card").then((module) => module.PollCard)
+);
+
+/* The same for the answer: most threads have none. */
+const ThreadAnswer = dynamic(() =>
+	import("./thread-answer").then((module) => module.ThreadAnswer)
 );
 
 /* Copy link, View source, Report, Delete (#1415), loaded on the first press. */
