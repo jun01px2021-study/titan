@@ -7,7 +7,9 @@
 //   - Every map: it buffs its builder's team only (2.x also let disguised enemy spies use it).
 //   - MvM maps and x1000 (tf2x1000_enabled 1): amplifier_condition_x1000 (mini-crits) and the Dispenser's
 //     own health, so MvM building upgrades and x1000 health stay. Other maps keep 2.x: crits, 216 health.
-//   - No model on the server (models/buildables/amplifier_test/): it keeps the Dispenser model.
+//   - No model on the server (models/buildables/amplifier_test/): it keeps the Dispenser model. The same while
+//     somebody here plays without Titan Launcher: its 74 files are not in the download list any more, a new player
+//     waited for them on every server (titantf/titan#1690). The ring and the glow show what it is.
 //   - Dropped: natives, Repair Node, donor-only, translations (English text here), random chance, Wrangler
 //     mini-crits, the Frontier Justice revenge crits; the buff runs out on its own (1.1 s, renewed each second).
 // Map configs load it: hub map-cfg/load_base.cfg (x1000), freakfortress/vsh_.cfg, chill/trade_.cfg,
@@ -21,16 +23,17 @@
 #include <titan/common/tag>
 #undef REQUIRE_PLUGIN
 #undef REQUIRE_EXTENSIONS
-#include <titan/api> // optional: the setting amplifier
+#include <titan/api> // optional: the setting amplifier, who has Titan Launcher
 #define REQUIRE_PLUGIN
 #define REQUIRE_EXTENSIONS
+#include <titan/common/launcher-files>
 
 #define MODEL_MDL  "models/buildables/amplifier_test/amplifier.mdl"
-#define MODEL      "models/buildables/amplifier_test/amplifier"
+#define STOCK_MDL  "models/buildables/dispenser_light.mdl"
+#define STOCK_NEW  "models/buildables/dispenser.mdl"   // while it is being built
 #define GIBS       "models/buildables/amplifier_test/gibs/amp_gib"
-#define MATERIALS  "materials/models/buildables/amplifier_test/amplifier"
 #define MAX_EDICTS 2048
-#define AMP_VERSION "2.8"
+#define AMP_VERSION "2.9"
 #define DEADRINGER 32
 
 public Plugin myinfo =
@@ -42,8 +45,6 @@ public Plugin myinfo =
 	url         = "https://titan.tf"
 };
 
-char MODEL_EXT[][] = {".mdl", ".dx80.vtx", ".dx90.vtx", ".sw.vtx", ".vvd", ".phy"};
-char SKINS[][] = {"", "_blue", "_anim", "_anim_blue", "_anim2", "_anim2_blue", "_holo", "_holo_blue", "_bolt", "_radar"};
 char BUILDINGS[][] = {"Dispenser", "Amplifier"};
 char TELEPORTED[][] = {"teleported_red", "teleported_blue"};   // by TeamSkin
 char GLOW[][] = {"soldierbuff_red_buffed", "soldierbuff_blue_buffed"};
@@ -123,7 +124,7 @@ public void OnMapStart()
 	g_bModel = FileExists(MODEL_MDL, true);
 	if (g_bModel)
 	{
-		AddDownloads();
+		PrecacheModels();
 	}
 	g_bLogged = false;
 	float every = g_cvAnnounce.FloatValue;
@@ -220,17 +221,45 @@ public void OnBuilt(Event event, const char[] name, bool dontBroadcast)
 		g_hAmps.Push(ref);
 	}
 	SetEntProp(ent, Prop_Send, "m_bDisabled", 1);
-	if (g_bModel)
-	{
-		SetEntityModel(ent, MODEL_MDL);
-		SetEntProp(ent, Prop_Send, "m_nSkin", TeamSkin(ent) + 2);
-	}
+	Look(ent);
 	CreateTimer(0.2, Timer_Finish, ref, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
 int TeamSkin(int ent)
 {
 	return GetEntProp(ent, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Blue) ? 1 : 0;
+}
+
+// Its own model while everybody here has the files, else the Dispenser's (#1690). The game may reset the model too
+// (an x1000 wrench hit), and players come and go: looked at every second.
+void Look(int amp)
+{
+	if (!g_bModel)
+	{
+		return;
+	}
+	bool building = GetEntProp(amp, Prop_Send, "m_bBuilding") != 0;
+	char model[PLATFORM_MAX_PATH];
+	GetEntPropString(amp, Prop_Data, "m_ModelName", model, sizeof(model));
+	bool own = StrEqual(model, MODEL_MDL);
+	int skin = TeamSkin(amp);
+	if (Titan_AllHaveLauncherFiles())
+	{
+		if (!own)
+		{
+			SetEntityModel(amp, MODEL_MDL);
+		}
+		skin += building ? 2 : 0;
+	}
+	else if (own)
+	{
+		SetEntityModel(amp, building ? STOCK_NEW : STOCK_MDL);
+	}
+	else
+	{
+		return;
+	}
+	SetEntProp(amp, Prop_Send, "m_nSkin", skin);
 }
 
 // Built: the Amplifier turns on. Only m_bBuilding tells: MvM finishes a carried building, and any building
@@ -256,11 +285,7 @@ public Action Timer_Finish(Handle timer, int ref)
 	{
 		LogMessage("Amplifier %d works again after a carry", ent);
 	}
-	if (g_bModel)
-	{
-		SetEntityModel(ent, MODEL_MDL);
-		SetEntProp(ent, Prop_Send, "m_nSkin", TeamSkin(ent));
-	}
+	Look(ent);
 	int health = g_cvHealth.IntValue;
 	if (!Tuned() && health > 0)
 	{
@@ -292,9 +317,13 @@ public Action Timer_Amps(Handle timer)
 			{
 				g_hAmps.Erase(i);
 			}
-			else if (g_bOn[amp] && GetEntProp(amp, Prop_Send, "m_bHasSapper") == 0 && GetEntProp(amp, Prop_Send, "m_bCarried") == 0)
+			else if (GetEntProp(amp, Prop_Send, "m_bCarried") == 0)
 			{
-				RunAmp(amp, cond, mvm);
+				Look(amp);
+				if (g_bOn[amp] && GetEntProp(amp, Prop_Send, "m_bHasSapper") == 0)
+				{
+					RunAmp(amp, cond, mvm);
+				}
 			}
 		}
 	}
@@ -376,7 +405,7 @@ void LevelOne(int amp)
 	}
 }
 
-// The game may upgrade it or reset its model (an x1000 wrench hit): it stays a level 1 Amplifier.
+// The game may upgrade it (an x1000 wrench hit): it stays a level 1 Amplifier.
 void KeepAmp(int amp)
 {
 	if (GetEntProp(amp, Prop_Send, "m_bDisabled") == 0)
@@ -384,16 +413,6 @@ void KeepAmp(int amp)
 		SetEntProp(amp, Prop_Send, "m_bDisabled", 1);
 	}
 	LevelOne(amp);
-	if (g_bModel)
-	{
-		char model[PLATFORM_MAX_PATH];
-		GetEntPropString(amp, Prop_Data, "m_ModelName", model, sizeof(model));
-		if (!StrEqual(model, MODEL_MDL))
-		{
-			SetEntityModel(amp, MODEL_MDL);
-			SetEntProp(amp, Prop_Send, "m_nSkin", TeamSkin(amp));
-		}
-	}
 }
 
 // 1.1 s, renewed each second: it runs out on its own, so a Buff Banner or crit candy is never taken away.

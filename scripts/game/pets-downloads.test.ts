@@ -48,7 +48,15 @@ describe("pets_tf2 custom pet files (#48)", () => {
 		}
 	});
 
-	test("the files are added each map, and pets the server has no model for are not offered", () => {
+	test("the files are added while a seal was out here lately (#1690)", () => {
+		expect(PLUGIN).toContain('g_SealsOffered = UsedLately("seal");');
+		expect(PLUGIN).toContain("if (g_SealsOffered && FileExists(");
+		expect(read("game/server/plugins/pets_tf2/pet.sp")).toContain(
+			'UsedLately_Mark("seal");'
+		);
+	});
+
+	test("the files are added, and pets the server has no model for are not offered", () => {
 		expect(PLUGIN).toContain("AddFileToDownloadsTable(g_CustomFiles[i]);");
 		expect(PLUGIN).toContain("!g_Pet[type].missing");
 		expect(read("game/server/plugins/pets_tf2/config.sp")).toContain(

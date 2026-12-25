@@ -17,7 +17,8 @@ their popfiles name only stock models, sounds and icons. The other 19 (batch 2) 
 icons, models, sounds and upgrade lists: [content.txt](content.txt) lists every such file with its git
 blob hash and source commit, and all of them are on the FastDL (release `content-20261221-potato-memes`).
 The last 2 (Oxidize) play on `mvm_oxidize_rr18`, whose map went up as release `content-20261221-oxidize-rr18`.
-Players download a map's files only when they join that map (`game/server/plugins/map-downloads.sp`).
+Players download only the files of the missions in play on the map they join (`titan-mvm/mission-files-offer.sp`,
+titantf/titan#1690), and that map's upgrade lists (`game/server/plugins/map-downloads.sp`).
 
 | Mission | Map | Written by |
 |---|---|---|

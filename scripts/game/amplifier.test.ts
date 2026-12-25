@@ -35,6 +35,19 @@ describe("Amplifier", () => {
 		expect(body("void KeepAmp(")).toContain("LevelOne(amp);");
 	});
 
+	test("no join waits for its model: only players who have the files see it (#1690)", () => {
+		expect(source + read("Amplifier", "content.sp")).not.toContain(
+			"AddFileToDownloadsTable"
+		);
+		const look = body("void Look(");
+		expect(look).toContain("if (Titan_AllHaveLauncherFiles())");
+		expect(look).toContain("building ? STOCK_NEW : STOCK_MDL");
+		for (const at of ["void OnBuilt(", "Action Timer_Finish("]) {
+			expect(body(`public ${at}`)).toContain("Look(ent);");
+		}
+		expect(body("public Action Timer_Amps(")).toContain("Look(amp);");
+	});
+
 	test("the choice of !amp follows the account (#1828)", () => {
 		expect(account).toContain('#define AMP_SETTING "amplifier"');
 		const pick = body("public int Panel_Choice(", menu);

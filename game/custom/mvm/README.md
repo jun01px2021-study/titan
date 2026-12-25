@@ -175,8 +175,9 @@ AGPL-3.0 licence. They are removed on request, by opening an issue on titantf/ti
   file they name that is custom on the server (loose in `tf/` or in a `tf/custom/` folder), with a model's
   parts and materials and a material's textures, and precaches the models and sounds (titantf/titan#890).
   The download list gets the files of the mission that the map starts with and of those somebody switched to
-  on that server in the last 14 days (`mission-files-offer.sp`, titantf/titan#1690); a switch to another one
-  adds its files for everyone who joins later. The server log names the count and one example of files a mission names that the
+  on that server in the last 14 days, up to 60 files together (`mission-files-offer.sp`, titantf/titan#1690); a
+  switch to another one adds its files for everyone who joins later. A map does not start by chance with a mission
+  that brings more than 60 files of its own, unless all of its missions do; players can still switch to it. The server log names the count and one example of files a mission names that the
   server does not have. Players without the `mode-mvm` pack fetch them from the FastDL, if it has them.
 - `scripts/soundscapes_*.txt`: the soundscapes of episodes 10 and 10b, installed into `tf/scripts/`.
 - `map-cfg/` (with `TITAN_GAMEMODES=mvm`): x1000 on by default, off on Machine Attacks maps, which

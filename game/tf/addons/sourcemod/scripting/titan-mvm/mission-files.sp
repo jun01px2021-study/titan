@@ -6,9 +6,11 @@
 // tf/custom (stock files and files packed in the map are left alone). Those files, and what they
 // need (a model's .vvd/.vtx/.phy and materials, a material's textures), are looked up, and the
 // models, sounds and particles are precached. The files of the mission this map starts with and of
-// those players switch to here go in the download list (mission-files-offer.sp, #1690).
+// those players switch to here go in the download list (mission-files-offer.sp, #1690). The same search counts what
+// a mission would add to that list (MissionFiles_Weigh), so a map can start with one that brings little.
 
 #include "mission-files-offer.sp"
+#include "mission-files-stock.sp"
 
 #define MISSION_FILES_LINE 2048
 // Entries of a precache or download table left free for the game and the other plugins.
@@ -23,6 +25,8 @@ int g_iMissionFilesDownloads;
 /** The files found now go in the download list; the others are counted in g_iMissionFilesLater. */
 bool g_bMissionFilesOffer;
 int g_iMissionFilesLater;
+/** Only counts the files that a mission would put in the download list: nothing is offered or precached. */
+bool g_bMissionFilesCount;
 int g_iMissionFilesModels;
 int g_iMissionFilesSounds;
 int g_iMissionFilesMissing;
@@ -37,8 +41,8 @@ void MissionFiles_OnMapStart()
 	{
 		return;
 	}
+	MissionOffer_OnMapStart(popfiles);
 	MissionFiles_Reset();
-	MissionOffer_OnMapStart();
 	char name[PLATFORM_MAX_PATH];
 	ArrayList rest = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
 	g_bMissionFilesOffer = true;
@@ -88,6 +92,34 @@ void MissionFiles_AddMission(const char[] popfile)
 	MissionFiles_Work(0);
 	delete g_hMissionFilesSeen;
 	delete g_hMissionFilesQueue;
+}
+
+/** How many files of its own a mission would put in the download list. Remembered: the search reads every one. */
+int MissionFiles_Weigh(const char[] popfile)
+{
+	static StringMap weights;
+	if (weights == null)
+	{
+		weights = new StringMap();
+	}
+	char key[PLATFORM_MAX_PATH];
+	strcopy(key, sizeof(key), popfile);
+	Mission_Lower(key);
+	int files;
+	if (weights.GetValue(key, files))
+	{
+		return files;
+	}
+	MissionFiles_Reset();
+	g_bMissionFilesCount = true;
+	MissionFiles_QueueMission(popfile);
+	MissionFiles_Work(0);
+	g_bMissionFilesCount = false;
+	files = g_iMissionFilesDownloads;
+	weights.SetValue(key, files);
+	delete g_hMissionFilesSeen;
+	delete g_hMissionFilesQueue;
+	return files;
 }
 
 void MissionFiles_QueueMission(const char[] popfile)
@@ -169,6 +201,10 @@ void MissionFiles_Process(const char[] entry)
 		MissionFiles_ReadPopfile(path);
 		return;
 	}
+	if (MissionFiles_IsStockPicture(path))
+	{
+		return;
+	}
 	char disk[PLATFORM_MAX_PATH], name[PLATFORM_MAX_PATH];
 	int found = MissionFiles_Find(path, disk, name);
 	if (found == -1 && !quiet)
@@ -192,7 +228,7 @@ void MissionFiles_Process(const char[] entry)
 	{
 		MissionFiles_Sound(name);
 	}
-	else if (MissionFiles_EndsWith(name, ".pcf"))
+	else if (MissionFiles_EndsWith(name, ".pcf") && !g_bMissionFilesCount)
 	{
 		PrecacheGeneric(name, true);
 	}

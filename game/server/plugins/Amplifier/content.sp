@@ -1,27 +1,13 @@
-// Amplifier content (included by ../Amplifier.sp): the model's downloads, particles and the line that
+// Amplifier content (included by ../Amplifier.sp): the models, particles and the line that
 // shows the plugin running on a map.
 
-void AddDownloads()
+// Not in the download list: only players who have the files see them (Look, #1690).
+void PrecacheModels()
 {
 	char path[PLATFORM_MAX_PATH];
-	for (int i = 0; i < sizeof(MODEL_EXT); i++)
-	{
-		FormatEx(path, sizeof(path), "%s%s", MODEL, MODEL_EXT[i]);
-		Download(path);
-		for (int g = 1; g <= 8; g++)
-		{
-			FormatEx(path, sizeof(path), "%s%d%s", GIBS, g, MODEL_EXT[i]);
-			Download(path);
-		}
-	}
-	for (int i = 0; i < sizeof(SKINS); i++)
-	{
-		FormatEx(path, sizeof(path), "%s%s.vmt", MATERIALS, SKINS[i]);
-		Download(path);
-		FormatEx(path, sizeof(path), "%s%s.vtf", MATERIALS, SKINS[i]);
-		Download(path);
-	}
 	PrecacheModel(MODEL_MDL, true);
+	PrecacheModel(STOCK_MDL, true);
+	PrecacheModel(STOCK_NEW, true);
 	for (int g = 1; g <= 8; g++)
 	{
 		FormatEx(path, sizeof(path), "%s%d.mdl", GIBS, g);
@@ -29,14 +15,6 @@ void AddDownloads()
 		{
 			PrecacheModel(path, true);
 		}
-	}
-}
-
-void Download(const char[] path)
-{
-	if (FileExists(path, true))
-	{
-		AddFileToDownloadsTable(path);
 	}
 }
 

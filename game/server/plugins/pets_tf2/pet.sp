@@ -10,6 +10,19 @@
 
 static bool g_PetHidden[MAXPLAYERS + 1];
 
+/** A seal is out: the next maps have its files in the download table. The first owner hears it when this one has not (#1690). */
+static void Seal_Used(int client, int type)
+{
+	if (StrContains(g_Pet[type].model, "models/props_selbyen/seal") != 0)
+		return;
+	UsedLately_Mark("seal");
+	if (!g_SealsOffered)
+	{
+		g_SealsOffered = true;
+		PrintToChat(client, TITAN_TAG ... "If you can't see your Seal, you will from the next map on: your game downloads it then.");
+	}
+}
+
 /** Puts the player's pet beside them. `quiet`: it was only away for a while, so no puff, no sound and no hello. */
 void SpawnPet(int client, bool quiet = false)
 {
@@ -37,6 +50,7 @@ void SpawnPet(int client, bool quiet = false)
 	if (pet == -1)
 		return;
 	g_PetRef[client] = EntIndexToEntRef(pet);
+	Seal_Used(client, type);
 	g_State[client] = STATE_NONE;
 	PetLook(client, type, pet);
 	if (!g_Walk[client])

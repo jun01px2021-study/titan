@@ -10,6 +10,8 @@ const SCRIPTING = join(
 	"..",
 	"game/tf/addons/sourcemod/scripting"
 );
+/** The chunks of the list of names: each starts with a space. */
+const STOCK_NAMES = /^\t(?:\.\.\. )?"( [^"%]+)"/gm;
 const read = (rel: string) =>
 	readFileSync(join(SCRIPTING, rel), "utf8").replaceAll("\r\n", "\n");
 
@@ -58,6 +60,47 @@ describe("precache table room (#1579)", () => {
 		const plugin = read("titan-mvm.sp");
 		expect(plugin.indexOf("\tMission_LoadRandom();")).toBeLessThan(
 			plugin.indexOf("\tMissionFiles_OnMapStart();")
+		);
+	});
+
+	test("a map does not start by chance with a mission of many files (#1690)", () => {
+		const random = read("titan-mvm/mission.sp");
+		const light = random.indexOf(
+			"if (wanted == -1)\n\t{\n\t\tMissionOffer_Lighten(list, popfile, sizeof(popfile));"
+		);
+		expect(light).toBeGreaterThan(-1);
+		expect(light).toBeLessThan(random.indexOf("MissionOffer_Picked(popfile);"));
+		// Counting a mission's files neither offers nor precaches one.
+		const assets = read("titan-mvm/mission-files-assets.sp");
+		expect(assets).toContain(
+			"if (g_bMissionFilesCount)\n\t{\n\t\tg_iMissionFilesDownloads++;\n\t\treturn;"
+		);
+		expect(assets).toContain(
+			'if (g_bMissionFilesCount || !MissionFiles_Room("soundprecache"'
+		);
+		expect(assets).toContain(
+			'if (!g_bMissionFilesCount && MissionFiles_Room("modelprecache"'
+		);
+		expect(read("titan-mvm/mission-files.sp")).toContain(
+			'MissionFiles_EndsWith(name, ".pcf") && !g_bMissionFilesCount'
+		);
+	});
+
+	test("the robot pictures TF2 has are not downloads (#1690)", () => {
+		const stock = read("titan-mvm/mission-files-stock.sp");
+		const names = [...stock.matchAll(STOCK_NAMES)]
+			.flatMap((m) => (m[1] ?? "").split(" "))
+			.filter(Boolean);
+		expect(names).toHaveLength(90);
+		expect(new Set(names).size).toBe(90);
+		// The first name of a line follows the last of the line before.
+		expect(stock).toContain('" critical demo ');
+		expect(stock).toContain(' teleporter ";');
+		const files = read("titan-mvm/mission-files.sp");
+		expect(
+			files.indexOf("if (MissionFiles_IsStockPicture(path))")
+		).toBeLessThan(
+			files.indexOf("int found = MissionFiles_Find(path, disk, name);")
 		);
 	});
 });

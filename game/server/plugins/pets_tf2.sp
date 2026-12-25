@@ -12,7 +12,8 @@
 //     precached"); pets.cfg was read again for every pet; the sound timer kept a client index.
 //   - #48: the Seals (pets 1-8) use models/props_selbyen/seal*.mdl, which is not in TF2's own files (it comes
 //     with pd_selbyen) and pets.cfg's Downloads was empty, so players never got it and could not see their seal.
-//     The seal files are put in the download table on every map (FastDL serves them). A pet whose model the
+//     The seal files are put in the download table (FastDL serves them) of each map while a seal was out here in the
+//     last 14 days (#1690: a new player waits for every file of that table). A pet whose model the
 //     server does not have at all is left out of the menu and not spawned. A pet that could not spawn because
 //     the server was short of edicts is tried again every few seconds instead of waiting for the next life.
 //   - #1378: with the CBaseNPC extension and a nav mesh, ground pets walk to their owner on the nav mesh as
@@ -63,6 +64,7 @@
 #include <titan/common/particle>
 #include <titan/common/worldtext>
 #include <titan/common/utf8>
+#include <titan/common/used-lately>
 #include <titan/menu>
 #include <titan/rolemenu>
 #undef REQUIRE_PLUGIN
@@ -174,6 +176,8 @@ char g_CustomFiles[][] = {
 	"materials/models/props_selbyen/seal_whiskers.vtf",
 };
 
+bool g_SealsOffered; // they are in the download table of this map, or the first owner knows that they are not
+
 PetInfo g_Pet[MAX_PETS + 1];
 int g_PetCount;
 int g_ActsWrong; // models the server does not have and unknown words of the acts in pets.cfg
@@ -225,6 +229,7 @@ public void OnPluginStart()
 	g_cHappiness = new Cookie("sm_pets_happiness", "", CookieAccess_Private);
 	g_cSkin = new Cookie("sm_pets_skin", "", CookieAccess_Private);
 
+	UsedLately_Load("pets");
 	g_Text = new StringMap();
 	CreateTimer(GetRandomFloat(28.0, 45.0), Timer_Mood, _, TIMER_REPEAT);
 	CreateTimer(3.0, Timer_Missing, _, TIMER_REPEAT);
@@ -261,9 +266,10 @@ public void OnMapStart()
 
 	// Without these in the download table players have no seal model and see nothing (#48).
 	int added = 0;
+	g_SealsOffered = UsedLately("seal");
 	for (int i = 0; i < sizeof g_CustomFiles; i++)
 	{
-		if (FileExists(g_CustomFiles[i], true))
+		if (g_SealsOffered && FileExists(g_CustomFiles[i], true))
 		{
 			AddFileToDownloadsTable(g_CustomFiles[i]);
 			added++;

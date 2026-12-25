@@ -1,19 +1,29 @@
 // titan-mvm: which missions' files a first join downloads (titantf/titan#1690). TF2 fetches the files of a join
 // one by one, and a map can have 60 missions with 1,000 custom files between them, while 6 of 7 rounds of a map play
 // one mission only. So the download list gets the files of the mission this map starts with, and those of the
-// missions somebody switched to here in the last OFFER_DAYS days. mission-files.sp still precaches for all of them.
+// missions somebody switched to here in the last OFFER_DAYS days, while they bring OFFER_MOST files at most together.
+// mission-files.sp still precaches for all of them.
+//
+// Half of the missions bring 10 files or fewer, but one in twenty more than 200, a wait of a minute for a new player.
+// So a map does not start by chance with a mission of more than OFFER_MOST files. Players can still switch to it.
 //
 // After a switch to another mission its files go in the list at once, for everyone who joins from then on. Players
 // who are here already and do not have Titan Launcher are told how to get them. The missions switched to are kept in
 // OFFER_FILE without player data, "<unix time> <mission>" per line.
 //
-// Log line (grep "mission files:"):
+// Log lines (grep "mission files:"):
+//   mission files: <mission> brings <n> files of its own, so this map starts with <mission> (<n> files)
 //   mission files: a switch to <mission> put <n> more files in the download list
 
+#include <titan/common/launcher-files>
 #include "mission-files-offer-pure.sp"
 
 #define OFFER_FILE "data/titan-mission-switches.txt"
 #define OFFER_LOOK 2.0
+/** The most files of its own a mission brings to be started by chance. */
+#define OFFER_MOST 60
+/** Missions looked at for that; on a few maps every mission brings more. */
+#define OFFER_TRIES 12
 /** TF2 starts a map with the map's own mission, before ours loads (mission-wait.sp): not a switch until then. */
 #define OFFER_SETTLE 30.0
 
@@ -30,8 +40,37 @@ void MissionOffer_Picked(const char[] popfile)
 	strcopy(s_sOfferPicked, sizeof(s_sOfferPicked), popfile);
 }
 
-/** Before the files of this map's missions are looked up. */
-void MissionOffer_OnMapStart()
+/** Puts a lighter mission of the map in `popfile`, a mission picked by chance, when that brings too many files. */
+void MissionOffer_Lighten(ArrayList popfiles, char[] popfile, int maxlen)
+{
+	int files = MissionFiles_Weigh(popfile);
+	if (files <= OFFER_MOST)
+	{
+		return;
+	}
+	char heavy[PLATFORM_MAX_PATH], name[PLATFORM_MAX_PATH];
+	strcopy(heavy, sizeof(heavy), popfile);
+	int least = files;
+	ArrayList left = popfiles.Clone();
+	left.Erase(Mission_FindName(left, heavy));
+	for (int i = 1; i < OFFER_TRIES && left.Length > 0 && least > OFFER_MOST; i++)
+	{
+		int at = Pool_Pick(left);
+		left.GetString(at, name, sizeof(name));
+		left.Erase(at);
+		int weight = MissionFiles_Weigh(name);
+		if (weight < least)
+		{
+			least = weight;
+			strcopy(popfile, maxlen, name);
+		}
+	}
+	delete left;
+	LogMessage("mission files: %s brings %d files of its own, so this map starts with %s (%d files)", heavy, files, popfile, least);
+}
+
+/** Before the files of this map's missions are looked up: which missions' files go in the download list. */
+void MissionOffer_OnMapStart(ArrayList popfiles)
 {
 	if (s_OfferSwitched == null)
 	{
@@ -40,6 +79,32 @@ void MissionOffer_OnMapStart()
 	}
 	s_OfferListed.Clear();
 	s_sOfferLast[0] = '\0';
+	char name[PLATFORM_MAX_PATH], key[PLATFORM_MAX_PATH];
+	int room = OFFER_MOST;
+	if (s_sOfferPicked[0] != '\0')
+	{
+		strcopy(key, sizeof(key), s_sOfferPicked);
+		Mission_Lower(key);
+		s_OfferListed.SetValue(key, true);
+		room -= MissionFiles_Weigh(s_sOfferPicked);
+	}
+	int at;
+	for (int i = 0; i < popfiles.Length && room > 0; i++)
+	{
+		popfiles.GetString(i, name, sizeof(name));
+		strcopy(key, sizeof(key), name);
+		Mission_Lower(key);
+		if (MissionOffer_Wants(key) || !s_OfferSwitched.GetValue(key, at) || GetTime() - at >= OFFER_DAYS * 86400)
+		{
+			continue;
+		}
+		int weight = MissionFiles_Weigh(name);
+		if (weight <= room)
+		{
+			s_OfferListed.SetValue(key, true);
+			room -= weight;
+		}
+	}
 	CreateTimer(OFFER_LOOK, MissionOffer_Look, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -49,14 +114,8 @@ bool MissionOffer_Wants(const char[] popfile)
 	char key[PLATFORM_MAX_PATH];
 	strcopy(key, sizeof(key), popfile);
 	Mission_Lower(key);
-	int at;
-	bool wants = StrEqual(popfile, s_sOfferPicked, false)
-		|| (s_OfferSwitched.GetValue(key, at) && GetTime() - at < OFFER_DAYS * 86400);
-	if (wants)
-	{
-		s_OfferListed.SetValue(key, true);
-	}
-	return wants;
+	bool listed;
+	return s_OfferListed.GetValue(key, listed);
 }
 
 public Action MissionOffer_Look(Handle timer)
@@ -109,19 +168,11 @@ static void MissionOffer_Add(const char[] popfile)
 	}
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (Mvm_IsHuman(i) && !MissionOffer_HasPack(i))
+		if (Mvm_IsHuman(i) && !Titan_HasLauncherFiles(i))
 		{
 			Titan_PrintToChat(i, "This mission has its own robot pictures or sounds. If you miss some, reconnect to download them.");
 		}
 	}
-}
-
-/** The player's Titan Launcher keeps our files up to date (titan-server/packwarn.sp). */
-static bool MissionOffer_HasPack(int client)
-{
-	int core = 0;
-	return g_bApi && GetFeatureStatus(FeatureType_Native, "TitanAPI_GetSetting") == FeatureStatus_Available
-		&& TitanAPI_GetSetting(client, "contentCore", core) && core != 0;
 }
 
 static void MissionOffer_Read()

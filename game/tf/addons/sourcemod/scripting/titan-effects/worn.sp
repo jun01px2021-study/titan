@@ -16,9 +16,9 @@
 // number of kinds, is filled once from the loadouts this server has saved
 // (TitanAPI_ReadSavedItems).
 //
-// Clients fetch the files from sv_downloadurl, which serves the whole pack; the
-// server needs no copy (as g_FastDlSounds in voice.sp). The log line counts
-// those it lacks. OnConfigsExecuted runs after every plugin's OnMapStart, so
+// Clients fetch the files from sv_downloadurl. This server has a copy of each,
+// but for g_FastDlSounds in voice.sp; one it lacks is on no host, so nobody has to
+// ask for it: it is left out, and the log line counts it. OnConfigsExecuted runs after every plugin's OnMapStart, so
 // the default list is in the table already and a file on it is not counted twice.
 
 #define WORN_FILE "data/titan-worn-content.txt"
@@ -221,16 +221,19 @@ static int Worn_OfferFirst(ArrayList waiting, int room, int &missing)
 	for (int i = 0; i < waiting.Length && added < room; i++)
 	{
 		waiting.GetArray(i, file);
+		if (!Titan_ServerHasFile(file.path) && !Voice_IsFastDl(file.path))
+		{
+			missing++;
+			continue;
+		}
 		if (!Worn_Offer(file.path))
 		{
 			break;
 		}
 		added++;
-		missing += Titan_ServerHasFile(file.path) ? 0 : 1;
-		if (WornPure_Texture(file.path, texture, sizeof(texture)) && Worn_Offer(texture))
+		if (WornPure_Texture(file.path, texture, sizeof(texture)) && Titan_ServerHasFile(texture) && Worn_Offer(texture))
 		{
 			added++;
-			missing += Titan_ServerHasFile(texture) ? 0 : 1;
 		}
 	}
 	return added;
@@ -281,7 +284,7 @@ void Worn_OnConfigsExecuted()
 	int room = WornPure_Room(table == INVALID_STRING_TABLE ? 0 : GetStringTableNumStrings(table));
 	int added = Worn_OfferFirst(waiting, room, missing);
 	delete waiting;
-	LogMessage("content-worn: %d of %d files worn here in the last %d days in the downloads table, %d of them added now (%d not on this server, players get them from FastDL), room for %d, %d voice lines rest today; %d files in the whole table",
+	LogMessage("content-worn: %d of %d files worn here in the last %d days in the downloads table, %d of them added now (%d left out: on no server), room for %d, %d voice lines rest today; %d files in the whole table",
 		listed + added, s_WornFiles.Size, WORN_DAYS, added, missing, room, resting,
 		table == INVALID_STRING_TABLE ? 0 : GetStringTableNumStrings(table));
 }

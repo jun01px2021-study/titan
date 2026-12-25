@@ -34,6 +34,11 @@ bool MissionFiles_Room(const char[] table, const char[] entry)
 
 void MissionFiles_Download(const char[] name)
 {
+	if (g_bMissionFilesCount)
+	{
+		g_iMissionFilesDownloads++;
+		return;
+	}
 	if (!g_bMissionFilesOffer)
 	{
 		g_iMissionFilesLater++;
@@ -50,7 +55,7 @@ void MissionFiles_Download(const char[] name)
 void MissionFiles_Sound(const char[] name)
 {
 	// The game names a sound without the leading "sound/".
-	if (!MissionFiles_Room("soundprecache", name[6]))
+	if (g_bMissionFilesCount || !MissionFiles_Room("soundprecache", name[6]))
 	{
 		return;
 	}
@@ -60,7 +65,7 @@ void MissionFiles_Sound(const char[] name)
 
 void MissionFiles_Model(const char[] name, const char[] disk)
 {
-	if (MissionFiles_Room("modelprecache", name))
+	if (!g_bMissionFilesCount && MissionFiles_Room("modelprecache", name))
 	{
 		PrecacheModel(name, true);
 		g_iMissionFilesModels++;

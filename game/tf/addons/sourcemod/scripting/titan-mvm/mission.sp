@@ -354,6 +354,10 @@ void Mission_LoadRandom()
 	char popfile[PLATFORM_MAX_PATH];
 	int wanted = Challenge_MissionIn(list);
 	list.GetString(wanted == -1 ? Pool_Pick(list) : wanted, popfile, sizeof(popfile));
+	if (wanted == -1)
+	{
+		MissionOffer_Lighten(list, popfile, sizeof(popfile));
+	}
 	MissionOffer_Picked(popfile);
 	Mission_Load(popfile);
 }

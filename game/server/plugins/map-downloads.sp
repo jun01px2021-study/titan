@@ -1,6 +1,8 @@
-// map-downloads: per-map client downloads for MvM missions that bring their own icons, models, sounds and upgrade
-// lists (titantf/titan#962). At every map start it adds the files listed for the current map to the downloads
-// table, so players fetch them from the FastDL (sv_downloadurl) when they join that map, and only that map.
+// map-downloads: per-map client downloads for MvM missions that bring their own upgrade lists (titantf/titan#962).
+// At every map start it adds the upgrade lists (scripts/...) listed for the current map to the downloads table, so
+// players fetch them from the FastDL (sv_downloadurl) when they join that map, and only that map. The icons, models
+// and sounds on the list are left to titan-mvm: it finds them in the popfiles by itself, and offers only those of the
+// missions in play (mission-files-offer.sp, #1690). This plugin put those of every mission of the map in the table.
 //
 // The list is configs/map-downloads.txt, which game/server/setup-potato-memes.sh writes from
 // game/custom/mvm/potato-memes/content.txt: one file per line, tab separated, the map first and the file last
@@ -39,7 +41,7 @@ public void OnMapStart()
 	GetMapDisplayName(map, map, sizeof(map));
 
 	char line[PLATFORM_MAX_PATH * 3], first[PLATFORM_MAX_PATH], path[PLATFORM_MAX_PATH];
-	int added = 0, missing = 0;
+	int added = 0, missing = 0, others = 0;
 	while (handle.ReadLine(line, sizeof(line)))
 	{
 		TrimString(line);
@@ -63,6 +65,11 @@ public void OnMapStart()
 		{
 			continue;
 		}
+		if (StrContains(path, "scripts/", false) != 0)
+		{
+			others++;
+			continue;
+		}
 		if (FileExists(path, true))
 		{
 			AddFileToDownloadsTable(path);
@@ -74,8 +81,8 @@ public void OnMapStart()
 		}
 	}
 	delete handle;
-	if (added > 0 || missing > 0)
+	if (added > 0 || missing > 0 || others > 0)
 	{
-		LogMessage("%s: %d files added to the downloads table, %d listed but not on the server", map, added, missing);
+		LogMessage("%s: %d upgrade lists added to the downloads table, %d listed but not on the server, %d other files left to titan-mvm", map, added, missing, others);
 	}
 }
