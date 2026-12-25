@@ -129,6 +129,16 @@ export const SAMPLE_SPECS: Record<string, CardSpec> = {
 		player: fixturePlayer({ level: 12, name: "Fixture Reborn", rebirths: 2 }),
 		site: SITE_HOST,
 	},
+	"rank-long-xp": {
+		kind: "rank",
+		player: fixturePlayer({
+			deaths: 38_214,
+			kills: 91_502,
+			name: "Fixture Veteran",
+			score: 999_999_999,
+		}),
+		site: SITE_HOST,
+	},
 	"rank-private": {
 		kind: "rank",
 		player: fixturePlayer({ name: "Fixture Private", private: true }),

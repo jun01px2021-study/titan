@@ -51,11 +51,22 @@ export const TILE_HEIGHT = 82;
 const TILE_GAP = 12;
 const TILE_PAD = 16;
 const TILE_FONT = 24;
-const THIN = /[.,:/ ]/;
+/** Equal tiles shrink their figures to this; after that a long one's tile grows. */
+const TILE_FONT_EQUAL = 14;
+/** Room a tile needs beside its figure: the padding, and 2 px for rounding. */
+const TILE_EDGE = TILE_PAD * 2 + 2;
 
-/** About how wide the display font draws `text`, in font sizes. */
-const textWidth = (text: string) =>
-	[...text].reduce((sum, ch) => sum + (THIN.test(ch) ? 0.32 : 0.7), 0);
+const THIN = /[.,: ]/;
+const WIDE = /[%A-Zmw]/;
+/** How wide the display font draws 0 to 9, in font sizes, rounded up. */
+const DIGITS = [0.76, 0.44, 0.63, 0.67, 0.71, 0.68, 0.71, 0.62, 0.68, 0.71];
+
+function charWidth(ch: string): number {
+	if (THIN.test(ch)) {
+		return 0.25;
+	}
+	return DIGITS[Number(ch)] ?? (WIDE.test(ch) ? 1.12 : 0.76);
+}
 
 /** A figure and the name over it. */
 export interface Figure {
@@ -65,25 +76,37 @@ export interface Figure {
 	value: string;
 }
 
-/** The largest size at which every value of the row fits its tile. */
+/** How wide a figure and its icon are at most, in font sizes. */
+const figureWidth = ({ currency, value }: Figure) =>
+	[...value].reduce((sum, ch) => sum + charWidth(ch), 0) +
+	(currency ? ICON_WIDTH : 0);
+
+/**
+ * The largest size at which every figure of the row fits an equal tile, down
+ * to TILE_FONT_EQUAL. It gets smaller only when the whole row has no room.
+ */
 function tileFont(items: Figure[]): number {
-	const inner =
-		(CONTENT_WIDTH - TILE_GAP * (items.length - 1)) / items.length -
-		TILE_PAD * 2;
-	const widest = Math.max(
-		...items.map((t) => textWidth(t.value) + (t.currency ? ICON_WIDTH : 0)),
-		1
-	);
-	return Math.max(14, Math.min(TILE_FONT, Math.floor(inner / widest)));
+	const room = CONTENT_WIDTH - TILE_GAP * (items.length - 1);
+	const widths = items.map(figureWidth);
+	const total = widths.reduce((sum, width) => sum + width, 1);
+	const equal = (room / items.length - TILE_EDGE) / Math.max(...widths, 1);
+	const all = (room - TILE_EDGE * items.length) / total;
+	const wanted = Math.min(TILE_FONT, Math.max(TILE_FONT_EQUAL, equal));
+	return Math.floor(Math.min(wanted, all));
 }
 
-/** Figures with their names over them, side by side over the whole width. */
+/**
+ * Figures with their names over them, side by side over the whole width. The
+ * tiles are equal; one with a very long figure takes the room it needs, and the
+ * others share the rest equally, so a figure is never cut.
+ */
 export function tiles(items: Figure[]): CardNode {
 	const fontSize = tileFont(items);
 	return h({ gap: TILE_GAP }, ...items.map((t) => tile(t, fontSize)));
 }
 
-function tile({ currency, label: name, value }: Figure, fontSize: number) {
+function tile(figure: Figure, fontSize: number) {
+	const { currency, label: name, value } = figure;
 	return h(
 		{
 			backgroundColor: COLORS.secondary,
@@ -94,7 +117,7 @@ function tile({ currency, label: name, value }: Figure, fontSize: number) {
 			flexGrow: 1,
 			gap: 6,
 			height: TILE_HEIGHT,
-			minWidth: 0,
+			minWidth: Math.ceil(figureWidth(figure) * fontSize) + TILE_EDGE,
 			padding: `14px ${TILE_PAD}px`,
 		},
 		label(name, { fontSize: 12 }),

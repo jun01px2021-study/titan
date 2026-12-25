@@ -8,8 +8,11 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Image } from "bun";
+import satori from "satori";
 
+import { loadFonts } from "../src/cards/fonts";
 import { CARD_WIDTH, type CardSpec, SCALE } from "../src/cards/frame";
+import type { Figure } from "../src/cards/parts";
 import { RANK_CARD_HEIGHT } from "../src/cards/rank-card";
 import { cardKind } from "../src/cards/registry";
 import {
@@ -19,10 +22,12 @@ import {
 } from "../src/cards/render";
 import { createCommands } from "../src/commands";
 import { type Interaction, interactionSchema } from "../src/interaction";
+import { num } from "../src/text";
 import { SAMPLE_SPECS, SITE_HOST, TINY_PNG } from "./card-fixtures";
 import { command, fakeBackend, ID } from "./fixtures";
 import { AVATAR_URL, fixturePlayer } from "./player-fixtures";
 
+const SVG_TEXT_RE = /<text x="([\d.]+)"[^>]*>([^<]*)<\/text>/g;
 const PNG_NAME_RE = /^[a-z-]+\.png$/;
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -86,6 +91,83 @@ describe("rendering", () => {
 		expect(await r.render(structuredClone(spec))).toBe(a);
 		now = 61_000;
 		expect(await r.render(spec)).not.toBe(a);
+	}, 20_000);
+});
+
+/** The words a card really shows, each with its place from the left. */
+async function drawnText(spec: CardSpec) {
+	const kind = cardKind(spec);
+	const node = kind.build(spec, { flag: () => null, image: () => null });
+	const svg = await satori(node as Parameters<typeof satori>[0], {
+		embedFont: false,
+		fonts: await loadFonts([]),
+		height: kind.height(spec),
+		width: CARD_WIDTH,
+	});
+	return [...svg.matchAll(SVG_TEXT_RE)].map((m) => ({
+		text: m[2] ?? "",
+		x: Number(m[1]),
+	}));
+}
+
+/** The card with `value` as every amount in its boxes or its XP column. */
+function withAmount(spec: CardSpec, value: number): CardSpec {
+	if (spec.kind === "rank") {
+		return { ...spec, player: { ...spec.player, score: value } };
+	}
+	if (spec.kind === "leaderboard") {
+		return { ...spec, rows: spec.rows.map((r) => ({ ...r, score: value })) };
+	}
+	const long = (t: Figure) => (t.currency ? { ...t, value: num(value) } : t);
+	return {
+		...spec,
+		blocks: spec.blocks.map((b) =>
+			b.type === "tiles" ? { ...b, items: b.items.map(long) } : b
+		),
+	};
+}
+
+/** How many amounts `withAmount` puts on the card. */
+function amounts(spec: CardSpec): number {
+	if (spec.kind === "rank") {
+		return 1;
+	}
+	if (spec.kind === "leaderboard") {
+		return spec.board === "dodgeball" ? 0 : spec.rows.length;
+	}
+	return spec.blocks
+		.flatMap((b) => (b.type === "tiles" ? b.items : []))
+		.filter((t) => t.currency).length;
+}
+
+describe("long numbers (#2040)", () => {
+	for (const [name, sample] of Object.entries(SAMPLE_SPECS)) {
+		const count = amounts(sample);
+		if (count === 0) {
+			continue;
+		}
+		test(`${name}: nine digits show whole`, async () => {
+			// The second is about the widest number of nine digits.
+			for (const value of [999_999_999, 900_000_000]) {
+				// biome-ignore lint/performance/noAwaitInLoops: one after the other on purpose
+				const words = await drawnText(withAmount(sample, value));
+				const text = words.map((w) => w.text).join("");
+				expect(text.split(num(value)).length - 1).toBe(count);
+			}
+		}, 20_000);
+	}
+
+	test("/rank: the other four boxes keep one width", async () => {
+		const words = await drawnText(SAMPLE_SPECS["rank-long-xp"] as CardSpec);
+		const left = (label: string) =>
+			words.find((w) => w.text.toLowerCase() === label)?.x ?? Number.NaN;
+		const level = left("xp") - left("level");
+		const kills = left("deaths") - left("kills");
+		const deaths = left("kdr") - left("deaths");
+		// Places are whole pixels.
+		expect(Math.abs(level - kills)).toBeLessThanOrEqual(1);
+		expect(Math.abs(deaths - kills)).toBeLessThanOrEqual(1);
+		expect(left("kills") - left("xp")).toBeGreaterThan(kills);
 	}, 20_000);
 });
 
