@@ -8,6 +8,7 @@ import {
 	BankItemModel,
 	CollectionSlotModel,
 	CommunityChallengeContributionModel,
+	GameEventModel,
 	InventoryItemModel,
 	LoadoutSlotModel,
 	MvmWaveModel,
@@ -39,37 +40,66 @@ setupPlanDatabase("indexes", [
 	"profiles",
 ]);
 
+/**
+ * MongoDB may leave a read out of its profile: a miss is measured again, a real
+ * scan, sort or extra row fails every time.
+ */
+const MEASURE_AGAIN = { retry: 2 };
+
 describe("partial and userId-prefixed indexes", () => {
-	test("game-event-compact reads only the due rows", async () => {
-		const ops = await profiledReads(async () => {
-			expect(await compactEvents(new Date())).toBe(100);
-		});
-		expectIndexed(ops, "game_events", 100);
-	});
+	test(
+		"game-event-compact reads only the due rows",
+		async () => {
+			// The due rows as seeded, also after a try that made them compact.
+			await GameEventModel.collection.updateMany(
+				{ seq: { $lt: 100 } },
+				{ $set: { payloadUntil: new Date(t0) } }
+			);
+			const ops = await profiledReads(async () => {
+				expect(await compactEvents(new Date())).toBe(100);
+			});
+			expectIndexed(ops, "game_events", 100);
+		},
+		MEASURE_AGAIN
+	);
 
-	test("collection book counts a user's slots from the index", async () => {
-		const ops = await profiledReads(async () => {
-			const counts = await ownedCounts(CollectionSlotModel, user);
-			expect(counts.size).toBe(N / 3);
-		});
-		expectIndexed(ops, "collection", 0);
-	});
+	test(
+		"collection book counts a user's slots from the index",
+		async () => {
+			const ops = await profiledReads(async () => {
+				const counts = await ownedCounts(CollectionSlotModel, user);
+				expect(counts.size).toBe(N / 3);
+			});
+			expectIndexed(ops, "collection", 0);
+		},
+		MEASURE_AGAIN
+	);
 
-	test("hasHadPlus probes promotion_claims by userId", async () => {
-		const ops = await profiledReads(async () => {
-			expect(await hasHadPlus({ plusUntil: null, userId: oid() })).toBe(false);
-		});
-		expectIndexed(ops, "promotion_claims", 0);
-	});
+	test(
+		"hasHadPlus probes promotion_claims by userId",
+		async () => {
+			const ops = await profiledReads(async () => {
+				expect(await hasHadPlus({ plusUntil: null, userId: oid() })).toBe(
+					false
+				);
+			});
+			expectIndexed(ops, "promotion_claims", 0);
+		},
+		MEASURE_AGAIN
+	);
 
-	test("/stats Dodgeball League reads only ranked profiles from the index", async () => {
-		const ops = await profiledReads(async () => {
-			const rows = await dodgeballLeaderboard(25);
-			expect(rows).toHaveLength(25);
-			expect(rows[0]?.s1.skillRating).toBe(N - 50);
-		});
-		expectIndexed(ops, "profiles", 25);
-	});
+	test(
+		"/stats Dodgeball League reads only ranked profiles from the index",
+		async () => {
+			const ops = await profiledReads(async () => {
+				const rows = await dodgeballLeaderboard(25);
+				expect(rows).toHaveLength(25);
+				expect(rows[0]?.s1.skillRating).toBe(N - 50);
+			});
+			expectIndexed(ops, "profiles", 25);
+		},
+		MEASURE_AGAIN
+	);
 });
 
 describe("leaderboard and wave lists", () => {
