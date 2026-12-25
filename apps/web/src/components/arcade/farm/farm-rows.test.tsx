@@ -7,12 +7,14 @@ import type {
 	FarmState,
 } from "@hype/contracts/farm";
 import { FARM_CROPS } from "@hype/contracts/farm-catalog";
+import type { FarmVisitWater } from "@hype/contracts/farm-world";
 import { isValidElement } from "react";
 
 import {
 	bedRows,
 	canCollectIdle,
 	checkInSeedText,
+	farmFacts,
 	friendRow,
 	friendsNote,
 	idleCropRows,
@@ -22,6 +24,7 @@ import {
 	shopRows,
 	soilRows,
 	startBed,
+	visitWater,
 	weekNote,
 } from "./farm-rows";
 
@@ -265,6 +268,45 @@ describe("friendRow", () => {
 	test("a follow too new to water says from when", () => {
 		const row = friendRow(friend({ eligibleAt: "2026-12-09T12:00:00.000Z" }));
 		expect(row.lockedLabel).toBe("From Dec 9, 2026");
+	});
+});
+
+describe("a visit", () => {
+	const friendly: FarmVisitWater = { eligibleAt: null, wateredToday: false };
+
+	test("a farm in one line", () => {
+		expect(farmFacts({ beds: 5, crops: [1, 2], harvests: 1200 })).toBe(
+			"1,200 harvests, 2 of 5 beds planted"
+		);
+		expect(farmFacts({ beds: 1, crops: [], harvests: 1 })).toBe(
+			"1 harvest, nothing growing"
+		);
+	});
+
+	test("only a friend gets the watering button", () => {
+		expect(visitWater({ crops: [crop()], friend: null })).toBeNull();
+		expect(visitWater({ crops: [crop()], friend: friendly })).toEqual({
+			open: true,
+			text: "Water",
+		});
+	});
+
+	test("a button that cannot be pressed says why", () => {
+		const said = (crops: FarmCropState[], over: Partial<FarmVisitWater> = {}) =>
+			visitWater({ crops, friend: { ...friendly, ...over } });
+		expect(said([])).toEqual({ open: false, text: "Nothing planted" });
+		expect(said([crop()], { wateredToday: true })).toEqual({
+			open: false,
+			text: "Watered today",
+		});
+		expect(said([crop()], { eligibleAt: "2026-12-10T12:00:00.000Z" })).toEqual({
+			open: false,
+			text: "Water from Dec 10, 2026",
+		});
+		expect(said([crop({ need: 0 })])).toEqual({
+			open: false,
+			text: "Nothing to water",
+		});
 	});
 });
 

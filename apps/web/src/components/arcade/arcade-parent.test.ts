@@ -47,6 +47,14 @@ describe("arcade back link", () => {
 		expect(arcadeParent("/arcade/lottery/history")?.label).toBe("Lottery");
 		expect(arcadeParent("/arcade/jackpot/fair")?.label).toBe("Jackpot");
 		expect(arcadeParent("/arcade/giveaways/abc123")?.label).toBe("Giveaways");
+		expect(arcadeParent("/arcade/farm/world")).toEqual({
+			href: "/arcade/farm",
+			label: "Titan Farm",
+		});
+		expect(arcadeParent("/arcade/farm/world/76561198000000001")).toEqual({
+			href: "/arcade/farm/world",
+			label: "Farm world",
+		});
 	});
 
 	test("a new game needs no setup", () => {

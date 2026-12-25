@@ -49,6 +49,12 @@ import { cropState } from "./state";
 export const friendsToday = (plot: Plot, now: Date): number =>
 	plot.friendDay === farmDay(now) ? plot.friendCount : 0;
 
+/** When a friendship is old enough for watering; null once it is. */
+export function wateringFrom(since: Date, now: Date): string | null {
+	const from = since.getTime() + FRIEND_MIN_AGE_MS;
+	return from > now.getTime() ? new Date(from).toISOString() : null;
+}
+
 function friendDto(
 	card: { avatar: string; name: string; steamId: string },
 	plot: Beds | null,
@@ -59,7 +65,6 @@ function friendDto(
 	// The crop a watering goes to first, or the ripe one that waits.
 	const crop = plot ? (thirstyCrops(plot)[0] ?? leadCrop(plot)) : null;
 	const state = plot && crop ? cropState(plot, crop) : null;
-	const eligibleAt = since.getTime() + FRIEND_MIN_AGE_MS;
 	return {
 		avatar: card.avatar,
 		crop: state
@@ -71,8 +76,7 @@ function friendDto(
 					stageName: state.stageName,
 				}
 			: null,
-		eligibleAt:
-			eligibleAt > now.getTime() ? new Date(eligibleAt).toISOString() : null,
+		eligibleAt: wateringFrom(since, now),
 		growing: plot ? cropsOf(plot).length : 0,
 		name: card.name,
 		steamId: card.steamId,

@@ -23,6 +23,7 @@ const NAV_NAMES: ReadonlyMap<string, string> = new Map(
 /** Names for arcade pages the sidebar does not list. */
 const EXTRA_NAMES: Readonly<Record<string, string>> = {
 	climb: "The Climb",
+	world: "Farm world",
 };
 
 const WORD_SPLIT = /[-_]+/;

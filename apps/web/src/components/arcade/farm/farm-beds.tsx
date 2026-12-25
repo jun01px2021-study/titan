@@ -4,8 +4,9 @@
  * The beds of the farm as a row of small buttons over the toolbelt: what
  * grows in each, how far it is and which one the farm shows. The tools work
  * on the bed that is picked here. At the end of the row are the menus of the
- * idle pay and the land (more beds, better soil). Rows are built from the server's answer
- * (farm-rows.tsx); no rule lives here.
+ * idle pay and the land (more beds, better soil); a visitor gets the beds
+ * alone. Rows are built from the server's answer (farm-rows.tsx); no rule
+ * lives here.
  */
 import "./farm-beds.css";
 
@@ -51,12 +52,12 @@ export function FarmBeds({
 }: {
 	beds: readonly FarmBedRow[];
 	/** Idle pay that waits, in words, and whether it can be collected. */
-	idle: { ready: boolean; text: string };
+	idle?: { ready: boolean; text: string };
 	picked: number;
 	/** Open the Idle pay menu. */
-	onIdle: () => void;
+	onIdle?: () => void;
 	/** Open the Land menu. */
-	onLand: () => void;
+	onLand?: () => void;
 	onPick: (bed: number) => void;
 }) {
 	const group = useId();
@@ -109,24 +110,28 @@ export function FarmBeds({
 					</label>
 				))}
 			</fieldset>
-			<button
-				aria-haspopup="dialog"
-				className="tf-beds-tool"
-				data-ready={idle.ready ? "" : undefined}
-				onClick={onIdle}
-				type="button"
-			>
-				<span>Idle pay</span>
-				<span className="tabular-nums">{idle.text}</span>
-			</button>
-			<button
-				aria-haspopup="dialog"
-				className="tf-beds-tool"
-				onClick={onLand}
-				type="button"
-			>
-				Land
-			</button>
+			{idle ? (
+				<button
+					aria-haspopup="dialog"
+					className="tf-beds-tool"
+					data-ready={idle.ready ? "" : undefined}
+					onClick={onIdle}
+					type="button"
+				>
+					<span>Idle pay</span>
+					<span className="tabular-nums">{idle.text}</span>
+				</button>
+			) : null}
+			{onLand ? (
+				<button
+					aria-haspopup="dialog"
+					className="tf-beds-tool"
+					onClick={onLand}
+					type="button"
+				>
+					Land
+				</button>
+			) : null}
 		</div>
 	);
 }

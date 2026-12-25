@@ -9,6 +9,7 @@ import {
 	FARM_IDLE_CROPS,
 } from "@hype/contracts/farm-idle";
 import { farmSoil, nextSoil } from "@hype/contracts/farm-land";
+import type { FarmVisit, FarmWorldEntry } from "@hype/contracts/farm-world";
 
 import { UserChip } from "@/components/casino/user-chip";
 import {
@@ -25,7 +26,9 @@ import type { FarmPlotForSale, FarmSoilRow } from "./farm-sheets-land";
 import type { FarmFriendRow } from "./farm-sheets-social";
 
 /** One row a bed, from 1, with the crop that grows in it. */
-export function bedRows(farm: FarmState): FarmBedRow[] {
+export function bedRows(
+	farm: Pick<FarmState, "beds" | "crops" | "soils">
+): FarmBedRow[] {
 	return Array.from({ length: farm.beds }, (_, i) => {
 		const bed = i + 1;
 		const crop = farm.crops.find((c) => c.bed === bed);
@@ -42,7 +45,54 @@ export function bedRows(farm: FarmState): FarmBedRow[] {
 }
 
 /** The bed the farm opens on: the first ripe crop, else the first crop, else bed 1. */
-export const startBed = (farm: FarmState): number => farm.crop?.bed ?? 1;
+export const startBed = (farm: Pick<FarmState, "crop">): number =>
+	farm.crop?.bed ?? 1;
+
+/** A farm of the farm world in one line: its harvests and what grows now. */
+export function farmFacts({
+	beds,
+	crops,
+	harvests,
+}: Pick<FarmWorldEntry, "beds" | "harvests"> & {
+	crops: readonly unknown[];
+}): string {
+	const growing =
+		crops.length > 0
+			? `${crops.length} of ${countLabel(beds, "bed")} planted`
+			: "nothing growing";
+	return `${countLabel(harvests, "harvest")}, ${growing}`;
+}
+
+/** The watering button on a visit: if it can be pressed and what it says. */
+export interface VisitWater {
+	open: boolean;
+	text: string;
+}
+
+/** Null when the visitor is not a friend of the owner. */
+export function visitWater({
+	crops,
+	friend,
+}: Pick<FarmVisit, "crops" | "friend">): VisitWater | null {
+	if (!friend) {
+		return null;
+	}
+	if (crops.length === 0) {
+		return { open: false, text: "Nothing planted" };
+	}
+	if (friend.wateredToday) {
+		return { open: false, text: "Watered today" };
+	}
+	if (friend.eligibleAt) {
+		return {
+			open: false,
+			text: `Water from ${formatDate(friend.eligibleAt)}`,
+		};
+	}
+	return crops.some((crop) => crop.need > 0)
+		? { open: true, text: "Water" }
+		: { open: false, text: "Nothing to water" };
+}
 
 export function seedRows(farm: FarmState): FarmBeltSeed[] {
 	return FARM_CROPS.map((crop) => ({

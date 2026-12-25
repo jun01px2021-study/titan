@@ -26,6 +26,7 @@ import {
 	farmCrop,
 } from "@hype/contracts/farm-catalog";
 import { farmSoil } from "@hype/contracts/farm-land";
+import type { FarmVisit } from "@hype/contracts/farm-world";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { showPlayReward } from "@/components/arcade/play-reward";
 import { creditsToastIcon } from "@/components/core/credits-toast";
@@ -39,6 +40,9 @@ export { countdown, useSecondsSince } from "@/hooks/use-countdown";
 
 export const FARM_KEY = ["farm"] as const;
 export const FRIENDS_KEY = ["farm", "friends"] as const;
+export const FARM_WORLD_KEY = ["farm", "world"] as const;
+/** One farm of the world, with its SteamID after it. */
+export const FARM_VISIT_KEY = ["farm", "visit"] as const;
 
 export function useFarmState(initial: FarmState) {
 	return useQuery({
@@ -53,6 +57,16 @@ export function useFarmFriends(enabled: boolean) {
 		enabled,
 		queryFn: () => api.get<FarmFriends>("/api/farm/friends"),
 		queryKey: FRIENDS_KEY,
+	});
+}
+
+/** Another player's farm, as the page got it from the server. */
+export function useFarmVisit(initial: FarmVisit) {
+	const { steamId } = initial.player;
+	return useQuery({
+		initialData: initial,
+		queryFn: () => api.get<FarmVisit>(`/api/farm/world/${steamId}`),
+		queryKey: [...FARM_VISIT_KEY, steamId],
 	});
 }
 
@@ -189,6 +203,7 @@ export function useFarmActions() {
 			),
 		(r) => {
 			queryClient.invalidateQueries({ queryKey: FRIENDS_KEY });
+			queryClient.invalidateQueries({ queryKey: FARM_VISIT_KEY });
 			toast.success(
 				`Watered ${r.friend.name}'s crops with ${countLabel(r.poured, "drip")}. You got ${countLabel(r.thanks, "bonus drip")} back.`
 			);

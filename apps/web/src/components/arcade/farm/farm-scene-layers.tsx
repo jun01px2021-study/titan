@@ -23,12 +23,14 @@ function StakeSign({
 	progress,
 	water,
 	canHarvest,
+	emptyText,
 }: {
 	crop: { id: string; name: string } | null;
 	stage: FarmStage;
 	progress: number;
 	water: number;
 	canHarvest: boolean;
+	emptyText: string;
 }) {
 	const share = Math.min(1, Math.max(0, progress));
 	const had = Math.round(share * water);
@@ -39,7 +41,7 @@ function StakeSign({
 				<p className="tf-stake-name font-display font-extrabold uppercase">
 					Empty bed
 				</p>
-				<p className="tf-stake-line">Plant a seed from your bag</p>
+				<p className="tf-stake-line">{emptyText}</p>
 			</div>
 		);
 	}
@@ -230,6 +232,7 @@ export function FarmField({
 	pours,
 	plants,
 	burst,
+	emptyText = "Plant a seed from your bag",
 }: {
 	/** The bed that is shown, from 1. */
 	bed: number;
@@ -243,6 +246,8 @@ export function FarmField({
 	pours: number;
 	plants: number;
 	burst: { cropId: string; runs: number } | null;
+	/** The sign of an empty bed; a visitor has no bag to plant from. */
+	emptyText?: string;
 }) {
 	return (
 		<div className="tf-field">
@@ -290,6 +295,7 @@ export function FarmField({
 			<StakeSign
 				canHarvest={canHarvest}
 				crop={crop}
+				emptyText={emptyText}
 				key={bed}
 				progress={progress}
 				stage={stage}

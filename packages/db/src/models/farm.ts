@@ -81,6 +81,14 @@ farmPlotSchema.index({ userId: 1 }, { unique: true });
 farmPlotSchema.index({ steamId: 1 }, { unique: true });
 /** The farm leaderboard: most crops collected first. */
 farmPlotSchema.index({ harvests: -1, _id: 1 });
+/**
+ * The farm world: farms with a harvest, in the order they were started. Most
+ * plots belong to players who only opened the page once and are not in it.
+ */
+farmPlotSchema.index(
+	{ _id: 1, harvests: 1 },
+	{ partialFilterExpression: { harvests: { $gt: 0 } } }
+);
 
 export const FarmPlotModel = defineModel("FarmPlot", farmPlotSchema);
 export type FarmPlot = InferSchemaType<typeof farmPlotSchema>;

@@ -26,7 +26,7 @@ import "./farm-motion.css";
 import "./farm-3d.css";
 
 import { cn } from "@hype/ui/lib/utils";
-import { ShieldIcon } from "lucide-react";
+import { MapIcon, ShieldIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -128,10 +128,16 @@ export function FarmScene(props: FarmSceneProps) {
 						nextDripInSeconds={props.nextDripInSeconds}
 					/>
 				</div>
-				<Link className="tf-defence-link" href="/arcade/farm/defence">
-					<ShieldIcon aria-hidden />
-					Farm defence
-				</Link>
+				<div className="tf-links">
+					<Link className="tf-link" href="/arcade/farm/world">
+						<MapIcon aria-hidden />
+						Farm world
+					</Link>
+					<Link className="tf-link" href="/arcade/farm/defence">
+						<ShieldIcon aria-hidden />
+						Farm defence
+					</Link>
+				</div>
 			</header>
 			{offer ? (
 				<ShowIn3dButton className="static z-5 m-0 self-end" onClick={show} />

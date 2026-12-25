@@ -1,0 +1,131 @@
+/*
+ * Titan Farm, a visit (farm-visit.tsx): the owner's plate on top, and under
+ * the row of beds the bar with the farms on either side. The rest of the
+ * screen is the farm's own (farm.css, farm-hud.css, farm-belt.css).
+ */
+.tf-name.tf-visit-name {
+	max-width: min(100%, 26rem);
+}
+.tf-visit-name .tf-name-title {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+/* The owner as everywhere on the site, on the site's own paper: their name
+   and badges are made to be read on it, in light and dark. */
+.tf-visit-owner {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	max-width: min(100%, 26rem);
+	min-height: 2.75rem;
+	padding: 0.25rem 0.8rem 0.25rem 0.6rem;
+	border-radius: 0.5rem;
+	box-shadow: 0 0.25rem 0 var(--tf-panel-lip);
+}
+
+.tf-visit-bar {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	gap: 0.4rem;
+	align-items: stretch;
+	width: min(100%, 38rem);
+	padding: 0.4rem;
+	background: linear-gradient(180deg, #4a2f1e, #33201a);
+	border-radius: 0.9rem;
+	box-shadow:
+		inset 0 0.18rem 0 rgb(255 220 170 / 0.12),
+		inset 0 -0.3rem 0 rgb(0 0 0 / 0.3),
+		0 0.3rem 0 var(--tf-panel-lip);
+}
+.tf-visit-way {
+	display: flex;
+	gap: 0.35rem;
+	align-items: center;
+	min-width: 0;
+	min-height: 3rem;
+	padding: 0.25rem 0.6rem 0.25rem 0.35rem;
+	line-height: 1.2;
+	color: var(--tf-cream);
+	border-radius: 0.55rem;
+	transition: background-color 0.12s;
+}
+.tf-visit-way:hover {
+	background: rgb(255 230 190 / 0.1);
+}
+.tf-visit-way[data-side="next"] {
+	flex-direction: row-reverse;
+	padding-inline: 0.6rem 0.35rem;
+	text-align: right;
+}
+.tf-visit-way > svg {
+	flex: none;
+	width: 1.35rem;
+	height: 1.35rem;
+}
+.tf-visit-way-side {
+	display: block;
+	font-size: 0.68rem;
+	font-weight: 700;
+	color: var(--tf-cream-soft);
+}
+.tf-visit-way-name {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 0.85rem;
+	font-weight: 800;
+	white-space: nowrap;
+}
+
+/* The one thing to do here: water a friend's crops, or go home. */
+.tf-visit-act {
+	display: inline-flex;
+	align-items: center;
+	align-self: center;
+	justify-content: center;
+	min-height: 2.75rem;
+	padding: 0 0.9rem 0.1rem;
+	font-size: 0.9rem;
+	font-weight: 800;
+	color: #fbeecb;
+	background: var(--tf-blue);
+	border-radius: 0.6rem;
+	box-shadow:
+		inset 0 0.16rem 0 rgb(255 255 255 / 0.18),
+		0 0.24rem 0 var(--tf-blue-deep);
+}
+.tf-visit-act:hover {
+	color: #fbeecb;
+	background: #457c9e;
+}
+/* Nothing to do now: the button says why, so it stays readable. */
+.tf-visit-act[aria-disabled="true"] {
+	color: rgb(251 238 203 / 0.85);
+	background: #5a4f49;
+	box-shadow: 0 0.24rem 0 #463c37;
+	opacity: 1;
+}
+
+@container tf-scene (max-width: 44rem) {
+	/* A long name needs the row for itself: the facts go under it. */
+	.tf-name.tf-visit-name {
+		display: grid;
+	}
+	.tf-name.tf-visit-name,
+	.tf-visit-owner {
+		flex: 1 1 100%;
+		max-width: none;
+	}
+	.tf-visit-bar {
+		width: min(100%, 26rem);
+	}
+	.tf-visit-act {
+		padding-inline: 0.7rem;
+		font-size: 0.8rem;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.tf-visit-way {
+		transition: none;
+	}
+}

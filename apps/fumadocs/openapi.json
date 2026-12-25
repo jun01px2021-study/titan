@@ -20972,6 +20972,84 @@
 				"x-required-role": "user"
 			}
 		},
+		"/api/farm/world": {
+			"get": {
+				"operationId": "get_api_farm_world",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"crops": {"type":"array","items":{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"stage":{"type":"integer","minimum":0,"maximum":3}},"required":["bed","id","name","need","stage"],"additionalProperties":false}},
+													"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"player": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false}
+												},
+												"required": ["beds","crops","harvests","player"],
+												"additionalProperties": false
+											}
+										},
+										"nextCursor": {"type":["string","null"]}
+									},
+									"required": ["items","nextCursor"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`INVALID_CURSOR`","x-error-codes":["INVALID_CURSOR"]},
+					"503": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SEARCH_BUSY`","x-error-codes":["SEARCH_BUSY"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "The farms you can visit, in the order they were started",
+				"parameters": [{"in":"query","name":"cursor","required":false,"schema":{"type":"string","maxLength":512}},{"in":"query","name":"limit","required":false,"schema":{"default":24,"type":"integer","minimum":1,"maximum":100}},{"in":"query","name":"q","required":false,"schema":{"type":"string","maxLength":64}}]
+			}
+		},
+		"/api/farm/world/{steamId}": {
+			"get": {
+				"operationId": "get_api_farm_world_steamId",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"beds": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"crop": {"anyOf":[{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false},{"type":"null"}]},
+										"crops": {"type":"array","items":{"type":"object","properties":{"bed":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"id":{"type":"string","enum":["squash","cabbage","peppers","corn","wheat","pumpkin"]},"name":{"type":"string"},"need":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"plantedAt":{"type":"string"},"progress":{"type":"number"},"stage":{"type":"integer","minimum":0,"maximum":3},"stageName":{"type":"string"},"water":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"waterNeeded":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["bed","id","name","need","plantedAt","progress","stage","stageName","water","waterNeeded"],"additionalProperties":false}},
+										"harvests": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+										"soils": {"type":"array","items":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},
+										"friend": {"anyOf":[{"type":"object","properties":{"eligibleAt":{"type":["string","null"]},"wateredToday":{"type":"boolean"}},"required":["eligibleAt","wateredToday"],"additionalProperties":false},{"type":"null"}]},
+										"mine": {"type":"boolean"},
+										"next": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]},
+										"player": {"type":"object","properties":{"avatar":{"type":"string"},"name":{"type":"string"},"nameColor":{"type":"string"},"steamId":{"type":"string"}},"required":["avatar","name","nameColor","steamId"],"additionalProperties":false},
+										"previous": {"anyOf":[{"type":"object","properties":{"name":{"type":"string"},"steamId":{"type":"string"}},"required":["name","steamId"],"additionalProperties":false},{"type":"null"}]}
+									},
+									"required": ["beds","crop","crops","harvests","soils","friend","mine","next","player","previous"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`PLAYER_NOT_FOUND`","x-error-codes":["PLAYER_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["farm"],
+				"summary": "One player's farm, to look at",
+				"parameters": [{"in":"path","name":"steamId","required":true,"schema":{"type":"string","pattern":"^\\d{17}$"}}]
+			}
+		},
 		"/api/flair/{itemId}/buy": {
 			"post": {
 				"operationId": "post_api_flair_itemId_buy",

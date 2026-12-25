@@ -10,6 +10,9 @@ import "./farm.css";
 import "./farm-hud.css";
 import "./farm-gate.css";
 
+import { MapIcon } from "lucide-react";
+import Link from "next/link";
+
 import { PAGE_FLUSH } from "@/components/site/page-header";
 import { SteamSignInButton } from "@/components/site/steam-sign-in-button";
 import { PlotArt } from "./farm-art-land";
@@ -29,6 +32,10 @@ export function FarmSignedOut({ callbackURL }: { callbackURL: string }) {
 							Titan Farm
 						</h1>
 					</div>
+					<Link className="tf-link" href="/arcade/farm/world">
+						<MapIcon aria-hidden />
+						Farm world
+					</Link>
 				</header>
 				<div className="tf-field tf-gate-field">
 					<div className="tf-gate">
