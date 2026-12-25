@@ -9,7 +9,7 @@ import {
 	type BulkDrop,
 	type BulkJob,
 } from "@hype/contracts/bulk-jobs";
-import { crateText } from "@hype/contracts/card-crate";
+import { crateSize, crateText } from "@hype/contracts/card-crate";
 import { fullNumber } from "@hype/contracts/number-format";
 
 import { notFound, tooManyRequests } from "../../../lib/errors";
@@ -123,16 +123,14 @@ function resaleText(before: number, count: number): string {
 		: "";
 }
 
-function confirmText(
-	{ title, total }: CardSet,
-	count: number,
-	before: number
-): string {
+/** `screen.ts` cuts it at 220 bytes, so the rarities stay on the page. */
+function confirmText(set: CardSet, count: number, before: number): string {
 	const many = count > 1;
+	const { total } = set;
 	return [
-		`Uses up ${many ? `${fullNumber(count)} of each` : "one of each"} of the ${total} cards of ${title}, for good.`,
+		`Uses up ${many ? `${fullNumber(count)} of each` : "one of each"} of the ${total} cards of ${shortTitle(set)}, for good.`,
 		`You get ${many ? `${fullNumber(count)} supply crates` : "a supply crate"}`,
-		`${many ? "each with" : "with"} ${crateText(total)}.`,
+		`${many ? "each with" : "with"} ${crateSize(total)} random rewards.`,
 		"It costs no credits.",
 		resaleText(before, count),
 	]

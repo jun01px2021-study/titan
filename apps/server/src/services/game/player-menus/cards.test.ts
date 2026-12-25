@@ -180,7 +180,7 @@ describe("the pages", () => {
 		expect(more).toBeUndefined();
 		expect(row).toMatchObject({
 			confirm:
-				"Uses up one of each of the 8 cards of Series 2: Titan Maps, for good. You get a supply crate with 10 random rewards: 1 Legendary, 3 Epic, 3 Rare and 3 Uncommon. It costs no credits.",
+				"Uses up one of each of the 8 cards of Titan Maps, for good. You get a supply crate with 10 random rewards. It costs no credits.",
 			off: false,
 			yes: "Craft one set",
 		});
@@ -198,7 +198,10 @@ describe("the pages", () => {
 		expect(all?.confirm).toContain(
 			"You get 12 supply crates each with 14 random rewards"
 		);
-		expect(all?.confirm).toContain("It costs no credits.");
+		// The longest question there is: its end is not cut off.
+		expect(all?.confirm).toEndWith(
+			"It costs no credits. Only items from the first crate can be sold to the shop."
+		);
 	});
 
 	test("a page or a craft that does not exist is 404", async () => {
