@@ -31,6 +31,7 @@
 //   theme:<id>           a site theme on, launched or not (mann-co)
 //   smooth:<selector>    scroll its list, log the frames a second and how busy
 //                        the page was
+//   frames:<ms>          log the frames a second while nothing is touched
 //   wide                 log what sticks out past the screen's right edge
 //   double:<selector>    a double click
 //   refetch              ask the API again for what the server rendered (stale
@@ -40,7 +41,8 @@
 // reduced-motion, no-webgl, lite (low performance mode on), lite-auto (its
 // "Auto" may look at this browser, as it does for a player), quiet (the quiet
 // look on; it works with lite), video (a .webm per size and theme) and requests
-// (a .txt with every request; three.js and .glb files marked "3D").
+// (a .txt with every request; three.js and .glb files marked "3D"), gpu (on a
+// machine with a graphics card, for the pace of a 3D scene).
 //
 // `SHOT_ZONE`: the time zone of the browser ("Asia/Singapore"); empty is UTC.
 //
@@ -56,6 +58,7 @@ import { join } from "node:path";
 import { chromium } from "playwright-core";
 
 import { fixturesFor } from "./web-shots-fixtures.mjs";
+import { browserFor, frames } from "./web-shots-gpu.mjs";
 import { double, drag, picture } from "./web-shots-hands.mjs";
 import { keepPictures } from "./web-shots-kept-pictures.mjs";
 import {
@@ -92,6 +95,7 @@ const filled = options.has("fill") ? selector : "";
 
 const OPTIONS = [
 	"fill",
+	"gpu",
 	"lite",
 	"lite-auto",
 	"no-webgl",
@@ -298,6 +302,7 @@ const STEPS = {
 		page.locator(target).first().click({ timeout: 10_000 }),
 	double,
 	drag,
+	frames,
 	// A long press on a phone, which opens the item card or the player card.
 	hold: async (page, _name, target) => {
 		const node = page.locator(target).first();
@@ -367,7 +372,7 @@ const STEPS = {
 	},
 };
 const NAMED_STEP =
-	/^(away|back|click|cpu|double|drag|hold|hover|measure|net|picture|press|refetch|reload|scroll|shot|smooth|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
+	/^(away|back|click|cpu|double|drag|frames|hold|hover|measure|net|picture|press|refetch|reload|scroll|shot|smooth|store|theme|tune|type|wait|wait-for|wide)(?::(.+))?$/;
 
 async function takeStep(page, name, step, loadedAt) {
 	const named = NAMED_STEP.exec(step);
@@ -476,9 +481,7 @@ async function shoot(chrome, theme, size) {
 	await video?.saveAs(join(out, `${name}.webm`));
 }
 
-const browser = await chromium.launch({
-	args: options.has("no-webgl") ? ["--disable-3d-apis"] : [],
-});
+const browser = await chromium.launch(browserFor(options));
 for (const theme of ["light", "dark"]) {
 	for (const size of SIZES) {
 		await shoot(browser, theme, size);

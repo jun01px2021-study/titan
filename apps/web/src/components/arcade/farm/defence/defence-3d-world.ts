@@ -13,6 +13,7 @@
  */
 import {
 	createMapSet,
+	createWarmUp,
 	DEFAULT_ASSET_BASE,
 	fetchMaps,
 	loadStageKit,
@@ -170,6 +171,7 @@ export async function createDefenceWorld(
 	const blobs = createCrowd(THREE, field, [blobParts], 80, false);
 	const blobAt = new THREE.Matrix4();
 
+	const warmUp = createWarmUp(THREE, renderer, scene, camera);
 	let running = false;
 	let last: DefenceView | null = null;
 	let before = performance.now();
@@ -183,6 +185,7 @@ export async function createDefenceWorld(
 
 	function dispose() {
 		renderer.setAnimationLoop(null);
+		warmUp.dispose();
 		for (const url of Object.values(pictures)) {
 			URL.revokeObjectURL(url);
 		}
@@ -363,8 +366,10 @@ export async function createDefenceWorld(
 		if (sharp > 1) {
 			sharp = Math.max(1, sharp * 0.8);
 			resize();
-		} else if (sun.castShadow) {
-			sun.castShadow = false;
+		} else if (sun.shadow.autoUpdate) {
+			// Without `castShadow` every shader would have to be made again.
+			sun.shadow.autoUpdate = false;
+			sun.shadow.intensity = 0;
 		}
 	}
 
@@ -446,12 +451,15 @@ export async function createDefenceWorld(
 
 	/** The rest comes while the first waves are played. */
 	async function loadRest() {
+		await warmUp.warm(field);
 		for (const kind of ROBOTS_BY_WAVE) {
 			// biome-ignore lint/performance/noAwaitInLoops: one kind at a time, in the order they come, so the first ones are never late
 			await robots.load([kind]);
 			await Promise.all(ROBOT_LOOKS[kind].gibs.map((model) => fx.warm(model)));
+			await warmUp.warm(field);
 		}
 		await Promise.all(PUMPKIN_PIECES.map((model) => fx.warm(model)));
+		await warmUp.warm(field);
 	}
 	loadRest().catch((error: unknown) => {
 		console.warn("Some of the robots did not load:", error);

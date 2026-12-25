@@ -36,7 +36,7 @@ on:
         required: false
         default: ""
       options:
-        description: "Optional, split by spaces: save-data reduced-motion no-webgl lite lite-auto quiet video requests"
+        description: "Optional, split by spaces: save-data reduced-motion no-webgl lite lite-auto quiet video requests gpu"
         required: false
         default: ""
       zone:
@@ -54,9 +54,10 @@ jobs:
     concurrency:
       group: web-shots-${{ (endsWith(github.run_number, '0') || endsWith(github.run_number, '3') || endsWith(github.run_number, '6') || endsWith(github.run_number, '9')) && 1 || (endsWith(github.run_number, '1') || endsWith(github.run_number, '4') || endsWith(github.run_number, '7')) && 2 || 3 }}
       queue: max
-    runs-on: ubuntu-latest
+    # `gpu` needs a machine with a graphics card: GitHub's Macs have one.
+    runs-on: ${{ contains(inputs.options, 'gpu') && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 15
-    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    container: ${{ !contains(inputs.options, 'gpu') && 'mcr.microsoft.com/playwright:v1.65.2-noble' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,7 +80,12 @@ jobs:
           npm init -y > /dev/null
           npm install --no-audit --no-fund playwright-core@1.65.2 > /dev/null
           cp "$GITHUB_WORKSPACE"/scripts/ci/web-shots*.mjs .
-          HOME=/root node web-shots.mjs
+          if [ "$RUNNER_OS" = macOS ]; then
+            npx playwright-core install chromium
+          else
+            export HOME=/root
+          fi
+          node web-shots.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web-shots-${{ inputs.prefix }}

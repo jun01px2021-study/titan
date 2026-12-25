@@ -113,6 +113,7 @@ export function createDefenceRobots(
 				const mould = await robots.mould(ROBOT_LOOKS[kind].spec);
 				if (!gone) {
 					moulds.set(kind, mould);
+					standReady(kind);
 				}
 			})
 		);
@@ -142,6 +143,15 @@ export function createDefenceRobots(
 		}
 		parent.add(body.root);
 		return body;
+	}
+
+	/** One waits out of sight, so the graphics card has its kind in time. */
+	function standReady(kind: DefenceRobotId) {
+		const body = spare.has(kind) ? null : bodyFor(kind);
+		if (body) {
+			body.root.visible = false;
+			spare.set(kind, [body]);
+		}
 	}
 
 	function wear(walker: Walker, skin: Skin) {
