@@ -4,6 +4,7 @@ import {
 	orderedSections,
 	type ProfileSection,
 } from "@hype/contracts/profile-sections";
+import type { HeldManiacTitle } from "@hype/contracts/titles";
 import type { WornLooks } from "@hype/contracts/worn-look";
 import { Button } from "@hype/ui/components/button";
 import {
@@ -28,6 +29,7 @@ import { donorLevelOf } from "@/components/social/donor-level-chip";
 import { FeaturedItemsCard } from "@/components/social/featured-items-card";
 import { ProfileBadgesCard } from "@/components/social/profile-badges-card";
 import { ProfileCoupleCard } from "@/components/social/profile-couple-card";
+import { ProfileManiacCard } from "@/components/social/profile-maniac-card";
 import { ProfileMedalsCard } from "@/components/social/profile-medals-lazy";
 import { ProfileSectionsButton } from "@/components/social/profile-sections-button";
 import { roleLevelsOf } from "@/components/social/role-level-chip";
@@ -228,6 +230,8 @@ interface SidebarProps {
 	bans?: ReactNode;
 	/** Who they are married to (#764); no marriage, no card. */
 	couple?: Couple | null;
+	/** The Maniac titles they hold (#779); none, no card. */
+	maniac?: HeldManiacTitle[];
 	profile: ProfileView;
 	/** Your way to the staff team (#1480), on your own profile only. */
 	staffProgress?: ReactNode;
@@ -241,6 +245,7 @@ interface SidebarProps {
 function sectionCards({
 	bans = null,
 	couple,
+	maniac,
 	profile,
 	staffProgress = null,
 	trophies,
@@ -270,6 +275,7 @@ function sectionCards({
 				<ItemLinks user={user} />
 			</FeaturedItemsCard>
 		),
+		maniac: maniac?.length ? <ProfileManiacCard titles={maniac} /> : null,
 		medals: (
 			<ProfileMedalsCard
 				adminBadge={adminBadgeOf(profile)}

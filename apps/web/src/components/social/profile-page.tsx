@@ -37,6 +37,7 @@ import { CollectorWindowHost } from "@/components/social/collector-window-host";
 import { inTheme, ProfileFrame } from "@/components/social/profile-frame";
 import { ProfileHeader } from "@/components/social/profile-header";
 import { ProfileLegends } from "@/components/social/profile-legends";
+import { maniacTitlesOf } from "@/components/social/profile-maniac";
 import { ProfileMissions } from "@/components/social/profile-missions";
 import { ProfileSidebar } from "@/components/social/profile-sidebar";
 import {
@@ -314,6 +315,7 @@ function loadProfilePage(steamId: string, place: ProfilePlace) {
 					`/api/social/profiles/${steamId}/missions`
 				).catch(() => null)
 			: null,
+		STEAMID64_RE.test(steamId) ? maniacTitlesOf(steamId) : [],
 	]);
 }
 
@@ -351,6 +353,7 @@ export async function ProfilePage({
 		blocked,
 		trophies,
 		missions,
+		maniac,
 	] = await loadProfilePage(steamId, place);
 	if (!read) {
 		notFound();
@@ -460,6 +463,7 @@ export async function ProfilePage({
 					<ProfileSidebar
 						bans={bans && bans.total > 0 ? banHistory : null}
 						couple={couple}
+						maniac={maniac}
 						profile={data}
 						staffProgress={
 							staffProgress ? (

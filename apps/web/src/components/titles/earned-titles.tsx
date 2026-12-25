@@ -88,7 +88,8 @@ export function EarnedTitles({ rows }: { rows: TitleHoldersRow[] }) {
 				</h2>
 				<p className="max-w-prose text-[15px] text-muted-foreground">
 					Won in a season, on a leaderboard or at an event. These stay with
-					their holders.
+					their holders. A Maniac title stays for as long as its holder is one
+					of the most active players.
 				</p>
 			</div>
 			<ul className="space-y-2">

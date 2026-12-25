@@ -236,6 +236,7 @@ export const CRITICAL_AREAS: Readonly<Record<string, readonly string[]>> = {
 		"POST /api/titles/admin/:id/revoke",
 		"PUT /api/admin/users/:id/community-titles/:title",
 		"PUT /api/admin/users/:id/levels/:role",
+		"PUT /api/titles/admin/maniacs",
 	],
 	"keys, mailboxes and webhooks": [
 		"* /api/admin/email/*",

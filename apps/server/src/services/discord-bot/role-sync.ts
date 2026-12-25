@@ -1,17 +1,17 @@
-// Discord roles for linked players (level, Titan+, donor, season rank). The
-// API works out which roles a member should have; the presence service, the
-// only holder of the bot token, compares that with Discord and changes what
-// differs (apps/discord-bot/src/role-sync.ts). Off until DISCORD_ROLE_RULES
-// is set.
+// Discord roles for linked players (level, Titan+, donor, season rank, Maniac
+// titles). The API works out which roles a member should have; the presence
+// service, the only holder of the bot token, compares that with Discord and
+// changes what differs (apps/discord-bot/src/role-sync.ts). Off until
+// DISCORD_ROLE_RULES is set.
 //
 // Titan+ needs no opt-in: every linked player with active Titan+ gets the
 // Titan+ role, and loses it when Titan+ ends or the link goes. It says only
 // "this Discord member subscribes", never which player they are.
 //
 // The other roles say "this member is that player" (a level, a donation, a
-// season rank), so only a member who turned sharing on (/sharing) gets them,
-// never a private profile. A banned player gets none. Sharing off, an unlink
-// or a ban takes the roles back.
+// season rank, a Maniac title), so only a member who turned sharing on
+// (/sharing) gets them, never a private profile. A banned player gets none.
+// Sharing off, an unlink or a ban takes the roles back.
 import {
 	AccountModel,
 	DiscordRoleStateModel,
@@ -25,6 +25,7 @@ import { bannedAmong } from "../core/bans";
 import { seasonLeaderboard } from "../progression/seasons/leaderboard";
 import { latestSeason } from "../progression/seasons/seasons";
 import { calculateLevel } from "../stats/formulas";
+import { heldManiacTitles } from "../titles/maniac-held";
 import { type RoleRules, wantedRoles } from "./community-settings";
 
 export { checkRolesSoon } from "./role-nudge";
@@ -139,13 +140,16 @@ async function rolesOf(
 			userId: 1,
 		})
 		.lean<ProfileRow[]>();
-	const [banned, donors, ranks] = await Promise.all([
+	const [banned, donors, ranks, maniacs] = await Promise.all([
 		bannedAmong(profiles, now),
 		DonationModel.distinct("userId", {
 			amountCents: { $gt: 0 },
 			userId: { $in: userIds },
 		}),
 		rules.season.length > 0 ? seasonRanks() : new Map<string, number>(),
+		// A title is kept some days after its player last qualified
+		// (titles/maniac-ranking.ts), and the role goes with the title.
+		heldManiacTitles(rules.maniac.length > 0 ? userIds : []),
 	]);
 	const donated = new Set(donors.map(String));
 	const byUser = new Map(
@@ -160,10 +164,11 @@ async function rolesOf(
 					? {
 							donor: donated.has(user),
 							level: calculateLevel(p.score ?? 0),
+							maniac: (maniacs.get(user) ?? []).map((title) => title.id),
 							plus,
 							seasonRank: ranks.get(p.steamId) ?? null,
 						}
-					: { donor: false, level: 0, plus, seasonRank: null };
+					: { donor: false, level: 0, maniac: [], plus, seasonRank: null };
 				return [user, wantedRoles(rules, facts)];
 			})
 	);

@@ -45,6 +45,7 @@ export * from "./domains/player-menus";
 export * from "./domains/players-chat";
 export * from "./domains/players-chat-couples";
 export * from "./domains/players-chat-news";
+export * from "./domains/players-chat-playtime";
 export * from "./domains/players-chat-throwback";
 export * from "./domains/players-chat-votes";
 export * from "./domains/plugin-uploads";

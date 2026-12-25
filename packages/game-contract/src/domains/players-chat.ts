@@ -3,8 +3,8 @@
 // Players, chat and social: name sync, Discord invite and content-pack flags,
 // in-game chat (and the global "IRC" channel), bug reports, the `!divorce` of the weddings
 // (the rest of the weddings: players-chat-couples.ts), the
-// `playtime:*` hot counters (weekly hours, ServerPlaytime, weekly rewards) and
-// the public `social` snapshot section (§12).
+// `playtime:*` hot counters (players-chat-playtime.ts) and the public `social`
+// snapshot section (§12).
 //
 // After changing this file run `bun run game:gen-sp` and `bun run game:gen-docs`.
 import { z } from "zod";
@@ -16,7 +16,7 @@ import {
 	SteamId64,
 	styledText,
 } from "../common";
-import { defineCounterPrefix, defineEvent, defineSection } from "../registry";
+import { defineEvent, defineSection } from "../registry";
 
 /** Domain key. */
 export const playersChatDomain = "players-chat" as const;
@@ -278,26 +278,6 @@ export const socialDivorce = defineEvent({
 	payload: z.object({}).strict(),
 	result: z.object({ removed: z.boolean() }),
 	type: "social.divorce",
-});
-
-/* --------------------------------- counters -------------------------------- */
-
-/** Teams of `playtime:<team>` (seconds); `afk` is counted in addition to the team. */
-export const PLAYTIME_KEYS = ["red", "blu", "spectator", "afk"] as const;
-export type PlaytimeKey = (typeof PLAYTIME_KEYS)[number];
-
-export const playtimeCounter = defineCounterPrefix({
-	cap: { burst: 30, perDay: 86_400, perMinute: 60 },
-	description:
-		"Seconds connected per team (`playtime:red|blu|spectator`), added by titan-players every 10 s, plus `playtime:afk` while the idle detector says AFK (a subset of the team seconds). The handler updates `ServerPlaytime` (legacy `mostactive`), the daily buckets behind `social.weeklyHours`, and grants the weekly 10/25/50 h rewards once per week. Team seconds of one flush never exceed the flushed window, and at most 24 h count per wall-clock day.",
-	domain: "players-chat",
-	examples: [
-		"playtime:red",
-		"playtime:blu",
-		"playtime:spectator",
-		"playtime:afk",
-	],
-	prefix: "playtime",
 });
 
 /* --------------------------------- sections -------------------------------- */

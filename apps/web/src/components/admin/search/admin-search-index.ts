@@ -288,6 +288,15 @@ const FORM_SETTINGS: AdminSetting[] = [
 		sub: "Player events · what a player pays to create one",
 		title: "Event fee",
 	},
+	{
+		anchor: "maniac-enabled",
+		icon: ToggleRightIcon,
+		keywords: "most active players discord role minutes days top holders grace",
+		minRole: "admin",
+		page: "/admin/progression/maniacs",
+		sub: "Maniac titles · switch and numbers of the most active player titles",
+		title: "Maniac titles: give them",
+	},
 	...SERVERS_CONFIG_ENTRIES,
 	{
 		anchor: "v-required",

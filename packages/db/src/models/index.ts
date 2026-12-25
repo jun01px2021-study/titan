@@ -130,6 +130,8 @@ export * from "./legends-ledger";
 export * from "./legends-loot";
 // The nameplates, frames and name styles players designed (#1630).
 export * from "./look-pieces";
+// The numbers behind the Maniac titles, set by admins (#779).
+export * from "./maniac-settings";
 export * from "./maps";
 export * from "./maps-stats";
 export * from "./market";

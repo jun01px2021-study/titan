@@ -15,6 +15,7 @@
 import { ADMIN_RANK_NAMES, ADMIN_RANKS, type AdminRank } from "./admin-xp";
 import { CONTRIBUTOR_LEVELS, CONTRIBUTOR_POINTS } from "./contributor-levels";
 import type { ItemQuality } from "./items";
+import { maniacTitleOfKey, maniacWhere } from "./maniac-titles";
 import { isPlayerRegion, playerRegionName } from "./player-regions";
 import {
 	type FixedTitleKey,
@@ -222,6 +223,18 @@ function regionDescription(region: string): string | null {
 	);
 }
 
+/** A Maniac title (#779): held by several players while they keep playing. */
+function maniacDescription(key: string): string | null {
+	const title = maniacTitleOfKey(key);
+	if (!title) {
+		return null;
+	}
+	return lines(
+		`Title of the players with the most active time ${maniacWhere(title)}. It goes some days after you stop being one of them.`,
+		`be one of the most active players ${maniacWhere(title)} in the last weeks. Time spent idle does not count.`
+	);
+}
+
 function rankDescription(rank: string): string | null {
 	if (!(ADMIN_RANKS as readonly string[]).includes(rank)) {
 		return null;
@@ -275,6 +288,10 @@ function keyedDescription(key: string): string | null {
 	}
 	if (key.startsWith(REGION_PREFIX)) {
 		return regionDescription(key.slice(REGION_PREFIX.length));
+	}
+	const maniac = maniacDescription(key);
+	if (maniac) {
+		return maniac;
 	}
 	if (key.startsWith(RANK_PREFIX)) {
 		return rankDescription(key.slice(RANK_PREFIX.length));

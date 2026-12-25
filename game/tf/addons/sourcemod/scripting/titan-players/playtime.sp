@@ -1,10 +1,15 @@
 // titan-players: `playtime:*` hot counters (ARCHITECTURE.md §6.1, rows 21–24).
 // Every 10 s each loaded human adds the seconds since the last tick to
 // `playtime:red|blu|spectator` (unassigned counts as spectator) and, while the
-// idle detector flags them, also to `playtime:afk`. titan-api debounces and
-// flushes them; the server derives weekly hours, ServerPlaytime (legacy
-// `mostactive`) and the weekly rewards. Replaces the legacy 60 s
-// Timer_WeeklyChests poll of the `disconnect` table.
+// idle detector flags them, also to `playtime:afk`. A player on RED or BLU who
+// is not idle also adds them to `playtime:active:<mode>:<class>`, for the
+// Maniac titles (titantf/titan#779). titan-api debounces and flushes them; the
+// server derives weekly hours, ServerPlaytime (legacy `mostactive`) and the
+// weekly rewards. Replaces the legacy 60 s Timer_WeeklyChests poll of the
+// `disconnect` table.
+
+#include <titan/modes>
+#include "playtime_pure.sp"
 
 #define PLAYTIME_TICK 10.0
 
@@ -68,4 +73,33 @@ void Playtime_Tick(int client)
 	{
 		TitanAPI_AddCounter(client, "playtime:afk", seconds);
 	}
+	else
+	{
+		Playtime_AddActive(client, seconds);
+	}
+}
+
+/** Active time by mode and class. Time the server plays for them is not theirs. */
+static void Playtime_AddActive(int client, int seconds)
+{
+	if (GetClientTeam(client) < 2 || TitanAutoplay_Is(client))
+	{
+		return;
+	}
+	char className[16], mode[64], active[64], key[128];
+	Look_ClassName(view_as<int>(TF2_GetPlayerClass(client)), className, sizeof(className));
+	if (className[0] == '\0')
+	{
+		return;
+	}
+	if (GetFeatureStatus(FeatureType_Native, "TitanMode_GetId") == FeatureStatus_Available)
+	{
+		TitanMode_GetId(mode, sizeof(mode));
+	}
+	char map[PLATFORM_MAX_PATH];
+	GetCurrentMap(map, sizeof(map));
+	bool orange = Playtime_IsOrangeMap(map) || Players_ServerTypeContains("Orange");
+	Playtime_ActiveMode(mode, orange, active, sizeof(active));
+	FormatEx(key, sizeof(key), "playtime:active:%s:%s", active, className);
+	TitanAPI_AddCounter(client, key, seconds);
 }

@@ -36,6 +36,7 @@ actions.
 | Weekly community goal (`/admin/progression/community-goal`) | (new) | **admin** | needs a reason; a goal players already passed is met at once and pays its chests; can also set the boost a goal unlocks (#335) |
 | Black vs White (`/admin/black-vs-white`) | (new) | **admin** | starts, ends and calls off the tug of war; ending or calling off needs a reason; the winning side gets the campaign contract picked at the start (#380) |
 | Remove a challenge card (`/admin/progression/challenge-cards`) | – | mod | needs a reason; cards give nothing, so nothing is taken back; written to the audit log |
+| Maniac titles (`/admin/progression/maniacs`): the numbers behind the titles of the most active players, and the switch that gives them out | (new) | **admin** | decides who gets titles and Discord roles; off until an admin switches it on; needs a reason and is logged with the old and new numbers |
 | Game API trust tiers | – | admin | a trust change needs a reason |
 | Sponsored servers: next billing cycle | master | root | needs a reason |
 | Waiting counts in the console (`GET /api/admin/queues`) | – | mod | counts only: open tickets, events to review, open map requests |

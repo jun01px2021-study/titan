@@ -899,7 +899,7 @@ become one event each.
   |---|---|---|---|
   | `xp` | `xp:kill`, `xp:pageCollected` | economy (via kernel) | **base** XP in milli-XP (×1000, so fractional legacy awards like 0.1 survive), per registered reason. The kernel applies boosts (daily raid, event, twilight, Friday, sponsor, Plus, …) server-side, caps per reason, adds to `Profile.score`, runs level-ups (credits + chest) |
   | `stat` | `stat:kills`, `stat:robotDeaths` | economy | `Profile.stats.<k> += d` |
-  | `playtime` | `playtime:red\|blu\|spectator\|afk` (seconds) | players-chat (+ economy for rewards) | `ServerPlaytime` (legacy `mostactive`), weekly hours and weekly reward claims; **time-based rewards** (gems, lucky coins, time XP) derived by the economy handler from the team seconds, AFK included (§6.1) |
+  | `playtime` | `playtime:red\|blu\|spectator\|afk`, `playtime:active:<mode>:<class>` (seconds) | players-chat (+ economy for rewards) | `ServerPlaytime` (legacy `mostactive`), weekly hours and weekly reward claims; **time-based rewards** (gems, lucky coins, time XP) derived by the economy handler from the team seconds, AFK included (§6.1). `playtime:active:<mode>:<class>` (#779) counts the time on RED or BLU without idling and pays nothing: `<mode>` is the mode the server runs then, `orange` or `none`. It goes to the day buckets (`GamePlaytimeDay.modes`, `.classes`), never more than the active team seconds of the same flush; `services/titles/maniac.ts` works out the Maniac titles from them once a day |
   | `quest` | `quest:<playerQuestId>` | quests-law | progress `+= d` capped at goal; completion and rewards; the quest drop check piggybacks here |
   | `groupquest` | `groupquest:<questId>`, team contracts `groupquest:<questId>:<red\|blue>` | quests-law | shared counter of the calling server, its team or the player's party `+= d`, and the player's own part (group contracts, #196) |
   | `card` | `card:<runId>` | challenges-contracts | same caps; completes the challenge card, pays nothing (#111) |
@@ -1716,7 +1716,7 @@ is in brackets where it is not obvious.
     `chat.message` (imm when global), `support.report` (imm), the built-in weddings (#764) `social.propose`,
     `social.accept`, `social.decline`, `social.cancelProposal`, `social.divorce` (imm, → `Marriage`)
   - counters: `playtime:red|blu|spectator|afk` (weekly hours, `ServerPlaytime`, weekly reward
-    claims in the counter handler and in `session.end`; with `stat:kills` the battle streak, #151)
+    claims in the counter handler and in `session.end`; with `stat:kills` the battle streak, #151), `playtime:active:<mode>:<class>` (Maniac titles, #779)
   - endpoints: `GET /players/:id/rank`, `GET /players/:id/today`,
     `GET /leaderboards/players`, `GET /leaderboards/playtime`, `GET /leaderboards/nations`,
     `GET /couples/top?page&size` (the `!couples` menu), `GET /players/:id/couple` (the couple and open

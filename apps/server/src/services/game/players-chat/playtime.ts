@@ -12,6 +12,8 @@
 //   weekly 10/25/50 h rewards once per week (`Profile.weekly.h5|h15|h30`,
 //   reset by the `reset-weekly-rewards` job) through the reward kernel, on the
 //   claim path titan.tf shares (weekly-claim.ts);
+// - adds the active seconds by game mode and class to the same bucket, for the
+//   Maniac titles (active-time.ts);
 // - adds the seconds that count for the battle streak (battle-streak.ts);
 // - hands the clamped seconds to registered listeners (economy derives the
 //   time-based rewards from the non-AFK seconds, §6.1).
@@ -29,6 +31,12 @@ import {
 	type EventCtx,
 	registerCounterPrefix,
 } from "../core/registry";
+import {
+	type ActiveEntry,
+	activeIncrements,
+	activeOf,
+	activeSeconds,
+} from "./active-time";
 import {
 	type BattleDay,
 	battleSeconds,
@@ -91,6 +99,7 @@ export function weeklyClaims(
 }
 
 function parse(entries: { delta: number; key: string; parts: string[] }[]): {
+	active: ActiveEntry[];
 	ignored: string[];
 	seconds: Record<PlaytimeKey, number>;
 } {
@@ -101,15 +110,19 @@ function parse(entries: { delta: number; key: string; parts: string[] }[]): {
 		spectator: 0,
 	};
 	const ignored: string[] = [];
+	const active: ActiveEntry[] = [];
 	for (const e of entries) {
 		const key = e.parts[0] as PlaytimeKey;
+		const played = activeOf(e);
 		if (e.parts.length === 1 && PLAYTIME_KEYS.includes(key)) {
 			seconds[key] += e.delta;
+		} else if (played) {
+			active.push(played);
 		} else {
 			ignored.push(e.key);
 		}
 	}
-	return { ignored, seconds };
+	return { active, ignored, seconds };
 }
 
 /** Clamp the team seconds (in key order) to `budget`; AFK never exceeds the kept team seconds. */
@@ -138,7 +151,7 @@ async function handlePlaytime(
 	window: CounterWindow
 ): Promise<{ ignored?: string[] }> {
 	const steamId = ctx.steamId as string;
-	const { ignored, seconds } = parse(entries);
+	const { active, ignored, seconds } = parse(entries);
 	const cap = playtimeCounter.cap ?? {
 		burst: 30,
 		perDay: 86_400,
@@ -177,6 +190,7 @@ async function handlePlaytime(
 		{
 			$inc: {
 				...kept.team,
+				...activeIncrements(active, activeSeconds(ctx, kept)),
 				active: battleSeconds(ctx, kept),
 				afk: kept.afk,
 				total: kept.total,

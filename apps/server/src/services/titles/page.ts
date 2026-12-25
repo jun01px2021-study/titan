@@ -37,6 +37,7 @@ import { cached } from "../stats/cache";
 import { countryCode } from "../stats/countries";
 
 import { currentRows, type TitleRow, toTitleRow } from "./holders";
+import { heldManiacTitles } from "./maniac-held";
 import { type MostHeld, mostHeldByTitle } from "./most-held";
 import { DAY_MS, dayStart, utcDayKey, WEEK_MS, weekStartKey } from "./periods";
 import { addNameTags, holderPlayers, viewerPlayer } from "./players";
@@ -294,9 +295,10 @@ const toHeld = (row: TitleRow): HeldTitle[] => {
 };
 
 /**
- * A profile's titles: held now, and how often each was held before (revoked
- * ones are not counted). Empty for a private profile unless `allowPrivate`
- * (the owner or staff is looking). Null when there is no such player.
+ * A profile's titles: held now, how often each was held before (revoked ones
+ * are not counted), and the Maniac titles held now (#779). Empty for a private
+ * profile unless `allowPrivate` (the owner or staff is looking). Null when
+ * there is no such player.
  */
 export async function playerTitles(
 	steamId: string,
@@ -314,14 +316,16 @@ export async function playerTitles(
 	}
 	const userId = String(profile.userId);
 	if (profile.settings?.privateProfile === true && !allowPrivate(userId)) {
-		return { current: [], history: [] };
+		return { current: [], history: [], maniac: [] };
 	}
-	const rows = (
-		await DailyTitleModel.find({ userId: profile.userId })
+	const [docs, maniac] = await Promise.all([
+		DailyTitleModel.find({ userId: profile.userId })
 			.sort({ day: -1 })
 			.limit(HISTORY_LIMIT)
-			.lean<Parameters<typeof toTitleRow>[0][]>()
-	)
+			.lean<Parameters<typeof toTitleRow>[0][]>(),
+		heldManiacTitles([profile.userId]),
+	]);
+	const rows = docs
 		.map(toTitleRow)
 		.filter((row) => !row.revokedAt && row.startsAt <= now);
 	const current = rows
@@ -348,5 +352,6 @@ export async function playerTitles(
 					: [];
 			})
 			.sort((a, b) => titlePriority(a.id) - titlePriority(b.id)),
+		maniac: maniac.get(userId) ?? [],
 	};
 }

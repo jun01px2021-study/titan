@@ -26,6 +26,7 @@ import { runTitleAwards } from "../services/titles/award";
 import { giveTitlesTheirPicture } from "../services/titles/item-art";
 import { backfillTitleItemInfo } from "../services/titles/item-info";
 import { refreshChangedLevels } from "../services/titles/level-refresh";
+import { runManiacTitles } from "../services/titles/maniac";
 import { runRoleTitleSync } from "../services/titles/role-sync";
 import { defineJob, type Job } from "./types";
 
@@ -52,6 +53,27 @@ export const awardTitles = defineJob({
 		return result;
 	},
 	schedule: "2 0 * * *",
+});
+
+/**
+ * The Maniac titles (#779, services/titles/maniac.ts): each day at 00:20 UTC
+ * they go to the most active players of the days up to yesterday. Does
+ * nothing until an admin switches them on. The same day gives the same
+ * answer, and a missed run is made up for by the next one.
+ */
+export const awardManiacTitles = defineJob({
+	name: "titles-maniac",
+	async run(ctx) {
+		const result = await runManiacTitles({
+			now: ctx.startedAt,
+			signal: ctx.signal,
+		});
+		if (result.enabled) {
+			ctx.log("maniac titles worked out", { ...result });
+		}
+		return result;
+	},
+	schedule: "20 0 * * *",
 });
 
 /**
@@ -373,6 +395,7 @@ export const coreJobs: Job[] = [
 	expireRoleGrants,
 	pruneDeviceSessions,
 	awardTitles,
+	awardManiacTitles,
 	runAccountDeletions,
 	runAccountMoves,
 	syncGithubContributors,

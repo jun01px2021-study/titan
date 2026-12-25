@@ -199,9 +199,20 @@ export const titleHistoryRowSchema = z.object({
 	times: z.number().int(),
 });
 
+/** A Maniac title (#779) on a profile: held now, for being among the most active. */
+export const heldManiacTitleSchema = z.object({
+	id: z.string(),
+	/** "Orange Maniac". */
+	name: z.string(),
+	/** When they got it (ISO). */
+	since: z.string(),
+});
+export type HeldManiacTitle = z.infer<typeof heldManiacTitleSchema>;
+
 export const playerTitlesSchema = z.object({
 	current: z.array(heldTitleSchema),
 	history: z.array(titleHistoryRowSchema),
+	maniac: z.array(heldManiacTitleSchema),
 });
 export type PlayerTitles = z.infer<typeof playerTitlesSchema>;
 

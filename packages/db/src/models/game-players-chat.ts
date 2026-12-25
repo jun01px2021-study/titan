@@ -12,6 +12,7 @@
 // - GamePlaytimeDay: seconds connected per player, UTC day and team, written by
 //   the `playtime:*` counter handler. Weekly/monthly hours and the weekly
 //   rewards are computed from these buckets (legacy summed `disconnect.sessiontime`).
+//   `modes` and `classes` split the active seconds for the Maniac titles (#779).
 //   `active` and `kills` are the part that counts for the battle streak (#151).
 //   TTL: 40 days after the day.
 import { CREATOR_SOURCES } from "@hype/contracts/creator-limits";
@@ -127,12 +128,16 @@ const gamePlaytimeDaySchema = new Schema(
 		/** Seconds flagged AFK (a subset of the team seconds). */
 		afk: { default: 0, min: 0, type: Number },
 		blu: { default: 0, min: 0, type: Number },
+		/** Seconds on RED or BLU, not AFK, where play counts, by class name (#779). */
+		classes: { default: {}, of: Number, type: Map },
 		/** UTC day `YYYY-MM-DD` of the event's receive time. */
 		day: { required: true, type: String },
 		/** TTL (40 days after the day). */
 		expiresAt: { required: true, type: Date },
 		/** Kills on servers where play counts (#151). */
 		kills: { default: 0, min: 0, type: Number },
+		/** The same active seconds by mode id, "orange" included (#779). */
+		modes: { default: {}, of: Number, type: Map },
 		red: { default: 0, min: 0, type: Number },
 		spectator: { default: 0, min: 0, type: Number },
 		steamId: { required: true, type: String },
@@ -143,6 +148,8 @@ const gamePlaytimeDaySchema = new Schema(
 	{ collection: "game_playtime_days", versionKey: false }
 );
 gamePlaytimeDaySchema.index({ steamId: 1, day: -1 }, { unique: true });
+// The Maniac titles read every player of the last days (#779).
+gamePlaytimeDaySchema.index({ day: 1 });
 gamePlaytimeDaySchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const GamePlaytimeDayModel = defineModel(

@@ -12,6 +12,7 @@ import { HUNTS_NAV_ITEM } from "@/components/admin/hunts/hunts-nav";
 import { SPONSORSHIPS_NAV_ITEM } from "@/components/admin/sponsorships/sponsorships-nav";
 import { TOURNAMENTS_NAV_ITEM } from "@/components/admin/tournaments/tournaments-nav";
 import { WORKSHOP_REVIEWS_NAV_ITEM } from "@/components/admin/workshop-reviews/workshop-reviews-nav";
+import { MANIAC_NAV_ITEM } from "@/components/titles/maniac-nav";
 import type { AdminNavGroup } from "@/config/admin-nav-types";
 
 /** What players write, upload, make and organise. */
@@ -55,6 +56,7 @@ export const COMMUNITY_NAV: AdminNavGroup = {
 		TOURNAMENTS_NAV_ITEM,
 		HELPERS_NAV_ITEM,
 		HUNTS_NAV_ITEM,
+		MANIAC_NAV_ITEM,
 		{
 			description: "Approve events and manage the calendar",
 			href: "/admin/events",

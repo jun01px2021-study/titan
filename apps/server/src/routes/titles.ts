@@ -7,6 +7,7 @@
 //   GET  /board?limit=            public  players ranked by titles earned, your own place
 //   GET  /holders?limit=&holders= public  who holds each title right now, since when
 //   POST /admin/:id/revoke        admin   take a title away from its holder { reason }
+//   /admin/maniacs                admin   the Maniac title numbers (./titles-maniac.ts)
 import { hasRole } from "@hype/auth";
 import { staffReasonSchema } from "@hype/contracts/admin";
 import {
@@ -39,6 +40,7 @@ import { titlesBoard } from "../services/titles/board";
 import { titleHolders } from "../services/titles/holders-list";
 import { playerTitles, titlesPage } from "../services/titles/page";
 import { revokeTitle } from "../services/titles/revoke";
+import { maniacAdminRoutes } from "./titles-maniac";
 
 const steamIdParam = z.object({ steamId: z.string().regex(/^\d{17}$/) });
 const idParam = z.object({ id: objectId });
@@ -68,7 +70,8 @@ const adminRoutes = new Hono<AppEnv>()
 			const { reason } = c.req.valid("json");
 			return c.json(await revokeTitle(id, staffActorOf(c), reason));
 		}
-	);
+	)
+	.route("/maniacs", maniacAdminRoutes);
 
 export const titlesRoutes = new Hono<AppEnv>()
 	/** GET /api/titles → TitlesPage. */

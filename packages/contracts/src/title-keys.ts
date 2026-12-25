@@ -87,6 +87,9 @@ export type TitleKeyFamily = (typeof TITLE_KEY_FAMILIES)[number];
 export const EARNED_TITLE_BOARDS = ["season", "leaderboard"] as const;
 export type EarnedTitleBoard = (typeof EARNED_TITLE_BOARDS)[number];
 
+/** Start of the key of a Maniac title (#779, ./maniac-titles.ts). */
+export const MANIAC_TITLE_PREFIX = "leaderboard.maniac.";
+
 /** One part of a built key: lower case letters and digits, "-" or ":" inside. */
 const PART = "[a-z0-9](?:[a-z0-9:-]{0,30}[a-z0-9])?";
 /** "donor.<level>" or "contributor.<level>": "donor.3", "contributor.2". */
@@ -271,6 +274,9 @@ export function titleKeyLabel(key: string): string | null {
 	if (LEGEND_KEY.test(key)) {
 		const [, , season, slot] = key.split(".");
 		return `Helped destroy Legend ${slot} of season ${season}`;
+	}
+	if (key.startsWith(MANIAC_TITLE_PREFIX)) {
+		return `Most active players (${key.slice(MANIAC_TITLE_PREFIX.length)})`;
 	}
 	const ofMode = modeCampaignOf(key);
 	if (ofMode) {

@@ -227,8 +227,9 @@ describe("privacy", () => {
 			(await (
 				await call("GET", `/api/titles/players/${hidden.steamId}`, as)
 			).json()) as PlayerTitles;
-		expect(await theirs(open)).toEqual({ current: [], history: [] });
-		expect(await theirs()).toEqual({ current: [], history: [] });
+		const nothing = { current: [], history: [], maniac: [] };
+		expect(await theirs(open)).toEqual(nothing);
+		expect(await theirs()).toEqual(nothing);
 		expect((await theirs(hidden)).current.map((c) => c.id)).toEqual([
 			"gift-giver",
 		]);

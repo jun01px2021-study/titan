@@ -131,6 +131,7 @@ describe("active section", () => {
 		["/admin/progression/hire", "Contracts and seasons"],
 		["/admin/progression/community-goal", "Contracts and seasons"],
 		["/admin/progression/challenge-cards", "Contracts and seasons"],
+		["/admin/progression/maniacs", "Community"],
 		["/admin/campaigns", "Contracts and seasons"],
 		["/admin/no-such-page", null],
 		["/", null],
