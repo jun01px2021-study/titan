@@ -3482,6 +3482,24 @@
 				"x-required-role": "admin"
 			}
 		},
+		"/api/admin/shadow-bans/{id}/lift": {
+			"post": {
+				"operationId": "post_api_admin_shadow_bans_id_lift",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"ok":{"type":"boolean","const":true}},"required":["ok"],"additionalProperties":false}}},"description":"Success"},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`","x-error-codes":["FORBIDDEN"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SHADOW_BAN_NOT_FOUND`","x-error-codes":["SHADOW_BAN_NOT_FOUND"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`SHADOW_BAN_CHANGED`; `SHADOW_BAN_ENDED`","x-error-codes":["SHADOW_BAN_CHANGED","SHADOW_BAN_ENDED"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Lift a shadow ban",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500}},"required":["reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			}
+		},
 		"/api/admin/sponsor-lines": {
 			"get": {
 				"operationId": "get_api_admin_sponsor_lines",
@@ -4708,7 +4726,7 @@
 									"type": "object",
 									"properties": {
 										"balances": {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"number"}},
-										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","crash","vote-bets","rhythm","giveaways","hire-jobs","sponsored-quests","already-moved","banned","bot-donation","exchange-orders","in-game","ip-banned","key-offers","key-orders","pending-deletion","trade-banned","trade-posts"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"side":{"type":"string","enum":["from","to"]}},"required":["code","count","side"],"additionalProperties":false}},
+										"blockers": {"type":"array","items":{"type":"object","properties":{"code":{"type":"string","enum":["staff-role","market-listings","auctions","mystery-boxes","trade-offers","buy-orders","titan-plus","guild-owner","faction-owner","coinflips","jackpots","roulette","blackjack","poker","bingo","crash","vote-bets","rhythm","giveaways","hire-jobs","sponsored-quests","already-moved","banned","bot-donation","exchange-orders","in-game","ip-banned","key-offers","key-orders","pending-deletion","shadow-banned","trade-banned","trade-posts"]},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"side":{"type":"string","enum":["from","to"]}},"required":["code","count","side"],"additionalProperties":false}},
 										"clashes": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
 										"kept": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
 										"leftBehind": {"type":"array","items":{"type":"object","properties":{"capped":{"type":"boolean"},"collection":{"type":"string"},"count":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["capped","collection","count"],"additionalProperties":false}},
@@ -4781,6 +4799,60 @@
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"reason":{"type":"string","minLength":3,"maxLength":500},"excluded":{"type":"boolean"}},"required":["reason","excluded"]}}},"required":true},
 				"security": [{"session":[]}],
 				"x-required-role": "admin"
+			}
+		},
+		"/api/admin/users/{id}/shadow-bans": {
+			"get": {
+				"operationId": "get_api_admin_users_id_shadow_bans",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"canGive": {"type":"boolean"},
+										"items": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {"active":{"type":"boolean"},"canDecide":{"type":"boolean"},"createdAt":{"type":"string"},"expiresAt":{"type":"string"},"givenBy":{"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},"id":{"type":"string"},"liftedAt":{"type":["string","null"]},"liftedBy":{"anyOf":[{"type":"object","properties":{"avatar":{"type":["string","null"]},"id":{"type":"string"},"name":{"type":"string"},"steamId":{"type":["string","null"]}},"required":["avatar","id","name","steamId"],"additionalProperties":false},{"type":"null"}]},"liftReason":{"type":["string","null"]},"reason":{"type":"string"}},
+												"required": ["active","canDecide","createdAt","expiresAt","givenBy","id","liftedAt","liftedBy","liftReason","reason"],
+												"additionalProperties": false
+											}
+										},
+										"maxDays": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+									},
+									"required": ["canGive","items","maxDays"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "A player's shadow bans, newest first",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
+			},
+			"post": {
+				"operationId": "post_api_admin_users_id_shadow_bans",
+				"responses": {
+					"200": {"content":{"application/json":{"schema":{"type":"object","properties":{"id":{"type":"string"},"ok":{"type":"boolean","const":true}},"required":["id","ok"],"additionalProperties":false}}},"description":"Success"},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`CANNOT_MODIFY_SELF`; `NO_STEAM_ID`; `SHADOW_BAN_TOO_LONG`","x-error-codes":["CANNOT_MODIFY_SELF","NO_STEAM_ID","SHADOW_BAN_TOO_LONG"]},
+					"403": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`FORBIDDEN`; `OUTSIDE_STAFF_SCOPE`","x-error-codes":["FORBIDDEN","OUTSIDE_STAFF_SCOPE"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`ALREADY_SHADOW_BANNED`; `TARGET_IS_STAFF`","x-error-codes":["ALREADY_SHADOW_BANNED","TARGET_IS_STAFF"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["admin"],
+				"summary": "Shadow ban a player (they keep playing and are not told)",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"days":{"type":"integer","minimum":1,"maximum":30},"reason":{"type":"string","minLength":3,"maxLength":300}},"required":["days","reason"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "mod"
 			}
 		},
 		"/api/admin/users/{id}/strikes": {
@@ -23663,7 +23735,7 @@
 				"summary": "Pick a row of an in-game menu",
 				"description": "Does what a menu row says, with the website's own rules, limits and prices, and answers with one chat line and the page to show. `key` is one UUID per confirm: the same one never acts twice. The player must be on the calling server.",
 				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":false,"schema":{"format":"uuid","type":"string"}}],
-				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"action":{"type":"string","minLength":1,"maxLength":63},"key":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"},"menu":{"type":"string","enum":["achievements","advent","bank","calendar","cards","collection","crafting","dailies","drops","giveaways","lottery","maps","market","promo","referral","rules","santa","supply","support","weaponvotes"]},"page":{"type":"string","maxLength":63},"steamId":{"type":"string"},"text":{"default":"","type":"string","maxLength":255}},"required":["action","key","menu","page","steamId"]}}},"required":true},
+				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"action":{"type":"string","minLength":1,"maxLength":63},"key":{"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"},"menu":{"type":"string","enum":["achievements","advent","bank","calendar","cards","collection","crafting","dailies","drops","giveaways","lottery","maps","market","promo","referral","rules","santa","supply","support","weaponvotes","winrun"]},"page":{"type":"string","maxLength":63},"steamId":{"type":"string"},"text":{"default":"","type":"string","maxLength":255}},"required":["action","key","menu","page","steamId"]}}},"required":true},
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -24036,7 +24108,7 @@
 				"tags": ["game"],
 				"summary": "One page of an in-game menu",
 				"description": "One page of the in-game menu of a website page: its text and rows, cut to what a TF2 menu can show. `page` is empty for the first page, or `find:<text>` for what the player typed after the command. The player must be on the calling server; the menus of games of chance also need the 18+ answer.",
-				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"path","name":"menu","required":true,"schema":{"type":"string","enum":["achievements","advent","bank","calendar","cards","collection","crafting","dailies","drops","giveaways","lottery","maps","market","promo","referral","rules","santa","supply","support","weaponvotes"]}},{"in":"query","name":"page","required":false,"schema":{"default":"","type":"string","maxLength":63}}],
+				"parameters": [{"in":"path","name":"steamId64","required":true,"schema":{"type":"string"}},{"in":"path","name":"menu","required":true,"schema":{"type":"string","enum":["achievements","advent","bank","calendar","cards","collection","crafting","dailies","drops","giveaways","lottery","maps","market","promo","referral","rules","santa","supply","support","weaponvotes","winrun"]}},{"in":"query","name":"page","required":false,"schema":{"default":"","type":"string","maxLength":63}}],
 				"security": [{"gameServer":[]}],
 				"x-required-role": "game-server"
 			}
@@ -64838,6 +64910,227 @@
 				"tags": ["wardrobe"],
 				"summary": "Wear a wardrobe item you own, or take one off",
 				"requestBody": {"content":{"application/json":{"schema":{"type":"object","properties":{"itemId":{"anyOf":[{"type":"string","minLength":1,"maxLength":64},{"type":"null"}]},"kind":{"type":"string","enum":["stance","taunt","avatar","unusual"]}},"required":["itemId","kind"]}}},"required":true},
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/win-run": {
+			"get": {
+				"operationId": "get_api_win_run",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"last": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"end": {"anyOf":[{"type":"string","enum":["losses","top","stopped"]},{"type":"null"}]},
+													"endedAt": {"type":["string","null"]},
+													"games": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"kind":{"type":"string","enum":["round","mission"]},"map":{"type":"string"},"won":{"type":"boolean"}},"required":["at","kind","map","won"],"additionalProperties":false}},
+													"id": {"type":"string"},
+													"losses": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"paid": {"anyOf":[{"type":"object","properties":{"chest":{"anyOf":[{"type":"string","const":"Rare"},{"type":"null"}]},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["chest","gems","xp"],"additionalProperties":false},{"type":"null"}]},
+													"startedAt": {"type":"string"},
+													"wins": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["end","endedAt","games","id","losses","paid","startedAt","wins"],
+												"additionalProperties": false
+											}
+										},
+										"run": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"end": {"anyOf":[{"type":"string","enum":["losses","top","stopped"]},{"type":"null"}]},
+														"endedAt": {"type":["string","null"]},
+														"games": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"kind":{"type":"string","enum":["round","mission"]},"map":{"type":"string"},"won":{"type":"boolean"}},"required":["at","kind","map","won"],"additionalProperties":false}},
+														"id": {"type":"string"},
+														"losses": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"paid": {"anyOf":[{"type":"object","properties":{"chest":{"anyOf":[{"type":"string","const":"Rare"},{"type":"null"}]},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["chest","gems","xp"],"additionalProperties":false},{"type":"null"}]},
+														"startedAt": {"type":"string"},
+														"wins": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["end","endedAt","games","id","losses","paid","startedAt","wins"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"week": {"type":"object","properties":{"left":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["left","resetsAt"],"additionalProperties":false}
+									},
+									"required": ["last","run","week"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["win-run"],
+				"summary": "Your win run, your last runs and the runs left this week",
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			},
+			"post": {
+				"operationId": "post_api_win_run",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"last": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"end": {"anyOf":[{"type":"string","enum":["losses","top","stopped"]},{"type":"null"}]},
+													"endedAt": {"type":["string","null"]},
+													"games": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"kind":{"type":"string","enum":["round","mission"]},"map":{"type":"string"},"won":{"type":"boolean"}},"required":["at","kind","map","won"],"additionalProperties":false}},
+													"id": {"type":"string"},
+													"losses": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+													"paid": {"anyOf":[{"type":"object","properties":{"chest":{"anyOf":[{"type":"string","const":"Rare"},{"type":"null"}]},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["chest","gems","xp"],"additionalProperties":false},{"type":"null"}]},
+													"startedAt": {"type":"string"},
+													"wins": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+												},
+												"required": ["end","endedAt","games","id","losses","paid","startedAt","wins"],
+												"additionalProperties": false
+											}
+										},
+										"run": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"end": {"anyOf":[{"type":"string","enum":["losses","top","stopped"]},{"type":"null"}]},
+														"endedAt": {"type":["string","null"]},
+														"games": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"kind":{"type":"string","enum":["round","mission"]},"map":{"type":"string"},"won":{"type":"boolean"}},"required":["at","kind","map","won"],"additionalProperties":false}},
+														"id": {"type":"string"},
+														"losses": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+														"paid": {"anyOf":[{"type":"object","properties":{"chest":{"anyOf":[{"type":"string","const":"Rare"},{"type":"null"}]},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["chest","gems","xp"],"additionalProperties":false},{"type":"null"}]},
+														"startedAt": {"type":"string"},
+														"wins": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+													},
+													"required": ["end","endedAt","games","id","losses","paid","startedAt","wins"],
+													"additionalProperties": false
+												},
+												{"type":"null"}
+											]
+										},
+										"week": {"type":"object","properties":{"left":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["left","resetsAt"],"additionalProperties":false}
+									},
+									"required": ["last","run","week"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`IDEMPOTENCY_KEY_REQUIRED`","x-error-codes":["IDEMPOTENCY_KEY_REQUIRED"]},
+					"409": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`WIN_RUN_ACTIVE`; `WIN_RUN_WEEK_DONE`","x-error-codes":["WIN_RUN_ACTIVE","WIN_RUN_WEEK_DONE"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["win-run"],
+				"summary": "Start a win run",
+				"parameters": [{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
+				"security": [{"session":[]}],
+				"x-required-role": "user"
+			}
+		},
+		"/api/win-run/{id}/end": {
+			"post": {
+				"operationId": "post_api_win_run_id_end",
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"ended": {
+											"type": "object",
+											"properties": {
+												"end": {"anyOf":[{"type":"string","enum":["losses","top","stopped"]},{"type":"null"}]},
+												"endedAt": {"type":["string","null"]},
+												"games": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"kind":{"type":"string","enum":["round","mission"]},"map":{"type":"string"},"won":{"type":"boolean"}},"required":["at","kind","map","won"],"additionalProperties":false}},
+												"id": {"type":"string"},
+												"losses": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+												"paid": {"anyOf":[{"type":"object","properties":{"chest":{"anyOf":[{"type":"string","const":"Rare"},{"type":"null"}]},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["chest","gems","xp"],"additionalProperties":false},{"type":"null"}]},
+												"startedAt": {"type":"string"},
+												"wins": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+											},
+											"required": ["end","endedAt","games","id","losses","paid","startedAt","wins"],
+											"additionalProperties": false
+										},
+										"summary": {
+											"type": "object",
+											"properties": {
+												"last": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"end": {"anyOf":[{"type":"string","enum":["losses","top","stopped"]},{"type":"null"}]},
+															"endedAt": {"type":["string","null"]},
+															"games": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"kind":{"type":"string","enum":["round","mission"]},"map":{"type":"string"},"won":{"type":"boolean"}},"required":["at","kind","map","won"],"additionalProperties":false}},
+															"id": {"type":"string"},
+															"losses": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+															"paid": {"anyOf":[{"type":"object","properties":{"chest":{"anyOf":[{"type":"string","const":"Rare"},{"type":"null"}]},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["chest","gems","xp"],"additionalProperties":false},{"type":"null"}]},
+															"startedAt": {"type":"string"},
+															"wins": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+														},
+														"required": ["end","endedAt","games","id","losses","paid","startedAt","wins"],
+														"additionalProperties": false
+													}
+												},
+												"run": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"end": {"anyOf":[{"type":"string","enum":["losses","top","stopped"]},{"type":"null"}]},
+																"endedAt": {"type":["string","null"]},
+																"games": {"type":"array","items":{"type":"object","properties":{"at":{"type":"string"},"kind":{"type":"string","enum":["round","mission"]},"map":{"type":"string"},"won":{"type":"boolean"}},"required":["at","kind","map","won"],"additionalProperties":false}},
+																"id": {"type":"string"},
+																"losses": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},
+																"paid": {"anyOf":[{"type":"object","properties":{"chest":{"anyOf":[{"type":"string","const":"Rare"},{"type":"null"}]},"gems":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"xp":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}},"required":["chest","gems","xp"],"additionalProperties":false},{"type":"null"}]},
+																"startedAt": {"type":"string"},
+																"wins": {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+															},
+															"required": ["end","endedAt","games","id","losses","paid","startedAt","wins"],
+															"additionalProperties": false
+														},
+														{"type":"null"}
+													]
+												},
+												"week": {"type":"object","properties":{"left":{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991},"resetsAt":{"type":"string"}},"required":["left","resetsAt"],"additionalProperties":false}
+											},
+											"required": ["last","run","week"],
+											"additionalProperties": false
+										}
+									},
+									"required": ["ended","summary"],
+									"additionalProperties": false
+								}
+							}
+						},
+						"description": "Success"
+					},
+					"400": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`IDEMPOTENCY_KEY_REQUIRED`","x-error-codes":["IDEMPOTENCY_KEY_REQUIRED"]},
+					"404": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"`WIN_RUN_NOT_FOUND`","x-error-codes":["WIN_RUN_NOT_FOUND"]},
+					"default": {"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"description":"Error (`{ error: { code, message, details? } }`)"}
+				},
+				"tags": ["win-run"],
+				"summary": "End your win run and get its reward",
+				"parameters": [{"in":"path","name":"id","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{24}$"}},{"description":"UUID identifying one logical attempt; replays return the stored response.","in":"header","name":"Idempotency-Key","required":true,"schema":{"format":"uuid","type":"string"}}],
 				"security": [{"session":[]}],
 				"x-required-role": "user"
 			}

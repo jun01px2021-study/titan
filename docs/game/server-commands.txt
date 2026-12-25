@@ -45,6 +45,7 @@
 !drops||See what players found on our servers.|Profile, settings and stats
 !support|!sup|See your tickets, answer staff or open a new one.|Profile, settings and stats
 !rules|!rule, !tos|Read the rules.|Profile, settings and stats
+!winrun|!winruns|Start a win run: win games and climb its rewards.|Profile, settings and stats
 !account||See whether your account data (level, items, progress) loaded, and retry it|Profile, settings and stats
 !dm <player> <message>|!pm, !msg, !w, !whisper, !tell|Write to a player in private: sm_dm <player> <message>|Chat
 !r <message>|!reply|Answer the last player who wrote to you in private: sm_r <message>|Chat

@@ -595,7 +595,7 @@ Result:
 
 ### `maps.round.end`
 
-A round ended (`teamplay_round_win`, or a stalemate): winner, length in seconds, the human players at the end and the humans on RED and BLU with the most kills each made in one life. Counts the round, the team win, every listed player's round (and win), and the records: fastest and longest round (rounds with at least `MAP_RECORD_MIN_HUMANS` humans; fastest only from `MAP_RECORD_MIN_ROUND_SECONDS`) and most kills in one life. Not sent on MvM maps (waves are `mvm.wave`) or for the pre-game waiting round.
+A round ended (`teamplay_round_win`, or a stalemate): winner, length in seconds, the human players at the end and the humans on RED and BLU with the most kills each made in one life. Counts the round, the team win, every listed player's round (and win), and the records: fastest and longest round (rounds with at least `MAP_RECORD_MIN_HUMANS` humans; fastest only from `MAP_RECORD_MIN_ROUND_SECONDS`) and most kills in one life. `played` lists how long everyone really played, also those who left before the end: a round of at least 2 minutes with 4 of them on each team for at least half of it counts in their win runs (not on idle servers), and each player in one gets a `winrun.result` notice. Not sent on MvM maps (waves are `mvm.wave`) or for the pre-game waiting round.
 
 | class | immediate | deadline | scope | v | limits | retention | emitters |
 |---|---|---|---|---|---|---|---|
@@ -615,6 +615,45 @@ Payload:
     "map": {
       "type": "string",
       "pattern": "^[A-Za-z0-9_.-]{1,128}$"
+    },
+    "played": {
+      "default": [],
+      "maxItems": 64,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "left": {
+            "default": false,
+            "type": "boolean"
+          },
+          "seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 86400
+          },
+          "steamId": {
+            "type": "string"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 2
+              },
+              {
+                "type": "number",
+                "const": 3
+              }
+            ]
+          }
+        },
+        "required": [
+          "seconds",
+          "steamId",
+          "team"
+        ]
+      }
     },
     "players": {
       "default": [],

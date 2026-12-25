@@ -306,6 +306,12 @@
 		"description": "Read the rules."
 	},
 	{
+		"alias": "!winruns",
+		"category": "Profile, settings and stats",
+		"command": "!winrun",
+		"description": "Start a win run: win games and climb its rewards."
+	},
+	{
 		"alias": "",
 		"category": "Profile, settings and stats",
 		"command": "!account",

@@ -1407,6 +1407,40 @@ Hot paths: none
 }
 ```
 
+### Section `shadowBan` (private)
+
+Whether the player has a shadow ban (#261) and until when. Official servers only: any other server always reads `active: false`. `titan-admin` acts on a live answer alone, never on a cached one, and shows nothing about it in game.
+
+Hot paths: none
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "active": {
+      "type": "boolean"
+    },
+    "expiresAt": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4102444800
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "active",
+    "expiresAt"
+  ],
+  "additionalProperties": false
+}
+```
+
 ## Server sections
 
 ### Server section `applications`
