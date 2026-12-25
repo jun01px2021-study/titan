@@ -236,9 +236,11 @@ async function textFor(
 	day: string,
 	releases: readonly Release[],
 	row: Row,
-	{ ai, minLines, signal }: DayOptions & { minLines: number }
+	{ ai, now, signal }: DayOptions & { now: Date }
 ): Promise<DayText | "kept" | "same" | "waiting"> {
 	const lines = sourceLines(releases);
+	const past = day < dayOf(now);
+	const minLines = past ? 1 : MIN_LINES;
 	const written = row?.writtenFrom;
 	if (lines.length < minLines) {
 		return "waiting";
@@ -255,6 +257,10 @@ async function textFor(
 	if (row && (ai || written)) {
 		return "kept";
 	}
+	// Without one, a day that is over or a stopped run waits for the AI.
+	if (ai && (past || signal?.aborted)) {
+		return "waiting";
+	}
 	const plain = plainText(releases, minLines);
 	return row && row.body?.text === plain?.body ? "same" : (plain ?? "waiting");
 }
@@ -270,8 +276,7 @@ export async function writeDay(
 		return "staff";
 	}
 	const [newest] = releases;
-	const minLines = day < dayOf(now) ? 1 : MIN_LINES;
-	const text = await textFor(day, releases, row, { ai, minLines, signal });
+	const text = await textFor(day, releases, row, { ai, now, signal });
 	const link = notesLink(releases);
 	if (
 		!newest ||

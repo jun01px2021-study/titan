@@ -253,6 +253,31 @@ describe("GitHub releases written by an AI", () => {
 		});
 	});
 
+	test("a day that is over waits for the AI, and a stopped run changes nothing", async () => {
+		const old = [onDay("2026-12-18", 972)];
+		expect(await syncWith(down, old, LONG_AGO)).toMatchObject({
+			days: { "2026-12-18": "waiting" },
+		});
+		// A release restarts the server while the AI writes.
+		const stop = new AbortController();
+		const stopped = () => {
+			stop.abort();
+			return Promise.reject(new Error("Server shutting down"));
+		};
+		const today = [release(970, 8, LINES)];
+		expect(
+			await syncGithubReleases({
+				ai: stopped,
+				fetch: answer(today),
+				now: NOW,
+				signal: stop.signal,
+			})
+		).toMatchObject({ days: { [TODAY]: "waiting" } });
+		expect(await entries()).toEqual([]);
+		await syncWith(writer().ai, old, LONG_AGO);
+		expect(await entries()).toMatchObject([{ title: TITLE }]);
+	});
+
 	test("every day since the first one is written, quietly, once", async () => {
 		const { ai, days } = writer();
 		const rows = [
@@ -294,10 +319,13 @@ describe("GitHub releases written by an AI", () => {
 
 	test("what staff edited stays, on old days too", async () => {
 		const rows = [onDay("2026-12-18", 972)];
-		await syncWith(down, rows, LONG_AGO);
+		await syncWith(writer().ai, rows, LONG_AGO);
 		await UpdateEntryModel.updateOne(
 			{},
-			{ $set: { staffEditedAt: LONG_AGO, title: "Ours" } }
+			{
+				$set: { staffEditedAt: LONG_AGO, title: "Ours" },
+				$unset: { writtenFrom: 1 },
+			}
 		);
 		const { ai, days } = writer();
 		await syncWith(ai, rows, LONG_AGO);
